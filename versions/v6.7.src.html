@@ -1787,7 +1787,8 @@ function advanceHit(n,me,exact){const B=G.bases,nb=[null,null,null],sc=[];let la
     if(to<3&&to>=last)to=last-1;if(to>=3)sc.push(B[i]);else{nb[to]=B[i];last=to}}
   if(n>=4)sc.push(me);else nb[n-1]=me;G.bases=nb;return sc}
 function applyHit(){const h=st.hit;if(h.how==='BUNT')return applyBunt(h);
-  if(h.how==='FF'&&h.err){if(G.paP&&G.paP.length){const q=G.paP[G.paP.length-1];q.k='S'}if(G.strikes<2)G.strikes++;return finishPitch('파울','foul',false,'파울 플라이 포구 실패')}   // 파울 플라이를 놓치면 파울const bt=batTeam(),pit=fieldTeam().pitcher,b=curBatter(),B=G.bases,me={b,p:pit};b.st.pa++;let sc=[],txt,cls='out',sub='',rbi=true;
+  if(h.how==='FF'&&h.err){if(G.paP&&G.paP.length){const q=G.paP[G.paP.length-1];q.k='S'}if(G.strikes<2)G.strikes++;return finishPitch('파울','foul',false,'파울 플라이 포구 실패')}   // 파울 플라이를 놓치면 파울
+  const bt=batTeam(),pit=fieldTeam().pitcher,b=curBatter(),B=G.bases,me={b,p:pit};b.st.pa++;let sc=[],txt,cls='out',sub='',rbi=true;
   const hrS=st.pitch&&!st.pitch.stealDone?st.pitch.steal:0,hrRun=hrS===12?[0,1]:hrS===1?[0]:hrS===2?[1]:[];if(st.pitch)st.pitch.stealDone=true;   // 히트앤드런(도루 스타트한 주자)
   const run=hrRun.filter(i=>B[i]);
   if(h.res==='OUT'){const fp=fieldTeam().lineup.find(x=>x&&x.pos===h.fielder);if(fp)fp.defOk=true}
