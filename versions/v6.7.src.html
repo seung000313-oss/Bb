@@ -770,8 +770,8 @@ NC,류진욱,투수,시즌 출전,구원투수,40,,,8.72,,,직구 146 (60.5%) / 
 키움,정현우,투수,시즌 출전,구원투수,15,,,9.9,,,직구 143 (49.6%) / 슬라이더 125 (34.5%) / 커브 112 (15.9%),좌투
 </script>
 <datalist id="clubs"></datalist>
-<script src="assets/motion.js?v=6.7.2"></script>
-<script src="assets/traits.js?v=6.7.2"></script>
+<script src="assets/motion.js?v=6.7.3"></script>
+<script src="assets/traits.js?v=6.7.3"></script>
 <script>
 /* ================= 유틸 ================= */
 const $=s=>document.querySelector(s);
@@ -1473,7 +1473,8 @@ let G=null;
 const st={mode:'idle',until:0,pitch:null,fs:0,swung:false,whiff:false,swingAt:-9,hit:null,hitT0:0,camMode:'pitch',ballAnim:null,foulT0:0,foulDir:1,paEnd:false,cp:[0,32,-34],cl:[0,0,52]};
 const tot=t=>t.ls.reduce((a,b)=>a+(b||0),0);
 const batTeam=()=>G.half?G.home:G.away, fieldTeam=()=>G.half?G.away:G.home, curBatter=()=>batTeam().lineup[batTeam().idx];
-const pLimit=p=>25+p.stamina*(typeof capBoost==='function'?capBoost(p):1)*(G&&typeof hasTrait==='function'&&hasTrait(p,'가을사나이')&&oppChamp(teamOfP(p)||fieldTeam())?1.3:1)*0.75;
+const au84=v=>Math.max(0,Math.min(Math.round((+v||0)*0.3),84-(+v||0)));   // 가을사나이: 1.3배, 단 84까지만
+const pLimit=p=>25+p.stamina*(typeof capBoost==='function'?capBoost(p):1)*(G&&typeof hasTrait==='function'&&hasTrait(p,'가을사나이')&&oppChamp(teamOfP(p)||fieldTeam())?Math.max(1,Math.min(1.3,84/Math.max(1,p.stamina))):1)*0.75;
 const fatigue=p=>(G&&G.inning<=6&&hasTrait(p,'무쇠팔'))?0:clamp((p.pc-pLimit(p)*0.55)/(pLimit(p)*0.45),0,1.6);
 const anyOpen=()=>$('#modal').classList.contains('on')||$('#overlay').classList.contains('on');
 const halfTxt=()=>`${G.inning}회${G.half?'말':'초'}`;
@@ -2794,7 +2795,7 @@ const TRAIT_ENGINE={
   '기분파':{sym:'mood',act:b=>!!b.moodUp,c:()=>10,p:()=>10},     // 직전 수비 이닝 무실점 → 다음 타석 컨·파 +10
   '내야 사령관':{sym:'ss',act:b=>b.pos==='SS'},                  // 유격수 출장: 수비 병살 +10%p, 본인 타격 병살 -15%p
   '출루왕':{sym:'obp',act:()=>!!(G&&G.strikes>=2),c:()=>12},
-  '가을사나이':{sym:'autumn',act:o=>!!G&&(isPitObj(o)?oppChamp(fieldTeam()):oppChamp(batTeam())),c:b=>isPitObj(b)?0:Math.round(b.contact*0.3),p:b=>isPitObj(b)?0:Math.round(b.power*0.3),s:o=>isPitObj(o)?Math.round(o.stuff*0.3):0,ctl:o=>isPitObj(o)?Math.round(o.control*0.3):0}, // 상대가 역대 우승팀: 타자 컨·파 ×1.3 / 투수 제구·구위·체력 ×1.3
+  '가을사나이':{sym:'autumn',act:o=>!!G&&(isPitObj(o)?oppChamp(fieldTeam()):oppChamp(batTeam())),c:b=>isPitObj(b)?0:au84(b.contact),p:b=>isPitObj(b)?0:au84(b.power),s:o=>isPitObj(o)?au84(o.stuff):0,ctl:o=>isPitObj(o)?au84(o.control):0}, // 상대가 역대 우승팀: 타자 컨·파 ×1.3 / 투수 제구·구위·체력 ×1.3
   '통솔력':{sym:'lead',act:b=>!!b.leadUp,p:()=>7},                 // 포수 출장: 선발 체력 ×1.8·구원 ×1.2, 우리 투수가 직전 이닝 탈삼진 2개+ → 다음 타석 파워 +7
   '이마양':{sym:'imy',act:b=>(b._imyPA||0)>=1,c:b=>imyE(b).c,p:b=>imyE(b).p},   // 보유자들 첫 타석 획득 루 합 0/1~4/5+ → 다음 타석 컨+2·파-2 / 파+10 / 파+20, 이후 절반 유지
   '뱀직구':{sym:'snake',role:'P',act:()=>false},                    // 직구 계열 좌우 무브먼트 ×1.7
