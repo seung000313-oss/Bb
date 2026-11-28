@@ -3807,8 +3807,7 @@ function render(){if(!ctx)return;{const pl=document.getElementById('plist');if(p
     if(bgKey!==key){bgKey=key;const o=ctx;ctx=bgctx;ctx.setTransform(DPR,0,0,DPR,0,0);drawScene();if(MC)backstop();ctx=o}
     ctx.drawImage(bg,0,0,W,H)}
   else{let tl=[0,0,52],tp=[0,32,-34];
-    if(st.hit){const b=hitBall();if(st.hit.how==='FF'){tl=[b[0]*0.85,Math.min(b[1],6)*0.4,b[2]*0.85];tp=[b[0]*0.35,9,17]}   // 파울 플라이: 내야에서 홈 쪽을 바라봄(포수·1·3루수 포구 장면)
-      else{tl=[b[0]*0.6,0,30+b[2]*0.55];tp=[b[0]*0.35,30+b[1]*0.25,-34+b[2]*0.35]}}
+    if(st.hit){const b=hitBall();tl=[b[0]*0.6,0,30+b[2]*0.55];tp=[b[0]*0.35,30+b[1]*0.25,-34+b[2]*0.35]}   // 파울 플라이도 일반 플라이와 같은 카메라(포수 뒤편 그래픽 포함)
     else if(st.tA&&NOW-st.tA.t0<st.tA.dur+0.7){const c=st.tA.covTo;tl=[c[0],0.4,c[2]];tp=[c[0]*0.45,9,c[2]-16]}   // 견제·도루 장면: 공을 던진 베이스를 중심으로
     for(let i=0;i<3;i++){st.cl[i]=lerp(st.cl[i],tl[i],0.08);st.cp[i]=lerp(st.cp[i],tp[i],0.08)}
     lookAt(st.cp.slice(),st.cl.slice(),Math.min(W*0.95,H*0.8),0.5);drawScene();if(st.hit&&st.hit.how==='FF')backstop()}   // 파울 플라이: 포수 뒤 관중석·백네트까지 그림
