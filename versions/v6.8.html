@@ -2964,6 +2964,7 @@ function buildPlayer(J,opt){const U=opt.U||UNIS[opt.uni||'home'],F=[],up=[0,1,0]
   const rx=t<.35?.11-.03*t:t<.8?.0995+.075*(t-.35):.133-.1*(t-.8),rz=t<.4?.082-.02*t:t<.75?.074+.05*(t-.4):.0915-.1*(t-.75);tr.push(R(c,l,f,rx,rz))}loft(F,tr,U.jersey,false,true)}
  // 앞단추 라인(트림)
  limb(F,V.add(V.lerp(hipC,shC,.3),V.mul(midF,.078)),V.add(V.lerp(hipC,shC,.95),V.mul(fwdS,.072)),.006,.006,U.trim,4);
+ limb(F,V.add(shC,V.mul(spine,.005)),V.add(shC,V.mul(spine,.032)),.058,.046,U.jersey,16,null,2);   // 칼라(목 밑동을 덮음)
  // 다리: 허벅지(바지) / 정강이 위(바지) / 양말 / 신발
  for(const s of['L','R']){const hp=J['hip'+s],kn=J['kn'+s],an=J['an'+s],toe=J['toe'+s];
   {const top=V.add(V.lerp(hipC,hp,.45),V.mul(spine,-.01)),th=V.lerp(hp,kn,.2);limb(F,top,th,.066,.058,U.pants,16,null,4,.08,.45);limb(F,V.lerp(hipC,hp,.35),hp,.07,.054,U.pants,16,null,3);sphere(F,hp,.047,U.pants,1,1.0,1,null,null,1)}   // v6.7: 골반 관절 축소 + 몸통과 이어지는 다리 뿌리   // v4.3: 하체 볼륨 축소(허리→엉덩이 라인 매끈하게)
@@ -2976,13 +2977,14 @@ function buildPlayer(J,opt){const U=opt.U||UNIS[opt.uni||'home'],F=[],up=[0,1,0]
   if(glv===s){const d=V.norm(V.sub(ha,el)),[u,w]=basis(d,up);sphere(F,V.add(ha,V.mul(d,.03)),.07,U.glove,1,1,.45,[u,w,d].map((x,i)=>i==2?V.cross(u,w):x));}
   else sphere(F,ha,.03,opt.batter?'#f2f2f2':U.skin)}
  // 목·머리·모자/헬멧
- limb(F,shC,J.neck,.045,.042,U.skin,24,null,4);const hd=J.head,hr=.072;limb(F,J.neck,V.lerp(J.neck,hd,.7),.042,.04,U.skin,16,null,3);const fz=opt.batter?[0,0,1]:V.norm(V.lerp(fwdS,[0,0,1],0.4)),hx=V.norm(V.cross(up,fz)),fs=opt.hand==='L'?-1:1;
+ const hd=V.lerp(J.neck,J.head,.62),hr=.072;limb(F,shC,J.neck,.043,.04,U.skin,24,null,4);limb(F,J.neck,V.lerp(J.neck,hd,.6),.04,.038,U.skin,16,null,3);const fz=opt.batter?[0,0,1]:V.norm(V.lerp(fwdS,[0,0,1],0.4)),hx=V.norm(V.cross(up,fz)),fs=opt.hand==='L'?-1:1;
  sphere(F,hd,hr,U.skin,.95,1.08,1,null,null,2);
  for(const e of[-1,1])sphere(F,V.add(V.add(hd,V.mul(fz,hr*.9)),V.add(V.mul(hx,e*.026),[0,.008,0])),.011,'#2a2420',1,1,1,null,null,1);
  if(opt.batter){sphere(F,V.add(hd,[0,.012,0]),hr*1.16,U.cap,1,1,1,null,(a,b,c)=>a[1]+b[1]+c[1]<-.6,2);
   limb(F,V.add(hd,V.add(V.mul(hx,fs*hr*1.05),[0,-.01,0])),V.add(hd,V.add(V.mul(hx,fs*hr*1.12),[0,-.05,0])),.03,.035,U.cap,10);
   {const b0=V.add(V.add(hd,[0,.035,0]),V.mul(fz,hr*1.02));limb(F,b0,V.add(b0,V.mul(fz,.035)),.042,.036,U.cap,10,null,1)}}
  else{sphere(F,V.add(hd,[0,.022,0]),hr*1.05,U.cap,1,1,1,null,(a,b,c)=>a[1]+b[1]+c[1]<-.1,2);
+  sphere(F,V.add(hd,V.mul(fz,-.006)),hr*1.02,'#211b17',1,1.02,1,null,(a,b,c)=>{const fy=(a[1]+b[1]+c[1])/3,ff=((a[0]+b[0]+c[0])*fz[0]+(a[1]+b[1]+c[1])*fz[1]+(a[2]+b[2]+c[2])*fz[2])/3;return ff>-0.05||fy<-0.62},2);   // 뒷머리(모자 아래 뒤통수가 맨살로 보이던 문제)
   const b0=V.add(V.add(hd,[0,.03,0]),V.mul(fz,hr*.75)),b1=V.add(b0,V.mul(fz,.07));loft(F,[ring(b0,up,.05,.05,12,fz),ring(b1,up,.045,.03,12,fz)],U.cap,true,true)}
  // 배트
  if(J.batK){sphere(F,J.batK,.018,'#c08a4b',1,1,1,null,null,2);limb(F,J.batK,V.lerp(J.batK,J.batT,.45),.012,.014,'#c08a4b',20,null,6);limb(F,V.lerp(J.batK,J.batT,.45),J.batT,.016,.03,'#c99a5a',24,null,10,.0);sphere(F,J.batT,.03,'#c99a5a',1,1,.5,null,null,2)}
@@ -3066,8 +3068,8 @@ function batter(b,u){const side=b.curHand==='R'?-1:1;const wp=[side*0.95,0,0.75]
   drawRig(f.x,f.y,h,J,u,{facing:fc,bat:true,helmet:true})}
 
 function ball(p,scale,spin){const q=pt(p);if(!q)return;const sh=pt([p[0],0.01,p[2]]);const hy=Math.max(0,p[1]),sk=1+hy*0.05;
-  if(sh){ctx.fillStyle=`rgba(0,0,0,${0.35/(1+hy*0.12)})`;ctx.beginPath();ctx.ellipse(sh.x,sh.y,Math.max(1.5,sh.k*0.05*scale*sk),Math.max(.8,sh.k*0.02*scale*sk),0,0,7);ctx.fill()}
-  const r=Math.max(2.4,0.037*q.k*scale);
+  if(sh){ctx.fillStyle=`rgba(0,0,0,${0.35/(1+hy*0.12)})`;ctx.beginPath();ctx.ellipse(sh.x,sh.y,Math.min(W*0.04,Math.max(1.5,sh.k*0.05*scale*sk)),Math.min(W*0.016,Math.max(.8,sh.k*0.02*scale*sk)),0,0,7);ctx.fill()}
+  const r=Math.min(Math.max(2.4,0.037*q.k*scale),W*0.04);   // 카메라 바로 앞을 지나는 공이 화면을 가릴 만큼 커지지 않게
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill();
   if(r>5){ctx.save();if(spin){ctx.translate(q.x,q.y);ctx.rotate(spin);ctx.translate(-q.x,-q.y)}ctx.strokeStyle='#e03131';ctx.lineWidth=Math.max(1,r*0.12);ctx.beginPath();ctx.arc(q.x-r*0.9,q.y,r*0.7,-0.9,0.9);ctx.stroke();ctx.beginPath();ctx.arc(q.x+r*0.9,q.y,r*0.7,Math.PI-0.9,Math.PI+0.9);ctx.stroke();ctx.restore()}
   ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.stroke()}
@@ -3886,7 +3888,7 @@ function render(){if(!ctx)return;{const pl=document.getElementById('plist');if(p
       ctx.fillStyle=q.k==='B'?'#2fbf4a':q.k==='S'?'#ffb300':'#3fa9ff';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(m.x,m.y,r,0,7);ctx.fill();ctx.stroke();
       ctx.fillStyle='#fff';ctx.font=`${Math.round(r*1.25)}px "Black Han Sans"`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,m.x,m.y+1)});ctx.globalAlpha=1}
   if(st.ballAnim==='pitch'&&st.pitch&&(st.mode==='flight'||(st.mode==='post'&&!st.paEnd)||(st.mode==='post'))&&st.fs>0){
-    const t=(NOW-st.fs)/st.pitch.D;if(st.mode==='flight'||t<1.15){const p=pitchPos(st.pitch,Math.min(t,1.15));if(p[2]>-0.5)ball(p,2.0)}}
+    const t=(NOW-st.fs)/st.pitch.D;if(st.mode==='flight'||t<1.15){const p=pitchPos(st.pitch,Math.min(t,1.15));if(p[2]>-0.5){ctx.globalAlpha=clamp(1-(t-1)/0.12,0,1);ball(p,2.0);ctx.globalAlpha=1}}}   // 홈플레이트를 지난 공은 빠르게 사라짐(카메라 앞에 큰 공이 떠 보이던 현상)
   if(st.ballAnim==='foul'){const u=NOW-st.foulT0;const p=[st.pitch.tx+st.foulDir*u*6,st.pitch.ty+u*9-u*u*6,-u*7];if(u<0.9&&p[2]>-0.5)ball(p,2.0)}
   if(st.ballAnim==='hit'&&st.hit&&isField){const u=clamp((NOW-st.hitT0)/st.hit.T,0,1);
     if(u<1)for(let i=6;i>=1;i--){const q=pt(hitPos(st.hit,u-i*0.012*(0.6/st.hit.T)));if(q){ctx.fillStyle=`rgba(255,255,255,${0.32*(1-i/7)})`;ctx.beginPath();ctx.arc(q.x,q.y,Math.max(1.4,0.037*q.k*3.2*(1-i/9)),0,7);ctx.fill()}}
