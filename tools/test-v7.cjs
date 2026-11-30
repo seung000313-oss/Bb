@@ -1,0 +1,329 @@
+#!/usr/bin/env node
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+
+const ROOT = path.resolve(__dirname, '..');
+const FILES = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.csv':'text/csv; charset=utf-8',
+  '.json':'application/json','.png':'image/png'};
+const delay = ms => new Promise(r=>setTimeout(r,ms));
+
+async function until(predicate, label, timeout=15000) {
+  const end=Date.now()+timeout;
+  while(Date.now()<end){
+    const result=await predicate();
+    if(result)return result;
+    await delay(50);
+  }
+  throw Error('Timed out: '+label);
+}
+class Page {
+  constructor(socket) {
+    this.socket=socket;this.id=0;this.waiting=new Map();this.errors=[];
+    socket.addEventListener('message',e=>{
+      const m=JSON.parse(e.data);
+      if(m.id){
+        const {resolve,reject}=this.waiting.get(m.id);this.waiting.delete(m.id);
+        if(m.error)reject(Error(m.error.message));else resolve(m.result);
+      }else if(m.method==='Runtime.exceptionThrown'){
+        this.errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);
+      }
+    });
+  }
+  send(method,params={}){
+    return new Promise((resolve,reject)=>{
+      const id=++this.id;this.waiting.set(id,{resolve,reject});
+      this.socket.send(JSON.stringify({id,method,params}));
+    });
+  }
+  async eval(expression){
+    const value=await this.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,userGesture:true});
+    if(value.exceptionDetails)throw Error(value.exceptionDetails.exception?.description||value.exceptionDetails.text);
+    return value.result?.value;
+  }
+  wait(expression,label,timeout){return until(()=>this.eval(expression),label,timeout)}
+  async click(sel){
+    await this.wait('!!document.querySelector('+JSON.stringify(sel)+')',sel);
+    await this.eval('document.querySelector('+JSON.stringify(sel)+').click()');
+  }
+  async open(url,width,height){
+    await this.send('Runtime.enable');
+    await this.send('Page.enable');
+    await this.send('Network.enable');
+    await this.send('Network.setBlockedURLs',{urls:['https://fonts.googleapis.com/*','https://fonts.gstatic.com/*']});
+    await this.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+    await this.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    await this.send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('dny_tut_done','1'); localStorage.setItem('dny_snd','{\"all\":0}');"});
+    await this.send('Page.navigate',{url});
+    await this.wait('!!document.querySelector("#stMa")','start page');
+    await this.click('#stMa');
+    await this.wait('!!document.querySelector("#bPlay")','major setup');
+  }
+}
+async function browser() {
+  const binary=process.env.BB_CHROME||
+    (process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':'chromium');
+  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'bb-v7-browser-'));
+  const processHandle=spawn(binary,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
+    '--disable-background-timer-throttling','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',windowsHide:true});
+  processHandle.on('error',e=>console.error(e.message));
+  const port=await until(()=>{
+    try{return Number(fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split(/\r?\n/)[0])}catch{return 0}
+  },'Chrome debugging port');
+  async function newPage(){
+    const endpoint='http://127.0.0.1:'+port;
+    const info=await fetch(endpoint+'/json/new?about:blank',{method:'PUT'}).then(r=>r.json());
+    const socket=new WebSocket(info.webSocketDebuggerUrl);
+    await once(socket,'open');
+    return new Page(socket);
+  }
+  return {newPage,close(){processHandle.kill()}};
+}
+function server(){
+  return http.createServer((req,res)=>{
+    const url=new URL(req.url,'http://localhost');
+    const file=path.resolve(ROOT, '.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
+    if(!file.startsWith(ROOT+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
+    res.setHeader('Content-Type',FILES[path.extname(file)]||'application/octet-stream');
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+const catalogChecks=()=>{
+  const years=Object.fromEntries(Array.from({length:10},(_,i)=>{
+    const y=2016+i;return [y,clubs().filter(c=>clubGroups(c).includes(y+' KBO')).length];
+  }));
+  const runner=clubs().filter(c=>clubGroups(c).includes(RUNNER_GROUP));
+  const series=clubs().filter(c=>SEASON_META.get(c)>=2016&&SEASON_META.get(c)<=2025||runner.includes(c));
+  const errors=[];
+  for(const c of series){
+    const r=rosterFromClub(c),source=CLUB_ROWS.get(c);
+    if(r.lineup.length!==9||new Set(r.lineup.map(x=>x.pos)).size!==9||r.lineup.some(x=>!source.some(row=>row.name===x.name))||
+       !r.pitchers.some(p=>p.role==='SP')||!r.pitchers.some(p=>p.role==='RP'))errors.push(c);
+  }
+  const allStars=clubs().filter(c=>/^(2010|2020)년대/.test(c));
+  const teams=draftCatalogue();
+  if(teams.some(t=>!t.cards.length||!Number.isInteger(t.year)||t.id.endsWith('올스타'))||new Set(teams.map(t=>t.id)).size!==teams.length)errors.push('draft catalogue');
+  return {years,runner,errors,allStars,pool:teams.length};
+};
+const draftsCheck=()=>{
+  const teams=draftCatalogue(),bad=[];
+  for(let seed=1;seed<=180;seed++){
+    const d=new BaseballDraft.Draft(teams,seed);
+    const random=mulberry(seed^0xe713a4be);
+    for(let turn=0;turn<23;turn++){
+      const round=d.draw();if(!round){bad.push([seed,'blocked']);break}
+      const legal=d.candidates();
+      const {card,pos}=legal[Math.floor(random()*legal.length)];
+      if(!d.pick(round.no,card.key,pos)||d.pick(round.no,card.key,pos))bad.push([seed,'double pick']);
+    }
+    const r=d.roster();
+    if(!d.complete||!r||d.bat!==15||d.pit!==8||
+      BaseballDraft.FIELD.some(p=>d.counts[p]<1)||BaseballDraft.BAT.some(p=>d.counts[p]>2)||
+      !d.counts.SP||!d.counts.RP||d.ids.size!==23||r.lineup.length!==9||r.bench.length!==6||r.pitchers.length!==8||
+      new Set(r.lineup.map(x=>x.pos)).size!==9||r.pitchers[0].role!=='SP')bad.push([seed,'roster']);
+  }
+  for(let seed=0;seed<40;seed++) {
+    const d=BaseballDraft.auto(teams,seed);
+    if(!d?.complete||!BaseballDraft.replay(teams,seed,d.log()))bad.push([seed,'COM/replay']);
+  }
+  const d=new BaseballDraft.Draft(teams,123);d.bat=14;d.pit=7;
+  for(const p of BaseballDraft.FIELD)d.counts[p]=+(p!=='C');
+  d.counts.SP=7;
+  const round=d.draw();
+  return {bad,reserved:d.candidates(round.team).every(p=>['C','RP'].includes(p.pos))};
+};
+
+const engineChecks=()=>{
+  const ver=document.querySelector('.logo .ver').textContent;
+  const marks=[];
+  const check=(name,condition)=>{if(!condition)throw Error(name);marks.push(name)};
+  const oldMode=MODE;setMode('pitch');startGame();$('#ovp #go').click();
+  const t=fieldTeam(),p=t.pitcher,b=curBatter();p.name='검증 닥터K';
+  TR_OVR[p.name]=['닥터K','파이어볼러'];p.arsenal=[{n:'포심',v:148},{n:'체인지업',v:130},{n:'CS싱커',v:144}];p.pc=85;p.control=83;p.stuff=68;
+  const hasK=hasTrait(p,'닥터K'),hasFire=hasTrait(p,'파이어볼러');
+  check('test traits available',hasK&&hasFire);
+  for(const strikes of [0,1,2])for(const scoring of [false,true]){
+    st.mode='ready';G.strikes=strikes;G.bases=[null,scoring?{b,p}:null,null];PAD_KEY='';syncPad(true);
+    const pitchButton=n=>document.querySelector('#pbtns button[data-n="'+n+'"]');
+    pitchButton('포심').click();
+    const ready=currentPitchRatings(p);
+    check('strike '+strikes+' / scoring '+scoring,ready.dk===(strikes===2));
+    if(strikes===2){
+      check('95 on card before pitch',document.querySelector('#cardP').textContent.includes('제구 95')&&document.querySelector('#cardP').textContent.includes('닥터K'));
+      const value=ready.stuff;
+      pitchButton('체인지업').click();
+      check('restored non-finisher',!currentPitchRatings(p).dk&&Math.abs(currentPitchRatings(p).stuff+7-value)<1e-8);
+      pitchButton('CS싱커').click();check('special fastball',currentPitchRatings(p).dk);
+      pitchButton('포심').click();check('reselect adds seven once',currentPitchRatings(p).stuff===value);
+      doPitch();check('live pitch ratings match',st.pitch.dk&&st.pitch.ctl===95&&st.pitch.stuff===value);
+    }
+  }
+  st.mode='ready';G.strikes=2;p.control=104;
+  check('above 95 and global cap',pitchRatings(p,'포심').control===100&&effCtl(p)===100);
+  for(const n of ['직구','포심','투심','커터','싱커','CS싱커','MS투심','업슛'])check('fastball '+n,doctorK(p,n));
+  check('YP signature not automatic',!doctorK(p,'YP체인지업'));
+  subDo('P',0);check('new pitcher does not inherit last selection',!st.pitch);
+  const mock={...b,name:'검증 상한',nat:[b.pos],pos:b.pos,contact:94,power:105,moodUp:true};
+  TR_OVR[mock.name]=['기분파','출루왕'];G.strikes=2;
+  check('active cap exception',effC(mock)===112&&effP(mock)>=105);
+  G.strikes=1;check('inactive cap exception',effC(mock)===100);
+  const m=new Array(3).fill(null).map((_,i)=>({...b,name:["'26 김대한","'26 안재석","'26 김민석"][i],contact:92,power:105,pos:'DH'}));
+  const bt=batTeam(),lineup=bt.lineup.slice();
+  bt.lineup.splice(0,3,...m);
+  check('95 synergy and power above 95',effC(m[0])===95&&effP(m[0])===105);
+  bt.lineup=lineup;
+  const hrL={res:'HR',how:'HR',type:'ld',fielder:'3B',land:[-75,0,95]};
+  const hrR={...hrL,fielder:'1B',land:[75,0,95]};
+  const converted={...hrL,type:'fb',trait:'슈퍼스타',fielder:'SS'};
+  for(const h of [hrL,hrR,converted])check('home run '+h.fielder,!tracksHit(h,h.fielder));
+  check('outer hit skips IF',!tracksHit({res:'1B',how:'OFHIT',fielder:'SS'},'SS'));
+  check('shortstop grounder',tracksHit({res:'OUT',how:'GO',fielder:'SS'},'SS'));
+  check('infield fly',tracksHit({res:'OUT',how:'IF',fielder:'3B'},'3B'));
+  const drawFigure=fig,frameTime=NOW;
+  let figures;
+  fig=(point,uniform,options)=>{
+    if(options?.sid)figures[options.sid]=point;
+    return drawFigure(point,uniform,options);
+  };
+  function scene(hit,at){
+    figures={};NOW=frameTime;G.bases=[null,null,null];G.outs=0;
+    startHit({T:1,h:15,dist:64,th:0,err:false,...hit});
+    NOW=st.hitT0+at;render();
+    return figures;
+  }
+  try{
+    for(const h of [hrL,hrR,converted]){
+      const row=scene(h,.85)['F'+h.fielder];
+      check('rendered home run '+h.fielder,row&&bagDistance(row,FP[h.fielder])<.01);
+    }
+    const grounder=scene({res:'OUT',how:'GO',type:'gb',fielder:'SS',land:[-12,0,29]},.85).FSS;
+    const pop=scene({res:'OUT',how:'IF',type:'fb',fielder:'3B',land:[-20,0,21]},.85).F3B;
+    check('rendered shortstop grounder',grounder&&bagDistance(grounder,FP.SS)>1);
+    check('rendered infield fly',pop&&bagDistance(pop,FP['3B'])>1);
+  }finally{fig=drawFigure;NOW=frameTime}
+  const bases=[{b,p},null,null],patterns=new Map();
+  for(let z=19;z<=34;z+=1)for(let x=6;x<=31;x+=1)for(const T of [0.6,0.9,1.2,1.5]){
+    const play=groundPlay({fielder:'1B',land:[x,0,z],T},bases,0,b,true);
+    if(play.legs.length===2&&play.legs[0].base===1)patterns.set(play.legs[1].cov,play);
+    if(play.legs[0]?.base===0&&play.legs[1])check('tag after batter out',play.legs[1].tag);
+  }
+  for(const who of ['1B','P'])check('3–6–'+(who==='P'?1:3),patterns.get(who)?.legs[0].cov==='SS');
+  for(const outer of [0,1,2])for(const runners of [[1,0,0],[1,0,1],[1,1,1]]){
+    const h={fielder:'1B',land:[12,0,25],T:1.05,how:'GO',res:'OUT',dp:true},pit=fieldTeam().pitcher;
+    G.outs=outer;G.bases=runners.map(v=>v?{b,p:pit}:null);mkThrow(h);const first=h.force.legs[0];
+    const result=applyGroundPlay(h,{b,p:pit});
+    check('force '+outer+'/'+runners.join(''),!!first&&(G.outs<3||h.force.legs.at(-1).tag||result.sc.length===0));
+  }
+  G.outs=0;G.paP=[];G.bases=[null,null,null];G.halt=false;st.mode='ready';boardIntro=null;
+  bt.lineup[bt.idx]={...b,name:"'24 김도영"};
+  const sp=fieldTeam().pitcher,original=sp.name;sp.name="'85 김시진";sp.pc=0;
+  check('pitcher intro first',parkBoardTitle()==='칼제구 김시진');
+  NOW+=.8;
+  check('batter scoreboard',parkBoardTitle()==='슈퍼스타 김도영');
+  sp.name=original;
+  NOW+=1;G.paP=[{}];check('scoreboard restored',parkBoardTitle()===PARK.name);
+  setMinor(true);check('minor scoreboard',parkBoardTitle()===PARK.name);setMinor(false);
+  setMode(oldMode);showMajorSetup();
+  return {ver,marks:marks.length};
+};
+
+async function selectDraftPlayers(page){
+  for(let i=0;i<23;i++){
+    await page.wait('!!document.querySelector("[data-choose]:enabled")','pick '+(i+1),5000);
+    await page.eval('document.querySelector("[data-choose]:enabled").click()');
+  }
+}
+async function manualDraft(page){
+  await page.click('#mdS [data-m="game"]');await page.click('label[for="draftCheck"]');await page.click('#bPlay');
+  await selectDraftPlayers(page);
+  await page.wait('!!document.querySelector("#draftPlay:enabled")','ready all teams');
+  await page.click('#draftPlay');
+  assert.equal(await page.eval('G.draft && MODE==="game" && G.teams.every(t=>t.lineup.length===9&&t.bench.length===6&&t.bullpen.length===7&&!t.joined.length)'),true);
+  await page.eval('if(fieldTeam()!==G.teams[0]){G.half=1-G.half;updateHUD()}');
+  await page.eval('tacticModal()');
+  await page.click('#tP');await page.click('#mdp .it[data-j="0"]');
+  return await page.eval('fieldTeam().used.length===1&&fieldTeam().bullpen.length===6');
+}
+
+async function pvpTest(host,guest,mocked){
+  if(mocked)await Promise.all([host.eval('window.NET_BC=true'),guest.eval('window.NET_BC=true')]);
+  await Promise.all([host.click('#mdS [data-m="pvp"]'),guest.click('#mdS [data-m="pvp"]')]);
+  await host.click('#pvH');
+  const code=await host.wait("$('#pvS').textContent.match(/방 코드\\s+(\\d{4})/)?.[1]",'room code',20000);
+  await guest.eval("$('#pvC').value="+JSON.stringify(code));
+  await guest.click('#pvJ');
+  await Promise.all([host.wait('NET.on','host connected',20000),guest.wait('NETX.welcomed','guest welcomed',20000)]);
+  await host.click('#pvX');
+  await host.click('label[for="draftCheck"]');
+  await host.click('#bPlay');
+  await Promise.all([selectDraftPlayers(host),selectDraftPlayers(guest)]);
+  await Promise.all([host.wait('!!$("#draftCountdown")','host introduction'),guest.wait('!!$("#draftCountdown")','guest introduction')]);
+  const started=Date.now();
+  for(const tab of [host,guest])assert.equal(await tab.eval('document.querySelectorAll(".draft-intro li").length===9&&!!$(".draft-starter")'),true);
+  await Promise.all([host.wait('G?.draft&&!G.halt','host ready'),guest.wait('G?.draft&&!G.halt','guest ready')]);
+  assert(Date.now()-started>=5500,'Opponent introduction lasted about six seconds');
+  const pitcher=await host.eval('humanPitch()')?host:guest;
+  await pitcher.wait('!$("#btnPitch").disabled','first pitch enabled');
+  await pitcher.eval("$('#btnPitch').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}))");
+  await Promise.all([host.wait('!!st.pitch&&fieldTeam().pitcher.pc===1','host first pitch'),guest.wait('!!st.pitch&&fieldTeam().pitcher.pc===1','guest first pitch')]);
+  assert.equal(await host.eval('G.gameId'),await guest.eval('G.gameId'));
+  assert.deepEqual(host.errors,[]);assert.deepEqual(guest.errors,[]);
+  console.log('PvP room, dual draft, 6s lineups and first pitch passed using '+(mocked?'BroadcastChannel mock':'live MQTT relay')+'.');
+}
+
+async function main(){
+  const app=server();app.listen(0,'127.0.0.1');await once(app,'listening');
+  const url='http://127.0.0.1:'+app.address().port+(process.argv.includes('--preview')?'/versions/next.html':'/');
+  let chrome;
+  try{
+    chrome=await browser();
+    const page=await chrome.newPage(),started=Date.now();await page.open(url,390,844);
+    console.log('Phone-width setup ready in '+(Date.now()-started)+' ms (headless, local HTTP).');
+    const catalog=await page.eval('('+catalogChecks+')()');
+    assert.deepEqual(Object.values(catalog.years),Array(10).fill(10));assert.equal(catalog.runner.length,17);
+    assert.deepEqual(catalog.errors,[]);assert.equal(catalog.allStars.length,2);
+    console.log('Catalogue',JSON.stringify(catalog));
+    const automatic=await page.eval('('+draftsCheck+')()');
+    assert.deepEqual(automatic.bad,[]);assert.equal(automatic.reserved,true);
+    console.log('180 random user drafts, 40 COM/replays, final-slot reservations passed.');
+    console.log('Engine',await page.eval('('+engineChecks+')()'));
+    assert.equal(await page.eval("setTheme('night'); document.documentElement.dataset.theme"),'night');
+    for(const [width,height] of [[390,844],[768,1024]]){
+      await page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+      const teamOptions=await page.eval("$('#gA').value='2025 KBO'; $('#gA').dispatchEvent(new Event('change')); [innerWidth,$('#cA').options.length,document.documentElement.scrollWidth]");
+      assert.deepEqual(teamOptions,[width,11,width]);
+      await page.eval("rulesModal()");
+      const opened=await page.eval("(()=>{const buttons=[...document.querySelectorAll('.trait-rules button')],b=buttons[0],p=document.getElementById(b?.getAttribute('aria-controls'));if(!p)return false;const before=!p.textContent&&p.hidden;b.click();const during=!p.hidden&&p.textContent.length>0;b.click();return before&&during&&p.hidden&&[...document.querySelectorAll('.trait-rules h4')].map(x=>x.textContent).join('/')==='일반 특성/시너지 효과/고유 기술'})()");
+      assert.equal(opened,true);
+      await page.eval('closeModal();closeOverlay();showMajorSetup()');
+    }
+    await page.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+    assert.equal(await manualDraft(page),true);
+    console.log('Phone-width manual draft and live pitcher substitution passed.');
+    await page.eval('closeModal()');
+    const frame=await page.eval("new Promise(resolve=>{const d=[];let tail=performance.now();const tick=t=>{d.push(t-tail);tail=t;if(d.length===45){const n=d.sort((a,b)=>a-b);resolve({median:n[22],p95:n[42]})}else requestAnimationFrame(tick)};requestAnimationFrame(tick)})");
+    console.log('Draft field frame times',frame);
+    const finished=await page.eval('closeModal();fastForward(99);true');assert.equal(finished,true);
+    await page.wait('G?.over','draft match final score');
+    console.log('Draft match finished',await page.eval('G.teams.map(t=>t.name+" "+tot(t)).join(" / ")'));
+    assert.deepEqual(page.errors,[]);
+    page.socket.close();
+    if(process.argv.includes('--pvp')||process.argv.includes('--pvp-live')){
+      const mocked=!process.argv.includes('--pvp-live');
+      const second=mocked?chrome:await browser();
+      try{
+        const host=await chrome.newPage(),guest=await second.newPage();
+        await Promise.all([host.open(url,390,844),guest.open(url,768,1024)]);
+        await pvpTest(host,guest,mocked);
+        host.socket.close();guest.socket.close();
+      }finally{if(!mocked)second.close()}
+    }
+  }finally{chrome?.close();app.close()}
+}
+main().catch(e=>{console.error(e);process.exitCode=1});
