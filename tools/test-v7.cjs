@@ -112,31 +112,28 @@ const catalogChecks=()=>{
   return {years,runner,errors,allStars,pool:teams.length};
 };
 const draftsCheck=()=>{
-  const teams=draftCatalogue(),bad=[];
+  const teams=draftCatalogue(),bad=[],positions=[...BaseballDraft.BAT,...BaseballDraft.ARMS];
   for(let seed=1;seed<=180;seed++){
     const d=new BaseballDraft.Draft(teams,seed);
     const random=mulberry(seed^0xe713a4be);
-    for(let turn=0;turn<23;turn++){
+    for(let turn=0;turn<11;turn++){
       const round=d.draw();if(!round){bad.push([seed,'blocked']);break}
       const legal=d.candidates();
+      if(legal.some(p=>d.counts[p.pos])||(turn===10&&new Set(legal.map(p=>p.pos)).size!==1))bad.push([seed,'position limit']);
       const {card,pos}=legal[Math.floor(random()*legal.length)];
       if(!d.pick(round.no,card.key,pos)||d.pick(round.no,card.key,pos))bad.push([seed,'double pick']);
     }
     const r=d.roster();
-    if(!d.complete||!r||d.bat!==15||d.pit!==8||
-      BaseballDraft.FIELD.some(p=>d.counts[p]<1)||BaseballDraft.BAT.some(p=>d.counts[p]>2)||
-      !d.counts.SP||!d.counts.RP||d.ids.size!==23||r.lineup.length!==9||r.bench.length!==6||r.pitchers.length!==8||
-      new Set(r.lineup.map(x=>x.pos)).size!==9||r.pitchers[0].role!=='SP')bad.push([seed,'roster']);
+    if(!d.complete||!r||d.bat!==9||d.pit!==2||positions.some(p=>d.counts[p]!==1)||
+      d.ids.size!==11||r.lineup.length!==9||r.bench.length!==0||r.pitchers.length!==2||
+      r.lineup.map(x=>x.pos).join()!==BaseballDraft.BAT.join()||r.pitchers.map(p=>p.role).join()!=='SP,RP')bad.push([seed,'roster']);
   }
   for(let seed=0;seed<40;seed++) {
     const d=BaseballDraft.auto(teams,seed);
-    if(!d?.complete||!BaseballDraft.replay(teams,seed,d.log()))bad.push([seed,'COM/replay']);
+    if(!d?.complete||!BaseballDraft.replay(teams,seed,d.log())||
+      BaseballDraft.replay(teams,seed,d.log().concat(Array(12).fill(d.log()[0]))))bad.push([seed,'COM/replay']);
   }
-  const d=new BaseballDraft.Draft(teams,123);d.bat=14;d.pit=7;
-  for(const p of BaseballDraft.FIELD)d.counts[p]=+(p!=='C');
-  d.counts.SP=7;
-  const round=d.draw();
-  return {bad,reserved:d.candidates(round.team).every(p=>['C','RP'].includes(p.pos))};
+  return bad;
 };
 
 const engineChecks=()=>{
@@ -234,21 +231,23 @@ const engineChecks=()=>{
 };
 
 async function selectDraftPlayers(page){
-  for(let i=0;i<23;i++){
+  for(let i=0;i<11;i++){
     await page.wait('!!document.querySelector("[data-choose]:enabled")','pick '+(i+1),5000);
+    assert.equal(await page.eval('document.querySelector(".draft-track span").textContent'),'라운드 '+(i+1)+'/11');
     await page.eval('document.querySelector("[data-choose]:enabled").click()');
   }
+  await page.wait('document.querySelector(".draft-summary")?.childElementCount===11 || !!$("#draftCountdown")','11 player roster');
 }
 async function manualDraft(page){
   await page.click('#mdS [data-m="game"]');await page.click('label[for="draftCheck"]');await page.click('#bPlay');
   await selectDraftPlayers(page);
   await page.wait('!!document.querySelector("#draftPlay:enabled")','ready all teams');
   await page.click('#draftPlay');
-  assert.equal(await page.eval('G.draft && MODE==="game" && G.teams.every(t=>t.lineup.length===9&&t.bench.length===6&&t.bullpen.length===7&&!t.joined.length)'),true);
+  assert.equal(await page.eval('G.draft && MODE==="game" && G.teams.every(t=>t.lineup.length===9&&t.bench.length===0&&t.pitcher.role==="SP"&&t.bullpen.length===1&&t.bullpen[0].role==="RP"&&!t.joined.length)'),true);
   await page.eval('if(fieldTeam()!==G.teams[0]){G.half=1-G.half;updateHUD()}');
   await page.eval('tacticModal()');
   await page.click('#tP');await page.click('#mdp .it[data-j="0"]');
-  return await page.eval('fieldTeam().used.length===1&&fieldTeam().bullpen.length===6');
+  return await page.eval('fieldTeam().used.length===1&&fieldTeam().pitcher.role==="RP"&&fieldTeam().bullpen.length===0');
 }
 
 async function pvpTest(host,guest,mocked){
@@ -290,8 +289,8 @@ async function main(){
     assert.deepEqual(catalog.errors,[]);assert.equal(catalog.allStars.length,2);
     console.log('Catalogue',JSON.stringify(catalog));
     const automatic=await page.eval('('+draftsCheck+')()');
-    assert.deepEqual(automatic.bad,[]);assert.equal(automatic.reserved,true);
-    console.log('180 random user drafts, 40 COM/replays, final-slot reservations passed.');
+    assert.deepEqual(automatic,[]);
+    console.log('180 random user drafts and 40 COM/replays passed with exactly one card in each of 11 positions.');
     console.log('Engine',await page.eval('('+engineChecks+')()'));
     assert.equal(await page.eval("setTheme('night'); document.documentElement.dataset.theme"),'night');
     for(const [width,height] of [[390,844],[768,1024]]){

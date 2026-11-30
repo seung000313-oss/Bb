@@ -1,7 +1,7 @@
 /* 144-0-0: one deterministic draft state for the UI, COM and PvP replay. */
 const BaseballDraft=(()=>{
   const FIELD=['C','1B','2B','3B','SS','LF','CF','RF'];
-  const BAT=[...FIELD,'DH'], ARMS=['SP','RP'], LIMIT={bat:15,pit:8};
+  const BAT=[...FIELD,'DH'], ARMS=['SP','RP'], SIZE=BAT.length+ARMS.length;
   function seedRandom(seed){
     let a=seed>>>0;
     return ()=>{
@@ -23,17 +23,13 @@ const BaseballDraft=(()=>{
       this.pit=0;
       this.round=null;
     }
-    get missingField(){return FIELD.filter(pos=>!this.counts[pos])}
+    get missingBatters(){return BAT.filter(pos=>!this.counts[pos])}
     get missingArms(){return ARMS.filter(pos=>!this.counts[pos])}
-    get complete(){return this.bat===LIMIT.bat&&this.pit===LIMIT.pit&&!this.missingField.length&&!this.missingArms.length}
+    get complete(){return this.picks.length===SIZE}
     reason(card,pos) {
       if(this.ids.has(card.key))return {type:'duplicate'};
       if(!card.positions.includes(pos))return {type:'position'};
-      const pit=ARMS.includes(pos),group=pit?'pit':'bat',remaining=LIMIT[group]-this[group];
-      if(remaining===0)return {type:group};
-      if(!pit&&this.counts[pos]>=2)return {type:'max',pos};
-      const missing=pit?this.missingArms:this.missingField;
-      if(remaining<=missing.length&&!missing.includes(pos))return {type:'reserve',group,missing};
+      if(this.counts[pos])return {type:'filled',pos};
       return null;
     }
     candidates(team=this.round?.team) {
@@ -68,17 +64,12 @@ const BaseballDraft=(()=>{
     }
     roster() {
       if(!this.complete)return null;
-      const bat=this.picks.filter(p=>BAT.includes(p.pos));
-      const rank=(a,b)=>b.card.row.contact+b.card.row.power-a.card.row.contact-a.card.row.power;
-      const nine=FIELD.map(pos=>bat.filter(p=>p.pos===pos).sort(rank)[0]);
-      const dh=bat.filter(p=>!nine.includes(p)).sort(rank)[0];
-      nine.push(dh);
-      const convert=(p,pos=p.pos)=>({...p.card.row,pos,nat:p.card.positions.filter(x=>BAT.includes(x))});
-      const arms=this.picks.filter(p=>ARMS.includes(p.pos));
-      const sp=arms.find(p=>p.pos==='SP');
-      return {lineup:nine.map((p,i)=>convert(p,i===8?'DH':p.pos)),
-        bench:bat.filter(p=>!nine.includes(p)).map(p=>convert(p)),
-        pitchers:[sp,...arms.filter(p=>p!==sp)].map(p=>({...p.card.row,role:p.pos}))};
+      const cards=new Map(this.picks.map(({pos,card})=>[pos,card]));
+      return {
+        lineup:BAT.map(pos=>({...cards.get(pos).row,pos,nat:cards.get(pos).positions.slice()})),
+        bench:[],
+        pitchers:ARMS.map(role=>({...cards.get(role).row,role}))
+      };
     }
     log(){return this.picks.map(p=>[p.card.key,p.pos])}
   }
@@ -87,16 +78,13 @@ const BaseballDraft=(()=>{
     while(!draft.complete) {
       const round=draft.draw();
       if(!round)return null;
-      const available=draft.candidates();
-      const missing=[...draft.missingField,...draft.missingArms];
-      const needed=available.filter(p=>missing.includes(p.pos));
-      const {card,pos}=take(needed.length?needed:available,choose);
+      const {card,pos}=take(draft.candidates(),choose);
       if(!draft.pick(round.no,card.key,pos))return null;
     }
     return draft;
   }
   function replay(teams,seed,log){
-    if(!Array.isArray(log)||log.length!==23)return null;
+    if(!Array.isArray(log)||log.length!==SIZE)return null;
     const draft=new Draft(teams,seed);
     for(const entry of log){
       if(!Array.isArray(entry)||entry.length!==2||typeof entry[0]!=='string'||typeof entry[1]!=='string')return null;
@@ -105,5 +93,5 @@ const BaseballDraft=(()=>{
     }
     return draft.complete?draft:null;
   }
-  return {Draft,FIELD,BAT,ARMS,auto,replay};
+  return {Draft,FIELD,BAT,ARMS,SIZE,auto,replay};
 })();

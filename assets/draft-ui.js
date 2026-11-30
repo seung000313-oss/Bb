@@ -37,21 +37,23 @@ function draftMessages(reason){
   if(!reason)return '';
   switch(reason.type){
     case 'duplicate':return '이미 선택한 시즌 카드';
-    case 'max':return DRAFT_POS[reason.pos]+' 2명 선발 완료';
-    case 'bat':return '타자 15명 선발 완료';
-    case 'pit':return '투수 8명 선발 완료';
-    case 'reserve':return '남은 '+(reason.group==='bat'?'타자':'투수')+' 자리 · '+reason.missing.map(p=>DRAFT_POS[p]).join(', ')+' 필요';
+    case 'filled':return DRAFT_POS[reason.pos]+' 선발 완료';
     default:return '등록할 수 없는 포지션';
   }
 }
 function draftOrder(roster){return {...roster,lineup:battingOrder(roster.lineup)}}
+function draftRefreshNotice(){
+  modal('<h3>11인 드래프트 안내</h3><p>양쪽 모두 게임을 새로고침한 뒤 방에 다시 들어와 주세요.</p><button class="btn" id="draftNoticeClose">닫기</button>',
+    el=>el.querySelector('#draftNoticeClose').onclick=closeModal);
+}
 function draftBegin(mode){
+  if(mode==='pvp'&&NET.draftSize!==BaseballDraft.SIZE){draftRefreshNotice();return}
   const teams=draftCatalogue();
   const id=String(draftSeed())+'-'+Date.now(),seed=draftSeed(),opponentSeed=draftSeed();
   const state={id,teams,mode,seed,opponentSeed,game:{first:S.first,innings:S.innings,park:PARK.id},phase:'spin',local:new BaseballDraft.Draft(teams,seed)};
   DRAFT=state;closeModal();
   if(mode==='pvp'){
-    netSend({t:'draft-start',id,seed:opponentSeed,game:state.game});
+    netSend({t:'draft-start',id,size:BaseballDraft.SIZE,seed:opponentSeed,game:state.game});
   }else{
     setTimeout(()=>{if(DRAFT!==state)return;state.opponent=BaseballDraft.auto(teams,opponentSeed);if(!state.opponent){draftError(state);return}if(state.phase==='ready')draftScreen(state)},0);
   }
@@ -97,7 +99,7 @@ function draftSelect(state,round,card,pos){
 function draftScreen(state){
   if(DRAFT!==state)return;
   const draft=state.local,round=draft.round,ready=state.phase==='ready',pvp=state.mode==='pvp';
-  const missing=[...draft.missingField,...draft.missingArms].map(p=>DRAFT_POS[p]).join(' · ');
+  const missing=[...draft.missingBatters,...draft.missingArms].map(p=>DRAFT_POS[p]).join(' · ');
   let content='';
   if(state.phase==='pick'){
     const rows=round.team.cards.map((card,i)=>{
@@ -115,7 +117,7 @@ function draftScreen(state){
     content='<p class="draft-status" role="status">'+text+'</p><ol class="draft-summary">'+draft.picks.map(p=>'<li>'+esc(p.card.row.name)+' <small>'+DRAFT_POS[p.pos]+' · '+esc(p.team)+'</small></li>').join('')+'</ol>';
   }
   overlay('<section class="draft-ui"><div class="draft-head"><h3>144-0-0 드래프트</h3><button type="button" class="btn sm gray" id="draftCancel">취소</button></div>'+
-    '<div class="draft-track"><span>'+ (ready?'스쿼드 완성':'라운드 '+(round?.no||1)+'/23')+'</span><span>타자 '+draft.bat+'/15</span><span>투수 '+draft.pit+'/8</span></div>'+
+    '<div class="draft-track"><span>'+ (ready?'스쿼드 완성':'라운드 '+(round?.no||1)+'/'+BaseballDraft.SIZE)+'</span><span>타자 '+draft.bat+'/'+BaseballDraft.BAT.length+'</span><span>투수 '+draft.pit+'/'+BaseballDraft.ARMS.length+'</span></div>'+
     '<p class="draft-needs">필수 포지션 '+(missing||'충족')+'</p>'+
     (round?'<div class="draft-roll" role="status"><div><small>연도</small><b id="draftYear">'+(state.phase==='pick'?round.year:'—')+'</b></div><div><small>구단</small><b id="draftClub">'+(state.phase==='pick'?esc(draftClubName(round.team)):'—')+'</b></div></div>':'')+
     content+(ready&&!pvp?'<div class="row playbar"><button type="button" class="btn gold" id="draftPlay" '+(state.opponent?'':'disabled')+'>Play ball</button></div>':'')+
@@ -163,6 +165,9 @@ function draftPacket(m,host){
   if(!NET.on||MODE!=='pvp'||typeof m.id!=='string'||!/^[0-9]+-[0-9]+$/.test(m.id))return true;
   const state=DRAFT;
   if(m.t==='draft-start'&&!host&&!state&&!G&&!CLOSED_DRAFTS.has(m.id)&&Number.isInteger(m.seed)){
+    if(m.size!==BaseballDraft.SIZE){
+      CLOSED_DRAFTS.add(m.id);netSend({t:'draft-cancel',id:m.id});draftRefreshNotice();return true;
+    }
     const teams=draftCatalogue();
     DRAFT={id:m.id,teams,mode:'pvp',game:m.game,phase:'spin',local:new BaseballDraft.Draft(teams,m.seed)};
     closeModal();draftRound(DRAFT);return true;

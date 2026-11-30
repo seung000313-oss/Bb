@@ -2431,8 +2431,8 @@ NC,류진욱,투수,시즌 출전,구원투수,40,,,8.72,,,직구 146 (60.5%) / 
 <style>.trait-rules{margin-block:14px}.trait-rule{display:flex;gap:8px;align-items:center;margin-block:5px}.trait-rule button{flex:0 0 44px;min-height:44px;background:transparent;border:0;border-radius:6px;cursor:pointer}.trait-rule button:focus-visible{outline:2px solid currentColor}.trait-holders{margin:0 0 10px 52px;color:var(--muted,#8fc3c9);font-size:12px}</style>
 <script src="../assets/motion.js?v=7.0"></script>
 <script src="../assets/traits.js?v=7.0"></script>
-<script src="../assets/draft.js?v=7.0"></script>
-<script src="../assets/draft-ui.js?v=7.0"></script>
+<script src="../assets/draft.js?v=7.0&amp;draft=11"></script>
+<script src="../assets/draft-ui.js?v=7.0&amp;draft=11"></script>
 <script>
 /* ================= 유틸 ================= */
 const $=s=>document.querySelector(s);
@@ -4223,7 +4223,7 @@ function showMajorSetup(){setMinor(false);G=null;try{buildStands()}catch(e){}st.
   <div class="row"><span class="lbl">B팀</span><select id="spB" style="flex:1">${spOpts(1)}</select></div>
   <div class="row"><span class="lbl">화면</span><div class="seg" id="sgTh"><button data-th="classic">4.0 이전</button><button data-th="v4">현재</button><button data-th="mc">마인크래프트</button><button data-th="night">야간 네온</button></div></div>
   <h4>모드</h4><div class="modes" id="mdS">${MODES.map(([k,ic,n,d])=>`<button data-m="${k}" class="${MODE===k?'on':''}"><i>${ic}</i>${n}<small>${d}</small></button>`).join('')}</div>
-  <label class="draft-check" for="draftCheck"><input type="checkbox" id="draftCheck" ${DRAFT_CHECKED?'checked':''}>144-0-0 드래프트</label>
+  <label class="draft-check" for="draftCheck"><input type="checkbox" id="draftCheck" ${DRAFT_CHECKED?'checked':''}>144-0-0 드래프트 (11인)</label>
   <div class="status" id="mdI">${modeInfo()}</div>
   <div class="row"><button class="btn sm" id="bEA">📋 A팀 라인업·타순</button><button class="btn sm" id="bEB">📋 B팀 라인업·타순</button></div>
   <div class="row"><button class="btn sm gray" id="bArs">⚾ 선수 편집 (좌우·구종·구속)</button></div>
@@ -5237,7 +5237,7 @@ document.querySelector('nav').onclick=navAct;$('#moreMenu').onclick=navAct;docum
 var MINOR=false;   // v6.0 마이너 모드: 교체·작전·특성 없음
 const MODES=[['pitch','⚾','투수','조이스틱 투구'],['bat','🏏','타자','2인 번갈아'],['game','🏟','경기','A팀 공수'],['pvp','⚔','PvP','방 코드 1:1']];
 let MODE=LS.get('dny_mode','bat');if(!MODES.some(m=>m[0]===MODE))MODE='bat';
-const NET={on:false,host:false,me:0,code:'',opp:'',sent:false,took:false,dec:false,lk:'',over:false};
+const NET={on:false,host:false,me:0,code:'',opp:'',draftSize:0,sent:false,took:false,dec:false,lk:'',over:false};
 const NETX={mq:null,bc:null,buf:{},seen:0,jt:0,welcomed:false};
 let PAD_ON=false,PAD_KEY='',SX=1;st.aim={x:0,y:0.75};st.selP='';
 const PCODE={'CS싱커':'CSS','CS슬라이더':'CSL','YP체인지업':'YPC','MS투심':'MS2','MS스위퍼':'MSW','포심':'4FB','투심':'2FB','커터':'CUT','싱커':'SNK','슬라이더':'SLD','스위퍼':'SWP','커브':'CRV','너클커브':'KCV','체인지업':'CHG','스플리터':'SPL','포크':'FRK','서클체인지':'CCH','슬러브':'SLV','너클볼':'KNK','팜볼':'PLM','스크루볼':'SCR','슈트':'SHT','자이로볼':'GYR','종슬라이더':'VSL','킥체인지업':'KCH','프리즈비 슬라이더':'FRZ','업슛':'UPS'};
@@ -5305,7 +5305,7 @@ function netRecv(raw){let m;try{m=typeof raw==='string'?JSON.parse(raw):raw}catc
   try{(NET.host?hostMsg:guestMsg)(m)}catch(e){console.error(e)}}
 // 연결 확인(3초마다 신호, 15초 동안 없으면 끊김 처리)
 setInterval(()=>{if(!NET.on)return;netSend({t:'hb'});if(NETX.seen&&Date.now()-NETX.seen>15000){NETX.seen=0;netLost()}},3000);
-function netClose(){try{NETX.mq&&NETX.mq.close()}catch(e){}try{NETX.bc&&NETX.bc.close()}catch(e){}clearTimeout(NETX.jt);NETX.mq=NETX.bc=null;NETX.seen=0;NET.on=false;NET.code='';NET.opp='';updateModeTag()}
+function netClose(){try{NETX.mq&&NETX.mq.close()}catch(e){}try{NETX.bc&&NETX.bc.close()}catch(e){}clearTimeout(NETX.jt);NETX.mq=NETX.bc=null;NETX.seen=0;NET.on=false;NET.code='';NET.opp='';NET.draftSize=0;updateModeTag()}
 function netLost(){if(!NET.on)return;const wasHost=NET.host;NET.on=false;
   if(DRAFT){draftAbort(DRAFT,false);showBanner('상대 연결 끊김','out','방을 다시 만들어 주세요');return}
   if(wasHost&&G&&!G.over){setMode('game');showBanner('상대 연결 끊김','out','B팀은 컴퓨터가 이어서 해요')}
@@ -5322,10 +5322,10 @@ async function pvpHost(){netClose();NET.host=true;NET.me=0;NET.over=false;const 
   lobbyMsg('중계 서버에 연결하는 중…');
   NETX.mq=await mqOpen((t,s)=>{if(t===`dny5/${code}/h`)netRecv(s)});NETX.mq.sub(`dny5/${code}/h`);ready();return code}
 async function pvpJoin(code){netClose();NET.host=false;NET.me=1;NET.code=code;NET.over=false;
-  if(window.NET_BC){NETX.bc=new BroadcastChannel('dny-'+code);NETX.bc.onmessage=e=>{if(e.data.from==='h')netRecv(e.data.d)};NET.on=true;netSend({t:'hello',n:myNick()});return}
+  if(window.NET_BC){NETX.bc=new BroadcastChannel('dny-'+code);NETX.bc.onmessage=e=>{if(e.data.from==='h')netRecv(e.data.d)};NET.on=true;netSend({t:'hello',n:myNick(),draftSize:BaseballDraft.SIZE});return}
   lobbyMsg('중계 서버에 연결하는 중…');
   NETX.mq=await mqOpen((t,s)=>{if(t===`dny5/${code}/g`)netRecv(s)});NETX.mq.sub(`dny5/${code}/g`);NET.code=code;
-  lobbyMsg('방 찾는 중…');NET.on=true;let n=0;const tryHello=()=>{if(NETX.welcomed||!NETX.mq)return;if(n++>=4){NET.on=false;lobbyMsg('✖ 그 코드의 방이 없거나 방장이 응답하지 않아요');return}netSend({t:'hello',n:myNick()});NETX.jt=setTimeout(tryHello,2500)};
+  lobbyMsg('방 찾는 중…');NET.on=true;let n=0;const tryHello=()=>{if(NETX.welcomed||!NETX.mq)return;if(n++>=4){NET.on=false;lobbyMsg('✖ 그 코드의 방이 없거나 방장이 응답하지 않아요');return}netSend({t:'hello',n:myNick(),draftSize:BaseballDraft.SIZE});NETX.jt=setTimeout(tryHello,2500)};
   NETX.welcomed=false;setTimeout(tryHello,400)}
 function pvpModal(){modal(`<h3>⚔ PvP — 방 코드로 1:1</h3><p class="note">방장(A팀)이 팀·이닝·구장을 정하고 PLAY BALL을 눌러요. 참가자는 B팀. 공격 땐 SWING!, 수비 땐 조이스틱으로 던져요. 작전은 내 팀 선수 교체만 쓸 수 있어요.</p>
   <div class="row"><input id="pvN" maxlength="10" placeholder="닉네임 (최대 10자)" value="${esc(myNick())}" style="flex:1;font-size:18px;text-align:center" autocomplete="nickname"></div>
@@ -5340,7 +5340,7 @@ function pvpModal(){modal(`<h3>⚔ PvP — 방 코드로 1:1</h3><p class="note"
 function setupRefresh(){const e=document.getElementById('mdI');if(e)e.innerHTML=modeInfo()}
 function hostMsg(m){
   if(draftPacket(m,true))return;
-  if(m.t==='hello'){NET.on=true;NET.opp=nickClean(m.n)||'참가자';netSend({t:'welcome',n:myNick()||'방장',a:S.names[0],b:S.names[1],inn:S.innings,park:PARK&&PARK.name});lobbyMsg(`● <b>${esc(NET.opp)}</b> 님 연결됨! (방 ${NET.code})<br>설정을 마치고 PLAY BALL을 누르세요`);updateModeTag();setupRefresh();if(G)NET.lk='';return}
+  if(m.t==='hello'){NET.on=true;NET.draftSize=m.draftSize;NET.opp=nickClean(m.n)||'참가자';netSend({t:'welcome',n:myNick()||'방장',draftSize:BaseballDraft.SIZE,a:S.names[0],b:S.names[1],inn:S.innings,park:PARK&&PARK.name});lobbyMsg(`● <b>${esc(NET.opp)}</b> 님 연결됨! (방 ${NET.code})<br>설정을 마치고 PLAY BALL을 누르세요`);updateModeTag();setupRefresh();if(G)NET.lk='';return}
   if(!G||G.over)return;
   if(m.t==='pitch'){if(!G.halt&&st.mode==='ready'&&fieldTeam()===G.teams[1]&&!G.tacHold)startPitch(m.o);else if(G.tacHold){NET.lk=''}}
   else if(m.t==='hold'){if(batTeam()===G.teams[1]){G.tacHold=+m.v?1:0;NET.lk=''}}
@@ -5352,7 +5352,7 @@ function hostMsg(m){
   else if(m.t==='bunt'){if(batTeam()===G.teams[1]){if(!m.v)st.buntNext=false;else if(!st.swung)st.buntNext=m.k!=null?m.k:(buntSit()==='sac'?true:'drag')}}}
 function guestMsg(m){
   if(draftPacket(m,false))return;
-  if(m.t==='welcome'){NETX.welcomed=true;clearTimeout(NETX.jt);NET.opp=nickClean(m.n)||'방장';updateModeTag();lobbyMsg(`● 연결됨! 방장 <b>${esc(NET.opp)}</b> 님: ${esc(m.a)} vs <b>${esc(m.b)}</b>(내 팀) · ${m.inn}이닝 · ${esc(m.park||'')}<br>방장이 시작하면 경기가 열려요`);setupRefresh();return}
+  if(m.t==='welcome'){NETX.welcomed=true;NET.draftSize=m.draftSize;clearTimeout(NETX.jt);NET.opp=nickClean(m.n)||'방장';updateModeTag();lobbyMsg(`● 연결됨! 방장 <b>${esc(NET.opp)}</b> 님: ${esc(m.a)} vs <b>${esc(m.b)}</b>(내 팀) · ${m.inn}이닝 · ${esc(m.park||'')}<br>방장이 시작하면 경기가 열려요`);setupRefresh();return}
   if(m.t==='ban'){showBanner(...m.a);return}
   if(m.t==='snap')applySnap(m)}
 const ST_SYNC=['mode','wpNote','pitch','hit','buntNext','ballAnim','camMode','swung','whiff','foulDir','paEnd','tA','cp','cl'],ST_T=['until','fs','swingAt','hitT0','foulT0','buntAt'];
