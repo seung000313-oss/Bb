@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+
+const ROOT = path.resolve(__dirname, '..');
+const FILES = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.csv':'text/csv; charset=utf-8',
+  '.json':'application/json','.png':'image/png'};
+const delay = ms => new Promise(r=>setTimeout(r,ms));
+
+async function until(predicate, label, timeout=15000) {
+  const end=Date.now()+timeout;
+  while(Date.now()<end){
+    const result=await predicate();
+    if(result)return result;
+    await delay(50);
+  }
+  throw Error('Timed out: '+label);
+}
+class Page {
+  constructor(socket) {
+    this.socket=socket;this.id=0;this.waiting=new Map();this.errors=[];
+    socket.addEventListener('message',e=>{
+      const m=JSON.parse(e.data);
+      if(m.id){
+        const {resolve,reject}=this.waiting.get(m.id);this.waiting.delete(m.id);
+        if(m.error)reject(Error(m.error.message));else resolve(m.result);
+      }else if(m.method==='Runtime.exceptionThrown'){
+        this.errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);
+      }
+    });
+  }
+  send(method,params={}){
+    return new Promise((resolve,reject)=>{
+      const id=++this.id;this.waiting.set(id,{resolve,reject});
+      this.socket.send(JSON.stringify({id,method,params}));
+    });
+  }
+  async eval(expression){
+    const value=await this.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,userGesture:true});
+    if(value.exceptionDetails)throw Error(value.exceptionDetails.exception?.description||value.exceptionDetails.text);
+    return value.result?.value;
+  }
+  wait(expression,label,timeout){return until(()=>this.eval(expression),label,timeout)}
+  async click(sel){
+    await this.wait('!!document.querySelector('+JSON.stringify(sel)+')',sel);
+    await this.eval('document.querySelector('+JSON.stringify(sel)+').click()');
+  }
+  async open(url,width,height){
+    await this.send('Runtime.enable');
+    await this.send('Page.enable');
+    await this.send('Network.enable');
+    await this.send('Network.setBlockedURLs',{urls:['https://fonts.googleapis.com/*','https://fonts.gstatic.com/*']});
+    await this.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+    await this.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    await this.send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('dny_tut_done','1'); localStorage.setItem('dny_snd','{\"all\":0}');"});
+    await this.send('Page.navigate',{url});
+    try{await this.wait('!!document.querySelector("#stMa")','start page')}catch(e){throw Error([e.message,...this.errors,await this.eval('document.body.innerText.slice(-400)')].join('\n'))}
+    await this.click('#stMa');
+    await this.wait('!!document.querySelector("#bPlay")','major setup');
+  }
+}
+async function browser() {
+  const binary=process.env.BB_CHROME||
+    (process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':'chromium');
+  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'bb-v7-browser-'));
+  const processHandle=spawn(binary,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
+    '--disable-background-timer-throttling','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',windowsHide:true});
+  processHandle.on('error',e=>console.error(e.message));
+  const port=await until(()=>{
+    try{return Number(fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split(/\r?\n/)[0])}catch{return 0}
+  },'Chrome debugging port');
+  async function newPage(){
+    const endpoint='http://127.0.0.1:'+port;
+    const info=await fetch(endpoint+'/json/new?about:blank',{method:'PUT'}).then(r=>r.json());
+    const socket=new WebSocket(info.webSocketDebuggerUrl);
+    await once(socket,'open');
+    return new Page(socket);
+  }
+  return {newPage,close(){processHandle.once('exit',()=>fs.rmSync(profile,{recursive:true,force:true}));processHandle.kill()}};
+}
+
+module.exports={browser,Page,until};

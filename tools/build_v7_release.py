@@ -59,11 +59,15 @@ def standalone(html, getter):
     def inline_asset(match):
         data = getter(match.group(1))
         return "<script>\n" + re.sub(r"</script", r"<\\/script", data, flags=re.I) + "\n</script>"
+    html = re.sub(r'<link rel="stylesheet" href="(assets/player-db-editor.css)\?v=[^"]+">',
+                  lambda m: "<style>\n" + getter(m.group(1)) + "\n</style>", html)
     html = re.sub(r'<script src="(assets/[^"?]+)\?v=[^"]+"></script>', inline_asset, html)
-    if "data/kbo-seasons.csv" in html:
-        data = getter("data/kbo-seasons.csv")
-        html = html.replace('<script type="text/plain" id="kboData">',
-            '<script type="text/plain" id="csv:data/kbo-seasons.csv">\n'+data+'</script>\n<script type="text/plain" id="kboData">', 1)
+    # Embed the same catalog for a standalone release opened from disk.
+    blocks = []
+    for name in ("player-db", "player-db-schema"):
+        payload = getter("data/" + name + ".json").replace("<", r"\u003c")
+        blocks.append(f'<script type="application/json" id="{name}-snapshot">{payload}</script>')
+    html = html.replace('<datalist id="clubs">', "\n".join(blocks) + '<datalist id="clubs">', 1)
     return re.sub(r'(href=")(?=manifest\.json|icons/)', r"\1../", html)
 
 def pages():
@@ -73,6 +77,7 @@ def pages():
     version = re.search(r'class="ver">(v[\d.]+)<', html)[1]
     write(f"versions/{version}.html", release)
     source = html.replace('src="assets/', 'src="../assets/').replace('data/kbo-seasons.csv', '../data/kbo-seasons.csv')
+    source = source.replace('href="assets/player-db-editor.css', 'href="../assets/player-db-editor.css')
     source = source.replace('href="manifest.json"', 'href="../manifest.json"').replace('href="icons/', 'href="../icons/')
     write(f"versions/{version}.src.html", source)
 

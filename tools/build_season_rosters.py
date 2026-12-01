@@ -168,7 +168,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="Show roster gaps and do not save")
     args = parser.parse_args()
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    exact, career, prior, pitch_roles = local_evidence(html)
+    exact, career, prior, pitch_roles = local_evidence(html + (ROOT / "tools/legacy-rosters.html").read_text(encoding="utf-8"))
     overrides = json.loads((ROOT / "data" / "kbo-field-positions.json").read_text(encoding="utf-8"))
     pools = collections.defaultdict(list)
     names_by_season = collections.defaultdict(set)

@@ -339,7 +339,7 @@ async function main(){
     const automatic=await page.eval('('+draftsCheck+')()');
     assert.deepEqual(automatic,[]);
     console.log('180 random user drafts and 40 COM/replays passed with exactly one card in each of 11 positions.');
-    console.log('Trait edit and measured pitch cards',await page.eval('('+traitProfileChecks+')()'));
+    console.log('Trait edit and measured pitch cards',await page.eval('(()=>{'+fs.readFileSync(path.join(ROOT,'assets/pitch-profiles.js'),'utf8')+';return ('+traitProfileChecks+')()})()'));
     console.log('Engine',await page.eval('('+engineChecks+')()'));
     assert.equal(await page.eval("setTheme('night'); document.documentElement.dataset.theme"),'night');
     for(const [width,height] of [[390,844],[768,1024]]){

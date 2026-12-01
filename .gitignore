@@ -29,3 +29,7 @@ game28.dta
 
 # Log files
 warnings.log
+
+# Private editor credentials, atomic-write locks and automatic DB backups
+.player-db/
+data/player-db.json.*.tmp

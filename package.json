@@ -1,0 +1,10 @@
+{
+  "name": "bb-player-db",
+  "private": true,
+  "scripts": {
+    "start": "node tools/player-db-server.cjs",
+    "test": "node --test tools/player-db-store.test.cjs && node tools/test-player-editor.cjs",
+    "test:game": "node tools/test-v7.cjs"
+  },
+  "engines": {"node": ">=22"}
+}

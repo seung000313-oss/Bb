@@ -1,0 +1,113 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const EDITABLE = ['hand','pos','nat','role','cl','arm','velo','veloAvg','veloModel','arsenal','contact','power','control','stuff','stamina','games','avg','hr','era','speed','dbTraits','dbTraitsExact'];
+class StoreError extends Error { constructor(status,message){super(message);this.status=status} }
+const fail = message => {throw new StoreError(422,message)};
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function validatePatch(old,patch,schema){
+  if(!patch||Array.isArray(patch)||typeof patch!=='object')fail('변경 데이터가 올바르지 않습니다.');
+  for(const k of Object.keys(patch))if(!EDITABLE.includes(k))fail('수정할 수 없는 필드: '+k);
+  const p={...old,...patch};
+  for(const [k,v] of Object.entries(patch)) {
+    if(equal(v,old[k]))continue; // Preserve pre-existing legacy values without coercion.
+    if(['contact','power','control','stuff','stamina','velo','games','avg','hr','era','speed'].includes(k)) {
+      if(v===null&&['avg','hr','era','games','speed'].includes(k))continue;
+      const [min,max]=schema.ranges[k];
+      if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max||(!['avg','era'].includes(k)&&!Number.isInteger(v)))fail(`${k}: ${min}~${max}${['avg','era'].includes(k)?'':' 정수'} 범위로 입력하세요.`);
+    }
+    if(k==='hand'&&!(old.isP?['L','R']:['','L','R','S']).includes(v))fail('투타 방향이 올바르지 않습니다.');
+    if(k==='pos'&&!['',...schema.positions,'IF','OF','PH','PR','UT'].includes(v))fail('포지션이 올바르지 않습니다.');
+    if(k==='nat'&&(!Array.isArray(v)||v.some(n=>!schema.positions.includes(n))||new Set(v).size!==v.length))fail('본 포지션 목록이 올바르지 않습니다.');
+    if(k==='role'&&!['','SP','RP'].includes(v))fail('보직은 SP 또는 RP입니다.');
+    if(k==='arm'&&!['over','side','under'].includes(v))fail('투구폼이 올바르지 않습니다.');
+    if(['cl','veloAvg','veloModel','dbTraitsExact'].includes(k)&&typeof v!=='boolean')fail(k+': 참/거짓 값이 필요합니다.');
+    if(old.isP&&['contact','power','pos','nat','avg','hr','speed'].includes(k))fail('타자 전용 필드: '+k);
+    if(!old.isP&&['control','stuff','stamina','velo','arm','role','cl','arsenal','veloAvg','veloModel','era'].includes(k))fail('투수 전용 필드: '+k);
+    if(k==='arsenal') {
+      if(!Array.isArray(v)||v.length<1||v.length>schema.maxPitches)fail('구종은 1~'+schema.maxPitches+'개가 필요합니다.');
+      const names=new Set();
+      for(const a of v){
+        if(!a||!schema.pitches.includes(a.n)||names.has(a.n))fail('알 수 없거나 중복된 구종입니다.');names.add(a.n);
+        const [min,max]=schema.ranges.pitchVelocity;
+        if(!Number.isInteger(a.v)||a.v<min||a.v>max)fail(`구속은 ${min}~${max} km/h 정수입니다.`);
+        if(a.u!=null&&(typeof a.u!=='number'||!Number.isFinite(a.u)||a.u<0||a.u>100))fail('구사율은 0~100% 또는 빈칸입니다.');
+      }
+    }
+  }
+  if(('dbTraits' in patch&&!equal(p.dbTraits,old.dbTraits))||patch.dbTraitsExact===true&&!old.dbTraitsExact||p.dbTraitsExact&&['role','pos','arsenal'].some(k=>k in patch&&!equal(p[k],old[k]))) {
+    if(!Array.isArray(p.dbTraits)||new Set(p.dbTraits).size!==p.dbTraits.length)fail('특성 목록이 올바르지 않습니다.');
+    const counts={normal:0,unique:0,synergy:0};
+    for(const name of p.dbTraits) {
+      const t=schema.traits.find(t=>t.name===name);if(!t)fail('정의되지 않은 특성: '+name);
+      if(t.role!=='both'&&t.role!==(p.isP?'P':'B'))fail('투타 구분에 맞지 않는 특성: '+name);
+      const r=t.restriction;
+      if(r?.role&&p.role&&r.role!==p.role)fail('보직에 맞지 않는 특성: '+name);
+      if(r?.pos&&p.pos&&!r.pos.includes(p.pos))fail('포지션에 맞지 않는 특성: '+name);
+      if(t.requires&&p.arsenal?.length&&!p.arsenal.some(a=>new RegExp(t.requires).test(a.n)))fail('필요 구종이 없는 특성: '+name);
+      counts[t.category]++;
+    }
+    if(counts.unique>1||counts.synergy>2||counts.normal>3-Math.max(0,counts.synergy-1))fail('특성 한도: 일반 3개, 고유 1개, 시너지 2개 (시너지 2개이면 일반 2개).');
+    if('dbTraits' in patch&&!equal(p.dbTraits,old.dbTraits)&&!('dbTraitsExact' in patch))p.dbTraitsExact=true;
+  }
+  // Preserve unknown pitch attributes as well as unknown player attributes.
+  if(patch.arsenal)p.arsenal=patch.arsenal.map(a=>({...old.arsenal?.find(x=>x.n===a.n),...a}));
+  if(old.sourceKind==='special'&&patch.arsenal)p.ars=p.arsenal;
+  return p;
+}
+function createStore(root){
+  const file=path.join(root,'data/player-db.json'),state=path.join(root,'.player-db'),backups=path.join(state,'backups');
+  fs.mkdirSync(backups,{recursive:true,mode:0o700});
+  const schema=JSON.parse(fs.readFileSync(path.join(root,'data/player-db-schema.json'),'utf8'));
+  let cached;
+  function snapshot(raw,catalog){
+    return {raw,catalog,version:crypto.createHash('sha256').update(raw).digest('hex')};
+  }
+  function fingerprint(){
+    const stat=fs.statSync(file,{bigint:true});
+    return [stat.ino,stat.size,stat.mtimeNs,stat.ctimeNs].join('/');
+  }
+  function read(){
+    const stamp=fingerprint();
+    if(cached?.stamp===stamp)return cached.value;
+    const raw=fs.readFileSync(file);
+    const value=snapshot(raw,JSON.parse(raw));
+    cached={stamp,value};
+    return value;
+  }
+  function syncWrite(target,raw,flag='wx') {const fd=fs.openSync(target,flag,0o600);try{fs.writeFileSync(fd,raw);fs.fsyncSync(fd)}finally{fs.closeSync(fd)}}
+  function syncDirectory(dir){if(process.platform==='win32')return;const fd=fs.openSync(dir,'r');try{fs.fsyncSync(fd)}finally{fs.closeSync(fd)}}
+  function write(catalog,raw){
+    const backup=Date.now()+'-'+crypto.randomBytes(4).toString('hex')+'.json';
+    syncWrite(path.join(backups,backup),raw);syncDirectory(backups);
+    const tmp=file+'.'+crypto.randomBytes(6).toString('hex')+'.tmp';
+    const next=Buffer.from(JSON.stringify(catalog,null,2)+'\n');
+    try{syncWrite(tmp,next);fs.renameSync(tmp,file);syncDirectory(path.dirname(file))}
+    finally{if(fs.existsSync(tmp))fs.unlinkSync(tmp)}
+    const value=snapshot(next,catalog);
+    cached={stamp:fingerprint(),value};
+    return {...value,backup};
+  }
+  function mutate(version,operation){
+    const lock=path.join(state,'write.lock');let fd;
+    try{fd=fs.openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw new StoreError(409,'다른 저장 작업이 진행 중입니다. 잠시 후 다시 시도하세요.');throw e}
+    try{
+      const current=read();if(current.version!==version)throw new StoreError(409,'다른 창에서 DB가 변경되었습니다. 새로 불러온 뒤 다시 편집하세요.');
+      const next=operation(current.catalog);next.revision=current.catalog.revision+1;
+      return write(next,current.raw);
+    }finally{fs.closeSync(fd);fs.unlinkSync(lock)}
+  }
+  return {read,schema,backups,
+    patch(id,patch,version){return mutate(version,c=>{const i=c.players.findIndex(p=>p.dbId===id);if(i<0)throw new StoreError(404,'선수를 찾을 수 없습니다.');const players=c.players.slice();players[i]=validatePatch(players[i],patch,schema);return{...c,players}})},
+    clearTraits(version){
+      return mutate(version,catalog=>({...catalog,players:catalog.players.map(player=>({
+        ...player,dbTraits:[],dbTraitsExact:true,
+        ...(Array.isArray(player.traits)?{traits:[]}:{}),
+      }))}));
+    },
+    listBackups(){return fs.readdirSync(backups).filter(n=>/^\d+-[a-f0-9]+\.json$/.test(n)).sort().reverse()},
+    restore(name,version){if(!/^\d+-[a-f0-9]+\.json$/.test(name))throw new StoreError(400,'백업 이름이 올바르지 않습니다.');return mutate(version,c=>{const b=JSON.parse(fs.readFileSync(path.join(backups,name),'utf8'));if(b.schemaVersion!==1||!Array.isArray(b.players)||new Set(b.players.map(p=>p.dbId)).size!==b.players.length)fail('손상된 백업입니다.');return{...b}})}
+  };
+}
+module.exports={createStore,validatePatch,EDITABLE,StoreError};

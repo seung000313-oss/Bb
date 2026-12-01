@@ -1,0 +1,26 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {createStore,validatePatch}=require('./player-db-store.cjs');
+const ROOT=path.resolve(__dirname,'..'),schema=JSON.parse(fs.readFileSync(path.join(ROOT,'data/player-db-schema.json')));
+function fixture(t){const root=fs.mkdtempSync(path.join(os.tmpdir(),'bb-store-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));fs.mkdirSync(path.join(root,'data'));fs.copyFileSync(path.join(ROOT,'data/player-db-schema.json'),path.join(root,'data/player-db-schema.json'));const p={dbId:'stable',playerId:'original',name:'test',team:'club',isP:true,hand:'R',stuff:75,control:70,stamina:80,velo:150,role:'SP',dbTraits:[],unknown:{keep:[1,2]},arsenal:[{n:'포심',v:150,u:100,future:'retain'}]};fs.writeFileSync(path.join(root,'data/player-db.json'),JSON.stringify({schemaVersion:1,revision:0,players:[p],future:{unchanged:true}}));return{root,store:createStore(root),p}}
+test('atomic save preserves identities and unknown fields, survives reopening, and restores a durable backup',t=>{
+ const {root,store,p}=fixture(t),before=store.read();
+ const r=store.patch(p.dbId,{stuff:81,arsenal:[{n:'포심',v:151,u:100}]},before.version);
+ const reopened=createStore(root).read();assert.equal(reopened.catalog.players[0].stuff,81);assert.equal(reopened.catalog.players[0].playerId,'original');assert.deepEqual(reopened.catalog.players[0].unknown,p.unknown);assert.equal(reopened.catalog.players[0].arsenal[0].future,'retain');assert.deepEqual(reopened.catalog.future,{unchanged:true});
+ assert.deepEqual(JSON.parse(fs.readFileSync(path.join(store.backups,r.backup))),before.catalog);
+ const restored=store.restore(r.backup,reopened.version);assert.deepEqual(restored.catalog.players[0],p);assert.equal(store.listBackups().length,2);
+});
+test('stale saves, invalid IDs, malformed values and locked stores leave disk unchanged',t=>{
+ const {store,p,root}=fixture(t),before=store.read();
+ for(const patch of [{stuff:NaN},{stuff:101},{stuff:'80'},{dbId:'changed'},{playerId:'changed'},{arsenal:[]},{arsenal:[{n:'bad',v:140}]},{arsenal:[{n:'포심',v:176}]},{hand:'S'},{dbTraits:['거포']}])assert.throws(()=>store.patch(p.dbId,patch,before.version));
+ assert.throws(()=>store.patch('missing',{stuff:80},before.version));assert.throws(()=>store.patch(p.dbId,{stuff:80},'stale'));
+ fs.writeFileSync(path.join(root,'.player-db/write.lock'),'');assert.throws(()=>store.patch(p.dbId,{stuff:80},before.version));fs.unlinkSync(path.join(root,'.player-db/write.lock'));
+ assert.equal(store.read().version,before.version);assert.equal(store.listBackups().length,0);
+});
+test('trait validation honors role, repertoire, categories and precise removals',()=>{
+ const p={isP:true,role:'SP',dbTraits:['파이어볼러'],arsenal:[{n:'포심',v:150}]};
+ assert.deepEqual(validatePatch(p,{dbTraits:[]},schema).dbTraits,[]);assert.equal(validatePatch(p,{dbTraits:[]},schema).dbTraitsExact,true);
+ assert.throws(()=>validatePatch(p,{dbTraits:['12-6']},schema));assert.throws(()=>validatePatch(p,{dbTraits:['파이널보스']},schema));
+ assert.equal(validatePatch(p,{dbTraits:['닥터K']},schema).dbTraits[0],'닥터K');
+});
