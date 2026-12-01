@@ -346,7 +346,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <body>
 <div id="app">
   <header class="top">
-    <div class="logo">동네야구<span>3D</span><small class="ver">v7.1</small></div>
+    <div class="logo">동네야구<span>3D</span><small class="ver">v7.2</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -8402,6 +8402,41 @@ const MOTD={"over":{"keys":["hipL","hipR","pel","neck","head","shL","shR","knL",
 
 </script>
 <script>
+// KBO regular-season pitch profiles. Sources and method: data/KBO-SOURCES.md.
+const KBO_PITCH_PROFILES=Object.freeze({
+"2020년대 올스타":{"55730|'25 폰세":[["포심",154,46.0],["체인지업",141,18.1],["커브",131,17.6],["슬라이더",144,12.9],["커터",145,5.4]],"53913|'23 페디":[["투심",150,35.0],["커브",131,32.9],["커터",143,19.4],["체인지업",140,12.7]]},
+"2022 키움":{"68341|'22 안우진":[["포심",153,43.3],["슬라이더",142,29.7],["커브",129,16.2],["체인지업",134,10.8]]},
+"2023 KIA":{"77637|'23 양현종":[["포심",142,54.0],["체인지업",129,24.6],["슬라이더",128,18.9],["커브",119,2.5]],"62754|'23 임기영":[["체인지업",125,39.7],["포심",137,36.9],["슬라이더",129,18.3],["투심",135,5.1]],"50662|'23 정해영":[["포심",143,63.8],["포크",134,18.2],["슬라이더",131,18.0]]},
+"2023 KT":{"64001|'23 고영표":[["체인지업",116,39.1],["포심",134,28.1],["투심",134,18.0],["커브",113,11.5],["슬라이더",122,3.3]],"52043|'23 벤자민":[["포심",144,40.7],["커터",137,24.7],["슬라이더",127,24.3],["투심",139,5.5],["체인지업",133,4.8]],"52060|'23 박영현":[["포심",145,60.3],["체인지업",126,27.2],["슬라이더",127,12.5]],"65062|'23 김재윤":[["포심",143,71.3],["슬라이더",125,19.7],["포크",131,9.0]]},
+"2023 NC":{"53913|'23 페디":[["투심",150,35.0],["커브",131,32.9],["커터",143,19.4],["체인지업",140,12.7]],"68900|'23 김영규":[["포심",145,48.0],["슬라이더",135,35.1],["포크",134,16.9]],"77211|'23 이용찬":[["포심",146,48.2],["포크",130,45.1],["커브",123,4.9],["슬라이더",134,1.8]]},
+"2023 SSG":{"77829|'23 김광현":[["슬라이더",131,36.7],["포심",144,30.1],["체인지업",128,22.9],["커브",111,10.3]],"50859|'23 오원석":[["포심",142,47.9],["슬라이더",131,29.7],["체인지업",128,13.2],["커브",114,8.1],["투심",139,1.1]],"73211|'23 노경은":[["슬라이더",136,28.1],["포심",145,27.0],["포크",132,25.8],["투심",144,14.9],["커브",112,4.2]],"61895|'23 서진용":[["포심",143,50.4],["포크",130,49.6]]},
+"2023 두산":{"69045|'23 알칸타라":[["포심",150,49.6],["포크",135,28.6],["슬라이더",136,18.2],["커브",124,2.4],["체인지업",136,1.2]],"67246|'23 김명신":[["포심",142,49.2],["포크",128,20.5],["슬라이더",126,17.4],["커브",115,12.9]],"61643|'23 홍건희":[["포심",146,56.0],["슬라이더",135,39.3],["커브",119,2.9],["포크",135,1.8]]},
+"2023 롯데":{"52528|'23 반즈":[["포심",144,35.6],["슬라이더",129,33.0],["체인지업",127,22.9],["투심",143,8.5]],"64021|'23 박세웅(투1)":[["포심",146,40.3],["슬라이더",134,23.3],["커브",121,18.9],["포크",130,12.3],["커터",135,5.2]],"63543|'23 구승민":[["포크",132,45.2],["포심",145,43.8],["슬라이더",134,11.0]],"62528|'23 김원중":[["포심",147,44.6],["포크",133,42.3],["커브",118,13.1]]},
+"2023 삼성":{"50404|'23 뷰캐넌":[["커터",142,37.8],["체인지업",132,21.4],["커브",124,15.9],["투심",147,12.6],["포심",146,12.3]],"69446|'23 원태인":[["포심",144,41.0],["체인지업",124,26.1],["슬라이더",133,25.0],["커터",138,4.2],["커브",112,3.7]],"60146|'23 이승현(투2)":[["포심",142,50.2],["슬라이더",131,27.8],["체인지업",120,13.0],["포크",130,9.0]],"75421|'23 오승환":[["포심",144,46.4],["슬라이더",134,27.5],["포크",136,14.8],["커브",118,10.2],["투심",135,1.1]]},
+"2023 키움":{"68341|'23 안우진":[["포심",153,50.5],["슬라이더",142,26.1],["커브",129,15.3],["체인지업",136,8.1]],"53375|'23 후라도":[["포심",146,30.4],["투심",145,25.2],["체인지업",133,17.7],["커브",130,14.8],["커터",138,11.9]],"67391|'23 김재웅":[["포심",140,62.8],["체인지업",129,18.3],["슬라이더",131,15.6],["커브",120,3.3]],"78352|'23 임창민":[["포심",142,46.4],["슬라이더",132,37.2],["포크",133,16.4]]},
+"2023 한화":{"52720|'23 페냐":[["포심",145,40.2],["체인지업",133,31.3],["커브",129,16.6],["투심",145,7.9],["슬라이더",130,4.0]],"65769|'23 김범수":[["포심",148,42.6],["슬라이더",137,38.1],["커브",122,10.6],["체인지업",136,8.7]],"67703|'23 박상원":[["포심",148,54.9],["포크",134,36.3],["슬라이더",133,8.8]]},
+"2024 KT":{"69032|'24 쿠에바스":[["포심",146,31.2],["커터",138,23.4],["슬라이더",128,19.5],["체인지업",132,13.3],["투심",145,12.6]],"52043|'24 벤자민":[["포심",146,39.7],["슬라이더",130,28.3],["커터",138,24.0],["커브",124,5.8],["체인지업",132,2.2]],"68043|'24 김민":[["투심",148,49.5],["슬라이더",133,45.3],["포심",148,5.2]],"52060|'24 박영현":[["포심",146,68.9],["체인지업",125,25.0],["슬라이더",132,6.1]]},
+"2024 LG":{"67143|'24 손주영":[["포심",144,51.0],["슬라이더",130,24.2],["커브",118,14.8],["포크",131,10.0]],"54134|'24 엔스":[["포심",148,48.5],["커터",136,21.0],["커브",120,13.6],["체인지업",129,13.2],["슬라이더",132,3.7]],"75867|'24 김진성":[["포크",124,52.1],["포심",140,46.4],["슬라이더",130,1.5]],"50106|'24 유영찬":[["포심",148,53.6],["슬라이더",134,26.6],["포크",136,19.8]]},
+"2024 NC":{"54930|'24 하트":[["포심",145,27.7],["슬라이더",129,21.4],["투심",145,21.1],["체인지업",131,17.5],["커터",137,12.3]],"68900|'24 김영규":[["슬라이더",134,46.5],["포심",144,43.6],["포크",131,9.9]],"77211|'24 이용찬":[["포크",129,44.6],["포심",145,44.0],["슬라이더",132,7.3],["커브",124,4.1]]},
+"2024 SSG":{"77829|'24 김광현":[["슬라이더",132,36.7],["포심",144,32.8],["체인지업",127,16.3],["커브",112,14.2]],"73211|'24 노경은":[["포심",144,31.2],["슬라이더",136,26.6],["포크",132,26.3],["투심",143,10.3],["커브",114,5.6]],"62869|'24 문승원":[["포심",147,48.4],["슬라이더",135,37.4],["포크",131,6.7],["커브",118,5.5],["체인지업",122,2.0]]},
+"2024 두산":{"68220|'24 곽빈":[["포심",148,42.8],["슬라이더",134,24.0],["커브",119,18.3],["체인지업",129,14.9]],"52204|'24 이병헌(투)":[["포심",146,55.6],["슬라이더",133,39.2],["체인지업",133,5.2]],"54263|'24 김택연":[["포심",148,74.9],["슬라이더",133,18.5],["포크",138,2.9],["커브",120,2.2],["체인지업",134,1.5]]},
+"2024 롯데":{"52528|'24 반즈":[["슬라이더",130,33.2],["포심",143,31.0],["체인지업",128,24.3],["투심",142,11.5]],"53546|'24 윌커슨":[["포심",144,33.5],["커터",139,25.8],["체인지업",134,21.7],["슬라이더",132,10.1],["커브",122,8.9]],"76430|'24 김태혁":[["포심",142,36.8],["포크",127,19.6],["슬라이더",130,17.0],["투심",143,13.4],["체인지업",127,13.2]],"62528|'24 김원중":[["포크",133,49.6],["포심",146,44.8],["커브",116,5.6]]},
+"2024 삼성":{"54452|'24 코너":[["포심",146,48.6],["슬라이더",132,39.1],["체인지업",127,9.2],["커브",124,2.0],["커터",132,1.1]],"69446|'24 원태인":[["포심",144,44.7],["체인지업",125,23.0],["슬라이더",134,22.5],["커터",135,5.3],["커브",116,4.5]],"78352|'24 임창민":[["포심",140,52.9],["슬라이더",131,28.8],["포크",131,18.3]],"75421|'24 오승환":[["포심",143,42.7],["슬라이더",133,31.8],["포크",136,16.5],["커브",117,9.0]]},
+"2024 키움":{"53375|'24 후라도":[["포심",146,36.5],["체인지업",133,20.4],["투심",144,20.2],["슬라이더",135,12.7],["커브",130,10.2]],"54354|'24 헤이수스":[["포심",148,41.7],["체인지업",136,19.9],["투심",148,15.2],["슬라이더",134,14.5],["커브",125,8.7]],"67828|'24 김성민":[["투심",136,59.4],["커브",121,25.8],["체인지업",122,14.8]],"52330|'24 주승우":[["포심",147,34.6],["투심",148,30.7],["포크",137,22.8],["슬라이더",135,10.0],["커브",130,1.9]]},
+"2024 한화":{"76715|'24 류현진":[["포심",142,42.9],["체인지업",127,23.9],["커브",111,16.3],["커터",135,12.8],["투심",143,4.1]],"61666|'24 한승혁":[["포심",147,50.7],["슬라이더",134,20.6],["포크",135,15.6],["커브",117,13.1]],"65707|'24 주현상":[["포심",144,54.4],["슬라이더",134,21.1],["체인지업",128,18.3],["커브",123,6.2]]},
+"2025 KIA":{"54640|'25 네일":[["투심",148,35.0],["슬라이더",134,21.2],["체인지업",140,21.1],["스위퍼",135,11.9],["커터",143,10.8]],"55633|'25 올러":[["포심",150,43.1],["슬라이더",136,28.0],["체인지업",140,13.2],["투심",150,8.9],["커브",129,6.8]],"63342|'25 조상우":[["포심",145,35.3],["슬라이더",129,32.2],["투심",145,22.4],["포크",138,10.1]],"50662|'25 정해영":[["포심",148,55.7],["슬라이더",135,28.1],["포크",135,16.2]]},
+"2025 KT":{"64001|'25 고영표":[["체인지업",117,46.9],["투심",135,35.7],["커브",117,9.6],["커터",127,5.4],["포심",134,2.4]],"50030|'25 소형준":[["투심",145,51.1],["커터",139,27.4],["체인지업",132,18.0],["커브",124,3.5]],"54063|'25 원상현":[["포심",147,48.3],["체인지업",129,37.1],["커브",130,14.6]],"52060|'25 박영현":[["포심",147,67.1],["체인지업",129,25.8],["슬라이더",136,7.1]]},
+"2025 NC":{"55903|'25 라일리":[["포심",150,46.6],["슬라이더",137,24.0],["커브",132,17.1],["포크",134,12.3]],"55912|'25 로건":[["포심",145,33.7],["슬라이더",127,23.8],["커터",138,18.9],["체인지업",128,16.6],["투심",141,7.0]],"64995|'25 배재환":[["포심",147,49.5],["포크",141,27.9],["슬라이더",133,22.6]],"65949|'25 류진욱":[["포심",147,57.3],["포크",137,31.6],["커터",139,11.1]]},
+"2025 SSG":{"54833|'25 앤더슨":[["포심",153,51.9],["커브",128,21.0],["체인지업",143,19.8],["슬라이더",135,5.6],["커터",142,1.7]],"77829|'25 김광현":[["슬라이더",134,37.5],["포심",144,30.4],["체인지업",131,16.9],["커브",114,15.2]],"73211|'25 노경은":[["포심",146,30.8],["포크",135,28.0],["슬라이더",137,20.6],["투심",145,11.8],["커브",115,8.8]],"51897|'25 조병현":[["포심",148,73.7],["포크",133,21.0],["커브",125,5.3]]},
+"2025 두산":{"55239|'25 잭로그":[["포심",145,35.1],["투심",143,23.8],["커터",139,14.9],["체인지업",133,13.6],["슬라이더",123,12.6]],"55257|'25 콜어빈":[["포심",147,39.6],["투심",146,17.7],["커브",125,15.8],["슬라이더",131,13.8],["체인지업",134,13.1]],"67266|'25 박치국":[["포심",147,48.3],["커브",128,22.6],["투심",145,21.1],["슬라이더",127,4.6],["체인지업",135,3.4]],"54263|'25 김택연":[["포심",150,73.1],["슬라이더",135,23.6],["체인지업",136,1.7],["포크",139,1.6]]},
+"2025 롯데":{"64021|'25 박세웅":[["포심",147,40.0],["슬라이더",135,32.3],["포크",134,14.2],["커브",122,13.5]],"68242|'25 정철원":[["포심",148,47.4],["슬라이더",132,46.2],["포크",132,6.4]],"62528|'25 김원중":[["포크",135,54.3],["포심",146,41.1],["슬라이더",136,3.1],["커브",118,1.5]]},
+"2025 삼성":{"53375|'25 후라도":[["포심",147,33.8],["체인지업",136,23.9],["투심",146,19.3],["커브",129,11.5],["커터",139,11.5]],"69446|'25 원태인":[["포심",146,42.6],["슬라이더",135,26.6],["체인지업",126,20.3],["커브",123,6.6],["커터",137,3.9]],"55455|'25 배찬승":[["포심",152,63.4],["슬라이더",137,34.7],["체인지업",136,1.9]],"65062|'25 김재윤":[["포심",145,54.6],["슬라이더",130,26.8],["포크",134,18.6]]},
+"2025 키움":{"64350|'25 하영민":[["포심",144,36.1],["포크",133,24.7],["슬라이더",129,15.2],["커터",136,13.1],["커브",122,10.9]],"76118|'25 원종현":[["포심",146,43.3],["슬라이더",135,33.1],["투심",147,16.0],["포크",138,7.6]],"52330|'25 주승우":[["포심",149,34.6],["투심",148,27.4],["슬라이더",131,20.6],["포크",136,14.2],["스위퍼",131,3.2]]},
+"2025 한화":{"55730|'25 폰세":[["포심",154,46.0],["체인지업",141,18.1],["커브",131,17.6],["슬라이더",144,12.9],["커터",145,5.4]],"54755|'25 와이스":[["포심",152,46.6],["슬라이더",135,24.7],["커브",129,12.4],["스위퍼",134,9.9],["체인지업",140,6.4]],"61666|'25 한승혁":[["포심",148,44.9],["슬라이더",136,29.9],["포크",136,15.0],["커브",117,10.2]],"53754|'25 김서현":[["포심",153,59.7],["슬라이더",135,31.6],["체인지업",142,6.5],["투심",154,2.2]]},
+});
+
+</script>
+<script>
 /* 144-0-0: one deterministic draft state for the UI, COM and PvP replay. */
 const BaseballDraft=(()=>{
   const FIELD=['C','1B','2B','3B','SS','LF','CF','RF'];
@@ -8951,10 +8986,13 @@ function historyRows(text){
   return text.trim().split(/\r?\n/).slice(1).filter(Boolean).map((line,order)=>{
     const [team,playerId,name,role,positions,games,hand,avg,hr,era,contact,power,control,stuff,stamina,saves]=splitLine(line);
     const isP=role!=='B',nat=positions?positions.split('|'):[];
-    const velo=role==='SP'?144:146;
+    const profile=KBO_PITCH_PROFILES[team]?.[playerId+'|'+name];
+    const velo=profile?Math.max(...profile.map(p=>p[1])):role==='SP'?144:146;
+    const arsenal=profile?profile.map(([n,v,u])=>({n,v,u})):
+      isP?['포심','슬라이더','체인지업','커브'].map(n=>({n,v:Math.round(velo*PITCHES.find(p=>p.n===n).s)})):null;
     return {team,playerId,name,isP,role,hand,order,games:+games,pos:nat[0]||'',nat,verified:true,regPos:posK(nat[0]),avg:avg?+avg:null,hr:+hr,
-      contact:+contact,power:+power,era:era?+era:null,control:+control,stuff:+stuff,stamina:+stamina,velo,veloModel:isP,
-      arsenal:isP?['포심','슬라이더','체인지업','커브'].map(n=>({n,v:Math.round(velo*PITCHES.find(p=>p.n===n).s)})):null,cl:+saves>=10};
+      contact:+contact,power:+power,era:era?+era:null,control:+control,stuff:+stuff,stamina:+stamina,velo,veloAvg:!!profile,veloModel:isP&&!profile,
+      arsenal,cl:+saves>=10};
   });
 }
 function addHistory(text){
@@ -8980,7 +9018,7 @@ function addHistory(text){
 async function loadDefaultDB(){DB=[];
   SEASON_META.clear();
   const embedded=document.getElementById('csv:'+HISTORY_PATH);
-  const history=embedded?Promise.resolve(embedded.textContent):fetch(HISTORY_PATH+'?v=7.1').then(r=>r.ok?r.text():'').catch(()=> '');
+  const history=embedded?Promise.resolve(embedded.textContent):fetch(HISTORY_PATH+'?v=7.2').then(r=>r.ok?r.text():'').catch(()=> '');
   for(const d of DATASETS){let txt='';
     try{const emb=d.url&&document.getElementById('csv:'+d.url);txt=d.inline?document.getElementById(d.inline).textContent:emb?emb.textContent:await fetch(d.url).then(r=>r.ok?r.text():'')}catch(e){txt=''}
     if(!txt.trim())continue;
@@ -9547,7 +9585,7 @@ function startGame(draft){NET.lk='';NET.over=false;UID=0;try{localStorage.remove
   const first=draft?.game?.first??S.first;
   const away=first===0?tA:tB,home=first===0?tB:tA;
   if(draft?.game?.park)setPark(draft.game.park);
-  try{[tA,tB].forEach(applyTraitCaps)}catch(e){}
+  [tA,tB].forEach(assignTeamTraits);
   G={gameId:Date.now(),draft:!!draft,teams:[tA,tB],away,home,inning:1,half:0,outs:0,balls:0,strikes:0,bases:[null,null,null],innings:draft?.game?.innings??S.innings,log:[],over:false,halt:true};
   [tA,tB].forEach(t=>{t.pitchLog=[t.pitcher];t.pitcher.entryLead=0;t.pitcher.blown=false;t.lineup.forEach(b=>b.appeared=true)});
   try{G.over=false;const b0=curBatter();b0.curHand=decideHand(b0)}catch(e){}
@@ -10736,39 +10774,53 @@ function batHandModal(i){const HN={R:'우타',L:'좌타',S:'양타'};
      batHandModal(i)});
    el.querySelectorAll('[data-sp]').forEach(inp=>inp.onchange=()=>{const d=list[+inp.dataset.sp],v=inp.value.trim();if(v==='')delete SPD_OVR[d.name];else SPD_OVR[d.name]=Math.round(clamp(+v||50,20,99));saveSpd();batHandModal(i)});
    el.querySelector('#cl').onclick=()=>{closeModal();if(!G&&$('#overlay').classList.contains('on'))showSetup()}})}
-function traitModal(i,f){i=i||0;f=f||'B';
-  const nameOf=k=>G?([G.away,G.home].find(t=>t.key===k)||G.teams[k]).name:S.names[k];
-  const raw=f==='P'?livePitchers(i):liveBatters(i),list=raw.filter((p,j,a)=>p&&a.findIndex(q=>q&&q.name===p.name)===j);
-  const row=(d,j)=>{const b=baseOf(d),cs=custT(d.name).filter(c=>!b.includes(c)&&TRAIT_ENGINE[c]),free=maxNT(d.name)-nonU(b).length,mx=maxNT(d.name);
-    const slot=free<=0?`<span class="tslot lock">보유 ${mx}/${mx}</span>`:Array.from({length:Math.min(free,cs.length+1)},(_,k)=>{const c=cs[k];
-      return`<button class="tslot ${c?'on':''}" data-pk="${j}" data-sl="${k}">${c?hexIcon(c,22):'<span class="hexadd">＋</span>'}<small>${c?esc(c):(b.length+k+1)+'번째 특성'}</small></button>`}).join('');
+function traitRoster(i,f){
+  const t=G?.teams[i],r=S.rosters[i];
+  const lu=t?t.lineup:r.lineup.slice(),bench=t?t.bench:r.bench.slice();
+  if(!t)luFill({lineup:lu,bench,auto:r.auto});
+  const list=(f==='P'?livePitchers(i):[...lu,...bench]).filter((p,j,a)=>p&&a.findIndex(q=>q&&q.name===p.name)===j);
+  const scope=t?(t.club||t.name):(S.club[i]||S.names[i]);
+  const options={scope,starter:p=>f==='B'?lu.includes(p):p===(t?t.pitcher:r.pitchers[0])};
+  const slots=t&&list.every(p=>p.traitSlots)?new Map(list.map(p=>[p,p.traitSlots])):allocateTraitSlots(list,f,options);
+  return {list,slots,options};
+}
+function traitModal(i=0,f='B'){
+  if(MINOR)return;
+  const nameOf=k=>G?G.teams[k].name:S.names[k];
+  const state=traitRoster(i,f),{list,slots}=state,readOnly=NET.on&&!NET.host;
+  const row=(d,j)=>{const b=baseOf(d),cs=slots.get(d);
+    const slot=cs.length?cs.map((c,k)=>`<button class="tslot ${c?'on':''}" data-pk="${j}" data-sl="${k}" ${readOnly?'disabled':''}>${c?hexIcon(c,22):'<span class="hexadd">＋</span>'}<small>${c?esc(traitLabel(c)):(nonU(b).length+k+1)+'번째 특성'}</small></button>`).join(''):'<span class="tslot lock">빈 슬롯 없음</span>';
     return`<div class="trow"><div class="tnm"><b>${esc(d.name)}</b><small>${f==='P'?(d.role==='SP'?'선발':'구원'):esc(posK(posCode(d.pos))||d.pos||'')}</small></div><div class="tbase">${b.map(t=>`<span title="${esc(t)}">${hexIcon(t,22)}</span>`).join('')||'<small class="note">기본 특성 없음</small>'}</div>${slot}</div>`};
   modal(`<h3>선수 편집</h3>${KSEG('trt')}
    <div class="seg" id="atab"><button data-v="0" class="${i===0?'on':''}">${esc(nameOf(0))}</button><button data-v="1" class="${i===1?'on':''}">${esc(nameOf(1))}</button></div>
    <div class="seg" id="ftab"><button data-f="B" class="${f==='B'?'on':''}">타자</button><button data-f="P" class="${f==='P'?'on':''}">투수</button></div>
-   <p class="note">같은 특성은 한 팀에 타자 4명·투수 5명까지예요(고유 특성 보유자가 이미 그 이상이면 1명만 더). 선수 한 명은 고유 특성 포함 최대 3개까지 가질 수 있어요. 파이널보스는 구원투수만, 매덕스는 선발투수만, 센터라인 지배자·내야 사령관·통솔력은 해당 포지션(또는 지명타자)만, 코너 날개는 좌·우익수만 고를 수 있어요. 고르면 바로 저장되고 경기 중에도 바로 적용돼요.</p>
-   <div class="row"><button class="btn sm" id="tauto">⬢ 특성 일괄배치</button><button class="btn sm gray" id="tclrA">직접 고른 특성 모두 해제</button></div>
-   <div class="status" id="tmsg"></div>
+   <p class="note">빈칸은 포지션·보직·구종과 팀 한도에 맞춰 자동 배정돼요. 바꾸려면 특성을 눌러 해제한 뒤 빈칸에서 새 특성을 고르세요.</p>
+   ${readOnly?'':'<div class="row"><button class="btn sm" id="tauto">⬢ 빈칸 다시 채우기</button></div>'}
    ${list.map(row).join('')||'<p class="note">선수가 없어요</p>'}
    <div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>{
-   el.querySelector('#tauto').onclick=()=>{const n=autoPickTeam(i,f);traitModal(i,f);const m=$('#tmsg');if(m)m.textContent=n?`특성 ${n}개를 빈칸에 배치했어요(선발 → 스탯 좋은 후보 순). 칸을 눌러 바꿀 수 있어요.`:'채울 빈칸이 없어요 (칸이 꽉 찼거나 팀 한도에 걸렸어요).'};
-   el.querySelector('#tclrA').onclick=()=>{list.forEach(d=>delete TR_OVR[d.name]);saveTr();if(G){G.teams.forEach(applyTraitCaps);updateHUD()}traitModal(i,f)};
+   const auto=el.querySelector('#tauto');if(auto)auto.onclick=()=>{
+     const filled=allocateTraitSlots(list,f,{...state.options,initial:slots,refill:true});
+     list.forEach(d=>{if(filled.get(d).some((t,k)=>t!==slots.get(d)[k]))setTraitSlots(state,f,d,filled.get(d))});
+     finishTraitEdit(i,f)};
    el.querySelector('#kseg').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.k!=='trt')goK(b.dataset.k,i)};
    el.querySelector('#atab').onclick=e=>{const b=e.target.closest('button');if(b)traitModal(+b.dataset.v,f)};
    el.querySelector('#ftab').onclick=e=>{const b=e.target.closest('button');if(b)traitModal(i,b.dataset.f)};
-   el.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>traitPick(i,f,list[+x.dataset.pk],+x.dataset.sl||0));
+   el.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>traitPick(i,f,state,list[+x.dataset.pk],+x.dataset.sl));
    el.querySelector('#cl').onclick=()=>{closeModal();if(G)updateHUD();if(!G&&$('#overlay').classList.contains('on'))showSetup()}})}
-function traitPick(i,f,d,sl){sl=sl||0;const b=baseOf(d),cs=custT(d.name).filter(c=>!b.includes(c)),cur=cs[sl];
-  const opts=TRAIT_DATA.map(t=>t.name).filter(t=>TRAIT_ENGINE[t]&&!NO_PICK.includes(t)&&tRole(t)===f&&!b.includes(t)&&(t===cur||!cs.includes(t)));
-  const roster=(f==='P'?livePitchers(i):liveBatters(i)).filter(Boolean),cnt=t=>roster.filter(p=>traitsOf(p).includes(t)).length,pkOK=t=>pitchOK(d,t),rsOK=t=>restrictOK(d,t),okT=t=>capOK(roster,t,d)&&pkOK(t)&&rsOK(t);
-  const lu=G?([G.away,G.home].find(t=>t.key===i)||G.teams[i]).lineup:S.rosters[i].lineup,rec=recTraits(d,f,opts.filter(okT),{bench:f==='B'&&!lu.some(x=>x&&x.name===d.name),closer:f==='P'&&d.cl}).slice(0,3);
+function finishTraitEdit(i,f){saveTr();if(G){NET.lk='';updateHUD()}traitModal(i,f)}
+function traitPick(i,f,state,d,sl){
+  const {list,slots,options}=state,cs=slots.get(d),cur=cs[sl];
+  const allowed=t=>capOK(list,slots,t)&&pitchOK(d,t)&&restrictOK(d,t);
+  const opts=cur?[]:traitPool(f).filter(t=>!baseOf(d).includes(t)&&!cs.includes(t));
+  const rec=recTraits(d,f,opts.filter(allowed),{bench:f==='B'&&!options.starter(d),closer:f==='P'&&d.cl}).slice(0,3);
   opts.sort((a,b)=>(rec.includes(a)?rec.indexOf(a):9)-(rec.includes(b)?rec.indexOf(b):9));
-  modal(`<h3>특성 선택 — ${esc(d.name)}</h3>
-   <p class="note">${b.length?`보유 특성: ${b.map(esc).join(', ')} · 하나를 더 고르세요`:'하나를 고르세요'}</p>
-   <div class="tgrid">${opts.map(t=>`<button class="tcell ${cur===t?'on':''}" data-t="${esc(t)}" ${okT(t)||cur===t?'':'disabled style="opacity:.35"'}>${hexIcon(t,54,cur===t)}<b>${rec.includes(t)?'<span style="background:#ffd23f;color:#2b2110;border-radius:6px;padding:0 5px;font-size:10px;margin-right:3px">추천</span>':''}${esc(t)}</b><small>${esc(TDESC(t))}</small><small style="color:#ffd98a">팀 ${cnt(t)}/${TCAP[f]}${okT(t)||cur===t?'':!pkOK(t)?' · 구종 없음':!rsOK(t)?' · 제한':' · 한도'}</small></button>`).join('')}</div>
+  const select=t=>{const next=cs.slice();next[sl]=t;setTraitSlots(state,f,d,next);finishTraitEdit(i,f)};
+  modal(`<h3>${cur?'배정된 특성':'특성 선택'} — ${esc(d.name)}</h3>
+   ${cur?`<p>${hexIcon(cur,32)} <b>${esc(traitLabel(cur))}</b></p><p class="note">${esc(TDESC(cur))}</p>`:
+     `<div class="tgrid">${opts.map(t=>`<button class="tcell" data-t="${esc(t)}" ${allowed(t)?'':'disabled style="opacity:.35"'}>${hexIcon(t,54)}<b>${rec.includes(t)?'추천 · ':''}${esc(traitLabel(t))}</b><small>${esc(TDESC(t))}</small><small>${allowed(t)?'':!pitchOK(d,t)?'필요 구종 없음':!restrictOK(d,t)?'포지션·보직 제한':'팀 한도'}</small></button>`).join('')}</div>`}
    <div class="row">${cur?'<button class="btn sm red" id="tclr">선택 해제</button>':''}<button class="btn sm gray" id="tbk">뒤로</button></div>`,el=>{
-   el.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{if(x.disabled)return;const a=cs.slice();a[sl]=x.dataset.t;TR_OVR[d.name]=a.filter(Boolean);saveTr();if(G){G.teams.forEach(applyTraitCaps);updateHUD()}traitModal(i,f)});
-   const c=el.querySelector('#tclr');if(c)c.onclick=()=>{const a=cs.slice();a.splice(sl,1);if(a.length)TR_OVR[d.name]=a;else delete TR_OVR[d.name];saveTr();if(G)updateHUD();traitModal(i,f)};
+   el.querySelectorAll('[data-t]:enabled').forEach(x=>x.onclick=()=>select(x.dataset.t));
+   const clear=el.querySelector('#tclr');if(clear)clear.onclick=()=>select(null);
    el.querySelector('#tbk').onclick=()=>traitModal(i,f)})}
 function arsModal(i,kind){i=i||0;if(kind==='bat')return batHandModal(i);if(kind==='trt')return traitModal(i);const ARM={over:'오버핸드',side:'사이드암',under:'언더핸드'};
   const list=livePitchers(i).filter((p,j,a)=>p&&a.findIndex(q=>q&&q.name===p.name)===j);
@@ -10974,7 +11026,7 @@ let _liveT=0;
 function saveLive(){try{if(NET.on&&!NET.host)return;if(!G||G.over){localStorage.removeItem(LIVE_KEY);return}
   localStorage.setItem(LIVE_KEY,JSON.stringify({at:Date.now(),uid:UID,innings:S.innings,park:PARK&&PARK.id,g:graphEnc(G)}))}catch(e){}}
 function liveInfo(){try{const d=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(!d)return null;const g=graphDec(d.g);if(!g||g.over)return null;return{d,g}}catch(e){return null}}
-function resumeLive(){const L=liveInfo();if(!L)return false;G=L.g;setMinor(!!G.minor);UID=Math.max(UID,L.d.uid||0);if(L.d.innings)S.innings=L.d.innings;if(L.d.park)setPark(L.d.park);else buildStands();
+function resumeLive(){const L=liveInfo();if(!L)return false;G=L.g;setMinor(!!G.minor);G.teams.forEach(t=>{if(!t.pitcher.traitSlots)assignTeamTraits(t)});UID=Math.max(UID,L.d.uid||0);if(L.d.innings)S.innings=L.d.innings;if(L.d.park)setPark(L.d.park);else buildStands();
   st.mode='ready';st.camMode='pitch';st.ballAnim=null;st.hit=null;st.pitch=null;st.buntNext=false;G.halt=false;bgKey='';
   closeOverlay();closeModal&&closeModal();updateHUD();renderPList();if(typeof renderLog==='function')renderLog();
   showBanner('이어하기','ball',`${G.inning}회${G.half?'말':'초'} ${G.outs}아웃`);return true}
@@ -11135,9 +11187,9 @@ function recScore(d,t,o){o=o||{};const B=tRole(t)==='B',c=+(d.contact??60),p=+(d
       case'내야 사령관':return pos==='SS'?42:-1;case'센터라인 지배자':return pos==='CF'?42:-1;case'코너 날개':return pos==='LF'||pos==='RF'?36:-1;case'통솔력':return pos==='C'?40:-1;
       case'대도':return p<58&&c>=60?(c-p)*.55:-1;case'대타 신화':return o.bench?30:-1;case'대주자':return o.bench&&p<55?24:-1;case'지명수비':return o.bench?20:-1;
       case'기분파':return 10;case'가을사나이':return 11;default:return-1}}
-  const v=fbV(d),n=(d.arsenal||[]).length;
+  const arsenal=d.id!=null?(d.arsenal||[]):curArs(d).ars,v=fbV(d),n=arsenal.length;
   switch(t){case'파이어볼러':return v>=148?(v-140)*2.6:-1;case'매덕스':return ct>=72?(ct-55)*1.2:-1;case'파이널보스':return o.closer?60:rp&&sf>=70?(sf-55)*.8:-1;
-    case'12-6':case'슬러브?':case'조핑크':return TREQ[t]&&(d.arsenal||[]).some(x=>TREQ[t].test(x.n))?24:-1;case'팔색조':return n>=4?18+6*(n-4):-1;case'완투 본능':return d.role==='SP'&&(+d.stamina||60)>=65?20:-1;case'JOKKA':return rp?14:-1;default:return-1}}
+    case'12-6':case'슬러브?':case'조핑크':return TREQ[t]&&arsenal.some(x=>TREQ[t].test(x.n))?24:-1;case'팔색조':return n>=4?18+6*(n-4):-1;case'완투 본능':return d.role==='SP'&&(+d.stamina||60)>=65?20:-1;case'JOKKA':return rp?14:-1;default:return-1}}
 function recTraits(d,f,opts,o){return opts.map(t=>({t,s:recScore(d,t,o)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.t)}
 // 올스타 카테고리 규칙: 고유 특성이 없는 선수에게 추천 1순위 특성 자동 부여(팀 한도 지킴)
 function autoAllStarTraits(){const pool=f=>TRAIT_DATA.map(t=>t.name).filter(t=>TRAIT_ENGINE[t]&&!NO_PICK.includes(t)&&!['CK포','JOKKA'].includes(t)&&tRole(t)===f);
@@ -11149,7 +11201,7 @@ function autoAllStarTraits(){const pool=f=>TRAIT_DATA.map(t=>t.name).filter(t=>T
 function jkB(p){if(!G||!p)return 0;const t=G.teams.find(x=>x.pitchLog&&x.pitchLog.includes(p));if(!t)return 0;return JKB[Math.min(5,t.pitchLog.filter(q=>q&&q.st&&q.st.outs>=3&&q.st.r===0&&hasTrait(q,'JOKKA')).length)]}
 // 특정 구종 강화 특성: 해당 구종이 없으면 직접 고른 특성은 꺼짐
 const TREQ={'12-6':/커브/,'슬러브?':/슬라이더|스위퍼/,'조핑크':/포크|스플리터|스플릿/,'파이어볼러':/포심|투심|싱커|커터|슈트/};
-function pitchOK(o,t){const q=TREQ[t];if(!q||!o||typeof o!=='object')return true;let a=null;try{a=(o.arsenal&&o.arsenal.length?o.arsenal:curArs(o).ars)}catch(e){}if(!a||!a.length)return true;return a.some(x=>q.test(x.n))}
+function pitchOK(o,t){const q=TREQ[t];if(!q||!o||typeof o!=='object')return true;let a=null;try{a=(o.id!=null&&o.arsenal?.length?o.arsenal:curArs(o).ars)}catch(e){}if(!a||!a.length)return true;return a.some(x=>q.test(x.n))}
 function superstarRunners(){return G?G.bases.filter(Boolean).length:0}
 const MGT=[[0,0],[2,.01],[4,.02],[6,.03],[20,.10]];
 function mgN(b){if(!G||!b)return 0;const t=G.teams.find(x=>x.lineup.includes(b));if(!t)return 0;return Math.min(4,t.lineup.filter(x=>x&&traitsOf(x).includes('머갈툴순')).length)}                 // 포크·스플리터: 낙차 +35%, 구속 +2km/h               // 슬라이더·스위퍼: 변화 +20%, 구속 +3km/h                      // 대수비 투입: 병살 +5%p, 팀 실책 -10%
@@ -11168,7 +11220,9 @@ const baseTraits=n=>{const b=TRAIT_BY_PLAYER[n]||[],sp=SPECIALS.find(x=>x.name==
 const MAXT=3,maxNT=n=>MAXT-Math.max(0,Math.min(2,baseTraits(n).filter(t=>SYN_T.includes(t)).length)-1);   // 일반 특성 최대 개수. 고유 기술(UNIQUE_T)은 여기에 포함하지 않고 별도로 1개(CSV로만 부여)
 const SYN_T=['머갈툴순','CK포','JOKKA','이마양','우동수','TEAM06','넥벤져스','신바람야구','벌떼야구'];
 const nonU=a=>a.filter(t=>!UNIQUE_T.includes(t)&&!SYN_T.includes(t));   // 일반 특성(3개 한도) — 고유 기술·시너지 특성은 따로 1개씩
-const custT=n=>{const v=TR_OVR[n];return v?(Array.isArray(v)?v:[v]).filter(Boolean):[]};
+const storedTraitSlots=(key,name=key)=>{const v=TR_OVR[key]??TR_OVR[name];return Array.isArray(v)?v:v?[v]:[]};
+const traitKey=(scope,f,name)=>JSON.stringify([scope,f,name]);
+const playerTraitSlots=o=>o&&Array.isArray(o.traitSlots)?o.traitSlots:storedTraitSlots(typeof o==='string'?o:o?.name);
 // 특성별 제한(시트 '비고'): 포지션·보직
 const TRESTRICT={'완투 본능':{role:'SP'},'센터라인 지배자':{pos:['CF','DH']},'내야 사령관':{pos:['SS','DH']},'통솔력':{pos:['C','DH']},'철통 보안':{pos:['C','DH']},'코너 날개':{pos:['LF','RF']},'파이널보스':{role:'RP'},'매덕스':{role:'SP'}};
 function restrictOK(o,t){const r=TRESTRICT[t];if(!r||!o||typeof o!=='object')return true;
@@ -11179,30 +11233,61 @@ const P_TRAITS=['벌떼야구','야생마','닥터K','파이널보스','매덕�
 const isPitObj=o=>!!o&&(o.stuff!=null||o.velo!=null||o.arsenal!=null)&&o.contact==null;
 const roleFit=(o,t)=>BOTH_T.includes(t)||(isPitObj(o)?P_TRAITS.includes(t):!P_TRAITS.includes(t));   // 투수 특성은 투수에게만, 타자 특성은 타자에게만
 const baseOf=o=>{const n=typeof o==='string'?o:(o&&o.name)||'';const b=baseTraits(n);return typeof o==='object'&&o?b.filter(t=>roleFit(o,t)&&(!(TRESTRICT[t]&&TRESTRICT[t].role)||restrictOK(o,t))):b};
-function traitsOf(o){if(MINOR)return[];const n=typeof o==='string'?o:(o&&o.name)||'';const b=baseOf(o);
-  const cs=custT(n).filter((c,k,a)=>a.indexOf(c)===k&&TRAIT_ENGINE[c]&&!NO_PICK.includes(c)&&!b.includes(c)&&!(o&&o.trOffs&&o.trOffs.includes(c))&&pitchOK(o,c)&&restrictOK(o,c));
+function traitsOf(o){if(MINOR)return[];const b=baseOf(o);
+  const cs=playerTraitSlots(o).filter((c,k,a)=>a.indexOf(c)===k&&TRAIT_ENGINE[c]&&!NO_PICK.includes(c)&&!b.includes(c)&&pitchOK(o,c)&&restrictOK(o,c));
   const u=b.filter(t=>UNIQUE_T.includes(t)).slice(0,1),sy=b.filter(t=>SYN_T.includes(t)).slice(0,2);return[...[...nonU(b),...cs].slice(0,MAXT-Math.max(0,sy.length-1)),...u,...sy]}   // 시너지 2개 보유자는 일반 특성 2개까지(최대 5개)
 const TCAP={B:4,P:5};
-// 한 팀(타자·투수 명단)에서 같은 특성 보유 인원 제한. 고유 특성 보유자가 이미 한도 이상이면 직접 고른 특성 1명까지만 허용
-function capOK(list,t,self){const nb=list.filter(p=>baseTraits(p.name).includes(t)).length,nc=list.filter(p=>p!==self&&p.name!==(self&&self.name)&&custT(p.name).includes(t)&&!baseTraits(p.name).includes(t)&&!(p.trOffs&&p.trOffs.includes(t))).length,cap=TCAP[tRole(t)];
-  return nb>=cap?nc===0:nb+nc<cap}
-function applyTraitCaps(t){const B=[...t.lineup,...t.bench],P=[t.pitcher,...t.bullpen].filter(Boolean);
-  [B,P].forEach(list=>{list.forEach(p=>p.trOffs=[]);list.forEach(p=>custT(p.name).forEach(c=>{if(!baseTraits(p.name).includes(c)&&(!capOK(list,c,p)||!pitchOK(p,c)||!restrictOK(p,c)))p.trOffs.push(c)}))})}
-const isCustomT=(n,t)=>custT(n).includes(t)&&!baseTraits(n).includes(t);
-// 특성 일괄배치(v4.0.1): 빈칸이 없도록 모든 칸을 채움. 팀 한도·제한에 걸리면 우선순위:
-// 선발 출전 선수 > 스탯 좋은 후보 > 일반 후보 > 스탯 나쁜 후보 (투수: 현재/선발투수 > 구위+제구 순)
-function autoPickTeam(i,f){const roster=(f==='P'?livePitchers(i):liveBatters(i)).filter(Boolean),list=roster.filter((p,j,a)=>a.findIndex(q=>q.name===p.name)===j);
-  const tm=G?([G.away,G.home].find(t=>t.key===i)||G.teams[i]):null,lu=tm?tm.lineup:S.rosters[i].lineup;
-  const starter=d=>f==='B'?lu.some(x=>x&&x.name===d.name):(tm?tm.pitcher&&tm.pitcher.name===d.name:d.role==='SP'),stat=d=>f==='B'?(+d.contact||0)+(+d.power||0):(+d.stuff||0)+(+d.control||0);
-  const order=list.slice().sort((a,b)=>(starter(b)-starter(a))||(stat(b)-stat(a)));
-  const pool=TRAIT_DATA.map(t=>t.name).filter(t=>TRAIT_ENGINE[t]&&!NO_PICK.includes(t)&&tRole(t)===f);let n=0;
-  for(const d of order){let guard=0;
-    while(nonU(traitsOf(d)).length<maxNT(d.name)&&guard++<MAXT){const have=traitsOf(d),bench=f==='B'&&!lu.some(x=>x&&x.name===d.name);
-      const ok=pool.filter(t=>!have.includes(t)&&capOK(roster,t,d)&&pitchOK(d,t)&&restrictOK(d,t));if(!ok.length)break;
-      const o={bench,closer:f==='P'&&d.cl},sc=t=>recScore(d,t,o);ok.sort((a,b)=>sc(b)-sc(a));   // 추천 점수 높은 것부터, 추천이 없으면 남은 것 중에서
-      const t=ok[0],a=custT(d.name).slice();a.push(t);TR_OVR[d.name]=a;n++;
-      if(!traitsOf(d).includes(t)){a.pop();if(a.length)TR_OVR[d.name]=a;else delete TR_OVR[d.name];break}}}
-  saveTr();if(G){G.teams.forEach(applyTraitCaps);updateHUD()}return n}
+const traitPool=f=>TRAIT_DATA.map(t=>t.name).filter(t=>TRAIT_ENGINE[t]&&!NO_PICK.includes(t)&&tRole(t)===f);
+function capOK(list,slots,t){
+  const base=list.filter(p=>baseOf(p).includes(t)).length;
+  return list.filter(p=>slots.get(p)?.includes(t)).length<Math.max(1,TCAP[tRole(t)]-base);
+}
+function allocateTraitSlots(list,f,{scope,starter,initial,refill=false}){
+  const pool=traitPool(f),base=new Map(list.map(p=>[p,baseOf(p)]));
+  const count=new Map(pool.map(t=>[t,list.filter(p=>base.get(p).includes(t)).length]));
+  const room=new Map(pool.map(t=>[t,Math.max(1,TCAP[f]-count.get(t))]));
+  const stat=p=>f==='B'?(+p.contact||0)+(+p.power||0):(+p.stuff||0)+(+p.control||0);
+  const order=list.slice().sort((a,b)=>starter(b)-starter(a)||stat(b)-stat(a)||a.name.localeCompare(b.name,'ko'));
+  const slots=new Map();
+  const valid=(p,t,cs)=>room.get(t)>0&&!cs.includes(t)&&!base.get(p).includes(t)&&pitchOK(p,t)&&restrictOK(p,t);
+  const use=t=>room.set(t,room.get(t)-1);
+  for(const p of order){
+    const cs=Array(Math.max(0,maxNT(p.name)-nonU(base.get(p)).length)).fill(undefined);
+    const saved=initial?.get(p)||storedTraitSlots(traitKey(scope,f,p.name),p.name);
+    for(let i=0;i<cs.length;i++){
+      const t=saved[i];
+      if(t===null&&!refill)cs[i]=null;
+      else if(valid(p,t,cs)){cs[i]=t;use(t)}
+    }
+    slots.set(p,cs);
+  }
+  const ranked=new Map(order.map(p=>{
+    const o={bench:f==='B'&&!starter(p),closer:f==='P'&&p.cl};
+    return [p,pool.filter(t=>!base.get(p).includes(t)&&pitchOK(p,t)&&restrictOK(p,t))
+      .map(t=>[t,recScore(p,t,o)]).sort((a,b)=>b[1]-a[1]).map(([t])=>t)];
+  }));
+  for(let k=0;k<MAXT;k++)for(const p of order){
+    const cs=slots.get(p),i=cs.indexOf(undefined);
+    if(i<0||cs.filter(Boolean).length!==k)continue;
+    const t=ranked.get(p).find(t=>room.get(t)>0&&!cs.includes(t));
+    if(t){cs[i]=t;use(t)}
+  }
+  return slots;
+}
+function setTraitSlots(state,f,d,slots){
+  TR_OVR[traitKey(state.options.scope,f,d.name)]=slots.map(t=>t===undefined?'':t);
+  if(G)d.traitSlots=slots;
+}
+function assignTeamTraits(t){
+  if(MINOR)return;
+  const scope=t.club||t.name;
+  const Bs=[...t.lineup,...t.bench],Ps=[...new Set([t.pitcher,...t.bullpen,...(t.pitchLog||[])])];
+  for(const [list,f,starter] of [[Bs,'B',p=>t.lineup.includes(p)],[Ps,'P',p=>p===t.pitcher]]){
+    const slots=allocateTraitSlots(list,f,{scope,starter});
+    for(const p of list)p.traitSlots=slots.get(p);
+  }
+}
+const isCustomT=(p,t)=>playerTraitSlots(p).includes(t)&&!baseOf(p).includes(t);
 const hasTrait=(o,t)=>traitsOf(o).includes(t);
 const tOn=(o,t)=>{const e=TRAIT_ENGINE[t];if(!e)return false;return e.always||(e.act?e.act(o):false)};
 const CAP_EXCEPTIONS=['대타 신화','200','득점권의악마','출루왕',...UNIQUE_T];
@@ -11361,13 +11446,13 @@ function hexIcon(t,size,on){const e=TRAIT_ENGINE[t],sym=HEX_SYM[e?e.sym:'_']||HE
     <polygon points="50,12 87,33 87,77 50,98 13,77 13,33" fill="none" stroke="rgba(255,248,210,.55)" stroke-width="2"/>${sym}</svg>`}
 // 목록용: 대표 특성 1개 + 개수
 const T_IDX={};
-const tIcons=o=>{const ts=traitsOf(o);if(!ts.length)return'';const i=(T_IDX[o.name]||0)%ts.length;return`<span class="hexs" data-tn="${esc(o.name)}" title="${esc(ts[i]+': '+TDESC(ts[i]))}">${hexIcon(ts[i],18)}${ts.length>1?`<small class="hexn">${i+1}/${ts.length}</small>`:''}</span>`};
+const tIcons=(o,ts=traitsOf(o))=>{if(!ts.length)return'';const i=(T_IDX[o.name]||0)%ts.length;return`<span class="hexs" data-tn="${esc(o.name)}" data-ts="${esc(JSON.stringify(ts))}" title="${esc(ts[i]+': '+TDESC(ts[i]))}">${hexIcon(ts[i],18)}${ts.length>1?`<small class="hexn">${i+1}/${ts.length}</small>`:''}</span>`};
 // 목록의 아이콘을 누르면 다음 특성으로
-document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.hexs[data-tn]');if(!h)return;const n=h.dataset.tn,ts=traitsOf(n);if(ts.length<2)return;e.stopPropagation();e.preventDefault();T_IDX[n]=((T_IDX[n]||0)+1)%ts.length;h.outerHTML=tIcons({name:n})},true);
+document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.hexs[data-ts]');if(!h)return;const n=h.dataset.tn,ts=JSON.parse(h.dataset.ts);if(ts.length<2)return;e.stopPropagation();e.preventDefault();T_IDX[n]=((T_IDX[n]||0)+1)%ts.length;h.outerHTML=tIcons({name:n},ts)},true);
 // 선수 카드: 특성 1개씩, 선수 이름을 누르면 다음 특성으로
 const tHexes=o=>{const ts=traitsOf(o);if(!ts.length)return'';const dk=ts.includes('닥터K')&&currentPitchRatings(o).dk,i=dk?ts.indexOf('닥터K'):(T_IDX[o.name]||0)%ts.length,t=ts[i];
   const back=ts.length>1?ts.map((_,k)=>ts[(i+ts.length-1-k)%ts.length]).slice(0,ts.length-1).reverse():[];   // 뒤에 겹쳐 놓인 나머지 특성(반투명)
-  return`<div class="hexes"><div class="hexw" title="${esc(traitLabel(t))}: ${esc(TDESC(t))}"><div class="hexst">${back.map((b,k)=>`<div class="hexg" style="transform:translate(${-(back.length-k)*6}px,${-(back.length-k)*3}px)">${hexIcon(b,40,false)}</div>`).join('')}<div class="hexf">${hexIcon(t,40,tInd(o,t))}</div></div><span>${esc(traitLabel(t))}${isCustomT(o.name,t)?'<i style="color:#9fe0ff;font-style:normal">*</i>':''}${ts.length>1?` ${i+1}/${ts.length} ▸`:''}</span></div></div>`};
+  return`<div class="hexes"><div class="hexw" title="${esc(traitLabel(t))}: ${esc(TDESC(t))}"><div class="hexst">${back.map((b,k)=>`<div class="hexg" style="transform:translate(${-(back.length-k)*6}px,${-(back.length-k)*3}px)">${hexIcon(b,40,false)}</div>`).join('')}<div class="hexf">${hexIcon(t,40,tInd(o,t))}</div></div><span>${esc(traitLabel(t))}${isCustomT(o,t)?'<i style="color:#9fe0ff;font-style:normal">*</i>':''}${ts.length>1?` ${i+1}/${ts.length} ▸`:''}</span></div></div>`};
 function traitLabel(t){return t==='득점권의악마'?'득점권의 악마':t}
 function traitRulesHTML(){
   const sections=[['일반 특성',t=>!SYN_T.includes(t)&&!UNIQUE_T.includes(t)],['시너지 효과',t=>SYN_T.includes(t)],['고유 기술',t=>UNIQUE_T.includes(t)]];

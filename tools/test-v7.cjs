@@ -136,13 +136,52 @@ const draftsCheck=()=>{
   return bad;
 };
 
+const traitProfileChecks=()=>{
+  const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+  const version=$('.logo .ver').textContent;
+  check(version==='v7.2','version');
+  const updated=DB.filter(r=>KBO_PITCH_PROFILES[r.team]?.[r.playerId+'|'+r.name]);
+  check(updated.length===Object.values(KBO_PITCH_PROFILES).flatMap(Object.keys).length,'all actual profiles applied');
+  check(updated.every(p=>!p.veloModel&&p.veloAvg&&p.arsenal.length>=2
+    &&p.arsenal.every(x=>PITCHES.some(k=>k.n===x.n))
+    &&Math.abs(p.arsenal.reduce((v,x)=>v+x.u,0)-100)<.00001),'profile model and weights');
+  check(updated.every(p=>JSON.stringify(mkP(p).arsenal)===JSON.stringify(p.arsenal)),'game uses each measured profile');
+  check(DB.some(p=>p.isP&&p.verified&&p.veloModel),'untargeted models remain');
+  const team='2025 한화',r=rosterFromClub(team),p=r.pitchers.find(p=>p.name.includes('폰세'));
+  check(p.arsenal.some(x=>x.v>150)&&mkP(p).arsenal.some(x=>x.v>150),'measured player in game');
+  check(draftCatalogue().find(t=>t.id===team).cards.some(c=>c.row.name===p.name),'player in draft');
+  setMinor(false);G=null;
+  const before=JSON.stringify(TR_OVR);
+  traitModal(0,'B');
+  check(JSON.stringify(TR_OVR)===before,'viewing defaults does not write overrides');
+  const btn=$('.tslot.on[data-pk]'),j=btn.dataset.pk,k=btn.dataset.sl,sel='[data-pk="'+j+'"][data-sl="'+k+'"]';
+  const d=traitRoster(0,'B').list[+j];
+  $(sel).click();
+  check(!$('.tcell')&&!!$('#tclr'),'clear before replacement');
+  $('#tclr').click();
+  check(!$(sel).classList.contains('on'),'clear persists when modal rerenders');
+  $(sel).click();
+  const choice=$('.tcell:enabled');
+  check(!!choice,'available replacement after clearing');
+  const chosen=choice.dataset.t;choice.click();
+  const edited=traitRoster(0,'B');
+  check($(sel).classList.contains('on')&&edited.slots.get(edited.list[+j])[+k]===chosen,'manual slot saved');
+  closeModal();setMode('game');startGame();
+  check(G.teams.every(t=>[...t.lineup,...t.bench,t.pitcher,...t.bullpen].every(p=>Array.isArray(p.traitSlots))),'both clubs and reserves assigned');
+  check(G.teams[0].lineup.concat(G.teams[0].bench).find(p=>p.name===d.name)?.traitSlots[+k]===chosen,'manual slot follows player into match');
+  setMinor(true);startGame();
+  check(G.teams.every(t=>!traitsOf(t.pitcher).length&&t.lineup.every(p=>!traitsOf(p).length)),'minor mode excludes traits');
+  setMinor(false);G=null;TR_OVR=JSON.parse(before);saveTr();closeOverlay();showMajorSetup();
+  return updated.length;
+};
+
 const engineChecks=()=>{
   const ver=document.querySelector('.logo .ver').textContent;
   const marks=[];
   const check=(name,condition)=>{if(!condition)throw Error(name);marks.push(name)};
   const oldMode=MODE;setMode('pitch');startGame();$('#ovp #go').click();
   const t=fieldTeam(),p=t.pitcher,b=curBatter();p.name='검증 닥터K';
-  TR_OVR[p.name]=['닥터K','파이어볼러'];p.arsenal=[{n:'포심',v:148},{n:'체인지업',v:130},{n:'CS싱커',v:144}];p.pc=85;p.control=83;p.stuff=68;
+  p.traitSlots=['닥터K','파이어볼러'];p.arsenal=[{n:'포심',v:148},{n:'체인지업',v:130},{n:'CS싱커',v:144}];p.pc=85;p.control=83;p.stuff=68;
   const hasK=hasTrait(p,'닥터K'),hasFire=hasTrait(p,'파이어볼러');
   check('test traits available',hasK&&hasFire);
   for(const strikes of [0,1,2])for(const scoring of [false,true]){
@@ -167,7 +206,7 @@ const engineChecks=()=>{
   check('YP signature not automatic',!doctorK(p,'YP체인지업'));
   subDo('P',0);check('new pitcher does not inherit last selection',!st.pitch);
   const mock={...b,name:'검증 상한',nat:[b.pos],pos:b.pos,contact:94,power:105,moodUp:true};
-  TR_OVR[mock.name]=['기분파','출루왕'];G.strikes=2;
+  mock.traitSlots=['기분파','출루왕'];G.strikes=2;
   check('active cap exception',effC(mock)===112&&effP(mock)>=105);
   G.strikes=1;check('inactive cap exception',effC(mock)===100);
   const m=new Array(3).fill(null).map((_,i)=>({...b,name:["'26 김대한","'26 안재석","'26 김민석"][i],contact:92,power:105,pos:'DH'}));
@@ -250,7 +289,7 @@ async function manualDraft(page){
   return await page.eval('fieldTeam().used.length===1&&fieldTeam().pitcher.role==="RP"&&fieldTeam().bullpen.length===0');
 }
 
-async function pvpTest(host,guest,mocked){
+async function pvpTest(host,guest,mocked,draft=true){
   if(mocked)await Promise.all([host.eval('window.NET_BC=true'),guest.eval('window.NET_BC=true')]);
   await Promise.all([host.click('#mdS [data-m="pvp"]'),guest.click('#mdS [data-m="pvp"]')]);
   await host.click('#pvH');
@@ -259,21 +298,30 @@ async function pvpTest(host,guest,mocked){
   await guest.click('#pvJ');
   await Promise.all([host.wait('NET.on','host connected',20000),guest.wait('NETX.welcomed','guest welcomed',20000)]);
   await host.click('#pvX');
-  await host.click('label[for="draftCheck"]');
+  await guest.eval("for(const p of liveBatters(0))if(p)TR_OVR[p.name]=['거포']");
+  if(draft)await host.click('label[for="draftCheck"]');
   await host.click('#bPlay');
-  await Promise.all([selectDraftPlayers(host),selectDraftPlayers(guest)]);
-  await Promise.all([host.wait('!!$("#draftCountdown")','host introduction'),guest.wait('!!$("#draftCountdown")','guest introduction')]);
-  const started=Date.now();
-  for(const tab of [host,guest])assert.equal(await tab.eval('document.querySelectorAll(".draft-intro li").length===9&&!!$(".draft-starter")'),true);
-  await Promise.all([host.wait('G?.draft&&!G.halt','host ready'),guest.wait('G?.draft&&!G.halt','guest ready')]);
-  assert(Date.now()-started>=5500,'Opponent introduction lasted about six seconds');
+  if(draft){
+    await Promise.all([selectDraftPlayers(host),selectDraftPlayers(guest)]);
+    await Promise.all([host.wait('!!$("#draftCountdown")','host introduction'),guest.wait('!!$("#draftCountdown")','guest introduction')]);
+    const started=Date.now();
+    for(const tab of [host,guest])assert.equal(await tab.eval('document.querySelectorAll(".draft-intro li").length===9&&!!$(".draft-starter")'),true);
+    await Promise.all([host.wait('G?.draft&&!G.halt','host ready'),guest.wait('G?.draft&&!G.halt','guest ready')]);
+    assert(Date.now()-started>=5500,'Opponent introduction lasted about six seconds');
+  }else{
+    await host.click('#ovp #go');
+    await Promise.all([host.wait('G&&!G.draft&&!G.halt','host ready'),guest.wait('G&&!G.draft&&!G.halt','guest ready')]);
+  }
   const pitcher=await host.eval('humanPitch()')?host:guest;
   await pitcher.wait('!$("#btnPitch").disabled','first pitch enabled');
   await pitcher.eval("$('#btnPitch').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}))");
   await Promise.all([host.wait('!!st.pitch&&fieldTeam().pitcher.pc===1','host first pitch'),guest.wait('!!st.pitch&&fieldTeam().pitcher.pc===1','guest first pitch')]);
   assert.equal(await host.eval('G.gameId'),await guest.eval('G.gameId'));
+  const state='G.teams.map(t=>t.lineup.concat(t.pitcher,t.bullpen).map(p=>traitsOf(p)))';
+  assert.deepEqual(await host.eval(state),await guest.eval(state));
+  assert.equal(await host.eval('G.teams.every(t=>[...t.lineup,t.pitcher,...t.bullpen].every(p=>traitsOf(p).length>0))'),true);
   assert.deepEqual(host.errors,[]);assert.deepEqual(guest.errors,[]);
-  console.log('PvP room, dual draft, 6s lineups and first pitch passed using '+(mocked?'BroadcastChannel mock':'live MQTT relay')+'.');
+  console.log((draft?'Draft PvP, six-second lineups and first pitch':'Standard major PvP, automatic traits and first pitch')+' passed using '+(mocked?'BroadcastChannel mock':'live MQTT relay')+'.');
 }
 
 async function main(){
@@ -291,6 +339,7 @@ async function main(){
     const automatic=await page.eval('('+draftsCheck+')()');
     assert.deepEqual(automatic,[]);
     console.log('180 random user drafts and 40 COM/replays passed with exactly one card in each of 11 positions.');
+    console.log('Trait edit and measured pitch cards',await page.eval('('+traitProfileChecks+')()'));
     console.log('Engine',await page.eval('('+engineChecks+')()'));
     assert.equal(await page.eval("setTheme('night'); document.documentElement.dataset.theme"),'night');
     for(const [width,height] of [[390,844],[768,1024]]){
@@ -317,10 +366,12 @@ async function main(){
       const mocked=!process.argv.includes('--pvp-live');
       const second=mocked?chrome:await browser();
       try{
-        const host=await chrome.newPage(),guest=await second.newPage();
-        await Promise.all([host.open(url,390,844),guest.open(url,768,1024)]);
-        await pvpTest(host,guest,mocked);
-        host.socket.close();guest.socket.close();
+        for(const draft of [false,true]){
+          const host=await chrome.newPage(),guest=await second.newPage();
+          await Promise.all([host.open(url,390,844),guest.open(url,768,1024)]);
+          await pvpTest(host,guest,mocked,draft);
+          host.socket.close();guest.socket.close();
+        }
       }finally{if(!mocked)second.close()}
     }
   }finally{chrome?.close();app.close()}

@@ -5,7 +5,6 @@ import io
 import json
 import pathlib
 import re
-import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -71,16 +70,11 @@ def pages():
     html = read("index.html")
     release = standalone(html, read)
     write("versions/next.html", release)
-    write("versions/v7.0.html", release)
+    version = re.search(r'class="ver">(v[\d.]+)<', html)[1]
+    write(f"versions/{version}.html", release)
     source = html.replace('src="assets/', 'src="../assets/').replace('data/kbo-seasons.csv', '../data/kbo-seasons.csv')
     source = source.replace('href="manifest.json"', 'href="../manifest.json"').replace('href="icons/', 'href="../icons/')
-    write("versions/v7.0.src.html", source)
-    # Preserve the exact pre-v7 source and its versioned assets from the baseline.
-    getter = lambda p: subprocess.check_output(["git", "show", "d028b49:"+p], cwd=ROOT).decode("utf-8")
-    old = getter("index.html")
-    write("versions/v6.8.1.html", standalone(old, getter))
-    old = old.replace('src="assets/', 'src="../assets/').replace('href="manifest.json"', 'href="../manifest.json"').replace('href="icons/', 'href="../icons/')
-    write("versions/v6.8.1.src.html", old)
+    write(f"versions/{version}.src.html", source)
 
 if __name__ == "__main__":
     if "traits" in sys.argv:
