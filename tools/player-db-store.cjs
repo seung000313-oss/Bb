@@ -43,6 +43,7 @@ function validatePatch(old,patch,schema){
       const t=schema.traits.find(t=>t.name===name);if(!t)fail('정의되지 않은 특성: '+name);
       if(t.role!=='both'&&t.role!==(p.isP?'P':'B'))fail('투타 구분에 맞지 않는 특성: '+name);
       const r=t.restriction;
+      if(r?.owner&&p.name.replace(/^'\d{2}\s+/,'')!==r.owner)fail(r.owner+' 전용 고유 기술: '+name);
       if(r?.role&&p.role&&r.role!==p.role)fail('보직에 맞지 않는 특성: '+name);
       if(r?.pos&&p.pos&&!r.pos.includes(p.pos))fail('포지션에 맞지 않는 특성: '+name);
       if(t.requires&&p.arsenal?.length&&!p.arsenal.some(a=>new RegExp(t.requires).test(a.n)))fail('필요 구종이 없는 특성: '+name);
@@ -94,12 +95,25 @@ function createStore(root){
     try{fd=fs.openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw new StoreError(409,'다른 저장 작업이 진행 중입니다. 잠시 후 다시 시도하세요.');throw e}
     try{
       const current=read();if(current.version!==version)throw new StoreError(409,'다른 창에서 DB가 변경되었습니다. 새로 불러온 뒤 다시 편집하세요.');
-      const next=operation(current.catalog);next.revision=current.catalog.revision+1;
+      const next=operation(current.catalog);if(next===current.catalog)return {...current,backup:null};
+      next.revision=current.catalog.revision+1;
       return write(next,current.raw);
     }finally{fs.closeSync(fd);fs.unlinkSync(lock)}
   }
-  return {read,schema,backups,
-    patch(id,patch,version){return mutate(version,c=>{const i=c.players.findIndex(p=>p.dbId===id);if(i<0)throw new StoreError(404,'선수를 찾을 수 없습니다.');const players=c.players.slice();players[i]=validatePatch(players[i],patch,schema);return{...c,players}})},
+  return {read,schema,backups,mutate,
+    patch(id,patch,version){return mutate(version,c=>{
+      const i=c.players.findIndex(p=>p.dbId===id);
+      if(i<0)throw new StoreError(404,'선수를 찾을 수 없습니다.');
+      const previous=c.players[i],updated=validatePatch(previous,patch,schema);
+      if(updated.isP&&patch.dbTraits){
+        for(const name of updated.dbTraits.filter(t=>!previous.dbTraits.includes(t))){
+          if(schema.traits.find(t=>t.name===name)?.category!=='normal')continue;
+          const holders=c.players.filter(p=>p.team===updated.team&&p.isP&&p.dbTraits?.includes(name));
+          if(holders.length>=7)fail('한 팀에서 같은 투수 특성은 7명까지 지정할 수 있습니다: '+name);
+        }
+      }
+      const players=c.players.slice();players[i]=updated;return{...c,players};
+    })},
     clearTraits(version){
       return mutate(version,catalog=>({...catalog,players:catalog.players.map(player=>({
         ...player,dbTraits:[],dbTraitsExact:true,

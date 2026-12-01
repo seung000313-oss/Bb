@@ -558,6 +558,108 @@
       "category": "normal",
       "restriction": null,
       "requires": null
+    },
+    {
+      "name": "괴물",
+      "desc": "보더라인 루킹 스트라이크 90%, 구속 편차 확대. 2스트라이크부터 모든 구종에 닥터K.",
+      "role": "P",
+      "category": "unique",
+      "restriction": {
+        "owner": "류현진"
+      },
+      "requires": null
+    },
+    {
+      "name": "아리랑",
+      "desc": "커브의 이퓨스 확률 39%. 타자 바깥쪽 낮은 경계 밖 공이 10% 확률로 루킹 스트라이크.",
+      "role": "P",
+      "category": "unique",
+      "restriction": {
+        "owner": "유희관"
+      },
+      "requires": null
+    },
+    {
+      "name": "안경에이스",
+      "desc": "선발 완투 본능이 5회부터 발동. 득점권에서 구위 +10.",
+      "role": "P",
+      "category": "unique",
+      "restriction": {
+        "owner": "양현종"
+      },
+      "requires": null
+    },
+    {
+      "name": "소년장사",
+      "desc": "자석 몸 효과 60% 강화. 출장 후 7회까지 이닝마다 컨택 −1·파워 +1(최대 6). 8회부터 컨택 정상·파워 +14.",
+      "role": "B",
+      "category": "unique",
+      "restriction": {
+        "owner": "최정"
+      },
+      "requires": null
+    },
+    {
+      "name": "인천에이스",
+      "desc": "슬라이더는 매 투구 슬라이더·종슬라이더·스위퍼 중 하나. 7회부터 직구 최고 +5 km/h, 제구 +2, 구위 +9.",
+      "role": "P",
+      "category": "unique",
+      "restriction": {
+        "owner": "김광현"
+      },
+      "requires": null
+    },
+    {
+      "name": "안장군",
+      "desc": "포심 종속 강화, 구위 +8. 10% 확률 포크 대체. 슬라이더와 포심은 항상 닥터K.",
+      "role": "P",
+      "category": "unique",
+      "restriction": {
+        "owner": "안우진"
+      },
+      "requires": null
+    },
+    {
+      "name": "히밥",
+      "desc": "포심 종속 강화. 5회까지 포심 최소 155 km/h. COM의 높은 포심 헛스윙률 47% 증가. 제구·구위 +5, 풀카운트 구위 +4.7.",
+      "role": "P",
+      "category": "unique",
+      "restriction": {
+        "owner": "곽빈"
+      },
+      "requires": null
+    },
+    {
+      "name": "경화수월",
+      "desc": "체인지업이 더 급격하게 감속하고 깊이 떨어진다.",
+      "role": "P",
+      "category": "normal",
+      "restriction": null,
+      "requires": "체인지|팜볼"
+    },
+    {
+      "name": "배트 브레이커",
+      "desc": "커터가 더 늦고 급격하게 꺾인다.",
+      "role": "P",
+      "category": "normal",
+      "restriction": null,
+      "requires": "커터"
+    },
+    {
+      "name": "이퓨스",
+      "desc": "커브 투구 때 10% 확률로 70~80 km/h의 높은 포물선 커브.",
+      "role": "P",
+      "category": "normal",
+      "restriction": null,
+      "requires": "커브"
+    },
+    {
+      "name": "수비왕",
+      "desc": "도루 저지와 번트 병살 +10%p. 도루 준비를 하지 않은 주자는 투구 직전 2% 확률로 견제사.",
+      "role": "P",
+      "category": "normal",
+      "restriction": null,
+      "requires": null
     }
   ],
   "ranges": {
