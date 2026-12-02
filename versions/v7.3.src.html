@@ -398,7 +398,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <style>.trait-rules{margin-block:14px}.trait-rule{display:flex;gap:8px;align-items:center;margin-block:5px}.trait-rule button{flex:0 0 44px;min-height:44px;background:transparent;border:0;border-radius:6px;cursor:pointer}.trait-rule button:focus-visible{outline:2px solid currentColor}.trait-holders{margin:0 0 10px 52px;color:var(--muted,#8fc3c9);font-size:12px}</style>
 <script src="../assets/player-db-runtime.js?v=3"></script>
 <script src="../assets/motion.js?v=7.3"></script>
-<script src="../assets/traits.js?v=7.3"></script>
+<script src="../assets/traits.js?v=7.3.1"></script>
 <script src="../assets/draft.js?v=7.3&amp;draft=11"></script>
 <script src="../assets/draft-ui.js?v=7.3&amp;draft=11"></script>
 <script>
@@ -2774,6 +2774,8 @@ window.addEventListener('pagehide',saveLive);
    TRAIT_ENGINE은 특성 이름별 실제 효과와 아이콘 심벌. 엔진에 없는 특성은 기본 아이콘만 표시되고 효과는 없다. */
 /* TRAIT_DATA: assets/traits.js */
 const TRAIT_BY_PLAYER=(()=>{const m={};TRAIT_DATA.forEach(t=>t.holders.forEach(h=>{(m[h]=m[h]||[]).includes(t.name)||m[h].push(t.name)}));return m})();
+// v7.3 안전장치: 예전 traits.js 저장본(앱 캐시)에 새 특성이 없으면 기본 설명을 넣어 목록·설명이 비지 않게
+if(typeof TRAIT_DATA!=='undefined'&&!TRAIT_DATA.some(t=>t.name==='라이징볼'))TRAIT_DATA.push({name:'라이징볼',desc:'직구가 곧게 오다가 마지막에 소폭 떠오르며, 직구 계열 공의 최고구속 +5km/h',holders:["'26 곽빈","'26 안우진"]});
 const TDESC=n=>(TRAIT_DATA.find(t=>t.name===n)||{}).desc||'';
 const isLoaded=()=>!!(G&&G.bases[0]&&G.bases[1]&&G.bases[2]);
 const runnersOn=()=>G?G.bases.filter(Boolean).length:0;
