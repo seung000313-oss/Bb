@@ -330,7 +330,9 @@
       "control": 85,
       "stamina": 45,
       "dbId": "[\"삼성\",\"'26 배찬승\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "라이징볼"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -3735,7 +3737,9 @@
       "control": 71,
       "stamina": 45,
       "dbId": "[\"LG\",\"'26 우강훈\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "라이징볼"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -4227,7 +4231,9 @@
       "control": 76,
       "stamina": 45,
       "dbId": "[\"LG\",\"'26 김영우\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "라이징볼"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -4807,7 +4813,9 @@
       "control": 78,
       "stamina": 45,
       "dbId": "[\"LG\",\"'26 리오스\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "라이징볼"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -5302,7 +5310,7 @@
       "stamina": 85,
       "dbId": "[\"두산\",\"'26 곽빈\",\"P\"]",
       "dbTraits": [
-        "파이어볼러",
+        "라이징볼",
         "닥터K",
         "히밥"
       ],
@@ -5430,7 +5438,8 @@
       "stamina": 45,
       "dbId": "[\"두산\",\"'26 김택연\",\"P\"]",
       "dbTraits": [
-        "파이어볼러"
+        "파이어볼러",
+        "라이징볼"
       ],
       "dbTraitsExact": false
     },
@@ -10050,7 +10059,9 @@
       "control": 70,
       "stamina": 45,
       "dbId": "[\"NC\",\"'26 임지민\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "라이징볼"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -10688,7 +10699,8 @@
       "stamina": 45,
       "dbId": "[\"한화\",\"'26 정우주\",\"P\"]",
       "dbTraits": [
-        "파이어볼러"
+        "파이어볼러",
+        "라이징볼"
       ],
       "dbTraitsExact": false
     },
@@ -12518,7 +12530,7 @@
       "stamina": 85,
       "dbId": "[\"키움\",\"'26 안우진\",\"P\"]",
       "dbTraits": [
-        "파이어볼러",
+        "라이징볼",
         "닥터K",
         "안장군"
       ],
@@ -12611,7 +12623,9 @@
       "control": 75,
       "stamina": 85,
       "dbId": "[\"키움\",\"'26 전준표\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "라이징볼"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -12855,7 +12869,9 @@
       "control": 71,
       "stamina": 45,
       "dbId": "[\"키움\",\"'26 유토\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "라이징볼"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -46543,7 +46559,8 @@
       "playerId": "51863",
       "dbId": "[\"2022 SSG\",\"51863\",\"P\"]",
       "dbTraits": [
-        "닥터K"
+        "닥터K",
+        "라이징볼"
       ],
       "dbTraitsExact": false
     },
@@ -47851,7 +47868,8 @@
       "playerId": "67119",
       "dbId": "[\"2023 LG\",\"67119\",\"P\"]",
       "dbTraits": [
-        "파이널보스"
+        "파이널보스",
+        "라이징볼"
       ],
       "dbTraitsExact": false
     },
@@ -49651,7 +49669,8 @@
       "playerId": "55167",
       "dbId": "[\"2025 LG\",\"55167\",\"P\"]",
       "dbTraits": [
-        "파이어볼러"
+        "파이어볼러",
+        "라이징볼"
       ],
       "dbTraitsExact": false
     },
@@ -79886,7 +79905,9 @@
       ],
       "cl": false,
       "dbId": "[\"2016 SK\",\"66825\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "라이징볼"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -94437,7 +94458,8 @@
       "cl": false,
       "dbId": "[\"2017 LG\",\"67119\",\"P\"]",
       "dbTraits": [
-        "파이널보스"
+        "파이널보스",
+        "라이징볼"
       ],
       "dbTraitsExact": false
     },
@@ -115105,7 +115127,8 @@
       "cl": false,
       "dbId": "[\"2018 LG\",\"67119\",\"P\"]",
       "dbTraits": [
-        "파이널보스"
+        "파이널보스",
+        "라이징볼"
       ],
       "dbTraitsExact": false
     },
@@ -121222,7 +121245,7 @@
       "cl": false,
       "dbId": "[\"2018 넥센\",\"68341\",\"P\"]",
       "dbTraits": [
-        "파이어볼러",
+        "라이징볼",
         "안장군"
       ],
       "dbTraitsExact": false
@@ -122852,6 +122875,7 @@
       "cl": false,
       "dbId": "[\"2018 두산\",\"68220\",\"P\"]",
       "dbTraits": [
+        "라이징볼",
         "히밥"
       ],
       "dbTraitsExact": false
@@ -148388,7 +148412,7 @@
       "cl": false,
       "dbId": "[\"2019 키움\",\"68341\",\"P\"]",
       "dbTraits": [
-        "파이어볼러",
+        "라이징볼",
         "안장군"
       ],
       "dbTraitsExact": false
@@ -167241,7 +167265,9 @@
       ],
       "cl": false,
       "dbId": "[\"2020 삼성\",\"68403\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "라이징볼"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -170073,7 +170099,7 @@
       "cl": false,
       "dbId": "[\"2020 키움\",\"68341\",\"P\"]",
       "dbTraits": [
-        "파이어볼러",
+        "라이징볼",
         "안장군"
       ],
       "dbTraitsExact": false
@@ -185547,6 +185573,7 @@
       "cl": false,
       "dbId": "[\"2021 두산\",\"68220\",\"P\"]",
       "dbTraits": [
+        "라이징볼",
         "히밥"
       ],
       "dbTraitsExact": false
@@ -193614,7 +193641,7 @@
       "cl": false,
       "dbId": "[\"2021 키움\",\"68341\",\"P\"]",
       "dbTraits": [
-        "파이어볼러",
+        "라이징볼",
         "안장군"
       ],
       "dbTraitsExact": false
@@ -208141,6 +208168,7 @@
       "cl": false,
       "dbId": "[\"2022 두산\",\"68220\",\"P\"]",
       "dbTraits": [
+        "라이징볼",
         "히밥"
       ],
       "dbTraitsExact": false
@@ -212858,7 +212886,9 @@
       ],
       "cl": false,
       "dbId": "[\"2022 삼성\",\"68403\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "라이징볼"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -215606,7 +215636,7 @@
       "cl": false,
       "dbId": "[\"2022 키움\",\"68341\",\"P\"]",
       "dbTraits": [
-        "파이어볼러",
+        "라이징볼",
         "안장군"
       ],
       "dbTraitsExact": false
@@ -229675,6 +229705,7 @@
       "cl": false,
       "dbId": "[\"2023 두산\",\"68220\",\"P\"]",
       "dbTraits": [
+        "라이징볼",
         "히밥"
       ],
       "dbTraitsExact": false
@@ -237879,7 +237910,7 @@
       "cl": false,
       "dbId": "[\"2023 키움\",\"68341\",\"P\"]",
       "dbTraits": [
-        "파이어볼러",
+        "라이징볼",
         "안장군"
       ],
       "dbTraitsExact": false
@@ -253108,6 +253139,7 @@
       "cl": false,
       "dbId": "[\"2024 두산\",\"68220\",\"P\"]",
       "dbTraits": [
+        "라이징볼",
         "히밥"
       ],
       "dbTraitsExact": false
@@ -275974,6 +276006,7 @@
       "cl": false,
       "dbId": "[\"2025 두산\",\"68220\",\"P\"]",
       "dbTraits": [
+        "라이징볼",
         "히밥"
       ],
       "dbTraitsExact": false
@@ -276215,7 +276248,8 @@
       "cl": true,
       "dbId": "[\"2025 두산\",\"54263\",\"P\"]",
       "dbTraits": [
-        "파이어볼러"
+        "파이어볼러",
+        "라이징볼"
       ],
       "dbTraitsExact": false
     },
@@ -280998,7 +281032,9 @@
       ],
       "cl": false,
       "dbId": "[\"2025 삼성\",\"55455\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "라이징볼"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -286580,7 +286616,8 @@
       "cl": false,
       "dbId": "[\"2025 한화\",\"55743\",\"P\"]",
       "dbTraits": [
-        "파이어볼러"
+        "파이어볼러",
+        "라이징볼"
       ],
       "dbTraitsExact": false
     },
@@ -288330,7 +288367,7 @@
       "cl": false,
       "dbId": "[\"2020년대 올스타\",\"68341\",\"P\"]",
       "dbTraits": [
-        "파이어볼러",
+        "라이징볼",
         "안장군"
       ],
       "dbTraitsExact": false

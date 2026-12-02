@@ -70,7 +70,7 @@ canvas{display:block;width:100%;height:100%}
 #spTag{position:absolute;left:8px;bottom:8px;font-family:'Black Han Sans';font-size:12px;color:#000;background:linear-gradient(#fff3a0,#ffb800);border:2px solid #000;border-radius:6px;padding:2px 7px;display:none}
 .matchup{display:grid;grid-template-columns:1fr auto 1fr;gap:4px;padding:5px 8px;background:#0a2629}
 .trow{display:flex;align-items:center;gap:6px;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08)}.tnm{flex:1;min-width:0;display:flex;flex-direction:column}.tnm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tnm small{color:#8fc3c9;font-size:11px}.tbase{display:flex;gap:2px;align-items:center}
-.tslot{flex:none;width:76px;display:flex;flex-direction:column;align-items:center;gap:1px;background:rgba(0,0,0,.25);border:1.5px dashed #b89a4a;border-radius:10px;padding:4px 2px;color:#e9cf7a;font:inherit}.tslot small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72px}.tslot.on{border-style:solid;background:rgba(226,189,92,.12)}.tslot.lock{border:none;background:none;color:#6f8f93;font-size:11px;justify-content:center}
+.tslot{flex:none;width:76px;display:flex;flex-direction:column;align-items:center;gap:1px;background:rgba(0,0,0,.25);border:1.5px dashed #b89a4a;border-radius:10px;padding:4px 2px;color:#e9cf7a;font:inherit}.tslot small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72px}.tslot.man{outline:2px solid #ffd23f!important;outline-offset:-2px}.tslot.on{border-style:solid;background:rgba(226,189,92,.12)}.tslot.lock{border:none;background:none;color:#6f8f93;font-size:11px;justify-content:center}
 .hexadd{display:flex;align-items:center;justify-content:center;width:30px;height:33px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#3b3215;color:#e9cf7a;font-size:20px;font-weight:900}
 .tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}.tcell{display:flex;flex-direction:column;align-items:center;gap:2px;background:linear-gradient(#22343a,#16252a);border:1.5px solid #3c5a5e;border-radius:10px;padding:8px 4px;color:#fff;font:inherit;text-align:center}.tcell b{font-size:12.5px;color:#ffd98a}.tcell small{font-size:10px;color:#a9cdd1;line-height:1.3}.tcell.on{border-color:#ffd23f;box-shadow:0 0 10px rgba(255,210,63,.5)}
 .card{cursor:pointer;position:relative}#cardP .sub{min-height:2lh}.hexes{position:absolute;right:6px;top:24px;transform:none;display:flex;gap:3px;cursor:pointer}.hexw{display:flex;flex-direction:column;align-items:center}.hexw span{font-size:8.5px;color:#ffe08a;margin-top:-2px;white-space:nowrap;text-shadow:0 1px 0 #000}.hexi{filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}.hexst{position:relative;width:40px;height:40px}.hexst>div{position:absolute;left:0;top:0;line-height:0}.hexg{opacity:.35;pointer-events:none}.hexes .hexw{position:relative;padding-bottom:12px}.hexes .hexw span{position:absolute;right:-2px;top:38px;margin:0}.hexi.on{animation:hexon 1s infinite}@keyframes hexon{50%{filter:drop-shadow(0 0 7px #ff2a2a) drop-shadow(0 0 3px #ff2a2a) brightness(1.2)}}
@@ -434,10 +434,10 @@ const PITCHES=[
 const SLOW=1.4; // 체감 속도 보정 (낮을수록 빠름)
 const MOVE=1.8;  // 무브먼트 배율
 // ===== 밸런스 패치 v1.8 (타구 물리 판정·체공시간↓·코너 외야 범위↓, 선발6·필승조1·1·마무리1 이닝 기준, 홈런·2루타 +10%, 2026 KBO 리그 평균에 맞춘 값: 5000시즌 시뮬레이션 검증) =====
-const BAL={wallZ:30,wallP:0.9,grdZ:35,grdEv:135,grdP:0.22,lineTh:37,lineV:18,lineD:0.6,ldLine:0.3,ifDive:0.05,ffP:0.03,ffC:0.75,ballL:0.25,win:0.6813,wF:4,fcB:0.90,fcX:0.65,fcC:0.004,fcS:0.004,fcBrk:0.10,ymP:0.60,x2b:0.025,ymC:47,ymS:100,strikeBase:0.15,cntB:0.04,tkK:0.8,tk0:0.62,strikeC:0.003,hbpBase:0.001156,hbpC:5.29e-05,magK:1.3,magR:0.05,
+const BAL={wallZ:30,wallP:0.9,grdZ:35,grdEv:135,grdP:0.22,lineTh:37,lineV:18,lineD:0.6,ldLine:0.3,ifDive:0.05,ffP:0.03,ffC:0.75,ballL:0.25,win:0.6813,wF:4,fcB:0.90,fcX:0.65,fcC:0.004,fcS:0.004,fcBrk:0.10,ymP:0.60,x2b:0.025,ymC:47,ymS:100,strikeBase:0.15,cntB:0.04,tkK:0.8,tk0:0.62,strikeC:0.003,hbpBase:0.001156,hbpC:5.29e-05,magK:2.925,magR:0.08,
   gbBase:0.4651,ldCut:0.6801,gbOut:0.8817,ifFly:0.8775,ifLD:0.629,ofRangeFB:31.8201,ofRangeLD:16.1843,ofExtra:0.04,
   ldDist:45.5,ofXB:104.1577,ofGap:42.4224,hrOver:21.411,wall3:0.02,sc2:0.65,f13:0.33,d1:0.5,pE:0.035,pWP:0.014,qF:0.65,
-  evB:105,evQ:45,evP:30,evS:16,evV:0.18,evSd:9,laB:8,laP:10,laSd:24,gbLA:8,ldLA:22,dK:0.725,dragV:0.15,tK:0.78,phyD:0.96,phyT:0.75,phyA:0.83,hopR:2,gE:0.45,gF:0.55,gRoll:0.5,wE:0.45,gbV:0.85,pickV:0.7,turnT:1.0,pickT:0.25,spdR:0.12,relayD:55,relayV:1.25,relayT:0.55,ofDepth:0.85,poleW:0.13,poleWP:0.3,ofTiers:1,hrM:0,ifV:3.7425,ofV:7.6,ifReact:0.25,ofReact:0.35,rangeIF:1,rangeOF:1.1772,catchS:3,thrV:13.7134,run1:4.35,runB:3.6,safe:1.1,safe3:-0.1,rollK:0.3,cornerR:0.85,ifThr:19.5};
+  evB:105,evQ:45,evP:30,evS:16,evV:0.18,evSd:9,laB:8,laP:10,laSd:24,gbLA:8,ldLA:22,dK:0.725,dragV:0.15,tK:0.78,phyD:0.96,phyT:0.75,phyA:0.83,hopR:2,gE:0.45,gF:0.55,gRoll:0.5,wE:0.45,gbV:0.85,pickV:0.7,turnT:1.0,pickT:0.25,spdR:0.12,relayD:55,relayV:1.25,relayT:0.55,ofDepth:0.85,riseA:0.09,poleW:0.13,poleWP:0.3,ofTiers:1,hrM:0,ifV:3.7425,ofV:7.6,ifReact:0.25,ofReact:0.35,rangeIF:1,rangeOF:1.1772,catchS:3,thrV:13.7134,run1:4.35,runB:3.6,safe:1.1,safe3:-0.1,rollK:0.3,cornerR:0.85,ifThr:19.5};
 const POSK={P:'투수',C:'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수',DH:'지명타자',PH:'대타',PR:'대주자',IF:'내야',OF:'외야'};
 /* v5.1 후보 타자 본 포지션(기록 없는 선수: 이름 → 주/부 포지션, IF=내야 전반, OF=외야 전반, PH/PR=대타·대주자 전문) */
 const BPOS={"'26 손아섭":"LF","'26 한유섬":"RF","'26 박건우":"RF","'26 노진혁":"SS","'26 전준우":"CF","'26 김재현":"C","'82 박종호":"OF","'83 김준환":"LF","'83 송일섭":"LF","'83 조충열":"2B","'85 김동재":"2B","'86 송일섭":"LF","'86 조충열":"2B","'86 김준환":"LF","'86 장채근":"C","'86 이건열":"RF","'87 이순철":"CF","'87 김일권":"CF","'87 김준환":"LF","'87 이건열":"RF","'87 장채근":"C","'87 차영화":"SS","'87 조충열":"2B","'87 박철우":"LF","'88 백인수":"SS","'88 이건열":"RF","'88 차영화":"SS","'88 박철우":"IF","'88 조재환":"CF","'88 김무종":"C","'89 조충열":"2B","'89 이건열":"RF","'89 김종모":"RF","'89 윤재호":"SS","'89 박병호":"C","'90 심재원":"C","'90 최훈재":"1B","'91 백인수":"SS","'91 정회열":"C","'91 김종모":"RF","'92 장효조":"LF","'92 한문연":"IF","'93 장채근":"C","'93 윤재호":"SS","'93 박재벌":"LF","'93 박병호":"C","'94 최훈재":"OF","'95 정수근":"CF","'96 최해식":"C","'96 이호성":"LF","'96 이건열":"RF","'96 이호준":"1B","'97 장성호":"1B","'97 박재벌":"LF","'97 백인수":"SS","'97 이호준":"1B","'98 박종호":"2B","'00 이명수":"2B","'01 최훈재":"OF","'01 이도형":"C","'01 김원섭":"CF","'02 조동찬":"3B","'03 채종국":"2B","'04 이택근":"1B","'05 김대익":"LF","'05 박석민":"3B","'05 박정환":"2B","'05 조영훈":"OF","'06 조영훈":"1B","'06 박정환":"2B","'06 심정수":"RF","'07 박정권":"1B","'07 김재현":"IF","'07 이진영":"CF","'07 이재원":"IF","'07 김태균":"1B","'07 채종국":"2B","'08 이재원":"IF","'08 박정권":"1B","'08 정경배":"2B","'08 박정환":"2B","'09 김선빈":"2B","'09 김종국":"2B","'09 이용규":"CF","'10 이호준":"1B","'10 이재원":"C","'10 박정환":"2B","'11 채태인":"1B","'12 이지영":"C","'12 채태인":"1B","'12 신명철":"2B","'12 김헌곤":"LF","'13 진갑용":"C","'13 신명철":"2B","'14 김헌곤":"LF","'14 조동찬":"3B","'14 진갑용":"C","'15 최주환":"2B","'15 박건우":"RF","'15 김재환":"IF","'16 정수빈":"CF","'16 류지혁":"2B","'16 박세혁":"C","'16 최주환":"2B","'16 조수행":"LF","'16 홍성흔":"IF","'17 김호령":"CF","'17 한승택":"C","'17 최원준":"RF","'18 강승호":"1B","'18 김재현":"RF","'18 박성한":"SS","'19 류지혁":"2B","'19 오재원":"2B","'20 김성욱":"RF","'20 김태군":"C","'20 김형준":"C","'21 권동진":"SS","'21 김민혁":"LF","'21 허도환":"C","'22 김민식":"C","'22 최주환":"2B","'22 김강민":"CF","'22 전의산":"1B","'22 안상현":"3B","'23 김민성":"3B","'23 이재원":"OF","'23 허도환":"C","'23 서건창":"2B","'23 김기연":"C","'23 송찬의":"IF","'24 한준수":"C","'24 서건창":"2B","'24 박정우":"RF","'24 김호령":"CF","'24 박민":"SS","'25 천성호":"3B","'25 송찬의":"LF","'25 홍창기":"RF","'25 문정빈":"1B","'10 황재균":"3B","'10 장성우":"C","'10 박기혁":"SS","'14 박동원":"C","'94 류지현":"SS","'98 박경완":"C","'94 김재현":"RF","'93 전준호":"LF","'02 장성호":"1B","'01 정수근":"CF","'05 진갑용":"C","'08 홍성흔":"C","'08 김태균":"1B","'08 이택근":"OF","'08 진갑용":"C","'09 강민호":"C","'09 이범호":"3B","'09 이종욱":"CF","'09 이택근":"OF","'09 이진영":"CF","'26 장승현":"C","'26 이해승":"2B,SS,3B","'26 김영웅":"3B,SS","'26 김상준":"SS,2B","'26 박계범":"SS,2B,3B","'26 윤정빈":"RF,LF,1B","'26 김현준":"CF,RF","'26 홍현빈":"CF,LF","'26 강현우":"C","'26 문상철":"1B","'26 오윤석":"2B,1B,3B","'26 손민석":"SS,2B","'26 이강민":"SS","'26 주효상":"C","'26 정현창":"SS,2B","'26 변우혁":"1B,3B","'26 하주석":"SS,2B","'26 황대인":"1B","'26 김민규":"OF","'26 김민수(타)":"C","'26 이주헌":"C","'26 손용준":"2B,SS","'26 이영빈":"SS,2B","'26 최원영":"CF,RF","'26 류현준":"C","'26 이유찬":"SS,2B,3B","'26 양석환":"1B,3B","'26 김대한":"RF,CF","'26 김인태":"RF,LF","'26 신범수":"C","'26 김민준(타)":"IF","'26 김요셉":"IF","'26 문상준":"SS,2B","'26 안재연":"IF","'26 김정민":"OF","'26 유강남":"C","'26 김세민":"SS,2B","'26 박승욱":"SS,2B,3B","'26 박찬형":"3B,SS","'26 조세진":"RF,LF","'26 김동혁":"CF,LF","'26 신재인":"IF","'26 홍종표":"2B,SS","'26 한재환":"3B,1B","'26 블레인":"IF","'26 박시원(타)":"RF,LF","'26 최재훈":"C","'26 장규현":"C","'26 이도윤":"SS,2B,3B","'26 정은원":"2B","'26 황영묵":"2B,SS","'26 권광민":"LF,RF,1B","'26 유로결":"CF,RF","'26 이원석":"CF,LF","'26 김시앙":"C","'26 박성빈":"C","'26 권혁빈":"IF","'26 김태진":"2B,3B,SS","'26 어준서":"SS","'26 염승원":"IF","'26 최재영":"IF","'82 이홍범":"OF","'82 김유동":"OF","'82 김경문":"C","'82 김광수":"2B","'82 정종현":"C","'82 구재서":"OF","'82 이근식":"OF","'82 김진홍":"IF","'82 박상열(타)":"IF","'83 김일환":"IF","'83 임정면":"IF","'83 장진범":"IF","'83 조종규":"C","'83 박전섭":"C","'84 조성옥":"RF","'84 박용성":"OF","'84 박영태":"OF","'84 이광길":"OF","'84 김석일":"C","'84 김한조":"IF","'84 김성호":"IF","'84 이석규":"IF","'84 김성관":"OF","'84 김진근":"IF","'85 장태수":"CF","'85 이종두":"LF","'85 정진호":"IF","'85 홍승규":"OF","'85 송일수":"C","'85 정현발":"OF","'85 김근석":"IF","'85 오대석":"SS","'85 김한근":"IF","'86 김평호":"IF","'86 김일환":"IF","'86 장진범":"IF","'86 임정면":"IF","'86 김경호":"IF","'87 김일환":"IF","'87 장진범":"IF","'88 김성규":"OF","'88 김평호":"OF","'88 서창기":"IF","'88 선동열(타)":"1B","'89 김평호":"OF","'89 문승훈":"IF","'89 김태완":"OF","'89 장호익":"C","'89 김성규":"OF","'90 나웅":"IF","'90 민경삼":"2B","'90 김영직":"IF","'90 신언호":"OF","'90 김선진":"IF","'90 유지홍":"IF","'90 김기홍":"IF","'90 조필현":"IF","'91 김성규":"OF","'91 김병두":"OF","'91 김태완":"OF","'91 박현수":"IF","'91 문승훈":"IF","'91 이경복":"OF","'91 양회열":"IF","'92 한영준":"OF","'92 김선일":"C","'92 김민재":"SS","'92 박영태":"2B","'92 최계영":"OF","'92 박상국":"IF","'92 고정식":"C","'92 김종헌":"OF","'93 김훈":"OF","'93 정성룡":"IF","'93 김병조":"IF","'93 이용석":"IF","'93 이경복":"OF","'93 오명종":"IF","'94 김영직":"OF","'94 김정민":"C","'94 윤찬":"OF","'94 허문회":"2B,3B","'94 김태민":"OF","'94 김선진":"IF","'94 서효인":"OF","'94 최규하":"IF","'94 조병일":"IF","'95 김태형(타)":"C","'95 임형석":"IF","'95 박현영":"C","'95 윤기수":"IF","'95 추성건":"IF","'95 소상영":"IF","'95 강형석":"IF","'95 김종성":"IF","'95 김광현(타)":"IF","'96 동봉철":"LF","'96 김병조":"OF","'96 이경복":"OF","'96 최철민":"IF","'96 김태룡":"IF","'96 양회열":"IF","'97 김태룡":"IF","'97 권오성":"C","'97 조현":"OF","'97 이경복":"OF","'97 조남기":"C","'97 김지영":"IF","'98 염경엽":"SS,2B","'98 장정석":"IF","'98 장광호":"C","'98 손차훈":"IF","'98 김인호":"IF","'98 이재주":"PH","'98 최만호":"OF","'98 권준헌(타)":"3B","'98 정수성":"CF","'99 조경택":"C","'99 임주택":"OF","'99 황우구":"IF","'99 최익성":"CF,LF","'99 강인권":"C","'99 허준":"IF","'99 심재윤":"OF","'99 김승권":"OF","'99 심광호":"IF","'99 조효상":"OF","'00 이재주":"PH","'00 장교성":"IF","'00 카펜터":"OF","'00 장정석":"IF","'00 윌리엄스":"IF","'00 브링클리":"IF","'00 황윤성":"IF","'00 전근표":"IF","'00 김일경":"SS,2B","'01 전상렬":"CF","'01 이종민":"IF","'01 강봉규":"LF","'01 송원국":"2B","'01 문희성":"1B","'01 김호":"IF","'01 니일":"IF","'02 김종훈":"LF,RF","'02 임재철":"RF","'02 김재걸":"2B,SS,3B","'02 김승권":"IF","'02 현재윤":"C","'02 하춘동":"OF","'02 김승관":"1B","'02 장성국":"C","'02 이준민":"IF","'03 조재호":"OF","'03 김일경":"SS,2B","'03 강귀태":"C","'03 전근표":"IF","'03 강병식":"IF","'03 프랭클린":"OF","'03 최익성":"CF,LF","'03 김민우":"IF","'03 조승현":"IF","'04 정수성":"CF","'04 조재호":"OF","'04 강귀태":"C","'04 김일경":"SS,2B","'04 전근표":"OF","'04 서한규":"SS,2B","'04 김민우":"IF","'04 강병식":"3B,1B","'04 지석훈":"SS,2B,3B","'05 강명구":"PR,2B","'05 김재걸":"2B,SS,3B","'05 김종훈":"LF,RF","'05 이정식":"C","'05 김영복":"C","'05 손주인":"2B,SS","'06 김재걸":"2B,SS,3B","'06 김종훈":"LF,RF","'06 강명구":"PR,2B","'06 강봉규":"LF","'06 이정식":"C","'06 이태호":"OF","'06 김영복":"C","'07 조동화":"RF,CF","'07 정상호":"C","'07 김재구":"IF","'07 박연수":"OF","'08 조동화":"RF,CF","'08 모창민":"3B,1B","'08 정상호":"C","'08 권영진":"IF","'08 김연훈":"SS,2B","'08 김동건":"IF","'09 박기남":"3B,2B","'09 홍세완":"SS","'09 차일목":"C","'09 최용규":"OF","'09 이재주":"PH","'09 최경환":"OF","'09 신종길":"RF,CF","'10 조동화":"RF,CF","'10 임훈":"CF,RF","'10 김연훈":"SS,2B","'10 모창민":"3B,1B","'10 권용관":"SS,2B","'10 최동수":"PH,1B","'10 최윤석":"SS","'11 이영욱":"CF","'11 강명구":"PR,2B","'11 손주인":"2B,SS","'11 채상병":"C","'11 가코":"1B","'11 강봉규":"LF","'11 정형식":"CF,RF","'11 현재윤":"C","'11 모상기":"PH,1B","'12 강봉규":"LF","'12 손주인":"2B,SS","'12 이정식":"C","'12 우동균":"LF,RF","'12 김종호":"CF,LF","'12 모상기":"PH,1B","'13 정형식":"CF,RF","'13 김태완":"IF","'13 우동균":"OF","'13 강명구":"PR,2B","'13 정병곤":"SS,2B","'13 강봉규":"LF,1B","'13 이상훈(타)":"OF","'13 정현":"IF","'14 이흥련":"C","'14 김태완":"2B,3B","'14 정형식":"CF,RF","'14 이영욱":"CF","'14 백상원":"2B,SS","'14 우동균":"LF,RF","'14 이상훈(타)":"OF","'15 정진호":"CF,RF","'15 로메로":"3B,1B","'15 최재훈":"C","'15 장민석":"CF","'15 고영민":"2B","'15 유민상":"1B","'15 루츠":"3B","'16 국해성":"RF,LF","'16 정진호":"CF,RF","'16 최재훈":"C","'16 이원석":"3B,1B","'17 서동욱":"2B,1B,LF","'17 고장혁":"IF","'17 신종길":"RF,CF","'17 김주형":"3B,SS","'17 김지성":"IF","'17 유재신":"CF","'17 백용환":"C","'18 최항":"2B,1B","'18 정진기":"CF,RF","'18 이성우":"C","'18 정의윤":"LF,RF","'18 박승욱":"SS,2B","'18 최승준":"1B","'18 윤정우":"OF","'19 정진호":"CF,RF","'19 백동훈":"OF","'19 신성현":"3B,1B","'19 장승현":"C","'19 이흥련":"C","'19 김인태":"RF,LF","'19 국해성":"RF,LF","'19 정병곤":"SS,2B","'20 지석훈":"SS,2B,3B","'20 이상호":"2B,SS","'20 이원재":"IF","'20 모창민":"1B,3B","'20 김찬형":"SS,2B","'20 김준완":"CF,LF","'20 박준영(타)":"SS,3B","'21 오윤석":"2B,1B","'21 신본기":"SS,2B,3B","'21 알몬테":"LF,RF","'21 김준태":"C","'21 문상철":"1B","'21 김태훈(타)":"OF","'21 김병희":"IF","'22 최경모":"SS,2B","'22 하재훈":"RF,LF","'22 라가레스":"CF,LF","'22 오준혁":"LF,RF","'22 이흥련":"C","'23 정주현":"2B","'23 손호영":"3B,2B,SS","'23 안익훈":"CF","'23 김범석":"IF","'24 이창진":"LF,CF","'24 홍종표":"2B,SS","'24 변우혁":"1B,3B","'24 고종욱":"LF","'24 윤도현":"SS,2B","'25 최원영":"CF,RF","'25 이주헌":"C","'25 이영빈":"SS,2B","'25 박관우":"RF","'25 김주성":"SS","'25 함창건":"OF","'10 박종윤":"1B","'10 이우민":"CF,RF","'10 황동채":"OF","'10 정보명":"RF,LF","'10 정훈":"2B","'10 박준서":"2B,3B","'10 양종민":"SS","'14 이성열":"LF,RF","'14 로티노":"LF,C","'14 김하성":"SS","'14 박헌도":"LF,RF","'14 안태영":"OF","'14 서동욱":"2B,LF,1B","'14 김지수":"SS,2B","'14 임태준":"C","'14 고종욱":"LF,RF","'94 김기태":"1B","브라이스 하퍼":"1B,RF","피트 알론소":"1B","카일 슈와버":"LF","마이클 해리스 2세":"CF","벤 라이스":"1B,C","브라이스 투랑":"2B,SS","라파엘 데버스":"3B,1B","스즈키 세이야":"RF","바비 위트 주니어":"SS","오타니 쇼헤이":"DH","헌터 굿맨":"C","쿠리하라 료야":"3B,LF","쿠레바야시 코타로":"SS","니시카와 미시오":"CF,RF","키요미야 코타로":"1B,3B","마키하라 타이세이":"2B,CF","사토 토시야":"C","야나기타 유키":"LF,RF","만나미 츄세이":"RF,LF","야마구치 코키":"OF","마사키 토모야":"LF","츠츠고 요시토모":"LF,1B","'08 고영민":"2B","'08 김민재":"SS,3B","'09 고영민":"2B","'09 가타오카 야스유키":"2B,SS","'09 이나바 아쓰노리":"RF,1B","'09 아베 신노스케":"C","'09 가와사키 무네노리":"SS","'09 이시하라 요시유키":"C","'09 가메이 요시유키":"RF,LF","'08 이용규":"CF,LF"};
@@ -1239,6 +1239,7 @@ function startPitch(opts){opts=opts||{};
   if(isFBF(ptp.n)){if(hasTrait(pit,'불사조')&&phxOn(pit))baseV+=21;if(hasTrait(pit,'돌부처')&&dolOver(pit))baseV-=10;if(hasTrait(pit,'푸피에')&&G.inning>=9)baseV+=9;if(hasTrait(pit,'니느님'))baseV+=niVelo(pit)}
   if(mdgK)baseV+=4;if(ironK)baseV+=4;
   if(isFBF(ptp.n)&&hasTrait(pit,'파이어볼러')&&tOn(pit,'파이어볼러'))baseV+=5;
+  if(isFBF(ptp.n)&&hasTrait(pit,'라이징볼'))baseV+=5;
   const curveK=/커브/.test(ptp.n)&&hasTrait(pit,'12-6');if(curveK)baseV+=3;
   const slvK=isSlider(ptp.n)&&hasTrait(pit,'슬러브?');if(slvK)baseV+=3;
   const forkK=/포크|스플리터|스플릿/.test(ptp.n)&&hasTrait(pit,'조핑크');if(forkK)baseV+=2;
@@ -1272,7 +1273,7 @@ function startPitch(opts){opts=opts||{};
   const p=st.pitch;
   p.calledZone=p.zone;
   if(!hbp&&borderAim(tx,ty)&&hasTrait(pit,'괴물'))p.calledZone=R()<.90;
-  if(!hbp&&!p.zone&&hasTrait(pit,'아리랑')&&tx*(-side)>=.20&&tx*(-side)<=.31&&ty>=.36&&ty<=.50)p.calledZone=R()<.10;
+  if(!hbp&&!p.zone&&hasTrait(pit,'아리랑')&&tx*(-side)>=.257&&tx*(-side)<=.29&&ty>=.38&&ty<=.45)p.calledZone=R()<.60;   // v7.3 바깥쪽 낮은 경계를 살짝 벗어난 공만, 60%
   st.mode='windup';st.until=NOW+WIND;st.swung=false;st.whiff=false;st.ballAnim='pitch';st.camMode='pitch';
   $('#pinfo').style.opacity=0;updateHUD();netTick()}
 // Identical pitch/preview choices on both PvP clients, stable across redraws and saves.
@@ -1285,7 +1286,8 @@ function sliderVariant(pit,n){
 function flightTraits(pit,n){return{
   fade:/체인지|팜볼/.test(n)&&hasTrait(pit,'경화수월'),
   lateCut:n==='커터'&&hasTrait(pit,'배트 브레이커'),
-  carry:n==='포심'&&(hasTrait(pit,'안장군')||hasTrait(pit,'히밥'))
+  carry:n==='포심'&&(hasTrait(pit,'안장군')||hasTrait(pit,'히밥')),
+  rise:isFBF(n)&&hasTrait(pit,'라이징볼')
 }}
 function pitchPos(p,t){const ax=p.tx-p.bx,ay=p.ty-p.by,F=phyPitchProfile(p.name,PITCHES.find(x=>x.n===p.name)),tt=Math.max(t,0),e=(p.k||2)/2*(p.lateCut?2.4:1);
   // v6.3 물리 엔진: 진행(항력 감속)·휘어짐(마그누스)·낙차(중력) 모양은 구종별 RK4, 크기는 게임 밸런스 값. 구종 고유 '꺾이는 시점'(k)은 지수로 유지
@@ -1294,6 +1296,7 @@ function pitchPos(p,t){const ax=p.tx-p.bx,ay=p.ty-p.by,F=phyPitchProfile(p.name,
   let x=lerp(p.rel[0],ax,t)+p.bx*tkx-(p.rev?p.bx*p.rev*Math.sin(Math.PI*Math.min(t,1))*(1-t)*2:0),y=lerp(p.rel[1],ay,t)+p.by*tky+arc,z=p.rel[2]*(1-zf);
   const bend=Math.min(tt,1)*(1-Math.min(tt,1));
   if(p.carry)z+=p.rel[2]*.12*bend;
+  if(p.rise){const u=Math.min(tt,1);y-=BAL.riseA*Math.pow(u,3)*(1-u)*9.48}   // v7.3 라이징볼: 곧게 낮게 오다가 마지막 25%에서 떠오름(탄착점 그대로)
   if(p.fade){z-=p.rel[2]*.28*bend;y+=1.35*bend}
   if(p.eephus)y+=4*bend;
   if(p.knuckle){x+=Math.sin(t*17)*0.045*t;y+=Math.cos(t*13)*0.03*t}return[x,y,z]}
@@ -1531,7 +1534,7 @@ function hitOutcome(q,bat,pit,opt){
     Object.assign(h,{res:'HR',how:'HR',type:'fb',great:false,hop:false,mw:false,fp:false,line:false,
       dist:Math.max(h.dist||0,fence(h.th)+5),h:Math.max(h.h||0,24),T:Math.max(h.T||0,4.3),trait:'슈퍼스타'})
   }
-  if(h.res==='HR'&&!h.outPark&&!h.pole&&hasTrait(bat,'거포')&&R()<0.75){const rim=rimAt(h.th);h.outPark=true;h.rim=rim;h.h=Math.max(h.h,rim.h*1.5);h.dist=Math.max(h.dist,rim.r+12);if(bayRF(h.th)){h.splash=true;h.dist=Math.max(h.dist,bnd(h.th)+22)}h.trait='거포'}
+  if(h.res==='HR'&&!h.outPark&&!h.pole&&hasTrait(bat,'거포')&&R()<0.35){const rim=rimAt(h.th);h.outPark=true;h.rim=rim;h.h=Math.max(h.h,rim.h*1.5);h.dist=Math.max(h.dist,rim.r+12);if(bayRF(h.th)){h.splash=true;h.dist=Math.max(h.dist,bnd(h.th)+22)}h.trait='거포'}
   h.land=P(h.dist,h.th);h.great=!!h.great;return h}
 function hitPos(h,u){const L=h.land;u=clamp(u,0,1);
   if(h.type==='gb'){// 바운드: 높이 45%·간격 70%씩 감소, 잔디 마찰로 감속
@@ -1752,7 +1755,7 @@ function judgeTake(){const p=st.pitch,called=p.calledZone??p.zone;if(p.hbp)sfxTh
 function whiffStrike(){sfxMitt(st.pitch&&st.pitch.velo);if(kFirst(false))return;if(stealRes())return;wpAdv();markPitch('S','헛스윙');G.strikes++;if(G.strikes>=3)return strikeout(false);finishPitch('헛스윙!','strike',false,'')}
 function strikeout(look,txt){const b=curBatter(),p=fieldTeam().pitcher;b.st.pa++;b.st.ab++;b.st.k++;p.st.k++;G.outs++;p.st.outs++;
   log(`${b.name}: ${look?'루킹 ':''}삼진`);finishPitch(txt||(look?'루킹 삼진!':'삼진!'),'k',true,'')}
-function walk(hbp,ibb){const b=curBatter(),p=fieldTeam().pitcher,B=G.bases,sc=[];b.st.pa++;if(hbp){b.st.hbp++;if(hasTrait(b,'악바리'))b.hbpB=(b.hbpB||0)+2}else b.st.bb++;p.st.bb++;
+function walk(hbp,ibb){const b=curBatter(),p=fieldTeam().pitcher,B=G.bases,sc=[];b.st.pa++;if(hbp){b.st.hbp++;if(hasTrait(b,'악바리'))b.hbpB=(b.hbpB||0)+10}else b.st.bb++;p.st.bb++;
   if(B[0]){if(B[1]){if(B[2])sc.push(B[2]);B[2]=B[1]}B[1]=B[0]}B[0]={b,p};
   if(sc.length)score(sc,b,true);const nm=hbp?'몸에 맞는 공':ibb?'고의사구':'볼넷';
   log(`${b.name}: ${nm}${sc.length?' (밀어내기 +1점)':''}`);finishPitch(G.walkoff?`끝내기 ${nm}!`:(hbp?nm+'!':nm),hbp?'k':'ball',true,sc.length?'밀어내기 +1점':(hbp?'사구 · 1루 진루':''))}
@@ -2416,7 +2419,7 @@ function boxModal(kind){modal(`<h3>${kind==='bat'?'타자 기록':'투수 기록
    el.querySelector('#cl').onclick=closeModal;el.querySelector('#sw').onclick=()=>boxModal(kind==='bat'?'pit':'bat')})}
 /* ===== 리드/승패/홀드/세이브 ===== */
 function leadOf(t){const o=t===G.home?G.away:G.home;return tot(t)-tot(o)}
-function enterPitcher(t,p){p.entryLead=leadOf(t);p.blown=false;const o=t.pitcher;if(o&&o!==p&&(o._bfA||0)===1&&(o.st.outs-(o._o0||0))>=1)t.bfOne=Math.min(3,(t.bfOne||0)+1);p._bfA=0;p._o0=p.st.outs}
+function enterPitcher(t,p){p.entryLead=leadOf(t);p.blown=false;const o=t.pitcher;if(o&&o!==p&&(o._bfA||0)===1)t.bfOne=Math.min(3,(t.bfOne||0)+1);p._bfA=0;p._o0=p.st.outs}
 function bjOn(p){if(!G||!p)return false;const t=teamOfP(p);if(!t||t.pitcher!==p)return false;return(p._bfA||0)<1+[0,1,3,5][Math.min(3,t.bfOne||0)]}
 function decideGame(){const a=tot(G.away),h=tot(G.home);[G.away,G.home].forEach(t=>{t.pitcher.exitLead=leadOf(t);t.pitchLog.forEach(p=>p.dec='')});
   if(a===h||!G.goAhead)return;
@@ -2504,18 +2507,22 @@ function traitModal(i=0,f='B'){if(PlayerDB.api)return PlayerDB.open();
   const nameOf=k=>G?G.teams[k].name:S.names[k];
   const state=traitRoster(i,f),{list,slots}=state,readOnly=NET.on&&!NET.host;
   const row=(d,j)=>{const b=baseOf(d),cs=slots.get(d);
-    const slot=cs.length?cs.map((c,k)=>`<button class="tslot ${c?'on':''}" data-pk="${j}" data-sl="${k}" ${readOnly?'disabled':''}>${c?hexIcon(c,22):'<span class="hexadd">＋</span>'}<small>${c?esc(traitLabel(c)):(nonU(b).length+k+1)+'번째 특성'}</small></button>`).join(''):'<span class="tslot lock">빈 슬롯 없음</span>';
+    const mn=manOf(traitKey(state.options.scope,f,d.name));
+    const slot=cs.length?cs.map((c,k)=>`<button class="tslot ${c?'on':''} ${c&&mn[k]?'man':''}" data-pk="${j}" data-sl="${k}" ${readOnly?'disabled':''}>${c?hexIcon(c,22):'<span class="hexadd">＋</span>'}<small>${c?(mn[k]?'✋':'')+esc(traitLabel(c)):(nonU(b).length+k+1)+'번째 특성'}</small></button>`).join(''):'<span class="tslot lock">빈 슬롯 없음</span>';
     return`<div class="trow"><div class="tnm"><b>${esc(d.name)}</b><small>${f==='P'?(d.role==='SP'?'선발':'구원'):esc(posK(posCode(d.pos))||d.pos||'')}</small></div><div class="tbase">${b.map(t=>`<span title="${esc(t)}">${hexIcon(t,22)}</span>`).join('')||'<small class="note">기본 특성 없음</small>'}</div>${slot}</div>`};
   modal(`<h3>선수 편집</h3>${KSEG('trt')}
    <div class="seg" id="atab"><button data-v="0" class="${i===0?'on':''}">${esc(nameOf(0))}</button><button data-v="1" class="${i===1?'on':''}">${esc(nameOf(1))}</button></div>
    <div class="seg" id="ftab"><button data-f="B" class="${f==='B'?'on':''}">타자</button><button data-f="P" class="${f==='P'?'on':''}">투수</button></div>
    <p class="note">빈칸은 포지션·보직·구종과 팀 한도에 맞춰 자동 배정돼요. 바꾸려면 특성을 눌러 해제한 뒤 빈칸에서 새 특성을 고르세요.</p>
-   ${readOnly?'':'<div class="row"><button class="btn sm" id="tauto">⬢ 빈칸 다시 채우기</button></div>'}
+   ${readOnly?'':'<div class="row"><button class="btn sm" id="tauto">⬢ 빈칸 다시 채우기</button><button class="btn sm gray" id="treset">⬡ 추가 특성 초기화</button></div><p class="note">초기화는 자동 배정된 추가 특성만 비워요. 직접 고른 칸(✋)은 빈칸 채우기·초기화가 건드리지 않아요.</p>'}
    ${list.map(row).join('')||'<p class="note">선수가 없어요</p>'}
    <div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>{
    const auto=el.querySelector('#tauto');if(auto)auto.onclick=()=>{
      const filled=allocateTraitSlots(list,f,{...state.options,initial:slots,refill:true});
      list.forEach(d=>{if(filled.get(d).some((t,k)=>t!==slots.get(d)[k]))setTraitSlots(state,f,d,filled.get(d))});
+     finishTraitEdit(i,f)};
+   const rs=el.querySelector('#treset');if(rs)rs.onclick=()=>{   // 자동 배정 칸만 비움(직접 고른 칸 유지)
+     list.forEach(d=>{const cs=slots.get(d),mn=manOf(traitKey(state.options.scope,f,d.name)),next=cs.map((t,k)=>mn[k]&&t?t:null);if(next.some((t,k)=>t!==cs[k]))setTraitSlots(state,f,d,next)});
      finishTraitEdit(i,f)};
    el.querySelector('#kseg').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.k!=='trt')goK(b.dataset.k,i)};
    el.querySelector('#atab').onclick=e=>{const b=e.target.closest('button');if(b)traitModal(+b.dataset.v,f)};
@@ -2529,7 +2536,7 @@ function traitPick(i,f,state,d,sl){
   const opts=cur?[]:traitPool(f).filter(t=>!baseOf(d).includes(t)&&!cs.includes(t));
   const rec=recTraits(d,f,opts.filter(allowed),{bench:f==='B'&&!options.starter(d),closer:f==='P'&&d.cl}).slice(0,3);
   opts.sort((a,b)=>(rec.includes(a)?rec.indexOf(a):9)-(rec.includes(b)?rec.indexOf(b):9));
-  const select=t=>{const next=cs.slice();next[sl]=t;setTraitSlots(state,f,d,next);finishTraitEdit(i,f)};
+  const select=t=>{const next=cs.slice();next[sl]=t;setTraitSlots(state,f,d,next);setMan(traitKey(options.scope,f,d.name),sl,!!t);finishTraitEdit(i,f)};
   modal(`<h3>${cur?'배정된 특성':'특성 선택'} — ${esc(d.name)}</h3>
    ${cur?`<p>${hexIcon(cur,32)} <b>${esc(traitLabel(cur))}</b></p><p class="note">${esc(TDESC(cur))}</p>`:
      `<div class="tgrid">${opts.map(t=>`<button class="tcell" data-t="${esc(t)}" ${allowed(t)?'':'disabled style="opacity:.35"'}>${hexIcon(t,54)}<b>${rec.includes(t)?'추천 · ':''}${esc(traitLabel(t))}</b><small>${esc(TDESC(t))}</small><small>${allowed(t)?'':!pitchOK(d,t)?'필요 구종 없음':!restrictOK(d,t)?'포지션·보직 제한':'팀 한도'}</small></button>`).join('')}</div>`}
@@ -2757,6 +2764,7 @@ window.addEventListener('pagehide',saveLive);
 const TRAIT_BY_PLAYER=(()=>{const m={};TRAIT_DATA.forEach(t=>t.holders.forEach(h=>{(m[h]=m[h]||[]).includes(t.name)||m[h].push(t.name)}));return m})();
 const TDESC=n=>(TRAIT_DATA.find(t=>t.name===n)||{}).desc||'';
 const isLoaded=()=>!!(G&&G.bases[0]&&G.bases[1]&&G.bases[2]);
+const runnersOn=()=>G?G.bases.filter(Boolean).length:0;
 function powerInnings(b){return Math.min(6,Math.max(0,(G?.inning||1)-(b.entryInning||1)))}
 const TRAIT_ENGINE={
   '괴물':{sym:'monster',role:'P',act:()=>true},
@@ -2770,17 +2778,18 @@ const TRAIT_ENGINE={
   '배트 브레이커':{sym:'brokenbat',role:'P',act:()=>!!st.pitch?.lateCut},
   '이퓨스':{sym:'eephus',role:'P',act:()=>!!st.pitch?.eephus},
   '수비왕':{sym:'glove',role:'P',act:()=>false},
-  '만루 사나이':{sym:'grand',act:b=>isLoaded(),c:()=>15,p:()=>18},
+  '만루 사나이':{sym:'grand',act:()=>runnersOn()>0,c:()=>[0,5,7,15][runnersOn()],p:()=>[0,5,7,15][runnersOn()]},   // v7.3 주자 1/2/3명: 컨·파 +5/+7/+15
   '대도':{sym:'thief',act:()=>false},                         // 1루 주자일 때 투구마다 25% 도루 시도, 성공 82%
   '센터라인 지배자':{sym:'cf',act:()=>false},                          // 중견수 호수비 31% (이 특성이 없는 중견수는 호수비 불가)
   '대타 신화':{sym:'pinch',act:b=>!!b.pinchPA,c:b=>Math.round(b.contact*0.2),p:b=>Math.round(b.power*0.2)}, // 대타 타석: 컨·파 +20%, 단타→2루타 5%
   '파이널보스':{sym:'boss',role:'P',act:o=>!!G&&(G.inning>=G.innings||!!(o&&hasTrait(o,'돌부처')))&&!(o&&hasTrait(o,'돌부처')&&dolOver(o)),s:o=>hasTrait(o,'돌부처')?20:10,ctl:o=>hasTrait(o,'돌부처')?8:4},   // 돌부처: 효과 2배
   '득점권의악마':{sym:'devil',act:()=>!!(G&&(G.bases[1]||G.bases[2])),c:()=>15},
   '매덕스':{sym:'maddux',role:'P',act:()=>false,always:true,ctl:()=>5},                      // 스트라이크 중 보더라인 공 비율 +25%
-  '용규놀이':{sym:'cut',act:()=>!!(G&&G.strikes>=2)},          // 2스트라이크 뒤 헛스윙의 30%를 커트(파울)로
+  '용규놀이':{sym:'cut',act:()=>!!G,c:()=>6},          // v7.3 컨택 +6, 2스트라이크 뒤 헛스윙의 30%를 커트(파울)로
   '배드볼 히터':{sym:'badball',act:()=>false},                 // 볼 컨택 시 범타의 5%가 안타로
-  '거포':{sym:'slug',act:()=>false,always:true,p:()=>15},      // 홈런의 75%는 장외홈런
+  '거포':{sym:'slug',act:()=>false,always:true,p:()=>10},      // v7.3 파워 +10, 홈런의 35%는 장외홈런
   '200':{sym:'200',act:b=>!!(b.st&&b.st.pa>0),c:b=>Math.min(6,2*((b.st&&b.st.pa)||0))},
+  '라이징볼':{sym:'rise',role:'P',act:()=>false,always:true},   // v7.3 직구 계열 막판 상승 궤적, 최고구속 +5km/h
   '파이어볼러':{sym:'fire',role:'P',act:()=>!!(G&&(G.bases[1]||G.bases[2])),s:()=>10,ctl:()=>10}, // 득점권 위기: 직구 +5km/h, 제구·구위 +10
   '기분파':{sym:'mood',act:b=>!!b.moodUp,c:()=>10,p:()=>10},     // 직전 수비 이닝 무실점 → 다음 타석 컨·파 +10
   '내야 사령관':{sym:'ss',act:b=>b.pos==='SS'},                  // 유격수 출장: 수비 병살 +10%p, 본인 타격 병살 -15%p
@@ -2789,7 +2798,7 @@ const TRAIT_ENGINE={
   '통솔력':{sym:'lead',act:b=>!!b.leadUp,p:()=>7},                 // 포수 출장: 선발 체력 ×1.8·구원 ×1.2, 우리 투수가 직전 이닝 탈삼진 2개+ → 다음 타석 파워 +7
   '이마양':{sym:'imy',act:b=>(b._imyPA||0)>=1,c:b=>imyE(b).c,p:b=>imyE(b).p},   // 보유자들 첫 타석 획득 루 합 0/1~4/5+ → 다음 타석 컨+2·파-2 / 파+10 / 파+20, 이후 절반 유지
   '뱀직구':{sym:'snake',role:'P',act:()=>false},                    // 직구 계열 좌우 무브먼트 ×1.7
-  '자석 몸':{sym:'magnet',act:()=>false},
+  '자석 몸':{sym:'magnet',act:()=>false},   // v7.3 사구 확률 ×3.9(악바리 ×6.9), 조준 투구 시 몸 히트박스 +8cm
   '철통 보안':{sym:'lock',act:()=>false},                            // 포수로 출장 시 상대 도루 성공률 -10%p                            // 몸에 맞는 공 확률 +20%
   '대주자':{sym:'pr',act:b=>!!b.pinchRun},                        // 대주자 투입: 2루에서도 도루, 1루 도루 성공률 +20%p
   '암울타':{sym:'weak',act:()=>false},
@@ -2823,11 +2832,11 @@ const TRAIT_ENGINE={
   '니느님':{sym:'god',role:'P',act:()=>true,s:p=>[0,1,3,5,7][niLv(p)],ctl:p=>[5,2,4,6,8][niLv(p)]},   // (니퍼트) 2011~14 삼성 상대: 구속 +5~8·구위 +1~7·제구 +2~8 / 그 외 제구·구속 +5
   '타달':{sym:'tadal',act:()=>false,always:true},                                  // (장효조) 컨택 95 고정, 다른 컨택 보너스의 50%는 파워로
   '칼제구':{sym:'knife',role:'P',act:()=>true,ctl:()=>G&&(G.bases[1]||G.bases[2])?10:7.5},   // (김시진) 매덕스 ×1.5, 2·3루 주자 있으면 ×2
-  '악바리':{sym:'akbari',act:()=>true,c:b=>8+(b.hbpB||0),p:b=>b.hbpB||0},        // (박정태) 컨택 +8, 자석 몸 ×2, 사구 출루마다 컨·파 +2
+  '악바리':{sym:'akbari',act:()=>true,c:b=>8+(b.hbpB||0),p:b=>b.hbpB||0},        // (박정태) 컨택 +8, 자석 몸 ×2, 사구 출루마다 컨·파 +10
   '야왕':{sym:'yawang',act:b=>yawangOn(b),p:()=>17},                              // (한대화) 동점·3점 차 이내 열세: 파워 +17, 홈런 +5%p
   '슈퍼스타':{sym:'superstar',act:()=>superstarRunners()>0,p:()=>[0,3,5,10][superstarRunners()]},
   '개구리번트':{sym:'frog',act:()=>false,always:true},
-  '벌떼야구':{sym:'bee',role:'P',act:p=>bjOn(p),s:()=>18,ctl:()=>18},   // 첫 타자 제구·구위 +18, 원포인트(1타자 상대·아웃 후 교체) 투수 1/2/3명이면 1/3/5타자 추가
+  '벌떼야구':{sym:'bee',role:'P',act:p=>bjOn(p),s:()=>8,ctl:()=>8},   // v7.3 첫 타자 제구·구위 +8, 원포인트(1타자만 상대하고 교체) 투수 1/2/3명이면 1/3/5타자 추가
   '신바람야구':{sym:'sbj',act:b=>sbjN(b)>0,c:b=>[0,3,5,11][sbjN(b)]},   // 1~3번 타순 보유자 1/2/3명: 컨택 +3/5/11, 주력 +5/7/11, 호수비 +3/5/7%
   '넥벤져스':{sym:'nex',act:b=>nexN(b)>0,c:b=>NEX[nexT(b)][0],p:b=>NEX[nexT(b)][0]},   // 라인업 보유자 수 ≤2/3/4/5: 컨·파 +3/+5/+10/+10, 주력 0/+5/+2/+2, 5명이면 4번 타자 장타 +50%
   '야생마':{sym:'mustang',role:'P',act:()=>!!(st.pitch&&st.pitch.ym)},                // (이상훈) 보더라인 지시 시 47% 반대 투구(제구·구위 고정값)
@@ -2920,7 +2929,7 @@ function recScore(d,t,o){o=o||{};const B=tRole(t)==='B',c=+(d.contact??60),p=+(d
       case'대도':return p<58&&c>=60?(c-p)*.55:-1;case'대타 신화':return o.bench?30:-1;case'대주자':return o.bench&&p<55?24:-1;case'지명수비':return o.bench?20:-1;
       case'기분파':return 10;case'가을사나이':return 11;default:return-1}}
   const arsenal=d.id!=null?(d.arsenal||[]):curArs(d).ars,v=fbV(d),n=arsenal.length;
-  switch(t){case'파이어볼러':return v>=148?(v-140)*2.6:-1;case'매덕스':return ct>=72?(ct-55)*1.2:-1;case'파이널보스':return o.closer?60:rp&&sf>=70?(sf-55)*.8:-1;
+  switch(t){case'파이어볼러':return v>=148?(v-140)*2.6:-1;case'라이징볼':return v>=146&&arsenal.some(x=>x.n==='포심'&&(x.u==null||x.u>=50))?(v-138)*2.2:-1;case'매덕스':return ct>=72?(ct-55)*1.2:-1;case'파이널보스':return o.closer?60:rp&&sf>=70?(sf-55)*.8:-1;
     case'12-6':case'슬러브?':case'조핑크':return TREQ[t]&&arsenal.some(x=>TREQ[t].test(x.n))?24:-1;case'팔색조':return n>=4?18+6*(n-4):-1;case'완투 본능':return d.role==='SP'&&(+d.stamina||60)>=65?20:-1;case'JOKKA':return rp?14:-1;default:return-1}}
 function recTraits(d,f,opts,o){return opts.map(t=>({t,s:recScore(d,t,o)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.t)}
 // 올스타 카테고리 규칙: 고유 특성이 없는 선수에게 추천 1순위 특성 자동 부여(팀 한도 지킴)
@@ -2932,7 +2941,7 @@ function autoAllStarTraits(){const pool=f=>TRAIT_DATA.map(t=>t.name).filter(t=>T
         if(r){(TRAIT_BY_PLAYER[x.name]=TRAIT_BY_PLAYER[x.name]||[]).push(r);cnt[r]=(cnt[r]||0)+1}})})})}
 function jkB(p){if(!G||!p)return 0;const t=G.teams.find(x=>x.pitchLog&&x.pitchLog.includes(p));if(!t)return 0;return JKB[Math.min(5,t.pitchLog.filter(q=>q&&q.st&&q.st.outs>=3&&q.st.r===0&&hasTrait(q,'JOKKA')).length)]}
 // 특정 구종 강화 특성: 해당 구종이 없으면 직접 고른 특성은 꺼짐
-const TREQ={'경화수월':/체인지|팜볼/,'배트 브레이커':/커터/,'이퓨스':/커브/,'12-6':/커브/,'슬러브?':/슬라이더|스위퍼/,'조핑크':/포크|스플리터|스플릿/,'파이어볼러':/포심|투심|싱커|커터|슈트/};
+const TREQ={'경화수월':/체인지|팜볼/,'배트 브레이커':/커터/,'이퓨스':/커브/,'12-6':/커브/,'슬러브?':/슬라이더|스위퍼/,'조핑크':/포크|스플리터|스플릿/,'파이어볼러':/포심|투심|싱커|커터|슈트/,'라이징볼':/포심/};
 function pitchOK(o,t){const q=TREQ[t];if(!q||!o||typeof o!=='object')return true;let a=null;try{a=(o.id!=null&&o.arsenal?.length?o.arsenal:curArs(o).ars)}catch(e){}if(!a||!a.length)return true;return a.some(x=>q.test(x.n))}
 function superstarRunners(){return G?G.bases.filter(Boolean).length:0}
 const MGT=[[0,0],[2,.01],[4,.02],[6,.03],[20,.10]];
@@ -2954,6 +2963,9 @@ const SYN_T=['머갈툴순','CK포','JOKKA','이마양','우동수','TEAM06','�
 const nonU=a=>a.filter(t=>!UNIQUE_T.includes(t)&&!SYN_T.includes(t));   // 일반 특성(3개 한도) — 고유 기술·시너지 특성은 따로 1개씩
 const storedTraitSlots=(key,name=key)=>{const v=TR_OVR[key]??TR_OVR[name];return Array.isArray(v)?v:v?[v]:[]};
 const traitKey=(scope,f,name)=>JSON.stringify([scope,f,name]);
+// v7.3 직접 고른 추가 특성 칸 표시(새로고침·다른 기기에서도 유지): '빈칸 다시 채우기'·'추가 특성 초기화'가 건드리지 않음
+const manOf=k=>((TR_OVR.__man||{})[k])||[];
+function setMan(k,i,on){const m=TR_OVR.__man=TR_OVR.__man||{},a=(m[k]||[]).slice();a[i]=!!on;if(a.some(Boolean))m[k]=a;else delete m[k]}
 const playerTraitSlots=o=>o&&Array.isArray(o.traitSlots)?o.traitSlots:storedTraitSlots(typeof o==='string'?o:o?.name);
 // 특성별 제한(시트 '비고'): 포지션·보직
 const TRESTRICT={'완투 본능':{role:'SP'},'센터라인 지배자':{pos:['CF','DH']},'내야 사령관':{pos:['SS','DH']},'통솔력':{pos:['C','DH']},'철통 보안':{pos:['C','DH']},'코너 날개':{pos:['LF','RF']},'파이널보스':{role:'RP'},'매덕스':{role:'SP'}};
@@ -2961,7 +2973,7 @@ function restrictOK(o,t){const r=TRESTRICT[t];if(!r||!o||typeof o!=='object')ret
   if(r.role){const ro=o.role||'';return!ro||ro===r.role}
   if(r.pos){const p=posCode(o.pos)||o.pos||'';return!p||r.pos.includes(p)}return true}
 // 고유 특성 중 보직 제한(파이널보스=구원, 매덕스=선발)에 맞지 않는 시즌은 제외 (예: 임창용 선발 시즌)
-const P_TRAITS=['괴물','아리랑','안경에이스','인천에이스','안장군','히밥','경화수월','배트 브레이커','이퓨스','수비왕','벌떼야구','야생마','닥터K','파이널보스','매덕스','파이어볼러','12-6','팔색조','슬러브?','조핑크','JOKKA','뱀직구','완투 본능','무등산폭격기','무쇠팔','불사조','돌부처','원조 푸피에','푸피에','니느님','칼제구'],BOTH_T=['TEAM06','가을사나이'];
+const P_TRAITS=['괴물','아리랑','안경에이스','인천에이스','안장군','히밥','경화수월','배트 브레이커','이퓨스','수비왕','벌떼야구','야생마','닥터K','파이널보스','매덕스','파이어볼러','라이징볼','12-6','팔색조','슬러브?','조핑크','JOKKA','뱀직구','완투 본능','무등산폭격기','무쇠팔','불사조','돌부처','원조 푸피에','푸피에','니느님','칼제구'],BOTH_T=['TEAM06','가을사나이'];
 const isPitObj=o=>!!o&&(o.isP===true||(o.stuff!=null||o.velo!=null||o.arsenal!=null)&&o.contact==null);
 const roleFit=(o,t)=>BOTH_T.includes(t)||(isPitObj(o)?P_TRAITS.includes(t):!P_TRAITS.includes(t));   // 투수 특성은 투수에게만, 타자 특성은 타자에게만
 const baseOf=o=>{const n=typeof o==='string'?o:(o&&o.name)||'';const b=typeof o==='object'&&PlayerDB.matches(o)&&Array.isArray(o?.dbTraits)?o.dbTraits:baseTraits(n);return typeof o==='object'&&o?b.filter(t=>ownerOK(n,t)&&roleFit(o,t)&&(!(TRESTRICT[t]&&TRESTRICT[t].role)||restrictOK(o,t))):b};
@@ -2984,15 +2996,15 @@ function allocateTraitSlots(list,f,{scope,starter,initial,refill=false}){
   const slots=new Map();
   const valid=(p,t,cs)=>room.get(t)>0&&!cs.includes(t)&&!base.get(p).includes(t)&&pitchOK(p,t)&&restrictOK(p,t);
   const use=t=>room.set(t,room.get(t)-1);
-  for(const p of order){
-    const cs=Array(p.dbTraitsExact?0:Math.max(0,maxNT(p.name)-nonU(base.get(p)).length)).fill(undefined);
-    const saved=initial?.get(p)||storedTraitSlots(traitKey(scope,f,p.name),p.name);
-    for(let i=0;i<cs.length;i++){
+  const savedOf=new Map(order.map(p=>[p,initial?.get(p)||storedTraitSlots(traitKey(scope,f,p.name),p.name)]));
+  for(const p of order)slots.set(p,Array(p.dbTraitsExact?0:Math.max(0,maxNT(p.name)-nonU(base.get(p)).length)).fill(undefined));
+  for(const pass of [true,false])for(const p of order){   // 1차: 직접 고른 칸, 2차: 나머지 저장 칸
+    const cs=slots.get(p),saved=savedOf.get(p),man=manOf(traitKey(scope,f,p.name));
+    for(let i=0;i<cs.length;i++){if(!!man[i]!==pass||cs[i]!==undefined)continue;
       const t=saved[i];
       if(t===null&&!refill)cs[i]=null;
       else if(valid(p,t,cs)){cs[i]=t;use(t)}
     }
-    slots.set(p,cs);
   }
   const ranked=new Map(order.map(p=>{
     const o={bench:f==='B'&&!starter(p),closer:f==='P'&&p.cl};
@@ -3050,12 +3062,15 @@ function effCtl(p){
   const {regular,exception}=traitBonuses(p,'ctl',p.control);
   return Math.min(100,p.control+regular-udsD(p))+exception
 }
-const grandOn=b=>hasTrait(b,'만루 사나이')&&isLoaded();
+const grandOn=b=>hasTrait(b,'만루 사나이')&&runnersOn()>0;
 const anyOn=o=>traitsOf(o).some(t=>{const e=TRAIT_ENGINE[t];return e&&!e.always&&e.act&&e.act(o)});
 
 /* 특성 아이콘: 금색 육각형 + 특성 심벌 */
 const INK='#2b2110';
 const HEX_SYM={
+  rise:`<path d="M20 78 Q44 78 56 60 Q64 48 66 32" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M54 34 L67 18 L78 36 Z" fill="${INK}"/>
+    <circle cx="28" cy="66" r="9" fill="#fff8e4" stroke="${INK}" stroke-width="3"/><path d="M23 61 Q28 66 23 71 M33 61 Q28 66 33 71" stroke="#b8321f" stroke-width="1.8" fill="none"/>
+    <path d="M18 50 L30 46 M16 38 L28 36" stroke="#b8321f" stroke-width="3" stroke-linecap="round"/>`,
   grand:`<path d="M50 34 L69 55 L50 76 L31 55 Z" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
     <rect x="62.5" y="48.5" width="13" height="13" transform="rotate(45 69 55)" fill="${INK}"/><rect x="43.5" y="27.5" width="13" height="13" transform="rotate(45 50 34)" fill="${INK}"/>
     <rect x="24.5" y="48.5" width="13" height="13" transform="rotate(45 31 55)" fill="${INK}"/><path d="M43 77 h14 v6 l-7 6 l-7 -6 z" fill="${INK}"/>
