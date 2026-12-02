@@ -2651,12 +2651,22 @@ function careerModal(tab){const C=loadCareer();if(tab)CS.tab=tab;tab=CS.tab;
   const teams=[...new Set([...Object.values(C.bat),...Object.values(C.pit)].map(s=>s.team||'-'))].sort((a,b)=>a.localeCompare(b));
   if(CS.team&&!teams.includes(CS.team))CS.team='';
   const fl=s=>!CS.team||s.team===CS.team;let body;
-  if(tab==='bat')body=sTable('타자',BCOLS,sortRows(Object.entries(C.bat).filter(([n,s])=>fl(s)).map(([n,s])=>({n,sub:s.team,v:bVals(s)})),CS.sort.bat),CS.sort.bat,true);
-  else if(tab==='pit')body=sTable('투수',PCOLS,sortRows(Object.entries(C.pit).filter(([n,s])=>fl(s)).map(([n,s])=>({n,sub:s.team,v:pVals(s)})),CS.sort.pit),CS.sort.pit,true);
+  // v7.3 선수 이름 검색: 시즌 카드('YY 이름)별 기록을 연도순으로 보여 주고 맨 아래 통산 합계
+  const q=(CS.q||'').trim(),base=n=>String(n).replace(/^'\d{2}\s*/,'').replace(/\((투|타)\d?\)$/,''),yr=n=>{const m=String(n).match(/^'(\d{2})/);return m?(+m[1]>=82?1900:2000)+ +m[1]:9999};
+  const view=(src,vals,so)=>{let r=Object.entries(src).filter(([n,s])=>fl(s)&&(!q||base(n).includes(q)||String(n).includes(q)));
+    if(!q)return sortRows(r.map(([n,s])=>({n,sub:s.team,v:vals(s)})),so);
+    r.sort((a,b)=>base(a[0]).localeCompare(base(b[0]),'ko')||yr(a[0])-yr(b[0]));
+    const out=r.map(([n,s])=>({n,sub:(yr(n)<9999?yr(n)+' · ':'')+(s.team||''),v:vals(s)}));
+    for(const nm of [...new Set(r.map(([n])=>base(n)))]){const g=r.filter(([n])=>base(n)===nm);if(g.length<2)continue;const t={};
+      g.forEach(([,s])=>{for(const k in s)if(typeof s[k]==='number')t[k]=(t[k]||0)+s[k]});out.push({n:nm+' 통산',sub:g.length+'시즌',v:vals(t)})}
+    return out};
+  if(tab==='bat')body=sTable('타자',BCOLS,view(C.bat,bVals,CS.sort.bat),CS.sort.bat,true);
+  else if(tab==='pit')body=sTable('투수',PCOLS,view(C.pit,pVals,CS.sort.pit),CS.sort.pit,true);
   else body=sTable('팀',TCOLS,sortRows(teamAgg(C),CS.sort.team),CS.sort.team,false)+'<p class="note">팀 경기·승패·득점은 이번 업데이트 이후 저장한 경기부터 집계돼요.</p>';
   modal(`<h3>누적 기록실 <small style="font-size:13px;color:#9fd0d5">저장한 경기 ${C.games}개</small></h3>
    <div class="seg" id="ctab"><button data-v="bat" class="${tab==='bat'?'on':''}">타자</button><button data-v="pit" class="${tab==='pit'?'on':''}">투수</button><button data-v="team" class="${tab==='team'?'on':''}">팀별</button></div>
    ${tab!=='team'?`<div class="row" style="margin-top:6px"><span class="lbl" style="width:auto">팀</span><select id="cteam" style="flex:1"><option value="">전체 팀</option>${teams.map(t=>`<option ${CS.team===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`:''}
+   ${tab!=='team'?`<div class="row"><span class="lbl" style="width:auto">🔍</span><input id="cq" type="search" placeholder="선수 이름 검색 (연도별·통산)" value="${esc(CS.q||'')}" style="flex:1"></div>`:''}
    <p class="note" style="margin:4px 0">항목 이름을 누르면 그 기록 순으로 정렬돼요. 한 번 더 누르면 오름차순·내림차순이 바뀌어요.</p>
    <div>${body}</div>
    ${CLOUD.ok?'<p class="note" style="color:#8fe39a">☁ 경기가 끝나면 기록이 로그인한 계정에 자동으로 쌓여요. 다른 기기에서 열어도 그대로 이어져요.</p>':''}<p class="note">${CLOUD.ok?'예비용으로':'기록은 이 기기의 이 브라우저에만 저장돼요.'} <b>🔗 기록 링크 복사</b>를 누르면 지금까지의 기록이 담긴 링크가 바로 복사돼요. 다른 기기에서 그 링크를 열거나, [가져오기]에 붙여넣으면 그 기록이 지금 기록에 더해져요.</p>
@@ -2667,6 +2677,8 @@ function careerModal(tab){const C=loadCareer();if(tab)CS.tab=tab;tab=CS.tab;
    el.querySelector('#cl').onclick=()=>{closeModal();if(!G&&!$('#startSettings')&&$('#overlay').classList.contains('on'))showSetup()};
    el.querySelector('#ctab').onclick=e=>{const b=e.target.closest('button');if(b)careerModal(b.dataset.v)};
    const ct=el.querySelector('#cteam');if(ct)ct.onchange=()=>{CS.team=ct.value;careerModal()};
+   const cq=el.querySelector('#cq');if(cq){if(CS.qf){cq.focus();const L=cq.value.length;cq.setSelectionRange(L,L);CS.qf=false}
+     cq.oninput=()=>{clearTimeout(CS.qt);CS.qt=setTimeout(()=>{CS.q=cq.value;CS.qf=true;careerModal()},250)}}
    el.querySelectorAll('th[data-sk]').forEach(th=>th.onclick=()=>{const so=CS.sort[tab];if(so[0]===th.dataset.sk)so[1]*=-1;else{so[0]=th.dataset.sk;so[1]=th.dataset.sk==='ERA'?1:-1}careerModal()});
    el.querySelector('#cx').onclick=async()=>{const link=REC_BASE+'#rec='+await encRec(loadCareer());
      if(await copyText(link)){showBanner('링크 복사 완료','ball','붙여넣어 보내세요');el.querySelector('#cio').innerHTML=''}
