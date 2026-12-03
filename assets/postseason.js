@@ -106,6 +106,11 @@ function psDice(){const idx=[0,1,2,3,4].filter(i=>PSD.teams[i]);if(idx.length<2)
   const cl={};idx.forEach((i,j)=>{const x=o[j];PSD.teams[i]=x.t;PSD.grp[i]=x.g;if(x.me)PSD.me=i;if(x.cl)cl[i]=x.cl});
   if(typeof PSN!=='undefined'&&PSN.claims){for(const k in PSN.claims)delete PSN.claims[k];Object.assign(PSN.claims,cl)}
   showBanner('🎲 순위 섞기','ball',o.map(x=>x.t).join(' · '));return true}
+/* 🎲 주사위(팀 랜덤): 연도별 KBO 리그 팀 중 5팀을 무작위로 뽑음(연도·팀 모두 랜덤, 내 팀 칸 위치는 그대로) */
+function psDiceTeams(){const pool=[];clubs().forEach(c=>{const ys=clubGroups(c).filter(g=>/^\d{4} KBO$/.test(g));if(ys.length)pool.push({c,g:ys[Math.floor(Math.random()*ys.length)]})});
+  if(pool.length<5)return false;for(let j=pool.length-1;j>0;j--){const r=Math.floor(Math.random()*(j+1));[pool[j],pool[r]]=[pool[r],pool[j]]}
+  const pk=pool.slice(0,5);pk.forEach((x,i)=>{PSD.teams[i]=x.c;PSD.grp[i]=x.g});
+  showBanner('🎲 팀 랜덤','ball',pk.map(x=>x.c).join(' · '));return true}
 function psSetup(){if(psActive())return psBracket();const gs=psGroups();
   if(!PSD.teams.some(Boolean)){const k=gs.find(g=>/2026 KBO/.test(g))||gs[0];const cs=clubs().filter(c=>clubGroups(c).includes(k)).slice(0,5);PSD.teams=[0,1,2,3,4].map(i=>cs[i]||'');PSD.grp=PSD.teams.map(()=>k)}
   overlay(`<div class="title" style="font-size:30px">🍂 가을야구<small>KBO 포스트시즌</small></div>
@@ -115,7 +120,7 @@ function psSetup(){if(psActive())return psBracket();const gs=psGroups();
    <div class="row"><span class="lbl">방식</span><div class="seg" id="psM"><button data-v="full">풀리그</button><button data-v="final">파이널</button></div></div>
    <div class="status" id="psMI"></div>
    <div class="row"><span class="lbl">이닝</span><div class="seg" id="psI"><button data-v="3">3이닝</button><button data-v="6">6이닝</button><button data-v="9">9이닝</button></div></div>
-   <div class="row"><button class="btn sm" id="psDice">🎲 주사위 (순위 섞기)</button></div>
+   <div class="row"><button class="btn sm" id="psDiceT">🎲 주사위 (팀 랜덤)</button><button class="btn sm" id="psDice">🎲 주사위 (순위 섞기)</button></div>
    <div class="row"><button class="btn gold" id="psGo" style="font-size:22px">가을야구 시작</button></div>
    <div class="row"><button class="btn sm gray" id="psPvp">⚔ PvP로 하기 (최대 5명)</button><button class="btn sm gray" id="psBk">← 돌아가기</button></div>`,el=>{
     const mi=()=>{el.querySelector('#psMI').innerHTML=PSD.mode==='final'?'파이널: 시리즈마다 두 팀이 동률로 최종전까지 왔다고 보고 그 경기만 해요 (예: 플레이오프 2:2 → 5차전 단판).':'풀리그: 모든 경기를 해요. 내 팀 경기는 직접, COM끼리 경기는 시뮬레이션으로 결과만 나와요.';
@@ -128,6 +133,7 @@ function psSetup(){if(psActive())return psBracket();const gs=psGroups();
     el.querySelectorAll('[name=psme]').forEach(r=>r.onchange=()=>{PSD.me=+r.value});
     el.querySelector('#psBk').onclick=showMajorSetup;
     el.querySelector('#psDice').onclick=()=>{if(!psDice())return showBanner('2팀 이상 골라 주세요','k','');psSetup()};
+    el.querySelector('#psDiceT').onclick=()=>{if(psDiceTeams())psSetup()};
     el.querySelector('#psPvp').onclick=()=>typeof psNetLobby==='function'?psNetLobby():showBanner('준비 중','ball','');
     el.querySelector('#psGo').onclick=()=>{const picked=PSD.teams.map((c,i)=>({c,i})).filter(x=>x.c);
       if(picked.length<2)return showBanner('2팀 이상 골라 주세요','k','');if(new Set(picked.map(x=>x.c)).size<picked.length)return showBanner('같은 팀이 두 번 있어요','k','');
@@ -206,7 +212,7 @@ function psnLobbyDraw(){const gs=psGroups(),H=PSN.host,mineIdx=+Object.keys(PSN.
      ${PSD.teams[i]?`<button class="btn sm ${PSN.claims[i]===PSN.cid?'gold':PSN.claims[i]?'gray':''}" data-cl="${i}">${PSN.claims[i]===PSN.cid?'내 팀 ✓':esc(who(i))}</button>`:''}</div>`).join('')}
    ${H?`<div class="row"><span class="lbl">방식</span><div class="seg" id="psM"><button data-v="full" class="${PSD.mode==='full'?'on':''}">풀리그</button><button data-v="final" class="${PSD.mode==='final'?'on':''}">파이널</button></div></div>
      <div class="row"><span class="lbl">이닝</span><div class="seg" id="psI">${[3,6,9].map(v=>`<button data-v="${v}" class="${S.innings===v?'on':''}">${v}이닝</button>`).join('')}</div></div>
-     <div class="row"><button class="btn sm" id="psnDice">🎲 주사위 (순위 섞기)</button></div>
+     <div class="row"><button class="btn sm" id="psnDiceT">🎲 주사위 (팀 랜덤)</button><button class="btn sm" id="psnDice">🎲 주사위 (순위 섞기)</button></div>
      <div class="row"><button class="btn gold" id="psnGo" style="font-size:22px">가을야구 시작</button></div>`:`<p class="center note">${PSD.mode==='final'?'파이널':'풀리그'} · ${S.innings}이닝 — 방장이 시작하길 기다리는 중…</p>`}
    <p class="note">팀 버튼을 눌러 내 팀으로 골라요(한 명당 한 팀). 사람끼리 만나면 1:1 PvP로, COM과는 각자 경기 모드로 해요. 사람끼리 경기는 드래프트로 대결할 수도 있어요(드래프트 우승은 우승 기록 제외).</p>
    <div class="row"><button class="btn sm gray" id="psnQ">방 나가기</button></div></div>`,el=>{
@@ -217,18 +223,21 @@ function psnLobbyDraw(){const gs=psGroups(),H=PSN.host,mineIdx=+Object.keys(PSN.
       el.querySelector('#psM').onclick=e=>{const b=e.target.closest('button');if(b){PSD.mode=b.dataset.v;psnBroadcast();psnLobbyDraw()}};
       el.querySelector('#psI').onclick=e=>{const b=e.target.closest('button');if(b){S.innings=+b.dataset.v;psnBroadcast();psnLobbyDraw()}};
       el.querySelector('#psnDice').onclick=()=>{if(!psDice())return showBanner('2팀 이상 골라 주세요','k','');psnBroadcast();psnLobbyDraw()};
+      el.querySelector('#psnDiceT').onclick=()=>{if(psDiceTeams()){psnBroadcast();psnLobbyDraw()}};
       el.querySelector('#psnGo').onclick=psnStart}
     el.querySelector('#psnQ').onclick=()=>{psnOut({t:'leave',cid:PSN.cid});psnClose();psClear();showStart()}})}
 /* 사람 vs 사람 경기: 1:1 PvP 방 자동 연결(상위 시드 = 방장) */
 let PSG=null;   // 지금 하는 가을야구 PvP 경기 정보
 function psnVersus(g){const iHost=psnMine(psTeam(g.s.hi)),code2=`${PSN.code}${g.s.k}${g.n}`,mine=psnMine(psTeam(g.away))?g.away:g.home,opp=mine===g.away?g.home:g.away;
-  PSG={id:PS.id,k:g.s.k,n:g.n,away:g.away,home:g.home};setMode('pvp');
+  PSG={id:PS.id,k:g.s.k,n:g.n,away:g.away,home:g.home,myClub:psName(mine)};setMode('pvp');NET.oppLU=null;
   if(iHost){setClub(0,psName(mine));S.names[0]=psName(mine);setClub(1,psName(opp));S.names[1]=psName(opp);psRotate(0,psTeam(mine).gp);psRotate(1,psTeam(opp).gp);
     S.sp=['',''];S.first=mine===g.away?0:1;S.innings=PS.innings||S.innings;if(PS.park)setPark(PS.park);
     pvpHost(code2).catch(e=>showBanner('연결 실패','k',e.message));
     overlay(`<div class="big" style="font-size:30px">⚔ ${esc(PS_FMT[g.s.k].name)}</div><p class="center">${esc(psName(g.away))} @ ${esc(psName(g.home))}</p><div class="status" id="pvS" style="text-align:center">상대 접속을 기다리는 중…</div>
       <div class="row"><button class="btn gold" id="pgS">경기 시작</button><button class="btn" id="pgD">드래프트로 대결</button></div><div class="row"><button class="btn sm gray" id="pgB">← 대진표</button></div>`,el=>{
-      el.querySelector('#pgS').onclick=()=>{if(!NET.on)return showBanner('상대 접속 대기 중','ball','');startGame();G.ps=Object.assign({},PSG)};
+      el.querySelector('#pgS').onclick=()=>{if(!NET.on)return showBanner('상대 접속 대기 중','ball','');
+        if(NET.oppLU&&S.club[1]&&NET.oppLU[S.club[1]])luInit(1,NET.oppLU[S.club[1]]);   // 상대(참가자) 팀은 상대가 저장한 타순으로
+        startGame();G.ps=Object.assign({},PSG)};
       el.querySelector('#pgD').onclick=()=>{if(!NET.on)return showBanner('상대 접속 대기 중','ball','');draftBegin('pvp')};
       el.querySelector('#pgB').onclick=()=>{netClose();PSG=null;psBracket()}})}
   else{overlay(`<div class="big" style="font-size:30px">⚔ ${esc(PS_FMT[g.s.k].name)}</div><p class="center">${esc(psName(g.away))} @ ${esc(psName(g.home))}</p><div class="status" id="pvS" style="text-align:center">상대 방에 연결하는 중…</div>
