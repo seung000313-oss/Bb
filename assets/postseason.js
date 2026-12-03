@@ -43,7 +43,7 @@ function psPois(l){let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random()}while(p>L)
 function psSim(awayClub,homeClub,ga,gh,inn){const A=psStr(awayClub,ga),H=psStr(homeClub,gh),N=(inn||9)/9;
   const lam=(b,pp,home)=>Math.max(0.5,4.4*N*Math.pow(b/62,1.8)*Math.pow(62/((pp.sp*0.62+pp.bp*0.38)||62),1.5)*(home?1.04:1));
   let sa=psPois(lam(A.bat,H,false)),sh=psPois(lam(H.bat,A,true)),xi=0;
-  while(sa===sh&&xi<12){xi++;const a=psPois(lam(A.bat,H,false)/9*(xi>2?2.2:1)),h=psPois(lam(H.bat,A,true)/9*(xi>2?2.2:1));sa+=a;sh+=h}   // 연장·승부치기
+  while(sa===sh&&xi<3){xi++;const a=psPois(lam(A.bat,H,false)/9*(xi>2?2.2:1)),h=psPois(lam(H.bat,A,true)/9*(xi>2?2.2:1));sa+=a;sh+=h}   // 연장 2이닝 + 승부치기 1이닝, 그래도 동점이면 무승부
   return{sa,sh,inn:(inn||9)+xi,spA:A.spName,spH:H.spName}}
 // COM 경기들을 사람 경기 전까지 진행
 function psAuto(stopAtHuman=true){let k=0;for(;;){const g=psNext();if(!g)break;const ta=psTeam(g.away),th=psTeam(g.home);
@@ -99,6 +99,13 @@ function psAlive(i){return!PS.series.some(s=>s.done&&(s.hi===i||s.lo===i)&&s.win
 function psGroups(){return[...new Set(clubs().flatMap(clubGroups))]}
 function psClubOpts(g,sel){return`<option value="">팀 ▾</option>`+clubs().filter(c=>!g||clubGroups(c).includes(g)).map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('')}
 const PSD={teams:['','','','',''],grp:['','','','',''],me:0,mode:'full'};
+/* 🎲 주사위: 고른 팀들의 시작 순위를 무작위로 섞음(내 팀 표시·PvP 팀 선택은 팀을 따라감) */
+function psDice(){const idx=[0,1,2,3,4].filter(i=>PSD.teams[i]);if(idx.length<2)return false;
+  const rows=idx.map(i=>({t:PSD.teams[i],g:PSD.grp[i],me:PSD.me===i,cl:typeof PSN!=='undefined'&&PSN.claims?PSN.claims[i]:undefined}));
+  let o;for(let k=0;k<8;k++){o=rows.slice();for(let j=o.length-1;j>0;j--){const r=Math.floor(Math.random()*(j+1));[o[j],o[r]]=[o[r],o[j]]}if(o.some((x,j)=>x!==rows[j]))break}
+  const cl={};idx.forEach((i,j)=>{const x=o[j];PSD.teams[i]=x.t;PSD.grp[i]=x.g;if(x.me)PSD.me=i;if(x.cl)cl[i]=x.cl});
+  if(typeof PSN!=='undefined'&&PSN.claims){for(const k in PSN.claims)delete PSN.claims[k];Object.assign(PSN.claims,cl)}
+  showBanner('🎲 순위 섞기','ball',o.map(x=>x.t).join(' · '));return true}
 function psSetup(){if(psActive())return psBracket();const gs=psGroups();
   if(!PSD.teams.some(Boolean)){const k=gs.find(g=>/2026 KBO/.test(g))||gs[0];const cs=clubs().filter(c=>clubGroups(c).includes(k)).slice(0,5);PSD.teams=[0,1,2,3,4].map(i=>cs[i]||'');PSD.grp=PSD.teams.map(()=>k)}
   overlay(`<div class="title" style="font-size:30px">🍂 가을야구<small>KBO 포스트시즌</small></div>
@@ -108,6 +115,7 @@ function psSetup(){if(psActive())return psBracket();const gs=psGroups();
    <div class="row"><span class="lbl">방식</span><div class="seg" id="psM"><button data-v="full">풀리그</button><button data-v="final">파이널</button></div></div>
    <div class="status" id="psMI"></div>
    <div class="row"><span class="lbl">이닝</span><div class="seg" id="psI"><button data-v="3">3이닝</button><button data-v="6">6이닝</button><button data-v="9">9이닝</button></div></div>
+   <div class="row"><button class="btn sm" id="psDice">🎲 주사위 (순위 섞기)</button></div>
    <div class="row"><button class="btn gold" id="psGo" style="font-size:22px">가을야구 시작</button></div>
    <div class="row"><button class="btn sm gray" id="psPvp">⚔ PvP로 하기 (최대 5명)</button><button class="btn sm gray" id="psBk">← 돌아가기</button></div>`,el=>{
     const mi=()=>{el.querySelector('#psMI').innerHTML=PSD.mode==='final'?'파이널: 시리즈마다 두 팀이 동률로 최종전까지 왔다고 보고 그 경기만 해요 (예: 플레이오프 2:2 → 5차전 단판).':'풀리그: 모든 경기를 해요. 내 팀 경기는 직접, COM끼리 경기는 시뮬레이션으로 결과만 나와요.';
@@ -119,6 +127,7 @@ function psSetup(){if(psActive())return psBracket();const gs=psGroups();
     el.querySelectorAll('[data-c]').forEach(s=>s.onchange=()=>{PSD.teams[+s.dataset.c]=s.value});
     el.querySelectorAll('[name=psme]').forEach(r=>r.onchange=()=>{PSD.me=+r.value});
     el.querySelector('#psBk').onclick=showMajorSetup;
+    el.querySelector('#psDice').onclick=()=>{if(!psDice())return showBanner('2팀 이상 골라 주세요','k','');psSetup()};
     el.querySelector('#psPvp').onclick=()=>typeof psNetLobby==='function'?psNetLobby():showBanner('준비 중','ball','');
     el.querySelector('#psGo').onclick=()=>{const picked=PSD.teams.map((c,i)=>({c,i})).filter(x=>x.c);
       if(picked.length<2)return showBanner('2팀 이상 골라 주세요','k','');if(new Set(picked.map(x=>x.c)).size<picked.length)return showBanner('같은 팀이 두 번 있어요','k','');
@@ -197,6 +206,7 @@ function psnLobbyDraw(){const gs=psGroups(),H=PSN.host,mineIdx=+Object.keys(PSN.
      ${PSD.teams[i]?`<button class="btn sm ${PSN.claims[i]===PSN.cid?'gold':PSN.claims[i]?'gray':''}" data-cl="${i}">${PSN.claims[i]===PSN.cid?'내 팀 ✓':esc(who(i))}</button>`:''}</div>`).join('')}
    ${H?`<div class="row"><span class="lbl">방식</span><div class="seg" id="psM"><button data-v="full" class="${PSD.mode==='full'?'on':''}">풀리그</button><button data-v="final" class="${PSD.mode==='final'?'on':''}">파이널</button></div></div>
      <div class="row"><span class="lbl">이닝</span><div class="seg" id="psI">${[3,6,9].map(v=>`<button data-v="${v}" class="${S.innings===v?'on':''}">${v}이닝</button>`).join('')}</div></div>
+     <div class="row"><button class="btn sm" id="psnDice">🎲 주사위 (순위 섞기)</button></div>
      <div class="row"><button class="btn gold" id="psnGo" style="font-size:22px">가을야구 시작</button></div>`:`<p class="center note">${PSD.mode==='final'?'파이널':'풀리그'} · ${S.innings}이닝 — 방장이 시작하길 기다리는 중…</p>`}
    <p class="note">팀 버튼을 눌러 내 팀으로 골라요(한 명당 한 팀). 사람끼리 만나면 1:1 PvP로, COM과는 각자 경기 모드로 해요. 사람끼리 경기는 드래프트로 대결할 수도 있어요(드래프트 우승은 우승 기록 제외).</p>
    <div class="row"><button class="btn sm gray" id="psnQ">방 나가기</button></div></div>`,el=>{
@@ -206,6 +216,7 @@ function psnLobbyDraw(){const gs=psGroups(),H=PSN.host,mineIdx=+Object.keys(PSN.
       el.querySelectorAll('[data-c]').forEach(s=>s.onchange=()=>{PSD.teams[+s.dataset.c]=s.value;if(!s.value)delete PSN.claims[+s.dataset.c];psnBroadcast();psnLobbyDraw()});
       el.querySelector('#psM').onclick=e=>{const b=e.target.closest('button');if(b){PSD.mode=b.dataset.v;psnBroadcast();psnLobbyDraw()}};
       el.querySelector('#psI').onclick=e=>{const b=e.target.closest('button');if(b){S.innings=+b.dataset.v;psnBroadcast();psnLobbyDraw()}};
+      el.querySelector('#psnDice').onclick=()=>{if(!psDice())return showBanner('2팀 이상 골라 주세요','k','');psnBroadcast();psnLobbyDraw()};
       el.querySelector('#psnGo').onclick=psnStart}
     el.querySelector('#psnQ').onclick=()=>{psnOut({t:'leave',cid:PSN.cid});psnClose();psClear();showStart()}})}
 /* 사람 vs 사람 경기: 1:1 PvP 방 자동 연결(상위 시드 = 방장) */
