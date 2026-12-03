@@ -59,7 +59,7 @@ def standalone(html, getter):
     def inline_asset(match):
         data = getter(match.group(1))
         return "<script>\n" + re.sub(r"</script", r"<\\/script", data, flags=re.I) + "\n</script>"
-    html = re.sub(r'<link rel="stylesheet" href="(assets/player-db-editor.css)\?v=[^"]+">',
+    html = re.sub(r'<link rel="stylesheet" href="(assets/[^"?]+\.css)\?v=[^"]+">',
                   lambda m: "<style>\n" + getter(m.group(1)) + "\n</style>", html)
     html = re.sub(r'<script src="(assets/[^"?]+)\?v=[^"]+"></script>', inline_asset, html)
     # Embed the same catalog for a standalone release opened from disk.
@@ -77,7 +77,7 @@ def pages():
     version = re.search(r'class="ver">(v[\d.]+)<', html)[1]
     write(f"versions/{version}.html", release)
     source = html.replace('src="assets/', 'src="../assets/').replace('data/kbo-seasons.csv', '../data/kbo-seasons.csv')
-    source = source.replace('href="assets/player-db-editor.css', 'href="../assets/player-db-editor.css')
+    source = source.replace('href="assets/', 'href="../assets/')
     source = source.replace('href="manifest.json"', 'href="../manifest.json"').replace('href="icons/', 'href="../icons/')
     write(f"versions/{version}.src.html", source)
 

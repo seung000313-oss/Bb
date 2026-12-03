@@ -1,0 +1,179 @@
+/* 동네야구 3D — 계정(게스트/구글)·재화(야구공·크레딧)·우편함·스페셜 카드 가챠(Box Draw)
+   - 게스트: 이 기기 localStorage에 저장
+   - 구글 로그인: Firebase Auth + Firestore users/{uid} (FB_CONFIG를 채우면 켜짐)
+   - 뽑기·보상은 클라이언트에서 계산(서버 검증 없음) */
+const FB_CONFIG=null;   // ← Firebase 웹앱 설정값(apiKey, authDomain, projectId, appId …)을 받으면 여기에 넣음
+const FB_VER='10.12.2';
+const GBASE=/\/versions\//.test(location.pathname)?'../':'';const gUrl=u=>!u||/^(https?:|data:|blob:|\/)/.test(u)?u:GBASE+u;   // versions/ 보관본에서도 이미지·데이터 경로 유지
+const ACC_GUEST='dny_acc_guest_v1',ACC_CACHE='dny_acc_u_';
+const ACC={uid:null,name:'',d:null,fb:null,db:null,auth:null,saveT:0,busy:false};
+const WELCOME={id:'welcome',title:'가챠 오픈 기념',body:'스페셜 카드 가챠 오픈을 기념해 야구공을 보내 드려요.',balls:1000,credits:0};
+
+function accBlank(){return{v:1,balls:0,credits:0,owned:[],boxes:{},mail:[],log:[],seed:{}}}
+function accFix(d){const b=accBlank();d=Object.assign(b,d||{});['owned','mail','log'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});if(!d.boxes||typeof d.boxes!=='object')d.boxes={};if(!d.seed)d.seed={};
+  d.balls=Math.max(0,Math.floor(+d.balls||0));d.credits=Math.max(0,Math.floor(+d.credits||0));return d}
+function accSeed(d){if(!d.seed.welcome){d.seed.welcome=1;d.mail.unshift(Object.assign({at:Date.now(),claimed:false},WELCOME))}return d}
+function accLog(type,info){ACC.d.log.unshift(Object.assign({t:type,at:Date.now()},info||{}));if(ACC.d.log.length>100)ACC.d.log.length=100}
+function accLoadGuest(){ACC.uid=null;ACC.name='';ACC.d=accSeed(accFix(LS.get(ACC_GUEST,null)));LS.set(ACC_GUEST,ACC.d)}
+function accSave(){if(!ACC.d)return;if(ACC.uid){LS.set(ACC_CACHE+ACC.uid,ACC.d);clearTimeout(ACC.saveT);ACC.saveT=setTimeout(accPush,500)}else LS.set(ACC_GUEST,ACC.d);
+  try{accRefresh()}catch(e){}}
+function accPush(){if(!ACC.uid||!ACC.db)return;ACC.db.collection('users').doc(ACC.uid).set(JSON.parse(JSON.stringify(ACC.d))).catch(e=>{console.warn('계정 저장 실패',e);showBanner('계정 저장 실패','k','인터넷 연결을 확인해 주세요')})}
+// 게스트 → 계정 합치기(덮어쓰지 않음). 이미 있던 계정이면 게스트가 받은 가입 선물 1000개는 빼서 한 계정에 한 번만 들어가게 함
+function accMerge(remote,guest){const fresh=!remote;let r=accFix(remote||{});const g=accFix(guest);
+  if(fresh){r=g}else{const gift=g.mail.some(m=>m.id==='welcome'&&m.claimed)?WELCOME.balls:0;r.balls+=Math.max(0,g.balls-gift);r.credits+=g.credits;
+    g.owned.forEach(id=>{if(!r.owned.includes(id))r.owned.push(id)});for(const k in g.boxes)if(!r.boxes[k])r.boxes[k]=g.boxes[k];
+    g.mail.filter(m=>m.id!=='welcome'&&!m.claimed&&!r.mail.some(x=>x.id===m.id)).forEach(m=>r.mail.push(m));r.log=[...g.log,...r.log].sort((a,b)=>b.at-a.at).slice(0,100)}
+  return accSeed(r)}
+function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('불러오기 실패: '+src));document.head.appendChild(s)})}
+async function accFbInit(){if(!FB_CONFIG||ACC.fb)return!!ACC.fb;const u=`https://www.gstatic.com/firebasejs/${FB_VER}/`;
+  await loadJS(u+'firebase-app-compat.js');await loadJS(u+'firebase-auth-compat.js');await loadJS(u+'firebase-firestore-compat.js');
+  ACC.fb=firebase.initializeApp(FB_CONFIG);ACC.auth=firebase.auth();ACC.db=firebase.firestore();
+  ACC.auth.onAuthStateChanged(u=>u?accOnLogin(u):(ACC.uid&&accLoadGuest(),accRefresh()));
+  try{await ACC.auth.getRedirectResult()}catch(e){}return true}
+async function accOnLogin(u){if(ACC.uid===u.uid)return;ACC.busy=true;ACC.uid=u.uid;ACC.name=u.displayName||u.email||'구글 계정';
+  ACC.d=accFix(LS.get(ACC_CACHE+u.uid,null)||{});accRefresh();
+  try{const snap=await ACC.db.collection('users').doc(u.uid).get();const guest=LS.get(ACC_GUEST,null);
+    const gHas=guest&&(guest.balls||guest.credits||(guest.owned||[]).length||Object.keys(guest.boxes||{}).length||(guest.mail||[]).some(m=>m.claimed));
+    ACC.d=gHas?accMerge(snap.exists?snap.data():null,guest):accSeed(accFix(snap.exists?snap.data():{}));
+    if(gHas){const g=accBlank();g.seed.welcome=1;LS.set(ACC_GUEST,g)}   // 합친 뒤 게스트는 비움(가입 선물 재지급 없음)
+    accPush();showBanner('로그인','ball',ACC.name)}catch(e){console.warn(e);showBanner('계정 불러오기 실패','k','잠시 뒤 다시 시도해 주세요')}
+  ACC.busy=false;LS.set(ACC_CACHE+u.uid,ACC.d);accRefresh()}
+async function accLogin(){if(!FB_CONFIG)return showBanner('로그인 준비 중','k','Firebase 연결 전이라 게스트로 저장돼요');
+  try{await accFbInit();const pv=new firebase.auth.GoogleAuthProvider();
+    try{await ACC.auth.signInWithPopup(pv)}catch(e){if(/popup|operation-not-supported/i.test(e.code||e.message))await ACC.auth.signInWithRedirect(pv);else throw e}}
+  catch(e){console.warn(e);showBanner('로그인 실패','k',String(e.code||e.message||e).slice(0,40))}}
+async function accLogout(){try{if(ACC.auth)await ACC.auth.signOut()}catch(e){}accLoadGuest();accRefresh()}
+function accInit(){accLoadGuest();if(FB_CONFIG)accFbInit().catch(e=>console.warn(e))}
+
+/* ---------- 보유·재화 ---------- */
+const accOwns=id=>!!ACC.d&&ACC.d.owned.includes(id);
+const spId=name=>'sp:'+name;
+function spOwned(name){return accOwns(spId(name))}
+function spUsable(name,ti){if(!name)return false;if(typeof MODE!=='undefined'&&MODE==='pvp'&&ti===1)return true;return spOwned(name)}   // PvP B팀은 참가자 본인이 고른 카드
+function accExchange(n){n=Math.floor(n);if(n<1||ACC.d.credits<n*100)return false;ACC.d.credits-=n*100;ACC.d.balls+=n;accLog('exchange',{balls:n,credits:-n*100});accSave();return true}
+function rnd(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296}catch(e){return Math.random()}}
+function rollCredit(){const r=rnd()*100;return r<60?1:r<80?2:r<95?3:r<99?4:5}
+
+/* ---------- 우편함 ---------- */
+const mailUnread=()=>ACC.d?ACC.d.mail.filter(m=>!m.claimed).length:0;
+function mailClaim(m){if(!m||m.claimed)return;m.claimed=true;m.claimedAt=Date.now();ACC.d.balls+=m.balls||0;ACC.d.credits+=m.credits||0;accLog('mail',{id:m.id,balls:m.balls||0,credits:m.credits||0})}
+function mailModal(){const L=ACC.d.mail;
+  modal(`<h3>📮 우편함</h3>
+   ${L.length?`<div class="mlist">${L.map((m,i)=>`<div class="mitem ${m.claimed?'done':''}"><div><b>${esc(m.title)}</b><br><small>${esc(m.body||'')}</small><br><span class="mrew">${m.balls?`⚾ ${m.balls}`:''}${m.credits?` 💳 ${m.credits}`:''}</span></div>
+     ${m.claimed?'<span class="mdone">받음</span>':`<button class="btn sm gold" data-mc="${i}">받기</button>`}</div>`).join('')}</div>`:'<p class="note">우편이 없어요.</p>'}
+   <div class="row">${mailUnread()?'<button class="btn gold" id="mAll">모두 받기</button>':''}<button class="btn sm gray" id="mEx">💳 크레딧 교환</button><button class="btn sm" id="mCl">닫기</button></div>`,el=>{
+   el.querySelectorAll('[data-mc]').forEach(b=>b.onclick=()=>{mailClaim(L[+b.dataset.mc]);accSave();showBanner('받기 완료','ball','');mailModal()});
+   const a=el.querySelector('#mAll');if(a)a.onclick=()=>{L.forEach(mailClaim);accSave();showBanner('모두 받기','ball','⚾ '+ACC.d.balls);mailModal()};
+   el.querySelector('#mEx').onclick=()=>exchangeModal(mailModal);el.querySelector('#mCl').onclick=()=>{closeModal();accRefresh()}})}
+function exchangeModal(back){const mx=Math.floor(ACC.d.credits/100);
+  modal(`<h3>💳 크레딧 교환</h3><p class="note">100크레딧 → 야구공 1개</p><p class="center" style="font-size:20px">보유 💳 ${ACC.d.credits} · ⚾ ${ACC.d.balls}</p>
+   <div class="row"><button class="btn gold" id="x1" ${mx>=1?'':'disabled'}>1개 교환</button><button class="btn" id="xM" ${mx>=1?'':'disabled'}>최대 ${mx}개</button></div>
+   <div class="row"><button class="btn sm gray" id="xB">돌아가기</button></div>`,el=>{
+   el.querySelector('#x1').onclick=()=>{if(accExchange(1))showBanner('교환','ball','⚾ +1');exchangeModal(back)};
+   el.querySelector('#xM').onclick=()=>{if(accExchange(mx))showBanner('교환','ball','⚾ +'+mx);exchangeModal(back)};
+   el.querySelector('#xB').onclick=()=>back?back():closeModal()})}
+
+/* ---------- PvP 보상 ---------- */
+function pvpReward(){try{if(!G||!G.over||typeof MODE==='undefined'||MODE!=='pvp'||!NET.on||NET.rwd===G.gameId)return 0;NET.rwd=G.gameId;NET.reward=null;
+  const me=G.teams[NET.me],op=G.teams[1-NET.me],a=tot(me),b=tot(op),res=a>b?'win':a<b?'lose':'draw',n=res==='win'?8+Math.floor(rnd()*3):1;
+  ACC.d.balls+=n;accLog('pvp',{res,balls:n,draft:!!G.draft,ps:!!(G.ps||(typeof PSG!=='undefined'&&PSG))});accSave();NET.reward={res,n,id:G.gameId};return n}catch(e){console.warn(e);return 0}}
+const rewardHtml=()=>{const r=typeof NET!=='undefined'&&NET.reward;return r&&G&&r.id===G.gameId?`<p class="center rewd">⚾ +${r.n} <small>${r.res==='win'?'승리 보상':r.res==='lose'?'패배 보상':'무승부 보상'}</small></p>`:''};
+
+/* ---------- 배너 데이터 ---------- */
+let BANNERS=[];
+async function loadBanners(){try{const r=await fetch(gUrl('data/banners.json?v=1'),{cache:'no-cache'});const j=await r.json();BANNERS=(j.banners||[]).filter(b=>Array.isArray(b.cards)&&b.cards.length)}catch(e){console.warn('배너 불러오기 실패',e)}try{accRefresh()}catch(e){}}
+const bannerById=id=>BANNERS.find(b=>b.id===id);
+const cardOf=(b,id)=>b.cards.find(c=>c.id===id);
+function boxOf(b){let x=ACC.d.boxes[b.id];const ids=b.cards.map(c=>c.id);
+  if(!x||!Array.isArray(x.left)){x=ACC.d.boxes[b.id]={left:ids.slice(),drawn:0,resets:0}}else x.left=x.left.filter(id=>ids.includes(id));return x}
+function boxReset(b){ACC.d.boxes[b.id]={left:b.cards.map(c=>c.id),drawn:0,resets:((ACC.d.boxes[b.id]||{}).resets||0)+1};accLog('reset',{banner:b.id});accSave()}
+function gDraw(b,n){const x=boxOf(b);n=Math.min(n,x.left.length);if(n<1)return{err:'상자가 비었어요'};if(ACC.d.balls<n)return{err:'야구공이 부족해요'};
+  ACC.d.balls-=n;const out=[];
+  for(let k=0;k<n;k++){const i=Math.floor(rnd()*x.left.length),id=x.left.splice(i,1)[0],c=cardOf(b,id)||{id,name:id};let cr=0,isNew=false,dup=false;
+    if(c.special){if(ACC.d.owned.includes(id)){dup=true;cr=10}else{ACC.d.owned.push(id);isNew=true}}else cr=rollCredit();
+    ACC.d.credits+=cr;out.push({c,cr,isNew,dup})}
+  x.drawn+=n;accLog('draw',{banner:b.id,n,cards:out.map(o=>o.c.id),credits:out.reduce((s,o)=>s+o.cr,0)});accSave();return{out}}
+
+/* ---------- 카드 그리기 ---------- */
+function cardHtml(c,opt){opt=opt||{};const img=c.img||cardImg(c.name);
+  return img?`<div class="pcard sp ${opt.cls||''}"><img src="${esc(gUrl(img))}" alt="${esc(c.name)}" loading="lazy"></div>`
+    :`<div class="pcard ${opt.cls||''}"><div class="pcn">${esc(String(c.name).replace(/^'\d{2}\s*/,''))}</div><div class="pct">${esc(c.team||'')}${c.pos?' · '+esc(c.pos):''}</div>${String(c.name).match(/^'\d{2}/)?`<div class="pcy">${esc(String(c.name).match(/^'\d{2}/)[0])}</div>`:''}</div>`}
+function cardImg(name){try{const s=SPECIALS.find(x=>x.name===name);if(s&&s.img)return s.img}catch(e){}for(const b of BANNERS){const c=b.cards.find(x=>x.name===name&&x.img);if(c)return c.img}return''}
+
+/* ---------- 설정 화면 상단 띠·배너 ---------- */
+function accStripHtml(){if(!ACC.d)return'';const u=mailUnread();
+  return`<div class="accbar" id="accBar"><span class="accw">⚾ <b id="accB">${ACC.d.balls}</b></span><span class="accw">💳 <b id="accC">${ACC.d.credits}</b></span>
+   <button class="accbtn" id="accMail">📮${u?`<i>${u}</i>`:''}</button><button class="accbtn acclog" id="accLog">${ACC.uid?'👤 '+esc(ACC.name.slice(0,8)):'G 로그인'}</button></div>`}
+function bannerStripHtml(){if(!BANNERS.length||!ACC.d)return'';return BANNERS.map(b=>{const x=boxOf(b),f=cardOf(b,b.featured)||{};
+  return`<button class="gbanner" data-gb="${esc(b.id)}"><img src="${esc(gUrl(b.img||f.img||''))}" alt=""><span class="gbt"><b>${esc(b.title)}</b><small>${esc(b.sub||'')}</small><em>남은 카드 ${x.left.length}/${b.cards.length}${accOwns(b.featured)?' · 보유 중':''}</em></span><span class="gbgo">뽑기 ▶</span></button>`}).join('')}
+function accBind(el){if(!el)return;const q=s=>el.querySelector(s);
+  if(q('#accMail'))q('#accMail').onclick=mailModal;
+  if(q('#accLog'))q('#accLog').onclick=accModal;
+  el.querySelectorAll('[data-gb]').forEach(b=>b.onclick=()=>gachaOpen(b.dataset.gb))}
+function accRefresh(){const bar=document.getElementById('accBar');if(bar&&ACC.d){const p=bar.parentNode,t=document.createElement('div');t.innerHTML=accStripHtml();p.replaceChild(t.firstChild,bar);accBind(p)}
+  const gs=document.getElementById('gbWrap');if(gs){gs.innerHTML=bannerStripHtml();accBind(gs)}
+  const gx=document.getElementById('gacha');if(gx&&gx.dataset.b)gachaDraw(gx.dataset.b)}
+function accModal(){modal(`<h3>👤 계정</h3>
+  ${ACC.uid?`<p class="center">구글 계정 <b>${esc(ACC.name)}</b>로 로그인돼 있어요.<br><small class="note">보유 카드·재화·상자·우편이 계정에 저장돼 다른 기기에서도 이어져요.</small></p>`
+   :`<p class="note">지금은 <b>게스트</b>예요. 보유 카드·재화가 이 기기에만 저장돼요. 구글로 로그인하면 계정에 저장되고, 지금까지의 게스트 데이터도 계정에 더해져요.</p>${FB_CONFIG?'':'<p class="note" style="color:#ffb37a">구글 로그인은 연결 준비 중이에요.</p>'}`}
+  <p class="center">⚾ ${ACC.d.balls} · 💳 ${ACC.d.credits} · 스페셜 카드 ${ACC.d.owned.length}장</p>
+  <div class="row">${ACC.uid?'<button class="btn gray" id="aOut">로그아웃</button>':`<button class="btn gold" id="aIn" ${FB_CONFIG?'':'disabled'}>G 구글로 로그인</button>`}<button class="btn sm" id="aCl">닫기</button></div>`,el=>{
+  const i=el.querySelector('#aIn'),o=el.querySelector('#aOut');if(i)i.onclick=()=>{closeModal();accLogin()};if(o)o.onclick=()=>{accLogout();closeModal()};el.querySelector('#aCl').onclick=closeModal})}
+
+/* ---------- 가챠 화면(이풋볼 Box Draw 구도) ---------- */
+function gachaOpen(id){let g=document.getElementById('gacha');if(!g){g=document.createElement('div');g.id='gacha';document.body.appendChild(g)}g.dataset.b=id;g.classList.add('on');gachaDraw(id)}
+function gachaClose(){const g=document.getElementById('gacha');if(g){g.classList.remove('on');g.innerHTML='';delete g.dataset.b}accRefresh()}
+function gachaDraw(id){const b=bannerById(id),g=document.getElementById('gacha');if(!b||!g)return;const x=boxOf(b),f=cardOf(b,b.featured)||b.cards[0],L=x.left.length;
+  const can1=L>=1&&ACC.d.balls>=1,can10=L>=10&&ACC.d.balls>=10;
+  g.innerHTML=`<div class="gx">
+   <div class="gxh"><div><small>스페셜 카드 · Box Draw</small><h2>${esc(b.title)}</h2>${b.end?`<p>종료: ${esc(b.end)}</p>`:`<p>${esc(b.sub||'')}</p>`}</div>
+     <div class="gxr"><span class="gxl">Limited Draw: <b>${L}</b>/${b.cards.length}</span><button class="gxc" id="gxC">✕ 닫기</button></div></div>
+   <div class="gxm">
+     <div class="gxbtns">
+       <button class="gxb main" id="gx1" ${can1?'':'disabled'}><span>1회 뽑기</span><b>⚾ 1</b></button>
+       <button class="gxb" id="gx10" ${can10?'':'disabled'}><span>10회 뽑기</span><b>⚾ 10</b></button>
+       <button class="gxb sub" id="gxA">See All</button>
+       <button class="gxb sub" id="gxD">Details</button>
+     </div>
+     <div class="gxfeat"><div class="gxtags">${(b.labels||[]).map((t,i)=>`<span class="${i?'':'uq'}">${esc(t)}</span>`).join('')}</div>
+       <div class="gxcardw ${accOwns(f.id)?'own':''}">${cardHtml(f)}${accOwns(f.id)?'<span class="gxown">보유 중</span>':''}${x.left.includes(f.id)?'':'<span class="gxgone">이번 상자에서 획득함</span>'}</div></div>
+   </div>
+   <p class="gxnote">남은 ${L}장 중 1장씩, 매 회 모든 카드 확률 동일(${L?`1/${L} = ${(100/L).toFixed(L>=50?2:1)}%`:'-'}). 스페셜 카드 중복 시 크레딧 10.${ACC.d.balls<1&&mailUnread()?' <b style="color:#ffe066">📮 우편함에서 야구공을 받으세요.</b>':''}</p>
+   <div class="gxf"><button class="gxb sub" id="gxR">⟲ Reset</button><span class="gxw">⚾ <b>${ACC.d.balls}</b> · 💳 <b>${ACC.d.credits}</b></span><button class="gxb sub" id="gxE">💳 교환</button></div></div>`;
+  const q=s=>g.querySelector(s);
+  q('#gxC').onclick=gachaClose;
+  q('#gx1').onclick=()=>gachaRun(b,1);q('#gx10').onclick=()=>gachaRun(b,10);
+  q('#gxA').onclick=()=>seeAll(b);q('#gxD').onclick=()=>gDetails(b);q('#gxE').onclick=()=>exchangeModal(()=>{closeModal();gachaDraw(id)});
+  q('#gxR').onclick=()=>modal(`<h3>⟲ 상자 리셋</h3><p class="note">상자를 처음 ${b.cards.length}장으로 되돌려요. 이미 얻은 카드와 재화는 그대로예요. 리셋 후 다시 뽑은 스페셜 카드는 중복으로 크레딧 10을 받아요.</p>
+    <div class="row"><button class="btn gold" id="rY">리셋</button><button class="btn sm gray" id="rN">취소</button></div>`,el=>{el.querySelector('#rY').onclick=()=>{boxReset(b);closeModal();gachaDraw(id);showBanner('상자 리셋','ball',b.cards.length+'장')};el.querySelector('#rN').onclick=closeModal})}
+function seeAll(b){const x=boxOf(b),L=x.left.length,cs=b.cards.slice().sort((p,q)=>(q.special?1:0)-(p.special?1:0));
+  modal(`<h3>See All — ${esc(b.title)}</h3><p class="note">남은 <b>${L}</b>/${b.cards.length}장 · 지금 한 장당 확률 ${L?`1/${L} (${(100/L).toFixed(2)}%)`:'-'} · 흐린 카드는 이번 상자에서 이미 뽑힘</p>
+   <div class="cgrid sm">${cs.map(c=>`<div class="cgi ${x.left.includes(c.id)?'':'gone'}">${cardHtml(c)}</div>`).join('')}</div>
+   <div class="row"><button class="btn sm" id="saC">닫기</button></div>`,el=>el.querySelector('#saC').onclick=closeModal)}
+function gDetails(b){const ns=b.cards.filter(c=>!c.special).length,ss=b.cards.filter(c=>c.special);
+  modal(`<h3>Details</h3><div class="note" style="text-align:left;line-height:1.6">
+   <b>구성</b>: 총 ${b.cards.length}장 — 스페셜 카드 ${ss.length}장(${ss.map(c=>esc(c.name)).join(', ')}), 일반 카드 ${ns}장<br>
+   <b>방식</b>: 상자에서 꺼낸 카드는 돌려놓지 않는 비복원 추출이에요. 매 회 남은 카드 n장이 모두 1/n로 같은 확률이에요. 마지막 1장까지 뽑으면 스페셜 카드는 반드시 나와요.<br>
+   <b>비용</b>: 1회 ⚾1, 10회 ⚾10(남은 카드가 10장 미만이면 1회씩)<br>
+   <b>스페셜 카드</b>: 처음 얻으면 와일드카드 목록에 추가돼요. 이미 가지고 있으면 크레딧 10을 받아요.<br>
+   <b>일반 카드</b>: 선수 추가 효과는 없고 크레딧을 받아요 — 1개 60%, 2개 20%, 3개 15%, 4개 4%, 5개 1%<br>
+   <b>교환</b>: 100크레딧 → 야구공 1개<br>
+   <b>리셋</b>: 언제든 상자를 처음 ${b.cards.length}장으로 되돌릴 수 있어요. 얻은 카드·재화는 그대로예요.</div>
+   <div class="row"><button class="btn sm" id="dC">닫기</button></div>`,el=>el.querySelector('#dC').onclick=closeModal)}
+// 뽑기 연출: 1회는 한 장 크게 뒤집기, 10회는 2×5 격자로 차례로 뒤집기. 건너뛰기로 한 번에 공개
+function gachaRun(b,n){const r=gDraw(b,n);if(r.err)return showBanner(r.err,'k','');const g=document.getElementById('gacha');if(!g)return;
+  const out=r.out,sp=out.some(o=>o.c.special);
+  const ov=document.createElement('div');ov.className='gxrun'+(n>1?' multi':'');
+  ov.innerHTML=`<div class="gxstage ${n>1?'grid':''}">${out.map((o,i)=>`<div class="flip ${o.c.special?'spc':''}" data-i="${i}"><div class="fi"><div class="ff back"><span>⚾</span></div><div class="ff front">${cardHtml(o.c)}
+     <div class="fcap">${o.c.special?(o.isNew?'NEW! 와일드카드 추가':'중복 — 💳 +10'):`💳 +${o.cr}`}</div></div></div></div>`).join('')}</div>
+   <div class="gxrb"><button class="gxb sub" id="gxSk">건너뛰기 ▶▶</button></div>`;
+  g.appendChild(ov);const fl=[...ov.querySelectorAll('.flip')];let i=0,done=false;
+  const fin=()=>{if(done)return;done=true;fl.forEach(f=>f.classList.add('on'));const tot=out.reduce((s,o)=>s+o.cr,0);
+    ov.querySelector('.gxrb').innerHTML=`<div class="gxsum">${sp?(out.find(o=>o.c.special).isNew?`<b class="gold">🎉 ${esc(out.find(o=>o.c.special).c.name)} 획득! 와일드카드에 추가됐어요</b><br>`:'<b>스페셜 카드 중복 — 💳 +10</b><br>'):''}받은 크레딧 💳 +${tot} · 보유 ⚾ ${ACC.d.balls} · 💳 ${ACC.d.credits}</div>
+      <div class="row" style="justify-content:center"><button class="gxb main" id="gxOk">확인</button>${boxOf(b).left.length&&ACC.d.balls>=n&&boxOf(b).left.length>=n?`<button class="gxb" id="gxAg">한 번 더 (⚾ ${n})</button>`:''}</div>`;
+    ov.querySelector('#gxOk').onclick=()=>{ov.remove();gachaDraw(b.id)};const ag=ov.querySelector('#gxAg');if(ag)ag.onclick=()=>{ov.remove();gachaDraw(b.id);gachaRun(b,n)}};
+  const step=()=>{if(done)return;if(i>=fl.length)return setTimeout(fin,350);const f=fl[i++];f.classList.add('on');if(f.classList.contains('spc')){ov.classList.add('burst');try{sfxJingle&&sfxJingle('end')}catch(e){}}
+    setTimeout(step,f.classList.contains('spc')?1400:(n>1?220:700))};
+  ov.querySelector('#gxSk').onclick=fin;setTimeout(step,n>1?250:450)}
+
+accInit();loadBanners();
