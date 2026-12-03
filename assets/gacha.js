@@ -23,7 +23,24 @@ function accLog(type,info){ACC.d.log.unshift(Object.assign({t:type,at:Date.now()
 function accLoadGuest(){ACC.uid=null;ACC.name='';ACC.err='';const d=accFix(LS.get(ACC_GUEST,null));d.mail=d.mail.filter(m=>!(m.id==='welcome'&&!m.claimed));ACC.d=d;LS.set(ACC_GUEST,ACC.d)}
 function accSave(){if(!ACC.d)return;if(ACC.uid){LS.set(ACC_CACHE+ACC.uid,ACC.d);if(ACC.err)return;clearTimeout(ACC.saveT);ACC.saveT=setTimeout(accPush,500)}else LS.set(ACC_GUEST,ACC.d);
   try{accRefresh()}catch(e){}}
-function accPush(){if(!ACC.uid||!ACC.db||ACC.err)return;ACC.db.collection('users').doc(ACC.uid).set(JSON.parse(JSON.stringify(ACC.d))).catch(e=>{console.warn('계정 저장 실패',e);showBanner('계정 저장 실패','k',String(e.code||e.message||e).slice(0,40))})}
+/* v7.5.2 계정 저장: Firestore SDK(실시간 채널) 대신 REST 직접 요청 — 일부 브라우저·앱에서 'unavailable'(오프라인 판정)로 막히던 문제 회피.
+   문서 users/{uid} = {json: 계정 데이터 문자열, at: 저장 시각} */
+const fsUrl=uid=>`https://firestore.googleapis.com/v1/projects/${FB_CONFIG.projectId}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
+async function fsTok(){const u=ACC.auth&&ACC.auth.currentUser;if(!u)throw Object.assign(new Error('로그인 정보 없음'),{code:'unauthenticated'});return u.getIdToken()}
+async function fsErr(r){let j={};try{j=await r.json()}catch(e){}const m=(j.error&&j.error.message)||('HTTP '+r.status),st=(j.error&&j.error.status)||'';
+  const code=/database.*(does not exist|not found)/i.test(m)?'no-database':st==='PERMISSION_DENIED'?'permission-denied':st==='UNAUTHENTICATED'?'unauthenticated':st?st.toLowerCase():'http-'+r.status;return Object.assign(new Error(m),{code})}
+function fsDec(v){if(!v||typeof v!=='object')return v;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return +v.integerValue;if('doubleValue' in v)return +v.doubleValue;if('booleanValue' in v)return v.booleanValue;if('nullValue' in v)return null;
+  if('arrayValue' in v)return(v.arrayValue.values||[]).map(fsDec);if('mapValue' in v){const o={},f=v.mapValue.fields||{};for(const k in f)o[k]=fsDec(f[k]);return o}return null}
+async function fsGet(uid){let r;try{r=await fetch(fsUrl(uid),{headers:{Authorization:'Bearer '+await fsTok()}})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}
+  if(r.status===404){const e=await fsErr(r);if(e.code==='no-database')throw e;return null}if(!r.ok)throw await fsErr(r);
+  const j=await r.json(),f=j.fields||{};if(f.json&&f.json.stringValue)return JSON.parse(f.json.stringValue);const o={};for(const k in f)o[k]=fsDec(f[k]);return Object.keys(o).length?o:null}
+async function fsSet(uid,d){let r;try{r=await fetch(fsUrl(uid),{method:'PATCH',headers:{Authorization:'Bearer '+await fsTok(),'Content-Type':'application/json'},
+  body:JSON.stringify({fields:{json:{stringValue:JSON.stringify(d)},at:{integerValue:String(Date.now())}}})})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}if(!r.ok)throw await fsErr(r)}
+const FS_HELP={'no-database':'Firestore 데이터베이스가 아직 없어요. 콘솔 → 빌드 → Firestore Database → 데이터베이스 만들기(서울, 프로덕션 모드)를 해 주세요.',
+  'permission-denied':'Firestore 규칙이 막고 있어요. 규칙 탭에 안내한 규칙을 붙여넣고 [게시]를 눌러 주세요.',
+  'unauthenticated':'로그인이 풀렸어요. 로그아웃 후 다시 로그인해 주세요.',
+  'network':'인터넷 연결이나 광고·추적 차단 기능(콘텐츠 차단기)이 firestore.googleapis.com을 막고 있어요.'};
+function accPush(){if(!ACC.uid||!ACC.db||ACC.err)return;fsSet(ACC.uid,JSON.parse(JSON.stringify(ACC.d))).catch(e=>{console.warn('계정 저장 실패',e);showBanner('계정 저장 실패','k',String(e.code||e.message||e).slice(0,40))})}
 // 게스트 → 계정 합치기(덮어쓰지 않음). 이미 있던 계정이면 게스트가 받은 가입 선물 1000개는 빼서 한 계정에 한 번만 들어가게 함
 function accMerge(remote,guest){const fresh=!remote;let r=accFix(remote||{});const g=accFix(guest);const gift=g.mail.some(m=>m.id==='welcome'&&m.claimed)?WELCOME.balls:0;
   if(fresh){r=g;r.balls=Math.max(0,g.balls-gift);r.seed={};r.mail=r.mail.filter(m=>m.id!=='welcome')}else{r.balls+=Math.max(0,g.balls-gift);r.credits+=g.credits;
@@ -32,17 +49,18 @@ function accMerge(remote,guest){const fresh=!remote;let r=accFix(remote||{});con
   return accSeed(r)}
 function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('불러오기 실패: '+src));document.head.appendChild(s)})}
 async function accFbInit(){if(!FB_CONFIG||ACC.fb)return!!ACC.fb;const u=`https://www.gstatic.com/firebasejs/${FB_VER}/`;
-  await loadJS(u+'firebase-app-compat.js');await loadJS(u+'firebase-auth-compat.js');await loadJS(u+'firebase-firestore-compat.js');
-  ACC.fb=firebase.initializeApp(FB_CONFIG);ACC.auth=firebase.auth();ACC.db=firebase.firestore();
+  await loadJS(u+'firebase-app-compat.js');await loadJS(u+'firebase-auth-compat.js');
+  ACC.fb=firebase.initializeApp(FB_CONFIG);ACC.auth=firebase.auth();ACC.db=true;
   ACC.auth.onAuthStateChanged(u=>u?accOnLogin(u):(ACC.uid&&accLoadGuest(),accRefresh()));
   try{await ACC.auth.getRedirectResult()}catch(e){}return true}
 async function accOnLogin(u,force){if(ACC.uid===u.uid&&!force)return;ACC.busy=true;ACC.user=u;ACC.uid=u.uid;ACC.name=u.displayName||u.email||'구글 계정';ACC.err='불러오는 중';
   ACC.d=accFix(LS.get(ACC_CACHE+u.uid,null)||{});accRefresh();
-  try{const snap=await ACC.db.collection('users').doc(u.uid).get();const guest=LS.get(ACC_GUEST,null);
+  try{const remote=await fsGet(u.uid);const guest=LS.get(ACC_GUEST,null);
     const gHas=guest&&(guest.balls||guest.credits||(guest.owned||[]).length||Object.keys(guest.boxes||{}).length||(guest.mail||[]).some(m=>m.claimed));
-    ACC.d=gHas?accMerge(snap.exists?snap.data():null,guest):accSeed(accFix(snap.exists?snap.data():{}));
-    if(gHas){const g=accBlank();g.seed.welcome=1;LS.set(ACC_GUEST,g)}   // 합친 뒤 게스트는 비움(가입 선물 재지급 없음)
-    ACC.err='';accPush();showBanner('로그인','ball',ACC.name)}catch(e){console.warn(e);ACC.err=String(e.code||e.message||e);showBanner('계정 불러오기 실패','k',ACC.err.slice(0,40));setTimeout(()=>{try{accModal()}catch(x){}},1200)}
+    ACC.d=gHas?accMerge(remote,guest):accSeed(accFix(remote||{}));
+    await fsSet(u.uid,JSON.parse(JSON.stringify(ACC.d)));ACC.err='';
+    if(gHas){const g=accBlank();g.seed.welcome=1;LS.set(ACC_GUEST,g)}   // 계정에 저장된 뒤에만 게스트를 비움(가입 선물 재지급 없음)
+    showBanner('로그인','ball',ACC.name)}catch(e){console.warn(e);ACC.err=String(e.code||e.message||e);showBanner('계정 불러오기 실패','k',ACC.err.slice(0,40));setTimeout(()=>{try{accModal()}catch(x){}},1200)}
   ACC.busy=false;LS.set(ACC_CACHE+u.uid,ACC.d);accRefresh()}
 async function accLogin(){if(!FB_CONFIG)return showBanner('로그인 준비 중','k','Firebase 연결 전이라 게스트로 저장돼요');
   try{await accFbInit();const pv=new firebase.auth.GoogleAuthProvider();
@@ -130,7 +148,7 @@ function accRefresh(){const bar=document.getElementById('accBar');if(bar&&ACC.d)
   const gs=document.getElementById('gbWrap');if(gs){gs.innerHTML=bannerStripHtml();accBind(gs)}
   const gx=document.getElementById('gacha');if(gx&&gx.dataset.b)gachaDraw(gx.dataset.b)}
 function accModal(){modal(`<h3>👤 계정</h3>
-  ${ACC.uid&&ACC.err&&ACC.err!=='불러오는 중'?`<p class="note" style="color:#ff8a7a">⚠ 계정 데이터를 불러오지 못했어요: <b>${esc(ACC.err)}</b><br>보호를 위해 저장을 멈췄어요. 인터넷 연결과 Firebase 설정(Firestore 데이터베이스·규칙)을 확인한 뒤 다시 시도해 주세요.</p><div class="row"><button class="btn gold" id="aRe">다시 시도</button></div>`:''}
+  ${ACC.uid&&ACC.err&&ACC.err!=='불러오는 중'?`<p class="note" style="color:#ff8a7a">⚠ 계정 데이터를 불러오지 못했어요: <b>${esc(ACC.err)}</b><br>${esc(FS_HELP[ACC.err]||'보호를 위해 저장을 멈췄어요. 인터넷 연결과 Firebase 설정(Firestore 데이터베이스·규칙)을 확인한 뒤 다시 시도해 주세요.')}</p><div class="row"><button class="btn gold" id="aRe">다시 시도</button></div>`:''}
   ${ACC.uid?`<p class="center">구글 계정 <b>${esc(ACC.name)}</b>로 로그인돼 있어요.<br><small class="note">보유 카드·재화·상자·우편이 계정에 저장돼 다른 기기에서도 이어져요.</small></p>`
    :`<p class="note">지금은 <b>게스트</b>예요. 보유 카드·재화가 이 기기에만 저장돼요. 구글로 로그인하면 계정에 저장되고, 지금까지의 게스트 데이터도 계정에 더해져요. <b style="color:#ffe066">첫 로그인 때 우편함으로 야구공 1000개를 보내 드려요.</b></p>${FB_CONFIG?'':'<p class="note" style="color:#ffb37a">구글 로그인은 연결 준비 중이에요.</p>'}`}
   <p class="center">⚾ ${ACC.d.balls} · 💳 ${ACC.d.credits} · 스페셜 카드 ${ACC.d.owned.length}장</p>
