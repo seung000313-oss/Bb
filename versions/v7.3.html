@@ -353128,7 +353128,7 @@ function clubGroups(club){
   const groups=new Set([CLUB_GROUP[club]||'업로드']);
   if(RUNNER_CLUBS.includes(club))groups.add(RUNNER_GROUP);
   const year=SEASON_META.get(club);
-  if(year>=2016&&year<=2025)groups.add(seasonGroup(year));
+  if(year>=2008&&year<=2025)groups.add(seasonGroup(year));   // 연도별 KBO에는 그해 우승·준우승·명팀도 함께 표시
   return [...groups];
 }
 async function loadDefaultDB(){
