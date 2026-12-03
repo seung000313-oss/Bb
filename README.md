@@ -85,6 +85,6 @@ npm run test:game    # 기존 v7.2 게임 회귀 테스트
 
 ## 스페셜 카드 가챠·계정
 - 파일: `assets/gacha.js`(계정·재화·우편함·가챠), `assets/gacha.css`, `Banner/`(배너 목록·구성·카드 이미지)
-- 배너 제작·올리기·내리기는 `Banner/README.md`(단계별 프롬프트)를 따른다. 카드 ID는 스페셜 `sp:선수명`, 일반 `n:팀|선수명`.
+- 배너 제작·올리기·내리기는 `Prompt/배너 제작 프롬프트.md`(단계별 프롬프트)를 따른다. 프롬프트 모음은 `Prompt/`. 카드 ID는 스페셜 `sp:선수명`, 일반 `n:팀|선수명`.
 - 게스트 데이터는 localStorage `dny_acc_guest_v1`, 로그인 계정은 Firestore(데이터베이스 이름 `default`) `users/{uid}` 문서에 저장한다(구글 로그인, `FB_CONFIG`에 Firebase 웹앱 설정값 입력).
 - 뽑기·보상은 클라이언트에서 계산한다. 서버 검증이 없으므로 브라우저 도구로 재화나 보유 카드를 조작하는 것을 막을 수 없다.

@@ -2,7 +2,7 @@
 """배너 만들기: 스펙(JSON) → Banner/<id>/banner.json + Banner/index.json 맨 아래에 '대기(live=false)'로 추가
 사용: python3 tools/make_banner.py Banner/<id>/spec.json   (카드 이미지는 Banner/<id>/card.jpg)
 
-spec 예시는 Banner/README.md 참고. normal 그룹은 위에서부터 차례로 채운다.
+spec 예시는 Prompt/배너 제작 프롬프트.md 부록 A 참고. normal 그룹은 위에서부터 차례로 채운다.
   teams        : 팀 이름 목록. 현재 시즌(2026)은 DB 이름 그대로('SSG') 또는 '2026 SSG'
   all          : true면 해당 팀 선수 전원
   count        : 무작위로 n명
