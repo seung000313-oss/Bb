@@ -398,7 +398,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <style>.trait-rules{margin-block:14px}.trait-rule{display:flex;gap:8px;align-items:center;margin-block:5px}.trait-rule button{flex:0 0 44px;min-height:44px;background:transparent;border:0;border-radius:6px;cursor:pointer}.trait-rule button:focus-visible{outline:2px solid currentColor}.trait-holders{margin:0 0 10px 52px;color:var(--muted,#8fc3c9);font-size:12px}</style>
 <script src="../assets/player-db-runtime.js?v=3"></script>
 <script src="../assets/motion.js?v=7.3"></script>
-<script src="../assets/traits.js?v=7.3.1"></script>
+<script src="../assets/traits.js?v=7.3.2"></script>
 <script src="../assets/draft.js?v=7.3&amp;draft=11"></script>
 <script src="../assets/draft-ui.js?v=7.3&amp;draft=11"></script>
 <script>
@@ -1273,7 +1273,7 @@ function startPitch(opts){opts=opts||{};
   const p=st.pitch;
   p.calledZone=p.zone;
   if(!hbp&&borderAim(tx,ty)&&hasTrait(pit,'괴물'))p.calledZone=R()<.90;
-  if(!hbp&&!p.zone&&hasTrait(pit,'아리랑')&&tx*(-side)>=.257&&tx*(-side)<=.29&&ty>=.38&&ty<=.45)p.calledZone=R()<.60;   // v7.3 바깥쪽 낮은 경계를 살짝 벗어난 공만, 60%
+  if(!hbp&&!p.zone&&hasTrait(pit,'아리랑')&&Math.abs(tx)<=0.257&&ty>=0.413-0.073&&ty<0.413)p.calledZone=R()<.60;   // v7.3 존 아래 경계를 공 1개(7.3cm)만큼 존 너비 전체로 넓혀, 그 띠에 걸친 공은 60% 루킹 스트라이크
   st.mode='windup';st.until=NOW+WIND;st.swung=false;st.whiff=false;st.ballAnim='pitch';st.camMode='pitch';
   $('#pinfo').style.opacity=0;updateHUD();netTick()}
 // Identical pitch/preview choices on both PvP clients, stable across redraws and saves.
