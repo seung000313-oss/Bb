@@ -1,0 +1,131 @@
+{
+ "id": "mlbasian",
+ "title": "MLB Asian Special",
+ "sub": "김병현, 오타니",
+ "start": "2026-12-04",
+ "end": "2026-12-11",
+ "size": 120,
+ "seed": 20261204,
+ "img": "card.jpg",
+ "labels": [
+  "선발 욕심",
+  "투타겸업",
+  "뱀직구",
+  "슬러브?",
+  "거포",
+  "대도"
+ ],
+ "special": [
+  {
+   "name": "'02 김병현",
+   "team": "Arizona Diamondbacks",
+   "img": "card.jpg",
+   "player": {
+    "type": "P",
+    "role": "RP",
+    "hand": "R",
+    "arm": "side",
+    "velo": 155,
+    "stuff": 98,
+    "control": 77,
+    "stamina": 50,
+    "ars": [
+     {
+      "n": "투심",
+      "v": 155,
+      "u": 34
+     },
+     {
+      "n": "프리즈비 슬라이더",
+      "v": 148,
+      "u": 21
+     },
+     {
+      "n": "업슛",
+      "v": 150,
+      "u": 20
+     },
+     {
+      "n": "싱커",
+      "v": 154,
+      "u": 20
+     },
+     {
+      "n": "커브",
+      "v": 119,
+      "u": 4
+     }
+    ],
+    "ovr": 105,
+    "traits": [
+     "뱀직구",
+     "슬러브?",
+     "선발 욕심"
+    ]
+   },
+   "pos_label": "CP"
+  },
+  {
+   "name": "'24 오타니",
+   "team": "LA Dodgers",
+   "img": "card2.jpg",
+   "pos_label": "DH/SP",
+   "player": {
+    "type": "P",
+    "twoWay": true,
+    "role": "SP",
+    "hand": "R",
+    "bhand": "L",
+    "arm": "over",
+    "velo": 155,
+    "stuff": 89,
+    "control": 78,
+    "stamina": 93,
+    "ars": [
+     {
+      "n": "포심",
+      "v": 155
+     },
+     {
+      "n": "스위퍼",
+      "v": 145
+     },
+     {
+      "n": "스플리터",
+      "v": 132
+     },
+     {
+      "n": "체인지업",
+      "v": 139
+     }
+    ],
+    "pos": "DH",
+    "nat": [
+     "DH"
+    ],
+    "contact": 75,
+    "power": 98,
+    "speed": 81,
+    "ovr": 109,
+    "traits": [
+     "거포",
+     "대도",
+     "투타겸업"
+    ]
+   }
+  }
+ ],
+ "normal": [
+  {
+   "teams": [
+    "2014 KIA",
+    "2015 KIA",
+    "2016 KIA",
+    "2012 넥센",
+    "2013 넥센"
+   ],
+   "unique_player": true,
+   "fill": true
+  }
+ ]
+}

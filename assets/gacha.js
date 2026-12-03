@@ -173,6 +173,9 @@ function accModal(){modal(`<h3>👤 계정</h3>
 /* ---------- 가챠 화면(이풋볼 Box Draw 구도) ---------- */
 function gachaOpen(id){let g=document.getElementById('gacha');if(!g){g=document.createElement('div');g.id='gacha';document.body.appendChild(g)}g.dataset.b=id;g.classList.add('on');gachaDraw(id)}
 function gachaClose(){const g=document.getElementById('gacha');if(g){g.classList.remove('on');g.innerHTML='';delete g.dataset.b}accRefresh()}
+// 스페셜이 여러 장인 배너는 프로모션 화면에 모두 나란히. 이름표는 고유 기술이면 주황(없으면 첫 번째)
+const featOf=(b,f)=>{const sps=b.cards.filter(c=>c.special);return sps.length>1?sps:[f]};
+function lblUq(b,t,i){const L=b.labels||[];try{if(L.some(l=>UNIQUE_T.includes(l)))return UNIQUE_T.includes(t)}catch(e){}return!i}
 function gachaDraw(id){const b=bannerById(id),g=document.getElementById('gacha');if(!b||!g)return;const x=boxOf(b),f=cardOf(b,b.featured)||b.cards[0],L=x.left.length;
   const can1=L>=1&&ACC.d.balls>=1,can10=L>=10&&ACC.d.balls>=10;
   g.innerHTML=`<div class="gx">
@@ -185,8 +188,8 @@ function gachaDraw(id){const b=bannerById(id),g=document.getElementById('gacha')
        <button class="gxb sub" id="gxA">See All</button>
        <button class="gxb sub" id="gxD">Details</button>
      </div>
-     <div class="gxfeat"><div class="gxtags">${(b.labels||[]).map((t,i)=>`<span class="${i?'':'uq'}">${esc(t)}</span>`).join('')}</div>
-       <div class="gxcardw ${accOwns(f.id)?'own':''}">${cardHtml(f)}${accOwns(f.id)?'<span class="gxown">보유 중</span>':''}${x.left.includes(f.id)?'':'<span class="gxgone">이번 상자에서 획득함</span>'}</div></div>
+     <div class="gxfeat"><div class="gxtags">${(b.labels||[]).map((t,i)=>`<span class="${lblUq(b,t,i)?'uq':''}">${esc(t)}</span>`).join('')}</div>
+       <div class="gxcards${featOf(b,f).length>1?' multi':''}">${featOf(b,f).map(f=>`<div class="gxcardw ${accOwns(f.id)?'own':''}">${cardHtml(f)}${accOwns(f.id)?'<span class="gxown">보유 중</span>':''}${x.left.includes(f.id)?'':'<span class="gxgone">이번 상자에서 획득함</span>'}</div>`).join('')}</div></div>
    </div>
    <p class="gxnote">남은 ${L}장 중 1장씩, 매 회 모든 카드 확률 동일(${L?`1/${L} = ${(100/L).toFixed(L>=50?2:1)}%`:'-'}). 스페셜 카드 중복 시 크레딧 10.${ACC.d.balls<1&&mailUnread()?' <b style="color:#ffe066">📮 우편함에서 야구공을 받으세요.</b>':ACC.d.balls<1&&!ACC.uid?' <b style="color:#ffe066">구글 로그인하면 우편함으로 야구공 1000개를 보내 드려요.</b>':''}</p>
    <div class="gxf"><button class="gxb sub" id="gxR">⟲ Reset</button><span class="gxw">⚾ <b>${ACC.d.balls}</b> · 💳 <b>${ACC.d.credits}</b></span><button class="gxb sub" id="gxE">💳 교환</button></div></div>`;
@@ -219,7 +222,7 @@ function gachaRun(b,n){const r=gDraw(b,n);if(r.err)return showBanner(r.err,'k','
    <div class="gxrb"><button class="gxb sub" id="gxSk">건너뛰기 ▶▶</button></div>`;
   g.appendChild(ov);const fl=[...ov.querySelectorAll('.flip')];let i=0,done=false;
   const fin=()=>{if(done)return;done=true;fl.forEach(f=>f.classList.add('on'));const tot=out.reduce((s,o)=>s+o.cr,0);
-    ov.querySelector('.gxrb').innerHTML=`<div class="gxsum">${sp?(out.find(o=>o.c.special).isNew?`<b class="gold">🎉 ${esc(out.find(o=>o.c.special).c.name)} 획득! 와일드카드에 추가됐어요</b><br>`:'<b>스페셜 카드 중복 — 💳 +10</b><br>'):''}받은 크레딧 💳 +${tot} · 보유 ⚾ ${ACC.d.balls} · 💳 ${ACC.d.credits}</div>
+    ov.querySelector('.gxrb').innerHTML=`<div class="gxsum">${sp?(out.some(o=>o.c.special&&o.isNew)?`<b class="gold">🎉 ${out.filter(o=>o.c.special&&o.isNew).map(o=>esc(o.c.name)).join(', ')} 획득! 와일드카드에 추가됐어요</b><br>`:'<b>스페셜 카드 중복 — 💳 +10</b><br>'):''}받은 크레딧 💳 +${tot} · 보유 ⚾ ${ACC.d.balls} · 💳 ${ACC.d.credits}</div>
       <div class="row" style="justify-content:center"><button class="gxb main" id="gxOk">확인</button>${boxOf(b).left.length&&ACC.d.balls>=n&&boxOf(b).left.length>=n?`<button class="gxb" id="gxAg">한 번 더 (⚾ ${n})</button>`:''}</div>`;
     ov.querySelector('#gxOk').onclick=()=>{ov.remove();gachaDraw(b.id)};const ag=ov.querySelector('#gxAg');if(ag)ag.onclick=()=>{ov.remove();gachaDraw(b.id);gachaRun(b,n)}};
   const step=()=>{if(done)return;if(i>=fl.length)return setTimeout(fin,350);const f=fl[i++];f.classList.add('on');if(f.classList.contains('spc')){ov.classList.add('burst');try{sfxJingle&&sfxJingle('end')}catch(e){}}

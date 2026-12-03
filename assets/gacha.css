@@ -27,12 +27,12 @@
 .gxtags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .gxtags span{background:linear-gradient(#e7c45a,#a87b1e);color:#fff;font:700 14px 'Noto Sans KR',sans-serif;padding:4px 12px;border-radius:6px;border:1px solid #f5dd8a;text-shadow:0 1px 1px #000}
 .gxtags span.uq{background:linear-gradient(#ffcf5a,#d46a10)}
-.gxcardw{position:relative;width:min(62vw,300px)}.gxcardw .pcard{width:100%;box-shadow:0 0 28px rgba(255,200,80,.55)}
+.gxcardw{position:relative;width:min(62vw,300px)}.gxcards{display:flex;gap:12px;justify-content:center;align-items:flex-start}.gxcards.multi .gxcardw{width:min(40vw,230px)}.gxcardw .pcard{width:100%;box-shadow:0 0 28px rgba(255,200,80,.55)}
 .gxown,.gxgone{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;background:rgba(0,0,0,.75);color:#ffe066;font-weight:700;padding:3px 10px;border-radius:8px;font-size:13px;white-space:nowrap}
 .gxgone{bottom:auto;top:44%;color:#fff;background:rgba(160,20,20,.85)}
 .gxnote{text-align:center;color:#cfe3e6;font-size:12px;margin:12px 0 6px}
 .gxf{display:flex;align-items:center;justify-content:space-between;gap:10px}.gxf .gxb{flex-direction:row}.gxw{font-family:'Black Han Sans',sans-serif;font-size:18px}.gxw b{color:#ffe066}
-@media (max-width:640px){.gxm{flex-direction:column-reverse}.gxbtns{flex:none;width:100%;display:grid;grid-template-columns:1fr 1fr}.gxh h2{font-size:24px}.gxcardw{width:min(64vw,260px)}}
+@media (max-width:640px){.gxm{flex-direction:column-reverse}.gxbtns{flex:none;width:100%;display:grid;grid-template-columns:1fr 1fr}.gxh h2{font-size:24px}.gxcardw{width:min(64vw,260px)}.gxcards.multi .gxcardw{width:min(43vw,175px)}}
 /* 카드 */
 .pcard{position:relative;aspect-ratio:.735;width:100%;border-radius:8px;overflow:hidden;background:#050505;border:2px solid #3b3b3b;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:6px 4px}
 .pcard.sp{border:0;padding:0;background:none}.pcard.sp img{width:100%;height:100%;object-fit:cover;display:block}

@@ -7,6 +7,12 @@
    "title": "'27 구자욱 스페셜",
    "live": true,
    "created": "2026-12-04"
+  },
+  {
+   "id": "mlbasian",
+   "title": "MLB Asian Special",
+   "live": false,
+   "created": "2026-12-04"
   }
  ]
 }
