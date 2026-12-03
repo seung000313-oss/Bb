@@ -84,7 +84,7 @@ npm run test:game    # 기존 v7.2 게임 회귀 테스트
 브라우저 테스트는 Chromium과 Node.js 22 이상이 필요합니다. 테스트는 임시 디렉터리에서 서버를 실행하고 폰세 카드의 구위·구속을 수정한 뒤 실제 저장, 경기 반영, 기록 보존, 새로고침·이어하기·서버 재시작, 원본 값 복원을 확인합니다. 저장 권한·CSRF·충돌 거부, 구종 추가·삭제, 특성 편집·취소와 390/768/1280px 화면도 확인합니다.
 
 ## 스페셜 카드 가챠·계정
-- 파일: `assets/gacha.js`(계정·재화·우편함·가챠), `assets/gacha.css`, `data/banners.json`(배너·상자 구성), `assets/cards/`(카드 이미지)
-- 새 배너는 `data/banners.json`의 `banners`에 항목을 추가한다. 카드 ID는 스페셜 `sp:선수명`, 일반 `n:팀|선수명`.
-- 게스트 데이터는 localStorage `dny_acc_guest_v1`, 로그인 계정은 Firestore `users/{uid}` 문서에 저장한다(구글 로그인, `FB_CONFIG`에 Firebase 웹앱 설정값 입력).
+- 파일: `assets/gacha.js`(계정·재화·우편함·가챠), `assets/gacha.css`, `Banner/`(배너 목록·구성·카드 이미지)
+- 배너 제작·올리기·내리기는 `Banner/README.md`(단계별 프롬프트)를 따른다. 카드 ID는 스페셜 `sp:선수명`, 일반 `n:팀|선수명`.
+- 게스트 데이터는 localStorage `dny_acc_guest_v1`, 로그인 계정은 Firestore(데이터베이스 이름 `default`) `users/{uid}` 문서에 저장한다(구글 로그인, `FB_CONFIG`에 Firebase 웹앱 설정값 입력).
 - 뽑기·보상은 클라이언트에서 계산한다. 서버 검증이 없으므로 브라우저 도구로 재화나 보유 카드를 조작하는 것을 막을 수 없다.

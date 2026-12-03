@@ -481,7 +481,7 @@ const DEFAULT_SPECIALS=[
  ars:[{n:'투심',v:155,u:34},{n:'프리즈비 슬라이더',v:148,u:21},{n:'업슛',v:150,u:20},{n:'싱커',v:154,u:20},{n:'커브',v:119,u:4}]},
 {name:'크리스토퍼 산체스',alias:'산체스,Cristopher Sanchez,Sanchez',type:'P',role:'SP',hand:'L',arm:'side',velo:153,control:83,stuff:95,stamina:85,
  ars:[{n:'CS싱커',v:152,u:44},{n:'체인지업',v:138,u:37},{n:'CS슬라이더',v:138,u:19}],traits:['파이어볼러','뱀직구','닥터K']},
-{name:"'27 구자욱",alias:'',type:'H',hand:'L',pos:'DH',nat:['DH','LF'],contact:95,power:80,speed:56,ovr:103,img:'assets/cards/kujaouk27.jpg',traits:['거포','코너 날개','청라의 맛']}];
+{name:"'27 구자욱",alias:'',type:'H',hand:'L',pos:'DH',nat:['DH','LF'],contact:95,power:80,speed:56,ovr:103,img:'Banner/kujaouk27/card.jpg',traits:['거포','코너 날개','청라의 맛']}];
 let SPECIALS=LS.get('dny_specials',null)||JSON.parse(JSON.stringify(DEFAULT_SPECIALS));
 // 새로 추가된 기본 와일드카드는 기존 목록에도 한 번만 넣어 줌(지운 선수는 다시 넣지 않음)
 (function(){const seen=LS.get('dny_specials_seen',null)||DEFAULT_SPECIALS.filter(d=>d.name!=='김병현').map(d=>d.name);
@@ -3886,6 +3886,6 @@ resize();updateHUD();loadDefaultDB().then(()=>{if(!PlayerDB.managed){
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{bgKey=''});
 requestAnimationFrame(frame);
 </script>
-<script src="assets/gacha.js?v=7.5.4"></script>
+<script src="assets/gacha.js?v=7.5.5"></script>
 </body>
 </html>

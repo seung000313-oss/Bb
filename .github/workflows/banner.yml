@@ -1,0 +1,45 @@
+name: 배너 올리기·내리기
+# 사용: GitHub → Actions → '배너 올리기·내리기' → Run workflow → 배너와 할 일 고르고 실행 (휴대폰 GitHub 앱도 가능)
+# 목록(Banner/index.json)의 live 값만 바꿉니다. 게임은 몇 분 안에(GitHub 캐시 최대 5분) 반영합니다.
+on:
+  workflow_dispatch:
+    inputs:
+      banner:
+        description: '배너 (Banner 폴더 이름)'
+        required: true
+        type: choice
+        options:
+          # BANNER_OPTIONS_BEGIN
+          - kujaouk27
+          # BANNER_OPTIONS_END
+      action:
+        description: '할 일'
+        required: true
+        type: choice
+        options:
+          - 올리기
+          - 내리기
+permissions:
+  contents: write
+concurrency: banner-toggle
+jobs:
+  toggle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 목록 바꾸기
+        env:
+          BANNER: ${{ inputs.banner }}
+          ACT: ${{ inputs.action }}
+        run: python3 tools/banner_toggle.py "$BANNER" "$ACT"
+      - name: 커밋
+        env:
+          BANNER: ${{ inputs.banner }}
+          ACT: ${{ inputs.action }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Banner/index.json
+          git diff --cached --quiet && echo "이미 그 상태예요" && exit 0
+          git commit -m "배너 $ACT: $BANNER"
+          git push

@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "note": "배너 목록. 위에서 아래 순서로 게임에 표시. live=true 올림, false 내림(대기). 올리기·내리기는 GitHub Actions '배너 올리기·내리기'로.",
+ "banners": [
+  {
+   "id": "kujaouk27",
+   "title": "'27 구자욱 스페셜",
+   "live": true,
+   "created": "2026-12-04"
+  }
+ ]
+}

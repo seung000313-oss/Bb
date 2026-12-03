@@ -106,7 +106,20 @@ const rewardHtml=()=>{const r=typeof NET!=='undefined'&&NET.reward;return r&&G&&
 
 /* ---------- 배너 데이터 ---------- */
 let BANNERS=[];
-async function loadBanners(){try{const r=await fetch(gUrl('data/banners.json?v=1'),{cache:'no-cache'});const j=await r.json();BANNERS=(j.banners||[]).filter(b=>Array.isArray(b.cards)&&b.cards.length)}catch(e){console.warn('배너 불러오기 실패',e)}try{accRefresh()}catch(e){}}
+/* v7.5 배너: Banner/index.json(목록·순서·올림/내림) + Banner/<id>/banner.json(구성) + Banner/<id>/card.jpg
+   목록은 GitHub 원본(raw)을 먼저 읽어 Actions로 올리기·내리기 하면 사이트 재배포 없이 몇 분 안에 반영, 실패하면 사이트 사본 */
+const BN_RAW='https://raw.githubusercontent.com/seung000313-oss/Bb/main/Banner/';
+let ALL_BANNERS=[];
+async function getJSON(urls){for(const u of urls){try{const r=await fetch(u,{cache:'no-cache'});if(r.ok)return await r.json()}catch(e){}}return null}
+const bnImg=(id,u)=>!u?'':/^(https?:|data:|\/|assets\/|Banner\/)/.test(u)?u:'Banner/'+id+'/'+u;
+async function loadBanners(){const t=Date.now(),idx=await getJSON([BN_RAW+'index.json?t='+t,gUrl('Banner/index.json?t='+t)]);if(!idx)return console.warn('배너 목록 불러오기 실패');
+  const out=[];for(const e of idx.banners||[]){if(!/^[a-z0-9_-]+$/i.test(e.id||''))continue;
+    const b=await getJSON([gUrl('Banner/'+e.id+'/banner.json?t='+t),BN_RAW+e.id+'/banner.json?t='+t]);if(!b||!Array.isArray(b.cards)||!b.cards.length)continue;
+    b.id=e.id;b.live=e.live!==false;b.img=bnImg(e.id,b.img);b.cards.forEach(c=>{if(c.img)c.img=bnImg(e.id,c.img)});
+    // 스페셜 카드 선수 데이터 등록(배너를 내려도 보유 카드는 계속 쓰게 전체 배너에서 등록)
+    b.cards.filter(c=>c.special&&c.player).forEach(c=>{try{if(!SPECIALS.some(x=>x.name===c.name))SPECIALS.push(Object.assign({name:c.name,alias:''},c.player,{img:c.img}))}catch(x){}});
+    out.push(b)}
+  ALL_BANNERS=out;BANNERS=out.filter(b=>b.live);try{accRefresh()}catch(e){}}
 const bannerById=id=>BANNERS.find(b=>b.id===id);
 const cardOf=(b,id)=>b.cards.find(c=>c.id===id);
 function boxOf(b){let x=ACC.d.boxes[b.id];const ids=b.cards.map(c=>c.id);
@@ -133,7 +146,7 @@ function cardHtml(c,opt){opt=opt||{};const img=c.img||cardImg(c.name);
   if(img)return`<div class="pcard sp ${opt.cls||''}"><img src="${esc(gUrl(img))}" alt="${esc(c.name)}" loading="lazy"></div>`;
   const m=cardMeta(c);
   return`<div class="pcard nm ${opt.cls||''}"><div class="pcph">${SILH}</div><div class="pco">${esc(m.ovr)}</div><div class="pcp">${esc(m.pos)}</div><div class="pcn">${esc(c.name)}</div></div>`}
-function cardImg(name){try{const s=SPECIALS.find(x=>x.name===name);if(s&&s.img)return s.img}catch(e){}for(const b of BANNERS){const c=b.cards.find(x=>x.name===name&&x.img);if(c)return c.img}return''}
+function cardImg(name){try{const s=SPECIALS.find(x=>x.name===name);if(s&&s.img)return s.img}catch(e){}for(const b of ALL_BANNERS){const c=b.cards.find(x=>x.name===name&&x.img);if(c)return c.img}return''}
 
 /* ---------- 설정 화면 상단 띠·배너 ---------- */
 function accStripHtml(){if(!ACC.d)return'';const u=mailUnread();
