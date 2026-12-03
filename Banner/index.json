@@ -11,7 +11,7 @@
   {
    "id": "mlbasian",
    "title": "MLB Asian Special",
-   "live": false,
+   "live": true,
    "created": "2026-12-04"
   }
  ]
