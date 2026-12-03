@@ -355,7 +355,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <body>
 <div id="app">
   <header class="top">
-    <div class="logo">동네야구<span>3D</span><small class="ver">v7.3</small></div>
+    <div class="logo">동네야구<span>3D</span><small class="ver">v7.4</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -405,10 +405,10 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <datalist id="clubs"></datalist>
 <style>.trait-rules{margin-block:14px}.trait-rule{display:flex;gap:8px;align-items:center;margin-block:5px}.trait-rule button{flex:0 0 44px;min-height:44px;background:transparent;border:0;border-radius:6px;cursor:pointer}.trait-rule button:focus-visible{outline:2px solid currentColor}.trait-holders{margin:0 0 10px 52px;color:var(--muted,#8fc3c9);font-size:12px}</style>
 <script src="assets/player-db-runtime.js?v=3"></script>
-<script src="assets/motion.js?v=7.3"></script>
-<script src="assets/traits.js?v=7.3.2"></script>
-<script src="assets/draft.js?v=7.3&amp;draft=11"></script>
-<script src="assets/draft-ui.js?v=7.3&amp;draft=11"></script>
+<script src="assets/motion.js?v=7.4"></script>
+<script src="assets/traits.js?v=7.4"></script>
+<script src="assets/draft.js?v=7.4&amp;draft=11"></script>
+<script src="assets/draft-ui.js?v=7.4&amp;draft=11"></script>
 <script src="assets/postseason.js?v=7.4"></script>
 <script>
 /* ================= 유틸 ================= */
@@ -2334,7 +2334,7 @@ function showMajorSetup(){setMinor(false);G=null;try{buildStands()}catch(e){}st.
       const gs=el.querySelector(i?'#gB':'#gA');gs.onchange=()=>{GRP_SEL[i]=gs.value||null;sel.innerHTML=clubOpts(i)}});
     el.querySelector('#stA').onclick=el.querySelector('#stB').onclick=e=>{const b=e.target.closest('[data-rr]');if(!b)return;const i=+b.dataset.rr;setClub(i,S.club[i]);refresh(i)};
     el.querySelector('#bReg').onclick=regModal;
-    el.querySelector('#bPS').onclick=()=>{if(MODE!=='game'&&MODE!=='pvp')setMode('game');psSetup()};
+    el.querySelector('#bPS').onclick=()=>{if(MODE==='pvp'&&!psActive())return psNetLobby();if(MODE!=='game'&&MODE!=='pvp')setMode('game');psSetup()};
     el.querySelector('#bCar').onclick=()=>careerModal();
     el.querySelector('#bArs').onclick=()=>arsModal(0);el.querySelector('#bEA').onclick=()=>lineupModal(0);el.querySelector('#bEB').onclick=()=>lineupModal(1);
     el.querySelector('#pkS').onchange=e=>{setPark(e.target.value);LS.set('dny_park',PARK.id);el.querySelector('#pkI').innerHTML=parkInfo();updateHUD()};
@@ -2420,13 +2420,13 @@ function endGame(){setTimeout(()=>{sfxJingle('end');crowdCheer(0.8,4)},300);try{
   const all=[...G.away.lineup,...G.away.used,...G.away.bench,...G.home.lineup,...G.home.used,...G.home.bench].filter(b=>b.st&&b.st.pa);
   const mvp=all.sort((x,y)=>(y.st.h+y.st.hr*2+y.st.rbi)-(x.st.h+x.st.hr*2+x.st.rbi))[0];
   const win=a===h?'무승부':(a>h?G.away:G.home).name+' 승리!';
-  saveCareer();try{if(G.ps&&typeof psAfterGame==='function')psAfterGame()}catch(e){console.error(e)}
+  saveCareer();try{if((G.ps||(typeof PSG!=='undefined'&&PSG))&&typeof psAfterGame==='function')psAfterGame()}catch(e){console.error(e)}
   setTimeout(()=>overlay(`<div class="big">${G.walkoff?'끝내기!':'GAME SET'}</div><p class="center" style="font-family:'Black Han Sans';font-size:30px;color:#ffe066;margin:6px 0">${esc(win)}</p>
    <p class="center" style="font-family:'Black Han Sans';font-size:24px">${esc(G.away.name)} ${a} : ${h} ${esc(G.home.name)}</p>
    ${mvp?`<div class="jrow"><span>MVP</span><span class="n">${mvp.special?'★':''}${esc(mvp.name)} — ${mvp.st.ab}타수 ${mvp.st.h}안타 ${mvp.st.hr}HR ${mvp.st.rbi}타점</span></div>`:''}
    <div class="row"><button class="btn sm" id="bxB">타자 기록</button><button class="btn sm" id="bxP">투수 기록</button><button class="btn sm gray" id="lg">문자 중계</button></div>
    <div class="row">${G.draft?'<span class="note">드래프트 경기는 누적 기록에서 제외됩니다.</span>':'<button class="btn gold" id="sv">💾 기록 저장</button>'}<button class="btn gray" id="cr">누적 기록실</button></div>
-   <div class="row">${G.ps?'<button class="btn gold" id="psGo2">🍂 가을야구 대진표</button>':'<button class="btn" id="again">다시 하기</button>'}</div>
+   <div class="row">${G.ps||(typeof PSG!=='undefined'&&PSG)?'<button class="btn gold" id="psGo2">🍂 가을야구 대진표</button>':'<button class="btn" id="again">다시 하기</button>'}</div>
    <div class="row"><button class="btn gray" id="toStart">시작 화면으로</button></div>`,el=>{const ag=el.querySelector('#again');if(ag)ag.onclick=showSetup;const pg=el.querySelector('#psGo2');if(pg)pg.onclick=()=>psBracket();el.querySelector('#toStart').onclick=showStart;el.querySelector('#lg').onclick=logModal;
      el.querySelector('#bxB').onclick=()=>boxModal('bat');el.querySelector('#bxP').onclick=()=>boxModal('pit');el.querySelector('#cr').onclick=()=>careerModal('bat');
      const sv=el.querySelector('#sv');if(!sv)return;const mark=()=>{sv.textContent=CLOUD.ok?'☁ 자동 저장됨 ✓':'자동 저장됨 ✓';sv.disabled=true};if(G.saved)mark();
@@ -3545,7 +3545,7 @@ function nickClean(v){return String(v||'').replace(/[\u0000-\u001f<>]/g,'').trim
 function myNick(){try{return nickClean(localStorage.getItem('dny_nick'))}catch(e){return ''}}
 function setNick(v){try{localStorage.setItem('dny_nick',nickClean(v))}catch(e){}}
 function lobbyMsg(t){const e=document.getElementById('pvS');if(e)e.innerHTML=t}
-async function pvpHost(){netClose();NET.host=true;NET.me=0;NET.over=false;const code=String(1000+Math.floor(Math.random()*9000));NET.code=code;
+async function pvpHost(fixed){netClose();NET.host=true;NET.me=0;NET.over=false;const code=fixed||String(1000+Math.floor(Math.random()*9000));NET.code=code;
   const ready=()=>lobbyMsg(`방 코드 <b style="font-size:26px;color:#ffd23f">${code}</b><br>상대가 참가하길 기다리는 중…`);
   if(window.NET_BC){NETX.bc=new BroadcastChannel('dny-'+code);NETX.bc.onmessage=e=>{if(e.data.from==='g')netRecv(e.data.d)};ready();return code}
   lobbyMsg('중계 서버에 연결하는 중…');

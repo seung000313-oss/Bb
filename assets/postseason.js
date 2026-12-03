@@ -15,7 +15,7 @@ function psClear(){PS=null;try{localStorage.removeItem(PS_KEY)}catch(e){}}
 function psActive(){return!!(PS&&!PS.champ)}
 function psTeam(i){return PS.teams[i]}
 function psName(i){const t=PS.teams[i];return t?t.club:'-'}
-function psCtrlTxt(t){return t.ctrl==='me'?'나':t.ctrl==='com'?'COM':(t.nick||'참가자')}
+function psCtrlTxt(t){return t.ctrl==='me'||(typeof PSN!=='undefined'&&PSN.on&&t.ctrl===PSN.cid)?'나':t.ctrl==='com'?'COM':(t.nick||'참가자')}
 // 대진: 팀 수에 따라 단계가 줄어듦(5팀: WC부터, 4팀: 준PO부터, 3팀: PO부터, 2팀: KS만)
 function psBuild(teams,mode,opt){const n=teams.length;
   const ks=n>=5?['WC','SPO','PO','KS']:n===4?['SPO','PO','KS']:n===3?['PO','KS']:['KS'];
@@ -55,16 +55,21 @@ function psAuto(stopAtHuman=true){let k=0;for(;;){const g=psNext();if(!g)break;c
 function psRotate(i,gp){const r=S.rosters[i];if(!r||!r.pitchers)return;const sps=r.pitchers.filter(p=>p.role==='SP').slice(0,4);if(!sps.length)return;
   const sp=sps[(gp||0)%sps.length];r.pitchers=[sp,...r.pitchers.filter(p=>p!==sp)]}
 function psPlay(){const g=psNext();if(!g)return psBracket();const ta=psTeam(g.away),th=psTeam(g.home);
-  const mine=ta.ctrl==='me'?g.away:g.home,opp=mine===g.away?g.home:g.away;
+  const mine=psnMine(ta)?g.away:g.home,opp=mine===g.away?g.home:g.away;
   setClub(0,psName(mine));S.names[0]=psName(mine);setClub(1,psName(opp));S.names[1]=psName(opp);
   psRotate(0,psTeam(mine).gp);psRotate(1,psTeam(opp).gp);S.sp=['',''];S.first=mine===g.away?0:1;S.innings=PS.innings||S.innings;
   if(PS.park&&typeof setPark==='function')setPark(PS.park);
   setMode('game');closeModal();startGame();G.ps={id:PS.id,k:g.s.k,n:g.n,away:g.away,home:g.home};
   showBanner(`${PS_FMT[g.s.k].name} ${PS.mode==='final'?'최종전':g.n+'차전'}`,'ball',`${psName(g.away)} @ ${psName(g.home)}`)}
 // 경기 끝(endGame에서 호출): 결과 기록
-function psAfterGame(){if(!G||!G.ps||!PS||G.ps.id!==PS.id||G.ps.done)return;G.ps.done=true;const s=PS.series.find(x=>x.k===G.ps.k&&!x.done);if(!s)return;
-  const sa=tot(G.away),sh=tot(G.home);psTeam(G.ps.away).gp++;psTeam(G.ps.home).gp++;
-  psRecord(s,{n:G.ps.n,away:G.ps.away,home:G.ps.home,sa,sh,inn:G.inning,sim:false,draft:!!G.draft})}
+function psAfterGame(){if(!G)return;if(!G.ps&&PSG)G.ps=Object.assign({},PSG);if(!G.ps||!PS||G.ps.id!==PS.id||G.ps.done)return;G.ps.done=true;
+  if(NET.on&&!NET.host)return;   // 1:1 PvP 참가자는 보고하지 않음(방장이 보고)
+  // 사람 팀이 어느 쪽인지로 원정·홈 점수 매칭(1:1 PvP·드래프트에선 A/B 팀 = 방장/참가자)
+  const ma=psnMine(psTeam(G.ps.away)),A=G.teams[0],B=G.teams[1],a=[tot(ma?A:B),tot(ma?B:A)];   // A팀(G.teams[0]) = 내 팀(경기 모드) 또는 1:1 PvP 방장 팀
+  const r={k:G.ps.k,n:G.ps.n,sa:a[0],sh:a[1],inn:G.inning,draft:!!G.draft};PSG=null;
+  if(PS.net)return psnReport(r);
+  const s=PS.series.find(x=>x.k===r.k&&!x.done);if(!s)return;psTeam(G.ps.away).gp++;psTeam(G.ps.home).gp++;
+  psRecord(s,{n:r.n,away:G.ps.away,home:G.ps.home,sa:r.sa,sh:r.sh,inn:r.inn,sim:false,draft:r.draft})}
 /* --- 대진표 화면 --- */
 function psSeriesHtml(s){const f=PS_FMT[s.k],need=psNeed(s),lo=s.lo!=null?psName(s.lo):'(대기)';
   const st=s.done?`<b style="color:#ffd23f">${esc(psName(s.winner))} 진출</b>`:s.lo==null?'대기':`진행 중`;
@@ -72,20 +77,23 @@ function psSeriesHtml(s){const f=PS_FMT[s.k],need=psNeed(s),lo=s.lo!=null?psName
   return`<div class="pscard ${s.done?'done':''}"><div class="psh"><b>${f.name}</b><small>${rule}</small><span>${st}</span></div>
    <div class="psm"><span>${s.hi+1}위 ${esc(psName(s.hi))} <small>${psCtrlTxt(psTeam(s.hi))}</small></span><b>${s.w[0]} : ${s.w[1]}</b><span>${s.lo!=null?(s.lo+1)+'위 ':''}${esc(lo)} ${s.lo!=null?`<small>${psCtrlTxt(psTeam(s.lo))}</small>`:''}</span></div>
    ${s.games.length?`<div class="psg">${s.games.map(g=>`<span>${PS.mode==='final'?'최종전':g.n+'차전'} ${esc(psName(g.away))} ${g.sa}:${g.sh} ${esc(psName(g.home))}${g.inn>(PS.innings||9)?` <small>(${g.inn}회)</small>`:''}${g.sim?' <small>시뮬</small>':''}</span>`).join('')}</div>`:''}</div>`}
-function psBracket(){if(!PS)return psSetup();closeModal();
-  if(PS.champ&&!PS.champShown){PS.champShown=true;psSave();return psTrophy()}
-  const g=psNext(),mineNext=g&&(psTeam(g.away).ctrl==='me'||psTeam(g.home).ctrl==='me'),out=!PS.teams.some((t,i)=>t.ctrl==='me'&&psAlive(i));
+const PS_SHOWN=new Set();
+function psBracket(){if(!PS)return psSetup();closeModal();if(NET.on&&(!G||G.over))netClose();
+  if(PS.champ&&!PS_SHOWN.has(PS.id)){PS_SHOWN.add(PS.id);return psTrophy()}
+  const g=psNext(),ma=g&&psnMine(psTeam(g.away)),mh=g&&psnMine(psTeam(g.home)),mineNext=ma||mh,vs=mineNext&&psTeam(ma?g.home:g.away).ctrl!=='com',
+    out=!PS.teams.some((t,i)=>psnMine(t)&&psAlive(i)),wait=PS.net&&g&&!mineNext,whoP=g?[psTeam(g.away),psTeam(g.home)].filter(t=>t.ctrl!=='com').map(t=>t.nick||'참가자'):[];
   overlay(`<div class="title" style="font-size:30px">🍂 가을야구<small>${PS.mode==='final'?'파이널 모드':'풀리그 모드'} · ${PS.innings||9}이닝</small></div>
    <div class="psb">${PS.series.map(psSeriesHtml).join('')}</div>
    ${PS.champ?`<p class="center" style="font-family:'Black Han Sans';font-size:22px;color:#ffd23f">🏆 ${esc(PS.champ.club)} 우승 (${PS.champ.score})</p>`:
      g?`<p class="center note">다음: ${PS_FMT[g.s.k].name} ${PS.mode==='final'?'최종전':g.n+'차전'} — ${esc(psName(g.away))} @ ${esc(psName(g.home))}</p>`:''}
-   <div class="row">${PS.champ?'<button class="btn gold" id="psT">🏆 시상식 다시 보기</button>':mineNext?'<button class="btn gold" id="psP" style="font-size:22px">⚾ 경기 시작</button>':g?`<button class="btn gold" id="psA">▶ ${out?'끝까지 시뮬레이션':'COM 경기 진행'}</button>`:''}</div>
+   ${PS.net?`<p class="center note">PvP 방 ${esc(PSN.code)} · ${PSN.members.length}명${wait?` · <b>${esc(whoP.join(' vs '))}</b> 님 경기 중`:''}</p>`:''}
+   <div class="row">${PS.champ?'<button class="btn gold" id="psT">🏆 시상식 다시 보기</button>':mineNext?(vs?'<button class="btn gold" id="psV" style="font-size:22px">⚔ PvP 경기 입장</button>':'<button class="btn gold" id="psP" style="font-size:22px">⚾ 경기 시작</button>'):g&&!PS.net?`<button class="btn gold" id="psA">▶ ${out?'끝까지 시뮬레이션':'COM 경기 진행'}</button>`:''}</div>
    <div class="row"><button class="btn sm gray" id="psCar">📊 누적 기록실</button><button class="btn sm red" id="psQ">${PS.champ?'가을야구 종료':'포기하고 나가기'}</button></div>
    <div class="row"><button class="btn sm gray" id="psH">← 시작 화면</button></div>`,el=>{
     const b=(id,f)=>{const x=el.querySelector(id);if(x)x.onclick=f};
-    b('#psP',psPlay);b('#psT',psTrophy);b('#psCar',()=>careerModal('champ'));b('#psH',showStart);
+    b('#psP',psPlay);b('#psV',()=>psnVersus(g));b('#psT',psTrophy);b('#psCar',()=>careerModal('champ'));b('#psH',showStart);
     b('#psA',()=>{psAuto(!out);psBracket()});
-    b('#psQ',()=>{if(PS.champ||confirm('진행 중인 가을야구를 그만둘까요?')){psClear();showStart()}})})}
+    b('#psQ',()=>{if(PS.champ||confirm('진행 중인 가을야구를 그만둘까요?')){if(PSN.on){psnOut({t:'leave',cid:PSN.cid});psnClose()}psClear();showStart()}})})}
 function psAlive(i){return!PS.series.some(s=>s.done&&(s.hi===i||s.lo===i)&&s.winner!==i)}
 /* --- 설정 화면: 최대 5팀, 내 팀 선택, 풀리그/파이널 --- */
 function psGroups(){return[...new Set(clubs().flatMap(clubGroups))]}
@@ -118,8 +126,8 @@ function psSetup(){if(psActive())return psBracket();const gs=psGroups();
       psBuild(picked.map(x=>({club:x.c,ctrl:x.i===PSD.me?'me':'com'})),PSD.mode,{innings:S.innings,park:PARK&&PARK.id});psBracket()}})}
 /* --- 우승 시상식 + 기록 --- */
 function psTrophy(){const c=PS.champ;if(!c)return psBracket();
-  if(!PS.champSaved){PS.champSaved=true;psSave();if(!c.draft){const C=loadCareer();C.champs=C.champs||[];const t=psTeam(c.idx);
-      C.champs.push({id:PS.id,at:PS.at,club:c.club,opp:c.opp,score:c.score,mode:PS.mode,by:psCtrlTxt(t),teams:PS.teams.map(x=>x.club)});setCareer(C)}}
+  {const C=loadCareer();C.champs=C.champs||[];const t=psTeam(c.idx);if(!c.draft&&!C.champs.some(x=>x.id===PS.id)){
+      C.champs.push({id:PS.id,at:PS.at,club:c.club,opp:c.opp,score:c.score,mode:PS.mode,by:psnMine(t)?'나':psCtrlTxt(t),net:!!PS.net,teams:PS.teams.map(x=>x.club)});setCareer(C)}}
   overlay(`<div class="trophy-stage"><div class="confetti">${Array.from({length:36},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%9)*0.18}s;background:${['#ffd23f','#ff6b6b','#4dd4ff','#8fe39a','#ffffff'][i%5]}"></i>`).join('')}</div>
    <svg class="trophy" viewBox="0 0 120 150" width="150"><defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#b8860b"/><stop offset=".45" stop-color="#ffe680"/><stop offset="1" stop-color="#c9961a"/></linearGradient></defs>
     <path d="M30 12h60v30c0 22-13 36-30 38-17-2-30-16-30-38z" fill="url(#tg)" stroke="#7a5a10" stroke-width="2"/>
@@ -139,3 +147,81 @@ function psChampTable(C){const L=(C.champs||[]).slice().reverse();if(!L.length)r
    ${L.map(x=>`<tr><td class="l">${esc(x.at||'')}</td><td class="l">🏆 ${esc(x.club)}</td><td>${esc(x.score)}</td><td class="l">${esc(x.opp)}</td><td>${x.mode==='final'?'파이널':'풀리그'}</td><td>${esc(x.by||'')}</td></tr>`).join('')}</table></div>
    <h4>팀별 우승 횟수</h4><p>${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${esc(k)} <b>${v}</b>회`).join(' · ')}</p>`}
 psLoad();
+/* ===== 가을야구 PvP: 최대 5명 로비 (방장이 대진·결과를 관리) =====
+   · 각자 팀을 하나씩 고름(선택받지 못한 팀은 COM) · 사람 vs COM 경기는 그 사람이 직접(경기 모드)
+   · 사람 vs 사람 경기는 1:1 PvP 방을 자동으로 열어 대결(상위 시드가 방장, 드래프트로 대결 가능) · COM끼리는 방장이 시뮬레이션 */
+const PSN={on:false,host:false,code:'',cid:'c'+Math.random().toString(36).slice(2,9),mq:null,bc:null,members:[],claims:{},status:''};
+function psnMine(t){return t&&(t.ctrl==='me'||(PSN.on&&t.ctrl===PSN.cid))}
+function psnOut(o){o.from=PSN.cid;const s=JSON.stringify(o);try{if(PSN.bc)PSN.bc.postMessage(s);else if(PSN.mq)PSN.mq.pub(`dny5/ps${PSN.code}`,s)}catch(e){}}
+async function psnOpen(code){PSN.code=code;const on=s=>{let m;try{m=JSON.parse(s)}catch(e){return}if(m.from===PSN.cid)return;try{psnMsg(m)}catch(e){console.error(e)}};
+  if(window.NET_BC){PSN.bc=new BroadcastChannel('dny-ps'+code);PSN.bc.onmessage=e=>on(e.data);return}
+  PSN.mq=await mqOpen((t,s)=>{if(t===`dny5/ps${code}`)on(s)});PSN.mq.sub(`dny5/ps${code}`)}
+function psnClose(){try{PSN.mq&&PSN.mq.close()}catch(e){}try{PSN.bc&&PSN.bc.close()}catch(e){}PSN.mq=PSN.bc=null;PSN.on=false;PSN.host=false;PSN.members=[];PSN.claims={}}
+function psnBroadcast(){if(!PSN.host)return;psnOut({t:'state',members:PSN.members,claims:PSN.claims,psd:{teams:PSD.teams,mode:PSD.mode},inn:S.innings,ps:PS})}
+function psnRefresh(){const ov=document.querySelector('#ovp');if(!ov)return;if(ov.querySelector('#psnL'))psnLobbyDraw();else if(ov.querySelector('.psb'))psBracket()}
+function psnMsg(m){
+  if(PSN.host){
+    if(m.t==='join'){if(!PSN.members.some(x=>x.cid===m.cid)){if(PSN.members.length>=5)return psnOut({t:'full',to:m.cid});PSN.members.push({cid:m.cid,nick:nickClean(m.nick)||'참가자'})}psnBroadcast();psnRefresh();return}
+    if(m.t==='claim'){if(PS)return;const i=m.i;for(const k in PSN.claims)if(PSN.claims[k]===m.cid)delete PSN.claims[k];if(i!=null&&i>=0&&!PSN.claims[i])PSN.claims[i]=m.cid;psnBroadcast();psnRefresh();return}
+    if(m.t==='leave'){PSN.members=PSN.members.filter(x=>x.cid!==m.cid);for(const k in PSN.claims)if(PSN.claims[k]===m.cid)delete PSN.claims[k];psnBroadcast();psnRefresh();return}
+    if(m.t==='res'){psnApply(m);return}
+    return}
+  if(m.t==='full'&&m.to===PSN.cid){psnClose();showBanner('방이 꽉 찼어요','k','최대 5명');return}
+  if(m.t==='state'){const was=PSN.on;PSN.on=true;PSN.members=m.members;PSN.claims=m.claims;if(m.psd){PSD.teams=m.psd.teams;PSD.mode=m.psd.mode}if(m.inn)S.innings=m.inn;
+    if(m.ps){const fresh=!PS||PS.id!==m.ps.id;PS=m.ps;PS.net=true;psSave();if(fresh||document.querySelector('.psb')||document.querySelector('#psnL'))psBracket()}else if(!was||!document.querySelector('#psnL')&&!(G&&!G.over))psnLobbyDraw();else psnRefresh()}}
+// 방장: 경기 결과 반영 → COM 경기 진행 → 모두에게 알림
+function psnApply(r){if(!PS||r.id!==PS.id)return;const s=PS.series.find(x=>x.k===r.k&&!x.done);if(!s)return;const g=psNext();if(!g||g.s!==s||g.n!==r.n)return;
+  psTeam(g.away).gp++;psTeam(g.home).gp++;psRecord(s,{n:r.n,away:g.away,home:g.home,sa:r.sa,sh:r.sh,inn:r.inn,sim:false,draft:!!r.draft});psAuto(true);psnBroadcast();psnRefresh()}
+function psnStart(){const picked=PSD.teams.map((c,i)=>({c,i})).filter(x=>x.c);if(picked.length<2)return showBanner('2팀 이상 골라 주세요','k','');
+  const nick=cid=>(PSN.members.find(x=>x.cid===cid)||{}).nick;
+  psBuild(picked.map(x=>{const cid=PSN.claims[x.i];return{club:x.c,ctrl:cid||'com',nick:cid?nick(cid):''}}),PSD.mode,{innings:S.innings,park:PARK&&PARK.id,net:true});
+  psAuto(true);psnBroadcast();psBracket()}
+/* 로비 화면 */
+function psNetLobby(){if(!PSN.on){modal(`<h3>⚔ 가을야구 PvP (최대 5명)</h3><p class="note">방장이 팀 5개를 정하고, 참가자는 각자 할 팀을 골라요. 아무도 안 고른 팀은 COM이 맡아요.</p>
+   <div class="row"><input id="psnN" maxlength="10" placeholder="닉네임" value="${esc(myNick())}" style="flex:1;font-size:18px;text-align:center"></div>
+   <div class="row"><button class="btn gold" id="psnH">방 만들기</button></div>
+   <div class="row"><input id="psnC" inputmode="numeric" maxlength="4" placeholder="코드 4자리" style="flex:1;font-size:20px;text-align:center"><button class="btn" id="psnJ">참가</button></div>
+   <div class="status" id="psnS" style="text-align:center"></div><div class="row"><button class="btn sm gray" id="psnX">닫기</button></div>`,el=>{
+    const nk=el.querySelector('#psnN');nk.oninput=()=>setNick(nk.value);const msg=t=>{el.querySelector('#psnS').innerHTML=t};
+    el.querySelector('#psnX').onclick=closeModal;
+    el.querySelector('#psnH').onclick=async()=>{psnClose();PSN.host=true;const code=String(1000+Math.floor(Math.random()*9000));msg('중계 서버에 연결하는 중…');
+      try{await psnOpen(code)}catch(e){PSN.host=false;return msg('✖ '+e.message)}PSN.on=true;PSN.members=[{cid:PSN.cid,nick:myNick()||'방장'}];closeModal();psnLobbyDraw()};
+    el.querySelector('#psnJ').onclick=async()=>{const c=el.querySelector('#psnC').value.trim();if(!/^\d{4}$/.test(c))return msg('코드 4자리를 넣어 주세요');psnClose();msg('연결하는 중…');
+      try{await psnOpen(c)}catch(e){return msg('✖ '+e.message)}let n=0;const tryJ=()=>{if(PSN.on){closeModal();return}if(n++>=5){msg('✖ 그 코드의 방이 없거나 방장이 응답하지 않아요');return}psnOut({t:'join',cid:PSN.cid,nick:myNick()});setTimeout(tryJ,1800)};tryJ()}});return}
+  if(PS&&PS.net)return psBracket();psnLobbyDraw()}
+function psnLobbyDraw(){const gs=psGroups(),H=PSN.host,mineIdx=+Object.keys(PSN.claims).find(k=>PSN.claims[k]===PSN.cid);
+  const who=i=>{const c=PSN.claims[i];return c?((PSN.members.find(x=>x.cid===c)||{}).nick||'참가자'):'COM'};
+  overlay(`<div class="title" style="font-size:28px">🍂 가을야구 PvP<small>방 코드 ${esc(PSN.code)} · ${PSN.members.length}/5명</small></div>
+   <div id="psnL"><p class="note">참가자: ${PSN.members.map(m=>esc(m.nick)+(m.cid===PSN.cid?' (나)':'')).join(', ')}</p>
+   ${[0,1,2,3,4].map(i=>`<div class="row"><span class="lbl" style="width:auto">${i+1}위</span>${H?`<select data-g="${i}" style="flex:1;min-width:0"><option value="">카테고리 ▾</option>${gs.map(g=>`<option ${g===PSD.grp[i]?'selected':''}>${esc(g)}</option>`).join('')}</select><select data-c="${i}" style="flex:1.2;min-width:0">${psClubOpts(PSD.grp[i],PSD.teams[i])}</select>`:`<span style="flex:1">${esc(PSD.teams[i]||'—')}</span>`}
+     ${PSD.teams[i]?`<button class="btn sm ${PSN.claims[i]===PSN.cid?'gold':PSN.claims[i]?'gray':''}" data-cl="${i}">${PSN.claims[i]===PSN.cid?'내 팀 ✓':esc(who(i))}</button>`:''}</div>`).join('')}
+   ${H?`<div class="row"><span class="lbl">방식</span><div class="seg" id="psM"><button data-v="full" class="${PSD.mode==='full'?'on':''}">풀리그</button><button data-v="final" class="${PSD.mode==='final'?'on':''}">파이널</button></div></div>
+     <div class="row"><span class="lbl">이닝</span><div class="seg" id="psI">${[3,6,9].map(v=>`<button data-v="${v}" class="${S.innings===v?'on':''}">${v}이닝</button>`).join('')}</div></div>
+     <div class="row"><button class="btn gold" id="psnGo" style="font-size:22px">가을야구 시작</button></div>`:`<p class="center note">${PSD.mode==='final'?'파이널':'풀리그'} · ${S.innings}이닝 — 방장이 시작하길 기다리는 중…</p>`}
+   <p class="note">팀 버튼을 눌러 내 팀으로 골라요(한 명당 한 팀). 사람끼리 만나면 1:1 PvP로, COM과는 각자 경기 모드로 해요. 사람끼리 경기는 드래프트로 대결할 수도 있어요(드래프트 우승은 우승 기록 제외).</p>
+   <div class="row"><button class="btn sm gray" id="psnQ">방 나가기</button></div></div>`,el=>{
+    el.querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>{const i=+b.dataset.cl,mine=PSN.claims[i]===PSN.cid;if(PSN.claims[i]&&!mine)return;
+      if(H){for(const k in PSN.claims)if(PSN.claims[k]===PSN.cid)delete PSN.claims[k];if(!mine)PSN.claims[i]=PSN.cid;psnBroadcast();psnLobbyDraw()}else psnOut({t:'claim',cid:PSN.cid,i:mine?null:i})});
+    if(H){el.querySelectorAll('[data-g]').forEach(s=>s.onchange=()=>{const i=+s.dataset.g;PSD.grp[i]=s.value;el.querySelector(`[data-c="${i}"]`).innerHTML=psClubOpts(s.value,PSD.teams[i])});
+      el.querySelectorAll('[data-c]').forEach(s=>s.onchange=()=>{PSD.teams[+s.dataset.c]=s.value;if(!s.value)delete PSN.claims[+s.dataset.c];psnBroadcast();psnLobbyDraw()});
+      el.querySelector('#psM').onclick=e=>{const b=e.target.closest('button');if(b){PSD.mode=b.dataset.v;psnBroadcast();psnLobbyDraw()}};
+      el.querySelector('#psI').onclick=e=>{const b=e.target.closest('button');if(b){S.innings=+b.dataset.v;psnBroadcast();psnLobbyDraw()}};
+      el.querySelector('#psnGo').onclick=psnStart}
+    el.querySelector('#psnQ').onclick=()=>{psnOut({t:'leave',cid:PSN.cid});psnClose();psClear();showStart()}})}
+/* 사람 vs 사람 경기: 1:1 PvP 방 자동 연결(상위 시드 = 방장) */
+let PSG=null;   // 지금 하는 가을야구 PvP 경기 정보
+function psnVersus(g){const iHost=psnMine(psTeam(g.s.hi)),code2=`${PSN.code}${g.s.k}${g.n}`,mine=psnMine(psTeam(g.away))?g.away:g.home,opp=mine===g.away?g.home:g.away;
+  PSG={id:PS.id,k:g.s.k,n:g.n,away:g.away,home:g.home};setMode('pvp');
+  if(iHost){setClub(0,psName(mine));S.names[0]=psName(mine);setClub(1,psName(opp));S.names[1]=psName(opp);psRotate(0,psTeam(mine).gp);psRotate(1,psTeam(opp).gp);
+    S.sp=['',''];S.first=mine===g.away?0:1;S.innings=PS.innings||S.innings;if(PS.park)setPark(PS.park);
+    pvpHost(code2).catch(e=>showBanner('연결 실패','k',e.message));
+    overlay(`<div class="big" style="font-size:30px">⚔ ${esc(PS_FMT[g.s.k].name)}</div><p class="center">${esc(psName(g.away))} @ ${esc(psName(g.home))}</p><div class="status" id="pvS" style="text-align:center">상대 접속을 기다리는 중…</div>
+      <div class="row"><button class="btn gold" id="pgS">경기 시작</button><button class="btn" id="pgD">드래프트로 대결</button></div><div class="row"><button class="btn sm gray" id="pgB">← 대진표</button></div>`,el=>{
+      el.querySelector('#pgS').onclick=()=>{if(!NET.on)return showBanner('상대 접속 대기 중','ball','');startGame();G.ps=Object.assign({},PSG)};
+      el.querySelector('#pgD').onclick=()=>{if(!NET.on)return showBanner('상대 접속 대기 중','ball','');draftBegin('pvp')};
+      el.querySelector('#pgB').onclick=()=>{netClose();PSG=null;psBracket()}})}
+  else{overlay(`<div class="big" style="font-size:30px">⚔ ${esc(PS_FMT[g.s.k].name)}</div><p class="center">${esc(psName(g.away))} @ ${esc(psName(g.home))}</p><div class="status" id="pvS" style="text-align:center">상대 방에 연결하는 중…</div>
+      <div class="row"><button class="btn sm gray" id="pgB">← 대진표</button></div>`,el=>{el.querySelector('#pgB').onclick=()=>{netClose();PSG=null;psBracket()}});
+    setTimeout(()=>pvpJoin(code2).catch(e=>showBanner('연결 실패','k',e.message)),1500)}}
+// 결과 보고(경기 모드 경기 또는 1:1 PvP의 방장)
+function psnReport(r){r.t='res';r.id=PS.id;if(PSN.host)psnApply(r);else psnOut(r)}
