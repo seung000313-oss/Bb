@@ -29,7 +29,7 @@ const FS_DB='default';   // 이 프로젝트의 Firestore 데이터베이스 이
 const fsUrl=uid=>`https://firestore.googleapis.com/v1/projects/${FB_CONFIG.projectId}/databases/${FS_DB}/documents/users/${encodeURIComponent(uid)}`;
 async function fsTok(){const u=ACC.auth&&ACC.auth.currentUser;if(!u)throw Object.assign(new Error('로그인 정보 없음'),{code:'unauthenticated'});return u.getIdToken()}
 async function fsErr(r){let j={};try{j=await r.json()}catch(e){}const m=(j.error&&j.error.message)||('HTTP '+r.status),st=(j.error&&j.error.status)||'';
-  const code=/database.*(does not exist|not found)/i.test(m)?'no-database':st==='PERMISSION_DENIED'?'permission-denied':st==='UNAUTHENTICATED'?'unauthenticated':st?st.toLowerCase():'http-'+r.status;return Object.assign(new Error(m),{code})}
+  const code=/The database .* does not exist/i.test(m)?'no-database':st==='PERMISSION_DENIED'?'permission-denied':st==='UNAUTHENTICATED'?'unauthenticated':st?st.toLowerCase():'http-'+r.status;return Object.assign(new Error(m),{code})}
 function fsDec(v){if(!v||typeof v!=='object')return v;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return +v.integerValue;if('doubleValue' in v)return +v.doubleValue;if('booleanValue' in v)return v.booleanValue;if('nullValue' in v)return null;
   if('arrayValue' in v)return(v.arrayValue.values||[]).map(fsDec);if('mapValue' in v){const o={},f=v.mapValue.fields||{};for(const k in f)o[k]=fsDec(f[k]);return o}return null}
 async function fsGet(uid){let r;try{r=await fetch(fsUrl(uid),{headers:{Authorization:'Bearer '+await fsTok()}})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}
