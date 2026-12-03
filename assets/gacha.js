@@ -14,7 +14,10 @@ const WELCOME={id:'welcome',title:'가챠 오픈 기념',body:'스페셜 카드 
 function accBlank(){return{v:1,balls:0,credits:0,owned:[],boxes:{},mail:[],log:[],seed:{}}}
 function accFix(d){const b=accBlank();d=Object.assign(b,d||{});['owned','mail','log'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});if(!d.boxes||typeof d.boxes!=='object')d.boxes={};if(!d.seed)d.seed={};
   d.balls=Math.max(0,Math.floor(+d.balls||0));d.credits=Math.max(0,Math.floor(+d.credits||0));return d}
-function accSeed(d){if(!d.seed.welcome){d.seed.welcome=1;d.mail.unshift(Object.assign({at:Date.now(),claimed:false},WELCOME))}return d}
+// 계정 우편 이벤트: 로그인 계정마다 한 번씩(처음 로그인하는 계정은 모두 받음)
+const MAIL_EVENTS=[{id:'gift-20261204',title:'야구공 추가 지급',body:'시그니처 나인 오픈 기념 추가 선물이에요.',balls:1000,credits:0}];
+function accSeed(d){if(!d.seed.welcome){d.seed.welcome=1;d.mail.unshift(Object.assign({at:Date.now(),claimed:false},WELCOME))}
+  MAIL_EVENTS.forEach(e=>{if(!d.seed[e.id]){d.seed[e.id]=1;d.mail.unshift(Object.assign({at:Date.now(),claimed:false},e))}});return d}
 function accLog(type,info){ACC.d.log.unshift(Object.assign({t:type,at:Date.now()},info||{}));if(ACC.d.log.length>100)ACC.d.log.length=100}
 // v7.5: 가입 선물(야구공 1000)은 구글 로그인 계정에만. 게스트에 와 있던 미수령 선물 우편은 회수
 function accLoadGuest(){ACC.uid=null;ACC.name='';ACC.err='';const d=accFix(LS.get(ACC_GUEST,null));d.mail=d.mail.filter(m=>!(m.id==='welcome'&&!m.claimed));ACC.d=d;LS.set(ACC_GUEST,ACC.d)}
