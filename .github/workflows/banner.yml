@@ -10,7 +10,7 @@ on:
         type: choice
         options:
           # BANNER_OPTIONS_BEGIN
-          - kujaouk27
+          - "kujaouk27 · '27 구자욱 스페셜"
           # BANNER_OPTIONS_END
       action:
         description: '할 일'

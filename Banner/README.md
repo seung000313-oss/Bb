@@ -123,7 +123,7 @@ Banner/README.md의 규칙과 아래 순서를 따른다. 버전 업데이트는
 ## 3단계. 올리기 (원터치)
 
 1. [Actions → 배너 올리기·내리기](https://github.com/seung000313-oss/Bb/actions/workflows/banner.yml) → **Run workflow**
-2. 배너: 새 배너 ID, 할 일: `올리기` → 실행
+2. 배너: 목록에서 고르기(`ID · 제목`으로 표시), 할 일: `올리기` → 실행
 3. 몇 분 뒤 게임의 메이저 설정 화면 '팀 설정' 위 배너 목록 맨 아래에 나타난다.
 
 ## 4단계. 내리기 (원터치)

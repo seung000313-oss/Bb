@@ -73,14 +73,16 @@ def build(spec):
     sync_workflow(idx)
     print(f"{bid}: {len(cards)}장 (스페셜 {len(sp)}) → Banner/{bid}/banner.json, 목록 {len(idx['banners'])}개")
 
-def sync_workflow(idx):
+def sync_workflow(idx=None):
+    idx = idx or json.load(open(os.path.join(ROOT, 'Banner/index.json'), encoding='utf-8'))
     """Actions '배너 올리기·내리기'의 선택지를 배너 목록과 맞춤"""
     p = os.path.join(ROOT, '.github/workflows/banner.yml')
     if not os.path.exists(p): return
     s = open(p, encoding='utf-8').read()
-    opts = ''.join(f"          - {b['id']}\n" for b in idx['banners'])
+    opts = ''.join('          - ' + json.dumps(f"{b['id']} · {b.get('title', '')}", ensure_ascii=False) + '\n' for b in idx['banners'])
     s = re.sub(r"(# BANNER_OPTIONS_BEGIN\n)(.*?)(\s*# BANNER_OPTIONS_END)", lambda m: m.group(1) + opts.rstrip('\n') + m.group(3), s, flags=re.S)
     open(p, 'w', encoding='utf-8').write(s)
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--sync']: sync_workflow(); raise SystemExit
     build(json.load(open(sys.argv[1], encoding='utf-8')))

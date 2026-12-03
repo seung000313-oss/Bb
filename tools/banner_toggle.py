@@ -2,7 +2,7 @@
 """배너 올리기/내리기: python3 tools/banner_toggle.py <배너ID> <올리기|내리기>  (GitHub Actions에서 실행)"""
 import json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-bid, act = sys.argv[1].strip(), sys.argv[2].strip()
+bid, act = sys.argv[1].split(' · ')[0].strip(), sys.argv[2].strip()   # 선택지는 'ID · 제목'
 if not re.match(r'^[a-z0-9_-]+$', bid): raise SystemExit('잘못된 배너 ID')
 if act not in ('올리기', '내리기'): raise SystemExit('할 일은 올리기 또는 내리기')
 p = os.path.join(ROOT, 'Banner/index.json'); idx = json.load(open(p, encoding='utf-8'))
