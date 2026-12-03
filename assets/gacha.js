@@ -2,7 +2,9 @@
    - 게스트: 이 기기 localStorage에 저장
    - 구글 로그인: Firebase Auth + Firestore users/{uid} (FB_CONFIG를 채우면 켜짐)
    - 뽑기·보상은 클라이언트에서 계산(서버 검증 없음) */
-const FB_CONFIG=null;   // ← Firebase 웹앱 설정값(apiKey, authDomain, projectId, appId …)을 받으면 여기에 넣음
+// Firebase 웹앱 설정값(공개용 값. 보호는 Firestore 보안 규칙이 맡음)
+const FB_CONFIG={apiKey:"AIzaSyBmJm4KHX_V0W4xv3PfiImdJzYDezZALL4",authDomain:"sig-nine.firebaseapp.com",projectId:"sig-nine",storageBucket:"sig-nine.firebasestorage.app",
+  messagingSenderId:"658908128710",appId:"1:658908128710:web:a21527de4725365f877ec7",measurementId:"G-BEG2RQKHGH"};
 const FB_VER='10.12.2';
 const GBASE=/\/versions\//.test(location.pathname)?'../':'';const gUrl=u=>!u||/^(https?:|data:|blob:|\/)/.test(u)?u:GBASE+u;   // versions/ 보관본에서도 이미지·데이터 경로 유지
 const ACC_GUEST='dny_acc_guest_v1',ACC_CACHE='dny_acc_u_';
