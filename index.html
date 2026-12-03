@@ -70,7 +70,15 @@ canvas{display:block;width:100%;height:100%}
 #spTag{position:absolute;left:8px;bottom:8px;font-family:'Black Han Sans';font-size:12px;color:#000;background:linear-gradient(#fff3a0,#ffb800);border:2px solid #000;border-radius:6px;padding:2px 7px;display:none}
 .matchup{display:grid;grid-template-columns:1fr auto 1fr;gap:4px;padding:5px 8px;background:#0a2629}
 .trow{display:flex;align-items:center;gap:6px;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08)}.tnm{flex:1;min-width:0;display:flex;flex-direction:column}.tnm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tnm small{color:#8fc3c9;font-size:11px}.tbase{display:flex;gap:2px;align-items:center}
-.tslot{flex:none;width:76px;display:flex;flex-direction:column;align-items:center;gap:1px;background:rgba(0,0,0,.25);border:1.5px dashed #b89a4a;border-radius:10px;padding:4px 2px;color:#e9cf7a;font:inherit}.tslot small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72px}.tslot.man{outline:2px solid #ffd23f!important;outline-offset:-2px}.tslot.on{border-style:solid;background:rgba(226,189,92,.12)}.tslot.lock{border:none;background:none;color:#6f8f93;font-size:11px;justify-content:center}
+.tslot{flex:none;width:76px;display:flex;flex-direction:column;align-items:center;gap:1px;background:rgba(0,0,0,.25);border:1.5px dashed #b89a4a;border-radius:10px;padding:4px 2px;color:#e9cf7a;font:inherit}.tslot small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72px}.psb{display:flex;flex-direction:column;gap:8px;margin:6px 0}.pscard{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px 10px}.pscard.done{opacity:.8}
+.psh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.psh small{color:#9fd0d5}.psh span{margin-left:auto;font-size:13px}.psm{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px;font-size:14px}.psm b{font-family:'Black Han Sans';font-size:20px;color:#ffe066}.psm small{color:#9fd0d5;font-size:11px}
+.psg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:12px;color:#cfe}.psg small{color:#9fd0d5}
+.trophy-stage{position:relative;text-align:center;overflow:hidden;padding-top:6px}.trophy{display:block;margin:0 auto;animation:trUp 1.6s cubic-bezier(.2,.9,.3,1.2) both,trShine 2.4s 1.6s ease-in-out infinite}
+@keyframes trUp{0%{transform:translateY(120px) scale(.6);opacity:0}70%{transform:translateY(-14px) scale(1.06);opacity:1}100%{transform:translateY(0) scale(1)}}
+@keyframes trShine{0%,100%{filter:drop-shadow(0 0 4px #ffd23f)}50%{filter:drop-shadow(0 0 18px #ffe680)}}
+.confetti{position:absolute;inset:0;pointer-events:none}.confetti i{position:absolute;top:-10px;width:7px;height:12px;border-radius:2px;animation:cfDrop 2.8s linear infinite}
+@keyframes cfDrop{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(330px) rotate(540deg);opacity:.2}}
+.tslot.man{outline:2px solid #ffd23f!important;outline-offset:-2px}.tslot.on{border-style:solid;background:rgba(226,189,92,.12)}.tslot.lock{border:none;background:none;color:#6f8f93;font-size:11px;justify-content:center}
 .hexadd{display:flex;align-items:center;justify-content:center;width:30px;height:33px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#3b3215;color:#e9cf7a;font-size:20px;font-weight:900}
 .tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}.tcell{display:flex;flex-direction:column;align-items:center;gap:2px;background:linear-gradient(#22343a,#16252a);border:1.5px solid #3c5a5e;border-radius:10px;padding:8px 4px;color:#fff;font:inherit;text-align:center}.tcell b{font-size:12.5px;color:#ffd98a}.tcell small{font-size:10px;color:#a9cdd1;line-height:1.3}.tcell.on{border-color:#ffd23f;box-shadow:0 0 10px rgba(255,210,63,.5)}
 .card{cursor:pointer;position:relative}#cardP .sub{min-height:2lh}.hexes{position:absolute;right:6px;top:24px;transform:none;display:flex;gap:3px;cursor:pointer}.hexw{display:flex;flex-direction:column;align-items:center}.hexw span{font-size:8.5px;color:#ffe08a;margin-top:-2px;white-space:nowrap;text-shadow:0 1px 0 #000}.hexi{filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}.hexst{position:relative;width:40px;height:40px}.hexst>div{position:absolute;left:0;top:0;line-height:0}.hexg{opacity:.35;pointer-events:none}.hexes .hexw{position:relative;padding-bottom:12px}.hexes .hexw span{position:absolute;right:-2px;top:38px;margin:0}.hexi.on{animation:hexon 1s infinite}@keyframes hexon{50%{filter:drop-shadow(0 0 7px #ff2a2a) drop-shadow(0 0 3px #ff2a2a) brightness(1.2)}}
@@ -401,6 +409,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <script src="assets/traits.js?v=7.3.2"></script>
 <script src="assets/draft.js?v=7.3&amp;draft=11"></script>
 <script src="assets/draft-ui.js?v=7.3&amp;draft=11"></script>
+<script src="assets/postseason.js?v=7.4"></script>
 <script>
 /* ================= 유틸 ================= */
 const $=s=>document.querySelector(s);
@@ -2307,6 +2316,7 @@ function showMajorSetup(){setMinor(false);G=null;try{buildStands()}catch(e){}st.
   <div class="status" id="mdI">${modeInfo()}</div>
   <div class="row"><button class="btn sm" id="bEA">📋 A팀 라인업·타순</button><button class="btn sm" id="bEB">📋 B팀 라인업·타순</button></div>
   <div class="row"><button class="btn sm gray" id="bArs">⚾ 선수 편집 (좌우·구종·구속)</button></div>
+  <div class="row"><button class="btn sm gold" id="bPS">🍂 가을야구${typeof psActive==='function'&&psActive()?' (이어하기)':''}</button></div>
   <div class="row"><button class="btn sm" id="bReg">★ 와일드카드 관리 (${SPECIALS.length}명)</button><button class="btn sm gray" id="bCar">📊 누적 기록실</button></div>
   <p class="note">와일드카드는 팀마다 1명까지 직접 골라 선발 라인업에 넣어요(타자는 같은 포지션 자리, 없으면 지명타자 자리 / 선발투수는 선발, 구원투수는 마무리). 구장은 경기 시작 뒤에는 바꿀 수 없어요.</p>
   <div class="row"><button class="btn sm gray" id="bHome">← 시작 화면</button><button class="btn sm gray" id="bTut">📘 튜토리얼</button><button class="btn sm gray" id="bSnd">🔊 소리</button></div>
@@ -2324,6 +2334,7 @@ function showMajorSetup(){setMinor(false);G=null;try{buildStands()}catch(e){}st.
       const gs=el.querySelector(i?'#gB':'#gA');gs.onchange=()=>{GRP_SEL[i]=gs.value||null;sel.innerHTML=clubOpts(i)}});
     el.querySelector('#stA').onclick=el.querySelector('#stB').onclick=e=>{const b=e.target.closest('[data-rr]');if(!b)return;const i=+b.dataset.rr;setClub(i,S.club[i]);refresh(i)};
     el.querySelector('#bReg').onclick=regModal;
+    el.querySelector('#bPS').onclick=()=>{if(MODE!=='game'&&MODE!=='pvp')setMode('game');psSetup()};
     el.querySelector('#bCar').onclick=()=>careerModal();
     el.querySelector('#bArs').onclick=()=>arsModal(0);el.querySelector('#bEA').onclick=()=>lineupModal(0);el.querySelector('#bEB').onclick=()=>lineupModal(1);
     el.querySelector('#pkS').onchange=e=>{setPark(e.target.value);LS.set('dny_park',PARK.id);el.querySelector('#pkI').innerHTML=parkInfo();updateHUD()};
@@ -2409,14 +2420,14 @@ function endGame(){setTimeout(()=>{sfxJingle('end');crowdCheer(0.8,4)},300);try{
   const all=[...G.away.lineup,...G.away.used,...G.away.bench,...G.home.lineup,...G.home.used,...G.home.bench].filter(b=>b.st&&b.st.pa);
   const mvp=all.sort((x,y)=>(y.st.h+y.st.hr*2+y.st.rbi)-(x.st.h+x.st.hr*2+x.st.rbi))[0];
   const win=a===h?'무승부':(a>h?G.away:G.home).name+' 승리!';
-  saveCareer();
+  saveCareer();try{if(G.ps&&typeof psAfterGame==='function')psAfterGame()}catch(e){console.error(e)}
   setTimeout(()=>overlay(`<div class="big">${G.walkoff?'끝내기!':'GAME SET'}</div><p class="center" style="font-family:'Black Han Sans';font-size:30px;color:#ffe066;margin:6px 0">${esc(win)}</p>
    <p class="center" style="font-family:'Black Han Sans';font-size:24px">${esc(G.away.name)} ${a} : ${h} ${esc(G.home.name)}</p>
    ${mvp?`<div class="jrow"><span>MVP</span><span class="n">${mvp.special?'★':''}${esc(mvp.name)} — ${mvp.st.ab}타수 ${mvp.st.h}안타 ${mvp.st.hr}HR ${mvp.st.rbi}타점</span></div>`:''}
    <div class="row"><button class="btn sm" id="bxB">타자 기록</button><button class="btn sm" id="bxP">투수 기록</button><button class="btn sm gray" id="lg">문자 중계</button></div>
    <div class="row">${G.draft?'<span class="note">드래프트 경기는 누적 기록에서 제외됩니다.</span>':'<button class="btn gold" id="sv">💾 기록 저장</button>'}<button class="btn gray" id="cr">누적 기록실</button></div>
-   <div class="row"><button class="btn" id="again">다시 하기</button></div>
-   <div class="row"><button class="btn gray" id="toStart">시작 화면으로</button></div>`,el=>{el.querySelector('#again').onclick=showSetup;el.querySelector('#toStart').onclick=showStart;el.querySelector('#lg').onclick=logModal;
+   <div class="row">${G.ps?'<button class="btn gold" id="psGo2">🍂 가을야구 대진표</button>':'<button class="btn" id="again">다시 하기</button>'}</div>
+   <div class="row"><button class="btn gray" id="toStart">시작 화면으로</button></div>`,el=>{const ag=el.querySelector('#again');if(ag)ag.onclick=showSetup;const pg=el.querySelector('#psGo2');if(pg)pg.onclick=()=>psBracket();el.querySelector('#toStart').onclick=showStart;el.querySelector('#lg').onclick=logModal;
      el.querySelector('#bxB').onclick=()=>boxModal('bat');el.querySelector('#bxP').onclick=()=>boxModal('pit');el.querySelector('#cr').onclick=()=>careerModal('bat');
      const sv=el.querySelector('#sv');if(!sv)return;const mark=()=>{sv.textContent=CLOUD.ok?'☁ 자동 저장됨 ✓':'자동 저장됨 ✓';sv.disabled=true};if(G.saved)mark();
      sv.onclick=()=>{if(saveCareer()){mark();showBanner('기록 저장 완료','ball','누적 기록실에서 확인')}}}),900)}
@@ -2670,11 +2681,12 @@ function careerModal(tab){const C=loadCareer();if(tab)CS.tab=tab;tab=CS.tab;
     return out};
   if(tab==='bat')body=sTable('타자',BCOLS,view(C.bat,bVals,CS.sort.bat),CS.sort.bat,true);
   else if(tab==='pit')body=sTable('투수',PCOLS,view(C.pit,pVals,CS.sort.pit),CS.sort.pit,true);
+  else if(tab==='champ')body=psChampTable(C);
   else body=sTable('팀',TCOLS,sortRows(teamAgg(C),CS.sort.team),CS.sort.team,false)+'<p class="note">팀 경기·승패·득점은 이번 업데이트 이후 저장한 경기부터 집계돼요.</p>';
   modal(`<h3>누적 기록실 <small style="font-size:13px;color:#9fd0d5">저장한 경기 ${C.games}개</small></h3>
-   <div class="seg" id="ctab"><button data-v="bat" class="${tab==='bat'?'on':''}">타자</button><button data-v="pit" class="${tab==='pit'?'on':''}">투수</button><button data-v="team" class="${tab==='team'?'on':''}">팀별</button></div>
-   ${tab!=='team'?`<div class="row" style="margin-top:6px"><span class="lbl" style="width:auto">팀</span><select id="cteam" style="flex:1"><option value="">전체 팀</option>${teams.map(t=>`<option ${CS.team===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`:''}
-   ${tab!=='team'?`<div class="row"><span class="lbl" style="width:auto">🔍</span><input id="cq" type="search" placeholder="선수 이름 검색 (연도별·통산)" value="${esc(CS.q||'')}" style="flex:1"></div>`:''}
+   <div class="seg" id="ctab"><button data-v="bat" class="${tab==='bat'?'on':''}">타자</button><button data-v="pit" class="${tab==='pit'?'on':''}">투수</button><button data-v="team" class="${tab==='team'?'on':''}">팀별</button><button data-v="champ" class="${tab==='champ'?'on':''}">🏆 우승</button></div>
+   ${tab!=='team'&&tab!=='champ'?`<div class="row" style="margin-top:6px"><span class="lbl" style="width:auto">팀</span><select id="cteam" style="flex:1"><option value="">전체 팀</option>${teams.map(t=>`<option ${CS.team===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`:''}
+   ${tab!=='team'&&tab!=='champ'?`<div class="row"><span class="lbl" style="width:auto">🔍</span><input id="cq" type="search" placeholder="선수 이름 검색 (연도별·통산)" value="${esc(CS.q||'')}" style="flex:1"></div>`:''}
    <p class="note" style="margin:4px 0">항목 이름을 누르면 그 기록 순으로 정렬돼요. 한 번 더 누르면 오름차순·내림차순이 바뀌어요.</p>
    <div>${body}</div>
    ${CLOUD.ok?'<p class="note" style="color:#8fe39a">☁ 경기가 끝나면 기록이 로그인한 계정에 자동으로 쌓여요. 다른 기기에서 열어도 그대로 이어져요.</p>':''}<p class="note">${CLOUD.ok?'예비용으로':'기록은 이 기기의 이 브라우저에만 저장돼요.'} <b>🔗 기록 링크 복사</b>를 누르면 지금까지의 기록이 담긴 링크가 바로 복사돼요. 다른 기기에서 그 링크를 열거나, [가져오기]에 붙여넣으면 그 기록이 지금 기록에 더해져요.</p>
@@ -2731,6 +2743,7 @@ function mergeCareer(d){const C=loadCareer(),fp=recFP(d);C.imp=C.imp||[];if(C.im
   const add=(dst,src)=>{for(const n in src||{}){const a=src[n];if(!a||typeof a!=='object')continue;const r=dst[n]=dst[n]||{};
     for(const k in a){if(typeof a[k]==='number')r[k]=(+r[k]||0)+a[k];else if(a[k]!=null&&r[k]==null)r[k]=a[k]}}};
   C.games=(C.games||0)+(d.games||0);C.bat=C.bat||{};C.pit=C.pit||{};C.tg=C.tg||{};add(C.bat,d.bat);add(C.pit,d.pit);add(C.tg,d.tg);
+  if(d.champs&&d.champs.length){C.champs=C.champs||[];const ids=new Set(C.champs.map(x=>x.id));d.champs.forEach(x=>{if(!ids.has(x.id))C.champs.push(x)})}
   C.imp=[...C.imp,...(d.imp||[]),fp].filter((x,i,a)=>a.indexOf(x)===i).slice(-200);setCareer(C);return C}
 async function cloudPush(k,data){if(!CLOUD.ok||!CLOUD.ref[k])return;if(CLOUD.busy[k]){CLOUD.pend[k]=data;return}
   CLOUD.busy[k]=true;try{await CLOUD.ref[k].set({json:JSON.stringify(data),at:Date.now()})}catch(e){try{await new Promise(r=>setTimeout(r,800+Math.random()*800));await CLOUD.ref[k].set({json:JSON.stringify(data),at:Date.now()})}catch(e2){}}
