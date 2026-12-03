@@ -56,7 +56,7 @@ function psRotate(i,gp){const r=S.rosters[i];if(!r||!r.pitchers)return;const sps
   const sp=sps[(gp||0)%sps.length];r.pitchers=[sp,...r.pitchers.filter(p=>p!==sp)]}
 function psPlay(){const g=psNext();if(!g)return psBracket();const ta=psTeam(g.away),th=psTeam(g.home);
   const mine=psnMine(ta)?g.away:g.home,opp=mine===g.away?g.home:g.away;
-  setClub(0,psName(mine));S.names[0]=psName(mine);setClub(1,psName(opp));S.names[1]=psName(opp);
+  S.sp=['',''];setClub(0,psName(mine));S.names[0]=psName(mine);setClub(1,psName(opp));S.names[1]=psName(opp);
   psRotate(0,psTeam(mine).gp);psRotate(1,psTeam(opp).gp);S.sp=['',''];S.first=mine===g.away?0:1;S.innings=PS.innings||S.innings;
   if(PS.park&&typeof setPark==='function')setPark(PS.park);
   setMode('game');closeModal();startGame();G.ps={id:PS.id,k:g.s.k,n:g.n,away:g.away,home:g.home};
@@ -230,7 +230,7 @@ function psnLobbyDraw(){const gs=psGroups(),H=PSN.host,mineIdx=+Object.keys(PSN.
 let PSG=null;   // 지금 하는 가을야구 PvP 경기 정보
 function psnVersus(g){const iHost=psnMine(psTeam(g.s.hi)),code2=`${PSN.code}${g.s.k}${g.n}`,mine=psnMine(psTeam(g.away))?g.away:g.home,opp=mine===g.away?g.home:g.away;
   PSG={id:PS.id,k:g.s.k,n:g.n,away:g.away,home:g.home,myClub:psName(mine)};setMode('pvp');NET.oppLU=null;
-  if(iHost){setClub(0,psName(mine));S.names[0]=psName(mine);setClub(1,psName(opp));S.names[1]=psName(opp);psRotate(0,psTeam(mine).gp);psRotate(1,psTeam(opp).gp);
+  if(iHost){S.sp=['',''];setClub(0,psName(mine));S.names[0]=psName(mine);setClub(1,psName(opp));S.names[1]=psName(opp);psRotate(0,psTeam(mine).gp);psRotate(1,psTeam(opp).gp);
     S.sp=['',''];S.first=mine===g.away?0:1;S.innings=PS.innings||S.innings;if(PS.park)setPark(PS.park);
     pvpHost(code2).catch(e=>showBanner('연결 실패','k',e.message));
     overlay(`<div class="big" style="font-size:30px">⚔ ${esc(PS_FMT[g.s.k].name)}</div><p class="center">${esc(psName(g.away))} @ ${esc(psName(g.home))}</p><div class="status" id="pvS" style="text-align:center">상대 접속을 기다리는 중…</div>

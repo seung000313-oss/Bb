@@ -16,13 +16,14 @@ function accFix(d){const b=accBlank();d=Object.assign(b,d||{});['owned','mail','
   d.balls=Math.max(0,Math.floor(+d.balls||0));d.credits=Math.max(0,Math.floor(+d.credits||0));return d}
 function accSeed(d){if(!d.seed.welcome){d.seed.welcome=1;d.mail.unshift(Object.assign({at:Date.now(),claimed:false},WELCOME))}return d}
 function accLog(type,info){ACC.d.log.unshift(Object.assign({t:type,at:Date.now()},info||{}));if(ACC.d.log.length>100)ACC.d.log.length=100}
-function accLoadGuest(){ACC.uid=null;ACC.name='';ACC.d=accSeed(accFix(LS.get(ACC_GUEST,null)));LS.set(ACC_GUEST,ACC.d)}
-function accSave(){if(!ACC.d)return;if(ACC.uid){LS.set(ACC_CACHE+ACC.uid,ACC.d);clearTimeout(ACC.saveT);ACC.saveT=setTimeout(accPush,500)}else LS.set(ACC_GUEST,ACC.d);
+// v7.5: 가입 선물(야구공 1000)은 구글 로그인 계정에만. 게스트에 와 있던 미수령 선물 우편은 회수
+function accLoadGuest(){ACC.uid=null;ACC.name='';ACC.err='';const d=accFix(LS.get(ACC_GUEST,null));d.mail=d.mail.filter(m=>!(m.id==='welcome'&&!m.claimed));ACC.d=d;LS.set(ACC_GUEST,ACC.d)}
+function accSave(){if(!ACC.d)return;if(ACC.uid){LS.set(ACC_CACHE+ACC.uid,ACC.d);if(ACC.err)return;clearTimeout(ACC.saveT);ACC.saveT=setTimeout(accPush,500)}else LS.set(ACC_GUEST,ACC.d);
   try{accRefresh()}catch(e){}}
-function accPush(){if(!ACC.uid||!ACC.db)return;ACC.db.collection('users').doc(ACC.uid).set(JSON.parse(JSON.stringify(ACC.d))).catch(e=>{console.warn('계정 저장 실패',e);showBanner('계정 저장 실패','k','인터넷 연결을 확인해 주세요')})}
+function accPush(){if(!ACC.uid||!ACC.db||ACC.err)return;ACC.db.collection('users').doc(ACC.uid).set(JSON.parse(JSON.stringify(ACC.d))).catch(e=>{console.warn('계정 저장 실패',e);showBanner('계정 저장 실패','k',String(e.code||e.message||e).slice(0,40))})}
 // 게스트 → 계정 합치기(덮어쓰지 않음). 이미 있던 계정이면 게스트가 받은 가입 선물 1000개는 빼서 한 계정에 한 번만 들어가게 함
-function accMerge(remote,guest){const fresh=!remote;let r=accFix(remote||{});const g=accFix(guest);
-  if(fresh){r=g}else{const gift=g.mail.some(m=>m.id==='welcome'&&m.claimed)?WELCOME.balls:0;r.balls+=Math.max(0,g.balls-gift);r.credits+=g.credits;
+function accMerge(remote,guest){const fresh=!remote;let r=accFix(remote||{});const g=accFix(guest);const gift=g.mail.some(m=>m.id==='welcome'&&m.claimed)?WELCOME.balls:0;
+  if(fresh){r=g;r.balls=Math.max(0,g.balls-gift);r.seed={};r.mail=r.mail.filter(m=>m.id!=='welcome')}else{r.balls+=Math.max(0,g.balls-gift);r.credits+=g.credits;
     g.owned.forEach(id=>{if(!r.owned.includes(id))r.owned.push(id)});for(const k in g.boxes)if(!r.boxes[k])r.boxes[k]=g.boxes[k];
     g.mail.filter(m=>m.id!=='welcome'&&!m.claimed&&!r.mail.some(x=>x.id===m.id)).forEach(m=>r.mail.push(m));r.log=[...g.log,...r.log].sort((a,b)=>b.at-a.at).slice(0,100)}
   return accSeed(r)}
@@ -32,13 +33,13 @@ async function accFbInit(){if(!FB_CONFIG||ACC.fb)return!!ACC.fb;const u=`https:/
   ACC.fb=firebase.initializeApp(FB_CONFIG);ACC.auth=firebase.auth();ACC.db=firebase.firestore();
   ACC.auth.onAuthStateChanged(u=>u?accOnLogin(u):(ACC.uid&&accLoadGuest(),accRefresh()));
   try{await ACC.auth.getRedirectResult()}catch(e){}return true}
-async function accOnLogin(u){if(ACC.uid===u.uid)return;ACC.busy=true;ACC.uid=u.uid;ACC.name=u.displayName||u.email||'구글 계정';
+async function accOnLogin(u,force){if(ACC.uid===u.uid&&!force)return;ACC.busy=true;ACC.user=u;ACC.uid=u.uid;ACC.name=u.displayName||u.email||'구글 계정';ACC.err='불러오는 중';
   ACC.d=accFix(LS.get(ACC_CACHE+u.uid,null)||{});accRefresh();
   try{const snap=await ACC.db.collection('users').doc(u.uid).get();const guest=LS.get(ACC_GUEST,null);
     const gHas=guest&&(guest.balls||guest.credits||(guest.owned||[]).length||Object.keys(guest.boxes||{}).length||(guest.mail||[]).some(m=>m.claimed));
     ACC.d=gHas?accMerge(snap.exists?snap.data():null,guest):accSeed(accFix(snap.exists?snap.data():{}));
     if(gHas){const g=accBlank();g.seed.welcome=1;LS.set(ACC_GUEST,g)}   // 합친 뒤 게스트는 비움(가입 선물 재지급 없음)
-    accPush();showBanner('로그인','ball',ACC.name)}catch(e){console.warn(e);showBanner('계정 불러오기 실패','k','잠시 뒤 다시 시도해 주세요')}
+    ACC.err='';accPush();showBanner('로그인','ball',ACC.name)}catch(e){console.warn(e);ACC.err=String(e.code||e.message||e);showBanner('계정 불러오기 실패','k',ACC.err.slice(0,40));setTimeout(()=>{try{accModal()}catch(x){}},1200)}
   ACC.busy=false;LS.set(ACC_CACHE+u.uid,ACC.d);accRefresh()}
 async function accLogin(){if(!FB_CONFIG)return showBanner('로그인 준비 중','k','Firebase 연결 전이라 게스트로 저장돼요');
   try{await accFbInit();const pv=new firebase.auth.GoogleAuthProvider();
@@ -89,7 +90,7 @@ const cardOf=(b,id)=>b.cards.find(c=>c.id===id);
 function boxOf(b){let x=ACC.d.boxes[b.id];const ids=b.cards.map(c=>c.id);
   if(!x||!Array.isArray(x.left)){x=ACC.d.boxes[b.id]={left:ids.slice(),drawn:0,resets:0}}else x.left=x.left.filter(id=>ids.includes(id));return x}
 function boxReset(b){ACC.d.boxes[b.id]={left:b.cards.map(c=>c.id),drawn:0,resets:((ACC.d.boxes[b.id]||{}).resets||0)+1};accLog('reset',{banner:b.id});accSave()}
-function gDraw(b,n){const x=boxOf(b);n=Math.min(n,x.left.length);if(n<1)return{err:'상자가 비었어요'};if(ACC.d.balls<n)return{err:'야구공이 부족해요'};
+function gDraw(b,n){if(ACC.uid&&ACC.err)return{err:'계정 데이터를 불러온 뒤에 뽑을 수 있어요'};const x=boxOf(b);n=Math.min(n,x.left.length);if(n<1)return{err:'상자가 비었어요'};if(ACC.d.balls<n)return{err:'야구공이 부족해요'};
   ACC.d.balls-=n;const out=[];
   for(let k=0;k<n;k++){const i=Math.floor(rnd()*x.left.length),id=x.left.splice(i,1)[0],c=cardOf(b,id)||{id,name:id};let cr=0,isNew=false,dup=false;
     if(c.special){if(ACC.d.owned.includes(id)){dup=true;cr=10}else{ACC.d.owned.push(id);isNew=true}}else cr=rollCredit();
@@ -97,9 +98,19 @@ function gDraw(b,n){const x=boxOf(b);n=Math.min(n,x.left.length);if(n<1)return{e
   x.drawn+=n;accLog('draw',{banner:b.id,n,cards:out.map(o=>o.c.id),credits:out.reduce((s,o)=>s+o.cr,0)});accSave();return{out}}
 
 /* ---------- 카드 그리기 ---------- */
+const SILH=`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet"><defs><linearGradient id="slg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d1a6e"/><stop offset="1" stop-color="#2f6be0"/></linearGradient></defs>
+  <rect width="100" height="100" fill="url(#slg)"/><path d="M62 100 L100 52 L100 100 Z" fill="#5fb4ff" opacity=".55"/>
+  <path d="M14 100 Q16 78 36 72 L44 68 L56 68 L64 72 Q84 78 86 100 Z" fill="#efe9e4"/><rect x="42" y="56" width="16" height="16" rx="5" fill="#cfc6c0"/>
+  <ellipse cx="50" cy="42" rx="17" ry="21" fill="#cfc6c0"/><path d="M33 40 Q32 18 50 17 Q69 17 67 40 Q63 27 50 27 Q38 27 33 40 Z" fill="#5a5e66"/></svg>`;
+// 일반 카드: 남색 바탕·사선 빛줄기·은색 테두리, 왼쪽 위 오버롤·포지션, 오른쪽 위 사진 자리, 아래 이름
+function cardMeta(c){if(c.ovr!=null&&c.ovr!=='')return{ovr:c.ovr,pos:c.posc||''};
+  try{const club=clubKeyOf(c.team),r=club&&(CLUB_ROWS.get(club)||[]).find(x=>x.name===c.name);
+    if(r){const d=Object.assign({},r,r.isP?{}:{nat:r.nat&&r.nat.length?r.nat:natOf(r.name,r.pos,r.regPos)});return{ovr:ovrOf(d,club),pos:posAbbr(d)}}}catch(e){}
+  return{ovr:'',pos:''}}
 function cardHtml(c,opt){opt=opt||{};const img=c.img||cardImg(c.name);
-  return img?`<div class="pcard sp ${opt.cls||''}"><img src="${esc(gUrl(img))}" alt="${esc(c.name)}" loading="lazy"></div>`
-    :`<div class="pcard ${opt.cls||''}"><div class="pcn">${esc(String(c.name).replace(/^'\d{2}\s*/,''))}</div><div class="pct">${esc(c.team||'')}${c.pos?' · '+esc(c.pos):''}</div>${String(c.name).match(/^'\d{2}/)?`<div class="pcy">${esc(String(c.name).match(/^'\d{2}/)[0])}</div>`:''}</div>`}
+  if(img)return`<div class="pcard sp ${opt.cls||''}"><img src="${esc(gUrl(img))}" alt="${esc(c.name)}" loading="lazy"></div>`;
+  const m=cardMeta(c);
+  return`<div class="pcard nm ${opt.cls||''}"><div class="pcph">${SILH}</div><div class="pco">${esc(m.ovr)}</div><div class="pcp">${esc(m.pos)}</div><div class="pcn">${esc(c.name)}</div></div>`}
 function cardImg(name){try{const s=SPECIALS.find(x=>x.name===name);if(s&&s.img)return s.img}catch(e){}for(const b of BANNERS){const c=b.cards.find(x=>x.name===name&&x.img);if(c)return c.img}return''}
 
 /* ---------- 설정 화면 상단 띠·배너 ---------- */
@@ -116,10 +127,12 @@ function accRefresh(){const bar=document.getElementById('accBar');if(bar&&ACC.d)
   const gs=document.getElementById('gbWrap');if(gs){gs.innerHTML=bannerStripHtml();accBind(gs)}
   const gx=document.getElementById('gacha');if(gx&&gx.dataset.b)gachaDraw(gx.dataset.b)}
 function accModal(){modal(`<h3>👤 계정</h3>
+  ${ACC.uid&&ACC.err&&ACC.err!=='불러오는 중'?`<p class="note" style="color:#ff8a7a">⚠ 계정 데이터를 불러오지 못했어요: <b>${esc(ACC.err)}</b><br>보호를 위해 저장을 멈췄어요. 인터넷 연결과 Firebase 설정(Firestore 데이터베이스·규칙)을 확인한 뒤 다시 시도해 주세요.</p><div class="row"><button class="btn gold" id="aRe">다시 시도</button></div>`:''}
   ${ACC.uid?`<p class="center">구글 계정 <b>${esc(ACC.name)}</b>로 로그인돼 있어요.<br><small class="note">보유 카드·재화·상자·우편이 계정에 저장돼 다른 기기에서도 이어져요.</small></p>`
-   :`<p class="note">지금은 <b>게스트</b>예요. 보유 카드·재화가 이 기기에만 저장돼요. 구글로 로그인하면 계정에 저장되고, 지금까지의 게스트 데이터도 계정에 더해져요.</p>${FB_CONFIG?'':'<p class="note" style="color:#ffb37a">구글 로그인은 연결 준비 중이에요.</p>'}`}
+   :`<p class="note">지금은 <b>게스트</b>예요. 보유 카드·재화가 이 기기에만 저장돼요. 구글로 로그인하면 계정에 저장되고, 지금까지의 게스트 데이터도 계정에 더해져요. <b style="color:#ffe066">첫 로그인 때 우편함으로 야구공 1000개를 보내 드려요.</b></p>${FB_CONFIG?'':'<p class="note" style="color:#ffb37a">구글 로그인은 연결 준비 중이에요.</p>'}`}
   <p class="center">⚾ ${ACC.d.balls} · 💳 ${ACC.d.credits} · 스페셜 카드 ${ACC.d.owned.length}장</p>
   <div class="row">${ACC.uid?'<button class="btn gray" id="aOut">로그아웃</button>':`<button class="btn gold" id="aIn" ${FB_CONFIG?'':'disabled'}>G 구글로 로그인</button>`}<button class="btn sm" id="aCl">닫기</button></div>`,el=>{
+  const re=el.querySelector('#aRe');if(re)re.onclick=()=>{closeModal();if(ACC.user)accOnLogin(ACC.user,true)};
   const i=el.querySelector('#aIn'),o=el.querySelector('#aOut');if(i)i.onclick=()=>{closeModal();accLogin()};if(o)o.onclick=()=>{accLogout();closeModal()};el.querySelector('#aCl').onclick=closeModal})}
 
 /* ---------- 가챠 화면(이풋볼 Box Draw 구도) ---------- */
@@ -140,7 +153,7 @@ function gachaDraw(id){const b=bannerById(id),g=document.getElementById('gacha')
      <div class="gxfeat"><div class="gxtags">${(b.labels||[]).map((t,i)=>`<span class="${i?'':'uq'}">${esc(t)}</span>`).join('')}</div>
        <div class="gxcardw ${accOwns(f.id)?'own':''}">${cardHtml(f)}${accOwns(f.id)?'<span class="gxown">보유 중</span>':''}${x.left.includes(f.id)?'':'<span class="gxgone">이번 상자에서 획득함</span>'}</div></div>
    </div>
-   <p class="gxnote">남은 ${L}장 중 1장씩, 매 회 모든 카드 확률 동일(${L?`1/${L} = ${(100/L).toFixed(L>=50?2:1)}%`:'-'}). 스페셜 카드 중복 시 크레딧 10.${ACC.d.balls<1&&mailUnread()?' <b style="color:#ffe066">📮 우편함에서 야구공을 받으세요.</b>':''}</p>
+   <p class="gxnote">남은 ${L}장 중 1장씩, 매 회 모든 카드 확률 동일(${L?`1/${L} = ${(100/L).toFixed(L>=50?2:1)}%`:'-'}). 스페셜 카드 중복 시 크레딧 10.${ACC.d.balls<1&&mailUnread()?' <b style="color:#ffe066">📮 우편함에서 야구공을 받으세요.</b>':ACC.d.balls<1&&!ACC.uid?' <b style="color:#ffe066">구글 로그인하면 우편함으로 야구공 1000개를 보내 드려요.</b>':''}</p>
    <div class="gxf"><button class="gxb sub" id="gxR">⟲ Reset</button><span class="gxw">⚾ <b>${ACC.d.balls}</b> · 💳 <b>${ACC.d.credits}</b></span><button class="gxb sub" id="gxE">💳 교환</button></div></div>`;
   const q=s=>g.querySelector(s);
   q('#gxC').onclick=gachaClose;

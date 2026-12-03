@@ -65,3 +65,16 @@
 .fcap{position:absolute;left:0;right:0;bottom:-2px;text-align:center;background:rgba(0,0,0,.7);color:#ffe066;font:700 12px 'Noto Sans KR',sans-serif;padding:2px 0;border-radius:0 0 8px 8px}
 .gxrb{text-align:center}.gxsum{color:#fff;margin-bottom:8px;line-height:1.6}.gxsum .gold{color:#ffe066}.gxrb .gxb{display:inline-flex;flex-direction:row;margin:0 4px}
 .gxstage.grid .pct{display:none}.gxstage.grid .pcard{padding:4px 2px 16px}.gxstage .flip:not(.spc) .pcard{padding-bottom:18px}
+/* v7.5 일반 카드(남색·사선 빛줄기·은색 테두리) */
+.pcard.nm{container-type:inline-size;display:block;padding:0;border:0;border-radius:6%/4.4%;
+  background:linear-gradient(115deg,transparent 0 30%,rgba(70,110,255,.28) 30% 46%,transparent 46% 58%,rgba(90,140,255,.22) 58% 70%,transparent 70%),
+  linear-gradient(160deg,#25346f 0%,#121a4a 45%,#0b1033 100%);box-shadow:inset 0 0 0 3px #9ea6b8,inset 0 0 0 5px #4a5268,inset 0 0 0 6px #c7cdd9}
+.pcard.nm .pcph{position:absolute;top:6.5%;right:7%;width:60%;aspect-ratio:1;overflow:hidden}.pcard.nm .pcph svg{width:100%;height:100%;display:block}
+.pcard.nm .pco{position:absolute;top:4.5%;left:7%;color:#fff;font:400 24cqw/1 'Black Han Sans',sans-serif;letter-spacing:-.04em;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.pcard.nm .pcp{position:absolute;top:28%;left:8%;color:#fff;font:400 11cqw/1 'Black Han Sans',sans-serif}
+.pcard.nm .pcn{position:absolute;left:4%;right:4%;bottom:17%;color:#fff;font:700 9.5cqw/1.15 'Noto Sans KR',sans-serif;text-align:center;word-break:keep-all;text-shadow:0 2px 3px #000}
+.cgrid.sm .pcard.nm .pcn{font-size:10.5cqw}
+.spn{background:linear-gradient(180deg,#fff1b0,#f3c24a 55%,#c98a18);-webkit-background-clip:text;background-clip:text;color:transparent!important;font-weight:800}
+.nm2{display:flex;flex-direction:column;line-height:1.25;min-width:92px}.nm2 b{white-space:nowrap}.nm2 span{font-size:11px;color:#8fc3c9;display:flex;align-items:center;gap:2px;white-space:nowrap}
+.nm2 span svg,.nm2 span img{width:15px!important;height:15px!important}
+td.ovc{font:400 17px 'Black Han Sans',sans-serif;color:#ffe066;text-align:center;padding:0 6px}
