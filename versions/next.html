@@ -356732,7 +356732,8 @@ function accSave(){if(!ACC.d)return;if(ACC.uid){LS.set(ACC_CACHE+ACC.uid,ACC.d);
   try{accRefresh()}catch(e){}}
 /* v7.5.2 계정 저장: Firestore SDK(실시간 채널) 대신 REST 직접 요청 — 일부 브라우저·앱에서 'unavailable'(오프라인 판정)로 막히던 문제 회피.
    문서 users/{uid} = {json: 계정 데이터 문자열, at: 저장 시각} */
-const fsUrl=uid=>`https://firestore.googleapis.com/v1/projects/${FB_CONFIG.projectId}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
+const FS_DB='default';   // 이 프로젝트의 Firestore 데이터베이스 이름('(default)'이 아니라 'default'로 만들어짐)
+const fsUrl=uid=>`https://firestore.googleapis.com/v1/projects/${FB_CONFIG.projectId}/databases/${FS_DB}/documents/users/${encodeURIComponent(uid)}`;
 async function fsTok(){const u=ACC.auth&&ACC.auth.currentUser;if(!u)throw Object.assign(new Error('로그인 정보 없음'),{code:'unauthenticated'});return u.getIdToken()}
 async function fsErr(r){let j={};try{j=await r.json()}catch(e){}const m=(j.error&&j.error.message)||('HTTP '+r.status),st=(j.error&&j.error.status)||'';
   const code=/database.*(does not exist|not found)/i.test(m)?'no-database':st==='PERMISSION_DENIED'?'permission-denied':st==='UNAUTHENTICATED'?'unauthenticated':st?st.toLowerCase():'http-'+r.status;return Object.assign(new Error(m),{code})}
