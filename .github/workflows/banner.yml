@@ -12,6 +12,7 @@ on:
           # BANNER_OPTIONS_BEGIN
           - "kujaouk27 · '27 구자욱 스페셜"
           - "mlbasian · MLB Asian Special"
+          - "firebmlb03 · 파이어볼러"
           # BANNER_OPTIONS_END
       action:
         description: '할 일'

@@ -375,6 +375,14 @@
     if (!unique) { ctx.save(); hexPath(ctx, cx, cy, w * 0.86); ctx.clip(); ctx.fillStyle = linear(ctx, 0, cy - w * 0.6, 0, cy, [[0, 'rgba(255,255,255,.16)'], [1, 'rgba(255,255,255,0)']]); ctx.fillRect(cx - w, cy - w, 2 * w, w); ctx.restore(); }
   }
 
+  // 특성 배지 위치(개수에 따라 크기를 줄여 명판 위에 맞춤) — 등록 때 배지만 다시 그릴 때도 같은 값을 씀
+  function badgeLayout(n) {
+    let w = n >= 3 ? W * 0.12 : W * 0.14;
+    const hh = () => 2 * w / Math.sqrt(3), gap = 8, top = H * 0.49, maxB = PT - 10;
+    while (top + n * hh() + (n - 1) * gap > maxB && w > 50) w -= 2;
+    return Array.from({ length: n }, (_, i) => ({ cx: 95, cy: top + hh() / 2 + i * (hh() + gap), w }));
+  }
+
   // ---------- 본체 ----------
   function textMask(txt, font, size, maxW) {
     const c = cv(10, 10), x = c.getContext('2d'); x.font = `${font.replace('$', size)}`;
@@ -417,12 +425,7 @@
     }
     // 특성 배지
     const tr = (o.traits || []).filter(t => t && t.name);
-    if (tr.length) {
-      let w = tr.length >= 3 ? W * 0.12 : W * 0.14;
-      const hh = () => 2 * w / Math.sqrt(3), gap = 8, top = H * 0.49, maxB = PT - 10;
-      while (top + tr.length * hh() + (tr.length - 1) * gap > maxB && w > 50) w -= 2;
-      tr.forEach((t, i) => { const cy = top + hh() / 2 + i * (hh() + gap); drawBadge(ctx, 95, cy, w, t.unique, t.img); });
-    }
+    if (tr.length) badgeLayout(tr.length).forEach((b, i) => drawBadge(ctx, b.cx, b.cy, b.w, tr[i].unique, tr[i].img));
     // 명판 글자
     if (o.name) {
       const nm = textMask(o.name, `900 $px ${KRFONT}`, 54, 2 * (W / 2 - PL0) - 36);
@@ -438,5 +441,5 @@
     return { box: pl.box };
   }
 
-  g.CardRender = { W, H, DESIGNS, renderCard, alphaBox };
+  g.CardRender = { W, H, DESIGNS, renderCard, alphaBox, badgeLayout, drawBadge };
 })(window);
