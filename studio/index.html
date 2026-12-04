@@ -161,6 +161,8 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
         <button class="b" id="dlJpg">JPG 저장</button>
         <button class="b p" id="toBanner">배너에 담기 →</button>
       </div>
+      <div class="btns"><button class="b" id="newCard">＋ 새 카드</button></div>
+      <p class="hint" id="basketInfo"></p>
       <p class="hint">저장이 안 되면 아래 이미지를 길게 눌러 저장하세요.</p>
       <img id="outImg" class="outimg" alt="카드 이미지">
     </section>
@@ -172,6 +174,8 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
   <section>
     <h2>1. 담긴 스페셜 카드</h2>
     <div id="spList"><p class="hint">카드 제작 탭에서 '배너에 담기'를 누르면 여기에 쌓입니다. 첫 카드가 배너 대표 이미지(card.jpg)입니다.</p></div>
+    <div class="btns"><button class="b p" id="nextCard">＋ 다음 카드 만들기</button></div>
+    <p class="hint">'수정'을 누르면 그 카드를 카드 제작 탭으로 다시 불러옵니다. 맨 위 카드가 배너 대표 이미지예요(↑로 순서 변경).</p>
   </section>
   <section>
     <h2>2. 배너 정보</h2>
@@ -260,15 +264,20 @@ function hasAlpha(c) { const d = c.getContext('2d').getImageData(0, 0, c.width, 
 $('#photo').onchange = e => { const f = e.target.files[0]; if (f) usePhoto(f); };
 async function usePhoto(f) {
   try {
-    const im = await loadImg(f); const k = Math.min(1, MAXD / Math.max(im.width, im.height));
+    const im = await loadImg(f); setPhoto(im); markDirty();
+    toast('사진을 넣었어요'); $('#card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) { toast('사진을 열 수 없어요'); }
+}
+function setPhoto(im) {
+    const k = Math.min(1, MAXD / Math.max(im.width, im.height));
     src = newCanvas(Math.round(im.width * k), Math.round(im.height * k)); src.getContext('2d').drawImage(im, 0, 0, src.width, src.height);
     mask = newCanvas(src.width, src.height); const mx = mask.getContext('2d');
     if (hasAlpha(src)) { mx.drawImage(src, 0, 0); $('#cutMsg').textContent = '투명 배경 PNG — 그대로 씁니다.'; }
     else { mx.fillStyle = '#fff'; mx.fillRect(0, 0, mask.width, mask.height); $('#cutMsg').textContent = '배경을 지워 주세요: 자동 누끼 또는 지우개·탭 지우기.'; }
     hist = []; ed.width = src.width; ed.height = src.height; applyMask();
-    toast('사진을 넣었어요'); $('#card').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } catch (err) { toast('사진을 열 수 없어요'); }
 }
+function clearPhoto() { src = mask = cut = null; hist = []; ed.width = 10; ed.height = 10; ex.clearRect(0, 0, 10, 10); $('#photo').value = ''; $('#cutMsg').textContent = ''; }
+function loadUrl(u) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; }); }
 // 붙여넣기: ① 버튼(클립보드 읽기) ② 붙여넣기 칸·Ctrl+V(paste 이벤트) — 미리보기 화면 등 클립보드 읽기가 막힌 곳은 ②로
 const PASTE_HINT = $('#pasteBox').textContent;
 $('#pasteBtn').onclick = async () => {
@@ -322,7 +331,7 @@ function dab(x, y) {
 ed.addEventListener('pointerdown', e => {
   if (!mask) return; e.preventDefault(); ed.setPointerCapture(e.pointerId); const [x, y] = evPos(e); pushHist();
   if (mode === 'wand') { wand([[x | 0, y | 0]]); applyMask(); return; }
-  drawing = true; last = [x, y]; dab(x, y); applyMask();
+  drawing = true; last = [x, y]; dab(x, y); applyMask(); markDirty();
 });
 ed.addEventListener('pointermove', e => {
   if (!drawing) return; const [x, y] = evPos(e); const d = Math.hypot(x - last[0], y - last[1]), st = Math.max(1, d / 4);
@@ -461,7 +470,7 @@ $('#addTrait').onclick = () => { if (traitRows.length >= 4) return toast('특성
 // ---------------- 입력 저장 ----------------
 const FIELDS = ['design', 'ovr', 'pos', 'plName', 'plTeam', 'cardName', 'ptype', 'bhand', 'nat1', 'nat2', 'contact', 'power', 'speed', 'phand', 'arm', 'role', 'stuff', 'control', 'stamina', 'ars', 'bid', 'btitle', 'bsub', 'bsize', 'bstart', 'bend', 'bdays', 'blabels'];
 const saved = store.get('fields', {});
-FIELDS.forEach(id => { const el = $('#' + id); if (!el) return; if (saved[id] != null) el.value = saved[id]; el.addEventListener('input', () => { saved[id] = el.value; store.set('fields', saved); if (FIELDS.indexOf(id) < 5) schedule(); if ($('#tab-banner').style.display !== 'none') buildSpec(); }); el.addEventListener('change', () => el.dispatchEvent(new Event('input'))); });
+FIELDS.forEach(id => { const el = $('#' + id); if (!el) return; if (saved[id] != null) el.value = saved[id]; el.addEventListener('input', () => { saved[id] = el.value; store.set('fields', saved); if (CARD_FIELDS.includes(id)) markDirty(); if (FIELDS.indexOf(id) < 5) schedule(); if ($('#tab-banner').style.display !== 'none') buildSpec(); }); el.addEventListener('change', () => el.dispatchEvent(new Event('input'))); });
 function syncType() { const t = $('#ptype').value; $('#hitBox').style.display = t === 'P' ? 'none' : ''; $('#pitBox').style.display = t === 'H' ? 'none' : ''; }
 $('#ptype').addEventListener('change', syncType);
 
@@ -479,6 +488,7 @@ async function render() {
     });
   } catch (e) { console.error(e); }
   try { const m = $('#mini'); m.getContext('2d').drawImage($('#card'), 0, 0, m.width, m.height); } catch (e) {}
+  saveCurSoon();
   busy = false; if (again) { again = false; render(); }
 }
 function fileName(ext) { const n = ($('#cardName').value || $('#plName').value || 'card').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'card'; return `${n}.${ext}`; }
@@ -511,13 +521,70 @@ $('#toBanner').onclick = () => {
   const jpg = $('#card').toDataURL('image/jpeg', 0.85);
   const sp = { name, team: $('#plTeam').value.trim(), pos_label: $('#pos').value.trim().toUpperCase(), player: playerObj(),
     newUniques: traitRows.filter(t => t.name && t.isNew && t.unique).map(t => ({ name: t.name, effect: t.effect || '', icon: t.sym || '' })), jpg };
-  const i = SPECS.findIndex(x => x.name === name); if (i >= 0) SPECS[i] = sp; else SPECS.push(sp);
-  if (DATA.specials.includes(name)) toast(`'${name}'은 이미 게임에 있는 카드명이에요 — 기존 카드를 덮어쓰지 않게 이름을 확인하세요`); else toast(`${name} 담음 (${SPECS.length}장)`);
+  sp.snap = snapshot();
+  if (editIdx != null && SPECS[editIdx]) SPECS[editIdx] = sp;
+  else { const i = SPECS.findIndex(x => x.name === name); if (i >= 0) SPECS[i] = sp; else SPECS.push(sp); }
+  const was = editIdx; editIdx = null; dirty = false; saveSpecs(); saveCurSoon();
+  if (DATA.specials.includes(name)) toast(`'${name}'은 이미 게임에 있는 카드명이에요 — 기존 카드를 덮어쓰지 않게 이름을 확인하세요`);
+  else toast(was != null ? `${name} 수정 완료` : `${name} 담음 (${SPECS.length}장) — 다음 카드는 '＋ 다음 카드 만들기'`);
   drawSpecs(); $$('.tabs button')[1].click();
 };
+// ---- 여러 장: 새 카드·수정·순서, 기기 안 저장(IndexedDB) ----
+let editIdx = null, dirty = false, resetArm = 0;
+function markDirty() { dirty = true; }
+const CARD_FIELDS = ['design', 'ovr', 'pos', 'plName', 'plTeam', 'cardName', 'ptype', 'bhand', 'nat1', 'nat2', 'contact', 'power', 'speed', 'phand', 'arm', 'role', 'stuff', 'control', 'stamina', 'ars', 'sc', 'dx', 'dy'];
+const IDB = {
+  db: null,
+  open() { if (this.db) return this.db; return (this.db = new Promise((res, rej) => { const r = indexedDB.open('sig9studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+  async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); } catch (e) { return undefined; } },
+  async set(k, v) { try { const db = await this.open(); await new Promise(res => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = res; t.onabort = res; }); } catch (e) {} }
+};
+function snapshot() {
+  const f = {}; CARD_FIELDS.forEach(id => { const el = $('#' + id); if (el) f[id] = el.value; });
+  let logoData = null; try { if (!logoSel && logoImg && logoImg.toDataURL) logoData = logoImg.toDataURL('image/png'); } catch (e) {}
+  return { f, traits: JSON.parse(JSON.stringify(traitRows)), logoSel, logoData, cut: cut ? cut.toDataURL('image/png') : null, editIdx };
+}
+async function restore(sn) {
+  CARD_FIELDS.forEach(id => { const el = $('#' + id); if (el && sn.f && sn.f[id] != null) { el.value = sn.f[id]; saved[id] = sn.f[id]; } });
+  store.set('fields', saved); ['sc', 'dx', 'dy'].forEach(id => { $('#' + id + 'V').textContent = $('#' + id).value; }); syncType();
+  traitRows = sn.traits && sn.traits.length ? sn.traits : [{ name: '' }, { name: '' }]; drawTraits();
+  logoRaw = null; logoImg = null; logoSel = sn.logoSel || ''; store.set('logoSel', logoSel);
+  if (logoSel) pickLogo(logoSel, false); else if (sn.logoData) { try { logoImg = await loadUrl(sn.logoData); } catch (e) {} }
+  drawLogos();
+  if (sn.cut) { try { setPhoto(await loadUrl(sn.cut)); $('#cutMsg').textContent = '저장해 둔 누끼 사진이에요.'; } catch (e) { clearPhoto(); } } else clearPhoto();
+  schedule(); updateBasket();
+}
+function resetCard() {
+  CARD_FIELDS.forEach(id => { const el = $('#' + id); if (!el || id === 'design') return;
+    if (el.tagName === 'SELECT') el.selectedIndex = 0; else if (el.type === 'range') el.value = id === 'sc' ? 100 : 0; else el.value = '';
+    saved[id] = el.value; });
+  store.set('fields', saved); ['sc', 'dx', 'dy'].forEach(id => { $('#' + id + 'V').textContent = $('#' + id).value; }); syncType();
+  $('#statBox').open = false;
+  traitRows = [{ name: '' }, { name: '' }]; drawTraits();
+  logoSel = ''; logoImg = null; logoRaw = null; store.set('logoSel', ''); $('#logo').value = ''; $('#logoQ').value = ''; drawLogos();
+  clearPhoto(); editIdx = null; dirty = false; schedule(); updateBasket(); saveCurSoon();
+}
+function startNew() {
+  if (dirty && editIdx == null && (cut || $('#plName').value.trim()) && Date.now() - resetArm > 4000) { resetArm = Date.now(); return toast("아직 배너에 담지 않은 카드예요 — 한 번 더 누르면 지우고 새로 시작해요"); }
+  resetCard(); $$('.tabs button')[0].click(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast('새 카드 — 사진부터 넣어 주세요');
+}
+$('#newCard').onclick = startNew; $('#nextCard').onclick = startNew;
+function updateBasket() {
+  const n = SPECS.length, ed = editIdx != null && SPECS[editIdx];
+  $('#basketInfo').textContent = (n ? `배너에 담긴 카드 ${n}장` : '아직 담긴 카드가 없어요') + (ed ? ` · 지금 ${editIdx + 1}번째 카드(${SPECS[editIdx].name}) 수정 중` : '');
+  $('#toBanner').textContent = ed ? '수정 내용 담기 →' : '배너에 담기 →';
+}
+function saveSpecs() { IDB.set('specs', SPECS); updateBasket(); }
+let curT = 0; function saveCurSoon() { clearTimeout(curT); curT = setTimeout(() => { if (!drawing) IDB.set('cur', snapshot()); else saveCurSoon(); }, 1500); }
+function editCard(i) {
+  const s = SPECS[i]; if (!s || !s.snap) return toast('이 카드는 다시 불러올 수 없어요 — 새로 만들어 주세요');
+  editIdx = i; restore(s.snap).then(() => { editIdx = i; dirty = false; updateBasket(); });
+  $$('.tabs button')[0].click(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast(`${s.name} 수정 — 고친 뒤 '수정 내용 담기'`);
+}
 function drawSpecs() {
   const w = $('#spList'); w.innerHTML = '';
-  if (!SPECS.length) { w.innerHTML = '<p class="hint">카드 제작 탭에서 \'배너에 담기\'를 누르면 여기에 쌓입니다.</p>'; return; }
+  updateBasket();
+  if (!SPECS.length) { w.innerHTML = '<p class="hint">카드 제작 탭에서 \'배너에 담기\'를 누르면 여기에 쌓입니다.</p>'; $('#cardImgs').innerHTML = ''; return; }
   SPECS.forEach((s, i) => {
     const el = document.createElement('div'); el.className = 'sp';
     const im = document.createElement('img'); im.src = s.jpg; im.alt = s.name;
@@ -525,8 +592,12 @@ function drawSpecs() {
     const b = document.createElement('b'); b.textContent = `${i ? `card${i + 1}.jpg` : 'card.jpg'} · ${s.name}`;
     const p = document.createElement('div'); p.textContent = s.player.ref ? `기존 선수 — 특성 ${s.player.traits.join(', ') || '없음'} (능력치는 자비스가 DB에서)` : `${s.player.type === 'H' ? '타자' : s.player.twoWay ? '투타겸업' : '투수'} · 종합 ${s.player.ovr ?? '-'} · ${s.player.traits.join(', ')}`;
     t.append(b, p);
-    const x = document.createElement('button'); x.className = 'b'; x.textContent = '빼기'; x.onclick = () => { SPECS.splice(i, 1); drawSpecs(); buildSpec(); };
-    el.append(im, t, x); w.appendChild(el);
+    const bt = document.createElement('div'); bt.style.cssText = 'display:flex;flex-direction:column;gap:4px';
+    const mk = (label, fn) => { const x = document.createElement('button'); x.className = 'b'; x.type = 'button'; x.textContent = label; x.onclick = fn; bt.appendChild(x); };
+    mk('수정', () => editCard(i));
+    if (i) mk('↑', () => { [SPECS[i - 1], SPECS[i]] = [SPECS[i], SPECS[i - 1]]; if (editIdx === i) editIdx = i - 1; else if (editIdx === i - 1) editIdx = i; saveSpecs(); drawSpecs(); buildSpec(); });
+    mk('빼기', () => { SPECS.splice(i, 1); if (editIdx === i) editIdx = null; else if (editIdx > i) editIdx--; saveSpecs(); drawSpecs(); buildSpec(); });
+    el.append(im, t, bt); w.appendChild(el);
   });
   const ci = $('#cardImgs'); ci.innerHTML = '';
   SPECS.forEach((s, i) => { const f = document.createElement('figure'); f.style.margin = '0'; const im = document.createElement('img'); im.src = s.jpg; im.style.width = '100%'; im.style.borderRadius = '8px'; im.alt = i ? `card${i + 1}.jpg` : 'card.jpg';
@@ -610,7 +681,9 @@ $$('.tabs button').forEach(b => b.addEventListener('click', () => { if (b.datase
 (async () => {
   syncType();
   await loadData();
-  drawTraits(); drawGroups(); drawSpecs(); loadLogos();
+  drawTraits(); drawGroups(); loadLogos();
+  const sv = await IDB.get('specs'); if (Array.isArray(sv)) SPECS = sv; drawSpecs();
+  const cur = await IDB.get('cur'); if (cur && cur.f) { await restore(cur); editIdx = cur.editIdx != null && SPECS[cur.editIdx] ? cur.editIdx : null; updateBasket(); }
   try { await document.fonts.ready; await Promise.all(['900 60px Bitter', '900 50px "Noto Sans KR"', '500 30px "Noto Sans KR"'].map(f => document.fonts.load(f, '0123456789김병현ABC'))); } catch (e) {}
   render();
 })();
