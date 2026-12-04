@@ -355501,8 +355501,9 @@ function arsModal(i,kind){if(PlayerDB.api)return PlayerDB.open();i=i||0;if(kind=
 /* ===== 경기 전 선발 라인업·타순 직접 선택 ===== */
 const POSS={C:'포수','1B':'1루','2B':'2루','3B':'3루',SS:'유격',LF:'좌익',CF:'중견',RF:'우익',DH:'지명'};
 const fAvg=v=>{const n=parseFloat(v);return isFinite(n)?n.toFixed(3).replace(/^0/,''):'-'};
-/* v7.5 오버롤: 팀(구단·시즌)별 주요 18명(경기 수 상위 타자 10 + 투수 8)은 공·수·주 / 구위·제구·구속·내구성 반영,
-   나머지는 코어 스탯 두 개의 평균(타자 (컨택+파워)/2, 투수 (구속 환산+구위)/2). 구속 환산: 143km/h=50, 1km/h당 3점 */
+/* 오버롤 = Max(종합평가, 단순식 S). 종합평가는 팀(구단·시즌)별 주요 18명(경기 수 상위 타자 10 + 투수 8)과 고정 오버롤 없는 스페셜 카드만 계산
+   (공·수·주 / 구위·제구·구속·내구성 반영 후 리그 분포 보정), 나머지 선수는 종합평가를 0으로 봄.
+   S: 투수 (제구+구위)/2, 타자 (컨택+파워+0.4×주력)/2. 상한 99. 구속 환산(종합평가용): 143km/h=50, 1km/h당 3점 */
 const POS_DEF={C:3,SS:3,CF:2,'2B':1.5,'3B':1,RF:.5,LF:0,'1B':-1.5,DH:-2.5};
 const veloR=v=>clamp(Math.round(50+((+v||143)-143)*3),20,99);
 const KEY18=new Map();
@@ -355514,15 +355515,16 @@ const isPObj=d=>!!d&&(d.isP||d.type==='P'||(d.contact==null&&d.velo!=null));
 function maxVelo(d){const sp=matchSpecial(d.name,'P'),a=(sp&&sp.ars)||d.arsenal||d.ars||[];const v=a.map(x=>+x.v||0).filter(Boolean);return v.length?Math.max(...v):(+(sp||d).velo||0)}
 // 주요 선수 원점수 → 리그 전체 주요 선수 분포로 맞춤(타자·투수 같은 눈금: 평균 72, 표준편차 7)
 function ovrRaw(d,P,s){if(P){const st=+s.stuff||65,ct=+s.control||65,v=veloR(s.velo),sta=+s.stamina||60;return 0.42*st+0.33*ct+0.15*v+0.10*((s.role||d.role)==='SP'?sta:70)}
-  const c=+s.contact||55,p=+s.power||50,pos=(d.nat&&d.nat[0])||posCode(d.pos)||'DH';return 0.55*c+0.45*p+(spd(d)-55)*0.12+(POS_DEF[pos]||0)}
+  const c=+s.contact||55,p=+s.power||50,pos=(d.nat&&d.nat[0])||posCode(d.pos)||'DH';return 0.55*c+0.45*p+(spdRaw(d)-55)*0.12+(POS_DEF[pos]||0)}
 let OVR_CAL=null;
 function ovrCal(){if(OVR_CAL)return OVR_CAL;const A={H:[],P:[]};
   for(const [club,rows] of CLUB_ROWS){const ks=keySet(club);if(!ks)continue;rows.forEach(r=>{if(!ks.has(r.name))return;const P=!!r.isP,d=P?r:Object.assign({},r,{nat:r.nat&&r.nat.length?r.nat:natOf(r.name,r.pos,r.regPos)});A[P?'P':'H'].push(ovrRaw(d,P,r))})}
   const ms=a=>{const m=a.reduce((x,y)=>x+y,0)/(a.length||1),sd=Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(a.length||1))||1;return{m,sd}};
   return OVR_CAL={H:ms(A.H),P:ms(A.P)}}
 function ovrOf(d,club){if(!d)return 0;const P=isPObj(d),sp=matchSpecial(d.name,P?'P':'H');if(sp&&sp.ovr)return +sp.ovr;const s=sp||d,ks=keySet(club),key=!!sp||!!(ks&&ks.has(d.name));
-  if(!key)return P?Math.round((veloR(s.velo)+(+s.stuff||65))/2):Math.round(((+s.contact||55)+(+s.power||50))/2);
-  const c=ovrCal()[P?'P':'H'];return clamp(Math.round(72+(ovrRaw(d,P,s)-c.m)/c.sd*7),40,99)}
+  const S=P?((+s.control||65)+(+s.stuff||65))/2:((+s.contact||55)+(+s.power||50)+0.4*(sp&&sp.speed!=null&&sp.speed!==''?+sp.speed:spdRaw(d)))/2;
+  let tot=0;if(key){const c=ovrCal()[P?'P':'H'];tot=clamp(72+(ovrRaw(d,P,s)-c.m)/c.sd*7,40,99)}
+  return Math.min(99,Math.round(Math.max(tot,S)))}
 function posAbbr(d){if(isPObj(d))return d.cl?'CP':(d.role==='SP'?'SP':'RP');const n=(d.nat&&d.nat[0])||posCode(d.pos)||'DH';return n}
 const STATV=()=>Object.assign({b:'ovr',p:'ovr'},LS.get('dny_statview',{})||{});
 const STATL={ovr:'종합',c:'컨택',p:'파워',s:'주력',v:'구속',st:'구위',mv:'최고구속'};
@@ -355533,7 +355535,7 @@ function handK(d,P){if(P){const sp=matchSpecial(d.name,'P');return((HAND_OVR['p:
 // 선수 칸: 1줄 이름(스페셜은 금색), 2줄 좌/우 + 특성 아이콘
 function nameCell(d,P,extra){const sp=d.special||!!matchSpecial(d.name,P?'P':'H');return`<div class="nm2"><b class="${sp?'spn':''}">${esc(d.name)}</b><span>${handK(d,P)}${extra?' '+extra:''} ${tIcons(d)}</span></div>`}
 function statViewModal(){const v=STATV(),seg=(k,opts)=>`<div class="seg" data-sv="${k}">${opts.map(o=>`<button data-v="${o}" class="${v[k]===o?'on':''}">${STATL[o]}</button>`).join('')}</div>`;
-  modal(`<h3>인게임 능력치 표시</h3><p class="note">라인업·타순 화면의 '능력치' 칸에 보일 값을 골라요. 종합 = 오버롤.</p>
+  modal(`<h3>인게임 능력치 표시</h3><p class="note">라인업·타순 화면의 '능력치' 칸에 보일 값을 골라요. 종합 = 오버롤(종합평가와 단순식 중 큰 값, 단순식은 투수 (제구+구위)/2, 타자 (컨택+파워+0.4×주력)/2).</p>
    <h4>타자</h4>${seg('b',['ovr','c','p','s'])}<h4>투수</h4>${seg('p',['ovr','v','st','mv'])}<div class="row"><button class="btn sm" id="svC">닫기</button></div>`,el=>{
    el.querySelectorAll('[data-sv]').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=STATV();o[g.dataset.sv]=b.dataset.v;LS.set('dny_statview',o);statViewModal()});el.querySelector('#svC').onclick=closeModal})}
 function hView(d){const sp=matchSpecial(d.name,'H');return{c:sp?+sp.contact:+d.contact||0,p:sp?+sp.power:+d.power||0,avg:sp?'-':fAvg(d.avg),hr:sp?'-':(d.hr??'-'),sp:!!sp}}
@@ -356298,7 +356300,8 @@ const SPD_POS={CF:68,SS:64,'2B':61,LF:57,RF:55,'3B':50,'1B':40,C:34,DH:42};
 function spdBase(b){if(!b)return 50;let h=7;for(const ch of String(b.name))h=(h*31+ch.charCodeAt(0))>>>0;
   const p0=(b.nat&&b.nat[0])||(typeof posCode==='function'&&posCode(b.pos))||b.pos;let v=(SPD_POS[p0]??50)-((b.power||52)-52)*0.35+((b.contact||58)-58)*0.15+((h%13)-6);
   if(hasTrait(b,'대도'))v+=12;if(hasTrait(b,'바람의아들'))v+=15;return Math.round(clamp(v,20,99))}
-function spd(b){if(!b)return 50;let o=PlayerDB.matches(b)?b.speed:SPD_OVR[b.name];if((o==null||o==='')&&b.speed0!=null)o=b.speed0;const v=(o!=null&&o!==''?+o:spdBase(b))+(hasTrait(b,'청라의 맛')&&cheongnaLate()?10:0);return(typeof nexT==='function'&&G)?clamp(v+NEX_S[nexT(b)]+SBJ_S[sbjN(b)],20,99):v}
+function spdRaw(b){if(!b)return 50;let o=PlayerDB.matches(b)?b.speed:SPD_OVR[b.name];if((o==null||o==='')&&b.speed0!=null)o=b.speed0;return o!=null&&o!==''?+o:spdBase(b)}   // 경기 중 보너스 없는 기본 주력(오버롤 계산용)
+function spd(b){if(!b)return 50;const v=spdRaw(b)+(hasTrait(b,'청라의 맛')&&cheongnaLate()?10:0);return(typeof nexT==='function'&&G)?clamp(v+NEX_S[nexT(b)]+SBJ_S[sbjN(b)],20,99):v}
 const NEX_S=[0,0,5,2,2];
 const spK=b=>(spd(b)-55)/45;   // 55=보통, 100이면 +1
 const csD=()=>(fieldTeam().lineup.some(x=>x&&x.pos==='C'&&hasTrait(x,'철통 보안'))?0.1:0)+(hasTrait(fieldTeam().pitcher,'수비왕')?.10:0);   // 철통 보안 포수
