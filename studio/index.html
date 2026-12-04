@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>시그니처 나인 · 카드·배너 스튜디오</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bitter@5/900.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-kr@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-kr@5/900.css">
+<style>
+:root{--bg:#0f1115;--pn:#181b22;--ln:#2a2f3a;--tx:#ece8df;--mu:#9aa1ad;--ac:#f0b43c;--ac2:#ff8a30;--ok:#59c97a;--er:#ff6b5b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:#0b0d10ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--ln);padding:10px 14px 0}
+h1{font-size:17px;margin:0 0 8px;letter-spacing:-.2px}h1 small{color:var(--mu);font-weight:400;font-size:12px;margin-left:6px}
+.tabs{display:flex;gap:4px}.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:var(--mu);padding:8px;font:inherit;font-weight:700}
+.tabs button.on{color:var(--ac);border-color:var(--ac)}
+main{max-width:1100px;margin:0 auto;padding:12px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:14px;align-items:start}
+@media (max-width:860px){.cols{grid-template-columns:1fr}.prev{order:-1}}
+section{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:12px}
+section h2{font-size:14px;margin:0 0 10px;color:var(--ac)}
+label{display:block;font-size:12px;color:var(--mu);margin:8px 0 3px}
+input,select,textarea{width:100%;background:#0f1218;color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:8px 9px;font:inherit}
+textarea{min-height:70px;resize:vertical;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace}
+input[type=checkbox],input[type=radio]{width:auto;margin:0 4px 0 0;vertical-align:middle}
+input[type=range]{padding:0;accent-color:var(--ac)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:0}
+.row .n{flex:0 0 92px}
+button.b{background:#232834;color:var(--tx);border:1px solid #39404e;border-radius:9px;padding:9px 12px;font:inherit;font-weight:600;cursor:pointer}
+button.b:active{transform:translateY(1px)}button.b.p{background:linear-gradient(#f4c35a,#d8902a);color:#1b1206;border-color:#b07418}
+button.b.on{outline:2px solid var(--ac)}button.b:disabled{opacity:.45}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.btns .b{flex:1 1 auto}
+.hint{font-size:12px;color:var(--mu);margin:6px 0 0}.err{color:var(--er)}.okc{color:var(--ok)}
+.prev{position:sticky;top:96px}
+#card{width:100%;height:auto;display:block;border-radius:10px;background:#000;box-shadow:0 8px 30px #0008}
+.edw{position:relative;border-radius:10px;overflow:hidden;background:repeating-conic-gradient(#2a2e36 0 25%,#1d2027 0 50%) 0 0/18px 18px}
+#ed{width:100%;height:auto;display:block;touch-action:none;cursor:crosshair}
+.trait{border:1px solid var(--ln);border-radius:10px;padding:8px;margin-top:8px}
+.trait .row{align-items:center}.trait .uq{flex:0 0 auto;font-size:13px;color:var(--tx)}
+.trait .d{font-size:12px;color:var(--mu);margin-top:4px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;max-height:150px;overflow:auto;margin-top:6px}
+.gal button{background:#0f1218;border:1px solid var(--ln);border-radius:6px;padding:2px;cursor:pointer}.gal button.on{border-color:var(--ac)}
+.gal img{width:100%;display:block}
+details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;font-size:14px}
+.sp{display:flex;gap:10px;align-items:center;border:1px solid var(--ln);border-radius:10px;padding:8px;margin-top:8px}
+.sp img{width:64px;border-radius:6px}.sp .t{flex:1;font-size:13px}.sp .t b{display:block;font-size:14px}
+.grp{border:1px solid var(--ln);border-radius:10px;padding:8px;margin-top:8px}
+.tl{max-height:210px;overflow:auto;border:1px solid var(--ln);border-radius:8px;padding:6px;margin-top:6px;font-size:13px;columns:2;column-gap:10px}
+@media (max-width:480px){.tl{columns:1}}
+.tl .s{column-span:all;color:var(--ac);font-weight:700;margin:4px 0 2px}
+.tl label{display:block;margin:0;color:var(--tx);font-size:13px;break-inside:avoid}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222a;backdrop-filter:blur(6px);border:1px solid var(--ln);padding:9px 14px;border-radius:10px;font-size:14px;z-index:20;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+.outimg{width:100%;border-radius:8px;margin-top:8px;display:none}
+.pill{display:inline-block;border:1px solid var(--ln);border-radius:20px;padding:2px 8px;font-size:12px;color:var(--mu);margin:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>시그니처 나인 · 카드·배너 스튜디오<small id="dataInfo">데이터 불러오는 중…</small></h1>
+  <div class="tabs"><button class="on" data-tab="card">① 카드 제작</button><button data-tab="banner">② 배너 구성</button></div>
+</header>
+<main>
+<!-- ================= 카드 ================= -->
+<div id="tab-card" class="cols">
+  <div>
+    <section>
+      <h2>1. 선수 사진·누끼</h2>
+      <input type="file" id="photo" accept="image/*">
+      <p class="hint">배경을 지운 PNG를 올리면 그대로 씁니다. 일반 사진은 아래 도구로 배경을 지우세요.</p>
+      <div class="btns">
+        <button class="b p" id="autoCut">자동 누끼(AI)</button>
+        <button class="b" id="edgeCut">가장자리 배경색 지우기</button>
+        <button class="b" id="resetCut">원본으로</button>
+      </div>
+      <div class="btns">
+        <button class="b on" data-mode="erase">지우개</button>
+        <button class="b" data-mode="restore">복원 붓</button>
+        <button class="b" data-mode="wand">탭해서 같은 색 지우기</button>
+        <button class="b" id="undo">되돌리기</button>
+      </div>
+      <div class="row"><div><label>붓 크기 <span id="bsV">30</span></label><input type="range" id="bs" min="4" max="120" value="30"></div>
+        <div><label>색 허용 범위 <span id="tolV">38</span></label><input type="range" id="tol" min="5" max="120" value="38"></div></div>
+      <p class="hint" id="cutMsg"></p>
+      <div class="edw" style="margin-top:8px"><canvas id="ed" width="10" height="10"></canvas></div>
+    </section>
+    <section>
+      <h2>2. 카드 정보</h2>
+      <div class="row">
+        <div><label>디자인</label><select id="design"><option value="B">B 뎀벨레(스페셜)</option><option value="A">A 메시(스페셜)</option><option value="C">C 라이스(스페셜)</option><option value="D">D 야말(스페셜)</option><option value="base">일반(구자욱 카드)</option></select></div>
+        <div class="n"><label>종합 능력치</label><input id="ovr" inputmode="numeric" value="105"></div>
+        <div class="n"><label>포지션</label><input id="pos" value="CP" placeholder="CP, DH/SP"></div>
+      </div>
+      <div class="row">
+        <div><label>카드명(게임 표시·배너용)</label><input id="cardName" placeholder="'02 김병현"></div>
+        <div><label>선수 이름(명판 1행)</label><input id="name" value="" placeholder="김병현"></div>
+        <div><label>소속팀 영문 정식 명칭(명판 2행)</label><input id="team" value="" placeholder="Arizona Diamondbacks"></div>
+      </div>
+      <label>특성 (위에서 아래 순서, 최대 3개 + 고유 1개 — 게임 특성 이름에서 고름)</label>
+      <div id="traits"></div>
+      <div class="btns"><button class="b" id="addTrait">특성 칸 추가</button></div>
+      <label>팀 로고</label>
+      <input type="file" id="logo" accept="image/*">
+      <div class="row"><label style="margin:6px 0"><input type="checkbox" id="logoKey" checked>로고 단색 배경 자동 제거</label></div>
+    </section>
+    <section>
+      <h2>3. 위치·크기</h2>
+      <div class="row">
+        <div><label>크기 <span id="scV">100</span>%</label><input type="range" id="sc" min="50" max="200" value="100"></div>
+        <div><label>좌우 <span id="dxV">0</span></label><input type="range" id="dx" min="-40" max="40" value="0"></div>
+        <div><label>상하 <span id="dyV">0</span></label><input type="range" id="dy" min="-40" max="40" value="0"></div>
+      </div>
+      <p class="hint">기본 위치는 머리 꼭대기가 카드 높이 10% 지점, 하반신은 명판 뒤로 갑니다.</p>
+    </section>
+    <section>
+      <details id="statBox"><summary>4. 선수 능력치 (새 선수일 때 — 배너 등록용)</summary>
+        <div class="row">
+          <div><label>형태</label><select id="ptype"><option value="P">투수</option><option value="H">타자</option><option value="TW">투타겸업(투수+타자)</option></select></div>
+        </div>
+        <div id="hitBox">
+          <div class="row">
+            <div><label>타격 손</label><select id="bhand"><option value="R">우타</option><option value="L">좌타</option><option value="S">양타</option></select></div>
+            <div><label>주 포지션</label><input id="nat1" placeholder="DH"></div>
+            <div><label>부 포지션</label><input id="nat2" placeholder="LF"></div>
+          </div>
+          <div class="row"><div><label>컨택</label><input id="contact" inputmode="numeric"></div><div><label>파워</label><input id="power" inputmode="numeric"></div><div><label>주력</label><input id="speed" inputmode="numeric"></div></div>
+        </div>
+        <div id="pitBox">
+          <div class="row">
+            <div><label>던지는 손</label><select id="phand"><option value="R">우투</option><option value="L">좌투</option></select></div>
+            <div><label>투구 폼</label><select id="arm"><option value="over">오버핸드</option><option value="three">스리쿼터</option><option value="side">사이드암</option><option value="under">언더핸드</option></select></div>
+            <div><label>보직</label><select id="role"><option value="SP">선발</option><option value="RP">구원·마무리</option></select></div>
+          </div>
+          <div class="row"><div><label>구위</label><input id="stuff" inputmode="numeric"></div><div><label>제구</label><input id="control" inputmode="numeric"></div><div><label>체력</label><input id="stamina" inputmode="numeric"></div></div>
+          <label>구종과 평균 구속 (예: 포심 155, 스위퍼 145, 스플리터 132)</label><input id="ars">
+        </div>
+        <p class="hint">기존 선수(서버 DB·기존 스페셜)라면 비워 두세요. 자비스가 등록할 때 DB에서 찾고 바뀐 점만 반영합니다.</p>
+      </details>
+    </section>
+  </div>
+  <div class="prev">
+    <section>
+      <canvas id="card" width="727" height="982"></canvas>
+      <div class="btns">
+        <button class="b p" id="dlPng">PNG 저장</button>
+        <button class="b" id="dlJpg">JPG 저장</button>
+        <button class="b p" id="toBanner">배너에 담기 →</button>
+      </div>
+      <p class="hint">저장이 안 되면 아래 이미지를 길게 눌러 저장하세요.</p>
+      <img id="outImg" class="outimg" alt="카드 이미지">
+    </section>
+  </div>
+</div>
+
+<!-- ================= 배너 ================= -->
+<div id="tab-banner" style="display:none">
+  <section>
+    <h2>1. 담긴 스페셜 카드</h2>
+    <div id="spList"><p class="hint">카드 제작 탭에서 '배너에 담기'를 누르면 여기에 쌓입니다. 첫 카드가 배너 대표 이미지(card.jpg)입니다.</p></div>
+  </section>
+  <section>
+    <h2>2. 배너 정보</h2>
+    <div class="row">
+      <div><label>배너 ID (영문 소문자·숫자)</label><input id="bid" placeholder="kimbh02"><p class="hint" id="bidMsg"></p></div>
+      <div><label>제목</label><input id="btitle" placeholder="'02 김병현 스페셜"></div>
+    </div>
+    <div class="row">
+      <div><label>부제</label><input id="bsub" placeholder="애리조나 · 단독 배너"></div>
+      <div class="n"><label>총 장수</label><input id="bsize" inputmode="numeric" value="100"></div>
+    </div>
+    <div class="row">
+      <div><label>시작일</label><input id="bstart" type="date"></div>
+      <div><label>종료일 (비우면 상시)</label><input id="bend" type="date"></div>
+      <div class="n"><label>기간(일)</label><input id="bdays" inputmode="numeric" placeholder="7"></div>
+    </div>
+    <label>프로모션 이름표 (쉼표로 구분 — 고유 기술이 앞)</label><input id="blabels">
+  </section>
+  <section>
+    <h2>3. 구성팩 (위 그룹부터 차례로 채움)</h2>
+    <div id="groups"></div>
+    <div class="btns"><button class="b" id="addGrp">그룹 추가</button></div>
+    <p class="hint" id="poolMsg"></p>
+  </section>
+  <section>
+    <h2>4. 내보내기</h2>
+    <div class="btns">
+      <button class="b p" id="dlSpec">spec.json 저장</button>
+      <button class="b" id="dlCards">카드 이미지 저장</button>
+      <button class="b p" id="copyAsk">자비스 등록 문장 복사</button>
+    </div>
+    <label>spec.json</label><textarea id="specOut" rows="12" readonly></textarea>
+    <label>자비스에게 보낼 문장 (spec.json·카드 이미지와 함께 첨부)</label><textarea id="askOut" rows="8" readonly></textarea>
+  </section>
+</div>
+</main>
+<div class="toast" id="toast"></div>
+<script src="card-render.js?v=1"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); };
+const REPO = 'seung000313-oss/Bb';
+const store = { get(k, d) { try { const v = localStorage.getItem('studio_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem('studio_' + k, JSON.stringify(v)); } catch (e) {} } };
+
+// ---------------- 데이터 ----------------
+let DATA = { traits: [], teams: [], banners: [], specials: [] }, HEX = {};
+const TRAIT = n => DATA.traits.find(t => t.name === n);
+async function loadData() {
+  const urls = ['studio-data.json', `https://cdn.jsdelivr.net/gh/${REPO}@main/studio/studio-data.json`];
+  for (const u of urls) {
+    try { const r = await fetch(u, { cache: 'no-store' }); /* no-store: 게임 서비스 워커 저장본을 거치지 않고 항상 최신 */ if (!r.ok) continue; const d = await r.json(); if (!d || !Array.isArray(d.traits)) continue; DATA = d; break; } catch (e) {}
+  }
+  try {  // 게임의 특성 아이콘 정의(같은 저장소 index.html에서 뽑은 코드)를 그대로 실행해 HEX_SYM을 얻는다
+    const f = new Function('esc', 'UNIQUE_T', 'TRAIT_ENGINE', String(DATA.iconsJs || '') + ';return typeof HEX_SYM!=="undefined"?HEX_SYM:{};');
+    HEX = f(x => String(x), [], {}) || {};
+  } catch (e) { HEX = {}; }
+  $('#dataInfo').textContent = DATA.traits.length ? `특성 ${DATA.traits.length} · 팀 ${DATA.teams.length} · 배너 ${DATA.banners.length} (${DATA.built || ''})` : '데이터를 못 불러왔어요(오프라인) — 특성 아이콘 없이 그립니다';
+  const dl = document.createElement('datalist'); dl.id = 'traitList';
+  DATA.traits.forEach(t => { const o = document.createElement('option'); o.value = t.name; o.label = (t.unique ? '고유 · ' : '') + (t.role === 'P' ? '투수' : t.role === 'B' ? '투타' : '타자'); dl.appendChild(o); });
+  document.body.appendChild(dl);
+}
+const symCache = {};
+function symImage(sym) {
+  if (!sym || !HEX[sym]) return Promise.resolve(null);
+  if (symCache[sym]) return symCache[sym];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 110" width="400" height="440"><defs><linearGradient id="gf" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset=".5" stop-color="#e2bd5c"/><stop offset="1" stop-color="#9c7425"/></linearGradient></defs>${HEX[sym].replace(/GOLDFILL/g, 'url(#gf)')}</svg>`;
+  return (symCache[sym] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }));
+}
+
+// ---------------- 탭 ----------------
+$$('.tabs button').forEach(b => b.onclick = () => { $$('.tabs button').forEach(x => x.classList.toggle('on', x === b)); $('#tab-card').style.display = b.dataset.tab === 'card' ? '' : 'none'; $('#tab-banner').style.display = b.dataset.tab === 'banner' ? '' : 'none'; if (b.dataset.tab === 'banner') buildSpec(); });
+
+// ---------------- 누끼 편집기 ----------------
+const MAXD = 1400;
+let src = null, mask = null, cut = null, hist = [], mode = 'erase';
+const ed = $('#ed'), ex = ed.getContext('2d');
+function newCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function loadImg(file) { return new Promise((res, rej) => { const u = URL.createObjectURL(file); const i = new Image(); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = rej; i.src = u; }); }
+function hasAlpha(c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] < 250) n++; return n > d.length / 16 * 0.03; }
+$('#photo').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const im = await loadImg(f); const k = Math.min(1, MAXD / Math.max(im.width, im.height));
+    src = newCanvas(Math.round(im.width * k), Math.round(im.height * k)); src.getContext('2d').drawImage(im, 0, 0, src.width, src.height);
+    mask = newCanvas(src.width, src.height); const mx = mask.getContext('2d');
+    if (hasAlpha(src)) { mx.drawImage(src, 0, 0); $('#cutMsg').textContent = '투명 배경 PNG — 그대로 씁니다.'; }
+    else { mx.fillStyle = '#fff'; mx.fillRect(0, 0, mask.width, mask.height); $('#cutMsg').textContent = '배경을 지워 주세요: 자동 누끼 또는 지우개·탭 지우기.'; }
+    hist = []; ed.width = src.width; ed.height = src.height; applyMask();
+  } catch (err) { toast('사진을 열 수 없어요'); }
+};
+function applyMask() {
+  if (!src) return;
+  cut = newCanvas(src.width, src.height); const c = cut.getContext('2d');
+  c.drawImage(src, 0, 0); c.globalCompositeOperation = 'destination-in'; c.drawImage(mask, 0, 0);
+  ex.clearRect(0, 0, ed.width, ed.height); ex.globalAlpha = 0.18; ex.drawImage(src, 0, 0); ex.globalAlpha = 1; ex.drawImage(cut, 0, 0);
+  schedule();
+}
+function pushHist() { if (!mask) return; hist.push(mask.getContext('2d').getImageData(0, 0, mask.width, mask.height)); if (hist.length > 15) hist.shift(); }
+$('#undo').onclick = () => { const h = hist.pop(); if (h) { mask.getContext('2d').putImageData(h, 0, 0); applyMask(); } };
+$('#resetCut').onclick = () => { if (!mask) return; pushHist(); const m = mask.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.fillStyle = '#fff'; m.fillRect(0, 0, mask.width, mask.height); applyMask(); };
+$$('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; $$('[data-mode]').forEach(x => x.classList.toggle('on', x === b)); });
+['bs', 'tol', 'sc', 'dx', 'dy'].forEach(id => $('#' + id).addEventListener('input', () => { $('#' + id + 'V').textContent = $('#' + id).value; if (['sc', 'dx', 'dy'].includes(id)) schedule(); }));
+function evPos(e) { const r = ed.getBoundingClientRect(); return [(e.clientX - r.left) * ed.width / r.width, (e.clientY - r.top) * ed.height / r.height]; }
+let drawing = false, last = null;
+function dab(x, y) {
+  const m = mask.getContext('2d'), R = +$('#bs').value * ed.width / Math.max(320, ed.getBoundingClientRect().width);
+  const gr = m.createRadialGradient(x, y, R * 0.55, x, y, R); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  m.globalCompositeOperation = mode === 'erase' ? 'destination-out' : 'source-over'; m.fillStyle = gr; m.beginPath(); m.arc(x, y, R, 0, Math.PI * 2); m.fill();
+}
+ed.addEventListener('pointerdown', e => {
+  if (!mask) return; e.preventDefault(); ed.setPointerCapture(e.pointerId); const [x, y] = evPos(e); pushHist();
+  if (mode === 'wand') { wand([[x | 0, y | 0]]); applyMask(); return; }
+  drawing = true; last = [x, y]; dab(x, y); applyMask();
+});
+ed.addEventListener('pointermove', e => {
+  if (!drawing) return; const [x, y] = evPos(e); const d = Math.hypot(x - last[0], y - last[1]), st = Math.max(1, d / 4);
+  for (let i = 1; i <= st; i++) dab(last[0] + (x - last[0]) * i / st, last[1] + (y - last[1]) * i / st); last = [x, y]; applyMask();
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => ed.addEventListener(t, () => { drawing = false; }));
+function wand(seeds) {
+  const w = src.width, h = src.height, sd = src.getContext('2d').getImageData(0, 0, w, h).data, md = mask.getContext('2d').getImageData(0, 0, w, h);
+  const tol = +$('#tol').value, seen = new Uint8Array(w * h), q = [];
+  seeds.forEach(([x, y]) => { if (x >= 0 && y >= 0 && x < w && y < h) q.push([y * w + x, y * w + x]); });
+  while (q.length) {
+    const [p, s0] = q.pop(); if (seen[p]) continue;
+    const dr = sd[p * 4] - sd[s0 * 4], dg = sd[p * 4 + 1] - sd[s0 * 4 + 1], db = sd[p * 4 + 2] - sd[s0 * 4 + 2];
+    if (Math.sqrt(dr * dr + dg * dg + db * db) > tol) continue;
+    seen[p] = 1; md.data[p * 4 + 3] = 0;
+    const x = p % w, y = (p / w) | 0, nb = s => q.push([s, s0]);   // 시작 색과 비교(번짐 방지)
+    if (x > 0) nb(p - 1); if (x < w - 1) nb(p + 1); if (y > 0) nb(p - w); if (y < h - 1) nb(p + w);
+  }
+  mask.getContext('2d').putImageData(md, 0, 0);
+}
+$('#edgeCut').onclick = () => {
+  if (!src) return toast('먼저 사진을 올려 주세요'); pushHist();
+  const w = src.width, h = src.height, seeds = [], step = Math.max(4, Math.round(Math.min(w, h) / 60));
+  for (let x = 0; x < w; x += step) { seeds.push([x, 0], [x, h - 1]); } for (let y = 0; y < h; y += step) { seeds.push([0, y], [w - 1, y]); }
+  wand(seeds); applyMask();
+};
+$('#autoCut').onclick = async () => {
+  if (!src) return toast('먼저 사진을 올려 주세요');
+  const msg = $('#cutMsg'); msg.textContent = 'AI 누끼 모델을 불러오는 중… (처음 한 번 수십 MB, 1분 안팎)'; $('#autoCut').disabled = true;
+  try {
+    const mod = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm');
+    const blob = await new Promise(r => src.toBlob(r, 'image/png'));
+    let out = null, lastErr = null;
+    for (const cfg of [{ publicPath: 'https://cdn.jsdelivr.net/npm/@imgly/background-removal-data@1.4.5/dist/' }, {}]) {
+      try { out = await mod.removeBackground(blob, Object.assign({ progress: (k, c, t) => { msg.textContent = `AI 누끼 준비 ${Math.round(c / Math.max(1, t) * 100)}%`; } }, cfg)); break; } catch (e) { lastErr = e; }
+    }
+    if (!out) throw lastErr || new Error('fail');
+    const im = await loadImg(out); pushHist();
+    const m = mask.getContext('2d'); m.globalCompositeOperation = 'copy'; m.drawImage(im, 0, 0, mask.width, mask.height); m.globalCompositeOperation = 'source-over';
+    applyMask(); msg.textContent = 'AI 누끼 완료 — 남은 부분은 지우개·복원 붓으로 다듬으세요.';
+  } catch (e) { msg.innerHTML = '<span class="err">자동 누끼를 불러오지 못했어요(네트워크·브라우저 제한).</span> 지우개·탭 지우기로 지우거나, 배경을 지운 PNG를 올려 주세요.'; }
+  $('#autoCut').disabled = false;
+};
+
+// ---------------- 로고 ----------------
+let logoImg = null, logoRaw = null;
+$('#logo').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { logoRaw = await loadImg(f); makeLogo(); } catch (err) { toast('로고를 열 수 없어요'); } };
+$('#logoKey').onchange = makeLogo;
+function makeLogo() {
+  if (!logoRaw) return; const k = Math.min(1, 600 / Math.max(logoRaw.width, logoRaw.height));
+  const c = newCanvas(Math.round(logoRaw.width * k), Math.round(logoRaw.height * k)), x = c.getContext('2d'); x.drawImage(logoRaw, 0, 0, c.width, c.height);
+  if ($('#logoKey').checked && !hasAlpha(c)) {
+    const d = x.getImageData(0, 0, c.width, c.height), p = d.data, w = c.width, h = c.height, cs = [0, w - 1, (h - 1) * w, h * w - 1].map(i => [p[i * 4], p[i * 4 + 1], p[i * 4 + 2]]);
+    const bg = cs.reduce((a, v) => a.map((s, i) => s + v[i] / 4), [0, 0, 0]);
+    for (let i = 0; i < w * h; i++) { const dd = Math.hypot(p[i * 4] - bg[0], p[i * 4 + 1] - bg[1], p[i * 4 + 2] - bg[2]); if (dd < 40) p[i * 4 + 3] = 0; else if (dd < 70) p[i * 4 + 3] = Math.round((dd - 40) / 30 * 255); }
+    x.putImageData(d, 0, 0);
+  }
+  // 여백 잘라내기
+  const d = x.getImageData(0, 0, c.width, c.height).data; let t = c.height, b = -1, l = c.width, r = -1;
+  for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) if (d[(y * c.width + i) * 4 + 3] > 20) { t = Math.min(t, y); b = Math.max(b, y); l = Math.min(l, i); r = Math.max(r, i); }
+  if (b < 0) { logoImg = null; return schedule(); }
+  logoImg = newCanvas(r - l + 1, b - t + 1); logoImg.getContext('2d').drawImage(c, l, t, r - l + 1, b - t + 1, 0, 0, r - l + 1, b - t + 1); schedule();
+}
+
+// ---------------- 특성 ----------------
+let traitRows = store.get('traits', [{ name: '' }, { name: '' }]);
+const SYMS = () => Object.keys(HEX).filter(k => k !== '_');
+function traitEl(t, i) {
+  const el = document.createElement('div'); el.className = 'trait';
+  el.innerHTML = `<div class="row"><input class="tn" list="traitList" placeholder="특성 이름 ${i + 1}"><label class="uq"><input type="checkbox" class="tu">고유</label><button class="b tx" title="빼기">✕</button></div>
+  <div class="d"></div><div class="nw" style="display:none"><label>새 고유 기술 효과(수치까지 — 자비스가 엔진에 구현)</label><input class="te"><label>임시 아이콘(등록 때 새로 그림)</label><div class="gal"></div></div>`;
+  const tn = el.querySelector('.tn'), tu = el.querySelector('.tu'), te = el.querySelector('.te');
+  tn.value = t.name || ''; tu.checked = !!t.unique; te.value = t.effect || '';
+  const refresh = () => {
+    const k = TRAIT(tn.value.trim()); t.name = tn.value.trim();
+    if (k) { t.unique = k.unique; tu.checked = k.unique; tu.disabled = true; t.sym = k.sym; t.isNew = false; }
+    else { tu.disabled = false; t.unique = tu.checked; t.isNew = !!t.name; }
+    t.effect = te.value;
+    el.querySelector('.d').textContent = k ? (k.unique ? '고유 기술 · ' : '') + k.desc : (t.name ? (t.unique ? '게임에 없는 새 고유 기술 — 효과를 적고 임시 아이콘을 고르세요.' : '게임에 없는 이름 — 엔진에 있는 이름으로 고르거나 고유 기술로 체크하세요.') : '');
+    el.querySelector('.nw').style.display = !k && t.name && t.unique ? '' : 'none';
+    store.set('traits', traitRows); schedule();
+  };
+  tn.addEventListener('input', refresh); tu.addEventListener('change', refresh); te.addEventListener('input', refresh);
+  el.querySelector('.tx').onclick = () => { traitRows.splice(traitRows.indexOf(t), 1); drawTraits(); schedule(); };
+  const gal = el.querySelector('.gal');
+  el.querySelector('summary');
+  setTimeout(async () => {
+    for (const s of SYMS()) {
+      const b = document.createElement('button'); b.type = 'button'; b.title = s; if (t.sym === s && t.isNew) b.classList.add('on');
+      const im = await symImage(s); if (im) b.appendChild(im.cloneNode());
+      b.onclick = () => { t.sym = s; gal.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); store.set('traits', traitRows); schedule(); };
+      gal.appendChild(b);
+    }
+  });
+  refresh(); return el;
+}
+function drawTraits() { const w = $('#traits'); w.innerHTML = ''; traitRows.forEach((t, i) => w.appendChild(traitEl(t, i))); store.set('traits', traitRows); }
+$('#addTrait').onclick = () => { if (traitRows.length >= 4) return toast('특성은 일반 3개 + 고유 1개까지예요'); traitRows.push({ name: '' }); drawTraits(); };
+
+// ---------------- 입력 저장 ----------------
+const FIELDS = ['design', 'ovr', 'pos', 'name', 'team', 'cardName', 'ptype', 'bhand', 'nat1', 'nat2', 'contact', 'power', 'speed', 'phand', 'arm', 'role', 'stuff', 'control', 'stamina', 'ars', 'bid', 'btitle', 'bsub', 'bsize', 'bstart', 'bend', 'bdays', 'blabels'];
+const saved = store.get('fields', {});
+FIELDS.forEach(id => { const el = $('#' + id); if (!el) return; if (saved[id] != null) el.value = saved[id]; el.addEventListener('input', () => { saved[id] = el.value; store.set('fields', saved); if (FIELDS.indexOf(id) < 5) schedule(); if ($('#tab-banner').style.display !== 'none') buildSpec(); }); el.addEventListener('change', () => el.dispatchEvent(new Event('input'))); });
+function syncType() { const t = $('#ptype').value; $('#hitBox').style.display = t === 'P' ? 'none' : ''; $('#pitBox').style.display = t === 'H' ? 'none' : ''; }
+$('#ptype').addEventListener('change', syncType);
+
+// ---------------- 렌더 ----------------
+let tmr = 0, busy = false, again = false;
+function schedule() { clearTimeout(tmr); tmr = setTimeout(render, 120); }
+async function render() {
+  if (busy) { again = true; return; } busy = true;
+  try {
+    const traits = [];
+    for (const t of traitRows.filter(t => t.name)) traits.push({ name: t.name, unique: !!t.unique, img: await symImage(t.sym) });
+    await CardRender.renderCard($('#card'), {
+      design: $('#design').value, ovr: $('#ovr').value.trim(), pos: $('#pos').value.trim(), name: $('#name').value.trim(), team: $('#team').value.trim(),
+      player: cut, logo: logoImg, traits, adjust: { scale: +$('#sc').value, dx: +$('#dx').value, dy: +$('#dy').value }, seed: 7
+    });
+  } catch (e) { console.error(e); }
+  busy = false; if (again) { again = false; render(); }
+}
+function fileName(ext) { const n = ($('#cardName').value || $('#name').value || 'card').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'card'; return `${n}.${ext}`; }
+function saveBlob(blob, name) { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+function showOut(url) { const o = $('#outImg'); o.src = url; o.style.display = 'block'; }
+$('#dlPng').onclick = () => $('#card').toBlob(b => { saveBlob(b, fileName('png')); showOut(URL.createObjectURL(b)); }, 'image/png');
+$('#dlJpg').onclick = () => $('#card').toBlob(b => { saveBlob(b, fileName('jpg')); showOut(URL.createObjectURL(b)); }, 'image/jpeg', 0.85);
+
+// ---------------- 배너 ----------------
+let SPECS = [];   // {name, team, pos_label, player, newUniques, jpg(dataURL)}
+const num = v => { const n = +String(v).trim(); return String(v).trim() === '' || !isFinite(n) ? null : n; };
+function playerObj() {
+  const t = $('#ptype').value, tr = traitRows.filter(x => x.name).map(x => x.name), o = { ovr: num($('#ovr').value) };
+  const has = ids => ids.some(id => $('#' + id).value.trim() !== '');
+  if (!has(['contact', 'power', 'speed', 'stuff', 'control', 'stamina', 'ars'])) return { ref: true, traits: tr, ovr: o.ovr };  // 기존 선수: 자비스가 DB에서 찾음
+  const ars = $('#ars').value.split(/[,，]/).map(s => s.trim()).filter(Boolean).map(s => { const m = s.match(/^(.*?)[\s:]*([\d.]+)\s*(km\/h)?$/); return m ? { n: m[1].trim(), v: +m[2] } : { n: s }; });
+  const pos1 = ($('#nat1').value || String($('#pos').value).split('/')[0] || 'DH').trim().toUpperCase();
+  const nat = [pos1, $('#nat2').value.trim().toUpperCase()].filter(Boolean);
+  if (t === 'H') return { type: 'H', hand: $('#bhand').value, pos: pos1, nat, contact: num($('#contact').value), power: num($('#power').value), speed: num($('#speed').value), ovr: o.ovr, traits: tr };
+  const p = { type: 'P', role: $('#role').value, hand: $('#phand').value, arm: $('#arm').value, velo: ars.length ? Math.max(...ars.map(a => a.v || 0)) : null, stuff: num($('#stuff').value), control: num($('#control').value), stamina: num($('#stamina').value), ars, ovr: o.ovr, traits: tr };
+  if (t === 'TW') Object.assign(p, { twoWay: true, bhand: $('#bhand').value, pos: pos1, nat, contact: num($('#contact').value), power: num($('#power').value), speed: num($('#speed').value) });
+  return p;
+}
+$('#toBanner').onclick = () => {
+  const name = ($('#cardName').value || '').trim() || (`'${String(new Date().getFullYear()).slice(2)} ${$('#name').value.trim()}`);
+  if (!$('#name').value.trim()) return toast('선수 이름을 먼저 적어 주세요');
+  const jpg = $('#card').toDataURL('image/jpeg', 0.85);
+  const sp = { name, team: $('#team').value.trim(), pos_label: $('#pos').value.trim().toUpperCase(), player: playerObj(),
+    newUniques: traitRows.filter(t => t.name && t.isNew && t.unique).map(t => ({ name: t.name, effect: t.effect || '', icon: t.sym || '' })), jpg };
+  const i = SPECS.findIndex(x => x.name === name); if (i >= 0) SPECS[i] = sp; else SPECS.push(sp);
+  if (DATA.specials.includes(name)) toast(`'${name}'은 이미 게임에 있는 카드명이에요 — 기존 카드를 덮어쓰지 않게 이름을 확인하세요`); else toast(`${name} 담음 (${SPECS.length}장)`);
+  drawSpecs(); $$('.tabs button')[1].click();
+};
+function drawSpecs() {
+  const w = $('#spList'); w.innerHTML = '';
+  if (!SPECS.length) { w.innerHTML = '<p class="hint">카드 제작 탭에서 \'배너에 담기\'를 누르면 여기에 쌓입니다.</p>'; return; }
+  SPECS.forEach((s, i) => {
+    const el = document.createElement('div'); el.className = 'sp';
+    const im = document.createElement('img'); im.src = s.jpg; im.alt = s.name;
+    const t = document.createElement('div'); t.className = 't';
+    const b = document.createElement('b'); b.textContent = `${i ? `card${i + 1}.jpg` : 'card.jpg'} · ${s.name}`;
+    const p = document.createElement('div'); p.textContent = s.player.ref ? `기존 선수 — 특성 ${s.player.traits.join(', ') || '없음'} (능력치는 자비스가 DB에서)` : `${s.player.type === 'H' ? '타자' : s.player.twoWay ? '투타겸업' : '투수'} · 종합 ${s.player.ovr ?? '-'} · ${s.player.traits.join(', ')}`;
+    t.append(b, p);
+    const x = document.createElement('button'); x.className = 'b'; x.textContent = '빼기'; x.onclick = () => { SPECS.splice(i, 1); drawSpecs(); buildSpec(); };
+    el.append(im, t, x); w.appendChild(el);
+  });
+}
+
+// 구성팩 그룹
+let GROUPS = store.get('groups', [{ teams: [], rule: 'fill', n: 10, unique: true, only: '', exclude: '' }]);
+function seasonsOf() { const m = new Map(); DATA.teams.forEach(t => { const k = t.season || '기타'; if (!m.has(k)) m.set(k, []); m.get(k).push(t); }); return m; }
+function grpEl(g, gi) {
+  const el = document.createElement('div'); el.className = 'grp';
+  el.innerHTML = `<div class="row"><div><label>규칙</label><select class="gr"><option value="all">그 팀 선수 전원</option><option value="count">무작위 n명</option><option value="fill">총 장수까지 남은 칸 채우기</option></select></div>
+   <div class="n gnw"><label>n명</label><input class="gn" inputmode="numeric"></div>
+   <div><label>타자·투수</label><select class="go"><option value="">모두</option><option value="타자">타자만</option><option value="투수">투수만</option></select></div></div>
+   <label><input type="checkbox" class="gu">한 사람당 1장(이미 들어간 선수는 건너뜀)</label>
+   <label>제외할 선수(쉼표)</label><input class="gx" placeholder="예: 김병현">
+   <label>팀 고르기 <span class="cnt"></span> <input class="gf" placeholder="검색: 2014, KIA, 넥센…" style="margin-top:4px"></label><div class="tl"></div>
+   <div class="btns"><button class="b gdel">그룹 삭제</button></div>`;
+  const q = c => el.querySelector(c);
+  q('.gr').value = g.rule; q('.gn').value = g.n; q('.gu').checked = g.unique; q('.go').value = g.only; q('.gx').value = g.exclude;
+  const sync = () => { g.rule = q('.gr').value; g.n = num(q('.gn').value) || 0; g.unique = q('.gu').checked; g.only = q('.go').value; g.exclude = q('.gx').value; q('.gnw').style.display = g.rule === 'count' ? '' : 'none';
+    const n = DATA.teams.filter(t => g.teams.includes(t.key)).reduce((a, t) => a + t.n, 0); q('.cnt').textContent = `— ${g.teams.length}팀 · 선수 약 ${n}명`; store.set('groups', GROUPS); buildSpec(); };
+  ['.gr', '.gn', '.gu', '.go', '.gx'].forEach(c => q(c).addEventListener('input', sync)); q('.gu').addEventListener('change', sync); q('.gr').addEventListener('change', sync);
+  const tl = q('.tl');
+  const drawList = () => {
+    const f = q('.gf').value.trim().toLowerCase(); tl.innerHTML = '';
+    for (const [season, ts] of seasonsOf()) {
+      const vis = ts.filter(t => !f || t.key.toLowerCase().includes(f) || String(season).includes(f) || String(t.group || '').toLowerCase().includes(f)); if (!vis.length) continue;
+      const h = document.createElement('div'); h.className = 's'; h.textContent = `${season}`; tl.appendChild(h);
+      vis.forEach(t => { const l = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.checked = g.teams.includes(t.key);
+        c.onchange = () => { if (c.checked) g.teams.push(t.key); else g.teams = g.teams.filter(k => k !== t.key); sync(); };
+        l.append(c, document.createTextNode(`${t.key}${t.season === 2026 ? ' (2026)' : ''} · ${t.n}명`)); tl.appendChild(l); });
+    }
+  };
+  q('.gf').addEventListener('input', drawList); drawList();
+  q('.gdel').onclick = () => { GROUPS.splice(gi, 1); drawGroups(); buildSpec(); };
+  sync(); return el;
+}
+function drawGroups() { const w = $('#groups'); w.innerHTML = ''; GROUPS.forEach((g, i) => w.appendChild(grpEl(g, i))); store.set('groups', GROUPS); }
+$('#addGrp').onclick = () => { GROUPS.push({ teams: [], rule: 'fill', n: 10, unique: true, only: '', exclude: '' }); drawGroups(); };
+
+function ymd(d) { return d.toISOString().slice(0, 10); }
+if (!$('#bstart').value) $('#bstart').value = ymd(new Date(Date.now() + 9 * 3600e3));
+$('#bdays').addEventListener('input', () => { const n = num($('#bdays').value), s = $('#bstart').value; if (n && s) { $('#bend').value = ymd(new Date(new Date(s).getTime() + n * 864e5)); saved.bend = $('#bend').value; store.set('fields', saved); buildSpec(); } });
+function buildSpec() {
+  const id = $('#bid').value.trim(), bm = $('#bidMsg');
+  if (!id) bm.textContent = ''; else if (!/^[a-z0-9]+$/.test(id)) bm.innerHTML = '<span class="err">영문 소문자·숫자만 쓸 수 있어요</span>';
+  else if (DATA.banners.some(b => b.id === id)) bm.innerHTML = '<span class="err">이미 있는 배너 ID예요</span>'; else bm.innerHTML = '<span class="okc">사용할 수 있어요</span>';
+  const labels = $('#blabels').value.trim() ? $('#blabels').value.split(',').map(s => s.trim()).filter(Boolean)
+    : [...new Set([...SPECS.flatMap(s => (s.player.traits || []).filter(t => (TRAIT(t) && TRAIT(t).unique) || s.newUniques.some(u => u.name === t))), ...SPECS.flatMap(s => s.player.traits || [])])];
+  const start = $('#bstart').value || null, size = num($('#bsize').value) || 100;
+  const spec = { id: id || 'banner', title: $('#btitle').value.trim() || (SPECS[0] ? `${SPECS[0].name} 스페셜` : ''), sub: $('#bsub').value.trim(), start, end: $('#bend').value || null,
+    size, seed: start ? +start.replace(/-/g, '') : 0, img: 'card.jpg', labels,
+    special: SPECS.map((s, i) => { const o = { name: s.name, team: s.team, img: i ? `card${i + 1}.jpg` : 'card.jpg' }; if (s.pos_label) o.pos_label = s.pos_label; if (!s.player.ref) o.player = s.player; return o; }),
+    normal: GROUPS.filter(g => g.teams.length).map(g => { const o = { teams: g.teams.slice() }; if (g.rule === 'all') o.all = true; else if (g.rule === 'count') o.count = g.n; else o.fill = true; if (g.unique) o.unique_player = true; if (g.only) o.only = g.only; const ex = g.exclude.split(',').map(s => s.trim()).filter(Boolean); if (ex.length) o.exclude = ex; return o; }) };
+  $('#specOut').value = JSON.stringify(spec, null, 1);
+  const refs = SPECS.filter(s => s.player.ref), news = SPECS.flatMap(s => s.newUniques.map(u => ({ ...u, who: s.name })));
+  const lines = [`자비스, 시그니처 나인(저장소 ${REPO})에 새 가챠 배너를 등록해 줘. 첨부한 spec.json과 카드 이미지(${SPECS.map((s, i) => i ? `card${i + 1}.jpg` : 'card.jpg').join(', ') || 'card.jpg'})를 Banner/${spec.id}/에 넣는다.`,
+    'Prompt/배너 제작 프롬프트.md의 규칙과 2단계 3)~8)을 따르고, 버전 업데이트는 하지 않는다. 카드 이미지는 카드·배너 스튜디오에서 만들었으므로 자르기·아이콘 교체는 생략한다.'];
+  if (refs.length) lines.push(`- 기존 선수: ${refs.map(s => `${s.name}(특성 ${s.player.traits.join('·')}, 종합 ${s.player.ovr ?? '-'})`).join(', ')} — 서버 DB·기존 스페셜에서 능력치를 찾고 특성 등 바뀐 점만 반영해 spec.json의 player를 채운다.`);
+  news.forEach(u => lines.push(`- 새 고유 기술 '${u.name}'(${u.who}): ${u.effect || '(효과를 적어 주세요)'} — 엔진·아이콘·traits.js·traits.csv에 추가하고 시뮬레이션으로 확인한다(임시 아이콘: ${u.icon || '없음'}, 카드 배지와 같은 그림으로 새로 그림).`));
+  lines.push('- 끝나면 python3 tools/build_studio_data.py로 스튜디오 데이터도 갱신한다.');
+  $('#askOut').value = lines.join('\n');
+  const groupsOk = GROUPS.some(g => g.teams.length && g.rule === 'fill');
+  $('#poolMsg').textContent = groupsOk ? '' : '마지막 그룹을 "남은 칸 채우기"로 두면 총 장수를 정확히 맞출 수 있어요.';
+  return spec;
+}
+$('#dlSpec').onclick = () => saveBlob(new Blob([$('#specOut').value + '\n'], { type: 'application/json' }), 'spec.json');
+$('#dlCards').onclick = async () => { if (!SPECS.length) return toast('담긴 카드가 없어요'); for (const [i, s] of SPECS.entries()) { const b = await (await fetch(s.jpg)).blob(); saveBlob(b, i ? `card${i + 1}.jpg` : 'card.jpg'); await new Promise(r => setTimeout(r, 400)); } };
+$('#copyAsk').onclick = async () => { const t = $('#askOut').value; try { await navigator.clipboard.writeText(t); toast('복사했어요'); } catch (e) { $('#askOut').select(); document.execCommand('copy'); toast('복사했어요'); } };
+
+// ---------------- 시작 ----------------
+(async () => {
+  syncType();
+  await loadData();
+  drawTraits(); drawGroups(); drawSpecs();
+  try { await document.fonts.ready; await Promise.all(['900 60px Bitter', '900 50px "Noto Sans KR"', '500 30px "Noto Sans KR"'].map(f => document.fonts.load(f, '0123456789김병현ABC'))); } catch (e) {}
+  render();
+})();
+</script>
+</body>
+</html>
