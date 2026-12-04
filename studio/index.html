@@ -17,7 +17,9 @@ h1{font-size:17px;margin:0 0 8px;letter-spacing:-.2px}h1 small{color:var(--mu);f
 .tabs button.on{color:var(--ac);border-color:var(--ac)}
 main{max-width:1100px;margin:0 auto;padding:12px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:14px;align-items:start}
-@media (max-width:860px){.cols{grid-template-columns:1fr}.prev{order:-1}}
+@media (max-width:860px){.cols{grid-template-columns:1fr}.prev{order:-1}#card{max-width:300px;margin:0 auto}h1 small{display:block;margin:2px 0 0}}
+#mini{position:fixed;right:12px;bottom:14px;width:96px;height:auto;border-radius:6px;box-shadow:0 4px 18px #000c;z-index:15;display:none;cursor:pointer;border:1px solid #39404e}
+@media (max-width:860px){#mini.on{display:block}}
 section{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:12px}
 section h2{font-size:14px;margin:0 0 10px;color:var(--ac)}
 label{display:block;font-size:12px;color:var(--mu);margin:8px 0 3px}
@@ -32,12 +34,12 @@ button.b:active{transform:translateY(1px)}button.b.p{background:linear-gradient(
 button.b.on{outline:2px solid var(--ac)}button.b:disabled{opacity:.45}
 .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.btns .b{flex:1 1 auto}
 .hint{font-size:12px;color:var(--mu);margin:6px 0 0}.err{color:var(--er)}.okc{color:var(--ok)}
-.prev{position:sticky;top:96px}
+@media (min-width:861px){.prev{position:sticky;top:96px}}
 #card{width:100%;height:auto;display:block;border-radius:10px;background:#000;box-shadow:0 8px 30px #0008}
 .edw{position:relative;border-radius:10px;overflow:hidden;background:repeating-conic-gradient(#2a2e36 0 25%,#1d2027 0 50%) 0 0/18px 18px}
 #ed{width:100%;height:auto;display:block;touch-action:none;cursor:crosshair}
 .trait{border:1px solid var(--ln);border-radius:10px;padding:8px;margin-top:8px}
-.trait .row{align-items:center}.trait .uq{flex:0 0 auto;font-size:13px;color:var(--tx)}
+.trait .row{align-items:center}.trait .tx{flex:0 0 44px;padding:9px 0}.trait .uq{flex:0 0 auto;font-size:13px;color:var(--tx)}
 .trait .d{font-size:12px;color:var(--mu);margin-top:4px}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;max-height:150px;overflow:auto;margin-top:6px}
 .gal button{background:#0f1218;border:1px solid var(--ln);border-radius:6px;padding:2px;cursor:pointer}.gal button.on{border-color:var(--ac)}
@@ -197,6 +199,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
   </section>
 </div>
 </main>
+<canvas id="mini" width="146" height="197" title="미리보기로 이동"></canvas>
 <div class="toast" id="toast"></div>
 <script src="card-render.js?v=1"></script>
 <script>
@@ -395,6 +398,7 @@ async function render() {
       player: cut, logo: logoImg, traits, adjust: { scale: +$('#sc').value, dx: +$('#dx').value, dy: +$('#dy').value }, seed: 7
     });
   } catch (e) { console.error(e); }
+  try { const m = $('#mini'); m.getContext('2d').drawImage($('#card'), 0, 0, m.width, m.height); } catch (e) {}
   busy = false; if (again) { again = false; render(); }
 }
 function fileName(ext) { const n = ($('#cardName').value || $('#name').value || 'card').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'card'; return `${n}.${ext}`; }
@@ -516,6 +520,10 @@ async function copyText(el) { const t = el.value; try { await navigator.clipboar
 $('#copyAsk').onclick = () => copyText($('#askOut'));
 $('#copySpec').onclick = () => copyText($('#specOut'));
 
+// 휴대폰: 큰 미리보기가 화면 밖으로 나가면 오른쪽 아래 작은 미리보기를 띄움(누르면 큰 카드로 이동)
+try { new IntersectionObserver(es => es.forEach(e => $('#mini').classList.toggle('on', !e.isIntersecting && $('#tab-card').style.display !== 'none'))).observe($('#card')); } catch (e) {}
+$('#mini').onclick = () => $('#card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+$$('.tabs button').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab !== 'card') $('#mini').classList.remove('on'); }));
 // ---------------- 시작 ----------------
 (async () => {
   syncType();
