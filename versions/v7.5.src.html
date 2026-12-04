@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#103e43">
 <title>시그니처 나인</title>
+<style>html,body{background:#061517;margin:0}#boot{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#061517;color:#ffe066;font:22px sans-serif;letter-spacing:.06em}#boot.off{display:none}</style>
 <link rel="stylesheet" href="../assets/player-db-editor.css?v=1">
 <link rel="manifest" href="../manifest.json"><meta name="theme-color" content="#0f3b40">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="시그니처 나인">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="../icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -356,6 +357,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 </style>
 </head>
 <body>
+<div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
     <div class="logo">시그니처<span>나인</span><small class="ver">v7.5</small></div>
@@ -2474,10 +2476,18 @@ function endGame(){setTimeout(()=>{sfxJingle('end');crowdCheer(0.8,4)},300);try{
    <div class="row"><button class="btn sm" id="bxB">타자 기록</button><button class="btn sm" id="bxP">투수 기록</button><button class="btn sm gray" id="lg">문자 중계</button></div>
    <div class="row">${G.draft?'<span class="note">드래프트 경기는 누적 기록에서 제외됩니다.</span>':'<button class="btn gold" id="sv">💾 기록 저장</button>'}<button class="btn gray" id="cr">누적 기록실</button></div>
    <div class="row">${G.ps||(typeof PSG!=='undefined'&&PSG)?'<button class="btn gold" id="psGo2">🍂 가을야구 대진표</button>':'<button class="btn" id="again">다시 하기</button>'}</div>
-   <div class="row"><button class="btn gray" id="toStart">시작 화면으로</button></div>`,el=>{const ag=el.querySelector('#again');if(ag)ag.onclick=showSetup;const pg=el.querySelector('#psGo2');if(pg)pg.onclick=()=>psBracket();el.querySelector('#toStart').onclick=showStart;el.querySelector('#lg').onclick=logModal;
+   <div class="row"><button class="btn gray" id="toStart">시작 화면으로</button></div>`,el=>{const ag=el.querySelector('#again');if(ag)ag.onclick=()=>afterGame('setup');const pg=el.querySelector('#psGo2');if(pg)pg.onclick=()=>psBracket();el.querySelector('#toStart').onclick=()=>afterGame('start');el.querySelector('#lg').onclick=logModal;
      el.querySelector('#bxB').onclick=()=>boxModal('bat');el.querySelector('#bxP').onclick=()=>boxModal('pit');el.querySelector('#cr').onclick=()=>careerModal('bat');
      const sv=el.querySelector('#sv');if(!sv)return;const mark=()=>{sv.textContent=CLOUD.ok?'☁ 자동 저장됨 ✓':'자동 저장됨 ✓';sv.disabled=true};if(G.saved)mark();
      sv.onclick=()=>{if(saveCareer()){mark();showBanner('기록 저장 완료','ball','누적 기록실에서 확인')}}}),900)}
+/* 경기를 마치고 다음 화면으로 갈 때 페이지를 새로 열어 메모리를 비움(PvP 연결·가을야구 진행 중엔 제외). 기록·계정 저장이 끝난 뒤 '로딩 중..' 화면으로 새로고침 */
+function afterGame(to){const go=()=>to==='setup'?showSetup():showStart();
+  if(MODE==='pvp'||NET.on||(G&&G.ps)||(typeof PSG!=='undefined'&&PSG))return go();
+  try{const{sp,names,club,first,innings,rosters,csvTarget}=S;sessionStorage.setItem('dny_reload',JSON.stringify({to,minor:MINOR,S:{sp,names,club,first,innings,rosters,csvTarget}}))}catch(e){return go()}
+  $('#boot').classList.remove('off');flushSaves().then(()=>location.reload())}
+async function flushSaves(){const end=Date.now()+4000,wait=ms=>new Promise(r=>setTimeout(r,ms));
+  try{if(typeof ACC!=='undefined'&&ACC.saveT){clearTimeout(ACC.saveT);ACC.saveT=0;if(ACC.uid&&ACC.db&&!ACC.err&&typeof fsSet==='function')await Promise.race([fsSet(ACC.uid,JSON.parse(JSON.stringify(ACC.d))).catch(()=>{}),wait(4000)])}}catch(e){}
+  while(Date.now()<end&&typeof CLOUD!=='undefined'&&Object.values(CLOUD.busy||{}).some(Boolean))await wait(100)}
 function boxModal(kind){modal(`<h3>${kind==='bat'?'타자 기록':'투수 기록'}</h3>
    ${[G.away,G.home].map(t=>`<h4>${esc(t.name)}</h4>${kind==='bat'?batTable(t):pitchTable(t)}`).join('')}
    ${kind==='pit'?'<p class="note">결과: 승·패·세(세이브)·홀(홀드). 누적은 저장한 경기 기준이에요.</p>':''}
@@ -3914,9 +3924,11 @@ $('#btnPitch').addEventListener('pointerdown',e=>{e.preventDefault();doPitch()})
 window.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(e.code==='Space'){e.preventDefault();doSwing()}else if(e.code==='Enter'||e.code==='KeyP'){e.preventDefault();doPitch()}});
 window.addEventListener('resize',resize);try{new ResizeObserver(()=>{const r=cv.getBoundingClientRect();if(Math.abs(r.width-W)>0.5||Math.abs(r.height-H)>0.5)resize()}).observe(cv)}catch(e){}
 ['#cardP','#cardB'].forEach(id=>$(id).addEventListener('click',e=>{if(G&&e.target.closest('.nm,.hexes')){const o=id==='#cardP'?fieldTeam().pitcher:curBatter(),n=traitsOf(o).length;if(n>1){T_IDX[o.name]=((T_IDX[o.name]||0)+1)%n;updateHUD();return}}st.cardRt=!st.cardRt;updateHUD()}));cv=$('#cv');ctx=cv.getContext('2d');bg=document.createElement('canvas');bgctx=bg.getContext('2d');
-resize();updateHUD();loadDefaultDB().then(()=>{if(!PlayerDB.managed){
+resize();updateHUD();loadDefaultDB().then(()=>{$('#boot').classList.add('off');if(!PlayerDB.managed){
     overlay('<h3>선수 DB를 열 수 없습니다</h3><p>'+esc(PlayerDB.error)+'</p><button class="btn" id="retryDB">다시 시도</button>',el=>el.querySelector('#retryDB').onclick=()=>location.reload());return
   }updateHUD();showStart();recFromHash();
+  {let RL=null;try{RL=JSON.parse(sessionStorage.getItem('dny_reload')||'null');sessionStorage.removeItem('dny_reload')}catch(e){}   // 경기 후 새로고침: 고르던 화면과 팀 설정으로 복귀
+   if(RL&&!liveInfo()){try{if(RL.S)Object.assign(S,RL.S)}catch(e){}if(RL.to==='setup'){setMinor(!!RL.minor);showSetup()}}}
   const L=liveInfo();if(L){const g=L.g,a=g.away,h=g.home;
     modal(`<h3>진행 중이던 경기</h3><p class="note" style="font-size:16px">${esc(a.name)} <b>${tot(a)}</b> : <b>${tot(h)}</b> ${esc(h.name)}<br>${g.inning}회${g.half?'말':'초'} ${g.outs}아웃</p>
       <p class="note">페이지가 다시 열려도 경기는 타석마다 자동 저장돼요.</p>
@@ -3925,6 +3937,7 @@ resize();updateHUD();loadDefaultDB().then(()=>{if(!PlayerDB.managed){
       el.querySelector('#lv0').onclick=()=>{try{localStorage.removeItem(LIVE_KEY)}catch(e){};closeModal()}})}});cloudInit();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{bgKey=''});
 requestAnimationFrame(frame);
+setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
 <script src="../assets/gacha.js?v=7.5.5"></script>
 </body>
