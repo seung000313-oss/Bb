@@ -2823,14 +2823,20 @@ function careerModal(tab){const C=loadCareer();if(tab)CS.tab=tab;tab=CS.tab;
 const REC_BASE=(/^https?:$/.test(location.protocol)&&!/claude|localhost|127\.0\.0\.1/.test(location.hostname))?location.origin+location.pathname:'https://claude.ai/artifact/4C9RojgQTjxeijB9vQ4MF8';
 const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const ub64=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
-async function pipeBytes(u8,stream){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer())}
+async function pipeBytes(u8,stream,limit=Infinity){const input=new Blob([u8]).stream().pipeThrough(stream);
+  if(limit===Infinity)return new Uint8Array(await new Response(input).arrayBuffer());
+  const reader=input.getReader(),parts=[];let length=0;
+  try{for(;;){const{done,value}=await reader.read();if(done)break;length+=value.length;if(length>limit){await reader.cancel();throw Error('Record is too large')}parts.push(value)}}finally{reader.releaseLock()}
+  const output=new Uint8Array(length);let offset=0;for(const part of parts){output.set(part,offset);offset+=part.length}return output}
 async function encRec(d){const raw=new TextEncoder().encode(JSON.stringify(d));
   try{return 'z'+b64u(await pipeBytes(raw,new CompressionStream('deflate-raw')))}catch(e){return 'j'+b64u(raw)}}
 async function decRec(txt){txt=(txt||'').trim();if(!txt)return null;
-  try{const m=txt.match(/rec=([A-Za-z0-9_-]+)/);let d;
-    if(m){const c=m[1],u=ub64(c.slice(1));d=JSON.parse(new TextDecoder().decode(c[0]==='z'?await pipeBytes(u,new DecompressionStream('deflate-raw')):u))}
-    else d=JSON.parse(txt);
-    return d&&d.careerVersion===2&&d.bat&&d.pit?d:null}catch(e){return null}}
+  try{if(txt.length>2000000)return null;const m=txt.match(/rec=([A-Za-z0-9_-]+)/);let d;
+    const parse=s=>JSON.parse(s,(k,v)=>{if(['__proto__','constructor','prototype'].includes(k))throw Error('Invalid record key');return v});
+    if(m){const c=m[1],u=ub64(c.slice(1));d=parse(new TextDecoder().decode(c[0]==='z'?await pipeBytes(u,new DecompressionStream('deflate-raw'),2000000):u))}
+    else d=parse(txt);
+    const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+    return d&&d.careerVersion===2&&Number.isSafeInteger(d.games)&&d.games>=0&&obj(d.bat)&&obj(d.pit)&&(!d.tg||obj(d.tg))&&(!d.imp||Array.isArray(d.imp))&&(!d.champs||Array.isArray(d.champs))?d:null}catch(e){return null}}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){}
   try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
 async function recFromHash(){if(!/rec=/.test(location.hash))return;const d=await decRec(location.hash);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
@@ -2857,28 +2863,29 @@ function mergeCareer(d){const C=careerAdd(loadCareer(),d);if(C)setCareer(C);retu
 const CAR={uid:null,ready:false,err:'',t:0};
 const careerSt=()=>typeof ACC==='undefined'||!ACC.uid?'guest':CAR.uid===ACC.uid&&CAR.ready?'acc':CAR.err&&CAR.err!=='불러오는 중'?'err':'load';
 const b64s=u8=>{const t=b64u(u8).replace(/-/g,'+').replace(/_/g,'/');return t+'==='.slice((t.length+3)%4)};
-async function fsGetCareer(uid){let r;try{r=await fetch(fsUrl(uid)+'?mask.fieldPaths=careerZ&mask.fieldPaths=career',{headers:{Authorization:'Bearer '+await fsTok()}})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}
+async function fsGetCareer(uid){let r;try{r=await fsRequest(uid,'?mask.fieldPaths=careerZ&mask.fieldPaths=career')}catch(e){throw Object.assign(new Error(e.message),{code:e.code||'network'})}
   if(r.status===404){const e=await fsErr(r);if(e.code==='no-database')throw e;return null}if(!r.ok)throw await fsErr(r);
   const f=(await r.json()).fields||{};
   if(f.careerZ&&f.careerZ.bytesValue)return JSON.parse(new TextDecoder().decode(await pipeBytes(ub64(f.careerZ.bytesValue),new DecompressionStream('gzip'))));
   if(f.career&&f.career.stringValue)return JSON.parse(f.career.stringValue);return null}
-async function fsSetCareer(uid,C){const txt=JSON.stringify(C),fields={careerAt:{integerValue:String(Date.now())}};
+async function fsSetCareer(uid,C){const epoch=ACC.epoch,txt=JSON.stringify(C),fields={careerAt:{integerValue:String(Date.now())}};
   try{if(typeof CompressionStream==='undefined')throw 0;fields.careerZ={bytesValue:b64s(await pipeBytes(new TextEncoder().encode(txt),new CompressionStream('gzip')))}}catch(e){fields.career={stringValue:txt}}
+  if(!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'account-changed'});
   const q='?updateMask.fieldPaths=careerZ&updateMask.fieldPaths=career&updateMask.fieldPaths=careerAt';let r;
-  try{r=await fetch(fsUrl(uid)+q,{method:'PATCH',headers:{Authorization:'Bearer '+await fsTok(),'Content-Type':'application/json'},body:JSON.stringify({fields})})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}
+  try{r=await fsRequest(uid,q,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})})}catch(e){throw Object.assign(new Error(e.message),{code:e.code||'network'})}
   if(!r.ok)throw await fsErr(r)}
-function careerPush(){if(careerSt()!=='acc')return;const uid=ACC.uid;clearTimeout(CAR.t);
-  CAR.t=setTimeout(()=>fsSetCareer(uid,LS.get(CAREER_U+uid,null)||careerBlank()).catch(e=>{console.warn('기록 저장 실패',e);showBanner('기록 저장 실패','k',String(e.code||e.message||e).slice(0,40))}),800)}
-async function careerOnLogin(uid){CAR.uid=uid;CAR.ready=false;CAR.err='불러오는 중';
-  try{const remote=await fsGetCareer(uid),cache=LS.get(CAREER_U+uid,null),guest=LS.get(CAREER_KEY,null);
+function careerPush(){if(careerSt()!=='acc')return;const uid=ACC.uid,epoch=ACC.epoch;clearTimeout(CAR.t);
+  CAR.t=setTimeout(()=>{if(!accActive(uid,epoch))return;fsSetCareer(uid,LS.get(CAREER_U+uid,null)||careerBlank()).catch(e=>{if(!accActive(uid,epoch))return;console.warn('기록 저장 실패',e.code);showBanner('기록 저장 실패','k',String(e.code||'network').slice(0,40))})},800)}
+async function careerOnLogin(uid){const epoch=ACC.epoch;CAR.uid=uid;CAR.ready=false;CAR.err='불러오는 중';
+  try{const remote=await fsGetCareer(uid);if(!accActive(uid,epoch))return;const cache=LS.get(CAREER_U+uid,null),guest=LS.get(CAREER_KEY,null);
     let C=remote&&remote.bat?remote:null;
     if(cache&&cache.bat&&(cache.games||0)>(C?C.games||0:-1))C=cache;   // 이 기기에서 저장 못 하고 쌓인 계정 기록
     C=C||careerBlank();let moved=0;
     if(guest&&guest.bat&&(guest.games||0)>0){const r=careerAdd(C,guest);if(r){C=r;moved=guest.games}}
-    C.careerVersion=2;LS.set(CAREER_U+uid,C);await fsSetCareer(uid,C);
+    C.careerVersion=2;LS.set(CAREER_U+uid,C);await fsSetCareer(uid,C);if(!accActive(uid,epoch))return;
     if(guest&&(guest.games||0)>0){LS.set(CAREER_KEY+'_bak',guest);LS.set(CAREER_KEY,careerBlank())}   // 계정에 저장된 뒤에만 게스트를 비움
     if(CAR.uid!==uid)return;CAR.ready=true;CAR.err='';if(moved)showBanner('기록 계승','ball',moved+'경기 → 계정 기록실')}
-  catch(e){console.warn(e);if(CAR.uid===uid)CAR.err=String(e.code||e.message||e)}}
+  catch(e){if(accActive(uid,epoch)&&CAR.uid===uid){console.warn('기록 불러오기 실패',e.code);CAR.err=String(e.code||'network')}}}
 function careerOnLogout(){CAR.uid=null;CAR.ready=false;CAR.err='';clearTimeout(CAR.t)}
 async function cloudPush(k,data){if(!CLOUD.ok||!CLOUD.ref[k])return;if(CLOUD.busy[k]){CLOUD.pend[k]=data;return}
   CLOUD.busy[k]=true;try{await CLOUD.ref[k].set({json:JSON.stringify(data),at:Date.now()})}catch(e){try{await new Promise(r=>setTimeout(r,800+Math.random()*800));await CLOUD.ref[k].set({json:JSON.stringify(data),at:Date.now()})}catch(e2){}}

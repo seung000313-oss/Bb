@@ -8,7 +8,9 @@ const FB_CONFIG={apiKey:"AIzaSyBmJm4KHX_V0W4xv3PfiImdJzYDezZALL4",authDomain:"si
 const FB_VER='10.12.2';
 const GBASE=/\/versions\//.test(location.pathname)?'../':'';const gUrl=u=>!u||/^(https?:|data:|blob:|\/)/.test(u)?u:GBASE+u;   // versions/ 보관본에서도 이미지·데이터 경로 유지
 const ACC_GUEST='dny_acc_guest_v1',ACC_CACHE='dny_acc_u_';
-const ACC={uid:null,name:'',d:null,fb:null,db:null,auth:null,saveT:0,busy:false};
+const ACC={uid:null,name:'',d:null,fb:null,db:null,auth:null,saveT:0,busy:false,epoch:0,requests:new Set()};
+function accInvalidate(){ACC.epoch++;clearTimeout(ACC.saveT);ACC.requests.forEach(c=>c.abort());ACC.requests.clear();if(typeof careerOnLogout==='function')careerOnLogout()}
+const accActive=(uid,epoch)=>ACC.uid===uid&&ACC.epoch===epoch&&ACC.auth?.currentUser?.uid===uid;
 const WELCOME={id:'welcome',title:'가챠 오픈 기념',body:'스페셜 카드 가챠 오픈을 기념해 야구공을 보내 드려요.',balls:1000,credits:0};
 
 function accBlank(){return{v:1,balls:0,credits:0,owned:[],boxes:{},mail:[],log:[],seed:{}}}
@@ -20,28 +22,35 @@ function accSeed(d){if(!d.seed.welcome){d.seed.welcome=1;d.mail.unshift(Object.a
   MAIL_EVENTS.forEach(e=>{if(!d.seed[e.id]){d.seed[e.id]=1;d.mail.unshift(Object.assign({at:Date.now(),claimed:false},e))}});return d}
 function accLog(type,info){ACC.d.log.unshift(Object.assign({t:type,at:Date.now()},info||{}));if(ACC.d.log.length>100)ACC.d.log.length=100}
 // v7.5: 가입 선물(야구공 1000)은 구글 로그인 계정에만. 게스트에 와 있던 미수령 선물 우편은 회수
-function accLoadGuest(){ACC.uid=null;ACC.name='';ACC.err='';const d=accFix(LS.get(ACC_GUEST,null));d.mail=d.mail.filter(m=>!(m.id==='welcome'&&!m.claimed));ACC.d=d;LS.set(ACC_GUEST,ACC.d)}
+function accLoadGuest(){ACC.uid=null;ACC.name='';ACC.err='';ACC.busy=false;const d=accFix(LS.get(ACC_GUEST,null));d.mail=d.mail.filter(m=>!(m.id==='welcome'&&!m.claimed));ACC.d=d;LS.set(ACC_GUEST,ACC.d)}
 function accSave(){if(!ACC.d)return;if(ACC.uid){LS.set(ACC_CACHE+ACC.uid,ACC.d);if(ACC.err)return;clearTimeout(ACC.saveT);ACC.saveT=setTimeout(accPush,500)}else LS.set(ACC_GUEST,ACC.d);
   try{accRefresh()}catch(e){}}
 /* v7.5.2 계정 저장: Firestore SDK(실시간 채널) 대신 REST 직접 요청 — 일부 브라우저·앱에서 'unavailable'(오프라인 판정)로 막히던 문제 회피.
    문서 users/{uid} = {json: 계정 데이터 문자열, at: 저장 시각} */
 const FS_DB='default';   // 이 프로젝트의 Firestore 데이터베이스 이름('(default)'이 아니라 'default'로 만들어짐)
 const fsUrl=uid=>`https://firestore.googleapis.com/v1/projects/${FB_CONFIG.projectId}/databases/${FS_DB}/documents/users/${encodeURIComponent(uid)}`;
-async function fsTok(){const u=ACC.auth&&ACC.auth.currentUser;if(!u)throw Object.assign(new Error('로그인 정보 없음'),{code:'unauthenticated'});return u.getIdToken()}
+async function fsTok(uid){const u=ACC.auth&&ACC.auth.currentUser,epoch=ACC.epoch;if(!u||u.uid!==uid||!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'unauthenticated'});
+  const token=await u.getIdToken();if(!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'account-changed'});return token}
+// Bind the token, document path and asynchronous response to the same login generation.
+async function fsRequest(uid,suffix='',options={}){const epoch=ACC.epoch,token=await fsTok(uid);if(!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'account-changed'});
+  const controller=new AbortController();ACC.requests.add(controller);
+  try{const response=await fetch(fsUrl(uid)+suffix,{...options,cache:'no-store',signal:controller.signal,headers:{...options.headers,Authorization:'Bearer '+token}});
+    if(!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'account-changed'});return response}
+  finally{ACC.requests.delete(controller)}}
 async function fsErr(r){let j={};try{j=await r.json()}catch(e){}const m=(j.error&&j.error.message)||('HTTP '+r.status),st=(j.error&&j.error.status)||'';
   const code=/The database .* does not exist/i.test(m)?'no-database':st==='PERMISSION_DENIED'?'permission-denied':st==='UNAUTHENTICATED'?'unauthenticated':st?st.toLowerCase():'http-'+r.status;return Object.assign(new Error(m),{code})}
 function fsDec(v){if(!v||typeof v!=='object')return v;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return +v.integerValue;if('doubleValue' in v)return +v.doubleValue;if('booleanValue' in v)return v.booleanValue;if('nullValue' in v)return null;
   if('arrayValue' in v)return(v.arrayValue.values||[]).map(fsDec);if('mapValue' in v){const o={},f=v.mapValue.fields||{};for(const k in f)o[k]=fsDec(f[k]);return o}return null}
-async function fsGet(uid){let r;try{r=await fetch(fsUrl(uid)+'?mask.fieldPaths=json&mask.fieldPaths=at',{headers:{Authorization:'Bearer '+await fsTok()}})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}
+async function fsGet(uid){let r;try{r=await fsRequest(uid,'?mask.fieldPaths=json&mask.fieldPaths=at')}catch(e){throw Object.assign(new Error(e.message),{code:e.code||'network'})}
   if(r.status===404){const e=await fsErr(r);if(e.code==='no-database')throw e;return null}if(!r.ok)throw await fsErr(r);
   const j=await r.json(),f=j.fields||{};if(f.json&&f.json.stringValue)return JSON.parse(f.json.stringValue);const o={};for(const k in f)o[k]=fsDec(f[k]);return Object.keys(o).length?o:null}
-async function fsSet(uid,d){let r;try{r=await fetch(fsUrl(uid)+'?updateMask.fieldPaths=json&updateMask.fieldPaths=at',{method:'PATCH',headers:{Authorization:'Bearer '+await fsTok(),'Content-Type':'application/json'},
+async function fsSet(uid,d){let r;try{r=await fsRequest(uid,'?updateMask.fieldPaths=json&updateMask.fieldPaths=at',{method:'PATCH',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({fields:{json:{stringValue:JSON.stringify(d)},at:{integerValue:String(Date.now())}}})})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}if(!r.ok)throw await fsErr(r)}
 const FS_HELP={'no-database':'Firestore 데이터베이스가 아직 없어요. 콘솔 → 빌드 → Firestore Database → 데이터베이스 만들기(서울, 프로덕션 모드)를 해 주세요.',
   'permission-denied':'Firestore 규칙이 막고 있어요. 규칙 탭에 안내한 규칙을 붙여넣고 [게시]를 눌러 주세요.',
   'unauthenticated':'로그인이 풀렸어요. 로그아웃 후 다시 로그인해 주세요.',
   'network':'인터넷 연결이나 광고·추적 차단 기능(콘텐츠 차단기)이 firestore.googleapis.com을 막고 있어요.'};
-function accPush(){if(!ACC.uid||!ACC.db||ACC.err)return;fsSet(ACC.uid,JSON.parse(JSON.stringify(ACC.d))).catch(e=>{console.warn('계정 저장 실패',e);showBanner('계정 저장 실패','k',String(e.code||e.message||e).slice(0,40))})}
+function accPush(){if(!ACC.uid||!ACC.db||ACC.err)return;const uid=ACC.uid,epoch=ACC.epoch;return fsSet(uid,JSON.parse(JSON.stringify(ACC.d))).catch(e=>{if(!accActive(uid,epoch))return;console.warn('계정 저장 실패',e.code);showBanner('계정 저장 실패','k',String(e.code||'network').slice(0,40))})}
 // 게스트 → 계정 합치기(덮어쓰지 않음). 이미 있던 계정이면 게스트가 받은 가입 선물 1000개는 빼서 한 계정에 한 번만 들어가게 함
 function accMerge(remote,guest){const fresh=!remote;let r=accFix(remote||{});const g=accFix(guest);const gift=g.mail.some(m=>m.id==='welcome'&&m.claimed)?WELCOME.balls:0;
   if(fresh){r=g;r.balls=Math.max(0,g.balls-gift);r.seed={};r.mail=r.mail.filter(m=>m.id!=='welcome')}else{r.balls+=Math.max(0,g.balls-gift);r.credits+=g.credits;
@@ -52,22 +61,22 @@ function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement
 async function accFbInit(){if(!FB_CONFIG||ACC.fb)return!!ACC.fb;const u=`https://www.gstatic.com/firebasejs/${FB_VER}/`;
   await loadJS(u+'firebase-app-compat.js');await loadJS(u+'firebase-auth-compat.js');
   ACC.fb=firebase.initializeApp(FB_CONFIG);ACC.auth=firebase.auth();ACC.db=true;
-  ACC.auth.onAuthStateChanged(u=>u?accOnLogin(u):(ACC.uid&&(typeof careerOnLogout==='function'&&careerOnLogout(),accLoadGuest()),accRefresh()));
+  ACC.auth.onAuthStateChanged(u=>u?accOnLogin(u):(accInvalidate(),accLoadGuest(),ACC.user=null,accRefresh()));
   try{await ACC.auth.getRedirectResult()}catch(e){}return true}
-async function accOnLogin(u,force){if(ACC.uid===u.uid&&!force)return;ACC.busy=true;ACC.user=u;ACC.uid=u.uid;ACC.name=u.displayName||u.email||'구글 계정';ACC.err='불러오는 중';
+async function accOnLogin(u,force){if(ACC.uid===u.uid&&!force)return;accInvalidate();const epoch=ACC.epoch;ACC.busy=true;ACC.user=u;ACC.uid=u.uid;ACC.name=u.displayName||u.email||'구글 계정';ACC.err='불러오는 중';
   ACC.d=accFix(LS.get(ACC_CACHE+u.uid,null)||{});accRefresh();
-  try{const remote=await fsGet(u.uid);const guest=LS.get(ACC_GUEST,null);
+  try{const remote=await fsGet(u.uid);if(!accActive(u.uid,epoch))return;const guest=LS.get(ACC_GUEST,null);
     const gHas=guest&&(guest.balls||guest.credits||(guest.owned||[]).length||Object.keys(guest.boxes||{}).length||(guest.mail||[]).some(m=>m.claimed));
     ACC.d=gHas?accMerge(remote,guest):accSeed(accFix(remote||{}));
-    await fsSet(u.uid,JSON.parse(JSON.stringify(ACC.d)));ACC.err='';
+    await fsSet(u.uid,JSON.parse(JSON.stringify(ACC.d)));if(!accActive(u.uid,epoch))return;ACC.err='';
     if(gHas){const g=accBlank();g.seed.welcome=1;LS.set(ACC_GUEST,g)}   // 계정에 저장된 뒤에만 게스트를 비움(가입 선물 재지급 없음)
-    showBanner('로그인','ball',ACC.name)}catch(e){console.warn(e);ACC.err=String(e.code||e.message||e);showBanner('계정 불러오기 실패','k',ACC.err.slice(0,40));setTimeout(()=>{try{accModal()}catch(x){}},1200)}
+    showBanner('로그인','ball',ACC.name)}catch(e){if(!accActive(u.uid,epoch))return;console.warn('계정 불러오기 실패',e.code);ACC.err=String(e.code||'network');showBanner('계정 불러오기 실패','k',ACC.err.slice(0,40));setTimeout(()=>{if(accActive(u.uid,epoch)){try{accModal()}catch(x){}}},1200)}
   ACC.busy=false;LS.set(ACC_CACHE+u.uid,ACC.d);accRefresh();if(typeof careerOnLogin==='function')careerOnLogin(u.uid)}
 async function accLogin(){if(!FB_CONFIG)return showBanner('로그인 준비 중','k','Firebase 연결 전이라 게스트로 저장돼요');
   try{await accFbInit();const pv=new firebase.auth.GoogleAuthProvider();
     try{await ACC.auth.signInWithPopup(pv)}catch(e){if(/popup|operation-not-supported/i.test(e.code||e.message))await ACC.auth.signInWithRedirect(pv);else throw e}}
   catch(e){console.warn(e);showBanner('로그인 실패','k',String(e.code||e.message||e).slice(0,40))}}
-async function accLogout(){try{if(ACC.auth)await ACC.auth.signOut()}catch(e){}if(typeof careerOnLogout==='function')careerOnLogout();accLoadGuest();accRefresh()}
+async function accLogout(){try{if(ACC.auth)await ACC.auth.signOut()}catch(e){showBanner('로그아웃 실패','k','다시 시도해 주세요');return}accInvalidate();ACC.user=null;accLoadGuest();accRefresh()}
 function accInit(){accLoadGuest();if(FB_CONFIG)accFbInit().catch(e=>console.warn(e))}
 
 /* ---------- 보유·재화 ---------- */

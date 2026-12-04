@@ -33,3 +33,20 @@ warnings.log
 # Private editor credentials, atomic-write locks and automatic DB backups
 .player-db/
 data/player-db.json.*.tmp
+
+# Credentials, emulator output and personal account exports
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*service-account*.json
+*serviceAccount*.json
+firebase-adminsdk-*.json
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+.firebase/
+node_modules/
+private-exports/
+__pycache__/

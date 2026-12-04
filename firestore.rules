@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function validFields(d) {
+      return (!('json' in d) || (d.json is string && d.json.size() <= 200000))
+        && (!('at' in d) || (d.at is int && d.at >= 0))
+        && (!('career' in d) || (d.career is string && d.career.size() <= 700000))
+        && (!('careerZ' in d) || (d.careerZ is bytes && d.careerZ.size() <= 700000))
+        && (!('careerAt' in d) || (d.careerAt is int && d.careerAt >= 0));
+    }
+    match /users/{uid} {
+      allow get: if owner(uid);
+      allow list: if false;
+      allow create: if owner(uid)
+        && request.resource.data.keys().hasOnly(['json', 'at', 'career', 'careerZ', 'careerAt'])
+        && validFields(request.resource.data);
+      // Preserve unknown legacy fields, but never let clients add/change them.
+      allow update: if owner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['json', 'at', 'career', 'careerZ', 'careerAt'])
+        && validFields(request.resource.data);
+      allow delete: if owner(uid);
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

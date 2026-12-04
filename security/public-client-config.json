@@ -1,0 +1,17 @@
+{
+  "note": "Public Firebase web config only. Exact fingerprint/path exception; Cloud API restrictions and Rules require separate verification.",
+  "keys": [
+    {
+      "purpose": "sig-nine Firebase web client config",
+      "sha256": "100f8a1e99d684fe9e4a6a14a1b427b6931c7cea9cf987915daf6a7be9ed53bb",
+      "paths": [
+        "assets/gacha.js",
+        "versions/v7.4.html",
+        "versions/v7.5.html",
+        "versions/v7.6.html",
+        "versions/v7.7.html",
+        "versions/next.html"
+      ]
+    }
+  ]
+}

@@ -355639,14 +355639,20 @@ function careerModal(tab){const C=loadCareer();if(tab)CS.tab=tab;tab=CS.tab;
 const REC_BASE=(/^https?:$/.test(location.protocol)&&!/claude|localhost|127\.0\.0\.1/.test(location.hostname))?location.origin+location.pathname:'https://claude.ai/artifact/4C9RojgQTjxeijB9vQ4MF8';
 const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const ub64=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
-async function pipeBytes(u8,stream){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer())}
+async function pipeBytes(u8,stream,limit=Infinity){const input=new Blob([u8]).stream().pipeThrough(stream);
+  if(limit===Infinity)return new Uint8Array(await new Response(input).arrayBuffer());
+  const reader=input.getReader(),parts=[];let length=0;
+  try{for(;;){const{done,value}=await reader.read();if(done)break;length+=value.length;if(length>limit){await reader.cancel();throw Error('Record is too large')}parts.push(value)}}finally{reader.releaseLock()}
+  const output=new Uint8Array(length);let offset=0;for(const part of parts){output.set(part,offset);offset+=part.length}return output}
 async function encRec(d){const raw=new TextEncoder().encode(JSON.stringify(d));
   try{return 'z'+b64u(await pipeBytes(raw,new CompressionStream('deflate-raw')))}catch(e){return 'j'+b64u(raw)}}
 async function decRec(txt){txt=(txt||'').trim();if(!txt)return null;
-  try{const m=txt.match(/rec=([A-Za-z0-9_-]+)/);let d;
-    if(m){const c=m[1],u=ub64(c.slice(1));d=JSON.parse(new TextDecoder().decode(c[0]==='z'?await pipeBytes(u,new DecompressionStream('deflate-raw')):u))}
-    else d=JSON.parse(txt);
-    return d&&d.careerVersion===2&&d.bat&&d.pit?d:null}catch(e){return null}}
+  try{if(txt.length>2000000)return null;const m=txt.match(/rec=([A-Za-z0-9_-]+)/);let d;
+    const parse=s=>JSON.parse(s,(k,v)=>{if(['__proto__','constructor','prototype'].includes(k))throw Error('Invalid record key');return v});
+    if(m){const c=m[1],u=ub64(c.slice(1));d=parse(new TextDecoder().decode(c[0]==='z'?await pipeBytes(u,new DecompressionStream('deflate-raw'),2000000):u))}
+    else d=parse(txt);
+    const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+    return d&&d.careerVersion===2&&Number.isSafeInteger(d.games)&&d.games>=0&&obj(d.bat)&&obj(d.pit)&&(!d.tg||obj(d.tg))&&(!d.imp||Array.isArray(d.imp))&&(!d.champs||Array.isArray(d.champs))?d:null}catch(e){return null}}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){}
   try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
 async function recFromHash(){if(!/rec=/.test(location.hash))return;const d=await decRec(location.hash);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
@@ -356770,7 +356776,9 @@ const FB_CONFIG={apiKey:"AIzaSyBmJm4KHX_V0W4xv3PfiImdJzYDezZALL4",authDomain:"si
 const FB_VER='10.12.2';
 const GBASE=/\/versions\//.test(location.pathname)?'../':'';const gUrl=u=>!u||/^(https?:|data:|blob:|\/)/.test(u)?u:GBASE+u;   // versions/ 보관본에서도 이미지·데이터 경로 유지
 const ACC_GUEST='dny_acc_guest_v1',ACC_CACHE='dny_acc_u_';
-const ACC={uid:null,name:'',d:null,fb:null,db:null,auth:null,saveT:0,busy:false};
+const ACC={uid:null,name:'',d:null,fb:null,db:null,auth:null,saveT:0,busy:false,epoch:0,requests:new Set()};
+function accInvalidate(){ACC.epoch++;clearTimeout(ACC.saveT);ACC.requests.forEach(c=>c.abort());ACC.requests.clear();if(typeof careerOnLogout==='function')careerOnLogout()}
+const accActive=(uid,epoch)=>ACC.uid===uid&&ACC.epoch===epoch&&ACC.auth?.currentUser?.uid===uid;
 const WELCOME={id:'welcome',title:'가챠 오픈 기념',body:'스페셜 카드 가챠 오픈을 기념해 야구공을 보내 드려요.',balls:1000,credits:0};
 
 function accBlank(){return{v:1,balls:0,credits:0,owned:[],boxes:{},mail:[],log:[],seed:{}}}
@@ -356782,28 +356790,35 @@ function accSeed(d){if(!d.seed.welcome){d.seed.welcome=1;d.mail.unshift(Object.a
   MAIL_EVENTS.forEach(e=>{if(!d.seed[e.id]){d.seed[e.id]=1;d.mail.unshift(Object.assign({at:Date.now(),claimed:false},e))}});return d}
 function accLog(type,info){ACC.d.log.unshift(Object.assign({t:type,at:Date.now()},info||{}));if(ACC.d.log.length>100)ACC.d.log.length=100}
 // v7.5: 가입 선물(야구공 1000)은 구글 로그인 계정에만. 게스트에 와 있던 미수령 선물 우편은 회수
-function accLoadGuest(){ACC.uid=null;ACC.name='';ACC.err='';const d=accFix(LS.get(ACC_GUEST,null));d.mail=d.mail.filter(m=>!(m.id==='welcome'&&!m.claimed));ACC.d=d;LS.set(ACC_GUEST,ACC.d)}
+function accLoadGuest(){ACC.uid=null;ACC.name='';ACC.err='';ACC.busy=false;const d=accFix(LS.get(ACC_GUEST,null));d.mail=d.mail.filter(m=>!(m.id==='welcome'&&!m.claimed));ACC.d=d;LS.set(ACC_GUEST,ACC.d)}
 function accSave(){if(!ACC.d)return;if(ACC.uid){LS.set(ACC_CACHE+ACC.uid,ACC.d);if(ACC.err)return;clearTimeout(ACC.saveT);ACC.saveT=setTimeout(accPush,500)}else LS.set(ACC_GUEST,ACC.d);
   try{accRefresh()}catch(e){}}
 /* v7.5.2 계정 저장: Firestore SDK(실시간 채널) 대신 REST 직접 요청 — 일부 브라우저·앱에서 'unavailable'(오프라인 판정)로 막히던 문제 회피.
    문서 users/{uid} = {json: 계정 데이터 문자열, at: 저장 시각} */
 const FS_DB='default';   // 이 프로젝트의 Firestore 데이터베이스 이름('(default)'이 아니라 'default'로 만들어짐)
 const fsUrl=uid=>`https://firestore.googleapis.com/v1/projects/${FB_CONFIG.projectId}/databases/${FS_DB}/documents/users/${encodeURIComponent(uid)}`;
-async function fsTok(){const u=ACC.auth&&ACC.auth.currentUser;if(!u)throw Object.assign(new Error('로그인 정보 없음'),{code:'unauthenticated'});return u.getIdToken()}
+async function fsTok(uid){const u=ACC.auth&&ACC.auth.currentUser,epoch=ACC.epoch;if(!u||u.uid!==uid||!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'unauthenticated'});
+  const token=await u.getIdToken();if(!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'account-changed'});return token}
+// Bind the token, document path and asynchronous response to the same login generation.
+async function fsRequest(uid,suffix='',options={}){const epoch=ACC.epoch,token=await fsTok(uid);if(!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'account-changed'});
+  const controller=new AbortController();ACC.requests.add(controller);
+  try{const response=await fetch(fsUrl(uid)+suffix,{...options,cache:'no-store',signal:controller.signal,headers:{...options.headers,Authorization:'Bearer '+token}});
+    if(!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'account-changed'});return response}
+  finally{ACC.requests.delete(controller)}}
 async function fsErr(r){let j={};try{j=await r.json()}catch(e){}const m=(j.error&&j.error.message)||('HTTP '+r.status),st=(j.error&&j.error.status)||'';
   const code=/The database .* does not exist/i.test(m)?'no-database':st==='PERMISSION_DENIED'?'permission-denied':st==='UNAUTHENTICATED'?'unauthenticated':st?st.toLowerCase():'http-'+r.status;return Object.assign(new Error(m),{code})}
 function fsDec(v){if(!v||typeof v!=='object')return v;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return +v.integerValue;if('doubleValue' in v)return +v.doubleValue;if('booleanValue' in v)return v.booleanValue;if('nullValue' in v)return null;
   if('arrayValue' in v)return(v.arrayValue.values||[]).map(fsDec);if('mapValue' in v){const o={},f=v.mapValue.fields||{};for(const k in f)o[k]=fsDec(f[k]);return o}return null}
-async function fsGet(uid){let r;try{r=await fetch(fsUrl(uid),{headers:{Authorization:'Bearer '+await fsTok()}})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}
+async function fsGet(uid){let r;try{r=await fsRequest(uid,'?mask.fieldPaths=json&mask.fieldPaths=at')}catch(e){throw Object.assign(new Error(e.message),{code:e.code||'network'})}
   if(r.status===404){const e=await fsErr(r);if(e.code==='no-database')throw e;return null}if(!r.ok)throw await fsErr(r);
   const j=await r.json(),f=j.fields||{};if(f.json&&f.json.stringValue)return JSON.parse(f.json.stringValue);const o={};for(const k in f)o[k]=fsDec(f[k]);return Object.keys(o).length?o:null}
-async function fsSet(uid,d){let r;try{r=await fetch(fsUrl(uid),{method:'PATCH',headers:{Authorization:'Bearer '+await fsTok(),'Content-Type':'application/json'},
+async function fsSet(uid,d){let r;try{r=await fsRequest(uid,'?updateMask.fieldPaths=json&updateMask.fieldPaths=at',{method:'PATCH',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({fields:{json:{stringValue:JSON.stringify(d)},at:{integerValue:String(Date.now())}}})})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}if(!r.ok)throw await fsErr(r)}
 const FS_HELP={'no-database':'Firestore 데이터베이스가 아직 없어요. 콘솔 → 빌드 → Firestore Database → 데이터베이스 만들기(서울, 프로덕션 모드)를 해 주세요.',
   'permission-denied':'Firestore 규칙이 막고 있어요. 규칙 탭에 안내한 규칙을 붙여넣고 [게시]를 눌러 주세요.',
   'unauthenticated':'로그인이 풀렸어요. 로그아웃 후 다시 로그인해 주세요.',
   'network':'인터넷 연결이나 광고·추적 차단 기능(콘텐츠 차단기)이 firestore.googleapis.com을 막고 있어요.'};
-function accPush(){if(!ACC.uid||!ACC.db||ACC.err)return;fsSet(ACC.uid,JSON.parse(JSON.stringify(ACC.d))).catch(e=>{console.warn('계정 저장 실패',e);showBanner('계정 저장 실패','k',String(e.code||e.message||e).slice(0,40))})}
+function accPush(){if(!ACC.uid||!ACC.db||ACC.err)return;const uid=ACC.uid,epoch=ACC.epoch;return fsSet(uid,JSON.parse(JSON.stringify(ACC.d))).catch(e=>{if(!accActive(uid,epoch))return;console.warn('계정 저장 실패',e.code);showBanner('계정 저장 실패','k',String(e.code||'network').slice(0,40))})}
 // 게스트 → 계정 합치기(덮어쓰지 않음). 이미 있던 계정이면 게스트가 받은 가입 선물 1000개는 빼서 한 계정에 한 번만 들어가게 함
 function accMerge(remote,guest){const fresh=!remote;let r=accFix(remote||{});const g=accFix(guest);const gift=g.mail.some(m=>m.id==='welcome'&&m.claimed)?WELCOME.balls:0;
   if(fresh){r=g;r.balls=Math.max(0,g.balls-gift);r.seed={};r.mail=r.mail.filter(m=>m.id!=='welcome')}else{r.balls+=Math.max(0,g.balls-gift);r.credits+=g.credits;
@@ -356814,22 +356829,22 @@ function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement
 async function accFbInit(){if(!FB_CONFIG||ACC.fb)return!!ACC.fb;const u=`https://www.gstatic.com/firebasejs/${FB_VER}/`;
   await loadJS(u+'firebase-app-compat.js');await loadJS(u+'firebase-auth-compat.js');
   ACC.fb=firebase.initializeApp(FB_CONFIG);ACC.auth=firebase.auth();ACC.db=true;
-  ACC.auth.onAuthStateChanged(u=>u?accOnLogin(u):(ACC.uid&&accLoadGuest(),accRefresh()));
+  ACC.auth.onAuthStateChanged(u=>u?accOnLogin(u):(accInvalidate(),accLoadGuest(),ACC.user=null,accRefresh()));
   try{await ACC.auth.getRedirectResult()}catch(e){}return true}
-async function accOnLogin(u,force){if(ACC.uid===u.uid&&!force)return;ACC.busy=true;ACC.user=u;ACC.uid=u.uid;ACC.name=u.displayName||u.email||'구글 계정';ACC.err='불러오는 중';
+async function accOnLogin(u,force){if(ACC.uid===u.uid&&!force)return;accInvalidate();const epoch=ACC.epoch;ACC.busy=true;ACC.user=u;ACC.uid=u.uid;ACC.name=u.displayName||u.email||'구글 계정';ACC.err='불러오는 중';
   ACC.d=accFix(LS.get(ACC_CACHE+u.uid,null)||{});accRefresh();
-  try{const remote=await fsGet(u.uid);const guest=LS.get(ACC_GUEST,null);
+  try{const remote=await fsGet(u.uid);if(!accActive(u.uid,epoch))return;const guest=LS.get(ACC_GUEST,null);
     const gHas=guest&&(guest.balls||guest.credits||(guest.owned||[]).length||Object.keys(guest.boxes||{}).length||(guest.mail||[]).some(m=>m.claimed));
     ACC.d=gHas?accMerge(remote,guest):accSeed(accFix(remote||{}));
-    await fsSet(u.uid,JSON.parse(JSON.stringify(ACC.d)));ACC.err='';
+    await fsSet(u.uid,JSON.parse(JSON.stringify(ACC.d)));if(!accActive(u.uid,epoch))return;ACC.err='';
     if(gHas){const g=accBlank();g.seed.welcome=1;LS.set(ACC_GUEST,g)}   // 계정에 저장된 뒤에만 게스트를 비움(가입 선물 재지급 없음)
-    showBanner('로그인','ball',ACC.name)}catch(e){console.warn(e);ACC.err=String(e.code||e.message||e);showBanner('계정 불러오기 실패','k',ACC.err.slice(0,40));setTimeout(()=>{try{accModal()}catch(x){}},1200)}
-  ACC.busy=false;LS.set(ACC_CACHE+u.uid,ACC.d);accRefresh()}
+    showBanner('로그인','ball',ACC.name)}catch(e){if(!accActive(u.uid,epoch))return;console.warn('계정 불러오기 실패',e.code);ACC.err=String(e.code||'network');showBanner('계정 불러오기 실패','k',ACC.err.slice(0,40));setTimeout(()=>{if(accActive(u.uid,epoch)){try{accModal()}catch(x){}}},1200)}
+  ACC.busy=false;LS.set(ACC_CACHE+u.uid,ACC.d);accRefresh();if(typeof careerOnLogin==='function')careerOnLogin(u.uid)}
 async function accLogin(){if(!FB_CONFIG)return showBanner('로그인 준비 중','k','Firebase 연결 전이라 게스트로 저장돼요');
   try{await accFbInit();const pv=new firebase.auth.GoogleAuthProvider();
     try{await ACC.auth.signInWithPopup(pv)}catch(e){if(/popup|operation-not-supported/i.test(e.code||e.message))await ACC.auth.signInWithRedirect(pv);else throw e}}
   catch(e){console.warn(e);showBanner('로그인 실패','k',String(e.code||e.message||e).slice(0,40))}}
-async function accLogout(){try{if(ACC.auth)await ACC.auth.signOut()}catch(e){}accLoadGuest();accRefresh()}
+async function accLogout(){try{if(ACC.auth)await ACC.auth.signOut()}catch(e){showBanner('로그아웃 실패','k','다시 시도해 주세요');return}accInvalidate();ACC.user=null;accLoadGuest();accRefresh()}
 function accInit(){accLoadGuest();if(FB_CONFIG)accFbInit().catch(e=>console.warn(e))}
 
 /* ---------- 보유·재화 ---------- */
@@ -356899,6 +356914,11 @@ const SILH=`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet"><defs
   <rect width="100" height="100" fill="url(#slg)"/><path d="M62 100 L100 52 L100 100 Z" fill="#5fb4ff" opacity=".55"/>
   <path d="M14 100 Q16 78 36 72 L44 68 L56 68 L64 72 Q84 78 86 100 Z" fill="#efe9e4"/><rect x="42" y="56" width="16" height="16" rx="5" fill="#cfc6c0"/>
   <ellipse cx="50" cy="42" rx="17" ry="21" fill="#cfc6c0"/><path d="M33 40 Q32 18 50 17 Q69 17 67 40 Q63 27 50 27 Q38 27 33 40 Z" fill="#5a5e66"/></svg>`;
+// 사진 칸 배경만(도트 얼굴 뒤)
+const SILH_BG=SILH.replace(/<path d="M14 100[\s\S]*?<\/svg>/,'</svg>');
+// 스탠다드 카드 사진 칸: 도트 얼굴(assets/pixface.js), 없으면 실루엣
+function cardPhoto(c){const u=typeof pixFace==='function'?pixFace(c.name,c.team||c.club||''):'';
+  return u?SILH_BG+`<img class="pxf" src="${u}" alt="">`:SILH}
 // 일반 카드: 남색 바탕·사선 빛줄기·은색 테두리, 왼쪽 위 오버롤·포지션, 오른쪽 위 사진 자리, 아래 이름
 function cardMeta(c){if(c.ovr!=null&&c.ovr!=='')return{ovr:c.ovr,pos:c.posc||''};
   try{const club=clubKeyOf(c.team),r=club&&(CLUB_ROWS.get(club)||[]).find(x=>x.name===c.name);
@@ -356907,7 +356927,7 @@ function cardMeta(c){if(c.ovr!=null&&c.ovr!=='')return{ovr:c.ovr,pos:c.posc||''}
 function cardHtml(c,opt){opt=opt||{};const img=c.img||cardImg(c.name);
   if(img)return`<div class="pcard sp ${opt.cls||''}"><img src="${esc(gUrl(img))}" alt="${esc(c.name)}" loading="lazy"></div>`;
   const m=cardMeta(c);
-  return`<div class="pcard nm ${opt.cls||''}"><div class="pcph">${SILH}</div><div class="pco">${esc(m.ovr)}</div><div class="pcp">${esc(m.pos)}</div><div class="pcn">${esc(c.name)}</div></div>`}
+  return`<div class="pcard nm ${opt.cls||''}"><div class="pcph">${cardPhoto(c)}</div><div class="pco">${esc(m.ovr)}</div><div class="pcp">${esc(m.pos)}</div><div class="pcn">${esc(c.name)}</div></div>`}
 function cardImg(name){try{const s=SPECIALS.find(x=>x.name===name);if(s&&s.img)return s.img}catch(e){}for(const b of ALL_BANNERS){const c=b.cards.find(x=>x.name===name&&x.img);if(c)return c.img}return''}
 
 /* ---------- 설정 화면 상단 띠·배너 ---------- */

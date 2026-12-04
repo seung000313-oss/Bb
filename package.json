@@ -4,7 +4,10 @@
   "scripts": {
     "start": "node tools/player-db-server.cjs",
     "test": "node --test tools/player-db-store.test.cjs && node tools/test-player-editor.cjs",
-    "test:game": "node tools/test-v7.cjs"
+    "test:game": "node tools/test-v7.cjs",
+    "security:scan": "node tools/security-scan.cjs",
+    "test:security": "node --test tools/security.test.cjs",
+    "test:rules": "node tools/test-firestore-rules.cjs"
   },
   "engines": {"node": ">=22"}
 }
