@@ -126,9 +126,20 @@ async function loadBanners(){const t=Date.now(),idx=await getJSON([BN_RAW+'index
     const b=await getJSON([gUrl('Banner/'+e.id+'/banner.json?t='+t),BN_RAW+e.id+'/banner.json?t='+t]);if(!b||!Array.isArray(b.cards)||!b.cards.length)continue;
     b.id=e.id;b.live=e.live!==false;b.img=bnImg(e.id,b.img);b.cards.forEach(c=>{if(c.img)c.img=bnImg(e.id,c.img)});
     // 스페셜 카드 선수 데이터 등록(배너를 내려도 보유 카드는 계속 쓰게 전체 배너에서 등록)
-    b.cards.filter(c=>c.special&&c.player).forEach(c=>{try{if(!SPECIALS.some(x=>x.name===c.name))SPECIALS.push(Object.assign({name:c.name,alias:''},c.player,{img:c.img}))}catch(x){}});
+    b.cards.filter(c=>c.special&&c.player).forEach(c=>{try{spRegister(c)}catch(x){}});
     out.push(b)}
   ALL_BANNERS=out;BANNERS=out.filter(b=>b.live);try{accRefresh()}catch(e){}}
+// v7.8 뽑은 스페셜 카드 선수: 와일드카드에 등록하고, 바뀐 값이 있으면 배너 원본값으로 되돌림(편집 불가)
+function spRegister(c){const fresh=Object.assign({name:c.name,alias:''},JSON.parse(JSON.stringify(c.player)),{img:c.img});
+  if(typeof SP_LOCK!=='undefined')SP_LOCK.add(c.name);const i=SPECIALS.findIndex(x=>x.name===c.name);
+  if(i<0){SPECIALS.push(fresh);saveSpecials();return}
+  const old=SPECIALS[i];fresh.alias=old.alias||'';if(old.dbId)return;
+  if(JSON.stringify(old)!==JSON.stringify(fresh)){SPECIALS[i]=fresh;saveSpecials()}
+  const n=c.name;
+  if(typeof ARS_OVR!=='undefined'&&ARS_OVR[n]){delete ARS_OVR[n];try{saveOvr()}catch(e){}}
+  if(typeof HAND_OVR!=='undefined'&&(HAND_OVR['b:'+n]||HAND_OVR['p:'+n])){delete HAND_OVR['b:'+n];delete HAND_OVR['p:'+n];try{saveHand()}catch(e){}}
+  if(typeof SPD_OVR!=='undefined'&&SPD_OVR[n]!=null){delete SPD_OVR[n];try{saveSpd()}catch(e){}}
+  if(typeof TR_OVR!=='undefined'&&TR_OVR){let t=false;for(const k of Object.keys(TR_OVR)){try{if(JSON.parse(k)[2]===n){delete TR_OVR[k];t=true}}catch(e){}}if(t)try{saveTr()}catch(e){}}}
 const bannerById=id=>BANNERS.find(b=>b.id===id);
 const cardOf=(b,id)=>b.cards.find(c=>c.id===id);
 function boxOf(b){let x=ACC.d.boxes[b.id];const ids=b.cards.map(c=>c.id);

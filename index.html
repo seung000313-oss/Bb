@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#103e43">
 <title>시그니처 나인</title>
-<style>html,body{background:#061517;margin:0}#boot{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#061517;color:#ffe066;font:22px sans-serif;letter-spacing:.06em}#boot.off{display:none}</style>
+<style>html,body{background:#061517;margin:0}#boot{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#061517;color:#ffe066;font:22px sans-serif;letter-spacing:.06em}#boot.off{display:none}.reg.splk input:disabled,.reg.splk select:disabled,.reg input:disabled[title],.reg select:disabled[title],select:disabled[title],input:disabled[title]{opacity:.55;cursor:not-allowed}
+</style>
 <link rel="stylesheet" href="assets/player-db-editor.css?v=1">
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f3b40">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="시그니처 나인">
@@ -360,7 +361,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v7.7</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v7.8</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -410,12 +411,12 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <datalist id="clubs"></datalist>
 <style>.trait-rules{margin-block:14px}.trait-rule{display:flex;gap:8px;align-items:center;margin-block:5px}.trait-rule button{flex:0 0 44px;min-height:44px;background:transparent;border:0;border-radius:6px;cursor:pointer}.trait-rule button:focus-visible{outline:2px solid currentColor}.trait-holders{margin:0 0 10px 52px;color:var(--muted,#8fc3c9);font-size:12px}</style>
 <script src="assets/player-db-runtime.js?v=3"></script>
-<script src="assets/motion.js?v=7.7"></script>
-<script src="assets/traits.js?v=7.7"></script>
-<script src="assets/draft.js?v=7.7&amp;draft=11"></script>
-<script src="assets/draft-ui.js?v=7.7&amp;draft=11"></script>
-<script src="assets/postseason.js?v=7.7"></script>
-<link rel="stylesheet" href="assets/gacha.css?v=7.7">
+<script src="assets/motion.js?v=7.8"></script>
+<script src="assets/traits.js?v=7.8"></script>
+<script src="assets/draft.js?v=7.8&amp;draft=11"></script>
+<script src="assets/draft-ui.js?v=7.8&amp;draft=11"></script>
+<script src="assets/postseason.js?v=7.8"></script>
+<link rel="stylesheet" href="assets/gacha.css?v=7.8">
 <script>
 /* ================= 유틸 ================= */
 const $=s=>document.querySelector(s);
@@ -485,6 +486,11 @@ const DEFAULT_SPECIALS=[
  ars:[{n:'CS싱커',v:152,u:44},{n:'체인지업',v:138,u:37},{n:'CS슬라이더',v:138,u:19}],traits:['파이어볼러','뱀직구','닥터K']},
 {name:"'27 구자욱",alias:'',type:'H',hand:'L',pos:'DH',nat:['DH','LF'],contact:95,power:80,speed:56,ovr:103,img:'Banner/kujaouk27/card.jpg',traits:['거포','코너 날개','청라의 맛']}];
 let SPECIALS=LS.get('dny_specials',null)||JSON.parse(JSON.stringify(DEFAULT_SPECIALS));
+// v7.8 가챠로 뽑은 스페셜 카드 선수(카드 이미지가 있는 와일드카드)는 배너 원본값으로 고정하고 편집을 막음
+const SP_LOCK=new Set(SPECIALS.filter(x=>x&&x.img).map(x=>x.name));
+const spLockName=n=>SP_LOCK.has(n);
+const spLocked=x=>!!x&&(!!x.img||SP_LOCK.has(x.name));
+const SPX=n=>spLockName(n)?' disabled title="스페셜 카드는 편집할 수 없어요"':'';
 // 새로 추가된 기본 와일드카드는 기존 목록에도 한 번만 넣어 줌(지운 선수는 다시 넣지 않음)
 (function(){const seen=LS.get('dny_specials_seen',null)||DEFAULT_SPECIALS.filter(d=>d.name!=='김병현').map(d=>d.name);
   DEFAULT_SPECIALS.forEach(d=>{if(!seen.includes(d.name)){if(!SPECIALS.some(x=>x.name===d.name))SPECIALS.push(JSON.parse(JSON.stringify(d)));seen.push(d.name)}});
@@ -857,9 +863,17 @@ function parkBoardTitle(){
 const SB_IMG={};function sbImg(src){let im=SB_IMG[src];if(!im){im=new Image();im.src=typeof gUrl==='function'?gUrl(src):src;SB_IMG[src]=im}return im.complete&&im.naturalWidth?im:null}
 // v7.5 스페셜 타자가 타석에 들어서면 3.5초 동안 전광판에 카드 이미지
 function sbSpecial(){if(!G||G.over||MINOR||typeof cardImg!=='function')return null;parkBoardTitle();const b=curBatter();if(!b||!b.special||!boardIntro||NOW-(boardIntro.batterStart||-99)>3.5)return null;const src=cardImg(b.name);return src?sbImg(src):null}
+// v7.8 전광판 카드: 판(사다리꼴로 보일 수 있음) 안쪽 직사각형과 화면 안쪽의 겹친 영역에 이미지 비율대로 맞추고, 판 모양으로 잘라 밖으로 안 나가게 함
+function sbCard(im,q){const[a,b,c,d]=q;   // a·b: 아래 모서리, c·d: 위 모서리(a·d 같은 쪽 세로선, b·c 같은 쪽 세로선)
+  const sideL=(a.x+d.x)<=(b.x+c.x)?[a,d]:[b,c],sideR=sideL[0]===a?[b,c]:[a,d],top=(c.y+d.y)<=(a.y+b.y)?[c,d]:[a,b],bot=top[0]===c?[a,b]:[c,d];
+  let x0=Math.max(sideL[0].x,sideL[1].x,0),x1=Math.min(sideR[0].x,sideR[1].x,W),y0=Math.max(top[0].y,top[1].y,0),y1=Math.min(bot[0].y,bot[1].y,H);
+  const iw=(x1-x0)*0.92,ih=(y1-y0)*0.92;if(iw<8||ih<8)return false;
+  const ar=(im.naturalWidth||727)/(im.naturalHeight||982);let h=ih,w=h*ar;if(w>iw){w=iw;h=w/ar}
+  ctx.save();ctx.beginPath();q.forEach((o,i)=>i?ctx.lineTo(o.x,o.y):ctx.moveTo(o.x,o.y));ctx.closePath();ctx.clip();
+  ctx.drawImage(im,(x0+x1)/2-w/2,(y0+y1)/2-h/2,w,h);ctx.restore();return true}
 function scoreboard(th){const at={center:0,left:-24,right:24,monster:0,twin:null}[th.board];const spIm=sbSpecial();
   const one=(c,w)=>{const r0=bnd(c)+42;const sb=[P(r0,c-w,27),P(r0,c+w,27),P(r0,c+w,45),P(r0,c-w,45)];poly(sb,'#0b0f1a');polyS(sb,th.pad,1.5,true);
-    if(spIm){const q=sb.map(pt);if(q.every(Boolean)){const ys=q.map(o=>o.y),xs=q.map(o=>o.x),y0=Math.min(...ys),y1=Math.max(...ys),cx=(Math.min(...xs)+Math.max(...xs))/2,h=(y1-y0)*0.94,w=h*0.735;ctx.drawImage(spIm,cx-w/2,y0+(y1-y0)*0.03,w,h);return}}
+    if(spIm){const q=sb.map(pt);if(q.every(Boolean)&&sbCard(spIm,q))return}
     const sc=pt(P(r0,c,36));if(sc&&sc.k>0.6){ctx.fillStyle=th.pad;{const nm=parkBoardTitle();ctx.font=`${Math.max(7,sc.k*Math.min(5,60/nm.length))}px "Black Han Sans"`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(nm,sc.x,sc.y-sc.k*2)}
       ctx.fillStyle='#fff';ctx.font=`${Math.max(6,sc.k*3.6)}px "Black Han Sans"`;ctx.fillText(G?`${G.away.name} ${tot(G.away)} : ${tot(G.home)} ${G.home.name}`:'PLAY BALL',sc.x,sc.y+sc.k*4.2)}};
   if(th.board==='twin'){one(-30,7);one(30,7)}else one(at,9)}
@@ -2427,20 +2441,24 @@ function regExtra(s){const isP=s.type==='P',cur=Array.isArray(s.traits)?s.traits
     h+=`<div class="arsE"><small style="opacity:.8">구종 (구속 km/h · 구사율 %)</small>${ars.map((a,i)=>`<div class="row" style="gap:4px"><select data-ai="${i}" data-af="n" style="flex:2">${PITCHES.filter(p=>!p.sig||own.includes(p.n)).map(p=>`<option ${p.n===a.n?'selected':''}>${esc(p.n)}</option>`).join('')}</select><input type="number" data-ai="${i}" data-af="v" value="${a.v}" style="width:64px"><input type="number" data-ai="${i}" data-af="u" value="${a.u??''}" style="width:54px"><button class="btn sm gray" data-ad="${i}">✕</button></div>`).join('')}
       <div class="row"><button class="btn sm" data-aadd>+ 구종</button>${ars.length?'':'<small class="note">구종이 없으면 기본 구종을 랜덤으로 던져요</small>'}</div></div>`}
   return h}
-function regModal(){
-  const card=(s,j)=>s.dbId?`<div class="reg"><b>${esc(s.name)}</b> · 서버 DB 관리 <button type="button" class="btn sm" data-db-edit>DB에서 편집</button></div>`:`<div class="reg" data-j="${j}"><div class="row"><input data-f="name" value="${esc(s.name)}" placeholder="이름" style="flex:2"><select data-f="tp" style="min-width:64px"><option value="P" ${s.type==='P'?'selected':''}>투수</option>${FIELD_POS.map(q=>`<option value="${q}" ${s.type==='H'&&(posCode(s.pos)||s.pos||'DH')===q?'selected':''}>${POSS[q]}</option>`).join('')}</select><select data-f="hand"><option value="R" ${s.hand!=='L'?'selected':''}>우</option><option value="L" ${s.hand==='L'?'selected':''}>좌</option></select><button class="btn sm red" data-del="${j}" style="flex:none">✕</button></div>
+function regModal(){let unlocked=false;   // 창을 열 때마다 삭제 잠금 상태로 시작
+  const card=(s,j)=>s.dbId?`<div class="reg"><b>${esc(s.name)}</b> · 서버 DB 관리 <button type="button" class="btn sm" data-db-edit>DB에서 편집</button></div>`:`<div class="reg${spLocked(s)?' splk':''}" data-j="${j}">${spLocked(s)?'<div style="font-size:12px;color:#ffd23f;margin:0 0 4px">🔒 스페셜 카드 · 편집·삭제 불가</div>':''}<div class="row"><input data-f="name" value="${esc(s.name)}" placeholder="이름" style="flex:2"><select data-f="tp" style="min-width:64px"><option value="P" ${s.type==='P'?'selected':''}>투수</option>${FIELD_POS.map(q=>`<option value="${q}" ${s.type==='H'&&(posCode(s.pos)||s.pos||'DH')===q?'selected':''}>${POSS[q]}</option>`).join('')}</select><select data-f="hand"><option value="R" ${s.hand!=='L'?'selected':''}>우</option><option value="L" ${s.hand==='L'?'selected':''}>좌</option></select><button class="btn sm red" data-del="${j}" style="flex:none">✕</button></div>
     <div class="row"><input data-f="alias" value="${esc(s.alias||'')}" placeholder="별칭 (쉼표로 구분)"></div>
     ${regExtra(s)}
     <div class="row">${s.type==='H'?`<div class="regH"><label>컨택<input type="number" inputmode="numeric" data-f="contact" value="${s.contact||80}"></label><label>파워<input type="number" inputmode="numeric" data-f="power" value="${s.power||80}"></label><label>주력<input type="number" inputmode="numeric" data-f="speed" min="20" max="99" value="${SPD_OVR[s.name]??s.speed??''}" placeholder="기본"></label></div>`
       :`<label>구속<input type="number" data-f="velo" value="${s.velo||150}"></label><label>제구<input type="number" data-f="control" value="${s.control||70}"></label><label>구위<input type="number" data-f="stuff" value="${s.stuff||75}"></label><label>체력<input type="number" data-f="stamina" value="${s.stamina||70}"></label>`}</div></div>`;
   const draw=()=>modal(`<h3>★ 와일드카드 관리</h3><p class="note">여기 등록된 와일드카드는 CSV와 별개로 경기마다 랜덤 합류하고, 라인업에 이름을 입력해도 고유 스탯이 적용돼요. 변경 내용은 이 브라우저에 저장돼요.</p>
+    <div class="row"><button class="btn sm ${unlocked?'gray':'gold'}" id="lk">${unlocked?'🔓 삭제 가능 — 눌러서 다시 잠그기':'🔒 삭제 잠김 — 눌러서 해제'}</button></div>
     ${SPECIALS.map(card).join('')}
     <div class="row"><button class="btn sm" id="aH">+ 타자</button><button class="btn sm" id="aP">+ 투수</button><button class="btn sm gray" id="rs">기본값</button></div>
     <div class="row"><button class="btn sm gold" id="cl">저장 후 닫기</button></div>`,el=>{
-    el.querySelectorAll('.reg').forEach(c=>{const s=SPECIALS[+c.dataset.j];if(!s)return;c.querySelectorAll('[data-f]').forEach(inp=>{
+    el.querySelectorAll('.reg.splk').forEach(c=>{c.querySelectorAll('input,select,button,textarea').forEach(x=>x.disabled=true);c.querySelectorAll('[data-trd]').forEach(x=>x.remove())});
+    el.querySelectorAll('[data-del]').forEach(b=>{if(!unlocked)b.disabled=true});const rsb=el.querySelector('#rs');if(rsb&&!unlocked)rsb.disabled=true;
+    el.querySelector('#lk').onclick=()=>{unlocked=!unlocked;draw()};
+    el.querySelectorAll('.reg').forEach(c=>{const s=SPECIALS[+c.dataset.j];if(!s||spLocked(s))return;c.querySelectorAll('[data-f]').forEach(inp=>{
       inp.onchange=inp.oninput=()=>{const f=inp.dataset.f;if(f==='tp'){const v=inp.value,was=s.type;if(v==='P')s.type='P';else{s.type='H';s.pos=v}saveSpecials();if(was!==s.type)draw();return}s[f]=inp.type==='number'?+inp.value:inp.value;if(f==='speed'){if(inp.value==='')delete SPD_OVR[s.name];else SPD_OVR[s.name]=clamp(+inp.value,20,99);saveSpd()}saveSpecials();if(f==='type'&&inp.tagName==='SELECT')draw()}})});
-    el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{SPECIALS.splice(+b.dataset.del,1);saveSpecials();draw()});
-    el.querySelectorAll('.reg').forEach(c=>{const s=SPECIALS[+c.dataset.j];if(!s)return;const cur=()=>Array.isArray(s.traits)?s.traits:nonU(baseTraits(s.name));
+    el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const s=SPECIALS[+b.dataset.del];if(!unlocked||!s||spLocked(s))return;SPECIALS.splice(+b.dataset.del,1);saveSpecials();draw()});
+    el.querySelectorAll('.reg').forEach(c=>{const s=SPECIALS[+c.dataset.j];if(!s||spLocked(s))return;const cur=()=>Array.isArray(s.traits)?s.traits:nonU(baseTraits(s.name));
       c.querySelectorAll('[data-trd]').forEach(b=>b.onclick=()=>{s.traits=cur().filter(t=>t!==b.dataset.trd);saveSpecials();draw()});
       const ta=c.querySelector('[data-tra]');if(ta)ta.onchange=()=>{if(!ta.value)return;const L=cur();if(nonU(L).length>=MAXT){showBanner('특성 3개까지','foul','');return draw()}s.traits=[...L,ta.value];saveSpecials();draw()};
       c.querySelectorAll('[data-ai]').forEach(inp=>inp.onchange=()=>{const a=s.ars[+inp.dataset.ai],f=inp.dataset.af;a[f]=f==='n'?inp.value:+inp.value;saveSpecials();if(f==='n')draw()});
@@ -2449,7 +2467,8 @@ function regModal(){
     el.querySelectorAll('[data-db-edit]').forEach(b=>b.onclick=()=>PlayerDB.open());
     el.querySelector('#aH').onclick=()=>{SPECIALS.push({name:'새 타자',alias:'',type:'H',hand:'R',pos:'DH',contact:80,power:80});saveSpecials();draw()};
     el.querySelector('#aP').onclick=()=>{SPECIALS.push({name:'새 투수',alias:'',type:'P',hand:'R',velo:150,control:70,stuff:75,stamina:70});saveSpecials();draw()};
-    el.querySelector('#rs').onclick=()=>{SPECIALS=SPECIALS.filter(s=>s.dbId);if(!SPECIALS.length)SPECIALS=JSON.parse(JSON.stringify(DEFAULT_SPECIALS));saveSpecials();draw()};
+    el.querySelector('#rs').onclick=()=>{if(!unlocked)return;const keep=SPECIALS.filter(s=>s.dbId||spLocked(s));
+      SPECIALS=keep.some(s=>s.dbId)?keep:[...JSON.parse(JSON.stringify(DEFAULT_SPECIALS)),...keep.filter(s=>!DEFAULT_SPECIALS.some(d=>d.name===s.name))];saveSpecials();draw()};
     el.querySelector('#cl').onclick=()=>{closeModal();if(!G&&$('#overlay').classList.contains('on'))showSetup()}});
   draw()}
 
@@ -2561,14 +2580,14 @@ function batHandModal(i){if(PlayerDB.api)return PlayerDB.open();const HN={R:'우
    <p class="note">타석 방향과 주력(20~99, 비우면 기본값)을 바꾸면 바로 저장돼요. 주력은 도루 성공, 병살 회피, 범타 때 주자 진루에 영향을 줘요. 경기 중이면 지금 타석에도 바로 적용돼요. 양타는 상대 투수와 반대쪽 타석에 서요. '기본'은 데이터 값(없으면 타석마다 무작위)이에요.</p>
    <div style="overflow-x:auto"><table class="pt lu"><tr><th class="l">타자</th><th>포지션</th><th>기본</th><th>타석</th><th>주력</th></tr>
    ${list.map((d,j)=>{const v=HAND_OVR['b:'+d.name]||'',b=base(d);return`<tr><td class="l">${esc(d.name)}${v?' <small style="color:#ffd23f">●</small>':''}</td><td>${esc(posK(posCode(d.pos))||d.pos||'-')}</td><td>${HN[b]||'무작위'}</td>
-     <td><select data-bh="${j}" class="mini" style="width:74px"><option value="">기본</option>${Object.entries(HN).map(([k,n])=>`<option value="${k}" ${v===k?'selected':''}>${n}</option>`).join('')}</select></td><td><input type="number" inputmode="numeric" min="20" max="99" data-sp="${j}" value="${SPD_OVR[d.name]??''}" placeholder="${spdBase(d)}" style="width:52px;padding:5px 3px;text-align:center">${SPD_OVR[d.name]!=null?' <small style="color:#ffd23f">●</small>':''}</td></tr>`}).join('')}</table></div>
+     <td><select data-bh="${j}" class="mini" style="width:74px"${SPX(d.name)}><option value="">기본</option>${Object.entries(HN).map(([k,n])=>`<option value="${k}" ${v===k?'selected':''}>${n}</option>`).join('')}</select></td><td><input type="number" inputmode="numeric" min="20" max="99" data-sp="${j}"${SPX(d.name)} value="${SPD_OVR[d.name]??''}" placeholder="${spdBase(d)}" style="width:52px;padding:5px 3px;text-align:center">${SPD_OVR[d.name]!=null?' <small style="color:#ffd23f">●</small>':''}</td></tr>`}).join('')}</table></div>
    <div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>{
    el.querySelector('#kseg').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.k!=='bat')goK(b.dataset.k,i)};
    el.querySelector('#atab').onclick=e=>{const b=e.target.closest('button');if(b)batHandModal(+b.dataset.v)};
-   el.querySelectorAll('[data-bh]').forEach(sel=>sel.onchange=()=>{const d=list[+sel.dataset.bh],k='b:'+d.name;if(sel.value)HAND_OVR[k]=sel.value;else delete HAND_OVR[k];saveHand();
+   el.querySelectorAll('[data-bh]').forEach(sel=>sel.onchange=()=>{const d=list[+sel.dataset.bh],k='b:'+d.name;if(spLockName(d.name))return;if(sel.value)HAND_OVR[k]=sel.value;else delete HAND_OVR[k];saveHand();
      if(G)[G.away,G.home].forEach(t=>[...t.lineup,...t.bench].forEach(b=>{if(b&&b.name===d.name){applyHand(b,'b');b.curHand=decideHand(b)}}));
      batHandModal(i)});
-   el.querySelectorAll('[data-sp]').forEach(inp=>inp.onchange=()=>{const d=list[+inp.dataset.sp],v=inp.value.trim();if(v==='')delete SPD_OVR[d.name];else SPD_OVR[d.name]=Math.round(clamp(+v||50,20,99));saveSpd();batHandModal(i)});
+   el.querySelectorAll('[data-sp]').forEach(inp=>inp.onchange=()=>{const d=list[+inp.dataset.sp],v=inp.value.trim();if(spLockName(d.name))return;if(v==='')delete SPD_OVR[d.name];else SPD_OVR[d.name]=Math.round(clamp(+v||50,20,99));saveSpd();batHandModal(i)});
    el.querySelector('#cl').onclick=()=>{closeModal();if(!G&&$('#overlay').classList.contains('on'))showSetup()}})}
 function traitRoster(i,f){
   const t=G?.teams[i],r=S.rosters[i];
@@ -2586,7 +2605,7 @@ function traitModal(i=0,f='B'){if(PlayerDB.api)return PlayerDB.open();
   const state=traitRoster(i,f),{list,slots}=state,readOnly=NET.on&&!NET.host;
   const row=(d,j)=>{const b=baseOf(d),cs=slots.get(d);
     const mn=manOf(traitKey(state.options.scope,f,d.name));
-    const slot=cs.length?cs.map((c,k)=>`<button class="tslot ${c?'on':''} ${c&&mn[k]?'man':''}" data-pk="${j}" data-sl="${k}" ${readOnly?'disabled':''}>${c?hexIcon(c,22):'<span class="hexadd">＋</span>'}<small>${c?(mn[k]?'✋':'')+esc(traitLabel(c)):(nonU(b).length+k+1)+'번째 특성'}</small></button>`).join(''):'<span class="tslot lock">빈 슬롯 없음</span>';
+    const slot=cs.length?cs.map((c,k)=>`<button class="tslot ${c?'on':''} ${c&&mn[k]?'man':''}" data-pk="${j}" data-sl="${k}" ${readOnly||spLockName(d.name)?'disabled':''}>${c?hexIcon(c,22):'<span class="hexadd">＋</span>'}<small>${c?(mn[k]?'✋':'')+esc(traitLabel(c)):(nonU(b).length+k+1)+'번째 특성'}</small></button>`).join(''):'<span class="tslot lock">빈 슬롯 없음</span>';
     return`<div class="trow"><div class="tnm"><b>${esc(d.name)}</b><small>${f==='P'?(d.role==='SP'?'선발':'구원'):esc(posK(posCode(d.pos))||d.pos||'')}</small></div><div class="tbase">${b.map(t=>`<span title="${esc(t)}">${hexIcon(t,22)}</span>`).join('')||'<small class="note">기본 특성 없음</small>'}</div>${slot}</div>`};
   modal(`<h3>선수 편집</h3>${KSEG('trt')}
    <div class="seg" id="atab"><button data-v="0" class="${i===0?'on':''}">${esc(nameOf(0))}</button><button data-v="1" class="${i===1?'on':''}">${esc(nameOf(1))}</button></div>
@@ -2608,7 +2627,7 @@ function traitModal(i=0,f='B'){if(PlayerDB.api)return PlayerDB.open();
    el.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>traitPick(i,f,state,list[+x.dataset.pk],+x.dataset.sl));
    el.querySelector('#cl').onclick=()=>{closeModal();if(G)updateHUD();if(!G&&$('#overlay').classList.contains('on'))showSetup()}})}
 function finishTraitEdit(i,f){saveTr();if(G){NET.lk='';updateHUD()}traitModal(i,f)}
-function traitPick(i,f,state,d,sl){
+function traitPick(i,f,state,d,sl){if(spLockName(d.name))return;
   const {list,slots,options}=state,cs=slots.get(d),cur=cs[sl];
   const allowed=t=>capOK(list,slots,t)&&pitchOK(d,t)&&restrictOK(d,t);
   const opts=cur?[]:traitPool(f).filter(t=>!baseOf(d).includes(t)&&!cs.includes(t));
@@ -2638,11 +2657,11 @@ function arsModal(i,kind){if(PlayerDB.api)return PlayerDB.open();i=i||0;if(kind=
    <p class="note">좌투·우투, 투구폼, 구종, 평균 구속(km/h), 구사율(%)을 바꾸면 바로 저장돼요. 구사율을 비워 두면 모든 구종을 같은 비율로 던져요. 같은 이름의 투수에게 다음 경기에도 계속 적용되고, 경기 중이면 지금 던지는 투수에게도 바로 적용돼요. 최대 5개 구종.</p>
    ${list.map(card).join('')||'<p class="note">투수가 없어요</p>'}
    <div class="row"><button class="btn sm red" id="aRA">전체 원래대로</button><button class="btn sm" id="cl">닫기</button></div>`,el=>{
-   const commit=(d,a)=>{if(a)ARS_OVR[d.name]=a;else delete ARS_OVR[d.name];saveOvr();
+   const commit=(d,a)=>{if(spLockName(d.name))return;if(a)ARS_OVR[d.name]=a;else delete ARS_OVR[d.name];saveOvr();
      if(G)[G.away,G.home].forEach(t=>[t.pitcher,...t.bullpen,...(t.pitchLog||[])].forEach(p=>{if(p&&p.name===d.name)applyOvr(p)}))};
    el.querySelector('#kseg').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.k!=='pit')goK(b.dataset.k,i)};
    el.querySelector('#atab').onclick=e=>{const b=e.target.closest('button');if(b)arsModal(+b.dataset.v)};
-   el.querySelectorAll('.reg').forEach(c=>{const d=list[+c.dataset.j];const get=()=>curArs(d);
+   el.querySelectorAll('.reg').forEach(c=>{const d=list[+c.dataset.j];if(spLockName(d.name)){c.querySelectorAll('input,select,button').forEach(x=>{x.disabled=true;x.title='스페셜 카드는 편집할 수 없어요'});return}const get=()=>curArs(d);
      c.querySelector('[data-arm]').onchange=e=>{const a=get();a.arm=e.target.value;commit(d,a)};
      c.querySelector('[data-hand]').onchange=e=>{const k='p:'+d.name,base=(d._hand0!==undefined?d._hand0:(matchSpecial(d.name,'P')||d).hand)||'R';if(e.target.value!==base)HAND_OVR[k]=e.target.value;else delete HAND_OVR[k];saveHand();
        if(G){[G.away,G.home].forEach(t=>[t.pitcher,...t.bullpen,...(t.pitchLog||[])].forEach(p=>{if(p&&p.name===d.name)applyHand(p,'p')}));try{const b=curBatter();if(b.hand==='S')b.curHand=decideHand(b)}catch(er){}}
@@ -3979,7 +3998,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{bgKey=''}
 requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
-<script src="assets/pixface.js?v=7.7"></script>
-<script src="assets/gacha.js?v=7.7"></script>
+<script src="assets/pixface.js?v=7.8"></script>
+<script src="assets/gacha.js?v=7.8"></script>
 </body>
 </html>
