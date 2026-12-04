@@ -17,9 +17,9 @@ h1{font-size:17px;margin:0 0 8px;letter-spacing:-.2px}h1 small{color:var(--mu);f
 .tabs button.on{color:var(--ac);border-color:var(--ac)}
 main{max-width:1100px;margin:0 auto;padding:12px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:14px;align-items:start}
-@media (max-width:860px){.cols{grid-template-columns:1fr}.prev{order:-1}#card{max-width:300px;margin:0 auto}h1 small{display:block;margin:2px 0 0}}
+@media (max-width:860px){header{position:static}.cols{grid-template-columns:1fr}.prev{order:-1}input,select,textarea{font-size:16px}#card{max-width:300px;margin:0 auto}h1 small{display:block;margin:2px 0 0}}
 #mini{position:fixed;right:12px;bottom:14px;width:96px;height:auto;border-radius:6px;box-shadow:0 4px 18px #000c;z-index:15;display:none;cursor:pointer;border:1px solid #39404e}
-@media (max-width:860px){#mini.on{display:block}}
+@media (max-width:860px){#mini.on{display:block}body.typing #mini{display:none!important}}
 section{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:12px}
 section h2{font-size:14px;margin:0 0 10px;color:var(--ac)}
 label{display:block;font-size:12px;color:var(--mu);margin:8px 0 3px}
@@ -57,6 +57,11 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
 .outimg{width:100%;border-radius:8px;margin-top:8px;display:none}
 .pastebox{margin-top:8px;border:2px dashed #4a5262;border-radius:10px;padding:14px 10px;text-align:center;color:var(--mu);font-size:13px;min-height:48px;outline:none;-webkit-user-select:text;user-select:text;overflow:hidden;max-height:90px}
 .pastebox:focus{border-color:var(--ac);color:var(--tx)}
+.lgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;max-height:280px;overflow:auto;margin-top:6px;padding:2px}
+.lgal .s{grid-column:1/-1;color:var(--ac);font-weight:700;font-size:12px;margin-top:4px}
+.lgal button{background:#0f1218;border:1px solid var(--ln);border-radius:8px;padding:5px 3px;cursor:pointer;color:var(--mu);font:10px/1.25 inherit;min-height:44px}
+.lgal button.on{border-color:var(--ac);background:#2a2412;color:var(--tx)}
+.lgal img{width:100%;height:42px;object-fit:contain;display:block;margin-bottom:3px}
 .pill{display:inline-block;border:1px solid var(--ln);border-radius:20px;padding:2px 8px;font-size:12px;color:var(--mu);margin:2px}
 </style>
 </head>
@@ -96,20 +101,22 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
       <h2>2. 카드 정보</h2>
       <div class="row">
         <div><label>디자인</label><select id="design"><option value="B">B 뎀벨레(스페셜)</option><option value="A">A 메시(스페셜)</option><option value="C">C 라이스(스페셜)</option><option value="D">D 야말(스페셜)</option><option value="base">일반(구자욱 카드)</option></select></div>
-        <div class="n"><label>종합 능력치</label><input id="ovr" inputmode="numeric" value="105"></div>
-        <div class="n"><label>포지션</label><input id="pos" value="CP" placeholder="CP, DH/SP"></div>
+        <div class="n"><label>종합 능력치</label><input id="ovr" inputmode="numeric" value="105" autocomplete="off"></div>
+        <div class="n"><label>포지션</label><input id="pos" value="CP" placeholder="CP, DH/SP" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"></div>
       </div>
-      <div class="row">
-        <div><label>카드명(게임 표시·배너용)</label><input id="cardName" placeholder="'02 김병현"></div>
-        <div><label>선수 이름(명판 1행)</label><input id="name" value="" placeholder="김병현"></div>
-        <div><label>소속팀 영문 정식 명칭(명판 2행)</label><input id="team" value="" placeholder="Arizona Diamondbacks"></div>
-      </div>
+      <label for="plName">선수 이름 (명판 1행)</label><input id="plName" type="text" placeholder="김병현" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
+      <label for="plTeam">소속팀 영문 정식 명칭 (명판 2행)</label><input id="plTeam" type="text" placeholder="Arizona Diamondbacks" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next">
+      <label for="cardName">카드명 (게임 표시·배너용, 예: '02 김병현)</label><input id="cardName" type="text" placeholder="'02 김병현" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
       <label>특성 (위에서 아래 순서, 최대 3개 + 고유 1개 — 게임 특성 이름에서 고름)</label>
       <div id="traits"></div>
       <div class="btns"><button class="b" id="addTrait">특성 칸 추가</button></div>
-      <label>팀 로고</label>
-      <input type="file" id="logo" accept="image/*">
-      <div class="row"><label style="margin:6px 0"><input type="checkbox" id="logoKey" checked>로고 단색 배경 자동 제거</label></div>
+      <label for="logoQ">팀 로고 — 눌러서 고르기 (고르면 소속팀 영문 이름도 채움)</label>
+      <input id="logoQ" type="search" placeholder="검색: 다저스, KIA, Giants…" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div id="logoGal" class="lgal"></div>
+      <details><summary>목록에 없는 로고 직접 올리기</summary>
+        <input type="file" id="logo" accept="image/*" style="margin-top:6px">
+        <label style="margin:6px 0"><input type="checkbox" id="logoKey" checked>로고 단색 배경 자동 제거</label>
+      </details>
     </section>
     <section>
       <h2>3. 위치·크기</h2>
@@ -361,8 +368,44 @@ $('#autoCut').onclick = async () => {
 };
 
 // ---------------- 로고 ----------------
-let logoImg = null, logoRaw = null;
-$('#logo').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { logoRaw = await loadImg(f); makeLogo(); } catch (err) { toast('로고를 열 수 없어요'); } };
+let logoImg = null, logoRaw = null, LOGOS = [], LOGO_BASE = 'logos/', logoSel = store.get('logoSel', '');
+const LOGO_GROUPS = ['KBO', 'KBO 과거', 'MLB 내셔널', 'MLB 아메리칸'];
+async function loadLogos() {
+  for (const u of ['logos/list.json', `https://cdn.jsdelivr.net/gh/${REPO}@main/studio/logos/list.json`]) {
+    try { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) continue; const d = await r.json(); if (!Array.isArray(d)) continue; LOGOS = d; LOGO_BASE = u.replace('list.json', ''); break; } catch (e) {}
+  }
+  drawLogos(); if (logoSel) pickLogo(logoSel, false);
+}
+function drawLogos() {
+  const g = $('#logoGal'), q = $('#logoQ').value.trim().toLowerCase(); g.innerHTML = '';
+  if (!LOGOS.length) { g.textContent = '로고 목록을 불러오지 못했어요 — 아래에서 직접 올려 주세요.'; return; }
+  const none = document.createElement('button'); none.type = 'button'; none.textContent = '로고 없음'; none.className = logoSel === '' && !logoRaw ? 'on' : '';
+  none.onclick = () => { logoSel = ''; logoRaw = null; logoImg = null; store.set('logoSel', ''); drawLogos(); schedule(); };
+  g.appendChild(none);
+  LOGO_GROUPS.forEach(grp => {
+    const list = LOGOS.filter(o => o.g === grp && (!q || o.ko.toLowerCase().includes(q) || o.en.toLowerCase().includes(q)));
+    if (!list.length) return;
+    const h = document.createElement('div'); h.className = 's'; h.textContent = grp; g.appendChild(h);
+    list.forEach(o => {
+      const b = document.createElement('button'); b.type = 'button'; b.title = `${o.ko} · ${o.en}`; if (o.id === logoSel) b.className = 'on';
+      const im = document.createElement('img'); im.loading = 'lazy'; im.alt = o.ko; im.src = LOGO_BASE + encodeURIComponent(o.id) + '.png';
+      const t = document.createElement('span'); t.textContent = o.ko;
+      b.append(im, t); b.onclick = () => pickLogo(o.id, true); g.appendChild(b);
+    });
+  });
+}
+$('#logoQ').addEventListener('input', drawLogos);
+function pickLogo(id, fillTeam) {
+  const o = LOGOS.find(x => x.id === id); if (!o) return;
+  const im = new Image();
+  im.onload = () => { logoImg = im; logoRaw = null; schedule(); };
+  im.onerror = () => toast('로고를 불러오지 못했어요');
+  im.src = LOGO_BASE + encodeURIComponent(o.id) + '.png';
+  logoSel = id; store.set('logoSel', id); drawLogos();
+  const t = $('#plTeam'), cur = t.value.trim();
+  if (fillTeam && (!cur || LOGOS.some(x => x.en === cur))) { t.value = o.en; t.dispatchEvent(new Event('input')); }
+}
+$('#logo').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { logoRaw = await loadImg(f); logoSel = ''; store.set('logoSel', ''); drawLogos(); makeLogo(); } catch (err) { toast('로고를 열 수 없어요'); } };
 $('#logoKey').onchange = makeLogo;
 function makeLogo() {
   if (!logoRaw) return; const k = Math.min(1, 600 / Math.max(logoRaw.width, logoRaw.height));
@@ -416,7 +459,7 @@ function drawTraits() { const w = $('#traits'); w.innerHTML = ''; traitRows.forE
 $('#addTrait').onclick = () => { if (traitRows.length >= 4) return toast('특성은 일반 3개 + 고유 1개까지예요'); traitRows.push({ name: '' }); drawTraits(); };
 
 // ---------------- 입력 저장 ----------------
-const FIELDS = ['design', 'ovr', 'pos', 'name', 'team', 'cardName', 'ptype', 'bhand', 'nat1', 'nat2', 'contact', 'power', 'speed', 'phand', 'arm', 'role', 'stuff', 'control', 'stamina', 'ars', 'bid', 'btitle', 'bsub', 'bsize', 'bstart', 'bend', 'bdays', 'blabels'];
+const FIELDS = ['design', 'ovr', 'pos', 'plName', 'plTeam', 'cardName', 'ptype', 'bhand', 'nat1', 'nat2', 'contact', 'power', 'speed', 'phand', 'arm', 'role', 'stuff', 'control', 'stamina', 'ars', 'bid', 'btitle', 'bsub', 'bsize', 'bstart', 'bend', 'bdays', 'blabels'];
 const saved = store.get('fields', {});
 FIELDS.forEach(id => { const el = $('#' + id); if (!el) return; if (saved[id] != null) el.value = saved[id]; el.addEventListener('input', () => { saved[id] = el.value; store.set('fields', saved); if (FIELDS.indexOf(id) < 5) schedule(); if ($('#tab-banner').style.display !== 'none') buildSpec(); }); el.addEventListener('change', () => el.dispatchEvent(new Event('input'))); });
 function syncType() { const t = $('#ptype').value; $('#hitBox').style.display = t === 'P' ? 'none' : ''; $('#pitBox').style.display = t === 'H' ? 'none' : ''; }
@@ -431,14 +474,14 @@ async function render() {
     const traits = [];
     for (const t of traitRows.filter(t => t.name)) traits.push({ name: t.name, unique: !!t.unique, img: await symImage(t.sym) });
     await CardRender.renderCard($('#card'), {
-      design: $('#design').value, ovr: $('#ovr').value.trim(), pos: $('#pos').value.trim(), name: $('#name').value.trim(), team: $('#team').value.trim(),
+      design: $('#design').value, ovr: $('#ovr').value.trim(), pos: $('#pos').value.trim(), name: $('#plName').value.trim(), team: $('#plTeam').value.trim(),
       player: cut, logo: logoImg, traits, adjust: { scale: +$('#sc').value, dx: +$('#dx').value, dy: +$('#dy').value }, seed: 7
     });
   } catch (e) { console.error(e); }
   try { const m = $('#mini'); m.getContext('2d').drawImage($('#card'), 0, 0, m.width, m.height); } catch (e) {}
   busy = false; if (again) { again = false; render(); }
 }
-function fileName(ext) { const n = ($('#cardName').value || $('#name').value || 'card').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'card'; return `${n}.${ext}`; }
+function fileName(ext) { const n = ($('#cardName').value || $('#plName').value || 'card').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'card'; return `${n}.${ext}`; }
 // claude.ai 아티팩트에서는 일반 다운로드가 막혀 있어 viewer의 downloads 기능으로 저장, 그 밖(GitHub Pages)에서는 링크 다운로드
 let DL = null; try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { DL = d; }).catch(() => {}); } catch (e) {}
 async function saveBlob(blob, name) { if (DL) { try { await DL.save({ filename: name, data: blob }); return; } catch (e) { toast('저장을 취소했거나 막혔어요 — 이미지를 길게 눌러 저장하세요'); return; } } saveLink(blob, name); }
@@ -463,10 +506,10 @@ function playerObj() {
   return p;
 }
 $('#toBanner').onclick = () => {
-  const name = ($('#cardName').value || '').trim() || (`'${String(new Date().getFullYear()).slice(2)} ${$('#name').value.trim()}`);
-  if (!$('#name').value.trim()) return toast('선수 이름을 먼저 적어 주세요');
+  const name = ($('#cardName').value || '').trim() || (`'${String(new Date().getFullYear()).slice(2)} ${$('#plName').value.trim()}`);
+  if (!$('#plName').value.trim()) return toast('선수 이름을 먼저 적어 주세요');
   const jpg = $('#card').toDataURL('image/jpeg', 0.85);
-  const sp = { name, team: $('#team').value.trim(), pos_label: $('#pos').value.trim().toUpperCase(), player: playerObj(),
+  const sp = { name, team: $('#plTeam').value.trim(), pos_label: $('#pos').value.trim().toUpperCase(), player: playerObj(),
     newUniques: traitRows.filter(t => t.name && t.isNew && t.unique).map(t => ({ name: t.name, effect: t.effect || '', icon: t.sym || '' })), jpg };
   const i = SPECS.findIndex(x => x.name === name); if (i >= 0) SPECS[i] = sp; else SPECS.push(sp);
   if (DATA.specials.includes(name)) toast(`'${name}'은 이미 게임에 있는 카드명이에요 — 기존 카드를 덮어쓰지 않게 이름을 확인하세요`); else toast(`${name} 담음 (${SPECS.length}장)`);
@@ -559,13 +602,15 @@ $('#copySpec').onclick = () => copyText($('#specOut'));
 
 // 휴대폰: 큰 미리보기가 화면 밖으로 나가면 오른쪽 아래 작은 미리보기를 띄움(누르면 큰 카드로 이동)
 try { new IntersectionObserver(es => es.forEach(e => $('#mini').classList.toggle('on', !e.isIntersecting && $('#tab-card').style.display !== 'none'))).observe($('#card')); } catch (e) {}
+document.addEventListener('focusin', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) document.body.classList.add('typing'); });
+document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) document.body.classList.remove('typing'); }, 50));
 $('#mini').onclick = () => $('#card').scrollIntoView({ behavior: 'smooth', block: 'start' });
 $$('.tabs button').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab !== 'card') $('#mini').classList.remove('on'); }));
 // ---------------- 시작 ----------------
 (async () => {
   syncType();
   await loadData();
-  drawTraits(); drawGroups(); drawSpecs();
+  drawTraits(); drawGroups(); drawSpecs(); loadLogos();
   try { await document.fonts.ready; await Promise.all(['900 60px Bitter', '900 50px "Noto Sans KR"', '500 30px "Noto Sans KR"'].map(f => document.fonts.load(f, '0123456789김병현ABC'))); } catch (e) {}
   render();
 })();
