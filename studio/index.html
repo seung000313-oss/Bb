@@ -398,7 +398,10 @@ async function render() {
   busy = false; if (again) { again = false; render(); }
 }
 function fileName(ext) { const n = ($('#cardName').value || $('#name').value || 'card').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'card'; return `${n}.${ext}`; }
-function saveBlob(blob, name) { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+// claude.ai 아티팩트에서는 일반 다운로드가 막혀 있어 viewer의 downloads 기능으로 저장, 그 밖(GitHub Pages)에서는 링크 다운로드
+let DL = null; try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { DL = d; }).catch(() => {}); } catch (e) {}
+async function saveBlob(blob, name) { if (DL) { try { await DL.save({ filename: name, data: blob }); return; } catch (e) { toast('저장을 취소했거나 막혔어요 — 이미지를 길게 눌러 저장하세요'); return; } } saveLink(blob, name); }
+function saveLink(blob, name) { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 function showOut(url) { const o = $('#outImg'); o.src = url; o.style.display = 'block'; }
 $('#dlPng').onclick = () => $('#card').toBlob(b => { saveBlob(b, fileName('png')); showOut(URL.createObjectURL(b)); }, 'image/png');
 $('#dlJpg').onclick = () => $('#card').toBlob(b => { saveBlob(b, fileName('jpg')); showOut(URL.createObjectURL(b)); }, 'image/jpeg', 0.85);
