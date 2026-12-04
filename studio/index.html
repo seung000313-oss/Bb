@@ -55,6 +55,8 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222a;backdrop-filter:blur(6px);border:1px solid var(--ln);padding:9px 14px;border-radius:10px;font-size:14px;z-index:20;opacity:0;transition:.25s;pointer-events:none}
 .toast.on{opacity:1}
 .outimg{width:100%;border-radius:8px;margin-top:8px;display:none}
+.pastebox{margin-top:8px;border:2px dashed #4a5262;border-radius:10px;padding:14px 10px;text-align:center;color:var(--mu);font-size:13px;min-height:48px;outline:none;-webkit-user-select:text;user-select:text;overflow:hidden;max-height:90px}
+.pastebox:focus{border-color:var(--ac);color:var(--tx)}
 .pill{display:inline-block;border:1px solid var(--ln);border-radius:20px;padding:2px 8px;font-size:12px;color:var(--mu);margin:2px}
 </style>
 </head>
@@ -69,8 +71,11 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
   <div>
     <section>
       <h2>1. 선수 사진·누끼</h2>
+      <div class="btns" style="margin-top:0"><button class="b p" id="pasteBtn">📋 누끼 사진 붙여넣기</button></div>
+      <div id="pasteBox" class="pastebox" contenteditable="true" inputmode="none" aria-label="사진 붙여넣기 칸">버튼이 안 되면 여기를 길게 눌러 '붙여넣기'</div>
+      <p class="hint">아이폰: 사진 앱에서 선수를 길게 눌러 '복사'(배경 없이 복사됨) → 위 버튼. 배경이 투명한 사진은 그대로 씁니다.</p>
+      <label>또는 파일에서 고르기</label>
       <input type="file" id="photo" accept="image/*">
-      <p class="hint">배경을 지운 PNG를 올리면 그대로 씁니다. 일반 사진은 아래 도구로 배경을 지우세요.</p>
       <div class="btns">
         <button class="b p" id="autoCut">자동 누끼(AI)</button>
         <button class="b" id="edgeCut">가장자리 배경색 지우기</button>
@@ -245,8 +250,8 @@ const ed = $('#ed'), ex = ed.getContext('2d');
 function newCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function loadImg(file) { return new Promise((res, rej) => { const u = URL.createObjectURL(file); const i = new Image(); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = rej; i.src = u; }); }
 function hasAlpha(c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] < 250) n++; return n > d.length / 16 * 0.03; }
-$('#photo').onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
+$('#photo').onchange = e => { const f = e.target.files[0]; if (f) usePhoto(f); };
+async function usePhoto(f) {
   try {
     const im = await loadImg(f); const k = Math.min(1, MAXD / Math.max(im.width, im.height));
     src = newCanvas(Math.round(im.width * k), Math.round(im.height * k)); src.getContext('2d').drawImage(im, 0, 0, src.width, src.height);
@@ -254,8 +259,40 @@ $('#photo').onchange = async e => {
     if (hasAlpha(src)) { mx.drawImage(src, 0, 0); $('#cutMsg').textContent = '투명 배경 PNG — 그대로 씁니다.'; }
     else { mx.fillStyle = '#fff'; mx.fillRect(0, 0, mask.width, mask.height); $('#cutMsg').textContent = '배경을 지워 주세요: 자동 누끼 또는 지우개·탭 지우기.'; }
     hist = []; ed.width = src.width; ed.height = src.height; applyMask();
+    toast('사진을 넣었어요'); $('#card').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (err) { toast('사진을 열 수 없어요'); }
+}
+// 붙여넣기: ① 버튼(클립보드 읽기) ② 붙여넣기 칸·Ctrl+V(paste 이벤트) — 미리보기 화면 등 클립보드 읽기가 막힌 곳은 ②로
+const PASTE_HINT = $('#pasteBox').textContent;
+$('#pasteBtn').onclick = async () => {
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.read) throw new Error('no read');
+    for (const item of await navigator.clipboard.read()) {
+      const t = item.types.find(x => x.startsWith('image/'));
+      if (t) { usePhoto(await item.getType(t)); return; }
+    }
+    toast('클립보드에 사진이 없어요 — 사진을 먼저 복사하세요');
+  } catch (e) { const b = $('#pasteBox'); b.focus(); toast("아래 칸을 길게 눌러 '붙여넣기'를 누르세요"); }
 };
+function pastedImage(e) {
+  const items = [...((e.clipboardData && e.clipboardData.items) || [])];
+  const it = items.find(x => x.kind === 'file' && x.type.startsWith('image/'));
+  return it ? it.getAsFile() : null;
+}
+document.addEventListener('paste', e => {
+  const f = pastedImage(e);
+  if (f) { e.preventDefault(); usePhoto(f); $('#pasteBox').textContent = PASTE_HINT; $('#pasteBox').blur(); return; }
+  if (e.target !== $('#pasteBox')) return;
+  e.preventDefault();   // 칸에는 아무것도 넣지 않는다(붙여넣은 HTML을 실행·표시하지 않음)
+  // 일부 브라우저는 그림을 HTML 속 <img>로만 준다 → 실행되지 않는 문서로 해석해 data:/blob: 그림만 읽음
+  const html = e.clipboardData && e.clipboardData.getData('text/html');
+  const srcUrl = html ? (new DOMParser().parseFromString(html, 'text/html').querySelector('img') || {}).src : '';
+  if (srcUrl && /^(data:image\/|blob:)/.test(srcUrl)) { fetch(srcUrl).then(r => r.blob()).then(usePhoto).catch(() => toast('붙여넣은 사진을 읽지 못했어요')); return; }
+  toast('사진이 아니에요 — 사진을 복사한 뒤 붙여넣으세요');
+});
+$('#pasteBox').addEventListener('input', () => { const b = $('#pasteBox'); b.textContent = ''; });
+$('#pasteBox').addEventListener('focus', () => { const b = $('#pasteBox'); if (b.textContent === PASTE_HINT) b.textContent = ''; });
+$('#pasteBox').addEventListener('blur', () => { const b = $('#pasteBox'); if (!b.textContent.trim()) b.textContent = PASTE_HINT; });
 function applyMask() {
   if (!src) return;
   cut = newCanvas(src.width, src.height); const c = cut.getContext('2d');
