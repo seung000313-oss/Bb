@@ -369,7 +369,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v7.6</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v7.7</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -355330,8 +355330,10 @@ function decideGame(){const a=tot(G.away),h=tot(G.home);[G.away,G.home].forEach(
 
 /* ===== 누적 기록 (이 브라우저에 저장) ===== */
 // v1 stored mixed-mode totals with no per-game breakdown. Preserve it as a backup.
-const CAREER_KEY='dny_career_regular_v2';
-const loadCareer=()=>LS.get(CAREER_KEY,null)||{careerVersion:2,games:0,bat:{},pit:{}};
+const CAREER_KEY='dny_career_regular_v2',CAREER_U='dny_career_u_';   // 게스트(이 기기) / 구글 로그인 계정별 저장본
+const careerKey=()=>typeof ACC!=='undefined'&&ACC.uid?CAREER_U+ACC.uid:CAREER_KEY;
+const careerBlank=()=>({careerVersion:2,games:0,bat:{},pit:{}});
+const loadCareer=()=>LS.get(careerKey(),null)||careerBlank();
 function saveCareer(){if(!G||!G.over||G.saved||G.draft)return false;const C=loadCareer();C.games++;C.tg=C.tg||{};
   [[G.away,G.home],[G.home,G.away]].forEach(([t,o])=>{const r=C.tg[t.name]=C.tg[t.name]||{G:0,W:0,L:0,D:0,R:0};r.G++;r.R+=tot(t);const a=tot(t),b=tot(o);if(a>b)r.W++;else if(a<b)r.L++;else r.D++});
   G.teams.forEach(t=>{
@@ -355604,13 +355606,15 @@ function careerModal(tab){const C=loadCareer();if(tab)CS.tab=tab;tab=CS.tab;
   else if(tab==='pit')body=sTable('투수',PCOLS,view(C.pit,pVals,CS.sort.pit),CS.sort.pit,true);
   else if(tab==='champ')body=psChampTable(C);
   else body=sTable('팀',TCOLS,sortRows(teamAgg(C),CS.sort.team),CS.sort.team,false)+'<p class="note">팀 경기·승패·득점은 이번 업데이트 이후 저장한 경기부터 집계돼요.</p>';
+  const cst=careerSt();
   modal(`<h3>누적 기록실 <small style="font-size:13px;color:#9fd0d5">저장한 경기 ${C.games}개</small></h3>
+   <p class="note" style="margin:2px 0 6px">${cst==='acc'?'☁ 구글 계정에 저장 중 — 다른 기기에서 로그인해도 이어져요':cst==='load'?'☁ 계정 기록 불러오는 중…':cst==='err'?'⚠ 계정 기록을 불러오지 못해 이 기기에만 저장 중이에요 ('+esc(CAR.err).slice(0,30)+')':'📱 이 기기(게스트)에 저장 중 — 구글 로그인하면 지금까지 기록이 계정으로 옮겨져요'}</p>
    <div class="seg" id="ctab"><button data-v="bat" class="${tab==='bat'?'on':''}">타자</button><button data-v="pit" class="${tab==='pit'?'on':''}">투수</button><button data-v="team" class="${tab==='team'?'on':''}">팀별</button><button data-v="champ" class="${tab==='champ'?'on':''}">🏆 우승</button></div>
    ${tab!=='team'&&tab!=='champ'?`<div class="row" style="margin-top:6px"><span class="lbl" style="width:auto">팀</span><select id="cteam" style="flex:1"><option value="">전체 팀</option>${teams.map(t=>`<option ${CS.team===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`:''}
    ${tab!=='team'&&tab!=='champ'?`<div class="row"><span class="lbl" style="width:auto">🔍</span><input id="cq" type="search" placeholder="선수 이름 검색 (연도별·통산)" value="${esc(CS.q||'')}" style="flex:1"></div>`:''}
    <p class="note" style="margin:4px 0">항목 이름을 누르면 그 기록 순으로 정렬돼요. 한 번 더 누르면 오름차순·내림차순이 바뀌어요.</p>
    <div>${body}</div>
-   ${CLOUD.ok?'<p class="note" style="color:#8fe39a">☁ 경기가 끝나면 기록이 로그인한 계정에 자동으로 쌓여요. 다른 기기에서 열어도 그대로 이어져요.</p>':''}<p class="note">${CLOUD.ok?'예비용으로':'기록은 이 기기의 이 브라우저에만 저장돼요.'} <b>🔗 기록 링크 복사</b>를 누르면 지금까지의 기록이 담긴 링크가 바로 복사돼요. 다른 기기에서 그 링크를 열거나, [가져오기]에 붙여넣으면 그 기록이 지금 기록에 더해져요.</p>
+   ${CLOUD.ok?'<p class="note" style="color:#8fe39a">☁ 경기가 끝나면 기록이 로그인한 계정에 자동으로 쌓여요. 다른 기기에서 열어도 그대로 이어져요.</p>':''}<p class="note">${CLOUD.ok||cst==='acc'?'예비용으로':'기록은 이 기기의 이 브라우저에만 저장돼요.'} <b>🔗 기록 링크 복사</b>를 누르면 지금까지의 기록이 담긴 링크가 바로 복사돼요. 다른 기기에서 그 링크를 열거나, [가져오기]에 붙여넣으면 그 기록이 지금 기록에 더해져요.</p>
    <div class="row"><button class="btn sm gold" id="cx">🔗 기록 링크 복사</button><button class="btn sm gray" id="cf">⬇ 파일 저장</button></div>
    <div class="row"><button class="btn sm gray" id="ci">가져오기</button><button class="btn sm red" id="cr">초기화</button></div>
    ${(()=>{try{return localStorage.getItem('dny_career_v1')?'<div class="row"><button class="btn sm gold" id="cOld" onclick="location.href=\'recover.html\'">📦 예전 기록 찾기 (12/1 이전)</button></div>':''}catch(e){return''}})()}
@@ -355658,15 +355662,44 @@ async function recFromHash(){if(!/rec=/.test(location.hash))return;const d=await
 
 /* ===== 계정 저장(클라우드) ===== */
 const CLOUD={ok:false,ref:{},busy:{},pend:{}};
-function setCareer(C){C.careerVersion=2;LS.set(CAREER_KEY,C);cloudPush('career',C)}
+function setCareer(C){C.careerVersion=2;LS.set(careerKey(),C);cloudPush('career',C);careerPush()}
 // 기록 가져오기: 덮어쓰지 않고 기존 기록에 더함(경기 수·팀 성적·선수별 누적). 같은 기록을 두 번 넣으면 막음
 function recFP(d){const t=JSON.stringify({g:d.games,b:d.bat,p:d.pit,t:d.tg});let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+'.'+t.length}
-function mergeCareer(d){const C=loadCareer(),fp=recFP(d);C.imp=C.imp||[];if(C.imp.includes(fp)||fp===recFP(C))return null;   // 이미 더했거나 지금 기록과 똑같음
+function careerAdd(C,d){const fp=recFP(d);C.imp=C.imp||[];if(C.imp.includes(fp)||fp===recFP(C))return null;   // 이미 더했거나 지금 기록과 똑같음
   const add=(dst,src)=>{for(const n in src||{}){const a=src[n];if(!a||typeof a!=='object')continue;const r=dst[n]=dst[n]||{};
     for(const k in a){if(typeof a[k]==='number')r[k]=(+r[k]||0)+a[k];else if(a[k]!=null&&r[k]==null)r[k]=a[k]}}};
   C.games=(C.games||0)+(d.games||0);C.bat=C.bat||{};C.pit=C.pit||{};C.tg=C.tg||{};add(C.bat,d.bat);add(C.pit,d.pit);add(C.tg,d.tg);
   if(d.champs&&d.champs.length){C.champs=C.champs||[];const ids=new Set(C.champs.map(x=>x.id));d.champs.forEach(x=>{if(!ids.has(x.id))C.champs.push(x)})}
-  C.imp=[...C.imp,...(d.imp||[]),fp].filter((x,i,a)=>a.indexOf(x)===i).slice(-200);setCareer(C);return C}
+  C.imp=[...C.imp,...(d.imp||[]),fp].filter((x,i,a)=>a.indexOf(x)===i).slice(-200);return C}
+function mergeCareer(d){const C=careerAdd(loadCareer(),d);if(C)setCareer(C);return C}
+/* v7.7 누적 기록실 계정 저장: 구글 로그인 계정 문서 users/{uid}의 careerZ 필드(압축)에 저장.
+   로그인하면 이 기기(게스트)에 쌓인 기록을 계정 기록에 더해 계승하고, 게스트 쪽은 백업 후 비움(같은 기록 중복 방지) */
+const CAR={uid:null,ready:false,err:'',t:0};
+const careerSt=()=>typeof ACC==='undefined'||!ACC.uid?'guest':CAR.uid===ACC.uid&&CAR.ready?'acc':CAR.err&&CAR.err!=='불러오는 중'?'err':'load';
+const b64s=u8=>{const t=b64u(u8).replace(/-/g,'+').replace(/_/g,'/');return t+'==='.slice((t.length+3)%4)};
+async function fsGetCareer(uid){let r;try{r=await fetch(fsUrl(uid)+'?mask.fieldPaths=careerZ&mask.fieldPaths=career',{headers:{Authorization:'Bearer '+await fsTok()}})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}
+  if(r.status===404){const e=await fsErr(r);if(e.code==='no-database')throw e;return null}if(!r.ok)throw await fsErr(r);
+  const f=(await r.json()).fields||{};
+  if(f.careerZ&&f.careerZ.bytesValue)return JSON.parse(new TextDecoder().decode(await pipeBytes(ub64(f.careerZ.bytesValue),new DecompressionStream('gzip'))));
+  if(f.career&&f.career.stringValue)return JSON.parse(f.career.stringValue);return null}
+async function fsSetCareer(uid,C){const txt=JSON.stringify(C),fields={careerAt:{integerValue:String(Date.now())}};
+  try{if(typeof CompressionStream==='undefined')throw 0;fields.careerZ={bytesValue:b64s(await pipeBytes(new TextEncoder().encode(txt),new CompressionStream('gzip')))}}catch(e){fields.career={stringValue:txt}}
+  const q='?updateMask.fieldPaths=careerZ&updateMask.fieldPaths=career&updateMask.fieldPaths=careerAt';let r;
+  try{r=await fetch(fsUrl(uid)+q,{method:'PATCH',headers:{Authorization:'Bearer '+await fsTok(),'Content-Type':'application/json'},body:JSON.stringify({fields})})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}
+  if(!r.ok)throw await fsErr(r)}
+function careerPush(){if(careerSt()!=='acc')return;const uid=ACC.uid;clearTimeout(CAR.t);
+  CAR.t=setTimeout(()=>fsSetCareer(uid,LS.get(CAREER_U+uid,null)||careerBlank()).catch(e=>{console.warn('기록 저장 실패',e);showBanner('기록 저장 실패','k',String(e.code||e.message||e).slice(0,40))}),800)}
+async function careerOnLogin(uid){CAR.uid=uid;CAR.ready=false;CAR.err='불러오는 중';
+  try{const remote=await fsGetCareer(uid),cache=LS.get(CAREER_U+uid,null),guest=LS.get(CAREER_KEY,null);
+    let C=remote&&remote.bat?remote:null;
+    if(cache&&cache.bat&&(cache.games||0)>(C?C.games||0:-1))C=cache;   // 이 기기에서 저장 못 하고 쌓인 계정 기록
+    C=C||careerBlank();let moved=0;
+    if(guest&&guest.bat&&(guest.games||0)>0){const r=careerAdd(C,guest);if(r){C=r;moved=guest.games}}
+    C.careerVersion=2;LS.set(CAREER_U+uid,C);await fsSetCareer(uid,C);
+    if(guest&&(guest.games||0)>0){LS.set(CAREER_KEY+'_bak',guest);LS.set(CAREER_KEY,careerBlank())}   // 계정에 저장된 뒤에만 게스트를 비움
+    if(CAR.uid!==uid)return;CAR.ready=true;CAR.err='';if(moved)showBanner('기록 계승','ball',moved+'경기 → 계정 기록실')}
+  catch(e){console.warn(e);if(CAR.uid===uid)CAR.err=String(e.code||e.message||e)}}
+function careerOnLogout(){CAR.uid=null;CAR.ready=false;CAR.err='';clearTimeout(CAR.t)}
 async function cloudPush(k,data){if(!CLOUD.ok||!CLOUD.ref[k])return;if(CLOUD.busy[k]){CLOUD.pend[k]=data;return}
   CLOUD.busy[k]=true;try{await CLOUD.ref[k].set({json:JSON.stringify(data),at:Date.now()})}catch(e){try{await new Promise(r=>setTimeout(r,800+Math.random()*800));await CLOUD.ref[k].set({json:JSON.stringify(data),at:Date.now()})}catch(e2){}}
   CLOUD.busy[k]=false;if(CLOUD.pend[k]){const d=CLOUD.pend[k];CLOUD.pend[k]=null;cloudPush(k,d)}}
@@ -356918,10 +356951,10 @@ async function fsErr(r){let j={};try{j=await r.json()}catch(e){}const m=(j.error
   const code=/The database .* does not exist/i.test(m)?'no-database':st==='PERMISSION_DENIED'?'permission-denied':st==='UNAUTHENTICATED'?'unauthenticated':st?st.toLowerCase():'http-'+r.status;return Object.assign(new Error(m),{code})}
 function fsDec(v){if(!v||typeof v!=='object')return v;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return +v.integerValue;if('doubleValue' in v)return +v.doubleValue;if('booleanValue' in v)return v.booleanValue;if('nullValue' in v)return null;
   if('arrayValue' in v)return(v.arrayValue.values||[]).map(fsDec);if('mapValue' in v){const o={},f=v.mapValue.fields||{};for(const k in f)o[k]=fsDec(f[k]);return o}return null}
-async function fsGet(uid){let r;try{r=await fetch(fsUrl(uid),{headers:{Authorization:'Bearer '+await fsTok()}})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}
+async function fsGet(uid){let r;try{r=await fetch(fsUrl(uid)+'?mask.fieldPaths=json&mask.fieldPaths=at',{headers:{Authorization:'Bearer '+await fsTok()}})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}
   if(r.status===404){const e=await fsErr(r);if(e.code==='no-database')throw e;return null}if(!r.ok)throw await fsErr(r);
   const j=await r.json(),f=j.fields||{};if(f.json&&f.json.stringValue)return JSON.parse(f.json.stringValue);const o={};for(const k in f)o[k]=fsDec(f[k]);return Object.keys(o).length?o:null}
-async function fsSet(uid,d){let r;try{r=await fetch(fsUrl(uid),{method:'PATCH',headers:{Authorization:'Bearer '+await fsTok(),'Content-Type':'application/json'},
+async function fsSet(uid,d){let r;try{r=await fetch(fsUrl(uid)+'?updateMask.fieldPaths=json&updateMask.fieldPaths=at',{method:'PATCH',headers:{Authorization:'Bearer '+await fsTok(),'Content-Type':'application/json'},
   body:JSON.stringify({fields:{json:{stringValue:JSON.stringify(d)},at:{integerValue:String(Date.now())}}})})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}if(!r.ok)throw await fsErr(r)}
 const FS_HELP={'no-database':'Firestore 데이터베이스가 아직 없어요. 콘솔 → 빌드 → Firestore Database → 데이터베이스 만들기(서울, 프로덕션 모드)를 해 주세요.',
   'permission-denied':'Firestore 규칙이 막고 있어요. 규칙 탭에 안내한 규칙을 붙여넣고 [게시]를 눌러 주세요.',
@@ -356938,7 +356971,7 @@ function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement
 async function accFbInit(){if(!FB_CONFIG||ACC.fb)return!!ACC.fb;const u=`https://www.gstatic.com/firebasejs/${FB_VER}/`;
   await loadJS(u+'firebase-app-compat.js');await loadJS(u+'firebase-auth-compat.js');
   ACC.fb=firebase.initializeApp(FB_CONFIG);ACC.auth=firebase.auth();ACC.db=true;
-  ACC.auth.onAuthStateChanged(u=>u?accOnLogin(u):(ACC.uid&&accLoadGuest(),accRefresh()));
+  ACC.auth.onAuthStateChanged(u=>u?accOnLogin(u):(ACC.uid&&(typeof careerOnLogout==='function'&&careerOnLogout(),accLoadGuest()),accRefresh()));
   try{await ACC.auth.getRedirectResult()}catch(e){}return true}
 async function accOnLogin(u,force){if(ACC.uid===u.uid&&!force)return;ACC.busy=true;ACC.user=u;ACC.uid=u.uid;ACC.name=u.displayName||u.email||'구글 계정';ACC.err='불러오는 중';
   ACC.d=accFix(LS.get(ACC_CACHE+u.uid,null)||{});accRefresh();
@@ -356948,12 +356981,12 @@ async function accOnLogin(u,force){if(ACC.uid===u.uid&&!force)return;ACC.busy=tr
     await fsSet(u.uid,JSON.parse(JSON.stringify(ACC.d)));ACC.err='';
     if(gHas){const g=accBlank();g.seed.welcome=1;LS.set(ACC_GUEST,g)}   // 계정에 저장된 뒤에만 게스트를 비움(가입 선물 재지급 없음)
     showBanner('로그인','ball',ACC.name)}catch(e){console.warn(e);ACC.err=String(e.code||e.message||e);showBanner('계정 불러오기 실패','k',ACC.err.slice(0,40));setTimeout(()=>{try{accModal()}catch(x){}},1200)}
-  ACC.busy=false;LS.set(ACC_CACHE+u.uid,ACC.d);accRefresh()}
+  ACC.busy=false;LS.set(ACC_CACHE+u.uid,ACC.d);accRefresh();if(typeof careerOnLogin==='function')careerOnLogin(u.uid)}
 async function accLogin(){if(!FB_CONFIG)return showBanner('로그인 준비 중','k','Firebase 연결 전이라 게스트로 저장돼요');
   try{await accFbInit();const pv=new firebase.auth.GoogleAuthProvider();
     try{await ACC.auth.signInWithPopup(pv)}catch(e){if(/popup|operation-not-supported/i.test(e.code||e.message))await ACC.auth.signInWithRedirect(pv);else throw e}}
   catch(e){console.warn(e);showBanner('로그인 실패','k',String(e.code||e.message||e).slice(0,40))}}
-async function accLogout(){try{if(ACC.auth)await ACC.auth.signOut()}catch(e){}accLoadGuest();accRefresh()}
+async function accLogout(){try{if(ACC.auth)await ACC.auth.signOut()}catch(e){}if(typeof careerOnLogout==='function')careerOnLogout();accLoadGuest();accRefresh()}
 function accInit(){accLoadGuest();if(FB_CONFIG)accFbInit().catch(e=>console.warn(e))}
 
 /* ---------- 보유·재화 ---------- */
