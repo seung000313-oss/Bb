@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>시그니처 나인 · 카드·배너 스튜디오</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bitter@5/900.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-kr@5/500.css">
@@ -187,8 +187,11 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
     <div class="btns">
       <button class="b p" id="dlSpec">spec.json 저장</button>
       <button class="b" id="dlCards">카드 이미지 저장</button>
+      <button class="b" id="copySpec">spec.json 복사</button>
       <button class="b p" id="copyAsk">자비스 등록 문장 복사</button>
     </div>
+    <p class="hint">저장 버튼이 막힌 곳(claude.ai 미리보기 등)에서는 복사 버튼을 쓰고, 카드 이미지는 아래에서 길게 눌러 저장하세요.</p>
+    <div id="cardImgs" class="row" style="margin-top:6px"></div>
     <label>spec.json</label><textarea id="specOut" rows="12" readonly></textarea>
     <label>자비스에게 보낼 문장 (spec.json·카드 이미지와 함께 첨부)</label><textarea id="askOut" rows="8" readonly></textarea>
   </section>
@@ -438,6 +441,9 @@ function drawSpecs() {
     const x = document.createElement('button'); x.className = 'b'; x.textContent = '빼기'; x.onclick = () => { SPECS.splice(i, 1); drawSpecs(); buildSpec(); };
     el.append(im, t, x); w.appendChild(el);
   });
+  const ci = $('#cardImgs'); ci.innerHTML = '';
+  SPECS.forEach((s, i) => { const f = document.createElement('figure'); f.style.margin = '0'; const im = document.createElement('img'); im.src = s.jpg; im.style.width = '100%'; im.style.borderRadius = '8px'; im.alt = i ? `card${i + 1}.jpg` : 'card.jpg';
+    const c = document.createElement('figcaption'); c.className = 'hint'; c.textContent = im.alt; f.append(im, c); ci.appendChild(f); });
 }
 
 // 구성팩 그룹
@@ -503,7 +509,9 @@ function buildSpec() {
 }
 $('#dlSpec').onclick = () => saveBlob(new Blob([$('#specOut').value + '\n'], { type: 'application/json' }), 'spec.json');
 $('#dlCards').onclick = async () => { if (!SPECS.length) return toast('담긴 카드가 없어요'); for (const [i, s] of SPECS.entries()) { const b = await (await fetch(s.jpg)).blob(); saveBlob(b, i ? `card${i + 1}.jpg` : 'card.jpg'); await new Promise(r => setTimeout(r, 400)); } };
-$('#copyAsk').onclick = async () => { const t = $('#askOut').value; try { await navigator.clipboard.writeText(t); toast('복사했어요'); } catch (e) { $('#askOut').select(); document.execCommand('copy'); toast('복사했어요'); } };
+async function copyText(el) { const t = el.value; try { await navigator.clipboard.writeText(t); toast('복사했어요'); } catch (e) { try { el.removeAttribute('readonly'); el.select(); document.execCommand('copy'); el.setAttribute('readonly', ''); toast('복사했어요'); } catch (e2) { toast('복사하지 못했어요 — 칸을 길게 눌러 복사하세요'); } } }
+$('#copyAsk').onclick = () => copyText($('#askOut'));
+$('#copySpec').onclick = () => copyText($('#specOut'));
 
 // ---------------- 시작 ----------------
 (async () => {
