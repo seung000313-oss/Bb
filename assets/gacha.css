@@ -49,6 +49,7 @@
 /* 우편함 */
 .mlist{display:flex;flex-direction:column;gap:8px;margin:8px 0}.mitem{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px;border-radius:10px;background:rgba(255,255,255,.06);text-align:left}
 .mitem.done{opacity:.55}.mrew{color:#ffe066;font-weight:700}.mdone{color:#9fd0d5;font-size:13px;white-space:nowrap}
+.mx{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:16px;line-height:32px;padding:0;cursor:pointer}.mx:active{background:rgba(255,255,255,.25)}
 /* 뽑기 연출 */
 .gxrun{position:fixed;inset:0;z-index:26;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;box-sizing:border-box;overflow:auto}
 .gxrun.burst{background:radial-gradient(circle at 50% 45%,rgba(255,210,80,.55),rgba(0,0,0,.92) 60%)}

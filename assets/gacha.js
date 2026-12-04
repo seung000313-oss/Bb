@@ -89,15 +89,20 @@ function rnd(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a
 function rollCredit(){const r=rnd()*100;return r<60?1:r<80?2:r<95?3:r<99?4:5}
 
 /* ---------- 우편함 ---------- */
-const mailUnread=()=>ACC.d?ACC.d.mail.filter(m=>!m.claimed).length:0;
+// 보상 우편은 받으면 목록에서 사라지고, 공지(보상 없는 우편)는 X로 지움. 항목은 지우지 않고 hidden 표시만 함(게스트→계정 합치기의 가입 선물 판정이 수령 기록을 씀)
+const mailHasRew=m=>!!(m.balls||m.credits);
+const mailShown=m=>!m.hidden&&!(m.claimed&&mailHasRew(m));
+const mailUnread=()=>ACC.d?ACC.d.mail.filter(m=>!m.claimed&&!m.hidden).length:0;
 function mailClaim(m){if(!m||m.claimed)return;m.claimed=true;m.claimedAt=Date.now();ACC.d.balls+=m.balls||0;ACC.d.credits+=m.credits||0;accLog('mail',{id:m.id,balls:m.balls||0,credits:m.credits||0})}
-function mailModal(){const L=ACC.d.mail;
+function mailDismiss(m){if(!m||mailHasRew(m)&&!m.claimed)return;m.claimed=true;m.hidden=true;m.hiddenAt=Date.now()}
+function mailModal(){const L=ACC.d.mail,V=L.map((m,i)=>[m,i]).filter(([m])=>mailShown(m)),rewLeft=L.some(m=>mailHasRew(m)&&!m.claimed);
   modal(`<h3>📮 우편함</h3>
-   ${L.length?`<div class="mlist">${L.map((m,i)=>`<div class="mitem ${m.claimed?'done':''}"><div><b>${esc(m.title)}</b><br><small>${esc(m.body||'')}</small><br><span class="mrew">${m.balls?`⚾ ${m.balls}`:''}${m.credits?` 💳 ${m.credits}`:''}</span></div>
-     ${m.claimed?'<span class="mdone">받음</span>':`<button class="btn sm gold" data-mc="${i}">받기</button>`}</div>`).join('')}</div>`:'<p class="note">우편이 없어요.</p>'}
-   <div class="row">${mailUnread()?'<button class="btn gold" id="mAll">모두 받기</button>':''}<button class="btn sm gray" id="mEx">💳 크레딧 교환</button><button class="btn sm" id="mCl">닫기</button></div>`,el=>{
+   ${V.length?`<div class="mlist">${V.map(([m,i])=>`<div class="mitem ${m.claimed?'done':''}"><div><b>${esc(m.title)}</b><br><small>${esc(m.body||'')}</small>${mailHasRew(m)?`<br><span class="mrew">${m.balls?`⚾ ${m.balls}`:''}${m.credits?` 💳 ${m.credits}`:''}</span>`:''}</div>
+     ${mailHasRew(m)?`<button class="btn sm gold" data-mc="${i}">받기</button>`:`<button class="mx" data-mx="${i}" aria-label="공지 지우기">✕</button>`}</div>`).join('')}</div>`:'<p class="note">우편이 없어요.</p>'}
+   <div class="row">${rewLeft?'<button class="btn gold" id="mAll">모두 받기</button>':''}<button class="btn sm gray" id="mEx">💳 크레딧 교환</button><button class="btn sm" id="mCl">닫기</button></div>`,el=>{
    el.querySelectorAll('[data-mc]').forEach(b=>b.onclick=()=>{mailClaim(L[+b.dataset.mc]);accSave();showBanner('받기 완료','ball','');mailModal()});
-   const a=el.querySelector('#mAll');if(a)a.onclick=()=>{L.forEach(mailClaim);accSave();showBanner('모두 받기','ball','⚾ '+ACC.d.balls);mailModal()};
+   el.querySelectorAll('[data-mx]').forEach(b=>b.onclick=()=>{mailDismiss(L[+b.dataset.mx]);accSave();mailModal()});
+   const a=el.querySelector('#mAll');if(a)a.onclick=()=>{L.filter(mailHasRew).forEach(mailClaim);accSave();showBanner('모두 받기','ball','⚾ '+ACC.d.balls);mailModal()};
    el.querySelector('#mEx').onclick=()=>exchangeModal(mailModal);el.querySelector('#mCl').onclick=()=>{closeModal();accRefresh()}})}
 function exchangeModal(back){const mx=Math.floor(ACC.d.credits/100);
   modal(`<h3>💳 크레딧 교환</h3><p class="note">100크레딧 → 야구공 1개</p><p class="center" style="font-size:20px">보유 💳 ${ACC.d.credits} · ⚾ ${ACC.d.balls}</p>
