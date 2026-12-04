@@ -360,7 +360,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v7.5</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v7.6</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -410,12 +410,12 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <datalist id="clubs"></datalist>
 <style>.trait-rules{margin-block:14px}.trait-rule{display:flex;gap:8px;align-items:center;margin-block:5px}.trait-rule button{flex:0 0 44px;min-height:44px;background:transparent;border:0;border-radius:6px;cursor:pointer}.trait-rule button:focus-visible{outline:2px solid currentColor}.trait-holders{margin:0 0 10px 52px;color:var(--muted,#8fc3c9);font-size:12px}</style>
 <script src="assets/player-db-runtime.js?v=3"></script>
-<script src="assets/motion.js?v=7.5"></script>
-<script src="assets/traits.js?v=7.5"></script>
-<script src="assets/draft.js?v=7.5&amp;draft=11"></script>
-<script src="assets/draft-ui.js?v=7.5&amp;draft=11"></script>
-<script src="assets/postseason.js?v=7.5"></script>
-<link rel="stylesheet" href="assets/gacha.css?v=7.5">
+<script src="assets/motion.js?v=7.6"></script>
+<script src="assets/traits.js?v=7.6"></script>
+<script src="assets/draft.js?v=7.6&amp;draft=11"></script>
+<script src="assets/draft-ui.js?v=7.6&amp;draft=11"></script>
+<script src="assets/postseason.js?v=7.6"></script>
+<link rel="stylesheet" href="assets/gacha.css?v=7.6">
 <script>
 /* ================= 유틸 ================= */
 const $=s=>document.querySelector(s);
@@ -2409,7 +2409,7 @@ function lineupModal(i){
   const t=G.teams[i];const bs=b=>`${b.st.ab}타수 ${b.st.h}안타${b.st.hr?` ${b.st.hr}HR`:''}${b.st.rbi?` ${b.st.rbi}타점`:''}${b.st.bb?` ${b.st.bb}볼넷`:''}${b.st.hbp?` ${b.st.hbp}사구`:''}`;
   const ps=p=>`${p.pc}구 ${Math.floor(p.st.outs/3)}.${p.st.outs%3}이닝 ${p.st.k}K ${p.st.r}실점`;
   modal(`<h3>${esc(t.name)} 라인업</h3>${t.joined.length?`<p class="note star">★ 오늘 합류: ${t.joined.map(esc).join(', ')}</p>`:''}
-    ${LU_VIEW()==='card'&&typeof cardHtml==='function'?`<div class="cgrid lu">${t.lineup.map((b,j)=>`<div class="lcell ${G.half===(t===G.home?1:0)&&t.idx===j?'now':''}"><div class="lhd"><b>${j+1}</b><small>${esc(posK(b.pos))}</small></div>${cardHtml({name:b.name,img:cardImg(b.name),ovr:ovrOf(b,t.club),posc:posAbbr(b)})}<div class="lsub">${bs(b)}</div></div>`).join('')}</div>`:''}
+    ${LU_VIEW()==='card'&&typeof cardHtml==='function'?`<div class="cgrid lu">${t.lineup.map((b,j)=>`<div class="lcell ${G.half===(t===G.home?1:0)&&t.idx===j?'now':''}"><div class="lhd"><b>${j+1}</b><small>${esc(posK(b.pos))}</small></div>${cardHtml({name:b.name,team:t.club,img:cardImg(b.name),ovr:ovrOf(b,t.club),posc:posAbbr(b)})}<div class="lsub">${bs(b)}</div></div>`).join('')}</div>`:''}
     ${LU_VIEW()==='card'&&typeof cardHtml==='function'?'':`<div style="overflow-x:auto"><table class="pt lu"><tr><th>#</th><th class="l">선수</th><th>${statHd('b')}</th><th>포지션</th><th class="l">오늘</th></tr>${t.lineup.map((b,j)=>`<tr ${G.half===(t===G.home?1:0)&&t.idx===j?'class="now"':''}><td><b style="color:var(--gold)">${j+1}</b></td><td class="l">${nameCell(b,false)}</td><td class="ovc">${statOf(b,t.club)}</td><td>${esc(POSS[posCode(b.pos)]||posK(b.pos))}</td><td class="l" style="font-size:11px">${bs(b)}</td></tr>`).join('')}</table></div>`}
     <h4>타자 기록</h4>${batTable(t)}
     <h4>투수 기록</h4>${pitchTable(t)}
@@ -2715,7 +2715,7 @@ function preLineup(i,sortK){const r=S.rosters[i];sortK=sortK||'cp';
     return`<tr ${j===0?'class="now"':''}><td>${j===0?'<b style="color:var(--gold)">선발</b>':`<button class="mbtn" data-sp="${j}">선발로</button>`}</td>
     <td class="l">${nameCell(d,true,`${d.role==='SP'?'선발':d.role==='RP'?(d.cl?'마무리':'구원'):''}${{over:'',side:' 사이드',under:' 언더'}[a.arm]||''}`)}</td><td class="ovc">${statOf(d,CL)}</td>
     <td>${d.era!=null&&d.era!==''?(+d.era).toFixed(2):'-'}</td><td style="white-space:normal;font-size:11px;text-align:left;min-width:110px">${a.ars.map(x=>`${x.n} ${x.v}`).join(' · ')}</td></tr>`};
-  const CARD=LU_VIEW()==='card',pc=d=>typeof cardHtml==='function'?cardHtml({name:d.name,img:typeof cardImg==='function'?cardImg(d.name):'',ovr:ovrOf(d,S.club[i]),posc:posAbbr(d)}):`<div class="pcard"><div class="pcn">${esc(d.name)}</div></div>`;
+  const CARD=LU_VIEW()==='card',pc=d=>typeof cardHtml==='function'?cardHtml({name:d.name,team:S.club[i],img:typeof cardImg==='function'?cardImg(d.name):'',ovr:ovrOf(d,S.club[i]),posc:posAbbr(d)}):`<div class="pcard"><div class="pcn">${esc(d.name)}</div></div>`;
   const posSel=(d,j)=>`<select data-pos="${j}" class="mini" style="max-width:58px;${posBad(Object.assign({},d,{pos:posCode(d.pos)}))?'color:#ff4d4d;font-weight:700;border-color:#ff4d4d':''}" title="본 포지션: ${esc(natK(d))}">${FIELD_POS.map(p=>`<option value="${p}" ${posCode(d.pos)===p?'selected':''}>${POSS[p]}</option>`).join('')}</select>`;
   const lcard=(d,j)=>`<div class="lcell"><div class="lhd"><b>${j+1}</b>${d?posSel(d,j):'<small>빈칸</small>'}</div>${d?pc(d):'<div class="pcard empty"><div class="pcn">— 비어 있음 —</div></div>'}
     ${d?`<div class="lsub">컨${hView(d).c} 파${hView(d).p} ${tIcons(d)}</div>`:''}<div class="lctl"><button class="mbtn" data-up="${j}" ${j?'':'disabled'}>◀</button><button class="mbtn" data-dn="${j}" ${j<8?'':'disabled'}>▶</button>${d?`<button class="mbtn" data-out="${j}" title="벤치로">✕</button>`:''}</div>
@@ -3939,6 +3939,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{bgKey=''}
 requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
-<script src="assets/gacha.js?v=7.5.5"></script>
+<script src="assets/pixface.js?v=7.6"></script>
+<script src="assets/gacha.js?v=7.6"></script>
 </body>
 </html>

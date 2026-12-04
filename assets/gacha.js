@@ -137,6 +137,11 @@ const SILH=`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet"><defs
   <rect width="100" height="100" fill="url(#slg)"/><path d="M62 100 L100 52 L100 100 Z" fill="#5fb4ff" opacity=".55"/>
   <path d="M14 100 Q16 78 36 72 L44 68 L56 68 L64 72 Q84 78 86 100 Z" fill="#efe9e4"/><rect x="42" y="56" width="16" height="16" rx="5" fill="#cfc6c0"/>
   <ellipse cx="50" cy="42" rx="17" ry="21" fill="#cfc6c0"/><path d="M33 40 Q32 18 50 17 Q69 17 67 40 Q63 27 50 27 Q38 27 33 40 Z" fill="#5a5e66"/></svg>`;
+// 사진 칸 배경만(도트 얼굴 뒤)
+const SILH_BG=SILH.replace(/<path d="M14 100[\s\S]*?<\/svg>/,'</svg>');
+// 스탠다드 카드 사진 칸: 도트 얼굴(assets/pixface.js), 없으면 실루엣
+function cardPhoto(c){const u=typeof pixFace==='function'?pixFace(c.name,c.team||c.club||''):'';
+  return u?SILH_BG+`<img class="pxf" src="${u}" alt="">`:SILH}
 // 일반 카드: 남색 바탕·사선 빛줄기·은색 테두리, 왼쪽 위 오버롤·포지션, 오른쪽 위 사진 자리, 아래 이름
 function cardMeta(c){if(c.ovr!=null&&c.ovr!=='')return{ovr:c.ovr,pos:c.posc||''};
   try{const club=clubKeyOf(c.team),r=club&&(CLUB_ROWS.get(club)||[]).find(x=>x.name===c.name);
@@ -145,7 +150,7 @@ function cardMeta(c){if(c.ovr!=null&&c.ovr!=='')return{ovr:c.ovr,pos:c.posc||''}
 function cardHtml(c,opt){opt=opt||{};const img=c.img||cardImg(c.name);
   if(img)return`<div class="pcard sp ${opt.cls||''}"><img src="${esc(gUrl(img))}" alt="${esc(c.name)}" loading="lazy"></div>`;
   const m=cardMeta(c);
-  return`<div class="pcard nm ${opt.cls||''}"><div class="pcph">${SILH}</div><div class="pco">${esc(m.ovr)}</div><div class="pcp">${esc(m.pos)}</div><div class="pcn">${esc(c.name)}</div></div>`}
+  return`<div class="pcard nm ${opt.cls||''}"><div class="pcph">${cardPhoto(c)}</div><div class="pco">${esc(m.ovr)}</div><div class="pcp">${esc(m.pos)}</div><div class="pcn">${esc(c.name)}</div></div>`}
 function cardImg(name){try{const s=SPECIALS.find(x=>x.name===name);if(s&&s.img)return s.img}catch(e){}for(const b of ALL_BANNERS){const c=b.cards.find(x=>x.name===name&&x.img);if(c)return c.img}return''}
 
 /* ---------- 설정 화면 상단 띠·배너 ---------- */

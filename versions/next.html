@@ -369,7 +369,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v7.5</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v7.6</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -353225,7 +353225,7 @@ function psnReport(r){r.t='res';r.id=PS.id;if(PSN.host)psnApply(r);else psnOut(r
 .pcard.nm{container-type:inline-size;display:block;padding:0;border:0;border-radius:6%/4.4%;
   background:linear-gradient(115deg,transparent 0 30%,rgba(70,110,255,.28) 30% 46%,transparent 46% 58%,rgba(90,140,255,.22) 58% 70%,transparent 70%),
   linear-gradient(160deg,#25346f 0%,#121a4a 45%,#0b1033 100%);box-shadow:inset 0 0 0 3px #9ea6b8,inset 0 0 0 5px #4a5268,inset 0 0 0 6px #c7cdd9}
-.pcard.nm .pcph{position:absolute;top:6.5%;right:7%;width:60%;aspect-ratio:1;overflow:hidden}.pcard.nm .pcph svg{width:100%;height:100%;display:block}
+.pcard.nm .pcph{position:absolute;top:6.5%;right:7%;width:60%;aspect-ratio:1;overflow:hidden}.pcard.nm .pcph svg{width:100%;height:100%;display:block}.pcard.nm .pcph img.pxf{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
 .pcard.nm .pco{position:absolute;top:4.5%;left:7%;color:#fff;font:400 24cqw/1 'Black Han Sans',sans-serif;letter-spacing:-.04em;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 .pcard.nm .pcp{position:absolute;top:28%;left:8%;color:#fff;font:400 11cqw/1 'Black Han Sans',sans-serif}
 .pcard.nm .pcn{position:absolute;left:4%;right:4%;bottom:17%;color:#fff;font:700 9.5cqw/1.15 'Noto Sans KR',sans-serif;text-align:center;word-break:keep-all;text-shadow:0 2px 3px #000}
@@ -355229,7 +355229,7 @@ function lineupModal(i){
   const t=G.teams[i];const bs=b=>`${b.st.ab}타수 ${b.st.h}안타${b.st.hr?` ${b.st.hr}HR`:''}${b.st.rbi?` ${b.st.rbi}타점`:''}${b.st.bb?` ${b.st.bb}볼넷`:''}${b.st.hbp?` ${b.st.hbp}사구`:''}`;
   const ps=p=>`${p.pc}구 ${Math.floor(p.st.outs/3)}.${p.st.outs%3}이닝 ${p.st.k}K ${p.st.r}실점`;
   modal(`<h3>${esc(t.name)} 라인업</h3>${t.joined.length?`<p class="note star">★ 오늘 합류: ${t.joined.map(esc).join(', ')}</p>`:''}
-    ${LU_VIEW()==='card'&&typeof cardHtml==='function'?`<div class="cgrid lu">${t.lineup.map((b,j)=>`<div class="lcell ${G.half===(t===G.home?1:0)&&t.idx===j?'now':''}"><div class="lhd"><b>${j+1}</b><small>${esc(posK(b.pos))}</small></div>${cardHtml({name:b.name,img:cardImg(b.name),ovr:ovrOf(b,t.club),posc:posAbbr(b)})}<div class="lsub">${bs(b)}</div></div>`).join('')}</div>`:''}
+    ${LU_VIEW()==='card'&&typeof cardHtml==='function'?`<div class="cgrid lu">${t.lineup.map((b,j)=>`<div class="lcell ${G.half===(t===G.home?1:0)&&t.idx===j?'now':''}"><div class="lhd"><b>${j+1}</b><small>${esc(posK(b.pos))}</small></div>${cardHtml({name:b.name,team:t.club,img:cardImg(b.name),ovr:ovrOf(b,t.club),posc:posAbbr(b)})}<div class="lsub">${bs(b)}</div></div>`).join('')}</div>`:''}
     ${LU_VIEW()==='card'&&typeof cardHtml==='function'?'':`<div style="overflow-x:auto"><table class="pt lu"><tr><th>#</th><th class="l">선수</th><th>${statHd('b')}</th><th>포지션</th><th class="l">오늘</th></tr>${t.lineup.map((b,j)=>`<tr ${G.half===(t===G.home?1:0)&&t.idx===j?'class="now"':''}><td><b style="color:var(--gold)">${j+1}</b></td><td class="l">${nameCell(b,false)}</td><td class="ovc">${statOf(b,t.club)}</td><td>${esc(POSS[posCode(b.pos)]||posK(b.pos))}</td><td class="l" style="font-size:11px">${bs(b)}</td></tr>`).join('')}</table></div>`}
     <h4>타자 기록</h4>${batTable(t)}
     <h4>투수 기록</h4>${pitchTable(t)}
@@ -355535,7 +355535,7 @@ function preLineup(i,sortK){const r=S.rosters[i];sortK=sortK||'cp';
     return`<tr ${j===0?'class="now"':''}><td>${j===0?'<b style="color:var(--gold)">선발</b>':`<button class="mbtn" data-sp="${j}">선발로</button>`}</td>
     <td class="l">${nameCell(d,true,`${d.role==='SP'?'선발':d.role==='RP'?(d.cl?'마무리':'구원'):''}${{over:'',side:' 사이드',under:' 언더'}[a.arm]||''}`)}</td><td class="ovc">${statOf(d,CL)}</td>
     <td>${d.era!=null&&d.era!==''?(+d.era).toFixed(2):'-'}</td><td style="white-space:normal;font-size:11px;text-align:left;min-width:110px">${a.ars.map(x=>`${x.n} ${x.v}`).join(' · ')}</td></tr>`};
-  const CARD=LU_VIEW()==='card',pc=d=>typeof cardHtml==='function'?cardHtml({name:d.name,img:typeof cardImg==='function'?cardImg(d.name):'',ovr:ovrOf(d,S.club[i]),posc:posAbbr(d)}):`<div class="pcard"><div class="pcn">${esc(d.name)}</div></div>`;
+  const CARD=LU_VIEW()==='card',pc=d=>typeof cardHtml==='function'?cardHtml({name:d.name,team:S.club[i],img:typeof cardImg==='function'?cardImg(d.name):'',ovr:ovrOf(d,S.club[i]),posc:posAbbr(d)}):`<div class="pcard"><div class="pcn">${esc(d.name)}</div></div>`;
   const posSel=(d,j)=>`<select data-pos="${j}" class="mini" style="max-width:58px;${posBad(Object.assign({},d,{pos:posCode(d.pos)}))?'color:#ff4d4d;font-weight:700;border-color:#ff4d4d':''}" title="본 포지션: ${esc(natK(d))}">${FIELD_POS.map(p=>`<option value="${p}" ${posCode(d.pos)===p?'selected':''}>${POSS[p]}</option>`).join('')}</select>`;
   const lcard=(d,j)=>`<div class="lcell"><div class="lhd"><b>${j+1}</b>${d?posSel(d,j):'<small>빈칸</small>'}</div>${d?pc(d):'<div class="pcard empty"><div class="pcn">— 비어 있음 —</div></div>'}
     ${d?`<div class="lsub">컨${hView(d).c} 파${hView(d).p} ${tIcons(d)}</div>`:''}<div class="lctl"><button class="mbtn" data-up="${j}" ${j?'':'disabled'}>◀</button><button class="mbtn" data-dn="${j}" ${j<8?'':'disabled'}>▶</button>${d?`<button class="mbtn" data-out="${j}" title="벤치로">✕</button>`:''}</div>
@@ -356760,6 +356760,130 @@ requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
 <script>
+/* 시그니처 나인 · 스탠다드 카드 도트 얼굴 (32×32)
+   - 외형 표(PF_LOOKS)에 있는 외국인은 지정값, 나머지는 황인 고정
+   - 표에 없는 부위(얼굴형·눈·코·입·헤어·수염)는 이름 해시로 고정 → 시즌이 달라도 같은 얼굴
+   - 원본 표: data/looks.json → tools/build_looks.py가 아래 구간을 다시 씀 */
+/*PF_LOOKS_BEGIN*/const PF_LOOKS=[{"n":"힐리어드","s":"w","b":"short","h":"brown"},{"n":"히우라","s":"y","h":"black"},{"n":"후라도","s":"h"},{"n":"화이트","s":"w"},{"n":"화이트","t":"SSG","s":"y"},{"n":"해치","s":"w"},{"n":"페라자","s":"h"},{"n":"페덱","s":"w","b":"short","h":"brown","l":"short"},{"n":"톨허스트","s":"w"},{"n":"테일러","s":"w"},{"n":"쿠싱","s":"w"},{"n":"케네디","s":"w"},{"n":"카스트로","s":"h"},{"n":"카메론","s":"b"},{"n":"카라스코","s":"h"},{"n":"치리노스","s":"h"},{"n":"잭로그","s":"w"},{"n":"웰스","s":"w"},{"n":"올러","s":"w"},{"n":"오스틴","s":"w","b":"full","h":"brown"},{"n":"에르난데스","s":"h"},{"n":"에레디아","s":"h"},{"n":"알칸타라","s":"h"},{"n":"아빌라","s":"h"},{"n":"아데를린","s":"h"},{"n":"세베리노","s":"h"},{"n":"비슬리","s":"w"},{"n":"블레인","s":"w"},{"n":"보스","s":"w"},{"n":"보쉴리","s":"w"},{"n":"벤자민","s":"w"},{"n":"베니지아노","s":"w"},{"n":"마드리스","s":"w"},{"n":"로젠버그","s":"w"},{"n":"로드리게스","s":"h"},{"n":"로건","s":"w"},{"n":"레이예스","s":"h"},{"n":"라일리","s":"w"},{"n":"디아즈","s":"h"},{"n":"데일","s":"w"},{"n":"데이비슨","s":"w"},{"n":"대니엘","s":"w"},{"n":"네일","s":"w"},{"n":"헤이수스","s":"h"},{"n":"플로리얼","s":"b"},{"n":"푸이그","s":"h","b":"short","h":"black"},{"n":"폰세","s":"w"},{"n":"패트릭","s":"w"},{"n":"쿠에바스","s":"h"},{"n":"콜어빈","s":"w"},{"n":"코엔 윈","s":"w"},{"n":"케이브","s":"w"},{"n":"카디네스","s":"h"},{"n":"위즈덤","s":"w"},{"n":"와이스","s":"w"},{"n":"앤더슨","s":"w"},{"n":"스티븐슨","s":"w"},{"n":"스톤","s":"w"},{"n":"벨라스케즈","s":"h"},{"n":"메르세데스","s":"h"},{"n":"맥브룸","s":"w"},{"n":"리베라토","s":"h"},{"n":"로하스","s":"b"},{"n":"레예스","s":"h"},{"n":"감보아","s":"h"},{"n":"가라비토","s":"h"},{"n":"페냐","s":"h"},{"n":"크로우","s":"w"},{"n":"코너","s":"w"},{"n":"켈리","s":"w"},{"n":"카스타노","s":"h"},{"n":"제러드","s":"w"},{"n":"윌커슨","s":"w"},{"n":"요키시","s":"w"},{"n":"엘리아스","s":"h"},{"n":"엔스","s":"w"},{"n":"알드레드","s":"w"},{"n":"소크라테스","s":"b","b":"short","h":"black"},{"n":"산체스","s":"h"},{"n":"브랜든","s":"w"},{"n":"발라조빅","s":"w"},{"n":"바리아","s":"h"},{"n":"맥키넌","s":"w"},{"n":"라우어","s":"w"},{"n":"라모스","s":"h"},{"n":"더거","s":"w"},{"n":"피렐라","s":"h"},{"n":"플럿코","s":"w"},{"n":"페디","s":"w"},{"n":"파노니","s":"w"},{"n":"태너","s":"w"},{"n":"윌리엄스","s":"b"},{"n":"와이드너","s":"w"},{"n":"알포드","s":"b"},{"n":"스트레일리","s":"w"},{"n":"슐서","s":"w"},{"n":"수아레즈","s":"h"},{"n":"뷰캐넌","s":"w","b":"full"},{"n":"메디나","s":"h"},{"n":"맥키니","s":"w"},{"n":"맥카티","s":"w"},{"n":"렉스","s":"w"},{"n":"러셀","s":"b"},{"n":"구드럼","s":"b"},{"n":"피터스","s":"w"},{"n":"폰트","s":"h"},{"n":"페르난데스","s":"h"},{"n":"파슨스","s":"w"},{"n":"터크먼","s":"w"},{"n":"크론","s":"w"},{"n":"카펜터","s":"w"},{"n":"애플러","s":"w"},{"n":"스파크맨","s":"w"},{"n":"스탁","s":"w"},{"n":"루친스키","s":"w"},{"n":"루이즈","s":"h"},{"n":"로니","s":"w"},{"n":"라미레즈","s":"h"},{"n":"라가레스","s":"h"},{"n":"데스파이네","s":"h"},{"n":"더모디","s":"w"},{"n":"놀린","s":"w"},{"n":"가르시아","s":"h"},{"n":"힐리","s":"w"},{"n":"호잉","s":"w"},{"n":"프레이타스","s":"w"},{"n":"프랑코","s":"h"},{"n":"페레즈","s":"h"},{"n":"터커","s":"w"},{"n":"킹험","s":"w"},{"n":"크레익","s":"w"},{"n":"알테어","s":"b"},{"n":"알몬테","s":"h"},{"n":"브리검","s":"w"},{"n":"브룩스","s":"w"},{"n":"보어","s":"w"},{"n":"미란다","s":"h"},{"n":"몽고메리","s":"w"},{"n":"멩덴","s":"w"},{"n":"르위키","s":"w"},{"n":"로켓","s":"w"},{"n":"로맥","s":"w"},{"n":"라이블리","s":"w"},{"n":"가빌리오","s":"w"},{"n":"핀토","s":"h"},{"n":"플렉센","s":"w","b":"full"},{"n":"팔카","s":"w"},{"n":"채드벨","s":"w"},{"n":"윌슨","s":"w"},{"n":"서폴드","s":"w"},{"n":"샘슨","s":"w"},{"n":"살라디노","s":"w"},{"n":"라이트","s":"w"},{"n":"가뇽","s":"w"},{"n":"후랭코프","s":"w"},{"n":"헤일리","s":"w"},{"n":"해즐베이커","s":"w"},{"n":"프리드릭","s":"w"},{"n":"페게로","s":"h"},{"n":"톰슨","s":"w"},{"n":"터너","s":"w"},{"n":"윌리엄슨","s":"w"},{"n":"윌랜드","s":"w"},{"n":"아수아헤","s":"h"},{"n":"스몰린스키","s":"w"},{"n":"샌즈","s":"w"},{"n":"베탄코트","s":"h"},{"n":"버틀러","s":"w"},{"n":"맥과이어","s":"w"},{"n":"린드블럼","s":"w","b":"short"},{"n":"레일리","s":"w"},{"n":"러프","s":"w","b":"short"},{"n":"다익손","s":"w"},{"n":"휠러","s":"w"},{"n":"헥터","s":"h"},{"n":"헤일","s":"w"},{"n":"해커","s":"w"},{"n":"피어밴드","s":"w"},{"n":"팻딘","s":"w"},{"n":"파레디스","s":"h"},{"n":"초이스","s":"b"},{"n":"아델만","s":"w"},{"n":"스크럭스","s":"b"},{"n":"보니야","s":"h"},{"n":"베렛","s":"w"},{"n":"번즈","s":"w"},{"n":"버나디나","s":"b"},{"n":"반슬라이크","s":"w"},{"n":"로저스","s":"h"},{"n":"듀브론트","s":"h"},{"n":"니퍼트","s":"w"},{"n":"히메네스","s":"h"},{"n":"페트릭","s":"w"},{"n":"워스","s":"w"},{"n":"에반스","s":"w"},{"n":"애디튼","s":"w"},{"n":"비야누에바","s":"h"},{"n":"보우덴","s":"w"},{"n":"밴헤켄","s":"w"},{"n":"맨쉽","s":"w"},{"n":"로치","s":"w"},{"n":"로사리오","s":"h"},{"n":"레나도","s":"w"},{"n":"대니돈","s":"w"},{"n":"다이아몬드","s":"w"},{"n":"필","s":"w"},{"n":"피노","s":"h"},{"n":"플란데","s":"w"},{"n":"테임즈","s":"b","b":"full","h":"black"},{"n":"코프랜드","s":"w"},{"n":"코엘로","s":"w"},{"n":"카스티요","s":"h"},{"n":"웹스터","s":"w"},{"n":"아두치","s":"w"},{"n":"스튜어트","s":"w"},{"n":"세든","s":"w"},{"n":"서캠프","s":"w"},{"n":"벨레스터","s":"w"},{"n":"밴와트","s":"w"},{"n":"발디리스","s":"h"},{"n":"맥스웰","s":"w"},{"n":"맥그레거","s":"w"},{"n":"마에스트리","s":"w"},{"n":"마르테","s":"h"},{"n":"로위","s":"w"},{"n":"라라","s":"h"},{"n":"고메즈","s":"h"},{"n":"험버","s":"w"},{"n":"피가로","s":"h"},{"n":"폭스","s":"w"},{"n":"탈보트","s":"w"},{"n":"클로이드","s":"w"},{"n":"찰리","s":"w"},{"n":"저마노","s":"w"},{"n":"옥스프링","s":"w"},{"n":"에반","s":"w"},{"n":"시스코","s":"w"},{"n":"스틴슨","s":"w"},{"n":"스와잭","s":"w"},{"n":"스나이더","s":"w"},{"n":"브라운","s":"w"},{"n":"루카스","s":"w"},{"n":"루츠","s":"w"},{"n":"로메로","s":"h"},{"n":"댄블랙","s":"w"},{"n":"홀튼","s":"w"},{"n":"피에","s":"b"},{"n":"티포드","s":"w"},{"n":"토마스","s":"w"},{"n":"타투스코","s":"w"},{"n":"클레이","s":"w"},{"n":"칸투","s":"h"},{"n":"조쉬벨","s":"w"},{"n":"웨버","s":"w"},{"n":"울프","s":"w"},{"n":"앨버스","s":"w"},{"n":"스캇","s":"w"},{"n":"볼스테드","s":"w"},{"n":"밴덴헐크","s":"w"},{"n":"리오단","s":"w"},{"n":"로티노","s":"w"},{"n":"핸킨스","s":"w"},{"n":"이브랜드","s":"w"},{"n":"올슨","s":"w"},{"n":"앤서니","s":"w"},{"n":"아담","s":"w"},{"n":"빌로우","s":"w"},{"n":"바티스타","s":"h"},{"n":"리즈","s":"h"},{"n":"나이트","s":"w"},{"n":"프록터","s":"w"},{"n":"션헨","s":"w"},{"n":"사도스키","s":"w"},{"n":"로페즈","s":"h"},{"n":"페르난도","s":"h"},{"n":"트레비스","s":"w"},{"n":"코리","s":"w"},{"n":"알드리지","s":"w"},{"n":"매그레인","s":"w"},{"n":"데폴라","s":"h"},{"n":"글로버","s":"w"},{"n":"가코","s":"w"},{"n":"클락","s":"w"},{"n":"크루세타","s":"h"},{"n":"콜론","s":"h"},{"n":"카페얀","s":"w"},{"n":"왈론드","s":"w"},{"n":"번사이드","s":"w"},{"n":"레딩","s":"w"},{"n":"더마트레","s":"w"},{"n":"니코스키","s":"w"},{"n":"곤잘레스","s":"h"},{"n":"페타지니","s":"h"},{"n":"존슨","s":"w"},{"n":"왓슨","s":"w"},{"n":"애킨스","s":"w"},{"n":"세데뇨","s":"h"},{"n":"브룸바","s":"w"},{"n":"바우어","s":"w"},{"n":"구톰슨","s":"w"},{"n":"크루즈","s":"h"},{"n":"코르테스","s":"h"},{"n":"오버뮬러","s":"w"},{"n":"에니스","s":"w"},{"n":"스코비","s":"w"},{"n":"션","s":"w"},{"n":"발데스","s":"h"},{"n":"매클레리","s":"w"},{"n":"리마","s":"h"},{"n":"레이어","s":"w"},{"n":"레이번","s":"w"},{"n":"레스","s":"w"},{"n":"랜들","s":"w"},{"n":"데이비스","s":"b"},{"n":"로마노","s":"w"},{"n":"해크먼","s":"w"},{"n":"바르가스","s":"h"},{"n":"피어리","s":"w"},{"n":"프랭클린","s":"w"},{"n":"바워스","s":"w"},{"n":"엘비라","s":"h"},{"n":"브리또","s":"h"},{"n":"콜","s":"w"},{"n":"베넷","s":"w"},{"n":"니일","s":"w"},{"n":"퀸란","s":"w"},{"n":"브링클리","s":"b"},{"n":"로마이어","s":"w"},{"n":"쿨바","s":"w"},{"n":"스트롱","s":"w"},{"n":"헌터 굿맨","s":"w"},{"n":"피트 크로암스트롱","s":"w"},{"n":"피트 알론소","s":"w"},{"n":"타일러 로저스","s":"w"},{"n":"타릭 스쿠발","s":"w"},{"n":"크리스토퍼 산체스","s":"h"},{"n":"크리스 세일","s":"w"},{"n":"케이드 스미스","s":"w"},{"n":"케빈 켈리","s":"w"},{"n":"캠 슐리틀러","s":"w"},{"n":"카일 슈와버","s":"w","b":"full"},{"n":"주니어 카미네로","s":"h"},{"n":"조안 듀란","s":"h"},{"n":"조시 헤이더","s":"w"},{"n":"제임스 우드","s":"b"},{"n":"제이콥 미즈로우스키","s":"w"},{"n":"윌슨 콘트레라스","s":"h"},{"n":"요르단 알바레즈","s":"h"},{"n":"엘리 데라크루즈","s":"h"},{"n":"애브너 우리베","s":"h"},{"n":"애런 저지","s":"b"},{"n":"아롤디스 채프먼","s":"h"},{"n":"소니 그레이","s":"w"},{"n":"브랜든 로우","s":"w"},{"n":"브라이언 베이커","s":"w"},{"n":"브라이스 하퍼","s":"w","b":"full"},{"n":"브라이스 투랑","s":"w"},{"n":"벤 라이스","s":"w"},{"n":"바비 위트 주니어","s":"w"},{"n":"메이슨 밀러","s":"w"},{"n":"마이클 해리스 2세","s":"b"},{"n":"루이스 발랜드","s":"h"},{"n":"랜디 아로자레나","s":"h"},{"n":"라파엘 데버스","s":"h"},{"n":"딜런 시즈","s":"w"},{"n":"드류 라스무센","s":"w"},{"n":"데이비드 베드나","s":"w"},{"n":"개럿 휘틀록","s":"w"},{"n":"가브리엘 모레노","s":"h"},{"n":"CJ 에이브람스","s":"b"},{"n":"마르티네스","s":"h"},{"n":"레이놀즈","s":"w"},{"n":"고든","s":"w"},{"n":"나바로","s":"h"},{"n":"노바","s":"h"},{"n":"도슨","s":"b"},{"n":"마리몬","s":"h"},{"n":"마티니","s":"w"},{"n":"마틴","s":"w"},{"n":"모넬","s":"h"},{"n":"모터","s":"w"},{"n":"반즈","t":"한화","s":"b"},{"n":"반즈","s":"w"},{"n":"부에노","s":"h"},{"n":"부첵","s":"w"},{"n":"사우어","s":"w"},{"n":"어센시오","s":"h"},{"n":"어윈","s":"w"},{"n":"오간도","s":"h"},{"n":"오그레디","s":"w"},{"n":"오넬리","s":"h"},{"n":"오러클린","s":"w"},{"n":"우즈","s":"b"},{"n":"유먼","s":"b"},{"n":"조셉","s":"w"},{"n":"주키치","s":"w"},{"n":"지크","s":"w"},{"n":"하리칼라","s":"w"},{"n":"한나한","s":"w"},{"n":"하트","s":"w"},{"n":"허프","s":"w"}];/*PF_LOOKS_END*/
+
+const PF_SKIN={
+  w:{base:'#efc4a2',shade:'#d49a76',ear:'#e6b391'},
+  y:{base:'#f1cda5',shade:'#d6a77c',ear:'#e8bb90'},
+  h:{base:'#d9a477',shade:'#b47c52',ear:'#c99066'},
+  b:{base:'#93603f',shade:'#6e442a',ear:'#84543a'}};
+const PF_HAIR={black:'#1f1a17',dark:'#3b2a1e',brown:'#6e4a30',light:'#9a6a3e',blond:'#c9a25a',red:'#8e3b1f',gray:'#8d8a86'};
+const PF_OUT='#1b1410';
+const PF_CACHE=new Map();
+
+function pfBase(n){return String(n||'').replace(/^'\d+\s*/,'').replace(/\((타|투)[^)]*\)$/,'').trim()}
+function pfHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function pfRng(seed){let a=seed||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function pfPick(r,arr){const tot=arr.reduce((s,x)=>s+x[1],0);let v=r()*tot;for(const [k,w] of arr){if((v-=w)<0)return k}return arr[arr.length-1][0]}
+
+// 외형 표 조회: 이름이 같고, 팀 조건(t)이 있으면 팀 문자열에 포함될 때만
+function pfLook(name,team){const b=pfBase(name),T=String(team||'');let hit=null;
+  for(const L of PF_LOOKS){if(L.n!==b)continue;if(L.t){if(T&&T.includes(L.t))return L}else if(!hit)hit=L}return hit}
+
+// 최종 외형 값: 표 → 해시 기본값 순
+function pfTraits(name,team){const b=pfBase(name),L=pfLook(name,team)||{},r=pfRng(pfHash(b));
+  const skin=L.s||'y',asian=skin==='y';
+  const t={skin,
+    face:pfPick(r,[['std',5],['narrow',3],['wide',3]]),
+    eye:pfPick(r,asian?[['dot',5],['line',4],['spark',1]]:[['dot',4],['line',2],['spark',3]]),
+    brow:pfPick(r,[['thin',5],['thick',4]]),
+    nose:pfPick(r,[['small',5],['long',3],['wide',2]]),
+    mouth:pfPick(r,[['flat',5],['wide',3],['smile',3]]),
+    hairLen:pfPick(r,[['short',6],['medium',3],['long',1]]),
+    hair:pfPick(r,asian?[['black',7],['dark',3]]:skin==='w'?[['brown',4],['dark',4],['light',2],['blond',2],['red',1]]:[['black',6],['dark',4]]),
+    beard:pfPick(r,asian?[['none',70],['stubble',20],['mustache',5],['short',5]]:[['none',35],['stubble',25],['mustache',10],['short',20],['full',10]])};
+  if(L.b)t.beard=L.b;if(L.h)t.hair=L.h;if(L.l)t.hairLen=L.l;return t}
+
+// 얼굴형별 행 범위 [y, x0, x1]
+const PF_FACE={
+  std:[[11,9,22],[12,9,22],[13,9,22],[14,9,22],[15,9,22],[16,9,22],[17,9,22],[18,10,21],[19,10,21],[20,11,20],[21,12,19],[22,13,18]],
+  narrow:[[11,10,21],[12,10,21],[13,10,21],[14,10,21],[15,10,21],[16,10,21],[17,10,21],[18,10,21],[19,11,20],[20,12,19],[21,13,18],[22,14,17]],
+  wide:[[11,9,22],[12,9,22],[13,9,22],[14,9,22],[15,9,22],[16,9,22],[17,9,22],[18,9,22],[19,9,22],[20,10,21],[21,11,20],[22,12,19]]};
+
+function pfMix(a,b,k){const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const A=p(a),B=p(b);
+  return'#'+A.map((v,i)=>Math.round(v*(1-k)+B[i]*k).toString(16).padStart(2,'0')).join('')}
+
+function pfDraw(name,team){
+  const t=pfTraits(name,team),S=PF_SKIN[t.skin]||PF_SKIN.y,H=PF_HAIR[t.hair]||PF_HAIR.black;
+  let u=null;try{if(typeof uniOf==='function'&&team)u=uniOf(team)}catch(e){}
+  const cap=(u&&u.cap)||'#2b3a67',trim=(u&&u.trim)||cap,jer=(u&&u.jersey)||'#f3f5f9';
+  const capD=pfMix(cap,'#000000',.35),capL=pfMix(cap,'#ffffff',.3);
+  const G=Array.from({length:32},()=>Array(32).fill(null));
+  const px=(x,y,c)=>{if(x>=0&&x<32&&y>=0&&y<32)G[y][x]=c};
+  const row=(y,x0,x1,c)=>{for(let x=x0;x<=x1;x++)px(x,y,c)};
+  // 유니폼
+  [[25,12,19],[26,6,25],[27,3,28],[28,1,30],[29,0,31],[30,0,31],[31,0,31]].forEach(([y,a,b])=>row(y,a,b,jer));
+  row(25,12,19,PF_OUT);px(6,26,PF_OUT);px(25,26,PF_OUT);[[3,27],[1,28],[0,29]].forEach(([x,y])=>{px(x,y,PF_OUT);px(31-x,y,PF_OUT)});
+  for(let x=7;x<=11;x++)px(x,26,PF_OUT);for(let x=20;x<=24;x++)px(x,26,PF_OUT);
+  [[12,25],[13,26],[14,27],[15,28],[16,28],[17,27],[18,26],[19,25]].forEach(([x,y])=>px(x,y,trim));
+  // 목
+  for(let y=20;y<=25;y++)row(y,13,18,S.shade);
+  const F=PF_FACE[t.face]||PF_FACE.std,L=Object.fromEntries(F.map(([y,a,b])=>[y,[a,b]]));
+  const fl=L[14][0],fr=L[14][1];
+  // 긴 머리: 귀 뒤로 내려옴(얼굴보다 먼저)
+  if(t.hairLen==='long')for(let y=11;y<=20;y++){px(fl-1,y,H);px(fr+1,y,H);if(y>=17){px(fl-2,y,H);px(fr+2,y,H)}}
+  // 귀
+  for(let y=13;y<=16;y++){px(fl-2,y,S.ear);px(fl-1,y,S.ear);px(fr+1,y,S.ear);px(fr+2,y,S.ear)}
+  px(fl-2,13,PF_OUT);px(fr+2,13,PF_OUT);px(fl-2,16,PF_OUT);px(fr+2,16,PF_OUT);
+  // 얼굴
+  F.forEach(([y,a,b])=>row(y,a,b,S.base));
+  const inF=(x,y)=>L[y]&&x>=L[y][0]&&x<=L[y][1];
+  // 수염
+  const bc=t.beard==='stubble'?pfMix(S.base,H,.45):H;
+  const edge=(x,y)=>!inF(x-1,y)||!inF(x+1,y)||!inF(x,y+1);
+  const mouthY=20;
+  if(t.beard!=='none'){
+    for(let y=16;y<=22;y++)for(let x=0;x<32;x++){if(!inF(x,y))continue;
+      const nearEdge=edge(x,y)||(!inF(x-2,y)||!inF(x+2,y)||!inF(x,y+2));
+      if(t.beard==='full'&&y>=17&&!(y===mouthY&&x>=14&&x<=17))px(x,y,bc);
+      else if((t.beard==='short'||t.beard==='stubble')&&y>=17&&nearEdge)px(x,y,bc);
+      else if(t.beard==='short'&&y>=21)px(x,y,bc)}
+    if(t.beard==='short'||t.beard==='full'||t.beard==='mustache')row(19,14,17,H);
+    if(t.beard==='full')for(let y=12;y<=16;y++){px(L[y][0],y,H);px(L[y][1],y,H)}
+  }
+  // 머리(모자 아래 옆머리)
+  const side=t.hairLen==='short'?[12,13]:[12,13,14,15];
+  side.forEach(y=>{px(L[y][0],y,H);px(L[y][1],y,H)});
+  if(t.hairLen!=='short'){px(L[12][0]+1,12,H);px(L[12][1]-1,12,H)}
+  // 외곽선(위쪽 제외)
+  for(let y=12;y<=22;y++){const [a,b]=L[y];px(a-1,y,G[y][a-1]&&G[y][a-1]!==S.ear?G[y][a-1]:PF_OUT);px(b+1,y,G[y][b+1]&&G[y][b+1]!==S.ear?G[y][b+1]:PF_OUT)}
+  for(let x=L[22][0];x<=L[22][1];x++)px(x,23,PF_OUT);
+  for(let y=17;y<=22;y++){const p=L[y-1],q=L[y];for(let x=p[0];x<q[0];x++)px(x,y,PF_OUT);for(let x=q[1]+1;x<=p[1];x++)px(x,y,PF_OUT)}
+  // 눈썹·눈
+  const bw=pfMix(H,'#000000',.25);
+  row(14,11,13,bw);row(14,18,20,bw);if(t.brow==='thick'){px(11,13,bw);px(20,13,bw)}
+  if(t.eye==='dot'){px(12,15,PF_OUT);px(19,15,PF_OUT)}
+  else if(t.eye==='line'){row(15,12,13,PF_OUT);row(15,18,19,PF_OUT)}
+  else{px(11,15,'#ffffff');px(12,15,PF_OUT);px(18,15,'#ffffff');px(19,15,PF_OUT)}
+  // 코
+  if(t.nose==='small'){px(15,17,S.shade);px(16,17,S.shade)}
+  else if(t.nose==='long'){px(15,16,S.shade);px(15,17,S.shade);px(16,17,S.shade)}
+  else row(17,14,17,S.shade);
+  // 입
+  const lip=t.skin==='b'?'#4a2418':'#8a4b3a';
+  if(t.mouth==='flat')row(mouthY,15,16,lip);else if(t.mouth==='wide')row(mouthY,14,17,lip);
+  else{px(14,mouthY-1,lip);px(15,mouthY,lip);px(16,mouthY,lip);px(17,mouthY-1,lip)}
+  // 모자
+  [[4,13,18],[5,11,20],[6,9,22],[7,8,23],[8,8,23],[9,8,23]].forEach(([y,a,b])=>row(y,a,b,cap));
+  [[4,13,18]].forEach(([y,a,b])=>row(y-1,a,b,PF_OUT));
+  [[5,11,12],[5,19,20],[6,9,10],[6,21,22]].forEach(([y,a,b])=>{row(y-1,a,b,PF_OUT)});
+  for(let y=7;y<=9;y++){px(7,y,PF_OUT);px(24,y,PF_OUT)}
+  px(12,6,capL);px(13,6,capL);px(14,5,capL);px(11,7,capL);
+  row(10,7,24,capD);row(11,7,24,PF_OUT);px(15,2,PF_OUT);px(16,2,PF_OUT);px(15,3,capD);px(16,3,capD);
+  return G}
+
+// 이름·팀으로 데이터 URL(32×32 PNG)을 돌려줌. 같은 값은 캐시
+function pixFace(name,team){const k=pfBase(name)+'|'+(team||'');if(PF_CACHE.has(k))return PF_CACHE.get(k);
+  let url='';try{const G=pfDraw(name,team),c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');
+    for(let y=0;y<32;y++)for(let i=0;i<32;i++)if(G[y][i]){x.fillStyle=G[y][i];x.fillRect(i,y,1,1)}url=c.toDataURL('image/png')}catch(e){url=''}
+  PF_CACHE.set(k,url);return url}
+
+</script>
+<script>
 /* 동네야구 3D — 계정(게스트/구글)·재화(야구공·크레딧)·우편함·스페셜 카드 가챠(Box Draw)
    - 게스트: 이 기기 localStorage에 저장
    - 구글 로그인: Firebase Auth + Firestore users/{uid} (FB_CONFIG를 채우면 켜짐)
@@ -356899,6 +357023,11 @@ const SILH=`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet"><defs
   <rect width="100" height="100" fill="url(#slg)"/><path d="M62 100 L100 52 L100 100 Z" fill="#5fb4ff" opacity=".55"/>
   <path d="M14 100 Q16 78 36 72 L44 68 L56 68 L64 72 Q84 78 86 100 Z" fill="#efe9e4"/><rect x="42" y="56" width="16" height="16" rx="5" fill="#cfc6c0"/>
   <ellipse cx="50" cy="42" rx="17" ry="21" fill="#cfc6c0"/><path d="M33 40 Q32 18 50 17 Q69 17 67 40 Q63 27 50 27 Q38 27 33 40 Z" fill="#5a5e66"/></svg>`;
+// 사진 칸 배경만(도트 얼굴 뒤)
+const SILH_BG=SILH.replace(/<path d="M14 100[\s\S]*?<\/svg>/,'</svg>');
+// 스탠다드 카드 사진 칸: 도트 얼굴(assets/pixface.js), 없으면 실루엣
+function cardPhoto(c){const u=typeof pixFace==='function'?pixFace(c.name,c.team||c.club||''):'';
+  return u?SILH_BG+`<img class="pxf" src="${u}" alt="">`:SILH}
 // 일반 카드: 남색 바탕·사선 빛줄기·은색 테두리, 왼쪽 위 오버롤·포지션, 오른쪽 위 사진 자리, 아래 이름
 function cardMeta(c){if(c.ovr!=null&&c.ovr!=='')return{ovr:c.ovr,pos:c.posc||''};
   try{const club=clubKeyOf(c.team),r=club&&(CLUB_ROWS.get(club)||[]).find(x=>x.name===c.name);
@@ -356907,7 +357036,7 @@ function cardMeta(c){if(c.ovr!=null&&c.ovr!=='')return{ovr:c.ovr,pos:c.posc||''}
 function cardHtml(c,opt){opt=opt||{};const img=c.img||cardImg(c.name);
   if(img)return`<div class="pcard sp ${opt.cls||''}"><img src="${esc(gUrl(img))}" alt="${esc(c.name)}" loading="lazy"></div>`;
   const m=cardMeta(c);
-  return`<div class="pcard nm ${opt.cls||''}"><div class="pcph">${SILH}</div><div class="pco">${esc(m.ovr)}</div><div class="pcp">${esc(m.pos)}</div><div class="pcn">${esc(c.name)}</div></div>`}
+  return`<div class="pcard nm ${opt.cls||''}"><div class="pcph">${cardPhoto(c)}</div><div class="pco">${esc(m.ovr)}</div><div class="pcp">${esc(m.pos)}</div><div class="pcn">${esc(c.name)}</div></div>`}
 function cardImg(name){try{const s=SPECIALS.find(x=>x.name===name);if(s&&s.img)return s.img}catch(e){}for(const b of ALL_BANNERS){const c=b.cards.find(x=>x.name===name&&x.img);if(c)return c.img}return''}
 
 /* ---------- 설정 화면 상단 띠·배너 ---------- */
