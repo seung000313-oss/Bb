@@ -1361,7 +1361,7 @@ function doPitch(){if(!G||G.halt||anyOpen()||st.mode!=='ready')return;
   if(MODE==='bat')return startPitch();
   if(MODE==='game'&&!humanPitch()&&humanBat())return startPitch();   // 타자가 [준비]를 누르면 상대(컴퓨터) 투수가 던짐
   if(!humanPitch()||NET.sent)return;const o={name:st.selP,aim:{x:st.aim.x,y:st.aim.y}};
-  if(MODE==='pvp'&&!NET.host){NET.sent=true;netSend({t:'pitch',o});return}
+  if(MODE==='pvp'&&!NET.host){NET.sent=true;NET.sentAt=NOW;netSend({t:'pitch',o});return}
   startPitch(o)}
 function syncButtons(){const rdy=!!(G&&!G.halt&&st.mode==='ready'&&!anyOpen());const hp=MODE!=='bat'&&!!G&&humanPitch(),prep=MODE==='game'&&!!G&&!hp&&humanBat(),ok=rdy&&(MODE==='bat'||hp||prep)&&!NET.sent&&!(MODE==='pvp'&&G&&G.tacHold&&hp);
   {const bp=$('#btnPitch'),lb=prep?'준비':'투구';if(bp.textContent!==lb)bp.textContent=lb}
@@ -1998,14 +1998,16 @@ document.addEventListener('visibilitychange',()=>{if(!SND.ctx)return;if(document
 function sndApply(){if(!SND.ctx)return;const t=SND.ctx.currentTime,o=SND.on;SND.master.gain.setTargetAtTime(o.all?SND.vol:0,t,0.05);
   SND.bus.bgm.gain.setTargetAtTime(o.bgm?0.30:0,t,0.1);SND.bus.sfx.gain.setTargetAtTime(o.sfx?1:0,t,0.05);SND.bus.crowd.gain.setTargetAtTime(o.crowd?0.6:0,t,0.1)}
 function sndOK(k){return !!(SND.ctx&&SND.on.all&&(!k||SND.on[k])&&MODE!=='cpu'&&!document.hidden)}
+// 끝난 음원 노드를 그래프에서 떼어 냄(iOS WebKit은 연결된 노드를 회수하지 못해 긴 경기에서 메모리가 쌓이고 탭이 새로고침됨)
+function sndFree(src,...ns){src.onended=()=>{try{src.disconnect();ns.forEach(n=>n.disconnect())}catch(e){}}}
 function sNoise(bus,t,dur,o){const c=SND.ctx,s=c.createBufferSource();s.buffer=o.pink?SND.pink:SND.white;s.loop=true;s.loopStart=Math.random();
   const f=c.createBiquadFilter();f.type=o.type||'bandpass';f.frequency.setValueAtTime(o.f||1000,t);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t+dur);f.Q.value=o.Q??1;
   const g=c.createGain(),a=o.a??0.003;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(o.g??0.5,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  s.connect(f);f.connect(g);g.connect(o.dest||SND.bus[bus]);s.start(t,Math.random()*1.5);s.stop(t+dur+0.05);return g}
+  s.connect(f);f.connect(g);g.connect(o.dest||SND.bus[bus]);sndFree(s,f,g);s.start(t,Math.random()*1.5);s.stop(t+dur+0.05);return g}
 function sTone(bus,t,freq,dur,o){const c=SND.ctx,os=c.createOscillator();os.type=o.type||'sine';os.frequency.setValueAtTime(freq,t);if(o.f2)os.frequency.exponentialRampToValueAtTime(o.f2,t+dur);if(o.det)os.detune.value=o.det;
   const g=c.createGain(),a=o.a??0.004;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(o.g??0.3,t+a);if(o.hold)g.gain.setValueAtTime(o.g??0.3,t+a+o.hold);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   let out=g;if(o.lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;g.connect(f);out=f}
-  os.connect(g);out.connect(o.dest||SND.bus[bus]);os.start(t);os.stop(t+dur+0.05)}
+  os.connect(g);out.connect(o.dest||SND.bus[bus]);sndFree(os,g,...(out!==g?[out]:[]));os.start(t);os.stop(t+dur+0.05)}
 /* --- 효과음 --- */
 function sfxBat(kind,ev){if(!sndOK('sfx'))return;const t=SND.ctx.currentTime,p=Math.min(1.2,Math.max(0.6,(ev||140)/150));
   if(kind==='hr'){   // 홈런: 더 낮고 묵직하게 + 울림
@@ -2075,20 +2077,20 @@ function staInit(){const c=SND.ctx;if(!c||STA.busy||STA.buf)return;STA.busy=true
     STA.buf=B;STA.busy=false;if(SND.bed){const b=SND.bed;SND.bed=null;b.g.gain.setTargetAtTime(0,c.currentTime,0.3);setTimeout(()=>{try{b.s.stop();b.l&&b.l.stop()}catch(e){}},1500)}   // 노이즈 관중 → 목소리 관중으로 교체
   }).catch(()=>{STA.busy=false})}
 function staPlay(k,g,at){const c=SND.ctx,b=STA.buf&&STA.buf[k];if(!b)return false;const s=c.createBufferSource();s.buffer=b;s.playbackRate.value=0.96+Math.random()*0.08;
-  const gg=c.createGain();gg.gain.value=g;s.connect(gg);gg.connect(SND.bus.crowd);s.start(c.currentTime+(at||0));return true}
+  const gg=c.createGain();gg.gain.value=g;s.connect(gg);gg.connect(SND.bus.crowd);sndFree(s,gg);s.start(c.currentTime+(at||0));return true}
 function sfxFanfare(){if(!sndOK('sfx'))return;const c=SND.ctx,t0=c.currentTime+0.25,out=SND.bus.sfx;let t=t0;   // 경기장 오르간+브라스(도-미-솔-도↑), 에어혼, 폭죽
   const brass=(semi,at,dur,g)=>{[0,4,7].forEach((iv,k)=>{if(k&&dur<0.5)return;const o=c.createOscillator();o.type='sawtooth';o.frequency.value=261.6*Math.pow(2,(semi+(k?iv:0))/12);
     const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(600,at);lp.frequency.linearRampToValueAtTime(2800,at+0.06);const gg=c.createGain();gg.gain.setValueAtTime(0,at);gg.gain.linearRampToValueAtTime(g,at+0.03);gg.gain.setTargetAtTime(0,at+dur,0.12);
-    o.connect(lp);lp.connect(gg);gg.connect(out);o.start(at);o.stop(at+dur+0.6)})};
+    o.connect(lp);lp.connect(gg);gg.connect(out);sndFree(o,lp,gg);o.start(at);o.stop(at+dur+0.6)})};
   for(const[s,d]of[[0,0.16],[4,0.16],[7,0.16],[12,0.9]]){brass(s,t,d,0.16);t+=d+0.02}
-  const hn=c.createOscillator();hn.type='square';hn.frequency.value=233;const hl=c.createBiquadFilter();hl.type='bandpass';hl.frequency.value=900;hl.Q.value=1.2;const hg=c.createGain();hg.gain.setValueAtTime(0,t);hg.gain.linearRampToValueAtTime(0.22,t+0.05);hg.gain.setTargetAtTime(0,t+1.1,0.15);hn.connect(hl);hl.connect(hg);hg.connect(out);hn.start(t);hn.stop(t+2);
+  const hn=c.createOscillator();hn.type='square';hn.frequency.value=233;const hl=c.createBiquadFilter();hl.type='bandpass';hl.frequency.value=900;hl.Q.value=1.2;const hg=c.createGain();hg.gain.setValueAtTime(0,t);hg.gain.linearRampToValueAtTime(0.22,t+0.05);hg.gain.setTargetAtTime(0,t+1.1,0.15);hn.connect(hl);hl.connect(hg);hg.connect(out);sndFree(hn,hl,hg);hn.start(t);hn.stop(t+2);
   for(let i=0;i<7;i++){const at=t+0.3+i*0.32+Math.random()*0.12,n=c.createBuffer(1,Math.floor(c.sampleRate*0.5),c.sampleRate),d=n.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=(Math.random()*2-1)*Math.exp(-k/(c.sampleRate*0.08))*(Math.random()<0.3?1:0.3);
-    const s=c.createBufferSource();s.buffer=n;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;const g=c.createGain();g.gain.value=0.5;s.connect(lp);lp.connect(g);g.connect(out);s.start(at)}}
+    const s=c.createBufferSource();s.buffer=n;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;const g=c.createGain();g.gain.value=0.5;s.connect(lp);lp.connect(g);g.connect(out);sndFree(s,lp,g);s.start(at)}}
 /* --- 관중 --- */
 function crowdBed(on){const c=SND.ctx;if(!c)return;if(on&&!SND.bed){const s=c.createBufferSource();s.buffer=STA.buf?STA.buf.murmur:SND.pink;s.loop=true;const f=c.createBiquadFilter();f.type=STA.buf?'allpass':'bandpass';f.frequency.value=650;f.Q.value=0.5;
     const g=c.createGain();g.gain.value=0;const l=c.createOscillator(),lg=c.createGain();l.frequency.value=0.13;lg.gain.value=0.05;l.connect(lg);lg.connect(g.gain);
-    s.connect(f);f.connect(g);g.connect(SND.bus.crowd);s.start();l.start();g.gain.setTargetAtTime(0.22,c.currentTime,1.2);SND.bed={s,g,l}}
-  else if(!on&&SND.bed){const b=SND.bed;SND.bed=null;b.g.gain.setTargetAtTime(0,c.currentTime,0.4);setTimeout(()=>{try{b.s.stop();b.l.stop()}catch(e){}},2000)}}
+    s.connect(f);f.connect(g);g.connect(SND.bus.crowd);s.start();l.start();g.gain.setTargetAtTime(0.22,c.currentTime,1.2);SND.bed={s,g,l,f,lg}}
+  else if(!on&&SND.bed){const b=SND.bed;SND.bed=null;b.g.gain.setTargetAtTime(0,c.currentTime,0.4);setTimeout(()=>{try{b.s.stop();b.l.stop();[b.s,b.l,b.lg,b.f,b.g].forEach(n=>n.disconnect())}catch(e){}},2000)}}
 function crowdLevel(x){if(SND.bed)SND.bed.g.gain.setTargetAtTime(0.18+0.18*x,SND.ctx.currentTime,0.8)}
 function crowdCheer(lv,dur){if(!sndOK('crowd'))return;const c=SND.ctx,t=c.currentTime;dur=dur||2.5;
   if(STA.buf){const big=lv>=0.8||dur>=4;staPlay(big?'roar':'cheer',0.25+lv*0.9);staPlay('applause',0.25*lv,big?2.2:0.8);SND.duckT=performance.now()+dur*900;return}   // v6.3 목소리 관중
@@ -2143,6 +2145,7 @@ function bandTick(S2,i,t,sd,duck){const bar=Math.floor(i/8)%S2.prog.length,st8=i
   const chd=[r+24,r+24+(mn?3:4),r+31];if(!ch){if(st8===2||st8===6)for(const n of chd)sTone('bgm',t,m(n),sd*0.7,{type:'triangle',g:0.05*g,a:0.004,lp:2400})}
   else if(st8===0)for(const n of chd){sTone('bgm',t,m(n),sd*7.6,{type:'triangle',g:0.045*g,a:0.12,hold:sd*5,lp:1800});sTone('bgm',t,m(n+12),sd*7.6,{type:'sine',g:0.02*g,a:0.15,hold:sd*5})}}
 function bgmTick(){const c=SND.ctx;if(!c)return;const want=bgmWant();if(!SND.seq||SND.seq.key!==want)SND.seq=want?{key:want,step:0,t:c.currentTime+0.1}:null;if(!SND.seq)return;
+  if(SND.seq.t<c.currentTime-0.3)SND.seq.t=c.currentTime+0.05;   // 화면이 멈췄다 돌아오면 밀린 음표를 한꺼번에 만들지 않고 건너뜀
   if(SND.seq.key[0]==='b'){const S2=BAND[SND.seq.key],sd=60/S2.bpm/2,duck=performance.now()<SND.duckT?0.35:1,gv=SND.seq.key==='bgame'?0.6:0.85;
     while(SND.seq.t<c.currentTime+0.25){bandTick(S2,SND.seq.step,SND.seq.t,sd,gv*duck);SND.seq.step++;SND.seq.t+=sd}return}
   const S2=BGM[SND.seq.key],sd=60/S2.bpm/2,m=n=>440*Math.pow(2,(n-69)/12),gv=SND.seq.key==='game'?0.55:1,duck=performance.now()<SND.duckT?0.35:1;
@@ -2192,7 +2195,7 @@ function setPitchCam(){lookAt([0,1.35,-2.6],[0,1.02,18.4],Math.min(W*1.3,H*1.05)
 function render(){if(!ctx)return;{const pl=document.getElementById('plist');if(pl){const o=(st.mode==='windup'||(st.mode==='flight'&&!st.swung))?'0.3':'1';if(pl.style.opacity!==o)pl.style.opacity=o}}ctx.setTransform(DPR,0,0,DPR,0,0);
   const fieldT=G?fieldTeam():{uni:uniOf('',' #e8483f'.trim())},batT=G?batTeam():{uni:uniOf('','#2f7df6')};
   const MC=moundCam();
-  if(st.camMode==='pitch'){if(MC)setMoundCam();else setPitchCam();const key=W+'x'+H+(G?tot(G.away)+'-'+tot(G.home):'')+(MC?'M':'')+parkBoardTitle();
+  if(st.camMode==='pitch'){if(MC)setMoundCam();else setPitchCam();const key=W+'x'+H+(G?tot(G.away)+'-'+tot(G.home):'')+(MC?'M':'')+parkBoardTitle()+(sbSpecial()?'|S':'');   // 스페셜 카드 전광판 표시가 끝나면 배경을 다시 그림
     if(bgKey!==key){bgKey=key;const o=ctx;ctx=bgctx;ctx.setTransform(DPR,0,0,DPR,0,0);drawScene();if(MC)backstop();ctx=o}
     ctx.drawImage(bg,0,0,W,H)}
   else{let tl=[0,0,52],tp=[0,32,-34];
@@ -3506,9 +3509,10 @@ function subReq(k,a,b){if(NET.on&&!NET.host){netSend({t:'sub',k,a,b});closeModal
 /* PvP: 공격 팀이 작전 창을 열고 있는 동안 상대는 투구할 수 없음 */
 function tacHold(on){if(MODE!=='pvp'||!NET.on||!G)return;if(on&&!humanBat())return;if(!on&&!NET.tacOpen)return;NET.tacOpen=on;
   if(NET.host){G.tacHold=on?1:0;NET.lk=''}else netSend({t:'hold',v:on?1:0})}
-function tacticModal(){if(MINOR)return;if(!G||G.halt)return;setTimeout(()=>tacHold(true),0);
+function tacticModal(){if(MINOR)return;if(!G||G.halt)return;
   const pvp=MODE==='pvp',myF=!pvp||humanPitch(),myB=!pvp||humanBat();   // PvP: 내 팀 교체만(번트는 번트 버튼, 고의사구·스퀴즈 없음)
   if(!(st.mode==='ready'||st.mode==='idle')){showBanner('투구 중엔 불가','foul','');return}
+  setTimeout(()=>tacHold(true),0);   // 창이 실제로 열릴 때만 상대 투구를 막음(투구 중에 눌러 창이 안 열려도 막힘이 남던 문제)
   const ft=fieldTeam(),bt=batTeam(),p=ft.pitcher;
   modal(`<h3>작전 타임</h3>
    <div class="jrow"><span>수비 · ${esc(ft.name)}</span><span class="n">${esc(p.name)} ${p.pc}구 · 체력 ${Math.round(clamp(1-p.pc/pLimit(p),0,1)*100)}%</span></div>
@@ -3693,7 +3697,8 @@ function hostMsg(m){
   if(m.t==='hello'){NET.on=true;NET.oppLU=m.lu||null;S.sp[1]=m.sp&&SPECIALS.some(x=>x.name===m.sp)&&m.sp!==S.sp[0]?m.sp:'';spApply(1);NET.draftSize=m.draftSize;NET.opp=nickClean(m.n)||'참가자';netSend({t:'welcome',n:myNick()||'방장',draftSize:BaseballDraft.SIZE,a:S.names[0],b:S.names[1],inn:S.innings,park:PARK&&PARK.name});lobbyMsg(`● <b>${esc(NET.opp)}</b> 님 연결됨! (방 ${NET.code})<br>설정을 마치고 PLAY BALL을 누르세요`);updateModeTag();setupRefresh();if(G)NET.lk='';return}
   if(m.t==='sp'){S.sp[1]=m.v&&SPECIALS.some(x=>x.name===m.v)&&m.v!==S.sp[0]?m.v:'';spApply(1);showBanner('상대 와일드카드',m.v?'ball':'k',m.v||'없음');return}
   if(!G||G.over)return;
-  if(m.t==='pitch'){if(!G.halt&&st.mode==='ready'&&fieldTeam()===G.teams[1]&&!G.tacHold)startPitch(m.o);else if(G.tacHold){NET.lk=''}}
+  if(m.t==='pitch'){if(!G.halt&&st.mode==='ready'&&fieldTeam()===G.teams[1]&&!G.tacHold)startPitch(m.o);else NET.lk=''}   // 받지 못한 투구는 현재 상태를 다시 보내 참가자 투구 버튼을 풀어 줌
+  else if(m.t==='sync'){NET.lk=''}
   else if(m.t==='hold'){if(batTeam()===G.teams[1]){G.tacHold=+m.v?1:0;NET.lk=''}}
   else if(m.t==='swing'){if(st.mode==='flight'&&batTeam()===G.teams[1]&&!st.swung)doSwing(true,+m.dt||0)}
   else if(m.t==='take'){NET.dec=true}
@@ -3707,7 +3712,14 @@ function guestMsg(m){
   if(m.t==='ban'){showBanner(...m.a);return}
   if(m.t==='snap')applySnap(m)}
 const ST_SYNC=['mode','wpNote','pitch','hit','buntNext','ballAnim','camMode','swung','whiff','foulDir','paEnd','tA','cp','cl'],ST_T=['until','fs','swingAt','hitT0','foulT0','buntAt'];
-function netTick(){if(!NET.on||!NET.host||!G)return;const k=[G.inning,G.half,curBatter().id,fieldTeam().pitcher.id,fieldTeam().pitcher.pc].join('|')+'|'+(st.mode==='flight'?'windup':st.mode)+'|'+st.swung+'|'+G.halt+'|'+G.over+'|'+(st.pitch&&st.pitch.velo)+'|'+G.outs+G.balls+G.strikes+'|'+G.stealReq+'|'+st.buntNext+'|'+G.bases.map(Boolean)+'|'+(G.tacHold||0)+'|'+(st.tA?st.tA.t0:0);if(k===NET.lk)return;NET.lk=k;
+/* PvP 상태 복구: 메시지가 유실돼도 투구 버튼·작전 대기가 영구히 묶이지 않게 */
+function netGuard(){if(MODE!=='pvp'||!NET.on||!G||G.over)return;
+  if(NET.tacOpen&&!$('#modal').classList.contains('on'))tacHold(false);   // 작전 창이 다른 경로로 닫혀도 대기 해제
+  if(NET.host)return;
+  if(NET.sent&&st.mode==='ready'&&NOW-(NET.sentAt||0)>2.5){NET.sent=false;NET.syncAt=NOW;netSend({t:'sync'})}   // 보낸 투구에 응답이 없으면 버튼을 다시 열고 상태 요청
+  if(humanBat()&&(G.tacHold?1:0)!==(NET.tacOpen?1:0)&&NOW-(NET.holdAt||0)>2){NET.holdAt=NOW;netSend({t:'hold',v:NET.tacOpen?1:0})}   // 내 작전 상태를 방장과 다시 맞춤
+  if(humanPitch()&&G.tacHold&&st.mode==='ready'&&NOW-(NET.syncAt||0)>4){NET.syncAt=NOW;netSend({t:'sync'})}}   // 상대 작전 대기가 길면 최신 상태 확인
+function netTick(){netGuard();if(!NET.on||!NET.host||!G)return;const k=[G.inning,G.half,curBatter().id,fieldTeam().pitcher.id,fieldTeam().pitcher.pc].join('|')+'|'+(st.mode==='flight'?'windup':st.mode)+'|'+st.swung+'|'+G.halt+'|'+G.over+'|'+(st.pitch&&st.pitch.velo)+'|'+G.outs+G.balls+G.strikes+'|'+G.stealReq+'|'+st.buntNext+'|'+G.bases.map(Boolean)+'|'+(G.tacHold||0)+'|'+(st.tA?st.tA.t0:0);if(k===NET.lk)return;NET.lk=k;
   const s={};ST_SYNC.concat(ST_T).forEach(x=>s[x]=st[x]);netSend({t:'snap',now:NOW,park:PARK&&PARK.id,g:graphEnc({G,s})})}
 function applySnap(m){const o=graphDec(m.g),off=NOW-m.now,s=o.s,first=!G;
   if(first&&DRAFT&&o.G.draft){clearInterval(DRAFT.spin);clearTimeout(DRAFT.timer);CLOSED_DRAFTS.add(DRAFT.id);DRAFT=null}
@@ -3881,7 +3893,9 @@ function fastForward(n){if(!G||G.over)return;showBanner('⏩ 빠른 진행 중�
   try{if(st.mode==='ready'||st.mode==='idle'){}
     while(!G.over&&it++<600000){t+=1/60;NOW=t;if(G.halt&&st.mode==='idle'&&!G.over){closeOverlay();G.halt=false;st.mode='ready';if(hIdx()>=tgt)break}
       if(st.mode==='ready'&&!G.halt&&hIdx()>=tgt)break;update()}}catch(e){console.error(e)}
-  MODE=keep;NOW=real;closeOverlay();if(!G.over){G.halt=false;st.mode='ready';st.until=0;st.ballAnim=null;st.camMode='pitch';st._aiT=0;bgKey=''}
+  MODE=keep;const sh=real-t;NOW=real;   // 빠른 진행은 가상 시계로 돌므로, 그 시계로 찍힌 연출 시각을 실제 시계로 되돌림(미래 시각이 남아 견제구가 투수 머리 위에 멈춰 보이던 문제)
+  ['until','fs','swingAt','hitT0','foulT0','buntAt','hudHold','_aiT'].forEach(k=>{if(typeof st[k]==='number'&&st[k])st[k]+=sh});st.tA=null;boardIntro=null;
+  closeOverlay();if(!G.over){G.halt=false;st.mode='ready';st.until=0;st.ballAnim=null;st.camMode='pitch';st._aiT=0;bgKey=''}
   updateHUD();renderPList&&renderPList();if(!G.over)showBanner('빠른 진행 완료',  'hit',`${halfTxt()} · ${esc(G.away.name)} ${tot(G.away)} : ${tot(G.home)} ${esc(G.home.name)}`);else if(!$('#overlay').classList.contains('on'))endGame()},40)}
 /* ===== 앱 설치(PWA) ===== */
 let DEFER_INSTALL=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER_INSTALL=e});
