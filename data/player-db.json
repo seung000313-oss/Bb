@@ -253255,7 +253255,10 @@
       "cl": false,
       "order": 5975,
       "dbId": "[\"2008 KIA\", \"77623\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포",
+        "형저메"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -253417,7 +253420,9 @@
       "cl": false,
       "order": 5980,
       "dbId": "[\"2008 KIA\", \"78629\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -253553,7 +253558,9 @@
       "cl": false,
       "order": 5984,
       "dbId": "[\"2008 KIA\", \"93607\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "바람의아들"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -254121,7 +254128,9 @@
       "power": 0,
       "order": 5997,
       "dbId": "[\"2008 KIA\", \"77637\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "안경에이스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -260902,7 +260911,9 @@
       "power": 0,
       "order": 6168,
       "dbId": "[\"2008 삼성\", \"96462\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "JOKKA"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -261068,7 +261079,9 @@
       "power": 0,
       "order": 6171,
       "dbId": "[\"2008 삼성\", \"70425\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "원조 푸피에"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -261115,7 +261128,9 @@
       "power": 0,
       "order": 6172,
       "dbId": "[\"2008 삼성\", \"72463\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "JOKKA"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -261555,7 +261570,9 @@
       "power": 0,
       "order": 6181,
       "dbId": "[\"2008 삼성\", \"99445\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "JOKKA"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -262445,7 +262462,9 @@
       "cl": false,
       "order": 6206,
       "dbId": "[\"2008 우리\", \"76325\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -268216,7 +268235,9 @@
       "cl": false,
       "order": 6353,
       "dbId": "[\"2009 두산\", \"79231\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "베중정"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -268248,7 +268269,9 @@
       "cl": false,
       "order": 6354,
       "dbId": "[\"2009 두산\", \"98218\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "두목곰"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -269193,7 +269216,9 @@
       "power": 0,
       "order": 6374,
       "dbId": "[\"2009 두산\", \"79229\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "아리랑"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -271997,7 +272022,9 @@
       "power": 0,
       "order": 6447,
       "dbId": "[\"2009 삼성\", \"72447\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "JOKKA"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -272264,7 +272291,9 @@
       "power": 0,
       "order": 6452,
       "dbId": "[\"2009 삼성\", \"70425\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "원조 푸피에"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -272358,7 +272387,9 @@
       "power": 0,
       "order": 6454,
       "dbId": "[\"2009 삼성\", \"72463\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "JOKKA"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -275168,7 +275199,9 @@
       "cl": false,
       "order": 6525,
       "dbId": "[\"2009 히어로즈\", \"76325\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -276705,7 +276738,9 @@
       "cl": false,
       "order": 6562,
       "dbId": "[\"2010 KIA\", \"70646\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -277094,7 +277129,10 @@
       "cl": false,
       "order": 6574,
       "dbId": "[\"2010 KIA\", \"77623\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포",
+        "형저메"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -277159,7 +277197,9 @@
       "cl": false,
       "order": 6576,
       "dbId": "[\"2010 KIA\", \"78629\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -277359,7 +277399,9 @@
       "cl": false,
       "order": 6582,
       "dbId": "[\"2010 KIA\", \"93607\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "바람의아들"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -277411,7 +277453,9 @@
       "power": 0,
       "order": 6583,
       "dbId": "[\"2010 KIA\", \"77637\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "안경에이스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -278518,7 +278562,9 @@
       "cl": false,
       "order": 6608,
       "dbId": "[\"2010 LG\", \"73342\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -278648,7 +278694,9 @@
       "cl": false,
       "order": 6612,
       "dbId": "[\"2010 LG\", \"75125\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -280445,7 +280493,9 @@
       "cl": false,
       "order": 6658,
       "dbId": "[\"2010 넥센\", \"74339\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -280605,7 +280655,9 @@
       "cl": false,
       "order": 6663,
       "dbId": "[\"2010 넥센\", \"76325\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -282298,7 +282350,9 @@
       "cl": false,
       "order": 6706,
       "dbId": "[\"2010 두산\", \"76232\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "자려고누웠는데"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -282524,7 +282578,9 @@
       "cl": false,
       "order": 6713,
       "dbId": "[\"2010 두산\", \"79231\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "베중정"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -282556,7 +282612,9 @@
       "cl": false,
       "order": 6714,
       "dbId": "[\"2010 두산\", \"98218\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "두목곰"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -285794,7 +285852,9 @@
       "cl": false,
       "order": 6793,
       "dbId": "[\"2011 KIA\", \"70646\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -285826,7 +285886,9 @@
       "cl": false,
       "order": 6794,
       "dbId": "[\"2011 KIA\", \"70756\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -286185,7 +286247,10 @@
       "cl": false,
       "order": 6805,
       "dbId": "[\"2011 KIA\", \"77623\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포",
+        "형저메"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -286250,7 +286315,9 @@
       "cl": false,
       "order": 6807,
       "dbId": "[\"2011 KIA\", \"78629\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -286351,7 +286418,9 @@
       "cl": false,
       "order": 6810,
       "dbId": "[\"2011 KIA\", \"93607\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "바람의아들"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -286643,7 +286712,9 @@
       "power": 0,
       "order": 6816,
       "dbId": "[\"2011 KIA\", \"77637\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "안경에이스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -289579,7 +289650,9 @@
       "cl": false,
       "order": 6890,
       "dbId": "[\"2011 넥센\", \"74339\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -289675,7 +289748,9 @@
       "cl": false,
       "order": 6893,
       "dbId": "[\"2011 넥센\", \"75125\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -289835,7 +289910,9 @@
       "cl": false,
       "order": 6898,
       "dbId": "[\"2011 넥센\", \"76325\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -291496,7 +291573,9 @@
       "cl": false,
       "order": 6939,
       "dbId": "[\"2011 두산\", \"76232\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "자려고누웠는데"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -291624,7 +291703,9 @@
       "cl": false,
       "order": 6943,
       "dbId": "[\"2011 두산\", \"79231\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "베중정"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -291688,7 +291769,9 @@
       "cl": false,
       "order": 6945,
       "dbId": "[\"2011 두산\", \"98218\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "두목곰"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -291772,7 +291855,9 @@
       "power": 0,
       "order": 6947,
       "dbId": "[\"2011 두산\", \"61240\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "니느님"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -295493,7 +295578,9 @@
       "power": 0,
       "order": 7039,
       "dbId": "[\"2011 한화\", \"76715\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "괴물"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -296658,7 +296745,9 @@
       "cl": false,
       "order": 7066,
       "dbId": "[\"2012 KIA\", \"70646\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -296690,7 +296779,9 @@
       "cl": false,
       "order": 7067,
       "dbId": "[\"2012 KIA\", \"70756\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -297081,7 +297172,10 @@
       "cl": false,
       "order": 7079,
       "dbId": "[\"2012 KIA\", \"77623\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포",
+        "형저메"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -297178,7 +297272,9 @@
       "cl": false,
       "order": 7082,
       "dbId": "[\"2012 KIA\", \"78629\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -297757,7 +297853,9 @@
       "power": 0,
       "order": 7094,
       "dbId": "[\"2012 KIA\", \"77637\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "안경에이스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -300537,7 +300635,9 @@
       "cl": false,
       "order": 7165,
       "dbId": "[\"2012 넥센\", \"73342\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -300633,7 +300733,9 @@
       "cl": false,
       "order": 7168,
       "dbId": "[\"2012 넥센\", \"74339\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -300665,7 +300767,9 @@
       "cl": false,
       "order": 7169,
       "dbId": "[\"2012 넥센\", \"75125\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -300761,7 +300865,9 @@
       "cl": false,
       "order": 7172,
       "dbId": "[\"2012 넥센\", \"76325\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -300924,7 +301030,9 @@
       "cl": false,
       "order": 7177,
       "dbId": "[\"2012 넥센\", \"78168\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -302508,7 +302616,9 @@
       "cl": false,
       "order": 7215,
       "dbId": "[\"2012 두산\", \"76232\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "자려고누웠는데"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -302734,7 +302844,9 @@
       "cl": false,
       "order": 7222,
       "dbId": "[\"2012 두산\", \"79231\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "베중정"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -302863,7 +302975,9 @@
       "cl": false,
       "order": 7226,
       "dbId": "[\"2012 두산\", \"98218\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "두목곰"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -302947,7 +303061,9 @@
       "power": 0,
       "order": 7228,
       "dbId": "[\"2012 두산\", \"61240\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "니느님"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -306868,7 +306984,9 @@
       "power": 0,
       "order": 7327,
       "dbId": "[\"2012 한화\", \"76715\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "괴물"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -308267,7 +308385,9 @@
       "cl": false,
       "order": 7361,
       "dbId": "[\"2013 KIA\", \"70756\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -308561,7 +308681,10 @@
       "cl": false,
       "order": 7370,
       "dbId": "[\"2013 KIA\", \"77623\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포",
+        "형저메"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -308626,7 +308749,9 @@
       "cl": false,
       "order": 7372,
       "dbId": "[\"2013 KIA\", \"78629\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -308841,7 +308966,9 @@
       "power": 0,
       "order": 7377,
       "dbId": "[\"2013 KIA\", \"77637\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "안경에이스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -314196,7 +314323,9 @@
       "cl": false,
       "order": 7512,
       "dbId": "[\"2013 SK\", \"75847\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "소년장사"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -314611,7 +314740,9 @@
       "power": 0,
       "order": 7523,
       "dbId": "[\"2013 SK\", \"74838\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "벌떼야구"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -314663,7 +314794,9 @@
       "power": 0,
       "order": 7524,
       "dbId": "[\"2013 SK\", \"77829\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "인천에이스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -314720,7 +314853,9 @@
       "power": 0,
       "order": 7525,
       "dbId": "[\"2013 SK\", \"76858\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "벌떼야구"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -314923,7 +315058,9 @@
       "power": 0,
       "order": 7529,
       "dbId": "[\"2013 SK\", \"72862\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "벌떼야구"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315740,7 +315877,9 @@
       "cl": false,
       "order": 7548,
       "dbId": "[\"2013 넥센\", \"73342\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315806,7 +315945,9 @@
       "cl": false,
       "order": 7550,
       "dbId": "[\"2013 넥센\", \"74339\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315870,7 +316011,9 @@
       "cl": false,
       "order": 7552,
       "dbId": "[\"2013 넥센\", \"75125\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315934,7 +316077,9 @@
       "cl": false,
       "order": 7554,
       "dbId": "[\"2013 넥센\", \"76325\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -316065,7 +316210,9 @@
       "cl": false,
       "order": 7558,
       "dbId": "[\"2013 넥센\", \"78168\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -321520,7 +321667,9 @@
       "cl": false,
       "order": 7696,
       "dbId": "[\"2014 KIA\", \"70756\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -321845,7 +321994,9 @@
       "cl": false,
       "order": 7706,
       "dbId": "[\"2014 KIA\", \"78629\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -321993,7 +322144,9 @@
       "power": 0,
       "order": 7710,
       "dbId": "[\"2014 KIA\", \"77637\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "안경에이스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -327225,7 +327378,9 @@
       "cl": false,
       "order": 7840,
       "dbId": "[\"2014 SK\", \"75847\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "소년장사"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -327536,7 +327691,9 @@
       "power": 0,
       "order": 7849,
       "dbId": "[\"2014 SK\", \"77829\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "인천에이스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -327749,7 +327906,9 @@
       "power": 0,
       "order": 7853,
       "dbId": "[\"2014 SK\", \"72862\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "벌떼야구"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -328066,7 +328225,9 @@
       "power": 0,
       "order": 7859,
       "dbId": "[\"2014 SK\", \"76858\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "벌떼야구"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -328227,7 +328388,9 @@
       "power": 0,
       "order": 7862,
       "dbId": "[\"2014 SK\", \"72523\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "벌떼야구"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -328284,7 +328447,9 @@
       "power": 0,
       "order": 7863,
       "dbId": "[\"2014 SK\", \"74838\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "벌떼야구"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -328851,7 +329016,9 @@
       "cl": false,
       "order": 7878,
       "dbId": "[\"2014 두산\", \"76232\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "자려고누웠는데"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -329109,7 +329276,9 @@
       "cl": false,
       "order": 7886,
       "dbId": "[\"2014 두산\", \"79231\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "베중정"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -329322,7 +329491,9 @@
       "power": 0,
       "order": 7892,
       "dbId": "[\"2014 두산\", \"61240\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "니느님"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -329374,7 +329545,9 @@
       "power": 0,
       "order": 7893,
       "dbId": "[\"2014 두산\", \"79229\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "아리랑"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -334970,7 +335143,9 @@
       "cl": false,
       "order": 8034,
       "dbId": "[\"2015 KIA\", \"70756\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -335262,7 +335437,10 @@
       "cl": false,
       "order": 8043,
       "dbId": "[\"2015 KIA\", \"77623\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포",
+        "형저메"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -335326,7 +335504,9 @@
       "cl": false,
       "order": 8045,
       "dbId": "[\"2015 KIA\", \"78629\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "CK포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -335477,7 +335657,9 @@
       "power": 0,
       "order": 8049,
       "dbId": "[\"2015 KIA\", \"77637\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "안경에이스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -343015,7 +343197,9 @@
       "cl": false,
       "order": 8238,
       "dbId": "[\"2015 SK\", \"75847\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "소년장사"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -343392,7 +343576,9 @@
       "power": 0,
       "order": 8249,
       "dbId": "[\"2015 SK\", \"77829\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "인천에이스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -343491,7 +343677,9 @@
       "power": 0,
       "order": 8251,
       "dbId": "[\"2015 SK\", \"74857\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "벌떼야구"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -343548,7 +343736,9 @@
       "power": 0,
       "order": 8252,
       "dbId": "[\"2015 SK\", \"72862\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "벌떼야구"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -343704,7 +343894,9 @@
       "power": 0,
       "order": 8255,
       "dbId": "[\"2015 SK\", \"74838\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "벌떼야구"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -344036,7 +344228,9 @@
       "power": 0,
       "order": 8261,
       "dbId": "[\"2015 SK\", \"72523\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "벌떼야구"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -344338,7 +344532,9 @@
       "power": 0,
       "order": 8267,
       "dbId": "[\"2015 SK\", \"76858\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "벌떼야구"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -344772,7 +344968,9 @@
       "cl": false,
       "order": 8280,
       "dbId": "[\"2015 넥센\", \"73342\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -345041,7 +345239,9 @@
       "cl": false,
       "order": 8288,
       "dbId": "[\"2015 넥센\", \"78168\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "넥벤져스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -349815,7 +350015,9 @@
       "power": 0,
       "order": 8407,
       "dbId": "[\"2015 한화\", \"70425\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "원조 푸피에"
+      ],
       "dbTraitsExact": false
     },
     {
