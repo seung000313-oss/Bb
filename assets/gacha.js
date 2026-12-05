@@ -206,6 +206,9 @@ function gachaClose(){const g=document.getElementById('gacha');if(g){g.classList
 // 스페셜이 여러 장인 배너는 프로모션 화면에 모두 나란히. 이름표는 고유 기술이면 주황(없으면 첫 번째)
 const featOf=(b,f)=>{const sps=b.cards.filter(c=>c.special);return sps.length>1?sps:[f]};
 function lblUq(b,t,i){const L=b.labels||[];try{if(L.some(l=>UNIQUE_T.includes(l)))return UNIQUE_T.includes(t)}catch(e){}return!i}
+// 스페셜 카드마다 그 선수에게 적용되는 특성 이름표를 카드 위에 세로로(고유 기술 먼저, 나머지는 배너 이름표 순서). 어느 카드에도 없는 배너 이름표만 위에 한 줄로
+const isUqT=t=>{try{return UNIQUE_T.includes(t)}catch(e){return false}};
+function cardLbl(b,c){const L=b.labels||[],own=c.labels||(c.player&&c.player.traits)||[],o=t=>{const i=L.indexOf(t);return i<0?99:i};return own.filter((t,i,a)=>a.indexOf(t)===i).sort((x,y)=>(isUqT(y)-isUqT(x))||o(x)-o(y))}
 function gachaDraw(id){const b=bannerById(id),g=document.getElementById('gacha');if(!b||!g)return;const x=boxOf(b),f=cardOf(b,b.featured)||b.cards[0],L=x.left.length;
   const can1=L>=1&&ACC.d.balls>=1,can10=L>=10&&ACC.d.balls>=10;
   g.innerHTML=`<div class="gx">
@@ -218,8 +221,9 @@ function gachaDraw(id){const b=bannerById(id),g=document.getElementById('gacha')
        <button class="gxb sub" id="gxA">See All</button>
        <button class="gxb sub" id="gxD">Details</button>
      </div>
-     <div class="gxfeat"><div class="gxtags">${(b.labels||[]).map((t,i)=>`<span class="${lblUq(b,t,i)?'uq':''}">${esc(t)}</span>`).join('')}</div>
-       <div class="gxcards${featOf(b,f).length>1?' multi':''}">${featOf(b,f).map(f=>`<div class="gxcardw ${accOwns(f.id)?'own':''}">${cardHtml(f)}${accOwns(f.id)?'<span class="gxown">보유 중</span>':''}${x.left.includes(f.id)?'':'<span class="gxgone">이번 상자에서 획득함</span>'}</div>`).join('')}</div></div>
+     <div class="gxfeat">${(()=>{const fs=featOf(b,f),per=fs.map(c=>cardLbl(b,c)),used=new Set(per.flat()),rest=per.some(a=>a.length)?(b.labels||[]).filter(t=>!used.has(t)):(b.labels||[]);
+       return `${rest.length?`<div class="gxtags">${rest.map((t,i)=>`<span class="${lblUq(b,t,i)?'uq':''}">${esc(t)}</span>`).join('')}</div>`:''}
+       <div class="gxcards${fs.length>1?' multi':''} n${fs.length}">${fs.map((f,k)=>`<div class="gxcol">${per[k].length?`<div class="gxtags v">${per[k].map(t=>`<span class="${isUqT(t)?'uq':''}">${esc(t)}</span>`).join('')}</div>`:''}<div class="gxcardw ${accOwns(f.id)?'own':''}">${cardHtml(f)}${accOwns(f.id)?'<span class="gxown">보유 중</span>':''}${x.left.includes(f.id)?'':'<span class="gxgone">이번 상자에서 획득함</span>'}</div></div>`).join('')}</div>`})()}</div>
    </div>
    <p class="gxnote">남은 ${L}장 중 1장씩, 매 회 모든 카드 확률 동일(${L?`1/${L} = ${(100/L).toFixed(L>=50?2:1)}%`:'-'}). 스페셜 카드 중복 시 크레딧 10.${ACC.d.balls<1&&mailUnread()?' <b style="color:#ffe066">📮 우편함에서 야구공을 받으세요.</b>':ACC.d.balls<1&&!ACC.uid?' <b style="color:#ffe066">구글 로그인하면 우편함으로 야구공 1000개를 보내 드려요.</b>':''}</p>
    <div class="gxf"><button class="gxb sub" id="gxR">⟲ Reset</button><span class="gxw">⚾ <b>${ACC.d.balls}</b> · 💳 <b>${ACC.d.credits}</b></span><button class="gxb sub" id="gxE">💳 교환</button></div></div>`;

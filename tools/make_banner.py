@@ -35,6 +35,7 @@ def build(spec):
     for s in spec.get('special', []):
         c = {"id": "sp:" + s['name'], "name": s['name'], "team": s.get('team', ''), "pos": s.get('pos_label', ''), "special": True,
              "img": s.get('img', 'card.jpg'), "ovr": s['player'].get('ovr'), "player": s['player']}
+        if s.get('labels'): c['labels'] = list(s['labels'])   # 프로모션 화면에서 이 카드 위에 세로로 쌓을 특성 이름표(없으면 player.traits)
         cards.append(c); seen_ids.add(c['id']); seen_base.add(base(s['name']))
     for g in spec.get('normal', []):
         keys = [team_key(t, T) for t in g['teams']]
