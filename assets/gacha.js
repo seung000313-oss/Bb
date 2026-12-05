@@ -250,18 +250,34 @@ function gDetails(b){const ns=b.cards.filter(c=>!c.special).length,ss=b.cards.fi
    <div class="row"><button class="btn sm" id="dC">닫기</button></div>`,el=>el.querySelector('#dC').onclick=closeModal)}
 // 뽑기 연출: 1회는 한 장 크게 뒤집기, 10회는 2×5 격자로 차례로 뒤집기. 건너뛰기로 한 번에 공개
 function gachaRun(b,n){const r=gDraw(b,n);if(r.err)return showBanner(r.err,'k','');const g=document.getElementById('gacha');if(!g)return;
-  const out=r.out,sp=out.some(o=>o.c.special);
-  const ov=document.createElement('div');ov.className='gxrun'+(n>1?' multi':'');
-  ov.innerHTML=`<div class="gxstage ${n>1?'grid':''}">${out.map((o,i)=>`<div class="flip ${o.c.special?'spc':''}" data-i="${i}"><div class="fi"><div class="ff back"><span>⚾</span></div><div class="ff front">${cardHtml(o.c)}
+  const out=r.out,sp=out.some(o=>o.c.special),k=out.filter(o=>o.c.special).length,calm=k>0&&rnd()<0.1,tier=!k||calm?'':k===1?'gold':k===2?'pink':'black';   // 스페셜 연출: 1명 황금·2명 핑크·3명 이상 검정, 10%는 연출 없이 깜짝 등장
+  const ov=document.createElement('div');ov.className='gxrun'+(n>1?' multi':'')+(tier?' t-'+tier:'');
+  ov.innerHTML=`<div class="gxstage ${n>1?'grid':''}">${out.map((o,i)=>`<div class="flip ${o.c.special&&tier?'spc':''}" data-i="${i}"><div class="fi"><div class="ff back"><span>⚾</span></div><div class="ff front">${cardHtml(o.c)}
      <div class="fcap">${o.c.special?(o.isNew?'NEW! 와일드카드 추가':'중복 — 💳 +10'):`💳 +${o.cr}`}</div></div></div></div>`).join('')}</div>
    <div class="gxrb"><button class="gxb sub" id="gxSk">건너뛰기 ▶▶</button></div>`;
   g.appendChild(ov);const fl=[...ov.querySelectorAll('.flip')];let i=0,done=false;
   const fin=()=>{if(done)return;done=true;fl.forEach(f=>f.classList.add('on'));const tot=out.reduce((s,o)=>s+o.cr,0);
-    ov.querySelector('.gxrb').innerHTML=`<div class="gxsum">${sp?(out.some(o=>o.c.special&&o.isNew)?`<b class="gold">🎉 ${out.filter(o=>o.c.special&&o.isNew).map(o=>esc(o.c.name)).join(', ')} 획득! 와일드카드에 추가됐어요</b><br>`:'<b>스페셜 카드 중복 — 💳 +10</b><br>'):''}받은 크레딧 💳 +${tot} · 보유 ⚾ ${ACC.d.balls} · 💳 ${ACC.d.credits}</div>
+    ov.querySelector('.gxrb').innerHTML=`<div class="gxsum">${sp?(out.some(o=>o.c.special&&o.isNew)?`<b class="gold">🎉 ${out.filter(o=>o.c.special&&o.isNew).map(o=>esc(o.c.name)).join(', ')} 획득! 와일드카드에 추가됐어요</b><br>`:'<b>스페셜 카드 중복 — 💳 +10</b><br>'):''}${calm?'<b class="gxsurp">😮 깜짝 획득! 예고 없이 스페셜 카드가 나왔어요</b><br>':''}받은 크레딧 💳 +${tot} · 보유 ⚾ ${ACC.d.balls} · 💳 ${ACC.d.credits}</div>
       <div class="row" style="justify-content:center"><button class="gxb main" id="gxOk">확인</button>${boxOf(b).left.length&&ACC.d.balls>=n&&boxOf(b).left.length>=n?`<button class="gxb" id="gxAg">한 번 더 (⚾ ${n})</button>`:''}</div>`;
     ov.querySelector('#gxOk').onclick=()=>{ov.remove();gachaDraw(b.id)};const ag=ov.querySelector('#gxAg');if(ag)ag.onclick=()=>{ov.remove();gachaDraw(b.id);gachaRun(b,n)}};
   const step=()=>{if(done)return;if(i>=fl.length)return setTimeout(fin,350);const f=fl[i++];f.classList.add('on');if(f.classList.contains('spc')){ov.classList.add('burst');try{sfxJingle&&sfxJingle('end')}catch(e){}}
     setTimeout(step,f.classList.contains('spc')?1400:(n>1?220:700))};
-  ov.querySelector('#gxSk').onclick=fin;setTimeout(step,n>1?250:450)}
+  if(!tier){ov.querySelector('#gxSk').onclick=fin;setTimeout(step,n>1?250:450);return}
+  gxIconic(ov,out.filter(o=>o.c.special).map(o=>o.c),tier,skipped=>{if(skipped)fin();else setTimeout(step,250)});ov.querySelector('#gxSk').onclick=()=>{const im=ov.querySelector('.gxim');if(im)im.dispatchEvent(new Event('skip'));fin()}}
+// 아이코닉 모먼트식 인트로: 암전 → 빛 기둥·회전 광선 → 번쩍 → 포지션·팀 힌트 → 카드 뒤집기
+const GX_POS={P:'투수',SP:'선발투수',RP:'구원투수',CP:'마무리',C:'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수',DH:'지명타자'};
+function gxIconic(ov,cs,tier,done){const im=document.createElement('div');im.className='gxim t-'+tier;let over=false;const T=[];
+  const pos=c=>{const p=String(c.pos||c.player&&c.player.pos||'').split('/')[0];return GX_POS[p]||p||(c.player&&c.player.type==='P'?'투수':'타자')};
+  im.innerHTML=`<div class="gxrays"></div><div class="gxpill"></div><div class="gxball">⚾</div><div class="gxflash"></div>
+   <div class="gxhint"><div class="gxtitle">${tier==='black'?'LEGENDARY':'SPECIAL'}${cs.length>1?` <small>×${cs.length}</small>`:''}</div>
+   ${cs.slice(0,5).map((c,i)=>`<div class="gxh" style="--d:${i*0.35}s"><span class="gxhp">${esc(pos(c))}</span><span class="gxht">${esc(c.team||'')}</span></div>`).join('')}</div>
+   <div class="gxpart">${Array.from({length:26},(_,i)=>`<i style="--a:${(i*137.5)%360}deg;--r:${38+(i*29)%40}vmin;--t:${(i%7)*0.06}s"></i>`).join('')}</div>`;
+  ov.appendChild(im);ov.classList.add('intro');
+  const end=sk=>{if(over)return;over=true;T.forEach(clearTimeout);im.classList.add('out');ov.classList.remove('intro');setTimeout(()=>im.remove(),350);done(sk)};
+  im.addEventListener('skip',()=>end(true));im.onclick=()=>end(false);
+  T.push(setTimeout(()=>im.classList.add('s1'),60));
+  T.push(setTimeout(()=>{im.classList.add('s2');try{sfxJingle&&sfxJingle('end')}catch(e){}},900));
+  T.push(setTimeout(()=>im.classList.add('s3'),1450));
+  T.push(setTimeout(()=>end(false),2700+cs.length*350))}
 
 accInit();loadBanners();

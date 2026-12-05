@@ -80,3 +80,36 @@
 .nm2{display:flex;flex-direction:column;line-height:1.25;min-width:92px}.nm2 b{white-space:nowrap}.nm2 span{font-size:11px;color:#8fc3c9;display:flex;align-items:center;gap:2px;white-space:nowrap}
 .nm2 span svg,.nm2 span img{width:15px!important;height:15px!important}
 td.ovc{font:400 17px 'Black Han Sans',sans-serif;color:#ffe066;text-align:center;padding:0 6px}
+
+/* 스페셜 아이코닉 연출(1명 황금·2명 핑크·3명 이상 검정) */
+.gxrun.t-gold{--gc:#ffd23f;--gc2:#ff9d00;--gbg:#2a1a00}.gxrun.t-pink{--gc:#ff5fbf;--gc2:#ff9ad8;--gbg:#2b0018}.gxrun.t-black{--gc:#f4f4ff;--gc2:#9b6bff;--gbg:#000}
+.gxrun.intro .gxstage,.gxrun.intro .gxrb{visibility:hidden}
+.gxim{position:fixed;inset:0;z-index:27;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .35s}.gxim.out{opacity:0}
+.gxim .gxrays{position:absolute;left:50%;top:46%;width:220vmax;height:220vmax;transform:translate(-50%,-50%) scale(.2);opacity:0;background:repeating-conic-gradient(from 0deg,var(--gc) 0 4deg,transparent 4deg 16deg);filter:blur(1px);transition:opacity .6s,transform 1.2s ease-out}
+.gxim.s1 .gxrays{opacity:.28;transform:translate(-50%,-50%) scale(1);animation:gxspin 9s linear infinite}
+.gxim .gxpill{position:absolute;left:50%;top:0;bottom:0;width:6vmin;transform:translateX(-50%) scaleX(0);background:linear-gradient(90deg,transparent,var(--gc),#fff,var(--gc),transparent);opacity:0;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .4s}
+.gxim.s1 .gxpill{opacity:.9;transform:translateX(-50%) scaleX(1)}.gxim.s2 .gxpill{transform:translateX(-50%) scaleX(9);opacity:0;transition:transform .45s ease-in,opacity .6s}
+.gxim .gxball{position:relative;font-size:16vmin;filter:drop-shadow(0 0 4vmin var(--gc));transform:scale(.4);opacity:0;transition:transform .8s cubic-bezier(.2,1.6,.3,1),opacity .3s}
+.gxim.s1 .gxball{opacity:1;transform:scale(1);animation:gxpulse .45s ease-in-out infinite alternate}.gxim.s2 .gxball{transform:scale(3);opacity:0;transition:transform .4s ease-in,opacity .4s}
+.gxim .gxflash{position:absolute;inset:0;background:radial-gradient(circle,#fff,var(--gc) 40%,transparent 75%);opacity:0;pointer-events:none}.gxim.s2 .gxflash{animation:gxflash .7s ease-out}
+.gxim .gxhint{position:absolute;inset:auto 0 18% 0;display:flex;flex-direction:column;align-items:center;gap:1.4vmin;opacity:0}.gxim.s3 .gxhint{opacity:1}
+.gxtitle{white-space:nowrap;font:clamp(28px,9.5vmin,70px) 'Black Han Sans',sans-serif;letter-spacing:.06em;background:linear-gradient(180deg,#fff,var(--gc) 55%,var(--gc2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 2vmin var(--gc));transform:scale(1.6);opacity:0}
+.gxim.s3 .gxtitle{animation:gxslam .5s cubic-bezier(.2,1.4,.3,1) forwards}.gxtitle small{font-size:.5em}
+.gxh{display:flex;gap:8px;opacity:0;transform:translateY(10px)}.gxim.s3 .gxh{animation:gxup .4s ease-out forwards;animation-delay:calc(.35s + var(--d))}
+.gxh span{padding:4px 12px;border-radius:999px;font:700 clamp(13px,3.6vmin,20px) 'Noto Sans KR',sans-serif;border:1px solid var(--gc);color:#fff;background:rgba(0,0,0,.55);box-shadow:0 0 1.6vmin var(--gc)}.gxhp{color:var(--gc)!important}
+.gxpart{position:absolute;left:50%;top:46%;width:0;height:0}.gxpart i{position:absolute;width:1.2vmin;height:1.2vmin;border-radius:50%;background:var(--gc);box-shadow:0 0 1.5vmin var(--gc);opacity:0}
+.gxim.s2 .gxpart i{animation:gxburst 1.4s ease-out forwards;animation-delay:var(--t)}
+.gxim.t-black{background:radial-gradient(circle at 50% 46%,#1a0b2e,#000 60%)}.gxim.t-black .gxrays{background:repeating-conic-gradient(from 0deg,#fff 0 3deg,transparent 3deg 10deg,#9b6bff 10deg 12deg,transparent 12deg 20deg,#00e5ff 20deg 22deg,transparent 22deg 30deg)}
+.gxim.t-black .gxtitle{background:linear-gradient(90deg,#fff,#9b6bff,#00e5ff,#ff5fbf,#fff);-webkit-background-clip:text;background-clip:text;background-size:200% 100%;animation:gxslam .5s cubic-bezier(.2,1.4,.3,1) forwards,gxsheen 1.6s linear infinite}
+.gxim.t-black .gxpart i:nth-child(3n){background:#9b6bff;box-shadow:0 0 1.5vmin #9b6bff}.gxim.t-black .gxpart i:nth-child(3n+1){background:#00e5ff;box-shadow:0 0 1.5vmin #00e5ff}
+.gxrun.t-pink.burst{background:radial-gradient(circle at 50% 45%,rgba(255,95,191,.5),rgba(0,0,0,.92) 60%)}.gxrun.t-black.burst{background:radial-gradient(circle at 50% 45%,rgba(155,107,255,.45),#000 62%)}
+.gxrun[class*=" t-"] .flip.spc.on .ff.front{animation:spglow2 1.4s ease-in-out infinite alternate}
+@keyframes spglow2{from{box-shadow:0 0 18px 4px var(--gc)}to{box-shadow:0 0 42px 12px var(--gc2)}}
+.gxsurp{color:#7ee0ff}
+@keyframes gxspin{to{transform:translate(-50%,-50%) scale(1) rotate(360deg)}}
+@keyframes gxpulse{to{filter:drop-shadow(0 0 7vmin var(--gc)) brightness(1.4)}}
+@keyframes gxflash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+@keyframes gxslam{to{transform:scale(1);opacity:1}}
+@keyframes gxup{to{opacity:1;transform:none}}
+@keyframes gxsheen{to{background-position:200% 0}}
+@keyframes gxburst{0%{opacity:1;transform:rotate(var(--a)) translateX(0)}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--r))}}
