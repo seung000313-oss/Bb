@@ -72,7 +72,8 @@ async function accOnLogin(u,force){if(ACC.uid===u.uid&&!force)return;accInvalida
     if(gHas){const g=accBlank();g.seed.welcome=1;LS.set(ACC_GUEST,g)}   // 계정에 저장된 뒤에만 게스트를 비움(가입 선물 재지급 없음)
     showBanner('로그인','ball',ACC.name)}catch(e){if(!accActive(u.uid,epoch))return;console.warn('계정 불러오기 실패',e.code);ACC.err=String(e.code||'network');showBanner('계정 불러오기 실패','k',ACC.err.slice(0,40));setTimeout(()=>{if(accActive(u.uid,epoch)){try{accModal()}catch(x){}}},1200)}
   ACC.busy=false;LS.set(ACC_CACHE+u.uid,ACC.d);accRefresh();if(typeof careerOnLogin==='function')careerOnLogin(u.uid)}
-async function accLogin(){if(!FB_CONFIG)return showBanner('로그인 준비 중','k','Firebase 연결 전이라 게스트로 저장돼요');
+async function accLogin(){if(window.INAPP&&INAPP.blockLogin)return INAPP.escape('login');   // 인스타 등 인앱 브라우저: 구글이 로그인을 막으므로(403 disallowed_useragent) 외부 브라우저 안내
+  if(!FB_CONFIG)return showBanner('로그인 준비 중','k','Firebase 연결 전이라 게스트로 저장돼요');
   try{await accFbInit();const pv=new firebase.auth.GoogleAuthProvider();
     try{await ACC.auth.signInWithPopup(pv)}catch(e){if(/popup|operation-not-supported/i.test(e.code||e.message))await ACC.auth.signInWithRedirect(pv);else throw e}}
   catch(e){console.warn(e);showBanner('로그인 실패','k',String(e.code||e.message||e).slice(0,40))}}
