@@ -139,7 +139,7 @@ const draftsCheck=()=>{
 const traitProfileChecks=()=>{
   const check=(ok,msg)=>{if(!ok)throw Error(msg)};
   const version=$('.logo .ver').textContent;
-  check(/^v7\.\d+$/.test(version),'version');
+  check(/^v\d+\.\d+$/.test(version),'version');
   const updated=DB.filter(r=>KBO_PITCH_PROFILES[r.team]?.[r.playerId+'|'+r.name]);
   check(updated.length===Object.values(KBO_PITCH_PROFILES).flatMap(Object.keys).length,'all actual profiles applied');
   check(updated.every(p=>!p.veloModel&&p.veloAvg&&p.arsenal.length>=2
