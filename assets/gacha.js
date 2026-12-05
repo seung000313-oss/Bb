@@ -270,7 +270,7 @@ function gxIconic(ov,cs,tier,done){const im=document.createElement('div');im.cla
   const pos=c=>{const p=String(c.pos||c.player&&c.player.pos||'').split('/')[0];return GX_POS[p]||p||(c.player&&c.player.type==='P'?'투수':'타자')};
   im.innerHTML=`<div class="gxrays"></div><div class="gxpill"></div><div class="gxball">⚾</div><div class="gxflash"></div>
    <div class="gxhint"><div class="gxtitle">${tier==='black'?'LEGENDARY':'SPECIAL'}${cs.length>1?` <small>×${cs.length}</small>`:''}</div>
-   ${cs.slice(0,5).map((c,i)=>`<div class="gxh" style="--d:${i*0.35}s"><span class="gxhp">${esc(pos(c))}</span><span class="gxht">${esc(c.team||'')}</span></div>`).join('')}</div>
+   ${cs.slice(0,5).map((c,i)=>`<div class="gxhr" style="--d:${i*0.35}s"><span class="gxhp">${esc(pos(c))}</span><span class="gxht">${esc(c.team||'')}</span></div>`).join('')}</div>
    <div class="gxpart">${Array.from({length:26},(_,i)=>`<i style="--a:${(i*137.5)%360}deg;--r:${38+(i*29)%40}vmin;--t:${(i%7)*0.06}s"></i>`).join('')}</div>`;
   ov.appendChild(im);ov.classList.add('intro');
   const end=sk=>{if(over)return;over=true;T.forEach(clearTimeout);im.classList.add('out');ov.classList.remove('intro');setTimeout(()=>im.remove(),350);done(sk)};
