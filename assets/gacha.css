@@ -113,3 +113,4 @@ td.ovc{font:400 17px 'Black Han Sans',sans-serif;color:#ffe066;text-align:center
 @keyframes gxup{to{opacity:1;transform:none}}
 @keyframes gxsheen{to{background-position:200% 0}}
 @keyframes gxburst{0%{opacity:1;transform:rotate(var(--a)) translateX(0)}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--r))}}
+.gxstage .pcard.sp,.gxstage.grid .pcard.sp{padding:0;border:0}   /* 결과 화면에서 스페셜 카드도 칸을 꽉 채움(일반 카드와 같은 크기) */

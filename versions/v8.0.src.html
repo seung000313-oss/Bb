@@ -106,7 +106,7 @@ canvas{display:block;width:100%;height:100%}
 .joy:before,.joy:after{content:'';position:absolute;background:rgba(255,255,255,.25)}.joy:before{left:50%;top:8px;bottom:8px;width:1px}.joy:after{top:50%;left:8px;right:8px;height:1px}
 .joy .knob{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#9aa);box-shadow:0 2px 6px rgba(0,0,0,.6);left:50%;top:50%;pointer-events:none}
 #dsB{position:absolute;right:6px;top:80px;width:128px;height:28px;display:none;z-index:5;border-radius:8px;border:1px solid rgba(255,255,255,.4);background:rgba(8,16,24,.7);color:#fff;font:14px 'Black Han Sans',sans-serif;letter-spacing:.5px}#dsB.on{display:block}#dsB[data-v='-1']{background:rgba(190,60,40,.8)}#dsB[data-v='1']{background:rgba(40,90,170,.8)}#dsB:disabled{opacity:.6}
-.spr{align-items:flex-start}.spchips{flex:1;display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:0}.spc{font:13px 'Noto Sans KR',sans-serif;padding:5px 9px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#dfe6ee;cursor:pointer}.spc.on{background:#ffd23f;color:#1b1b1b;border-color:#ffd23f;font-weight:700}.spc:disabled{opacity:.35}.spcnt{font:12px 'Black Han Sans',sans-serif;color:#ffd23f;margin-right:2px}.spnote{font-size:12px;opacity:.8}
+.spr{align-items:flex-start}.spchips{flex:1;display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:0}#ovp .spchip,.spchip{font:13px 'Noto Sans KR',sans-serif;padding:5px 9px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#dfe6ee;cursor:pointer}.spchip.on{background:#ffd23f;color:#1b1b1b;border-color:#ffd23f;font-weight:700}.spchip:disabled{opacity:.35}.spcnt{font:12px 'Black Han Sans',sans-serif;color:#ffd23f;margin-right:2px}.spnote{font-size:12px;opacity:.8}
 .cgi.dex{position:relative}.cgi.dex.miss{filter:grayscale(1);opacity:.42}.dexown{position:absolute;right:3px;top:3px;background:rgba(0,0,0,.75);color:#ffe066;font-size:10px;padding:1px 6px;border-radius:6px;white-space:nowrap}
 .cgi.dex.soon .soonc{background:#050505;border:1px solid #2b2b2b;display:flex;align-items:center;justify-content:center;aspect-ratio:727/982}.soonc span{color:#6d6d6d;font:28px 'Black Han Sans',sans-serif}.soonn{text-align:center;font-size:11px;margin-top:3px;color:#cfd4da}
 #zoomZ{position:absolute;right:6px;top:112px;width:128px;height:160px;display:none;z-index:5;border-radius:10px;background:rgba(8,16,24,.55);border:1px solid rgba(255,255,255,.35);touch-action:none}#zoomZ.on{display:block}
@@ -661,7 +661,7 @@ function setClub(i,name){const c=findClub(name);S.club[i]=c;if(c){S.rosters[i]=r
 // v6.6: 타순은 비운 채 시작(저장한 타순이 있으면 그대로) — 자동 타순 짜기를 눌러야 자동 배치, 비운 채 시작하면 빈 칸만 자동으로 채움
 const LU_KEY='dny_lu_v1';
 function pvSpOpts(){const L=mySpPick(),own=SPECIALS.filter(x=>typeof spOwned!=='function'||spOwned(x.name));if(!own.length)return'<span class="spnote">보유한 스페셜 카드가 없어요</span>';
-  return`<span class="spcnt">${L.length}/${SP_MAX}</span>`+own.map(x=>`<button type="button" class="spc${L.includes(x.name)?' on':''}" data-sp="${esc(x.name)}" ${!L.includes(x.name)&&L.length>=SP_MAX?'disabled':''}>${x.twoWay?'투타':x.type==='P'?'투':'타'} · ${esc(x.name)}</button>`).join('')}
+  return`<span class="spcnt">${L.length}/${SP_MAX}</span>`+own.map(x=>`<button type="button" class="spchip${L.includes(x.name)?' on':''}" data-sp="${esc(x.name)}" ${!L.includes(x.name)&&L.length>=SP_MAX?'disabled':''}>${x.twoWay?'투타':x.type==='P'?'투':'타'} · ${esc(x.name)}</button>`).join('')}
 function mySpPick(){return spArr(LS.get('dny_pvp_sp',[])).filter(v=>typeof spOwned==='function'&&spOwned(v)&&SPECIALS.some(x=>x.name===v))}
 const LU_VIEW=()=>LS.get('dny_luview','list')==='card'?'card':'list';   // 라인업 표시: 목록형/카드형
 function luHello(){try{const c=typeof PSG!=='undefined'&&PSG&&PSG.myClub&&findClub(PSG.myClub);const sv=c&&(LS.get(LU_KEY,{})||{})[c];return sv?{[c]:sv}:null}catch(e){return null}}
@@ -2656,7 +2656,7 @@ function parkInfo(){if(!PARK)return'';const k=PARK.knots,u=PARK.unit==='ft';cons
 function spOpts(i){const L=spList(i),own=SPECIALS.filter(s=>typeof spOwned!=='function'||spOwned(s.name));
   if(MODE==='pvp'&&i===1)return`<span class="spnote">상대가 자기 보유 카드에서 골라요${L.length?` (${L.map(esc).join(', ')})`:''}</span>`;
   if(!own.length)return`<span class="spnote">보유한 스페셜 카드가 없어요 — 가챠에서 획득</span>`;
-  return`<span class="spcnt">${L.length}/${SP_MAX}</span>`+own.map(s=>`<button type="button" class="spc${L.includes(s.name)?' on':''}" data-sp="${esc(s.name)}" ${!L.includes(s.name)&&L.length>=SP_MAX?'disabled':''}>${s.twoWay?'투타':s.type==='P'?'투':'타'} · ${esc(s.name)}</button>`).join('')}
+  return`<span class="spcnt">${L.length}/${SP_MAX}</span>`+own.map(s=>`<button type="button" class="spchip${L.includes(s.name)?' on':''}" data-sp="${esc(s.name)}" ${!L.includes(s.name)&&L.length>=SP_MAX?'disabled':''}>${s.twoWay?'투타':s.type==='P'?'투':'타'} · ${esc(s.name)}</button>`).join('')}
 // v6.7: 카테고리(2026 KBO·역대 우승팀 등)를 먼저 고르고 그 안에서 팀 선택
 const GRP_SEL=[null,null];const grpOf=c=>CLUB_GROUP[c]||'업로드';
 function grpOpts(i){const gs=[...new Set(clubs().flatMap(clubGroups))],cur=GRP_SEL[i]||(S.club[i]?grpOf(S.club[i]):'');return`<option value="">카테고리 ▾</option>`+gs.map(g=>`<option ${cur===g?'selected':''}>${esc(g)}</option>`).join('')}
