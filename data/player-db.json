@@ -9959,7 +9959,7 @@
       ],
       "velo": 144,
       "veloAvg": true,
-      "arm": "over",
+      "arm": "side",
       "note": "",
       "stuff": 77,
       "control": 75,
@@ -23815,17 +23815,17 @@
         {
           "n": "포심",
           "v": 150,
-          "u": null
+          "u": 55.0
         },
         {
           "n": "슬라이더",
           "v": 133,
-          "u": null
+          "u": 30.0
         },
         {
           "n": "싱커",
           "v": 140,
-          "u": null
+          "u": 15.0
         }
       ],
       "velo": 150,
@@ -24589,17 +24589,17 @@
         {
           "n": "포심",
           "v": 150,
-          "u": null
+          "u": 55.0
         },
         {
           "n": "슬라이더",
           "v": 133,
-          "u": null
+          "u": 30.0
         },
         {
           "n": "싱커",
           "v": 140,
-          "u": null
+          "u": 15.0
         }
       ],
       "velo": 150,
@@ -28415,22 +28415,22 @@
         {
           "n": "포심",
           "v": 150,
-          "u": null
+          "u": 50.0
         },
         {
           "n": "슬라이더",
           "v": 133,
-          "u": null
+          "u": 28.0
         },
         {
           "n": "싱커",
           "v": 140,
-          "u": null
+          "u": 12.0
         },
         {
           "n": "체인지업",
           "v": 128,
-          "u": null
+          "u": 10.0
         }
       ],
       "velo": 150,
@@ -31005,26 +31005,26 @@
       "arsenal": [
         {
           "n": "포심",
-          "v": 150,
-          "u": null
+          "v": 148,
+          "u": 50.0
         },
         {
           "n": "슬라이더",
           "v": 133,
-          "u": null
+          "u": 28.0
         },
         {
           "n": "싱커",
-          "v": 140,
-          "u": null
+          "v": 139,
+          "u": 12.0
         },
         {
           "n": "체인지업",
           "v": 128,
-          "u": null
+          "u": 10.0
         }
       ],
-      "velo": 150,
+      "velo": 148,
       "veloAvg": true,
       "arm": "side",
       "note": "구종·구속 추정(기사·평가)",
@@ -31179,17 +31179,17 @@
         {
           "n": "포심",
           "v": 143,
-          "u": null
+          "u": 45.0
         },
         {
           "n": "슬라이더",
           "v": 128,
-          "u": null
+          "u": 35.0
         },
         {
           "n": "싱커",
           "v": 135,
-          "u": null
+          "u": 20.0
         }
       ],
       "velo": 143,
@@ -31967,17 +31967,17 @@
         {
           "n": "포심",
           "v": 143,
-          "u": null
+          "u": 45.0
         },
         {
           "n": "슬라이더",
           "v": 128,
-          "u": null
+          "u": 35.0
         },
         {
           "n": "싱커",
           "v": 135,
-          "u": null
+          "u": 20.0
         }
       ],
       "velo": 143,
@@ -32754,17 +32754,17 @@
         {
           "n": "싱커",
           "v": 130,
-          "u": null
+          "u": 48.0
         },
         {
           "n": "커브",
           "v": 110,
-          "u": null
+          "u": 32.0
         },
         {
           "n": "슬라이더",
           "v": 115,
-          "u": null
+          "u": 20.0
         }
       ],
       "velo": 130,
@@ -33628,17 +33628,17 @@
         {
           "n": "싱커",
           "v": 130,
-          "u": null
+          "u": 48.0
         },
         {
           "n": "커브",
           "v": 110,
-          "u": null
+          "u": 32.0
         },
         {
           "n": "슬라이더",
           "v": 115,
-          "u": null
+          "u": 20.0
         }
       ],
       "velo": 130,
@@ -34462,23 +34462,23 @@
       "arsenal": [
         {
           "n": "포심",
-          "v": 145,
-          "u": null
+          "v": 142,
+          "u": 52.0
         },
         {
           "n": "슬라이더",
-          "v": 134,
-          "u": null
+          "v": 128,
+          "u": 33.0
         },
         {
           "n": "포크",
-          "v": 132,
-          "u": null
+          "v": 130,
+          "u": 15.0
         }
       ],
-      "velo": 145,
+      "velo": 142,
       "veloAvg": true,
-      "arm": "over",
+      "arm": "side",
       "note": "구종·구속 추정(연대 평균)",
       "stuff": 85,
       "control": 81,
@@ -35332,17 +35332,17 @@
         {
           "n": "싱커",
           "v": 130,
-          "u": null
+          "u": 48.0
         },
         {
           "n": "커브",
           "v": 110,
-          "u": null
+          "u": 32.0
         },
         {
           "n": "슬라이더",
           "v": 115,
-          "u": null
+          "u": 20.0
         }
       ],
       "velo": 130,
@@ -36250,17 +36250,17 @@
         {
           "n": "포심",
           "v": 143,
-          "u": null
+          "u": 45.0
         },
         {
           "n": "슬라이더",
           "v": 128,
-          "u": null
+          "u": 35.0
         },
         {
           "n": "싱커",
           "v": 135,
-          "u": null
+          "u": 20.0
         }
       ],
       "velo": 143,
@@ -37044,17 +37044,17 @@
         {
           "n": "포심",
           "v": 143,
-          "u": null
+          "u": 45.0
         },
         {
           "n": "슬라이더",
           "v": 128,
-          "u": null
+          "u": 35.0
         },
         {
           "n": "싱커",
           "v": 135,
-          "u": null
+          "u": 20.0
         }
       ],
       "velo": 143,
@@ -37127,17 +37127,17 @@
         {
           "n": "포심",
           "v": 151,
-          "u": null
+          "u": 60.0
         },
         {
           "n": "슬라이더",
           "v": 140,
-          "u": null
+          "u": 30.0
         },
         {
           "n": "포크",
           "v": 138,
-          "u": null
+          "u": 10.0
         }
       ],
       "velo": 151,
@@ -37839,21 +37839,21 @@
       "arsenal": [
         {
           "n": "포심",
-          "v": 152,
-          "u": null
+          "v": 151,
+          "u": 60.0
         },
         {
           "n": "슬라이더",
-          "v": 141,
-          "u": null
+          "v": 140,
+          "u": 30.0
         },
         {
           "n": "포크",
-          "v": 139,
-          "u": null
+          "v": 138,
+          "u": 10.0
         }
       ],
-      "velo": 152,
+      "velo": 151,
       "veloAvg": true,
       "arm": "side",
       "note": "구종·구속 추정(연대 평균)",
@@ -38596,17 +38596,17 @@
         {
           "n": "포심",
           "v": 145,
-          "u": null
+          "u": 55.0
         },
         {
           "n": "슬라이더",
           "v": 130,
-          "u": null
+          "u": 30.0
         },
         {
           "n": "싱커",
           "v": 135,
-          "u": null
+          "u": 15.0
         }
       ],
       "velo": 145,
@@ -38719,21 +38719,21 @@
       "arsenal": [
         {
           "n": "포심",
-          "v": 151,
-          "u": null
+          "v": 150,
+          "u": 60.0
         },
         {
           "n": "슬라이더",
           "v": 140,
-          "u": null
+          "u": 30.0
         },
         {
           "n": "포크",
           "v": 138,
-          "u": null
+          "u": 10.0
         }
       ],
-      "velo": 151,
+      "velo": 150,
       "veloAvg": true,
       "arm": "side",
       "note": "구종·구속 추정(연대 평균)",
@@ -39548,24 +39548,24 @@
       "era": 5.3,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 148,
-          "u": null
-        },
-        {
           "n": "슬라이더",
-          "v": 137,
-          "u": null
+          "v": 128,
+          "u": 58.0
         },
         {
-          "n": "포크",
-          "v": 135,
-          "u": null
+          "n": "포심",
+          "v": 140,
+          "u": 30.0
+        },
+        {
+          "n": "투심",
+          "v": 137,
+          "u": 12.0
         }
       ],
-      "velo": 148,
+      "velo": 140,
       "veloAvg": true,
-      "arm": "over",
+      "arm": "side",
       "note": "구종·구속 추정(연대 평균)",
       "stuff": 73,
       "control": 71,
@@ -41197,7 +41197,7 @@
       ],
       "velo": 136,
       "veloAvg": true,
-      "arm": "over",
+      "arm": "side",
       "note": "구종·평균구속·구사율: 야구나라(yagoonara.com)",
       "stuff": 81,
       "control": 78,
@@ -41447,7 +41447,7 @@
       ],
       "velo": 138,
       "veloAvg": true,
-      "arm": "over",
+      "arm": "side",
       "note": "구종·평균구속·구사율: 야구나라(yagoonara.com)",
       "stuff": 67,
       "control": 65,
@@ -43247,7 +43247,7 @@
       ],
       "velo": 142,
       "veloAvg": true,
-      "arm": "over",
+      "arm": "side",
       "note": "구종·평균구속·구사율: 야구나라(yagoonara.com)",
       "stuff": 77,
       "control": 75,
@@ -50323,17 +50323,17 @@
         {
           "n": "포심",
           "v": 146,
-          "u": null
+          "u": 55.0
         },
         {
           "n": "슬라이더",
           "v": 133,
-          "u": null
+          "u": 38.0
         },
         {
           "n": "체인지업",
           "v": 127,
-          "u": null
+          "u": 7.0
         }
       ],
       "velo": 146,
@@ -50487,17 +50487,17 @@
         {
           "n": "포심",
           "v": 135,
-          "u": null
-        },
-        {
-          "n": "커브",
-          "v": 112,
-          "u": null
+          "u": 45.0
         },
         {
           "n": "싱커",
           "v": 128,
-          "u": null
+          "u": 30.0
+        },
+        {
+          "n": "커브",
+          "v": 112,
+          "u": 25.0
         }
       ],
       "velo": 135,
@@ -51086,17 +51086,17 @@
         {
           "n": "포심",
           "v": 150,
-          "u": null
+          "u": 55.0
         },
         {
           "n": "슬라이더",
           "v": 135,
-          "u": null
+          "u": 30.0
         },
         {
           "n": "싱커",
           "v": 140,
-          "u": null
+          "u": 15.0
         }
       ],
       "velo": 150,
@@ -51808,21 +51808,21 @@
       "arsenal": [
         {
           "n": "싱커",
-          "v": 132,
-          "u": null
+          "v": 130,
+          "u": 48.0
         },
         {
           "n": "커브",
-          "v": 112,
-          "u": null
+          "v": 110,
+          "u": 32.0
         },
         {
           "n": "슬라이더",
-          "v": 120,
-          "u": null
+          "v": 115,
+          "u": 20.0
         }
       ],
-      "velo": 132,
+      "velo": 130,
       "veloAvg": true,
       "arm": "under",
       "note": "커리어 하이 시즌 기준(구종·구속 추정)",
@@ -51933,21 +51933,21 @@
       "arsenal": [
         {
           "n": "포심",
-          "v": 141,
-          "u": null
+          "v": 143,
+          "u": 45.0
         },
         {
           "n": "슬라이더",
           "v": 128,
-          "u": null
+          "u": 35.0
         },
         {
           "n": "싱커",
           "v": 135,
-          "u": null
+          "u": 20.0
         }
       ],
-      "velo": 141,
+      "velo": 143,
       "veloAvg": true,
       "arm": "side",
       "note": "커리어 하이 시즌 기준(구종·구속 추정)",
@@ -55005,21 +55005,21 @@
       "arsenal": [
         {
           "n": "싱커",
-          "v": 132,
-          "u": null
+          "v": 130,
+          "u": 48.0
         },
         {
           "n": "커브",
-          "v": 112,
-          "u": null
+          "v": 110,
+          "u": 32.0
         },
         {
           "n": "슬라이더",
-          "v": 120,
-          "u": null
+          "v": 115,
+          "u": 20.0
         }
       ],
-      "velo": 132,
+      "velo": 130,
       "veloAvg": true,
       "arm": "under",
       "note": "직전 시즌 성적 기준(구종·구속 추정)",
@@ -55701,17 +55701,17 @@
         {
           "n": "포심",
           "v": 152,
-          "u": null
+          "u": 58.0
         },
         {
           "n": "슬라이더",
           "v": 135,
-          "u": null
+          "u": 27.0
         },
         {
           "n": "싱커",
           "v": 140,
-          "u": null
+          "u": 15.0
         }
       ],
       "velo": 152,
@@ -55907,21 +55907,21 @@
       "arsenal": [
         {
           "n": "싱커",
-          "v": 132,
-          "u": null
+          "v": 130,
+          "u": 48.0
         },
         {
           "n": "커브",
-          "v": 112,
-          "u": null
+          "v": 110,
+          "u": 32.0
         },
         {
           "n": "슬라이더",
-          "v": 120,
-          "u": null
+          "v": 115,
+          "u": 20.0
         }
       ],
-      "velo": 132,
+      "velo": 130,
       "veloAvg": true,
       "arm": "under",
       "note": "직전 시즌 성적 기준(구종·구속 추정)",
@@ -58573,25 +58573,24 @@
       "control": 70,
       "stuff": 76,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 130,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "n": "싱커",
+          "v": 130,
+          "u": 48.0
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 110,
+          "u": 32.0
+        },
+        {
+          "n": "슬라이더",
+          "v": 115,
+          "u": 20.0
         }
       ],
       "cl": true,
@@ -58600,7 +58599,8 @@
         "파이널보스",
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2009 SK",
@@ -59685,25 +59685,24 @@
       "control": 75,
       "stuff": 71,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 143,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 143,
+          "u": 45.0
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 128,
+          "u": 35.0
         },
         {
-          "n": "체인지업",
-          "v": 126
-        },
-        {
-          "n": "커브",
-          "v": 114
+          "n": "싱커",
+          "v": 135,
+          "u": 20.0
         }
       ],
       "cl": false,
@@ -59712,7 +59711,8 @@
         "슬러브?",
         "JOKKA"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2010 삼성",
@@ -63806,31 +63806,31 @@
       "control": 59,
       "stuff": 62,
       "stamina": 54,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 131,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 131,
+          "u": 50.6
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 119,
+          "u": 34.9
+        },
+        {
+          "n": "투심",
+          "v": 130,
+          "u": 14.5
         }
       ],
       "cl": false,
       "dbId": "[\"2012 SK\",\"60841\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2012 SK",
@@ -65740,31 +65740,31 @@
       "control": 73,
       "stuff": 74,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 141,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
           "n": "슬라이더",
-          "v": 128
+          "v": 128,
+          "u": 55.0
         },
         {
-          "n": "체인지업",
-          "v": 126
+          "n": "포심",
+          "v": 141,
+          "u": 33.0
         },
         {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 137,
+          "u": 12.0
         }
       ],
       "cl": false,
       "dbId": "[\"2013 두산\",\"79293\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2013 두산",
@@ -67186,25 +67186,29 @@
       "control": 69,
       "stuff": 60,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 137,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
+          "n": "슬라이더",
+          "v": 129,
+          "u": 43.8
         },
         {
-          "n": "슬라이더",
-          "v": 128
+          "n": "포심",
+          "v": 137,
+          "u": 29.1
         },
         {
           "n": "체인지업",
-          "v": 126
+          "v": 123,
+          "u": 17.9
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 118,
+          "u": 9.2
         }
       ],
       "cl": false,
@@ -67213,7 +67217,8 @@
         "슬러브?",
         "JOKKA"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2015 삼성",
@@ -67520,31 +67525,36 @@
       "control": 69,
       "stuff": 83,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 148,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 148,
+          "u": 52.0
         },
         {
           "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 134,
+          "u": 32.0
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 120,
+          "u": 10.0
+        },
+        {
+          "n": "체인지업",
+          "v": 132,
+          "u": 6.0
         }
       ],
       "cl": false,
       "dbId": "[\"2015 삼성\",\"61411\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2015 삼성",
@@ -67665,25 +67675,29 @@
       "control": 74,
       "stuff": 86,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 145,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 145,
+          "u": 57.0
         },
         {
           "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 130,
+          "u": 25.0
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 120,
+          "u": 10.0
+        },
+        {
+          "n": "투심",
+          "v": 137,
+          "u": 8.0
         }
       ],
       "cl": true,
@@ -67692,7 +67706,8 @@
         "파이널보스",
         "뱀직구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2015 삼성",
@@ -67715,31 +67730,36 @@
       "control": 68,
       "stuff": 63,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 126,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
+          "n": "커브",
+          "v": 111,
+          "u": 51.3
+        },
+        {
           "n": "포심",
-          "v": 146
+          "v": 126,
+          "u": 38.8
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 116,
+          "u": 6.2
         },
         {
-          "n": "체인지업",
-          "v": 126
-        },
-        {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 123,
+          "u": 3.7
         }
       ],
       "cl": false,
       "dbId": "[\"2015 삼성\",\"61457\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2015 삼성",
@@ -69424,7 +69444,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2016 KIA",
@@ -69648,25 +69669,29 @@
       "control": 71,
       "stuff": 72,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 144,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 144,
+          "u": 58.0
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 120,
+          "u": 25.0
+        },
+        {
+          "n": "슬라이더",
+          "v": 128,
+          "u": 9.0
+        },
+        {
+          "n": "투심",
+          "v": 137,
+          "u": 8.0
         }
       ],
       "cl": true,
@@ -69675,7 +69700,8 @@
         "파이널보스",
         "뱀직구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2016 KIA",
@@ -71089,7 +71115,8 @@
         "경화수월",
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2016 KT",
@@ -71544,7 +71571,8 @@
       "cl": false,
       "dbId": "[\"2016 KT\",\"65056\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2016 KT",
@@ -73320,7 +73348,8 @@
         "매덕스",
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2016 LG",
@@ -75322,25 +75351,24 @@
       "control": 74,
       "stuff": 78,
       "stamina": 49,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 147,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 147,
+          "u": 39.3
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 135,
+          "u": 33.2
         },
         {
-          "n": "체인지업",
-          "v": 126
-        },
-        {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 147,
+          "u": 27.5
         }
       ],
       "cl": false,
@@ -75348,7 +75376,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2016 NC",
@@ -76912,7 +76941,8 @@
       "dbTraits": [
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2016 SK",
@@ -77173,7 +77203,8 @@
       "cl": false,
       "dbId": "[\"2016 SK\",\"64893\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2016 SK",
@@ -77268,7 +77299,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2016 SK",
@@ -79036,31 +79068,31 @@
       "control": 80,
       "stuff": 61,
       "stamina": 85,
-      "velo": 144,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 134,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 144
+          "n": "슬라이더",
+          "v": 123,
+          "u": 57.1
         },
         {
-          "n": "슬라이더",
-          "v": 127
+          "n": "포심",
+          "v": 134,
+          "u": 35.5
         },
         {
           "n": "체인지업",
-          "v": 124
-        },
-        {
-          "n": "커브",
-          "v": 112
+          "v": 123,
+          "u": 7.4
         }
       ],
       "cl": false,
       "dbId": "[\"2016 넥센\",\"62937\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2016 넥센",
@@ -80015,31 +80047,31 @@
       "control": 73,
       "stuff": 63,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
           "n": "슬라이더",
-          "v": 128
+          "v": 128,
+          "u": 60.0
         },
         {
-          "n": "체인지업",
-          "v": 126
+          "n": "포심",
+          "v": 139,
+          "u": 28.0
         },
         {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 136,
+          "u": 12.0
         }
       ],
       "cl": false,
       "dbId": "[\"2016 두산\",\"79293\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2016 두산",
@@ -83154,7 +83186,8 @@
         "슬러브?",
         "JOKKA"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2016 삼성",
@@ -83619,31 +83652,36 @@
       "control": 69,
       "stuff": 78,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 148,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 148,
+          "u": 52.0
         },
         {
           "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 134,
+          "u": 32.0
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 120,
+          "u": 10.0
+        },
+        {
+          "n": "체인지업",
+          "v": 132,
+          "u": 6.0
         }
       ],
       "cl": true,
       "dbId": "[\"2016 삼성\",\"61411\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2016 삼성",
@@ -86637,31 +86675,31 @@
       "control": 69,
       "stuff": 58,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 142,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 142,
+          "u": 52.0
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 128,
+          "u": 33.0
         },
         {
-          "n": "체인지업",
-          "v": 126
-        },
-        {
-          "n": "커브",
-          "v": 114
+          "n": "포크",
+          "v": 130,
+          "u": 15.0
         }
       ],
       "cl": false,
       "dbId": "[\"2017 KIA\",\"76639\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 KIA",
@@ -87866,7 +87904,8 @@
         "슬러브?",
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 KT",
@@ -88316,7 +88355,8 @@
       "cl": false,
       "dbId": "[\"2017 KT\",\"65056\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 KT",
@@ -90057,31 +90097,36 @@
       "control": 66,
       "stuff": 68,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 143,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 143,
+          "u": 52.6
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 120,
+          "u": 25.2
+        },
+        {
+          "n": "슬라이더",
+          "v": 125,
+          "u": 13.3
+        },
+        {
+          "n": "포크",
+          "v": 129,
+          "u": 8.9
         }
       ],
       "cl": true,
       "dbId": "[\"2017 LG\",\"60140\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 LG",
@@ -92113,25 +92158,24 @@
       "control": 74,
       "stuff": 68,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 147,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 147,
+          "u": 39.3
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 135,
+          "u": 33.2
         },
         {
-          "n": "체인지업",
-          "v": 126
-        },
-        {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 147,
+          "u": 27.5
         }
       ],
       "cl": false,
@@ -92139,7 +92183,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 NC",
@@ -93554,7 +93599,8 @@
       "dbTraits": [
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 SK",
@@ -93892,31 +93938,36 @@
       "control": 66,
       "stuff": 64,
       "stamina": 83,
-      "velo": 144,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 132,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 144
+          "n": "커브",
+          "v": 119,
+          "u": 42.7
         },
         {
-          "n": "슬라이더",
-          "v": 127
+          "n": "포심",
+          "v": 132,
+          "u": 33.7
+        },
+        {
+          "n": "투심",
+          "v": 130,
+          "u": 15
         },
         {
           "n": "체인지업",
-          "v": 124
-        },
-        {
-          "n": "커브",
-          "v": 112
+          "v": 124,
+          "u": 8.6
         }
       ],
       "cl": false,
       "dbId": "[\"2017 SK\",\"60841\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2017 SK",
@@ -95757,7 +95808,8 @@
       "cl": false,
       "dbId": "[\"2017 넥센\",\"62937\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 넥센",
@@ -96257,7 +96309,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 넥센",
@@ -97452,7 +97505,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 두산",
@@ -100892,7 +100946,8 @@
         "JOKKA",
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 삼성",
@@ -101271,31 +101326,36 @@
       "control": 57,
       "stuff": 83,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 148,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 148,
+          "u": 52.0
         },
         {
           "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 134,
+          "u": 32.0
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 120,
+          "u": 10.0
+        },
+        {
+          "n": "체인지업",
+          "v": 132,
+          "u": 6.0
         }
       ],
       "cl": false,
       "dbId": "[\"2017 삼성\",\"61411\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 삼성",
@@ -101353,7 +101413,8 @@
       "dbTraits": [
         "매덕스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 삼성",
@@ -101472,31 +101533,36 @@
       "control": 67,
       "stuff": 62,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 126,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
+          "n": "커브",
+          "v": 111,
+          "u": 51.3
+        },
+        {
           "n": "포심",
-          "v": 146
+          "v": 126,
+          "u": 38.8
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 116,
+          "u": 6.2
         },
         {
-          "n": "체인지업",
-          "v": 126
-        },
-        {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 123,
+          "u": 3.7
         }
       ],
       "cl": false,
       "dbId": "[\"2017 삼성\",\"61457\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 삼성",
@@ -103163,7 +103229,8 @@
       "cl": false,
       "dbId": "[\"2017 한화\",\"66741\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2017 한화",
@@ -105356,7 +105423,8 @@
       "dbTraits": [
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 KIA",
@@ -105472,7 +105540,8 @@
         "뱀직구",
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 KIA",
@@ -106853,7 +106922,8 @@
         "슬러브?",
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 KT",
@@ -107441,31 +107511,41 @@
       "control": 68,
       "stuff": 67,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 144,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 144,
+          "u": 52.1
         },
         {
           "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 133,
+          "u": 25.1
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 121,
+          "u": 10.9
+        },
+        {
+          "n": "투심",
+          "v": 139,
+          "u": 7.6
+        },
+        {
+          "n": "체인지업",
+          "v": 133,
+          "u": 4.3
         }
       ],
       "cl": false,
       "dbId": "[\"2018 KT\",\"65056\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 KT",
@@ -109057,7 +109137,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 LG",
@@ -111254,25 +111335,24 @@
       "control": 69,
       "stuff": 56,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 147,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 147,
+          "u": 39.3
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 135,
+          "u": 33.2
         },
         {
-          "n": "체인지업",
-          "v": 126
-        },
-        {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 147,
+          "u": 27.5
         }
       ],
       "cl": false,
@@ -111280,7 +111360,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 NC",
@@ -113545,7 +113626,8 @@
       "cl": false,
       "dbId": "[\"2018 넥센\",\"62937\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 넥센",
@@ -113657,7 +113739,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 넥센",
@@ -114119,25 +114202,24 @@
       "control": 72,
       "stuff": 59,
       "stamina": 85,
-      "velo": 144,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 146,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 144
+          "v": 146,
+          "u": 60.9
         },
         {
           "n": "슬라이더",
-          "v": 127
+          "v": 133,
+          "u": 37.1
         },
         {
           "n": "체인지업",
-          "v": 124
-        },
-        {
-          "n": "커브",
-          "v": 112
+          "v": 134,
+          "u": 2
         }
       ],
       "cl": false,
@@ -114145,7 +114227,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 넥센",
@@ -115457,31 +115540,31 @@
       "control": 75,
       "stuff": 71,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 142,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 142,
+          "u": 70.2
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 121,
+          "u": 23.1
+        },
+        {
+          "n": "슬라이더",
+          "v": 124,
+          "u": 6.7
         }
       ],
       "cl": false,
       "dbId": "[\"2018 두산\",\"67266\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 두산",
@@ -117576,31 +117659,31 @@
       "control": 77,
       "stuff": 73,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 136,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
           "n": "슬라이더",
-          "v": 128
+          "v": 127,
+          "u": 71.8
         },
         {
-          "n": "체인지업",
-          "v": 126
+          "n": "포심",
+          "v": 136,
+          "u": 16.3
         },
         {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 134,
+          "u": 11.9
         }
       ],
       "cl": false,
       "dbId": "[\"2018 롯데\",\"79293\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 롯데",
@@ -118929,7 +119012,8 @@
         "JOKKA",
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 삼성",
@@ -119191,31 +119275,36 @@
       "control": 70,
       "stuff": 74,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 148,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 148,
+          "u": 52.0
         },
         {
           "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 134,
+          "u": 32.0
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 120,
+          "u": 10.0
+        },
+        {
+          "n": "체인지업",
+          "v": 132,
+          "u": 6.0
         }
       ],
       "cl": true,
       "dbId": "[\"2018 삼성\",\"61411\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 삼성",
@@ -119369,7 +119458,8 @@
       "cl": false,
       "dbId": "[\"2018 삼성\",\"73117\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 삼성",
@@ -119497,31 +119587,36 @@
       "control": 67,
       "stuff": 69,
       "stamina": 45,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 126,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
+          "n": "커브",
+          "v": 111,
+          "u": 51.3
+        },
+        {
           "n": "포심",
-          "v": 146
+          "v": 126,
+          "u": 38.8
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 116,
+          "u": 6.2
         },
         {
-          "n": "체인지업",
-          "v": 126
-        },
-        {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 123,
+          "u": 3.7
         }
       ],
       "cl": false,
       "dbId": "[\"2018 삼성\",\"61457\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 삼성",
@@ -121008,7 +121103,8 @@
       "cl": false,
       "dbId": "[\"2018 한화\",\"66741\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2018 한화",
@@ -123120,31 +123216,31 @@
       "control": 81,
       "stuff": 65,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "n": "투심",
+          "v": 139,
+          "u": 56.7
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 119,
+          "u": 42.3
+        },
+        {
+          "n": "슬라이더",
+          "v": 122,
+          "u": 1
         }
       ],
       "cl": false,
       "dbId": "[\"2019 KIA\",\"63638\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 KIA",
@@ -123167,31 +123263,36 @@
       "control": 64,
       "stuff": 64,
       "stamina": 77,
-      "velo": 144,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
+          "n": "체인지업",
+          "v": 125,
+          "u": 48.9
+        },
+        {
           "n": "포심",
-          "v": 144
+          "v": 139,
+          "u": 45.2
         },
         {
           "n": "슬라이더",
-          "v": 127
-        },
-        {
-          "n": "체인지업",
-          "v": 124
+          "v": 125,
+          "u": 3
         },
         {
           "n": "커브",
-          "v": 112
+          "v": 119,
+          "u": 2.9
         }
       ],
       "cl": false,
       "dbId": "[\"2019 KIA\",\"67646\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 KIA",
@@ -123502,7 +123603,8 @@
       "dbTraits": [
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 KIA",
@@ -125231,7 +125333,8 @@
       "cl": false,
       "dbId": "[\"2019 KT\",\"65056\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 KT",
@@ -127344,7 +127447,8 @@
       "dbTraits": [
         "파이어볼러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 LG",
@@ -127610,31 +127714,36 @@
       "control": 69,
       "stuff": 64,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 139,
+          "u": 48.0
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 125,
+          "u": 30.0
         },
         {
-          "n": "체인지업",
-          "v": 126
+          "n": "투심",
+          "v": 136,
+          "u": 14.0
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 117,
+          "u": 8.0
         }
       ],
       "cl": false,
       "dbId": "[\"2019 LG\",\"69111\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 NC",
@@ -129117,25 +129226,24 @@
       "control": 72,
       "stuff": 73,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 147,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 147,
+          "u": 39.3
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 135,
+          "u": 33.2
         },
         {
-          "n": "체인지업",
-          "v": 126
-        },
-        {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 147,
+          "u": 27.5
         }
       ],
       "cl": true,
@@ -129143,7 +129251,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 NC",
@@ -130759,31 +130868,36 @@
       "control": 64,
       "stuff": 65,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 140,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
+          "v": 140,
+          "u": 53.8
         },
         {
           "n": "체인지업",
-          "v": 126
+          "v": 126,
+          "u": 27.9
+        },
+        {
+          "n": "슬라이더",
+          "v": 127,
+          "u": 16.1
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 117,
+          "u": 2.2
         }
       ],
       "cl": false,
       "dbId": "[\"2019 SK\",\"66859\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 SK",
@@ -130981,7 +131095,8 @@
       "cl": false,
       "dbId": "[\"2019 SK\",\"64893\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 SK",
@@ -131081,7 +131196,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2019 SK",
@@ -133862,7 +133978,8 @@
       "cl": false,
       "dbId": "[\"2019 롯데\",\"69539\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 롯데",
@@ -135359,7 +135476,8 @@
         "JOKKA",
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 삼성",
@@ -135410,7 +135528,8 @@
       "cl": false,
       "dbId": "[\"2019 삼성\",\"61365\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2019 삼성",
@@ -135730,31 +135849,41 @@
       "control": 78,
       "stuff": 67,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 139,
+          "u": 41.4
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 119,
+          "u": 29.7
+        },
+        {
+          "n": "슬라이더",
+          "v": 128,
+          "u": 18
+        },
+        {
+          "n": "투심",
+          "v": 132,
+          "u": 5.9
+        },
+        {
+          "n": "체인지업",
+          "v": 124,
+          "u": 5
         }
       ],
       "cl": true,
       "dbId": "[\"2019 삼성\",\"73117\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 삼성",
@@ -135966,7 +136095,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 삼성",
@@ -137345,31 +137475,36 @@
       "control": 70,
       "stuff": 65,
       "stamina": 56,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 136,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 136,
+          "u": 49.5
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 123,
+          "u": 43.8
         },
         {
           "n": "체인지업",
-          "v": 126
+          "v": 125,
+          "u": 5.7
         },
         {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 133,
+          "u": 1
         }
       ],
       "cl": false,
       "dbId": "[\"2019 키움\",\"62937\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 키움",
@@ -137523,7 +137658,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 키움",
@@ -138024,7 +138160,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 한화",
@@ -139781,7 +139918,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2019 한화",
@@ -141534,7 +141672,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 KIA",
@@ -141557,31 +141696,36 @@
       "control": 57,
       "stuff": 54,
       "stamina": 50,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
+          "n": "체인지업",
+          "v": 125,
+          "u": 48.9
+        },
+        {
           "n": "포심",
-          "v": 146
+          "v": 139,
+          "u": 45.2
         },
         {
           "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 125,
+          "u": 3
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 119,
+          "u": 2.9
         }
       ],
       "cl": false,
       "dbId": "[\"2020 KIA\",\"67646\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 KIA",
@@ -141891,7 +142035,8 @@
       "dbTraits": [
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 KIA",
@@ -145411,7 +145556,8 @@
       "dbTraits": [
         "파이어볼러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 LG",
@@ -147658,7 +147804,8 @@
       "dbTraits": [
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 SK",
@@ -147868,7 +148015,8 @@
       "cl": false,
       "dbId": "[\"2020 SK\",\"64893\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 SK",
@@ -147891,31 +148039,41 @@
       "control": 62,
       "stuff": 66,
       "stamina": 84,
-      "velo": 144,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 133,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 144
-        },
-        {
-          "n": "슬라이더",
-          "v": 127
-        },
-        {
-          "n": "체인지업",
-          "v": 124
+          "n": "투심",
+          "v": 131,
+          "u": 46.4
         },
         {
           "n": "커브",
-          "v": 112
+          "v": 122,
+          "u": 29.6
+        },
+        {
+          "n": "포심",
+          "v": 133,
+          "u": 16.8
+        },
+        {
+          "n": "체인지업",
+          "v": 123,
+          "u": 6
+        },
+        {
+          "n": "슬라이더",
+          "v": 127,
+          "u": 1.2
         }
       ],
       "cl": false,
       "dbId": "[\"2020 SK\",\"60841\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2020 SK",
@@ -149674,7 +149832,8 @@
       "cl": false,
       "dbId": "[\"2020 두산\",\"67266\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 두산",
@@ -151715,7 +151874,8 @@
       "cl": false,
       "dbId": "[\"2020 롯데\",\"69539\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 롯데",
@@ -151857,7 +152017,8 @@
       "cl": false,
       "dbId": "[\"2020 롯데\",\"79293\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 롯데",
@@ -153430,31 +153591,36 @@
       "control": 56,
       "stuff": 64,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 143,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 143,
+          "u": 46.2
         },
         {
           "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 128,
+          "u": 30.2
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 119,
+          "u": 17.5
+        },
+        {
+          "n": "체인지업",
+          "v": 131,
+          "u": 6.1
         }
       ],
       "cl": false,
       "dbId": "[\"2020 삼성\",\"61411\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 삼성",
@@ -153564,7 +153730,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 삼성",
@@ -153789,31 +153956,36 @@
       "control": 70,
       "stuff": 69,
       "stamina": 44,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 126,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
+          "n": "커브",
+          "v": 111,
+          "u": 51.3
+        },
+        {
           "n": "포심",
-          "v": 146
+          "v": 126,
+          "u": 38.8
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 116,
+          "u": 6.2
         },
         {
-          "n": "체인지업",
-          "v": 126
-        },
-        {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 123,
+          "u": 3.7
         }
       ],
       "cl": false,
       "dbId": "[\"2020 삼성\",\"61457\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 삼성",
@@ -155523,7 +155695,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 키움",
@@ -156012,7 +156185,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 한화",
@@ -157249,31 +157423,36 @@
       "control": 68,
       "stuff": 82,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 141,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
           "n": "슬라이더",
-          "v": 128
+          "v": 127,
+          "u": 39.3
         },
         {
-          "n": "체인지업",
-          "v": 126
+          "n": "포심",
+          "v": 141,
+          "u": 35.7
         },
         {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 136,
+          "u": 21.1
+        },
+        {
+          "n": "포크",
+          "v": 134,
+          "u": 3.9
         }
       ],
       "cl": false,
       "dbId": "[\"2020 한화\",\"50705\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2020 한화",
@@ -159524,31 +159703,31 @@
       "control": 62,
       "stuff": 57,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "n": "투심",
+          "v": 139,
+          "u": 56.7
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 119,
+          "u": 42.3
+        },
+        {
+          "n": "슬라이더",
+          "v": 122,
+          "u": 1
         }
       ],
       "cl": false,
       "dbId": "[\"2021 KIA\",\"63638\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 KIA",
@@ -159601,7 +159780,8 @@
       "dbTraits": [
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 KIA",
@@ -159936,31 +160116,41 @@
       "control": 72,
       "stuff": 66,
       "stamina": 84,
-      "velo": 144,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 137,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
+          "n": "체인지업",
+          "v": 124,
+          "u": 37.9
+        },
+        {
           "n": "포심",
-          "v": 144
+          "v": 137,
+          "u": 32.7
         },
         {
           "n": "슬라이더",
-          "v": 127
+          "v": 129,
+          "u": 15.7
         },
         {
-          "n": "체인지업",
-          "v": 124
+          "n": "투심",
+          "v": 135,
+          "u": 11.9
         },
         {
           "n": "커브",
-          "v": 112
+          "v": 122,
+          "u": 1.8
         }
       ],
       "cl": false,
       "dbId": "[\"2021 KIA\",\"62754\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 KIA",
@@ -160615,31 +160805,31 @@
       "control": 60,
       "stuff": 69,
       "stamina": 83,
-      "velo": 144,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 146,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 144
-        },
-        {
-          "n": "슬라이더",
-          "v": 127
+          "v": 146,
+          "u": 44
         },
         {
           "n": "체인지업",
-          "v": 124
+          "v": 130,
+          "u": 36
         },
         {
-          "n": "커브",
-          "v": 112
+          "n": "슬라이더",
+          "v": 137,
+          "u": 20
         }
       ],
       "cl": false,
       "dbId": "[\"2021 KT\",\"65056\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 KT",
@@ -162607,25 +162797,19 @@
       "control": 66,
       "stuff": 68,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 145,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
+          "n": "투심",
+          "v": 145,
+          "u": 76.5
         },
         {
           "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
-        },
-        {
-          "n": "커브",
-          "v": 114
+          "v": 131,
+          "u": 23.5
         }
       ],
       "cl": false,
@@ -162633,7 +162817,8 @@
       "dbTraits": [
         "파이어볼러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 LG",
@@ -164666,7 +164851,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 NC",
@@ -166273,31 +166459,41 @@
       "control": 72,
       "stuff": 59,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 139,
+          "u": 57.2
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 130,
+          "u": 20.5
         },
         {
           "n": "체인지업",
-          "v": 126
+          "v": 125,
+          "u": 11.9
+        },
+        {
+          "n": "투심",
+          "v": 135,
+          "u": 8.9
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 118,
+          "u": 1.5
         }
       ],
       "cl": false,
       "dbId": "[\"2021 SSG\",\"64893\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 SSG",
@@ -166355,7 +166551,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2021 SSG",
@@ -166474,31 +166671,36 @@
       "control": 77,
       "stuff": 66,
       "stamina": 50,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 136,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 136,
+          "u": 49.5
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 123,
+          "u": 43.8
         },
         {
           "n": "체인지업",
-          "v": 126
+          "v": 125,
+          "u": 5.7
         },
         {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 133,
+          "u": 1
         }
       ],
       "cl": false,
       "dbId": "[\"2021 SSG\",\"62937\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 SSG",
@@ -168360,31 +168562,36 @@
       "control": 64,
       "stuff": 68,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 143,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
+          "v": 143,
+          "u": 60.9
         },
         {
           "n": "체인지업",
-          "v": 126
+          "v": 129,
+          "u": 19.8
+        },
+        {
+          "n": "슬라이더",
+          "v": 127,
+          "u": 13.6
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 122,
+          "u": 5.7
         }
       ],
       "cl": false,
       "dbId": "[\"2021 두산\",\"67266\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 두산",
@@ -170322,7 +170529,8 @@
       "cl": false,
       "dbId": "[\"2021 롯데\",\"69539\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 롯데",
@@ -170392,31 +170600,31 @@
       "control": 65,
       "stuff": 60,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 136,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
           "n": "슬라이더",
-          "v": 128
+          "v": 127,
+          "u": 71.8
         },
         {
-          "n": "체인지업",
-          "v": 126
+          "n": "포심",
+          "v": 136,
+          "u": 16.3
         },
         {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 134,
+          "u": 11.9
         }
       ],
       "cl": false,
       "dbId": "[\"2021 롯데\",\"79293\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 롯데",
@@ -172038,7 +172246,8 @@
       "cl": false,
       "dbId": "[\"2021 삼성\",\"61411\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 삼성",
@@ -172113,31 +172322,41 @@
       "control": 77,
       "stuff": 67,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 139,
+          "u": 41.4
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 119,
+          "u": 29.7
+        },
+        {
+          "n": "슬라이더",
+          "v": 128,
+          "u": 18
+        },
+        {
+          "n": "투심",
+          "v": 132,
+          "u": 5.9
+        },
+        {
+          "n": "체인지업",
+          "v": 124,
+          "u": 5
         }
       ],
       "cl": false,
       "dbId": "[\"2021 삼성\",\"73117\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 삼성",
@@ -174116,7 +174335,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 키움",
@@ -174510,7 +174730,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 한화",
@@ -175612,31 +175833,36 @@
       "control": 66,
       "stuff": 75,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 141,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
           "n": "슬라이더",
-          "v": 128
+          "v": 127,
+          "u": 39.3
         },
         {
-          "n": "체인지업",
-          "v": 126
+          "n": "포심",
+          "v": 141,
+          "u": 35.7
         },
         {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 136,
+          "u": 21.1
+        },
+        {
+          "n": "포크",
+          "v": 134,
+          "u": 3.9
         }
       ],
       "cl": false,
       "dbId": "[\"2021 한화\",\"50705\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2021 한화",
@@ -177827,31 +178053,31 @@
       "control": 66,
       "stuff": 59,
       "stamina": 45,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "n": "투심",
+          "v": 139,
+          "u": 56.7
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 119,
+          "u": 42.3
+        },
+        {
+          "n": "슬라이더",
+          "v": 122,
+          "u": 1
         }
       ],
       "cl": false,
       "dbId": "[\"2022 KIA\",\"63638\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 KIA",
@@ -178149,7 +178375,8 @@
       "dbTraits": [
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 KIA",
@@ -179408,25 +179635,34 @@
       "control": 80,
       "stuff": 71,
       "stamina": 89,
-      "velo": 144,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 134,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 144
-        },
-        {
-          "n": "슬라이더",
-          "v": 127
-        },
-        {
           "n": "체인지업",
-          "v": 124
+          "v": 116,
+          "u": 39.1
+        },
+        {
+          "n": "포심",
+          "v": 134,
+          "u": 28.1
+        },
+        {
+          "n": "투심",
+          "v": 134,
+          "u": 18
         },
         {
           "n": "커브",
-          "v": 112
+          "v": 113,
+          "u": 11.5
+        },
+        {
+          "n": "슬라이더",
+          "v": 122,
+          "u": 3.3
         }
       ],
       "cl": false,
@@ -179435,7 +179671,8 @@
         "매덕스",
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 KT",
@@ -180038,7 +180275,8 @@
       "cl": false,
       "dbId": "[\"2022 KT\",\"65056\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 KT",
@@ -180133,7 +180371,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 KT",
@@ -181933,25 +182172,24 @@
       "control": 59,
       "stuff": 68,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 148,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
+          "n": "투심",
+          "v": 148,
+          "u": 81.2
         },
         {
           "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 135,
+          "u": 12.7
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 131,
+          "u": 6.1
         }
       ],
       "cl": false,
@@ -181959,7 +182197,8 @@
       "dbTraits": [
         "파이어볼러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 LG",
@@ -183773,25 +184012,29 @@
       "control": 73,
       "stuff": 70,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 147,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 147,
+          "u": 43.3
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 135,
+          "u": 31.7
         },
         {
-          "n": "체인지업",
-          "v": 126
+          "n": "투심",
+          "v": 146,
+          "u": 12.9
         },
         {
-          "n": "커브",
-          "v": 114
+          "n": "포크",
+          "v": 137,
+          "u": 12.1
         }
       ],
       "cl": false,
@@ -183799,7 +184042,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 NC",
@@ -184711,31 +184955,41 @@
       "control": 64,
       "stuff": 62,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 139,
+          "u": 57.2
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 130,
+          "u": 20.5
         },
         {
           "n": "체인지업",
-          "v": 126
+          "v": 125,
+          "u": 11.9
+        },
+        {
+          "n": "투심",
+          "v": 135,
+          "u": 8.9
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 118,
+          "u": 1.5
         }
       ],
       "cl": false,
       "dbId": "[\"2022 SSG\",\"64893\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 SSG",
@@ -184758,31 +185012,36 @@
       "control": 65,
       "stuff": 62,
       "stamina": 78,
-      "velo": 144,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 134,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 144
-        },
-        {
-          "n": "슬라이더",
-          "v": 127
-        },
-        {
-          "n": "체인지업",
-          "v": 124
+          "n": "투심",
+          "v": 132,
+          "u": 59
         },
         {
           "n": "커브",
-          "v": 112
+          "v": 121,
+          "u": 29.7
+        },
+        {
+          "n": "포심",
+          "v": 134,
+          "u": 9.8
+        },
+        {
+          "n": "체인지업",
+          "v": 122,
+          "u": 1.5
         }
       ],
       "cl": false,
       "dbId": "[\"2022 SSG\",\"60841\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2022 SSG",
@@ -186330,31 +186589,36 @@
       "control": 62,
       "stuff": 66,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 144,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
+          "v": 144,
+          "u": 49.1
         },
         {
           "n": "체인지업",
-          "v": 126
+          "v": 132,
+          "u": 27.6
+        },
+        {
+          "n": "슬라이더",
+          "v": 130,
+          "u": 15.4
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 122,
+          "u": 7.9
         }
       ],
       "cl": false,
       "dbId": "[\"2022 두산\",\"67266\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 두산",
@@ -186892,31 +187156,36 @@
       "control": 75,
       "stuff": 65,
       "stamina": 84,
-      "velo": 144,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 140,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 144
+          "v": 140,
+          "u": 52.0
         },
         {
           "n": "슬라이더",
-          "v": 127
-        },
-        {
-          "n": "체인지업",
-          "v": 124
+          "v": 129,
+          "u": 22.0
         },
         {
           "n": "커브",
-          "v": 112
+          "v": 116,
+          "u": 13.0
+        },
+        {
+          "n": "체인지업",
+          "v": 126,
+          "u": 13.0
         }
       ],
       "cl": false,
       "dbId": "[\"2022 두산\",\"67263\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 두산",
@@ -188419,7 +188688,8 @@
       "cl": false,
       "dbId": "[\"2022 롯데\",\"69539\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 롯데",
@@ -190250,31 +190520,41 @@
       "control": 80,
       "stuff": 65,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 136,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
+          "n": "커브",
+          "v": 117,
+          "u": 41.1
+        },
+        {
           "n": "포심",
-          "v": 146
+          "v": 136,
+          "u": 30.8
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 129,
+          "u": 20.9
         },
         {
           "n": "체인지업",
-          "v": 126
+          "v": 124,
+          "u": 3.8
         },
         {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 134,
+          "u": 3.4
         }
       ],
       "cl": false,
       "dbId": "[\"2022 삼성\",\"73117\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 삼성",
@@ -192267,7 +192547,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 키움",
@@ -192729,7 +193010,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 한화",
@@ -193670,7 +193952,8 @@
       "cl": false,
       "dbId": "[\"2022 한화\",\"50705\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 한화",
@@ -193787,31 +194070,31 @@
       "control": 67,
       "stuff": 58,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 138,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 138,
+          "u": 52.9
         },
         {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "n": "포크",
+          "v": 126,
+          "u": 39.5
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 118,
+          "u": 7.6
         }
       ],
       "cl": false,
       "dbId": "[\"2022 한화\",\"66741\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 한화",
@@ -194113,7 +194396,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2022 한화",
@@ -195757,31 +196041,31 @@
       "control": 69,
       "stuff": 59,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "n": "투심",
+          "v": 139,
+          "u": 56.7
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 119,
+          "u": 42.3
+        },
+        {
+          "n": "슬라이더",
+          "v": 122,
+          "u": 1
         }
       ],
       "cl": false,
       "dbId": "[\"2023 KIA\",\"63638\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2023 KIA",
@@ -196192,7 +196476,8 @@
       "cl": false,
       "dbId": "[\"2023 KIA\",\"62754\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2023 KIA",
@@ -197571,7 +197856,8 @@
         "슬러브?",
         "수비왕"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2023 KT",
@@ -198114,7 +198400,8 @@
       "cl": false,
       "dbId": "[\"2023 KT\",\"65056\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2023 KT",
@@ -198229,31 +198516,31 @@
       "control": 68,
       "stuff": 53,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 138,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 138,
+          "u": 50.2
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 121,
+          "u": 34.4
+        },
+        {
+          "n": "체인지업",
+          "v": 127,
+          "u": 15.4
         }
       ],
       "cl": false,
       "dbId": "[\"2023 KT\",\"68896\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2023 KT",
@@ -202296,31 +202583,41 @@
       "control": 70,
       "stuff": 65,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 139,
+          "u": 57.2
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 130,
+          "u": 20.5
         },
         {
           "n": "체인지업",
-          "v": 126
+          "v": 125,
+          "u": 11.9
+        },
+        {
+          "n": "투심",
+          "v": 135,
+          "u": 8.9
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 118,
+          "u": 1.5
         }
       ],
       "cl": false,
       "dbId": "[\"2023 SSG\",\"64893\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2023 SSG",
@@ -202373,7 +202670,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2023 SSG",
@@ -204410,7 +204708,8 @@
       "dbTraits": [
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2023 두산",
@@ -206423,31 +206722,31 @@
       "control": 67,
       "stuff": 68,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 135,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
+          "v": 135,
+          "u": 49.1
         },
         {
           "n": "체인지업",
-          "v": 126
+          "v": 115,
+          "u": 27.2
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 113,
+          "u": 23.7
         }
       ],
       "cl": false,
       "dbId": "[\"2023 롯데\",\"60140\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2023 롯데",
@@ -206955,7 +207254,8 @@
         "슬러브?",
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2023 삼성",
@@ -208056,7 +208356,8 @@
       "cl": false,
       "dbId": "[\"2023 삼성\",\"61365\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2023 삼성",
@@ -208542,7 +208843,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2023 삼성",
@@ -210615,7 +210917,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2023 키움",
@@ -210736,25 +211039,29 @@
       "control": 69,
       "stuff": 65,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 147,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 147,
+          "u": 43.3
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 135,
+          "u": 31.7
         },
         {
-          "n": "체인지업",
-          "v": 126
+          "n": "투심",
+          "v": 146,
+          "u": 12.9
         },
         {
-          "n": "커브",
-          "v": 114
+          "n": "포크",
+          "v": 137,
+          "u": 12.1
         }
       ],
       "cl": false,
@@ -210762,7 +211069,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2023 키움",
@@ -212244,7 +212552,8 @@
       "cl": false,
       "dbId": "[\"2023 한화\",\"50705\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2023 한화",
@@ -213792,31 +214101,36 @@
       "control": 68,
       "stuff": 60,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 137,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
+          "n": "체인지업",
+          "v": 125,
+          "u": 39.7
+        },
+        {
           "n": "포심",
-          "v": 146
+          "v": 137,
+          "u": 36.9
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 129,
+          "u": 18.3
         },
         {
-          "n": "체인지업",
-          "v": 126
-        },
-        {
-          "n": "커브",
-          "v": 114
+          "n": "투심",
+          "v": 135,
+          "u": 5.1
         }
       ],
       "cl": false,
       "dbId": "[\"2024 KIA\",\"62754\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2024 KIA",
@@ -214948,7 +215262,8 @@
         "매덕스",
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2024 KT",
@@ -215438,7 +215753,8 @@
       "cl": false,
       "dbId": "[\"2024 KT\",\"65056\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2024 KT",
@@ -215496,7 +215812,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2024 KT",
@@ -217638,25 +217955,24 @@
       "control": 65,
       "stuff": 64,
       "stamina": 46,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 148,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
+          "n": "투심",
+          "v": 148,
+          "u": 81.2
         },
         {
           "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 135,
+          "u": 12.7
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 131,
+          "u": 6.1
         }
       ],
       "cl": false,
@@ -217664,7 +217980,8 @@
       "dbTraits": [
         "파이어볼러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2024 LG",
@@ -220980,31 +221297,41 @@
       "control": 69,
       "stuff": 60,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 139,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
+          "v": 139,
+          "u": 57.2
         },
         {
           "n": "슬라이더",
-          "v": 128
+          "v": 130,
+          "u": 20.5
         },
         {
           "n": "체인지업",
-          "v": 126
+          "v": 125,
+          "u": 11.9
+        },
+        {
+          "n": "투심",
+          "v": 135,
+          "u": 8.9
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 118,
+          "u": 1.5
         }
       ],
       "cl": false,
       "dbId": "[\"2024 SSG\",\"64893\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2024 SSG",
@@ -221104,7 +221431,8 @@
       "dbTraits": [
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2024 SSG",
@@ -223109,31 +223437,41 @@
       "control": 68,
       "stuff": 58,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 147,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 147,
+          "u": 48.3
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 128,
+          "u": 22.6
+        },
+        {
+          "n": "투심",
+          "v": 145,
+          "u": 21.1
+        },
+        {
+          "n": "슬라이더",
+          "v": 127,
+          "u": 4.6
+        },
+        {
+          "n": "체인지업",
+          "v": 135,
+          "u": 3.4
         }
       ],
       "cl": false,
       "dbId": "[\"2024 두산\",\"67266\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2024 두산",
@@ -225874,7 +226212,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2024 삼성",
@@ -226984,31 +227323,36 @@
       "control": 72,
       "stuff": 60,
       "stamina": 47,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 132,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
           "n": "슬라이더",
-          "v": 128
+          "v": 122,
+          "u": 31.9
         },
         {
-          "n": "체인지업",
-          "v": 126
+          "n": "포심",
+          "v": 132,
+          "u": 27.9
+        },
+        {
+          "n": "투심",
+          "v": 132,
+          "u": 26.4
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 121,
+          "u": 13.8
         }
       ],
       "cl": false,
       "dbId": "[\"2024 삼성\",\"61365\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2024 삼성",
@@ -234768,7 +235112,8 @@
         "매덕스",
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2025 KT",
@@ -235176,7 +235521,8 @@
         "배트 브레이커",
         "이퓨스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2025 KT",
@@ -235291,31 +235637,31 @@
       "control": 66,
       "stuff": 63,
       "stamina": 48,
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 138,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "v": 138,
+          "u": 50.2
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 121,
+          "u": 34.4
+        },
+        {
+          "n": "체인지업",
+          "v": 127,
+          "u": 15.4
         }
       ],
       "cl": false,
       "dbId": "[\"2025 KT\",\"68896\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2025 KT",
@@ -239791,31 +240137,36 @@
       "control": 55,
       "stuff": 58,
       "stamina": 76,
-      "velo": 144,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 134,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 144
+          "n": "커브",
+          "v": 120,
+          "u": 41.5
         },
         {
-          "n": "슬라이더",
-          "v": 127
+          "n": "포심",
+          "v": 134,
+          "u": 29
+        },
+        {
+          "n": "투심",
+          "v": 132,
+          "u": 28
         },
         {
           "n": "체인지업",
-          "v": 124
-        },
-        {
-          "n": "커브",
-          "v": 112
+          "v": 122,
+          "u": 1.5
         }
       ],
       "cl": false,
       "dbId": "[\"2025 SSG\",\"60841\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2025 SSG",
@@ -241872,7 +242223,8 @@
       "cl": false,
       "dbId": "[\"2025 두산\",\"67266\",\"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2025 두산",
@@ -244408,24 +244760,33 @@
       "stuff": 65,
       "stamina": 71,
       "velo": 144,
-      "veloAvg": false,
-      "veloModel": true,
+      "veloAvg": true,
+      "veloModel": false,
       "arsenal": [
         {
           "n": "포심",
-          "v": 144
+          "v": 144,
+          "u": 52.8
         },
         {
           "n": "슬라이더",
-          "v": 127
-        },
-        {
-          "n": "체인지업",
-          "v": 124
+          "v": 129,
+          "u": 33.9
         },
         {
           "n": "커브",
-          "v": 112
+          "v": 127,
+          "u": 8.8
+        },
+        {
+          "n": "포크",
+          "v": 133,
+          "u": 3.1
+        },
+        {
+          "n": "체인지업",
+          "v": 131,
+          "u": 1.4
         }
       ],
       "cl": false,
@@ -244433,7 +244794,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2025 롯데",
@@ -248357,7 +248719,8 @@
       "dbTraits": [
         "슬러브?"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2025 키움",
@@ -250179,7 +250542,8 @@
       "dbTraits": [
         "경화수월"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2025 한화",
@@ -254048,21 +254412,21 @@
       "arsenal": [
         {
           "n": "포심",
-          "v": 145,
-          "u": null
+          "v": 142,
+          "u": 52.0
         },
         {
           "n": "슬라이더",
-          "v": 134,
-          "u": null
+          "v": 128,
+          "u": 33.0
         },
         {
           "n": "포크",
-          "v": 132,
-          "u": null
+          "v": 130,
+          "u": 15.0
         }
       ],
-      "velo": 145,
+      "velo": 142,
       "veloAvg": true,
       "veloModel": false,
       "note": "구종·구속: '09 시즌 기록 유추(추정 자료)",
@@ -254077,7 +254441,8 @@
       "order": 5996,
       "dbId": "[\"2008 KIA\", \"76639\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2008 KIA",
@@ -255887,7 +256252,8 @@
       "order": 6042,
       "dbId": "[\"2008 LG\", \"73117\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2008 LG",
@@ -261573,7 +261939,8 @@
       "dbTraits": [
         "JOKKA"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2008 삼성",
@@ -267137,7 +267504,8 @@
       "order": 6324,
       "dbId": "[\"2009 LG\", \"73117\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2009 LG",
@@ -268967,7 +269335,8 @@
       "order": 6369,
       "dbId": "[\"2009 두산\", \"79293\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2009 두산",
@@ -277667,21 +278036,21 @@
       "arsenal": [
         {
           "n": "포심",
-          "v": 145,
-          "u": null
+          "v": 142,
+          "u": 52.0
         },
         {
           "n": "슬라이더",
-          "v": 134,
-          "u": null
+          "v": 128,
+          "u": 33.0
         },
         {
           "n": "포크",
-          "v": 132,
-          "u": null
+          "v": 130,
+          "u": 15.0
         }
       ],
-      "velo": 145,
+      "velo": 142,
       "veloAvg": true,
       "veloModel": false,
       "note": "구종·구속: '09 시즌 기록 유추(추정 자료)",
@@ -277696,7 +278065,8 @@
       "order": 6588,
       "dbId": "[\"2010 KIA\", \"76639\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2010 KIA",
@@ -280046,7 +280416,8 @@
       "order": 6645,
       "dbId": "[\"2010 LG\", \"60140\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2010 LG",
@@ -283382,7 +283753,8 @@
       "order": 6730,
       "dbId": "[\"2010 두산\", \"79293\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2010 두산",
@@ -286632,21 +287004,21 @@
       "arsenal": [
         {
           "n": "포심",
-          "v": 145,
-          "u": null
+          "v": 142,
+          "u": 52.0
         },
         {
           "n": "슬라이더",
-          "v": 134,
-          "u": null
+          "v": 128,
+          "u": 33.0
         },
         {
           "n": "포크",
-          "v": 132,
-          "u": null
+          "v": 130,
+          "u": 15.0
         }
       ],
-      "velo": 145,
+      "velo": 142,
       "veloAvg": true,
       "veloModel": false,
       "note": "구종·구속: '09 시즌 기록 유추(추정 자료)",
@@ -286661,7 +287033,8 @@
       "order": 6815,
       "dbId": "[\"2011 KIA\", \"76639\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2011 KIA",
@@ -288864,7 +289237,8 @@
       "order": 6869,
       "dbId": "[\"2011 LG\", \"60140\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2011 LG",
@@ -290929,7 +291303,8 @@
       "order": 6921,
       "dbId": "[\"2011 넥센\", \"61365\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2011 넥센",
@@ -292806,7 +293181,8 @@
       "order": 6966,
       "dbId": "[\"2011 두산\", \"61268\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2011 롯데",
@@ -298025,21 +298401,21 @@
       "arsenal": [
         {
           "n": "포심",
-          "v": 145,
-          "u": null
+          "v": 142,
+          "u": 52.0
         },
         {
           "n": "슬라이더",
-          "v": 134,
-          "u": null
+          "v": 128,
+          "u": 33.0
         },
         {
           "n": "포크",
-          "v": 132,
-          "u": null
+          "v": 130,
+          "u": 15.0
         }
       ],
-      "velo": 145,
+      "velo": 142,
       "veloAvg": true,
       "veloModel": false,
       "note": "구종·구속: '09 시즌 기록 유추(추정 자료)",
@@ -298054,7 +298430,8 @@
       "order": 7098,
       "dbId": "[\"2012 KIA\", \"76639\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2012 KIA",
@@ -299495,7 +299872,8 @@
       "order": 7138,
       "dbId": "[\"2012 LG\", \"73117\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2012 LG",
@@ -301460,7 +301838,8 @@
       "order": 7187,
       "dbId": "[\"2012 넥센\", \"62363\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2012 넥센",
@@ -305515,25 +305894,24 @@
       "cl": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "n": "싱커",
+          "v": 128,
+          "u": 48.0
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 110,
+          "u": 32.0
+        },
+        {
+          "n": "슬라이더",
+          "v": 115,
+          "u": 20.0
         }
       ],
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 128,
+      "veloAvg": true,
+      "veloModel": false,
       "pos": "",
       "nat": [],
       "verified": true,
@@ -305545,7 +305923,8 @@
       "order": 7287,
       "dbId": "[\"2012 롯데\", \"71801\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2012 롯데",
@@ -309741,7 +310120,8 @@
       "order": 7393,
       "dbId": "[\"2013 KIA\", \"63638\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2013 KIA",
@@ -310730,7 +311110,8 @@
       "order": 7422,
       "dbId": "[\"2013 LG\", \"73117\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2013 LG",
@@ -310834,7 +311215,8 @@
       "order": 7424,
       "dbId": "[\"2013 LG\", \"60140\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2013 LG",
@@ -316626,7 +317008,8 @@
       "order": 7568,
       "dbId": "[\"2013 넥센\", \"62363\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2013 넥센",
@@ -318594,25 +318977,24 @@
       "cl": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "n": "싱커",
+          "v": 128,
+          "u": 48.0
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 110,
+          "u": 32.0
+        },
+        {
+          "n": "슬라이더",
+          "v": 115,
+          "u": 20.0
         }
       ],
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 128,
+      "veloAvg": true,
+      "veloModel": false,
       "pos": "",
       "nat": [],
       "verified": true,
@@ -318624,7 +319006,8 @@
       "order": 7618,
       "dbId": "[\"2013 롯데\", \"71801\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2013 롯데",
@@ -320879,7 +321262,8 @@
       "order": 7676,
       "dbId": "[\"2013 한화\", \"62754\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2013 한화",
@@ -322892,7 +323276,8 @@
       "order": 7725,
       "dbId": "[\"2014 KIA\", \"63638\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2014 KIA",
@@ -324021,7 +324406,8 @@
       "order": 7757,
       "dbId": "[\"2014 LG\", \"73117\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2014 LG",
@@ -324546,7 +324932,8 @@
       "order": 7767,
       "dbId": "[\"2014 LG\", \"60140\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2014 LG",
@@ -326173,7 +326560,8 @@
       "order": 7810,
       "dbId": "[\"2014 NC\", \"76118\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2014 NC",
@@ -328332,7 +328720,8 @@
       "order": 7861,
       "dbId": "[\"2014 SK\", \"64893\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2014 SK",
@@ -329694,7 +330083,8 @@
       "order": 7896,
       "dbId": "[\"2014 두산\", \"79293\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2014 두산",
@@ -331883,25 +332273,24 @@
       "cl": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "n": "싱커",
+          "v": 128,
+          "u": 48.0
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 110,
+          "u": 32.0
+        },
+        {
+          "n": "슬라이더",
+          "v": 115,
+          "u": 20.0
         }
       ],
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 128,
+      "veloAvg": true,
+      "veloModel": false,
       "pos": "",
       "nat": [],
       "verified": true,
@@ -331913,7 +332302,8 @@
       "order": 7952,
       "dbId": "[\"2014 롯데\", \"71801\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2014 롯데",
@@ -334407,7 +334797,8 @@
       "order": 8013,
       "dbId": "[\"2014 한화\", \"62754\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2014 한화",
@@ -336103,7 +336494,8 @@
       "order": 8058,
       "dbId": "[\"2015 KIA\", \"63638\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2015 KIA",
@@ -337930,7 +338322,8 @@
       "order": 8106,
       "dbId": "[\"2015 KT\", \"65056\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2015 KT",
@@ -338133,7 +338526,8 @@
       "order": 8110,
       "dbId": "[\"2015 KT\", \"64001\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2015 KT",
@@ -339862,7 +340256,8 @@
       "order": 8156,
       "dbId": "[\"2015 LG\", \"73117\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2015 LG",
@@ -343786,7 +344181,8 @@
       "order": 8253,
       "dbId": "[\"2015 SK\", \"60841\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2015 SK",
@@ -344335,7 +344731,8 @@
       "order": 8263,
       "dbId": "[\"2015 SK\", \"64893\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2015 SK",
@@ -345612,7 +346009,8 @@
       "order": 8297,
       "dbId": "[\"2015 넥센\", \"62363\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "side"
     },
     {
       "team": "2015 넥센",
@@ -345800,7 +346198,8 @@
       "order": 8301,
       "dbId": "[\"2015 넥센\", \"61365\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2015 넥센",
@@ -348050,25 +348449,24 @@
       "cl": false,
       "arsenal": [
         {
-          "n": "포심",
-          "v": 146
-        },
-        {
-          "n": "슬라이더",
-          "v": 128
-        },
-        {
-          "n": "체인지업",
-          "v": 126
+          "n": "싱커",
+          "v": 128,
+          "u": 48.0
         },
         {
           "n": "커브",
-          "v": 114
+          "v": 110,
+          "u": 32.0
+        },
+        {
+          "n": "슬라이더",
+          "v": 115,
+          "u": 20.0
         }
       ],
-      "velo": 146,
-      "veloAvg": false,
-      "veloModel": true,
+      "velo": 128,
+      "veloAvg": true,
+      "veloModel": false,
       "pos": "",
       "nat": [],
       "verified": true,
@@ -348080,7 +348478,8 @@
       "order": 8356,
       "dbId": "[\"2015 롯데\", \"71801\", \"P\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "under"
     },
     {
       "team": "2015 롯데",
