@@ -63,7 +63,7 @@ window.PlayerDB=(()=>{
     for(const k of fields)if(k in p)o[k]=p[k]===undefined?undefined:clone(p[k]);
     if(!p.isP&&o.st)o.season={avg:p.avg,hr:p.hr};
     if(o._base)o._base={arsenal:o.arsenal,arm:o.arm,veloAvg:o.veloAvg,velo:o.velo};
-    o._hand0=o.hand;if(!p.isP&&o.st)o.curHand=o.hand==='S'?decideHand(o):o.hand||o.curHand;
+    o._hand0=o.hand;if(!p.isP&&o.st)o.curHand=decideHand(o);   // 타격 방향은 R/L만(미정 '타'·빈칸은 decideHand가 고정값으로)
     return o;
   }
   function syncObject(o,team,seen=new WeakSet()){
