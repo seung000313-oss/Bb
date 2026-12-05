@@ -1154,7 +1154,7 @@ function pitcherPM(wp,u,pit){const kind=['over','side','under'].includes(pit&&pi
   if(st.mode==='windup'){const x=clamp(1-(st.until-NOW)/WIND,0,1);T=-WIND+x*WIND;J=motJ(kind,T,hand)}
   else if(st.fs&&(st.mode==='flight'||st.mode==='post'||st.mode==='inplay')&&NOW-st.fs<1.2){const t=NOW-st.fs;T=t;J=t<=.65?motJ(kind,t,hand):lerpPJ(motJ(kind,.65,hand),motJ(kind,-1.3,hand),ease(clamp((t-.65)/.55,0,1)))}
   else J=motJ(kind,-1.3,hand);
-  if(T!=null&&pit&&typeof hasTrait==='function'&&hasTrait(pit,'장발에이스'))J=jbPose(J,T);   // 장발에이스 고유 투구폼
+  if(T!=null&&pit&&typeof hasTrait==='function'&&hasTrait(pit,'장발에이스'))J=jbPose(J,T,hand);   // 장발에이스 고유 투구폼
   pmShadow([wp[0],wp[1]+.01,wp[2]-.6],.55);
   drawPM(J,p=>[wp[0]+p[0]*PM_S,wp[1]+p[1]*PM_S,wp[2]-p[2]*PM_S],{glove:hand==='R'?'L':'R',U:pmUni(u)})}
 /* 3D 번트 자세(우타 기준, 좌타는 좌우 반전): 상체를 투수 쪽으로 돌리고 배트를 홈플레이트 위로 수평에 가깝게 */
@@ -1316,7 +1316,7 @@ function startPitch(opts){opts=opts||{};
   const snakeK=isFBF(ptp.n)&&hasTrait(pit,'뱀직구');if(snakeK)bx=bx*1.7+(bx>=0?0.12:-0.12)*sgn;
   if(G.strikes>=2&&hasTrait(pit,'쓰리피처'))by-=TP_DROP*MOVE;   // 쓰리피처: 2스트라이크 뒤 모든 구종이 더 떨어짐   // 뱀직구: 직구 계열 좌우 무브먼트 대폭 증가
   // 사이드암: 낮고 바깥쪽 릴리스 + 팔쪽 횡변화↑ / 언더핸드: 무릎 높이 릴리스 + 떠오르는 궤적·팔쪽 변화
-  const rel=arm==='under'?[-0.8*sgn,0.55,17.0]:arm==='side'?[-1.0*sgn,1.2,17.1]:[-0.5*sgn,1.85,17.2];
+  const rel=jbRel(arm==='under'?[-0.8*sgn,0.55,17.0]:arm==='side'?[-1.0*sgn,1.2,17.1]:[-0.5*sgn,1.85,17.2],pit);
   if(arm==='side'){bx-=0.16*sgn;by+=0.03}else if(arm==='under'){bx-=0.12*sgn;by+=0.16}
   st.pitch={name:ptp.n,velo,D:17.2/(velo/3.6)*SLOW,tx,ty,bx,by,k:ptp.k,rev:ptp.rev||0,rel,arm,
     owner:pit.id,dk:dkK,ctl:ymK&&!dkK?BAL.ymC:ctl,stuff:ymK?BAL.ymS+(dkK?7:0):stuff,ym:ymK,zone:Math.abs(tx)<=0.257&&ty>=0.413&&ty<=1.087,knuckle:ptp.n==='너클볼',hbp,wp:!hbp&&!!(G.bases[0]||G.bases[1]||G.bases[2])&&R()<BAL.pWP*(ty<0.42?3:(Math.abs(tx)<=0.257&&ty>=0.413&&ty<=1.087)?0.15:1)*clamp(1+(60-ctl)/50,0.5,1.8),   /* v7.3 폭투·포일: 원바운드성 낮은 공·볼일수록, 제구 낮을수록 */steal:!hbp&&!st.buntNext&&G.outs<3?stealPick():0};
@@ -2980,9 +2980,26 @@ function jbRawSta(p){return clamp(1-(p.pc||0)/pLimit(p,true),0,1)}
 function jbDown(p){if(!G||!p)return false;if(!p._jbDown&&jbRawSta(p)<=0.5)p._jbDown=true;return!!p._jbDown}
 function jbSta(p){return G&&p&&hasTrait(p,'장발에이스')&&jbDown(p)?JB_STEP*JB_MAX:0}
 function jbStuff(p){if(!G||!p)return 0;if(jbDown(p))return-JB_STEP*JB_MAX;return JB_STEP*Math.min(JB_MAX,Math.floor((1-jbRawSta(p))*10+1e-9))}
-const JB_UP=new Set(['neck','head','shL','shR','elR','haR','elL','haL']);
-function jbPose(J,T){const a=-0.34*Math.exp(-(((T+0.22)/0.17)**2))+0.24*Math.exp(-(((T-0.1)/0.13)**2));if(Math.abs(a)<1e-3||!J.pel)return J;   // 와인드업 끝에 상체를 뒤로 젖혔다가 릴리스에서 앞으로 강하게
-  const P=J.pel,c=Math.cos(a),s=Math.sin(a),o={};for(const k in J){const v=J[k];if(JB_UP.has(k)){const dy=v[1]-P[1],dz=v[2]-P[2];o[k]=[v[0],P[1]+dy*c-dz*s,P[2]+dy*s+dz*c]}else o[k]=v}return o}
+// 장발에이스('08 린스컴) 고유 투구폼 — 비교 아티팩트에서 확정한 값(2026-12-05). 상체: 뒤로 젖힘·앞으로 숙임·글러브 쪽 기울기, 하체: 긴 스트라이드(몸 전진·골반 낮춤·디딤발 연장, 무릎은 IK로 다시 계산)
+const JB_P={back:[-0.6,-0.45,0.26],fwd:[0.26,0.05,0.12],lat:[0.12,0.02,0.12],stride:0.38,shift:0.39,drop:0.04};
+const JB_UP=['neck','head','shL','shR','elR','haR','elL','haL'],jbSm=x=>x<=0?0:x>=1?1:x*x*(3-2*x),jbG=(T,q)=>Math.exp(-(((T-q[1])/q[2])**2));
+function jbIK(H,A,K0,L1,L2){let d=Math.hypot(A[0]-H[0],A[1]-H[1],A[2]-H[2]);const mx=L1+L2-1e-4;if(d>mx){const k=mx/d;A=[H[0]+(A[0]-H[0])*k,H[1]+(A[1]-H[1])*k,H[2]+(A[2]-H[2])*k];d=mx}
+  const u=[(A[0]-H[0])/d,(A[1]-H[1])/d,(A[2]-H[2])/d],a=(L1*L1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L1*L1-a*a));let p=[K0[0]-H[0],K0[1]-H[1],K0[2]-H[2]];const pu=p[0]*u[0]+p[1]*u[1]+p[2]*u[2];
+  p=[p[0]-u[0]*pu,p[1]-u[1]*pu,p[2]-u[2]*pu];const pl=Math.hypot(p[0],p[1],p[2])||1;return{K:[H[0]+u[0]*a+p[0]/pl*h,H[1]+u[1]*a+p[1]/pl*h,H[2]+u[2]*a+p[2]/pl*h],A}}
+function jbPose(J,T,hand){if(!J.pel)return J;const P=JB_P,o={};for(const k in J)o[k]=J[k].slice();
+  const fade=T>0.65?1-jbSm((T-0.65)/0.55):1,ramp=jbSm((T+0.9)/0.2),wb=jbSm((T+0.5)/0.4)*fade,wf=jbSm((T+0.6)/0.45)*fade,wr=jbSm((T+0.25)/0.35)*fade;
+  const dz=P.shift*wb,dy=-P.drop*wb,F=hand==='L'?'R':'L',B=hand==='L'?'L':'R',LEG=new Set(['an'+F,'toe'+F,'an'+B,'toe'+B,'kn'+F,'kn'+B]),len=(a,b)=>Math.hypot(J[a][0]-J[b][0],J[a][1]-J[b][1],J[a][2]-J[b][2]);
+  for(const k in o)if(!LEG.has(k)){o[k][1]+=dy;o[k][2]+=dz}
+  for(const[s,off]of[[F,P.stride*wf],[B,P.shift*wr]]){const h='hip'+s,kn='kn'+s,an='an'+s,toe='toe'+s,r=jbIK(o[h],[J[an][0],J[an][1],J[an][2]+off],[J[kn][0],J[kn][1]+dy,J[kn][2]+dz],len(h,kn),len(kn,an)),sh=[r.A[0]-J[an][0],r.A[1]-J[an][1],r.A[2]-J[an][2]];
+    o[kn]=r.K;o[an]=r.A;o[toe]=[J[toe][0]+sh[0],J[toe][1]+sh[1],J[toe][2]+sh[2]]}
+  const a=(P.back[0]*jbG(T,P.back)+P.fwd[0]*jbG(T,P.fwd))*ramp,b=P.lat[0]*jbG(T,P.lat)*ramp*(hand==='L'?-1:1);
+  if(Math.abs(a)>1e-4||Math.abs(b)>1e-4){const Pv=o.pel,c=Math.cos(a),sn=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
+    for(const k of JB_UP){const[x,y,z]=o[k],dx=x-Pv[0],y0=y-Pv[1],z0=z-Pv[2],y1=y0*c-z0*sn,z1=y0*sn+z0*c;o[k]=[Pv[0]+dx*cb+y1*sb,Pv[1]-dx*sb+y1*cb,Pv[2]+z1]}}
+  return o}
+// 몸이 앞으로 나가 손 위치가 바뀌므로 공이 나오는 지점도 같은 만큼 옮김(비행 시간은 그대로)
+const JB_REL={};function jbRelD(pit){const kind=['over','side','under'].includes(pit.arm)?pit.arm:'over',hand=pit.hand==='L'?'L':'R',key=kind+hand;
+  if(!JB_REL[key]){const N=motJ(kind,0,hand),B=jbPose(N,0,hand),h=hand==='L'?'haL':'haR';JB_REL[key]=[(B[h][0]-N[h][0])*PM_S,(B[h][1]-N[h][1])*PM_S,-(B[h][2]-N[h][2])*PM_S]}return JB_REL[key]}
+function jbRel(rel,pit){if(pit&&hasTrait(pit,'장발에이스')){const d=jbRelD(pit);rel[0]+=d[0];rel[1]+=d[1];rel[2]+=d[2]}return rel}
 // 쓰리피처('25 산체스): 주자 1/2/3명이면 제구 +2/4/8, 2스트라이크 뒤 모든 구종의 낙차 증가
 const TP_DROP=0.12;
 // 전력피칭('26 미즈로우스키): 주자 1/2/3명이면 구위 +3/6/9, 이번 타석 파울마다 제구 -3·구위 +3(타석이 끝나면 초기화)
@@ -3979,7 +3996,7 @@ function pitchPreview(pit,n,aim){n=sliderVariant(pit,n);const ptp=PITCHES.find(x
   if(ptp.rv)by+=rvOf(n,ptp.rv);
   if(isFBF(n)&&hasTrait(pit,'뱀직구'))bx=bx*1.7+(bx>=0?0.12:-0.12)*sgn;
   if(G&&G.strikes>=2&&hasTrait(pit,'쓰리피처'))by-=TP_DROP*MOVE;
-  const rel=arm==='under'?[-0.8*sgn,0.55,17.0]:arm==='side'?[-1.0*sgn,1.2,17.1]:[-0.5*sgn,1.85,17.2];if(arm==='side'){bx-=0.16*sgn;by+=0.03}else if(arm==='under'){bx-=0.12*sgn;by+=0.16}
+  const rel=jbRel(arm==='under'?[-0.8*sgn,0.55,17.0]:arm==='side'?[-1.0*sgn,1.2,17.1]:[-0.5*sgn,1.85,17.2],pit);if(arm==='side'){bx-=0.16*sgn;by+=0.03}else if(arm==='under'){bx-=0.12*sgn;by+=0.16}
   return{name:n,velo:(pit.arsenal||[]).find(a=>a.n===n)?.v||pit.velo*ptp.s,tx:aim.x,ty:aim.y,bx,by,k:ptp.k,rev:ptp.rev||0,rel,...flightTraits(pit,n)}}
 const TRAJ_C=['#ffd23f','#5ad1ff','#ff7ab6','#7dff8a','#ffa24c','#c59bff','#ffffff','#ff5a5a','#9be7c4'];
 function drawTraj(){if(!PAD_ON||!TRAJ||!G)return;const pit=fieldTeam().pitcher,L=padPitches();
