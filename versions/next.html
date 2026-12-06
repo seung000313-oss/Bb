@@ -357393,7 +357393,7 @@ function tacticModal(){if(MINOR)return;if(!G||G.halt)return;
   if(!(st.mode==='ready'||st.mode==='idle')){showBanner('투구 중엔 불가','foul','');return}
   setTimeout(()=>tacHold(true),0);   // 창이 실제로 열릴 때만 상대 투구를 막음(투구 중에 눌러 창이 안 열려도 막힘이 남던 문제)
   const ft=fieldTeam(),bt=batTeam(),p=ft.pitcher;
-  modal(`<h3>작전 타임</h3>
+  modal(`<h3>작전 타임</h3>${pvp&&NET.code?`<div class="jrow"><span>PvP 방 번호</span><span class="n" style="font-size:18px;color:#ffd23f;letter-spacing:2px">${esc(NET.code)}</span></div>`:''}   <!-- PvP: 지금 속한 방 코드(4자리) -->
    <div class="jrow"><span>수비 · ${esc(ft.name)}</span><span class="n">${esc(p.name)} ${p.pc}구 · 체력 ${Math.round(clamp(1-p.pc/pLimit(p),0,1)*100)}%</span></div>
    <div class="tacg"><button class="btn red" id="tP" ${ft.bullpen.length&&myF?'':'disabled'}>투수 교체<br>(${ft.bullpen.length})</button><button class="btn" id="tD" ${ft.bench.length&&myF?'':'disabled'}>대수비<br>(${ft.bench.length})</button><button class="btn" id="tF" ${myF?'':'disabled'}>수비 위치</button><button class="btn" id="tI" ${G.balls||G.strikes||pvp?'disabled':''}>고의사구</button></div>
    <div class="jrow"><span>공격 · ${esc(bt.name)}</span><span class="n">${bt.idx+1}번 ${esc(curBatter().name)}</span></div>
