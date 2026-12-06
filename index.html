@@ -720,7 +720,7 @@ const PARKS=[
  {id:'daegu',name:'대구삼성라이온즈파크',city:'대구',shape:'poly',unit:'m',knots:[[-45,99.5,3.2],[-12,125,3.2],[0,122.5,3.2],[12,125,3.2],[45,99.5,3.2]],labels:[-45,-27,-6,0,6,27,45],
   feat:'팔각형 외야: 좌우중간이 직선이라 107m로 짧아 홈런이 많이 나와요.',th:{sky:'dusk',seats:['#1e5fb4','#1a52a0','#15468a'],dots:'blue',fence:'#1b4f9c',pad:'#ffffff',pole:'#ffd23f',board:'left',bg:['hills','lion']}},
  {id:'fenway',name:'펜웨이 파크',city:'보스턴',shape:'poly',unit:'ft',knots:[[-45,310*FT,11.3],[-27,379*FT,11.3],[-17,383*FT,5.2],[-10,389*FT,5.2],[8,420*FT,5.2],[18,392*FT,1.6],[28,380*FT,1.6],[36,372*FT,1.6],[40.5,352*FT,1.6],[43.2,318*FT,1.0],[45,295*FT,1.0]],labels:[-45,-27,-10,8,28,45],
-  feat:'좌측 11.3m 그린 몬스터: 짧지만 높은 벽이라 라이너는 펜스 직격 2루타. 우측 302ft 페스키 폴은 짧고 낮아 휘어 감기는 홈런이 나와요.',
+  feat:'좌측 11.3m 그린 몬스터: 짧지만 높은 벽이라 라이너는 펜스 직격 2루타. 우측 92m 페스키 폴은 짧고 낮아 휘어 감기는 홈런이 나와요.',
   th:{sky:'day',seats:['#b3242e','#9e1f28','#881a22'],ofSeats:['#b3242e','#9e1f28','#881a22'],dots:'mix',fence:'#1d4d33',pad:'#ffffff',pole:'#ffd23f',board:'monster',boardW:11,far:'#3a5a48',bg:['boston','citgo','brick'],special:['monster','pesky','monsterseats','checker'],towers:[-72,-40,28,52,74,96,-96]}},
  {id:'gwangju',name:'광주-기아 챔피언스필드',city:'광주',shape:'smooth',unit:'m',knots:[[-45,99,3],[-22.5,115,3],[0,121,3],[22.5,115,3],[45,99,3]],labels:[-45,-22.5,0,22.5,45],
   feat:'파울 지역이 좁은 타자 친화 구장. 외야 너머로 무등산 능선.',th:{sky:'dusk',seats:['#b3202a','#9e1b24','#86171f'],dots:'red',fence:'#2b2b2b',pad:'#e8483f',pole:'#ffd23f',board:'center',bg:['mountain']}},
@@ -731,7 +731,7 @@ const PARKS=[
  {id:'petco',name:'펫코 파크',city:'샌디에이고',shape:'poly',unit:'ft',knots:[[-45,336*FT,2.4],[-30,357*FT,2.4],[-15,390*FT,2.4],[0,396*FT,2.4],[15,391*FT,3],[30,350*FT,3],[45,322*FT,3]],labels:[-45,-15,0,15,45],
   feat:'좌측 폴 옆 붉은 벽돌의 웨스턴 메탈 서플라이 빌딩, 해 질 녘 야자수. 넓은 중앙.',th:{sky:'sunset',seats:['#2c3e66','#25355a','#1f2d4d'],dots:'mix',fence:'#1d2f50',pad:'#c7a46a',pole:'#ffd23f',board:'right',bg:['skyline','palms','wmsc']}},
  {id:'yankee',name:'양키 스타디움',city:'뉴욕',shape:'poly',unit:'ft',knots:[[-45,318*FT,2.4],[-30,365*FT,2.4],[-15,399*FT,2.4],[0,408*FT,2.4],[15,385*FT,2.4],[30,353*FT,2.4],[45,314*FT,2.4]],labels:[-45,-15,0,15,45],
-  feat:'우측 314ft 짧은 담장(쇼트 포치): 좌타자 홈런 공장. 관중석 위 흰 프리즈 장식.',th:{sky:'night',seats:['#1c2b4a','#18253f','#141f35'],dots:'mix',fence:'#163b2a',pad:'#ffffff',pole:'#ffd23f',board:'right',bg:['skyline'],special:['frieze']}},
+  feat:'우측 95.5m 짧은 담장(쇼트 포치): 좌타자 홈런 공장. 관중석 위 흰 프리즈 장식.',th:{sky:'night',seats:['#1c2b4a','#18253f','#141f35'],dots:'mix',fence:'#163b2a',pad:'#ffffff',pole:'#ffd23f',board:'right',bg:['skyline'],special:['frieze']}},
  {id:'daejeon',name:'대전 한화생명볼파크',city:'대전',shape:'poly',unit:'m',knots:[[-45,99,2.4],[-22.5,115,2.4],[0,122,2.4],[22.5,112,2.4],[26,107.8,8],[45,95,8]],labels:[-45,-22.5,0,22.5,45],
   feat:'국내 첫 좌우 비대칭 오각형 외야. 우측 95m지만 8m 몬스터월이 막아서요. 오렌지 폴.',th:{sky:'dusk',seats:['#e8742a','#cf6422','#b5571d'],dots:'orange',fence:'#1a1a1a',pad:'#ff8a1f',pole:'#ff8a1f',board:'left',bg:['mountain'],special:['owall']}},
  {id:'sajik',name:'사직야구장',city:'부산',shape:'smooth',unit:'m',knots:[[-45,95.8,4.8],[-22.5,113,4.8],[0,120.5,4.8],[22.5,113,4.8],[45,95.8,4.8]],labels:[-45,-22.5,0,22.5,45],
@@ -746,48 +746,52 @@ const PARKS=[
   feat:'좌우 98m·중앙 120m에 4m 펜스. 외야는 계단식 잔디 자유석과 국내 첫 외야 스포츠펍, 알록달록한 펜스 광고. 화성 모양 상징물을 얹은 전광판.',
   th:{sky:'night',seats:['#2b2b2b','#242424','#1d1d1d'],ofSeats:['#2b2b2b','#242424','#1d1d1d'],dots:'mix',fence:'#1a1a1a',pad:'#e30613',pole:'#e30613',board:'center',boardW:10,bg:['suwonstadium','city'],special:['terrace','colorads','mars','pub']}},
  {id:'polo',name:'폴로 그라운즈',city:'뉴욕(1911~1963)',shape:'poly',unit:'ft',knots:[[-45,279*FT,4.9],[-40,300*FT,4.9],[-32,360*FT,4.9],[-18,450*FT,2.4],[0,483*FT,2.4],[18,455*FT,2.4],[32,380*FT,3.3],[40,305*FT,3.3],[45,258*FT,3.3]],labels:[-45,-18,0,18,45],
-  feat:'욕조 모양: 좌우 폴은 279·258ft로 아주 짧은데 중앙은 483ft로 끝없이 깊어요. 당겨 친 뜬공은 홈런, 가운데로 가면 큰 아웃이나 3루타.',th:{sky:'day',seats:['#2f5a3a','#284e32','#21422a'],ofSeats:['#2f5a3a','#284e32','#21422a'],dots:'mix',fence:'#2a4a33',pad:'#e8e2c8',pole:'#ffffff',board:'club',boardW:4.2,boardH:7,far:'#56634f',bg:['bluff','apartments','clubhouse'],special:['roofline','checker'],roofMin:1.5,roofTowers:[-74,-58,-40,40,58,74]}},
+  feat:'욕조 모양: 좌우 폴은 85·78.5m로 아주 짧은데 중앙은 147m로 끝없이 깊어요. 당겨 친 뜬공은 홈런, 가운데로 가면 큰 아웃이나 3루타.',th:{sky:'day',seats:['#2f5a3a','#284e32','#21422a'],ofSeats:['#2f5a3a','#284e32','#21422a'],dots:'mix',fence:'#2a4a33',pad:'#e8e2c8',pole:'#ffffff',board:'club',boardW:5.6,boardH:7,far:'#56634f',bg:['bluff','apartments','clubhouse'],special:['roofline','checker','bullpen'],roofMin:1.5,roofTowers:[-74,-58,-40,40,58,74]}},
  {id:'baker',name:'베이커 볼',city:'필라델피아(1887~1938)',shape:'poly',unit:'ft',knots:[[-45,341*FT,3.5],[-22,385*FT,3.5],[0,408*FT,3.5],[15,350*FT,18.3],[30,310*FT,18.3],[45,280*FT,18.3]],labels:[-45,-22,0,15,45],
-  feat:'도시 한 블록에 끼워 넣은 직사각형 구장. 우측 280ft로 매우 짧지만 18m(60ft) 높이의 양철 담장이 막아서요. 라이너는 담장에 맞고 떨어지는 2루타가 쏟아져요.',th:{sky:'day',seats:['#5b4636','#4e3c2e','#413226'],ofSeats:['#5b4636','#4e3c2e','#413226'],dots:'mix',fence:'#3c4a3e',pad:'#e8e2c8',pole:'#ffffff',board:'left',boardW:6,far:'#4d4a43',mono:0.82,bg:['factory','railyard','brick','clubhouse'],special:['tinwall','tinads','roofline'],roofMin:1.8}},
+  feat:'도시 한 블록에 끼워 넣은 직사각형 구장. 우측 85.5m로 매우 짧지만 18.5m 높이의 양철 담장이 막아서요. 라이너는 담장에 맞고 떨어지는 2루타가 쏟아져요.',th:{sky:'day',seats:['#5b4636','#4e3c2e','#413226'],ofSeats:['#5b4636','#4e3c2e','#413226'],dots:'mix',fence:'#3c4a3e',pad:'#e8e2c8',pole:'#ffffff',board:'left',boardW:6,far:'#4d4a43',mono:0.82,bg:['factory','railyard','brick','clubhouse'],special:['tinwall','tinads','roofline'],roofMin:1.8}},
  {id:'coliseum',name:'LA 메모리얼 콜로세움',city:'로스앤젤레스(1958~1961)',shape:'poly',unit:'ft',knots:[[-45,251*FT,12.8],[-30,300*FT,12.8],[-22,320*FT,3],[0,420*FT,3],[18,440*FT,3],[34,380*FT,3],[45,300*FT,3]],labels:[-45,-22,0,18,45],
-  feat:'타원형 풋볼 경기장 한쪽 끝에 다이아몬드를 넣은 구장: 좌측 251ft에 13m 그물 스크린, 우중간은 440ft로 아주 깊어요. 9만 석이 넘는 거대한 타원형 관중석.',th:{sky:'day',seats:['#8a6d4a','#7a6040','#6a5337'],ofSeats:['#8a6d4a','#7a6040','#6a5337'],dots:'mix',fence:'#3a4f3a',pad:'#ffffff',pole:'#ffffff',board:'peri',boardW:7,boardH:12,far:'#7d8a6a',bg:['city'],special:['screen','peri']}},
+  feat:'타원형 풋볼 경기장 한쪽 끝에 다이아몬드를 넣은 구장: 좌측 76.5m에 13m 그물 스크린, 우중간은 134m로 아주 깊어요. 9만 석이 넘는 거대한 타원형 관중석.',th:{sky:'day',seats:['#8a6d4a','#7a6040','#6a5337'],ofSeats:['#8a6d4a','#7a6040','#6a5337'],dots:'mix',fence:'#3a4f3a',pad:'#ffffff',pole:'#ffffff',board:'peri',boardW:7,boardH:12,far:'#7d8a6a',bg:['city'],special:['screen','peri']}},
  {id:'minute',name:'미닛메이드 파크 (현 다이킨 파크)',city:'휴스턴',shape:'poly',unit:'ft',knots:[[-45,315*FT,6.4],[-28,362*FT,6.4],[-18,370*FT,2.4],[0,409*FT,2.4],[18,373*FT,2.4],[35,350*FT,2.4],[45,326*FT,2.4]],labels:[-45,-28,0,18,45],
-  feat:'좌측 315ft 위로 6.4m 크로퍼드 박스(관중석이 바로 담장 위). 개폐식 지붕, 좌측 위 철로를 달리는 기차.',th:{sky:'day',seats:['#7a2a26','#6d2522','#5f201d'],ofSeats:['#7a2a26','#6d2522','#5f201d'],dots:'orange',ofDots:'orange',fence:'#24343f',pad:'#ffb067',pole:'#ffd23f',board:'rc',boardW:14,boardH:22,far:'#56636b',bg:['mmglass','train','mmroof'],special:['crawford','lfboard','fieldlogo','checker']}},
+  feat:'좌측 96m 위로 6.4m 크로퍼드 박스(관중석이 바로 담장 위). 개폐식 지붕, 좌측 위 철로를 달리는 기차.',th:{sky:'day',seats:['#7a2a26','#6d2522','#5f201d'],ofSeats:['#7a2a26','#6d2522','#5f201d'],dots:'orange',ofDots:'orange',fence:'#24343f',pad:'#ffb067',pole:'#ffd23f',board:'rc',boardW:14,boardH:22,far:'#56636b',bg:['mmglass','train','mmroof'],special:['crawford','lfboard','fieldlogo','checker']}},
  {id:'coors',name:'쿠어스 필드',city:'덴버',shape:'poly',unit:'ft',knots:[[-45,347*FT,2.4],[-25,390*FT,2.4],[0,415*FT,2.4],[22,375*FT,4.3],[45,350*FT,4.3]],labels:[-45,-25,0,22,45],
   feat:'해발 1,600m 고지대: 공기가 희박해 타구가 약 5% 더 멀리 날아가요. 대신 외야가 넓어 안타도 많아요. 20열에 보라색 좌석 줄(해발 1마일 표시).',carry:1.05,th:{sky:'day',seats:['#2c3e66','#25355a','#1f2d4d'],dots:'mix',fence:'#1d3a2a',pad:'#6b4fa0',pole:'#ffd23f',board:'right',bg:['rockies','pines'],special:['purplerow']}},
  {id:'oracle',carry:0.93,name:'오라클 파크',city:'샌프란시스코',shape:'poly',unit:'ft',knots:[[-45,339*FT,2.4],[-22,364*FT,2.4],[0,399*FT,3],[12,421*FT,6],[25,365*FT,7.3],[45,309*FT,7.3]],labels:[-45,-22,0,12,45],
-  feat:'우측 309ft에 7.3m 벽돌 담장, 그 너머는 바다(매코비 코브): 바다에 떨어지는 홈런은 스플래시 히트. 바다에서 맞바람이 불어와 타구가 약 7% 덜 날아가요(홈런이 잘 안 나옴). 우중간 421ft "트리플 앨리"는 3루타가 잘 나와요.',th:{sky:'day',seats:['#1f4a35','#1b412f','#173829'],ofSeats:['#1f4a35','#1b412f','#173829'],dots:'orange',ofDots:'orange',far:'#3f6f96',fence:'#1d3a2a',pad:'#ff8a1f',pole:'#ffd23f',board:'rc',bg:['sfcity','bay','sails','cranes','coke'],special:['brickrf','arcade','checker']}}];
+  feat:'우측 94m에 7.3m 벽돌 담장, 그 너머는 바다(매코비 코브): 바다에 떨어지는 홈런은 스플래시 히트. 바다에서 맞바람이 불어와 타구가 약 7% 덜 날아가요(홈런이 잘 안 나옴). 우중간 128.5m "트리플 앨리"는 3루타가 잘 나와요.',th:{sky:'day',seats:['#1f4a35','#1b412f','#173829'],ofSeats:['#1f4a35','#1b412f','#173829'],dots:'orange',ofDots:'orange',far:'#3f6f96',fence:'#1d3a2a',pad:'#ff8a1f',pole:'#ffd23f',board:'rc',bg:['sfcity','bay','sails','cranes','coke'],special:['brickrf','arcade','checker']}}];
+// 구장 선택 목록 순서: KBO → NPB → MLB → MLB 클래식(지금은 쓰지 않는 구장). 목록에 없는 구장은 MLB 뒤에 붙음
+const PARK_GROUPS=(()=>{const G=[['KBO',['jamsil','daegu','gwangju','gocheok','daejeon','sajik','ssg','nc','kt']],['NPB',['tokyo']],['MLB',['fenway','petco','yankee','minute','coors','oracle']],['MLB 클래식',['polo','baker','coliseum']]],has=new Set(G.flatMap(g=>g[1]));G[2][1].push(...PARKS.map(p=>p.id).filter(id=>!has.has(id)));return G})();
 const fenceOld=th=>95+15*Math.cos(th*2*D2R),refReal=th=>99+23*Math.cos(th*2*D2R);
 let PARK=null,PK_R=[],PK_H=[];
 // 평면 형태(부채꼴이 아닌 구장): 볼록 다각형 평면도 하나로 펜스·파울 경계·관중석 안팎 선을 모두 만든다.
 // 관중석 깊이 d의 선 = 평면도의 각 변을 d만큼 바깥으로 평행 이동한 다각형(모서리는 자연스럽게 각짐) → 직선 벽은 직선 관중석
-let FOOT=null;
+let FOOT=null,FENCEV=null;
 const ftG=(x,z)=>{const c=clamp(Math.atan2(x,z)/D2R,-45,45),k=FT*fenceOld(c)/refReal(c);return[x*k,z*k]};   // 실측 평면 좌표(ft) → 게임 좌표(각도별 축척은 펜스와 같음)
 const uvG=(u,v)=>ftG((u-v)/Math.SQRT2,(u+v)/Math.SQRT2);   // u=1루 파울라인 방향, v=3루 파울라인 방향(ft)
 const PLANS={
- polo:()=>{const p=(a,f)=>ftG(f*Math.sin(a*D2R),f*Math.cos(a*D2R)),LP=p(-45,279),LC=p(-27,455),CL=p(-6,485),CR=p(6,485),RC=p(26,449),RP=p(45,258),   // ∩형: 측면 벽은 나란한 직선, 중앙은 얕은 V
-   ex=(a,b,z)=>{const t=(z-a[1])/(b[1]-a[1]);return[a[0]+(b[0]-a[0])*t,z]},LB=ex(LC,LP,14),RB=ex(RC,RP,14);
-   return[RB,RP,RC,CR,CL,LC,LP,LB,[LB[0]*0.86,-9],[LB[0]*0.45,-20],[0,-23],[RB[0]*0.45,-20],[RB[0]*0.86,-9]]},
+ polo:()=>{const L=-279*Math.SQRT1_2,R=258*Math.SQRT1_2,T=410,g=q=>q.map(v=>ftG(v[0],v[1]));   // 평면도: 좌우 담장은 폴(279·258ft)을 지나는 평행 직선, 중앙 담장은 평평(좌 455·우 449ft 모서리), 홈 뒤는 둥글게
+   const low=[[R,47],[R-7,5],[R-32,-30],[R*0.52,-55],[0,-62],[L*0.52,-55],[L+28,-30],[L+9,5],[L,47]],side=[[L,-L],[L,402],[L+8,T]],sideR=[[R-8,T],[R,402],[R,R]];   // 폴 지점도 꼭짓점으로(폴 거리가 정확히 279·258ft)
+   return{foot:g([...low,...side,...sideR]),fence:g([...low,...side,[-20,T],[-20,483],[20,483],[20,T],...sideR])}},   // 담장 가운데 폭 약 40ft 홈이 483ft 클럽하우스까지 파임
  baker:()=>[uvG(-50,-50),uvG(278.5,-50),uvG(280,0),uvG(290,341),uvG(0,341),uvG(-50,341)],   // 홈이 모서리에 놓인 직사각형 부지
- coliseum:()=>{const o=[];for(let k=0;k<72;k++){const t=k/72*Math.PI*2;o.push(ftG(15+205*Math.sin(t),320+380*Math.cos(t)))}return o}};   // 풋볼 경기장 타원(홈은 한쪽 끝)
+ coliseum:()=>{const o=[],ph=31.3*D2R,ax=[Math.sin(ph),Math.cos(ph)],bx=[Math.cos(ph),-Math.sin(ph)];for(let k=0;k<180;k++){const t=k/180*Math.PI*2,A=384.6*Math.cos(t),B=165.8*Math.sin(t);o.push(ftG(30.7+A*ax[0]+B*bx[0],225.4+A*ax[1]+B*bx[1]))}return o}};   // 풋볼 경기장 타원(우측으로 31° 기움): 좌측 폴 251ft~좌중간 320ft 모서리와 우측 폴 300ft가 관중석에 닿음, 먼 끝은 페리스타일
 function mkFoot(V){const H=[];for(let i=0;i<V.length;i++){const a=V[i],b=V[(i+1)%V.length];let nx=b[1]-a[1],nz=a[0]-b[0];const l=Math.hypot(nx,nz);if(l<1e-6)continue;nx/=l;nz/=l;let c=nx*a[0]+nz*a[1];if(c<0){nx=-nx;nz=-nz;c=-c}H.push([nx,nz,c])}return H}
 const rayF=(th,d)=>{const sx=Math.sin(th*D2R),sz=Math.cos(th*D2R);let m=1e9;for(const[nx,nz,c]of FOOT){const k=nx*sx+nz*sz;if(k>1e-6)m=Math.min(m,(c+d)/k)}return m};
-const planWall=()=>FOOT&&PARK.id!=='coliseum';   // 콜로세움은 펜스가 관중석과 떨어져 경기장 안을 가로지름
+const planWall=th=>FOOT&&(PARK.id!=='coliseum'||th<=-22);   // 콜로세움은 좌측 스크린(폴~좌중간 모서리)만 관중석을 따르고, 나머지 펜스는 경기장 안을 가로지름
+const rayV=(V,th)=>{const sx=Math.sin(th*D2R),sz=Math.cos(th*D2R);let m=1e9;for(let i=0;i<V.length;i++){const a=V[i],b=V[(i+1)%V.length],ex=b[0]-a[0],ez=b[1]-a[1],den=sx*ez-sz*ex;if(Math.abs(den)<1e-9)continue;
+  const t=(a[0]*ez-a[1]*ex)/den,u=(a[0]*sz-a[1]*sx)/den;if(t>0&&u>=-1e-9&&u<=1+1e-9)m=Math.min(m,t)}return m};   // 오목한 다각형(담장 홈)용 반직선 거리
 function parkRealAt(pk,th){ // 꼭짓점 사이를 직선(poly) 또는 각도 보간(smooth)
   const k=pk.knots;let i=0;while(i<k.length-2&&th>k[i+1][0])i++;const a=k[i],b=k[i+1],t=clamp((th-a[0])/(b[0]-a[0]),0,1);
   if(pk.shape==='smooth'){const u=(1-Math.cos(Math.PI*t))/2;return{d:a[1]+(b[1]-a[1])*u,h:t<1?a[2]:b[2]}}
   const ax=a[1]*Math.sin(a[0]*D2R),az=a[1]*Math.cos(a[0]*D2R),bx=b[1]*Math.sin(b[0]*D2R),bz=b[1]*Math.cos(b[0]*D2R);
   const sx=Math.sin(th*D2R),sz=Math.cos(th*D2R),dx=bx-ax,dz=bz-az,den=sx*dz-sz*dx;
   const d=Math.abs(den)<1e-9?a[1]:(ax*dz-az*dx)/den;return{d,h:t<1?a[2]:b[2]}}
-function setPark(id){PARK=PARKS.find(p=>p.id===id)||PARKS[0];PK_R=[];PK_H=[];FOOT=PLANS[PARK.id]?mkFoot(PLANS[PARK.id]()):null;if(FOOT){let m=0;for(let a=-40;a<=40;a+=0.5){const r=rayF(a,0);if(r>m){m=r;COL_PA=a}}}
-  for(let i=0;i<=180;i++){const th=-45+i*0.5,o=parkRealAt(PARK,th);PK_R.push(planWall()?rayF(th,0):o.d*fenceOld(th)/refReal(th));PK_H.push(o.h)}
+function setPark(id){PARK=PARKS.find(p=>p.id===id)||PARKS[0];PK_R=[];PK_H=[];const pl=PLANS[PARK.id]?PLANS[PARK.id]():null,pv=pl&&!Array.isArray(pl)?pl:{foot:pl};FOOT=pl?mkFoot(pv.foot):null;FENCEV=pl&&pv.fence||null;if(FOOT){let m=0;for(let a=-40;a<=40;a+=0.5){const r=rayF(a,0);if(r>m){m=r;COL_PA=a}}}
+  for(let i=0;i<=180;i++){const th=-45+i*0.5,o=parkRealAt(PARK,th);PK_R.push(planWall(th)?(FENCEV?rayV(FENCEV,th):rayF(th,0)):o.d*fenceOld(th)/refReal(th));PK_H.push(o.h)}
   ofDepth();buildStands();bgKey=''}
 const fence=th=>{if(!PK_R.length)return fenceOld(th);const f=clamp((th+45)*2,0,180),i=Math.min(179,Math.floor(f)),t=f-i;return PK_R[i]+(PK_R[i+1]-PK_R[i])*t};
 const wallH=th=>{if(!PK_H.length)return 3.4;return PK_H[clamp(Math.round((th+45)*2),0,180)]};
-const realD=th=>planWall()?fence(th)*refReal(th)/fenceOld(th):parkRealAt(PARK,th).d;
+const realD=th=>planWall(th)?fence(th)*refReal(th)/fenceOld(th):parkRealAt(PARK,th).d;
 const bnd=th=>{const a=Math.abs(th);if(FOOT&&a>45)return rayF(th,0);return a<=45?fence(th):fence(45*Math.sign(th))-(a-45)*1.2};
 const sR=(th,d)=>FOOT?rayF(th,d+1):bnd(th)+1+d;   // 관중석 깊이 d 지점까지의 거리(평면 구장은 평행 오프셋)
-const gndR=th=>FOOT?rayF(th,0):bnd(th);
+const gndR=th=>FOOT?Math.max(rayF(th,0),Math.abs(th)<=45?fence(th):0):bnd(th);
 const P=(r,th,y=0)=>[r*Math.sin(th*D2R),y,r*Math.cos(th*D2R)];
 // 펜스 구간: 1=1루타(파랑) 2=2루타(노랑) 3=3루타(보라) 4=홈런(빨강)
 const SEG=[[-45,-27,2],[-27,-21,3],[-21,-15,4],[-15,-9,3],[-9,9,4],[9,15,3],[15,21,4],[21,27,3],[27,45,1]];
@@ -835,7 +839,7 @@ const bayRF=t=>PARK&&PARK.id==='oracle'&&t>=20;
 let COL_PA=0;   // 콜로세움 먼 끝(페리스타일) 방향
 const standTiers=t=>{if(bayRF(t))return 0;let n=lerp(BAL.ofTiers,3,sstep(clamp((Math.abs(t)-44)/10,0,1)));if(PARK&&PARK.id==='oracle'&&t>13)n*=1-sstep(clamp((t-13)/7,0,1));
   const id=PARK&&PARK.id,A=Math.abs(t),band=(a0,a1,w)=>sstep(clamp((t-a0)/w,0,1))*sstep(clamp((a1-t)/w,0,1));   // a0~a1 구간(가장자리 w°에서 부드럽게)
-  if(id==='polo')n=(lerp(0.9,2.1,sstep(clamp((A-23)/8,0,1)))+(A>50?0.4*sstep(clamp((A-50)/15,0,1)):0))*(1-band(-6.5,6.5,1.5));   // ∩형: 측면 2층 지붕석, 중앙 V자 블리처는 1단, 가운데는 클럽하우스
+  if(id==='polo')n=(lerp(1,2.1,sstep(clamp((A-22)/6,0,1)))+(A>50?0.4*sstep(clamp((A-50)/15,0,1)):0))*(1-band(-2.9,2.9,0.4));   // 측면 2층 지붕석, 중앙 담장 뒤 좌우는 블리처, 가운데 홈(483ft) 끝은 클럽하우스
   else if(id==='baker')n=t>0?2.4*sstep(clamp((t-55.5)/4,0,1)):lerp(1.2,2.4,sstep(clamp((A-41)/6,0,1)))*sstep(clamp(-t/3,0,1));   // 우측 양철 담장(파울 지역까지) 뒤는 관중석 없음, 좌측 담장 뒤 블리처, 1·3루 2층 지붕석
   else if(id==='coliseum')n=3.4-1.7*band(COL_PA-17,COL_PA+17,8);                                                   // 타원 사발형 관중석, 먼 끝 페리스타일 쪽은 낮게
   else if(id==='fenway')n=t<-17?lerp(n,0.45,band(-60,-17,4)):n;                                                    // 그린 몬스터 위 좌석(낮은 1단)
@@ -883,7 +887,7 @@ function backdrop(th){const far=(a)=>sR(a,119);
     if(f==='citgo'){const c=pt(P(fence(-20)+150,-20,46));if(c&&c.k>0.05){const s=c.k*9;ctx.fillStyle='#fff';ctx.fillRect(c.x-s,c.y-s,s*2,s*2);
         ctx.fillStyle='#d6232b';ctx.beginPath();ctx.moveTo(c.x,c.y-s*0.9);ctx.lineTo(c.x+s*0.9,c.y+s*0.7);ctx.lineTo(c.x-s*0.9,c.y+s*0.7);ctx.closePath();ctx.fill();
         ctx.fillStyle='#1d3f8f';ctx.font=`${Math.max(5,s*0.5)}px "Black Han Sans"`;ctx.textAlign='center';ctx.fillText('CITGO',c.x,c.y+s*1.5)}}
-    if(f==='clubhouse'){const a0=-7,a1=7,R=a=>fence(a)+1.2,Q=(a,y,o=0)=>P(R(a)-o,a,y);   // 중앙 담장 바로 뒤 3층 클럽하우스(양옆은 블리처)
+    if(f==='clubhouse'){const pg=PARK&&PARK.id==='polo',a0=pg?-6:-7,a1=pg?6:7,R=a=>pg?(fence(0)+1.2)/Math.cos(a*D2R):fence(a)+1.2,Q=(a,y,o=0)=>P(R(a)-o,a,y);   // 중앙 담장 바로 뒤 3층 클럽하우스(양옆은 블리처)
       poly([Q(a0,0),Q(a1,0),Q(a1,17),Q(a0,17)],'#7a6a52');poly([Q(a0,17),Q(a1,17),P(R(a1)+4,a1,19.5),P(R(a0)+4,a0,19.5)],'#4b4136');poly([Q(-1.6,17),Q(1.6,17),Q(1.6,20.5),Q(-1.6,20.5)],'#7a6a52');
       for(const y of [6,9.6,13.2])for(let a=a0+0.8;a<a1-0.6;a+=1.35)poly([Q(a,y,0.15),Q(a+0.75,y,0.15),Q(a+0.75,y+2.2,0.15),Q(a,y+2.2,0.15)],'#2d2a25');polyS([Q(a0,4.6,0.2),Q(a1,4.6,0.2)],'#e8e2c8',1.5)}
     if(f==='train'){const rr=fence(-35)+14,y=16;poly([P(rr,-44,y),P(rr,-26,y),P(rr,-26,y+.6),P(rr,-44,y+.6)],'#333');poly([P(rr-.5,-40,y+.6),P(rr-.5,-32,y+.6),P(rr-.5,-32,y+4),P(rr-.5,-40,y+4)],'#2b2b2b');poly([P(rr-.6,-31.5,y+.6),P(rr-.6,-29,y+.6),P(rr-.6,-29,y+3),P(rr-.6,-31.5,y+3)],'#8a5a2b')}
@@ -1015,7 +1019,9 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   poly(gp,th.sky==='dome'?'#2f8f47':'#2b8a3e');
   for(let a=-45,i=0;a<45;a+=7.5,i++){if(i%2)continue;poly([[0,0,0],...[0,1,2,3].map(j=>P(fence(a+j*2.5),a+j*2.5))],'rgba(255,255,255,.06)')}
   if(sp.includes('checker'))for(let r0=46;r0<130;r0+=12){const q=[];for(let a=-45;a<=45;a+=3)q.push(P(Math.min(r0,fence(a)-5),a));for(let a=45;a>=-45;a-=3)q.push(P(Math.min(r0+6,fence(a)-5),a));poly(q,'rgba(255,255,255,.05)')}   // 오라클: 동심원 띠 + 부채꼴 = 체커 무늬
-  const wt=[];for(let a=-45;a<=45;a+=1.5)wt.push(P(fence(a)-0.2,a));for(let a=45;a>=-45;a-=1.5)wt.push(P(fence(a)-5,a));poly(wt,'#b07a4a');
+  const wt=[];for(let a=-45;a<=45;a+=FOOT?0.5:1.5)wt.push(P(fence(a)-0.2,a));for(let a=45;a>=-45;a-=FOOT?0.5:1.5)wt.push(P(fence(a)-5,a));poly(wt,'#b07a4a');
+  if(sp.includes('bullpen'))for(const s of [-1,1]){const x0=s<0?-279*Math.SQRT1_2:258*Math.SQRT1_2,q=[[x0-s*1,362],[x0-s*30,362],[x0-s*30,404],[x0-s*1,404]].map(v=>{const g=ftG(v[0],v[1]);return[g[0],0.01,g[1]]});   // 좌우중간 구석 불펜(BP)
+    poly(q,'#b8824f');const c=ftG(x0-s*16,376),m=[];for(let k=0;k<12;k++){const t=k/12*Math.PI*2;m.push([c[0]+Math.cos(t)*1.4,0.02,c[1]+Math.sin(t)*1.4])}poly(m,'#c99463');const b0=ftG(x0-s*2,370),b1=ftG(x0-s*2,398);poly([[b0[0],0,b0[1]],[b1[0],0,b1[1]],[b1[0],1.1,b1[1]],[b0[0],1.1,b0[1]]],'#3a3f3a')}
   for(const sg of [-1,1]){const fw=[];for(let a=45;a<=85;a+=2.5)fw.push(P(bnd(a*sg)-0.2,a*sg));for(let a=85;a>=45;a-=2.5)fw.push(P(bnd(a*sg)-5,a*sg));poly(fw,'#b07a4a')}   // 파울 지역 워닝트랙: 폴에서 끊기지 않고 관중석을 따라 이어짐
   poly(homeDirt(),'#c58b57');
   if(sp.includes('fieldlogo'))for(const sg of [-1,1]){const c=P(30,sg*62),q=[];for(let k=0;k<=36;k++){const t=k/36*Math.PI*2;q.push([c[0]+Math.cos(t)*4.2,0.02,c[2]+Math.sin(t)*2.6])}polyS(q,'rgba(255,255,255,.75)',Math.max(1.5,W/250));const q2=[];for(let k=0;k<=36;k++){const t=k/36*Math.PI*2;q2.push([c[0]+Math.cos(t)*3.2,0.02,c[2]+Math.sin(t)*1.9])}polyS(q2,'rgba(255,255,255,.55)',1)}   // 파울 지역 잔디 엠블럼 자리(글자 없음)   // v7.1: 홈플레이트 원 + 내야 흙을 하나의 연속 외곽선으로(파울라인 접점의 삼각 틈·뾰족한 조각 제거)
@@ -1029,8 +1035,8 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   for(const b of BASES)poly([[b[0]-.2,0.02,b[2]-.2],[b[0]+.2,0.02,b[2]-.2],[b[0]+.2,0.02,b[2]+.2],[b[0]-.2,0.02,b[2]+.2]],'#fff');
   for(const s of [-1,1])for(let a=45;a<84;a+=3){const t1=a*s,t2=(a+3)*s,tin=sp.includes('tinwall')&&s>0&&a<56,hh=tin?wallH(44.9):2.4;poly([P(bnd(t1),t1,0),P(bnd(t2),t2,0),P(bnd(t2),t2,hh),P(bnd(t1),t1,hh)],tin?'#8d9599':th.fence)}   // 베이커 볼: 양철 담장이 파울 지역까지 이어져 1루 관중석과 만남
   // 펜스: 구간마다 높이가 다름(그린 몬스터·몬스터월)
-  for(let a=-45;a<45-0.01;a+=1.5){const t2=Math.min(45,a+1.5),h=wallH(a+0.75);
-    const hs=(sp.includes('screen')&&a<-30)?3:h,col=(sp.includes('monster')&&a<-17)?'#2e6b3f':(sp.includes('owall')&&a>=26)?'#1a1a1a':(sp.includes('tinwall')&&a>=15)?'#8d9599':(sp.includes('brickrf')&&a>=20)?'#8a3b24':(sp.includes('crawford')&&a<-28)?'#2b3a4a':th.fence;
+  const fst=FOOT?0.5:1.5;for(let a=-45;a<45-0.01;a+=fst){const t2=Math.min(45,a+fst),h=wallH(a+fst/2);
+    const hs=(sp.includes('screen')&&h>5)?3:h,col=(sp.includes('monster')&&a<-17)?'#2e6b3f':(sp.includes('owall')&&a>=26)?'#1a1a1a':(sp.includes('tinwall')&&a>=15)?'#8d9599':(sp.includes('brickrf')&&a>=20)?'#8a3b24':(sp.includes('crawford')&&a<-28)?'#2b3a4a':th.fence;
     poly([P(fence(a),a,0),P(fence(t2),t2,0),P(fence(t2),t2,hs),P(fence(a),a,hs)],col)}
   if(sp.includes('arcade')){for(let a=20;a<45-0.01;a+=1.5){const t2=Math.min(45,a+1.5),k1=ease(clamp((a-20)/4,0,1)),k2=ease(clamp((t2-20)/4,0,1)),h1=wallH(a),h2=wallH(t2),r1=fence(a)+0.6,r2=fence(t2)+0.6;
       poly([P(r1,a,h1),P(r2,t2,h2),P(r2,t2,h2+3.6*k2),P(r1,a,h1+3.6*k1)],'#9a4a2e');
@@ -1039,7 +1045,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
     for(let a=26;a<=44;a+=3){const b=pt(P(fence(a)+0.6,a,wallH(a)+3.6)),t=pt(P(fence(a)+0.6,a,wallH(a)+7.5));if(!b||!t)continue;ctx.strokeStyle='#dee2e6';ctx.lineWidth=Math.max(1,t.k*0.15);ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(t.x,t.y);ctx.stroke();ctx.fillStyle=a%2?'#ff8a1f':'#f8f9fa';ctx.fillRect(t.x,t.y,Math.max(2,t.k*1.6),Math.max(1.5,t.k*1))}}
   {const fc=mixC(th.fence,'#000000',0.35);for(let a=-84;a<84-0.01;a+=1.5){const t2=a+1.5,w1=wall0(a),w2=wall0(t2),b1=standBase(a),b2=standBase(t2);if(b1-w1<0.05&&b2-w2<0.05)continue;   // 담장보다 높은 관중석 앞면(계단 대신 이어진 벽)
     poly([P(sR(a,0),a,w1),P(sR(t2,0),t2,w2),P(sR(t2,0),t2,b2),P(sR(a,0),a,b1)],fc)}
-    if(FOOT&&!planWall())for(let a=-45;a<45-0.01;a+=1.5){const t2=a+1.5;if(rayF(a,0)-fence(a)<1.5)continue;poly([P(sR(a,-0.6),a,0),P(sR(t2,-0.6),t2,0),P(sR(t2,-0.6),t2,standBase(t2)),P(sR(a,-0.6),a,standBase(a))],fc)}}   // 펜스 뒤 빈 잔디 너머 관중석 앞벽(콜로세움)
+    if(FOOT&&PARK.id==='coliseum')for(let a=-45;a<45-0.01;a+=1.5){const t2=a+1.5;if(rayF(a,0)-fence(a)<1.5)continue;poly([P(sR(a,-0.6),a,0),P(sR(t2,-0.6),t2,0),P(sR(t2,-0.6),t2,standBase(t2)),P(sR(a,-0.6),a,standBase(a))],fc)}}   // 펜스 뒤 빈 잔디 너머 관중석 앞벽(콜로세움)
   if(sp.includes('colorads')){const C=['#e30613','#ffd400','#0077c8','#00a651','#ff6f00','#ffffff','#8e24aa'];let i=0;for(let a=-44;a<44;a+=4.4){const t2=a+4.4,h=wallH(a+2.2);poly([P(fence(a)-0.06,a,h*0.25),P(fence(t2)-0.06,t2,h*0.25),P(fence(t2)-0.06,t2,h*0.85),P(fence(a)-0.06,a,h*0.85)],C[(i++*3)%C.length])}}   // 알록달록한 펜스 광고
   if(sp.includes('tinads')){const C=['#d8cfb8','#b9ae95','#e6dfcc'];let i=0;for(let a=16;a<44;a+=3.5){const t2=a+3.2,h=wallH(a+1.6);poly([P(fence(a)-0.06,a,h*0.35),P(fence(t2)-0.06,t2,h*0.35),P(fence(t2)-0.06,t2,h*0.75),P(fence(a)-0.06,a,h*0.75)],C[i++%3])}}   // 베이커 볼 담장의 광고 칸
   if(sp.includes('ledfence')){const q=[];for(let a=-45;a<=45;a+=1.5)q.push(P(fence(a)-0.05,a,wallH(Math.min(44.9,a+0.01))-0.35));polyS(q,'#7fe8ff',Math.max(2,W/230))}   // 외야 펜스 상단 LED 보조전광판
@@ -1052,14 +1058,14 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   // 그린 몬스터 수동 스코어보드
   if(sp.includes('monster')){for(let a=-40;a<-22;a+=1.2)for(let y=5;y<10;y+=1.4){poly([P(fence(a)-0.1,a,y),P(fence(a+0.8)-0.1,a+0.8,y),P(fence(a+0.8)-0.1,a+0.8,y+0.9),P(fence(a)-0.1,a,y+0.9)],'#1a3d27')}
     const p=pt(P(fence(-31)-0.2,-31,10.5));if(p&&p.k>0.5){ctx.fillStyle='#fff';ctx.font=`${Math.max(6,p.k*1.1)}px "Black Han Sans"`;ctx.textAlign='center';ctx.fillText('GREEN MONSTER',p.x,p.y)}}
-  if(sp.includes('screen')){for(let a=-45;a<-30;a+=0.8){polyS([P(fence(a),a,3),P(fence(a),a,12.8)],'rgba(230,230,230,.35)',1)}for(let y=3;y<=12.8;y+=1.2){const q=[];for(let a=-45;a<=-30;a+=1.5)q.push(P(fence(a),a,y));polyS(q,'rgba(230,230,230,.3)',1)}}
+  if(sp.includes('screen')){for(let a=-45;a<-22;a+=0.8){polyS([P(fence(a),a,3),P(fence(a),a,12.8)],'rgba(230,230,230,.35)',1)}for(let y=3;y<=12.8;y+=1.2){const q=[];for(let a=-45;a<=-22;a+=1)q.push(P(fence(a),a,y));polyS(q,'rgba(230,230,230,.3)',1)}}
   if(sp.includes('crawford')){for(let a=-45;a<-28;a+=1.5){poly([P(fence(a)+.3,a,6.4),P(fence(a+1.5)+.3,a+1.5,6.4),P(fence(a+1.5)+4,a+1.5,9),P(fence(a)+4,a,9)],'#8a2b2b')}}
-  if(sp.includes('tinwall')){const p=pt(P(fence(30)-0.2,30,10));if(p&&p.k>0.5){ctx.fillStyle='#fff';ctx.font=`${Math.max(6,p.k*1.1)}px "Black Han Sans"`;ctx.textAlign='center';ctx.fillText('60FT TIN WALL',p.x,p.y)}}
+  if(sp.includes('tinwall')){const p=pt(P(fence(30)-0.2,30,10));if(p&&p.k>0.5){ctx.fillStyle='#fff';ctx.font=`${Math.max(6,p.k*1.1)}px "Black Han Sans"`;ctx.textAlign='center';ctx.fillText('18.5M TIN WALL',p.x,p.y)}}
   if(sp.includes('owall')){const p=pt(P(fence(36)-0.2,36,6.5));if(p&&p.k>0.5){ctx.fillStyle='#ff8a1f';ctx.font=`${Math.max(6,p.k*1.1)}px "Black Han Sans"`;ctx.textAlign='center';ctx.fillText('MONSTER WALL',p.x,p.y)}}
-  const top=[];for(let a=-45;a<=45;a+=1.5)top.push(P(fence(a),a,wallH(Math.min(44.9,a+0.01))));polyS(top,th.pad,2);
+  const top=[];for(let a=-45;a<=45;a+=FOOT?0.5:1.5)top.push(P(fence(a),a,wallH(Math.min(44.9,a+0.01))));polyS(top,th.pad,2);
   for(const c of (PARK?PARK.labels:[-45,-22.5,0,22.5,45])){const h=wallH(c),p=pt(P(fence(c)-0.3,c,Math.min(h*0.5,1.7)+(h>5?2:0)));if(!p)continue;const fs=p.k*1.25;if(fs<6)continue;
     ctx.font=`${fs}px "Black Han Sans"`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(1.5,fs/6);ctx.strokeStyle='rgba(0,0,0,.6)';
-    const tx=PARK?(PARK.unit==='ft'?String(Math.round(realD(c)/FT)):(Math.round(realD(c)*2)/2)+'m'):Math.round(fence(c))+'m';ctx.strokeText(tx,p.x,p.y);ctx.fillStyle='#fff';ctx.fillText(tx,p.x,p.y)}
+    const tx=PARK?(Math.round(realD(c)*2)/2)+'m':Math.round(fence(c))+'m';ctx.strokeText(tx,p.x,p.y);ctx.fillStyle='#fff';ctx.fillText(tx,p.x,p.y)}   // 거리 표기는 모두 m(ft 구장은 m = ft × 0.3048, 0.5m 단위)
   // 폴 (페스키 폴은 짧고 낮게)
   for(const s of [-1,1]){const a=45*s,hp=(sp.includes('pesky')&&s>0)?14:26;const b=pt(P(fence(a),a,0)),t=pt(P(fence(a),a,hp));if(b&&t){ctx.strokeStyle=th.pole;ctx.lineWidth=Math.max(1.5,t.k*0.35);ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(t.x,t.y);ctx.stroke()}
     if(sp.includes('pesky')&&s>0){const q=pt(P(fence(a),a,hp+2));if(q&&q.k>0.5){ctx.fillStyle='#ffd23f';ctx.font=`${Math.max(6,q.k*1.2)}px "Black Han Sans"`;ctx.textAlign='center';ctx.fillText('PESKY POLE',q.x,q.y)}}}
@@ -2703,7 +2709,7 @@ function showMajorSetup(){setMinor(false);G=null;try{spApply(0);spApply(1)}catch
   <div class="status" id="stB">${clubStatus(1)}</div>
   <div class="row"><span class="lbl">선공</span><div class="seg" id="sgF"><button data-v="0">A팀</button><button data-v="1">B팀</button></div></div>
   <div class="row"><span class="lbl">이닝</span><div class="seg" id="sgI"><button data-v="3">3이닝</button><button data-v="6">6이닝</button><button data-v="9">9이닝</button></div></div>
-  <div class="row"><span class="lbl">구장</span><select id="pkS" style="flex:1">${PARKS.map(p=>`<option value="${p.id}" ${PARK&&PARK.id===p.id?'selected':''}>${esc(p.name)} (${esc(p.city)})</option>`).join('')}</select></div>
+  <div class="row"><span class="lbl">구장</span><select id="pkS" style="flex:1">${PARK_GROUPS.map(([g,ids])=>`<optgroup label="${g}">${ids.map(id=>PARKS.find(p=>p.id===id)).filter(Boolean).map(p=>`<option value="${p.id}" ${PARK&&PARK.id===p.id?'selected':''}>${esc(p.name)} (${esc(p.city)})</option>`).join('')}</optgroup>`).join('')}</select></div>
   <div class="status" id="pkI">${parkInfo()}</div>
   <h4>와일드카드 (팀별 최대 ${SP_MAX}명 직접 선택)</h4>
   <div class="row spr"><span class="lbl">A팀</span><div class="spchips" id="spA">${spOpts(0)}</div></div>
@@ -2747,7 +2753,7 @@ function showMajorSetup(){setMinor(false);G=null;try{spApply(0);spApply(1)}catch
       spApply(i);se.innerHTML=spOpts(i);try{refresh(i)}catch(e){}}});
     el.querySelector('#draftCheck').onchange=e=>{DRAFT_CHECKED=e.target.checked};
     el.querySelector('#bPlay').onclick=()=>{if(MODE==='pvp'){if(!NET.on)return pvpModal();if(!NET.host)return showBanner('호스트 대기 중','ball','방장이 경기를 시작해요')}if(DRAFT_CHECKED)return draftBegin(MODE);startGame()}})}
-function parkInfo(){if(!PARK)return'';const k=PARK.knots,u=PARK.unit==='ft';const L=realD(-45),C=realD(0),Rr=realD(45),f=v=>u?Math.round(v/FT)+'ft':(Math.round(v*2)/2)+'m';
+function parkInfo(){if(!PARK)return'';const k=PARK.knots;const L=realD(-45),C=realD(0),Rr=realD(45),f=v=>(Math.round(v*2)/2)+'m';
   const hs=[...new Set(k.map(x=>x[2]))];return`좌 ${f(L)} · 중 ${f(C)} · 우 ${f(Rr)} · 펜스 ${hs.length>1?Math.min(...hs)+'~'+Math.max(...hs):hs[0]}m<br>${esc(PARK.feat)}`}
 function spOpts(i){const L=spList(i),own=SPECIALS.filter(s=>typeof spOwned!=='function'||spOwned(s.name));
   if(MODE==='pvp'&&i===1)return`<span class="spnote">상대가 자기 보유 카드에서 골라요${L.length?` (${L.map(esc).join(', ')})`:''}</span>`;
