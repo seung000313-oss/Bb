@@ -47,7 +47,8 @@ button.b.on{outline:2px solid var(--ac)}button.b:disabled{opacity:.45}
 .gal img{width:100%;display:block}
 details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;font-size:14px}
 .sp{display:flex;gap:10px;align-items:center;border:1px solid var(--ln);border-radius:10px;padding:8px;margin-top:8px}
-.sp img{width:64px;border-radius:6px}.sp .t{flex:1;font-size:13px}.sp .t b{display:block;font-size:14px}
+.sp img{width:64px;border-radius:6px}
+.drafts{margin-top:8px;border:1px solid var(--ln);border-radius:10px;padding:6px 10px}.drafts summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}.drafts .sp{margin-top:6px}.drafts .sp .t small{color:var(--mu)}.sp .t{flex:1;font-size:13px}.sp .t b{display:block;font-size:14px}
 .grp{border:1px solid var(--ln);border-radius:10px;padding:8px;margin-top:8px}
 .tl{max-height:210px;overflow:auto;border:1px solid var(--ln);border-radius:8px;padding:6px;margin-top:6px;font-size:13px;columns:2;column-gap:10px}
 @media (max-width:480px){.tl{columns:1}}
@@ -162,7 +163,8 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
         <button class="b" id="dlJpg">JPG 저장</button>
         <button class="b p" id="toBanner">배너에 담기 →</button>
       </div>
-      <div class="btns"><button class="b" id="newCard">＋ 새 카드</button></div>
+      <div class="btns"><button class="b" id="newCard">＋ 새 카드</button><button class="b p" id="draftSave">임시저장</button></div>
+      <details class="drafts" id="draftBox"><summary id="draftSum">임시저장 목록</summary><div id="draftList"></div><p class="hint" id="draftNote"></p></details>
       <p class="hint" id="basketInfo"></p>
       <p class="hint">저장이 안 되면 아래 이미지를 길게 눌러 저장하세요.</p>
       <img id="outImg" class="outimg" alt="카드 이미지">
@@ -572,6 +574,73 @@ function startNew() {
   resetCard(); $$('.tabs button')[0].click(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast('새 카드 — 사진부터 넣어 주세요');
 }
 $('#newCard').onclick = startNew; $('#nextCard').onclick = startNew;
+
+// ---- 임시저장: 이 기기(IndexedDB)에 이름별로 보관. claude.ai 스튜디오에서는 아티팩트 저장소에도 남겨 자비스가 기록을 읽을 수 있음 ----
+let DRAFTS = [], CDB = null, delArm = '';
+const draftName = sn => ((sn.f && String(sn.f.cardName || '').trim()) || (sn.f && String(sn.f.plName || '').trim()) || '이름 없는 카드');
+const draftId = n => 'd' + Array.from(n).map(c => c.codePointAt(0).toString(36)).join('').slice(0, 120);   // 저장소 경로에 쓸 수 있는 글자로
+function draftThumb() { try { const c = newCanvas(120, 162); c.getContext('2d').drawImage($('#card'), 0, 0, 120, 162); return c.toDataURL('image/jpeg', 0.7); } catch (e) { return ''; } }
+const fmtT = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+async function smallCut(url) { if (!url) return null; try { const im = await loadUrl(url), k = Math.min(1, 520 / im.height), c = newCanvas(Math.max(1, Math.round(im.width * k)), Math.max(1, Math.round(im.height * k))); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const w = c.toDataURL('image/webp', 0.78); return w.startsWith('data:image/webp') ? w : c.toDataURL('image/png'); } catch (e) { return null; } }
+async function cloudPut(d) {
+  if (!CDB) return false;
+  const body = { name: d.name, t: d.t, thumb: d.thumb, f: d.snap.f || {}, traits: (d.snap.traits || []).map(x => ({ name: x.name || '', unique: !!x.unique, sym: x.sym || '', isNew: !!x.isNew, effect: x.effect || '' })), logoSel: d.snap.logoSel || '', cut: await smallCut(d.snap.cut) };
+  if (JSON.stringify(body).length > 240000) body.cut = null;   // 문서 한 개 256KB 한도: 사진이 크면 사진 없이 보관
+  try { await CDB.doc('drafts/' + d.id).set(body); return true; } catch (e) { return false; }
+}
+function saveDraftsLocal() { IDB.set('drafts', DRAFTS.filter(d => d.src !== 'cloud')); }
+async function draftSave() {
+  const sn = snapshot(); sn.editIdx = null;
+  if (!sn.cut && !String(sn.f.plName || '').trim()) return toast('사진이나 선수 이름을 넣은 뒤 임시저장하세요');
+  const name = draftName(sn), d = { id: draftId(name), name, t: Date.now(), thumb: draftThumb(), snap: sn, src: 'local' };
+  DRAFTS = [d, ...DRAFTS.filter(x => x.id !== d.id)].slice(0, 30); saveDraftsLocal(); drawDrafts();
+  const up = await cloudPut(d); toast(`${name} 임시저장${up ? ' (자비스도 볼 수 있게 함께 보관)' : ''}`);
+}
+async function draftLoad(d) {
+  if (dirty && editIdx == null && (cut || $('#plName').value.trim()) && draftName(snapshot()) !== d.name && Date.now() - resetArm > 4000) { resetArm = Date.now(); return toast('지금 카드는 아직 저장하지 않았어요 — 한 번 더 누르면 바꿔서 불러와요'); }
+  editIdx = null; await restore(d.snap); editIdx = null; dirty = false; updateBasket(); saveCurSoon();
+  $$('.tabs button')[0].click(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast(`${d.name} 불러옴${d.snap.cut ? '' : ' — 누끼 사진을 넣어 주세요'}`);
+}
+async function draftDel(d) {
+  if (delArm !== d.id) { delArm = d.id; setTimeout(() => { if (delArm === d.id) delArm = ''; }, 4000); return toast(`한 번 더 누르면 '${d.name}' 임시저장을 지워요`); }
+  delArm = ''; DRAFTS = DRAFTS.filter(x => x.id !== d.id); saveDraftsLocal(); drawDrafts();
+  if (CDB) { try { await CDB.doc('drafts/' + d.id).delete(); } catch (e) {} }
+  toast(`${d.name} 임시저장 지움`);
+}
+function drawDrafts() {
+  const w = $('#draftList'); w.innerHTML = ''; DRAFTS.sort((a, b) => b.t - a.t);
+  $('#draftSum').textContent = `임시저장 목록 (${DRAFTS.length})`;
+  if (!DRAFTS.length) { w.innerHTML = '<p class="hint">[임시저장]을 누르면 지금 카드가 여기에 보관돼요.</p>'; return; }
+  DRAFTS.forEach(d => {
+    const el = document.createElement('div'); el.className = 'sp';
+    const im = document.createElement('img'); im.alt = d.name; if (d.thumb) im.src = d.thumb;
+    const t = document.createElement('div'); t.className = 't';
+    const b = document.createElement('b'); b.textContent = d.name;
+    const m = document.createElement('small'); m.textContent = `${fmtT(d.t)}${d.auto ? ' · 자동 보관' : ''}${d.src === 'cloud' ? ' · 아티팩트 보관본' : ''}${d.snap.cut ? '' : ' · 사진 없음'}`;
+    t.append(b, m);
+    const bt = document.createElement('div'); bt.style.cssText = 'display:flex;flex-direction:column;gap:4px';
+    const mk = (label, fn) => { const x = document.createElement('button'); x.className = 'b'; x.type = 'button'; x.textContent = label; x.onclick = fn; bt.appendChild(x); };
+    mk('불러오기', () => draftLoad(d)); mk('삭제', () => draftDel(d));
+    el.append(im, t, bt); w.appendChild(el);
+  });
+}
+async function loadCloudDrafts() {
+  if (!CDB) return; let done = false; const to = setTimeout(() => { if (!done) $('#draftNote').textContent = '아티팩트 보관본을 아직 불러오지 못했어요.'; }, 10000);
+  try {
+    const q = await CDB.collection('drafts').get(); done = true; clearTimeout(to); $('#draftNote').textContent = '';
+    for (const doc of q.docs) {
+      const v = doc.data() || {}, lo = DRAFTS.find(x => x.id === doc.id);
+      if (lo && lo.t >= (v.t || 0)) continue;
+      const d = { id: doc.id, name: String(v.name || '이름 없는 카드').slice(0, 40), t: +v.t || Date.now(), thumb: typeof v.thumb === 'string' && v.thumb.startsWith('data:image/') ? v.thumb : '', src: 'cloud',
+        snap: { f: v.f && typeof v.f === 'object' ? { ...v.f } : {}, traits: Array.isArray(v.traits) ? v.traits.map(x => ({ ...x })) : [], logoSel: typeof v.logoSel === 'string' ? v.logoSel : '', logoData: null, cut: typeof v.cut === 'string' && v.cut.startsWith('data:image/') ? v.cut : null, editIdx: null } };
+      DRAFTS = [d, ...DRAFTS.filter(x => x.id !== d.id)];
+    }
+    drawDrafts();
+  } catch (e) { done = true; clearTimeout(to); }
+}
+try { if (window.claude && window.claude.use) window.claude.use('db').then(d => { CDB = d; if (d) loadCloudDrafts(); }).catch(() => {}); } catch (e) {}
+$('#draftSave').onclick = draftSave;
+
 function updateBasket() {
   const n = SPECS.length, ed = editIdx != null && SPECS[editIdx];
   $('#basketInfo').textContent = (n ? `배너에 담긴 카드 ${n}장` : '아직 담긴 카드가 없어요') + (ed ? ` · 지금 ${editIdx + 1}번째 카드(${SPECS[editIdx].name}) 수정 중` : '');
@@ -694,9 +763,13 @@ $$('.tabs button').forEach(b => b.addEventListener('click', () => { if (b.datase
   await loadData();
   drawTraits(); drawGroups(); loadLogos();
   const sv = await IDB.get('specs'); if (Array.isArray(sv)) SPECS = sv; drawSpecs();
-  const cur = await IDB.get('cur'); if (cur && cur.f) { await restore(cur); editIdx = cur.editIdx != null && SPECS[cur.editIdx] ? cur.editIdx : null; updateBasket(); }
+  const dl = await IDB.get('drafts'); if (Array.isArray(dl)) DRAFTS = [...dl.filter(d => d && d.snap), ...DRAFTS.filter(d => d.src === 'cloud' && !dl.some(x => x && x.id === d.id))];
+  const cur = await IDB.get('cur'); if (cur && cur.f) { await restore(cur); editIdx = cur.editIdx != null && SPECS[cur.editIdx] ? cur.editIdx : null; updateBasket();
+    // 남은 작업 건지기: 마지막 작업(자동 보관본)이 임시저장 목록에 없으면 '자동 보관'으로 넣어 둔다
+    if ((cur.cut || String(cur.f.plName || '').trim()) && !DRAFTS.some(d => d.id === draftId(draftName(cur)))) { const sn = { ...cur, editIdx: null }; DRAFTS.unshift({ id: draftId(draftName(sn)), name: draftName(sn), t: Date.now(), thumb: '', snap: sn, src: 'local', auto: true }); saveDraftsLocal(); } }
+  drawDrafts();
   try { await document.fonts.ready; await Promise.all(['900 60px Bitter', '900 50px "Noto Sans KR"', '500 30px "Noto Sans KR"'].map(f => document.fonts.load(f, '0123456789김병현ABC'))); } catch (e) {}
-  render();
+  await render(); { const a = DRAFTS.find(d => d.auto && !d.thumb); if (a) { a.thumb = draftThumb(); saveDraftsLocal(); drawDrafts(); } }
 })();
 </script>
 </body>
