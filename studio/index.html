@@ -383,7 +383,7 @@ $('#autoCut').onclick = async () => {
 
 // ---------------- 로고 ----------------
 let logoImg = null, logoRaw = null, LOGOS = [], LOGO_BASE = 'logos/', logoSel = store.get('logoSel', '');
-const LOGO_GROUPS = ['KBO', 'KBO 과거', 'MLB 내셔널', 'MLB 아메리칸'];
+const LOGO_GROUPS = ['KBO', 'KBO 과거', 'NPB 센트럴', 'NPB 퍼시픽', 'MLB 내셔널', 'MLB 아메리칸'];
 async function loadLogos() {
   for (const u of ['logos/list.json', `https://cdn.jsdelivr.net/gh/${REPO}@main/studio/logos/list.json`]) {
     try { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) continue; const d = await r.json(); if (!Array.isArray(d)) continue; LOGOS = d; LOGO_BASE = u.replace('list.json', ''); break; } catch (e) {}
