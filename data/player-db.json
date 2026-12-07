@@ -251913,7 +251913,8 @@
       "cl": false,
       "dbId": "[\"2010년대 올스타\",\"64914\",\"B\"]",
       "dbTraits": [
-        "만루 사나이"
+        "만루 사나이",
+        "거포"
       ],
       "dbTraitsExact": false
     },
@@ -252399,7 +252400,8 @@
       "cl": false,
       "dbId": "[\"2010년대 올스타\",\"79430\",\"P\"]",
       "dbTraits": [
-        "12-6"
+        "12-6",
+        "매덕스"
       ],
       "dbTraitsExact": false
     },
@@ -252703,7 +252705,8 @@
       "cl": true,
       "dbId": "[\"2010년대 올스타\",\"77147\",\"P\"]",
       "dbTraits": [
-        "12-6"
+        "12-6",
+        "파이널보스"
       ],
       "dbTraitsExact": false
     },
@@ -253732,7 +253735,9 @@
       "cl": false,
       "order": 5962,
       "dbId": "[\"2008 KIA\", \"70833\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -253861,7 +253866,9 @@
       "cl": false,
       "order": 5966,
       "dbId": "[\"2008 KIA\", \"72606\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -254321,7 +254328,9 @@
       "order": 5980,
       "dbId": "[\"2008 KIA\", \"78629\", \"B\"]",
       "dbTraits": [
-        "CK포"
+        "CK포",
+        "거포",
+        "자석 몸"
       ],
       "dbTraitsExact": false
     },
@@ -254421,7 +254430,9 @@
       "cl": false,
       "order": 5983,
       "dbId": "[\"2008 KIA\", \"92304\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -254459,7 +254470,8 @@
       "order": 5984,
       "dbId": "[\"2008 KIA\", \"93607\", \"B\"]",
       "dbTraits": [
-        "바람의아들"
+        "바람의아들",
+        "대도"
       ],
       "dbTraitsExact": false
     },
@@ -254525,7 +254537,9 @@
       "cl": false,
       "order": 5986,
       "dbId": "[\"2008 KIA\", \"96610\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -254557,7 +254571,9 @@
       "cl": false,
       "order": 5987,
       "dbId": "[\"2008 KIA\", \"96616\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -254719,7 +254735,9 @@
       "power": 0,
       "order": 5991,
       "dbId": "[\"2008 KIA\", \"75635\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -254825,7 +254843,9 @@
       "power": 0,
       "order": 5993,
       "dbId": "[\"2008 KIA\", \"99639\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -254977,7 +254997,9 @@
       "power": 0,
       "order": 5996,
       "dbId": "[\"2008 KIA\", \"76639\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -255564,7 +255586,9 @@
       "power": 0,
       "order": 6008,
       "dbId": "[\"2008 KIA\", \"72643\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -255707,7 +255731,9 @@
       "cl": false,
       "order": 6012,
       "dbId": "[\"2008 LG\", \"72133\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -255739,7 +255765,9 @@
       "cl": false,
       "order": 6013,
       "dbId": "[\"2008 LG\", \"72161\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -255835,7 +255863,9 @@
       "cl": false,
       "order": 6016,
       "dbId": "[\"2008 LG\", \"73113\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -255935,7 +255965,9 @@
       "cl": false,
       "order": 6019,
       "dbId": "[\"2008 LG\", \"74158\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -256033,7 +256065,9 @@
       "cl": false,
       "order": 6022,
       "dbId": "[\"2008 LG\", \"77104\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -256322,7 +256356,9 @@
       "cl": false,
       "order": 6031,
       "dbId": "[\"2008 LG\", \"94132\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -256387,7 +256423,9 @@
       "cl": false,
       "order": 6033,
       "dbId": "[\"2008 LG\", \"98144\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "철통 보안"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -256454,7 +256492,9 @@
       "cl": false,
       "order": 6035,
       "dbId": "[\"2008 LG\", \"98538\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -256538,7 +256578,9 @@
       "power": 0,
       "order": 6037,
       "dbId": "[\"2008 LG\", \"77147\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -256632,7 +256674,9 @@
       "power": 0,
       "order": 6039,
       "dbId": "[\"2008 LG\", \"73166\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -256945,7 +256989,9 @@
       "power": 0,
       "order": 6045,
       "dbId": "[\"2008 LG\", \"70121\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -256992,7 +257038,9 @@
       "power": 0,
       "order": 6046,
       "dbId": "[\"2008 LG\", \"97815\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -257185,7 +257233,9 @@
       "power": 0,
       "order": 6050,
       "dbId": "[\"2008 LG\", \"74160\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -257467,7 +257517,9 @@
       "power": 0,
       "order": 6056,
       "dbId": "[\"2008 LG\", \"78164\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -257532,7 +257584,9 @@
       "cl": false,
       "order": 6058,
       "dbId": "[\"2008 두산\", \"70240\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -257564,7 +257618,9 @@
       "cl": false,
       "order": 6059,
       "dbId": "[\"2008 두산\", \"71260\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -257663,7 +257719,9 @@
       "cl": false,
       "order": 6062,
       "dbId": "[\"2008 두산\", \"72220\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -257827,7 +257885,9 @@
       "cl": false,
       "order": 6067,
       "dbId": "[\"2008 두산\", \"74206\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -258253,7 +258313,9 @@
       "power": 0,
       "order": 6079,
       "dbId": "[\"2008 두산\", \"71260\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -258300,7 +258362,9 @@
       "power": 0,
       "order": 6080,
       "dbId": "[\"2008 두산\", \"77251\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -258441,7 +258505,9 @@
       "power": 0,
       "order": 6083,
       "dbId": "[\"2008 두산\", \"71255\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -258535,7 +258601,9 @@
       "power": 0,
       "order": 6085,
       "dbId": "[\"2008 두산\", \"73241\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -258770,7 +258838,9 @@
       "power": 0,
       "order": 6090,
       "dbId": "[\"2008 두산\", \"78243\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -258916,7 +258986,9 @@
       "power": 0,
       "order": 6093,
       "dbId": "[\"2008 두산\", \"77211\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "조핑크"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -259356,7 +259428,9 @@
       "cl": false,
       "order": 6104,
       "dbId": "[\"2008 롯데\", \"73513\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -259522,7 +259596,9 @@
       "cl": false,
       "order": 6109,
       "dbId": "[\"2008 롯데\", \"75566\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -259555,7 +259631,9 @@
       "cl": false,
       "order": 6110,
       "dbId": "[\"2008 롯데\", \"76509\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -259587,7 +259665,9 @@
       "cl": false,
       "order": 6111,
       "dbId": "[\"2008 롯데\", \"77532\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -259687,7 +259767,10 @@
       "cl": false,
       "order": 6114,
       "dbId": "[\"2008 롯데\", \"78595\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "배드볼 히터",
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -259888,7 +259971,9 @@
       "cl": false,
       "order": 6120,
       "dbId": "[\"2008 롯데\", \"99543\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -259940,7 +260025,9 @@
       "power": 0,
       "order": 6121,
       "dbId": "[\"2008 롯데\", \"97571\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -260192,7 +260279,9 @@
       "power": 0,
       "order": 6126,
       "dbId": "[\"2008 롯데\", \"75537\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -260239,7 +260328,9 @@
       "power": 0,
       "order": 6127,
       "dbId": "[\"2008 롯데\", \"70615\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -260286,7 +260377,9 @@
       "power": 0,
       "order": 6128,
       "dbId": "[\"2008 롯데\", \"90687\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -260684,7 +260777,9 @@
       "power": 0,
       "order": 6136,
       "dbId": "[\"2008 롯데\", \"77517\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -260905,7 +261000,9 @@
       "cl": false,
       "order": 6141,
       "dbId": "[\"2008 삼성\", \"70224\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -260938,7 +261035,9 @@
       "cl": false,
       "order": 6142,
       "dbId": "[\"2008 삼성\", \"71432\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -261066,7 +261165,10 @@
       "cl": false,
       "order": 6146,
       "dbId": "[\"2008 삼성\", \"72443\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이",
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -261164,7 +261266,9 @@
       "cl": false,
       "order": 6149,
       "dbId": "[\"2008 삼성\", \"74465\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -261487,7 +261591,9 @@
       "cl": false,
       "order": 6159,
       "dbId": "[\"2008 삼성\", \"93410\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -261554,7 +261660,9 @@
       "cl": false,
       "order": 6161,
       "dbId": "[\"2008 삼성\", \"95409\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "지명수비"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -261829,7 +261937,8 @@
       "order": 6168,
       "dbId": "[\"2008 삼성\", \"96462\", \"P\"]",
       "dbTraits": [
-        "JOKKA"
+        "JOKKA",
+        "12-6"
       ],
       "dbTraitsExact": false
     },
@@ -262046,7 +262155,8 @@
       "order": 6172,
       "dbId": "[\"2008 삼성\", \"72463\", \"P\"]",
       "dbTraits": [
-        "JOKKA"
+        "JOKKA",
+        "파이널보스"
       ],
       "dbTraitsExact": false
     },
@@ -262388,7 +262498,9 @@
       "power": 0,
       "order": 6179,
       "dbId": "[\"2008 삼성\", \"78431\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -262488,7 +262600,8 @@
       "order": 6181,
       "dbId": "[\"2008 삼성\", \"99445\", \"P\"]",
       "dbTraits": [
-        "JOKKA"
+        "JOKKA",
+        "슬러브?"
       ],
       "dbTraitsExact": false,
       "arm": "side"
@@ -262859,7 +262972,9 @@
       "cl": false,
       "order": 6190,
       "dbId": "[\"2008 우리\", \"71835\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -262923,7 +263038,9 @@
       "cl": false,
       "order": 6192,
       "dbId": "[\"2008 우리\", \"72312\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "통솔력"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -262988,7 +263105,9 @@
       "cl": false,
       "order": 6194,
       "dbId": "[\"2008 우리\", \"72325\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -263381,7 +263500,8 @@
       "order": 6206,
       "dbId": "[\"2008 우리\", \"76325\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "거포"
       ],
       "dbTraitsExact": false
     },
@@ -263607,7 +263727,9 @@
       "cl": false,
       "order": 6213,
       "dbId": "[\"2008 우리\", \"91511\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -263673,7 +263795,9 @@
       "cl": false,
       "order": 6215,
       "dbId": "[\"2008 우리\", \"96761\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -263706,7 +263830,9 @@
       "cl": false,
       "order": 6216,
       "dbId": "[\"2008 우리\", \"97300\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대주자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -264074,7 +264200,9 @@
       "power": 0,
       "order": 6224,
       "dbId": "[\"2008 우리\", \"99314\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -264121,7 +264249,9 @@
       "power": 0,
       "order": 6225,
       "dbId": "[\"2008 우리\", \"76357\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -264172,7 +264302,9 @@
       "power": 0,
       "order": 6226,
       "dbId": "[\"2008 우리\", \"94364\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -264219,7 +264351,9 @@
       "power": 0,
       "order": 6227,
       "dbId": "[\"2008 우리\", \"78333\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -264360,7 +264494,9 @@
       "power": 0,
       "order": 6230,
       "dbId": "[\"2008 우리\", \"70349\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -264407,7 +264543,9 @@
       "power": 0,
       "order": 6231,
       "dbId": "[\"2008 우리\", \"73343\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -264769,7 +264907,9 @@
       "cl": false,
       "order": 6239,
       "dbId": "[\"2008 한화\", \"70756\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -264967,7 +265107,9 @@
       "cl": false,
       "order": 6245,
       "dbId": "[\"2008 한화\", \"75705\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -265127,7 +265269,9 @@
       "cl": false,
       "order": 6250,
       "dbId": "[\"2008 한화\", \"76743\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -265160,7 +265304,9 @@
       "cl": false,
       "order": 6251,
       "dbId": "[\"2008 한화\", \"76746\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -265256,7 +265402,9 @@
       "cl": false,
       "order": 6254,
       "dbId": "[\"2008 한화\", \"78725\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -265288,7 +265436,9 @@
       "cl": false,
       "order": 6255,
       "dbId": "[\"2008 한화\", \"78726\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -265516,7 +265666,9 @@
       "cl": false,
       "order": 6262,
       "dbId": "[\"2008 한화\", \"96734\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -265720,7 +265872,9 @@
       "power": 0,
       "order": 6267,
       "dbId": "[\"2008 한화\", \"78726\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -265876,7 +266030,9 @@
       "power": 0,
       "order": 6270,
       "dbId": "[\"2008 한화\", \"72749\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -266184,7 +266340,9 @@
       "power": 0,
       "order": 6276,
       "dbId": "[\"2008 한화\", \"93715\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -266434,7 +266592,9 @@
       "power": 0,
       "order": 6281,
       "dbId": "[\"2008 한화\", \"78760\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -266481,7 +266641,9 @@
       "power": 0,
       "order": 6282,
       "dbId": "[\"2008 한화\", \"90315\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -266654,7 +266816,10 @@
       "cl": false,
       "order": 6286,
       "dbId": "[\"2009 LG\", \"72133\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개",
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -266718,7 +266883,9 @@
       "cl": false,
       "order": 6288,
       "dbId": "[\"2009 LG\", \"72161\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -266814,7 +266981,9 @@
       "cl": false,
       "order": 6291,
       "dbId": "[\"2009 LG\", \"73113\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -266946,7 +267115,10 @@
       "cl": false,
       "order": 6295,
       "dbId": "[\"2009 LG\", \"74158\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕",
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -267397,7 +267569,9 @@
       "cl": false,
       "order": 6309,
       "dbId": "[\"2009 LG\", \"95158\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "지명수비"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -267429,7 +267603,9 @@
       "cl": false,
       "order": 6310,
       "dbId": "[\"2009 LG\", \"98144\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "철통 보안"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -267528,7 +267704,9 @@
       "cl": false,
       "order": 6313,
       "dbId": "[\"2009 LG\", \"99606\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -267614,7 +267792,9 @@
       "power": 0,
       "order": 6315,
       "dbId": "[\"2009 LG\", \"77147\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -267765,7 +267945,9 @@
       "power": 0,
       "order": 6318,
       "dbId": "[\"2009 LG\", \"72216\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -267869,7 +268051,9 @@
       "power": 0,
       "order": 6320,
       "dbId": "[\"2009 LG\", \"94228\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -267916,7 +268100,9 @@
       "power": 0,
       "order": 6321,
       "dbId": "[\"2009 LG\", \"97815\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -268214,7 +268400,9 @@
       "power": 0,
       "order": 6327,
       "dbId": "[\"2009 LG\", \"70121\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -268360,7 +268548,9 @@
       "power": 0,
       "order": 6330,
       "dbId": "[\"2009 LG\", \"79156\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -268613,7 +268803,9 @@
       "cl": false,
       "order": 6336,
       "dbId": "[\"2009 두산\", \"71552\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -268778,7 +268970,9 @@
       "cl": false,
       "order": 6341,
       "dbId": "[\"2009 두산\", \"73213\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -268941,7 +269135,9 @@
       "cl": false,
       "order": 6346,
       "dbId": "[\"2009 두산\", \"75566\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -268974,7 +269170,9 @@
       "cl": false,
       "order": 6347,
       "dbId": "[\"2009 두산\", \"76249\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -269204,7 +269402,8 @@
       "order": 6354,
       "dbId": "[\"2009 두산\", \"98218\", \"B\"]",
       "dbTraits": [
-        "두목곰"
+        "두목곰",
+        "자석 몸"
       ],
       "dbTraitsExact": false
     },
@@ -269363,7 +269562,9 @@
       "power": 0,
       "order": 6358,
       "dbId": "[\"2009 두산\", \"77251\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -269410,7 +269611,9 @@
       "power": 0,
       "order": 6359,
       "dbId": "[\"2009 두산\", \"71260\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -269519,7 +269722,9 @@
       "power": 0,
       "order": 6361,
       "dbId": "[\"2009 두산\", \"78248\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -269566,7 +269771,9 @@
       "power": 0,
       "order": 6362,
       "dbId": "[\"2009 두산\", \"71255\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -269613,7 +269820,9 @@
       "power": 0,
       "order": 6363,
       "dbId": "[\"2009 두산\", \"73241\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "조핑크"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -269853,7 +270062,9 @@
       "power": 0,
       "order": 6368,
       "dbId": "[\"2009 두산\", \"71715\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -270514,7 +270725,9 @@
       "cl": false,
       "order": 6384,
       "dbId": "[\"2009 롯데\", \"73513\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -270582,7 +270795,9 @@
       "cl": false,
       "order": 6386,
       "dbId": "[\"2009 롯데\", \"73563\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -270846,7 +271061,10 @@
       "cl": false,
       "order": 6394,
       "dbId": "[\"2009 롯데\", \"78595\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "배드볼 히터",
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -271039,7 +271257,9 @@
       "cl": false,
       "order": 6400,
       "dbId": "[\"2009 롯데\", \"99222\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -271074,7 +271294,9 @@
       "cl": false,
       "order": 6401,
       "dbId": "[\"2009 롯데\", \"99543\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -271121,7 +271343,9 @@
       "power": 0,
       "order": 6402,
       "dbId": "[\"2009 롯데\", \"75537\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -271277,7 +271501,9 @@
       "power": 0,
       "order": 6405,
       "dbId": "[\"2009 롯데\", \"97541\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -271371,7 +271597,9 @@
       "power": 0,
       "order": 6407,
       "dbId": "[\"2009 롯데\", \"98521\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -271620,7 +271848,9 @@
       "power": 0,
       "order": 6412,
       "dbId": "[\"2009 롯데\", \"72551\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -271771,7 +272001,9 @@
       "power": 0,
       "order": 6415,
       "dbId": "[\"2009 롯데\", \"77563\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -272101,7 +272333,9 @@
       "cl": false,
       "order": 6422,
       "dbId": "[\"2009 삼성\", \"70224\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -272134,7 +272368,9 @@
       "cl": false,
       "order": 6423,
       "dbId": "[\"2009 삼성\", \"71432\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -272166,7 +272402,9 @@
       "cl": false,
       "order": 6424,
       "dbId": "[\"2009 삼성\", \"71504\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "지명수비"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -272230,7 +272468,9 @@
       "cl": false,
       "order": 6426,
       "dbId": "[\"2009 삼성\", \"72443\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -272360,7 +272600,10 @@
       "cl": false,
       "order": 6430,
       "dbId": "[\"2009 삼성\", \"74465\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파",
+        "자석 몸"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -272490,7 +272733,9 @@
       "cl": false,
       "order": 6434,
       "dbId": "[\"2009 삼성\", \"78458\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -272652,7 +272897,9 @@
       "cl": false,
       "order": 6439,
       "dbId": "[\"2009 삼성\", \"93410\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -272718,7 +272965,9 @@
       "cl": false,
       "order": 6441,
       "dbId": "[\"2009 삼성\", \"96307\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -272871,7 +273120,9 @@
       "power": 0,
       "order": 6445,
       "dbId": "[\"2009 삼성\", \"74454\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -272966,7 +273217,8 @@
       "order": 6447,
       "dbId": "[\"2009 삼성\", \"72447\", \"P\"]",
       "dbTraits": [
-        "JOKKA"
+        "JOKKA",
+        "파이널보스"
       ],
       "dbTraitsExact": false
     },
@@ -273177,7 +273429,9 @@
       "power": 0,
       "order": 6451,
       "dbId": "[\"2009 삼성\", \"79430\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -273765,7 +274019,9 @@
       "power": 0,
       "order": 6463,
       "dbId": "[\"2009 삼성\", \"72454\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -274104,7 +274360,9 @@
       "cl": false,
       "order": 6473,
       "dbId": "[\"2009 한화\", \"76743\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -274137,7 +274395,10 @@
       "cl": false,
       "order": 6474,
       "dbId": "[\"2009 한화\", \"76746\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕",
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -274330,7 +274591,9 @@
       "cl": false,
       "order": 6480,
       "dbId": "[\"2009 한화\", \"78756\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -274523,7 +274786,9 @@
       "cl": false,
       "order": 6486,
       "dbId": "[\"2009 한화\", \"91523\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -274555,7 +274820,9 @@
       "cl": false,
       "order": 6487,
       "dbId": "[\"2009 한화\", \"93225\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "통솔력"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -274587,7 +274854,9 @@
       "cl": false,
       "order": 6488,
       "dbId": "[\"2009 한화\", \"96734\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -274620,7 +274889,9 @@
       "cl": false,
       "order": 6489,
       "dbId": "[\"2009 한화\", \"98420\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -274874,7 +275145,9 @@
       "power": 0,
       "order": 6494,
       "dbId": "[\"2009 한화\", \"78726\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -275025,7 +275298,9 @@
       "power": 0,
       "order": 6497,
       "dbId": "[\"2009 한화\", \"79758\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -275072,7 +275347,9 @@
       "power": 0,
       "order": 6498,
       "dbId": "[\"2009 한화\", \"93715\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -275459,7 +275736,9 @@
       "power": 0,
       "order": 6506,
       "dbId": "[\"2009 한화\", \"99737\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -275558,7 +275837,9 @@
       "power": 0,
       "order": 6508,
       "dbId": "[\"2009 한화\", \"94330\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -275918,7 +276199,9 @@
       "cl": false,
       "order": 6518,
       "dbId": "[\"2009 히어로즈\", \"73324\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "거포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -276084,7 +276367,9 @@
       "cl": false,
       "order": 6523,
       "dbId": "[\"2009 히어로즈\", \"76313\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -276149,7 +276434,8 @@
       "order": 6525,
       "dbId": "[\"2009 히어로즈\", \"76325\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "거포"
       ],
       "dbTraitsExact": false
     },
@@ -276247,7 +276533,9 @@
       "cl": false,
       "order": 6528,
       "dbId": "[\"2009 히어로즈\", \"78725\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -276409,7 +276697,9 @@
       "cl": false,
       "order": 6533,
       "dbId": "[\"2009 히어로즈\", \"94310\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -276442,7 +276732,10 @@
       "cl": false,
       "order": 6534,
       "dbId": "[\"2009 히어로즈\", \"96761\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이",
+        "자석 몸"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -276475,7 +276768,9 @@
       "cl": false,
       "order": 6535,
       "dbId": "[\"2009 히어로즈\", \"97300\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대주자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -276554,7 +276849,9 @@
       "power": 0,
       "order": 6537,
       "dbId": "[\"2009 히어로즈\", \"76329\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -276601,7 +276898,9 @@
       "power": 0,
       "order": 6538,
       "dbId": "[\"2009 히어로즈\", \"97423\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -276752,7 +277051,9 @@
       "power": 0,
       "order": 6541,
       "dbId": "[\"2009 히어로즈\", \"99314\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -276962,7 +277263,9 @@
       "power": 0,
       "order": 6545,
       "dbId": "[\"2009 히어로즈\", \"70323\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -277250,7 +277553,9 @@
       "power": 0,
       "order": 6551,
       "dbId": "[\"2009 히어로즈\", \"76357\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -277786,7 +278091,9 @@
       "cl": false,
       "order": 6565,
       "dbId": "[\"2010 KIA\", \"71207\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -277819,7 +278126,9 @@
       "cl": false,
       "order": 6566,
       "dbId": "[\"2010 KIA\", \"72559\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -277852,7 +278161,9 @@
       "cl": false,
       "order": 6567,
       "dbId": "[\"2010 KIA\", \"72606\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -277982,7 +278293,9 @@
       "cl": false,
       "order": 6571,
       "dbId": "[\"2010 KIA\", \"74163\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -278081,7 +278394,9 @@
       "dbId": "[\"2010 KIA\", \"77623\", \"B\"]",
       "dbTraits": [
         "CK포",
-        "형저메"
+        "형저메",
+        "거포",
+        "득점권의악마"
       ],
       "dbTraitsExact": false
     },
@@ -278115,7 +278430,9 @@
       "cl": false,
       "order": 6575,
       "dbId": "[\"2010 KIA\", \"78603\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -278219,7 +278536,9 @@
       "cl": false,
       "order": 6578,
       "dbId": "[\"2010 KIA\", \"78765\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -278251,7 +278570,9 @@
       "cl": false,
       "order": 6579,
       "dbId": "[\"2010 KIA\", \"79608\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "배드볼 히터"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -278507,7 +278828,9 @@
       "power": 0,
       "order": 6585,
       "dbId": "[\"2010 KIA\", \"78640\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -278554,7 +278877,9 @@
       "power": 0,
       "order": 6586,
       "dbId": "[\"2010 KIA\", \"75620\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -278696,7 +279021,9 @@
       "power": 0,
       "order": 6589,
       "dbId": "[\"2010 KIA\", \"99639\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -278791,7 +279118,9 @@
       "power": 0,
       "order": 6591,
       "dbId": "[\"2010 KIA\", \"75668\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -278895,7 +279224,9 @@
       "power": 0,
       "order": 6593,
       "dbId": "[\"2010 KIA\", \"73657\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -279036,7 +279367,9 @@
       "power": 0,
       "order": 6596,
       "dbId": "[\"2010 KIA\", \"79760\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -279355,7 +279688,9 @@
       "cl": false,
       "order": 6603,
       "dbId": "[\"2010 LG\", \"60100\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -279387,7 +279722,9 @@
       "cl": false,
       "order": 6604,
       "dbId": "[\"2010 LG\", \"72133\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -279451,7 +279788,9 @@
       "cl": false,
       "order": 6606,
       "dbId": "[\"2010 LG\", \"73113\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -279520,7 +279859,8 @@
       "order": 6608,
       "dbId": "[\"2010 LG\", \"73342\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "기분파"
       ],
       "dbTraitsExact": false
     },
@@ -279619,7 +279959,9 @@
       "cl": false,
       "order": 6611,
       "dbId": "[\"2010 LG\", \"74158\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -279686,7 +280028,9 @@
       "cl": false,
       "order": 6613,
       "dbId": "[\"2010 LG\", \"76100\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -279878,7 +280222,9 @@
       "cl": false,
       "order": 6619,
       "dbId": "[\"2010 LG\", \"79109\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -280010,7 +280356,9 @@
       "cl": false,
       "order": 6623,
       "dbId": "[\"2010 LG\", \"97109\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -280042,7 +280390,10 @@
       "cl": false,
       "order": 6624,
       "dbId": "[\"2010 LG\", \"98144\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "철통 보안",
+        "통솔력"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -280192,7 +280543,9 @@
       "power": 0,
       "order": 6628,
       "dbId": "[\"2010 LG\", \"77147\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -280239,7 +280592,9 @@
       "power": 0,
       "order": 6629,
       "dbId": "[\"2010 LG\", \"70142\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -280380,7 +280735,9 @@
       "power": 0,
       "order": 6632,
       "dbId": "[\"2010 LG\", \"60156\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -280427,7 +280784,9 @@
       "power": 0,
       "order": 6633,
       "dbId": "[\"2010 LG\", \"96720\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -280474,7 +280833,9 @@
       "power": 0,
       "order": 6634,
       "dbId": "[\"2010 LG\", \"97815\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -280568,7 +280929,9 @@
       "power": 0,
       "order": 6636,
       "dbId": "[\"2010 LG\", \"76119\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -281231,7 +281594,9 @@
       "cl": false,
       "order": 6651,
       "dbId": "[\"2010 넥센\", \"71347\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -281363,7 +281728,9 @@
       "cl": false,
       "order": 6655,
       "dbId": "[\"2010 넥센\", \"72313\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -281396,7 +281763,9 @@
       "cl": false,
       "order": 6656,
       "dbId": "[\"2010 넥센\", \"72325\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -281461,7 +281830,8 @@
       "order": 6658,
       "dbId": "[\"2010 넥센\", \"74339\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "200"
       ],
       "dbTraitsExact": false
     },
@@ -281623,7 +281993,8 @@
       "order": 6663,
       "dbId": "[\"2010 넥센\", \"76325\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "거포"
       ],
       "dbTraitsExact": false
     },
@@ -281721,7 +282092,9 @@
       "cl": false,
       "order": 6666,
       "dbId": "[\"2010 넥센\", \"78725\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -281851,7 +282224,9 @@
       "cl": false,
       "order": 6670,
       "dbId": "[\"2010 넥센\", \"94310\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -281917,7 +282292,9 @@
       "cl": false,
       "order": 6672,
       "dbId": "[\"2010 넥센\", \"97300\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대주자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -282043,7 +282420,9 @@
       "power": 0,
       "order": 6675,
       "dbId": "[\"2010 넥센\", \"75321\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -282184,7 +282563,9 @@
       "power": 0,
       "order": 6678,
       "dbId": "[\"2010 넥센\", \"99314\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -282330,7 +282711,9 @@
       "power": 0,
       "order": 6681,
       "dbId": "[\"2010 넥센\", \"70345\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -282472,7 +282855,9 @@
       "power": 0,
       "order": 6684,
       "dbId": "[\"2010 넥센\", \"74359\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -282519,7 +282904,9 @@
       "power": 0,
       "order": 6685,
       "dbId": "[\"2010 넥센\", \"70349\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -282853,7 +283240,9 @@
       "power": 0,
       "order": 6692,
       "dbId": "[\"2010 넥센\", \"72333\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -282997,7 +283386,9 @@
       "cl": false,
       "order": 6696,
       "dbId": "[\"2010 두산\", \"71552\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -283095,7 +283486,9 @@
       "cl": false,
       "order": 6699,
       "dbId": "[\"2010 두산\", \"73136\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -283127,7 +283520,9 @@
       "cl": false,
       "order": 6700,
       "dbId": "[\"2010 두산\", \"73213\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -283159,7 +283554,9 @@
       "cl": false,
       "order": 6701,
       "dbId": "[\"2010 두산\", \"73248\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -283191,7 +283588,9 @@
       "cl": false,
       "order": 6702,
       "dbId": "[\"2010 두산\", \"73339\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -283288,7 +283687,9 @@
       "cl": false,
       "order": 6705,
       "dbId": "[\"2010 두산\", \"75566\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -283321,7 +283722,8 @@
       "order": 6706,
       "dbId": "[\"2010 두산\", \"76232\", \"B\"]",
       "dbTraits": [
-        "자려고누웠는데"
+        "자려고누웠는데",
+        "통솔력"
       ],
       "dbTraitsExact": false
     },
@@ -283387,7 +283789,10 @@
       "cl": false,
       "order": 6708,
       "dbId": "[\"2010 두산\", \"76290\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕",
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -283419,7 +283824,9 @@
       "cl": false,
       "order": 6709,
       "dbId": "[\"2010 두산\", \"77211\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "조핑크"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -283583,7 +283990,8 @@
       "order": 6714,
       "dbId": "[\"2010 두산\", \"98218\", \"B\"]",
       "dbTraits": [
-        "두목곰"
+        "두목곰",
+        "자석 몸"
       ],
       "dbTraitsExact": false
     },
@@ -283710,7 +284118,9 @@
       "power": 0,
       "order": 6717,
       "dbId": "[\"2010 두산\", \"78232\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -283757,7 +284167,9 @@
       "power": 0,
       "order": 6718,
       "dbId": "[\"2010 두산\", \"73241\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -283908,7 +284320,9 @@
       "power": 0,
       "order": 6721,
       "dbId": "[\"2010 두산\", \"78248\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -283960,7 +284374,9 @@
       "power": 0,
       "order": 6722,
       "dbId": "[\"2010 두산\", \"77211\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "조핑크"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -284116,7 +284532,9 @@
       "power": 0,
       "order": 6725,
       "dbId": "[\"2010 두산\", \"73248\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -284697,7 +285115,9 @@
       "cl": false,
       "order": 6738,
       "dbId": "[\"2010 한화\", \"70240\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -284794,7 +285214,9 @@
       "cl": false,
       "order": 6741,
       "dbId": "[\"2010 한화\", \"72139\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -284827,7 +285249,9 @@
       "cl": false,
       "order": 6742,
       "dbId": "[\"2010 한화\", \"72860\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -284891,7 +285315,10 @@
       "cl": false,
       "order": 6744,
       "dbId": "[\"2010 한화\", \"74729\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개",
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -284955,7 +285382,9 @@
       "cl": false,
       "order": 6746,
       "dbId": "[\"2010 한화\", \"75706\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -285084,7 +285513,9 @@
       "cl": false,
       "order": 6750,
       "dbId": "[\"2010 한화\", \"76746\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -285536,7 +285967,9 @@
       "cl": false,
       "order": 6764,
       "dbId": "[\"2010 한화\", \"98420\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -285568,7 +286001,9 @@
       "cl": false,
       "order": 6765,
       "dbId": "[\"2010 한화\", \"98742\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "통솔력"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -285780,7 +286215,9 @@
       "power": 0,
       "order": 6769,
       "dbId": "[\"2010 한화\", \"99737\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -285832,7 +286269,9 @@
       "power": 0,
       "order": 6770,
       "dbId": "[\"2010 한화\", \"73750\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -286327,7 +286766,9 @@
       "power": 0,
       "order": 6780,
       "dbId": "[\"2010 한화\", \"74731\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -286379,7 +286820,9 @@
       "power": 0,
       "order": 6781,
       "dbId": "[\"2010 한화\", \"79764\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -286733,7 +287176,9 @@
       "cl": false,
       "order": 6790,
       "dbId": "[\"2011 KIA\", \"61652\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -286830,7 +287275,8 @@
       "order": 6793,
       "dbId": "[\"2011 KIA\", \"70646\", \"B\"]",
       "dbTraits": [
-        "CK포"
+        "CK포",
+        "거포"
       ],
       "dbTraitsExact": false
     },
@@ -286962,7 +287408,9 @@
       "cl": false,
       "order": 6797,
       "dbId": "[\"2011 KIA\", \"72559\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -286995,7 +287443,9 @@
       "cl": false,
       "order": 6798,
       "dbId": "[\"2011 KIA\", \"72606\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -287093,7 +287543,9 @@
       "cl": false,
       "order": 6801,
       "dbId": "[\"2011 KIA\", \"74163\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -287260,7 +287712,9 @@
       "cl": false,
       "order": 6806,
       "dbId": "[\"2011 KIA\", \"78603\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -287361,7 +287815,9 @@
       "cl": false,
       "order": 6809,
       "dbId": "[\"2011 KIA\", \"79608\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "배드볼 히터"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -287399,7 +287855,8 @@
       "order": 6810,
       "dbId": "[\"2011 KIA\", \"93607\", \"B\"]",
       "dbTraits": [
-        "바람의아들"
+        "바람의아들",
+        "대도"
       ],
       "dbTraitsExact": false
     },
@@ -287447,7 +287904,9 @@
       "power": 0,
       "order": 6811,
       "dbId": "[\"2011 KIA\", \"75620\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -287494,7 +287953,9 @@
       "power": 0,
       "order": 6812,
       "dbId": "[\"2011 KIA\", \"79644\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이어볼러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -287593,7 +288054,9 @@
       "power": 0,
       "order": 6814,
       "dbId": "[\"2011 KIA\", \"78640\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -287640,7 +288103,9 @@
       "power": 0,
       "order": 6815,
       "dbId": "[\"2011 KIA\", \"76639\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -287742,7 +288207,9 @@
       "power": 0,
       "order": 6817,
       "dbId": "[\"2011 KIA\", \"60636\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -288035,7 +288502,9 @@
       "power": 0,
       "order": 6823,
       "dbId": "[\"2011 KIA\", \"75668\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -288503,7 +288972,9 @@
       "cl": false,
       "order": 6834,
       "dbId": "[\"2011 LG\", \"61114\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -288535,7 +289006,9 @@
       "cl": false,
       "order": 6835,
       "dbId": "[\"2011 LG\", \"72133\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -288599,7 +289072,9 @@
       "cl": false,
       "order": 6837,
       "dbId": "[\"2011 LG\", \"73153\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -288633,7 +289108,9 @@
       "cl": false,
       "order": 6838,
       "dbId": "[\"2011 LG\", \"73342\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -288667,7 +289144,9 @@
       "cl": false,
       "order": 6839,
       "dbId": "[\"2011 LG\", \"73606\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -288797,7 +289276,10 @@
       "cl": false,
       "order": 6843,
       "dbId": "[\"2011 LG\", \"76100\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200",
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -289088,7 +289570,10 @@
       "cl": false,
       "order": 6852,
       "dbId": "[\"2011 LG\", \"97109\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200",
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -289120,7 +289605,9 @@
       "cl": false,
       "order": 6853,
       "dbId": "[\"2011 LG\", \"98144\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "철통 보안"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -289184,7 +289671,9 @@
       "cl": false,
       "order": 6855,
       "dbId": "[\"2011 LG\", \"99606\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -289265,7 +289754,9 @@
       "power": 0,
       "order": 6857,
       "dbId": "[\"2011 LG\", \"61154\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -289414,7 +289905,9 @@
       "power": 0,
       "order": 6860,
       "dbId": "[\"2011 LG\", \"99314\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -289607,7 +290100,9 @@
       "power": 0,
       "order": 6864,
       "dbId": "[\"2011 LG\", \"79138\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -289701,7 +290196,9 @@
       "power": 0,
       "order": 6866,
       "dbId": "[\"2011 LG\", \"96720\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -289857,7 +290354,9 @@
       "power": 0,
       "order": 6869,
       "dbId": "[\"2011 LG\", \"60140\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -290291,7 +290790,9 @@
       "cl": false,
       "order": 6879,
       "dbId": "[\"2011 넥센\", \"61332\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -290324,7 +290825,9 @@
       "cl": false,
       "order": 6880,
       "dbId": "[\"2011 넥센\", \"61353\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -290487,7 +290990,9 @@
       "cl": false,
       "order": 6885,
       "dbId": "[\"2011 넥센\", \"72303\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -290586,7 +291091,9 @@
       "cl": false,
       "order": 6888,
       "dbId": "[\"2011 넥센\", \"73306\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "지명수비"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -290651,7 +291158,8 @@
       "order": 6890,
       "dbId": "[\"2011 넥센\", \"74339\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "200"
       ],
       "dbTraitsExact": false
     },
@@ -290977,7 +291485,9 @@
       "cl": false,
       "order": 6900,
       "dbId": "[\"2011 넥센\", \"77564\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -291075,7 +291585,9 @@
       "cl": false,
       "order": 6903,
       "dbId": "[\"2011 넥센\", \"94310\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -291108,7 +291620,9 @@
       "cl": false,
       "order": 6904,
       "dbId": "[\"2011 넥센\", \"96761\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -291386,7 +291900,9 @@
       "power": 0,
       "order": 6910,
       "dbId": "[\"2011 넥센\", \"75321\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -291433,7 +291949,9 @@
       "power": 0,
       "order": 6911,
       "dbId": "[\"2011 넥센\", \"70345\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -291485,7 +292003,9 @@
       "power": 0,
       "order": 6912,
       "dbId": "[\"2011 넥센\", \"98330\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -291537,7 +292057,9 @@
       "power": 0,
       "order": 6913,
       "dbId": "[\"2011 넥센\", \"74359\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -291584,7 +292106,9 @@
       "power": 0,
       "order": 6914,
       "dbId": "[\"2011 넥센\", \"97541\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -291631,7 +292155,9 @@
       "power": 0,
       "order": 6915,
       "dbId": "[\"2011 넥센\", \"72749\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -292253,7 +292779,9 @@
       "cl": false,
       "order": 6929,
       "dbId": "[\"2011 두산\", \"71552\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -292383,7 +292911,9 @@
       "cl": false,
       "order": 6933,
       "dbId": "[\"2011 두산\", \"73213\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -292480,7 +293010,9 @@
       "cl": false,
       "order": 6936,
       "dbId": "[\"2011 두산\", \"74215\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -292578,7 +293110,8 @@
       "order": 6939,
       "dbId": "[\"2011 두산\", \"76232\", \"B\"]",
       "dbTraits": [
-        "자려고누웠는데"
+        "자려고누웠는데",
+        "통솔력"
       ],
       "dbTraitsExact": false
     },
@@ -292611,7 +293144,9 @@
       "cl": false,
       "order": 6940,
       "dbId": "[\"2011 두산\", \"76290\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -292710,7 +293245,8 @@
       "order": 6943,
       "dbId": "[\"2011 두산\", \"79231\", \"B\"]",
       "dbTraits": [
-        "베중정"
+        "베중정",
+        "대도"
       ],
       "dbTraitsExact": false
     },
@@ -292776,7 +293312,9 @@
       "order": 6945,
       "dbId": "[\"2011 두산\", \"98218\", \"B\"]",
       "dbTraits": [
-        "두목곰"
+        "두목곰",
+        "자석 몸",
+        "득점권의악마"
       ],
       "dbTraitsExact": false
     },
@@ -292809,7 +293347,9 @@
       "cl": false,
       "order": 6946,
       "dbId": "[\"2011 두산\", \"99507\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -292862,7 +293402,8 @@
       "order": 6947,
       "dbId": "[\"2011 두산\", \"61240\", \"P\"]",
       "dbTraits": [
-        "니느님"
+        "니느님",
+        "매덕스"
       ],
       "dbTraitsExact": false
     },
@@ -292910,7 +293451,9 @@
       "power": 0,
       "order": 6948,
       "dbId": "[\"2011 두산\", \"78232\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -293009,7 +293552,9 @@
       "power": 0,
       "order": 6950,
       "dbId": "[\"2011 두산\", \"73241\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -293150,7 +293695,9 @@
       "power": 0,
       "order": 6953,
       "dbId": "[\"2011 두산\", \"71255\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -293416,7 +293963,9 @@
       "power": 0,
       "order": 6958,
       "dbId": "[\"2011 두산\", \"77251\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -293755,7 +294304,9 @@
       "power": 0,
       "order": 6965,
       "dbId": "[\"2011 두산\", \"60255\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -293846,7 +294397,9 @@
       "cl": false,
       "order": 6967,
       "dbId": "[\"2011 롯데\", \"60523\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -293912,7 +294465,9 @@
       "cl": false,
       "order": 6969,
       "dbId": "[\"2011 롯데\", \"61554\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -294044,7 +294599,10 @@
       "cl": false,
       "order": 6973,
       "dbId": "[\"2011 롯데\", \"71564\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "거포",
+        "자석 몸"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -294142,7 +294700,9 @@
       "cl": false,
       "order": 6976,
       "dbId": "[\"2011 롯데\", \"72546\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -294308,7 +294868,9 @@
       "cl": false,
       "order": 6981,
       "dbId": "[\"2011 롯데\", \"76313\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -294438,7 +295000,9 @@
       "cl": false,
       "order": 6985,
       "dbId": "[\"2011 롯데\", \"77532\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -294471,7 +295035,9 @@
       "cl": false,
       "order": 6986,
       "dbId": "[\"2011 롯데\", \"78513\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -294568,7 +295134,9 @@
       "cl": false,
       "order": 6989,
       "dbId": "[\"2011 롯데\", \"99222\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -294655,7 +295223,9 @@
       "power": 0,
       "order": 6991,
       "dbId": "[\"2011 롯데\", \"74513\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -294868,7 +295438,9 @@
       "power": 0,
       "order": 6995,
       "dbId": "[\"2011 롯데\", \"99563\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -294915,7 +295487,9 @@
       "power": 0,
       "order": 6996,
       "dbId": "[\"2011 롯데\", \"98521\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -294963,7 +295537,9 @@
       "power": 0,
       "order": 6997,
       "dbId": "[\"2011 롯데\", \"61541\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -295010,7 +295586,9 @@
       "power": 0,
       "order": 6998,
       "dbId": "[\"2011 롯데\", \"70615\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -295313,7 +295891,9 @@
       "power": 0,
       "order": 7004,
       "dbId": "[\"2011 롯데\", \"72535\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -295800,7 +296380,9 @@
       "cl": false,
       "order": 7016,
       "dbId": "[\"2011 한화\", \"70240\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -295898,7 +296480,9 @@
       "cl": false,
       "order": 7019,
       "dbId": "[\"2011 한화\", \"72860\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -295932,7 +296516,9 @@
       "cl": false,
       "order": 7020,
       "dbId": "[\"2011 한화\", \"73703\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -295997,7 +296583,9 @@
       "cl": false,
       "order": 7022,
       "dbId": "[\"2011 한화\", \"74729\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -296030,7 +296618,9 @@
       "cl": false,
       "order": 7023,
       "dbId": "[\"2011 한화\", \"74745\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -296190,7 +296780,9 @@
       "cl": false,
       "order": 7028,
       "dbId": "[\"2011 한화\", \"76435\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -296416,7 +297008,9 @@
       "cl": false,
       "order": 7035,
       "dbId": "[\"2011 한화\", \"96610\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -296449,7 +297043,9 @@
       "cl": false,
       "order": 7036,
       "dbId": "[\"2011 한화\", \"98420\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -296596,7 +297192,8 @@
       "order": 7039,
       "dbId": "[\"2011 한화\", \"76715\", \"P\"]",
       "dbTraits": [
-        "괴물"
+        "괴물",
+        "팔색조"
       ],
       "dbTraitsExact": false
     },
@@ -296644,7 +297241,9 @@
       "power": 0,
       "order": 7040,
       "dbId": "[\"2011 한화\", \"99737\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -296691,7 +297290,9 @@
       "power": 0,
       "order": 7041,
       "dbId": "[\"2011 한화\", \"77748\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -296738,7 +297339,9 @@
       "power": 0,
       "order": 7042,
       "dbId": "[\"2011 한화\", \"60713\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -296889,7 +297492,9 @@
       "power": 0,
       "order": 7045,
       "dbId": "[\"2011 한화\", \"61727\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -297473,7 +298078,9 @@
       "power": 0,
       "order": 7057,
       "dbId": "[\"2011 한화\", \"73738\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -297570,7 +298177,9 @@
       "cl": false,
       "order": 7060,
       "dbId": "[\"2012 KIA\", \"60693\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -297797,7 +298406,8 @@
       "order": 7067,
       "dbId": "[\"2012 KIA\", \"70756\", \"B\"]",
       "dbTraits": [
-        "CK포"
+        "CK포",
+        "만루 사나이"
       ],
       "dbTraitsExact": false
     },
@@ -297862,7 +298472,10 @@
       "cl": false,
       "order": 7069,
       "dbId": "[\"2012 KIA\", \"71207\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도",
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -298094,7 +298707,9 @@
       "cl": false,
       "order": 7076,
       "dbId": "[\"2012 KIA\", \"75441\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -298229,7 +298844,9 @@
       "cl": false,
       "order": 7080,
       "dbId": "[\"2012 KIA\", \"77648\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -298262,7 +298879,9 @@
       "cl": false,
       "order": 7081,
       "dbId": "[\"2012 KIA\", \"78603\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -298328,7 +298947,9 @@
       "cl": false,
       "order": 7083,
       "dbId": "[\"2012 KIA\", \"79608\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "배드볼 히터"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -298380,7 +299001,9 @@
       "power": 0,
       "order": 7084,
       "dbId": "[\"2012 KIA\", \"78640\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -298474,7 +299097,9 @@
       "power": 0,
       "order": 7086,
       "dbId": "[\"2012 KIA\", \"75620\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -298526,7 +299151,9 @@
       "power": 0,
       "order": 7087,
       "dbId": "[\"2012 KIA\", \"62698\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -298573,7 +299200,9 @@
       "power": 0,
       "order": 7088,
       "dbId": "[\"2012 KIA\", \"72641\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -298824,7 +299453,9 @@
       "power": 0,
       "order": 7093,
       "dbId": "[\"2012 KIA\", \"90687\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -299076,7 +299707,9 @@
       "power": 0,
       "order": 7098,
       "dbId": "[\"2012 KIA\", \"76639\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -299472,7 +300105,9 @@
       "cl": false,
       "order": 7108,
       "dbId": "[\"2012 LG\", \"61197\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -299600,7 +300235,9 @@
       "cl": false,
       "order": 7112,
       "dbId": "[\"2012 LG\", \"62160\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -299664,7 +300301,9 @@
       "cl": false,
       "order": 7114,
       "dbId": "[\"2012 LG\", \"72133\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -299696,7 +300335,9 @@
       "cl": false,
       "order": 7115,
       "dbId": "[\"2012 LG\", \"73153\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -299762,7 +300403,9 @@
       "cl": false,
       "order": 7117,
       "dbId": "[\"2012 LG\", \"74158\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -299795,7 +300438,9 @@
       "cl": false,
       "order": 7118,
       "dbId": "[\"2012 LG\", \"75151\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -299828,7 +300473,9 @@
       "cl": false,
       "order": 7119,
       "dbId": "[\"2012 LG\", \"76100\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -300020,7 +300667,9 @@
       "cl": false,
       "order": 7125,
       "dbId": "[\"2012 LG\", \"79109\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -300183,7 +300832,9 @@
       "cl": false,
       "order": 7130,
       "dbId": "[\"2012 LG\", \"97109\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -300280,7 +300931,10 @@
       "cl": false,
       "order": 7133,
       "dbId": "[\"2012 LG\", \"99606\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕",
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -300408,7 +301062,9 @@
       "power": 0,
       "order": 7136,
       "dbId": "[\"2012 LG\", \"61158\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -300465,7 +301121,9 @@
       "power": 0,
       "order": 7137,
       "dbId": "[\"2012 LG\", \"76757\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -300522,7 +301180,9 @@
       "power": 0,
       "order": 7138,
       "dbId": "[\"2012 LG\", \"73117\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "이퓨스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -300575,7 +301235,9 @@
       "power": 0,
       "order": 7139,
       "dbId": "[\"2012 LG\", \"77147\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -300773,7 +301435,9 @@
       "power": 0,
       "order": 7143,
       "dbId": "[\"2012 LG\", \"71118\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -301305,7 +301969,9 @@
       "power": 0,
       "order": 7154,
       "dbId": "[\"2012 LG\", \"62160\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -301401,7 +302067,9 @@
       "cl": false,
       "order": 7157,
       "dbId": "[\"2012 넥센\", \"70312\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -301433,7 +302101,9 @@
       "cl": false,
       "order": 7158,
       "dbId": "[\"2012 넥센\", \"71347\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -301596,7 +302266,9 @@
       "cl": false,
       "order": 7163,
       "dbId": "[\"2012 넥센\", \"73136\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -301701,7 +302373,9 @@
       "cl": false,
       "order": 7166,
       "dbId": "[\"2012 넥센\", \"73543\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -301800,7 +302474,8 @@
       "order": 7169,
       "dbId": "[\"2012 넥센\", \"75125\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "거포"
       ],
       "dbTraitsExact": false
     },
@@ -301901,7 +302576,9 @@
       "order": 7172,
       "dbId": "[\"2012 넥센\", \"76325\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "거포",
+        "내야 사령관"
       ],
       "dbTraitsExact": false
     },
@@ -302032,7 +302709,9 @@
       "cl": false,
       "order": 7176,
       "dbId": "[\"2012 넥센\", \"77564\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -302066,7 +302745,8 @@
       "order": 7177,
       "dbId": "[\"2012 넥센\", \"78168\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "200"
       ],
       "dbTraitsExact": false
     },
@@ -302244,7 +302924,9 @@
       "power": 0,
       "order": 7182,
       "dbId": "[\"2012 넥센\", \"79430\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -302301,7 +302983,9 @@
       "power": 0,
       "order": 7183,
       "dbId": "[\"2012 넥센\", \"62322\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -302400,7 +303084,9 @@
       "power": 0,
       "order": 7185,
       "dbId": "[\"2012 넥센\", \"75321\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -302494,7 +303180,9 @@
       "power": 0,
       "order": 7187,
       "dbId": "[\"2012 넥센\", \"62363\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -302542,7 +303230,9 @@
       "power": 0,
       "order": 7188,
       "dbId": "[\"2012 넥센\", \"75464\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -302788,7 +303478,9 @@
       "power": 0,
       "order": 7193,
       "dbId": "[\"2012 넥센\", \"60336\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -303105,7 +303797,9 @@
       "power": 0,
       "order": 7199,
       "dbId": "[\"2012 넥센\", \"62338\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "배드볼 히터"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -303363,7 +304057,9 @@
       "cl": false,
       "order": 7206,
       "dbId": "[\"2012 두산\", \"62263\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -303396,7 +304092,9 @@
       "cl": false,
       "order": 7207,
       "dbId": "[\"2012 두산\", \"71552\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -303460,7 +304158,9 @@
       "cl": false,
       "order": 7209,
       "dbId": "[\"2012 두산\", \"73213\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -303557,7 +304257,9 @@
       "cl": false,
       "order": 7212,
       "dbId": "[\"2012 두산\", \"74215\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -303622,7 +304324,9 @@
       "cl": false,
       "order": 7214,
       "dbId": "[\"2012 두산\", \"75566\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -303655,7 +304359,8 @@
       "order": 7215,
       "dbId": "[\"2012 두산\", \"76232\", \"B\"]",
       "dbTraits": [
-        "자려고누웠는데"
+        "자려고누웠는데",
+        "통솔력"
       ],
       "dbTraitsExact": false
     },
@@ -303722,7 +304427,9 @@
       "cl": false,
       "order": 7217,
       "dbId": "[\"2012 두산\", \"76267\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -303754,7 +304461,9 @@
       "cl": false,
       "order": 7218,
       "dbId": "[\"2012 두산\", \"76290\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -304047,7 +304756,9 @@
       "cl": false,
       "order": 7227,
       "dbId": "[\"2012 두산\", \"99507\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -304100,7 +304811,8 @@
       "order": 7228,
       "dbId": "[\"2012 두산\", \"61240\", \"P\"]",
       "dbTraits": [
-        "니느님"
+        "니느님",
+        "매덕스"
       ],
       "dbTraitsExact": false
     },
@@ -304210,7 +304922,9 @@
       "power": 0,
       "order": 7230,
       "dbId": "[\"2012 두산\", \"73211\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -304304,7 +305018,9 @@
       "power": 0,
       "order": 7232,
       "dbId": "[\"2012 두산\", \"62230\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -304413,7 +305129,9 @@
       "power": 0,
       "order": 7234,
       "dbId": "[\"2012 두산\", \"78247\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -304507,7 +305225,9 @@
       "power": 0,
       "order": 7236,
       "dbId": "[\"2012 두산\", \"62263\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -304559,7 +305279,9 @@
       "power": 0,
       "order": 7237,
       "dbId": "[\"2012 두산\", \"77263\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -304663,7 +305385,9 @@
       "power": 0,
       "order": 7239,
       "dbId": "[\"2012 두산\", \"60264\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -305314,7 +306038,9 @@
       "cl": false,
       "order": 7255,
       "dbId": "[\"2012 롯데\", \"71562\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "배드볼 히터"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -305347,7 +306073,9 @@
       "cl": false,
       "order": 7256,
       "dbId": "[\"2012 롯데\", \"71565\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -305380,7 +306108,9 @@
       "cl": false,
       "order": 7257,
       "dbId": "[\"2012 롯데\", \"71815\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -305544,7 +306274,9 @@
       "cl": false,
       "order": 7262,
       "dbId": "[\"2012 롯데\", \"74540\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "통솔력"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -305577,7 +306309,9 @@
       "cl": false,
       "order": 7263,
       "dbId": "[\"2012 롯데\", \"76313\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -305707,7 +306441,9 @@
       "cl": false,
       "order": 7267,
       "dbId": "[\"2012 롯데\", \"77532\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -305740,7 +306476,9 @@
       "cl": false,
       "order": 7268,
       "dbId": "[\"2012 롯데\", \"78513\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -305870,7 +306608,9 @@
       "cl": false,
       "order": 7272,
       "dbId": "[\"2012 롯데\", \"79565\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -305984,7 +306724,9 @@
       "power": 0,
       "order": 7275,
       "dbId": "[\"2012 롯데\", \"62597\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -306150,7 +306892,9 @@
       "power": 0,
       "order": 7278,
       "dbId": "[\"2012 롯데\", \"99563\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -306197,7 +306941,9 @@
       "power": 0,
       "order": 7279,
       "dbId": "[\"2012 롯데\", \"70434\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -306291,7 +307037,9 @@
       "power": 0,
       "order": 7281,
       "dbId": "[\"2012 롯데\", \"74543\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -306490,7 +307238,9 @@
       "power": 0,
       "order": 7285,
       "dbId": "[\"2012 롯데\", \"70615\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -306583,7 +307333,9 @@
       "power": 0,
       "order": 7287,
       "dbId": "[\"2012 롯데\", \"71801\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "under"
     },
@@ -306999,7 +307751,9 @@
       "cl": false,
       "order": 7296,
       "dbId": "[\"2012 한화\", \"61727\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -307225,7 +307979,9 @@
       "cl": false,
       "order": 7303,
       "dbId": "[\"2012 한화\", \"71610\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -307258,7 +308014,10 @@
       "cl": false,
       "order": 7304,
       "dbId": "[\"2012 한화\", \"71752\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕",
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -307324,7 +308083,9 @@
       "cl": false,
       "order": 7306,
       "dbId": "[\"2012 한화\", \"72860\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -307358,7 +308119,9 @@
       "cl": false,
       "order": 7307,
       "dbId": "[\"2012 한화\", \"73703\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -307455,7 +308218,9 @@
       "cl": false,
       "order": 7310,
       "dbId": "[\"2012 한화\", \"74729\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -307487,7 +308252,9 @@
       "cl": false,
       "order": 7311,
       "dbId": "[\"2012 한화\", \"74731\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -307519,7 +308286,9 @@
       "cl": false,
       "order": 7312,
       "dbId": "[\"2012 한화\", \"74745\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -307840,7 +308609,9 @@
       "cl": false,
       "order": 7322,
       "dbId": "[\"2012 한화\", \"78756\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -307905,7 +308676,9 @@
       "cl": false,
       "order": 7324,
       "dbId": "[\"2012 한화\", \"96610\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -308028,7 +308801,8 @@
       "order": 7327,
       "dbId": "[\"2012 한화\", \"76715\", \"P\"]",
       "dbTraits": [
-        "괴물"
+        "괴물",
+        "팔색조"
       ],
       "dbTraitsExact": false
     },
@@ -308076,7 +308850,9 @@
       "power": 0,
       "order": 7328,
       "dbId": "[\"2012 한화\", \"77748\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -308170,7 +308946,9 @@
       "power": 0,
       "order": 7330,
       "dbId": "[\"2012 한화\", \"61727\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -308264,7 +309042,9 @@
       "power": 0,
       "order": 7332,
       "dbId": "[\"2012 한화\", \"60713\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -308316,7 +309096,9 @@
       "power": 0,
       "order": 7333,
       "dbId": "[\"2012 한화\", \"74731\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -308759,7 +309541,9 @@
       "power": 0,
       "order": 7342,
       "dbId": "[\"2012 한화\", \"62731\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -308979,7 +309763,9 @@
       "cl": false,
       "order": 7347,
       "dbId": "[\"2013 KIA\", \"60605\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -309012,7 +309798,9 @@
       "cl": false,
       "order": 7348,
       "dbId": "[\"2013 KIA\", \"60667\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -309045,7 +309833,9 @@
       "cl": false,
       "order": 7349,
       "dbId": "[\"2013 KIA\", \"60693\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -309430,7 +310220,8 @@
       "order": 7361,
       "dbId": "[\"2013 KIA\", \"70756\", \"B\"]",
       "dbTraits": [
-        "CK포"
+        "CK포",
+        "만루 사나이"
       ],
       "dbTraitsExact": false
     },
@@ -309528,7 +310319,9 @@
       "cl": false,
       "order": 7364,
       "dbId": "[\"2013 KIA\", \"72559\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -309727,7 +310520,8 @@
       "dbId": "[\"2013 KIA\", \"77623\", \"B\"]",
       "dbTraits": [
         "CK포",
-        "형저메"
+        "형저메",
+        "거포"
       ],
       "dbTraitsExact": false
     },
@@ -309794,7 +310588,9 @@
       "order": 7372,
       "dbId": "[\"2013 KIA\", \"78629\", \"B\"]",
       "dbTraits": [
-        "CK포"
+        "CK포",
+        "거포",
+        "자석 몸"
       ],
       "dbTraitsExact": false
     },
@@ -309859,7 +310655,9 @@
       "cl": false,
       "order": 7374,
       "dbId": "[\"2013 KIA\", \"79608\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "배드볼 히터"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -309958,7 +310756,9 @@
       "power": 0,
       "order": 7376,
       "dbId": "[\"2013 KIA\", \"72641\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -310011,7 +310811,8 @@
       "order": 7377,
       "dbId": "[\"2013 KIA\", \"77637\", \"P\"]",
       "dbTraits": [
-        "안경에이스"
+        "안경에이스",
+        "매덕스"
       ],
       "dbTraitsExact": false
     },
@@ -310059,7 +310860,9 @@
       "power": 0,
       "order": 7378,
       "dbId": "[\"2013 KIA\", \"75620\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -310304,7 +311107,9 @@
       "power": 0,
       "order": 7383,
       "dbId": "[\"2013 KIA\", \"99639\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -310498,7 +311303,9 @@
       "power": 0,
       "order": 7387,
       "dbId": "[\"2013 KIA\", \"90687\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -310785,7 +311592,9 @@
       "power": 0,
       "order": 7393,
       "dbId": "[\"2013 KIA\", \"63638\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "이퓨스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -310897,7 +311706,9 @@
       "cl": false,
       "order": 7396,
       "dbId": "[\"2013 LG\", \"61197\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -311025,7 +311836,9 @@
       "cl": false,
       "order": 7400,
       "dbId": "[\"2013 LG\", \"72133\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -311090,7 +311903,9 @@
       "cl": false,
       "order": 7402,
       "dbId": "[\"2013 LG\", \"72456\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "지명수비"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -311122,7 +311937,9 @@
       "cl": false,
       "order": 7403,
       "dbId": "[\"2013 LG\", \"73153\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -311187,7 +312004,9 @@
       "cl": false,
       "order": 7405,
       "dbId": "[\"2013 LG\", \"75151\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -311316,7 +312135,9 @@
       "cl": false,
       "order": 7409,
       "dbId": "[\"2013 LG\", \"77147\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -311444,7 +312265,9 @@
       "cl": false,
       "order": 7413,
       "dbId": "[\"2013 LG\", \"79109\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -311641,7 +312464,9 @@
       "cl": false,
       "order": 7419,
       "dbId": "[\"2013 LG\", \"99606\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -311675,7 +312500,9 @@
       "cl": false,
       "order": 7420,
       "dbId": "[\"2013 LG\", \"99810\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -311722,7 +312549,9 @@
       "power": 0,
       "order": 7421,
       "dbId": "[\"2013 LG\", \"61158\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -311779,7 +312608,9 @@
       "power": 0,
       "order": 7422,
       "dbId": "[\"2013 LG\", \"73117\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -311832,7 +312663,9 @@
       "power": 0,
       "order": 7423,
       "dbId": "[\"2013 LG\", \"77147\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -311884,7 +312717,9 @@
       "power": 0,
       "order": 7424,
       "dbId": "[\"2013 LG\", \"60140\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "이퓨스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -311989,7 +312824,9 @@
       "power": 0,
       "order": 7426,
       "dbId": "[\"2013 LG\", \"71118\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -312281,7 +313118,9 @@
       "power": 0,
       "order": 7432,
       "dbId": "[\"2013 LG\", \"94228\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -312983,7 +313822,9 @@
       "cl": false,
       "order": 7449,
       "dbId": "[\"2013 NC\", \"62931\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -313047,7 +313888,9 @@
       "cl": false,
       "order": 7451,
       "dbId": "[\"2013 NC\", \"62947\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -313177,7 +314020,9 @@
       "cl": false,
       "order": 7455,
       "dbId": "[\"2013 NC\", \"63963\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -313274,7 +314119,9 @@
       "cl": false,
       "order": 7458,
       "dbId": "[\"2013 NC\", \"72606\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -313308,7 +314155,9 @@
       "cl": false,
       "order": 7459,
       "dbId": "[\"2013 NC\", \"73306\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "지명수비"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -313471,7 +314320,9 @@
       "cl": false,
       "order": 7464,
       "dbId": "[\"2013 NC\", \"75441\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -313669,7 +314520,10 @@
       "cl": false,
       "order": 7470,
       "dbId": "[\"2013 NC\", \"94629\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이",
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -313748,7 +314602,9 @@
       "power": 0,
       "order": 7472,
       "dbId": "[\"2013 NC\", \"63939\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -313805,7 +314661,9 @@
       "power": 0,
       "order": 7473,
       "dbId": "[\"2013 NC\", \"63938\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "배트 브레이커"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -313852,7 +314710,9 @@
       "power": 0,
       "order": 7474,
       "dbId": "[\"2013 NC\", \"60263\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -313899,7 +314759,9 @@
       "power": 0,
       "order": 7475,
       "dbId": "[\"2013 NC\", \"63940\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -314050,7 +314912,9 @@
       "power": 0,
       "order": 7478,
       "dbId": "[\"2013 NC\", \"78352\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -314352,7 +315216,9 @@
       "power": 0,
       "order": 7484,
       "dbId": "[\"2013 NC\", \"63914\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315027,7 +315893,9 @@
       "cl": false,
       "order": 7501,
       "dbId": "[\"2013 SK\", \"62895\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "거포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315059,7 +315927,9 @@
       "cl": false,
       "order": 7502,
       "dbId": "[\"2013 SK\", \"70646\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "거포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315091,7 +315961,9 @@
       "cl": false,
       "order": 7503,
       "dbId": "[\"2013 SK\", \"71837\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315188,7 +316060,9 @@
       "cl": false,
       "order": 7506,
       "dbId": "[\"2013 SK\", \"71857\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315222,7 +316096,9 @@
       "cl": false,
       "order": 7507,
       "dbId": "[\"2013 SK\", \"72161\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315353,7 +316229,9 @@
       "cl": false,
       "order": 7511,
       "dbId": "[\"2013 SK\", \"75808\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315386,7 +316264,9 @@
       "order": 7512,
       "dbId": "[\"2013 SK\", \"75847\", \"B\"]",
       "dbTraits": [
-        "소년장사"
+        "소년장사",
+        "거포",
+        "자석 몸"
       ],
       "dbTraitsExact": false
     },
@@ -315614,7 +316494,9 @@
       "cl": false,
       "order": 7519,
       "dbId": "[\"2013 SK\", \"96307\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315698,7 +316580,9 @@
       "power": 0,
       "order": 7521,
       "dbId": "[\"2013 SK\", \"63810\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315745,7 +316629,9 @@
       "power": 0,
       "order": 7522,
       "dbId": "[\"2013 SK\", \"63857\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -315803,7 +316689,8 @@
       "order": 7523,
       "dbId": "[\"2013 SK\", \"74838\", \"P\"]",
       "dbTraits": [
-        "벌떼야구"
+        "벌떼야구",
+        "팔색조"
       ],
       "dbTraitsExact": false
     },
@@ -315916,7 +316803,8 @@
       "order": 7525,
       "dbId": "[\"2013 SK\", \"76858\", \"P\"]",
       "dbTraits": [
-        "벌떼야구"
+        "벌떼야구",
+        "파이널보스"
       ],
       "dbTraitsExact": false
     },
@@ -316011,7 +316899,9 @@
       "power": 0,
       "order": 7527,
       "dbId": "[\"2013 SK\", \"75250\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -316121,7 +317011,8 @@
       "order": 7529,
       "dbId": "[\"2013 SK\", \"72862\", \"P\"]",
       "dbTraits": [
-        "벌떼야구"
+        "벌떼야구",
+        "파이널보스"
       ],
       "dbTraitsExact": false
     },
@@ -316808,7 +317699,9 @@
       "cl": false,
       "order": 7544,
       "dbId": "[\"2013 넥센\", \"71347\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -316906,7 +317799,9 @@
       "cl": false,
       "order": 7547,
       "dbId": "[\"2013 넥센\", \"73136\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -316941,7 +317836,8 @@
       "order": 7548,
       "dbId": "[\"2013 넥센\", \"73342\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "기분파"
       ],
       "dbTraitsExact": false
     },
@@ -316976,7 +317872,9 @@
       "cl": false,
       "order": 7549,
       "dbId": "[\"2013 넥센\", \"73606\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -317009,7 +317907,8 @@
       "order": 7550,
       "dbId": "[\"2013 넥센\", \"74339\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "200"
       ],
       "dbTraitsExact": false
     },
@@ -317075,7 +317974,9 @@
       "order": 7552,
       "dbId": "[\"2013 넥센\", \"75125\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "거포",
+        "자석 몸"
       ],
       "dbTraitsExact": false
     },
@@ -317141,7 +318042,8 @@
       "order": 7554,
       "dbId": "[\"2013 넥센\", \"76325\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "거포"
       ],
       "dbTraitsExact": false
     },
@@ -317240,7 +318142,9 @@
       "cl": false,
       "order": 7557,
       "dbId": "[\"2013 넥센\", \"77564\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -317495,7 +318399,9 @@
       "power": 0,
       "order": 7564,
       "dbId": "[\"2013 넥센\", \"62322\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -317542,7 +318448,9 @@
       "power": 0,
       "order": 7565,
       "dbId": "[\"2013 넥센\", \"79430\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -317589,7 +318497,9 @@
       "power": 0,
       "order": 7566,
       "dbId": "[\"2013 넥센\", \"75321\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -317688,7 +318598,9 @@
       "power": 0,
       "order": 7568,
       "dbId": "[\"2013 넥센\", \"62363\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -317930,7 +318842,9 @@
       "power": 0,
       "order": 7573,
       "dbId": "[\"2013 넥센\", \"60336\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -317982,7 +318896,9 @@
       "power": 0,
       "order": 7574,
       "dbId": "[\"2013 넥센\", \"74359\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -318365,7 +319281,9 @@
       "cl": false,
       "order": 7582,
       "dbId": "[\"2013 롯데\", \"60523\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -318629,7 +319547,9 @@
       "cl": false,
       "order": 7590,
       "dbId": "[\"2013 롯데\", \"63593\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -318693,7 +319613,9 @@
       "cl": false,
       "order": 7592,
       "dbId": "[\"2013 롯데\", \"70615\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -318791,7 +319713,9 @@
       "cl": false,
       "order": 7595,
       "dbId": "[\"2013 롯데\", \"71815\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -318955,7 +319879,9 @@
       "cl": false,
       "order": 7600,
       "dbId": "[\"2013 롯데\", \"74540\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "통솔력"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -318988,7 +319914,9 @@
       "cl": false,
       "order": 7601,
       "dbId": "[\"2013 롯데\", \"76313\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -319021,7 +319949,9 @@
       "cl": false,
       "order": 7602,
       "dbId": "[\"2013 롯데\", \"76509\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -319118,7 +320048,10 @@
       "cl": false,
       "order": 7605,
       "dbId": "[\"2013 롯데\", \"77532\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이",
+        "200"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -319150,7 +320083,9 @@
       "cl": false,
       "order": 7606,
       "dbId": "[\"2013 롯데\", \"77591\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "조핑크"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -319183,7 +320118,9 @@
       "cl": false,
       "order": 7607,
       "dbId": "[\"2013 롯데\", \"78513\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -319331,7 +320268,9 @@
       "power": 0,
       "order": 7611,
       "dbId": "[\"2013 롯데\", \"62597\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -319378,7 +320317,9 @@
       "power": 0,
       "order": 7612,
       "dbId": "[\"2013 롯데\", \"77199\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -319435,7 +320376,9 @@
       "power": 0,
       "order": 7613,
       "dbId": "[\"2013 롯데\", \"77591\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "조핑크"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -319482,7 +320425,9 @@
       "power": 0,
       "order": 7614,
       "dbId": "[\"2013 롯데\", \"73226\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -319695,7 +320640,9 @@
       "power": 0,
       "order": 7618,
       "dbId": "[\"2013 롯데\", \"71801\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "under"
     },
@@ -319795,7 +320742,9 @@
       "power": 0,
       "order": 7620,
       "dbId": "[\"2013 롯데\", \"70615\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -320548,7 +321497,9 @@
       "cl": false,
       "order": 7638,
       "dbId": "[\"2013 한화\", \"63737\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -320644,7 +321595,9 @@
       "cl": false,
       "order": 7641,
       "dbId": "[\"2013 한화\", \"71610\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -320677,7 +321630,9 @@
       "cl": false,
       "order": 7642,
       "dbId": "[\"2013 한화\", \"71752\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -320710,7 +321665,9 @@
       "cl": false,
       "order": 7643,
       "dbId": "[\"2013 한화\", \"72139\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -320775,7 +321732,9 @@
       "cl": false,
       "order": 7645,
       "dbId": "[\"2013 한화\", \"72860\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -320809,7 +321768,9 @@
       "cl": false,
       "order": 7646,
       "dbId": "[\"2013 한화\", \"73703\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -320906,7 +321867,10 @@
       "cl": false,
       "order": 7649,
       "dbId": "[\"2013 한화\", \"74729\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개",
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -321324,7 +322288,9 @@
       "cl": false,
       "order": 7662,
       "dbId": "[\"2013 한화\", \"78745\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -321469,7 +322435,9 @@
       "power": 0,
       "order": 7666,
       "dbId": "[\"2013 한화\", \"63737\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -321516,7 +322484,9 @@
       "power": 0,
       "order": 7667,
       "dbId": "[\"2013 한화\", \"61727\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -321615,7 +322585,9 @@
       "power": 0,
       "order": 7669,
       "dbId": "[\"2013 한화\", \"74731\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -321709,7 +322681,9 @@
       "power": 0,
       "order": 7671,
       "dbId": "[\"2013 한화\", \"70142\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -321902,7 +322876,9 @@
       "power": 0,
       "order": 7675,
       "dbId": "[\"2013 한화\", \"79758\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -322341,7 +323317,9 @@
       "power": 0,
       "order": 7684,
       "dbId": "[\"2013 한화\", \"60764\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -322680,7 +323658,9 @@
       "cl": false,
       "order": 7694,
       "dbId": "[\"2014 KIA\", \"70410\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -322745,7 +323725,8 @@
       "order": 7696,
       "dbId": "[\"2014 KIA\", \"70756\", \"B\"]",
       "dbTraits": [
-        "CK포"
+        "CK포",
+        "만루 사나이"
       ],
       "dbTraitsExact": false
     },
@@ -322842,7 +323823,9 @@
       "cl": false,
       "order": 7699,
       "dbId": "[\"2014 KIA\", \"72303\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -322875,7 +323858,9 @@
       "cl": false,
       "order": 7700,
       "dbId": "[\"2014 KIA\", \"72559\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -322907,7 +323892,9 @@
       "cl": false,
       "order": 7701,
       "dbId": "[\"2014 KIA\", \"73153\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -323072,7 +324059,8 @@
       "order": 7706,
       "dbId": "[\"2014 KIA\", \"78629\", \"B\"]",
       "dbTraits": [
-        "CK포"
+        "CK포",
+        "거포"
       ],
       "dbTraitsExact": false
     },
@@ -323140,7 +324128,9 @@
       "cl": false,
       "order": 7708,
       "dbId": "[\"2014 KIA\", \"78765\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -323172,7 +324162,10 @@
       "cl": false,
       "order": 7709,
       "dbId": "[\"2014 KIA\", \"79608\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "배드볼 히터",
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -323225,7 +324218,8 @@
       "order": 7710,
       "dbId": "[\"2014 KIA\", \"77637\", \"P\"]",
       "dbTraits": [
-        "안경에이스"
+        "안경에이스",
+        "매덕스"
       ],
       "dbTraitsExact": false
     },
@@ -323372,7 +324366,9 @@
       "power": 0,
       "order": 7713,
       "dbId": "[\"2014 KIA\", \"64641\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -323471,7 +324467,9 @@
       "power": 0,
       "order": 7715,
       "dbId": "[\"2014 KIA\", \"97336\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -323565,7 +324563,9 @@
       "power": 0,
       "order": 7717,
       "dbId": "[\"2014 KIA\", \"71255\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -323674,7 +324674,9 @@
       "power": 0,
       "order": 7719,
       "dbId": "[\"2014 KIA\", \"62349\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -323722,7 +324724,9 @@
       "power": 0,
       "order": 7720,
       "dbId": "[\"2014 KIA\", \"64659\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -324193,7 +325197,9 @@
       "cl": false,
       "order": 7730,
       "dbId": "[\"2014 LG\", \"60100\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -324418,7 +325424,9 @@
       "cl": false,
       "order": 7737,
       "dbId": "[\"2014 LG\", \"72133\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -324483,7 +325491,9 @@
       "cl": false,
       "order": 7739,
       "dbId": "[\"2014 LG\", \"72456\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "지명수비"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -324580,7 +325590,9 @@
       "cl": false,
       "order": 7742,
       "dbId": "[\"2014 LG\", \"75151\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -324613,7 +325625,10 @@
       "cl": false,
       "order": 7743,
       "dbId": "[\"2014 LG\", \"76100\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200",
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -324773,7 +325788,9 @@
       "cl": false,
       "order": 7748,
       "dbId": "[\"2014 LG\", \"79109\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -324903,7 +325920,10 @@
       "cl": false,
       "order": 7752,
       "dbId": "[\"2014 LG\", \"97109\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200",
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -324967,7 +325987,9 @@
       "cl": false,
       "order": 7754,
       "dbId": "[\"2014 LG\", \"99606\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -325001,7 +326023,9 @@
       "cl": false,
       "order": 7755,
       "dbId": "[\"2014 LG\", \"99810\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -325048,7 +326072,9 @@
       "power": 0,
       "order": 7756,
       "dbId": "[\"2014 LG\", \"64157\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -325105,7 +326131,9 @@
       "power": 0,
       "order": 7757,
       "dbId": "[\"2014 LG\", \"73117\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -325215,7 +326243,9 @@
       "power": 0,
       "order": 7759,
       "dbId": "[\"2014 LG\", \"77147\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -325262,7 +326292,9 @@
       "power": 0,
       "order": 7760,
       "dbId": "[\"2014 LG\", \"71118\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -325579,7 +326611,9 @@
       "power": 0,
       "order": 7766,
       "dbId": "[\"2014 LG\", \"61329\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "경화수월"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -325914,7 +326948,9 @@
       "power": 0,
       "order": 7773,
       "dbId": "[\"2014 LG\", \"74139\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -326105,7 +327141,9 @@
       "cl": false,
       "order": 7778,
       "dbId": "[\"2014 NC\", \"62907\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -326234,7 +327272,9 @@
       "cl": false,
       "order": 7782,
       "dbId": "[\"2014 NC\", \"62947\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -326430,7 +327470,10 @@
       "cl": false,
       "order": 7788,
       "dbId": "[\"2014 NC\", \"64914\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이",
+        "거포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -326495,7 +327538,9 @@
       "cl": false,
       "order": 7790,
       "dbId": "[\"2014 NC\", \"73213\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -326561,7 +327606,9 @@
       "cl": false,
       "order": 7792,
       "dbId": "[\"2014 NC\", \"73339\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -326757,7 +327804,9 @@
       "cl": false,
       "order": 7798,
       "dbId": "[\"2014 NC\", \"77454\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -326822,7 +327871,9 @@
       "cl": false,
       "order": 7800,
       "dbId": "[\"2014 NC\", \"78813\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -326888,7 +327939,9 @@
       "cl": false,
       "order": 7802,
       "dbId": "[\"2014 NC\", \"94629\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -327165,7 +328218,9 @@
       "power": 0,
       "order": 7808,
       "dbId": "[\"2014 NC\", \"75867\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "조핑크"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -327217,7 +328272,9 @@
       "power": 0,
       "order": 7809,
       "dbId": "[\"2014 NC\", \"62929\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -327264,7 +328321,9 @@
       "power": 0,
       "order": 7810,
       "dbId": "[\"2014 NC\", \"76118\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -327515,7 +328574,9 @@
       "power": 0,
       "order": 7815,
       "dbId": "[\"2014 NC\", \"78248\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -327619,7 +328680,9 @@
       "power": 0,
       "order": 7817,
       "dbId": "[\"2014 NC\", \"98259\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -327718,7 +328781,9 @@
       "power": 0,
       "order": 7819,
       "dbId": "[\"2014 NC\", \"61323\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -327765,7 +328830,9 @@
       "power": 0,
       "order": 7820,
       "dbId": "[\"2014 NC\", \"72643\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -328052,7 +329119,9 @@
       "cl": false,
       "order": 7827,
       "dbId": "[\"2014 SK\", \"61893\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -328379,7 +329448,9 @@
       "cl": false,
       "order": 7837,
       "dbId": "[\"2014 SK\", \"73209\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -328412,7 +329483,9 @@
       "cl": false,
       "order": 7838,
       "dbId": "[\"2014 SK\", \"74823\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -328444,7 +329517,10 @@
       "cl": false,
       "order": 7839,
       "dbId": "[\"2014 SK\", \"74846\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이",
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -328477,7 +329553,8 @@
       "order": 7840,
       "dbId": "[\"2014 SK\", \"75847\", \"B\"]",
       "dbTraits": [
-        "소년장사"
+        "소년장사",
+        "거포"
       ],
       "dbTraitsExact": false
     },
@@ -328544,7 +329621,9 @@
       "cl": false,
       "order": 7842,
       "dbId": "[\"2014 SK\", \"76802\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "지명수비"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -328576,7 +329655,9 @@
       "cl": false,
       "order": 7843,
       "dbId": "[\"2014 SK\", \"76812\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "통솔력"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -328609,7 +329690,9 @@
       "cl": false,
       "order": 7844,
       "dbId": "[\"2014 SK\", \"76849\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -328790,7 +329873,8 @@
       "order": 7849,
       "dbId": "[\"2014 SK\", \"77829\", \"P\"]",
       "dbTraits": [
-        "인천에이스"
+        "인천에이스",
+        "파이어볼러"
       ],
       "dbTraitsExact": false
     },
@@ -329005,7 +330089,8 @@
       "order": 7853,
       "dbId": "[\"2014 SK\", \"72862\", \"P\"]",
       "dbTraits": [
-        "벌떼야구"
+        "벌떼야구",
+        "파이널보스"
       ],
       "dbTraitsExact": false
     },
@@ -329063,7 +330148,9 @@
       "power": 0,
       "order": 7854,
       "dbId": "[\"2014 SK\", \"67845\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -329324,7 +330411,8 @@
       "order": 7859,
       "dbId": "[\"2014 SK\", \"76858\", \"P\"]",
       "dbTraits": [
-        "벌떼야구"
+        "벌떼야구",
+        "파이널보스"
       ],
       "dbTraitsExact": false
     },
@@ -329647,7 +330735,9 @@
       "power": 0,
       "order": 7865,
       "dbId": "[\"2014 SK\", \"60864\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -329742,7 +330832,9 @@
       "power": 0,
       "order": 7867,
       "dbId": "[\"2014 SK\", \"62892\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -329891,7 +330983,9 @@
       "cl": false,
       "order": 7871,
       "dbId": "[\"2014 두산\", \"64203\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -330019,7 +331113,9 @@
       "cl": false,
       "order": 7875,
       "dbId": "[\"2014 두산\", \"74206\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -330151,7 +331247,10 @@
       "cl": false,
       "order": 7879,
       "dbId": "[\"2014 두산\", \"76249\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이",
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -330184,7 +331283,9 @@
       "cl": false,
       "order": 7880,
       "dbId": "[\"2014 두산\", \"76267\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -330216,7 +331317,9 @@
       "cl": false,
       "order": 7881,
       "dbId": "[\"2014 두산\", \"76290\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -330248,7 +331351,9 @@
       "cl": false,
       "order": 7882,
       "dbId": "[\"2014 두산\", \"77248\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -330377,7 +331482,8 @@
       "order": 7886,
       "dbId": "[\"2014 두산\", \"79231\", \"B\"]",
       "dbTraits": [
-        "베중정"
+        "베중정",
+        "대도"
       ],
       "dbTraitsExact": false
     },
@@ -330539,7 +331645,9 @@
       "cl": false,
       "order": 7891,
       "dbId": "[\"2014 두산\", \"99222\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -330592,7 +331700,8 @@
       "order": 7892,
       "dbId": "[\"2014 두산\", \"61240\", \"P\"]",
       "dbTraits": [
-        "니느님"
+        "니느님",
+        "매덕스"
       ],
       "dbTraitsExact": false
     },
@@ -330646,7 +331755,8 @@
       "order": 7893,
       "dbId": "[\"2014 두산\", \"79229\", \"P\"]",
       "dbTraits": [
-        "아리랑"
+        "아리랑",
+        "매덕스"
       ],
       "dbTraitsExact": false
     },
@@ -330699,7 +331809,9 @@
       "power": 0,
       "order": 7894,
       "dbId": "[\"2014 두산\", \"77211\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "조핑크"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -330793,7 +331905,9 @@
       "power": 0,
       "order": 7896,
       "dbId": "[\"2014 두산\", \"79293\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -330888,7 +332002,9 @@
       "power": 0,
       "order": 7898,
       "dbId": "[\"2014 두산\", \"73241\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -331138,7 +332254,9 @@
       "power": 0,
       "order": 7903,
       "dbId": "[\"2014 두산\", \"62263\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -331247,7 +332365,9 @@
       "power": 0,
       "order": 7905,
       "dbId": "[\"2014 두산\", \"60264\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -331577,7 +332697,9 @@
       "cl": false,
       "order": 7912,
       "dbId": "[\"2014 롯데\", \"60523\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -331642,7 +332764,9 @@
       "cl": false,
       "order": 7914,
       "dbId": "[\"2014 롯데\", \"61554\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -331966,7 +333090,9 @@
       "cl": false,
       "order": 7924,
       "dbId": "[\"2014 롯데\", \"71552\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -331998,7 +333124,9 @@
       "cl": false,
       "order": 7925,
       "dbId": "[\"2014 롯데\", \"71562\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "배드볼 히터"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -332192,7 +333320,9 @@
       "cl": false,
       "order": 7931,
       "dbId": "[\"2014 롯데\", \"74540\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "통솔력"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -332225,7 +333355,9 @@
       "cl": false,
       "order": 7932,
       "dbId": "[\"2014 롯데\", \"76313\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -332355,7 +333487,10 @@
       "cl": false,
       "order": 7936,
       "dbId": "[\"2014 롯데\", \"77532\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이",
+        "200"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -332453,7 +333588,9 @@
       "cl": false,
       "order": 7939,
       "dbId": "[\"2014 롯데\", \"78513\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "200"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -332698,7 +333835,9 @@
       "power": 0,
       "order": 7946,
       "dbId": "[\"2014 롯데\", \"77199\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -332854,7 +333993,9 @@
       "power": 0,
       "order": 7949,
       "dbId": "[\"2014 롯데\", \"73248\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "이퓨스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -333014,7 +334155,9 @@
       "power": 0,
       "order": 7952,
       "dbId": "[\"2014 롯데\", \"71801\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "under"
     },
@@ -333109,7 +334252,9 @@
       "power": 0,
       "order": 7954,
       "dbId": "[\"2014 롯데\", \"74543\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -333204,7 +334349,9 @@
       "power": 0,
       "order": 7956,
       "dbId": "[\"2014 롯데\", \"72551\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -333673,7 +334820,9 @@
       "power": 0,
       "order": 7965,
       "dbId": "[\"2014 롯데\", \"64594\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -333962,7 +335111,10 @@
       "cl": false,
       "order": 7974,
       "dbId": "[\"2014 한화\", \"64746\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자",
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -334026,7 +335178,9 @@
       "cl": false,
       "order": 7976,
       "dbId": "[\"2014 한화\", \"71610\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -334059,7 +335213,9 @@
       "cl": false,
       "order": 7977,
       "dbId": "[\"2014 한화\", \"71752\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "출루왕"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -334126,7 +335282,9 @@
       "cl": false,
       "order": 7979,
       "dbId": "[\"2014 한화\", \"73703\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -334383,7 +335541,9 @@
       "cl": false,
       "order": 7987,
       "dbId": "[\"2014 한화\", \"75808\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -334482,7 +335642,9 @@
       "cl": false,
       "order": 7990,
       "dbId": "[\"2014 한화\", \"76753\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -334642,7 +335804,9 @@
       "cl": false,
       "order": 7995,
       "dbId": "[\"2014 한화\", \"79705\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -334726,7 +335890,9 @@
       "power": 0,
       "order": 7997,
       "dbId": "[\"2014 한화\", \"60768\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -334773,7 +335939,9 @@
       "power": 0,
       "order": 7998,
       "dbId": "[\"2014 한화\", \"64737\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -334830,7 +335998,9 @@
       "power": 0,
       "order": 7999,
       "dbId": "[\"2014 한화\", \"73738\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -334929,7 +336099,9 @@
       "power": 0,
       "order": 8001,
       "dbId": "[\"2014 한화\", \"73750\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -335367,7 +336539,9 @@
       "power": 0,
       "order": 8010,
       "dbId": "[\"2014 한화\", \"62919\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -335414,7 +336588,9 @@
       "power": 0,
       "order": 8011,
       "dbId": "[\"2014 한화\", \"77452\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -335831,7 +337007,9 @@
       "cl": false,
       "order": 8021,
       "dbId": "[\"2015 KIA\", \"63634\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "통솔력"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -336090,7 +337268,9 @@
       "cl": false,
       "order": 8029,
       "dbId": "[\"2015 KIA\", \"64699\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -336252,7 +337432,8 @@
       "order": 8034,
       "dbId": "[\"2015 KIA\", \"70756\", \"B\"]",
       "dbTraits": [
-        "CK포"
+        "CK포",
+        "만루 사나이"
       ],
       "dbTraitsExact": false
     },
@@ -336317,7 +337498,9 @@
       "cl": false,
       "order": 8036,
       "dbId": "[\"2015 KIA\", \"71207\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -336349,7 +337532,9 @@
       "cl": false,
       "order": 8037,
       "dbId": "[\"2015 KIA\", \"72303\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -336382,7 +337567,9 @@
       "cl": false,
       "order": 8038,
       "dbId": "[\"2015 KIA\", \"72559\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -336616,7 +337803,8 @@
       "order": 8045,
       "dbId": "[\"2015 KIA\", \"78629\", \"B\"]",
       "dbTraits": [
-        "CK포"
+        "CK포",
+        "거포"
       ],
       "dbTraitsExact": false
     },
@@ -336719,7 +337907,9 @@
       "cl": false,
       "order": 8048,
       "dbId": "[\"2015 KIA\", \"78765\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -336772,7 +337962,8 @@
       "order": 8049,
       "dbId": "[\"2015 KIA\", \"77637\", \"P\"]",
       "dbTraits": [
-        "안경에이스"
+        "안경에이스",
+        "매덕스"
       ],
       "dbTraitsExact": false
     },
@@ -336867,7 +338058,9 @@
       "power": 0,
       "order": 8051,
       "dbId": "[\"2015 KIA\", \"75620\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -336971,7 +338164,9 @@
       "power": 0,
       "order": 8053,
       "dbId": "[\"2015 KIA\", \"97336\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -337117,7 +338312,9 @@
       "power": 0,
       "order": 8056,
       "dbId": "[\"2015 KIA\", \"61666\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이어볼러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -337520,7 +338717,9 @@
       "power": 0,
       "order": 8064,
       "dbId": "[\"2015 KIA\", \"65630\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -337567,7 +338766,9 @@
       "power": 0,
       "order": 8065,
       "dbId": "[\"2015 KIA\", \"71255\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -338151,7 +339352,9 @@
       "cl": false,
       "order": 8081,
       "dbId": "[\"2015 KT\", \"65005\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -338279,7 +339482,9 @@
       "cl": false,
       "order": 8085,
       "dbId": "[\"2015 KT\", \"70553\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "지명수비"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -338311,7 +339516,9 @@
       "cl": false,
       "order": 8086,
       "dbId": "[\"2015 KT\", \"70646\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "거포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -338408,7 +339615,9 @@
       "cl": false,
       "order": 8089,
       "dbId": "[\"2015 KT\", \"73113\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -338440,7 +339649,9 @@
       "cl": false,
       "order": 8090,
       "dbId": "[\"2015 KT\", \"73153\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -338600,7 +339811,9 @@
       "cl": false,
       "order": 8095,
       "dbId": "[\"2015 KT\", \"78517\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -338632,7 +339845,9 @@
       "cl": false,
       "order": 8096,
       "dbId": "[\"2015 KT\", \"78548\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "통솔력"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -338664,7 +339879,9 @@
       "cl": false,
       "order": 8097,
       "dbId": "[\"2015 KT\", \"78753\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -338897,7 +340114,9 @@
       "power": 0,
       "order": 8103,
       "dbId": "[\"2015 KT\", \"60264\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -338949,7 +340168,9 @@
       "power": 0,
       "order": 8104,
       "dbId": "[\"2015 KT\", \"77318\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "이퓨스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -338996,7 +340217,9 @@
       "power": 0,
       "order": 8105,
       "dbId": "[\"2015 KT\", \"65067\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -339148,7 +340371,9 @@
       "power": 0,
       "order": 8108,
       "dbId": "[\"2015 KT\", \"75149\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -339195,7 +340420,10 @@
       "power": 0,
       "order": 8109,
       "dbId": "[\"2015 KT\", \"65062\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스",
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -339252,7 +340480,9 @@
       "power": 0,
       "order": 8110,
       "dbId": "[\"2015 KT\", \"64001\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -339352,7 +340582,9 @@
       "power": 0,
       "order": 8112,
       "dbId": "[\"2015 KT\", \"60848\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -340098,7 +341330,9 @@
       "cl": false,
       "order": 8130,
       "dbId": "[\"2015 LG\", \"62164\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -340229,7 +341463,9 @@
       "cl": false,
       "order": 8134,
       "dbId": "[\"2015 LG\", \"64153\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "거포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -340261,7 +341497,9 @@
       "cl": false,
       "order": 8135,
       "dbId": "[\"2015 LG\", \"65103\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -340453,7 +341691,10 @@
       "cl": false,
       "order": 8141,
       "dbId": "[\"2015 LG\", \"72133\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개",
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -340551,7 +341792,9 @@
       "cl": false,
       "order": 8144,
       "dbId": "[\"2015 LG\", \"74823\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -340680,7 +341923,9 @@
       "cl": false,
       "order": 8148,
       "dbId": "[\"2015 LG\", \"79109\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -340713,7 +341958,9 @@
       "cl": false,
       "order": 8149,
       "dbId": "[\"2015 LG\", \"79113\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -340877,7 +342124,9 @@
       "cl": false,
       "order": 8154,
       "dbId": "[\"2015 LG\", \"99810\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -340929,7 +342178,9 @@
       "power": 0,
       "order": 8155,
       "dbId": "[\"2015 LG\", \"62698\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -340986,7 +342237,9 @@
       "power": 0,
       "order": 8156,
       "dbId": "[\"2015 LG\", \"73117\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -341138,7 +342391,9 @@
       "power": 0,
       "order": 8159,
       "dbId": "[\"2015 LG\", \"61891\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -341185,7 +342440,9 @@
       "power": 0,
       "order": 8160,
       "dbId": "[\"2015 LG\", \"71118\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -341237,7 +342494,9 @@
       "power": 0,
       "order": 8161,
       "dbId": "[\"2015 LG\", \"61329\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "경화수월"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -341554,7 +342813,9 @@
       "power": 0,
       "order": 8167,
       "dbId": "[\"2015 LG\", \"60181\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -341999,7 +343260,9 @@
       "cl": false,
       "order": 8177,
       "dbId": "[\"2015 NC\", \"62907\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -342161,7 +343424,9 @@
       "cl": false,
       "order": 8182,
       "dbId": "[\"2015 NC\", \"62947\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -342292,7 +343557,10 @@
       "cl": false,
       "order": 8186,
       "dbId": "[\"2015 NC\", \"64914\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이",
+        "거포"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -342391,7 +343659,9 @@
       "cl": false,
       "order": 8189,
       "dbId": "[\"2015 NC\", \"73213\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -342425,7 +343695,9 @@
       "cl": false,
       "order": 8190,
       "dbId": "[\"2015 NC\", \"73306\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "지명수비"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -342457,7 +343729,9 @@
       "cl": false,
       "order": 8191,
       "dbId": "[\"2015 NC\", \"73339\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "번티스트"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -342621,7 +343895,9 @@
       "cl": false,
       "order": 8196,
       "dbId": "[\"2015 NC\", \"77454\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -342720,7 +343996,9 @@
       "cl": false,
       "order": 8199,
       "dbId": "[\"2015 NC\", \"94629\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -342777,7 +344055,9 @@
       "power": 0,
       "order": 8200,
       "dbId": "[\"2015 NC\", \"63938\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "배트 브레이커"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -342824,7 +344104,9 @@
       "power": 0,
       "order": 8201,
       "dbId": "[\"2015 NC\", \"61323\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -342871,7 +344153,9 @@
       "power": 0,
       "order": 8202,
       "dbId": "[\"2015 NC\", \"65931\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -342965,7 +344249,9 @@
       "power": 0,
       "order": 8204,
       "dbId": "[\"2015 NC\", \"78352\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -343126,7 +344412,9 @@
       "power": 0,
       "order": 8207,
       "dbId": "[\"2015 NC\", \"62929\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -343173,7 +344461,9 @@
       "power": 0,
       "order": 8208,
       "dbId": "[\"2015 NC\", \"75867\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "조핑크"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -343978,7 +345268,9 @@
       "cl": false,
       "order": 8227,
       "dbId": "[\"2015 SK\", \"65823\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -344238,7 +345530,9 @@
       "cl": false,
       "order": 8235,
       "dbId": "[\"2015 SK\", \"73209\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -344270,7 +345564,9 @@
       "cl": false,
       "order": 8236,
       "dbId": "[\"2015 SK\", \"74846\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -344303,7 +345599,9 @@
       "cl": false,
       "order": 8237,
       "dbId": "[\"2015 SK\", \"75151\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대타 신화"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -344336,7 +345634,9 @@
       "order": 8238,
       "dbId": "[\"2015 SK\", \"75847\", \"B\"]",
       "dbTraits": [
-        "소년장사"
+        "소년장사",
+        "거포",
+        "자석 몸"
       ],
       "dbTraitsExact": false
     },
@@ -344371,7 +345671,9 @@
       "cl": false,
       "order": 8239,
       "dbId": "[\"2015 SK\", \"76802\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "지명수비"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -344403,7 +345705,9 @@
       "cl": false,
       "order": 8240,
       "dbId": "[\"2015 SK\", \"76812\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "통솔력"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -344436,7 +345740,9 @@
       "cl": false,
       "order": 8241,
       "dbId": "[\"2015 SK\", \"76849\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -344715,7 +346021,8 @@
       "order": 8249,
       "dbId": "[\"2015 SK\", \"77829\", \"P\"]",
       "dbTraits": [
-        "인천에이스"
+        "인천에이스",
+        "파이어볼러"
       ],
       "dbTraitsExact": false
     },
@@ -344768,7 +346075,9 @@
       "power": 0,
       "order": 8250,
       "dbId": "[\"2015 SK\", \"65856\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -344816,7 +346125,8 @@
       "order": 8251,
       "dbId": "[\"2015 SK\", \"74857\", \"P\"]",
       "dbTraits": [
-        "벌떼야구"
+        "벌떼야구",
+        "파이널보스"
       ],
       "dbTraitsExact": false,
       "arm": "three"
@@ -345254,7 +346564,9 @@
       "power": 0,
       "order": 8259,
       "dbId": "[\"2015 SK\", \"75138\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -345311,7 +346623,9 @@
       "power": 0,
       "order": 8260,
       "dbId": "[\"2015 SK\", \"67845\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -345616,7 +346930,9 @@
       "power": 0,
       "order": 8266,
       "dbId": "[\"2015 SK\", \"61895\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -345755,7 +347071,9 @@
       "cl": false,
       "order": 8269,
       "dbId": "[\"2015 넥센\", \"61353\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -345982,7 +347300,9 @@
       "cl": false,
       "order": 8276,
       "dbId": "[\"2015 넥센\", \"64300\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -346113,7 +347433,8 @@
       "order": 8280,
       "dbId": "[\"2015 넥센\", \"73342\", \"B\"]",
       "dbTraits": [
-        "넥벤져스"
+        "넥벤져스",
+        "기분파"
       ],
       "dbTraitsExact": false
     },
@@ -346181,7 +347502,9 @@
       "cl": false,
       "order": 8282,
       "dbId": "[\"2015 넥센\", \"74215\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -346350,7 +347673,9 @@
       "cl": false,
       "order": 8287,
       "dbId": "[\"2015 넥센\", \"77564\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -346420,7 +347745,9 @@
       "cl": false,
       "order": 8289,
       "dbId": "[\"2015 넥센\", \"79130\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -346550,7 +347877,9 @@
       "cl": false,
       "order": 8293,
       "dbId": "[\"2015 넥센\", \"79365\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "통솔력"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -346607,7 +347936,9 @@
       "power": 0,
       "order": 8294,
       "dbId": "[\"2015 넥센\", \"62322\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "팔색조"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -346654,7 +347985,9 @@
       "power": 0,
       "order": 8295,
       "dbId": "[\"2015 넥센\", \"65331\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -346711,7 +348044,9 @@
       "power": 0,
       "order": 8296,
       "dbId": "[\"2015 넥센\", \"63342\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이어볼러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -346758,7 +348093,9 @@
       "power": 0,
       "order": 8297,
       "dbId": "[\"2015 넥센\", \"62363\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false,
       "arm": "side"
     },
@@ -346806,7 +348143,9 @@
       "power": 0,
       "order": 8298,
       "dbId": "[\"2015 넥센\", \"75321\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -346853,7 +348192,9 @@
       "power": 0,
       "order": 8299,
       "dbId": "[\"2015 넥센\", \"76350\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -347586,7 +348927,9 @@
       "cl": false,
       "order": 8314,
       "dbId": "[\"2015 롯데\", \"60523\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -347942,7 +349285,10 @@
       "cl": false,
       "order": 8325,
       "dbId": "[\"2015 롯데\", \"65523\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자",
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -347975,7 +349321,9 @@
       "cl": false,
       "order": 8326,
       "dbId": "[\"2015 롯데\", \"71552\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -348105,7 +349453,9 @@
       "cl": false,
       "order": 8330,
       "dbId": "[\"2015 롯데\", \"72546\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -348174,7 +349524,9 @@
       "cl": false,
       "order": 8332,
       "dbId": "[\"2015 롯데\", \"76313\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "기분파"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -348239,7 +349591,9 @@
       "cl": false,
       "order": 8334,
       "dbId": "[\"2015 롯데\", \"76509\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -348336,7 +349690,9 @@
       "cl": false,
       "order": 8337,
       "dbId": "[\"2015 롯데\", \"77532\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -348555,7 +349911,9 @@
       "power": 0,
       "order": 8343,
       "dbId": "[\"2015 롯데\", \"65543\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -348602,7 +349960,9 @@
       "power": 0,
       "order": 8344,
       "dbId": "[\"2015 롯데\", \"65546\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -348763,7 +350123,9 @@
       "power": 0,
       "order": 8347,
       "dbId": "[\"2015 롯데\", \"62655\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -348877,7 +350239,9 @@
       "power": 0,
       "order": 8349,
       "dbId": "[\"2015 롯데\", \"74167\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -349033,7 +350397,9 @@
       "power": 0,
       "order": 8352,
       "dbId": "[\"2015 롯데\", \"70615\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -349231,7 +350597,9 @@
       "power": 0,
       "order": 8356,
       "dbId": "[\"2015 롯데\", \"71801\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false,
       "arm": "under"
     },
@@ -349642,7 +351010,9 @@
       "cl": false,
       "order": 8365,
       "dbId": "[\"2015 한화\", \"61700\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -349996,7 +351366,10 @@
       "cl": false,
       "order": 8376,
       "dbId": "[\"2015 한화\", \"71610\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개",
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -350029,7 +351402,9 @@
       "cl": false,
       "order": 8377,
       "dbId": "[\"2015 한화\", \"71752\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -350061,7 +351436,9 @@
       "cl": false,
       "order": 8378,
       "dbId": "[\"2015 한화\", \"72447\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -350160,7 +351537,9 @@
       "cl": false,
       "order": 8381,
       "dbId": "[\"2015 한화\", \"73750\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -350225,7 +351604,9 @@
       "cl": false,
       "order": 8383,
       "dbId": "[\"2015 한화\", \"74163\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -350257,7 +351638,9 @@
       "cl": false,
       "order": 8384,
       "dbId": "[\"2015 한화\", \"74729\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -350353,7 +351736,9 @@
       "cl": false,
       "order": 8387,
       "dbId": "[\"2015 한화\", \"75808\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "대도"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -350609,7 +351994,9 @@
       "cl": false,
       "order": 8395,
       "dbId": "[\"2015 한화\", \"79705\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -350674,7 +352061,9 @@
       "cl": false,
       "order": 8397,
       "dbId": "[\"2015 한화\", \"98144\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "철통 보안"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -350706,7 +352095,9 @@
       "cl": false,
       "order": 8398,
       "dbId": "[\"2015 한화\", \"99737\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -350805,7 +352196,9 @@
       "power": 0,
       "order": 8400,
       "dbId": "[\"2015 한화\", \"72447\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -350852,7 +352245,9 @@
       "power": 0,
       "order": 8401,
       "dbId": "[\"2015 한화\", \"99737\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -351065,7 +352460,9 @@
       "power": 0,
       "order": 8405,
       "dbId": "[\"2015 한화\", \"65742\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -351117,7 +352514,9 @@
       "power": 0,
       "order": 8406,
       "dbId": "[\"2015 한화\", \"73750\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -351233,7 +352632,9 @@
       "power": 0,
       "order": 8408,
       "dbId": "[\"2015 한화\", \"65764\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "내야 사령관"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -351483,7 +352884,9 @@
       "power": 0,
       "order": 8413,
       "dbId": "[\"2015 한화\", \"62611\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -351728,7 +353131,9 @@
       "power": 0,
       "order": 8418,
       "dbId": "[\"2015 한화\", \"78730\", \"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     }
   ],
