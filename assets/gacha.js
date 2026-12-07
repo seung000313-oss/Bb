@@ -1,7 +1,7 @@
 /* 동네야구 3D — 계정(게스트/구글)·재화(야구공·크레딧)·우편함·스페셜 카드 가챠(Box Draw)
    - 게스트: 이 기기 localStorage에 저장
    - 구글 로그인: Firebase Auth + Firestore users/{uid} (FB_CONFIG를 채우면 켜짐)
-   - 뽑기·보상은 클라이언트에서 계산(서버 검증 없음) */
+   - 뽑기·보상은 클라이언트에서 계산. 로그인 계정은 재화 장부(eco)의 변화량을 Firestore 규칙이 검사(완전한 서버 검증은 아님) */
 // Firebase 웹앱 설정값(공개용 값. 보호는 Firestore 보안 규칙이 맡음)
 const FB_CONFIG={apiKey:"AIzaSyBmJm4KHX_V0W4xv3PfiImdJzYDezZALL4",authDomain:"sig-nine.firebaseapp.com",projectId:"sig-nine",storageBucket:"sig-nine.firebasestorage.app",
   messagingSenderId:"658908128710",appId:"1:658908128710:web:a21527de4725365f877ec7",measurementId:"G-BEG2RQKHGH"};
@@ -19,7 +19,23 @@ function cleanSpPicks(value){
 }
 function accFix(d){const b=accBlank();d=Object.assign(b,d||{});['owned','mail','log'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});if(!d.boxes||typeof d.boxes!=='object')d.boxes={};if(!d.seed)d.seed={};
   d.spPick=cleanSpPicks(d.spPick);
-  d.balls=Math.max(0,Math.floor(+d.balls||0));d.credits=Math.max(0,Math.floor(+d.credits||0));return d}
+  d.balls=Math.max(0,Math.floor(+d.balls||0));d.credits=Math.max(0,Math.floor(+d.credits||0));return ecoInit(d)}
+/* 재화 장부(eco): 야구공·크레딧을 누적 수입·지출로 기록하고 Firestore 규칙(firestore.rules)이 변화량을 검사함.
+   야구공 = earned - draws, earned = base + 선물 합 + cspent/100 + pvp, 크레딧 = cearned - cspent.
+   아래 상수는 규칙과 같아야 함 */
+const ECO_GIFTS={'welcome':1000,'gift-20261204':1000,'gift-1200':1200},ECO_CAP=5000,ECO_PVP_GAP=120000,ECO_PVP_MAX=10;
+const ecoInt=v=>Math.max(0,Math.floor(+v||0));
+const ecoGiftSum=g=>Object.keys(g||{}).reduce((s,k)=>s+(ECO_GIFTS[k]||0),0);
+function ecoValid(e){return e&&typeof e==='object'&&e.gifts&&typeof e.gifts==='object'&&Array.isArray(e.owned)&&['base','earned','draws','cearned','cspent','pvp','at'].every(k=>Number.isInteger(e[k])&&e[k]>=0)
+  &&e.earned===e.base+ecoGiftSum(e.gifts)+e.cspent/100+e.pvp&&e.draws<=e.earned&&e.cspent<=e.cearned&&e.owned.length<=e.draws&&e.cearned<=e.draws*10}
+// 장부가 없는 데이터(기존 계정·게스트)는 지금 잔액으로 장부를 만들되, 선물 외 초기 수입은 ECO_CAP까지만 인정
+function ecoInit(d){let e=d.eco;
+  if(!ecoValid(e)){const gifts={};d.mail.forEach(m=>{if(m&&m.claimed&&ECO_GIFTS[m.id])gifts[m.id]=1});
+    const drawn=Object.values(d.boxes||{}).reduce((s,x)=>s+ecoInt(x&&x.drawn),0),draws0=Math.max(d.owned.length,drawn),gs=ecoGiftSum(gifts);
+    const base=Math.min(ECO_CAP,Math.max(0,d.balls+draws0-gs)),earned=base+gs,draws=Math.min(draws0,earned);
+    e={base,earned,draws,cearned:Math.min(d.credits,draws*10),cspent:0,pvp:0,at:0,gifts,owned:d.owned.slice(0,draws)}}
+  d.eco=e;d.owned=e.owned;d.balls=e.earned-e.draws;d.credits=e.cearned-e.cspent;return d}
+const ecoSync=d=>{d.balls=d.eco.earned-d.eco.draws;d.credits=d.eco.cearned-d.eco.cspent;d.owned=d.eco.owned}
 // 계정 우편 이벤트: 로그인 계정마다 한 번씩(처음 로그인하는 계정은 모두 받음)
 const GIFT1200={id:'gift-1200',title:'야구공 1,200개 선물',body:'시그니처 나인을 즐겨 주셔서 고마워요.',balls:1200,credits:0};   // 게스트·계정 모두 한 번(게스트에서 받았으면 계정에서 다시 받지 않음)
 const MAIL_EVENTS=[{id:'gift-20261204',title:'야구공 추가 지급',body:'시그니처 나인 오픈 기념 추가 선물이에요.',balls:1000,credits:0},GIFT1200];
@@ -49,23 +65,25 @@ async function fsErr(r){let j={};try{j=await r.json()}catch(e){}const m=(j.error
   const code=/The database .* does not exist/i.test(m)?'no-database':st==='PERMISSION_DENIED'?'permission-denied':st==='UNAUTHENTICATED'?'unauthenticated':st?st.toLowerCase():'http-'+r.status;return Object.assign(new Error(m),{code})}
 function fsDec(v){if(!v||typeof v!=='object')return v;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return +v.integerValue;if('doubleValue' in v)return +v.doubleValue;if('booleanValue' in v)return v.booleanValue;if('nullValue' in v)return null;
   if('arrayValue' in v)return(v.arrayValue.values||[]).map(fsDec);if('mapValue' in v){const o={},f=v.mapValue.fields||{};for(const k in f)o[k]=fsDec(f[k]);return o}return null}
-async function fsGet(uid){let r;try{r=await fsRequest(uid,'?mask.fieldPaths=json&mask.fieldPaths=at')}catch(e){throw Object.assign(new Error(e.message),{code:e.code||'network'})}
+// 문서 최상위 eco(재화 장부)가 기준: json 안의 값보다 우선
+async function fsGet(uid){let r;try{r=await fsRequest(uid,'?mask.fieldPaths=json&mask.fieldPaths=at&mask.fieldPaths=eco')}catch(e){throw Object.assign(new Error(e.message),{code:e.code||'network'})}
   if(r.status===404){const e=await fsErr(r);if(e.code==='no-database')throw e;return null}if(!r.ok)throw await fsErr(r);
-  const j=await r.json(),f=j.fields||{};if(f.json&&f.json.stringValue)return JSON.parse(f.json.stringValue);const o={};for(const k in f)o[k]=fsDec(f[k]);return Object.keys(o).length?o:null}
-async function fsSet(uid,d){let r;try{r=await fsRequest(uid,'?updateMask.fieldPaths=json&updateMask.fieldPaths=at',{method:'PATCH',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({fields:{json:{stringValue:JSON.stringify(d)},at:{integerValue:String(Date.now())}}})})}catch(e){throw Object.assign(new Error(e.message),{code:'network'})}if(!r.ok)throw await fsErr(r)}
+  const j=await r.json(),f=j.fields||{};if(f.json&&f.json.stringValue){const o=JSON.parse(f.json.stringValue);if(f.eco){o.eco=fsDec(f.eco);ACC.ecoOK=true}return o}const o={};for(const k in f)o[k]=fsDec(f[k]);return Object.keys(o).length?o:null}
+function fsEnc(v){if(v===null||v===undefined)return{nullValue:null};if(typeof v==='boolean')return{booleanValue:v};if(typeof v==='number')return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};
+  if(typeof v==='string')return{stringValue:v};if(Array.isArray(v))return{arrayValue:{values:v.map(fsEnc)}};const fields={};for(const k in v)fields[k]=fsEnc(v[k]);return{mapValue:{fields}}}
+// eco(재화 장부)를 함께 저장. 아직 새 규칙을 게시하기 전이라 거부되면(이 로그인에서 eco 저장이 한 번도 성공하지 않았을 때만) json만 저장
+async function fsSet(uid,d){const put=w=>fsRequest(uid,'?updateMask.fieldPaths=json&updateMask.fieldPaths=at'+(w?'&updateMask.fieldPaths=eco':''),{method:'PATCH',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({fields:Object.assign({json:{stringValue:JSON.stringify(d)},at:{integerValue:String(Date.now())}},w?{eco:fsEnc(d.eco)}:{})})});
+  let r;try{r=await put(true);if(r.status===403&&!ACC.ecoOK)r=await put(false);else if(r.ok)ACC.ecoOK=true}catch(e){throw Object.assign(new Error(e.message),{code:e.code||'network'})}if(!r.ok)throw await fsErr(r)}
 const FS_HELP={'no-database':'Firestore 데이터베이스가 아직 없어요. 콘솔 → 빌드 → Firestore Database → 데이터베이스 만들기(서울, 프로덕션 모드)를 해 주세요.',
   'permission-denied':'Firestore 규칙이 막고 있어요. 규칙 탭에 안내한 규칙을 붙여넣고 [게시]를 눌러 주세요.',
   'unauthenticated':'로그인이 풀렸어요. 로그아웃 후 다시 로그인해 주세요.',
   'network':'인터넷 연결이나 광고·추적 차단 기능(콘텐츠 차단기)이 firestore.googleapis.com을 막고 있어요.'};
 function accPush(){if(!ACC.uid||!ACC.db||ACC.err)return;const uid=ACC.uid,epoch=ACC.epoch;return fsSet(uid,JSON.parse(JSON.stringify(ACC.d))).catch(e=>{if(!accActive(uid,epoch))return;console.warn('계정 저장 실패',e.code);showBanner('계정 저장 실패','k',String(e.code||'network').slice(0,40))})}
 // 게스트 → 계정 합치기(덮어쓰지 않음). 이미 있던 계정이면 게스트가 받은 가입 선물 1000개는 빼서 한 계정에 한 번만 들어가게 함
-// 게스트 잔액은 그대로 승계하고 계정 선물(가입 1000 + 오픈 기념 1000)을 따로 받음. 게스트에서 받은 1200 선물은 계정에서 다시 주지 않음
-function accMerge(remote,guest){const fresh=!remote;let r=accFix(remote||{});const g=accFix(guest),g12=!!g.seed[GIFT1200.id];
-  if(fresh){r=g;r.seed={};r.mail=r.mail.filter(m=>m.id!=='welcome')}else{r.balls+=g.balls;r.credits+=g.credits;
-    g.owned.forEach(id=>{if(!r.owned.includes(id))r.owned.push(id)});for(const k in g.boxes)if(!r.boxes[k])r.boxes[k]=g.boxes[k];
-    g.mail.filter(m=>m.id!=='welcome'&&!m.claimed&&!r.mail.some(x=>x.id===m.id)).forEach(m=>r.mail.push(m));r.log=[...g.log,...r.log].sort((a,b)=>b.at-a.at).slice(0,100)}
-  if(g12)r.seed[GIFT1200.id]=1;
+// 처음 만드는 계정만 게스트 기록을 이어받음(잔액 그대로, 장부는 규칙 상한에 맞춰 다시 만듦). 계정 선물(가입 1000 + 오픈 기념 1000)은 따로 받고, 게스트에서 받은 1200 선물은 다시 주지 않음
+function accMerge(guest){const g=accFix(guest),g12=!!g.seed[GIFT1200.id];let r=g;r.seed={};r.mail=r.mail.filter(m=>m.id!=='welcome');
+  delete r.eco;r=ecoInit(r);if(g12)r.seed[GIFT1200.id]=1;
   return accSeed(r)}
 function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('불러오기 실패: '+src));document.head.appendChild(s)})}
 async function accFbInit(){if(!FB_CONFIG||ACC.fb)return!!ACC.fb;const u=`https://www.gstatic.com/firebasejs/${FB_VER}/`;
@@ -75,11 +93,12 @@ async function accFbInit(){if(!FB_CONFIG||ACC.fb)return!!ACC.fb;const u=`https:/
   try{await ACC.auth.getRedirectResult()}catch(e){}return true}
 async function accOnLogin(u,force){if(ACC.uid===u.uid&&!force)return;accInvalidate();const epoch=ACC.epoch;ACC.busy=true;ACC.user=u;ACC.uid=u.uid;ACC.name=u.displayName||u.email||'구글 계정';ACC.err='불러오는 중';
   ACC.d=accFix(LS.get(ACC_CACHE+u.uid,null)||{});accRefresh();
-  try{const remote=await fsGet(u.uid);if(!accActive(u.uid,epoch))return;const guest=LS.get(ACC_GUEST,null);
+  try{ACC.ecoOK=false;const remote=await fsGet(u.uid);if(!accActive(u.uid,epoch))return;const guest=LS.get(ACC_GUEST,null);
     const gHas=guest&&(guest.balls||guest.credits||(guest.owned||[]).length||Object.keys(guest.boxes||{}).length||(guest.mail||[]).some(m=>m.claimed)||!!(guest.seed&&guest.seed[GIFT1200.id]));
-    ACC.d=gHas?accMerge(remote,guest):accSeed(accFix(remote||{}));
+    const take=gHas&&!remote;   // 이미 있는 계정은 게스트 기록을 이어받지 않음(게스트 기록은 이 기기에 그대로 남음)
+    ACC.d=take?accMerge(guest):accSeed(accFix(remote||{}));
     await fsSet(u.uid,JSON.parse(JSON.stringify(ACC.d)));if(!accActive(u.uid,epoch))return;ACC.err='';
-    if(gHas){const g=accBlank();g.seed.welcome=1;g.seed[GIFT1200.id]=1;LS.set(ACC_GUEST,g)}   // 계정에 저장된 뒤에만 게스트를 비움(가입 선물 재지급 없음)
+    if(take){const g=accBlank();g.seed.welcome=1;g.seed[GIFT1200.id]=1;LS.set(ACC_GUEST,g)}   // 계정에 저장된 뒤에만 게스트를 비움(가입 선물 재지급 없음)
     showBanner('로그인','ball',ACC.name)}catch(e){if(!accActive(u.uid,epoch))return;console.warn('계정 불러오기 실패',e.code);ACC.err=String(e.code||'network');showBanner('계정 불러오기 실패','k',ACC.err.slice(0,40));setTimeout(()=>{if(accActive(u.uid,epoch)){try{accModal()}catch(x){}}},1200)}
   ACC.busy=false;LS.set(ACC_CACHE+u.uid,ACC.d);accRefresh();if(typeof careerOnLogin==='function')careerOnLogin(u.uid)}
 async function accLogin(){if(window.INAPP&&INAPP.blockLogin)return INAPP.escape('login');   // 인스타 등 인앱 브라우저: 구글이 로그인을 막으므로(403 disallowed_useragent) 외부 브라우저 안내
@@ -114,7 +133,7 @@ function toggleSpPick(name,account){
   }
   return true;
 }
-function accExchange(n){n=Math.floor(n);if(n<1||ACC.d.credits<n*100)return false;ACC.d.credits-=n*100;ACC.d.balls+=n;accLog('exchange',{balls:n,credits:-n*100});accSave();return true}
+function accExchange(n){n=Math.floor(n);if(n<1||ACC.d.credits<n*100)return false;ACC.d.eco.cspent+=n*100;ACC.d.eco.earned+=n;ecoSync(ACC.d);accLog('exchange',{balls:n,credits:-n*100});accSave();return true}
 function rnd(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296}catch(e){return Math.random()}}
 function rollCredit(){const r=rnd()*100;return r<60?1:r<80?2:r<95?3:r<99?4:5}
 
@@ -123,7 +142,7 @@ function rollCredit(){const r=rnd()*100;return r<60?1:r<80?2:r<95?3:r<99?4:5}
 const mailHasRew=m=>!!(m.balls||m.credits);
 const mailShown=m=>!m.hidden&&!(m.claimed&&mailHasRew(m));
 const mailUnread=()=>ACC.d?ACC.d.mail.filter(m=>!m.claimed&&!m.hidden).length:0;
-function mailClaim(m){if(!m||m.claimed)return;m.claimed=true;m.claimedAt=Date.now();ACC.d.balls+=m.balls||0;ACC.d.credits+=m.credits||0;accLog('mail',{id:m.id,balls:m.balls||0,credits:m.credits||0})}
+function mailClaim(m){if(!m||m.claimed)return;m.claimed=true;m.claimedAt=Date.now();const e=ACC.d.eco;if(ECO_GIFTS[m.id]&&!e.gifts[m.id]){e.gifts[m.id]=1;e.earned+=ECO_GIFTS[m.id]}ecoSync(ACC.d);accLog('mail',{id:m.id,balls:m.balls||0,credits:m.credits||0})}
 function mailDismiss(m){if(!m||mailHasRew(m)&&!m.claimed)return;m.claimed=true;m.hidden=true;m.hiddenAt=Date.now()}
 function mailModal(){const L=ACC.d.mail,V=L.map((m,i)=>[m,i]).filter(([m])=>mailShown(m)),rewLeft=L.some(m=>mailHasRew(m)&&!m.claimed);
   modal(`<h3>📮 우편함</h3>
@@ -144,8 +163,9 @@ function exchangeModal(back){const mx=Math.floor(ACC.d.credits/100);
 
 /* ---------- PvP 보상 ---------- */
 function pvpReward(){try{if(!G||!G.over||typeof MODE==='undefined'||MODE!=='pvp'||!NET.on||NET.rwd===G.gameId)return 0;NET.rwd=G.gameId;NET.reward=null;
-  const me=G.teams[NET.me],op=G.teams[1-NET.me],a=tot(me),b=tot(op),res=a>b?'win':a<b?'lose':'draw',n=res==='win'?8+Math.floor(rnd()*3):1;
-  ACC.d.balls+=n;accLog('pvp',{res,balls:n,draft:!!G.draft,ps:!!(G.ps||(typeof PSG!=='undefined'&&PSG))});accSave();NET.reward={res,n,id:G.gameId};return n}catch(e){console.warn(e);return 0}}
+  const me=G.teams[NET.me],op=G.teams[1-NET.me],a=tot(me),b=tot(op),res=a>b?'win':a<b?'lose':'draw',now=Date.now(),e=ACC.d.eco;let n=res==='win'?8+Math.floor(rnd()*3):1;
+  if(now-e.at<ECO_PVP_GAP)n=0;else{n=Math.min(n,ECO_PVP_MAX);e.pvp+=n;e.earned+=n;e.at=now;ecoSync(ACC.d)}   // 규칙: PvP 보상은 2분에 한 번, 10개까지
+  accLog('pvp',{res,balls:n,draft:!!G.draft,ps:!!(G.ps||(typeof PSG!=='undefined'&&PSG))});accSave();NET.reward={res,n,id:G.gameId};return n}catch(e){console.warn(e);return 0}}
 const rewardHtml=()=>{const r=typeof NET!=='undefined'&&NET.reward;return r&&G&&r.id===G.gameId?`<p class="center rewd">⚾ +${r.n} <small>${r.res==='win'?'승리 보상':r.res==='lose'?'패배 보상':'무승부 보상'}</small></p>`:''};
 
 /* ---------- 배너 데이터 ---------- */
@@ -208,10 +228,10 @@ function boxOf(b){let x=ACC.d.boxes[b.id];const ids=b.cards.map(c=>c.id);
   if(!x||!Array.isArray(x.left)){x=ACC.d.boxes[b.id]={left:ids.slice(),drawn:0,resets:0}}else x.left=x.left.filter(id=>ids.includes(id));return x}
 function boxReset(b){ACC.d.boxes[b.id]={left:b.cards.map(c=>c.id),drawn:0,resets:((ACC.d.boxes[b.id]||{}).resets||0)+1};accLog('reset',{banner:b.id});accSave()}
 function gDraw(b,n){if(ACC.uid&&ACC.err)return{err:'계정 데이터를 불러온 뒤에 뽑을 수 있어요'};const x=boxOf(b);n=Math.min(n,x.left.length);if(n<1)return{err:'상자가 비었어요'};if(ACC.d.balls<n)return{err:'야구공이 부족해요'};
-  ACC.d.balls-=n;const out=[];
+  ACC.d.eco.draws+=n;const out=[];
   for(let k=0;k<n;k++){const i=Math.floor(rnd()*x.left.length),id=x.left.splice(i,1)[0],c=cardOf(b,id)||{id,name:id};let cr=0,isNew=false,dup=false;
-    if(c.special){if(ACC.d.owned.includes(id)){dup=true;cr=10}else{ACC.d.owned.push(id);isNew=true}}else cr=rollCredit();
-    ACC.d.credits+=cr;out.push({c,cr,isNew,dup})}
+    if(c.special){if(ACC.d.eco.owned.includes(id)){dup=true;cr=10}else{ACC.d.eco.owned.push(id);isNew=true}}else cr=rollCredit();
+    ACC.d.eco.cearned+=cr;ecoSync(ACC.d);out.push({c,cr,isNew,dup})}
   x.drawn+=n;accLog('draw',{banner:b.id,n,cards:out.map(o=>o.c.id),credits:out.reduce((s,o)=>s+o.cr,0)});accSave();return{out}}
 
 /* ---------- 카드 그리기 ---------- */

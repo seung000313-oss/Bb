@@ -11,18 +11,68 @@ service cloud.firestore {
         && (!('careerZ' in d) || (d.careerZ is bytes && d.careerZ.size() <= 700000))
         && (!('careerAt' in d) || (d.careerAt is int && d.careerAt >= 0));
     }
+
+    // 재화 장부(eco). 앱(assets/gacha.js)의 ECO_GIFTS·ECO_CAP·ECO_PVP_GAP·ECO_PVP_MAX와 값이 같아야 한다.
+    // 야구공 = earned - draws, earned = base + 선물 합 + cspent/100 + pvp, 크레딧 = cearned - cspent
+    function num(v) {
+      return v is int && v >= 0 && v <= 100000000;
+    }
+    function giftSum(g) {
+      return ('welcome' in g ? 1000 : 0) + ('gift-20261204' in g ? 1000 : 0) + ('gift-1200' in g ? 1200 : 0);
+    }
+    function ecoShape(e) {
+      return e is map
+        && e.keys().hasAll(['base', 'earned', 'draws', 'cearned', 'cspent', 'pvp', 'at', 'gifts', 'owned'])
+        && e.keys().hasOnly(['base', 'earned', 'draws', 'cearned', 'cspent', 'pvp', 'at', 'gifts', 'owned'])
+        && num(e.base) && num(e.earned) && num(e.draws) && num(e.cearned) && num(e.cspent) && num(e.pvp)
+        && e.at is int && e.at >= 0 && e.at <= request.time.toMillis() + 300000
+        && e.gifts is map && e.gifts.keys().hasOnly(['welcome', 'gift-20261204', 'gift-1200'])
+        && e.owned is list && e.owned.size() <= 1000
+        && e.cspent % 100 == 0
+        && e.earned * 100 == (e.base + giftSum(e.gifts) + e.pvp) * 100 + e.cspent
+        && e.draws <= e.earned
+        && e.cspent <= e.cearned
+        && e.cearned <= e.draws * 10
+        && e.owned.size() <= e.draws;
+    }
+    // 장부를 처음 만들 때(새 계정·기존 계정 첫 저장): 선물 외 초기 수입은 5000까지, PvP 보상은 0부터
+    function ecoNew(e) {
+      return ecoShape(e) && e.base <= 5000 && e.pvp == 0;
+    }
+    // 장부 변경: 누적 값은 줄 수 없고, 초기 수입은 고정, PvP 보상은 2분에 한 번 10개까지
+    function ecoStep(o, n) {
+      return ecoShape(n)
+        && n.base == o.base
+        && n.gifts.keys().hasAll(o.gifts.keys())
+        && n.owned.hasAll(o.owned)
+        && n.earned >= o.earned && n.draws >= o.draws && n.cearned >= o.cearned && n.cspent >= o.cspent
+        && n.pvp >= o.pvp && n.at >= o.at
+        && n.owned.size() - o.owned.size() <= n.draws - o.draws
+        && n.cearned - o.cearned <= (n.draws - o.draws) * 10
+        && (n.pvp == o.pvp || (n.pvp - o.pvp <= 10 && n.at >= o.at + 120000));
+    }
+    function ecoRule() {
+      return ('eco' in resource.data)
+        ? ('eco' in request.resource.data
+            && (request.resource.data.eco == resource.data.eco || ecoStep(resource.data.eco, request.resource.data.eco)))
+        : (!('eco' in request.resource.data) || ecoNew(request.resource.data.eco));
+    }
+
     match /users/{uid} {
       allow get: if owner(uid);
       allow list: if false;
       allow create: if owner(uid)
-        && request.resource.data.keys().hasOnly(['json', 'at', 'career', 'careerZ', 'careerAt'])
-        && validFields(request.resource.data);
+        && request.resource.data.keys().hasOnly(['json', 'at', 'career', 'careerZ', 'careerAt', 'eco'])
+        && validFields(request.resource.data)
+        && (!('eco' in request.resource.data) || ecoNew(request.resource.data.eco));
       // Preserve unknown legacy fields, but never let clients add/change them.
       allow update: if owner(uid)
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['json', 'at', 'career', 'careerZ', 'careerAt'])
-        && validFields(request.resource.data);
-      allow delete: if owner(uid);
+          .hasOnly(['json', 'at', 'career', 'careerZ', 'careerAt', 'eco'])
+        && validFields(request.resource.data)
+        && ecoRule();
+      // 문서를 지우고 다시 만들어 초기 수입을 반복 받는 것을 막음(앱은 문서를 지우지 않음)
+      allow delete: if false;
     }
     match /{document=**} {
       allow read, write: if false;
