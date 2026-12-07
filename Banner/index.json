@@ -23,7 +23,7 @@
   {
    "id": "manofsteal",
    "title": "Stealer",
-   "live": false,
+   "live": true,
    "created": "2026-12-07"
   }
  ]
