@@ -19,6 +19,12 @@
    "title": "파이어볼러",
    "live": true,
    "created": "2026-12-05"
+  },
+  {
+   "id": "manofsteal",
+   "title": "Stealer",
+   "live": false,
+   "created": "2026-12-07"
   }
  ]
 }

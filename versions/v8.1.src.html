@@ -1895,8 +1895,9 @@ function applyGroundPlay(h,me){
     for(let i=2;i>=0;i--){
       const r=B[i];if(!r||retired.has(i))continue;
       const forced=B.slice(0,i).every(Boolean),to=i+1;
-      if(to===3){if(forced||R()<.5+.2*spK(r.b))sc.push(r);else nb[i]=r}
-      else if(!nb[to]&&(forced||R()<.6+.2*spK(r.b)))nb[to]=r;
+      const wd=hasTrait(r.b,'바람의아들');   // 바람의아들: 병살로 지워지지 않으면 땅볼에 100% 한 베이스
+      if(to===3){if(forced||wd||R()<.5+.2*spK(r.b))sc.push(r);else nb[i]=r}
+      else if(!nb[to]&&(forced||wd||R()<.6+.2*spK(r.b)))nb[to]=r;
       else nb[i]=r;
     }
     if(!retired.has(-1))nb[0]=me;
@@ -2104,7 +2105,7 @@ function hrSingle(me,run){const B=G.bases,nb=[me,null,null],sc=[];   // 히트�
   if(B[2])sc.push(B[2]);if(B[1]){if(run.includes(1))sc.push(B[1]);else nb[2]=B[1]}
   if(B[0]){if(run.includes(0)&&!nb[2])nb[2]=B[0];else nb[1]=B[0]}G.bases=nb;return sc}
 function advanceHit(n,me,exact){const B=G.bases,nb=[null,null,null],sc=[];let last=99;
-  for(let i=2;i>=0;i--){if(!B[i])continue;let to=i+n;if(!exact){if(n===1&&i===1&&R()<BAL.sc2)to=3;if(n===1&&i===0&&R()<BAL.f13)to=2;if(n===2&&i===0&&R()<BAL.d1)to=3}
+  for(let i=2;i>=0;i--){if(!B[i])continue;let to=i+n;if(!exact){const tk=thiefLate(B[i].b)?1:0;if(n===1&&i===1&&R()<BAL.sc2+0.15*tk)to=3;if(n===1&&i===0&&R()<BAL.f13+0.20*tk)to=2;if(n===2&&i===0&&R()<BAL.d1+0.20*tk)to=3}
     if(to<3&&to>=last)to=last-1;if(to>=3)sc.push(B[i]);else{nb[to]=B[i];last=to}}
   if(n>=4)sc.push(me);else nb[n-1]=me;G.bases=nb;return sc}
 function applyHit(){const h=st.hit;if(h.how==='BUNT')return applyBunt(h);
@@ -2158,7 +2159,7 @@ function windIdx(B){for(let i=0;i<3;i++)if(B[i]&&hasTrait(B[i].b,'바람의아�
 function windPush(B,sc,w){if(!w)return;const i=B.indexOf(w.r);if(i<0||i!==w.i)return;if(i===2){sc.push(w.r);B[2]=null}else if(!B[i+1]){B[i+1]=w.r;B[i]=null}else return;log(`${w.r.b.name}: 바람의아들 — 한 베이스 더`)}
 function wpAdv(){const p=st.pitch;if(!p||!p.wp||p.wpDone)return;p.wpDone=true;const B=G.bases;if(!(B[0]||B[1]||B[2]))return;
   const old=B.slice(),sc=B[2]?[B[2]]:[];if(B[1]&&hasTrait(B[1].b,'바람의아들')&&R()<0.10){sc.push(B[1]);B[1]=null;log(`${sc[sc.length-1].b.name}: 바람의아들 — 폭투에 2루에서 홈인`)}
-  let nb=[null,B[0],B[1]];[1,0].forEach(i=>{const r=B[i];if(!r||!stlOK(r.b)||R()>=0.05)return;const k=i+1;if(k===1){if(!nb[2]){nb[2]=r;nb[1]=null;log(`${r.b.name}: 스틸러 — 폭투에 두 베이스 진루`)}}else{sc.push(r);nb[2]=null;log(`${r.b.name}: 스틸러 — 폭투에 2루에서 홈인`)}});G.bases=nb;
+  let nb=[null,B[0],B[1]];[1,0].forEach(i=>{const r=B[i];if(!r)return;const p2=(stlOK(r.b)?0.05+(prSpec(r.b)?0.03:0):0)+(thiefLate(r.b)?0.15:0);if(!p2||R()>=p2)return;const k=i+1,tg=thiefLate(r.b)?'원조 대도':'스틸러';if(k===1){if(!nb[2]){nb[2]=r;nb[1]=null;log(`${r.b.name}: ${tg} — 폭투에 두 베이스 진루`)}}else{sc.push(r);nb[2]=null;log(`${r.b.name}: ${tg} — 폭투에 2루에서 홈인`)}});G.bases=nb;
   try{const to=(r)=>{const j=nb.indexOf(r);return j>=0?BASES[j]:[0,0,0]},runs=old.map((r,i)=>r?{a:BASES[i],b:to(r),i:nb.indexOf(r)}:null).filter(Boolean),side=R()<.5?-1:1;   // 공이 포수 뒤로 빠지고 주자 진루
     st.tA={t0:NOW,dur:1.3,from:[0,0.5,-0.9],to:[side*4.5,0.15,-13],cov:'C',covTo:[side*4,0,-12],hide:-1,wp:runs,safe:true}}catch(e){}log(`${R()<.7?'폭투':'포일'} — 주자 한 베이스씩 진루${sc.length?' +1점':''}`);st.wpNote=sc.length?'폭투 +1점':'폭투·주자 진루';if(sc.length)score(sc,null,false);updateHUD()}
 // v6.8: 볼넷으로 강제진루하는 주자의 도루는 취소(안전진루), 그 밖의 도루는 별도 판정
@@ -2574,7 +2575,7 @@ function update(){if(st.tA2&&NOW>=st.tA2.t0){st.tA=st.tA2;st.tA2=null}cleaningCh
   warpInplay();
   if(st.mode==='ready'&&!(MODE==='pvp'))aiManage();
   if(st.mode==='ready'&&!MINOR&&humanBat()&&!(NET.on&&!NET.host)&&st._stp!==G.paP.length+'|'+G.bases.map(Boolean)){st._stp=G.paP.length+'|'+G.bases.map(Boolean);const B=G.bases;   // v8.1 대도: 버튼을 누르지 않아도 일정 확률로 자동 도루
-    if(!G.stealReq&&B[0]&&!B[1]&&hasTrait(B[0].b,'대도')&&R()<(hasTrait(B[0].b,'바람의아들')?0.5:0.25)){G.stealReq=1;G.stealAI=false;G.stealAuto=true;updateHUD();myBanner('대도 — 자동 도루 스타트','strike',`${B[0].b.name} · 다음 투구에 스타트(견제사 없음)`)}}
+    if(!G.stealReq&&B[0]&&!B[1]&&daedo(B[0].b)&&R()<(hasTrait(B[0].b,'바람의아들')?0.5:0.25)){G.stealReq=1;G.stealAI=false;G.stealAuto=true;updateHUD();myBanner(hasTrait(B[0].b,'대도')?'대도 — 자동 도루 스타트':'바람의아들 — 자동 도루 스타트','strike',`${B[0].b.name} · 다음 투구에 스타트(견제사 없음)`)}}
   if(st.mode==='ready'&&!MINOR&&!humanBat()&&st._stp!==G.paP.length+'|'+G.bases.map(Boolean)){st._stp=G.paP.length+'|'+G.bases.map(Boolean);if(!G.stealReq){const v=stealFrom();if(v){G.stealReq=v;G.stealAuto=v===1&&G.bases[0]&&hasTrait(G.bases[0].b,'대도');G.stealAI=true}}}
   if(st.mode==='ready'&&aiPitch()){if(!st._aiT)st._aiT=NOW+0.9;else if(NOW>=st._aiT){st._aiT=0;startPitch()}}
   if(st.mode==='windup'&&NOW>=st.until){st.mode='flight';st.fs=NOW;sfxWhoosh('pitch')}
@@ -3436,9 +3437,9 @@ const TRAIT_ENGINE={
   '만루 사나이':{sym:'grand',act:()=>runnersOn()>0,c:()=>[0,5,7,15][runnersOn()],p:()=>[0,5,7,15][runnersOn()]},   // v7.3 주자 1/2/3명: 컨·파 +5/+7/+15
   '대도':{sym:'thief',act:()=>false},                         // v8.1: 버튼을 누르지 않아도 일정 확률로 자동 도루(이때는 견제사 없음)
   '스틸러':{sym:'stealer',act:()=>false},                      // v8.1: 모든 베이스 도루, 도루 스타트 중 견제 75% 세이프, 1·3루 더블스틸 홈 쇄도 65%(7회+ +15%p), 폭투 5% 2베이스
-  '슈퍼소닉':{sym:'sonic',act:()=>false},                       // v8.1 선제작(이대형) — 효과는 스페셜 카드 업데이트 때
-  '전문대주자':{sym:'prspec',act:()=>false},                    // v8.1 선제작(강명구) — 효과는 스페셜 카드 업데이트 때
-  '원조 대도':{sym:'thiefking',act:()=>false},                  // v8.1 선제작(전준호) — 효과는 스페셜 카드 업데이트 때                         // 1루 주자일 때 투구마다 25% 도루 시도, 성공 82%
+  '슈퍼소닉':{sym:'sonic',act:()=>false},                       // (이대형) 출루 중 견제 0/1/2+번에 주력 +3/6/9, 견제 1번당 도루 성공 +3%p(2번까지), 번트 때 컨택+10·파워-10, 기습번트·스퀴즈 소폭 상승
+  '전문대주자':{sym:'prspec',act:b=>prSpec(b)},                // (강명구) 7회 이후 대주자 투입: 스틸러 효과 소폭 상승, 지거나 동점/1~3점 리드/4점+ 리드 때 주력 +10/5/1
+  '원조 대도':{sym:'thiefking',act:()=>true},                   // (전준호) 선발 출장에도 '대주자' 상시 발동, 7회 이후 주력+5·폭투·안타 때 두 베이스 진루 확률 상승                         // 1루 주자일 때 투구마다 25% 도루 시도, 성공 82%
   '센터라인 지배자':{sym:'cf',act:()=>false},                          // 중견수 호수비 31% (이 특성이 없는 중견수는 호수비 불가)
   '대타 신화':{sym:'pinch',act:b=>!!b.pinchPA,c:b=>Math.round(b.contact*0.2),p:b=>Math.round(b.power*0.2)}, // 대타 타석: 컨·파 +20%, 단타→2루타 5%
   '파이널보스':{sym:'boss',role:'P',act:o=>!!G&&(G.inning>=G.innings||!!(o&&hasTrait(o,'돌부처')))&&!(o&&hasTrait(o,'돌부처')&&dolOver(o)),s:o=>hasTrait(o,'돌부처')?20:10,ctl:o=>hasTrait(o,'돌부처')?8:4},   // 돌부처: 효과 2배
@@ -3611,7 +3612,7 @@ function pitchOK(o,t){const q=TREQ[t];if(!q||!o||typeof o!=='object')return true
 function superstarRunners(){return G?G.bases.filter(Boolean).length:0}
 const MGT=[[0,0],[2,.01],[4,.02],[6,.03],[20,.10]];
 function mgN(b){if(!G||!b)return 0;const t=G.teams.find(x=>x.lineup.includes(b));if(!t)return 0;return Math.min(4,t.lineup.filter(x=>x&&traitsOf(x).includes('머갈툴순')).length)}                 // 포크·스플리터: 낙차 +35%, 구속 +2km/h               // 슬라이더·스위퍼: 변화 +20%, 구속 +3km/h                      // 대수비 투입: 병살 +5%p, 팀 실책 -10%
-const prOK=b=>!!(b&&b.pinchRun&&hasTrait(b,'대주자'));
+const prOK=b=>!!(b&&((b.pinchRun&&hasTrait(b,'대주자'))||hasTrait(b,'원조 대도')));   // 원조 대도: 선발 출장에도 대주자 상시 발동
 const dfsOn=t=>t.lineup.some(x=>x&&x.defSub&&hasTrait(x,'지명수비'));                                // 포수 출장: 선발투수 체력 ×1.2
 const psOn=()=>!!G&&(!!G.ps||(typeof PSG!=='undefined'&&!!PSG));   // 가을야구 경기 중이면 가을사나이는 상대 무관 발동
 function oppChamp(t){if(G?.draft)return false;try{const o=G&&G.teams?G.teams.find(x=>x&&x.key!==t.key):null,c=(o&&(o.club||(CLUB_GROUP[o.name]?o.name:null)))||S.club[1-t.key];return/우승팀/.test(CLUB_GROUP[c]||'')}catch(e){return false}}
@@ -3943,7 +3944,7 @@ function spdBase(b){if(!b)return 50;let h=7;for(const ch of String(b.name))h=(h*
   const p0=(b.nat&&b.nat[0])||(typeof posCode==='function'&&posCode(b.pos))||b.pos;let v=(SPD_POS[p0]??50)-((b.power||52)-52)*0.35+((b.contact||58)-58)*0.15+((h%13)-6);
   if(hasTrait(b,'대도'))v+=12;if(hasTrait(b,'바람의아들'))v+=15;return Math.round(clamp(v,20,99))}
 function spdRaw(b){if(!b)return 50;let o=PlayerDB.matches(b)?b.speed:SPD_OVR[b.name];if((o==null||o==='')&&b.speed0!=null)o=b.speed0;return o!=null&&o!==''?+o:spdBase(b)}   // 경기 중 보너스 없는 기본 주력(오버롤 계산용)
-function spd(b){if(!b)return 50;const v=spdRaw(b)+(hasTrait(b,'청라의 맛')&&cheongnaLate()?10:0);return(typeof nexT==='function'&&G)?clamp(v+NEX_S[nexT(b)]+SBJ_S[sbjN(b)],20,99):v}
+function spd(b){if(!b)return 50;const v=spdRaw(b)+(hasTrait(b,'청라의 맛')&&cheongnaLate()?10:0);return(typeof nexT==='function'&&G)?Math.min(115,clamp(v+NEX_S[nexT(b)]+SBJ_S[sbjN(b)],20,99)+uqSpd(b)):v}
 const NEX_S=[0,0,5,2,2];
 const spK=b=>(spd(b)-55)/45;   // 55=보통, 100이면 +1
 const csD=()=>(fieldTeam().lineup.some(x=>x&&x.pos==='C'&&hasTrait(x,'철통 보안'))?0.1:0)+(hasTrait(fieldTeam().pitcher,'수비왕')?.10:0);   // 철통 보안 포수
@@ -3955,8 +3956,18 @@ function stealFrom(){const B=G.bases;
 function stealAnim(fi,ti,safe){const bag=BASES[ti],covTo=ti===1?[0.3,0,38.35]:[-19.0,0,19.75],a=BASES[fi],k=safe?1:0.9,
     mid=[lerp(a[0],bag[0],0.6),0,lerp(a[2],bag[2],0.6)],end=[lerp(a[0],bag[0],k),0,lerp(a[2],bag[2],k)],from=[0,1.5,-0.6],d=Math.hypot(covTo[0]-from[0],covTo[2]-from[2]);
   st.tA={t0:NOW,dur:d/33+0.12,from,to:[covTo[0],0.8,covTo[2]],cov:ti===1?'SS':'3B',covTo,hide:safe?ti:-1,run:{a:mid,b:end},safe};st.hit=null;st.camMode='field';st.cp=[covTo[0]*0.45,9,covTo[2]-16];st.cl=[covTo[0],0.4,covTo[2]];st.hudHold=NOW+st.tA.dur}   // 포수 송구 → 커버 야수 태그
-// 스틸러 보너스: 다른 특성·고유기술·시너지 버프와 합산
-function stlBuff(b){return(hasTrait(b,'대도')?0.05:0)+(hasTrait(b,'바람의아들')?0.10:0)+(prOK(b)?0.05:0)+0.05*spK(b)}
+// 고유 기술: 전문대주자(강명구)·슈퍼소닉(이대형)·원조 대도(전준호)
+function prSpec(b){return!!(b&&b.pinchRun&&(b.entryInning||0)>=7&&hasTrait(b,'전문대주자'))}   // 7회 이후 대주자로 출전
+function thiefLate(b){return!!(b&&G&&G.inning>=7&&hasTrait(b,'원조 대도'))}
+function rnOf(b){return G&&G.bases?G.bases.find(r=>r&&r.b===b)||null:null}
+function uqSpd(b){if(!G||!b)return 0;let v=0;
+  if(prSpec(b)){const t=teamOfP(b),d=t?leadOf(t):0;v+=d<=0?10:d<=3?5:1}   // 지거나 동점 +10, 1~3점 리드 +5, 4점 이상 리드 +1
+  if(hasTrait(b,'슈퍼소닉')){const r=rnOf(b);if(r)v+=3*(1+Math.min(2,r.pk||0))}   // 견제 0/1/2+번 → +3/6/9
+  if(thiefLate(b))v+=5;return v}
+function sonicSB(r){return r&&hasTrait(r.b,'슈퍼소닉')?0.03*Math.min(2,r.pk||0):0}   // 견제 1번당 도루 성공 +3%p(2번까지)
+const daedo=b=>hasTrait(b,'대도')||hasTrait(b,'바람의아들');   // 바람의아들: 대도 효과를 2배 확률로
+// 스틸러 보너스: 다른 특성·고유기술·시너지 버프와 합산(전문대주자 +5%p)
+function stlBuff(b){return(hasTrait(b,'대도')?0.05:0)+(hasTrait(b,'바람의아들')?0.10:0)+(prOK(b)?0.05:0)+(prSpec(b)?0.05:0)+0.05*spK(b)}
 // 1·3루 더블스틸: 포수 2루 송구 → 유격수가 받아 홈 송구, 3루 주자 홈으로 슬라이딩
 function homeDash(safe){const a=st.tA;if(!a)return;const from=[0.3,1.2,38.0],to=[0,0.8,-0.2],d=Math.hypot(to[0]-from[0],to[2]-from[2]),r0=[-17.6,0,17.8],end=safe?[0.6,0,0.4]:[-1.4,0,2.0];
   st.tA2={t0:a.t0+a.dur+0.12,dur:d/30+0.1,from,to,cov:'C',covTo:[0.2,0,-0.6],hide:2,run:{a:[lerp(r0[0],0,0.35),0,lerp(r0[2],0,0.35)],b:end},safe,home:1};st.hudHold=st.tA2.t0+st.tA2.dur}
@@ -3967,12 +3978,12 @@ function stealRes(){const p=st.pitch;if(!p||!p.steal||p.stealDone||p.hbp)return 
     if(G.outs>=3){if(!p._kFirst)markPitch('S','홈스틸 실패');finishPitch(p._kFirst?'삼진 · 홈스틸 실패!':'홈스틸 실패','out',!!p._kFirst,'이닝 종료');return true}
     st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'홈스틸 실패';updateHUD();return false}
   if(p.steal===12){const r=B[1],r1=B[0];if(!r||B[2])return false;   // 더블스틸: 포수는 3루로 송구, 1루 주자는 2루까지
-    if(R()<Math.min(0.97,0.83+0.12*spK(r.b))-csD()){G.bases=[null,r1||null,r];r.b.st.sb=(r.b.st.sb||0)+1;if(r1)r1.b.st.sb=(r1.b.st.sb||0)+1;log(`${r.b.name}${r1?'·'+r1.b.name:''}: 더블스틸 성공 👟👟`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'👟 더블스틸 성공';stealAnim(1,2,true);updateHUD();return false}
+    if(R()<Math.min(0.97,0.83+0.12*spK(r.b)+sonicSB(r))-csD()){G.bases=[null,r1||null,r];r.b.st.sb=(r.b.st.sb||0)+1;if(r1)r1.b.st.sb=(r1.b.st.sb||0)+1;log(`${r.b.name}${r1?'·'+r1.b.name:''}: 더블스틸 성공 👟👟`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'👟 더블스틸 성공';stealAnim(1,2,true);updateHUD();return false}
     G.bases=[null,r1||null,null];G.outs++;pit.st.outs++;r.b.st.cs=(r.b.st.cs||0)+1;log(`${r.b.name}: 3루 도루사 — ${r1?r1.b.name+' 2루 진루':''}`);stealAnim(1,2,false);
     if(G.outs>=3){if(!p._kFirst)markPitch('S','도루사');finishPitch(p._kFirst?'삼진 · 도루사!':'도루사!','out',!!p._kFirst,'이닝 종료');return true}
     st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'더블스틸 — 선행주자 아웃';updateHUD();return false}
   if(p.steal===2){const r=B[1];if(!r||B[2])return false;
-    if(R()<Math.min(0.97,0.78+0.12*spK(r.b))-csD()){G.bases=[B[0],null,r];stealAnim(1,2,true);r.b.st.sb=(r.b.st.sb||0)+1;log(`${r.b.name}: 3루 도루 성공 👟`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'👟 3루 도루 성공';updateHUD();return false}
+    if(R()<Math.min(0.97,0.78+0.12*spK(r.b)+sonicSB(r))-csD()){G.bases=[B[0],null,r];stealAnim(1,2,true);r.b.st.sb=(r.b.st.sb||0)+1;log(`${r.b.name}: 3루 도루 성공 👟`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'👟 3루 도루 성공';updateHUD();return false}
     G.bases=[B[0],null,B[2]];stealAnim(1,2,false);G.outs++;pit.st.outs++;r.b.st.cs=(r.b.st.cs||0)+1;log(`${r.b.name}: 3루 도루 실패(도루사)`);
     if(G.outs>=3){if(!p._kFirst)markPitch('S','도루사');finishPitch(p._kFirst?'삼진 · 도루사!':'도루사!','out',!!p._kFirst,'이닝 종료');return true}
     st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'도루사';updateHUD();return false}
@@ -3982,7 +3993,7 @@ function stealRes(){const p=st.pitch;if(!p||!p.steal||p.stealDone||p.hbp)return 
     if(hs){r3.b.st.sb=(r3.b.st.sb||0)+1;score([r3],null,false);log(`${r3.b.name}: 스틸러 — 더블스틸 홈 쇄도 세이프!! 👟 (${r.b.name} 2루 도루)`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'👟 더블스틸 홈인'}
     else{G.outs++;pit.st.outs++;r3.b.st.cs=(r3.b.st.cs||0)+1;log(`${r3.b.name}: 홈 쇄도 — 유격수 송구에 아웃 (${r.b.name} 2루 도루)`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'홈 쇄도 아웃'}
     updateHUD();return false}
-  if(R()<Math.min(0.97,clamp(0.6+0.2*spK(r.b),0.3,0.9)+(hasTrait(r.b,'대도')?0.10:0)+(prOK(r.b)?0.2:0))-csD()){G.bases=[null,r,B[2]];stealAnim(0,1,true);r.b.st.sb=(r.b.st.sb||0)+1;log(`${r.b.name}: 2루 도루 성공 👟`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'👟 도루 성공';updateHUD();return false}
+  if(R()<Math.min(0.97,clamp(0.6+0.2*spK(r.b),0.3,0.9)+(daedo(r.b)?0.10:0)+(prOK(r.b)?0.2:0)+sonicSB(r))-csD()){G.bases=[null,r,B[2]];stealAnim(0,1,true);r.b.st.sb=(r.b.st.sb||0)+1;log(`${r.b.name}: 2루 도루 성공 👟`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'👟 도루 성공';updateHUD();return false}
   G.bases=[null,B[1],B[2]];stealAnim(0,1,false);G.outs++;pit.st.outs++;r.b.st.cs=(r.b.st.cs||0)+1;log(`${r.b.name}: 2루 도루 실패(도루사)`);
   if(G.outs>=3){if(!p._kFirst)markPitch('S','도루사');finishPitch(p._kFirst?'삼진 · 도루사!':'도루사!','out',!!p._kFirst,'이닝 종료');return true}
   st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'도루사';updateHUD();return false}
@@ -3991,10 +4002,10 @@ function stealRes(){const p=st.pitch;if(!p||!p.steal||p.stealDone||p.hbp)return 
 function canBunt(){const B=G.bases;return !!(G&&!G.halt&&st.mode==='ready'&&!st.buntNext&&!B[2]&&(B[0]||B[1])&&G.outs<2)}
 function buntSit(){const B=G.bases;return !B[2]&&(B[0]||B[1])&&G.outs<2?'sac':B[2]&&G.outs<2?'sq':'drag'}
 function canSqueeze(){const B=G&&G.bases;return !!(G&&!G.halt&&st.mode==='ready'&&!st.buntNext&&B[2]&&G.outs<2)}
-function dragBunt(){const b=curBatter(),bj=hasTrait(b,'베중정'),bun=hasTrait(b,'번티스트');st.buntNext=false;
-  const c=effC(b,bun?15:0)+(bj?31:0),sp=spd(b);
+function dragBunt(){const b=curBatter(),bj=hasTrait(b,'베중정'),bun=hasTrait(b,'번티스트'),son=hasTrait(b,'슈퍼소닉');st.buntNext=false;
+  const c=effC(b,(bun?15:0)+(son?10:0))+(bj?31:0),sp=spd(b);   // 슈퍼소닉: 번트 때 컨택+10
   if(!hasTrait(b,'개구리번트')&&R()<clamp(0.42-(c-50)*0.004,0.15,0.5)){markPitch('S','번트 파울');if(G.strikes>=2)return strikeout(false,'스리번트 삼진!');G.strikes++;st.ballAnim='foul';st.foulT0=NOW;st.foulDir=R()<.5?-1:1;return finishPitch('번트 파울','foul',false,'기습번트 실패')}
-  let hit=R()<clamp(0.08+(sp-50)*0.007+(c-50)*0.002,0.03,0.55)+(bj?0.15:0),tr=hit&&bj?'베중정':undefined;
+  let hit=R()<clamp(0.08+(sp-50)*0.007+(c-50)*0.002,0.03,0.55)+(bj?0.15:0)+(son?0.04:0),tr=hit&&bj?'베중정':undefined;
   if(!hit&&hasTrait(b,'암울타')&&R()<0.12){hit=true;tr='암울타'}
   const th=(R()*2-1)*30,dist=8+R()*6;log(`${b.name}: 기습번트`);
   startHit({type:'gb',th,dist,res:hit?'1B':'OUT',how:hit?'IFH':'GO',drag:true,fielder:buntFielder(th,dist),great:false,T:0.9,h:0.3,land:P(dist,th),trait:tr})}
@@ -4011,17 +4022,17 @@ function resolveBunt(){st.swung=true;st.buntAt=NOW;{const t=batTeam();t.tk=(t.tk
     return startHit({type:'gb',th,dist,res:'OUT',how:'BUNT',bk:'dp',fielder:'P',great:false,T:.9,h:.3,land:P(dist,th),trait:'수비왕'})
   }
   if(st.buntNext==='drag')return dragBunt();
-  const bun=hasTrait(curBatter(),'번티스트'),bjx=hasTrait(curBatter(),'베중정')&&R()<0.10;
+  const bun=hasTrait(curBatter(),'번티스트'),bjx=hasTrait(curBatter(),'베중정')&&R()<0.10,son=hasTrait(curBatter(),'슈퍼소닉');   // 슈퍼소닉: 스퀴즈 실패·번트 파울 감소
   if(st.buntNext==='squeeze'){
     const frog=hasTrait(curBatter(),'개구리번트'),jp=frog&&isJapaneseOpponent(fieldTeam());
     if(jp){const th=(R()*2-1)*28,dist=7+R()*4;return startHit({type:'gb',th,dist,res:'OUT',how:'BUNT',bk:r<0.995?'sq':'sqhome',fielder:buntFielder(th,dist),great:false,T:0.9,h:0.3,land:P(dist,th),trait:'개구리번트'})}
-    if(!frog&&r<0.22-(bun?0.06:0)){st.buntNext=false;markPitch('S','번트 파울');if(G.strikes>=2)return strikeout(false,'스리번트 삼진!');G.strikes++;st.ballAnim='foul';st.foulT0=NOW;st.foulDir=R()<.5?-1:1;return finishPitch('번트 파울','foul',false,'3루 주자 귀루')}
-    if(r<(frog?0.15:0.30)-(bun?0.10:0)){st.buntNext=false;markPitch('S','번트 헛스윙');const B=G.bases,pit=fieldTeam().pitcher;B[2]=null;G.outs++;pit.st.outs++;log(`${curBatter().name}: 스퀴즈 실패 — 3루 주자 협살 아웃`);
+    if(!frog&&r<0.22-(bun?0.06:0)-(son?0.04:0)){st.buntNext=false;markPitch('S','번트 파울');if(G.strikes>=2)return strikeout(false,'스리번트 삼진!');G.strikes++;st.ballAnim='foul';st.foulT0=NOW;st.foulDir=R()<.5?-1:1;return finishPitch('번트 파울','foul',false,'3루 주자 귀루')}
+    if(r<(frog?0.15:0.30)-(bun?0.10:0)-(son?0.08:0)){st.buntNext=false;markPitch('S','번트 헛스윙');const B=G.bases,pit=fieldTeam().pitcher;B[2]=null;G.outs++;pit.st.outs++;log(`${curBatter().name}: 스퀴즈 실패 — 3루 주자 협살 아웃`);
       if(G.outs>=3)return finishPitch('스퀴즈 실패!','out',false,'3루 주자 협살');
       if(G.strikes>=2)return strikeout(false,'번트 헛스윙 삼진!');G.strikes++;return finishPitch('스퀴즈 실패!','out',false,'3루 주자 협살 아웃')}
     const kind=r<0.88?'sq':r<0.95?'sqhome':'sqsafe';const th=(R()*2-1)*28,dist=7+R()*4;
     return startHit({type:'gb',th,dist,res:'OUT',how:'BUNT',bk:kind,bjx,fielder:buntFielder(th,dist),great:false,T:0.9,h:0.3,land:P(dist,th)})}
-  const frogB=hasTrait(curBatter(),'개구리번트');let pOk=0.55,pF=0.39,pDp=0.03;if(frogB){pOk+=pF;pF=0}if(bun){pOk=0.95;pF=frogB?0:0.03;pDp=0.01;if(frogB)pOk=0.98}   // 번티스트: 희생번트 성공 95%
+  const frogB=hasTrait(curBatter(),'개구리번트');let pOk=0.55,pF=0.39,pDp=0.03;if(frogB){pOk+=pF;pF=0}if(bun){pOk=0.95;pF=frogB?0:0.03;pDp=0.01;if(frogB)pOk=0.98}if(son&&pF>0){const d=Math.min(0.04,pF);pOk+=d;pF-=d}   // 번티스트: 희생번트 성공 95%, 슈퍼소닉 컨택+10만큼 파울 감소
   if(hasTrait(fieldTeam().pitcher,'수비왕')){pOk-=.10;pDp+=.10}
   if(r>=pOk&&r<pOk+pF){// 번트 파울 (39%) — 개구리번트는 파울 없음
     st.buntNext=false;
@@ -4333,7 +4344,7 @@ function baseTap(i){if(MINOR)return;if(!G||G.halt||st.mode!=='ready'||anyOpen())
 function pickoff(i,surprise=false){const B=G.bases,r=B[i];if(!r||st.mode!=='ready'||G.halt)return;const pit=fieldTeam().pitcher;
   if(MODE==='pvp'){if((G.pkP||0)>=1)return showBanner('견제 불가','foul','투구 사이 견제는 1번까지');if((G.pkB||0)>=3)return showBanner('견제 불가','foul','한 타자에 견제는 3번까지');G.pkP=(G.pkP||0)+1;G.pkB=(G.pkB||0)+1}
   const go=G.stealReq===i+1||(i<2&&G.stealReq===12),stl=go&&!surprise&&stlOK(r.b);let caught=surprise||(go&&(!G.stealAI||R()<0.5));
-  if(go&&!surprise&&G.stealAuto&&i===0)caught=false;else if(stl)caught=R()<0.25;   // v8.1: 대도 자동 도루는 견제사 없음, 스틸러 75% 세이프
+  if(go&&!surprise&&G.stealAuto&&i===0)caught=false;else if(stl)caught=R()<(prSpec(r.b)?0.20:0.25);   // v8.1: 대도 자동 도루는 견제사 없음, 스틸러 75% 세이프
   {const bag=BASES[i],covTo=[bag[0]+(i===0?-0.35:i===2?0.35:0.3),0,bag[2]+(i===1?0.45:0.35)],nx=i===2?[0,0,0]:BASES[i+1],dl=Math.hypot(nx[0]-bag[0],nx[2]-bag[2]),off=[(nx[0]-bag[0])/dl,(nx[2]-bag[2])/dl],fs=i===2?[-0.55,-0.55]:[0,0],lead=[bag[0]+off[0]*(go?3.2:2.2)+fs[0],0,bag[2]+off[1]*(go?3.2:2.2)+fs[1]],   // 1·2루: 다음 루 방향 주로에서 리드, 3루: 파울 지역에서 홈 쪽으로
     back=caught?[lerp(lead[0],bag[0],0.55),0,lerp(lead[2],bag[2],0.55)]:[bag[0]+off[0]*0.3,0,bag[2]+off[1]*0.3],from=[0.3,1.9,18.2],d=Math.hypot(covTo[0]-from[0],covTo[2]-from[2]);
     const dur=d/30+0.1,cov=i===0?'1B':i===1?'SS':'3B',cp=FP[cov]||covTo,pre=i===1?Math.max(0,Math.hypot(covTo[0]-cp[0],covTo[2]-cp[2])/7+0.25-dur):0;   // 2루 견제: 유격수가 먼저 베이스에 들어간 뒤 투수가 돌아서 던짐
@@ -4342,7 +4353,7 @@ function pickoff(i,surprise=false){const B=G.bases,r=B[i];if(!r||st.mode!=='read
 function pickEnd(){const o=st.pkRes;st.pkRes=null;st.mode='ready';st.camMode='pitch';bgKey='';if(!o||!G)return;const {i,go,caught,r}=o,B=G.bases,pit=fieldTeam().pitcher;
   if(caught){B[i]=null;G.stealReq=0;G.stealAI=false;G.stealAuto=false;G.outs++;pit.st.outs++;if(go)r.b.st.cs=(r.b.st.cs||0)+1;log(`${pit.name}: ${i+1}루 견제사 — ${r.b.name}`);
     finishPitch('견제사!','out',false,G.outs>=3?'이닝 종료':`${r.b.name} 아웃`);return}
-  const sw=go&&stlOK(r.b);if(go&&!sw){G.stealReq=0;G.stealAI=false;G.stealAuto=false}   // 스틸러는 견제를 피하고도 도루 준비 유지
+  r.pk=(r.pk||0)+1;const sw=go&&stlOK(r.b);if(go&&!sw){G.stealReq=0;G.stealAI=false;G.stealAuto=false}   // 스틸러는 견제를 피하고도 도루 준비 유지
   log(`${pit.name}: ${i+1}루 견제${sw?` — ${r.b.name} 스틸러 귀루`:''}`);showBanner('견제','ball',`${i+1}루 세이프${sw?' · 스틸러':''}`)}
 ['b1','b2','b3'].forEach((id,i)=>{const e=$('#'+id);e.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();baseTap(i)})});
 // 번트 버튼(PvP·경기 모드): 다음 투구에 번트(3루 주자 있으면 스퀴즈)

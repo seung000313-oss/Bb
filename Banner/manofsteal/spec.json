@@ -1,0 +1,172 @@
+{
+ "id": "manofsteal",
+ "title": "Stealer",
+ "sub": "주루로 승리를 확정하세요!",
+ "start": "2026-12-07",
+ "end": "2026-12-10",
+ "size": 200,
+ "seed": 20261207,
+ "img": "card.jpg",
+ "labels": [
+  "전문대주자",
+  "슈퍼소닉",
+  "원조 대도",
+  "바람의아들",
+  "대도",
+  "대주자",
+  "스틸러",
+  "번티스트",
+  "내야 사령관",
+  "거포"
+ ],
+ "special": [
+  {
+   "name": "'11 강명구",
+   "team": "삼성 라이온즈",
+   "img": "card.jpg",
+   "labels": [
+    "전문대주자",
+    "대도",
+    "대주자",
+    "스틸러"
+   ],
+   "pos_label": "PR",
+   "player": {
+    "type": "H",
+    "hand": "L",
+    "pos": "PR",
+    "nat": [
+     "PR",
+     "SS"
+    ],
+    "contact": 42,
+    "power": 18,
+    "speed": 95,
+    "ovr": 95,
+    "traits": [
+     "대도",
+     "대주자",
+     "스틸러",
+     "전문대주자"
+    ]
+   }
+  },
+  {
+   "name": "'10 이대형",
+   "team": "LG 트윈스",
+   "img": "card2.jpg",
+   "labels": [
+    "슈퍼소닉",
+    "대도",
+    "대주자",
+    "스틸러"
+   ],
+   "pos_label": "CF",
+   "player": {
+    "type": "H",
+    "hand": "L",
+    "pos": "CF",
+    "nat": [
+     "CF"
+    ],
+    "contact": 75,
+    "power": 35,
+    "speed": 99,
+    "ovr": 99,
+    "traits": [
+     "대도",
+     "대주자",
+     "스틸러",
+     "슈퍼소닉"
+    ]
+   }
+  },
+  {
+   "name": "'93 전준호",
+   "team": "롯데 자이언츠",
+   "img": "card3.jpg",
+   "labels": [
+    "원조 대도",
+    "대도",
+    "스틸러",
+    "번티스트"
+   ],
+   "pos_label": "LF",
+   "player": {
+    "type": "H",
+    "hand": "L",
+    "pos": "LF",
+    "nat": [
+     "LF",
+     "CF"
+    ],
+    "contact": 73,
+    "power": 50,
+    "speed": 100,
+    "ovr": 100,
+    "traits": [
+     "대도",
+     "스틸러",
+     "번티스트",
+     "원조 대도"
+    ]
+   }
+  },
+  {
+   "name": "'94 이종범",
+   "team": "해태 타이거즈",
+   "img": "card4.jpg",
+   "labels": [
+    "바람의아들",
+    "스틸러",
+    "내야 사령관",
+    "거포"
+   ],
+   "pos_label": "SS",
+   "player": {
+    "type": "H",
+    "hand": "R",
+    "pos": "SS",
+    "nat": [
+     "SS",
+     "CF"
+    ],
+    "contact": 93,
+    "power": 88,
+    "speed": 101,
+    "ovr": 108,
+    "traits": [
+     "내야 사령관",
+     "거포",
+     "스틸러",
+     "바람의아들"
+    ]
+   }
+  }
+ ],
+ "normal": [
+  {
+   "teams": [
+    "1993 해태",
+    "2010 LG",
+    "2011 삼성",
+    "1992 롯데",
+    "1997 해태",
+    "2016 KT",
+    "2014 KIA"
+   ],
+   "fill": true,
+   "unique_player": true,
+   "only": "타자"
+  },
+  {
+   "teams": [
+    "2024 두산",
+    "2013 NC"
+   ],
+   "fill": true,
+   "unique_player": true,
+   "only": "타자"
+  }
+ ]
+}

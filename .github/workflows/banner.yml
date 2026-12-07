@@ -13,6 +13,7 @@ on:
           - "kujaouk27 · '27 구자욱 스페셜"
           - "mlbasian · MLB Asian Special"
           - "firebmlb03 · 파이어볼러"
+          - "manofsteal · Stealer"
           # BANNER_OPTIONS_END
       action:
         description: '할 일'
