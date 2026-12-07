@@ -71575,7 +71575,9 @@
       ],
       "cl": false,
       "dbId": "[\"2016 KT\",\"66050\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -71776,7 +71778,9 @@
       ],
       "cl": false,
       "dbId": "[\"2016 KT\",\"67845\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -72024,7 +72028,9 @@
       ],
       "cl": false,
       "dbId": "[\"2016 KT\",\"77318\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "이퓨스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -72234,7 +72240,9 @@
       ],
       "cl": false,
       "dbId": "[\"2016 KT\",\"65060\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "경화수월"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -79076,7 +79084,9 @@
       ],
       "cl": true,
       "dbId": "[\"2016 넥센\",\"76350\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -79269,7 +79279,9 @@
       ],
       "cl": false,
       "dbId": "[\"2016 넥센\",\"66324\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -79532,7 +79544,9 @@
       ],
       "cl": false,
       "dbId": "[\"2016 넥센\",\"74359\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -85851,7 +85865,9 @@
       ],
       "cl": false,
       "dbId": "[\"2016 한화\",\"99737\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -88315,7 +88331,9 @@
       ],
       "cl": false,
       "dbId": "[\"2017 KT\",\"99563\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -88565,7 +88583,9 @@
       ],
       "cl": false,
       "dbId": "[\"2017 KT\",\"79191\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -89068,7 +89088,9 @@
       ],
       "cl": false,
       "dbId": "[\"2017 KT\",\"65331\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -96382,7 +96404,10 @@
       ],
       "cl": false,
       "dbId": "[\"2017 넥센\",\"75342\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스",
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -96538,7 +96563,9 @@
       ],
       "cl": false,
       "dbId": "[\"2017 넥센\",\"63342\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이어볼러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -113940,7 +113967,9 @@
       ],
       "cl": false,
       "dbId": "[\"2018 넥센\",\"65742\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -137269,7 +137298,10 @@
       "arsenal": null,
       "cl": false,
       "dbId": "[\"2019 키움\",\"68345\",\"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "코너 날개",
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -137401,7 +137433,9 @@
       "arsenal": null,
       "cl": false,
       "dbId": "[\"2019 키움\",\"67341\",\"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "용규놀이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -138187,7 +138221,10 @@
       ],
       "cl": true,
       "dbId": "[\"2019 키움\",\"74359\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "슬러브?",
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -138285,7 +138322,9 @@
       ],
       "cl": false,
       "dbId": "[\"2019 키움\",\"61456\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -140491,7 +140530,10 @@
       ],
       "cl": false,
       "dbId": "[\"2019 한화\",\"60768\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "조핑크",
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -156059,7 +156101,9 @@
       ],
       "cl": false,
       "dbId": "[\"2020 키움\",\"67313\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -156491,7 +156535,9 @@
       ],
       "cl": true,
       "dbId": "[\"2020 키움\",\"63342\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이어볼러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -175131,7 +175177,9 @@
       ],
       "cl": false,
       "dbId": "[\"2021 키움\",\"78148\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "이퓨스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -176662,7 +176710,9 @@
       ],
       "cl": false,
       "dbId": "[\"2021 한화\",\"65769\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -177065,7 +177115,9 @@
       ],
       "cl": false,
       "dbId": "[\"2021 한화\",\"79764\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "12-6"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -177313,7 +177365,9 @@
       ],
       "cl": false,
       "dbId": "[\"2021 한화\",\"50815\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -193190,7 +193244,9 @@
       ],
       "cl": false,
       "dbId": "[\"2022 키움\",\"69343\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -229411,7 +229467,10 @@
       "arsenal": null,
       "cl": false,
       "dbId": "[\"2024 키움\",\"53327\",\"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마",
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -229606,7 +229665,9 @@
       "arsenal": null,
       "cl": false,
       "dbId": "[\"2024 키움\",\"65357\",\"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -230768,7 +230829,9 @@
       ],
       "cl": false,
       "dbId": "[\"2024 키움\",\"63342\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -230875,7 +230938,9 @@
       ],
       "cl": true,
       "dbId": "[\"2024 키움\",\"52330\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -230989,7 +231054,9 @@
       ],
       "cl": false,
       "dbId": "[\"2024 키움\",\"54354\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -231045,7 +231112,9 @@
       ],
       "cl": false,
       "dbId": "[\"2024 키움\",\"53375\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -248083,7 +248152,10 @@
       "arsenal": null,
       "cl": false,
       "dbId": "[\"2025 키움\",\"65357\",\"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "득점권의악마",
+        "만루 사나이"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -248505,7 +248577,9 @@
       "arsenal": null,
       "cl": false,
       "dbId": "[\"2025 키움\",\"50167\",\"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "센터라인 지배자"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -249086,7 +249160,9 @@
       ],
       "cl": false,
       "dbId": "[\"2025 키움\",\"55322\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -249184,7 +249260,9 @@
       ],
       "cl": false,
       "dbId": "[\"2025 키움\",\"53301\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "파이널보스"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -249333,7 +249411,10 @@
       ],
       "cl": false,
       "dbId": "[\"2025 키움\",\"69045\",\"P\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "매덕스",
+        "완투 본능"
+      ],
       "dbTraitsExact": false
     },
     {
