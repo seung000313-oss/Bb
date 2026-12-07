@@ -16,7 +16,9 @@ const UA={
   threads:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Barcelona 350.0.0.20.104 (iPhone16,2; iOS 18_0; ko_KR)',
   safari:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
   chromeAndroid:'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
-  desktop:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+  desktop:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  kakaoIos:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 25.10.0',
+  kakaoAndroid:'Mozilla/5.0 (Linux; Android 14; SM-S918N Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.39 Mobile Safari/537.36 KAKAOTALK/25.10.0 (INAPP)'
 };
 
 function unit(){
@@ -34,6 +36,13 @@ function unit(){
   assert.equal(and.length,1);
   assert.equal(and[0].href,'intent://seung000313-oss.github.io/Bb/?x=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent('https://seung000313-oss.github.io/Bb/?x=1#rec')+';end');
   assert.deepEqual(escapeLinks(page,'other'),[]);
+  assert.deepEqual(detect(UA.kakaoIos,'?from=kakao'),{inApp:true,app:'kakaotalk',os:'ios',from:'kakao'});
+  assert.equal(detect(UA.kakaoAndroid).app,'kakaotalk');
+  const kk=escapeLinks(page,'android','kakaotalk');
+  assert.equal(kk[0].href,'kakaotalk://web/openExternal?url='+encodeURIComponent('https://seung000313-oss.github.io/Bb/?x=1#rec'));
+  assert.equal(kk.length,2);
+  assert.equal(escapeLinks(page,'ios','kakaotalk')[0].id,'kakao');
+  assert.equal(escapeLinks(page,'android','instagram').length,1);
   assert.deepEqual(escapeLinks('file:///x/index.html','ios'),[]);
   const gacha=fs.readFileSync(path.join(ROOT,'assets/gacha.js'),'utf8');
   assert.match(gacha,/async function accLogin\(\)\{if\(window\.INAPP&&INAPP\.blockLogin\)return INAPP\.escape\('login'\)/);
@@ -96,6 +105,23 @@ async function main(){
     const a=await p.eval(`[...document.querySelectorAll('#iab-sheet a')].map(a=>a.getAttribute('href'))`);
     assert.equal(a.length,1);assert.match(a[0],/^intent:\/\/127\.0\.0\.1:\d+\/#Intent;scheme=http;package=com\.android\.chrome;S\.browser_fallback_url=/);
     console.log('Stage 2 (Instagram Android): intent link passed.');
+
+    // 카카오톡(Android): 로그인 시트 첫 버튼은 kakaotalk 외부 열기, 시작 화면 초대 버튼은 키 없이 주소 복사로 대체
+    p=await load(chrome,base+'?from=kakao',UA.kakaoAndroid,{pre:"Object.defineProperty(navigator,'share',{value:undefined,configurable:true});"});
+    await p.wait('!!document.querySelector("#stInv")','start page (kakaotalk)');
+    assert.equal(await p.eval('INAPP.app'),'kakaotalk');
+    assert.equal(await p.eval('!!document.querySelector(\'#moreMenu [data-m="invite"]\')'),true);
+    await p.eval('accLogin()');
+    const kk=await p.eval(`[...document.querySelectorAll('#iab-sheet a')].map(a=>a.getAttribute('href'))`);
+    assert.match(kk[0],/^kakaotalk:\/\/web\/openExternal\?url=http%3A%2F%2F127\.0\.0\.1%3A\d+%2F$/);
+    assert.match(kk[1],/^intent:\/\//);
+    await p.eval(`document.querySelector('[data-iab=close]').click()`);
+    assert.equal(await p.eval('SHARE.enabled'),false);
+    await p.eval('document.querySelector("#stInv").click()');
+    await p.wait('!!document.querySelector("#shareToast")&&document.querySelector("#shareToast").style.display==="block"','share fallback toast');
+    assert.match(await p.eval('document.querySelector("#shareToast").textContent'),/복사|seung000313-oss\.github\.io\/Bb\/\?from=kakao/);
+    assert.deepEqual(p.errors,[]);
+    console.log('KakaoTalk in-app: external link, invite button fallback passed.');
 
     // 일반 브라우저: 아무것도 바뀌지 않음
     for(const k of ['safari','desktop']){

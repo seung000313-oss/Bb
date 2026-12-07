@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#103e43">
 <title>시그니처 나인</title>
+<meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="시그니처 나인 — 설치 없이 바로 하는 3D 야구">
+<meta property="og:description" content="링크만 누르면 플레이볼! KBO 감성 3D 야구, 친구와 PvP까지.">
+<meta property="og:url" content="https://seung000313-oss.github.io/Bb/">
+<meta property="og:image" content="https://seung000313-oss.github.io/Bb/icons/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="시그니처 나인 대표 이미지">
+<meta name="twitter:card" content="summary_large_image">
 <style>html,body{background:#061517;margin:0}#boot{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#061517;color:#ffe066;font:22px sans-serif;letter-spacing:.06em}#boot.off{display:none}.reg.splk input:disabled,.reg.splk select:disabled,.reg input:disabled[title],.reg select:disabled[title],select:disabled[title],input:disabled[title]{opacity:.55;cursor:not-allowed}
 </style>
 <link rel="stylesheet" href="../assets/player-db-editor.css?v=1">
@@ -232,6 +239,7 @@ table.ls{background:#0f151c;border:1px solid var(--line)}
 #btnSwing{background:#b23a32;-webkit-text-stroke:0;letter-spacing:2px}
 .btn.gray{background:#3d4a57}.btn.red{background:#a83232}
 .btn.gold{background:var(--paper);color:#2a2016;-webkit-text-stroke:0}
+.btn.kakao{background:#fee500;color:#191919;-webkit-text-stroke:0}
 .ov{background:rgba(9,13,18,.92)}
 .panel{background:#18222d;border:1px solid #2f3e4e;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .title{color:var(--paper);-webkit-text-stroke:0;text-shadow:0 2px 0 rgba(0,0,0,.45)}
@@ -423,7 +431,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       <button data-m="career">기록실</button>
       <button data-m="more">⋯</button>
     </nav>
-    <div id="moreMenu"><button data-m="ff">⏩ 빠른 진행</button><button data-m="install">📲 앱으로 설치</button><button data-m="pitches">⚾ 구종 인덱스</button><button data-m="rules">📖 규칙</button><button data-m="theme">🎨 화면 테마</button><button data-m="tut">📘 튜토리얼</button><button data-m="snd">🔊 소리 설정</button></div>
+    <div id="moreMenu"><button data-m="invite">💬 카톡으로 초대</button><button data-m="ff">⏩ 빠른 진행</button><button data-m="install">📲 앱으로 설치</button><button data-m="pitches">⚾ 구종 인덱스</button><button data-m="rules">📖 규칙</button><button data-m="theme">🎨 화면 테마</button><button data-m="tut">📘 튜토리얼</button><button data-m="snd">🔊 소리 설정</button></div>
   </header>
   <section class="board">
     <table class="ls" id="ls"></table>
@@ -470,7 +478,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 
 <datalist id="clubs"></datalist>
 <style>.trait-rules{margin-block:14px}.trait-rule{display:flex;gap:8px;align-items:center;margin-block:5px}.trait-rule button{flex:0 0 44px;min-height:44px;background:transparent;border:0;border-radius:6px;cursor:pointer}.trait-rule button:focus-visible{outline:2px solid currentColor}.trait-holders{margin:0 0 10px 52px;color:var(--muted,#8fc3c9);font-size:12px}</style>
-<script src="../assets/inapp.js?v=8.2"></script>
+<script src="../assets/inapp.js?v=8.2"></script><script src="../assets/share.js?v=8.2"></script>
 <script src="../assets/player-db-runtime.js?v=4"></script>
 <script src="../assets/motion.js?v=8.2"></script>
 <script src="../assets/traits.js?v=8.2"></script>
@@ -2368,11 +2376,13 @@ function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_
     <button class="btn" id="stMi">마이너 모드<small>교체·작전·특성 없이 경기만 해요</small></button>
     <button class="btn gold" id="stMa">메이저 모드<small>구장·와일드카드·특성·작전·PvP까지 모든 기능</small></button>
     <button class="btn gray" id="stSettings">설정</button>
+    <button class="btn kakao" id="stInv">카톡으로 친구 초대</button>
     <button class="btn gray" id="stEx">게임 종료</button>
    </div>`,el=>{
     el.querySelector('#stMi').onclick=()=>askTut(()=>{setMinor(true);showMinorSetup()});
     el.querySelector('#stMa').onclick=()=>askTut(()=>{setMinor(false);showMajorSetup()});
     el.querySelector('#stSettings').onclick=showStartSettings;
+    el.querySelector('#stInv').onclick=()=>window.SHARE&&SHARE.invite();
     el.querySelector('#stEx').onclick=exitGame})}
 function showStartSettings(){
   overlay(`<h3>설정</h3><div class="startm" id="startSettings">
@@ -4254,6 +4264,7 @@ function rulesModal(){modal(`<h3>규칙</h3><div class="note" style="font-size:1
 function themeModal(){modal(`<h3>화면 테마</h3><p class="note">언제든 바꿀 수 있고 이 기기에 저장돼요.</p><div class="list">${[['classic','4.0 이전 (청록·금색)'],['v4','현재 (스코어북 톤)'],['mc','마인크래프트'],['night','야간 네온']].map(([k,n])=>`<div class="it click" data-th="${k}"><span>${THEME===k?'✔ ':''}${n}</span></div>`).join('')}</div><div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>{el.querySelectorAll('[data-th]').forEach(x=>x.onclick=()=>{setTheme(x.dataset.th);closeModal()});el.querySelector('#cl').onclick=closeModal})}
 const navAct=e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;const mm=$('#moreMenu');
   if(m==='more'){mm.classList.toggle('on');return}mm.classList.remove('on');
+  if(m==='invite')return window.SHARE&&SHARE.invite();
   if(m==='snd')return sndModal();
   if(m==='tut'){if(G&&!G.over)return modal(`<h3>튜토리얼</h3><p class="note">진행 중인 경기를 끝내고 연습 경기로 튜토리얼을 시작할까요?</p><div class="row"><button class="btn gold" id="tY">시작</button><button class="btn gray" id="tN">취소</button></div>`,el=>{el.querySelector('#tY').onclick=startTutorial;el.querySelector('#tN').onclick=closeModal});return startTutorial()}
   if(m==='theme')return themeModal();

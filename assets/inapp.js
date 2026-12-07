@@ -1,4 +1,4 @@
-/* 시그니처 나인 — 인스타 진입 매크로
+/* 시그니처 나인 — 인스타·카카오톡 진입 매크로
    PPHTML-BD의 진입 매크로(WebView2 → IE11 → 정지 그림)를 SNS 인앱 브라우저용으로 옮긴 3단계 대체 경로.
    1단계: 인앱 브라우저에서도 게스트로 바로 실행하고 안내 띠를 한 번 보여 줌
    2단계: 구글 로그인처럼 인앱에서 막히는 기능은 외부 브라우저(Safari·Chrome)로 넘기는 안내 시트
@@ -8,7 +8,7 @@
 'use strict';
 
 // ---------- 순수 함수(테스트 대상) ----------
-const APPS=[['instagram',/\bInstagram\b/i],['threads',/\bBarcelona\b/],['facebook',/\bFB(AN|AV|_IAB|IOS)\b|\bFBAV\//]];
+const APPS=[['kakaotalk',/\bKAKAOTALK\b/i],['instagram',/\bInstagram\b/i],['threads',/\bBarcelona\b/],['facebook',/\bFB(AN|AV|_IAB|IOS)\b|\bFBAV\//]];
 function detect(ua,search){
   ua=String(ua||'');let app=null;
   for(const [name,re] of APPS)if(re.test(ua)){app=name;break}
@@ -21,9 +21,11 @@ function cleanUrl(href){
   const u=new URL(href);u.searchParams.delete('from');
   return u.toString();
 }
-function escapeLinks(href,os){
+function escapeLinks(href,os,app){
   const url=cleanUrl(href),u=new URL(url),rest=u.host+u.pathname+u.search,links=[];
   if(u.protocol!=='https:'&&u.protocol!=='http:')return links;
+  // 카카오톡 인앱 브라우저는 전용 주소로 휴대폰 기본 브라우저를 연다(iOS·Android 공통).
+  if(app==='kakaotalk'&&(os==='ios'||os==='android'))links.push({id:'kakao',label:'기본 브라우저로 열기',href:'kakaotalk://web/openExternal?url='+encodeURIComponent(url)});
   if(os==='ios'){
     links.push({id:'safari',label:'Safari로 열기',href:'x-safari-'+url});
     links.push({id:'chrome',label:'Chrome으로 열기',href:(u.protocol==='https:'?'googlechromes://':'googlechrome://')+rest+u.hash});
@@ -39,7 +41,7 @@ if(typeof module!=='undefined'&&module.exports){module.exports=API;return}
 // ---------- 브라우저 동작 ----------
 const doc=root.document,nav=root.navigator||{};
 const info=detect(nav.userAgent,root.location.search);
-const APP_NAME={instagram:'인스타그램',threads:'스레드',facebook:'페이스북'};
+const APP_NAME={kakaotalk:'카카오톡',instagram:'인스타그램',threads:'스레드',facebook:'페이스북'};
 const INAPP=Object.assign({},API,info,{appName:APP_NAME[info.app]||'',blockLogin:info.inApp,storage:true,canvas:true,stage:info.inApp?1:0,errors:0});
 root.INAPP=INAPP;
 if(!info.inApp||root.location.protocol==='file:'){INAPP.escape=()=>false;return}
@@ -74,7 +76,7 @@ async function copyUrl(btn,url,box){
 // 외부 브라우저로 넘기는 버튼 묶음(2단계·3단계 공통)
 function escapeButtons(box){
   const url=cleanUrl(root.location.href);
-  escapeLinks(root.location.href,info.os).forEach((l,i)=>{const a=el('a',i?'s':'p',l.label);a.href=l.href;a.rel='noopener';a.dataset.iab=l.id;box.appendChild(a)});
+  escapeLinks(root.location.href,info.os,info.app).forEach((l,i)=>{const a=el('a',i?'s':'p',l.label);a.href=l.href;a.rel='noopener';a.dataset.iab=l.id;box.appendChild(a)});
   const c=el('button','s','주소 복사');c.type='button';c.dataset.iab='copy';c.onclick=()=>copyUrl(c,url,box);box.appendChild(c);
   box.appendChild(el('p','',`안 열리면 오른쪽 위 ⋯ 메뉴에서 '외부 브라우저에서 열기'를 누르세요.`));
 }

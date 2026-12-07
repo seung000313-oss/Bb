@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#103e43">
 <title>시그니처 나인</title>
+<meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="시그니처 나인 — 설치 없이 바로 하는 3D 야구">
+<meta property="og:description" content="링크만 누르면 플레이볼! KBO 감성 3D 야구, 친구와 PvP까지.">
+<meta property="og:url" content="https://seung000313-oss.github.io/Bb/">
+<meta property="og:image" content="https://seung000313-oss.github.io/Bb/icons/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="시그니처 나인 대표 이미지">
+<meta name="twitter:card" content="summary_large_image">
 <style>html,body{background:#061517;margin:0}#boot{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#061517;color:#ffe066;font:22px sans-serif;letter-spacing:.06em}#boot.off{display:none}.reg.splk input:disabled,.reg.splk select:disabled,.reg input:disabled[title],.reg select:disabled[title],select:disabled[title],input:disabled[title]{opacity:.55;cursor:not-allowed}
 </style>
 <style>
@@ -241,6 +248,7 @@ table.ls{background:#0f151c;border:1px solid var(--line)}
 #btnSwing{background:#b23a32;-webkit-text-stroke:0;letter-spacing:2px}
 .btn.gray{background:#3d4a57}.btn.red{background:#a83232}
 .btn.gold{background:var(--paper);color:#2a2016;-webkit-text-stroke:0}
+.btn.kakao{background:#fee500;color:#191919;-webkit-text-stroke:0}
 .ov{background:rgba(9,13,18,.92)}
 .panel{background:#18222d;border:1px solid #2f3e4e;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .title{color:var(--paper);-webkit-text-stroke:0;text-shadow:0 2px 0 rgba(0,0,0,.45)}
@@ -432,7 +440,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       <button data-m="career">기록실</button>
       <button data-m="more">⋯</button>
     </nav>
-    <div id="moreMenu"><button data-m="ff">⏩ 빠른 진행</button><button data-m="install">📲 앱으로 설치</button><button data-m="pitches">⚾ 구종 인덱스</button><button data-m="rules">📖 규칙</button><button data-m="theme">🎨 화면 테마</button><button data-m="tut">📘 튜토리얼</button><button data-m="snd">🔊 소리 설정</button></div>
+    <div id="moreMenu"><button data-m="invite">💬 카톡으로 초대</button><button data-m="ff">⏩ 빠른 진행</button><button data-m="install">📲 앱으로 설치</button><button data-m="pitches">⚾ 구종 인덱스</button><button data-m="rules">📖 규칙</button><button data-m="theme">🎨 화면 테마</button><button data-m="tut">📘 튜토리얼</button><button data-m="snd">🔊 소리 설정</button></div>
   </header>
   <section class="board">
     <table class="ls" id="ls"></table>
@@ -353709,7 +353717,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 </script><datalist id="clubs"></datalist>
 <style>.trait-rules{margin-block:14px}.trait-rule{display:flex;gap:8px;align-items:center;margin-block:5px}.trait-rule button{flex:0 0 44px;min-height:44px;background:transparent;border:0;border-radius:6px;cursor:pointer}.trait-rule button:focus-visible{outline:2px solid currentColor}.trait-holders{margin:0 0 10px 52px;color:var(--muted,#8fc3c9);font-size:12px}</style>
 <script>
-/* 시그니처 나인 — 인스타 진입 매크로
+/* 시그니처 나인 — 인스타·카카오톡 진입 매크로
    PPHTML-BD의 진입 매크로(WebView2 → IE11 → 정지 그림)를 SNS 인앱 브라우저용으로 옮긴 3단계 대체 경로.
    1단계: 인앱 브라우저에서도 게스트로 바로 실행하고 안내 띠를 한 번 보여 줌
    2단계: 구글 로그인처럼 인앱에서 막히는 기능은 외부 브라우저(Safari·Chrome)로 넘기는 안내 시트
@@ -353719,7 +353727,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 'use strict';
 
 // ---------- 순수 함수(테스트 대상) ----------
-const APPS=[['instagram',/\bInstagram\b/i],['threads',/\bBarcelona\b/],['facebook',/\bFB(AN|AV|_IAB|IOS)\b|\bFBAV\//]];
+const APPS=[['kakaotalk',/\bKAKAOTALK\b/i],['instagram',/\bInstagram\b/i],['threads',/\bBarcelona\b/],['facebook',/\bFB(AN|AV|_IAB|IOS)\b|\bFBAV\//]];
 function detect(ua,search){
   ua=String(ua||'');let app=null;
   for(const [name,re] of APPS)if(re.test(ua)){app=name;break}
@@ -353732,9 +353740,11 @@ function cleanUrl(href){
   const u=new URL(href);u.searchParams.delete('from');
   return u.toString();
 }
-function escapeLinks(href,os){
+function escapeLinks(href,os,app){
   const url=cleanUrl(href),u=new URL(url),rest=u.host+u.pathname+u.search,links=[];
   if(u.protocol!=='https:'&&u.protocol!=='http:')return links;
+  // 카카오톡 인앱 브라우저는 전용 주소로 휴대폰 기본 브라우저를 연다(iOS·Android 공통).
+  if(app==='kakaotalk'&&(os==='ios'||os==='android'))links.push({id:'kakao',label:'기본 브라우저로 열기',href:'kakaotalk://web/openExternal?url='+encodeURIComponent(url)});
   if(os==='ios'){
     links.push({id:'safari',label:'Safari로 열기',href:'x-safari-'+url});
     links.push({id:'chrome',label:'Chrome으로 열기',href:(u.protocol==='https:'?'googlechromes://':'googlechrome://')+rest+u.hash});
@@ -353750,7 +353760,7 @@ if(typeof module!=='undefined'&&module.exports){module.exports=API;return}
 // ---------- 브라우저 동작 ----------
 const doc=root.document,nav=root.navigator||{};
 const info=detect(nav.userAgent,root.location.search);
-const APP_NAME={instagram:'인스타그램',threads:'스레드',facebook:'페이스북'};
+const APP_NAME={kakaotalk:'카카오톡',instagram:'인스타그램',threads:'스레드',facebook:'페이스북'};
 const INAPP=Object.assign({},API,info,{appName:APP_NAME[info.app]||'',blockLogin:info.inApp,storage:true,canvas:true,stage:info.inApp?1:0,errors:0});
 root.INAPP=INAPP;
 if(!info.inApp||root.location.protocol==='file:'){INAPP.escape=()=>false;return}
@@ -353785,7 +353795,7 @@ async function copyUrl(btn,url,box){
 // 외부 브라우저로 넘기는 버튼 묶음(2단계·3단계 공통)
 function escapeButtons(box){
   const url=cleanUrl(root.location.href);
-  escapeLinks(root.location.href,info.os).forEach((l,i)=>{const a=el('a',i?'s':'p',l.label);a.href=l.href;a.rel='noopener';a.dataset.iab=l.id;box.appendChild(a)});
+  escapeLinks(root.location.href,info.os,info.app).forEach((l,i)=>{const a=el('a',i?'s':'p',l.label);a.href=l.href;a.rel='noopener';a.dataset.iab=l.id;box.appendChild(a)});
   const c=el('button','s','주소 복사');c.type='button';c.dataset.iab='copy';c.onclick=()=>copyUrl(c,url,box);box.appendChild(c);
   box.appendChild(el('p','',`안 열리면 오른쪽 위 ⋯ 메뉴에서 '외부 브라우저에서 열기'를 누르세요.`));
 }
@@ -353849,6 +353859,82 @@ function start(){
   menuItem();notice();
 }
 if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})(typeof window!=='undefined'?window:globalThis);
+
+</script><script>
+/* 시그니처 나인 — 카카오톡 초대
+   KAKAO_JS_KEY가 있으면 카카오 JavaScript SDK를 버튼을 누를 때만 불러와 피드 메시지로 보낸다.
+   키가 비어 있거나 SDK를 못 불러오면 휴대폰 기본 공유 창 → 주소 복사 순으로 대체한다.
+   JavaScript 키는 도메인 제한으로 보호되는 공개 클라이언트 키다. 서버용 REST·Admin 키는 넣지 않는다. */
+(function(root){
+'use strict';
+// 카카오디벨로퍼스 [앱] > [플랫폼 키] > [JavaScript 키]. 비워 두면 기본 공유로 동작한다.
+const KAKAO_JS_KEY='';
+const SDK_URL='https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js';
+const SDK_SRI='sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj';
+const HOME='https://seung000313-oss.github.io/Bb/';
+const IMAGE=HOME+'icons/og-image.jpg';
+const TEXT={title:'시그니처 나인',desc:'링크만 누르면 플레이볼! 설치 없이 바로 하는 3D 야구',button:'게임 하러 가기'};
+
+// ---------- 순수 함수(테스트 대상) ----------
+function validKey(k){return typeof k==='string'&&/^[0-9a-f]{32}$/i.test(k)}
+function inviteUrl(from){const u=new URL(HOME);u.searchParams.set('from',String(from||'kakao').replace(/[^a-z0-9_-]/gi,'').slice(0,16)||'kakao');return u.toString()}
+function feed(url){
+  const link={mobileWebUrl:url,webUrl:url};
+  return{objectType:'feed',content:{title:TEXT.title,description:TEXT.desc,imageUrl:IMAGE,imageWidth:1200,imageHeight:630,link},
+    buttons:[{title:TEXT.button,link}]};
+}
+const API={validKey,inviteUrl,feed,HOME,IMAGE,SDK_URL,SDK_SRI};
+if(typeof module!=='undefined'&&module.exports){module.exports=API;return}
+
+// ---------- 브라우저 동작 ----------
+const doc=root.document,nav=root.navigator||{};
+let sdk=null;
+function loadSdk(){
+  if(root.Kakao&&root.Kakao.Share)return Promise.resolve(root.Kakao);
+  if(sdk)return sdk;
+  sdk=new Promise((ok,no)=>{
+    const s=doc.createElement('script');s.src=SDK_URL;s.integrity=SDK_SRI;s.crossOrigin='anonymous';s.async=true;
+    const t=setTimeout(()=>no(new Error('timeout')),8000);
+    s.onload=()=>{clearTimeout(t);root.Kakao&&root.Kakao.Share?ok(root.Kakao):no(new Error('no-sdk'))};
+    s.onerror=()=>{clearTimeout(t);no(new Error('load'))};
+    doc.head.appendChild(s);
+  }).catch(e=>{sdk=null;throw e});
+  return sdk;
+}
+function toast(msg){
+  let t=doc.getElementById('shareToast');
+  if(!t){t=doc.createElement('div');t.id='shareToast';t.setAttribute('role','status');
+    t.style.cssText='position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10001;padding:10px 16px;border-radius:10px;background:#1a2531;border:1px solid #34465a;color:#e8eef5;font:14px/1.4 sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);max-width:90vw;text-align:center';
+    doc.body.appendChild(t)}
+  t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display='none'},2600);
+}
+async function copy(url){
+  try{if(nav.clipboard&&nav.clipboard.writeText){await nav.clipboard.writeText(url);return true}}catch(e){}
+  const i=doc.createElement('textarea');i.value=url;i.setAttribute('readonly','');i.style.cssText='position:fixed;opacity:0;top:0;left:0';
+  doc.body.appendChild(i);i.select();let ok=false;try{ok=doc.execCommand('copy')}catch(e){}i.remove();return ok;
+}
+async function fallback(url){
+  if(nav.share){
+    try{await nav.share({title:TEXT.title,text:TEXT.desc,url});return 'native'}
+    catch(e){if(e&&e.name==='AbortError')return 'cancel'}
+  }
+  if(await copy(url)){toast('게임 주소를 복사했어요. 카톡 대화방에 붙여 넣으세요.');return 'copy'}
+  toast(url);return 'shown';
+}
+async function invite(){
+  const url=inviteUrl('kakao');
+  if(validKey(KAKAO_JS_KEY)){
+    try{
+      const K=await loadSdk();
+      if(!K.isInitialized())K.init(KAKAO_JS_KEY);
+      K.Share.sendDefault(feed(url));
+      return 'kakao';
+    }catch(e){/* 도메인 미등록·네트워크 오류 등은 기본 공유로 넘긴다 */}
+  }
+  return fallback(url);
+}
+root.SHARE=Object.assign({},API,{invite,enabled:validKey(KAKAO_JS_KEY)});
 })(typeof window!=='undefined'?window:globalThis);
 
 </script>
@@ -356639,11 +356725,13 @@ function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_
     <button class="btn" id="stMi">마이너 모드<small>교체·작전·특성 없이 경기만 해요</small></button>
     <button class="btn gold" id="stMa">메이저 모드<small>구장·와일드카드·특성·작전·PvP까지 모든 기능</small></button>
     <button class="btn gray" id="stSettings">설정</button>
+    <button class="btn kakao" id="stInv">카톡으로 친구 초대</button>
     <button class="btn gray" id="stEx">게임 종료</button>
    </div>`,el=>{
     el.querySelector('#stMi').onclick=()=>askTut(()=>{setMinor(true);showMinorSetup()});
     el.querySelector('#stMa').onclick=()=>askTut(()=>{setMinor(false);showMajorSetup()});
     el.querySelector('#stSettings').onclick=showStartSettings;
+    el.querySelector('#stInv').onclick=()=>window.SHARE&&SHARE.invite();
     el.querySelector('#stEx').onclick=exitGame})}
 function showStartSettings(){
   overlay(`<h3>설정</h3><div class="startm" id="startSettings">
@@ -358525,6 +358613,7 @@ function rulesModal(){modal(`<h3>규칙</h3><div class="note" style="font-size:1
 function themeModal(){modal(`<h3>화면 테마</h3><p class="note">언제든 바꿀 수 있고 이 기기에 저장돼요.</p><div class="list">${[['classic','4.0 이전 (청록·금색)'],['v4','현재 (스코어북 톤)'],['mc','마인크래프트'],['night','야간 네온']].map(([k,n])=>`<div class="it click" data-th="${k}"><span>${THEME===k?'✔ ':''}${n}</span></div>`).join('')}</div><div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>{el.querySelectorAll('[data-th]').forEach(x=>x.onclick=()=>{setTheme(x.dataset.th);closeModal()});el.querySelector('#cl').onclick=closeModal})}
 const navAct=e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;const mm=$('#moreMenu');
   if(m==='more'){mm.classList.toggle('on');return}mm.classList.remove('on');
+  if(m==='invite')return window.SHARE&&SHARE.invite();
   if(m==='snd')return sndModal();
   if(m==='tut'){if(G&&!G.over)return modal(`<h3>튜토리얼</h3><p class="note">진행 중인 경기를 끝내고 연습 경기로 튜토리얼을 시작할까요?</p><div class="row"><button class="btn gold" id="tY">시작</button><button class="btn gray" id="tN">취소</button></div>`,el=>{el.querySelector('#tY').onclick=startTutorial;el.querySelector('#tN').onclick=closeModal});return startTutorial()}
   if(m==='theme')return themeModal();
