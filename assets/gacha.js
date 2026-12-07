@@ -21,12 +21,16 @@ function accFix(d){const b=accBlank();d=Object.assign(b,d||{});['owned','mail','
   d.spPick=cleanSpPicks(d.spPick);
   d.balls=Math.max(0,Math.floor(+d.balls||0));d.credits=Math.max(0,Math.floor(+d.credits||0));return d}
 // 계정 우편 이벤트: 로그인 계정마다 한 번씩(처음 로그인하는 계정은 모두 받음)
-const MAIL_EVENTS=[{id:'gift-20261204',title:'야구공 추가 지급',body:'시그니처 나인 오픈 기념 추가 선물이에요.',balls:1000,credits:0}];
+const GIFT1200={id:'gift-1200',title:'야구공 1,200개 선물',body:'시그니처 나인을 즐겨 주셔서 고마워요.',balls:1200,credits:0};   // 게스트·계정 모두 한 번(게스트에서 받았으면 계정에서 다시 받지 않음)
+const MAIL_EVENTS=[{id:'gift-20261204',title:'야구공 추가 지급',body:'시그니처 나인 오픈 기념 추가 선물이에요.',balls:1000,credits:0},GIFT1200];
 function accSeed(d){if(!d.seed.welcome){d.seed.welcome=1;d.mail.unshift(Object.assign({at:Date.now(),claimed:false},WELCOME))}
   MAIL_EVENTS.forEach(e=>{if(!d.seed[e.id]){d.seed[e.id]=1;d.mail.unshift(Object.assign({at:Date.now(),claimed:false},e))}});return d}
 function accLog(type,info){ACC.d.log.unshift(Object.assign({t:type,at:Date.now()},info||{}));if(ACC.d.log.length>100)ACC.d.log.length=100}
 // v7.5: 가입 선물(야구공 1000)은 구글 로그인 계정에만. 게스트에 와 있던 미수령 선물 우편은 회수
-function accLoadGuest(){ACC.uid=null;ACC.name='';ACC.err='';ACC.busy=false;const d=accFix(LS.get(ACC_GUEST,null));d.mail=d.mail.filter(m=>!(m.id==='welcome'&&!m.claimed));ACC.d=d;LS.set(ACC_GUEST,ACC.d)}
+// 게스트 첫 접속 선물(야구공 1200): 로그인 후 비워진 게스트(seed.welcome)는 제외
+function accLoadGuest(){ACC.uid=null;ACC.name='';ACC.err='';ACC.busy=false;const d=accFix(LS.get(ACC_GUEST,null));d.mail=d.mail.filter(m=>!(m.id==='welcome'&&!m.claimed));
+  if(!d.seed[GIFT1200.id]&&!d.seed.welcome){d.seed[GIFT1200.id]=1;d.mail.unshift(Object.assign({at:Date.now(),claimed:false},GIFT1200))}
+  ACC.d=d;LS.set(ACC_GUEST,ACC.d)}
 function accSave(){if(!ACC.d)return;if(ACC.uid){LS.set(ACC_CACHE+ACC.uid,ACC.d);if(ACC.err)return;clearTimeout(ACC.saveT);ACC.saveT=setTimeout(accPush,500)}else LS.set(ACC_GUEST,ACC.d);
   try{accRefresh()}catch(e){}}
 /* v7.5.2 계정 저장: Firestore SDK(실시간 채널) 대신 REST 직접 요청 — 일부 브라우저·앱에서 'unavailable'(오프라인 판정)로 막히던 문제 회피.
@@ -56,10 +60,12 @@ const FS_HELP={'no-database':'Firestore 데이터베이스가 아직 없어요. 
   'network':'인터넷 연결이나 광고·추적 차단 기능(콘텐츠 차단기)이 firestore.googleapis.com을 막고 있어요.'};
 function accPush(){if(!ACC.uid||!ACC.db||ACC.err)return;const uid=ACC.uid,epoch=ACC.epoch;return fsSet(uid,JSON.parse(JSON.stringify(ACC.d))).catch(e=>{if(!accActive(uid,epoch))return;console.warn('계정 저장 실패',e.code);showBanner('계정 저장 실패','k',String(e.code||'network').slice(0,40))})}
 // 게스트 → 계정 합치기(덮어쓰지 않음). 이미 있던 계정이면 게스트가 받은 가입 선물 1000개는 빼서 한 계정에 한 번만 들어가게 함
-function accMerge(remote,guest){const fresh=!remote;let r=accFix(remote||{});const g=accFix(guest);const gift=g.mail.some(m=>m.id==='welcome'&&m.claimed)?WELCOME.balls:0;
-  if(fresh){r=g;r.balls=Math.max(0,g.balls-gift);r.seed={};r.mail=r.mail.filter(m=>m.id!=='welcome')}else{r.balls+=Math.max(0,g.balls-gift);r.credits+=g.credits;
+// 게스트 잔액은 그대로 승계하고 계정 선물(가입 1000 + 오픈 기념 1000)을 따로 받음. 게스트에서 받은 1200 선물은 계정에서 다시 주지 않음
+function accMerge(remote,guest){const fresh=!remote;let r=accFix(remote||{});const g=accFix(guest),g12=!!g.seed[GIFT1200.id];
+  if(fresh){r=g;r.seed={};r.mail=r.mail.filter(m=>m.id!=='welcome')}else{r.balls+=g.balls;r.credits+=g.credits;
     g.owned.forEach(id=>{if(!r.owned.includes(id))r.owned.push(id)});for(const k in g.boxes)if(!r.boxes[k])r.boxes[k]=g.boxes[k];
     g.mail.filter(m=>m.id!=='welcome'&&!m.claimed&&!r.mail.some(x=>x.id===m.id)).forEach(m=>r.mail.push(m));r.log=[...g.log,...r.log].sort((a,b)=>b.at-a.at).slice(0,100)}
+  if(g12)r.seed[GIFT1200.id]=1;
   return accSeed(r)}
 function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('불러오기 실패: '+src));document.head.appendChild(s)})}
 async function accFbInit(){if(!FB_CONFIG||ACC.fb)return!!ACC.fb;const u=`https://www.gstatic.com/firebasejs/${FB_VER}/`;
@@ -70,10 +76,10 @@ async function accFbInit(){if(!FB_CONFIG||ACC.fb)return!!ACC.fb;const u=`https:/
 async function accOnLogin(u,force){if(ACC.uid===u.uid&&!force)return;accInvalidate();const epoch=ACC.epoch;ACC.busy=true;ACC.user=u;ACC.uid=u.uid;ACC.name=u.displayName||u.email||'구글 계정';ACC.err='불러오는 중';
   ACC.d=accFix(LS.get(ACC_CACHE+u.uid,null)||{});accRefresh();
   try{const remote=await fsGet(u.uid);if(!accActive(u.uid,epoch))return;const guest=LS.get(ACC_GUEST,null);
-    const gHas=guest&&(guest.balls||guest.credits||(guest.owned||[]).length||Object.keys(guest.boxes||{}).length||(guest.mail||[]).some(m=>m.claimed));
+    const gHas=guest&&(guest.balls||guest.credits||(guest.owned||[]).length||Object.keys(guest.boxes||{}).length||(guest.mail||[]).some(m=>m.claimed)||!!(guest.seed&&guest.seed[GIFT1200.id]));
     ACC.d=gHas?accMerge(remote,guest):accSeed(accFix(remote||{}));
     await fsSet(u.uid,JSON.parse(JSON.stringify(ACC.d)));if(!accActive(u.uid,epoch))return;ACC.err='';
-    if(gHas){const g=accBlank();g.seed.welcome=1;LS.set(ACC_GUEST,g)}   // 계정에 저장된 뒤에만 게스트를 비움(가입 선물 재지급 없음)
+    if(gHas){const g=accBlank();g.seed.welcome=1;g.seed[GIFT1200.id]=1;LS.set(ACC_GUEST,g)}   // 계정에 저장된 뒤에만 게스트를 비움(가입 선물 재지급 없음)
     showBanner('로그인','ball',ACC.name)}catch(e){if(!accActive(u.uid,epoch))return;console.warn('계정 불러오기 실패',e.code);ACC.err=String(e.code||'network');showBanner('계정 불러오기 실패','k',ACC.err.slice(0,40));setTimeout(()=>{if(accActive(u.uid,epoch)){try{accModal()}catch(x){}}},1200)}
   ACC.busy=false;LS.set(ACC_CACHE+u.uid,ACC.d);accRefresh();if(typeof careerOnLogin==='function')careerOnLogin(u.uid)}
 async function accLogin(){if(window.INAPP&&INAPP.blockLogin)return INAPP.escape('login');   // 인스타 등 인앱 브라우저: 구글이 로그인을 막으므로(403 disallowed_useragent) 외부 브라우저 안내
