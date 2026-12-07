@@ -34,7 +34,8 @@ test('stale login does not replace a new account or clear guest data',async()=>{
   vm.runInContext('fsGet=getRemote;fsSet=write',a.c);
   const first=a.accOnLogin(a.user('alice'),true);a.ACC.auth.currentUser=a.user('bob');await a.accOnLogin(a.ACC.auth.currentUser);
   old.resolve({balls:999});await first;
-  assert.equal(a.ACC.uid,'bob');assert.equal(a.ACC.d.balls,25);assert.deepEqual(writes,['bob']);
+  assert.equal(a.ACC.uid,'bob');assert.equal(a.ACC.d.balls,20);assert.deepEqual(writes,['bob']);
+  assert.equal(JSON.parse(a.saved.get('dny_acc_guest_v1')).balls,5);   // 이미 있는 계정은 게스트 기록을 이어받지 않고, 게스트 기록은 남음
   assert.equal(a.saved.has('dny_acc_u_alice'),false);
 });
 test('sign-out failure keeps the authenticated account visible',async()=>{
