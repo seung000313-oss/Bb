@@ -33105,7 +33105,7 @@
       ],
       "velo": 140,
       "veloAvg": true,
-      "arm": "over",
+      "arm": "three",
       "note": "구종·구속 추정(기사·평가)",
       "stuff": 78,
       "control": 75,
@@ -33782,7 +33782,7 @@
       ],
       "velo": 140,
       "veloAvg": true,
-      "arm": "over",
+      "arm": "three",
       "note": "구종·구속 추정(기사·평가)",
       "stuff": 89,
       "control": 85,
@@ -35496,7 +35496,7 @@
       ],
       "velo": 140,
       "veloAvg": true,
-      "arm": "over",
+      "arm": "three",
       "note": "구종·구속 추정(기사·평가)",
       "stuff": 82,
       "control": 79,
@@ -58933,7 +58933,8 @@
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2009 SK",
@@ -62835,7 +62836,8 @@
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2012 SK",
@@ -64654,7 +64656,8 @@
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2012 SK",
@@ -86447,7 +86450,8 @@
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2016 한화",
@@ -104327,7 +104331,8 @@
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2017 한화",
@@ -122160,7 +122165,8 @@
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2018 한화",
@@ -140609,7 +140615,8 @@
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2019 한화",
@@ -158782,7 +158789,8 @@
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2020 한화",
@@ -177130,7 +177138,8 @@
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2021 한화",
@@ -195305,7 +195314,8 @@
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2022 한화",
@@ -213903,7 +213913,8 @@
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2023 한화",
@@ -252603,7 +252614,8 @@
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2010년대 올스타",
@@ -344721,7 +344733,8 @@
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2015 SK",

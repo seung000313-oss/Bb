@@ -21,7 +21,7 @@ function validatePatch(old,patch,schema){
     if(k==='pos'&&!['',...schema.positions,'IF','OF','PH','PR','UT'].includes(v))fail('포지션이 올바르지 않습니다.');
     if(k==='nat'&&(!Array.isArray(v)||v.some(n=>!schema.positions.includes(n))||new Set(v).size!==v.length))fail('본 포지션 목록이 올바르지 않습니다.');
     if(k==='role'&&!['','SP','RP'].includes(v))fail('보직은 SP 또는 RP입니다.');
-    if(k==='arm'&&!['over','side','under'].includes(v))fail('투구폼이 올바르지 않습니다.');
+    if(k==='arm'&&!['over','three','side','under'].includes(v))fail('투구폼이 올바르지 않습니다.');
     if(['cl','veloAvg','veloModel','dbTraitsExact'].includes(k)&&typeof v!=='boolean')fail(k+': 참/거짓 값이 필요합니다.');
     if(old.isP&&['contact','power','pos','nat','avg','hr','speed'].includes(k))fail('타자 전용 필드: '+k);
     if(!old.isP&&['control','stuff','stamina','velo','arm','role','cl','arsenal','veloAvg','veloModel','era'].includes(k))fail('투수 전용 필드: '+k);

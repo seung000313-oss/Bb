@@ -33533,7 +33533,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       ],
       "velo": 140,
       "veloAvg": true,
-      "arm": "over",
+      "arm": "three",
       "note": "구종·구속 추정(기사·평가)",
       "stuff": 78,
       "control": 75,
@@ -34210,7 +34210,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       ],
       "velo": 140,
       "veloAvg": true,
-      "arm": "over",
+      "arm": "three",
       "note": "구종·구속 추정(기사·평가)",
       "stuff": 89,
       "control": 85,
@@ -35924,7 +35924,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       ],
       "velo": 140,
       "veloAvg": true,
-      "arm": "over",
+      "arm": "three",
       "note": "구종·구속 추정(기사·평가)",
       "stuff": 82,
       "control": 79,
@@ -59361,7 +59361,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2009 SK",
@@ -63263,7 +63264,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2012 SK",
@@ -65082,7 +65084,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2012 SK",
@@ -86875,7 +86878,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2016 한화",
@@ -104755,7 +104759,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2017 한화",
@@ -122588,7 +122593,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2018 한화",
@@ -141037,7 +141043,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2019 한화",
@@ -159210,7 +159217,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2020 한화",
@@ -177558,7 +177566,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2021 한화",
@@ -195733,7 +195742,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2022 한화",
@@ -214331,7 +214341,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2023 한화",
@@ -253031,7 +253042,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2010년대 올스타",
@@ -345149,7 +345161,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       "dbTraits": [
         "벌떼야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "arm": "three"
     },
     {
       "team": "2015 SK",
@@ -353916,7 +353929,7 @@ window.PlayerDB=(()=>{
       const d=draft;
       q('#pdb-detail').innerHTML=`<h3>${E(d.name)} <small>${E(d.team)}</small></h3><details class="pdb-id"><summary>선수 ID / 데이터 정보</summary><code>${E(d.dbId)}</code><p>원본 선수 ID: ${E(d.playerId||'원본에 없음')} · ${d.sourceKind==='special'?'기본 와일드카드':'팀 선수 카드'}</p></details>
       <form id="pdb-form"><h4>스탯 / 포지션</h4><div class="pdb-fields">${selectField('hand',d.isP?'투구 방향':'타격 방향',(d.isP?[['R','우투'],['L','좌투']]:[['','기본 / 무작위'],['R','우타'],['L','좌타'],['S','양타']]))}
-      ${d.isP?selectField('role','보직',[['','미지정'],['SP','선발'],['RP','구원']])+selectField('arm','투구폼',[['over','오버핸드'],['side','사이드암'],['under','언더핸드']])+number('velo','기준 구속 (km/h)')+number('control','제구')+number('stuff','구위')+number('stamina','체력')+number('era','평균자책점',true):selectField('pos','주 포지션',[['','미지정'],...[...new Set([d.pos,...schema.positions,'IF','OF','PH','PR','UT'])].filter(Boolean).map(p=>[p,posK(p)])])+number('contact','컨택')+number('power','파워')+number('speed','주력 (빈칸: 자동 계산)',true)+number('avg','타율',true)+number('hr','홈런',true)}${number('games','시즌 경기 수',true)}</div>
+      ${d.isP?selectField('role','보직',[['','미지정'],['SP','선발'],['RP','구원']])+selectField('arm','투구폼',[['over','오버핸드'],['three','스리쿼터'],['side','사이드암'],['under','언더핸드']])+number('velo','기준 구속 (km/h)')+number('control','제구')+number('stuff','구위')+number('stamina','체력')+number('era','평균자책점',true):selectField('pos','주 포지션',[['','미지정'],...[...new Set([d.pos,...schema.positions,'IF','OF','PH','PR','UT'])].filter(Boolean).map(p=>[p,posK(p)])])+number('contact','컨택')+number('power','파워')+number('speed','주력 (빈칸: 자동 계산)',true)+number('avg','타율',true)+number('hr','홈런',true)}${number('games','시즌 경기 수',true)}</div>
       ${!d.isP?`<fieldset><legend>본 포지션</legend>${schema.positions.map(p=>`<label class="pdb-check"><input type="checkbox" data-nat="${p}" ${d.nat?.includes(p)?'checked':''}>${E(posK(p))}</label>`).join('')}</fieldset>`:`<label class="pdb-check"><input type="checkbox" data-field="cl" ${d.cl?'checked':''}>마무리투수</label><h4>구종별 구속</h4><p class="pdb-help">구속은 km/h, 60~175 정수 · 최대 5구종. 구사율을 모두 비우면 동일 비율, 합계가 100이 아니면 입력 비율대로 사용합니다.</p><div id="pdb-pitches"></div><button type="button" id="pdb-add-pitch">＋ 구종 추가</button><label class="pdb-check"><input type="checkbox" data-field="veloAvg" ${d.veloAvg?'checked':''}>입력 구속을 평균 구속으로 사용</label><label class="pdb-check"><input type="checkbox" data-field="veloModel" ${d.veloModel?'checked':''}>추정 구속 표시</label>`}
       <h4>특성</h4><p class="pdb-help">같은 팀의 동일 투수 일반 특성은 7명까지. 선수당 일반 3개 · 고유 1개 · 시너지 2개. 시너지 2개일 때 일반 2개. 특성을 직접 바꾸면 아래 목록이 정확히 적용됩니다.</p><label class="pdb-check"><input type="checkbox" data-field="dbTraitsExact" ${d.dbTraitsExact?'checked':''}>선택 특성만 적용 (빈 슬롯 자동 배정 끄기)</label><div id="pdb-traits"></div><button id="pdb-clear-player" type="button">이 선수 특성 일괄 해제</button>
       <div class="pdb-inline"><select id="pdb-trait-select" aria-label="추가할 특성"><option value="">특성 선택</option>${schema.traits.filter(t=>(t.role==='both'||t.role===(d.isP?'P':'B'))&&(!t.restriction?.owner||d.name.replace(/^'\d{2}\s+/,'')===t.restriction.owner)&&!d.dbTraits.includes(t.name)).map(t=>`<option value="${E(t.name)}">${E(t.name)} (${t.category==='unique'?'고유':t.category==='synergy'?'시너지':'일반'})</option>`).join('')}</select><button id="pdb-add-trait" type="button">특성 추가</button></div><p id="pdb-trait-desc" class="pdb-help"></p></form>
@@ -354750,6 +354763,8 @@ const DEFAULT_SPECIALS=[
 const SP_SOON=['애런 저지','CJ 에이브람스'];
 const SP_MAX=5;   // 팀당 와일드카드 최대 인원
 let SPECIALS=(LS.get('dny_specials',null)||JSON.parse(JSON.stringify(DEFAULT_SPECIALS))).filter(x=>x&&x.img);   // v8.0: 카드 이미지가 없는(스페셜 카드가 아닌) 예전 와일드카드는 지움
+// v8.1 투구폼 보정: 이미 뽑아 저장된 스페셜 카드도 바뀐 투구폼을 쓰게 함(배너를 못 불러와도 적용)
+{const SP_ARM={"'25 산체스":'three'};SPECIALS.forEach(x=>{const n=String(x.name||'').replace(/\((투|타)\)$/,'');if(x.type==='P'&&SP_ARM[n])x.arm=SP_ARM[n]})}
 LS.set('dny_specials',SPECIALS);
 // v7.8 가챠로 뽑은 스페셜 카드 선수(카드 이미지가 있는 와일드카드)는 배너 원본값으로 고정하고 편집을 막음
 const SP_LOCK=new Set(SPECIALS.filter(x=>x&&x.img).map(x=>x.name));
@@ -354862,7 +354877,7 @@ function parseCSV(text){
     if(isP){const roleTxt=rec||reg;row.role=/선발|^SP$/i.test(roleTxt)?'SP':/구원|불펜|중계|마무리|셋업|^RP$|^CP$/i.test(roleTxt)?'RP':'';row.cl=/마무리|^CP$/i.test(roleTxt);
       row.era=num('era');const ars=parseArsenal(v('velo'));sigSwap(row.name,ars);row.arsenal=ars.length?ars:null;
       row.velo=ars.length?Math.max(...ars.map(a=>a.v)):(num('velo')||145);row.veloAvg=veloAvg;
-      const at=v('arm');row.arm=/언더|under|sub/i.test(at)?'under':/사이드|side/i.test(at)?'side':'over';row.note=v('note');
+      const at=v('arm');row.arm=/언더|under|sub/i.test(at)?'under':/스리\s*쿼터|쓰리\s*쿼터|three|3\/4/i.test(at)?'three':/사이드|side/i.test(at)?'side':'over';row.note=v('note');
       const e=row.era;row.stuff=num('stuff')??(e!=null?clamp(Math.round(92-(e-1.5)*5),45,95):62);
       row.control=num('control')??(e!=null?clamp(Math.round(88-(e-1.5)*4.5),45,92):62);
       row.stamina=num('stamina')??(row.role==='SP'?85:row.role==='RP'?45:50);row.hand=row.hand||'R'}
@@ -355420,6 +355435,7 @@ const PK={...PB,ftG:[.1,.3],knG:[.06,.52],hip:[-.02,.5],neck:[-.03,.8],head:[-.0
 const PCOCK={...PB,ftT:[-.13,0],knT:[-.12,.24],ftG:[.2,-.03],knG:[.17,.22],hip:[.02,.42],neck:[0,.72],head:[0,.83],shT:[-.11,.71],shG:[.1,.73],elG:[.22,.72],haG:[.3,.7]};
 const PSLOT={
  over:{cock:{elT:[-.24,.8],haT:[-.24,.98]},rel:{elT:[-.15,.85],haT:[-.06,.96],neck:[.02,.72],head:[.03,.82]}},
+ three:{cock:{elT:[-.25,.74],haT:[-.33,.84]},rel:{elT:[-.185,.775],haT:[-.08,.82],neck:[.025,.71],head:[.04,.81]}},   // v8.1 스리쿼터: 오버핸드와 사이드암 사이 팔 각도
  side:{cock:{elT:[-.26,.68],haT:[-.42,.7]},rel:{elT:[-.22,.7],haT:[-.1,.68],neck:[.03,.7],head:[.05,.8]}},
  under:{cock:{elT:[-.22,.5],haT:[-.34,.3],hip:[.02,.36],neck:[.03,.62],head:[.05,.72]},rel:{elT:[-.18,.4],haT:[-.06,.26],hip:[.03,.34],neck:[.06,.56],head:[.08,.66]}},
 };
@@ -355557,6 +355573,11 @@ return{buildPlayer,V,UNIS}})();
 
 /* MOTD: assets/motion.js */
 for(const k in MOTD){const b=atob(MOTD[k].b64),a=new Int16Array(b.length/2);for(let i=0;i<a.length;i++){let v=b.charCodeAt(2*i)|b.charCodeAt(2*i+1)<<8;if(v>32767)v-=65536;a[i]=v}MOTD[k].a=a;delete MOTD[k].b64}
+// 스리쿼터 모션: 오버핸드·사이드암 키프레임을 반씩 섞고, 팔 길이(어깨-팔꿈치-손)는 오버핸드 값으로 되돌려 팔이 짧아지지 않게 함
+if(MOTD.over&&MOTD.side&&!MOTD.three){const O=MOTD.over,S=MOTD.side,K=O.keys,NK=K.length,a=new Float32Array(O.a.length);for(let i=0;i<a.length;i++)a[i]=O.a[i]+(S.a[i]-O.a[i])*.65;
+  for(const [s0,e0,h0] of [['shR','elR','haR'],['shL','elL','haL']]){const is=K.indexOf(s0),ie=K.indexOf(e0),ih=K.indexOf(h0);if(is<0||ie<0||ih<0)continue;
+    for(let f=0;f<O.t.length;f++){const p=j=>(f*NK+j)*3,fix=(i0,i1)=>{const L=Math.hypot(O.a[p(i1)]-O.a[p(i0)],O.a[p(i1)+1]-O.a[p(i0)+1],O.a[p(i1)+2]-O.a[p(i0)+2]),d=[0,1,2].map(c=>a[p(i1)+c]-a[p(i0)+c]),l=Math.hypot(d[0],d[1],d[2])||1;for(let c=0;c<3;c++)a[p(i1)+c]=a[p(i0)+c]+d[c]*L/l};fix(is,ie);fix(ie,ih)}}
+  MOTD.three={keys:K,t:O.t,a}}
 const MIRK=k=>{const e=k.slice(-1);return(e==='L'||e==='R')&&k!=='pel'?k.slice(0,-1)+(e==='L'?'R':'L'):k};
 function motJ(kind,T,hand){const q=MOTD[kind]||MOTD.over,t=q.t,n=t.length,K=q.keys.length;T=clamp(T,t[0],t[n-1]);let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(t[m]<=T)lo=m;else hi=m}
   const u=(T-t[lo])/((t[hi]-t[lo])||1),o={};for(let j=0;j<K;j++){const a=(lo*K+j)*3,b=(hi*K+j)*3,v=[0,1,2].map(c=>(q.a[a+c]+(q.a[b+c]-q.a[a+c])*u)/1e4);if(hand==='L'){v[0]=-v[0];o[MIRK(q.keys[j])]=v}else o[q.keys[j]]=v}return o}
@@ -355573,7 +355594,7 @@ function drawPM(J,map,opt){const V=PM.V,F=PM.buildPlayer(J,opt),T=[];
   for(const t of T){ctx.beginPath();t.q.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=t.col;ctx.fill();ctx.strokeStyle=t.col;ctx.stroke()}}
 function pmShadow(w,r){const c=pt(w);if(!c)return;ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(c.x,c.y,c.k*r,c.k*r*.3,0,0,7);ctx.fill()}
 const PM_S=1.85,WIND=0.9;let PM_CULL=1;
-function pitcherPM(wp,u,pit){const kind=['over','side','under'].includes(pit&&pit.arm)?pit.arm:'over',hand=pit&&pit.hand==='L'?'L':'R';let J,T=null;
+function pitcherPM(wp,u,pit){const kind=['over','three','side','under'].includes(pit&&pit.arm)?pit.arm:'over',hand=pit&&pit.hand==='L'?'L':'R';let J,T=null;
   if(st.mode==='windup'){const x=clamp(1-(st.until-NOW)/WIND,0,1);T=-WIND+x*WIND;J=motJ(kind,T,hand)}
   else if(st.fs&&(st.mode==='flight'||st.mode==='post'||st.mode==='inplay')&&NOW-st.fs<1.2){const t=NOW-st.fs;T=t;J=t<=.65?motJ(kind,t,hand):lerpPJ(motJ(kind,.65,hand),motJ(kind,-1.3,hand),ease(clamp((t-.65)/.55,0,1)))}
   else J=motJ(kind,-1.3,hand);
@@ -355739,8 +355760,8 @@ function startPitch(opts){opts=opts||{};
   const snakeK=isFBF(ptp.n)&&hasTrait(pit,'뱀직구');if(snakeK)bx=bx*1.7+(bx>=0?0.12:-0.12)*sgn;
   if(G.strikes>=2&&hasTrait(pit,'쓰리피처'))by-=TP_DROP*MOVE;   // 쓰리피처: 2스트라이크 뒤 모든 구종이 더 떨어짐   // 뱀직구: 직구 계열 좌우 무브먼트 대폭 증가
   // 사이드암: 낮고 바깥쪽 릴리스 + 팔쪽 횡변화↑ / 언더핸드: 무릎 높이 릴리스 + 떠오르는 궤적·팔쪽 변화
-  const rel=jbRel(arm==='under'?[-0.8*sgn,0.55,17.0]:arm==='side'?[-1.0*sgn,1.2,17.1]:[-0.5*sgn,1.85,17.2],pit);
-  if(arm==='side'){bx-=0.16*sgn;by+=0.03}else if(arm==='under'){bx-=0.12*sgn;by+=0.16}
+  const rel=jbRel(arm==='under'?[-0.8*sgn,0.55,17.0]:arm==='side'?[-1.0*sgn,1.2,17.1]:arm==='three'?[-0.75*sgn,1.55,17.15]:[-0.5*sgn,1.85,17.2],pit);
+  if(arm==='side'){bx-=0.16*sgn;by+=0.03}else if(arm==='three'){bx-=0.08*sgn;by+=0.015}else if(arm==='under'){bx-=0.12*sgn;by+=0.16}
   st.pitch={name:ptp.n,velo,D:17.2/(velo/3.6)*SLOW,tx,ty,bx,by,k:ptp.k,rev:ptp.rev||0,rel,arm,
     owner:pit.id,dk:dkK,ctl:ymK&&!dkK?BAL.ymC:ctl,stuff:ymK?BAL.ymS+(dkK?7:0):stuff,ym:ymK,zone:Math.abs(tx)<=0.257&&ty>=0.413&&ty<=1.087,knuckle:ptp.n==='너클볼',hbp,wp:!hbp&&!!(G.bases[0]||G.bases[1]||G.bases[2])&&R()<BAL.pWP*(ty<0.42?3:(Math.abs(tx)<=0.257&&ty>=0.413&&ty<=1.087)?0.15:1)*clamp(1+(60-ctl)/50,0.5,1.8),   /* v7.3 폭투·포일: 원바운드성 낮은 공·볼일수록, 제구 낮을수록 */steal:!hbp&&!st.buntNext&&G.outs<3?stealPick():0};
   Object.assign(st.pitch,flightTraits(pit,actual),{eephus});
@@ -357297,7 +357318,7 @@ function traitPick(i,f,state,d,sl){if(spLockName(d.name))return;
    el.querySelectorAll('[data-t]:enabled').forEach(x=>x.onclick=()=>select(x.dataset.t));
    const clear=el.querySelector('#tclr');if(clear)clear.onclick=()=>select(null);
    el.querySelector('#tbk').onclick=()=>traitModal(i,f)})}
-function arsModal(i,kind){if(PlayerDB.api)return PlayerDB.open();i=i||0;if(kind==='bat')return batHandModal(i);if(kind==='trt')return traitModal(i);const ARM={over:'오버핸드',side:'사이드암',under:'언더핸드'};
+function arsModal(i,kind){if(PlayerDB.api)return PlayerDB.open();i=i||0;if(kind==='bat')return batHandModal(i);if(kind==='trt')return traitModal(i);const ARM={over:'오버핸드',three:'스리쿼터',side:'사이드암',under:'언더핸드'};
   const list=livePitchers(i).filter((p,j,a)=>p&&a.findIndex(q=>q&&q.name===p.name)===j);
   const nameOf=k=>G?([G.away,G.home].find(t=>t.key===k)||G.teams[k]).name:S.names[k];
   const card=(d,j)=>{const a=curArs(d),ed=!!ARS_OVR[d.name];
@@ -357392,7 +357413,7 @@ function preLineup(i,sortK){const r=S.rosters[i];sortK=sortK||'cp';
     <td>${d.blk?'<small>사용 불가</small>':`<select data-in="${j}" class="mini" style="max-width:70px"><option value="">투입</option>${r.lineup.map((x,q)=>`<option value="${q}">${q+1}번${x?' 대신':' (빈칸)'}</option>`).join('')}</select>`}</td></tr>`};
   const prow=(d,j)=>{const sp=matchSpecial(d.name,'P'),s=sp||d,a=curArs(d);
     return`<tr ${d.blk?'class="blk"':j===0?'class="now"':''}><td>${d.blk?'<small>사용 불가</small>':j===0?'<b style="color:var(--gold)">선발</b>':`<button class="mbtn" data-sp="${j}">선발로</button>`}</td>
-    <td class="l">${nameCell(d,true,`${d.role==='SP'?'선발':d.role==='RP'?(d.cl?'마무리':'구원'):''}${{over:'',side:' 사이드',under:' 언더'}[a.arm]||''}`)}</td><td class="ovc">${statOf(d,CL)}</td>
+    <td class="l">${nameCell(d,true,`${d.role==='SP'?'선발':d.role==='RP'?(d.cl?'마무리':'구원'):''}${{over:'',three:' 스리쿼터',side:' 사이드',under:' 언더'}[a.arm]||''}`)}</td><td class="ovc">${statOf(d,CL)}</td>
     <td>${d.era!=null&&d.era!==''?(+d.era).toFixed(2):'-'}</td><td style="white-space:normal;font-size:11px;text-align:left;min-width:110px">${a.ars.map(x=>`${x.n} ${x.v}`).join(' · ')}</td></tr>`};
   const CARD=LU_VIEW()==='card',pc=d=>typeof cardHtml==='function'?cardHtml({name:d.name,team:S.club[i],img:typeof cardImg==='function'?cardImg(d.name):'',ovr:ovrOf(d,S.club[i]),posc:posAbbr(d)}):`<div class="pcard"><div class="pcn">${esc(d.name)}</div></div>`;
   const posSel=(d,j)=>`<select data-pos="${j}" class="mini" style="max-width:58px;${posBad(Object.assign({},d,{pos:posCode(d.pos)}))?'color:#ff4d4d;font-weight:700;border-color:#ff4d4d':''}" title="본 포지션: ${esc(natK(d))}">${FIELD_POS.map(p=>`<option value="${p}" ${posCode(d.pos)===p?'selected':''}>${POSS[p]}</option>`).join('')}</select>`;
@@ -357659,7 +357680,7 @@ function jbPose(J,T,hand){if(!J.pel)return J;const P=JB_P,o={};for(const k in J)
     for(const k of JB_UP){const[x,y,z]=o[k],dx=x-Pv[0],y0=y-Pv[1],z0=z-Pv[2],y1=y0*c-z0*sn,z1=y0*sn+z0*c;o[k]=[Pv[0]+dx*cb+y1*sb,Pv[1]-dx*sb+y1*cb,Pv[2]+z1]}}
   return o}
 // 몸이 앞으로 나가 손 위치가 바뀌므로 공이 나오는 지점도 같은 만큼 옮김(비행 시간은 그대로)
-const JB_REL={};function jbRelD(pit){const kind=['over','side','under'].includes(pit.arm)?pit.arm:'over',hand=pit.hand==='L'?'L':'R',key=kind+hand;
+const JB_REL={};function jbRelD(pit){const kind=['over','three','side','under'].includes(pit.arm)?pit.arm:'over',hand=pit.hand==='L'?'L':'R',key=kind+hand;
   if(!JB_REL[key]){const N=motJ(kind,0,hand),B=jbPose(N,0,hand),h=hand==='L'?'haL':'haR';JB_REL[key]=[(B[h][0]-N[h][0])*PM_S,(B[h][1]-N[h][1])*PM_S,-(B[h][2]-N[h][2])*PM_S]}return JB_REL[key]}
 function jbRel(rel,pit){if(pit&&hasTrait(pit,'장발에이스')){const d=jbRelD(pit);rel[0]+=d[0];rel[1]+=d[1];rel[2]+=d[2]}return rel}
 // 쓰리피처('25 산체스): 주자 1/2/3명이면 제구 +2/4/8, 2스트라이크 뒤 모든 구종의 낙차 증가
@@ -358371,7 +358392,7 @@ function pitchModal(){modal(`<h3>구종 인덱스</h3><p class="note">구종 정
   el.querySelector('#all').onclick=()=>{PITCHES.forEach(p=>p.on=true);save();pitchModal()};el.querySelector('#cl').onclick=closeModal})}
 function rulesModal(){modal(`<h3>규칙</h3><div class="note" style="font-size:14px;line-height:1.6">
  <b>모드</b> — <b>투수</b>: 조이스틱으로 코스, 버튼으로 구종을 고르고 [투구]. 빨간 십자가 조준점, 점선 원이 제구 오차 범위(제구 낮고 지칠수록 커짐). 타격은 컴퓨터. <b>타자</b>: 두 사람이 번갈아 투구·타격(기존). <b>경기</b>: A팀 공격은 SWING!, 수비는 조이스틱 투구, B팀은 컴퓨터. <b>PvP</b>: 방 코드로 다른 기기와 1:1(방장 A팀·참가자 B팀, 작전은 내 팀 선수 교체만 가능, 번트는 번트 버튼).<br><b>진행</b> — [투구] 버튼(키보드 Enter)을 눌러야 공을 던져요.<br><b>타격</b> — 공이 노란 스트라이크 존에 들어올 때 SWING!(Space) 너무 빠르거나 늦으면 헛스윙, 살짝 어긋나면 파울. 파울로는 삼진이 안 돼요. 존 밖 공은 치기 어려워요.<br>
- <b>투구폼</b> — 사이드암은 낮고 옆에서 나와 횡변화가 크고, 언더핸드는 무릎 높이에서 떠오르듯 들어와요.<br><b>투구</b> — 투수별 구종(CSV)이 있으면 그 구종 중에서, 없으면 체크된 구종 중 무작위. 몸쪽으로 크게 빠진 공에 맞으면 <b>몸에 맞는 공</b>(1루 진루, 사사구 기록). 투수의 구속·제구·구위·체력이 반영되고, 투구수가 늘면 체력이 떨어져 제구와 구위가 나빠져요.<br>
+ <b>투구폼</b> — 스리쿼터는 오버핸드와 사이드암 사이 각도에서 나와 팔쪽 횡변화가 조금 붙고, 사이드암은 낮고 옆에서 나와 횡변화가 크고, 언더핸드는 무릎 높이에서 떠오르듯 들어와요.<br><b>투구</b> — 투수별 구종(CSV)이 있으면 그 구종 중에서, 없으면 체크된 구종 중 무작위. 몸쪽으로 크게 빠진 공에 맞으면 <b>몸에 맞는 공</b>(1루 진루, 사사구 기록). 투수의 구속·제구·구위·체력이 반영되고, 투구수가 늘면 체력이 떨어져 제구와 구위가 나빠져요.<br>
  <b>특성</b> — 선수 카드 오른쪽 육각형 아이콘. 특성이 2개 이상이면 선수 이름을 누를 때마다 바뀌어요. 효과가 켜지면 아이콘이 빛나요.${traitRulesHTML()} <b>타구 판정</b> — 펜스 색 구간 판정은 없어요. 타이밍·파워·투수 구위로 <b>타구 속도</b>와 <b>발사각</b>이 정해지고, 방향과 함께 비거리·체공 시간을 계산해요. 펜스(좌우 95m·중앙 110m)를 넘기면 홈런, 야수가 체공 시간 안에 도달하면 아웃, 못 잡으면 공을 잡아 던지는 시간과 타자 주루 시간을 비교해 1·2·3루타가 결정돼요. 땅볼도 내야수가 따라잡는지·송구가 빠른지로 아웃/내야안타를 판정해요.<br>
  <b>투구 위치</b> — 타석마다 들어온 공의 위치가 존 위에 번호로 표시돼요(노랑=스트라이크·헛스윙·파울, 초록=볼, 파랑=타격).<br><b>수비</b> — 넓은 수비 범위(전체 수비 성공률 +4%p 상향). 외야수는 10%(중견수는 15%) 확률로 호수비(한 단계 감소).<br>
  <b>병살·태그업</b> — 1루 주자 + 2아웃 미만 땅볼은 75% 병살. 3루 주자 + 2아웃 미만 외야 플라이는 90% 득점.<br>
@@ -358714,7 +358735,7 @@ function pitchPreview(pit,n,aim){n=sliderVariant(pit,n);const ptp=PITCHES.find(x
   if(ptp.rv)by+=rvOf(n,ptp.rv);
   if(isFBF(n)&&hasTrait(pit,'뱀직구'))bx=bx*1.7+(bx>=0?0.12:-0.12)*sgn;
   if(G&&G.strikes>=2&&hasTrait(pit,'쓰리피처'))by-=TP_DROP*MOVE;
-  const rel=jbRel(arm==='under'?[-0.8*sgn,0.55,17.0]:arm==='side'?[-1.0*sgn,1.2,17.1]:[-0.5*sgn,1.85,17.2],pit);if(arm==='side'){bx-=0.16*sgn;by+=0.03}else if(arm==='under'){bx-=0.12*sgn;by+=0.16}
+  const rel=jbRel(arm==='under'?[-0.8*sgn,0.55,17.0]:arm==='side'?[-1.0*sgn,1.2,17.1]:arm==='three'?[-0.75*sgn,1.55,17.15]:[-0.5*sgn,1.85,17.2],pit);if(arm==='side'){bx-=0.16*sgn;by+=0.03}else if(arm==='three'){bx-=0.08*sgn;by+=0.015}else if(arm==='under'){bx-=0.12*sgn;by+=0.16}
   return{name:n,velo:(pit.arsenal||[]).find(a=>a.n===n)?.v||pit.velo*ptp.s,tx:aim.x,ty:aim.y,bx,by,k:ptp.k,rev:ptp.rev||0,rel,...flightTraits(pit,n)}}
 const TRAJ_C=['#ffd23f','#5ad1ff','#ff7ab6','#7dff8a','#ffa24c','#c59bff','#ffffff','#ff5a5a','#9be7c4'];
 function drawTraj(){if(!PAD_ON||!TRAJ||!G)return;const pit=fieldTeam().pitcher,L=padPitches();
