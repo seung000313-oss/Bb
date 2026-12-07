@@ -473,7 +473,7 @@ async function main(){
       await page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
       const teamOptions=await page.eval("$('#gA').value='2025 KBO'; $('#gA').dispatchEvent(new Event('change')); [innerWidth,$('#cA').options.length,document.documentElement.scrollWidth]");
       assert.deepEqual(teamOptions,[width,11,width]);
-      await page.eval("rulesModal()");
+      await page.eval("traitsModal()");
       const opened=await page.eval("(()=>{const buttons=[...document.querySelectorAll('.trait-rules button')],b=buttons[0],p=document.getElementById(b?.getAttribute('aria-controls'));if(!p)return false;const before=!p.textContent&&p.hidden;b.click();const during=!p.hidden&&p.textContent.length>0;b.click();return before&&during&&p.hidden&&[...document.querySelectorAll('.trait-rules h4')].map(x=>x.textContent).join('/')==='일반 특성/시너지 효과/고유 기술'})()");
       assert.equal(opened,true);
       await page.eval('closeModal();closeOverlay();showMajorSetup()');
