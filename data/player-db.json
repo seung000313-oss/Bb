@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 4,
+  "revision": 5,
   "players": [
     {
       "team": "삼성",
@@ -844,7 +844,11 @@
       "dbTraits": [
         "만루 사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "DH"
+      ]
     },
     {
       "team": "삼성",
@@ -1736,7 +1740,11 @@
       "dbTraits": [
         "통솔력"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "C",
+        "DH"
+      ]
     },
     {
       "team": "KT",
@@ -2067,7 +2075,11 @@
       "power": 41,
       "dbId": "[\"KT\",\"'26 이정훈\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "C",
+        "DH"
+      ]
     },
     {
       "team": "KT",
@@ -6693,7 +6705,11 @@
       "dbTraits": [
         "만루 사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "DH"
+      ]
     },
     {
       "team": "SSG",
@@ -9128,7 +9144,11 @@
       "dbTraits": [
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "NC",
@@ -10242,7 +10262,12 @@
       "dbTraits": [
         "배드볼 히터"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "1B",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "한화",
@@ -11414,7 +11439,11 @@
       "dbTraits": [
         "배드볼 히터"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "2B",
+        "DH"
+      ]
     },
     {
       "team": "키움",
@@ -12336,7 +12365,13 @@
       "power": 47,
       "dbId": "[\"1982 OB\",\"'82 이근식\",\"B\"]#1",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1982 OB",
@@ -12788,7 +12823,8 @@
       "power": 49,
       "dbId": "[\"1983 해태\",\"'83 김일권\",\"B\"]",
       "dbTraits": [
-        "대도"
+        "대도",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -12883,7 +12919,13 @@
       "dbTraits": [
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1983 해태",
@@ -13613,7 +13655,13 @@
       "power": 41,
       "dbId": "[\"1984 롯데\",\"'84 정영기\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1984 롯데",
@@ -14412,7 +14460,13 @@
       "dbTraits": [
         "만루 사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1985 삼성",
@@ -15060,7 +15114,9 @@
       "contact": 55,
       "power": 44,
       "dbId": "[\"1986 해태\",\"'86 서정환\",\"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -15176,7 +15232,13 @@
       "dbTraits": [
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1986 해태",
@@ -15968,7 +16030,13 @@
       "dbTraits": [
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1987 해태",
@@ -16724,7 +16792,8 @@
       "power": 58,
       "dbId": "[\"1988 해태\",\"'88 이순철\",\"B\"]",
       "dbTraits": [
-        "센터라인 지배자"
+        "센터라인 지배자",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -16822,7 +16891,13 @@
       "dbTraits": [
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1988 해태",
@@ -17645,7 +17720,11 @@
       "dbTraits": [
         "만루 사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "DH"
+      ]
     },
     {
       "team": "1989 해태",
@@ -18477,7 +18556,13 @@
       "dbTraits": [
         "기분파"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1990 LG",
@@ -19193,7 +19278,8 @@
       "power": 63,
       "dbId": "[\"1991 해태\",\"'91 이순철\",\"B\"]",
       "dbTraits": [
-        "센터라인 지배자"
+        "센터라인 지배자",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -19291,7 +19377,12 @@
       "dbTraits": [
         "코너 날개"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "2B",
+        "DH"
+      ]
     },
     {
       "team": "1991 해태",
@@ -20103,7 +20194,13 @@
       "power": 42,
       "dbId": "[\"1992 롯데\",\"'92 조성옥\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1992 롯데",
@@ -20918,7 +21015,11 @@
         "만루 사나이",
         "야왕"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "3B",
+        "DH"
+      ]
     },
     {
       "team": "1993 해태",
@@ -21736,7 +21837,11 @@
       "power": 42,
       "dbId": "[\"1994 LG\",\"'94 이종열\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "3B",
+        "DH"
+      ]
     },
     {
       "team": "1994 LG",
@@ -22536,7 +22641,13 @@
       "power": 54,
       "dbId": "[\"1995 OB\",\"'95 김형석\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1995 OB",
@@ -23217,7 +23328,8 @@
       "dbId": "[\"1996 해태\",\"'96 이종범\",\"B\"]",
       "dbTraits": [
         "대도",
-        "바람의아들"
+        "바람의아들",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -23350,7 +23462,13 @@
       "dbTraits": [
         "가을사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1996 해태",
@@ -24033,7 +24151,8 @@
       "dbId": "[\"1997 해태\",\"'97 이종범\",\"B\"]",
       "dbTraits": [
         "대도",
-        "바람의아들"
+        "바람의아들",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -24166,7 +24285,11 @@
       "power": 54,
       "dbId": "[\"1997 해태\",\"'97 박재용\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1997 해태",
@@ -24979,7 +25102,13 @@
       "dbTraits": [
         "출루왕"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1998 현대",
@@ -25783,7 +25912,13 @@
       "dbTraits": [
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "1999 한화",
@@ -26592,7 +26727,13 @@
       "power": 46,
       "dbId": "[\"2000 현대\",\"'00 김인호\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "2000 현대",
@@ -27301,7 +27442,8 @@
       "power": 42,
       "dbId": "[\"2001 두산\",\"'01 정수근\",\"B\"]",
       "dbTraits": [
-        "대주자"
+        "대주자",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -27401,7 +27543,11 @@
         "우동수",
         "두목곰"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "3B",
+        "DH"
+      ]
     },
     {
       "team": "2001 두산",
@@ -28216,7 +28362,12 @@
         "거포",
         "이마양"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "RF",
+        "1B",
+        "DH"
+      ]
     },
     {
       "team": "2002 삼성",
@@ -29037,7 +29188,11 @@
       "dbTraits": [
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "2003 현대",
@@ -29804,7 +29959,8 @@
       "dbId": "[\"2004 현대\",\"'04 전준호\",\"B\"]",
       "dbTraits": [
         "대도",
-        "대주자"
+        "대주자",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -29845,7 +30001,12 @@
         "만루 사나이",
         "우동수"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "RF",
+        "LF",
+        "DH"
+      ]
     },
     {
       "team": "2004 현대",
@@ -30668,7 +30829,12 @@
         "득점권의악마",
         "이마양"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "RF",
+        "LF",
+        "DH"
+      ]
     },
     {
       "team": "2005 삼성",
@@ -31498,7 +31664,12 @@
         "득점권의악마",
         "이마양"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "RF",
+        "LF",
+        "DH"
+      ]
     },
     {
       "team": "2006 삼성",
@@ -32324,7 +32495,11 @@
         "대도",
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "2B",
+        "DH"
+      ]
     },
     {
       "team": "2007 SK",
@@ -33155,7 +33330,12 @@
         "가을사나이",
         "신바람야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "RF",
+        "C",
+        "DH"
+      ]
     },
     {
       "team": "2008 SK",
@@ -33990,7 +34170,12 @@
       "dbTraits": [
         "득점권의악마"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "1B",
+        "LF",
+        "DH"
+      ]
     },
     {
       "team": "2009 KIA",
@@ -34820,7 +35005,12 @@
         "가을사나이",
         "신바람야구"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "RF",
+        "C",
+        "DH"
+      ]
     },
     {
       "team": "2010 SK",
@@ -35650,7 +35840,12 @@
       "dbTraits": [
         "가을사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "3B",
+        "2B",
+        "DH"
+      ]
     },
     {
       "team": "2011 삼성",
@@ -36490,7 +36685,12 @@
       "dbTraits": [
         "센터라인 지배자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "2012 삼성",
@@ -37324,7 +37524,11 @@
         "이마양",
         "라이온킹"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "1B",
+        "DH"
+      ]
     },
     {
       "team": "2013 삼성",
@@ -38020,7 +38224,8 @@
       "dbId": "[\"2014 삼성\",\"'14 김상수\",\"B\"]",
       "dbTraits": [
         "내야 사령관",
-        "번티스트"
+        "번티스트",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -38160,7 +38365,11 @@
         "이마양",
         "라이온킹"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "1B",
+        "DH"
+      ]
     },
     {
       "team": "2014 삼성",
@@ -39001,7 +39210,11 @@
       "dbTraits": [
         "기분파"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "C",
+        "DH"
+      ]
     },
     {
       "team": "2015 두산",
@@ -39856,6 +40069,9 @@
       "power": 75,
       "playerId": "66244",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "dbId": "[\"2016 두산\",\"66244\",\"B\"]",
@@ -40782,6 +40998,7 @@
       "power": 75,
       "playerId": "78629",
       "nat": [
+        "LF",
         "DH"
       ],
       "dbId": "[\"2017 KIA\",\"78629\",\"B\"]",
@@ -41702,6 +41919,9 @@
       "power": 49,
       "playerId": "63704",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "dbId": "[\"2018 SK\",\"63704\",\"B\"]",
@@ -42621,6 +42841,9 @@
       "power": 55,
       "playerId": "69209",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "dbId": "[\"2019 두산\",\"69209\",\"B\"]",
@@ -43543,6 +43766,7 @@
       "power": 82,
       "playerId": "62947",
       "nat": [
+        "RF",
         "DH"
       ],
       "dbId": "[\"2020 NC\",\"62947\",\"B\"]",
@@ -44456,6 +44680,7 @@
       "power": 50,
       "playerId": "74339",
       "nat": [
+        "RF",
         "DH"
       ],
       "dbId": "[\"2021 KT\",\"74339\",\"B\"]",
@@ -45364,6 +45589,7 @@
       "power": 63,
       "playerId": "51817",
       "nat": [
+        "RF",
         "DH"
       ],
       "dbId": "[\"2022 SSG\",\"51817\",\"B\"]",
@@ -46286,6 +46512,8 @@
       "power": 47,
       "playerId": "76290",
       "nat": [
+        "LF",
+        "1B",
         "DH"
       ],
       "dbId": "[\"2023 LG\",\"76290\",\"B\"]",
@@ -47199,6 +47427,7 @@
       "power": 72,
       "playerId": "72443",
       "nat": [
+        "LF",
         "DH"
       ],
       "dbId": "[\"2024 KIA\",\"72443\",\"B\"]",
@@ -48006,6 +48235,7 @@
       ],
       "dbId": "[\"2025 LG\",\"62415\",\"B\"]",
       "dbTraits": [
+        "스틸러",
         "대도",
         "센터라인 지배자",
         "번티스트"
@@ -48119,8 +48349,8 @@
       "power": 41,
       "playerId": "69100",
       "nat": [
-        "DH",
-        "3B"
+        "3B",
+        "DH"
       ],
       "dbId": "[\"2025 LG\",\"69100\",\"B\"]",
       "dbTraits": [
@@ -49009,7 +49239,11 @@
       "dbTraits": [
         "기분파"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "C",
+        "DH"
+      ]
     },
     {
       "team": "2010 롯데",
@@ -49839,7 +50073,13 @@
       "dbTraits": [
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "2014 넥센",
@@ -50528,7 +50768,8 @@
       "dbId": "[\"90년대 올스타\",\"'94 이종범\",\"B\"]",
       "dbTraits": [
         "대도",
-        "바람의아들"
+        "바람의아들",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -50609,7 +50850,11 @@
       "dbTraits": [
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "1B",
+        "DH"
+      ]
     },
     {
       "team": "90년대 올스타",
@@ -50746,7 +50991,8 @@
       "dbId": "[\"90년대 올스타\",\"'93 전준호\",\"B\"]",
       "dbTraits": [
         "대도",
-        "대주자"
+        "대주자",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -51334,7 +51580,12 @@
         "만루 사나이",
         "우동수"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "RF",
+        "LF",
+        "DH"
+      ]
     },
     {
       "team": "00년대 올스타",
@@ -51489,7 +51740,8 @@
       "power": 47,
       "dbId": "[\"00년대 올스타\",\"'01 정수근\",\"B\"]",
       "dbTraits": [
-        "대주자"
+        "대주자",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -51978,7 +52230,13 @@
       "dbTraits": [
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "MLB All Star",
@@ -53365,7 +53623,13 @@
       "dbTraits": [
         "만루 사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "NPB All Star",
@@ -54553,7 +54817,12 @@
       "dbTraits": [
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "1B",
+        "3B",
+        "DH"
+      ]
     },
     {
       "team": "08 베이징 대한민국",
@@ -55251,7 +55520,12 @@
       "dbTraits": [
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "1B",
+        "3B",
+        "DH"
+      ]
     },
     {
       "team": "09 WBC 대한민국",
@@ -56110,7 +56384,13 @@
       "dbTraits": [
         "가을사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "nat": [
+        "LF",
+        "CF",
+        "RF",
+        "DH"
+      ]
     },
     {
       "team": "09 WBC 일본",
@@ -57080,6 +57360,8 @@
       "games": 112,
       "pos": "DH",
       "nat": [
+        "RF",
+        "C",
         "DH"
       ],
       "verified": true,
@@ -57614,6 +57896,8 @@
       "games": 103,
       "pos": "DH",
       "nat": [
+        "SS",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -59161,6 +59445,8 @@
       "games": 64,
       "pos": "DH",
       "nat": [
+        "RF",
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -59196,6 +59482,7 @@
       "games": 100,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -61089,6 +61376,8 @@
       "games": 93,
       "pos": "DH",
       "nat": [
+        "RF",
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -61153,6 +61442,8 @@
       "games": 114,
       "pos": "DH",
       "nat": [
+        "SS",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -63063,6 +63354,8 @@
       "games": 92,
       "pos": "DH",
       "nat": [
+        "RF",
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -63159,6 +63452,8 @@
       "games": 127,
       "pos": "DH",
       "nat": [
+        "SS",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -65246,6 +65541,7 @@
       "games": 100,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -65313,6 +65609,7 @@
       "games": 127,
       "pos": "DH",
       "nat": [
+        "C",
         "DH"
       ],
       "verified": true,
@@ -66571,6 +66868,9 @@
       "games": 116,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -66657,6 +66957,7 @@
       "cl": false,
       "dbId": "[\"2015 삼성\",\"62415\",\"B\"]",
       "dbTraits": [
+        "스틸러",
         "대도",
         "센터라인 지배자",
         "번티스트"
@@ -66839,6 +67140,7 @@
       "games": 122,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -68303,6 +68605,7 @@
       "games": 130,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -68405,6 +68708,7 @@
       "games": 118,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -70876,6 +71180,7 @@
       "games": 143,
       "pos": "DH",
       "nat": [
+        "CF",
         "DH"
       ],
       "verified": true,
@@ -70908,6 +71213,8 @@
       "games": 115,
       "pos": "DH",
       "nat": [
+        "RF",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -72243,6 +72550,8 @@
       "games": 138,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -72902,6 +73211,7 @@
       "games": 128,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -74196,6 +74506,8 @@
       "games": 93,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
         "DH"
       ],
       "verified": true,
@@ -74763,6 +75075,8 @@
       "games": 119,
       "pos": "DH",
       "nat": [
+        "SS",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -76032,6 +76346,7 @@
       "games": 57,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -76430,6 +76745,9 @@
       "games": 41,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -78182,6 +78500,9 @@
       "games": 98,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -78282,6 +78603,8 @@
       "games": 92,
       "pos": "DH",
       "nat": [
+        "1B",
+        "SS",
         "DH"
       ],
       "verified": true,
@@ -80391,6 +80714,8 @@
       "games": 140,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -81180,6 +81505,7 @@
       "games": 116,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -82565,6 +82891,7 @@
       "cl": false,
       "dbId": "[\"2016 삼성\",\"62415\",\"B\"]",
       "dbTraits": [
+        "스틸러",
         "대도",
         "센터라인 지배자",
         "번티스트"
@@ -82811,6 +83138,7 @@
       "games": 142,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -83015,6 +83343,9 @@
       "games": 60,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -84318,6 +84649,7 @@
       "games": 144,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -84608,6 +84940,7 @@
       "games": 108,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -86381,6 +86714,9 @@
       "games": 12,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -87554,6 +87890,8 @@
       "games": 103,
       "pos": "DH",
       "nat": [
+        "RF",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -87748,6 +88086,7 @@
       "games": 101,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -89019,6 +89358,8 @@
       "games": 138,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -89616,6 +89957,7 @@
       "games": 114,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -91202,6 +91544,8 @@
       "games": 136,
       "pos": "DH",
       "nat": [
+        "3B",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -91630,6 +91974,8 @@
       "games": 77,
       "pos": "DH",
       "nat": [
+        "SS",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -92910,6 +93256,9 @@
       "games": 131,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -93238,6 +93587,8 @@
       "games": 112,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -94965,6 +95316,9 @@
       "games": 81,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -95326,6 +95680,9 @@
       "games": 83,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -96811,6 +97168,8 @@
       "games": 138,
       "pos": "DH",
       "nat": [
+        "1B",
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -98243,6 +98602,8 @@
       "games": 131,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -98806,6 +99167,7 @@
       "games": 125,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -100303,6 +100665,8 @@
       "games": 68,
       "pos": "DH",
       "nat": [
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -100356,6 +100720,7 @@
       "cl": false,
       "dbId": "[\"2017 삼성\",\"62415\",\"B\"]",
       "dbTraits": [
+        "스틸러",
         "대도",
         "센터라인 지배자",
         "번티스트"
@@ -100570,6 +100935,7 @@
       "games": 135,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -102086,6 +102452,7 @@
       "games": 94,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -102906,6 +103273,7 @@
       "games": 89,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -104185,6 +104553,7 @@
       "games": 114,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -104620,6 +104989,7 @@
       "games": 4,
       "pos": "DH",
       "nat": [
+        "2B",
         "DH"
       ],
       "verified": true,
@@ -105956,6 +106326,8 @@
       "games": 138,
       "pos": "DH",
       "nat": [
+        "1B",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -106182,6 +106554,8 @@
       "games": 144,
       "pos": "DH",
       "nat": [
+        "RF",
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -108103,6 +108477,8 @@
       "games": 134,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -108630,6 +109006,7 @@
       "games": 139,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -110233,6 +110610,7 @@
       "games": 103,
       "pos": "DH",
       "nat": [
+        "3B",
         "DH"
       ],
       "verified": true,
@@ -110788,6 +111166,7 @@
       "games": 93,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -112497,6 +112876,8 @@
       "games": 102,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -113057,6 +113438,8 @@
       "games": 104,
       "pos": "DH",
       "nat": [
+        "RF",
+        "CF",
         "DH"
       ],
       "verified": true,
@@ -114604,6 +114987,9 @@
       "games": 23,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -115044,6 +115430,8 @@
       "games": 138,
       "pos": "DH",
       "nat": [
+        "2B",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -116660,6 +117048,8 @@
       "games": 144,
       "pos": "DH",
       "nat": [
+        "1B",
+        "3B",
         "DH"
       ],
       "verified": true,
@@ -116694,6 +117084,8 @@
       "games": 103,
       "pos": "DH",
       "nat": [
+        "CF",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -118433,6 +118825,9 @@
       "games": 54,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -118465,6 +118860,8 @@
       "games": 114,
       "pos": "DH",
       "nat": [
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -118518,6 +118915,7 @@
       "cl": false,
       "dbId": "[\"2018 삼성\",\"62415\",\"B\"]",
       "dbTraits": [
+        "스틸러",
         "대도",
         "센터라인 지배자",
         "번티스트"
@@ -120139,6 +120537,7 @@
       "games": 73,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -120431,6 +120830,8 @@
       "games": 131,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -122013,6 +122414,7 @@
       "games": 56,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -122165,7 +122567,8 @@
       "dbId": "[\"2019 KIA\",\"64646\",\"B\"]",
       "dbTraits": [
         "내야 사령관",
-        "번티스트"
+        "번티스트",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -122739,6 +123142,7 @@
       "games": 136,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -124452,6 +124856,9 @@
       "games": 105,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -124617,6 +125024,7 @@
       "games": 139,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -126461,6 +126869,9 @@
       "games": 75,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -126628,6 +127039,7 @@
       "games": 128,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -128027,6 +128439,8 @@
       "games": 123,
       "pos": "DH",
       "nat": [
+        "3B",
+        "2B",
         "DH"
       ],
       "verified": true,
@@ -128364,6 +128778,9 @@
       "games": 55,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -129785,6 +130202,8 @@
       "games": 137,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -130050,6 +130469,9 @@
       "games": 117,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -131747,6 +132169,9 @@
       "games": 32,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -132991,6 +133416,8 @@
       "games": 135,
       "pos": "DH",
       "nat": [
+        "1B",
+        "3B",
         "DH"
       ],
       "verified": true,
@@ -133357,6 +133784,9 @@
       "games": 71,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -134579,6 +135009,7 @@
       "games": 60,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -135173,6 +135604,9 @@
       "games": 40,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -136748,6 +137182,9 @@
       "games": 60,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -136910,6 +137347,8 @@
       "games": 140,
       "pos": "DH",
       "nat": [
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -138334,6 +138773,7 @@
       "games": 127,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -138955,6 +139395,7 @@
       "games": 88,
       "pos": "DH",
       "nat": [
+        "2B",
         "DH"
       ],
       "verified": true,
@@ -140729,6 +141170,7 @@
       "games": 59,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -141059,6 +141501,7 @@
       "games": 140,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -142669,6 +143112,9 @@
       "games": 114,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -142721,7 +143167,8 @@
       "dbId": "[\"2020 KT\",\"64006\",\"B\"]",
       "dbTraits": [
         "내야 사령관",
-        "번티스트"
+        "번티스트",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -142736,6 +143183,7 @@
       "games": 119,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -144207,6 +144655,8 @@
       "games": 97,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -144735,6 +145185,7 @@
       "games": 109,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -146101,6 +146552,9 @@
       "games": 25,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -146590,6 +147044,8 @@
       "games": 92,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -147244,6 +147700,8 @@
       "games": 76,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -148998,6 +149456,9 @@
       "games": 68,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -149434,6 +149895,7 @@
       "games": 144,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -150642,6 +151104,9 @@
       "games": 68,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -151006,6 +151471,8 @@
       "games": 144,
       "pos": "DH",
       "nat": [
+        "1B",
+        "3B",
         "DH"
       ],
       "verified": true,
@@ -152497,6 +152964,7 @@
       "games": 115,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -152895,6 +153363,9 @@
       "games": 51,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -154874,6 +155345,8 @@
       "games": 135,
       "pos": "DH",
       "nat": [
+        "2B",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -155171,6 +155644,9 @@
       "games": 111,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -156423,6 +156899,9 @@
       "games": 100,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -157281,6 +157760,7 @@
       "games": 84,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -159212,6 +159692,7 @@
       "games": 104,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -159246,6 +159727,7 @@
       "games": 127,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -160568,6 +161050,9 @@
       "games": 122,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -161886,6 +162371,7 @@
       "games": 90,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -161984,6 +162470,7 @@
       "games": 110,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -163363,6 +163850,7 @@
       "games": 144,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -163698,6 +164186,7 @@
       "games": 141,
       "pos": "DH",
       "nat": [
+        "C",
         "DH"
       ],
       "verified": true,
@@ -165257,6 +165746,8 @@
       "games": 88,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -166026,6 +166517,7 @@
       "games": 137,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -167603,6 +168095,9 @@
       "games": 87,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -167942,6 +168437,7 @@
       "games": 141,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -169124,6 +169620,9 @@
       "games": 87,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -169520,6 +170019,8 @@
       "games": 114,
       "pos": "DH",
       "nat": [
+        "1B",
+        "3B",
         "DH"
       ],
       "verified": true,
@@ -171543,6 +172044,9 @@
       "games": 19,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -171769,6 +172273,7 @@
       "games": 140,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -173024,7 +173529,9 @@
       "arsenal": null,
       "cl": false,
       "dbId": "[\"2021 키움\",\"67304\",\"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -173270,6 +173777,9 @@
       "games": 72,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -173498,6 +174008,8 @@
       "games": 123,
       "pos": "DH",
       "nat": [
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -174906,6 +175418,9 @@
       "games": 52,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -175430,6 +175945,9 @@
       "games": 103,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -176819,6 +177337,8 @@
       "games": 62,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -177343,7 +177863,8 @@
       "dbId": "[\"2022 KIA\",\"64646\",\"B\"]",
       "dbTraits": [
         "내야 사령관",
-        "번티스트"
+        "번티스트",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -177589,6 +178110,7 @@
       "games": 132,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -179129,6 +179651,9 @@
       "games": 119,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -179230,6 +179755,9 @@
       "games": 80,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -180860,6 +181388,8 @@
       "games": 106,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -181270,6 +181800,7 @@
       "games": 19,
       "pos": "DH",
       "nat": [
+        "CF",
         "DH"
       ],
       "verified": true,
@@ -182542,6 +183073,9 @@
       "games": 73,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -182771,6 +183305,9 @@
       "games": 139,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -184659,6 +185196,9 @@
       "games": 27,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -185724,6 +186264,9 @@
       "games": 76,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -186127,6 +186670,7 @@
       "games": 139,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -187635,6 +188179,8 @@
       "games": 142,
       "pos": "DH",
       "nat": [
+        "1B",
+        "3B",
         "DH"
       ],
       "verified": true,
@@ -187965,6 +188511,9 @@
       "games": 85,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -189239,6 +189788,7 @@
       "games": 30,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -189436,6 +189986,7 @@
       "games": 63,
       "pos": "DH",
       "nat": [
+        "C",
         "DH"
       ],
       "verified": true,
@@ -191260,6 +191811,8 @@
       "games": 45,
       "pos": "DH",
       "nat": [
+        "3B",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -191557,6 +192110,7 @@
       "games": 52,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -193123,6 +193677,9 @@
       "games": 117,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -193782,6 +194339,9 @@
       "games": 144,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -194916,6 +195476,8 @@
       "games": 114,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -195617,6 +196179,7 @@
       "games": 121,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -197144,6 +197707,8 @@
       "games": 112,
       "pos": "DH",
       "nat": [
+        "1B",
+        "3B",
         "DH"
       ],
       "verified": true,
@@ -197444,6 +198009,9 @@
       "games": 133,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -198982,6 +199550,9 @@
       "games": 38,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -199671,6 +200242,9 @@
       "games": 118,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -200001,6 +200575,7 @@
       "games": 140,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -201431,6 +202006,7 @@
       "games": 70,
       "pos": "DH",
       "nat": [
+        "CF",
         "DH"
       ],
       "verified": true,
@@ -202197,6 +202773,7 @@
       "games": 112,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -203540,6 +204117,7 @@
       "games": 132,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -203604,6 +204182,8 @@
       "games": 122,
       "pos": "DH",
       "nat": [
+        "RF",
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -204151,6 +204731,7 @@
       "cl": false,
       "dbId": "[\"2023 두산\",\"79231\",\"B\"]",
       "dbTraits": [
+        "스틸러",
         "대도",
         "가을사나이",
         "대주자",
@@ -205749,6 +206330,9 @@
       "games": 95,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -206012,6 +206596,8 @@
       "games": 138,
       "pos": "DH",
       "nat": [
+        "CF",
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -208122,6 +208708,8 @@
       "games": 109,
       "pos": "DH",
       "nat": [
+        "1B",
+        "2B",
         "DH"
       ],
       "verified": true,
@@ -208286,6 +208874,7 @@
       "games": 139,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -210205,6 +210794,8 @@
       "games": 86,
       "pos": "DH",
       "nat": [
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -210237,6 +210828,7 @@
       "games": 69,
       "pos": "DH",
       "nat": [
+        "CF",
         "DH"
       ],
       "verified": true,
@@ -211621,6 +212213,9 @@
       "games": 30,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -211852,6 +212447,9 @@
       "games": 68,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -213596,6 +214194,9 @@
       "games": 22,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -214222,6 +214823,8 @@
       "games": 144,
       "pos": "DH",
       "nat": [
+        "1B",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -214483,6 +215086,8 @@
       "games": 144,
       "pos": "DH",
       "nat": [
+        "RF",
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -216310,6 +216915,7 @@
       "games": 70,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -217010,6 +217616,9 @@
       "games": 57,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -218673,6 +219282,9 @@
       "games": 55,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -218801,6 +219413,7 @@
       "games": 84,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -220753,6 +221366,9 @@
       "games": 43,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -220887,6 +221503,7 @@
       "games": 78,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -222265,6 +222882,7 @@
       "games": 136,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -222329,6 +222947,8 @@
       "games": 80,
       "pos": "DH",
       "nat": [
+        "1B",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -223041,7 +223661,8 @@
       "dbId": "[\"2024 두산\",\"66209\",\"B\"]",
       "dbTraits": [
         "대도",
-        "번티스트"
+        "번티스트",
+        "스틸러"
       ],
       "dbTraitsExact": false
     },
@@ -224971,6 +225592,8 @@
       "games": 109,
       "pos": "DH",
       "nat": [
+        "CF",
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -225069,6 +225692,8 @@
       "games": 109,
       "pos": "DH",
       "nat": [
+        "1B",
+        "2B",
         "DH"
       ],
       "verified": true,
@@ -226689,6 +227314,7 @@
       "games": 12,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -227149,6 +227775,8 @@
       "games": 122,
       "pos": "DH",
       "nat": [
+        "1B",
+        "2B",
         "DH"
       ],
       "verified": true,
@@ -228709,6 +229337,9 @@
       "games": 95,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -228773,6 +229404,9 @@
       "games": 80,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -230471,6 +231105,8 @@
       "games": 126,
       "pos": "DH",
       "nat": [
+        "1B",
+        "3B",
         "DH"
       ],
       "verified": true,
@@ -230606,6 +231242,7 @@
       "games": 128,
       "pos": "DH",
       "nat": [
+        "2B",
         "DH"
       ],
       "verified": true,
@@ -232360,6 +232997,7 @@
       "games": 47,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -233026,6 +233664,7 @@
       "games": 133,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -234211,6 +234850,8 @@
       "games": 95,
       "pos": "DH",
       "nat": [
+        "1B",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -234440,6 +235081,8 @@
       "games": 95,
       "pos": "DH",
       "nat": [
+        "RF",
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -236179,6 +236822,9 @@
       "games": 10,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -236243,6 +236889,9 @@
       "games": 19,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -237129,6 +237778,9 @@
       "games": 52,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -237355,6 +238007,8 @@
       "games": 67,
       "pos": "DH",
       "nat": [
+        "1B",
+        "3B",
         "DH"
       ],
       "verified": true,
@@ -239467,6 +240121,7 @@
       "games": 95,
       "pos": "DH",
       "nat": [
+        "3B",
         "DH"
       ],
       "verified": true,
@@ -239503,6 +240158,7 @@
       "games": 78,
       "pos": "DH",
       "nat": [
+        "2B",
         "DH"
       ],
       "verified": true,
@@ -241006,6 +241662,8 @@
       "games": 106,
       "pos": "DH",
       "nat": [
+        "LF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -241803,6 +242461,9 @@
       "games": 136,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -243559,6 +244220,8 @@
       "games": 114,
       "pos": "DH",
       "nat": [
+        "CF",
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -243625,6 +244288,8 @@
       "games": 77,
       "pos": "DH",
       "nat": [
+        "1B",
+        "2B",
         "DH"
       ],
       "verified": true,
@@ -245288,6 +245953,7 @@
       "games": 77,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -245583,6 +246249,8 @@
       "games": 68,
       "pos": "DH",
       "nat": [
+        "1B",
+        "2B",
         "DH"
       ],
       "verified": true,
@@ -247214,6 +247882,9 @@
       "games": 38,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -248054,6 +248725,9 @@
       "games": 86,
       "pos": "DH",
       "nat": [
+        "RF",
+        "LF",
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -249443,6 +250117,7 @@
       "games": 66,
       "pos": "DH",
       "nat": [
+        "2B",
         "DH"
       ],
       "verified": true,
@@ -249838,6 +250513,7 @@
       "games": 78,
       "pos": "DH",
       "nat": [
+        "CF",
         "DH"
       ],
       "verified": true,
@@ -251377,6 +252053,7 @@
       "games": 144,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "verified": true,
@@ -251549,6 +252226,8 @@
       "games": 144,
       "pos": "DH",
       "nat": [
+        "RF",
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -252297,6 +252976,7 @@
       "games": 140,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "verified": true,
@@ -252468,6 +253148,7 @@
       "games": 130,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "verified": true,
@@ -252916,6 +253597,9 @@
       "power": 55,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -255129,7 +255813,9 @@
       "cl": false,
       "order": 6017,
       "dbId": "[\"2008 LG\", \"73153\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -255696,6 +256382,9 @@
       "power": 43,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -256773,6 +257462,7 @@
       "power": 50,
       "pos": "DH",
       "nat": [
+        "CF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -256837,6 +257527,7 @@
       "power": 58,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -258925,6 +259616,8 @@
       "power": 81,
       "pos": "DH",
       "nat": [
+        "RF",
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -258989,6 +259682,9 @@
       "power": 41,
       "pos": "DH",
       "nat": [
+        "2B",
+        "SS",
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -263407,7 +264103,11 @@
       "veloAvg": false,
       "veloModel": true,
       "pos": "",
-      "nat": [],
+      "nat": [
+        "LF",
+        "CF",
+        "DH"
+      ],
       "verified": true,
       "regPos": "",
       "avg": null,
@@ -264029,6 +264729,7 @@
       "power": 89,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -264386,6 +265087,7 @@
       "power": 74,
       "pos": "DH",
       "nat": [
+        "2B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -266086,7 +266788,9 @@
       "cl": false,
       "order": 6292,
       "dbId": "[\"2009 LG\", \"73153\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -266684,6 +267388,9 @@
       "power": 48,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -267832,6 +268539,7 @@
       "power": 65,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -267898,6 +268606,7 @@
       "power": 66,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -269763,6 +270472,9 @@
       "power": 62,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -270058,6 +270770,8 @@
       "power": 80,
       "pos": "DH",
       "nat": [
+        "RF",
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -273088,6 +273802,7 @@
       "power": 73,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -273345,6 +274060,7 @@
       "power": 80,
       "pos": "DH",
       "nat": [
+        "2B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -275057,6 +275773,9 @@
       "power": 56,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -277419,6 +278138,9 @@
       "power": 54,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -278697,7 +279419,9 @@
       "cl": false,
       "order": 6607,
       "dbId": "[\"2010 LG\", \"73153\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -279205,6 +279929,8 @@
       "power": 52,
       "pos": "DH",
       "nat": [
+        "CF",
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -279333,6 +280059,8 @@
       "power": 57,
       "pos": "DH",
       "nat": [
+        "CF",
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -280390,6 +281118,8 @@
       "power": 53,
       "pos": "DH",
       "nat": [
+        "RF",
+        "CF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -280551,6 +281281,9 @@
       "power": 50,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -282183,6 +282916,7 @@
       "power": 74,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -282247,6 +282981,7 @@
       "power": 75,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -284267,6 +285002,7 @@
       "power": 62,
       "pos": "DH",
       "nat": [
+        "2B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -284395,6 +285131,7 @@
       "power": 53,
       "pos": "DH",
       "nat": [
+        "CF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -285912,6 +286649,9 @@
       "power": 54,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -286505,6 +287245,9 @@
       "power": 54,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -288261,6 +289004,8 @@
       "power": 60,
       "pos": "DH",
       "nat": [
+        "CF",
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -288389,6 +289134,8 @@
       "power": 47,
       "pos": "DH",
       "nat": [
+        "CF",
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -289451,6 +290198,9 @@
       "power": 70,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -289548,6 +290298,8 @@
       "power": 54,
       "pos": "DH",
       "nat": [
+        "RF",
+        "CF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -291409,6 +292161,7 @@
       "power": 64,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -291473,6 +292226,7 @@
       "power": 54,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -291813,7 +292567,9 @@
       "cl": false,
       "order": 6941,
       "dbId": "[\"2011 두산\", \"77248\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -293063,6 +293819,7 @@
       "power": 55,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -293095,6 +293852,9 @@
       "power": 54,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -295109,6 +295869,7 @@
       "power": 49,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -295173,6 +295934,7 @@
       "power": 50,
       "pos": "DH",
       "nat": [
+        "CF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -297184,7 +297946,9 @@
       "cl": false,
       "order": 7074,
       "dbId": "[\"2012 KIA\", \"74163\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -297367,6 +298131,9 @@
       "power": 56,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -299318,6 +300085,8 @@
       "power": 51,
       "pos": "DH",
       "nat": [
+        "CF",
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -299447,6 +300216,8 @@
       "power": 48,
       "pos": "DH",
       "nat": [
+        "CF",
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -300831,6 +301602,9 @@
       "power": 55,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -300963,6 +301737,9 @@
       "power": 54,
       "pos": "DH",
       "nat": [
+        "2B",
+        "SS",
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -302521,6 +303298,7 @@
       "power": 50,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -304374,6 +305152,7 @@
       "power": 53,
       "pos": "DH",
       "nat": [
+        "LF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -306379,6 +307158,7 @@
       "power": 65,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -306543,6 +307323,7 @@
       "power": 50,
       "pos": "DH",
       "nat": [
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -308164,6 +308945,7 @@
       "power": 48,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -310725,6 +311507,8 @@
       "power": 53,
       "pos": "DH",
       "nat": [
+        "CF",
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -310789,6 +311573,8 @@
       "power": 51,
       "pos": "DH",
       "nat": [
+        "CF",
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -312454,6 +313240,9 @@
       "power": 53,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -312630,7 +313419,9 @@
       "cl": false,
       "order": 7465,
       "dbId": "[\"2013 NC\", \"77454\", \"B\"]",
-      "dbTraits": [],
+      "dbTraits": [
+        "스틸러"
+      ],
       "dbTraitsExact": false
     },
     {
@@ -312776,6 +313567,8 @@
       "power": 70,
       "pos": "DH",
       "nat": [
+        "SS",
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -314326,6 +315119,8 @@
       "power": 52,
       "pos": "DH",
       "nat": [
+        "RF",
+        "LF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -317660,6 +318455,9 @@
       "power": 52,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -317724,6 +318522,9 @@
       "power": 55,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -319769,6 +320570,7 @@
       "power": 62,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -319965,6 +320767,7 @@
       "power": 40,
       "pos": "DH",
       "nat": [
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -322228,6 +323031,9 @@
       "power": 62,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -323440,6 +324246,7 @@
       "power": 64,
       "pos": "DH",
       "nat": [
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -324085,6 +324892,8 @@
       "power": 51,
       "pos": "DH",
       "nat": [
+        "CF",
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -325677,6 +326486,9 @@
       "power": 52,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -325967,6 +326779,8 @@
       "power": 72,
       "pos": "DH",
       "nat": [
+        "SS",
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -327128,6 +327942,9 @@
       "power": 46,
       "pos": "DH",
       "nat": [
+        "2B",
+        "SS",
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -327193,6 +328010,8 @@
       "power": 73,
       "pos": "DH",
       "nat": [
+        "LF",
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -331038,6 +331857,7 @@
       "power": 74,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -331557,6 +332377,7 @@
       "power": 54,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -333127,6 +333948,7 @@
       "power": 70,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -333515,6 +334337,7 @@
       "power": 62,
       "pos": "DH",
       "nat": [
+        "2B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -335647,6 +336470,9 @@
       "power": 48,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -335780,6 +336606,9 @@
       "power": 51,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -336916,6 +337745,9 @@
       "power": 44,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -339866,6 +340698,8 @@
       "power": 53,
       "pos": "DH",
       "nat": [
+        "CF",
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -339930,6 +340764,8 @@
       "power": 54,
       "pos": "DH",
       "nat": [
+        "CF",
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -341542,6 +342378,9 @@
       "power": 54,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -341768,6 +342607,8 @@
       "power": 73,
       "pos": "DH",
       "nat": [
+        "SS",
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -342827,6 +343668,9 @@
       "power": 34,
       "pos": "DH",
       "nat": [
+        "2B",
+        "SS",
+        "3B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -343019,6 +343863,9 @@
       "power": 77,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -344859,6 +345706,9 @@
       "power": 54,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -345454,6 +346304,9 @@
       "power": 52,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -346684,6 +347537,7 @@
       "power": 48,
       "pos": "DH",
       "nat": [
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -347006,6 +347860,7 @@
       "power": 75,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",
@@ -348601,6 +349456,9 @@
       "power": 45,
       "pos": "DH",
       "nat": [
+        "LF",
+        "CF",
+        "RF",
         "DH"
       ],
       "regPos": "지명타자",
@@ -349053,6 +349911,7 @@
       "power": 75,
       "pos": "DH",
       "nat": [
+        "1B",
         "DH"
       ],
       "regPos": "지명타자",

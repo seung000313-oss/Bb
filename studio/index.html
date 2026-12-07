@@ -42,6 +42,7 @@ button.b.on{outline:2px solid var(--ac)}button.b:disabled{opacity:.45}
 .trait{border:1px solid var(--ln);border-radius:10px;padding:8px;margin-top:8px}
 .trait .row{align-items:center}.trait .tx{flex:0 0 44px;padding:9px 0}.trait .uq{flex:0 0 auto;font-size:13px;color:var(--tx)}
 .trait .d{font-size:12px;color:var(--mu);margin-top:4px}
+.trait .ed{margin-top:6px}.trait .ed textarea{width:100%;min-height:58px;font-size:13px}.trait .ed .hint{margin:2px 0 0}.trait .edb{font-size:12px;padding:3px 8px;margin-top:4px}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;max-height:150px;overflow:auto;margin-top:6px}
 .gal button{background:#0f1218;border:1px solid var(--ln);border-radius:6px;padding:2px;cursor:pointer}.gal button.on{border-color:var(--ac)}
 .gal img{width:100%;display:block}
@@ -234,6 +235,9 @@ const store = { get(k, d) { try { const v = localStorage.getItem('studio_' + k);
 // ---------------- 데이터 ----------------
 let DATA = { traits: [], teams: [], banners: [], specials: [] }, HEX = {};
 const TRAIT = n => DATA.traits.find(t => t.name === n);
+// v8.1: 기존 특성·고유 기술의 설명(툴팁)도 고칠 수 있음 — 고친 내용은 배너 등록 요청문에 '설명 변경'으로 들어가 자비스가 게임에 반영
+let DESC_EDITS = store.get('descEdits', {});
+const descOf = n => (DESC_EDITS[n] != null ? DESC_EDITS[n] : (TRAIT(n) || {}).desc || '');
 async function loadData() {
   const urls = ['studio-data.json', `https://cdn.jsdelivr.net/gh/${REPO}@main/studio/studio-data.json`];
   for (const u of urls) {
@@ -443,15 +447,18 @@ const SYMS = () => Object.keys(HEX).filter(k => k !== '_');
 function traitEl(t, i) {
   const el = document.createElement('div'); el.className = 'trait';
   el.innerHTML = `<div class="row"><input class="tn" list="traitList" placeholder="특성 이름 ${i + 1}"><label class="uq"><input type="checkbox" class="tu">고유</label><button class="b tx" title="빼기">✕</button></div>
-  <div class="d"></div><div class="nw" style="display:none"><label>새 고유 기술 효과(수치까지 — 자비스가 엔진에 구현)</label><input class="te"><label>임시 아이콘(등록 때 새로 그림)</label><div class="gal"></div></div>`;
-  const tn = el.querySelector('.tn'), tu = el.querySelector('.tu'), te = el.querySelector('.te');
+  <div class="d"></div><button class="b edb" type="button" style="display:none">✎ 설명 고치기</button><div class="ed" style="display:none"><textarea class="tdsc" placeholder="새 설명(효과·수치까지)"></textarea><p class="hint">바꾼 설명은 배너 탭의 '자비스에게 보낼 요청'에 '설명 변경'으로 들어가요. 비우면 원래 설명으로 돌아가요.</p></div><div class="nw" style="display:none"><label>새 고유 기술 효과(수치까지 — 자비스가 엔진에 구현)</label><input class="te"><label>임시 아이콘(등록 때 새로 그림)</label><div class="gal"></div></div>`;
+  const tn = el.querySelector('.tn'), tu = el.querySelector('.tu'), te = el.querySelector('.te'), edb = el.querySelector('.edb'), ed = el.querySelector('.ed'), td = el.querySelector('.tdsc');
+  edb.onclick = () => { const on = ed.style.display === 'none'; ed.style.display = on ? '' : 'none'; if (on) { td.value = descOf(t.name); td.focus(); } };
+  td.addEventListener('input', () => { const k = TRAIT(t.name); if (!k) return; const v = td.value.trim(); if (!v || v === k.desc) delete DESC_EDITS[k.name]; else DESC_EDITS[k.name] = v; store.set('descEdits', DESC_EDITS); el.querySelector('.d').textContent = (k.unique ? '고유 기술 · ' : '') + (descOf(k.name) || '(효과 미정)') + (DESC_EDITS[k.name] != null ? ' ✎' : ''); try { buildSpec(); } catch (e) {} });
   tn.value = t.name || ''; tu.checked = !!t.unique; te.value = t.effect || '';
   const refresh = () => {
     const k = TRAIT(tn.value.trim()); t.name = tn.value.trim();
     if (k) { t.unique = k.unique; tu.checked = k.unique; tu.disabled = true; t.sym = k.sym; t.isNew = false; }
     else { tu.disabled = false; t.unique = tu.checked; t.isNew = !!t.name; }
     t.effect = te.value;
-    el.querySelector('.d').textContent = k ? (k.unique ? '고유 기술 · ' : '') + k.desc : (t.name ? (t.unique ? '게임에 없는 새 고유 기술 — 효과를 적고 임시 아이콘을 고르세요.' : '게임에 없는 이름 — 엔진에 있는 이름으로 고르거나 고유 기술로 체크하세요.') : '');
+    edb.style.display = k ? '' : 'none'; if (!k) ed.style.display = 'none';
+    el.querySelector('.d').textContent = k ? (k.unique ? '고유 기술 · ' : '') + (descOf(k.name) || '(효과 미정 — ✎로 적어 주세요)') + (DESC_EDITS[k.name] != null ? ' ✎' : '') : (t.name ? (t.unique ? '게임에 없는 새 고유 기술 — 효과를 적고 임시 아이콘을 고르세요.' : '게임에 없는 이름 — 엔진에 있는 이름으로 고르거나 고유 기술로 체크하세요.') : '');
     el.querySelector('.nw').style.display = !k && t.name && t.unique ? '' : 'none';
     store.set('traits', traitRows); schedule();
   };
@@ -739,6 +746,7 @@ function buildSpec() {
     'Prompt/배너 제작 프롬프트.md의 규칙과 2단계 3)~8)을 따르고, 버전 업데이트는 하지 않는다. 카드 이미지는 카드·배너 스튜디오에서 만들었으므로 자르기·아이콘 교체는 생략한다.'];
   if (refs.length) lines.push(`- 기존 선수: ${refs.map(s => `${s.name}(특성 ${s.player.traits.join('·')}, 종합 ${s.player.ovr ?? '-'})`).join(', ')} — 서버 DB·기존 스페셜에서 능력치를 찾고 특성 등 바뀐 점만 반영해 spec.json의 player를 채운다.`);
   news.forEach(u => lines.push(`- 새 고유 기술 '${u.name}'(${u.who}): ${u.effect || '(효과를 적어 주세요)'} — 엔진·아이콘·traits.js·traits.csv에 추가하고 시뮬레이션으로 확인한다(임시 아이콘: ${u.icon || '없음'}, 카드 배지와 같은 그림으로 새로 그림).`));
+  Object.entries(DESC_EDITS).forEach(([n, v]) => { const k = TRAIT(n); if (!k) return; lines.push(`- ${k.unique ? '고유 기술' : '특성'} '${n}' 설명 변경: ${v} — traits.js·traits.csv 설명을 바꾸고, 효과가 달라지면 엔진에도 반영해 시뮬레이션으로 확인한다${k.desc ? '' : '(지금은 효과 미정인 선제작 기술)'}.`); });
   lines.push('- 끝나면 python3 tools/build_studio_data.py로 스튜디오 데이터도 갱신한다.');
   $('#askOut').value = lines.join('\n');
   const groupsOk = GROUPS.some(g => g.teams.length && g.rule === 'fill');
