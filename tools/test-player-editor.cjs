@@ -76,7 +76,7 @@ async function main(){
   const hitNow=await fetch(url+'/api/player-db').then(r=>r.json());
   const changedHitter=await page.eval(`fetch('/api/player-db',{method:'PATCH',headers:{'Content-Type':'application/json','X-BB-CSRF':${JSON.stringify(login.csrf)}},body:JSON.stringify({id:${JSON.stringify(hitter.dbId)},version:${JSON.stringify(hitNow.version)},patch:{speed:87}})}).then(r=>r.json())`);assert.ok(changedHitter.backup);
   await page.click('#pdb-reload');await page.wait('document.querySelector("#pdb-notice").textContent==="최신 DB를 불러왔습니다."','speed reload');
-  assert.equal(await page.eval('spd(mkH(DB.find(p=>p.dbId==='+JSON.stringify(hitter.dbId)+')))'),87);
+  assert.equal(await page.eval('spd(mkH(DB.find(p=>p.dbId==='+JSON.stringify(hitter.dbId)+')))'),97);   // v9.0: 일반 선수 주력 +10(상한 99)
   const hitReset=await page.eval(`fetch('/api/player-db',{method:'PATCH',headers:{'Content-Type':'application/json','X-BB-CSRF':${JSON.stringify(login.csrf)}},body:JSON.stringify({id:${JSON.stringify(hitter.dbId)},version:${JSON.stringify(changedHitter.version)},patch:{speed:null}})}).then(r=>r.json())`);assert.ok(hitReset.backup);
   const fullRestore=await page.eval(`fetch('/api/backups/restore',{method:'POST',headers:{'Content-Type':'application/json','X-BB-CSRF':${JSON.stringify(login.csrf)}},body:JSON.stringify({backup:${JSON.stringify(changedHitter.backup)},version:${JSON.stringify(hitReset.version)}})}).then(r=>r.json())`);assert.ok(fullRestore.backup);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'data/player-db.json'))).players,all.players);
