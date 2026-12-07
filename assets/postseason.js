@@ -56,10 +56,10 @@ function psRotate(i,gp){const r=S.rosters[i];if(!r||!r.pitchers)return;const sps
   const sp=sps[(gp||0)%sps.length];r.pitchers=[sp,...r.pitchers.filter(p=>p!==sp)]}
 function psPlay(){const g=psNext();if(!g)return psBracket();const ta=psTeam(g.away),th=psTeam(g.home);
   const mine=psnMine(ta)?g.away:g.home,opp=mine===g.away?g.home:g.away;
-  S.sp=[[],[]];setClub(0,psName(mine));S.names[0]=psName(mine);setClub(1,psName(opp));S.names[1]=psName(opp);
-  psRotate(0,psTeam(mine).gp);psRotate(1,psTeam(opp).gp);S.sp=[[],[]];S.first=mine===g.away?0:1;S.innings=PS.innings||S.innings;
+  setClub(0,psName(mine),{specials:false});S.names[0]=psName(mine);setClub(1,psName(opp),{specials:false});S.names[1]=psName(opp);
+  psRotate(0,psTeam(mine).gp);psRotate(1,psTeam(opp).gp);S.first=mine===g.away?0:1;S.innings=PS.innings||S.innings;
   if(PS.park&&typeof setPark==='function')setPark(PS.park);
-  setMode('game');closeModal();startGame();G.ps={id:PS.id,k:g.s.k,n:g.n,away:g.away,home:g.home};
+  setMode('game');closeModal();if(!startGame(null,{specials:false}))return;G.ps={id:PS.id,k:g.s.k,n:g.n,away:g.away,home:g.home};
   showBanner(`${PS_FMT[g.s.k].name} ${PS.mode==='final'?'최종전':g.n+'차전'}`,'ball',`${psName(g.away)} @ ${psName(g.home)}`)}
 // 경기 끝(endGame에서 호출): 결과 기록
 function psAfterGame(){if(!G)return;if(!G.ps&&PSG)G.ps=Object.assign({},PSG);if(!G.ps||!PS||G.ps.id!==PS.id||G.ps.done)return;G.ps.done=true;
@@ -230,14 +230,14 @@ function psnLobbyDraw(){const gs=psGroups(),H=PSN.host,mineIdx=+Object.keys(PSN.
 let PSG=null;   // 지금 하는 가을야구 PvP 경기 정보
 function psnVersus(g){const iHost=psnMine(psTeam(g.s.hi)),code2=`${PSN.code}${g.s.k}${g.n}`,mine=psnMine(psTeam(g.away))?g.away:g.home,opp=mine===g.away?g.home:g.away;
   PSG={id:PS.id,k:g.s.k,n:g.n,away:g.away,home:g.home,myClub:psName(mine)};setMode('pvp');NET.oppLU=null;
-  if(iHost){S.sp=[[],[]];setClub(0,psName(mine));S.names[0]=psName(mine);setClub(1,psName(opp));S.names[1]=psName(opp);psRotate(0,psTeam(mine).gp);psRotate(1,psTeam(opp).gp);
-    S.sp=[[],[]];S.first=mine===g.away?0:1;S.innings=PS.innings||S.innings;if(PS.park)setPark(PS.park);
+  if(iHost){setClub(0,psName(mine),{specials:false});S.names[0]=psName(mine);setClub(1,psName(opp),{specials:false});S.names[1]=psName(opp);psRotate(0,psTeam(mine).gp);psRotate(1,psTeam(opp).gp);
+    S.first=mine===g.away?0:1;S.innings=PS.innings||S.innings;if(PS.park)setPark(PS.park);
     pvpHost(code2).catch(e=>showBanner('연결 실패','k',e.message));
     overlay(`<div class="big" style="font-size:30px">⚔ ${esc(PS_FMT[g.s.k].name)}</div><p class="center">${esc(psName(g.away))} @ ${esc(psName(g.home))}</p><div class="status" id="pvS" style="text-align:center">상대 접속을 기다리는 중…</div>
       <div class="row"><button class="btn gold" id="pgS">경기 시작</button><button class="btn" id="pgD">드래프트로 대결</button></div><div class="row"><button class="btn sm gray" id="pgB">← 대진표</button></div>`,el=>{
       el.querySelector('#pgS').onclick=()=>{if(!NET.on)return showBanner('상대 접속 대기 중','ball','');
         if(NET.oppLU&&S.club[1]&&NET.oppLU[S.club[1]])luInit(1,NET.oppLU[S.club[1]]);   // 상대(참가자) 팀은 상대가 저장한 타순으로
-        startGame();G.ps=Object.assign({},PSG)};
+        if(!startGame(null,{specials:false}))return;G.ps=Object.assign({},PSG)};
       el.querySelector('#pgD').onclick=()=>{if(!NET.on)return showBanner('상대 접속 대기 중','ball','');draftBegin('pvp')};
       el.querySelector('#pgB').onclick=()=>{netClose();PSG=null;psBracket()}})}
   else{overlay(`<div class="big" style="font-size:30px">⚔ ${esc(PS_FMT[g.s.k].name)}</div><p class="center">${esc(psName(g.away))} @ ${esc(psName(g.home))}</p><div class="status" id="pvS" style="text-align:center">상대 방에 연결하는 중…</div>

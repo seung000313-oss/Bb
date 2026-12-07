@@ -10,7 +10,7 @@ const { once } = require('node:events');
 
 const ROOT = path.resolve(__dirname, '..');
 const FILES = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.csv':'text/csv; charset=utf-8',
-  '.json':'application/json','.png':'image/png'};
+  '.json':'application/json','.png':'image/png','.css':'text/css; charset=utf-8'};
 const delay = ms => new Promise(r=>setTimeout(r,ms));
 
 async function until(predicate, label, timeout=15000) {
@@ -55,7 +55,7 @@ class Page {
     await this.send('Runtime.enable');
     await this.send('Page.enable');
     await this.send('Network.enable');
-    await this.send('Network.setBlockedURLs',{urls:['https://fonts.googleapis.com/*','https://fonts.gstatic.com/*']});
+    await this.send('Network.setBlockedURLs',{urls:['https://fonts.googleapis.com/*','https://fonts.gstatic.com/*','https://www.gstatic.com/firebasejs/*']});
     await this.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
     await this.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     await this.send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('dny_tut_done','1'); localStorage.setItem('dny_snd','{\"all\":0}');"});
@@ -70,7 +70,7 @@ async function browser() {
     (process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':'chromium');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'bb-v7-browser-'));
   const processHandle=spawn(binary,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
-    '--disable-background-timer-throttling','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',windowsHide:true});
+    '--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',windowsHide:true});
   processHandle.on('error',e=>console.error(e.message));
   const port=await until(()=>{
     try{return Number(fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split(/\r?\n/)[0])}catch{return 0}
@@ -173,6 +173,113 @@ const traitProfileChecks=()=>{
   check(G.teams.every(t=>!traitsOf(t.pitcher).length&&t.lineup.every(p=>!traitsOf(p).length)),'minor mode excludes traits');
   setMinor(false);G=null;TR_OVR=JSON.parse(before);saveTr();closeOverlay();showMajorSetup();
   return updated.length;
+};
+
+const seedWildcards=(prefix='검증 야구선수',count=7)=>{
+  const deck=Array.from({length:count},(_,i)=>({
+    name:prefix+(i+1),type:i===count-1?'P':'H',role:'RP',pos:'DH',nat:['DH'],hand:'R',
+    contact:112,power:110,velo:153,control:90,stuff:90,stamina:65,
+    img:'Banner/fixture/card.png',traits:[i===count-1?'파이어볼러':'거포'],ars:[{n:'포심',v:153,u:100}],
+  }));
+  SPECIALS.push(...deck);
+  ACC.d.owned=deck.map(q=>spId(q.name));
+  ACC.d.spPick=[];
+  return deck.map(q=>q.name);
+};
+
+const wildcardChecks=()=>{
+  const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+  const oldAccount=ACC.d,oldSpecials=SPECIALS.slice(),oldRosters=S.rosters,oldClubs=S.club,oldMode=MODE;
+  ACC.d=accBlank();
+  const names=seedWildcards();
+  setMode('game');G=null;setMinor(false);S.rosters=[genRoster(11),genRoster(29)];S.club=['검증 A','검증 B'];
+  showMajorSetup();
+  const specials=(r)=>[...r.bench,...r.pitchers].filter(p=>p.special).map(p=>p.name);
+  check(S.rosters.every(r=>specials(r).length===7),'all owned candidates enter both local benches');
+  check(!$('#spA')&&!$('#spB'),'old team card selectors absent');
+  spDex();
+  for(const n of names.slice(0,3))$('#mdp [data-deck="'+n+'"]').click();
+  check(S.rosters.every(r=>specials(r).join()===names.slice(0,3).join()),'three designated by cards');
+  check($('#mdp [aria-pressed=true][data-deck]').parentNode!==null,'selection badge');
+  for(const n of names.slice(0,3))$('#mdp [data-deck="'+n+'"]').click();
+  closeModal();
+  const promote=(r,num)=>{
+    r.lineup=r.autoLineup.slice();
+    for(let i=0;i<num;i++){
+      const p=r.bench.find(p=>p.name===names[i]);
+      if(!p)throw Error('missing starter '+i);
+      r.lineup[i]={...p,pos:r.lineup[i].pos};
+    }
+    r.bench=r.bench.filter(p=>!r.lineup.some(x=>x.name===p.name));
+  };
+  S.rosters.forEach(r=>{r.autoLineup=r.lineup.slice();promote(r,3)});
+  const r=S.rosters[0];r.lineup.splice(3,3,...names.slice(3,6).map((n,i)=>({...r.bench.find(p=>p.name===n),pos:r.lineup[i+3].pos})));
+  preLineup(0);
+  check($('#svlu').disabled,'six starters cannot be saved');
+  closeModal();check(!startGame(),'six starters cannot start');closeModal();
+  S.rosters[0].lineup.splice(3,3,...r.autoLineup.slice(3,6));
+  check(startGame(),'valid starter configuration');$('#ovp #go').click();
+  const bt=batTeam(),ft=fieldTeam(),shared=bt.lineup[0];
+  check(bt.spAppeared.length===3&&ft.spAppeared.length===3,'three starting appearances');
+  check(ft.lineup[0].name===shared.name&&ft.lineup[0]!==shared&&ft.lineup[0].st!==shared.st,'mirror card records are isolated');
+  check(hasTrait(shared,'거포')&&hasTrait(ft.lineup[0],'거포'),'mirror card traits preserved');
+  shared.st.h=1;G.bases[0]={b:shared,p:ft.pitcher};
+  check(ft.lineup[0].st.h===0&&teamOfP(shared)===bt&&teamOfP(ft.lineup[0])===ft,'mirror card team and baserunner resolve by object');
+  const slot=(t,n)=>t.bench.findIndex(p=>p.name===names[n]);
+  bt.idx=3;
+  check(subDo('H',slot(bt,3)),'fourth special via pinch hitter');
+  check(subDo('R',0,slot(bt,4)),'fifth special via pinch runner');
+  check(bt.spAppeared.length===5&&ft.spAppeared.length===3,'limit is per team');
+  bt.idx=4;st.mode='ready';tacticModal();$('#tH').click();
+  const disabled=$('#mdp [data-j="'+slot(bt,5)+'"]');
+  check(disabled.getAttribute('aria-disabled')==='true'&&disabled.textContent.includes('출전 한도 5/5'),'sixth special disabled in substitution UI');
+  closeModal();check(!subDo('H',slot(bt,5))&&!subDo('R',0,slot(bt,5)),'sixth pinch hitter/runner blocked');
+  G.inning=G.innings;bt.lineup[bt.idx].contact=1;bt.lineup[bt.idx].power=1;
+  aiPHMgr(bt);check(bt.spAppeared.length===5&&!bt.lineup.some(p=>p.name===names[5]),'CPU pinch hitter respects limit');
+  G.half=1-G.half;
+  let pslot=bt.bullpen.findIndex(p=>p.name===names[6]);
+  check(!subDo('P',pslot)&&!subDo('D',4,slot(bt,5)),'sixth pitcher/defender blocked');
+  bt.lineup[4].pos='SS';bt.lineup[4].nat=['DH'];bt.bench[slot(bt,5)].nat=['SS'];
+  aiDefMgr(bt);check(!bt.lineup.some(p=>p.name===names[5]),'CPU defender respects limit');
+  const available=bt.bullpen.find(p=>!p.special);bt.bullpen=[bt.bullpen[pslot],available];
+  bt.pitcher.pc=180;aiPitchMgr(bt,true);
+  check(bt.pitcher===available,'CPU chooses eligible reliever');
+  pslot=bt.bullpen.findIndex(p=>p.name===names[6]);
+  const saved=graphDec(graphEnc(G));
+  check(saved.teams[bt.key].spAppeared.length===5,'limit survives serialized game');
+  bt.bullpen[pslot].name=shared.name;bt.bullpen[pslot].spKey=shared.spKey;
+  check(subDo('P',pslot)&&bt.spAppeared.length===5,'two roles count as one athlete');
+  saveLive();G=null;check(resumeLive()&&G.teams[bt.key].spAppeared.length===5,'resume retains capacity');
+  G=null;closeOverlay();ACC.d=oldAccount;accSave();SPECIALS.splice(0,SPECIALS.length,...oldSpecials);S.rosters=oldRosters;S.club=oldClubs;
+  setMode(oldMode);showMajorSetup();
+  return 'owned cards, deck, starter check, mirror copies, cap UI/CPU, and snapshot passed';
+};
+
+const bannerReloadChecks=async()=>{
+  if(bannerRefreshPending)await bannerRefreshPending;
+  const original=window.fetch,all=ALL_BANNERS,live=BANNERS,stamp=bannerRefreshAt;
+  let visible=false,requests=0;
+  window.fetch=(url,...args)=>{
+    const pathname=new URL(url,location.href).pathname;
+    if(pathname.endsWith('/Banner/index.json')){
+      requests++;return Promise.resolve(Response.json({banners:[{id:'fixture',live:visible}]}));
+    }
+    if(pathname.endsWith('/Banner/fixture/banner.json'))return Promise.resolve(Response.json({title:'검증 배너',cards:[{id:'fixture-card',name:'검증 카드'}]}));
+    return original(url,...args);
+  };
+  try{
+    G=null;bannerRefreshAt=-Infinity;showMajorSetup();await bannerRefreshPending;
+    if($('#gbWrap [data-gb="fixture"]'))throw Error('hidden banner rendered');
+    visible=true;showMajorSetup();
+    if(requests!==1)throw Error('banner throttle ignored');
+    bannerRefreshAt-=61000;showMajorSetup();await bannerRefreshPending;
+    if(!$('#gbWrap [data-gb="fixture"]'))throw Error('republished banner missing on return to setup');
+    visible=false;bannerRefreshAt-=61000;document.dispatchEvent(new Event('visibilitychange'));await bannerRefreshPending;
+    if($('#gbWrap [data-gb="fixture"]'))throw Error('hidden banner remained after visibilitychange');
+    visible=true;bannerRefreshAt-=61000;G={over:false};document.dispatchEvent(new Event('visibilitychange'));await refreshBanners();
+    if(requests!==3)throw Error('banner refreshed during play');
+    return 'off → republished → off without reloading, throttled during play';
+  }finally{G=null;window.fetch=original;ALL_BANNERS=all;BANNERS=live;bannerRefreshAt=stamp;showMajorSetup()}
 };
 
 const engineChecks=()=>{
@@ -291,12 +398,17 @@ async function manualDraft(page){
 
 async function pvpTest(host,guest,mocked,draft=true){
   if(mocked)await Promise.all([host.eval('window.NET_BC=true'),guest.eval('window.NET_BC=true')]);
+  if(!draft){
+    await host.eval('('+seedWildcards+')("검증 방장선수",2)');
+    await guest.eval('('+seedWildcards+')("검증 참가자선수",7)');
+  }
   await Promise.all([host.click('#mdS [data-m="pvp"]'),guest.click('#mdS [data-m="pvp"]')]);
   await host.click('#pvH');
   const code=await host.wait("$('#pvS').textContent.match(/방 코드\\s+(\\d{4})/)?.[1]",'room code',20000);
   await guest.eval("$('#pvC').value="+JSON.stringify(code));
   await guest.click('#pvJ');
   await Promise.all([host.wait('NET.on','host connected',20000),guest.wait('NETX.welcomed','guest welcomed',20000)]);
+  await host.send('Page.bringToFront');
   await host.click('#pvX');
   await guest.eval("for(const p of liveBatters(0))if(p)TR_OVR[p.name]=['거포']");
   if(draft)await host.click('label[for="draftCheck"]');
@@ -311,8 +423,20 @@ async function pvpTest(host,guest,mocked,draft=true){
   }else{
     await host.click('#ovp #go');
     await Promise.all([host.wait('G&&!G.draft&&!G.halt','host ready'),guest.wait('G&&!G.draft&&!G.halt','guest ready')]);
+    for(const tab of [host,guest])assert.deepEqual(await tab.eval(
+      'G.teams.map(t=>t.bench.concat(t.bullpen).filter(p=>p.special).map(p=>p.name.slice(0,-1)))'
+    ),[Array(2).fill('검증 방장선수'),Array(7).fill('검증 참가자선수')]);
+    await host.eval(`(()=>{const t=G.teams[1];G.half=G.home===t?1:0;
+      for(let i=0;i<5;i++){t.idx=i;if(!subDo('H',t.bench.findIndex(p=>p.special)))throw Error('special substitution');}
+      if(subDo('H',t.bench.findIndex(p=>p.special)))throw Error('sixth special entered');
+      t.idx=5;NET.lk='';netTick();
+    })()`);
+    if(!mocked)await guest.eval("netSend({t:'sync'})");
+    await guest.wait('G.teams[1].spAppeared.length===5','guest sees special cap');
+    assert.equal(await guest.eval('!spCanEnter(G.teams[1],G.teams[1].bench.find(p=>p.special))'),true);
   }
   const pitcher=await host.eval('humanPitch()')?host:guest;
+  await pitcher.send('Page.bringToFront');
   await pitcher.wait('!$("#btnPitch").disabled','first pitch enabled');
   await pitcher.eval("$('#btnPitch').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}))");
   await Promise.all([host.wait('!!st.pitch&&fieldTeam().pitcher.pc===1','host first pitch'),guest.wait('!!st.pitch&&fieldTeam().pitcher.pc===1','guest first pitch')]);
@@ -340,6 +464,9 @@ async function main(){
     assert.deepEqual(automatic,[]);
     console.log('180 random user drafts and 40 COM/replays passed with exactly one card in each of 11 positions.');
     console.log('Trait edit and measured pitch cards',await page.eval('(()=>{'+fs.readFileSync(path.join(ROOT,'assets/pitch-profiles.js'),'utf8')+';return ('+traitProfileChecks+')()})()'));
+    await page.eval('window.seedWildcards=('+seedWildcards+')');
+    console.log('Wildcards',await page.eval('('+wildcardChecks+')()'));
+    console.log('Banner refresh',await page.eval('('+bannerReloadChecks+')()'));
     console.log('Engine',await page.eval('('+engineChecks+')()'));
     assert.equal(await page.eval("setTheme('night'); document.documentElement.dataset.theme"),'night');
     for(const [width,height] of [[390,844],[768,1024]]){
@@ -351,6 +478,23 @@ async function main(){
       assert.equal(opened,true);
       await page.eval('closeModal();closeOverlay();showMajorSetup()');
     }
+    await page.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+    const desktop=await page.eval(`(()=>{const field=$('#stage').getBoundingClientRect(),hud=$('#cardP').getBoundingClientRect();
+      const setup=$('.sn-setup').getBoundingClientRect();
+      return WIDE.matches&&getComputedStyle($('#app')).display==='grid'&&field.width>800&&hud.left>field.right&&
+        setup.width>650&&getComputedStyle($('.sn-setup')).display==='grid'&&!$('#sn-records').open&&document.documentElement.scrollWidth===innerWidth&&
+        getComputedStyle($('#gbWrap')).display==='none'})()`);
+    assert.equal(desktop,true,'desktop landscape workspace');
+    await page.click('#sn-banners');
+    assert.equal(await page.eval("getComputedStyle($('#gbWrap')).display"),'grid');
+    await page.click('#sn-banners');
+    await page.eval("setMode('pitch');startGame();$('#ovp #go').click();$('#sn-records').open=true");
+    await page.wait("!!$('#side .sideL')",'desktop optional lineup');
+    await page.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    await page.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    assert.equal(await page.eval('fieldTeam().pitcher.pc'),1);
+    await page.eval("$('#sn-records').open=false;showMajorSetup()");
+    console.log('1440×900 desktop field, setup, optional lineups and Enter to pitch passed.');
     await page.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
     assert.equal(await manualDraft(page),true);
     console.log('Phone-width manual draft and live pitcher substitution passed.');
@@ -370,6 +514,7 @@ async function main(){
           const host=await chrome.newPage(),guest=await second.newPage();
           await Promise.all([host.open(url,390,844),guest.open(url,768,1024)]);
           await pvpTest(host,guest,mocked,draft);
+          await Promise.all([host.eval('netClose()'),guest.eval('netClose()')]);
           host.socket.close();guest.socket.close();
         }
       }finally{if(!mocked)second.close()}

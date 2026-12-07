@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {scanText}=require('./security-scan.cjs');
 const ROOT=path.resolve(__dirname,'..');
-const source=fs.readFileSync(path.join(ROOT,'assets/gacha.js'),'utf8').replace(/accInit\(\);loadBanners\(\);\s*$/,'');
+const source=fs.readFileSync(path.join(ROOT,'assets/gacha.js'),'utf8');
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return{promise,resolve,reject}};
 function account(){const saved=new Map(),banners=[];
   const c=vm.createContext({location:{pathname:'/'},AbortController,setTimeout,clearTimeout,console:{warn(){}},

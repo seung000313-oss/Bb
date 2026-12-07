@@ -13,8 +13,12 @@ function accInvalidate(){ACC.epoch++;clearTimeout(ACC.saveT);ACC.requests.forEac
 const accActive=(uid,epoch)=>ACC.uid===uid&&ACC.epoch===epoch&&ACC.auth?.currentUser?.uid===uid;
 const WELCOME={id:'welcome',title:'가챠 오픈 기념',body:'스페셜 카드 가챠 오픈을 기념해 야구공을 보내 드려요.',balls:1000,credits:0};
 
-function accBlank(){return{v:1,balls:0,credits:0,owned:[],boxes:{},mail:[],log:[],seed:{}}}
+function accBlank(){return{v:1,balls:0,credits:0,owned:[],spPick:[],boxes:{},mail:[],log:[],seed:{}}}
+function cleanSpPicks(value){
+  return Array.isArray(value)?[...new Set(value.slice(0,1000).filter(n=>typeof n==='string'&&n.length>0&&n.length<=80))]:[];
+}
 function accFix(d){const b=accBlank();d=Object.assign(b,d||{});['owned','mail','log'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});if(!d.boxes||typeof d.boxes!=='object')d.boxes={};if(!d.seed)d.seed={};
+  d.spPick=cleanSpPicks(d.spPick);
   d.balls=Math.max(0,Math.floor(+d.balls||0));d.credits=Math.max(0,Math.floor(+d.credits||0));return d}
 // 계정 우편 이벤트: 로그인 계정마다 한 번씩(처음 로그인하는 계정은 모두 받음)
 const MAIL_EVENTS=[{id:'gift-20261204',title:'야구공 추가 지급',body:'시그니처 나인 오픈 기념 추가 선물이에요.',balls:1000,credits:0}];
@@ -84,7 +88,26 @@ function accInit(){accLoadGuest();if(FB_CONFIG)accFbInit().catch(e=>console.warn
 const accOwns=id=>!!ACC.d&&ACC.d.owned.includes(id);
 const spId=name=>'sp:'+name;
 function spOwned(name){return accOwns(spId(name))}
-function spUsable(name,ti){if(!name)return false;if(typeof MODE!=='undefined'&&MODE==='pvp'&&ti===1)return true;return spOwned(name)}   // PvP B팀은 참가자 본인이 고른 카드
+function spPicks(){
+  const own=new Set(SPECIALS.filter(c=>c.img&&!c._opp&&spOwned(c.name)).map(c=>c.name));
+  return cleanSpPicks(ACC.d?.spPick).filter(n=>own.has(n));
+}
+function mySpCards(){
+  const owned=SPECIALS.filter(c=>c.img&&!c._opp&&spOwned(c.name));
+  const picked=spPicks();
+  return picked.length?picked.map(n=>owned.find(c=>c.name===n)).filter(Boolean):owned;
+}
+function toggleSpPick(name,account){
+  if(ACC.d!==account||!SPECIALS.some(c=>c.name===name&&c.img&&!c._opp)||!spOwned(name))return false;
+  const picks=spPicks();
+  account.spPick=picks.includes(name)?picks.filter(n=>n!==name):[...picks,name];
+  accSave();
+  if(!G){
+    [0,1].forEach(spApply);
+    if(NET.on&&!NET.host)netSend({t:'sp',spd:spDefs()});
+  }
+  return true;
+}
 function accExchange(n){n=Math.floor(n);if(n<1||ACC.d.credits<n*100)return false;ACC.d.credits-=n*100;ACC.d.balls+=n;accLog('exchange',{balls:n,credits:-n*100});accSave();return true}
 function rnd(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296}catch(e){return Math.random()}}
 function rollCredit(){const r=rnd()*100;return r<60?1:r<80?2:r<95?3:r<99?4:5}
@@ -125,16 +148,43 @@ let BANNERS=[];
    목록은 GitHub 원본(raw)을 먼저 읽어 Actions로 올리기·내리기 하면 사이트 재배포 없이 몇 분 안에 반영, 실패하면 사이트 사본 */
 const BN_RAW='https://raw.githubusercontent.com/seung000313-oss/Bb/main/Banner/';
 let ALL_BANNERS=[];
-async function getJSON(urls){for(const u of urls){try{const r=await fetch(u,{cache:'no-cache'});if(r.ok)return await r.json()}catch(e){}}return null}
+async function getJSON(urls){for(const u of urls){try{const r=await fetch(u,{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}}return null}
 const bnImg=(id,u)=>!u?'':/^(https?:|data:|\/|assets\/|Banner\/)/.test(u)?u:'Banner/'+id+'/'+u;
-async function loadBanners(){const t=Date.now(),idx=await getJSON([BN_RAW+'index.json?t='+t,gUrl('Banner/index.json?t='+t)]);if(!idx)return console.warn('배너 목록 불러오기 실패');
-  const out=[];for(const e of idx.banners||[]){if(!/^[a-z0-9_-]+$/i.test(e.id||''))continue;
-    const b=await getJSON([gUrl('Banner/'+e.id+'/banner.json?t='+t),BN_RAW+e.id+'/banner.json?t='+t]);if(!b||!Array.isArray(b.cards)||!b.cards.length)continue;
-    b.id=e.id;b.live=e.live!==false;b.img=bnImg(e.id,b.img);b.cards.forEach(c=>{if(c.img)c.img=bnImg(e.id,c.img)});
-    // 스페셜 카드 선수 데이터 등록(배너를 내려도 보유 카드는 계속 쓰게 전체 배너에서 등록)
-    b.cards.filter(c=>c.special&&c.player).forEach(c=>{try{spRegister(c)}catch(x){}});
-    out.push(b)}
-  ALL_BANNERS=out;BANNERS=out.filter(b=>b.live);try{accRefresh()}catch(e){}}
+let bannerRefreshAt=-Infinity,bannerRefreshPending=null;
+function refreshBanners(){
+  if(document.hidden||G&&!G.over)return Promise.resolve(false);
+  if(bannerRefreshPending)return bannerRefreshPending;
+  const t=Date.now();
+  if(t-bannerRefreshAt<60000)return Promise.resolve(false);
+  bannerRefreshAt=t;
+  bannerRefreshPending=loadBanners(t).finally(()=>{bannerRefreshPending=null});
+  return bannerRefreshPending;
+}
+async function loadBanners(t){
+  const idx=await getJSON([BN_RAW+'index.json?t='+t,gUrl('Banner/index.json?t='+t)]);
+  if(!Array.isArray(idx?.banners))return false;
+  const previous=new Map(ALL_BANNERS.map(b=>[b.id,b]));
+  const ids=new Set();
+  const entries=idx.banners.filter(e=>e&&typeof e.id==='string'&&/^[a-z0-9_-]+$/i.test(e.id)&&!ids.has(e.id)&&ids.add(e.id));
+  const out=(await Promise.all(entries.map(async e=>{
+    const desc=await getJSON([gUrl('Banner/'+e.id+'/banner.json?t='+t),BN_RAW+e.id+'/banner.json?t='+t]);
+    const old=previous.get(e.id);
+    const live=e.live!==false;
+    if(!Array.isArray(desc?.cards)||!desc.cards.length)return old?{...old,live}:null;
+    return {...desc,id:e.id,live,img:bnImg(e.id,desc.img),
+      cards:desc.cards.map(c=>c.img?{...c,img:bnImg(e.id,c.img)}:c)};
+  }))).filter(Boolean);
+  if(G&&!G.over){bannerRefreshAt=-Infinity;return false}
+  if(JSON.stringify(out)===JSON.stringify(ALL_BANNERS))return false;
+  for(const b of out){
+    if(JSON.stringify(previous.get(b.id)?.cards)===JSON.stringify(b.cards))continue;
+    b.cards.filter(c=>c.special&&c.player).forEach(c=>{try{spRegister(c)}catch(e){}});
+  }
+  ALL_BANNERS=out;BANNERS=out.filter(b=>b.live);
+  const open=document.getElementById('gacha')?.dataset.b;
+  if(open&&!bannerById(open))gachaClose();else accRefresh();
+  return true;
+}
 // v7.8 뽑은 스페셜 카드 선수: 와일드카드에 등록하고, 바뀐 값이 있으면 배너 원본값으로 되돌림(편집 불가)
 function spRegister(c){const fresh=Object.assign({name:c.name,alias:''},JSON.parse(JSON.stringify(c.player)),{img:c.img});
   if(typeof SP_LOCK!=='undefined')SP_LOCK.add(c.name);const i=SPECIALS.findIndex(x=>x.name===c.name);
@@ -280,4 +330,8 @@ function gxIconic(ov,cs,tier,done){const im=document.createElement('div');im.cla
   T.push(setTimeout(()=>im.classList.add('s3'),1450));
   T.push(setTimeout(()=>end(false),2700+cs.length*350))}
 
-accInit();loadBanners();
+if(typeof document!=='undefined'){
+  accInit();
+  refreshBanners();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBanners()});
+}

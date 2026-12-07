@@ -1,6 +1,6 @@
 /* 시그니처 나인 서비스 워커: 오프라인 실행 + 새 버전 자동 반영 */
-const CACHE='dny-v8.1-1';
-const CORE=['assets/inapp.js?v=8.1','assets/player-db-runtime.js?v=4','assets/player-db-editor.css?v=1','data/player-db.json','data/player-db-schema.json','./','index.html','assets/motion.js?v=8.1','assets/traits.js?v=8.1','assets/draft.js?v=8.1&draft=11','assets/draft-ui.js?v=8.1&draft=11','assets/postseason.js?v=8.1','assets/pixface.js?v=8.1','assets/gacha.js?v=8.1','assets/gacha.css?v=8.1','Banner/index.json','Banner/kujaouk27/card.jpg','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
+const CACHE='dny-v8.2';
+const CORE=['assets/inapp.js?v=8.2','assets/player-db-runtime.js?v=4','assets/player-db-editor.css?v=1','data/player-db.json','data/player-db-schema.json','./','index.html','assets/motion.js?v=8.2','assets/traits.js?v=8.2','assets/draft.js?v=8.2&draft=11','assets/draft-ui.js?v=8.2&draft=11','assets/postseason.js?v=8.2','assets/pixface.js?v=8.2','assets/gacha.js?v=8.2','assets/gacha.css?v=8.2','Banner/index.json','Banner/kujaouk27/card.jpg','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
@@ -10,6 +10,7 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;c
   // Editor API must always reach the server, including authenticated session checks.
   if(u.origin===location.origin&&u.pathname.startsWith('/api/'))return;
   if(u.origin===location.origin&&/player-db/.test(u.pathname)){e.respondWith(fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(CACHE).then(c=>c.put(r,cp))}return res}).catch(()=>caches.match(r)));return}
+  if(u.origin===location.origin&&/\/Banner\/.*\.json$/i.test(u.pathname))return;
   // 게임 화면(HTML): 인터넷이 되면 항상 최신, 안 되면 저장본
   if(r.mode==='navigate'||(u.origin===location.origin&&/\.html?$|\/$/.test(u.pathname))){
     e.respondWith(fetch(r).then(res=>{const cp=res.clone();caches.open(CACHE).then(c=>c.put(r,cp));return res}).catch(()=>caches.match(r).then(m=>m||caches.match('index.html'))));return}
