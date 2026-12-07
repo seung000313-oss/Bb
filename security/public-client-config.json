@@ -6,11 +6,11 @@
       "sha256": "100f8a1e99d684fe9e4a6a14a1b427b6931c7cea9cf987915daf6a7be9ed53bb",
       "paths": [
         "assets/gacha.js",
-        "versions/v7.7.html",
         "versions/v7.8.html",
         "versions/v8.0.html",
         "versions/v8.1.html",
         "versions/v8.2.html",
+        "versions/v8.3.html",
         "versions/next.html"
       ]
     }
