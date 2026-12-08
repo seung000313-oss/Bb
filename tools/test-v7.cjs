@@ -511,6 +511,8 @@ async function main(){
     const finished=await page.eval('closeModal();fastForward(99);true');assert.equal(finished,true);
     await page.wait('G?.over','draft match final score');
     console.log('Draft match finished',await page.eval('G.teams.map(t=>t.name+" "+tot(t)).join(" / ")'));
+    assert.equal(await page.eval(`G.teams.every(t=>{const hs=[...new Set([...t.lineup,...t.used.filter(p=>p.pc==null),...t.bench])];
+      return hs.reduce((a,b)=>a+(b.st.r||0),0)===tot(t)&&hs.every(b=>(b.st.log||[]).length===b.st.pa)})`),true,'runs scored and plate-appearance results match the game');
     assert.deepEqual(page.errors,[]);
     page.socket.close();
     if(process.argv.includes('--pvp')||process.argv.includes('--pvp-live')){
