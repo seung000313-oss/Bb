@@ -419,6 +419,9 @@ async function pvpTest(host,guest,mocked,draft=true){
   await host.click('#pvX');
   await guest.eval("for(const p of liveBatters(0))if(p)TR_OVR[p.name]=['거포']");
   await host.click(draft?'#md2 [data-k="draft"]':'#md2 [data-k="normal"]');await host.click('#bReady');
+  await guest.click('#bReady');
+  assert.deepEqual(await host.eval("[$('#cA').disabled,$('#cB').disabled,$('#bEB').disabled]"),[false,true,true],'host edits only team A');
+  assert.deepEqual(await guest.eval("[$('#cA').disabled,$('#cB').disabled,$('#bEB').disabled]"),[true,false,false],'guest edits only team B');
   await host.click('#bPlay');
   if(draft){
     await Promise.all([selectDraftPlayers(host),selectDraftPlayers(guest)]);
@@ -451,6 +454,12 @@ async function pvpTest(host,guest,mocked,draft=true){
   const state='G.teams.map(t=>t.lineup.concat(t.pitcher,t.bullpen).map(p=>traitsOf(p)))';
   assert.deepEqual(await host.eval(state),await guest.eval(state));
   assert.equal(await host.eval('G.teams.every(t=>[...t.lineup,t.pitcher,...t.bullpen].every(p=>traitsOf(p).length>0))'),true);
+  if(mocked){
+    await guest.eval('ffModal()');await guest.click('#modal #ok');
+    await host.wait('$("#modal").classList.contains("on")&&/빠른 진행 요청/.test($("#modal").textContent)','host consent popup');
+    await host.click('#modal #ok');
+    await Promise.all([host.wait('G.ffOK===true','host fast-forward allowed'),guest.wait('G.ffOK===true','guest fast-forward allowed')]);
+  }
   assert.deepEqual(host.errors,[]);assert.deepEqual(guest.errors,[]);
   console.log((draft?'Draft PvP, six-second lineups and first pitch':'Standard major PvP, automatic traits and first pitch')+' passed using '+(mocked?'BroadcastChannel mock':'live MQTT relay')+'.');
 }
