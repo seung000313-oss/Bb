@@ -49,6 +49,7 @@ table.ls{border-collapse:collapse;font-family:'Black Han Sans';font-size:12px;fl
 .ls th{color:#8fc3c9;font-size:10px}
 .ls .tn{text-align:left;max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:4px}
 .ls .cur{color:var(--gold)}
+.lsw{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}.lsw::-webkit-scrollbar{display:none}.lsw .ls{width:max-content;min-width:100%}.ls .tn.tn{min-width:58px}.ls tr{background:inherit}.ls td.in,.ls th.in{min-width:15px}.ls .tn{position:sticky;left:0;z-index:2;background:var(--lsbg,#061719)}.ls .rk{position:sticky;z-index:2;width:22px;min-width:22px;max-width:22px;padding:2px 0}.ls .rk:not(.R){background:var(--lsbg,#061719)}.ls .rk1{right:66px}.ls .rk2{right:44px}.ls .rk3{right:22px}.ls .rk4{right:0}
 .ls .R{color:var(--gold);background:#0f2a2e}
 .ls .bat{color:var(--gold)}
 .count{display:flex;flex-direction:column;gap:1px;font-family:'Black Han Sans';font-size:11px;line-height:12px}
@@ -445,7 +446,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
     <div id="moreMenu"><button data-m="invite">💬 카톡으로 초대</button><button data-m="ff">⏩ 빠른 진행</button><button data-m="install">📲 앱으로 설치</button><button data-m="pitches">⚾ 구종 인덱스</button><button data-m="rules">📖 규칙</button><button data-m="traits">🧩 특성 일람</button><button data-m="theme">🎨 화면 테마</button><button data-m="tut">📘 튜토리얼</button><button data-m="snd">🔊 소리 설정</button><button data-m="view">🖥️ 화면 설정</button></div>
   </header>
   <section class="board">
-    <table class="ls" id="ls"></table>
+    <div class="lsw" id="lsw"><table class="ls" id="ls"></table></div>
     <div class="count">
       <div>B<span class="dot b"></span><span class="dot b"></span><span class="dot b"></span></div>
       <div>S<span class="dot s"></span><span class="dot s"></span></div>
@@ -358281,9 +358282,9 @@ function teChance(kind,who){if(!G||!TE_P[kind])return 0;const ft=fieldTeam();let
   for(const x of ft.lineup)if(x&&x.pos&&x.pos!=='DH'&&TE_DOWN.some(t=>hasTrait(x,t)))k*=(kind==='pk'||kind==='cs')&&x.pos==='C'&&hasTrait(x,'철통 보안')?0.5:0.75;
   k=Math.max(0.5,k);if((who||[]).some(b=>b&&TE_UP.some(t=>hasTrait(b,t))))k*=1.5;return TE_P[kind]*k}
 function teOver(a,m){const dx=a.to[0]-a.from[0],dz=a.to[2]-a.from[2],L=Math.hypot(dx,dz)||1;a.to=[a.to[0]+dx/L*m,0.25,a.to[2]+dz/L*m];a.dur*=(L+m)/L;a.wild=1}   // 견제·도루저지 악송구: 공이 베이스를 지나 빠짐
-function teAdvance(){const B=G.bases,sc=[],nb=[null,null,null];for(let j=2;j>=0;j--){const x=B[j];if(!x)continue;if(j===2)sc.push(x);else nb[j+1]=x}G.bases=nb;G.eo=(G.eo||0)+1;return sc}   // 모든 주자 한 베이스씩
+function teAdvance(){const B=G.bases,sc=[],nb=[null,null,null];for(let j=2;j>=0;j--){const x=B[j];if(!x)continue;if(j===2)sc.push(x);else nb[j+1]=x}G.bases=nb;G.eo=(G.eo||0)+1;teamErr();return sc}   // 모든 주자 한 베이스씩
 function applyTE(h,me){const B=G.bases,legs=h.force.legs,k=h.te.i,done=legs.slice(0,k),retired=new Set(done.map(l=>l.base-1)),sc=[],nb=[null,null,null],pos=POSK[h.te.leg.by]||'야수';
-  G.outs+=done.length;me.p.st.outs+=done.length;G.eo=(G.eo||0)+1;
+  G.outs+=done.length;me.p.st.outs+=done.length;G.eo=(G.eo||0)+1;teamErr();
   for(let i=2;i>=0;i--){const r=B[i];if(!r||retired.has(i))continue;if(i+2>=3)sc.push(r);else nb[i+2]=r}
   nb[1]=Object.assign({},me,{ue:true});G.bases=nb;log(`${pos} 1루 송구 실책 — 공이 빠져 타자 2루까지${done.length?' (선행 주자는 아웃)':''}`);
   return{sc,txt:done.length?'병살 연결 송구 실책!':pos+' 송구 실책'}}
@@ -358539,7 +358540,7 @@ function applyHit(){const h=st.hit;if(h.how==='BUNT')return applyBunt(h);
   if(h.res==='OUT'){const fp=fieldTeam().lineup.find(x=>x&&x.pos===h.fielder);if(fp)fp.defOk=true}
   if(h.iff==null)h.iff=iffOK(h);
   if(h.iff){b.st.ab++;G.outs++;pit.st.outs++;txt=h.err?'인필드 플라이 — 낙구, 타자 아웃':'인필드 플라이 아웃';if(h.err)log(`${POSK[h.fielder]||'야수'} 낙구 — 인필드 플라이로 타자 아웃, 주자 그대로`)}   // v6.8: 타자 아웃·강제진루 해제
-  else if(h.err!=null?h.err:errRoll(h)){b.st.ab++;G.eo=(G.eo||0)+1;const pos=POSK[h.fielder]||'야수';
+  else if(h.err!=null?h.err:errRoll(h)){b.st.ab++;G.eo=(G.eo||0)+1;teamErr();const pos=POSK[h.fielder]||'야수';
     if(B[2]){sc.push(B[2]);}B[2]=B[1];B[1]=B[0];B[0]=Object.assign({},me,{ue:true});txt=pos+' 실책 출루';cls='hit';rbi=false}
   else if(h.te&&h.force){b.st.ab++;({sc,txt}=applyTE(h,me));cls='hit';rbi=false}   // v8.4 송구 실책
   else if(h.force){b.st.ab++;({sc,txt,rbi}=applyGroundPlay(h,me));if(h.dp&&h.dpF)h.trait='내야 사령관'}
@@ -358633,6 +358634,12 @@ function placeToday(mc){const P=$('#todayP'),B=$('#todayB');if(!P||!B)return;
   P.classList.add('mc');B.classList.add('mc');
   P.style.cssText=`left:${x}px;top:${y}px;bottom:auto;right:auto;text-align:left`;
   B.style.cssText=`top:${zb}px;right:6px;left:auto;bottom:auto;text-align:left;max-width:${z&&z.offsetWidth?Math.max(140,z.offsetWidth+30):160}px`}
+/* 점수판 E(수비 실책)·B(타자 볼넷+사구), 이닝 칸만 가로 스크롤 */
+function teamErr(){try{const t=fieldTeam();if(t)t.E=(t.E||0)+1}catch(e){}}
+function teamBB(t){const hs=new Set([...(t.lineup||[]),...(t.bench||[]),...((t.used||[]).filter(p=>p&&p.pc==null))]);let n=0;hs.forEach(b=>{if(b&&b.st)n+=(b.st.bb||0)+(b.st.hbp||0)});return n}
+function lsScroll(){const w=$('#lsw');if(!w)return;const ls=$('#ls');if(ls&&!ls._bg){ls._bg=1;try{const bg=getComputedStyle(ls).backgroundColor;ls.style.setProperty('--lsbg',bg)}catch(e){}}if(!G)return;const c=w.querySelector('th.cur');if(!c)return;const tn=w.querySelector('th.tn');
+  const L=(tn?tn.offsetWidth:0),Rw=88,x=c.offsetLeft,vw=w.clientWidth-L-Rw;
+  if(x-L<w.scrollLeft||x+c.offsetWidth>w.scrollLeft+L+vw)w.scrollLeft=Math.max(0,x-L-Math.max(0,vw-c.offsetWidth*2))}
 /* 오늘 기록 칸(경기 화면 아래 좌우): 왼쪽 투수, 오른쪽 타자. 타석 결과는 타석이 끝날 때 b.st.log에 한 단어씩 쌓음 */
 function paWord(d,txt){if(d.k)return'삼진';if(d.hr)return'홈런';if(d.d3)return'3루타';if(d.d2)return'2루타';if(d.h)return'안타';
   if(d.hbp)return'사구';if(d.bb)return/고의/.test(txt)?'고의4구':'볼넷';if(d.sf)return'희생플라이';if(d.sh)return'희생번트';
@@ -359163,12 +359170,13 @@ function resize(){const r=cv.getBoundingClientRect();W=Math.max(200,r.width);H=M
 /* ================= HUD ================= */
 function updateHUD(){if(st.hudHold&&NOW<st.hudHold)return;try{renderToday()}catch(e){}try{updateModeTag()}catch(e){}try{renderSide()}catch(e){}
   const ls=$('#ls');
-  if(!G){const N=S.innings;let h='<tr><th class="tn"></th>';for(let i=1;i<=N;i++)h+=`<th>${i}</th>`;h+='<th>R</th><th>H</th></tr>';
-    [S.first,1-S.first].forEach(i=>{h+=`<tr><td class="tn">${esc(S.names[i])}</td>`;for(let j=0;j<N;j++)h+='<td>-</td>';h+='<td class="R">0</td><td>0</td></tr>'});ls.innerHTML=h}
-  else{const N=Math.max(G.innings,G.inning);let h='<tr><th class="tn"></th>';for(let i=1;i<=N;i++)h+=`<th class="${i===G.inning?'cur':''}">${i}</th>`;h+='<th>R</th><th>H</th></tr>';
+  const RK='<th class="rk rk1">R</th><th class="rk rk2">H</th><th class="rk rk3">E</th><th class="rk rk4">B</th></tr>',rk=(r,h,e,b)=>`<td class="R rk rk1">${r}</td><td class="rk rk2">${h}</td><td class="rk rk3">${e}</td><td class="rk rk4">${b}</td></tr>`;
+  if(!G){const N=S.innings;let h='<tr><th class="tn"></th>';for(let i=1;i<=N;i++)h+=`<th class="in">${i}</th>`;h+=RK;
+    [S.first,1-S.first].forEach(i=>{h+=`<tr><td class="tn">${esc(S.names[i])}</td>`;for(let j=0;j<N;j++)h+='<td class="in">-</td>';h+=rk(0,0,0,0)});if(ls._h!==h){ls._h=h;ls.innerHTML=h;lsScroll()}}
+  else{const N=Math.max(G.innings,G.inning);let h='<tr><th class="tn"></th>';for(let i=1;i<=N;i++)h+=`<th class="in ${i===G.inning?'cur':''}">${i}</th>`;h+=RK;
     [G.away,G.home].forEach((t,ti)=>{const bat=(ti===G.half);h+=`<tr><td class="tn ${bat?'bat':''}">${bat?'▶':''}${esc(t.name)}</td>`;
-      for(let j=0;j<N;j++)h+=`<td class="${j===G.inning-1&&bat?'cur':''}">${t.ls[j]!=null?t.ls[j]:(G.over&&ti===1&&j===G.inning-1?'X':'-')}</td>`;
-      h+=`<td class="R">${tot(t)}</td><td>${t.hits}</td></tr>`});ls.innerHTML=h}
+      for(let j=0;j<N;j++)h+=`<td class="in ${j===G.inning-1&&bat?'cur':''}">${t.ls[j]!=null?t.ls[j]:(G.over&&ti===1&&j===G.inning-1?'X':'-')}</td>`;
+      h+=rk(tot(t),t.hits,t.E||0,teamBB(t))});if(ls._h!==h){ls._h=h;ls.innerHTML=h;lsScroll()}}
   const dots=(sel,n)=>document.querySelectorAll(sel).forEach((d,i)=>d.classList.toggle('on',i<n));
   dots('.dot.b',G?G.balls:0);dots('.dot.s',G?G.strikes:0);dots('.dot.o',G?G.outs:0);
   ['b1','b2','b3'].forEach((id,i)=>{const e=$('#'+id);e.classList.toggle('on',!!(G&&G.bases[i]));e.classList.toggle('stl',!!(G&&(G.stealReq===i+1||(i===2&&G.stealReq===3)||(i<2&&G.stealReq===12))&&stealVisible()))});
@@ -360546,7 +360554,7 @@ function applyBunt(h){const b=curBatter(),pit=fieldTeam().pitcher,B=G.bases,me={
       if(h.bjx&&h.bk==='sq'){if(B[2]){sc.push(B[2]);B[2]=null;h.trait='베중정'}else if(B[1]){B[2]=B[1];B[1]=null;h.trait='베중정'}}}
     if(sc.length)score(sc,b,true);
     st.buntNext=false;log(`${b.name}: ${txt}${sc.length?' +1점':''}`);return finishPitch(txt,h.bk==='sqhome'?'out':'hit',true,sc.length?'+1점':'')}
-  if(h.bk==='ok'&&h.te){b.st.sh++;const pos=POSK[h.te.leg.by]||'야수',sc=[],nb=[null,Object.assign({},me,{ue:true}),null];G.eo=(G.eo||0)+1;   // v8.4 번트 1루 악송구: 희생번트 기록, 타자 2루, 주자 두 베이스
+  if(h.bk==='ok'&&h.te){b.st.sh++;const pos=POSK[h.te.leg.by]||'야수',sc=[],nb=[null,Object.assign({},me,{ue:true}),null];G.eo=(G.eo||0)+1;teamErr();   // v8.4 번트 1루 악송구: 희생번트 기록, 타자 2루, 주자 두 베이스
     for(let i=2;i>=0;i--){const r=B[i];if(!r)continue;if(i+2>=3)sc.push(r);else nb[i+2]=r}G.bases=nb;txt=pos+' 번트 송구 실책!';
     if(sc.length)score(sc,b,false);st.buntNext=false;log(`${b.name}: 희생번트 — ${pos} 1루 송구 실책, 타자 2루까지${sc.length?` +${sc.length}점`:''}`);return finishPitch(txt,'hit',true,sc.length?`+${sc.length}점`:'')}
   if(h.bk==='ok'){b.st.sh++;G.outs++;pit.st.outs++;if(B[1]){B[2]=B[1];B[1]=null}if(B[0]){B[1]=B[0];B[0]=null}txt='희생번트 성공!';
