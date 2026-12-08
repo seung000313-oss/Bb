@@ -422,6 +422,7 @@ async function pvpTest(host,guest,mocked,draft=true){
   await guest.click('#bReady');
   assert.deepEqual(await host.eval("[$('#cA').disabled,$('#cB').disabled,$('#bEB').disabled]"),[false,true,true],'host edits only team A');
   assert.deepEqual(await guest.eval("[$('#cA').disabled,$('#cB').disabled,$('#bEB').disabled]"),[true,false,false],'guest edits only team B');
+  if(!draft){const wc="+(($('#stB').textContent.match(/와일드카드 (\\d+)명/)||[])[1]||0)";assert((await guest.eval(wc))>0,'guest sees own wildcards');assert((await host.eval(wc))>0,'host sees guest wildcards')}
   await host.click('#bPlay');
   if(draft){
     await Promise.all([selectDraftPlayers(host),selectDraftPlayers(guest)]);
