@@ -244,6 +244,13 @@ const wildcardChecks=()=>{
   const available=bt.bullpen.find(p=>!p.special);bt.bullpen=[bt.bullpen[pslot],available];
   bt.pitcher.pc=180;aiPitchMgr(bt,true);
   check(bt.pitcher===available,'CPU chooses eligible reliever');
+  {const keepAp=bt.spAppeared.slice(),keepPen=bt.bullpen.slice(),keepPH=bt._phN,cur=bt.pitcher;bt.spAppeared.length=0;
+    bt.bullpen=keepPen.filter(p=>p.special);cur.pc=180;aiPitchMgr(bt,true);
+    check(bt.pitcher===cur&&!bt.pitcher.special,'CPU never brings in a special reliever');
+    const sb=bt.bench.findIndex(p=>p.special);bt.bench[sb].contact=bt.bench[sb].power=99;bt._phN=0;
+    const keepIdx=bt.idx;bt.idx=bt.lineup.findIndex(p=>!p.special);const before=bt.lineup[bt.idx];before.contact=before.power=1;aiPHMgr(bt);
+    check(!bt.lineup[bt.idx].special,'CPU never pinch-hits with a special');bt.idx=keepIdx;
+    bt.spAppeared.push(...keepAp.filter(k=>!bt.spAppeared.includes(k)));bt.bullpen=keepPen;bt._phN=keepPH}
   pslot=bt.bullpen.findIndex(p=>p.name===names[6]);
   const saved=graphDec(graphEnc(G));
   check(saved.teams[bt.key].spAppeared.length===5,'limit survives serialized game');
