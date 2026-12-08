@@ -359143,7 +359143,7 @@ function traitModal(i=0,f='B'){if(PlayerDB.api)return PlayerDB.open();
 function finishTraitEdit(i,f){saveTr();if(G){NET.lk='';updateHUD()}traitModal(i,f)}
 function traitPick(i,f,state,d,sl){if(spLockName(d.name))return;
   const {list,slots,options}=state,cs=slots.get(d),cur=cs[sl];
-  const allowed=t=>capOK(list,slots,t)&&pitchOK(d,t)&&restrictOK(d,t);
+  const allowed=t=>capOK(list,slots,t,d)&&pitchOK(d,t)&&restrictOK(d,t);
   const opts=cur?[]:traitPool(f).filter(t=>!baseOf(d).includes(t)&&!cs.includes(t));
   const rec=recTraits(d,f,opts.filter(allowed),{bench:f==='B'&&!options.starter(d),closer:f==='P'&&d.cl}).slice(0,3);
   opts.sort((a,b)=>(rec.includes(a)?rec.indexOf(a):9)-(rec.includes(b)?rec.indexOf(b):9));
@@ -359773,19 +359773,23 @@ function traitsOf(o){if(MINOR)return[];if(o&&PlayerDB.matches(o)&&Array.isArray(
 const TCAP={B:4,P:7};
 const curatedPitchTraits=['경화수월','배트 브레이커','이퓨스','수비왕'];
 const traitPool=f=>TRAIT_DATA.map(t=>t.name).filter(t=>TRAIT_ENGINE[t]&&!NO_PICK.includes(t)&&tRole(t)===f);
-function capOK(list,slots,t){
-  const base=list.filter(p=>baseOf(p).includes(t)).length;
-  return list.filter(p=>slots.get(p)?.includes(t)).length<Math.max(tRole(t)==='P'?0:1,TCAP[tRole(t)]-base);
+// v9.0: 와일드카드(스페셜 카드)는 팀별 특성 인원 제한에 세지 않고, 와일드카드 자신도 한도 없이 고를 수 있음
+const wildOf=p=>!!(p&&typeof p==='object'&&p.special);
+function capOK(list,slots,t,d){
+  if(wildOf(d))return true;
+  const reg=list.filter(p=>!wildOf(p)),base=reg.filter(p=>baseOf(p).includes(t)).length;
+  return reg.filter(p=>slots.get(p)?.includes(t)).length<Math.max(tRole(t)==='P'?0:1,TCAP[tRole(t)]-base);
 }
 function allocateTraitSlots(list,f,{scope,starter,initial,refill=false}){
   const pool=traitPool(f),base=new Map(list.map(p=>[p,baseOf(p)]));
-  const count=new Map(pool.map(t=>[t,list.filter(p=>base.get(p).includes(t)).length]));
+  const count=new Map(pool.map(t=>[t,list.filter(p=>!wildOf(p)&&base.get(p).includes(t)).length]));
   const room=new Map(pool.map(t=>[t,Math.max(f==='P'?0:1,TCAP[f]-count.get(t))]));
   const stat=p=>f==='B'?(+p.contact||0)+(+p.power||0):(+p.stuff||0)+(+p.control||0);
   const order=list.slice().sort((a,b)=>starter(b)-starter(a)||stat(b)-stat(a)||a.name.localeCompare(b.name,'ko'));
   const slots=new Map();
-  const valid=(p,t,cs)=>room.get(t)>0&&!cs.includes(t)&&!base.get(p).includes(t)&&pitchOK(p,t)&&restrictOK(p,t);
-  const use=t=>room.set(t,room.get(t)-1);
+  const free=(p,t)=>room.has(t)&&(wildOf(p)||room.get(t)>0);   // 와일드카드는 한도와 무관
+  const valid=(p,t,cs)=>free(p,t)&&!cs.includes(t)&&!base.get(p).includes(t)&&pitchOK(p,t)&&restrictOK(p,t);
+  const use=(t,p)=>{if(!wildOf(p))room.set(t,room.get(t)-1)};
   const savedOf=new Map(order.map(p=>[p,initial?.get(p)||storedTraitSlots(traitKey(scope,f,p.name),p.name)]));
   for(const p of order)slots.set(p,Array(p.dbTraitsExact?0:Math.max(0,maxNT(p.name)-nonU(base.get(p)).length)).fill(undefined));
   for(const pass of [true,false])for(const p of order){   // 1차: 직접 고른 칸, 2차: 나머지 저장 칸
@@ -359793,7 +359797,7 @@ function allocateTraitSlots(list,f,{scope,starter,initial,refill=false}){
     for(let i=0;i<cs.length;i++){if(!!man[i]!==pass||cs[i]!==undefined)continue;
       const t=saved[i];
       if(t===null&&!refill)cs[i]=null;
-      else if(valid(p,t,cs)){cs[i]=t;use(t)}
+      else if(valid(p,t,cs)){cs[i]=t;use(t,p)}
     }
   }
   const ranked=new Map(order.map(p=>{
@@ -359804,8 +359808,8 @@ function allocateTraitSlots(list,f,{scope,starter,initial,refill=false}){
   for(let k=0;k<MAXT;k++)for(const p of order){
     const cs=slots.get(p),i=cs.indexOf(undefined);
     if(i<0||cs.filter(Boolean).length!==k)continue;
-    const t=ranked.get(p).find(t=>room.get(t)>0&&!cs.includes(t));
-    if(t){cs[i]=t;use(t)}
+    const t=ranked.get(p).find(t=>free(p,t)&&!cs.includes(t));
+    if(t){cs[i]=t;use(t,p)}
   }
   return slots;
 }
