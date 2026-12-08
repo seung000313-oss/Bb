@@ -78,7 +78,7 @@ canvas{display:block;width:100%;height:100%}
 #banner .s{font-family:'Black Han Sans';font-size:20px;color:#fff;-webkit-text-stroke:1px #000;text-shadow:0 2px 0 #000;margin-top:4px}
 #banner.hit .t{color:#7fe0ff}#banner.hr .t{color:#ffd23f;font-size:62px}#banner.k .t{color:#ff6b6b}#banner.strike .t{color:#ffe066;font-size:36px}#banner.ball .t{color:#8ef0a8;font-size:36px}#banner.foul .t{color:#fff;font-size:36px}#banner.out .t{color:#ff9a6b}
 @keyframes pop{0%{transform:scale(.3);opacity:0}14%{transform:scale(1.18);opacity:1}24%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
-.today{position:absolute;bottom:8px;max-width:44%;display:none;z-index:4;pointer-events:none;padding:4px 8px;border-radius:8px;background:rgba(8,16,24,.62);border:1px solid rgba(255,210,63,.55);color:#fff;font:12px/1.4 'Noto Sans KR',sans-serif;text-shadow:0 1px 0 #000}.today b{color:var(--gold);font:13px 'Black Han Sans',sans-serif;font-weight:400;letter-spacing:.3px}.today.on{display:block}#todayP{left:8px}#todayB{right:8px;text-align:right}#pad.on~.today{bottom:auto;left:8px;right:auto;text-align:left;max-width:52%}#pad.on~#todayP{top:34px}#pad.on~#todayB{top:96px}body.spOn #spTag{bottom:58px}
+.today{position:absolute;bottom:8px;max-width:44%;display:none;z-index:4;pointer-events:none;padding:4px 8px;border-radius:8px;background:rgba(8,16,24,.62);border:1px solid rgba(255,210,63,.55);color:#fff;font:12px/1.4 'Noto Sans KR',sans-serif;text-shadow:0 1px 0 #000}.today b{color:var(--gold);font:13px 'Black Han Sans',sans-serif;font-weight:400;letter-spacing:.3px}.today.on{display:block}#todayP{left:8px}#todayB{right:8px;text-align:right}#pad.on~.today{bottom:auto;left:8px;right:auto;text-align:left;max-width:52%}#pad.on~#todayP{top:34px}#pad.on~#todayB{top:96px}.today.mc{max-width:200px}body.vNoPlog #plist,body.vNoPinfo #pinfo{visibility:hidden!important}body.spOn #spTag{bottom:58px}
 #spTag{position:absolute;left:8px;bottom:8px;font-family:'Black Han Sans';font-size:12px;color:#000;background:linear-gradient(#fff3a0,#ffb800);border:2px solid #000;border-radius:6px;padding:2px 7px;display:none}
 .matchup{display:grid;grid-template-columns:1fr auto 1fr;gap:4px;padding:5px 8px;background:#0a2629}
 .trow{display:flex;align-items:center;gap:6px;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08)}.tnm{flex:1;min-width:0;display:flex;flex-direction:column}.tnm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tnm small{color:#8fc3c9;font-size:11px}.tbase{display:flex;gap:2px;align-items:center}
@@ -433,7 +433,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
       <button data-m="career">기록실</button>
       <button data-m="more">⋯</button>
     </nav>
-    <div id="moreMenu"><button data-m="invite">💬 카톡으로 초대</button><button data-m="ff">⏩ 빠른 진행</button><button data-m="install">📲 앱으로 설치</button><button data-m="pitches">⚾ 구종 인덱스</button><button data-m="rules">📖 규칙</button><button data-m="traits">🧩 특성 일람</button><button data-m="theme">🎨 화면 테마</button><button data-m="tut">📘 튜토리얼</button><button data-m="snd">🔊 소리 설정</button></div>
+    <div id="moreMenu"><button data-m="invite">💬 카톡으로 초대</button><button data-m="ff">⏩ 빠른 진행</button><button data-m="install">📲 앱으로 설치</button><button data-m="pitches">⚾ 구종 인덱스</button><button data-m="rules">📖 규칙</button><button data-m="traits">🧩 특성 일람</button><button data-m="theme">🎨 화면 테마</button><button data-m="tut">📘 튜토리얼</button><button data-m="snd">🔊 소리 설정</button><button data-m="view">🖥️ 화면 설정</button></div>
   </header>
   <section class="board">
     <table class="ls" id="ls"></table>
@@ -2380,6 +2380,30 @@ function finishPitch(txt,cls,paEnd,sub){if(paEnd)try{paLogPush(txt)}catch(e){con
   if(cutOn()&&st.cut.hs&&NOW-st.cut.t0<0.1){const d=st.cut.call+0.35;st.hudHold=NOW+d;setTimeout(()=>{st.hudHold=0;showBanner(txt,cls,sub);showPinfo();updateHUD()},d*1000);return}   // 홈스틸 컷신: SAFE/OUT 뒤에 판정 표시
   if(st.tA&&NOW-st.tA.t0<0.1&&!st.tA.pk){const d=st.tA2?Math.max(st.tA.dur,st.tA2.t0+st.tA2.dur-NOW):st.tA.dur;st.until=Math.max(st.until,NOW+d+1.0);st.hudHold=NOW+d;setTimeout(()=>{st.hudHold=0;showBanner(txt,cls,sub);showPinfo();updateHUD()},d*1000);return}   // 도루: 포수 송구가 주자에게 닿은 뒤 판정 표시
   showBanner(txt,cls,sub);showPinfo();updateHUD()}
+/* 화면 설정: 경기 화면에 띄울 요소. 공격 시 = 내가 칠 때, 수비 시 = 내가 던질 때 */
+const VIEW_DEF={traj:1,marks:1,plog:1,pinfo:1,tpA:1,tbA:1,tpD:0,tbD:0},VIEW=Object.assign({},VIEW_DEF);
+try{const o=JSON.parse(localStorage.getItem('dny_view')||'{}');if(o&&typeof o==='object'&&!Array.isArray(o))for(const k of Object.keys(VIEW_DEF))if(Object.prototype.hasOwnProperty.call(o,k))VIEW[k]=o[k]?1:0}catch(e){}
+function viewSave(){const o={};for(const k of Object.keys(VIEW_DEF))o[k]=VIEW[k]?1:0;try{localStorage.setItem('dny_view',JSON.stringify(o))}catch(e){}}
+function viewApply(){document.body.classList.toggle('vNoPlog',!VIEW.plog);document.body.classList.toggle('vNoPinfo',!VIEW.pinfo);
+  try{renderToday()}catch(e){}try{if(G)drawZoom(moundCam())}catch(e){}}
+function viewModal(){VIEW.traj=TRAJ?1:0;const row=(k,l)=>`<div class="row"><span class="lbl" style="width:auto;flex:1">${l}</span><button class="btn sm ${VIEW[k]?'gold':'gray'}" data-k="${k}">${VIEW[k]?'켜짐':'꺼짐'}</button></div>`;
+  modal(`<h3>🖥️ 화면 설정</h3>${row('traj','투구 궤적')}${row('marks','이전 투구 기록 (스트라이크 존)')}${row('plog','투구 로그 (왼쪽 위)')}${row('pinfo','구종·구속 (오른쪽 위)')}
+   <div class="row"><span class="lbl" style="width:auto;flex:1;color:var(--gold)">오늘 경기 기록</span></div>
+   ${row('tpA','투수 기록 · 공격 시')}${row('tpD','투수 기록 · 수비 시')}${row('tbA','타자 기록 · 공격 시')}${row('tbD','타자 기록 · 수비 시')}
+   <div class="row"><button class="btn sm" id="vR">기본값</button><button class="btn sm gold" id="cl">닫기</button></div>
+   <p class="note">공격 시는 내가 칠 때, 수비 시는 내가 던질 때예요. 투구 궤적은 투구 버튼 위 '궤적' 버튼과 같은 설정이에요.</p>`,el=>{
+   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;VIEW[k]=VIEW[k]?0:1;if(k==='traj'){TRAJ=!!VIEW.traj;LS.set('dny_traj',TRAJ);syncTrajBtn()}viewSave();viewApply();viewModal()});
+   el.querySelector('#vR').onclick=()=>{Object.assign(VIEW,VIEW_DEF);TRAJ=true;LS.set('dny_traj',TRAJ);syncTrajBtn();viewSave();viewApply();viewModal()};
+   el.querySelector('#cl').onclick=()=>{closeModal();if(!G&&!$('#startSettings')&&$('#overlay').classList.contains('on'))showSetup()}})}
+// 투구 화면(MOUND CAM)에서는 투수 기록을 투수 머리 위(홈플레이트 스트라이크 존과 겹치면 그 위), 타자 기록을 스트라이크 존 칸 아래에 붙임. 그 밖에는 CSS 자리
+function placeToday(mc){const P=$('#todayP'),B=$('#todayB');if(!P||!B)return;
+  if(!mc){if(P._pl){P._pl='';P.style.cssText='';B.style.cssText='';P.classList.remove('mc');B.classList.remove('mc')}return}
+  if(P._pl&&(placeToday.n=(placeToday.n||0)+1)%8)return;const q=pt([0,2.45,18.4]),z=$('#zoomZ'),stg=P.parentElement;if(!q||!stg)return;
+  const sw=stg.clientWidth,pw=P.offsetWidth||160,ph=P.offsetHeight||40,x=Math.round(Math.max(6,Math.min(sw-pw-6,q.x-pw/2))),zt=pt([0,1.3,0]),y=Math.round(Math.max(30,Math.min(q.y,zt&&q.x+pw/2>zt.x-40?zt.y:1e9)-ph-8));
+  const zb=z&&z.classList.contains('on')?z.offsetTop+z.offsetHeight+6:278,k=x+','+y+','+zb;if(P._pl===k)return;P._pl=k;
+  P.classList.add('mc');B.classList.add('mc');
+  P.style.cssText=`left:${x}px;top:${y}px;bottom:auto;right:auto;text-align:left`;
+  B.style.cssText=`top:${zb}px;right:6px;left:auto;bottom:auto;text-align:left;max-width:${z&&z.offsetWidth?Math.max(140,z.offsetWidth+30):160}px`}
 /* 오늘 기록 칸(경기 화면 아래 좌우): 왼쪽 투수, 오른쪽 타자. 타석 결과는 타석이 끝날 때 b.st.log에 한 단어씩 쌓음 */
 function paWord(d,txt){if(d.k)return'삼진';if(d.hr)return'홈런';if(d.d3)return'3루타';if(d.d2)return'2루타';if(d.h)return'안타';
   if(d.hbp)return'사구';if(d.bb)return/고의/.test(txt)?'고의4구':'볼넷';if(d.sf)return'희생플라이';if(d.sh)return'희생번트';
@@ -2387,8 +2411,8 @@ function paWord(d,txt){if(d.k)return'삼진';if(d.hr)return'홈런';if(d.d3)retu
 function paLogPush(txt){if(!G)return;const b=curBatter();if(!b||!b.st)return;const s=b.st,o=s.lp||{};if(s.pa===(o.pa||0))return;
   const d={};['k','hr','d3','d2','h','hbp','bb','sf','sh'].forEach(k=>d[k]=(s[k]||0)-(o[k]||0));
   (s.log=Array.isArray(s.log)?s.log:[]).push(paWord(d,txt));if(s.log.length>12)s.log.shift();s.lp={pa:s.pa};['k','hr','d3','d2','h','hbp','bb','sf','sh'].forEach(k=>s.lp[k]=s[k]||0)}
-function renderToday(){const P=$('#todayP'),Bx=$('#todayB');if(!P||!Bx)return;const on=!!G&&!G.over;
-  P.classList.toggle('on',on);Bx.classList.toggle('on',on);document.body.classList.toggle('spOn',on);if(!on)return;
+function renderToday(){const P=$('#todayP'),Bx=$('#todayB');if(!P||!Bx)return;const live=!!G&&!G.over,def=live&&humanPitch(),onP=live&&!!(def?VIEW.tpD:VIEW.tpA),onB=live&&!!(def?VIEW.tbD:VIEW.tbA);
+  P.classList.toggle('on',onP);Bx.classList.toggle('on',onB);document.body.classList.toggle('spOn',onP);if(!live)return;
   const p=fieldTeam().pitcher,b=curBatter(),ps=p.st||{};
   const pk=`${p.name}|${ps.outs}|${ps.k}|${ps.r}|${ps.er}|${p.pc}`;if(P._k!==pk){P._k=pk;P.innerHTML=`<b>오늘 ${esc(p.name)}</b><br>${ipTxt(ps.outs||0)}이닝 ${ps.k||0}K ${ps.r||0}실점(${ps.er||0}자책) ${p.pc||0}구`}
   if(!b)return;const s=b.st||{},L=Array.isArray(s.log)?s.log:[];const bk=`${b.name}|${s.ab}|${s.h}|${L.join()}`;
@@ -2901,7 +2925,7 @@ function render(){if(!ctx)return;{const pl=document.getElementById('plist');if(p
       if(d<0.9)for(let k=0;k<10;k++){const a=k/10*6.283,r=d*5,q=pt([L[0]+Math.cos(a)*r*0.5,Math.max(0,d*7-d*d*9)*(0.6+0.4*Math.sin(k*1.7)),L[2]+Math.sin(a)*r*0.5]);if(q){ctx.fillStyle='rgba(220,240,255,.85)';ctx.fillRect(q.x-1,q.y-1,2.5,2.5)}}}}
   if(tA){const u=clamp(ta/tA.dur,0,1),f=tA.from,t2=tA.to;if(ta<Math.max(tA.dur+0.5,tA.hold||0))ball([lerp(f[0],t2[0],u),lerp(f[1],t2[1],u)+Math.min(2.5,tA.dur*1.6)*u*(1-u),lerp(f[2],t2[2],u)],isField?3.2:2.0)}
   if(!isField&&G&&!MC)batter(curBatter(),batT.uni);
-  if(!G||['ready','windup','idle'].includes(st.mode))dsApply();drawZoom(MC&&!isField);
+  if(!G||['ready','windup','idle'].includes(st.mode))dsApply();drawZoom(MC&&!isField);try{placeToday(MC&&!isField)}catch(e){}
   $('#camlabel').textContent=isField?'FIELD CAM':MC?'MOUND CAM':'PITCH CAM'}
 let _rsz=0;function frame(ts){NOW=ts/1000;if(++_rsz%15===0){const r=cv.getBoundingClientRect();if(r.width>0&&(Math.abs(r.width-W)>1||Math.abs(r.height-H)>1))resize()}try{update();render();syncButtons();spd2Sync();syncBunt();netTick()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 function resize(){const r=cv.getBoundingClientRect();W=Math.max(200,r.width);H=Math.max(200,r.height);DPR=Math.min(2,window.devicePixelRatio||1);
@@ -4390,6 +4414,7 @@ const navAct=e=>{const b=e.target.closest('button');if(!b)return;const m=b.datas
   if(m==='more'){mm.classList.toggle('on');return}mm.classList.remove('on');
   if(m==='invite')return window.SHARE&&SHARE.invite();
   if(m==='snd')return sndModal();
+  if(m==='view')return viewModal();
   if(m==='tut'){if(G&&!G.over)return modal(`<h3>튜토리얼</h3><p class="note">진행 중인 경기를 끝내고 연습 경기로 튜토리얼을 시작할까요?</p><div class="row"><button class="btn gold" id="tY">시작</button><button class="btn gray" id="tN">취소</button></div>`,el=>{el.querySelector('#tY').onclick=startTutorial;el.querySelector('#tN').onclick=closeModal});return startTutorial()}
   if(m==='theme')return themeModal();
   if(m==='ff')return ffModal();
@@ -4681,7 +4706,7 @@ function drawZoom(on){const c=$('#zoomZ');if(!c)return;{const b=$('#dsB'),v=on&&
   x.fillStyle='rgba(255,214,0,.1)';x.fillRect(L,T,Wd,Hd);x.strokeStyle='#ffd400';x.lineWidth=2;x.strokeRect(L,T,Wd,Hd);x.lineWidth=1;x.strokeStyle='rgba(255,214,0,.45)';
   for(let i=1;i<3;i++){x.beginPath();x.moveTo(L+Wd*i/3,T);x.lineTo(L+Wd*i/3,T+Hd);x.moveTo(L,T+Hd*i/3);x.lineTo(L+Wd,T+Hd*i/3);x.stroke()}
   {const b=curBatter(),side=curH(b)==='R'?-1:1,[hx]=zMap(side*0.62,0);x.fillStyle='rgba(255,255,255,.5)';x.font='10px sans-serif';x.textAlign='center';x.fillText(curH(b)==='R'?'우타':'좌타',Math.max(14,Math.min(114,hx)),154)}
-  if(G.paP)G.paP.forEach((q,i)=>{const [px,py]=zMap(q.x,q.y);x.fillStyle=q.k==='B'?'#2fbf4a':q.k==='S'?'#ffb300':'#3fa9ff';x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(px,py,7,0,7);x.fill();x.stroke();
+  if(G.paP&&VIEW.marks)G.paP.forEach((q,i)=>{const [px,py]=zMap(q.x,q.y);x.fillStyle=q.k==='B'?'#2fbf4a':q.k==='S'?'#ffb300':'#3fa9ff';x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(px,py,7,0,7);x.fill();x.stroke();
     x.fillStyle='#fff';x.font='bold 9px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(i+1,px,py+0.5)});
   if(PAD_ON){const pit=fieldTeam().pitcher,sd=aimSD(pit,currentPitchRatings(pit).control,currentPitchRatings(pit).dk?0:fatigue(pit)),[ax,ay]=zMap(st.aim.x,st.aim.y),r=sd/(ZX[1]-ZX[0])*128;
     x.setLineDash([3,3]);x.strokeStyle='rgba(255,255,255,.95)';x.lineWidth=1.5;x.beginPath();x.arc(ax,ay,Math.max(4,r),0,7);x.stroke();x.setLineDash([]);
@@ -4729,7 +4754,7 @@ function drawTraj(){if(!PAD_ON||!TRAJ||!G)return;const pit=fieldTeam().pitcher,L
     for(let t=0.04;t<=1.0001;t+=0.04){const m=pt(pitchPos(q,t));if(!m)continue;if(f){ctx.moveTo(m.x,m.y);f=false}else ctx.lineTo(m.x,m.y)}ctx.stroke();
     if(sel){const m=pt(pitchPos(q,1));if(m){ctx.fillStyle=TRAJ_C[i%TRAJ_C.length];ctx.beginPath();ctx.arc(m.x,m.y,3,0,7);ctx.fill()}}});ctx.globalAlpha=1}
 function syncTrajBtn(){const b=$('#trajB');if(b){b.textContent='궤적 '+(TRAJ?'ON':'OFF');b.classList.toggle('on',!!TRAJ)}}
-$('#trajB').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();TRAJ=!TRAJ;LS.set('dny_traj',TRAJ);syncTrajBtn()});syncTrajBtn();
+$('#trajB').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();TRAJ=!TRAJ;LS.set('dny_traj',TRAJ);VIEW.traj=TRAJ?1:0;viewSave();syncTrajBtn()});syncTrajBtn();VIEW.traj=TRAJ?1:0;viewApply();
 /* 빠른 진행: 남은 투구를 컴퓨터가 빠르게 진행 */
 const hIdx=()=>G.inning*2+(G.half?1:0);
 function ffModal(){if(!G||G.over)return showBanner('경기 중이 아니에요','foul','');if(MODE==='pvp')return showBanner('빠른 진행 불가','foul','PvP에선 쓸 수 없어요');
