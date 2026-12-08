@@ -60,7 +60,7 @@ table.ls{border-collapse:collapse;font-family:'Black Han Sans';font-size:12px;fl
 .stage{position:relative;flex:1;min-height:0;overflow:hidden;border-top:2px solid #000;border-bottom:2px solid #000}
 canvas{display:block;width:100%;height:100%}
 .camlabel{position:absolute;left:8px;top:6px;font-family:'Black Han Sans';font-size:11px;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:4px;letter-spacing:1px}
-#spd2{position:absolute;right:8px;bottom:8px;z-index:6;font-family:'Black Han Sans';font-size:12px;letter-spacing:1px;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:5px 10px;min-height:32px;cursor:pointer}#spd2.on{background:#ffd23f;color:#111;border-color:#ffd23f}#spd2[hidden]{display:none}
+#spd2{position:absolute;left:8px;bottom:8px;z-index:6;font-family:'Black Han Sans';font-size:12px;letter-spacing:1px;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:5px 10px;min-height:32px;cursor:pointer}#spd2.on{background:#ffd23f;color:#111;border-color:#ffd23f}#spd2[hidden]{display:none}
 .camlabel:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff3b3b;margin-right:5px;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.2}}
 #inn{position:absolute;right:8px;top:6px;font-family:'Black Han Sans';font-size:13px;background:rgba(0,0,0,.45);padding:2px 7px;border-radius:4px;color:var(--gold)}
@@ -2274,7 +2274,7 @@ function trotFace(g){const k=Math.min(3,Math.floor(clamp(g,0,4*BL-0.01)/BL)),a=t
 /* ===== 타구 2배속: 물리 계산은 그대로, 타구 장면(inplay)의 화면 시계만 두 배로 ===== */
 let SPD2=!!LS.get('dny_spd2',false),_wN=0;
 function warpInplay(){const dt=_wN?Math.min(0.1,Math.max(0,NOW-_wN)):0;_wN=NOW;if(!SPD2||NET.on||st.mode!=='inplay'||!st.hit)return;st.hitT0-=dt;st.until-=dt}
-function spd2Sync(){const e=document.getElementById('spd2');if(!e)return;const on=!!G&&!NET.on&&(st.mode==='inplay'||st.camMode==='field');if(e.hidden===on)e.hidden=!on;const c=SPD2?'on':'';if(e.className!==c){e.className=c;e.textContent=SPD2?'▶▶ 2배속 켜짐':'▶▶ 2배속'}}
+function spd2Sync(){const e=document.getElementById('spd2');if(!e)return;const on=!!G&&!NET.on&&(st.mode==='inplay'||st.camMode==='field');if(e.hidden===on)e.hidden=!on;if(on){const t=document.getElementById('spTag'),bt=t&&t.style.display==='block'?(parseInt(getComputedStyle(t).bottom)||8)+t.offsetHeight+6+'px':'';if(e.style.bottom!==bt)e.style.bottom=bt}const c=SPD2?'on':'';if(e.className!==c){e.className=c;e.textContent=SPD2?'▶▶ 2배속 켜짐':'▶▶ 2배속'}}
 
 function startHit(o){if(!o.land&&o.dist!=null)o.land=P(o.dist,o.th||0);if((o.how==='BUNT'||o.drag)&&o.land&&FP[o.fielder]&&INFIELDERS.includes(o.fielder)){const f=FP[o.fielder],D=Math.hypot(o.land[0]-f[0],o.land[2]-f[2]);o.T=Math.max(o.T||0.9,BAL.ifReact+0.5+D/6.4)}   // 번트: 수비수가 실제 주력으로 도착할 만큼 공이 천천히 굴러감(급가속 없음)
   if(o.how==='BUNT'&&G&&o.land&&o.bk){try{const B=G.bases,w={ok:'first',sq:'first',dp:'two',lead:'lead',sqhome:'home',sqsafe:'none'}[o.bk]||'first',pl=groundPlay(o,B,G.outs,curBatter(),o.bk==='dp',w);

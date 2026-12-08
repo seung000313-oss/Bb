@@ -679,7 +679,8 @@
       "dbTraits": [
         "지명수비"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "삼성",
@@ -867,7 +868,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "삼성",
@@ -2058,7 +2060,8 @@
       "dbTraits": [
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "KT",
@@ -3388,7 +3391,8 @@
       "dbTraits": [
         "코너 날개"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "KIA",
@@ -3443,7 +3447,8 @@
       "power": 50,
       "dbId": "[\"KIA\",\"'26 김민규\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "KIA",
@@ -5646,7 +5651,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "두산",
@@ -6820,7 +6826,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "SSG",
@@ -7799,7 +7806,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 63
     },
     {
       "team": "롯데",
@@ -8891,7 +8899,8 @@
         "대도",
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 84
     },
     {
       "team": "NC",
@@ -8928,7 +8937,8 @@
         "내야 사령관",
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "NC",
@@ -9000,7 +9010,8 @@
       "dbTraits": [
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "NC",
@@ -10204,7 +10215,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "한화",
@@ -33213,7 +33225,8 @@
         "대도",
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 78
     },
     {
       "team": "2008 SK",
@@ -33232,7 +33245,8 @@
       "dbTraits": [
         "센터라인 지배자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2008 SK",
@@ -33253,7 +33267,8 @@
         "자석 몸",
         "소년장사"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2008 SK",
@@ -33291,7 +33306,8 @@
       "dbTraits": [
         "출루왕"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2008 SK",
@@ -33355,7 +33371,8 @@
         "가을사나이",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2008 SK",
@@ -34966,7 +34983,8 @@
       "dbTraits": [
         "출루왕"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2010 SK",
@@ -35708,7 +35726,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2011 삼성",
@@ -35845,7 +35864,8 @@
         "3B",
         "2B",
         "DH"
-      ]
+      ],
+      "speed": 66
     },
     {
       "team": "2011 삼성",
@@ -36031,7 +36051,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2011 삼성",
@@ -36690,7 +36711,8 @@
         "CF",
         "RF",
         "DH"
-      ]
+      ],
+      "speed": 68
     },
     {
       "team": "2012 삼성",
@@ -38227,7 +38249,8 @@
         "번티스트",
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 85
     },
     {
       "team": "2014 삼성",
@@ -38246,7 +38269,8 @@
       "dbTraits": [
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2014 삼성",
@@ -39092,7 +39116,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 73
     },
     {
       "team": "2015 두산",
@@ -40052,7 +40077,8 @@
       "dbTraits": [
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2016 두산",
@@ -40888,7 +40914,8 @@
       "dbTraits": [
         "센터라인 지배자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "2017 KIA",
@@ -43656,7 +43683,8 @@
       "dbTraits": [
         "센터라인 지배자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2020 NC",
@@ -44525,7 +44553,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2021 KT",
@@ -45477,7 +45506,8 @@
       "dbTraits": [
         "센터라인 지배자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 73
     },
     {
       "team": "2022 SSG",
@@ -45596,7 +45626,8 @@
       "dbTraits": [
         "출루왕"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2022 SSG",
@@ -46353,7 +46384,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2023 LG",
@@ -46377,7 +46409,8 @@
         "대도",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 76
     },
     {
       "team": "2023 LG",
@@ -46471,7 +46504,8 @@
       "dbTraits": [
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2023 LG",
@@ -46495,7 +46529,8 @@
         "용규놀이",
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2023 LG",
@@ -47271,7 +47306,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2024 KIA",
@@ -47315,7 +47351,8 @@
       ],
       "dbId": "[\"2024 KIA\",\"66606\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2024 KIA",
@@ -47340,7 +47377,8 @@
         "거포",
         "슈퍼스타"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 78
     },
     {
       "team": "2024 KIA",
@@ -49163,7 +49201,8 @@
         "용규놀이",
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2010 롯데",
@@ -49220,7 +49259,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 99
     },
     {
       "team": "2010 롯데",
@@ -49262,7 +49302,8 @@
       "dbTraits": [
         "기분파"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2010 롯데",
@@ -49950,7 +49991,8 @@
         "200",
         "넥벤져스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 82
     },
     {
       "team": "2014 넥센",
@@ -51521,7 +51563,8 @@
         "대도",
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 85
     },
     {
       "team": "00년대 올스타",
@@ -54717,7 +54760,8 @@
       "dbTraits": [
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 82
     },
     {
       "team": "08 베이징 대한민국",
@@ -54737,7 +54781,8 @@
         "대도",
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 78
     },
     {
       "team": "08 베이징 대한민국",
@@ -54900,7 +54945,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 77
     },
     {
       "team": "08 베이징 대한민국",
@@ -54959,7 +55005,8 @@
         "기분파",
         "넥벤져스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "08 베이징 대한민국",
@@ -55463,7 +55510,8 @@
         "대도",
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 85
     },
     {
       "team": "09 WBC 대한민국",
@@ -55681,7 +55729,8 @@
       "dbTraits": [
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 76
     },
     {
       "team": "09 WBC 대한민국",
@@ -55722,7 +55771,8 @@
         "기분파",
         "넥벤져스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 80
     },
     {
       "team": "09 WBC 대한민국",
@@ -57449,7 +57499,8 @@
       "dbTraits": [
         "기분파"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2009 SK",
@@ -57553,7 +57604,8 @@
       "dbTraits": [
         "출루왕"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "2009 SK",
@@ -57988,7 +58040,8 @@
         "대도",
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 85
     },
     {
       "team": "2009 SK",
@@ -59669,7 +59722,8 @@
       "dbTraits": [
         "가을사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2010 삼성",
@@ -61808,7 +61862,8 @@
         "자석 몸",
         "소년장사"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2011 SK",
@@ -63787,7 +63842,8 @@
         "자석 몸",
         "소년장사"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2012 SK",
@@ -65051,7 +65107,8 @@
       "dbTraits": [
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2013 두산",
@@ -65222,7 +65279,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "2013 두산",
@@ -65388,7 +65446,8 @@
       "dbTraits": [
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2013 두산",
@@ -66656,7 +66715,8 @@
       "dbTraits": [
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2015 삼성",
@@ -66691,7 +66751,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2015 삼성",
@@ -66821,7 +66882,8 @@
       "dbTraits": [
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2015 삼성",
@@ -66963,7 +67025,8 @@
         "센터라인 지배자",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 99
     },
     {
       "team": "2015 삼성",
@@ -68696,7 +68759,8 @@
       "dbTraits": [
         "센터라인 지배자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2016 KIA",
@@ -71037,7 +71101,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2016 KT",
@@ -71201,7 +71266,8 @@
       "cl": false,
       "dbId": "[\"2016 KT\",\"73153\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 76
     },
     {
       "team": "2016 KT",
@@ -72450,7 +72516,8 @@
       "cl": false,
       "dbId": "[\"2016 LG\",\"78217\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2016 LG",
@@ -72812,7 +72879,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2016 LG",
@@ -73374,7 +73442,8 @@
       "cl": false,
       "dbId": "[\"2016 LG\",\"65103\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2016 LG",
@@ -76285,7 +76354,8 @@
       "cl": false,
       "dbId": "[\"2016 SK\",\"66805\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2016 SK",
@@ -78211,7 +78281,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2016 넥센",
@@ -78407,7 +78478,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2016 넥센",
@@ -78540,7 +78612,8 @@
       "cl": false,
       "dbId": "[\"2016 넥센\",\"62353\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2016 넥센",
@@ -78574,7 +78647,8 @@
       "dbTraits": [
         "넥벤져스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2016 넥센",
@@ -78709,7 +78783,8 @@
       "cl": false,
       "dbId": "[\"2016 넥센\",\"64346\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2016 넥센",
@@ -81186,7 +81261,8 @@
         "용규놀이",
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 79
     },
     {
       "team": "2016 롯데",
@@ -81584,7 +81660,8 @@
       "dbTraits": [
         "기분파"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2016 롯데",
@@ -82925,7 +83002,8 @@
         "센터라인 지배자",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 85
     },
     {
       "team": "2016 삼성",
@@ -85156,7 +85234,8 @@
         "용규놀이",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2016 한화",
@@ -87616,7 +87695,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2017 KT",
@@ -87714,7 +87794,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2017 KT",
@@ -87877,7 +87958,8 @@
       "cl": false,
       "dbId": "[\"2017 KT\",\"73153\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2017 KT",
@@ -89781,7 +89863,8 @@
       "cl": false,
       "dbId": "[\"2017 LG\",\"78135\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 62
     },
     {
       "team": "2017 LG",
@@ -91503,7 +91586,8 @@
         "만루 사나이",
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2017 NC",
@@ -91901,7 +91985,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 63
     },
     {
       "team": "2017 NC",
@@ -93727,7 +93812,8 @@
       "dbTraits": [
         "코너 날개"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 62
     },
     {
       "team": "2017 SK",
@@ -94959,7 +95045,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2017 넥센",
@@ -95221,7 +95308,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2017 넥센",
@@ -95486,7 +95574,8 @@
       "cl": false,
       "dbId": "[\"2017 넥센\",\"67341\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 63
     },
     {
       "team": "2017 넥센",
@@ -97041,7 +97130,8 @@
       "dbTraits": [
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2017 두산",
@@ -98871,7 +98961,8 @@
       "cl": false,
       "dbId": "[\"2017 롯데\",\"66508\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2017 롯데",
@@ -99039,7 +99130,8 @@
         "용규놀이",
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2017 롯데",
@@ -100579,7 +100671,8 @@
       "dbTraits": [
         "배드볼 히터"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 62
     },
     {
       "team": "2017 삼성",
@@ -104763,7 +104856,8 @@
       "dbTraits": [
         "센터라인 지배자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "2018 KIA",
@@ -106633,7 +106727,8 @@
       "dbTraits": [
         "만루 사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2018 KT",
@@ -106901,7 +106996,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 63
     },
     {
       "team": "2018 KT",
@@ -107297,7 +107393,8 @@
       "dbTraits": [
         "기분파"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2018 KT",
@@ -109049,7 +109146,8 @@
       "dbTraits": [
         "암울타"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2018 LG",
@@ -110486,7 +110584,8 @@
         "만루 사나이",
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2018 NC",
@@ -110947,7 +111046,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 63
     },
     {
       "team": "2018 NC",
@@ -113218,7 +113318,8 @@
       "cl": false,
       "dbId": "[\"2018 넥센\",\"67304\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 73
     },
     {
       "team": "2018 넥센",
@@ -113551,7 +113652,8 @@
       "cl": false,
       "dbId": "[\"2018 넥센\",\"64346\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2018 넥센",
@@ -115579,7 +115681,8 @@
         "기분파",
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2018 두산",
@@ -116992,7 +117095,8 @@
         "용규놀이",
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2018 롯데",
@@ -118809,7 +118913,8 @@
       "dbTraits": [
         "배드볼 히터"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2018 삼성",
@@ -120985,7 +121090,8 @@
         "용규놀이",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2018 한화",
@@ -121288,7 +121394,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2018 한화",
@@ -121322,7 +121429,8 @@
       "dbTraits": [
         "배드볼 히터"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2018 한화",
@@ -122634,7 +122742,8 @@
         "번티스트",
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 77
     },
     {
       "team": "2019 KIA",
@@ -124610,7 +124719,8 @@
       "dbTraits": [
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2019 KT",
@@ -124977,7 +125087,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2019 KT",
@@ -125075,7 +125186,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2019 KT",
@@ -126758,7 +126870,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2019 LG",
@@ -127058,7 +127171,8 @@
       "dbTraits": [
         "암울타"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2019 LG",
@@ -130288,7 +130402,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 73
     },
     {
       "team": "2019 SK",
@@ -135159,7 +135274,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2019 삼성",
@@ -135817,7 +135933,8 @@
       "cl": false,
       "dbId": "[\"2019 삼성\",\"69453\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2019 삼성",
@@ -137130,7 +137247,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "2019 키움",
@@ -137162,7 +137280,8 @@
       "cl": false,
       "dbId": "[\"2019 키움\",\"67304\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2019 키움",
@@ -139727,7 +139846,8 @@
       "dbTraits": [
         "배드볼 히터"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2019 한화",
@@ -141202,7 +141322,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2020 KIA",
@@ -143247,7 +143368,8 @@
         "번티스트",
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 75
     },
     {
       "team": "2020 KT",
@@ -147570,7 +147692,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2020 SK",
@@ -149755,7 +149878,8 @@
       "dbTraits": [
         "지명수비"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 63
     },
     {
       "team": "2020 두산",
@@ -150027,7 +150151,8 @@
         "기분파",
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2020 두산",
@@ -151298,7 +151423,8 @@
       "cl": false,
       "dbId": "[\"2020 롯데\",\"50506\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2020 롯데",
@@ -151500,7 +151626,8 @@
       "dbTraits": [
         "배드볼 히터"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2020 롯데",
@@ -152963,7 +153090,8 @@
       "dbTraits": [
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2020 삼성",
@@ -153292,7 +153420,8 @@
         "용규놀이",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2020 삼성",
@@ -155082,7 +155211,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2020 키움",
@@ -155114,7 +155244,8 @@
       "cl": false,
       "dbId": "[\"2020 키움\",\"67304\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2020 키움",
@@ -155444,7 +155575,8 @@
       "dbTraits": [
         "넥벤져스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2020 키움",
@@ -157464,7 +157596,8 @@
         "용규놀이",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2020 한화",
@@ -159155,7 +159288,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2021 KIA",
@@ -159696,7 +159830,8 @@
       "cl": false,
       "dbId": "[\"2021 KIA\",\"66606\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 78
     },
     {
       "team": "2021 KIA",
@@ -162209,7 +162344,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2021 LG",
@@ -163954,7 +164090,8 @@
         "만루 사나이",
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2021 NC",
@@ -166552,7 +166689,8 @@
       "dbTraits": [
         "센터라인 지배자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2021 SSG",
@@ -166621,7 +166759,8 @@
       "dbTraits": [
         "출루왕"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2021 SSG",
@@ -167936,7 +168075,8 @@
       "cl": false,
       "dbId": "[\"2021 두산\",\"79215\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2021 두산",
@@ -168474,7 +168614,8 @@
         "대도",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2021 두산",
@@ -169988,7 +170129,8 @@
         "용규놀이",
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2021 롯데",
@@ -170357,7 +170499,8 @@
       "dbTraits": [
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2021 롯데",
@@ -171616,7 +171759,8 @@
       "dbTraits": [
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2021 삼성",
@@ -171912,7 +172056,8 @@
         "용규놀이",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2021 삼성",
@@ -173614,7 +173759,8 @@
       "dbTraits": [
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 81
     },
     {
       "team": "2021 키움",
@@ -173913,7 +174059,8 @@
       "cl": false,
       "dbId": "[\"2021 키움\",\"65357\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2021 키움",
@@ -176348,7 +176495,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2021 한화",
@@ -177550,7 +177698,8 @@
         "대도",
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 63
     },
     {
       "team": "2022 KIA",
@@ -177957,7 +178106,8 @@
         "번티스트",
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 79
     },
     {
       "team": "2022 KIA",
@@ -179833,7 +179983,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2022 KT",
@@ -181744,7 +181895,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2022 LG",
@@ -182113,7 +182265,8 @@
         "용규놀이",
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 63
     },
     {
       "team": "2022 LG",
@@ -183186,7 +183339,8 @@
       "cl": false,
       "dbId": "[\"2022 NC\",\"65462\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2022 NC",
@@ -186720,7 +186874,8 @@
         "대도",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2022 두산",
@@ -190169,7 +190324,8 @@
         "용규놀이",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2022 삼성",
@@ -190794,7 +190950,8 @@
       "dbTraits": [
         "코너 날개"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2022 삼성",
@@ -192095,7 +192252,8 @@
       "cl": false,
       "dbId": "[\"2022 키움\",\"67304\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 75
     },
     {
       "team": "2022 키움",
@@ -194459,7 +194617,8 @@
       "cl": false,
       "dbId": "[\"2022 한화\",\"52712\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2022 한화",
@@ -194493,7 +194652,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2022 한화",
@@ -195665,7 +195825,8 @@
         "대도",
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2023 KIA",
@@ -195936,7 +196097,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2023 KIA",
@@ -196002,7 +196164,8 @@
       "dbTraits": [
         "배드볼 히터"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2023 KIA",
@@ -198130,7 +198293,8 @@
       "cl": false,
       "dbId": "[\"2023 KT\",\"52009\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2023 KT",
@@ -200230,7 +200394,8 @@
         "내야 사령관",
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2023 NC",
@@ -200363,7 +200528,8 @@
       "cl": false,
       "dbId": "[\"2023 NC\",\"53955\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2023 NC",
@@ -202462,7 +202628,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2023 SSG",
@@ -204872,7 +205039,8 @@
         "대도",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2023 두산",
@@ -206130,7 +206298,8 @@
         "득점권의악마",
         "머갈툴순"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2023 롯데",
@@ -206262,7 +206431,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2023 롯데",
@@ -206461,7 +206631,8 @@
       "cl": false,
       "dbId": "[\"2023 롯데\",\"50202\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2023 롯데",
@@ -208312,7 +208483,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2023 삼성",
@@ -208642,7 +208814,8 @@
       "dbTraits": [
         "지명수비"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2023 삼성",
@@ -210402,7 +210575,8 @@
       "dbTraits": [
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2023 키움",
@@ -217580,7 +217754,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2024 LG",
@@ -219107,7 +219282,8 @@
         "내야 사령관",
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2024 NC",
@@ -221232,7 +221408,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2024 SSG",
@@ -221332,7 +221509,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2024 SSG",
@@ -221599,7 +221777,8 @@
       "dbTraits": [
         "센터라인 지배자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "2024 SSG",
@@ -221667,7 +221846,8 @@
       "cl": false,
       "dbId": "[\"2024 SSG\",\"69813\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2024 SSG",
@@ -222809,7 +222989,8 @@
       "dbTraits": [
         "기분파"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2024 두산",
@@ -223506,7 +223687,8 @@
       "dbTraits": [
         "지명수비"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2024 두산",
@@ -223705,7 +223887,8 @@
         "대주자",
         "베중정"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 85
     },
     {
       "team": "2024 두산",
@@ -223773,7 +223956,8 @@
         "번티스트",
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 99
     },
     {
       "team": "2024 두산",
@@ -225927,7 +226111,8 @@
         "대도",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 84
     },
     {
       "team": "2024 롯데",
@@ -227410,7 +227595,8 @@
         "용규놀이",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 79
     },
     {
       "team": "2024 삼성",
@@ -229433,7 +229619,8 @@
       "cl": false,
       "dbId": "[\"2024 키움\",\"67304\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2024 키움",
@@ -229668,7 +229855,8 @@
       "dbTraits": [
         "득점권의악마"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2024 키움",
@@ -233414,7 +233602,8 @@
         "내야 사령관",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2025 KIA",
@@ -237622,7 +237811,8 @@
         "내야 사령관",
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 80
     },
     {
       "team": "2025 NC",
@@ -238281,7 +238471,8 @@
       "cl": false,
       "dbId": "[\"2025 NC\",\"66606\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2025 NC",
@@ -238315,7 +238506,8 @@
       "dbTraits": [
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2025 NC",
@@ -239834,7 +240026,8 @@
       "dbTraits": [
         "암울타"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2025 SSG",
@@ -239903,7 +240096,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2025 SSG",
@@ -240099,7 +240293,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 76
     },
     {
       "team": "2025 SSG",
@@ -242505,7 +242700,8 @@
         "대도",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2025 두산",
@@ -242604,7 +242800,8 @@
       "cl": false,
       "dbId": "[\"2025 두산\",\"55208\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2025 두산",
@@ -245764,7 +245961,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2025 삼성",
@@ -248156,7 +248354,8 @@
         "득점권의악마",
         "만루 사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2025 키움",
@@ -250135,7 +250334,8 @@
       "dbTraits": [
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2025 한화",
@@ -250468,7 +250668,8 @@
       "cl": false,
       "dbId": "[\"2025 한화\",\"68700\",\"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2025 한화",
@@ -251997,7 +252198,8 @@
         "만루 사나이",
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 78
     },
     {
       "team": "2010년대 올스타",
@@ -252067,7 +252269,8 @@
       "dbTraits": [
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2010년대 올스타",
@@ -252383,7 +252586,8 @@
       "dbTraits": [
         "만루 사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2010년대 올스타",
@@ -252925,7 +253129,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2020년대 올스타",
@@ -252961,7 +253166,8 @@
         "거포",
         "슈퍼스타"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 78
     },
     {
       "team": "2020년대 올스타",
@@ -253029,7 +253235,8 @@
       "dbTraits": [
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2020년대 올스타",
@@ -253169,7 +253376,8 @@
       "dbTraits": [
         "코너 날개"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2020년대 올스타",
@@ -254050,7 +254258,8 @@
         "용규놀이",
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2008 KIA",
@@ -255815,7 +256024,8 @@
       "dbTraits": [
         "코너 날개"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2008 LG",
@@ -255981,7 +256191,8 @@
       "dbTraits": [
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 99
     },
     {
       "team": "2008 LG",
@@ -257769,7 +257980,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 77
     },
     {
       "team": "2008 두산",
@@ -257935,7 +258147,8 @@
       "dbTraits": [
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 82
     },
     {
       "team": "2008 두산",
@@ -258101,7 +258314,8 @@
       "order": 6071,
       "dbId": "[\"2008 두산\", \"77248\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2008 두산",
@@ -259310,7 +259524,8 @@
       "order": 6098,
       "dbId": "[\"2008 롯데\", \"70410\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "2008 롯데",
@@ -260055,7 +260270,8 @@
       "dbTraits": [
         "득점권의악마"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 73
     },
     {
       "team": "2008 롯데",
@@ -263325,7 +263541,8 @@
         "기분파",
         "넥벤져스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2008 우리",
@@ -263812,7 +264029,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2008 우리",
@@ -263947,7 +264165,8 @@
       "order": 6217,
       "dbId": "[\"2008 우리\", \"97350\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2008 우리",
@@ -265060,7 +265279,8 @@
       "order": 6241,
       "dbId": "[\"2008 한화\", \"72139\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2008 한화",
@@ -265487,7 +265707,8 @@
       "dbTraits": [
         "센터라인 지배자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2008 한화",
@@ -266902,7 +267123,8 @@
         "코너 날개",
         "득점권의악마"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2009 LG",
@@ -267100,7 +267322,8 @@
       "dbTraits": [
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 99
     },
     {
       "team": "2009 LG",
@@ -269089,7 +269312,8 @@
       "dbTraits": [
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 76
     },
     {
       "team": "2009 두산",
@@ -270575,7 +270799,8 @@
       "order": 6377,
       "dbId": "[\"2009 롯데\", \"70410\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 75
     },
     {
       "team": "2009 롯데",
@@ -272419,7 +272644,8 @@
       "dbTraits": [
         "출루왕"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2009 삼성",
@@ -272488,7 +272714,8 @@
       "dbTraits": [
         "지명수비"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2009 삼성",
@@ -272620,7 +272847,8 @@
       "order": 6428,
       "dbId": "[\"2009 삼성\", \"72466\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2009 삼성",
@@ -274976,7 +275204,8 @@
       "dbTraits": [
         "코너 날개"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2009 한화",
@@ -276323,7 +276552,8 @@
         "기분파",
         "넥벤져스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 80
     },
     {
       "team": "2009 히어로즈",
@@ -276454,7 +276684,8 @@
       "dbTraits": [
         "기분파"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2009 히어로즈",
@@ -276620,7 +276851,8 @@
       "dbTraits": [
         "코너 날개"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2009 히어로즈",
@@ -276855,7 +277087,8 @@
       "dbTraits": [
         "대주자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2009 히어로즈",
@@ -276887,7 +277120,8 @@
       "order": 6536,
       "dbId": "[\"2009 히어로즈\", \"97350\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2009 히어로즈",
@@ -278380,7 +278614,8 @@
       "dbTraits": [
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "2010 KIA",
@@ -279909,7 +280144,8 @@
       "dbTraits": [
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 99
     },
     {
       "team": "2010 LG",
@@ -281681,7 +281917,8 @@
       "dbTraits": [
         "센터라인 지배자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2010 넥센",
@@ -281917,7 +282154,8 @@
         "넥벤져스",
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2010 넥센",
@@ -282080,7 +282318,8 @@
         "넥벤져스",
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2010 넥센",
@@ -283505,7 +283744,8 @@
       "order": 6697,
       "dbId": "[\"2010 두산\", \"72214\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2010 두산",
@@ -283675,7 +283915,8 @@
       "dbTraits": [
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2010 두산",
@@ -283976,7 +284217,8 @@
       "order": 6711,
       "dbId": "[\"2010 두산\", \"77248\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2010 두산",
@@ -284042,7 +284284,8 @@
       "dbTraits": [
         "베중정"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2010 두산",
@@ -285203,7 +285446,8 @@
       "dbTraits": [
         "센터라인 지배자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2010 한화",
@@ -287631,7 +287875,8 @@
       "dbTraits": [
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2011 KIA",
@@ -287800,7 +288045,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2011 KIA",
@@ -289160,7 +289406,8 @@
       "dbTraits": [
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 75
     },
     {
       "team": "2011 LG",
@@ -291078,7 +291325,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2011 넥센",
@@ -293266,7 +293514,8 @@
       "dbTraits": [
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 81
     },
     {
       "team": "2011 두산",
@@ -294621,7 +294870,8 @@
       "order": 6971,
       "dbId": "[\"2011 롯데\", \"70410\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2011 롯데",
@@ -295124,7 +295374,8 @@
       "dbTraits": [
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2011 롯데",
@@ -296869,7 +297120,8 @@
       "dbTraits": [
         "번티스트"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2011 한화",
@@ -297132,7 +297384,8 @@
       "dbTraits": [
         "코너 날개"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2011 한화",
@@ -298728,7 +298981,8 @@
       "dbTraits": [
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 80
     },
     {
       "team": "2012 KIA",
@@ -298968,7 +299222,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2012 KIA",
@@ -299036,7 +299291,8 @@
       "dbTraits": [
         "배드볼 히터"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2012 KIA",
@@ -300390,7 +300646,8 @@
       "dbTraits": [
         "코너 날개"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2012 LG",
@@ -300756,7 +301013,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2012 LG",
@@ -302190,7 +302448,8 @@
       "dbTraits": [
         "센터라인 지배자"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "2012 넥센",
@@ -302563,7 +302822,8 @@
         "넥벤져스",
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 67
     },
     {
       "team": "2012 넥센",
@@ -302666,7 +302926,8 @@
         "거포",
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2012 넥센",
@@ -302834,7 +303095,8 @@
         "넥벤져스",
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 77
     },
     {
       "team": "2012 넥센",
@@ -306094,7 +306356,8 @@
       "order": 7254,
       "dbId": "[\"2012 롯데\", \"70410\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "2012 롯데",
@@ -306399,7 +306662,8 @@
       "dbTraits": [
         "기분파"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2012 롯데",
@@ -310243,7 +310507,8 @@
       "order": 7359,
       "dbId": "[\"2013 KIA\", \"70410\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2013 KIA",
@@ -310507,7 +310772,8 @@
       "order": 7367,
       "dbId": "[\"2013 KIA\", \"74163\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2013 KIA",
@@ -310643,7 +310909,8 @@
       "order": 7371,
       "dbId": "[\"2013 KIA\", \"78603\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2013 KIA",
@@ -312289,7 +312556,8 @@
       "order": 7411,
       "dbId": "[\"2013 LG\", \"78217\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2013 LG",
@@ -312355,7 +312623,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2013 LG",
@@ -313748,7 +314017,8 @@
       "order": 7444,
       "dbId": "[\"2013 NC\", \"60566\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2013 NC",
@@ -314445,7 +314715,8 @@
       "dbTraits": [
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 84
     },
     {
       "team": "2013 NC",
@@ -316355,7 +316626,8 @@
         "거포",
         "자석 몸"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2013 SK",
@@ -317926,7 +318198,8 @@
         "넥벤져스",
         "기분파"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 72
     },
     {
       "team": "2013 넥센",
@@ -318267,7 +318540,8 @@
       "dbTraits": [
         "넥벤져스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2013 넥센",
@@ -320004,7 +320278,8 @@
       "dbTraits": [
         "기분파"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2013 롯데",
@@ -320139,7 +320414,8 @@
         "용규놀이",
         "200"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 76
     },
     {
       "team": "2013 롯데",
@@ -323748,7 +324024,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2014 KIA",
@@ -324253,7 +324530,8 @@
         "배드볼 히터",
         "득점권의악마"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 66
     },
     {
       "team": "2014 KIA",
@@ -325878,7 +326156,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 71
     },
     {
       "team": "2014 LG",
@@ -327231,7 +327510,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 84
     },
     {
       "team": "2014 NC",
@@ -327362,7 +327642,8 @@
       "dbTraits": [
         "만루 사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2014 NC",
@@ -327894,7 +328175,8 @@
       "dbTraits": [
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2014 NC",
@@ -327961,7 +328243,8 @@
       "dbTraits": [
         "득점권의악마"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 64
     },
     {
       "team": "2014 NC",
@@ -329340,7 +329623,8 @@
       "order": 7831,
       "dbId": "[\"2014 SK\", \"71837\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "2014 SK",
@@ -329405,7 +329689,8 @@
       "order": 7833,
       "dbId": "[\"2014 SK\", \"71848\", \"B\"]",
       "dbTraits": [],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 76
     },
     {
       "team": "2014 SK",
@@ -331338,7 +331623,8 @@
         "용규놀이",
         "코너 날개"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2014 두산",
@@ -331441,7 +331727,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "2014 두산",
@@ -333445,7 +333732,8 @@
       "dbTraits": [
         "기분파"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 65
     },
     {
       "team": "2014 롯데",
@@ -335631,7 +335919,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 74
     },
     {
       "team": "2014 한화",
@@ -339739,7 +340028,8 @@
       "dbTraits": [
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 80
     },
     {
       "team": "2015 KT",
@@ -342013,7 +342303,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 70
     },
     {
       "team": "2015 LG",
@@ -343350,7 +343641,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 81
     },
     {
       "team": "2015 NC",
@@ -343514,7 +343806,8 @@
       "dbTraits": [
         "만루 사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2015 NC",
@@ -343648,7 +343941,8 @@
         "만루 사나이",
         "거포"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 78
     },
     {
       "team": "2015 NC",
@@ -343985,7 +344279,8 @@
       "dbTraits": [
         "스틸러"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 79
     },
     {
       "team": "2015 NC",
@@ -345830,7 +346125,8 @@
       "dbTraits": [
         "용규놀이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2015 SK",
@@ -347161,7 +347457,8 @@
       "dbTraits": [
         "대도"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2015 넥센",
@@ -347390,7 +347687,8 @@
       "dbTraits": [
         "내야 사령관"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 68
     },
     {
       "team": "2015 넥센",
@@ -349376,7 +349674,8 @@
         "센터라인 지배자",
         "만루 사나이"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 69
     },
     {
       "team": "2015 롯데",
