@@ -141,7 +141,19 @@ canvas{display:block;width:100%;height:100%}
  .sideL>div,.sideP>div{display:flex;gap:6px;align-items:center;padding:3px 4px;border-bottom:1px dashed rgba(255,255,255,.1)}.sideL .sn{width:16px;opacity:.7}.sideL .sp{width:16px;color:#ffd23f}.snm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sst{opacity:.85;font-size:12px;white-space:nowrap}
  .scur{background:rgba(255,210,63,.18);border-radius:6px}.sideP{margin-top:6px}
 #modeTag{position:absolute;left:50%;transform:translateX(-50%);top:4px;font:11px "Black Han Sans",sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:1px 8px;border-radius:8px;pointer-events:none}#modeTag:empty{display:none}
-.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.modes button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;border-radius:12px;border:2px solid #3c5a5e;background:linear-gradient(#22343a,#16252a);color:#fff;font:17px 'Black Han Sans',sans-serif;cursor:pointer}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.mh-top{display:flex;align-items:center;gap:8px}.mh-top .title{flex:1;font-size:38px}.mh-ic{flex:none;width:44px;height:44px;border-radius:12px;border:2px solid #3c5a5e;background:#16252a;color:#fff;font:22px/1 'Black Han Sans',sans-serif;cursor:pointer}
+.mh-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}.mh-card{padding:12px 6px;border-radius:12px;border:2px solid #3c5a5e;background:linear-gradient(#22343a,#16252a);color:#fff;font:19px 'Black Han Sans',sans-serif;cursor:pointer;line-height:1.15}.mh-card small{display:block;font-size:13px;color:var(--gold);margin-top:3px;letter-spacing:1px}#sn-banners.mh-card[aria-expanded=true]{border-color:var(--gold)}
+.mh-h{margin:12px 0 2px;font:15px 'Black Han Sans',sans-serif;color:#9cc}.md2 button{font-size:14px;padding:9px 0}.md2 button.on{background:var(--gold);color:#222}#mdS.nudge{animation:mhNudge .4s}@keyframes mhNudge{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.mh #sn-banners.mh-card{display:block;margin:0}.mh #gbWrap:not(.open){display:none!important}.mh #gbWrap.open{margin:4px 0 2px}.mt-mid .btn{font-size:11.5px}
+.mh-menu{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.mt-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}.mt-top h3{flex:1;margin:0;font:20px 'Black Han Sans',sans-serif}.mt-mode{font-size:12px;color:var(--gold)}
+.mt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr) minmax(0,1fr);gap:6px;align-items:start}.mt-col,.mt-mid{display:flex;flex-direction:column;gap:5px;min-width:0}.mt-mid{padding-top:44px}
+.mt-col select,.mt-mid select{width:100%;min-width:0;font-size:12px;padding:5px 3px}.mt-col .btn,.mt-mid .btn{width:100%;font-size:12px;padding:7px 2px;margin:0}
+.mt-team{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 8px;border-radius:10px;border:2px solid #3c5a5e;background:#16252a;color:#fff;font:17px 'Black Han Sans',sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.mt-team em{font:11px 'Noto Sans KR',sans-serif;font-style:normal;color:#93a8bb}.mt-team.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,210,63,.25)}.mt-team.on em{color:var(--gold);font-weight:700}
+.mt-logo{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:12px;border:1px solid #2c4248;background:rgba(0,0,0,.22);min-height:128px;justify-content:center}.mt-logo-img{width:76px;height:76px;display:grid;place-items:center}.mt-logo-img img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}.mt-ini{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#22343a;border:2px solid var(--gold);font:22px 'Black Han Sans',sans-serif;color:var(--gold)}.mt-logo-nm{font:14px 'Black Han Sans',sans-serif;text-align:center;line-height:1.15;word-break:keep-all}.mt-logo-yr{font-size:11px;color:#93a8bb}
+.mt-st{font-size:10.5px;line-height:1.35;max-height:5.6em;overflow:auto}.mt-pk{font-size:10.5px;line-height:1.35;max-height:9em;overflow:auto}#sgI button{font-size:17px;padding:5px 0;line-height:1}#sgI button small{display:block;font-size:10px}
+.modes button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;border-radius:12px;border:2px solid #3c5a5e;background:linear-gradient(#22343a,#16252a);color:#fff;font:17px 'Black Han Sans',sans-serif;cursor:pointer}
 .modes button i{font-style:normal;font-size:20px}.modes button small{font:10px sans-serif;opacity:.75}.modes button.on{border-color:#ffd23f;background:linear-gradient(#5a4a12,#3a2f0a);box-shadow:0 0 8px rgba(255,210,63,.5)}
 .btn{font-family:'Black Han Sans';border:2px solid #000;border-radius:12px;color:#fff;font-size:17px;padding:9px 14px;background:linear-gradient(#4a96ff,#1f5fd0);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 0 #000;text-shadow:0 2px 0 rgba(0,0,0,.45)}
 .btn:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 1px 0 #000}
@@ -358617,11 +358629,12 @@ function viewSave(){const o={};for(const k of Object.keys(VIEW_DEF))o[k]=VIEW[k]
 function viewApply(){document.body.classList.toggle('vNoPlog',!VIEW.plog);document.body.classList.toggle('vNoPinfo',!VIEW.pinfo);
   try{renderToday()}catch(e){}try{if(G)drawZoom(moundCam())}catch(e){}}
 function viewModal(){VIEW.traj=TRAJ?1:0;const row=(k,l)=>`<div class="row"><span class="lbl" style="width:auto;flex:1">${l}</span><button class="btn sm ${VIEW[k]?'gold':'gray'}" data-k="${k}">${VIEW[k]?'켜짐':'꺼짐'}</button></div>`;
-  modal(`<h3>🖥️ 화면 설정</h3>${row('traj','투구 궤적')}${row('marks','이전 투구 기록 (스트라이크 존)')}${row('plog','투구 로그 (왼쪽 위)')}${row('pinfo','구종·구속 (오른쪽 위)')}
+  modal(`<h3>🖥️ 화면 설정</h3><div class="row"><span class="lbl" style="width:auto">테마</span><div class="seg" id="vTh" style="flex:1">${[['classic','4.0 이전'],['v4','현재'],['mc','마크'],['night','야간 네온']].map(([k,n])=>`<button data-th="${k}" class="${THEME===k?'on':''}">${n}</button>`).join('')}</div></div>${row('traj','투구 궤적')}${row('marks','이전 투구 기록 (스트라이크 존)')}${row('plog','투구 로그 (왼쪽 위)')}${row('pinfo','구종·구속 (오른쪽 위)')}
    <div class="row"><span class="lbl" style="width:auto;flex:1;color:var(--gold)">오늘 경기 기록</span></div>
    ${row('tpA','투수 기록 · 공격 시')}${row('tpD','투수 기록 · 수비 시')}${row('tbA','타자 기록 · 공격 시')}${row('tbD','타자 기록 · 수비 시')}
    <div class="row"><button class="btn sm" id="vR">기본값</button><button class="btn sm gold" id="cl">닫기</button></div>
    <p class="note">공격 시는 내가 칠 때, 수비 시는 내가 던질 때예요. 투구 궤적은 투구 버튼 위 '궤적' 버튼과 같은 설정이에요.</p>`,el=>{
+   el.querySelector('#vTh').onclick=e=>{const b=e.target.closest('button');if(!b)return;setTheme(b.dataset.th);el.querySelectorAll('#vTh button').forEach(x=>x.classList.toggle('on',x.dataset.th===THEME))};
    el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;VIEW[k]=VIEW[k]?0:1;if(k==='traj'){TRAJ=!!VIEW.traj;LS.set('dny_traj',TRAJ);syncTrajBtn()}viewSave();viewApply();viewModal()});
    el.querySelector('#vR').onclick=()=>{Object.assign(VIEW,VIEW_DEF);TRAJ=true;LS.set('dny_traj',TRAJ);syncTrajBtn();viewSave();viewApply();viewModal()};
    el.querySelector('#cl').onclick=()=>{closeModal();if(!G&&!$('#startSettings')&&$('#overlay').classList.contains('on'))showSetup()}})}
@@ -359211,62 +359224,85 @@ function closeModal(){$('#modal').classList.remove('on');if(typeof tacHold==='fu
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 
 function showSetup(){return MINOR?showMinorSetup():showMajorSetup()}
-function showMajorSetup(){setMinor(false);G=null;try{spApply(0);spApply(1)}catch(e){}try{buildStands()}catch(e){}st.mode='idle';st.camMode='pitch';st.ballAnim=null;bgKey='';updateHUD();
-  overlay(`<div class="title">시그니처 나인<small>SIGNATURE NINE</small></div>
+/* ===== 메이저 모드 설정: 홈(모드 고르기) → READY! → 팀·경기 설정 → PLAY BALL! ===== */
+let MAJ_KIND='normal',MAJ_PICKED=false;
+const LOGO_KEYS=[['삼성','samsung'],['KIA','kia'],['해태','kia'],['LG','lg'],['MBC','lg'],['두산','doosan'],['OB','doosan'],['SSG','ssg'],['SK','ssg'],['롯데','lotte'],['NC','nc'],['한화','hanwha'],['빙그레','hanwha'],['키움','kiwoom'],['넥센','kiwoom'],['히어로즈','kiwoom'],['우리','kiwoom'],['KT','kt'],['현대','hyundai'],['쌍방울','ssangbangwool']];
+function teamLogoId(c){if(!c)return'';const t=String(c).trim().split(/\s+/).pop();const k=LOGO_KEYS.find(([n])=>n.toLowerCase()===t.toLowerCase());return k?'kbo-'+k[1]:''}
+function teamLogoHtml(i){const c=S.club[i],nm=S.names[i]||'AB'[i]+'팀',id=teamLogoId(c),yr=(String(c||'').match(/^(\d{4})\s/)||[])[1];
+  const ini=esc(String(nm).replace(/^\d{4}\s*/,'').slice(0,2)||'AB'[i]);
+  return`<div class="mt-logo-img">${id?`<img src="studio/logos/${id}.png" alt="" loading="lazy" decoding="async">`:`<span class="mt-ini">${ini}</span>`}</div><div class="mt-logo-nm">${esc(nm)}</div>${yr?`<div class="mt-logo-yr">${yr} 시즌</div>`:''}`}
+function majorMenu(){modal(`<h3>☰ 메뉴</h3><div class="mh-menu">
+  <button class="btn sm" data-x="tut">📘 튜토리얼</button><button class="btn sm" data-x="trt">🧩 특성 일람</button><button class="btn sm" data-x="rules">📖 규칙</button>
+  <button class="btn sm" data-x="snd">🔊 소리 설정</button><button class="btn sm" data-x="view">🖥️ 화면 설정</button><button class="btn sm" data-x="car">📊 누적 기록실</button></div>
+  <div class="row"><button class="btn sm gold" id="cl">닫기</button></div>`,el=>{
+  el.querySelector('#cl').onclick=closeModal;
+  el.querySelector('.mh-menu').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=b.dataset.x;closeModal();
+    ({tut:startTutorial,trt:traitsModal,rules:rulesModal,snd:sndModal,view:viewModal,car:()=>careerModal()})[x]()}})}
+function showMajorSetup(){return showMajorHome()}
+function showMajorHome(){setMinor(false);G=null;try{spApply(0);spApply(1)}catch(e){}try{buildStands()}catch(e){}st.mode='idle';st.camMode='pitch';st.ballAnim=null;bgKey='';updateHUD();
+  const owned=SPECIALS.filter(x=>typeof spOwned!=='function'||spOwned(x.name)).length,psOn=typeof psActive==='function'&&psActive();
+  overlay(`<div class="mh">
+  <div class="mh-top"><button type="button" class="mh-ic" id="bHome" aria-label="시작 화면으로">⌂</button><div class="title">시그니처 나인<small>SIGNATURE NINE</small></div><button type="button" class="mh-ic" id="bMenu" aria-label="메뉴">☰</button></div>
   ${typeof accStripHtml==='function'?accStripHtml():''}
-  <button type="button" class="btn sm gray" id="sn-banners" aria-expanded="false" aria-controls="gbWrap">스페셜 카드 뽑기</button>
+  <div class="mh-two"><button type="button" class="mh-card" id="sn-banners" aria-expanded="false" aria-controls="gbWrap">선수 영입<small>SPECIAL</small></button>
+   <button type="button" class="mh-card" id="bReg">와일드카드 도감<small>(${owned}/${SPECIALS.length})</small></button></div>
   <div id="gbWrap">${typeof bannerStripHtml==='function'?bannerStripHtml():''}</div>
-  <div class="sn-setup"><section aria-labelledby="sn-team-heading">
-  <h4 id="sn-team-heading">팀 설정</h4>
-  <div class="row"><span class="lbl">A팀</span><select id="gA" style="flex:1;min-width:0">${grpOpts(0)}</select><select id="cA" style="flex:1.3;min-width:0">${clubOpts(0)}</select></div>
-  <div class="row"><span class="lbl" style="font-size:11px">팀 이름</span><input id="nA" list="clubs" value="${esc(S.names[0])}" maxlength="12" style="flex:1"></div>
-  <div class="status" id="stA">${clubStatus(0)}</div>
-  <div class="swab-row"><button class="swab" id="swAB" title="A팀·B팀 바꾸기" aria-label="A팀과 B팀 바꾸기">⇅</button></div>
-  <div class="row"><span class="lbl">B팀</span><select id="gB" style="flex:1;min-width:0">${grpOpts(1)}</select><select id="cB" style="flex:1.3;min-width:0">${clubOpts(1)}</select></div>
-  <div class="row"><span class="lbl" style="font-size:11px">팀 이름</span><input id="nB" list="clubs" value="${esc(S.names[1])}" maxlength="12" style="flex:1"></div>
-  <div class="status" id="stB">${clubStatus(1)}</div>
-  <div class="row"><span class="lbl">선공</span><div class="seg" id="sgF"><button data-v="0">A팀</button><button data-v="1">B팀</button></div></div>
-  <div class="row"><span class="lbl">이닝</span><div class="seg" id="sgI"><button data-v="3">3이닝</button><button data-v="6">6이닝</button><button data-v="9">9이닝</button></div></div>
-  <div class="row"><span class="lbl">구장</span><select id="pkS" style="flex:1">${PARK_GROUPS.map(([g,ids])=>`<optgroup label="${g}">${ids.map(id=>PARKS.find(p=>p.id===id)).filter(Boolean).map(p=>`<option value="${p.id}" ${PARK&&PARK.id===p.id?'selected':''}>${esc(p.name)} (${esc(p.city)})</option>`).join('')}</optgroup>`).join('')}</select></div>
-  <div class="status" id="pkI">${parkInfo()}</div>
-  <div class="row"><span class="lbl">화면</span><div class="seg" id="sgTh"><button data-th="classic">4.0 이전</button><button data-th="v4">현재</button><button data-th="mc">마인크래프트</button><button data-th="night">야간 네온</button></div></div>
-  </section><section aria-labelledby="sn-mode-heading">
-  <h4 id="sn-mode-heading">경기 모드</h4><div class="modes" id="mdS">${MODES.map(([k,ic,n,d])=>`<button data-m="${k}" class="${MODE===k?'on':''}"><i>${ic}</i>${n}<small>${d}</small></button>`).join('')}</div>
-  <label class="draft-check" for="draftCheck"><input type="checkbox" id="draftCheck" ${DRAFT_CHECKED?'checked':''}>144-0-0 드래프트 (11인)</label>
-  <div class="status" id="mdI">${modeInfo()}</div>
-  <div class="row"><button class="btn sm" id="bEA">📋 A팀 라인업·타순</button><button class="btn sm" id="bEB">📋 B팀 라인업·타순</button></div>
-  <div class="row"><button class="btn sm gray" id="bArs">⚾ 선수 편집 (좌우·구종·구속)</button></div>
-  <div class="row"><button class="btn sm gold" id="bPS">🍂 가을야구${typeof psActive==='function'&&psActive()?' (이어하기)':''}</button></div>
-  <div class="row"><button class="btn sm" id="bReg">★ 와일드카드 ${LU_VIEW()==='card'?'도감':'관리'} (${SPECIALS.filter(x=>typeof spOwned!=='function'||spOwned(x.name)).length}명 보유)</button><button class="btn sm gray" id="bCar">📊 누적 기록실</button></div>
-  <p class="note">보유한 스페셜 카드는 후보 명단에 들어가요. 와일드카드 도감에서 출전 후보를 지정할 수 있고, 경기당 팀별 5명까지 기용할 수 있어요.</p>
-  <div class="row"><button class="btn sm gray" id="bHome">← 시작 화면</button><button class="btn sm gray" id="bTut">📘 튜토리얼</button><button class="btn sm gray" id="bSnd">🔊 소리</button><button class="btn sm gray" id="bTrt">🧩 특성 일람</button></div>
-  </section></div>
-  <div class="row playbar"><button class="btn gold" id="bPlay" style="font-size:26px;padding:12px">PLAY BALL!</button></div>`,el=>{
-    el.querySelector('#bHome').onclick=showStart;el.querySelector('#bTut').onclick=startTutorial;el.querySelector('#bSnd').onclick=sndModal;el.querySelector('#bTrt').onclick=traitsModal;
+  <h4 class="mh-h">경기 모드 1</h4><div class="modes" id="mdS">${MODES.map(([k,ic,n,d])=>`<button data-m="${k}" class="${MAJ_PICKED&&MODE===k?'on':''}"><i>${ic}</i>${n}<small>${d}</small></button>`).join('')}</div>
+  <div id="md2w" ${MAJ_PICKED?'':'hidden'}><h4 class="mh-h">경기 모드 2</h4><div class="seg md2" id="md2">
+   <button data-k="normal">일반</button><button data-k="draft">11인 드래프트</button><button data-k="ps">가을야구${psOn?' (이어하기)':''}</button></div>
+   <div class="status" id="mdI">${modeInfo()}</div></div>
+  <div class="row playbar"><button class="btn gold" id="bReady" style="font-size:26px;padding:12px">READY!</button></div></div>`,el=>{
+    el.querySelector('#bHome').onclick=showStart;el.querySelector('#bMenu').onclick=majorMenu;el.querySelector('#bReg').onclick=regModal;
     if(typeof accBind==='function'){accBind(el);refreshBanners()}
-    const banners=el.querySelector('#sn-banners');
-    banners.onclick=()=>banners.setAttribute('aria-expanded',banners.getAttribute('aria-expanded')!=='true');
-    {const sg=el.querySelector('#sgTh'),set=()=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.th===THEME));set();sg.onclick=e=>{const b=e.target.closest('button');if(!b)return;setTheme(b.dataset.th);set()}}
-    const seg=(id,key,num)=>{const s=el.querySelector(id);const set=()=>s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S[key]));set();
-      s.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=+b.dataset.v;set();updateHUD()}};
-    seg('#sgF','first');seg('#sgI','innings');
-    el.querySelector('#mdS').onclick=e=>{const b=e.target.closest('button');if(!b)return;setMode(b.dataset.m);[0,1].forEach(spApply);el.querySelectorAll('#mdS button').forEach(x=>x.classList.toggle('on',x.dataset.m===MODE));el.querySelector('#mdI').innerHTML=modeInfo();if(MODE==='pvp')pvpModal()};
-    const refresh=i=>{el.querySelector(i?'#stB':'#stA').innerHTML=clubStatus(i);el.querySelector(i?'#cB':'#cA').innerHTML=clubOpts(i);updateHUD()};
-    [0,1].forEach(i=>{const inp=el.querySelector(i?'#nB':'#nA'),sel=el.querySelector(i?'#cB':'#cA');
-      inp.oninput=()=>{S.names[i]=inp.value||'AB'[i]+'팀';const prev=S.club[i],c=findClub(inp.value);if(c!==prev)setClub(i,inp.value);refresh(i)};
-      sel.onchange=()=>{if(!sel.value)return;inp.value=sel.value;S.names[i]=sel.value;setClub(i,sel.value);refresh(i)};
-      const gs=el.querySelector(i?'#gB':'#gA');gs.onchange=()=>{GRP_SEL[i]=gs.value||null;sel.innerHTML=clubOpts(i)}});
-    el.querySelector('#swAB').onclick=()=>{   // A·B팀 맞바꾸기(구단·이름·라인업·와일드카드)
-      [S.club,S.names,S.rosters,GRP_SEL].forEach(a=>{const t=a[0];a[0]=a[1];a[1]=t});
-      [0,1].forEach(i=>{const k='AB'[i];el.querySelector('#g'+k).innerHTML=grpOpts(i);el.querySelector('#n'+k).value=S.names[i];spApply(i);refresh(i)});
-      const b=el.querySelector('#swAB');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin')};
-    el.querySelector('#stA').onclick=el.querySelector('#stB').onclick=e=>{const b=e.target.closest('[data-rr]');if(!b)return;const i=+b.dataset.rr;setClub(i,S.club[i]);refresh(i)};
-    el.querySelector('#bReg').onclick=regModal;
-    el.querySelector('#bPS').onclick=()=>{if(MODE==='pvp'&&!psActive())return psNetLobby();if(MODE!=='game'&&MODE!=='pvp')setMode('game');psSetup()};
-    el.querySelector('#bCar').onclick=()=>careerModal();
-    el.querySelector('#bArs').onclick=()=>arsModal(0);el.querySelector('#bEA').onclick=()=>lineupModal(0);el.querySelector('#bEB').onclick=()=>lineupModal(1);
+    const banners=el.querySelector('#sn-banners');banners.onclick=()=>{const on=banners.getAttribute('aria-expanded')!=='true';banners.setAttribute('aria-expanded',on);el.querySelector('#gbWrap').classList.toggle('open',on)};
+    const md2=el.querySelector('#md2'),k2=()=>{md2.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===MAJ_KIND));DRAFT_CHECKED=MAJ_KIND==='draft'};k2();
+    md2.onclick=e=>{const b=e.target.closest('button');if(!b)return;MAJ_KIND=b.dataset.k;k2()};
+    el.querySelector('#mdS').onclick=e=>{const b=e.target.closest('button');if(!b)return;setMode(b.dataset.m);MAJ_PICKED=true;[0,1].forEach(spApply);
+      el.querySelectorAll('#mdS button').forEach(x=>x.classList.toggle('on',x.dataset.m===MODE));el.querySelector('#md2w').hidden=false;el.querySelector('#mdI').innerHTML=modeInfo();if(MODE==='pvp')pvpModal()};
+    el.querySelector('#bReady').onclick=()=>{if(!MAJ_PICKED){showBanner('경기 모드를 골라 주세요','ball','투수·타자·경기·PvP');const m=el.querySelector('#mdS');m.classList.remove('nudge');void m.offsetWidth;m.classList.add('nudge');return}
+      if(MAJ_KIND==='ps'){if(MODE==='pvp'&&!psActive())return psNetLobby();if(MODE!=='game'&&MODE!=='pvp')setMode('game');return psSetup()}
+      showMajorTeams()}})}
+function majRename(i,after){modal(`<h3>${'AB'[i]}팀 이름</h3><div class="row"><input id="rnI" maxlength="12" value="${esc(S.names[i])}" style="flex:1"></div>
+  <p class="note">구단 이름을 쓰면 그 구단 선수로 바뀌어요.</p><div class="row"><button class="btn sm gray" id="no">취소</button><button class="btn sm gold" id="ok">저장</button></div>`,el=>{
+  const inp=el.querySelector('#rnI');inp.focus();el.querySelector('#no').onclick=closeModal;
+  el.querySelector('#ok').onclick=()=>{const v=inp.value.trim();S.names[i]=v||'AB'[i]+'팀';const c=findClub(v);if(c&&c!==S.club[i])setClub(i,v);closeModal();after&&after()}})}
+function showMajorTeams(){setMinor(false);G=null;st.mode='idle';updateHUD();
+  const col=i=>{const k='AB'[i];return`<div class="mt-col">
+   <button type="button" class="mt-team ${S.first===i?'on':''}" data-first="${i}" title="누르면 선공, 길게 누르면 이름 바꾸기"><span>${k}팀</span><em>${S.first===i?'선공':'후공'}</em></button>
+   <select id="g${k}" aria-label="${k}팀 카테고리">${grpOpts(i)}</select><select id="c${k}" aria-label="${k}팀 구단">${clubOpts(i)}</select>
+   <div class="mt-logo" id="lg${k}">${teamLogoHtml(i)}</div><div class="status mt-st" id="st${k}">${clubStatus(i)}</div>
+   <button class="btn sm" id="bE${k}">라인업/타순</button><button class="btn sm gray" data-ars="${i}">선수 편집</button></div>`};
+  overlay(`<div class="mt">
+  <div class="mt-top"><button type="button" class="mh-ic" id="bBack" aria-label="이전 화면으로">◀</button><h3>팀 · 경기 설정</h3><span class="mt-mode">${esc((MODES.find(m=>m[0]===MODE)||[])[2]||'')}${MAJ_KIND==='draft'?' · 11인 드래프트':''}</span></div>
+  <div class="mt-grid">${col(0)}<div class="mt-mid">
+   <div class="seg" id="sgI"><button data-v="3">3<small>이닝</small></button><button data-v="6">6<small>이닝</small></button><button data-v="9">9<small>이닝</small></button></div>
+   <select id="pkS" aria-label="구장 선택">${PARK_GROUPS.map(([g,ids])=>`<optgroup label="${g}">${ids.map(id=>PARKS.find(p=>p.id===id)).filter(Boolean).map(p=>`<option value="${p.id}" ${PARK&&PARK.id===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select>
+   <div class="status mt-pk" id="pkI">${parkInfo()}</div>
+   <button class="btn sm" id="bRnd">🎲 무작위 팀 선정</button><button class="btn sm" id="swAB" aria-label="A팀과 B팀 바꾸기">⇄ A/B팀 변경</button>
+  </div>${col(1)}</div>
+  ${MAJ_KIND==='draft'?'<p class="note">11인 드래프트: PLAY BALL!을 누르면 두 팀이 선수를 뽑고 시작해요.</p>':''}
+  <div class="row playbar"><button class="btn gold" id="bPlay" style="font-size:26px;padding:12px">PLAY BALL!</button></div></div>`,el=>{
+    el.querySelector('#bBack').onclick=showMajorHome;
+    const fst=()=>el.querySelectorAll('.mt-team').forEach(b=>{const on=+b.dataset.first===S.first;b.classList.toggle('on',on);b.querySelector('em').textContent=on?'선공':'후공'});
+    el.querySelectorAll('.mt-team').forEach(b=>{const i=+b.dataset.first;let t=0,long=false;
+      b.onpointerdown=()=>{long=false;clearTimeout(t);t=setTimeout(()=>{long=true;majRename(i,()=>refresh(i))},550)};
+      b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(t);
+      b.oncontextmenu=e=>e.preventDefault();
+      b.onclick=()=>{if(long)return;S.first=i;fst();updateHUD()}});
+    const sI=el.querySelector('#sgI'),setI=()=>sI.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.innings));setI();
+    sI.onclick=e=>{const b=e.target.closest('button');if(!b)return;S.innings=+b.dataset.v;setI();updateHUD()};
+    const refresh=i=>{const k='AB'[i];el.querySelector('#st'+k).innerHTML=clubStatus(i);el.querySelector('#c'+k).innerHTML=clubOpts(i);el.querySelector('#lg'+k).innerHTML=teamLogoHtml(i);updateHUD()};
+    [0,1].forEach(i=>{const k='AB'[i],sel=el.querySelector('#c'+k),gs=el.querySelector('#g'+k);
+      sel.onchange=()=>{if(!sel.value)return;S.names[i]=sel.value;setClub(i,sel.value);refresh(i)};
+      gs.onchange=()=>{GRP_SEL[i]=gs.value||null;sel.innerHTML=clubOpts(i)};
+      el.querySelector('#st'+k).onclick=e=>{const b=e.target.closest('[data-rr]');if(!b)return;const j=+b.dataset.rr;setClub(j,S.club[j]);refresh(j)};
+      el.querySelector('#bE'+k).onclick=()=>lineupModal(i);el.querySelector(`[data-ars="${i}"]`).onclick=()=>arsModal(i)});
+    el.querySelector('#swAB').onclick=()=>{[S.club,S.names,S.rosters,GRP_SEL].forEach(a=>{const t=a[0];a[0]=a[1];a[1]=t});
+      [0,1].forEach(i=>{el.querySelector('#g'+'AB'[i]).innerHTML=grpOpts(i);spApply(i);refresh(i)})};
+    el.querySelector('#bRnd').onclick=()=>{const cs=clubs().filter(c=>CLUB_ROWS.get(c)&&CLUB_ROWS.get(c).length);if(cs.length<2)return;
+      const a=cs[Math.floor(Math.random()*cs.length)];let b=a;while(b===a)b=cs[Math.floor(Math.random()*cs.length)];
+      [a,b].forEach((c,i)=>{GRP_SEL[i]=grpOf(c);S.names[i]=c;setClub(i,c);el.querySelector('#g'+'AB'[i]).innerHTML=grpOpts(i);refresh(i)})};
     el.querySelector('#pkS').onchange=e=>{setPark(e.target.value);LS.set('dny_park',PARK.id);el.querySelector('#pkI').innerHTML=parkInfo();updateHUD()};
-    el.querySelector('#draftCheck').onchange=e=>{DRAFT_CHECKED=e.target.checked};
     el.querySelector('#bPlay').onclick=()=>{if(MODE==='pvp'){if(!NET.on)return pvpModal();if(!NET.host)return showBanner('호스트 대기 중','ball','방장이 경기를 시작해요')}if(DRAFT_CHECKED)return draftBegin(MODE);startGame()}})}
 function parkInfo(){if(!PARK)return'';const k=PARK.knots;const L=realD(-45),C=realD(0),Rr=realD(45),f=v=>(Math.round(v*2)/2)+'m';
   const hs=[...new Set(k.map(x=>x[2]))];return`좌 ${f(L)} · 중 ${f(C)} · 우 ${f(Rr)} · 펜스 ${hs.length>1?Math.min(...hs)+'~'+Math.max(...hs):hs[0]}m<br>${esc(PARK.feat)}`}

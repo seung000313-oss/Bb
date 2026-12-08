@@ -62,7 +62,7 @@ class Page {
     await this.send('Page.navigate',{url});
     await this.wait('!!document.querySelector("#stMa")','start page');
     await this.click('#stMa');
-    await this.wait('!!document.querySelector("#bPlay")','major setup');
+    await this.wait('!!document.querySelector("#bReady")','major setup');
   }
 }
 async function browser() {
@@ -392,7 +392,7 @@ async function selectDraftPlayers(page){
   await page.wait('document.querySelector(".draft-summary")?.childElementCount===11 || !!$("#draftCountdown")','11 player roster');
 }
 async function manualDraft(page){
-  await page.click('#mdS [data-m="game"]');await page.click('label[for="draftCheck"]');await page.click('#bPlay');
+  await page.click('#mdS [data-m="game"]');await page.click('#md2 [data-k="draft"]');await page.click('#bReady');await page.click('#bPlay');
   await selectDraftPlayers(page);
   await page.wait('!!document.querySelector("#draftPlay:enabled")','ready all teams');
   await page.click('#draftPlay');
@@ -418,7 +418,7 @@ async function pvpTest(host,guest,mocked,draft=true){
   await host.send('Page.bringToFront');
   await host.click('#pvX');
   await guest.eval("for(const p of liveBatters(0))if(p)TR_OVR[p.name]=['거포']");
-  if(draft)await host.click('label[for="draftCheck"]');
+  await host.click(draft?'#md2 [data-k="draft"]':'#md2 [data-k="normal"]');await host.click('#bReady');
   await host.click('#bPlay');
   if(draft){
     await Promise.all([selectDraftPlayers(host),selectDraftPlayers(guest)]);
@@ -478,7 +478,7 @@ async function main(){
     assert.equal(await page.eval("setTheme('night'); document.documentElement.dataset.theme"),'night');
     for(const [width,height] of [[390,844],[768,1024]]){
       await page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
-      const teamOptions=await page.eval("$('#gA').value='2025 KBO'; $('#gA').dispatchEvent(new Event('change')); [innerWidth,$('#cA').options.length,document.documentElement.scrollWidth]");
+      const teamOptions=await page.eval("showMajorTeams();$('#gA').value='2025 KBO'; $('#gA').dispatchEvent(new Event('change')); [innerWidth,$('#cA').options.length,document.documentElement.scrollWidth]");
       assert.deepEqual(teamOptions,[width,11,width]);
       await page.eval("traitsModal()");
       const opened=await page.eval("(()=>{const buttons=[...document.querySelectorAll('.trait-rules button')],b=buttons[0],p=document.getElementById(b?.getAttribute('aria-controls'));if(!p)return false;const before=!p.textContent&&p.hidden;b.click();const during=!p.hidden&&p.textContent.length>0;b.click();return before&&during&&p.hidden&&[...document.querySelectorAll('.trait-rules h4')].map(x=>x.textContent).join('/')==='일반 특성/시너지 효과/고유 기술'})()");
@@ -487,9 +487,9 @@ async function main(){
     }
     await page.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
     const desktop=await page.eval(`(()=>{const field=$('#stage').getBoundingClientRect(),hud=$('#cardP').getBoundingClientRect();
-      const setup=$('.sn-setup').getBoundingClientRect();
+      const setup=$('.mh').getBoundingClientRect();
       return WIDE.matches&&getComputedStyle($('#app')).display==='grid'&&field.width>800&&hud.left>field.right&&
-        setup.width>650&&getComputedStyle($('.sn-setup')).display==='grid'&&!$('#sn-records').open&&document.documentElement.scrollWidth===innerWidth&&
+        setup.width>320&&!$('#sn-records').open&&document.documentElement.scrollWidth===innerWidth&&
         getComputedStyle($('#gbWrap')).display==='none'})()`);
     assert.equal(desktop,true,'desktop landscape workspace');
     await page.click('#sn-banners');

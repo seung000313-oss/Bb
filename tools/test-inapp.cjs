@@ -92,7 +92,7 @@ async function main(){
     await p.send('Page.reload');await p.wait('!!document.querySelector("#stMa")','reload');
     assert.equal(await p.eval('!!document.querySelector("#iab-bar")'),false);
     // 게스트 플레이: 메이저 모드 진입까지
-    await p.eval('document.querySelector("#stMa").click()');await p.wait('!!document.querySelector("#bPlay")','major setup in app');
+    await p.eval('document.querySelector("#stMa").click()');await p.wait('!!document.querySelector("#bReady")','major setup in app');
     assert.deepEqual(p.errors,[]);
     // Firebase SDK(다른 사이트) 불러오기 실패만으로는 미리보기를 띄우지 않음
     await p.wait('performance.now()>9600','watchdog window',15000);

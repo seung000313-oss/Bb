@@ -62,7 +62,7 @@ class Page {
     await this.send('Page.navigate',{url});
     try{await this.wait('!!document.querySelector("#stMa")','start page')}catch(e){throw Error([e.message,...this.errors,await this.eval('document.body.innerText.slice(-400)')].join('\n'))}
     await this.click('#stMa');
-    await this.wait('!!document.querySelector("#bPlay")','major setup');
+    await this.wait('!!document.querySelector("#bReady")','major setup');
   }
 }
 async function browser() {
