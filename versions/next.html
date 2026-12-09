@@ -356060,7 +356060,7 @@ TRAIT_DATA.push(
   {"name": "경화수월", "desc": "체인지업이 더 급격하게 감속하고 깊이 떨어진다.", "holders": ["'16 고영표", "'16 김주한", "'16 이성민", "'16 이재학", "'16 플란데", "'16 허프", "'17 고영표", "'17 권오준", "'17 김주한", "'17 유희관", "'17 윤지웅", "'17 이재학", "'18 고영표", "'18 권오준", "'18 유희관", "'18 임기영", "'18 임찬규", "'18 최원태", "'18 헤일", "'19 강지광", "'19 권오준", "'19 김성민(투)", "'19 류제국", "'19 이재학", "'19 임기영", "'19 정성곤", "'20 김주한", "'20 김진영", "'20 원태인", "'20 이승헌(투1)", "'20 임기영", "'20 채원후", "'20 최원태", "'20 하준호", "'21 김동혁", "'21 로켓", "'21 박진태", "'21 뷰캐넌", "'21 윤대경", "'21 이재학", "'21 장지훈", "'22 이재학", "'22 임기영", "'22 임찬규", "'22 주권", "'22 최하늘", "'22 페냐", "'23 김동혁(투)", "'23 박치국", "'23 백정현", "'23 엘리아스", "'23 윤대경", "'23 이재학", "'23 주권", "'23 최준용", "'24 엘리아스", "'24 이재학", "'24 임찬규", "'24 조동욱", "'24 주권", "'25 신민혁", "'25 양현종(투)", "'25 엄상백", "'25 이로운", "'25 주권", "'25 홍민규", "'14 윤지웅", "'15 윤지웅", "'16 주권"]},
   {"name": "배트 브레이커", "desc": "커터가 더 늦고 급격하게 꺾인다.", "holders": ["'16 채병용", "'16 해커", "'17 이상화", "'17 허프", "'18 후랭코프", "'20 이영하", "'21 멩덴", "'21 뷰캐넌", "'22 류진욱", "'22 파노니", "'23 브랜든", "'23 신민혁", "'23 최민준", "'23 쿠에바스", "'23 파노니", "'24 브랜든", "'24 신민혁", "'24 이민우", "'24 최민준", "'25 성영탁", "'25 신민혁", "'25 우규민", "'13 해커", "'15 해커"]},
   {"name": "이퓨스", "desc": "커브 투구 때 10% 확률로 70~80 km/h의 높은 포물선 커브.", "holders": ["'13 유희관", "'15 유희관", "'16 고영표", "'16 박종훈", "'16 박준표", "'16 우규민", "'16 유희관", "'16 이태양(투2)", "'16 정대훈", "'17 박치국", "'17 배장호", "'17 유희관", "'17 정찬헌", "'18 구창모", "'18 금민철", "'18 김승회", "'18 신정락", "'18 양현", "'18 유희관", "'18 임창용", "'19 박세웅", "'19 박종훈", "'19 신정락", "'19 양현", "'19 유희관", "'19 임현준", "'20 박준표", "'20 양현", "'20 우규민", "'20 윌슨", "'20 유희관", "'20 윤명준", "'20 장시환", "'21 김대유", "'21 박종훈", "'21 양현", "'21 유희관", "'21 윤명준", "'21 윤중현", "'22 김대유", "'22 김시훈", "'22 김재열", "'22 신정락", "'22 양현", "'22 이승진", "'22 이채호", "'23 김시훈", "'23 문동주", "'23 박정수", "'23 박종훈", "'23 양현", "'23 우규민", "'23 한현희", "'24 김동욱", "'24 문동주", "'24 박종훈", "'24 시라카와", "'24 우규민", "'24 전미르", "'24 최지광", "'24 켈리", "'25 김도현", "'25 박정수", "'25 오석주", "'25 우규민", "'25 최민준", "'12 우규민", "'13 박준표", "'13 신정락", "'14 김승회", "'15 장시환", "'16 장시환", "'21 정찬헌"]},
-  {"name": "수비왕", "desc": "도루 저지와 번트 병살 +10%p. 도루 준비를 하지 않은 주자는 투구 직전 2% 확률로 견제사.", "holders": ["'23 고영표", "'23 페디", "'24 하트"]},
+  {"name": "수비왕", "desc": "도루 저지와 번트 병살 +10%p. 도루 준비를 하지 않은 주자는 투구 직전 2% 확률로 견제사. 반복 견제 시에도 악송구 확률이 증가하지 않음.", "holders": ["'23 고영표", "'23 페디", "'24 하트"]},
   {"name": "청라의 맛", "desc": "주자가 1/2/3명일 때 컨택 +1/2/3, 파워 +6/7/8. 돔구장 경기에서 장타 확률 30.8% 증가. 경기 후반(3이닝 3회, 6이닝 5·6회, 9이닝 7·8·9회)에 파워·주력 +10.", "holders": ["'27 구자욱"]},
   {"name": "선발 욕심", "desc": "특성 '파이널보스' 효과(구위 +10, 제구 +4)가 이닝에 관계없이 발동하며, 등판 후 1/2/3번째 이닝에 효과가 1/1.5/2배. 선발 등판 시 구위 +15, 최고구속 +10km/h, 체력 -10.", "holders": ["'02 김병현"]},
   {"name": "투타겸업", "desc": "타격과 투구를 모두 할 수 있다. 선발투수로 나오면 지명타자 타석에 대신 들어간다. 투수만 할 때 제구·구위 +5, 타자만 할 때 컨택·파워 +5, 둘 다 할 때 파워 +2·구위 +1.", "holders": ["'24 오타니"]}
@@ -357809,7 +357809,7 @@ function pitchTable(t){return`<div style="overflow-x:auto"><table class="pt"><tr
 
 function startPitch(opts){opts=opts||{};
   if(st.mode==='ready'&&!G.stealReq&&G.bases.some(Boolean)&&hasTrait(fieldTeam().pitcher,'수비왕')&&
-    (MODE!=='pvp'||(!(G.pkP>=1)&&!(G.pkB>=3)))&&R()<.02){
+    R()<.02){
     const bags=[0,1,2].filter(i=>G.bases[i]);return pickoff(pick(bags),true)
   }
   if(G){G.pkP=0;G.stChg=0}st._ai=null;st._aiT=0;NET.dec=false;const pit=fieldTeam().pitcher;parkBoardTitle();let ptp,baseV;
@@ -360709,7 +360709,7 @@ function rulesModal(){modal(`<h3>규칙</h3><div class="note rules-body" style="
  <b>주루</b> — 안타 때 추가 진루는 주자의 주력으로 정해지고, 송구에 잡히면 주루사예요. 1루 주자가 있고 2아웃 전 땅볼이면 기본 75% 병살(타자가 빠르면 줄고, 내야 사령관 유격수·지명수비 대수비가 있으면 늘어요). 3루 주자가 있고 2아웃 전 외야 뜬공이면 약 90% 태그업 득점이고, 얕은 뜬공은 태그업 아웃도 나와요. 1·2루, 2아웃 전 내야 뜬공은 인필드 플라이로 타자만 아웃. 폭투·포일이 나오면 주자가 한 베이스씩 가요.<br>
  <b>수비</b> — 호수비는 특성(센터라인 지배자·코너 날개·베중정 등)을 가진 외야수에게서 나와요. [작전]의 수비 위치(전진·보통·후진)로 야수 위치를 조금씩 옮겨요. 본 포지션이 아닌 수비 위치(라인업 빨간 표시)에서는 컨택·파워 -50%, 실책 +50%p예요(지명타자는 예외).<br>
  <b>실책</b> — <b>포구 실책</b>: 잡을 수 있는 타구의 3.5%에서 공을 놓쳐 타자가 출루해요(지명수비 대수비가 있으면 10% 줄어요). <b>송구 실책</b>: 견제 악송구 2%(모든 주자 한 베이스씩), 땅볼·희생번트 1루 악송구 4%(타자 2루, 주자 두 베이스씩), 병살 연결 악송구 5%(선행 주자만 아웃, 타자 2루), 도루저지 악송구 6%(도루 세이프, 주자 한 베이스씩 더). 베중정·센터라인 지배자·내야 사령관·통솔력·철통 보안을 가진 야수가 수비 중이면 송구 실책이 줄고, 대도·스틸러 같은 발 빠른 특성의 타자·주자가 걸린 플레이에서는 1.5배가 돼요. 실책으로 난 점수는 비자책점이에요.<br>
- <b>도루·견제</b> — 공격할 때 주자가 있는 베이스를 누르면 도루를 준비해요. 2루 도루 성공률은 주력에 따라 30~90%이고 특성(대도·대주자·슈퍼소닉 등)이 더해져요. 상대 포수가 철통 보안이면 -10%p. 3루 도루는 대주자·스틸러, 홈스틸(성공 7%)은 바람의아들·스틸러 주자만 할 수 있어요. 2루 주자 도루를 먼저 지정한 뒤 1루 주자를 누르면 더블스틸이에요. 수비할 때 베이스를 누르면 견제하고, 도루 스타트를 끊은 주자는 견제에 잡힐 수 있어요(스틸러는 75% 세이프, 대도 자동 도루는 견제사 없음). PvP에서는 투구 사이 1번, 한 타자에 3번까지 견제할 수 있어요.<br>
+ <b>도루·견제</b> — 공격할 때 주자가 있는 베이스를 누르면 도루를 준비해요. 2루 도루 성공률은 주력에 따라 30~90%이고 특성(대도·대주자·슈퍼소닉 등)이 더해져요. 상대 포수가 철통 보안이면 -10%p. 3루 도루는 대주자·스틸러, 홈스틸(성공 7%)은 바람의아들·스틸러 주자만 할 수 있어요. 2루 주자 도루를 먼저 지정한 뒤 1루 주자를 누르면 더블스틸이에요. 수비할 때 베이스를 누르면 견제하고, 도루 스타트를 끊은 주자는 견제에 잡힐 수 있어요(스틸러는 75% 세이프, 대도 자동 도루는 견제사 없음). 견제 횟수 제한은 없지만, 같은 주자에게 계속 던질수록 악송구가 날 확률이 올라가요(수비왕 투수는 그대로).<br>
  <b>번트</b> — [번트] 버튼. <b>기습번트</b>: 주자가 없거나 아래 상황이 아닐 때. 땅볼 판정이며 발이 빠르고 컨택이 좋을수록 내야안타가 잘 나와요. <b>스퀴즈</b>: 3루 주자·2아웃 전, 공이 오는 중에 [번트]. 성공 58%(득점·타자 아웃·다른 주자 진루), 번트 파울 22%, 헛스윙 8%(3루 주자 협살), 홈 승부 아웃 7%, 올 세이프 5%. <b>희생번트</b>: 주자 1루·2루·1,2루(3루 비고 2아웃 전). 투구 전에 누르면 번트 자세(스윙하면 페이크 번트 앤 슬래시), 투구 중에 누르면 그 타이밍에 번트. 성공 55%(주자 한 베이스씩 진루), 번트 파울 39%(2스트라이크면 스리번트 삼진), 병살 3%, 선행 주자 아웃 3%. 번트 타구는 투수·포수·1·3루수가 처리하고 2루수·유격수가 베이스를 커버해요.<br>
  <b>작전·교체</b> — 투구 사이 [작전]: 수비팀은 투수 교체·대수비·수비 위치·고의사구, 공격팀은 대타·대주자·번트. 교체되어 나간 선수는 다시 나올 수 없어요. 라인업 화면에서 ⠿를 끌어 타순을 바꿔요.<br>
  <b>특성</b> — 선수 카드 오른쪽 육각형 아이콘이에요. 선수당 일반 특성 3개, 고유 기술 1개, 시너지 1개까지 가질 수 있고, 효과가 켜지면 아이콘이 빛나요. 특성이 2개 이상이면 선수 이름을 누를 때마다 바뀌어요. 전체 목록과 효과는 ⋯ → <b>🧩 특성 일람</b>에서 봐요.<br>
@@ -360877,7 +360877,7 @@ function hostMsg(m){
   else if(m.t==='hold'){if(+m.v){if(batTeam()===G.teams[1]){G.tacHold=1;G.tacAt=Date.now()}}else G.tacHold=0;NET.lk=''}
   else if(m.t==='swing'){if(st.mode==='flight'&&batTeam()===G.teams[1]&&!st.swung)doSwing(true,+m.dt||0)}
   else if(m.t==='take'){NET.dec=true}
-  else if(m.t==='steal'){if(st.mode==='ready'&&batTeam()===G.teams[1]&&(G.stChg||0)<1){G.stChg=(G.stChg||0)+1;const B=G.bases,i=(+m.v||0)-1;if(+m.v===12){if(B[0]&&B[1]&&!B[2]&&hasTrait(B[1].b,'대주자'))G.stealReq=12}else if(!m.v||(B[i]&&!B[i+1]&&(i===0||hasTrait(B[i].b,'대주자'))))G.stealReq=+m.v||0}}
+  else if(m.t==='steal'){if(st.mode==='ready'&&batTeam()===G.teams[1]){const B=G.bases,i=(+m.v||0)-1;if(+m.v===12){if(B[0]&&B[1]&&!B[2]&&hasTrait(B[1].b,'대주자'))G.stealReq=12}else if(!m.v||(B[i]&&!B[i+1]&&(i===0||hasTrait(B[i].b,'대주자'))))G.stealReq=+m.v||0}}
   else if(m.t==='sub'){if((st.mode==='ready'||st.mode==='idle')&&!G.halt){const mine=['P','D','F'].includes(m.k)?fieldTeam()===G.teams[1]:batTeam()===G.teams[1];if(mine)subDo(m.k,+m.a,m.k==='F'?String(m.b):+m.b);NET.lk=''}}
   else if(m.t==='pick'){if(fieldTeam()===G.teams[1])pickoff(+m.i)}
   else if(m.t==='ffAsk')ffAsked();
@@ -360960,23 +360960,24 @@ function baseTap(i){if(MINOR)return;if(!G||G.halt||st.mode!=='ready'||anyOpen())
     if(B[i+1]&&!dbl)return myBanner('도루 불가','foul',i===0&&B[1]?'2루 주자 도루를 먼저 지정하면 더블스틸이 가능해요':`${i+2}루가 비어 있지 않아요`);
     if(i===1&&!hasTrait(B[1].b,'대주자')&&!stlOK(B[1].b))return myBanner('3루 도루 불가','foul','2루→3루 도루는 대주자·스틸러 특성 보유 주자만');
     const v=dbl?(G.stealReq===12?2:12):i===1&&G.stealReq===12?0:G.stealReq===i+1?0:i+1;
-    if(v===12){if(MODE==='pvp'&&(G.stChg||0)>=1)return showBanner('변경 불가','foul','도루 상태는 투구마다 한 번만 바꿀 수 있어요');if(MODE==='pvp')G.stChg=(G.stChg||0)+1;
+    if(v===12){
       if(NET.on&&!NET.host){netSend({t:'steal',v});G.stealReq=v;updateHUD();return myBanner('더블스틸 준비','strike','두 주자 모두 다음 투구에 스타트')}
       G.stealReq=v;G.stealAI=false;updateHUD();return myBanner('더블스틸 준비','strike','두 주자 모두 다음 투구에 스타트')}
-    if(MODE==='pvp'&&(G.stChg||0)>=1)return showBanner('변경 불가','foul','도루 상태는 투구마다 한 번만 바꿀 수 있어요');
-    if(MODE==='pvp')G.stChg=(G.stChg||0)+1;
+    
+    
     if(NET.on&&!NET.host){netSend({t:'steal',v});G.stealReq=v;updateHUD();if(v)myBanner(`${i+2}루 도루 준비`,'strike',`${B[i].b.name} · 다음 투구에 스타트`);return}
     G.stealReq=v;G.stealAI=false;updateHUD();if(v)myBanner(`${i+2}루 도루 준비`,'strike',`${B[i].b.name} · 다음 투구에 스타트`);return}
   if(pick){if(NET.on&&!NET.host){netSend({t:'pick',i});return}pickoff(i)}}
 function pickoff(i,surprise=false){const B=G.bases,r=B[i];if(!r||st.mode!=='ready'||G.halt)return;const pit=fieldTeam().pitcher;
-  if(MODE==='pvp'){if((G.pkP||0)>=1)return showBanner('견제 불가','foul','투구 사이 견제는 1번까지');if((G.pkB||0)>=3)return showBanner('견제 불가','foul','한 타자에 견제는 3번까지');G.pkP=(G.pkP||0)+1;G.pkB=(G.pkB||0)+1}
+  // 12/10: 견제 횟수 제한 없음. 대신 같은 주자(같은 베이스)에게 연속으로 던질수록 악송구 확률이 오름(수비왕 투수는 그대로)
+  if(r.pkBase!==i){r.pkBase=i;r.pkRep=0}r.pkRep=(r.pkRep||0)+1;
   const go=G.stealReq===i+1||(i<2&&G.stealReq===12),stl=go&&!surprise&&stlOK(r.b);let caught=surprise||(go&&(!G.stealAI||R()<0.5));
   if(go&&!surprise&&G.stealAuto&&i===0)caught=false;else if(stl)caught=R()<(prSpec(r.b)?0.20:0.25);   // v8.1: 대도 자동 도루는 견제사 없음, 스틸러 75% 세이프
   {const bag=BASES[i],covTo=[bag[0]+(i===0?-0.35:i===2?0.35:0.3),0,bag[2]+(i===1?0.45:0.35)],nx=i===2?[0,0,0]:BASES[i+1],dl=Math.hypot(nx[0]-bag[0],nx[2]-bag[2]),off=[(nx[0]-bag[0])/dl,(nx[2]-bag[2])/dl],fs=i===2?[-0.55,-0.55]:[0,0],lead=[bag[0]+off[0]*(go?3.2:2.2)+fs[0],0,bag[2]+off[1]*(go?3.2:2.2)+fs[1]],   // 1·2루: 다음 루 방향 주로에서 리드, 3루: 파울 지역에서 홈 쪽으로
     back=caught?[lerp(lead[0],bag[0],0.55),0,lerp(lead[2],bag[2],0.55)]:[bag[0]+off[0]*0.3,0,bag[2]+off[1]*0.3],from=[0.3,1.9,18.2],d=Math.hypot(covTo[0]-from[0],covTo[2]-from[2]);
     const dur=d/30+0.1,cov=i===0?'1B':i===1?'SS':'3B',cp=FP[cov]||covTo,pre=i===1?Math.max(0,Math.hypot(covTo[0]-cp[0],covTo[2]-cp[2])/7+0.25-dur):0;   // 2루 견제: 유격수가 먼저 베이스에 들어간 뒤 투수가 돌아서 던짐
     st.tA={t0:NOW+pre,pre,dur,from,to:[covTo[0],0.7,covTo[2]],cov,covTo,hide:i,run:{a:lead,b:back},safe:!caught,pk:1,swim:stl&&!caught};
-    const wild=!caught&&R()<teChance('pk',[r.b]);if(wild)teOver(st.tA,6);   // v8.4 견제 악송구
+    const n=r.pkRep||1,rep=hasTrait(pit,'수비왕')?1:1+0.5*(n-1),wild=!caught&&R()<Math.min(0.3,teChance('pk',[r.b])*rep+(rep>1?0.01*(n-1):0));if(wild)teOver(st.tA,6);   // v8.4 견제 악송구, 12/10 반복 견제 가중
     st.hit=null;st.mode='pick';st.until=NOW+pre+st.tA.dur+0.55;if(wild)st.until=tAChase(st.tA,null,i+1,BASES[i],i)+0.4;/* v9.0 주워서 다음 베이스로 송구 */st.camMode='field';st.cp=[covTo[0]*0.45,9,covTo[2]-16];st.cl=[covTo[0],0.4,covTo[2]];st.pkRes={i,go,caught,r,wild};return}}
 function pickEnd(){const o=st.pkRes;st.pkRes=null;st.mode='ready';st.camMode='pitch';bgKey='';if(!o||!G)return;const {i,go,caught,r}=o,B=G.bases,pit=fieldTeam().pitcher;
   if(o.wild){r.pk=(r.pk||0)+1;G.stealReq=0;G.stealAI=false;G.stealAuto=false;const sc=teAdvance();log(`${pit.name}: ${i+1}루 견제 악송구 — 주자 한 베이스씩 진루${sc.length?` +${sc.length}점`:''}`);if(sc.length)score(sc,null,false);   // v8.4
