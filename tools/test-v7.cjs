@@ -466,6 +466,9 @@ async function pvpTest(host,guest,mocked,draft=true){
     await host.wait('$("#modal").classList.contains("on")&&/빠른 진행 요청/.test($("#modal").textContent)','host consent popup');
     await host.click('#modal #ok');
     await Promise.all([host.wait('G.ffOK===true','host fast-forward allowed'),guest.wait('G.ffOK===true','guest fast-forward allowed')]);
+    if(!draft){await host.eval('closeModal();fastForward(999);true');await host.wait('G.over','host finished by fast-forward',120000);
+      await guest.wait('G&&G.over&&$("#overlay").classList.contains("on")','guest sees game end after fast-forward',20000);
+      assert.equal(await guest.eval('tot(G.away)+":"+tot(G.home)'),await host.eval('tot(G.away)+":"+tot(G.home)'),'final score synced');}
   }
   assert.deepEqual(host.errors,[]);assert.deepEqual(guest.errors,[]);
   console.log((draft?'Draft PvP, six-second lineups and first pitch':'Standard major PvP, automatic traits and first pitch')+' passed using '+(mocked?'BroadcastChannel mock':'live MQTT relay')+'.');
