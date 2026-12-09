@@ -110,7 +110,7 @@ async function main(){
     p=await load(chrome,base+'?from=kakao',UA.kakaoAndroid,{pre:"Object.defineProperty(navigator,'share',{value:undefined,configurable:true});"});
     await p.wait('!!document.querySelector("#stInv")','start page (kakaotalk)');
     assert.equal(await p.eval('INAPP.app'),'kakaotalk');
-    assert.equal(await p.eval('!!document.querySelector(\'#moreMenu [data-m="invite"]\')'),true);
+    assert.equal(await p.eval('!document.querySelector(\'#moreMenu [data-m="invite"]\')'),true);   // 초대는 시작 화면에만
     await p.eval('accLogin()');
     const kk=await p.eval(`[...document.querySelectorAll('#iab-sheet a')].map(a=>a.getAttribute('href'))`);
     assert.match(kk[0],/^kakaotalk:\/\/web\/openExternal\?url=http%3A%2F%2F127\.0\.0\.1%3A\d+%2F$/);

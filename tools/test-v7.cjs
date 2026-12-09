@@ -422,7 +422,13 @@ async function pvpTest(host,guest,mocked,draft=true){
   await guest.click('#bReady');
   assert.deepEqual(await host.eval("[$('#cA').disabled,$('#cB').disabled,$('#bEB').disabled]"),[false,true,true],'host edits only team A');
   assert.deepEqual(await guest.eval("[$('#cA').disabled,$('#cB').disabled,$('#bEB').disabled]"),[true,false,false],'guest edits only team B');
-  if(!draft){const wc="+(($('#stB').textContent.match(/와일드카드 (\\d+)명/)||[])[1]||0)";assert((await guest.eval(wc))>0,'guest sees own wildcards');assert((await host.eval(wc))>0,'host sees guest wildcards')}
+  if(!draft){
+    assert.equal(await host.eval("$('#bPlay').disabled"),true,'PLAY BALL waits for both ready');
+    assert.deepEqual(await guest.eval("[$('#sgI button').disabled,$('#pkS').disabled]"),[true,true],'guest cannot change innings or park');
+    await guest.click('#rdB');await host.wait('NET.oppReady===true','host sees guest ready');
+    await host.click('#rdA');await guest.wait('NET.oppReady===true','guest sees host ready');
+    await host.wait("!$('#bPlay').disabled",'PLAY BALL enabled');
+  }
   await host.click('#bPlay');
   if(draft){
     await Promise.all([selectDraftPlayers(host),selectDraftPlayers(guest)]);
