@@ -31,6 +31,12 @@
    "title": "‘14히어로즈",
    "live": true,
    "created": "2026-12-10"
+  },
+  {
+   "id": "fan4",
+   "title": "‘16 두산",
+   "live": false,
+   "created": "2026-12-11"
   }
  ]
 }

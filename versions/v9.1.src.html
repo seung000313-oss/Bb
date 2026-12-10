@@ -1540,7 +1540,7 @@ const st={mode:'idle',until:0,pitch:null,fs:0,swung:false,whiff:false,swingAt:-9
 const tot=t=>t.ls.reduce((a,b)=>a+(b||0),0);
 const batTeam=()=>G.half?G.home:G.away, fieldTeam=()=>G.half?G.away:G.home, curBatter=()=>batTeam().lineup[batTeam().idx];
 const au84=v=>Math.max(0,Math.min(Math.round((+v||0)*0.3),84-(+v||0)));   // 가을사나이: 1.3배, 단 84까지만
-const pLimit=(p,nojb)=>25+(p.stamina-(typeof grSta==='function'?grSta(p):0)-(!nojb&&typeof jbSta==='function'?jbSta(p):0))*(typeof capBoost==='function'?capBoost(p):1)*(G&&typeof hasTrait==='function'&&hasTrait(p,'가을사나이')&&(psOn()||oppChamp(teamOfP(p)||fieldTeam()))?Math.max(1,Math.min(1.3,84/Math.max(1,p.stamina))):1)*0.75;
+const pLimit=(p,nojb)=>25+(p.stamina-(typeof grSta==='function'?grSta(p):0)-(!nojb&&typeof jbSta==='function'?jbSta(p):0)+(p.rc1>0?10:p.rc1<0?-5:0))*(typeof capBoost==='function'?capBoost(p):1)*(G&&typeof hasTrait==='function'&&hasTrait(p,'가을사나이')&&(psOn()||oppChamp(teamOfP(p)||fieldTeam()))?Math.max(1,Math.min(1.3,84/Math.max(1,p.stamina))):1)*0.75;
 const fatigue=p=>(G&&G.inning<=6&&hasTrait(p,'무쇠팔'))?0:clamp((p.pc-pLimit(p)*0.55)/(pLimit(p)*0.45),0,1.6);
 const anyOpen=()=>document.getElementById('player-db-editor')?.open||$('#modal').classList.contains('on')||$('#overlay').classList.contains('on');
 const halfTxt=()=>`${G.inning}회${G.half?'말':'초'}`;
@@ -1599,6 +1599,7 @@ function startPitch(opts){opts=opts||{};
   if(mdgK)baseV+=4;if(ironK)baseV+=4;
   if(isFBF(ptp.n)&&hasTrait(pit,'파이어볼러')&&tOn(pit,'파이어볼러'))baseV+=5;
   if(isFBF(ptp.n)&&hasTrait(pit,'라이징볼'))baseV+=5;
+  if(isFBF(ptp.n)&&pit.rc1>0&&hasTrait(pit,'롤러코스터'))baseV+=5;   // 롤러코스터: 1회 무실점이면 그 경기 최고구속 +5km/h
   if(isFBF(ptp.n)&&hasTrait(pit,'선발 욕심')&&grStart(pit))baseV+=10;   // 선발 욕심: 선발 등판 시 최고구속 +10km/h
   const curveK=/커브/.test(ptp.n)&&hasTrait(pit,'12-6');if(curveK)baseV+=3;
   const slvK=isSlider(ptp.n)&&hasTrait(pit,'슬러브?');if(slvK)baseV+=3;
@@ -1624,6 +1625,7 @@ function startPitch(opts){opts=opts||{};
   const arm=pit.arm||'over';let bx=ptp.bx*sgn*MOVE*(0.8+R()*0.4),by=ptp.by*MOVE*(0.8+R()*0.4);if(curveK){bx*=1.15;by*=1.25}if(slvK){bx*=1.2;by*=1.1}if(forkK){by*=1.35;bx*=0.85}if(mdgK){bx*=1.35;by*=1.15}if(ironK){bx*=1.25;by*=1.4}
   if(ptp.rv){by+=rvOf(ptp.n,ptp.rv);MS_RV[ptp.n]=(R()*2-1)*ptp.rv}   // MS 고유 구종: 상하 무브먼트가 매번 달라짐(다음 값은 궤적 미리보기에 반영)
   const snakeK=isFBF(ptp.n)&&hasTrait(pit,'뱀직구');if(snakeK)bx=bx*1.7+(bx>=0?0.12:-0.12)*sgn;
+  if(ptp.n==='포심'&&hasTrait(pit,'궁수'))bx=bx*1.2+(bx>=0?0.04:-0.04)*sgn;   // 궁수: 포심 좌우 무브먼트 소폭 증가
   if(G.strikes>=2&&hasTrait(pit,'쓰리피처'))by-=TP_DROP*MOVE;   // 쓰리피처: 2스트라이크 뒤 모든 구종이 더 떨어짐   // 뱀직구: 직구 계열 좌우 무브먼트 대폭 증가
   // 사이드암: 낮고 바깥쪽 릴리스 + 팔쪽 횡변화↑ / 언더핸드: 무릎 높이 릴리스 + 떠오르는 궤적·팔쪽 변화
   const rel=jbRel(arm==='under'?[-0.8*sgn,0.55,17.0]:arm==='side'?[-1.0*sgn,1.2,17.1]:arm==='three'?[-0.75*sgn,1.55,17.15]:[-0.5*sgn,1.85,17.2],pit);
@@ -2457,6 +2459,7 @@ function tieBreakRunners(){if(!G||G.inning<=G.innings+2)return;const bt=batTeam(
   const r2=L[(bt.idx-1+n)%n],r1=L[(bt.idx-2+n)%n];G.bases=[r1?{b:r1,p,ue:true}:null,r2?{b:r2,p,ue:true}:null,null];G.tieBreak=true;
   log(`승부치기: 1루 ${r1?r1.name:'-'}, 2루 ${r2?r2.name:'-'}`)}
 function endHalf(){const last=G.inning>=G.innings;
+  if(G.inning===1){const ft=fieldTeam(),p0=(ft.pitchLog||[])[0];if(p0&&p0.rc1==null&&hasTrait(p0,'롤러코스터'))p0.rc1=(batTeam().ls[0]||0)===0?1:-1}   // 롤러코스터: 1회 무실점 1 / 실점 -1
   {const ft=fieldTeam(),kN=(ft.pitchLog||[]).reduce((a,p)=>a+(p.st.k||0),0);if(kN-(ft._k0||0)>=2)ft.lineup.forEach(x=>{if(x&&x.pos==='C'&&hasTrait(x,'통솔력'))x.leadUp=true});ft._k0=kN}
   fieldTeam().lineup.forEach(x=>{if(x){if(x.defOk&&hasTrait(x,'기분파'))x.moodUp=true;x.defOk=false}});
   if(G.half===0&&last&&tot(G.home)>tot(G.away))return endGame();
@@ -3795,6 +3798,8 @@ const TRAIT_ENGINE={
   '전력피칭':{sym:'fullpower',role:'P',act:o=>!!G&&(runnersOn()>0||fpFouls(o)>0),s:o=>[0,3,6,9][runnersOn()]+3*fpFouls(o),ctl:o=>-3*fpFouls(o)},   // ('26 미즈로우스키)
   '선발 욕심':{sym:'greed',role:'P',act:o=>!!G,s:o=>10*grMul(o)+(grStart(o)?15:0),ctl:o=>4*grMul(o)},   // ('02 김병현) 파이널보스 상시·이닝 배수, 선발 시 구위+15·구속+10·체력-10
   '투타겸업':{sym:'twoway',act:o=>!!twMode(o),c:o=>twMode(o)==='H'?5:0,p:o=>({H:5,B:2})[twMode(o)]||0,s:o=>({P:5,B:1})[twMode(o)]||0,ctl:o=>twMode(o)==='P'?5:0},   // ('24 오타니)
+  '궁수':{sym:'archer',role:'P',act:p=>!!G&&(G.inning>=7||G.strikes===1&&hasTrait(p,'닥터K')),s:()=>G&&G.inning>=7?5:0},   // ('16 보우덴) 포심 좌우 무브먼트 소폭, 닥터K 1스트라이크부터, 7회부터 구위 +5
+  '롤러코스터':{sym:'coaster',role:'P',act:p=>!!p.rc1,s:p=>p.rc1>0?10:p.rc1<0?3:0,ctl:p=>p.rc1?3:0},   // ('16 장원준) 1회 무실점: 최고구속 +5·제구 +3·구위 +10·체력 +10 / 1회 실점: 제구·구위 +3·체력 -5
   '서교수':{sym:'seo',act:()=>false,always:true},   // ('14 서건창) 주력 +5(uqSpd), '200' 효과 2배, 컨택 100 초과분은 파워로(seoOver)
   '택근브이':{sym:'tkv',act:b=>nexOnBase(b),c:()=>5,p:()=>5},   // ('14 이택근) 넥벤져스 보유자가 주자로 있으면 컨·파 +5, 2스트라이크 뒤 타이밍 창 ×1.08(tkvW)
   '킹캉':{sym:'kk',act:b=>!!G&&(G.strikes>0||kkHR(b)||b.pos==='3B')},   // ('14 강정호) 3루수도 내야 사령관, 0/1/2스트라이크 스윙 속도 ×1.0/1.3/1.5(kkSw), 그 이닝 넥벤져스 홈런 뒤 단타→2루타 10%
@@ -3864,7 +3869,7 @@ function finPitch(p,n){
 }
 const doctorK=(p,n)=>!!(G&&n&&(
   (hasTrait(p,'안장군')&&(n==='포심'||n==='슬라이더'))||
-  (G.strikes>=2&&(hasTrait(p,'괴물')||(hasTrait(p,'닥터K')&&finPitch(p,n))))));
+  (G.strikes>=2&&hasTrait(p,'괴물'))||(G.strikes>=(hasTrait(p,'궁수')?1:2)&&hasTrait(p,'닥터K')&&finPitch(p,n))));   // 궁수: 닥터K가 1스트라이크부터
 function pitchRatings(p,n){
   const dk=doctorK(p,n),fat=fatigue(p),mdg=isSlider(n)&&hasTrait(p,'무등산폭격기'),iron=/커브/.test(n)&&hasTrait(p,'무쇠팔');
   const raw=effCtl(p)+(mdg?8:0),loss=(hasTrait(p,'완투 본능')||hasTrait(p,'안경에이스'))&&G?.inning>=(hasTrait(p,'안경에이스')?5:7)&&teamOfP(p)?.pitchLog[0]===p?0.6:1;
@@ -3928,7 +3933,7 @@ function tStage(o,t){if(!G||!o)return null;try{switch(t){
 function tInd(o,t){const sg=tStage(o,t);if(sg)return sg.lv>=3||sg.lv>=sg.max?'full':'half';return tOn(o,t)&&!TRAIT_ENGINE[t].always?'on':''}   // 라인업 보유자 수 1/2/3/4명: 컨·파 +2/4/6/20, 홈런 +1/2/3/10%p
 const OWNER_SKILLS={'괴물':'류현진','아리랑':'유희관','안경에이스':'양현종','소년장사':'최정','인천에이스':'김광현','안장군':'안우진','히밥':'곽빈'};
 const ownerOK=(name,skill)=>!OWNER_SKILLS[skill]||String(name).replace(/^'\d{2}\s+/,'')===OWNER_SKILLS[skill];
-const UNIQUE_T=[...Object.keys(OWNER_SKILLS),'슈퍼소닉','전문대주자','원조 대도','청라의 맛','선발 욕심','투타겸업','장발에이스','쓰리피처','전력피칭','야생마','베중정','자려고누웠는데','무등산폭격기','무쇠팔','불사조','두목곰','돌부처','형저메','바람의아들','라이온킹','헐크','원조 푸피에','푸피에','니느님','타달','칼제구','악바리','야왕','개구리번트','슈퍼스타','서교수','택근브이','킹캉','국민거포'];
+const UNIQUE_T=[...Object.keys(OWNER_SKILLS),'슈퍼소닉','전문대주자','원조 대도','청라의 맛','선발 욕심','투타겸업','장발에이스','쓰리피처','전력피칭','야생마','베중정','자려고누웠는데','무등산폭격기','무쇠팔','불사조','두목곰','돌부처','형저메','바람의아들','라이온킹','헐크','원조 푸피에','푸피에','니느님','타달','칼제구','악바리','야왕','개구리번트','슈퍼스타','서교수','택근브이','킹캉','국민거포','궁수','롤러코스터'];
 const NO_PICK=['머갈툴순','CK포','JOKKA','이마양','우동수','TEAM06','넥벤져스','신바람야구','벌떼야구',...UNIQUE_T];   // 고유 기술: 해당 선수만 가짐(검은 배경·금색 아이콘)
 const JKB=[0,1,2,3,7,8];
 function team06On(o){if(!G||!o)return false;const t=G.teams.find(x=>(x.pitchLog||[]).includes(o)||x.lineup.includes(o)||x.bench.includes(o));if(!t)return false;
@@ -3994,7 +3999,7 @@ function restrictOK(o,t){const r=TRESTRICT[t];if(!r||!o||typeof o!=='object')ret
   if(r.role){const ro=o.role||'';return!ro||ro===r.role}
   if(r.pos){const p=posCode(o.pos)||o.pos||'';return!p||r.pos.includes(p)}return true}
 // 고유 특성 중 보직 제한(파이널보스=구원, 매덕스=선발)에 맞지 않는 시즌은 제외 (예: 임창용 선발 시즌)
-const P_TRAITS=['괴물','아리랑','안경에이스','인천에이스','안장군','히밥','경화수월','배트 브레이커','이퓨스','수비왕','벌떼야구','야생마','닥터K','파이널보스','매덕스','파이어볼러','라이징볼','12-6','팔색조','슬러브?','조핑크','JOKKA','뱀직구','완투 본능','무등산폭격기','무쇠팔','불사조','돌부처','원조 푸피에','푸피에','니느님','칼제구','선발 욕심','장발에이스','쓰리피처','전력피칭'],BOTH_T=['TEAM06','가을사나이','투타겸업'];
+const P_TRAITS=['궁수','롤러코스터','괴물','아리랑','안경에이스','인천에이스','안장군','히밥','경화수월','배트 브레이커','이퓨스','수비왕','벌떼야구','야생마','닥터K','파이널보스','매덕스','파이어볼러','라이징볼','12-6','팔색조','슬러브?','조핑크','JOKKA','뱀직구','완투 본능','무등산폭격기','무쇠팔','불사조','돌부처','원조 푸피에','푸피에','니느님','칼제구','선발 욕심','장발에이스','쓰리피처','전력피칭'],BOTH_T=['TEAM06','가을사나이','투타겸업'];
 const isPitObj=o=>!!o&&(o.isP===true||(o.stuff!=null||o.velo!=null||o.arsenal!=null)&&o.contact==null);
 const roleFit=(o,t)=>BOTH_T.includes(t)||(isPitObj(o)?P_TRAITS.includes(t):!P_TRAITS.includes(t));   // 투수 특성은 투수에게만, 타자 특성은 타자에게만
 const baseOf=o=>{const n=typeof o==='string'?o:(o&&o.name)||'';const b=typeof o==='object'&&PlayerDB.matches(o)&&Array.isArray(o?.dbTraits)?o.dbTraits:baseTraits(n,o?.cardTraits??o?.cardDef?.traits);return typeof o==='object'&&o?b.filter(t=>ownerOK(n,t)&&roleFit(o,t)&&(!(TRESTRICT[t]&&TRESTRICT[t].role)||restrictOK(o,t))):b};
@@ -4262,13 +4267,17 @@ mustang:`<path d="M30 84 L36 58 C30 52 28 42 34 34 L44 28 L48 18 L54 30 C66 32 7
     <circle cx="51" cy="60" r="10" fill="#fff8e4"/><path d="M46 54 Q50 60 46 66 M57 54 Q53 60 57 66" fill="none" stroke="#b8321f" stroke-width="2"/>`,
   _:`<circle cx="50" cy="56" r="20" fill="none" stroke="${INK}" stroke-width="5"/><text x="50" y="64" text-anchor="middle" font-size="24" font-weight="900" font-family="Arial,sans-serif" fill="${INK}">?</text>`};
 Object.assign(HEX_SYM,{   // 12/10 '14히어로즈 고유 기술
-  seo:`<path d="M16 40 L50 25 L84 40 L50 55 Z" fill="GOLDFILL"/><path d="M31 47 V58 Q50 69 69 58 V47 L50 56 Z" fill="GOLDFILL"/><path d="M79 42 V60" stroke="GOLDFILL" stroke-width="3"/><circle cx="79" cy="63" r="3.8" fill="GOLDFILL"/>
+  seo:`<path d="M16 40 L50 25 L84 40 L50 55 Z" fill="GOLDFILL"/><path d="M31 47 V58 Q50 69 69 58 V47 L50 56 Z" fill="GOLDFILL"/><rect x="77.5" y="42" width="3" height="18" fill="GOLDFILL"/><circle cx="79" cy="63" r="3.8" fill="GOLDFILL"/>
     <circle cx="37" cy="79" r="8.5" fill="none" stroke="GOLDFILL" stroke-width="4"/><circle cx="63" cy="79" r="8.5" fill="none" stroke="GOLDFILL" stroke-width="4"/><path d="M45.5 78 Q50 74 54.5 78" fill="none" stroke="GOLDFILL" stroke-width="3.5"/>`,   // 서교수: 학사모·안경
   tkv:`<path d="M20 30 H37 L50 68 L63 30 H80 L57 88 H43 Z" fill="GOLDFILL"/><path d="M50 18 L58 26 L50 34 L42 26 Z" fill="GOLDFILL"/><path d="M14 56 H28 M16 66 H32" stroke="GOLDFILL" stroke-width="3" stroke-linecap="round"/>`,   // 택근브이: V·베이스
   kk:`<path d="M24 52 L27 27 L39 40 L50 21 L61 40 L73 27 L76 52 Z" fill="GOLDFILL"/><circle cx="27" cy="25" r="3.5" fill="GOLDFILL"/><circle cx="50" cy="19" r="3.5" fill="GOLDFILL"/><circle cx="73" cy="25" r="3.5" fill="GOLDFILL"/>
     <path d="M22 68 L75 57 Q82 56 82 61 Q82 65 76 66 L24 75 Q19 76 19 72 Q19 69 22 68 Z" fill="GOLDFILL"/><path d="M30 83 H60 M38 90 H62" stroke="GOLDFILL" stroke-width="3" stroke-linecap="round"/>`,   // 킹캉: 왕관·배트 스윙
+  archer:`<path d="M30 20 Q74 50 30 90" fill="none" stroke="GOLDFILL" stroke-width="6" stroke-linecap="round"/><rect x="28.9" y="21" width="2.4" height="68" fill="GOLDFILL"/>
+    <rect x="22" y="53" width="54" height="4" rx="2" fill="GOLDFILL"/><path d="M80 55 L68 46 L71 55 L68 64 Z" fill="GOLDFILL"/><path d="M24 55 L18 48 M24 55 L18 62 M30 55 L24 48 M30 55 L24 62" stroke="GOLDFILL" stroke-width="2.6" stroke-linecap="round"/>`,   // 궁수: 활·화살
+  coaster:`<path d="M14 80 C26 80 30 52 42 40 C52 30 64 34 64 46 C64 58 48 60 46 50 C44 40 60 30 72 40 C80 47 82 62 88 70" fill="none" stroke="GOLDFILL" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M20 80 V92 M36 58 V92 M76 52 V92 M86 70 V92" stroke="GOLDFILL" stroke-width="3" stroke-linecap="round"/><rect x="13" y="90.5" width="76" height="3.6" rx="1.8" fill="GOLDFILL"/>`,   // 롤러코스터: 궤도
   kmg:`<path d="M25 70 L63 42 L71 53 L34 80 Z" fill="GOLDFILL"/><circle cx="36" cy="77" r="11" fill="#0d0d0f" stroke="GOLDFILL" stroke-width="5"/><circle cx="36" cy="77" r="3" fill="GOLDFILL"/>
-    <circle cx="72" cy="35" r="6" fill="GOLDFILL"/><path d="M56 34 L61 36 M60 26 L64 30 M68 22 L69 27" stroke="GOLDFILL" stroke-width="2.6" stroke-linecap="round"/><path d="M22 91 H62" stroke="GOLDFILL" stroke-width="4" stroke-linecap="round"/>`   // 국민거포: 대포
+    <circle cx="72" cy="35" r="6" fill="GOLDFILL"/><path d="M56 34 L61 36 M60 26 L64 30 M68 22 L69 27" stroke="GOLDFILL" stroke-width="2.6" stroke-linecap="round"/><rect x="20" y="89" width="44" height="4" rx="2" fill="GOLDFILL"/>`   // 국민거포: 대포
 });
 function hexIcon(t,size,on){
   const e=TRAIT_ENGINE[t],sym=HEX_SYM[e?e.sym:'_']||HEX_SYM._,id='hg'+(e?e.sym:'x')+(on?'on':'')+size,oc=on==='half'?' on half':on==='full'?' on full':on?' on':'';
@@ -4883,6 +4892,7 @@ function pitchPreview(pit,n,aim){n=sliderVariant(pit,n);const ptp=PITCHES.find(x
   if(/슬라이더|스위퍼/.test(n)&&hasTrait(pit,'무등산폭격기')){bx*=1.35;by*=1.15}if(/커브/.test(n)&&hasTrait(pit,'무쇠팔')){bx*=1.25;by*=1.4}
   if(ptp.rv)by+=rvOf(n,ptp.rv);
   if(isFBF(n)&&hasTrait(pit,'뱀직구'))bx=bx*1.7+(bx>=0?0.12:-0.12)*sgn;
+  if(n==='포심'&&hasTrait(pit,'궁수'))bx=bx*1.2+(bx>=0?0.04:-0.04)*sgn;
   if(G&&G.strikes>=2&&hasTrait(pit,'쓰리피처'))by-=TP_DROP*MOVE;
   const rel=jbRel(arm==='under'?[-0.8*sgn,0.55,17.0]:arm==='side'?[-1.0*sgn,1.2,17.1]:arm==='three'?[-0.75*sgn,1.55,17.15]:[-0.5*sgn,1.85,17.2],pit);if(arm==='side'){bx-=0.16*sgn;by+=0.03}else if(arm==='three'){bx-=0.08*sgn;by+=0.015}else if(arm==='under'){bx-=0.12*sgn;by+=0.16}
   return{name:n,velo:(pit.arsenal||[]).find(a=>a.n===n)?.v||pit.velo*ptp.s,tx:aim.x,ty:aim.y,bx,by,k:ptp.k,rev:ptp.rev||0,rel,...flightTraits(pit,n)}}
