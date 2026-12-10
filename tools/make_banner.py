@@ -42,7 +42,7 @@ def build(spec):
         pool = [x for x in P if x['team'] in keys]
         if g.get('only') == '타자': pool = [x for x in pool if not x.get('isP')]
         if g.get('only') == '투수': pool = [x for x in pool if x.get('isP')]
-        ex = set(g.get('exclude', []))
+        ex = set(g.get('exclude', [])) | {s['name'] for s in spec.get('special', [])}   # 스페셜과 이름이 같은 일반 카드는 넣지 않음(게임에서 스페셜로 보임)
         pool = [x for x in pool if x['name'] not in ex]
         pool.sort(key=lambda x: (x['team'], x['name']))
         if g.get('unique_player'):   # 선수당 한 장(시즌은 무작위)
