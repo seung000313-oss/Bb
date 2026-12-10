@@ -48,9 +48,17 @@ for name in sorted(set(engine) | set(desc)):
 # 4) 팀 목록(make_banner.py의 teams 이름) — 시즌별로 묶음
 db = json.loads((ROOT / 'data/player-db.json').read_text(encoding='utf-8'))
 cnt = collections.Counter(p.get('team') for p in db['players'])
+# 구성팩 점검용: 선수 이름('YY 뗀 이름)을 한 번만 적고 팀마다 타자(h)·투수(p) 번호 목록을 둔다
+base_nm = lambda n: re.sub(r"^'\d{2}\s*", '', n or '')
+names, nidx = [], {}
+roster = collections.defaultdict(lambda: {'h': [], 'p': []})
+for pl in db['players']:
+    b = base_nm(pl.get('name'))
+    if b not in nidx: nidx[b] = len(names); names.append(b)
+    roster[pl.get('team')]['p' if pl.get('isP') else 'h'].append(nidx[b])
 teams = []
 for key, info in db['teams'].items():
-    teams.append({'key': key, 'season': info.get('season'), 'group': info.get('group'), 'n': cnt.get(key, 0)})
+    teams.append({'key': key, 'season': info.get('season'), 'group': info.get('group'), 'n': cnt.get(key, 0), 'h': roster[key]['h'], 'p': roster[key]['p']})
 teams.sort(key=lambda t: (-(t['season'] or 0), t['key']))
 
 # 5) 기존 배너·스페셜 이름(ID·카드명 중복 검사용)
@@ -69,7 +77,7 @@ try:
 except Exception:
     commit = ''
 out = {'built': datetime.date.today().isoformat(), 'commit': commit, 'iconsJs': icons_js,
-       'traits': traits, 'teams': teams, 'banners': banners, 'specials': sorted(specials)}
+       'traits': traits, 'teams': teams, 'names': names, 'banners': banners, 'specials': sorted(specials)}
 dst = ROOT / 'studio/studio-data.json'
 dst.parent.mkdir(exist_ok=True)
 dst.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')

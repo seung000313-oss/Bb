@@ -9,7 +9,7 @@ spec 예시는 Prompt/배너 제작 프롬프트.md 부록 A 참고. normal 그�
   fill         : true면 size까지 남은 칸을 채움
   only         : "타자" / "투수"
   unique_player: true면 이미 들어간 선수(연도 접두 'YY 제외 이름 기준)는 건너뜀
-  exclude      : 뺄 선수 이름 목록
+  exclude      : 뺄 선수 이름 목록('YY 이름 또는 이름만 — 이름만 쓰면 그 선수의 모든 시즌)
 """
 import json, os, random, re, sys
 
@@ -43,7 +43,7 @@ def build(spec):
         if g.get('only') == '타자': pool = [x for x in pool if not x.get('isP')]
         if g.get('only') == '투수': pool = [x for x in pool if x.get('isP')]
         ex = set(g.get('exclude', [])) | {s['name'] for s in spec.get('special', [])}   # 스페셜과 이름이 같은 일반 카드는 넣지 않음(게임에서 스페셜로 보임)
-        pool = [x for x in pool if x['name'] not in ex]
+        pool = [x for x in pool if x['name'] not in ex and base(x['name']) not in ex]   # 'YY 붙인 이름·뗀 이름 모두 받음
         pool.sort(key=lambda x: (x['team'], x['name']))
         if g.get('unique_player'):   # 선수당 한 장(시즌은 무작위)
             byb = {}
