@@ -49,7 +49,7 @@ function validatePatch(old,patch,schema){
       if(t.requires&&p.arsenal?.length&&!p.arsenal.some(a=>new RegExp(t.requires).test(a.n)))fail('필요 구종이 없는 특성: '+name);
       counts[t.category]++;
     }
-    if(counts.unique>1||counts.synergy>1||counts.normal>3)fail('특성 한도: 일반 3개, 시너지 1개, 고유 1개(최대 5개).');
+    if(counts.unique>1||counts.synergy>2||counts.normal>3-Math.max(0,counts.synergy-1))fail('특성 한도: 일반 3개, 고유 1개, 시너지 2개 (시너지 2개이면 일반 2개).');
     if('dbTraits' in patch&&!equal(p.dbTraits,old.dbTraits)&&!('dbTraitsExact' in patch))p.dbTraitsExact=true;
   }
   // Preserve unknown pitch attributes as well as unknown player attributes.
