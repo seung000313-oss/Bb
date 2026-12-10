@@ -49961,8 +49961,8 @@
       "pos": "1B",
       "avg": 0.303,
       "hr": 52,
-      "contact": 67,
-      "power": 99,
+      "contact": 60,
+      "power": 89,
       "playerId": "75125",
       "dbId": "[\"2014 넥센\",\"75125\",\"B\"]",
       "dbTraits": [
@@ -49970,7 +49970,8 @@
         "자석 몸",
         "넥벤져스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 17
     },
     {
       "team": "2014 넥센",
@@ -49983,8 +49984,8 @@
       "pos": "2B",
       "avg": 0.37,
       "hr": 7,
-      "contact": 88,
-      "power": 47,
+      "contact": 79,
+      "power": 42,
       "playerId": "78168",
       "dbId": "[\"2014 넥센\",\"78168\",\"B\"]",
       "dbTraits": [
@@ -49992,7 +49993,7 @@
         "넥벤져스"
       ],
       "dbTraitsExact": false,
-      "speed": 82
+      "speed": 73
     },
     {
       "team": "2014 넥센",
@@ -50025,8 +50026,8 @@
       "pos": "SS",
       "avg": 0.356,
       "hr": 40,
-      "contact": 83,
-      "power": 97,
+      "contact": 75,
+      "power": 87,
       "playerId": "76325",
       "dbId": "[\"2014 넥센\",\"76325\",\"B\"]",
       "dbTraits": [
@@ -50034,7 +50035,8 @@
         "내야 사령관",
         "넥벤져스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 44
     },
     {
       "team": "2014 넥센",
@@ -50067,15 +50069,16 @@
       "pos": "CF",
       "avg": 0.306,
       "hr": 21,
-      "contact": 69,
-      "power": 68,
+      "contact": 62,
+      "power": 61,
       "playerId": "73342",
       "dbId": "[\"2014 넥센\",\"73342\",\"B\"]",
       "dbTraits": [
         "기분파",
         "넥벤져스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 58
     },
     {
       "team": "2014 넥센",
@@ -50088,15 +50091,16 @@
       "pos": "RF",
       "avg": 0.316,
       "hr": 20,
-      "contact": 72,
-      "power": 70,
+      "contact": 65,
+      "power": 63,
       "playerId": "74339",
       "dbId": "[\"2014 넥센\",\"74339\",\"B\"]",
       "dbTraits": [
         "200",
         "넥벤져스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 49
     },
     {
       "team": "2014 넥센",
@@ -254138,8 +254142,8 @@
       "regPos": "유격수",
       "avg": 0.356,
       "hr": 40,
-      "contact": 73,
-      "power": 105,
+      "contact": 66,
+      "power": 95,
       "era": null,
       "control": 0,
       "stuff": 0,
@@ -254155,7 +254159,8 @@
         "내야 사령관",
         "넥벤져스"
       ],
-      "dbTraitsExact": false
+      "dbTraitsExact": false,
+      "speed": 40
     },
     {
       "team": "2010년대 올스타",

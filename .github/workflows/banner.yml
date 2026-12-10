@@ -14,6 +14,7 @@ on:
           - "mlbasian · MLB Asian Special"
           - "firebmlb03 · 파이어볼러"
           - "manofsteal · Stealer"
+          - "nexenver1 · ‘14히어로즈"
           # BANNER_OPTIONS_END
       action:
         description: '할 일'
