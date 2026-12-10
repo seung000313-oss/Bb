@@ -113,7 +113,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
       <label for="cardName">카드명 (게임 표시·배너용, 예: '02 김병현)</label><input id="cardName" type="text" placeholder="'02 김병현" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
       <label>특성 (위에서 아래 순서, 최대 3개 + 고유 1개 — 게임 특성 이름에서 고름)</label>
       <div id="traits"></div>
-      <div class="btns"><button class="b" id="addTrait">특성 칸 추가</button></div>
+      <div class="btns"><button class="b" id="addTrait">특성 칸 추가</button></div><p class="hint" id="slotHint"></p>
       <label for="logoQ">팀 로고 — 눌러서 고르기 (고르면 소속팀 영문 이름도 채움)</label>
       <input id="logoQ" type="search" placeholder="검색: 다저스, KIA, Giants…" autocomplete="off" autocorrect="off" spellcheck="false">
       <div id="logoGal" class="lgal"></div>
@@ -465,7 +465,7 @@ function traitEl(t, i) {
     edb.style.display = k ? '' : 'none'; if (!k) ed.style.display = 'none';
     el.querySelector('.d').textContent = k ? (k.unique ? '고유 기술 · ' : '') + (descOf(k.name) || '(효과 미정 — ✎로 적어 주세요)') + (DESC_EDITS[k.name] != null ? ' ✎' : '') : (t.name ? (t.unique ? '게임에 없는 새 고유 기술 — 효과를 적고 임시 아이콘을 고르세요.' : '게임에 없는 이름 — 엔진에 있는 이름으로 고르거나 고유 기술로 체크하세요.') : '');
     el.querySelector('.nw').style.display = !k && t.name && t.unique ? '' : 'none';
-    store.set('traits', traitRows); schedule();
+    store.set('traits', traitRows); schedule(); drawSlotHint();
   };
   tn.addEventListener('input', refresh); tu.addEventListener('change', refresh); te.addEventListener('input', refresh);
   el.querySelector('.tx').onclick = () => { traitRows.splice(traitRows.indexOf(t), 1); drawTraits(); schedule(); };
@@ -481,8 +481,16 @@ function traitEl(t, i) {
   });
   refresh(); return el;
 }
-function drawTraits() { const w = $('#traits'); w.innerHTML = ''; traitRows.forEach((t, i) => w.appendChild(traitEl(t, i))); store.set('traits', traitRows); }
-$('#addTrait').onclick = () => { if (traitRows.length >= 4) return toast('특성은 일반 3개 + 고유 1개까지예요'); traitRows.push({ name: '' }); drawTraits(); };
+function drawTraits() { const w = $('#traits'); w.innerHTML = ''; traitRows.forEach((t, i) => w.appendChild(traitEl(t, i))); store.set('traits', traitRows); drawSlotHint(); }
+// 특성은 최대 5개: 일반 3 + 시너지 1 + 고유 기술 1 (게임 traitsOf와 같은 구성)
+const SLOT_MAX = { g: 3, s: 1, u: 1 }, SLOT_NM = { g: '일반 특성', s: '시너지', u: '고유 기술' };
+function slotKind(name, uniq) { const k = TRAIT(name); return k ? (k.unique ? 'u' : k.syn ? 's' : 'g') : (uniq ? 'u' : 'g'); }
+function slotErrs(list) {   // list: [{name, unique}]
+  const c = { g: 0, s: 0, u: 0 }; list.filter(t => t && t.name).forEach(t => c[slotKind(t.name, t.unique)]++);
+  return Object.keys(c).filter(k => c[k] > SLOT_MAX[k]).map(k => `${SLOT_NM[k]} ${c[k]}개(최대 ${SLOT_MAX[k]}개)`);
+}
+function drawSlotHint() { const h = $('#slotHint'); if (!h) return; const e = slotErrs(traitRows); h.className = 'hint' + (e.length ? ' err' : ''); h.textContent = e.length ? `특성 구성 초과: ${e.join(', ')} — 일반 3 + 시너지 1 + 고유 기술 1까지` : '특성은 최대 5개: 일반 3 + 시너지 1 + 고유 기술 1'; }
+$('#addTrait').onclick = () => { if (traitRows.length >= 5) return toast('특성은 최대 5개예요(일반 3 + 시너지 1 + 고유 기술 1)'); traitRows.push({ name: '' }); drawTraits(); };
 
 // ---------------- 입력 저장 ----------------
 const FIELDS = ['design', 'ovr', 'pos', 'plName', 'plTeam', 'cardName', 'ptype', 'bhand', 'nat1', 'nat2', 'contact', 'power', 'speed', 'phand', 'arm', 'role', 'stuff', 'control', 'stamina', 'ars', 'bid', 'btitle', 'bsub', 'bsize', 'bstart', 'bend', 'bdays', 'blabels'];
@@ -535,6 +543,7 @@ function playerObj() {
 $('#toBanner').onclick = () => {
   const name = ($('#cardName').value || '').trim() || (`'${String(new Date().getFullYear()).slice(2)} ${$('#plName').value.trim()}`);
   if (!$('#plName').value.trim()) return toast('선수 이름을 먼저 적어 주세요');
+  { const e = slotErrs(traitRows); if (e.length) return toast(`특성 구성 초과(${e.join(', ')}) — 일반 3 + 시너지 1 + 고유 기술 1까지`); }
   const jpg = $('#card').toDataURL('image/jpeg', 0.85);
   const sp = { name, team: $('#plTeam').value.trim(), pos_label: $('#pos').value.trim().toUpperCase(), player: playerObj(),
     newUniques: traitRows.filter(t => t.name && t.isNew && t.unique).map(t => ({ name: t.name, effect: t.effect || '', icon: t.sym || '' })), jpg };
@@ -798,7 +807,8 @@ function checksOf(spec, pc) {
   else if (pc.short < 0) w(`그룹 조건이 총 장수보다 ${-pc.short}장 많아요 — 넘치는 카드는 빠져요`);
   else o(`총 ${spec.size}장(스페셜 ${spec.special.length} + 일반 ${spec.size - spec.special.length}) 채울 수 있어요${pc.approx ? '(추정)' : ''}`);
   if (pc.same) w(`스페셜과 이름이 같은 일반 카드 ${pc.same}장은 자동으로 빠져요`);
-  SPECS.forEach(s => { s.newUniques.forEach(u => { if (!String(u.effect || '').trim()) e(`${s.name}의 새 고유 기술 '${u.name}' 효과를 적어 주세요`); else o(`새 고유 기술 '${u.name}' — 자비스가 아이콘을 새로 그려 카드 배지까지 바꿔요`); });
+  SPECS.forEach(s => { { const sl = slotErrs((s.player.traits || []).map(n => ({ name: n, unique: s.newUniques.some(u => u.name === n) }))); if (sl.length) e(`${s.name}: 특성 구성 초과(${sl.join(', ')}) — 일반 3 + 시너지 1 + 고유 기술 1까지`); }
+    s.newUniques.forEach(u => { if (!String(u.effect || '').trim()) e(`${s.name}의 새 고유 기술 '${u.name}' 효과를 적어 주세요`); else o(`새 고유 기술 '${u.name}' — 자비스가 아이콘을 새로 그려 카드 배지까지 바꿔요`); });
     if (DATA.specials.includes(s.name)) w(`'${s.name}'은 이미 게임에 있는 카드명이에요`);
     if (s.player.ref) w(`${s.name}: 능력치를 비워 두어 자비스가 DB·기존 스페셜에서 찾아요`); });
   return L;

@@ -27,6 +27,8 @@ m = re.search(r"const OWNER_SKILLS=\{([^}]*)\}", html)
 owner = re.findall(r"'([^']+)':", m.group(1)) if m else []
 m = re.search(r"const UNIQUE_T=\[([^\]]*)\]", html)
 unique = owner + str_list(m.group(1)) if m else owner
+m = re.search(r"const SYN_T=\[([^\]]*)\]", html)
+syn = str_list(m.group(1)) if m else []   # 시너지 특성(카드당 1개)
 m = re.search(r"const P_TRAITS=\[([^\]]*)\],BOTH_T=\[([^\]]*)\]", html)
 p_traits, both_t = (str_list(m.group(1)), str_list(m.group(2))) if m else ([], [])
 
@@ -43,7 +45,7 @@ for name in sorted(set(engine) | set(desc)):
         continue  # 엔진에 없는 이름은 게임에서 효과가 없으므로 고를 수 없게 한다
     role = 'B' if name in both_t else ('P' if engine[name]['p'] or name in p_traits else 'H')
     traits.append({'name': name, 'sym': engine[name]['sym'], 'role': role,
-                   'unique': name in unique, 'desc': desc.get(name, '')})
+                   'unique': name in unique, 'syn': name in syn, 'desc': desc.get(name, '')})
 
 # 4) 팀 목록(make_banner.py의 teams 이름) — 시즌별로 묶음
 db = json.loads((ROOT / 'data/player-db.json').read_text(encoding='utf-8'))
