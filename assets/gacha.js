@@ -249,7 +249,7 @@ function cardMeta(c){if(c.ovr!=null&&c.ovr!=='')return{ovr:c.ovr,pos:c.posc||''}
   try{const club=clubKeyOf(c.team),r=club&&(CLUB_ROWS.get(club)||[]).find(x=>x.name===c.name);
     if(r){const d=Object.assign({},r,r.isP?{}:{nat:r.nat&&r.nat.length?r.nat:natOf(r.name,r.pos,r.regPos)});return{ovr:ovrOf(d,club),pos:posAbbr(d)}}}catch(e){}
   return{ovr:'',pos:''}}
-function cardHtml(c,opt){opt=opt||{};const img=c.img||cardImg(c.name);
+function cardHtml(c,opt){opt=opt||{};const img=c.img||(c.special?cardImg(c.name):'');   // 12/11: 노멀 카드(special 아님)는 이름+연도가 같은 스페셜 이미지를 쓰지 않음
   if(img)return`<div class="pcard sp ${opt.cls||''}"><img src="${esc(gUrl(img))}" alt="${esc(c.name)}" loading="lazy"></div>`;
   const m=cardMeta(c);
   return`<div class="pcard nm ${opt.cls||''}"><div class="pcph">${cardPhoto(c)}</div><div class="pco">${esc(m.ovr)}</div><div class="pcp">${esc(m.pos)}</div><div class="pcn">${esc(c.name)}</div></div>`}
