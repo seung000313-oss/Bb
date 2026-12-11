@@ -102,13 +102,14 @@ function draftScreen(state){
   const missing=[...draft.missingBatters,...draft.missingArms].map(p=>DRAFT_POS[p]).join(' · ');
   let content='';
   if(state.phase==='pick'){
-    const rows=round.team.cards.map((card,i)=>{
+    const ovr=c=>typeof ovrOf==='function'?ovrOf(c.row,round.team.id)||0:0;   // 12/11: 오버롤 표시·높은 순 정렬(뽑기 인덱스는 원래 순서 i 유지)
+    const rows=round.team.cards.map((card,i)=>({card,i,o:ovr(card)})).sort((a,b)=>b.o-a.o||a.i-b.i).map(({card,i,o})=>{
       const badges=card.positions.map(pos=>{
         const reason=draftMessages(draft.reason(card,pos));
         return '<button type="button" data-choose="'+i+'" data-pos="'+pos+'" '+(reason?'disabled':'')+'>'+DRAFT_POS[pos]+(reason?'<small>'+esc(reason)+'</small>':'')+'</button>';
       }).join('');
       const r=card.row,stat=r.isP?'제구 '+r.control+' · 구위 '+r.stuff:'컨택 '+r.contact+' · 파워 '+r.power;
-      return '<li><div><b>'+esc(r.name)+'</b><small>'+esc(stat)+'</small></div><div class="draft-positions">'+badges+'</div></li>';
+      return '<li><div><b><span class="draft-ovr">'+o+'</span>'+esc(r.name)+'</b><small>'+esc(stat)+'</small></div><div class="draft-positions">'+badges+'</div></li>';
     }).join('');
     content='<h4 id="draftPickTitle" tabindex="-1">선수 한 명 선택</h4><ul class="draft-players">'+rows+'</ul>';
   }
