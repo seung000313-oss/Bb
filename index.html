@@ -1846,7 +1846,7 @@ function bipJudge(q,pw,ct,sf,K,R,N){
       const lat=Math.abs(Math.sin((th-fth)*D2R))*fr;      // 타구 경로까지의 수직 거리
       const tReach=fr/vg;                                 // 공이 그 깊이에 오는 시간
       const can=K.ifV*Math.max(0,tReach-K.ifReact)*K.rangeIF*(1+0.1*(G?dsVal():0));   // 전진 수비는 반응할 시간이 짧아 좌우 범위가 좁고, 후진은 넓음
-      if(lat<=can+0.6){const tf=Math.max(tReach,K.ifReact+lat/(K.ifV*K.rangeIF))+0.3,tThrow=Math.hypot(f[0]-19.4,f[2]-19.4)/(K.ifThr||K.thrV)+0.45;
+      if(lat<=can+0.6){const tf=Math.max(tReach,K.ifReact+lat/(K.ifV*K.rangeIF))+0.3,tThrow=Math.hypot(f[0]-19.4,f[2]-19.4)/(K.ifThr||K.thrV)+0.45-((K.ifQ&&K.ifQ[k])||0);   // 내야 사령관: 유격수(킹캉은 3루수) 포구 후 송구까지 0.12초 빠름
         const tot=tf+tThrow; if(!best||tot<best.tot)best={k,tot,lat,can,tf}}}
     if(best){const beat=runT(1)+N()*0.25<best.tot;          // 내야안타
       if(!beat)return{th,dist:Math.hypot(FP[best.k][0],FP[best.k][2]),type:'gb',res:'OUT',how:'GO',fielder:best.k,T:0.6+Math.hypot(FP[best.k][0],FP[best.k][2])/vg*0.5,h:0.8,ev,la};
@@ -1908,7 +1908,7 @@ const BN=()=>{let u=0;while(!u)u=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2
 function hitOutcome(q,bat,pit,opt){
   const sf=effS(pit)/100,pw=effP(bat)/100,ct=effC(bat)/100;
   if(R()<0.05-q*0.08)return{foul:true};
-  const cf=fieldTeam().lineup.find(x=>x.pos==='CF'),lf=fieldTeam().lineup.find(x=>x.pos==='LF'),rf=fieldTeam().lineup.find(x=>x.pos==='RF'),gc=(x,k)=>!x?0:hasTrait(x,'베중정')?0.31:k==='CF'?(hasTrait(x,'센터라인 지배자')?0.30:0):(hasTrait(x,'코너 날개')?0.12:0),K=Object.assign({},BAL,{gcCF:gc(cf,'CF'),gcLF:gc(lf,'LF'),gcRF:gc(rf,'RF')});
+  const cf=fieldTeam().lineup.find(x=>x.pos==='CF'),lf=fieldTeam().lineup.find(x=>x.pos==='LF'),rf=fieldTeam().lineup.find(x=>x.pos==='RF'),gc=(x,k)=>!x?0:hasTrait(x,'베중정')?0.31:k==='CF'?(hasTrait(x,'센터라인 지배자')?0.30:0):(hasTrait(x,'코너 날개')?0.12:0),K=Object.assign({},BAL,{gcCF:gc(cf,'CF'),gcLF:gc(lf,'LF'),gcRF:gc(rf,'RF'),ifQ:Object.fromEntries(fieldTeam().lineup.filter(x=>x&&ifCmdOn(x)).map(x=>[x.pos,IFQ_T]))});
   K.pv=st.pitch?st.pitch.velo:140;K.carry=PARK&&PARK.carry||1;K.spK=spK(bat);K.evP=BAL.evP*kkSw(bat);ofDepth();
   const h=bipJudge(q,pw,ct,sf,K,R,BN);
   if(h.great&&['CF','LF','RF'].includes(h.fielder)){const x={CF:cf,LF:lf,RF:rf}[h.fielder];if(x)h.trait=hasTrait(x,'베중정')?'베중정':h.fielder==='CF'?'센터라인 지배자':'코너 날개'}
@@ -1968,7 +1968,7 @@ function hitBall(){const h=st.hit,tt=NOW-st.hitT0,u=clamp(tt/h.T,0,1),t=h.thr;
   if(h.res==='HR'&&h.pole&&u>=1)return polePos(h,tt);
   if(h.res==='HR'&&h.outPark&&!h.splash){const q=hitPos(h,u);if(Math.hypot(q[0],q[2])>(h.rim?h.rim.r:999)+3)return[0,-99,0];if(u>=1)return[0,-99,0];return q}   // 장외: 경기장 밖으로 사라짐
   if(h.splash&&u>=1)return[0,-99,0];   // 바다에 빠짐   // v7.3 떨어진 뒤에도 야수가 잡을 때까지 움직임
-  if(u>=1&&!t&&(h.res==='OUT'||h.how==='IFH')&&h.play&&h.play.legs.length)return playBall(h.play,h,tt);   // 뜬공 잡고 송구
+  if(u>=1&&!t&&(h.res==='OUT'||h.how==='IFH'||(h.play&&h.play.trThr))&&h.play&&h.play.legs.length)return playBall(h.play,h,tt);   // 뜬공 잡고 송구
   if(!t||u<1)return hitPos(h,u);
   if(h.te&&tt>=h.te.leg.t1){const L=h.te.leg,dx=L.to[0]-L.from[0],dz=L.to[2]-L.from[2],m=Math.hypot(dx,dz)||1,q=Math.min(1.3,tt-L.t1),d=11*(1-Math.pow(1-q/1.3,2));return[L.to[0]+dx/m*d,Math.max(0.12,1.25-q*1.6)+0.25*Math.abs(Math.sin(d*0.9))*(1-q/1.3),L.to[2]+dz/m*d]}   // v8.4 송구 실책: 1루를 지나 굴러감
   if(h.thr2&&tt>=t.t1){const t2=h.thr2;if(tt<t2.t0)return[t.to[0],1.3,t.to[2]];const v=clamp((tt-t2.t0)/(t2.t1-t2.t0),0,1);return[lerp(t2.from[0],t2.to[0],v),1.3+Math.min(1.6,(t2.t1-t2.t0)*2)*v*(1-v),lerp(t2.from[2],t2.to[2],v)]}
@@ -2143,7 +2143,7 @@ function runPlan(h){if(!G||h.how==='BUNT'||h.drag||(h.how==='FF'&&h.err))return 
   let n={'1B':1,'2B':2,'3B':3,'HR':4}[h.res];if(!n)return null;if(h.ipr)n=4;
   const me={b:curBatter(),p:fieldTeam().pitcher},save=G.bases;let sc,nb;
   let out=null;G.bases=B.slice();try{sc=n===1&&h.how==='IFH'?ifhAdv(me,run):n===1&&run.length&&R()<0.97?hrSingle(me,run):advanceHit(n,me,h.how==='GRD');({n,sc}=walkCut(h,n,sc,me,B));nb=G.bases.slice()}finally{G.bases=save}
-  if(n<4&&h.pick&&!(G.half===1&&G.inning>=G.innings)){   // 타자보다 많이 진루하려던 선행 주자가 외야 송구에 잡힘(실제 주루사 수준의 낮은 확률)
+  if(n<4&&(h.pick||(n===1&&(h.how==='IFH'||h.trait)))&&!(G.half===1&&G.inning>=G.innings)){   // 타자보다 많이 진루하려던 선행 주자가 외야 송구에 잡힘(실제 주루사 수준의 낮은 확률)
     const ext=B.map((r,i)=>{if(!r)return null;const d=sc.includes(r)?3:nb.indexOf(r);return d>i+n?{i,d}:null}).filter(Boolean).sort((a,c)=>c.d-a.d)[0];
     if(ext&&R()<clamp(0.06-0.04*spK(B[ext.i].b),0.02,0.11)){const r=B[ext.i];out=ext;if(ext.d===3)sc=sc.filter(x=>x!==r);else nb[ext.d]=null}}
   const jx=r=>r===me?-1:B.indexOf(r);
@@ -2177,16 +2177,20 @@ function buildPlay(h,pl){if(!pl||!G)return null;const B=G.bases,b=curBatter(),T=
   else{const t1=bat1T(b),gE=catchT!=null?Math.min(BL*0.96,BL*Math.max(0,Math.min(catchT,t1)-0.2)/Math.max(0.1,t1-0.2)):BL*0.96;p.bat={K:[[0,0],[0.2,0],[catchT!=null?Math.max(0.3,Math.min(catchT,t1)):t1,gE]],out:1}}
   let end=T+0.4;for(const r of p.R)if(r)end=Math.max(end,kfEnd(r.K));if(p.bat&&!p.bat.trot)end=Math.max(end,kfEnd(p.bat.K));
   // 송구: 외야수가 공을 잡으면 선행 주자가 향하는 베이스(없으면 타자 주자의 다음 베이스)로, 거리가 멀면 중계, 늦으면 커트
-  if(pl.kind==='hit'&&h.how==='IFH'&&h.ifThr!=null&&p.bat&&h.land&&!(h.ifStr>-0.3)){   // 내야안타: 송구했지만 타자가 먼저 1루를 밟음(끝까지 뻗어 겨우 막은 타구는 송구 포기)
+  if(pl.kind==='hit'&&h.how==='IFH'&&h.ifThr!=null&&p.bat&&h.land&&!(h.ifStr>-0.3)&&!pl.out){   // 내야안타: 송구했지만 타자가 먼저 1루를 밟음(끝까지 뻗어 겨우 막은 타구는 송구 포기)
     const L=[h.land[0],0,h.land[2]],cv=h.fielder==='1B'?'P':'1B',bag=[BASES[0][0]-0.5,0,BASES[0][2]-0.2],tB=kfEnd(p.bat.K),arrT=Math.max(h.ifThr,tB+0.15),dd=Math.hypot(L[0]-bag[0],L[2]-bag[2]),t0=Math.max(1.35,arrT-dd/BAL.ifThr),t1=t0+dd/BAL.ifThr;
     h.T=Math.max(0.9,t0-0.45);   // 느리게 굴러 온 타구: 잡자마자 던져도 한발 늦음
     p.legs=[{a:[L[0],1.2,L[2]],b:[bag[0],1.25,bag[2]],t0,t1,arc:Math.min(1.2,dd/20)}];p.P0=L;p.rel=t0;p.ifThrow=true;p.mv[cv]={to:bag,start:0.2,v:6.5,catchAt:t1};end=Math.max(end,t1+0.5)}
-  else if(pl.kind==='hit'&&h.how==='IFH'&&h.land){   // v9.0 1루 송구를 못 한 내야안타: 타자는 두고, 뛰는 주자가 있으면 앞선 주자 베이스로 일단 송구
-    const ld=p.R.map((r,i)=>r&&r.d!=null&&r.d>i?{i,d:r.d,t:kfEnd(r.K)}:null).filter(Boolean).sort((a,c)=>c.d-a.d)[0];
-    if(ld){const L=[h.land[0],0,h.land[2]],TB=ld.d>=3?HOME:BASES[ld.d],dv=[L[0]-TB[0],L[2]-TB[2]],dl=Math.hypot(dv[0],dv[1])||1,ux=dv[0]/dl,uz=dv[1]/dl,
+  else if(pl.kind==='hit'&&h.res!=='HR'&&!h.pick&&(h.how==='IFH'||h.trait)){   // 1루 송구를 못 한 안타(내야안타·암울타·바람의아들·배드볼 히터 등): 진루하는 주자가 있으면 앞선 주자 베이스로 송구(견제), 추가 진루 주루사는 그 송구로 잡음
+    const OF=!INFIELDERS.includes(h.fielder),src=h.land?[h.land[0],0,h.land[2]]:FP[h.fielder]?[FP[h.fielder][0],0,FP[h.fielder][2]]:null,
+      ld=pl.out?{i:pl.out.i,d:pl.out.d,t:kfEnd(p.R[pl.out.i].K)}:p.R.map((r,i)=>r&&r.d!=null&&r.d>i?{i,d:r.d,t:kfEnd(r.K)}:null).filter(Boolean).sort((a,c)=>c.d-a.d)[0];
+    if(src&&ld){const L=src,TB=ld.d>=3?HOME:BASES[ld.d],dv=[L[0]-TB[0],L[2]-TB[2]],dl=Math.hypot(dv[0],dv[1])||1,ux=dv[0]/dl,uz=dv[1]/dl,
         bag=ld.d>=3?[-0.5+ux*0.4,0,0.6+uz*0.4]:[TB[0]+ux*0.7,0,TB[2]+uz*0.7],cv=ld.d>=3?'C':ld.d===2?(h.fielder==='3B'?'SS':'3B'):(h.fielder==='SS'?'2B':'SS'),
-        dd=Math.hypot(L[0]-bag[0],L[2]-bag[2]),t0=Math.max(T+0.35,ld.t+0.12-dd/BAL.ifThr),t1=t0+dd/BAL.ifThr;   // 주자가 한발 먼저 닿음
-      p.legs=[{a:[L[0],1.2,L[2]],b:[bag[0],1.25,bag[2]],t0,t1,arc:Math.min(1.2,dd/20)}];p.P0=L;p.rel=t0;p.ifThrow=true;p.ifRunThr=true;if(cv!==h.fielder)p.mv[cv]={to:bag,start:0.2,v:6.5,catchAt:t1};end=Math.max(end,t1+0.5)}}
+        v=OF?BAL.thrV:BAL.ifThr,dd=Math.hypot(L[0]-bag[0],L[2]-bag[2]);let t0,t1;
+      if(pl.out){t0=T+(OF?0.45:0.35);t1=t0+dd/v;const R0=p.R[ld.i],need=t1+0.28-kfEnd(R0.K);if(need>0)for(let q=1;q<R0.K.length;q++)R0.K[q]=[R0.K[q][0]+need,R0.K[q][1]]}   // 송구가 먼저 닿아 태그 아웃
+      else{t0=Math.max(T+0.35,ld.t+0.12-dd/v);t1=t0+dd/v}   // 주자가 한발 먼저 닿음(세이프, 다른 주자는 묶임)
+      p.legs=[{a:[L[0],1.2,L[2]],b:[bag[0],1.25,bag[2]],t0,t1,arc:Math.min(OF?2.4:1.2,dd/(OF?12:20))}];p.P0=L;p.rel=t0;p.ifThrow=true;p.ifRunThr=true;p.trThr=h.how!=='IFH';
+      if(cv!==h.fielder)p.mv[cv]={to:bag,start:0.2,v:6.5,catchAt:t1,tag:!!pl.out};end=Math.max(end,t1+0.5)}}
   if(pl.kind==='err'&&(h.fum||h.te)&&h.land)try{end=Math.max(end,errRelay(p,h,pl))}catch(e){console.error(e)}   // v9.0 실책 뒤 공을 주워 송구
   const foThr=pl.kind==='fo'&&h.land&&!INFIELDERS.includes(h.fielder)&&pl.to.some((d,i)=>d!=null&&d>i);   // 외야 뜬공: 태그업하는 주자가 있을 때만 그 베이스로 송구(중계)
   if((pl.kind==='hit'&&h.pick&&h.res!=='HR')||foThr){const P0=foThr?[h.land[0],0,h.land[2]]:P(h.pick.r,h.th),rel=foThr?T+0.35:h.pick.t+0.3,arr=[];p.P0=P0;p.rel=rel;
@@ -2230,6 +2234,11 @@ function buildPlay(h,pl){if(!pl||!G)return null;const B=G.bases,b=curBatter(),T=
         if(Math.abs((h.th||0)-fth)<14){const q=P(r,h.th||0),dx=q[0]-f[0],dz=q[2]-f[2],dl=Math.hypot(dx,dz)||1,g=Math.min(1.6,dl);m.lunge={t0:Math.max(0.12,tPass-0.45),dx:dx/dl*g,dz:dz/dl*g};m.from=[f[0]+m.lunge.dx,0,f[2]+m.lunge.dz]}
         m.start=Math.max(m.start,tPass+(m.lunge?0.25:0))}}
     if(tgt===3&&cut==='3B'&&p.mv['3B'])p.mv.SS={to:[BASES[2][0]+0.7,0,BASES[2][2]-0.4],start:0.3,v:6.8};   // 3루수가 중계로 나가면 유격수가 3루 커버
+    if(held===cut&&!foThr&&pl.kind==='hit'){   // 중계맨이 공을 받은 뒤, 3루를 돌다 멈춘 주자 쪽으로 견제 송구(주자는 먼저 귀루해 세이프)
+      const lead=arr.filter(a=>a.d===2).sort((a,b2)=>b2.t-a.t)[0];   // 3루를 돌다 멈춘 주자
+      if(lead){const r2=route(lead.d,false),c0=p.legs[p.legs.length-1],from=[c0.b[0],0,c0.b[2]],dd=Math.hypot(from[0]-r2.cov[0],from[2]-r2.cov[2]),t0=Math.max(c0.t1+0.35,lead.t+0.1-dd/BAL.ifThr),t1=t0+dd/BAL.ifThr;
+        if(r2.cover!==cut){p.legs=p.legs.concat([{a:[from[0],1.3,from[2]],b:[r2.cov[0],1.25,r2.cov[2]],t0,t1,arc:Math.min(1.6,dd/14)}]);if(p.mv[cut])p.mv[cut].throwAt=t0;
+          p.mv[r2.cover]=Object.assign({},p.mv[r2.cover]||{},{to:r2.cov,start:0.3,v:r2.cover==='C'?5.5:6.8,catchAt:t1,tag:true});held=r2.cover;p.chk=true;end=Math.max(end,t1+0.5)}}}
     p.tgt=tgt;p.held=held;p.close=tgt===3&&held===cover&&arrL!=null&&Math.abs(lastT-arrL)<0.8;end=Math.max(end,lastT+0.5)}
   p.end=end+0.35;return p}
 // 중계 송구 중 공 위치
@@ -2499,25 +2508,45 @@ function aiManage(){if(MINOR)return;const ft=fieldTeam(),bt=batTeam(),k=G.inning
   const hk=G.inning+'|'+G.half,newHalf=ft._amH!==hk;ft._amH=hk;
   try{if(aiField())aiPitchMgr(ft,newHalf);if(aiField()&&newHalf)aiDefMgr(ft)}catch(e){console.error(e)}
   try{if(aiBatT())aiPHMgr(bt)}catch(e){console.error(e)}}
+// COM 투수 교체: 한계(투구 수·지침)는 그대로 두고, 여러 상황을 확률로 판단해 같은 상황에도 결과가 달라지게 한다.
+// 감독 성향(ft._mgr, 경기마다 -1 뚝심 ~ +1 빠른 교체)이 확률을 0.6~1.4배로 바꾼다. 교체 사유는 G._chg에 남김(측정용)
+function aiPitchTrack(ft,p,newHalf){const T=ft._amT&&ft._amT.p===p?ft._amT:(ft._amT={p,h:p.st.h,bb:p.st.bb+(p.st.hbp||0),o:p.st.outs,r:p.st.r,hs:0,bbi:0,hk:''});
+  const hk=G.inning+'|'+G.half;if(T.hk!==hk){T.hk=hk;T.hs=0;T.bbi=0}
+  const dh=p.st.h-T.h,dbb=p.st.bb+(p.st.hbp||0)-T.bb,dout=p.st.outs-T.o;if(dout>0)T.hs=0;else if(dh>0)T.hs+=dh;if(dbb>0){T.bbi+=dbb;T.hs=0}
+  T.h=p.st.h;T.bb=p.st.bb+(p.st.hbp||0);T.o=p.st.outs;T.r=p.st.r;return T}
 function aiPitchMgr(ft,newHalf){if(!ft.bullpen.length)return;
   const p=ft.pitcher,lim=pLimit(p),fat=fatigue(p),sp=p===ft.pitchLog[0],lead=leadOf(ft),N=G.innings,last=G.inning>=N,on=G.bases.filter(Boolean).length;
   const clIdx=ft.bullpen.findIndex(q=>q.cl&&aiCan(ft,q)),save=N>=6&&last&&lead>0&&lead<=3;
-  let go=false;
-  if(p.pc>=Math.min(lim*0.95,112))go=true;                             // 한계 투구 수(최대 112구)
-  else if(sp&&newHalf&&N>=6&&G.inning>=N-1&&p.pc>=95)go=true;            // 경기 후반 95구 넘은 선발
-  else if(fat>=0.6&&(on>0||newHalf))go=true;                            // 지쳤는데 주자가 있거나 새 이닝
-  else if(p.st.r>=(sp?5:3))go=true;                                     // 많이 맞음(선발 5점·구원 3점)
-  else if(sp&&p.st.r>=4&&fat>0.25)go=true;
-  else if(!sp&&newHalf&&p.st.outs>=3&&!(p.cl&&save)&&(lead>=-3||p.st.outs>=6||fat>0.3))go=true;   // 구원은 보통 1이닝씩(크게 지고 있으면 2이닝까지 끌고 감)
-  else if(!sp&&p.pc>=lim*0.8)go=true;
-  if(save&&newHalf&&!p.cl&&clIdx>=0&&!(sp&&fat<0.2))go=true;             // 마지막 이닝 3점 차 이내 리드: 마무리
-  else if(N>=6&&newHalf&&G.inning===N-1&&lead>0&&lead<=3&&sp&&fat>0.15)go=true; // 셋업 타이밍
+  if(ft._mgr==null)ft._mgr=R()*2-1;const bt=batTeam(),nx=bt.lineup[bt.idx],sta=1-p.pc/lim,T=aiPitchTrack(ft,p,newHalf),pr=x=>R()<Math.min(0.97,x*(1+0.4*ft._mgr));
+  const nxH=nx?(nx.hand==='S'?(p.hand==='L'?'R':'L'):handOK(nx.hand)?nx.hand:handGuess(nx)):'R',opp=!!nx&&nxH!==(p.hand==='L'?'L':'R');
+  const best=nx&&bt.lineup.every(x=>!x||x===nx||(x.contact+x.power)<=(nx.contact+nx.power)),tto=Math.floor((p._bfA||0)/9),close=Math.abs(lead)<=3,risp=!!(G.bases[1]||G.bases[2]);
+  const sameHandRP=ft.bullpen.some(q=>aiCan(ft,q)&&(q.hand==='L'?'L':'R')===nxH);
+  let go=false,why='';const pick=(c,w)=>{if(!go&&c){go=true;why=w}};
+  pick(p.pc>=Math.min(lim*0.95,112),'투구 수 한계');                                   // 한계 투구 수(최대 112구)
+  pick(sp&&newHalf&&N>=6&&G.inning>=N-1&&p.pc>=95,'후반 95구');                       // 경기 후반 95구 넘은 선발
+  pick(fat>=0.6&&(on>0||newHalf),'체력 소진');                                        // 지쳤는데 주자가 있거나 새 이닝
+  if(sp){pick(p.st.r>=6,'대량 실점');pick(p.st.r>=5&&pr(0.8),'5실점');pick(G.inning<=3&&p.st.r>=4&&pr(0.7),'초반 대량 실점');pick(p.st.r>=4&&fat>0.25&&pr(0.5),'4실점·지침')}
+  else{pick(p.st.r>=3,'구원 3실점');pick(p.st.r>=2&&lead<=0&&pr(0.35),'구원 2실점')}
+  pick(T.hs>=(sp?3:2)&&pr(sp?0.35:0.35),'연속 안타');                                    // 이번 이닝 연속 피안타
+  pick(T.bbi>=3&&pr(0.85),'볼넷 남발');pick(T.bbi>=2&&pr(sp?0.2:0.35),'제구 난조');         // 한 이닝 볼넷·사구
+  pick(sta<=0.6&&nx&&(bt.idx===3||best)&&(on>0||close)&&G.inning>=5&&pr(sp?0.18:0.3),'지친 채 4번 타자');   // 체력 60% 이하에서 4번·최고 타자
+  pick(sp&&tto>=2&&opp&&sameHandRP&&close&&on>0&&G.inning>=6&&pr(0.25),'세 번째 대결 반대손');       // 세 번째 상대인데 반대손 타자 → 같은 손 구원
+  pick(G.inning>=N-2&&lead>=1&&lead<=2&&risp&&(sp?fat>0.2:p._bfA>=2)&&pr(0.3),'후반 득점권 위기');
+  pick(!sp&&!newHalf&&(p._bfA||0)===1&&p.hand==='L'&&opp&&sameHandRP&&close&&G.inning>=6&&pr(0.2),'원포인트 종료');   // 좌완 원포인트: 좌타 처리 뒤 우타가 나오면 교체
+  if(!sp&&newHalf&&p.st.outs>=3&&!(p.cl&&save)){const long=p.st.outs<6&&fat<0.3&&p.pc<25&&!close&&R()<0.25;pick(!long&&(lead>=-3||p.st.outs>=6||fat>0.3),'1이닝 소화')}   // 구원은 보통 1이닝(점수 차가 크면 가끔 2이닝)
+  pick(!sp&&p.pc>=lim*0.8,'구원 투구 수');
+  if(save&&newHalf&&!p.cl&&clIdx>=0&&!(sp&&fat<0.2)){go=true;why='마무리'}            // 마지막 이닝 3점 차 이내 리드: 마무리
+  else pick(N>=6&&newHalf&&G.inning===N-1&&lead>0&&lead<=3&&sp&&fat>0.15,'셋업 타이밍');
   if(!go)return;
   let i=save&&clIdx>=0?clIdx:-1;
   if(i<0){let cand=ft.bullpen.map((q,j)=>[j,q]).filter(([j,q])=>aiCan(ft,q)&&!(q.cl&&!(G.inning>=N-1)&&ft.bullpen.length>1));   // 마무리는 아껴 둠
     if(cand.some(([j,q])=>spOK(ft,q)))cand=cand.filter(([j,q])=>spOK(ft,q));   // 선발은 총력전이 아니면 아껴 둠
-    const r=recPit(ft,true).filter(j=>cand.some(c=>c[0]===j));i=r.length?r[0]:cand.length?cand[0][0]:ft.bullpen.findIndex(q=>aiCan(ft,q))}
-  if(i>=0)subDo('P',i)}
+    let r=recPit(ft,true).filter(j=>cand.some(c=>c[0]===j));if(!r.length)r=cand.map(c=>c[0]);
+    const mt=r.filter(j=>(ft.bullpen[j].hand==='L'?'L':'R')===nxH);
+    if((why==='세 번째 대결 반대손'||why==='원포인트 종료'||R()<0.35)&&mt.length)r=mt;    // 다음 타자와 같은 손 투수(매치업)
+    if(r.length>1&&(lead<=-4||lead>=6))i=r[Math.max(0,r.length-1-Math.floor(R()*Math.min(2,r.length)))];   // 점수 차가 크면 추격조·패전조
+    else i=r.length>1&&R()<0.2?r[1]:r.length?r[0]:ft.bullpen.findIndex(q=>aiCan(ft,q))}
+  if(i>=0&&subDo('P',i)){(G._chg=G._chg||[]).push({w:why,inn:G.inning,sp:sp?1:0});if(G._chg.length>40)G._chg.shift()}}
 function aiDefMgr(ft){recDefOut(ft,true).forEach(i=>{const old=ft.lineup[i],r=recDef(ft,old,true);if(r.length)subDo('D',i,r[0])})}
 function aiPHMgr(bt){const N=G.innings,late=G.inning>=Math.max(1,N-2),lead=leadOf(bt);if(!late||lead<-3||lead>1||!bt.bench.length)return;
   if((bt._phN||0)>=2)return;const cur=bt.lineup[bt.idx];if(!cur||cur.special)return;
@@ -3274,7 +3303,7 @@ function boxModal(kind){modal(`<h3>${kind==='bat'?'타자 기록':'투수 기록
    el.querySelector('#cl').onclick=closeModal;el.querySelector('#sw').onclick=()=>boxModal(kind==='bat'?'pit':'bat')})}
 /* ===== 리드/승패/홀드/세이브 ===== */
 function leadOf(t){const o=t===G.home?G.away:G.home;return tot(t)-tot(o)}
-function enterPitcher(t,p){p._entInn=G?G.inning:1;p.entryLead=leadOf(t);p.blown=false;const o=t.pitcher;if(o&&o!==p&&(o._bfA||0)===1)t.bfOne=Math.min(3,(t.bfOne||0)+1);p._bfA=0;p._o0=p.st.outs}
+function enterPitcher(t,p){p._entInn=G?G.inning:1;p.entryLead=leadOf(t);p.entryOn=G&&G.bases?G.bases.filter(Boolean).length:0;p.blown=false;const o=t.pitcher;if(o&&o!==p&&(o._bfA||0)===1)t.bfOne=Math.min(3,(t.bfOne||0)+1);p._bfA=0;p._o0=p.st.outs}
 function bjOn(p){if(!G||!p)return false;const t=teamOfP(p);if(!t||t.pitcher!==p)return false;return(p._bfA||0)<1+[0,1,3,5][Math.min(3,t.bfOne||0)]}
 function decideGame(){const a=tot(G.away),h=tot(G.home);[G.away,G.home].forEach(t=>{t.pitcher.exitLead=leadOf(t);t.pitchLog.forEach(p=>p.dec='')});
   if(a===h||!G.goAhead)return;
@@ -3283,7 +3312,8 @@ function decideGame(){const a=tot(G.away),h=tot(G.home);[G.away,G.home].forEach(
   if(wp===W.pitchLog[0]&&wp.st.outs<qual&&W.pitchLog.length>1){wp=W.pitchLog.slice(1).reduce((m,p)=>p.st.outs>m.st.outs?p:m)}
   wp.dec='승';if(ga.loseP)ga.loseP.dec=ga.loseP.dec||'패';
   const fin=W.pitchLog[W.pitchLog.length-1];
-  if(fin!==wp&&!fin.blown&&fin.entryLead>0&&((fin.entryLead<=3&&fin.st.outs>=3)||fin.st.outs>=9))fin.dec='세';
+  // 세이브(KBO·MLB 규정): 승리투수가 아닌 마지막 투수가 리드를 지키고 끝냄 + (a) 3점 차 이내 등판 1아웃 이상 / (b) 동점 주자가 누상·타석·대기 타석일 때 등판 1아웃 이상 / (c) 3이닝 이상
+  {const outs=fin.st.outs-(fin._o0||0),tieOn=fin.entryLead<=(fin.entryOn||0)+2;if(fin!==wp&&!fin.blown&&fin.entryLead>0&&((outs>=1&&(fin.entryLead<=3||tieOn))||outs>=9))fin.dec='세'}
   [W,L].forEach(t=>t.pitchLog.forEach((p,i)=>{if(i===0||p.dec||p===t.pitchLog[t.pitchLog.length-1])return;
     if(p.entryLead>0&&p.entryLead<=3&&p.st.outs>=1&&p.exitLead>0&&!p.blown)p.dec='홀'}))}
 
@@ -3909,7 +3939,7 @@ const TRAIT_ENGINE={
   '라이징볼':{sym:'rise',role:'P',act:()=>false,always:true},   // v7.3 직구 계열 막판 상승 궤적, 최고구속 +5km/h
   '파이어볼러':{sym:'fire',role:'P',act:()=>!!(G&&(G.bases[1]||G.bases[2])),s:()=>10,ctl:()=>10}, // 득점권 위기: 직구 +5km/h, 제구·구위 +10
   '기분파':{sym:'mood',act:b=>!!b.moodUp,c:()=>10,p:()=>10},     // 직전 수비 이닝 무실점 → 다음 타석 컨·파 +10
-  '내야 사령관':{sym:'ss',act:b=>ifCmdOn(b)},                  // 유격수 출장: 수비 병살 +10%p, 본인 타격 병살 -15%p
+  '내야 사령관':{sym:'ss',act:b=>ifCmdOn(b)},                  // 유격수 출장: 수비 병살 +10%p, 본인 타격 병살 -15%p, 땅볼 포구 후 송구 0.12초 빠름(IFQ_T)
   '출루왕':{sym:'obp',act:()=>!!(G&&G.strikes>=2),c:()=>12},
   '가을사나이':{sym:'autumn',act:o=>!!G&&(psOn()||(isPitObj(o)?oppChamp(fieldTeam()):oppChamp(batTeam()))),c:b=>isPitObj(b)?0:au84(b.contact),p:b=>isPitObj(b)?0:au84(b.power),s:o=>isPitObj(o)?au84(o.stuff):0,ctl:o=>isPitObj(o)?au84(o.control):0}, // 상대가 역대 우승팀(가을야구 모드는 상대 무관): 타자 컨·파 ×1.3 / 투수 제구·구위·체력 ×1.3
   '통솔력':{sym:'lead',act:b=>!!b.leadUp,p:()=>7},                 // 포수 출장: 선발 체력 ×1.8·구원 ×1.2, 우리 투수가 직전 이닝 탈삼진 2개+ → 다음 타석 파워 +7
@@ -3996,6 +4026,7 @@ const kkSw=b=>b&&G&&hasTrait(b,'킹캉')?[1,1.3,1.5][Math.min(2,G.strikes||0)]:1
 const tkvW=b=>b&&G&&G.strikes>=2&&hasTrait(b,'택근브이')?1.08:1;   // 택근브이 2스트라이크 컨택(타이밍 창)
 const ifCmdOn=b=>!!b&&hasTrait(b,'내야 사령관')&&(b.pos==='SS'||b.pos==='3B'&&hasTrait(b,'킹캉'));   // 킹캉은 3루수로도 내야 사령관
 const ifCmdF=t=>!!t&&t.lineup.some(x=>x&&ifCmdOn(x));
+const IFQ_T=0.12;   // 내야 사령관: 땅볼 포구 후 송구까지 줄어드는 시간(초)
 const kmg1B=()=>!!G&&fieldTeam().lineup.some(x=>x&&x.pos==='1B'&&hasTrait(x,'국민거포'));
 const nexT=b=>{const n=nexN(b);return n<=0?0:n<=2?1:n-1};   // 1: ≤2명, 2: 3명, 3: 4명, 4: 5명
 const MS_RV={};function rvOf(n,rv){if(MS_RV[n]==null)MS_RV[n]=(Math.random()*2-1)*rv;return MS_RV[n]}
