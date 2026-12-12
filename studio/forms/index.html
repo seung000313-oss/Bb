@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>고유 폼 스튜디오</title>
-<meta name="claude:search" content="야구 게임 선수 카드의 고유 투구폼과 타격폼을 조정하는 스튜디오. 카드를 검색해 고르고 기본 폼과 조정안을 3D 모형으로 나란히 재생하며 관절 각도와 동작 타이밍 슬라이더를 움직인다. 각 슬라이더에 실제 야구와 게임에서의 기대 효과가 붙어 있고, 값을 GitHub 커밋 한 번으로 게임 데이터에 보낼 수 있다. 모션 편집기, 투구 분석실과 비슷하다.">
+<meta name="claude:search" content="야구 게임 선수 카드의 고유 투구폼과 타격폼을 조정하는 스튜디오. 카드를 검색해 고르고 기본 폼과 조정안을 3D 모형으로 나란히 재생하며 관절 각도와 동작 타이밍 슬라이더를 움직인다. 참고 투구 영상이나 GIF를 옆에 띄워 비교하고 자세 추정으로 조정값을 비슷하게 맞출 수 있다. 각 슬라이더에 실제 야구와 게임에서의 기대 효과가 붙어 있고, 값을 GitHub 커밋 한 번으로 게임 데이터에 보낼 수 있다. 모션 편집기, 투구 분석실과 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -148,7 +148,7 @@ pre{background:var(--bg2);border:1px solid var(--line);border-radius:10px;paddin
 <ol><li><b>게임에 보내기</b>를 누르면 GitHub 새 파일 화면이 내용이 채워진 채로 열린다.</li><li>화면 아래 <b>Commit changes</b>(변경 사항 커밋)를 누른다. 로그인만 되어 있으면 된다.</li><li>Actions ‘고유 폼 반영’이 자동으로 합치고, 게임은 몇 분 뒤 새로 접속할 때부터 바뀐 폼을 쓴다.</li></ol>
 <pre id="json"></pre>
 <div><b>보낸 기록</b> <span class="mut" style="font-size:13px">(이 브라우저에만 남는다. 커밋을 안 했으면 반영되지 않는다)</span><ul class="log" id="log"></ul></div>
-<p class="note">스튜디오에 들어 있는 게임 폼 값은 717a217 커밋 기준이다. 그 뒤에 보낸 값은 보낸 기록으로 보여 준다. ‘해당 연도만’을 끄면 같은 이름의 모든 카드(노멀·스페셜, 모든 연도)에 적용되고, 투구폼은 투수 카드에만, 타격폼은 타자 카드에만 들어간다. 같은 카드에 연도 설정과 이름 설정이 함께 있으면 연도 설정이 이긴다. 장발에이스('08 린스컴)는 고유 기술에 묶인 폼을 그대로 쓴다.</p>
+<p class="note">스튜디오에 들어 있는 게임 폼 값은 244c4c5 커밋 기준이다. 그 뒤에 보낸 값은 보낸 기록으로 보여 준다. ‘해당 연도만’을 끄면 같은 이름의 모든 카드(노멀·스페셜, 모든 연도)에 적용되고, 투구폼은 투수 카드에만, 타격폼은 타자 카드에만 들어간다. 같은 카드에 연도 설정과 이름 설정이 함께 있으면 연도 설정이 이긴다. 장발에이스('08 린스컴)는 고유 기술에 묶인 폼을 그대로 쓴다.</p>
 </div></section>
 
 <script>
@@ -493,7 +493,8 @@ async function getJ(urls){for(const u of urls){try{const r=await fetch(u,{cache:
  if(!effective(first,'p')){P=Object.assign(clone(FM_DEF.p),clone(JB_P));HIST=[];changed(true);$('msg').textContent='예시로 장발에이스 값을 넣어 두었다. ‘기본값’으로 지울 수 있다.'}
  requestAnimationFrame(tick)})();
 /* ---------- 참고 영상: 불러오기 · 재생 · 자세 추정(MediaPipe Pose) · 조정값 맞추기 ---------- */
-const MP_VER='1.4.0',MP_BASE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+MP_VER,MP_MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+// 기본은 CDN. 외부 요청이 막힌 곳(Claude 아티팩트)은 페이지 앞에서 FORM_MP_* 로 같은 파일의 자체 사본을 가리킨다
+const MP_VER='1.4.0',MP_BASE=window.FORM_MP_BASE||'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+MP_VER,MP_BUNDLE=window.FORM_MP_BUNDLE||MP_BASE+'/vision_bundle.mjs',MP_MODEL=window.FORM_MP_MODEL||'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',REF_NOLINK=!!window.FORM_NO_REMOTE,REF_ELSE=typeof window.FORM_POSE_ELSEWHERE==='string'&&/^https:\/\//.test(window.FORM_POSE_ELSEWHERE)?window.FORM_POSE_ELSEWHERE:null;
 const REF={gen:0,clip:null,raw:null,ana:null,manual:null,fitQ:null,fitType:null,speed:.25,sync:false,busy:false,ts:0,url:null};
 const rmsg=h=>{$('refMsg').innerHTML=h};
 const MAXF=300,MAXDIM=720;
@@ -527,7 +528,8 @@ async function refFromBlob(blob,name){if(blob.size>200e6){rmsg('<b>파일이 너
   REF.url=URL.createObjectURL(blob);REF.clip=videoClip(REF.url,true,false);mount(REF.clip.el,true);REF.clip.el.addEventListener('loadedmetadata',()=>{refUI();rmsg('영상을 불러왔다. 투구(타격) 장면이 2~8초 안에 들어오게 두고 ‘폼 분석’을 누른다.')},{once:true});
   REF.clip.el.addEventListener('error',()=>rmsg('<b>이 영상 형식은 브라우저가 재생하지 못한다.</b> mp4(H.264)나 GIF로 바꿔 올려 줘.'),{once:true})}
 async function refLoadUrl(){const s=$('refUrl').value.trim();if(!s)return;let u;try{u=new URL(s)}catch(e){rmsg('<b>링크 형식이 아니다.</b>');return}if(!/^https?:$/.test(u.protocol)){rmsg('<b>http·https 링크만 된다.</b>');return}
-  const id=ytId(u.href);if(id){refClear();const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0';f.title='참고 영상(YouTube)';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;
+  const id=ytId(u.href);if(REF_NOLINK){refClear();$('refBox').hidden=true;rmsg((id?'여기(Claude 아티팩트)서는 YouTube를 띄울 수 없다. <a href="'+esc('https://www.youtube.com/watch?v='+id)+'" target="_blank" rel="noopener">YouTube에서 열기</a>. ':'여기(Claude 아티팩트)서는 다른 사이트의 영상을 읽을 수 없다. ')+'투구 장면을 화면 녹화하거나 GIF로 저장해 ‘파일 선택’으로 올리면 분석된다.');return}
+  if(id){refClear();const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0';f.title='참고 영상(YouTube)';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;
     REF.clip={kind:'yt',el:f,an:false,pause(){}};mount(f,false);rmsg('YouTube는 옆에 띄워 보며 맞추는 것만 된다(사이트가 화면 읽기를 막는다). 자동 분석은 투구 장면을 화면 녹화하거나 GIF로 저장해 ‘파일 선택’으로 올린다.');return}
   if(/(^|\.)(instagram\.com|tiktok\.com|x\.com|twitter\.com|facebook\.com|naver\.com|afreecatv\.com|sooplive\.co\.kr|chzzk\.naver\.com)$/.test(u.hostname)){rmsg('<b>이 사이트 링크는 영상을 직접 읽을 수 없다.</b> 화면 녹화나 저장한 파일을 ‘파일 선택’으로 올려 줘.');return}
   rmsg('링크를 읽는 중…');try{const r=await fetch(u.href,{mode:'cors',credentials:'omit'});if(!r.ok)throw Error('HTTP '+r.status);const n=+r.headers.get('content-length')||0;if(n>200e6)throw Error('너무 큼');const b=await r.blob();
@@ -556,11 +558,11 @@ function refTick(now){const c=REF.clip;if(c&&c.tick)c.tick(now);if(c&&c.dur&&!c.
 requestAnimationFrame(refTick);
 /* 자세 추정 */
 let POSE=null;
-async function loadPose(){if(POSE)return POSE;const V=await import(MP_BASE+'/vision_bundle.mjs'),fs=await V.FilesetResolver.forVisionTasks(MP_BASE+'/wasm');
+async function loadPose(){if(POSE)return POSE;const V=await import(MP_BUNDLE),fs=await V.FilesetResolver.forVisionTasks(MP_BASE+'/wasm');
   const mk=dl=>V.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MP_MODEL,delegate:dl},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.4,minPosePresenceConfidence:.4,minTrackingConfidence:.4});
   try{POSE=await mk('GPU')}catch(e){POSE=await mk('CPU')}return POSE}
 const seekTo=(v,t)=>new Promise(r=>{if(Math.abs((v.currentTime||0)-t)<1e-4&&v.readyState>=2){r();return}let done=false;const f=()=>{if(done)return;done=true;v.removeEventListener('seeked',f);r()};v.addEventListener('seeked',f);v.currentTime=t;setTimeout(f,4000)});
-async function refDetect(){const c=REF.clip;if(!c||!c.an||REF.busy)return;REF.busy=true;$('refGo').setAttribute('aria-disabled','true');c.pause();refUI();
+async function refDetect(){const c=REF.clip;if(!c||!c.an||REF.busy)return;if(REF_ELSE){rmsg('여기(Claude 아티팩트)서는 자세 추정 모델을 받을 수 없어 자동 분석이 안 된다. <a href="'+esc(REF_ELSE)+'" target="_blank" rel="noopener">GitHub 스튜디오</a>에서 같은 파일을 올리면 분석된다. 여기서는 영상을 옆에 두고 슬라이더로 맞춘다.');return}REF.busy=true;$('refGo').setAttribute('aria-disabled','true');c.pause();refUI();
   try{rmsg('자세 추정 모델을 받는 중…(처음 한 번, 약 10MB)');const pose=await loadPose();const raw=[],work=document.createElement('canvas'),wg=work.getContext('2d',{willReadFrequently:false});let times;
     if(c.kind==='frames')times=c.ts.slice(0,MAXF);else{const d=c.dur;if(!d){rmsg('<b>영상 길이를 읽지 못했다.</b>');return}let a=0,b=d;if(d>8){a=Math.max(0,Math.min(d-8,c.t-5));b=a+8}times=[];for(let t=a;t<=b+1e-6&&times.length<MAXF;t+=1/30)times.push(t)}
     for(let i=0;i<times.length;i++){const t=times[i];let src;if(c.kind==='frames'){src=c.bms[i]}else{await seekTo(c.el,t);src=c.el}
