@@ -9,7 +9,8 @@
     "security:scan": "node tools/security-scan.cjs",
     "test:security": "node --test tools/security.test.cjs",
     "test:rules": "node tools/test-firestore-rules.cjs",
-    "test:share": "node tools/test-share.cjs"
+    "test:share": "node tools/test-share.cjs",
+    "test:forms": "node tools/test-form-ref.cjs"
   },
   "engines": {"node": ">=22"}
 }

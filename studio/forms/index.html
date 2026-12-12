@@ -72,6 +72,38 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 </div></section>
 
 <style>
+.refin{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.refin input[type=url]{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:0 14px;font-size:16px}
+@media(max-width:600px){.refin{grid-template-columns:1fr 1fr}.refin input[type=url]{grid-column:1/-1}}
+.refbox{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px 22px;margin-top:14px;align-items:start}
+.refbox[hidden]{display:none}@media(max-width:860px){.refbox{grid-template-columns:1fr}}
+.refv{position:relative;background:#000;border:1px solid var(--line);border-radius:14px;overflow:hidden;aspect-ratio:16/10;max-height:62vh}
+.refv video,.refv>canvas,.refv img,.refv iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border:0}
+.refv .ov{pointer-events:none}
+.refbox .bar{margin-top:8px}.reftl{flex:1 1 200px}.reftl input{width:100%;accent-color:var(--gold);height:30px}
+.refside .acts{margin:0 0 10px}.refmsg{font-size:14.5px;color:var(--mut);margin:0 0 10px;min-height:1.5em}.refmsg b{color:var(--ink)}
+.refbox [hidden]{display:none!important}
+.btn.on{border-color:var(--gold);color:var(--gold)}
+.reftab td.n{white-space:nowrap}
+</style>
+<section class="band" style="padding-top:4px"><div class="wrap">
+<h2>참고 영상으로 맞추기</h2>
+<p class="mut" style="margin:0 0 10px;font-size:14.5px">따라 하고 싶은 투구·타격 영상을 넣고 ‘폼 분석’을 누르면, 영상 속 관절을 잡아 위 조정 값을 비슷하게 맞춘다. 그다음 슬라이더로 다듬으면 된다. YouTube 링크는 옆에 띄워 보며 맞추는 것만 되고, 자동 분석은 영상·GIF 파일이나 mp4·gif 직접 링크에서 된다(휴대폰으로 투구 장면만 화면 녹화해 올리면 편하다). 영상은 이 브라우저 안에서만 처리하고 어디에도 올리지 않는다.</p>
+<div class="refin"><input type="url" id="refUrl" placeholder="영상 링크 (YouTube, mp4, gif)" aria-label="참고 영상 링크" autocomplete="off"><button class="btn" id="refLoad">불러오기</button><label class="btn" for="refFile" style="cursor:pointer">파일 선택</label><input type="file" id="refFile" accept="video/*,image/gif" hidden></div>
+<div class="refbox" id="refBox" hidden>
+<div><div class="refv" id="refV"></div>
+<div class="bar" id="refBar"><button class="play" id="refPlay" aria-label="참고 영상 재생/일시정지">▶</button><div class="seg" id="refSpd"><button data-v="1">1×</button><button data-v=".5">0.5×</button><button data-v=".25" aria-pressed="true">0.25×</button><button data-v=".1">0.1×</button></div>
+<div class="seg"><button id="refPrev" aria-label="이전 프레임">◀ 1</button><button id="refNext" aria-label="다음 프레임">1 ▶</button></div>
+<div class="reftl"><input type="range" id="refT" min="0" max="1" step="0.001" value="0" aria-label="참고 영상 시점"></div></div></div>
+<div class="refside">
+<div class="acts" id="refActs"><button class="btn pri" id="refGo">폼 분석</button><button class="btn" id="refMark">지금 화면을 릴리스로</button><button class="btn" id="refSync" aria-pressed="false">3D 같이 보기</button><button class="btn gh" id="refApply" aria-disabled="true">분석값 적용</button></div>
+<p class="refmsg" id="refMsg" aria-live="polite"></p>
+<table class="stack reftab" id="refTab" hidden><thead><tr><th>측정값</th><th>영상</th><th>맞춘 조정안</th><th>차이</th></tr></thead><tbody id="refRows"></tbody></table>
+<p class="note" id="refNote" hidden>옆(1루·3루 쪽)에서 찍은 영상이 가장 정확하다. 뒤나 앞에서 찍으면 보폭·앞뒤 기울기는 깊이를 짐작한 값이라 오차가 크다. 배트 각도는 영상에서 잡지 못해 그대로 둔다. 릴리스(타격은 컨택) 시점이 어긋나 보이면 그 장면에 멈춘 뒤 ‘지금 화면을 릴리스로’를 누른다.</p>
+</div></div>
+</div></section>
+
+<style>
 .tune{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px 22px}
 .tune fieldset{border:1px solid var(--line);border-radius:12px;padding:8px 14px 10px;margin:0;background:var(--bg2)}
 .tune legend{font-weight:900;padding:0 6px;font-size:17px}
@@ -116,7 +148,7 @@ pre{background:var(--bg2);border:1px solid var(--line);border-radius:10px;paddin
 <ol><li><b>게임에 보내기</b>를 누르면 GitHub 새 파일 화면이 내용이 채워진 채로 열린다.</li><li>화면 아래 <b>Commit changes</b>(변경 사항 커밋)를 누른다. 로그인만 되어 있으면 된다.</li><li>Actions ‘고유 폼 반영’이 자동으로 합치고, 게임은 몇 분 뒤 새로 접속할 때부터 바뀐 폼을 쓴다.</li></ol>
 <pre id="json"></pre>
 <div><b>보낸 기록</b> <span class="mut" style="font-size:13px">(이 브라우저에만 남는다. 커밋을 안 했으면 반영되지 않는다)</span><ul class="log" id="log"></ul></div>
-<p class="note">스튜디오에 들어 있는 게임 폼 값은 2f016e5 커밋 기준이다. 그 뒤에 보낸 값은 보낸 기록으로 보여 준다. ‘해당 연도만’을 끄면 같은 이름의 모든 카드(노멀·스페셜, 모든 연도)에 적용되고, 투구폼은 투수 카드에만, 타격폼은 타자 카드에만 들어간다. 같은 카드에 연도 설정과 이름 설정이 함께 있으면 연도 설정이 이긴다. 장발에이스('08 린스컴)는 고유 기술에 묶인 폼을 그대로 쓴다.</p>
+<p class="note">스튜디오에 들어 있는 게임 폼 값은 717a217 커밋 기준이다. 그 뒤에 보낸 값은 보낸 기록으로 보여 준다. ‘해당 연도만’을 끄면 같은 이름의 모든 카드(노멀·스페셜, 모든 연도)에 적용되고, 투구폼은 투수 카드에만, 타격폼은 타자 카드에만 들어간다. 같은 카드에 연도 설정과 이름 설정이 함께 있으면 연도 설정이 이긴다. 장발에이스('08 린스컴)는 고유 기술에 묶인 폼을 그대로 쓴다.</p>
 </div></section>
 
 <script>
@@ -318,7 +350,7 @@ function pick(c){card=c;type=c.t==='P'?'p':'b';swHand=c.hand==='L'?'L':'R';const
   $('chip').innerHTML=`<b>${esc(c.name)}</b><span class="tag">${esc(c.team)}</span><span class="tag">${type==='p'?'투구폼 · '+ARM[c.arm]:'타격폼'}</span><span class="tag">${c.hand==='L'?'좌':c.hand==='S'?'양':'우'}${type==='p'?'투':'타'}</span>${c.special?'<span class="tag on">스페셜</span>':''}${e&&e.form?`<span class="tag on">${e.src}</span>`:''}`;
   $('sw').hidden=!(type==='b'&&c.hand==='S');for(const b of $('sw').children)b.setAttribute('aria-pressed',b.dataset.v===swHand);
   $('ex').hidden=type!=='p';$('tuneH').textContent=type==='p'?'투구폼 조정':'타격폼 조정';
-  setRange();buildTune();changed(true);scopeText()}
+  setRange();buildTune();changed(true);scopeText();refCard()}
 /* ---------- 포즈 ---------- */
 const hand=()=>type==='p'?(card&&card.hand==='L'?'L':'R'):(card&&card.hand==='S'?swHand:card&&card.hand==='L'?'L':'R');
 const kind=()=>card?card.arm:'over';
@@ -460,6 +492,156 @@ async function getJ(urls){for(const u of urls){try{const r=await fetch(u,{cache:
  const first=CARDS.find(c=>c.name==="'19 배영수"&&c.t==='P')||CARDS.find(c=>c.t==='P');pick(first);
  if(!effective(first,'p')){P=Object.assign(clone(FM_DEF.p),clone(JB_P));HIST=[];changed(true);$('msg').textContent='예시로 장발에이스 값을 넣어 두었다. ‘기본값’으로 지울 수 있다.'}
  requestAnimationFrame(tick)})();
+/* ---------- 참고 영상: 불러오기 · 재생 · 자세 추정(MediaPipe Pose) · 조정값 맞추기 ---------- */
+const MP_VER='1.4.0',MP_BASE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+MP_VER,MP_MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+const REF={gen:0,clip:null,raw:null,ana:null,manual:null,fitQ:null,fitType:null,speed:.25,sync:false,busy:false,ts:0,url:null};
+const rmsg=h=>{$('refMsg').innerHTML=h};
+const MAXF=300,MAXDIM=720;
+/* 재생 */
+function refClear(){const c=REF.clip;if(c){c.pause&&c.pause();if(c.bms)for(const b of c.bms)b.close&&b.close()}if(REF.url){URL.revokeObjectURL(REF.url);REF.url=null}
+  REF.gen++;REF.clip=null;REF.raw=null;REF.ana=null;REF.manual=null;REF.fitQ=null;$('refV').innerHTML='';$('refTab').hidden=true;$('refNote').hidden=true;$('refApply').setAttribute('aria-disabled','true');refSyncSet(false)}
+function overlay(){const c=document.createElement('canvas');c.className='ov';return c}
+function mount(el,analyzable){const v=$('refV');v.innerHTML='';v.appendChild(el);if(analyzable){REF.ov=overlay();v.appendChild(REF.ov)}else REF.ov=null;$('refBox').hidden=false;
+  for(const id of['refGo','refMark','refSync'])$(id).hidden=!analyzable;$('refApply').hidden=!analyzable;$('refBar').hidden=!(REF.clip&&REF.clip.step)}
+function videoClip(src,analyzable,cors){const v=document.createElement('video');v.playsInline=true;v.muted=true;v.loop=true;v.preload='auto';if(cors)v.crossOrigin='anonymous';v.src=src;
+  return{kind:'video',el:v,an:analyzable,get t(){return v.currentTime||0},set t(x){if(isFinite(x))v.currentTime=Math.max(0,Math.min(x,(v.duration||0)))},get dur(){return isFinite(v.duration)?v.duration:0},
+    play(){v.playbackRate=REF.speed;v.play().catch(()=>{})},pause(){v.pause()},get paused(){return v.paused},step(d){v.pause();this.t=this.t+d/30},tick(){}}}
+function frameClip(bms,ts){const c=document.createElement('canvas');c.width=bms[0].width;c.height=bms[0].height;const g=c.getContext('2d');let t=0,pl=false,last=0;
+  const dur=ts[ts.length-1]+Math.max(.02,ts.length>1?ts[ts.length-1]-ts[ts.length-2]:.1),idx=x=>{let lo=0,hi=ts.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(ts[m]<=x)lo=m;else hi=m-1}return lo},show=()=>{g.clearRect(0,0,c.width,c.height);g.drawImage(bms[idx(t)],0,0)};show();
+  return{kind:'frames',el:c,an:true,bms,ts,get t(){return t},set t(x){t=Math.max(0,Math.min(x,dur-1e-6));show()},dur,play(){pl=true;last=performance.now()},pause(){pl=false},get paused(){return!pl},
+    step(d){pl=false;t=ts[Math.max(0,Math.min(ts.length-1,idx(t)+d))];show()},tick(now){if(!pl)return;t+=(now-last)/1000*REF.speed;last=now;if(t>=dur)t=0;show()}}}
+async function gifFrames(buf){const out=[],ts=[];let acc=0;const fit=(w,h)=>{const k=Math.min(1,MAXDIM/Math.max(w,h));return{resizeWidth:Math.max(1,Math.round(w*k)),resizeHeight:Math.max(1,Math.round(h*k))}};
+  if(typeof ImageDecoder==='function'){try{const d=new ImageDecoder({data:buf,type:'image/gif'});await d.tracks.ready;const n=Math.min(MAXF,d.tracks.selectedTrack.frameCount);
+    for(let i=0;i<n;i++){const{image}=await d.decode({frameIndex:i});const du=(image.duration||0)/1e6;out.push(await createImageBitmap(image,fit(image.displayWidth,image.displayHeight)));ts.push(acc);acc+=du>=.02?du:.1;image.close()}d.close();if(out.length)return{bms:out,ts}}catch(e){for(const b of out)b.close();out.length=0;ts.length=0;acc=0}}
+  const G=await import('https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm'),gif=G.parseGIF(buf),fr=G.decompressFrames(gif,true).slice(0,MAXF),W=gif.lsd.width,H=gif.lsd.height;
+  if(!W||!H||W*H>16e6)throw Error('GIF 크기를 읽지 못함');const full=new OffscreenCanvas(W,H),fg=full.getContext('2d'),pc=new OffscreenCanvas(1,1),pg=pc.getContext('2d');let prev=null;
+  for(const f of fr){const{left,top,width,height}=f.dims;if(prev)fg.putImageData(prev,0,0);prev=null;if(f.disposalType===3)prev=fg.getImageData(0,0,W,H);
+    pc.width=width;pc.height=height;pg.putImageData(new ImageData(f.patch,width,height),0,0);fg.drawImage(pc,left,top);out.push(await createImageBitmap(full,fit(W,H)));ts.push(acc);acc+=f.delay>=20?f.delay/1000:.1;
+    if(f.disposalType===2)fg.clearRect(left,top,width,height)}
+  return{bms:out,ts}}
+const ytId=u=>{try{const x=new URL(u),h=x.hostname.replace(/^www\.|^m\./,'');let id=null;if(h==='youtu.be')id=x.pathname.slice(1);else if(/(^|\.)youtube\.com$/.test(h))id=x.searchParams.get('v')||(x.pathname.match(/^\/(shorts|embed|live)\/([^/?#]+)/)||[])[2];return id&&/^[\w-]{11}$/.test(id)?id:null}catch(e){return null}};
+async function refFromBlob(blob,name){if(blob.size>200e6){rmsg('<b>파일이 너무 크다(200MB 초과).</b> 투구 장면만 잘라서 올려 줘.');return}
+  refClear();const isGif=/gif/i.test(blob.type)||/\.gif$/i.test(name||'');
+  if(isGif){if(blob.size>50e6){rmsg('<b>GIF가 너무 크다(50MB 초과).</b>');return}rmsg('GIF 프레임을 읽는 중…');try{const{bms,ts}=await gifFrames(await blob.arrayBuffer());if(bms.length<2)throw Error('프레임이 1장뿐');REF.clip=frameClip(bms,ts);mount(REF.clip.el,true);rmsg(`GIF ${bms.length}프레임을 불러왔다. ‘폼 분석’을 누른다.`)}
+    catch(e){rmsg('<b>GIF를 읽지 못했다.</b> '+esc(e.message||e))}refUI();return}
+  REF.url=URL.createObjectURL(blob);REF.clip=videoClip(REF.url,true,false);mount(REF.clip.el,true);REF.clip.el.addEventListener('loadedmetadata',()=>{refUI();rmsg('영상을 불러왔다. 투구(타격) 장면이 2~8초 안에 들어오게 두고 ‘폼 분석’을 누른다.')},{once:true});
+  REF.clip.el.addEventListener('error',()=>rmsg('<b>이 영상 형식은 브라우저가 재생하지 못한다.</b> mp4(H.264)나 GIF로 바꿔 올려 줘.'),{once:true})}
+async function refLoadUrl(){const s=$('refUrl').value.trim();if(!s)return;let u;try{u=new URL(s)}catch(e){rmsg('<b>링크 형식이 아니다.</b>');return}if(!/^https?:$/.test(u.protocol)){rmsg('<b>http·https 링크만 된다.</b>');return}
+  const id=ytId(u.href);if(id){refClear();const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0';f.title='참고 영상(YouTube)';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;
+    REF.clip={kind:'yt',el:f,an:false,pause(){}};mount(f,false);rmsg('YouTube는 옆에 띄워 보며 맞추는 것만 된다(사이트가 화면 읽기를 막는다). 자동 분석은 투구 장면을 화면 녹화하거나 GIF로 저장해 ‘파일 선택’으로 올린다.');return}
+  if(/(^|\.)(instagram\.com|tiktok\.com|x\.com|twitter\.com|facebook\.com|naver\.com|afreecatv\.com|sooplive\.co\.kr|chzzk\.naver\.com)$/.test(u.hostname)){rmsg('<b>이 사이트 링크는 영상을 직접 읽을 수 없다.</b> 화면 녹화나 저장한 파일을 ‘파일 선택’으로 올려 줘.');return}
+  rmsg('링크를 읽는 중…');try{const r=await fetch(u.href,{mode:'cors',credentials:'omit'});if(!r.ok)throw Error('HTTP '+r.status);const n=+r.headers.get('content-length')||0;if(n>200e6)throw Error('너무 큼');const b=await r.blob();
+    if(!/^(video|image\/gif)/.test(b.type)&&!/\.(mp4|webm|mov|m4v|gif)(\?|$)/i.test(u.pathname))throw Error('영상이 아님');await refFromBlob(b,u.pathname);return}
+  catch(e){refClear();const gif=/\.gif(\?|$)/i.test(u.pathname),el=document.createElement(gif?'img':'video');if(gif){el.src=u.href;el.alt='참고 GIF';REF.clip={kind:'img',el,an:false,pause(){}}}else{REF.clip=videoClip(u.href,false,false);el.remove()}
+    mount(REF.clip.el,false);refUI();rmsg('<b>보기만 된다.</b> 이 링크는 다른 사이트가 읽기를 막아 자동 분석을 못 한다. 파일로 저장해 ‘파일 선택’으로 올리면 분석된다.')}}
+$('refLoad').addEventListener('click',refLoadUrl);$('refUrl').addEventListener('keydown',e=>{if(e.key==='Enter')refLoadUrl()});
+$('refFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)refFromBlob(f,f.name);e.target.value=''});
+function refUI(){const c=REF.clip;$('refPlay').textContent=c&&c.paused===false?'❚❚':'▶';if(c&&c.dur){$('refT').max=c.dur;$('refT').value=c.t}}
+$('refPlay').addEventListener('click',()=>{const c=REF.clip;if(!c||!c.play)return;c.paused?c.play():c.pause();refUI()});
+$('refSpd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $('refSpd').children)x.setAttribute('aria-pressed',x===b);REF.speed=+b.dataset.v;if(REF.clip&&REF.clip.kind==='video')REF.clip.el.playbackRate=REF.speed});
+$('refPrev').addEventListener('click',()=>{REF.clip&&REF.clip.step&&REF.clip.step(-1);refUI()});$('refNext').addEventListener('click',()=>{REF.clip&&REF.clip.step&&REF.clip.step(1);refUI()});
+$('refT').addEventListener('input',e=>{const c=REF.clip;if(!c||!('t'in c))return;c.pause();c.t=+e.target.value;refUI()});
+function refSyncSet(on){REF.sync=!!on&&!!REF.ana;$('refSync').setAttribute('aria-pressed',REF.sync);$('refSync').classList.toggle('on',REF.sync);if(REF.sync)setPlay(false)}
+$('refSync').addEventListener('click',()=>{if(!REF.ana){rmsg('먼저 ‘폼 분석’을 누른다.');return}refSyncSet(!REF.sync)});
+/* 관절 겹쳐 그리기 */
+const MPB=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+function refDraw(){const c=REF.clip,ov=REF.ov;if(!c||!ov)return;const box=$('refV').getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(ov.width!==Math.round(box.width*d)){ov.width=Math.round(box.width*d);ov.height=Math.round(box.height*d)}
+  const g=ov.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,box.width,box.height);const raw=REF.raw;if(!raw||!raw.length)return;
+  const sw=c.kind==='video'?c.el.videoWidth:c.el.width,sh=c.kind==='video'?c.el.videoHeight:c.el.height;if(!sw||!sh)return;const k=Math.min(box.width/sw,box.height/sh),ox=(box.width-sw*k)/2,oy=(box.height-sh*k)/2;
+  let best=null,bd=1e9;for(const f of raw){const dd=Math.abs(f.t-c.t);if(dd<bd){bd=dd;best=f}}if(!best||bd>.1||!best.n)return;const P2=best.n.map(p=>[ox+p[0]*sw*k,oy+p[1]*sh*k]);
+  const A=REF.ana&&REF.ana.side,hi=A?(A==='R'?[12,14,16,24,26,28]:[11,13,15,23,25,27]):[];g.lineWidth=3;g.lineCap='round';
+  for(const[a,b]of MPB){g.strokeStyle=hi.includes(a)&&hi.includes(b)?'#e8b84a':'#7fe0a6';g.beginPath();g.moveTo(P2[a][0],P2[a][1]);g.lineTo(P2[b][0],P2[b][1]);g.stroke()}
+  if(REF.ana){const tr=REF.ana.t0,dt=c.t-tr;g.font='700 13px "Noto Sans KR",sans-serif';const s=(type==='p'?'릴리스':'컨택')+' '+(Math.abs(dt)<.017?'지금':(dt>0?'+':'−')+Math.abs(dt).toFixed(2)+'초');const w=g.measureText(s).width+18;g.fillStyle='rgba(13,20,40,.75)';g.beginPath();g.roundRect(8,8,w,24,12);g.fill();g.fillStyle='#e8b84a';g.fillText(s,17,25)}}
+function refTick(now){const c=REF.clip;if(c&&c.tick)c.tick(now);if(c&&c.dur&&!c.paused){$('refT').value=c.t}if(c&&REF.sync&&REF.ana&&card){const[a,b]=RANGE[type];st.T=Math.max(a,Math.min(b,c.t-REF.ana.t0));out();draw()}refDraw();requestAnimationFrame(refTick)}
+requestAnimationFrame(refTick);
+/* 자세 추정 */
+let POSE=null;
+async function loadPose(){if(POSE)return POSE;const V=await import(MP_BASE+'/vision_bundle.mjs'),fs=await V.FilesetResolver.forVisionTasks(MP_BASE+'/wasm');
+  const mk=dl=>V.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MP_MODEL,delegate:dl},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.4,minPosePresenceConfidence:.4,minTrackingConfidence:.4});
+  try{POSE=await mk('GPU')}catch(e){POSE=await mk('CPU')}return POSE}
+const seekTo=(v,t)=>new Promise(r=>{if(Math.abs((v.currentTime||0)-t)<1e-4&&v.readyState>=2){r();return}let done=false;const f=()=>{if(done)return;done=true;v.removeEventListener('seeked',f);r()};v.addEventListener('seeked',f);v.currentTime=t;setTimeout(f,4000)});
+async function refDetect(){const c=REF.clip;if(!c||!c.an||REF.busy)return;REF.busy=true;$('refGo').setAttribute('aria-disabled','true');c.pause();refUI();
+  try{rmsg('자세 추정 모델을 받는 중…(처음 한 번, 약 10MB)');const pose=await loadPose();const raw=[],work=document.createElement('canvas'),wg=work.getContext('2d',{willReadFrequently:false});let times;
+    if(c.kind==='frames')times=c.ts.slice(0,MAXF);else{const d=c.dur;if(!d){rmsg('<b>영상 길이를 읽지 못했다.</b>');return}let a=0,b=d;if(d>8){a=Math.max(0,Math.min(d-8,c.t-5));b=a+8}times=[];for(let t=a;t<=b+1e-6&&times.length<MAXF;t+=1/30)times.push(t)}
+    for(let i=0;i<times.length;i++){const t=times[i];let src;if(c.kind==='frames'){src=c.bms[i]}else{await seekTo(c.el,t);src=c.el}
+      const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height,k=Math.min(1,MAXDIM/Math.max(sw,sh));work.width=Math.max(1,Math.round(sw*k));work.height=Math.max(1,Math.round(sh*k));wg.drawImage(src,0,0,work.width,work.height);
+      REF.ts+=34;const r=pose.detectForVideo(work,REF.ts),w=r&&r.worldLandmarks&&r.worldLandmarks[0],n=r&&r.landmarks&&r.landmarks[0];
+      raw.push({t,w:w&&w.length===33?w.map(p=>[p.x,p.y,p.z]):null,n:n&&n.length===33?n.map(p=>[p.x,p.y]):null});
+      if(i%3===0){rmsg(`관절을 찾는 중… ${i+1}/${times.length}`);await new Promise(r=>setTimeout(r,0))}}
+    REF.raw=raw;REF.manual=null;await refFit()}
+  catch(e){rmsg('<b>자세 추정을 시작하지 못했다.</b> 인터넷 연결이나 브라우저(WebGL·WebAssembly 지원)를 확인해 줘. '+esc(e.message||e))}
+  finally{REF.busy=false;$('refGo').setAttribute('aria-disabled','false')}}
+$('refGo').addEventListener('click',refDetect);
+$('refMark').addEventListener('click',()=>{const c=REF.clip;if(!REF.raw){rmsg('먼저 ‘폼 분석’을 누른다.');return}c.pause();REF.manual=c.t;refFit()});
+$('refApply').addEventListener('click',()=>{if(!REF.fitQ||REF.fitType!==type)return;HIST.push(clone(P));const keep=type==='b'?P.batAng:null;P=Object.assign(clone(FM_DEF[type]),clone(REF.fitQ));if(type==='b')P.batAng=keep;changed();rmsg('조정 값에 넣었다. 아래 슬라이더로 다듬고 ‘게임에 보내기’로 보낸다. ‘되돌리기’로 이전 값으로 돌아간다.')});
+/* 공통 골격: 모형(J)과 영상(MediaPipe) 모두 같은 키로 맞춘다. A = 던지는 팔(타자는 뒷발) 쪽, O = 반대쪽(앞발) */
+const vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vlen=a=>Math.hypot(a[0],a[1],a[2]),vmid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],vdot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const vnorm=a=>{const l=vlen(a)||1;return[a[0]/l,a[1]/l,a[2]/l]},vcross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function skJ(J,A){const O=A==='L'?'R':'L',s=A==='L'?1:-1,f=p=>[p[0]*s,p[1],p[2]];return{neck:f(vmid(J.shL,J.shR)),pel:f(vmid(J.hipL,J.hipR)),shA:f(J['sh'+A]),haA:f(J['ha'+A]),haO:f(J['ha'+O]),hipA:f(J['hip'+A]),hipO:f(J['hip'+O]),knA:f(J['kn'+A]),knO:f(J['kn'+O]),anA:f(J['an'+A]),anO:f(J['an'+O])}}
+const MPI={L:{sh:11,el:13,ha:15,hip:23,kn:25,an:27},R:{sh:12,el:14,ha:16,hip:24,kn:26,an:28}};
+function skW(w,A){const a=MPI[A],o=MPI[A==='L'?'R':'L'];return{neck:vmid(w[11],w[12]),pel:vmid(w[23],w[24]),shA:w[a.sh],haA:w[a.ha],haO:w[o.ha],hipA:w[a.hip],hipO:w[o.hip],knA:w[a.kn],knO:w[o.kn],anA:w[a.an],anO:w[o.an]}}
+const chainH=s=>vlen(vsub(s.neck,s.pel))+(vlen(vsub(s.hipA,s.knA))+vlen(vsub(s.knA,s.anA))+vlen(vsub(s.hipO,s.knO))+vlen(vsub(s.knO,s.anO)))/2;
+const med=a=>{const b=a.filter(isFinite).sort((x,y)=>x-y);return b.length?b[b.length>>1]:NaN};
+// 속도가 가장 빠른 시점(포물선으로 프레임 사이까지 보정). ts=시각, ps=위치
+function peak(ts,ps,lo,hi){const n=ts.length,v=new Array(n).fill(-1);for(let i=1;i<n-1;i++)if(ts[i]>=lo&&ts[i]<=hi)v[i]=vlen(vsub(ps[i+1],ps[i-1]))/Math.max(1e-3,ts[i+1]-ts[i-1]);let bi=-1;for(let i=1;i<n-1;i++)if(v[i]>(bi<0?-1:v[bi]))bi=i;if(bi<0)return null;
+  let t=ts[bi];if(bi>1&&bi<n-2&&v[bi-1]>=0&&v[bi+1]>=0){const a=v[bi-1],b=v[bi],c=v[bi+1],den=a-2*b+c;if(den<0){const o=Math.max(-.5,Math.min(.5,.5*(a-c)/den));t=o>=0?ts[bi]+o*(ts[bi+1]-ts[bi]):ts[bi]+o*(ts[bi]-ts[bi-1])}}return{t,i:bi,v:v[bi]}}
+const speedPeak=(seq,get,lo,hi)=>{const r=peak(seq.map(f=>f.t),seq.map(f=>get(f.s)),lo,hi);return r&&r.t};
+function at(seq,t){let i=0;while(i<seq.length-2&&seq[i+1].t<t)i++;const a=seq[i],b=seq[i+1]||a,u=b.t>a.t?Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t))):0,o={};for(const k in a.s)o[k]=a.s[k].map((x,j)=>x+(b.s[k][j]-x)*u);return o}
+const nearest=(seq,t)=>{let b=seq[0],bd=1e9;for(const f of seq){const d=Math.abs(f.t-t);if(d<bd){bd=d;b=f}}return b};
+const tiltZ=s=>Math.atan2(s.neck[2]-s.pel[2],s.neck[1]-s.pel[1])*D,tiltX=s=>Math.atan2(s.neck[0]-s.pel[0],s.neck[1]-s.pel[1])*D;
+/* 특징값: seq=[{t,s}] (y 위, z 홈·투수 쪽, x 던지는 팔 쪽 또는 홈플레이트 반대쪽), t는 릴리스·컨택 기준 */
+function feats(seq,typ){const H=med(seq.map(f=>chainH(f.s))),F={};if(!(H>0))return F;const rl=(a,b)=>(a-b)/H;
+  const kickOf=(lo,hi)=>{let mx=-9,mt=null;const hs=[];for(const f of seq){if(f.t<lo||f.t>hi)continue;const h=rl(f.s.anO[1],f.s.anA[1]);hs.push([f.t,h]);if(h>mx){mx=h;mt=f.t}}F.kick=mx>-9?mx:null;
+    if(mx>.04){F.kickT=mt;const th=mx*.85;let a=mt,b=mt;const i0=hs.findIndex(x=>x[0]===mt);for(let i=i0;i>=0&&hs[i][1]>=th;i--)a=hs[i][0];for(let i=i0;i<hs.length&&hs[i][1]>=th;i++)b=hs[i][0];F.dwell=b-a}};
+  if(typ==='p'){const s0=at(seq,0);kickOf(-1.3,-.15);let mn=99,mt=null;for(const f of seq){if(f.t<-1.1||f.t>-.05)continue;const a=tiltZ(f.s);if(a<mn){mn=a;mt=f.t}}if(mt!=null){F.back=mn;F.backT=mt}
+    F.tilt0=tiltZ(s0);F.lat0=tiltX(s0);F.stride=rl(s0.anO[2],s0.anA[2]);F.shift=rl(s0.pel[2],s0.anA[2]);F.drop=rl(s0.pel[1],Math.min(s0.anO[1],s0.anA[1]));F.relY=rl(s0.haA[1],s0.anO[1]);
+    F.slot=Math.atan2(s0.haA[0]-s0.shA[0],s0.haA[1]-s0.shA[1])*D;F.glove=rl(s0.haO[1],s0.neck[1]);return F}
+  const s8=at(seq,Math.max(-.8,seq[0].t)),gy=(s8.anO[1]+s8.anA[1])/2;F.width=Math.abs(rl(s8.anO[2],s8.anA[2]));F.open=rl(s8.anO[0],s8.anA[0]);F.pelH=rl(s8.pel[1],gy);F.hands=rl((s8.haA[1]+s8.haO[1])/2,gy);F.lean=-tiltX(s8);
+  kickOf(-.8,-.08);let fm=-9;for(const f of seq){if(f.t<0||f.t>.4)continue;fm=Math.max(fm,rl((f.s.haA[1]+f.s.haO[1])/2,(f.s.anA[1]+f.s.anO[1])/2))}F.follow=fm>-9?fm:null;return F}
+/* 모형 쪽: 같은 규칙으로 기준 시점을 다시 잡는다(수동 표시면 0초 그대로) */
+function smoothSeq(seq){const n=seq.length;return seq.map((f,i)=>{const o={};for(const k in f.s){let x=0,y=0,z=0,ws=0;for(let d=-2;d<=2;d++){const j=i+d;if(j<0||j>=n)continue;const w=3-Math.abs(d),p=seq[j].s[k];x+=p[0]*w;y+=p[1]*w;z+=p[2]*w;ws+=w}o[k]=[x/ws,y/ws,z/ws]}return{t:f.t,s:o}})}
+// o.grid: 영상 프레임 시각(영상 기준 시점에서 잰 값). 모형도 같은 시각에서 뽑아 같은 방식으로 부드럽게 하고 기준 시점을 다시 잡는다(수동 표시면 0초 그대로)
+function modelSeq(Q,typ,o){o=o||{};const h=hand(),[a,b]=RANGE[typ];let ts=o.grid;if(!ts){ts=[];const[t0,t1]=typ==='p'?[-.9,.25]:[-.8,.4];for(let T=t0;T<=t1+1e-9;T+=.02)ts.push(T)}
+  let seq=ts.map(t=>({t,s:skJ(adj(Math.max(a,Math.min(b,t)),Q),h)}));if(o.grid)seq=smoothSeq(seq);
+  if(!o.manual){const tr=typ==='p'?speedPeak(seq,s=>s.haA,-.3,.2):speedPeak(seq,s=>vmid(s.haA,s.haO),-.3,.2);if(tr!=null)seq=seq.map(f=>({t:f.t-tr,s:f.s}))}return seq}
+/* 영상 쪽: 빈 프레임 메우기 → 부드럽게 → 던지는 팔·기준 시점 → 축 맞추기 */
+function videoSeq(raw,typ,manual){let fr=raw.filter(f=>f.w);if(fr.length<8)return{err:'관절을 잡은 프레임이 너무 적다('+fr.length+'개). 선수가 크게 보이게 자른 영상으로 다시 해 줘.'};
+  const W=fr.map(f=>f.w.map(p=>[p[0],-p[1],-p[2]])),n=W.length,sm=W.map((_,i)=>W[0].map((_,j)=>{let x=0,y=0,z=0,ws=0;for(let d=-2;d<=2;d++){const k=i+d;if(k<0||k>=n)continue;const w=3-Math.abs(d),p=W[k][j];x+=p[0]*w;y+=p[1]*w;z+=p[2]*w;ws+=w}return[x/ws,y/ws,z/ws]}));
+  const T=fr.map(f=>f.t);let A,pk;if(typ==='p'){const l=peak(T,sm.map(w=>w[15]),-1e9,1e9),r=peak(T,sm.map(w=>w[16]),-1e9,1e9);if(!l||!r)return{err:'움직임을 찾지 못했다.'};A=r.v>=l.v?'R':'L';pk=A==='R'?r:l}
+  else{pk=peak(T,sm.map(w=>vmid(w[15],w[16])),-1e9,1e9);if(!pk)return{err:'움직임을 찾지 못했다.'}}let i0=pk.i;
+  if(typ==='b'){
+    const lift=(a,o)=>{let m=-9;for(let i=0;i<i0;i++)m=Math.max(m,sm[i][a][1]-sm[i][o][1]);return m},lL=lift(27,28),lR=lift(28,27);A=Math.max(lL,lR)>.03?(lL>lR?'R':'L'):(card&&card.hand==='L'?'L':'R')}
+  let tr=pk.t;if(manual!=null){if(manual<T[0]-.05||manual>T[n-1]+.05)return{err:'표시한 시점이 분석한 구간 밖이다. ‘폼 분석’을 다시 누른다.'};tr=manual;i0=T.reduce((bi,t,i)=>Math.abs(t-tr)<Math.abs(T[bi]-tr)?i:bi,0)}
+  const S=sm.map(w=>skW(w,A)),Y=[0,1,0];let ref=i0;if(typ==='b'){const tt=tr-.8;ref=T.reduce((bi,t,i)=>Math.abs(t-tt)<Math.abs(T[bi]-tt)?i:bi,0)}
+  let zf=typ==='p'?vsub(S[ref].anO,S[ref].anA):vsub(S[ref].hipO,S[ref].hipA);zf[1]=0;if(vlen(zf)<1e-4)zf=[0,0,1];const Z=vnorm(zf);let X=vnorm(vcross(Y,Z));
+  const sg=vdot(vsub(typ==='p'?S[i0].haA:vmid(S[i0].haA,S[i0].haO),S[i0].pel),X);if(sg<0)X=[-X[0],-X[1],-X[2]];
+  const pr=p=>[vdot(p,X),vdot(p,Y),vdot(p,Z)],seq=S.map((s,i)=>{const o={};for(const k in s)o[k]=pr(s[k]);return{t:T[i]-tr,s:o}});
+  return{seq,side:A,t0:tr,frames:n,span:T[n-1]-T[0]}}
+/* 맞추기: 기본값에서 출발해 좌표 하강. 특징값 차이를 단위로 나눠 제곱합, 기본값에서 멀어질수록 조금 손해 */
+const FIT={p:{keys:[['back',0],['back',1],['fwd',0],['lat',0],['stride'],['shift'],['drop'],['kick',0],['kick',1],['kick',2],['slot'],['glove'],['pause']],
+  feats:[['kick',.02,'다리 최고 높이','cm'],['kickT',.06,'다리 정점 시점','s'],['dwell',.08,'다리 든 시간','s'],['back',4,'가장 젖힌 몸통','°'],['backT',.08,'젖힘 시점','s'],['tilt0',4,'릴리스 몸통 앞뒤 기울기','°'],['lat0',4,'릴리스 몸통 옆 기울기','°'],
+   ['stride',.03,'보폭','cm'],['shift',.025,'골반 전진','cm'],['drop',.02,'릴리스 골반 높이','cm'],['relY',.025,'릴리스 손 높이','cm'],['slot',5,'팔 각도(세로 0°)','°'],['glove',.03,'글러브 손 높이(어깨 기준)','cm']]},
+ b:{keys:[['width'],['open'],['crouch'],['lean'],['hands'],['kick',0],['kick',1],['kick',2],['follow']],
+  feats:[['width',.02,'스탠스 폭','cm'],['open',.02,'앞발 열림(+ 오픈)','cm'],['pelH',.015,'스탠스 골반 높이','cm'],['lean',4,'상체 옆 기울기(+ 홈플레이트 쪽)','°'],['hands',.02,'스탠스 손 높이','cm'],
+   ['kick',.015,'앞발 최고 높이','cm'],['kickT',.06,'앞발 정점 시점','s'],['dwell',.08,'앞발 든 시간','s'],['follow',.03,'팔로스루 손 최고 높이','cm']]}};
+const gq=(Q,k,i)=>i==null?Q[k]:Q[k][i],sq=(Q,k,i,v)=>{if(i==null)Q[k]=v;else Q[k][i]=v};
+function cost(Q,typ,tg,o){const f=feats(modelSeq(clone(Q),typ,o),typ);let c=0;for(const[k,s]of FIT[typ].feats){if(tg[k]==null||f[k]==null||!isFinite(tg[k])||!isFinite(f[k]))continue;const d=(f[k]-tg[k])/s;c+=Math.min(d*d,25)}
+  for(const[k,i]of FIT[typ].keys){const r=FM_SPEC[typ][k][i==null?0:i];c+=.4*((gq(Q,k,i)-gq(FM_DEF[typ],k,i))/(r[1]-r[0]))**2}return c}
+async function fitTo(tg,typ,o){o=o||{};const Q=clone(FM_DEF[typ]);if(typ==='p')Q.kick[1]=tg.kickT!=null?Math.max(-.85,Math.min(-.45,tg.kickT)):Q.kick[1];let best=cost(Q,typ,tg,o),step=.25;
+  for(let round=0;round<14&&step>.01;round++){let imp=false;for(const[k,i]of FIT[typ].keys){const r=FM_SPEC[typ][k][i==null?0:i],v0=gq(Q,k,i);let bv=v0;
+      for(const dv of[-1,1,-.5,.5]){const v=Math.max(r[0],Math.min(r[1],v0+dv*step*(r[1]-r[0])));if(v===bv)continue;sq(Q,k,i,v);const c=cost(Q,typ,tg,o);if(c<best-1e-9){best=c;bv=v;imp=true}}sq(Q,k,i,bv)}
+    if(!imp)step/=2;o.prog&&o.prog(round);await new Promise(r=>setTimeout(r,0))}
+  for(const[k,i]of FIT[typ].keys){const r=FM_SPEC[typ][k][i==null?0:i];sq(Q,k,i,+gq(Q,k,i).toFixed(3))}return{Q,cost:best}}
+async function refFit(){if(!REF.raw||!card)return;const gen=++REF.gen,typ=type,vs=videoSeq(REF.raw,typ,REF.manual);if(vs.err){rmsg('<b>'+esc(vs.err)+'</b>');REF.ana=null;return}
+  REF.ana=vs;const tg=feats(vs.seq,typ);rmsg(`관절 ${vs.frames}프레임(${vs.span.toFixed(1)}초)을 잡았다. 조정 값을 맞추는 중…`);
+  const fo={manual:REF.manual!=null,grid:vs.seq.map(f=>f.t),prog:r=>{if(gen===REF.gen)rmsg(`조정 값을 맞추는 중… ${r+1}단계`)}},{Q}=await fitTo(tg,typ,fo);if(gen!==REF.gen||typ!==type)return;REF.fitQ=Q;REF.fitType=typ;REF.tg=tg;
+  const mf=feats(modelSeq(Q,typ,fo),typ),Hc=med(modelSeq(FM_DEF[typ],typ,{manual:true}).map(f=>chainH(f.s)))*S*100,fv=(v,u)=>v==null||!isFinite(v)?'—':u==='cm'?(v<0?'−':'')+Math.abs(v*Hc).toFixed(0)+' cm':u==='s'?(v<0?'−':'')+Math.abs(v).toFixed(2)+'초':(v<0?'−':'')+Math.abs(v).toFixed(1)+'°';
+  $('refRows').innerHTML=FIT[typ].feats.map(([k,,n,u])=>{const a=tg[k],b=mf[k],ok=a!=null&&b!=null&&isFinite(a)&&isFinite(b);return`<tr><td>${n}</td><td class="n gold">${fv(a,u)}</td><td class="n pp">${fv(b,u)}</td><td class="n">${ok?(u==='cm'?dlt((b-a)*Hc,'cm'):u==='s'?((b-a)>=0?'+':'−')+Math.abs(b-a).toFixed(2)+'초':dlt(b-a,'°')):''}</td></tr>`}).join('');
+  REF.mf=mf;$('refTab').hidden=false;$('refNote').hidden=false;$('refApply').setAttribute('aria-disabled','false');
+  rmsg(`${vs.side==='L'?'왼':'오른'}${typ==='p'?'팔 투구':'쪽 뒷발 타격'}로 보고 ${typ==='p'?'릴리스':'컨택'}을 영상 ${vs.t0.toFixed(2)}초로 잡았다${REF.manual!=null?'(직접 표시)':''}. 맞춘 값을 보고 <b>분석값 적용</b>을 누른다.`);
+  if(REF.clip&&REF.clip.an){REF.clip.pause();REF.clip.t=vs.t0;refUI()}}
+function refCard(){if(REF.raw&&!REF.busy){$('refApply').setAttribute('aria-disabled','true');refFit()}}
+window.__formRef={setPose:p=>{POSE=p},state:()=>({ana:!!REF.ana,sync:REF.sync}),feats,videoSeq,modelSeq,fitTo,skJ,adj:(T,Q)=>adj(T,Q),run:async raw=>{REF.raw=raw;REF.manual=null;await refFit();return{fitQ:REF.fitQ,tg:REF.tg,mf:REF.mf,scale:Object.fromEntries(FIT[type].feats.map(f=>[f[0],f[1]])),ana:REF.ana&&{side:REF.ana.side,t0:REF.ana.t0}}}};
 }
 </script>
 </body></html>
