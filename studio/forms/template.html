@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>고유 폼 스튜디오</title>
+<title>고유 폼 스튜디오 v9.2</title>
 <meta name="claude:search" content="야구 게임 선수 카드의 고유 투구폼과 타격폼을 조정하는 스튜디오. 카드를 검색해 고르고 기본 폼과 조정안을 3D 모형으로 나란히 재생하며 관절 각도와 동작 타이밍 슬라이더를 움직인다. 참고 투구 영상이나 GIF를 옆에 띄워 비교하고 자세 추정으로 조정값을 비슷하게 맞출 수 있다. 각 슬라이더에 실제 야구와 게임에서의 기대 효과가 붙어 있고, 값을 GitHub 커밋 한 번으로 게임 데이터에 보낼 수 있다. 모션 편집기, 투구 분석실과 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -99,7 +99,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 <div class="acts" id="refActs"><button class="btn pri" id="refGo">폼 분석</button><button class="btn" id="refMark">지금 화면을 릴리스로</button><button class="btn" id="refSync" aria-pressed="false">3D 같이 보기</button><button class="btn gh" id="refApply" aria-disabled="true">분석값 적용</button></div>
 <p class="refmsg" id="refMsg" aria-live="polite"></p>
 <table class="stack reftab" id="refTab" hidden><thead><tr><th>측정값</th><th>영상</th><th>맞춘 조정안</th><th>차이</th></tr></thead><tbody id="refRows"></tbody></table>
-<p class="note" id="refNote" hidden>옆(1루·3루 쪽)에서 찍은 영상이 가장 정확하다. 뒤나 앞에서 찍으면 보폭·앞뒤 기울기는 깊이를 짐작한 값이라 오차가 크다. 배트 각도는 영상에서 잡지 못해 그대로 둔다. 릴리스(타격은 컨택) 시점이 어긋나 보이면 그 장면에 멈춘 뒤 ‘지금 화면을 릴리스로’를 누른다.</p>
+<p id="match" class="note" aria-live="polite" hidden></p><p class="note" id="refNote" hidden>옆(1루·3루 쪽)에서 찍은 영상이 가장 정확하다. 뒤나 앞에서 찍으면 보폭·앞뒤 기울기는 깊이를 짐작한 값이라 오차가 크다. 배트 각도는 영상에서 잡지 못해 그대로 둔다. 릴리스(타격은 컨택) 시점이 어긋나 보이면 그 장면에 멈춘 뒤 ‘지금 화면을 릴리스로’를 누른다.</p>
 </div></div>
 </div></section>
 
@@ -120,7 +120,28 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 <section class="band"><div class="wrap">
 <h2 id="tuneH">조정</h2>
 <div class="acts"><button class="btn" id="reset">기본값</button><button class="btn" id="saved">저장된 값</button><button class="btn" id="ex">예시: 장발에이스 값</button><button class="btn" id="undo">되돌리기</button></div>
-<div class="tune" id="tune"></div>
+<p class="note">슬라이더를 움직이면 직전 폼과 현재 폼을 비교합니다. 가동 범위에 따라 실제 이동량은 입력값과 다를 수 있습니다.</p>
+<div class="tune" id="tune"></div><style>
+#peek{position:fixed;z-index:50;width:min(322px,calc(100vw - 20px));padding:12px 14px;
+ background:#111b34fa;border:1px solid #41527b;border-radius:16px;box-shadow:0 12px 40px #0007;
+ pointer-events:none;font-size:13px;font-variant-numeric:tabular-nums}
+#peek header,#peek footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#peek header b{font-size:14px}#peek header span{color:#d7dff3;margin-left:auto;white-space:nowrap}
+#peek button{pointer-events:auto;cursor:pointer;border:0;background:none;padding:0;width:26px;height:26px;font-size:21px;line-height:1;color:#bfcae6}
+#peek canvas{width:100%;display:block;height:clamp(96px,18vh,158px);border-radius:9px;
+ background:linear-gradient(#1e2d50,#131f39);margin:7px 0}
+#peek footer{font-size:12px;color:#afbedb}
+#peek footer span{white-space:nowrap}#peek footer i{font-style:normal;color:#96ccff;margin-right:9px}
+#peek footer b{color:#ff78a6}
+#peekDelta{display:block;color:#ffdc85;margin-top:5px;font-size:14px;font-weight:700}
+@media(max-height:480px){#peek{padding:6px 10px}#peek canvas{height:76px;margin:2px 0}#peekDelta{margin:0}}
+</style>
+<aside id="peek" hidden aria-label="직전 폼과 현재 폼 비교">
+ <header><b id="peekName"></b><span id="peekValues"></span><button type="button" id="peekClose" aria-label="비교 닫기">×</button></header>
+ <canvas id="peekCanvas" aria-label="변경 전후 자세와 달라진 위치"></canvas>
+ <footer><span><i>┄ 직전</i><b>━ 현재</b></span><span id="peekTime"></span></footer>
+ <output id="peekDelta" aria-live="polite"></output>
+</aside>
 </div></section>
 
 <style>
@@ -190,7 +211,7 @@ function scopeText(){if(!card)return;const yr=$('yr').checked,key=yr?fmKey(card)
   t+=s?` · 저장된 값 있음(${s.src})`:' · 저장된 값 없음';
   if(!yr&&o&&o.form)t+=` <span class="warn">· 이 카드에는 연도 설정이 있어 그 값이 우선한다</span>`;
   $('scope').innerHTML=t;$('scope2').innerHTML=t}
-function pick(c){card=c;type=c.t==='P'?'p':'b';swHand=c.hand==='L'?'L':'R';const e=effective(c,type);P=e&&e.form?Object.assign(clone(FM_DEF[type]),clone(e.form)):clone(FM_DEF[type]);HIST=[];
+function pick(c){hidePeek();card=c;type=c.t==='P'?'p':'b';swHand=c.hand==='L'?'L':'R';const e=effective(c,type);P=e&&e.form?Object.assign(clone(FM_DEF[type]),clone(e.form)):clone(FM_DEF[type]);HIST=[];
   $('chip').innerHTML=`<b>${esc(c.name)}</b><span class="tag">${esc(c.team)}</span><span class="tag">${type==='p'?'투구폼 · '+ARM[c.arm]:'타격폼'}</span><span class="tag">${c.hand==='L'?'좌':c.hand==='S'?'양':'우'}${type==='p'?'투':'타'}</span>${c.special?'<span class="tag on">스페셜</span>':''}${e&&e.form?`<span class="tag on">${e.src}</span>`:''}`;
   $('sw').hidden=!(type==='b'&&c.hand==='S');for(const b of $('sw').children)b.setAttribute('aria-pressed',b.dataset.v===swHand);
   $('ex').hidden=type!=='p';$('tuneH').textContent=type==='p'?'투구폼 조정':'타격폼 조정';
@@ -199,10 +220,8 @@ function pick(c){card=c;type=c.t==='P'?'p':'b';swHand=c.hand==='L'?'L':'R';const
 const hand=()=>type==='p'?(card&&card.hand==='L'?'L':'R'):(card&&card.hand==='S'?swHand:card&&card.hand==='L'?'L':'R');
 const kind=()=>card?card.arm:'over';
 const RANGE={p:[-0.9,1.2],b:[-0.8,0.9]};
-function base(T){const h=hand();if(type==='p')return T<=0.65?motJ(kind(),T,h):lerpPJ(motJ(kind(),.65,h),motJ(kind(),-1.3,h),ease(clamp((T-.65)/.55,0,1)));
-  return T<=0.4?motJ('bat',T,h):lerpPJ(motJ('bat',.4,h),motJ('bat',-.8,h),ease(clamp((T-.4)/.5,0,1)))}
-function fT(T){return T<=0.4?T:.4+(-.8-.4)*ease(clamp((T-.4)/.5,0,1))}
-function adj(T,Q){Q=Q||P;const h=hand();if(type==='p'){const w=fmWarp(T,Q);return fmPose(base(w),w,h,Q)}return fmBat(base(T),fT(T),h,Q,motJ('bat',0,h))}
+function base(T){return fmFrame(type==='p'?kind():'bat',T,hand())}
+function adj(T,Q){return fmFrame(type==='p'?kind():'bat',T,hand(),Q||P)}
 const pose=(T,k)=>k==='a'?adj(T):base(T);
 const B=()=>hand()==='L'?'L':'R',F=()=>hand()==='L'?'R':'L';
 const tilt=J=>Math.atan2(J.neck[2]-J.pel[2],J.neck[1]-J.pel[1])*D;
@@ -231,7 +250,7 @@ const KN={p:[['상체',[
   ['lat',1,'└ 기울기 시점',sec,'relY','언제 가장 많이 기울일지.',REL],
   ['lat',2,'└ 기울기 길이',wid,'relY','기울인 자세를 얼마나 오래 유지할지.',VIS]]],
  ['하체',[
-  ['stride',null,'디딤발 연장',cmF,'stride','보폭이 길수록 익스텐션이 늘어 체감 구속이 오르지만 하체 부담이 크다. 린스컴은 키의 129%를 디뎠다.','디딤발 위치만 바뀐다(공 위치는 몸 전진이 정한다).'],
+  ['stride',null,'디딤발 연장',cmF,'stride','보폭이 길수록 익스텐션이 늘어 체감 구속이 오르지만 하체 부담이 크다. 린스컴은 키의 129%를 디뎠다.','디딤발과 골반이 함께 이동해 릴리스 위치가 바뀐다.'],
   ['shift',null,'몸 전진',cmF,'relZ','골반·상체를 홈 쪽으로 더 밀면 릴리스 포인트가 타자에게 가까워진다.',REL],
   ['drop',null,'골반 낮춤',cmF,'relY','낮게 깔리는 폼(드롭 앤 드라이브)은 릴리스가 낮아져 공이 떠오르는 듯 보인다.',REL],
   ['kick',0,'다리 들기 높이',cmF,'kick','다리를 높이 들수록 동작이 커져 타자가 타이밍을 잡기 어렵다. 음수는 낮게 끌고 나오는 슬라이드 스텝에 가깝다.',VIS],
@@ -258,9 +277,128 @@ const KN={p:[['상체',[
 const get=(k,i)=>i==null?P[k]:P[k][i],put=(k,i,v)=>{if(i==null)P[k]=v;else P[k][i]=v};
 const lim=(k,i)=>FM_SPEC[type][k][i==null?0:i];
 function stepOf(k,i){const r=lim(k,i);return +((r[1]-r[0])/200).toPrecision(2)}
+// 한 번의 드래그 또는 키 누름을 하나의 편집으로 기록한다.
+// 직전 폼은 편집 시작 시 고정하고 본 화면의 기본 폼, 재생 위치는 건드리지 않는다.
+const peek=$('peek'),peekCanvas=$('peekCanvas');
+let edit=null,peekTimer=0,peekFrame=0;
+function hidePeek(){
+  edit=null;clearTimeout(peekTimer);cancelAnimationFrame(peekFrame);peekFrame=0;peek.hidden=true
+}
+function endEdit(){
+  if(!edit)return;
+  edit.done=true;clearTimeout(peekTimer);peekTimer=setTimeout(hidePeek,4500)
+}
+$('peekClose').onclick=hidePeek;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePeek()});
+window.addEventListener('resize',hidePeek);
+window.addEventListener('scroll',()=>{if(edit?.done)hidePeek()},{passive:true});
+function bindKnob(el,[key,index,name,format]){
+  let holding=false;
+  function begin(){holding=true;hidePeek()}
+  function finish(){holding=false;if(edit?.el===el)endEdit()}
+  el.addEventListener('pointerdown',begin);
+  for(const event of ['pointerup','pointercancel','keyup','blur'])el.addEventListener(event,finish);
+  el.addEventListener('keydown',e=>{
+    if(!e.repeat&&/^(Arrow|Home|End|Page)/.test(e.key))begin()
+  });
+  el.addEventListener('input',()=>{
+    if(!edit||edit.done||edit.el!==el){
+      hidePeek();
+      const before=clone(P);
+      HIST.push(before);
+      edit={el,key,index,before,prior:get(key,index),name:name.replace(/^└\s*/,''),format,frames:null}
+    }
+    put(key,index,+el.value);
+    if(!peekFrame)peekFrame=requestAnimationFrame(()=>{
+      peekFrame=0;
+      if(edit)showPeek(edit)
+    });
+    changed();
+    if(!holding)finish()
+  })
+}
+function peekTargets(key){
+  const f=F(),b=B();
+  return ({
+    back:['neck'],fwd:['neck'],lat:['neck'],lean:['head'],
+    stride:['an'+f],width:['an'+b],open:['an'+f],kick:['an'+f],
+    shift:['pel'],drop:['pel'],crouch:['pel'],glove:['ha'+f],slot:['ha'+b],
+    hands:['ha'+b],batAng:['batT'],follow:['batT']
+  })[key]||['an'+f,'kn'+f,'ha'+b,'ha'+f,'pel']
+}
+function showPeek(e){
+  const {key,index,before,prior,el,name,format}=e,targets=peekTargets(key);
+  const start=RANGE[type][0],last=type==='p'?.65:.4;
+  // 같은 시간의 두 폼을 비교해 해당 부위가 가장 많이 이동한 표본을 보여 준다.
+  if(!e.frames){
+    e.frames=[];
+    for(let i=Math.round(start*40);i<=Math.round(last*40);i++)e.frames.push([i/40,adj(i/40,before)])
+  }
+  let best=null;
+  for(const [t,old] of e.frames){
+    const now=adj(t);
+    for(const part of targets){
+      const d=vsub(now[part],old[part]),dist=vlen(d);
+      if(!best||dist>best.dist)best={old,now,t,part,d,dist}
+    }
+  }
+  const {old,now,t,part,d,dist}=best;
+  $('peekName').textContent=name;
+  $('peekValues').textContent=format(prior)+' → '+format(get(key,index));
+  const label=part==='batT'?'배트 끝':part==='neck'?'목':part==='head'?'머리':part==='pel'?'골반':
+    part.startsWith('ha')?(type==='p'?(part.endsWith(B())?'투구 손':'글러브'):'윗손'):
+    (part.endsWith(F())?'앞':'뒤')+(part.startsWith('kn')?' 무릎':' 발목');
+  const directions=[type==='b'?(hand()==='L'?['바깥','홈 쪽']:['홈 쪽','바깥']):(hand()==='L'?['글러브 쪽','투구 팔 쪽']:['투구 팔 쪽','글러브 쪽']),['아래','위'],['뒤','앞']];
+  const deltas=d.map((v,i)=>({v:Math.abs(v)*S*100,dir:directions[i][+(v>0)]})).sort((a,b)=>b.v-a.v);
+  const inactive=index>0&&!P[key][0];
+  $('peekDelta').textContent=inactive?'먼저 크기를 0 이외의 값으로 조절하세요.':
+    dist*S*100<.05?'이전과 같은 자세입니다.':label+' · '+deltas.slice(0,2).filter((a,i)=>!i||a.v>=.5).map(a=>a.dir+' '+a.v.toFixed(1)+' cm').join('  /  ');
+  $('peekTime').textContent=dist<.00027?'변화 없음':phase(t)+' · '+sec(t);
+  peek.hidden=false;
+  const box=el.getBoundingClientRect(),h=peek.offsetHeight,w=peek.offsetWidth;
+  const left=box.x+box.width/2>innerWidth/2?10:innerWidth-w-10;
+  peek.style.left=left+'px';
+  peek.style.top=Math.max(6,box.top>h+24?box.top-h-14:Math.min(innerHeight-h-6,box.bottom+14))+'px';
+  paintPeek(old,now,part,Math.abs(d[0])>Math.abs(d[2]),dist)
+}function paintPeek(old,now,part,front,dist){
+  const c=peekCanvas,g=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,ratio=Math.min(devicePixelRatio||1,2);
+  c.width=w*ratio;c.height=h*ratio;g.scale(ratio,ratio);
+  const project=p=>front?[p[0]-.18*p[2],-p[1]]:[p[2]+.2*p[0],-p[1]];
+  const pts=[...Object.values(old),...Object.values(now)].map(project);
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  const l=Math.min(...xs),r=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+  const s=Math.min((w-24)/(r-l),(h-24)/(bottom-top));
+  const xy=p=>{const [x,y]=project(p);return [w/2+s*(x-(l+r)/2),h/2+s*(y-(top+bottom)/2)]};
+  function line(a,b){g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}
+  function dot(p,r){g.beginPath();g.arc(...p,r,0,2*Math.PI);g.fill()}
+  g.strokeStyle='#ffffff12';
+  for(let x=w/2%22;x<w;x+=22)line([x,0],[x,h]);
+  for(let y=h-10;y>0;y-=22)line([0,y],[w,y]);
+  g.lineCap='round';g.lineJoin='round';
+  for(const j of [old,now]){
+    const prior=j===old;
+    g.strokeStyle=g.fillStyle=prior?'#96ccff':'#ff669e';
+    g.globalAlpha=prior?.95:.88;
+    g.setLineDash(prior?[3,4]:[]);
+    for(const [a,b] of BONES)if(j[a]&&j[b]){
+      g.lineWidth=a==='batK'?4:prior?2.4:3;
+      line(xy(j[a]),xy(j[b]))
+    }
+    g.setLineDash([]);
+    for(const k of ['head','haL','haR','elL','elR','knL','knR','anL','anR'])dot(xy(j[k]),k==='head'?s*.055:2.3)
+  }
+  g.globalAlpha=1;
+  if(dist<.00027)return;
+  const a=xy(old[part]),b=xy(now[part]);
+  g.fillStyle='#96ccff';dot(a,4.5);
+  g.strokeStyle='#ffda7b';g.lineWidth=1.8;line(a,b);
+  g.beginPath();g.arc(...b,7,0,Math.PI*2);g.stroke();
+  g.fillStyle='#ffda7b';dot(b,3.5)
+}
+
 function buildTune(){$('tune').innerHTML=KN[type].map(([g,rows],gi)=>`<fieldset><legend>${g}</legend>${rows.map(([k,i,n,fm,m,bb,gm],ri)=>{const r=lim(k,i);
   return`<div class="row"><label class="sl"><span>${n}</span><input type="range" id="k${gi}_${ri}" min="${r[0]}" max="${r[1]}" step="${stepOf(k,i)}"><output id="o${gi}_${ri}"></output></label><div class="ex"><b>야구</b> ${bb}<br><i>게임</i> ${gm} <span class="fx" id="f${gi}_${ri}"></span></div></div>`}).join('')}</fieldset>`).join('');
-  KN[type].forEach(([,rows],gi)=>rows.forEach(([k,i],ri)=>{const el=$('k'+gi+'_'+ri);el.addEventListener('pointerdown',()=>HIST.push(clone(P)));el.addEventListener('keydown',()=>HIST.push(clone(P)));el.addEventListener('input',e=>{put(k,i,+e.target.value);changed()})}))}
+  KN[type].forEach(([,rows],gi)=>rows.forEach((row,ri)=>bindKnob($('k'+gi+'_'+ri),row)))}
 function syncKnobs(){KN[type].forEach(([,rows],gi)=>rows.forEach(([k,i,,fm,m],ri)=>{$('k'+gi+'_'+ri).value=get(k,i);$('o'+gi+'_'+ri).textContent=fm(get(k,i));
   const u=MDEF[type].find(x=>x[0]===m),d=MA&&MB?MA[m]-MB[m]:0;$('f'+gi+'_'+ri).textContent=u?'→ '+u[1].replace(/\(.*\)/,'')+' '+dlt(d,u[2]):''}))}
 /* ---------- 보내기 ---------- */
@@ -276,10 +414,10 @@ $('go').addEventListener('click',()=>remember(false));$('del').addEventListener(
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('json').textContent);$('msg').textContent='복사했다.'}catch(e){$('msg').textContent='복사가 막혔다. 아래 값을 직접 복사해 줘.'}});
 function logUI(){const L=ls.get().slice(-8).reverse();$('log').innerHTML=L.length?L.map(e=>{const d=new Date(e.at);return`<li>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${esc(e.label)} ${e.type==='p'?'투구':'타격'}폼 ${e.form?'보냄':'지움'} (${e.scope==='card'?'해당 연도만':'같은 이름 전체'})</li>`}).join(''):'<li>아직 없음</li>'}
 /* ---------- 버튼 ---------- */
-$('reset').addEventListener('click',()=>{HIST.push(clone(P));P=clone(FM_DEF[type]);changed()});
-$('saved').addEventListener('click',()=>{const e=card&&effective(card,type);HIST.push(clone(P));P=e&&e.form?Object.assign(clone(FM_DEF[type]),clone(e.form)):clone(FM_DEF[type]);changed()});
-$('ex').addEventListener('click',()=>{if(type!=='p')return;HIST.push(clone(P));P=Object.assign(clone(FM_DEF.p),clone(JB_P));changed()});
-$('undo').addEventListener('click',()=>{if(HIST.length){P=HIST.pop();changed()}});
+$('reset').addEventListener('click',()=>{hidePeek();HIST.push(clone(P));P=clone(FM_DEF[type]);changed()});
+$('saved').addEventListener('click',()=>{const e=card&&effective(card,type);hidePeek();HIST.push(clone(P));P=e&&e.form?Object.assign(clone(FM_DEF[type]),clone(e.form)):clone(FM_DEF[type]);changed()});
+$('ex').addEventListener('click',()=>{if(type!=='p')return;hidePeek();HIST.push(clone(P));P=Object.assign(clone(FM_DEF.p),clone(JB_P));changed()});
+$('undo').addEventListener('click',()=>{if(HIST.length){hidePeek();P=HIST.pop();changed()}});
 /* ---------- 무대 ---------- */
 const COL={b:'#93a3c7',a:'#ff4f8b'},NAME={b:'기본',a:'조정안'};
 const UB={pants:'#ece6da',sock:'#1b1b1b',cap:'#1b1b1b',skin:'#e2ae88',shoe:'#1b1b1b',glove:'#8a5a2b',belt:'#1b1b1b'};
@@ -314,10 +452,14 @@ function setRange(){const[a,b]=RANGE[type];sl.min=a;sl.max=b;st.T=a;$('tl').quer
  for(const[T,n]of MARKS[type]){const s=document.createElement('span');s.className='mk';s.style.left=((T-a)/(b-a)*100)+'%';s.textContent=n;$('tl').appendChild(s)}}
 function phase(T){if(type==='p')return T<-0.55?'와인드업·다리 들기':T<-0.04?'스트라이드':T<0.005?'릴리스':T<=0.65?'팔로스루':'준비 자세로';return T<-0.3?'스탠스':T<-0.12?'로드·스트라이드':T<0.01?'스윙':T<=0.4?'팔로스루':'준비 자세로'}
 function out(){if(!card)return;const JB=pose(st.T,'b'),JA=pose(st.T,'a'),j=type==='p'?'ha'+B():'batT';
- $('now').innerHTML=`<span>T <b>${st.T.toFixed(3)}</b>초</span><span>${phase(st.T)}</span><span>몸통 기울기 <b class="nor">${tilt(JB).toFixed(1)}°</b> / <b class="pp">${tilt(JA).toFixed(1)}°</b></span><span>${type==='p'?'던지는 손':'배트 끝'} 높이 <b class="nor">${(JB[j][1]*S*100).toFixed(0)}</b> / <b class="pp">${(JA[j][1]*S*100).toFixed(0)}</b> cm</span>`;sl.value=st.T}
-let rt=0;function changed(now){syncKnobs();draw();out();sendUI();clearTimeout(rt);const go=()=>{MB=measures('b');MA=measures('a');trails();table();syncKnobs();draw()};if(now)go();else rt=setTimeout(go,90)}
+ $('now').innerHTML=`<span>T <b>${st.T.toFixed(3)}</b>초</span><span>${phase(st.T)}</span><span>몸통 기울기 <b class="nor">${tilt(JB).toFixed(1)}°</b> / <b class="pp">${tilt(JA).toFixed(1)}°</b></span><span>${type==='p'?'던지는 손':'배트 끝'} 높이 <b class="nor">${(JB[j][1]*S*100).toFixed(0)}</b> / <b class="pp">${(JA[j][1]*S*100).toFixed(0)}</b> cm</span><span>조정안 굽힘각 · 앞 무릎 <b class="pp">${bend(JA,'hip','kn','an',F()).toFixed(0)}°</b> / ${type==='p'?'투구':'뒤'} 팔꿈치 <b class="pp">${bend(JA,'sh','el','ha',B()).toFixed(0)}°</b></span>`;sl.value=st.T}
+function bend(j,a,b,c,s){
+ const x=vsub(j[b+s],j[a+s]),y=vsub(j[c+s],j[b+s]);
+ return Math.acos(clamp(vdot(x,y)/vlen(x)/vlen(y),-1,1))*D
+}
+let rt=0;function changed(now){syncKnobs();draw();out();sendUI();clearTimeout(rt);const go=()=>{showMatch();MB=measures('b');MA=measures('a');trails();table();syncKnobs();draw()};if(now)go();else rt=setTimeout(go,90)}
 function seg(id,fn){const g=$(id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(id==='trail'){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');fn(b.getAttribute('aria-pressed')==='true')}else{for(const x of g.children)x.setAttribute('aria-pressed',x===b);fn(b.dataset.v)}draw()})}
-seg('spd',v=>st.spd=+v);seg('mode',v=>st.mode=v);seg('view',v=>{st.yaw=+v;st.pitch=.1});seg('trail',v=>st.trail=v);seg('sw',v=>{swHand=v;changed(true)});
+seg('spd',v=>st.spd=+v);seg('mode',v=>st.mode=v);seg('view',v=>{st.yaw=+v;st.pitch=.1});seg('trail',v=>st.trail=v);seg('sw',v=>{hidePeek();swHand=v;changed(true)});
 function setPlay(p){st.play=p;$('play').textContent=p?'❚❚':'▶'}
 $('play').addEventListener('click',()=>setPlay(!st.play));
 sl.addEventListener('input',()=>{st.T=+sl.value;setPlay(false);out();draw()});
@@ -344,7 +486,7 @@ const rmsg=h=>{$('refMsg').innerHTML=h};
 const MAXF=300,MAXDIM=720;
 /* 재생 */
 function refClear(){const c=REF.clip;if(c){c.pause&&c.pause();if(c.bms)for(const b of c.bms)b.close&&b.close()}if(REF.url){URL.revokeObjectURL(REF.url);REF.url=null}
-  REF.gen++;REF.clip=null;REF.raw=null;REF.ana=null;REF.manual=null;REF.fitQ=null;$('refV').innerHTML='';$('refTab').hidden=true;$('refNote').hidden=true;$('refApply').setAttribute('aria-disabled','true');refSyncSet(false)}
+  $('match').hidden=true;REF.gen++;REF.clip=null;REF.raw=null;REF.ana=null;REF.manual=null;REF.fitQ=null;$('refV').innerHTML='';$('refTab').hidden=true;$('refNote').hidden=true;$('refApply').setAttribute('aria-disabled','true');refSyncSet(false)}
 function overlay(){const c=document.createElement('canvas');c.className='ov';return c}
 function mount(el,analyzable){const v=$('refV');v.innerHTML='';v.appendChild(el);if(analyzable){REF.ov=overlay();v.appendChild(REF.ov)}else REF.ov=null;$('refBox').hidden=false;
   for(const id of['refGo','refMark','refSync'])$(id).hidden=!analyzable;$('refApply').hidden=!analyzable;$('refBar').hidden=!(REF.clip&&REF.clip.step)}
@@ -412,20 +554,20 @@ async function refDetect(){const c=REF.clip;if(!c||!c.an||REF.busy)return;if(REF
     for(let i=0;i<times.length;i++){const t=times[i];let src;if(c.kind==='frames'){src=c.bms[i]}else{await seekTo(c.el,t);src=c.el}
       const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height,k=Math.min(1,MAXDIM/Math.max(sw,sh));work.width=Math.max(1,Math.round(sw*k));work.height=Math.max(1,Math.round(sh*k));wg.drawImage(src,0,0,work.width,work.height);
       REF.ts+=34;const r=pose.detectForVideo(work,REF.ts),w=r&&r.worldLandmarks&&r.worldLandmarks[0],n=r&&r.landmarks&&r.landmarks[0];
-      raw.push({t,w:w&&w.length===33?w.map(p=>[p.x,p.y,p.z]):null,n:n&&n.length===33?n.map(p=>[p.x,p.y]):null});
+      raw.push({t,visibility:n?.map(p=>p.visibility??0),w:w&&w.length===33?w.map(p=>[p.x,p.y,p.z]):null,n:n&&n.length===33?n.map(p=>[p.x,p.y]):null});
       if(i%3===0){rmsg(`관절을 찾는 중… ${i+1}/${times.length}`);await new Promise(r=>setTimeout(r,0))}}
     REF.raw=raw;REF.manual=null;await refFit()}
   catch(e){rmsg('<b>자세 추정을 시작하지 못했다.</b> 인터넷 연결이나 브라우저(WebGL·WebAssembly 지원)를 확인해 줘. '+esc(e.message||e))}
   finally{REF.busy=false;$('refGo').setAttribute('aria-disabled','false')}}
 $('refGo').addEventListener('click',refDetect);
 $('refMark').addEventListener('click',()=>{const c=REF.clip;if(!REF.raw){rmsg('먼저 ‘폼 분석’을 누른다.');return}c.pause();REF.manual=c.t;refFit()});
-$('refApply').addEventListener('click',()=>{if(!REF.fitQ||REF.fitType!==type)return;HIST.push(clone(P));const keep=type==='b'?P.batAng:null;P=Object.assign(clone(FM_DEF[type]),clone(REF.fitQ));if(type==='b')P.batAng=keep;changed();rmsg('조정 값에 넣었다. 아래 슬라이더로 다듬고 ‘게임에 보내기’로 보낸다. ‘되돌리기’로 이전 값으로 돌아간다.')});
+$('refApply').addEventListener('click',()=>{if(!REF.fitQ||REF.fitType!==type)return;hidePeek();HIST.push(clone(P));const keep=type==='b'?P.batAng:null;P=Object.assign(clone(FM_DEF[type]),clone(REF.fitQ));if(type==='b')P.batAng=keep;changed();rmsg('조정 값에 넣었다. 아래 슬라이더로 다듬고 ‘게임에 보내기’로 보낸다. ‘되돌리기’로 이전 값으로 돌아간다.')});
 /* 공통 골격: 모형(J)과 영상(MediaPipe) 모두 같은 키로 맞춘다. A = 던지는 팔(타자는 뒷발) 쪽, O = 반대쪽(앞발) */
 const vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vlen=a=>Math.hypot(a[0],a[1],a[2]),vmid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],vdot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const vnorm=a=>{const l=vlen(a)||1;return[a[0]/l,a[1]/l,a[2]/l]},vcross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-function skJ(J,A){const O=A==='L'?'R':'L',s=A==='L'?1:-1,f=p=>[p[0]*s,p[1],p[2]];return{neck:f(vmid(J.shL,J.shR)),pel:f(vmid(J.hipL,J.hipR)),shA:f(J['sh'+A]),haA:f(J['ha'+A]),haO:f(J['ha'+O]),hipA:f(J['hip'+A]),hipO:f(J['hip'+O]),knA:f(J['kn'+A]),knO:f(J['kn'+O]),anA:f(J['an'+A]),anO:f(J['an'+O])}}
+function skJ(J,A){const O=A==='L'?'R':'L',s=A==='L'?1:-1,f=p=>[p[0]*s,p[1],p[2]];return{neck:f(vmid(J.shL,J.shR)),pel:f(vmid(J.hipL,J.hipR)),shA:f(J['sh'+A]),shO:f(J['sh'+O]),elA:f(J['el'+A]),elO:f(J['el'+O]),haA:f(J['ha'+A]),haO:f(J['ha'+O]),hipA:f(J['hip'+A]),hipO:f(J['hip'+O]),knA:f(J['kn'+A]),knO:f(J['kn'+O]),anA:f(J['an'+A]),anO:f(J['an'+O])}}
 const MPI={L:{sh:11,el:13,ha:15,hip:23,kn:25,an:27},R:{sh:12,el:14,ha:16,hip:24,kn:26,an:28}};
-function skW(w,A){const a=MPI[A],o=MPI[A==='L'?'R':'L'];return{neck:vmid(w[11],w[12]),pel:vmid(w[23],w[24]),shA:w[a.sh],haA:w[a.ha],haO:w[o.ha],hipA:w[a.hip],hipO:w[o.hip],knA:w[a.kn],knO:w[o.kn],anA:w[a.an],anO:w[o.an]}}
+function skW(w,A){const a=MPI[A],o=MPI[A==='L'?'R':'L'];return{neck:vmid(w[11],w[12]),pel:vmid(w[23],w[24]),shA:w[a.sh],shO:w[o.sh],elA:w[a.el],elO:w[o.el],haA:w[a.ha],haO:w[o.ha],hipA:w[a.hip],hipO:w[o.hip],knA:w[a.kn],knO:w[o.kn],anA:w[a.an],anO:w[o.an]}}
 const chainH=s=>vlen(vsub(s.neck,s.pel))+(vlen(vsub(s.hipA,s.knA))+vlen(vsub(s.knA,s.anA))+vlen(vsub(s.hipO,s.knO))+vlen(vsub(s.knO,s.anO)))/2;
 const med=a=>{const b=a.filter(isFinite).sort((x,y)=>x-y);return b.length?b[b.length>>1]:NaN};
 // 속도가 가장 빠른 시점(포물선으로 프레임 사이까지 보정). ts=시각, ps=위치
@@ -471,19 +613,85 @@ const FIT={p:{keys:[['back',0],['back',1],['fwd',0],['lat',0],['stride'],['shift
   feats:[['width',.02,'스탠스 폭','cm'],['open',.02,'앞발 열림(+ 오픈)','cm'],['pelH',.015,'스탠스 골반 높이','cm'],['lean',4,'상체 옆 기울기(+ 홈플레이트 쪽)','°'],['hands',.02,'스탠스 손 높이','cm'],
    ['kick',.015,'앞발 최고 높이','cm'],['kickT',.06,'앞발 정점 시점','s'],['dwell',.08,'앞발 든 시간','s'],['follow',.03,'팔로스루 손 최고 높이','cm']]}};
 const gq=(Q,k,i)=>i==null?Q[k]:Q[k][i],sq=(Q,k,i,v)=>{if(i==null)Q[k]=v;else Q[k][i]=v};
-function cost(Q,typ,tg,o){const f=feats(modelSeq(clone(Q),typ,o),typ);let c=0;for(const[k,s]of FIT[typ].feats){if(tg[k]==null||f[k]==null||!isFinite(tg[k])||!isFinite(f[k]))continue;const d=(f[k]-tg[k])/s;c+=Math.min(d*d,25)}
+function cost(Q,typ,tg,o){const f=feats(modelSeq(clone(Q),typ,o),typ);let c=o.angles?compareAngles(Q,o.angles).loss/36:0;for(const[k,s]of FIT[typ].feats){if(tg[k]==null||f[k]==null||!isFinite(tg[k])||!isFinite(f[k]))continue;const d=(f[k]-tg[k])/s;c+=Math.min(d*d,25)}
   for(const[k,i]of FIT[typ].keys){const r=FM_SPEC[typ][k][i==null?0:i];c+=.4*((gq(Q,k,i)-gq(FM_DEF[typ],k,i))/(r[1]-r[0]))**2}return c}
 async function fitTo(tg,typ,o){o=o||{};const Q=clone(FM_DEF[typ]);if(typ==='p')Q.kick[1]=tg.kickT!=null?Math.max(-.85,Math.min(-.45,tg.kickT)):Q.kick[1];let best=cost(Q,typ,tg,o),step=.25;
   for(let round=0;round<14&&step>.01;round++){let imp=false;for(const[k,i]of FIT[typ].keys){const r=FM_SPEC[typ][k][i==null?0:i],v0=gq(Q,k,i);let bv=v0;
       for(const dv of[-1,1,-.5,.5]){const v=Math.max(r[0],Math.min(r[1],v0+dv*step*(r[1]-r[0])));if(v===bv)continue;sq(Q,k,i,v);const c=cost(Q,typ,tg,o);if(c<best-1e-9){best=c;bv=v;imp=true}}sq(Q,k,i,bv)}
     if(!imp)step/=2;o.prog&&o.prog(round);await new Promise(r=>setTimeout(r,0))}
   for(const[k,i]of FIT[typ].keys){const r=FM_SPEC[typ][k][i==null?0:i];sq(Q,k,i,+gq(Q,k,i).toFixed(3))}return{Q,cost:best}}
-async function refFit(){if(!REF.raw||!card)return;const gen=++REF.gen,typ=type,vs=videoSeq(REF.raw,typ,REF.manual);if(vs.err){rmsg('<b>'+esc(vs.err)+'</b>');REF.ana=null;return}
-  REF.ana=vs;const tg=feats(vs.seq,typ);rmsg(`관절 ${vs.frames}프레임(${vs.span.toFixed(1)}초)을 잡았다. 조정 값을 맞추는 중…`);
-  const fo={manual:REF.manual!=null,grid:vs.seq.map(f=>f.t),prog:r=>{if(gen===REF.gen)rmsg(`조정 값을 맞추는 중… ${r+1}단계`)}},{Q}=await fitTo(tg,typ,fo);if(gen!==REF.gen||typ!==type)return;REF.fitQ=Q;REF.fitType=typ;REF.tg=tg;
+// 시간은 릴리스·컨택을 기준으로 고정한다. 검출이 끊긴 프레임은 성공으로 세지 않는다.
+function angleSamples(raw,vs,typ){
+ const lo=typ==='p'?-.9:-.8,hi=typ==='p'?.65:.4;
+ const A=MPI[vs.side],B=MPI[vs.side==='L'?'R':'L'];
+ const rows=raw.filter(r=>r.t-vs.t0>=lo&&r.t-vs.t0<=hi);
+ const samples=rows.map(r=>{
+   function flex(a,b,c){
+     if(!r.w||[a,b,c].some(k=>r.visibility?.[k]<.55))return null;
+     const x=vsub(r.w[b],r.w[a]),y=vsub(r.w[c],r.w[b]),n=vlen(x)*vlen(y);
+     return n>1e-6?Math.acos(clamp(vdot(x,y)/n,-1,1))*D:null
+   }
+   return {t:r.t-vs.t0,v:[flex(A.sh,A.el,A.ha),flex(B.sh,B.el,B.ha),flex(A.hip,A.kn,A.an),flex(B.hip,B.kn,B.an)]}
+ });
+ // 신체 크기·카메라 방위는 영상마다 한 번 맞춘다. 프레임마다 회전시켜 오차를 줄이지 않는다.
+ const ref=new Map(vs.seq.map(({t,s})=>[t,s]));
+ const scale=med(vs.seq.map(f=>chainH(f.s)));
+ const bones=['sh','el','ha','hip','kn','an'];
+ for(let i=0;i<rows.length;i++){
+   const r=rows[i],m=samples[i],s=ref.get(m.t);
+   m.points=[];
+   if(!s||!(scale>0)||[23,24].some(k=>r.visibility?.[k]<.55))continue;
+   for(const side of ['A','O'])for(const bone of bones){
+     const key=bone+side;
+     if(r.visibility?.[(side==='A'?A:B)[bone]]<.55)continue;
+     m.points.push([key,vsub(s[key],s.pel).map(x=>x*.775/scale)])
+   }
+ }
+ return samples
+}
+function compareAngles(q,samples){
+ let n=0,hit=0,err=0,loss=0,valid=0,points=0,inside=0,dist=0,spatialLoss=0;
+ for(const {t,v,points:observed} of samples){
+   if(!v.some(Number.isFinite)&&!observed.length)continue;
+   const j=adj(t,q),pred=[bend(j,'sh','el','ha',B()),bend(j,'sh','el','ha',F()),bend(j,'hip','kn','an',B()),bend(j,'hip','kn','an',F())];
+   const s=skJ(j,B());
+   for(const [key,target] of observed){
+     const delta=vlen(vsub(vsub(s[key],s.pel),target));
+     if(!Number.isFinite(delta))continue;
+     points++;if(delta<=.1)inside++;dist+=delta;spatialLoss+=Math.min(.3,delta)**2
+   }
+   if(v.some(Number.isFinite))valid++;
+   for(let i=0;i<4;i++){
+     if(!Number.isFinite(v[i]))continue;
+     const d=Math.abs(v[i]-pred[i]);n++;if(d<=15)hit++;err+=d;loss+=Math.min(d,60)**2
+   }
+ }
+ const ok=valid>=20&&n>=samples.length*4*.75&&samples[0].t<=(type==='p'?-.78:-.68)&&samples.at(-1).t>=(type==='p'?.52:.28);
+ return {ok,n,valid,loss:(n?loss/n:0)+(points?36000*spatialLoss/points:0),hit,mae:n?err/n:NaN,
+   points,inside,mean:points?dist/points:0,covered:ok&&points>=samples.length*12*.75}
+}
+function showMatch(){
+ const el=$('match'),a=REF.ana;
+ if(!a?.samples||!REF.fitQ||REF.fitType!==type){el.hidden=true;return}
+ const m=compareAngles(P,a.samples),fit=compareAngles(REF.fitQ,a.samples);
+ function summary(label,r){
+   const pct=(v,n)=>(100*v/n).toFixed(1)+'%';
+   const position=r.covered?pct(r.inside,r.points)+' ('+r.inside+'/'+r.points+'개, 평균 거리 '+pct(r.mean,1)+' 신장)':'측정 보류';
+   const angle=r.ok?pct(r.hit,r.n)+' ('+r.hit+'/'+r.n+'개, 평균 오차 '+r.mae.toFixed(1)+'°)':'측정 보류';
+   return '<br><b>'+label+'</b> · 위치 '+position+' · 굽힘각 '+angle
+ }
+ el.hidden=false;
+ el.innerHTML='<strong>영상 동작 비교 · 항목별 목표 90%</strong>'+summary('현재 조정안',m)+summary('자동 맞춤',fit)+
+ '<br>위치는 골반 중심과 신체 크기, 촬영 방향을 맞춘 뒤 양쪽 어깨·팔꿈치·손·골반·무릎·발목의 오차가 모델 신장의 10% 이내인 비율입니다. 굽힘각은 양쪽 팔꿈치·무릎의 오차가 15° 이내인 비율입니다.'+
+ '<br>단일 영상에서 추정한 값입니다. 유효 프레임 '+m.valid+'/'+a.samples.length+' · 위치 '+m.points+'/'+(12*a.samples.length)+'개 · 각도 '+m.n+'/'+(4*a.samples.length)+'개'+
+ (m.covered?'':'<br>정상 속도로 준비부터 마무리까지 전신을 담아 주세요. 유효 프레임 20개 이상, 관절 검출률 75% 이상이 필요합니다.')
+}
+async function refFit(){$('match').hidden=true;if(!REF.raw||!card)return;const gen=++REF.gen,typ=type,vs=videoSeq(REF.raw,typ,REF.manual);if(vs.err){rmsg('<b>'+esc(vs.err)+'</b>');REF.ana=null;return}
+  REF.ana=vs;vs.samples=angleSamples(REF.raw,vs,typ);const tg=feats(vs.seq,typ);rmsg(`관절 ${vs.frames}프레임(${vs.span.toFixed(1)}초)을 잡았다. 조정 값을 맞추는 중…`);
+  const fo={angles:vs.samples,manual:REF.manual!=null,grid:vs.seq.map(f=>f.t),prog:r=>{if(gen===REF.gen)rmsg(`조정 값을 맞추는 중… ${r+1}단계`)}},{Q}=await fitTo(tg,typ,fo);if(gen!==REF.gen||typ!==type)return;REF.fitQ=Q;REF.fitType=typ;REF.tg=tg;
   const mf=feats(modelSeq(Q,typ,fo),typ),Hc=med(modelSeq(FM_DEF[typ],typ,{manual:true}).map(f=>chainH(f.s)))*S*100,fv=(v,u)=>v==null||!isFinite(v)?'—':u==='cm'?(v<0?'−':'')+Math.abs(v*Hc).toFixed(0)+' cm':u==='s'?(v<0?'−':'')+Math.abs(v).toFixed(2)+'초':(v<0?'−':'')+Math.abs(v).toFixed(1)+'°';
   $('refRows').innerHTML=FIT[typ].feats.map(([k,,n,u])=>{const a=tg[k],b=mf[k],ok=a!=null&&b!=null&&isFinite(a)&&isFinite(b);return`<tr><td>${n}</td><td class="n gold">${fv(a,u)}</td><td class="n pp">${fv(b,u)}</td><td class="n">${ok?(u==='cm'?dlt((b-a)*Hc,'cm'):u==='s'?((b-a)>=0?'+':'−')+Math.abs(b-a).toFixed(2)+'초':dlt(b-a,'°')):''}</td></tr>`}).join('');
-  REF.mf=mf;$('refTab').hidden=false;$('refNote').hidden=false;$('refApply').setAttribute('aria-disabled','false');
+  REF.mf=mf;showMatch();$('refTab').hidden=false;$('refNote').hidden=false;$('refApply').setAttribute('aria-disabled','false');
   rmsg(`${vs.side==='L'?'왼':'오른'}${typ==='p'?'팔 투구':'쪽 뒷발 타격'}로 보고 ${typ==='p'?'릴리스':'컨택'}을 영상 ${vs.t0.toFixed(2)}초로 잡았다${REF.manual!=null?'(직접 표시)':''}. 맞춘 값을 보고 <b>분석값 적용</b>을 누른다.`);
   if(REF.clip&&REF.clip.an){REF.clip.pause();REF.clip.t=vs.t0;refUI()}}
 function refCard(){if(REF.raw&&!REF.busy){$('refApply').setAttribute('aria-disabled','true');refFit()}}
