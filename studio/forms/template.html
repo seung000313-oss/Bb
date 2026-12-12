@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>고유 폼 스튜디오</title>
+<meta name="claude:search" content="야구 게임 선수 카드의 고유 투구폼과 타격폼을 조정하는 스튜디오. 카드를 검색해 고르고 기본 폼과 조정안을 3D 모형으로 나란히 재생하며 관절 각도와 동작 타이밍 슬라이더를 움직인다. 각 슬라이더에 실제 야구와 게임에서의 기대 효과가 붙어 있고, 값을 GitHub 커밋 한 번으로 게임 데이터에 보낼 수 있다. 모션 편집기, 투구 분석실과 비슷하다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 밤 구장 분석실: 남색 바탕, 기본 폼 회청색, 조정안 분홍, 표시선 금색 */
+:root{color-scheme:dark;--bg:#0d1428;--bg2:#141d38;--bg3:#1b2647;--line:#2a3658;--ink:#eef1f8;--mut:#9aa6c4;--nor:#93a3c7;--pp:#ff4f8b;--gold:#e8b84a;--ok:#7fe0a6;--bad:#ffb4b4}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,36px) max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-weight:900;line-height:1.1;margin:0;text-wrap:balance}h2{font-size:clamp(21px,2.8vw,28px);margin-bottom:10px}
+.nor{color:var(--nor)}.pp{color:var(--pp)}.gold{color:var(--gold)}.mut{color:var(--mut)}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<style>
+.hd{padding-bottom:6px}.hd h1{font-size:clamp(28px,4.4vw,44px)}.hd p{color:var(--mut);margin:8px 0 0;max-width:76ch}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:16px}
+.pick input[type=search]{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:0 14px;font-size:16px}
+.chip{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:10px;font-size:15px}
+.chip b{font-size:19px}.tag{border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:13px;color:var(--mut)}
+.tag.on{border-color:var(--pp);color:var(--pp)}
+.res{list-style:none;margin:8px 0 0;padding:0;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+.res[hidden]{display:none}.res li button{width:100%;text-align:left;border:0;background:none;padding:10px 14px;min-height:44px;display:flex;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line)}
+.res li button:hover,.res li button:focus-visible{background:var(--bg3)}.res small{color:var(--mut)}
+.yr{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;white-space:nowrap}.yr input{width:22px;height:22px;accent-color:var(--pp)}
+.scope{font-size:14px;color:var(--mut);margin-top:6px}.scope b{color:var(--ink)}
+.warn{color:var(--bad);font-size:14px}
+</style>
+<header class="band hd"><div class="wrap">
+<h1>선수마다 <span class="pp">자기 폼</span>으로 던지고 친다</h1>
+<p>카드를 고르면 게임과 같은 관절 데이터로 기본 폼과 조정안을 나란히 재생한다. 슬라이더마다 실제 야구에서 기대되는 변화와 게임에서 달라지는 점을 함께 적었다. 마음에 들면 아래 ‘게임에 보내기’로 GitHub에 한 번 커밋하면 게임에 들어간다.</p>
+<div class="pick"><input type="search" id="q" placeholder="선수 검색 (예: 19 배영수, 2014 넥센)" aria-label="선수 검색" autocomplete="off">
+<label class="yr"><input type="checkbox" id="yr" checked>해당 연도만</label></div>
+<ul class="res" id="res" hidden></ul>
+<div class="chip" id="chip"></div>
+<div class="scope" id="scope"></div>
+</div></header>
+
+<style>
+.stage{display:grid;gap:10px}
+.fig{position:relative;height:clamp(330px,56vh,540px);background:radial-gradient(120% 90% at 50% 105%,#1d3b2c 0 34%,transparent 35%),linear-gradient(#18234a,#0d1428 70%);border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none}
+@media(max-width:600px){.fig{height:min(140vw,620px)}}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:4px}
+.seg button{border:0;background:none;border-radius:7px;min-height:38px;padding:0 12px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--gold);color:#1a1406;font-weight:700}
+.play{min-width:52px;min-height:46px;border-radius:10px;border:0;background:var(--gold);color:#1a1406;font-weight:900;font-size:18px}
+.tl{position:relative;flex:1 1 260px;padding:20px 0 4px}.tl input{width:100%;accent-color:var(--gold);height:30px}
+.mk{position:absolute;top:0;transform:translateX(-50%);font-size:12px;color:var(--mut);white-space:nowrap}
+.now{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--mut)}.now b{font-variant-numeric:tabular-nums}
+</style>
+<section class="band" style="padding-top:4px"><div class="wrap stage">
+<div class="fig" id="fig"><canvas id="cv" aria-label="기본 폼과 조정안 3D 비교 화면"></canvas></div>
+<div class="bar">
+<button class="play" id="play" aria-label="재생/일시정지">❚❚</button>
+<div class="seg" id="spd"><button data-v="1">1×</button><button data-v=".5">0.5×</button><button data-v=".25" aria-pressed="true">0.25×</button><button data-v=".1">0.1×</button></div>
+<div class="tl" id="tl"><input type="range" id="t" step="0.005" aria-label="동작 시점"></div>
+</div>
+<div class="bar">
+<div class="seg" id="mode"><button data-v="side" aria-pressed="true">나란히</button><button data-v="over">겹쳐 보기</button></div>
+<div class="seg" id="view"><button data-v="0" aria-pressed="true">3루 쪽</button><button data-v="3.1416">1루 쪽</button><button data-v="-1.5708">홈 뒤</button><button data-v="1.5708">투수 뒤</button></div>
+<div class="seg" id="trail"><button data-v="1" aria-pressed="true">궤적</button></div>
+<div class="seg" id="sw" hidden><button data-v="R" aria-pressed="true">우타석</button><button data-v="L">좌타석</button></div>
+</div>
+<div class="now" id="now"></div>
+</div></section>
+
+<style>
+.tune{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px 22px}
+.tune fieldset{border:1px solid var(--line);border-radius:12px;padding:8px 14px 10px;margin:0;background:var(--bg2)}
+.tune legend{font-weight:900;padding:0 6px;font-size:17px}
+.row{padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.sl{display:grid;grid-template-columns:6.4em minmax(0,1fr) 5.6em;gap:8px;align-items:center;font-size:15px}
+.sl input{width:100%;accent-color:var(--pp);height:32px}.sl output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ex{font-size:13.5px;color:var(--mut);line-height:1.5;margin-top:2px}.ex b{color:var(--ink);font-weight:500}.ex i{font-style:normal;color:var(--gold)}
+.ex .fx{color:var(--pp);font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--pp);border-color:var(--pp);color:#fff;font-weight:700}.btn.gh{background:var(--gold);border-color:var(--gold);color:#1a1406;font-weight:900}
+.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+</style>
+<section class="band"><div class="wrap">
+<h2 id="tuneH">조정</h2>
+<div class="acts"><button class="btn" id="reset">기본값</button><button class="btn" id="saved">저장된 값</button><button class="btn" id="ex">예시: 장발에이스 값</button><button class="btn" id="undo">되돌리기</button></div>
+<div class="tune" id="tune"></div>
+</div></section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:500;font-size:14px}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{color:var(--mut);font-size:14px;margin-top:8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<section class="band"><div class="wrap">
+<h2>그 결과 달라지는 값</h2>
+<table class="stack"><thead><tr><th>측정값</th><th>기본</th><th>조정안</th><th>차이</th></tr></thead><tbody id="res2"></tbody></table>
+<p class="note">게임 배율(신장 1 = 1.85 m)로 환산했다. 투구는 공이 손을 떠나는 순간이 T = 0, 타격은 공을 맞히는 순간이 T = 0이다.</p>
+</div></section>
+
+<style>
+.send{display:grid;gap:12px;max-width:820px}
+.send ol{margin:0;padding-left:1.3em;color:var(--mut)}.send ol b{color:var(--ink)}
+pre{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;overflow-x:auto;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.log{font-size:14px;color:var(--mut)}.log li{margin:2px 0}
+</style>
+<section class="band" style="background:var(--bg2)"><div class="wrap send">
+<h2>게임에 보내기</h2>
+<div class="acts" style="margin:0"><a class="btn gh" id="go" href="#" rel="noopener">게임에 보내기</a><a class="btn" id="del" href="#" rel="noopener">이 폼 지우기</a><button class="btn" id="copy">값 복사</button><span id="msg" role="status" class="mut"></span></div>
+<div class="scope" id="scope2"></div>
+<ol><li><b>게임에 보내기</b>를 누르면 GitHub 새 파일 화면이 내용이 채워진 채로 열린다.</li><li>화면 아래 <b>Commit changes</b>(변경 사항 커밋)를 누른다. 로그인만 되어 있으면 된다.</li><li>Actions ‘고유 폼 반영’이 자동으로 합치고, 게임은 몇 분 뒤 새로 접속할 때부터 바뀐 폼을 쓴다.</li></ol>
+<pre id="json"></pre>
+<div><b>보낸 기록</b> <span class="mut" style="font-size:13px">(이 브라우저에만 남는다. 커밋을 안 했으면 반영되지 않는다)</span><ul class="log" id="log"></ul></div>
+<p class="note">스튜디오에 들어 있는 게임 폼 값은 @COMMIT@ 커밋 기준이다. 그 뒤에 보낸 값은 보낸 기록으로 보여 준다. ‘해당 연도만’을 끄면 같은 이름의 모든 카드(노멀·스페셜, 모든 연도)에 적용되고, 투구폼은 투수 카드에만, 타격폼은 타자 카드에만 들어간다. 같은 카드에 연도 설정과 이름 설정이 함께 있으면 연도 설정이 이긴다. 장발에이스('08 린스컴)는 고유 기술에 묶인 폼을 그대로 쓴다.</p>
+</div></section>
+
+<script>
+/*@GAME@*/
+</script>
+<script>
+{
+const S=1.85,D=180/Math.PI,REPO='seung000313-oss/Bb';
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const LSK='forms_studio_sent_v1';
+const ls={get(){try{return JSON.parse(localStorage.getItem(LSK)||'[]')}catch(e){return[]}},set(v){try{localStorage.setItem(LSK,JSON.stringify(v.slice(-40)))}catch(e){}}};
+let CARDS=[],SNAP={card:Object.create(null),name:Object.create(null)};
+let card=null,type='p',P=clone(FM_DEF.p),HIST=[],swHand='R';
+const st={T:-0.9,play:true,spd:.25,mode:'side',yaw:0,pitch:.1,trail:true,hold:0};
+/* ---------- 카드 ---------- */
+function mkCard(r){const[team,name,t,hand,arm,id]=r,sp=typeof id==='string'&&id.startsWith('sp:');
+  return{team,name,t,hand:hand==='L'?'L':hand==='S'?'S':'R',arm:['over','three','side','under'].includes(arm)?arm:'over',special:sp,spKey:sp?id.slice(3):null,
+    dbId:sp?null:(id||JSON.stringify([team,name,t==='P'?'P':'B']))}}
+const norm=s=>String(s).toLowerCase().replace(/['‘’\s]/g,'');
+const ARM={over:'오버핸드',three:'스리쿼터',side:'사이드암',under:'언더핸드'};
+function search(q){const n=norm(q);if(!n)return[];const out=[];for(const c of CARDS){const hay=norm(c.name+c.team+(c.special?'스페셜':''));if(hay.includes(n)){out.push(c);if(out.length>400)break}}
+  const bn=fmName({name:q});return out.sort((a,b)=>(fmName(b)===bn)-(fmName(a)===bn)||(b.special-a.special)||b.team.localeCompare(a.team)).slice(0,40)}
+function showRes(list){const r=$('res');if(!list.length){r.hidden=true;r.innerHTML='';return}
+  r.innerHTML=list.map((c,i)=>`<li><button data-i="${i}"><span>${esc(c.name)} <small>${esc(c.team)}</small></span><small>${c.t==='P'?'투수 · '+ARM[c.arm]:'타자'} · ${c.hand==='L'?'좌':c.hand==='S'?'양':'우'}${c.special?' · 스페셜':''}</small></button></li>`).join('');r.hidden=false;r._list=list}
+$('q').addEventListener('input',e=>showRes(search(e.target.value)));
+$('res').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick($('res')._list[+b.dataset.i]);$('res').hidden=true;$('q').value=''});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const l=$('res')._list;if(l&&l.length){pick(l[0]);$('res').hidden=true;$('q').value=''}}});
+$('yr').addEventListener('change',()=>{scopeText();sendUI()});
+/* ---------- 저장값: 스튜디오에 든 forms.json + 보낸 기록 ---------- */
+function sentFor(scope,key,t){const L=ls.get();for(let i=L.length-1;i>=0;i--){const e=L[i];if(e.scope===scope&&e.key===key&&e.type===t)return e}return null}
+function savedFor(c,t,scope){const key=scope==='card'?fmKey(c):fmName(c),s=sentFor(scope,key,t);if(s)return{form:s.form?fmClean(s.form,t):null,src:'보냄(커밋 확인 필요)'};
+  const e=SNAP[scope][key];return e&&e[t]?{form:e[t],src:'게임 반영값'}:null}
+function effective(c,t){return savedFor(c,t,'card')||savedFor(c,t,'name')}
+function scopeText(){if(!card)return;const yr=$('yr').checked,key=yr?fmKey(card):fmName(card),sc=yr?'card':'name',s=savedFor(card,type,sc),o=savedFor(card,type,yr?'name':'card');
+  let t=yr?`이 카드(<b>${esc(card.name)}</b> · ${esc(card.team)})에만 적용`:`이름이 <b>${esc(fmName(card))}</b>인 모든 ${type==='p'?'투수':'타자'} 카드에 적용`;
+  t+=s?` · 저장된 값 있음(${s.src})`:' · 저장된 값 없음';
+  if(!yr&&o&&o.form)t+=` <span class="warn">· 이 카드에는 연도 설정이 있어 그 값이 우선한다</span>`;
+  $('scope').innerHTML=t;$('scope2').innerHTML=t}
+function pick(c){card=c;type=c.t==='P'?'p':'b';swHand=c.hand==='L'?'L':'R';const e=effective(c,type);P=e&&e.form?Object.assign(clone(FM_DEF[type]),clone(e.form)):clone(FM_DEF[type]);HIST=[];
+  $('chip').innerHTML=`<b>${esc(c.name)}</b><span class="tag">${esc(c.team)}</span><span class="tag">${type==='p'?'투구폼 · '+ARM[c.arm]:'타격폼'}</span><span class="tag">${c.hand==='L'?'좌':c.hand==='S'?'양':'우'}${type==='p'?'투':'타'}</span>${c.special?'<span class="tag on">스페셜</span>':''}${e&&e.form?`<span class="tag on">${e.src}</span>`:''}`;
+  $('sw').hidden=!(type==='b'&&c.hand==='S');for(const b of $('sw').children)b.setAttribute('aria-pressed',b.dataset.v===swHand);
+  $('ex').hidden=type!=='p';$('tuneH').textContent=type==='p'?'투구폼 조정':'타격폼 조정';
+  setRange();buildTune();changed(true);scopeText()}
+/* ---------- 포즈 ---------- */
+const hand=()=>type==='p'?(card&&card.hand==='L'?'L':'R'):(card&&card.hand==='S'?swHand:card&&card.hand==='L'?'L':'R');
+const kind=()=>card?card.arm:'over';
+const RANGE={p:[-0.9,1.2],b:[-0.8,0.9]};
+function base(T){const h=hand();if(type==='p')return T<=0.65?motJ(kind(),T,h):lerpPJ(motJ(kind(),.65,h),motJ(kind(),-1.3,h),ease(clamp((T-.65)/.55,0,1)));
+  return T<=0.4?motJ('bat',T,h):lerpPJ(motJ('bat',.4,h),motJ('bat',-.8,h),ease(clamp((T-.4)/.5,0,1)))}
+function fT(T){return T<=0.4?T:.4+(-.8-.4)*ease(clamp((T-.4)/.5,0,1))}
+function adj(T,Q){Q=Q||P;const h=hand();if(type==='p'){const w=fmWarp(T,Q);return fmPose(base(w),w,h,Q)}return fmBat(base(T),fT(T),h,Q,motJ('bat',0,h))}
+const pose=(T,k)=>k==='a'?adj(T):base(T);
+const B=()=>hand()==='L'?'L':'R',F=()=>hand()==='L'?'R':'L';
+const tilt=J=>Math.atan2(J.neck[2]-J.pel[2],J.neck[1]-J.pel[1])*D;
+/* ---------- 측정 ---------- */
+function measures(k){const f=T=>pose(T,k),cm=v=>v*S*100;if(type==='p'){const b=B(),fo=F(),J0=f(0);let lk=-9,lkT=0,mn=99;for(let T=-0.9;T<=-0.2;T+=0.01){const J=f(T);if(J['an'+fo][1]>lk){lk=J['an'+fo][1];lkT=T}mn=Math.min(mn,tilt(J))}
+   return{stride:cm(J0['toe'+fo][2]),kick:cm(lk),kickT:lkT,back:mn,tilt0:tilt(J0),relY:cm(J0['ha'+b][1]),relZ:cm(J0['ha'+b][2]),relX:cm(J0['ha'+b][0])*(hand()==='L'?-1:1)}}
+ const b=B(),fo=F(),J8=f(-0.8),J0=f(0);let lk=-9;for(let T=-0.8;T<=-0.15;T+=0.01)lk=Math.max(lk,f(T)['an'+fo][1]);let ft=-9;for(let T=0;T<=0.4;T+=0.01)ft=Math.max(ft,f(T).batT[1]);
+ const d=[J8.batT[0]-J8.batK[0],J8.batT[1]-J8.batK[1],J8.batT[2]-J8.batK[2]];
+ return{width:cm(Math.abs(J8['an'+fo][2]-J8['an'+b][2])),kick:cm(lk),hands:cm((J8.haL[1]+J8.haR[1])/2),bat:Math.atan2(d[1],Math.hypot(d[0],d[2]))*D,pel:cm(J8.pel[1]),head0:cm(J0.head[2]),follow:cm(ft),open:cm(J8['an'+fo][0]-J8['an'+b][0])*(hand()==='L'?-1:1)}}
+const MDEF={p:[['stride','보폭(디딤발 끝, 투수판에서)','cm'],['kick','다리 최고 높이','cm'],['back','가장 젖혔을 때 몸통 기울기','°'],['tilt0','릴리스 몸통 기울기','°'],['relY','릴리스 손 높이','cm'],['relZ','릴리스 앞뒤(투수판에서)','cm'],['relX','릴리스 좌우(던지는 팔 쪽 +)','cm']],
+ b:[['width','스탠스 폭','cm'],['open','앞발 열림(+ 오픈)','cm'],['kick','앞발 최고 높이','cm'],['hands','스탠스 손 높이','cm'],['bat','스탠스 배트 각도(+ 세움)','°'],['pel','스탠스 골반 높이','cm'],['head0','컨택 때 머리 앞뒤','cm'],['follow','팔로스루 배트 끝 최고 높이','cm']]};
+let MB=null,MA=null;
+const fmtN=(v,u)=>(v<0?'−':'')+Math.abs(v).toFixed(u==='°'?1:0)+(u==='°'?'°':' cm'),dlt=(v,u)=>Math.abs(v)<(u==='°'?.05:.5)?'±0':(v>0?'+':'−')+Math.abs(v).toFixed(u==='°'?1:0)+(u==='°'?'°':' cm');
+function table(){$('res2').innerHTML=MDEF[type].map(([k,n,u])=>`<tr><td>${n}</td><td class="n nor">${fmtN(MB[k],u)}</td><td class="n pp">${fmtN(MA[k],u)}</td><td class="n">${dlt(MA[k]-MB[k],u)}</td></tr>`).join('')}
+/* ---------- 조정 칸: [키, 칸(배열이면 0·1·2), 이름, 표시, 영향 측정값, 야구, 게임] ---------- */
+const deg=v=>(v<0?'−':'')+Math.abs(v*D).toFixed(0)+'°',sec=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'초',cmF=v=>(v<0?'−':'')+Math.abs(v*S*100).toFixed(0)+' cm',wid=v=>v.toFixed(2)+'초',pct=v=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(0)+'%',xx=v=>'×'+(1+v).toFixed(2);
+const VIS='겉모습만 바뀐다.',REL='공이 나오는 위치가 바뀐다(비행 시간·판정 확률은 그대로).';
+const KN={p:[['상체',[
+  ['back',0,'뒤로 젖힘',deg,'back','크게 젖힐수록 몸통이 도는 거리가 길어져 구속에 유리하지만, 반동이 커서 제구가 흔들리기 쉽다.',VIS],
+  ['back',1,'└ 젖힘 시점',sec,'back','언제 가장 많이 젖힐지. 릴리스(0초)에 가까울수록 젖혔다가 바로 뿌리는 채찍 같은 폼이 된다.',VIS],
+  ['back',2,'└ 젖힘 길이',wid,'back','젖힌 자세를 얼마나 오래 유지할지. 짧으면 순간적인 반동, 길면 천천히 감았다 푸는 느낌.',VIS],
+  ['fwd',0,'앞으로 숙임',deg,'relZ','릴리스 때 상체가 홈 쪽으로 쏟아지면 공을 더 앞에서 놓아 타자가 느끼는 구속이 빨라진다.',REL],
+  ['fwd',1,'└ 숙임 시점',sec,'tilt0','숙임 정점이 0초 근처면 릴리스에 힘이 실리고, 늦으면 팔로스루에서만 숙인다.',REL],
+  ['fwd',2,'└ 숙임 길이',wid,'tilt0','숙인 자세를 얼마나 오래 끌지.',VIS],
+  ['lat',0,'글러브 쪽 기울기',deg,'relY','척추를 글러브 쪽으로 기울이면 팔이 더 높이 올라가 오버핸드에 가까워지고, 커브·포크의 위아래 낙차를 살리기 좋다. 음수는 반대쪽(사이드암 느낌).',REL],
+  ['lat',1,'└ 기울기 시점',sec,'relY','언제 가장 많이 기울일지.',REL],
+  ['lat',2,'└ 기울기 길이',wid,'relY','기울인 자세를 얼마나 오래 유지할지.',VIS]]],
+ ['하체',[
+  ['stride',null,'디딤발 연장',cmF,'stride','보폭이 길수록 익스텐션이 늘어 체감 구속이 오르지만 하체 부담이 크다. 린스컴은 키의 129%를 디뎠다.','디딤발 위치만 바뀐다(공 위치는 몸 전진이 정한다).'],
+  ['shift',null,'몸 전진',cmF,'relZ','골반·상체를 홈 쪽으로 더 밀면 릴리스 포인트가 타자에게 가까워진다.',REL],
+  ['drop',null,'골반 낮춤',cmF,'relY','낮게 깔리는 폼(드롭 앤 드라이브)은 릴리스가 낮아져 공이 떠오르는 듯 보인다.',REL],
+  ['kick',0,'다리 들기 높이',cmF,'kick','다리를 높이 들수록 동작이 커져 타자가 타이밍을 잡기 어렵다. 음수는 낮게 끌고 나오는 슬라이드 스텝에 가깝다.',VIS],
+  ['kick',1,'└ 다리 정점 시점',sec,'kick','다리를 가장 높이 드는 순간. 늦을수록 들고 있다가 급하게 내딛는다.',VIS],
+  ['kick',2,'└ 다리 든 길이',wid,'kick','다리를 든 채로 머무는 길이.',VIS]]],
+ ['팔·리듬',[
+  ['slot',null,'팔 각도',deg,'relY','음수로 낮추면 사이드암 쪽으로 가서 좌우 무브먼트가 커지고, 양수로 올리면 위에서 내리꽂아 종 낙차가 커진다.','릴리스 높이·좌우 위치만 바뀐다. 구종 변화량은 카드의 투구 방식이 정한다.'],
+  ['glove',null,'글러브 팔 높이',cmF,'tilt0','글러브를 높이 끌어올려 공을 늦게 보여 주면 디셉션이 좋아진다.',VIS],
+  ['tempo',null,'와인드업 리듬',pct,'kick','양수: 천천히 시작해 빠르게 마무리(타이밍 뺏기). 음수: 빠르게 시작해 끝에서 여유.','와인드업 화면의 속도 배분만 바뀐다. 총 시간·투구 시점은 그대로.'],
+  ['pause',null,'멈칫(다리 정점)',xx,'kick','다리를 든 채 잠깐 멈추면 타자의 타이밍을 흔든다. 지나치면 실제 경기에서는 보크 시비가 생긴다.','다리 정점에서 느려지고 나머지가 빨라진다. 총 시간은 그대로.']]]],
+ b:[['스탠스',[
+  ['width',null,'스탠스 폭',cmF,'width','넓으면 머리 움직임이 줄어 컨택이 안정되고, 좁으면 체중 이동을 크게 써서 장타에 유리하다.',VIS],
+  ['open',null,'오픈/클로즈',cmF,'open','양수(오픈)는 앞발을 바깥으로 빼 공을 두 눈으로 보기 쉽고 몸쪽 공에 강하다. 음수(클로즈)는 바깥쪽 공에 유리하다.',VIS],
+  ['crouch',null,'무릎 굽힘',cmF,'pel','낮은 자세는 스트라이크존이 작아 보이고 낮은 공 대응이 쉽다. 대신 높은 공에 약해진다.','겉모습만 바뀐다(스트라이크존·몸에 맞는 공 범위는 그대로).'],
+  ['lean',null,'상체 숙임',deg,'head0','양수는 홈플레이트 쪽으로 숙여 바깥쪽 공을 덮고, 음수는 몸을 세워 몸쪽 공을 기다린다.',VIS]]],
+ ['손·배트',[
+  ['hands',null,'손 높이',cmF,'hands','손이 높으면 위에서 찍어 치는 궤도(라인드라이브), 낮으면 아래에서 올려치는 궤도가 나오기 쉽다.',VIS],
+  ['batAng',null,'배트 각도',deg,'bat','양수로 세우면 배트 무게를 이용해 힘이 실리고, 음수로 눕히면 스윙 시작이 빨라진다.',VIS],
+  ['follow',null,'팔로스루 크기',pct,'follow','끝까지 크게 돌리면 장타형, 짧게 끊으면 컨택형 폼으로 보인다.',VIS]]],
+ ['레그킥',[
+  ['kick',0,'앞발 들기',cmF,'kick','높이 들면 체중 이동이 커져 장타가 늘지만 타이밍 맞추기가 어렵다. 낮게 두면 토탭.',VIS],
+  ['kick',1,'└ 드는 시점',sec,'kick','언제 가장 높이 드는지. 늦을수록 공을 오래 보고 짧게 들었다 놓는다.',VIS],
+  ['kick',2,'└ 든 길이',wid,'kick','앞발을 들고 머무는 길이.',VIS]]]]};
+const get=(k,i)=>i==null?P[k]:P[k][i],put=(k,i,v)=>{if(i==null)P[k]=v;else P[k][i]=v};
+const lim=(k,i)=>FM_SPEC[type][k][i==null?0:i];
+function stepOf(k,i){const r=lim(k,i);return +((r[1]-r[0])/200).toPrecision(2)}
+function buildTune(){$('tune').innerHTML=KN[type].map(([g,rows],gi)=>`<fieldset><legend>${g}</legend>${rows.map(([k,i,n,fm,m,bb,gm],ri)=>{const r=lim(k,i);
+  return`<div class="row"><label class="sl"><span>${n}</span><input type="range" id="k${gi}_${ri}" min="${r[0]}" max="${r[1]}" step="${stepOf(k,i)}"><output id="o${gi}_${ri}"></output></label><div class="ex"><b>야구</b> ${bb}<br><i>게임</i> ${gm} <span class="fx" id="f${gi}_${ri}"></span></div></div>`}).join('')}</fieldset>`).join('');
+  KN[type].forEach(([,rows],gi)=>rows.forEach(([k,i],ri)=>{const el=$('k'+gi+'_'+ri);el.addEventListener('pointerdown',()=>HIST.push(clone(P)));el.addEventListener('keydown',()=>HIST.push(clone(P)));el.addEventListener('input',e=>{put(k,i,+e.target.value);changed()})}))}
+function syncKnobs(){KN[type].forEach(([,rows],gi)=>rows.forEach(([k,i,,fm,m],ri)=>{$('k'+gi+'_'+ri).value=get(k,i);$('o'+gi+'_'+ri).textContent=fm(get(k,i));
+  const u=MDEF[type].find(x=>x[0]===m),d=MA&&MB?MA[m]-MB[m]:0;$('f'+gi+'_'+ri).textContent=u?'→ '+u[1].replace(/\(.*\)/,'')+' '+dlt(d,u[2]):''}))}
+/* ---------- 보내기 ---------- */
+function payload(del){const yr=$('yr').checked;return{v:1,scope:yr?'card':'name',key:yr?fmKey(card):fmName(card),label:card.name,type,form:del?null:fmClean(P,type)}}
+function hash(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)}
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`}
+function ghUrl(pl){const f=`${pl.type}-${hash(pl.scope+pl.key)}-${stamp()}.json`;return`https://github.com/${REPO}/new/main/data/forms-inbox?filename=${encodeURIComponent(f)}&value=${encodeURIComponent(JSON.stringify(pl,null,1)+'\n')}`}
+function sendUI(){if(!card)return;const pl=payload(false);$('json').textContent=JSON.stringify(pl,null,1);$('go').href=ghUrl(pl);$('go').setAttribute('aria-disabled',!pl.form);$('del').href=ghUrl(payload(true));
+  $('msg').textContent=pl.form?'':'바뀐 값이 없어 보낼 것이 없다(지우려면 ‘이 폼 지우기’).';scopeText();logUI()}
+function remember(del){const pl=payload(del);const L=ls.get();L.push({scope:pl.scope,key:pl.key,label:pl.label,type:pl.type,form:pl.form,at:Date.now()});ls.set(L);
+  $('msg').textContent='GitHub에서 Commit changes를 누르면 반영된다.';setTimeout(sendUI,600)}
+$('go').addEventListener('click',()=>remember(false));$('del').addEventListener('click',()=>remember(true));
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('json').textContent);$('msg').textContent='복사했다.'}catch(e){$('msg').textContent='복사가 막혔다. 아래 값을 직접 복사해 줘.'}});
+function logUI(){const L=ls.get().slice(-8).reverse();$('log').innerHTML=L.length?L.map(e=>{const d=new Date(e.at);return`<li>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${esc(e.label)} ${e.type==='p'?'투구':'타격'}폼 ${e.form?'보냄':'지움'} (${e.scope==='card'?'해당 연도만':'같은 이름 전체'})</li>`}).join(''):'<li>아직 없음</li>'}
+/* ---------- 버튼 ---------- */
+$('reset').addEventListener('click',()=>{HIST.push(clone(P));P=clone(FM_DEF[type]);changed()});
+$('saved').addEventListener('click',()=>{const e=card&&effective(card,type);HIST.push(clone(P));P=e&&e.form?Object.assign(clone(FM_DEF[type]),clone(e.form)):clone(FM_DEF[type]);changed()});
+$('ex').addEventListener('click',()=>{if(type!=='p')return;HIST.push(clone(P));P=Object.assign(clone(FM_DEF.p),clone(JB_P));changed()});
+$('undo').addEventListener('click',()=>{if(HIST.length){P=HIST.pop();changed()}});
+/* ---------- 무대 ---------- */
+const COL={b:'#93a3c7',a:'#ff4f8b'},NAME={b:'기본',a:'조정안'};
+const UB={pants:'#ece6da',sock:'#1b1b1b',cap:'#1b1b1b',skin:'#e2ae88',shoe:'#1b1b1b',glove:'#8a5a2b',belt:'#1b1b1b'};
+const U={b:{...UB,jersey:'#d9dde6',trim:'#3a4a6b',pants:'#d2d6df',sock:'#3a4a6b',cap:'#3a4a6b'},a:{...UB,jersey:'#f4efe6',trim:'#d6336c',cap:'#d6336c'}};
+const LT=PM.V.norm([-.4,.85,.55]),SH={};
+function shade(hex,k){const c=SH[hex]||(SH[hex]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))),m=.74+.3*k;return`rgb(${c.map(v=>Math.min(255,v*m)|0).join()})`}
+const TR={b:null,a:null};function trails(){const[t0]=RANGE[type],t1=type==='p'?0.65:0.4,j=type==='p'?'ha'+B():'batT';for(const k of['b','a']){const o={head:[],x:[]};for(let T=t0;T<=t1+1e-9;T+=0.01){const J=pose(T,k);o.head.push(J.head);o.x.push(J[j])}TR[k]=o}}
+const cv=$('cv'),cx=cv.getContext('2d'),fig=$('fig');let W=0,H=0;
+function cam(vx,vw,vy,vh){const p=st.pitch,y=st.yaw,Dv=[Math.cos(p)*Math.cos(y),-Math.sin(p),Math.cos(p)*Math.sin(y)],l=Math.hypot(Dv[2],Dv[0]),R=[-Dv[2]/l,0,Dv[0]/l],
+ Up=[R[1]*Dv[2]-R[2]*Dv[1],R[2]*Dv[0]-R[0]*Dv[2],R[0]*Dv[1]-R[1]*Dv[0]],tg=type==='p'?[0,.55,.4]:[hand()==='L'?-.75:.75,.55,.05],dist=4.2,C=tg.map((v,i)=>v-Dv[i]*dist),f=Math.min(vw/2.5,vh/1.25)*dist;
+ return p3=>{const v=[p3[0]-C[0],p3[1]-C[1],p3[2]-C[2]],z=v[0]*Dv[0]+v[1]*Dv[1]+v[2]*Dv[2];return{x:vx+vw/2+f*(v[0]*R[0]+v[1]*R[1]+v[2]*R[2])/z,y:vy+vh*.54-f*(v[0]*Up[0]+v[1]*Up[1]+v[2]*Up[2])/z,z}}}
+function ground(Pj){cx.strokeStyle='rgba(255,255,255,.13)';cx.lineWidth=1;const c=type==='p'?[0,0]:[hand()==='L'?-.75:.75,0];cx.beginPath();for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,q=Pj([c[0]+Math.cos(a)*.7,0,c[1]+Math.sin(a)*.7]);i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y)}cx.stroke();
+ let a,b;if(type==='p'){cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=3;a=Pj([-.1,0,0]);b=Pj([.1,0,0]);cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();a=Pj([0,0,1.5]);b=Pj([0,0,1.8])}
+ else{cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=2;const hp=[[0.23,0,-.1],[0.23,0,.1],[0.33,0,.2],[0.43,0,.1],[0.43,0,-.1]].map(p=>Pj([hand()==='L'?-p[0]:p[0],0,p[2]]));cx.beginPath();hp.forEach((q,i)=>i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y));cx.closePath();cx.stroke();a=Pj([c[0],0,.6]);b=Pj([c[0],0,.9])}
+ cx.strokeStyle='rgba(232,184,74,.45)';cx.lineWidth=2;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();cx.fillStyle='rgba(232,184,74,.8)';cx.font='12px "Noto Sans KR"';cx.fillText(type==='p'?'홈 방향':'투수 방향',b.x+4,b.y-4)}
+function body(Pj,J,u){const opt=type==='p'?{glove:hand()==='R'?'L':'R',U:u}:{batter:true,hand:hand(),U:u};const Fc=PM.buildPlayer(J,opt),L=[];for(const f of Fc){const q=f.v.map(Pj);if(q.some(r=>r.z<=0))continue;const v=f.v,n=PM.V.norm(PM.V.cross(PM.V.sub(v[1],v[0]),PM.V.sub(v[2],v[0])));L.push({q,z:q.reduce((s,r)=>s+r.z,0)/q.length,c:shade(f.c,Math.abs(PM.V.dot(n,LT))*.8+.2)})}
+ L.sort((a,b)=>b.z-a.z);cx.lineJoin='round';cx.lineWidth=.7;for(const t of L){cx.beginPath();t.q.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));cx.closePath();cx.fillStyle=t.c;cx.fill();cx.strokeStyle=t.c;cx.stroke()}}
+const BONES=[['pel','neck'],['neck','head'],['shL','shR'],['shR','elR'],['elR','haR'],['shL','elL'],['elL','haL'],['hipL','hipR'],['hipL','knL'],['knL','anL'],['anL','toeL'],['hipR','knR'],['knR','anR'],['anR','toeR'],['pel','hipL'],['pel','hipR'],['batK','batT']];
+function bones(Pj,J,col){cx.strokeStyle=col;cx.lineWidth=4;cx.lineCap='round';cx.beginPath();for(const[a,b]of BONES){if(!J[a]||!J[b])continue;const p=Pj(J[a]),q=Pj(J[b]);cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y)}cx.stroke();const h=Pj(J.head);cx.fillStyle=col;cx.beginPath();cx.arc(h.x,h.y,9,0,7);cx.fill()}
+function trail(Pj,k,al,dash){if(!st.trail||!TR[k])return;cx.save();cx.globalAlpha=al;cx.setLineDash(dash?[5,5]:[]);cx.strokeStyle=COL[k];cx.lineWidth=2;for(const j of['head','x']){cx.beginPath();TR[k][j].forEach((p,i)=>{const q=Pj(p);i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y)});cx.stroke()}cx.restore()}
+function tag(x,y,t,c){cx.font='700 14px "Noto Sans KR",sans-serif';const w=cx.measureText(t).width+20;cx.fillStyle='rgba(13,20,40,.75)';cx.beginPath();cx.roundRect(x,y,w,26,13);cx.fill();cx.fillStyle=c;cx.fillText(t,x+10,y+18)}
+function draw(){if(!card||!W)return;cx.clearRect(0,0,W,H);const JB=pose(st.T,'b'),JA=pose(st.T,'a');
+ if(st.mode==='side'){const v=W<600,w=v?W:W/2,h=v?H/2:H,P1=cam(0,w,0,h),P2=v?cam(0,w,h,h):cam(w,w,0,h);
+  ground(P1);trail(P1,'a',.25,true);trail(P1,'b',.8,false);body(P1,JB,U.b);ground(P2);trail(P2,'b',.3,true);trail(P2,'a',.85,false);body(P2,JA,U.a);
+  cx.strokeStyle='rgba(255,255,255,.1)';cx.beginPath();v?(cx.moveTo(0,h),cx.lineTo(W,h)):(cx.moveTo(w,0),cx.lineTo(w,H));cx.stroke();tag(10,10,NAME.b,COL.b);tag(v?10:w+10,v?h+10:10,NAME.a,COL.a)}
+ else{const Pj=cam(0,W,0,H);ground(Pj);trail(Pj,'b',.7,true);trail(Pj,'a',.85,false);bones(Pj,JB,COL.b);bones(Pj,JA,COL.a);tag(10,10,'━ 기본',COL.b);tag(90,10,'━ 조정안',COL.a)}}
+function size(){const r=fig.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);draw()}
+const roF=new ResizeObserver(size);roF.observe(fig);
+const sl=$('t');
+const MARKS={p:[[-0.7,'다리 들기'],[-0.3,'스트라이드'],[0,'릴리스'],[0.65,'마무리']],b:[[-0.45,'로드'],[-0.2,'스트라이드'],[0,'컨택'],[0.4,'팔로스루']]};
+function setRange(){const[a,b]=RANGE[type];sl.min=a;sl.max=b;st.T=a;$('tl').querySelectorAll('.mk').forEach(e=>e.remove());
+ for(const[T,n]of MARKS[type]){const s=document.createElement('span');s.className='mk';s.style.left=((T-a)/(b-a)*100)+'%';s.textContent=n;$('tl').appendChild(s)}}
+function phase(T){if(type==='p')return T<-0.55?'와인드업·다리 들기':T<-0.04?'스트라이드':T<0.005?'릴리스':T<=0.65?'팔로스루':'준비 자세로';return T<-0.3?'스탠스':T<-0.12?'로드·스트라이드':T<0.01?'스윙':T<=0.4?'팔로스루':'준비 자세로'}
+function out(){if(!card)return;const JB=pose(st.T,'b'),JA=pose(st.T,'a'),j=type==='p'?'ha'+B():'batT';
+ $('now').innerHTML=`<span>T <b>${st.T.toFixed(3)}</b>초</span><span>${phase(st.T)}</span><span>몸통 기울기 <b class="nor">${tilt(JB).toFixed(1)}°</b> / <b class="pp">${tilt(JA).toFixed(1)}°</b></span><span>${type==='p'?'던지는 손':'배트 끝'} 높이 <b class="nor">${(JB[j][1]*S*100).toFixed(0)}</b> / <b class="pp">${(JA[j][1]*S*100).toFixed(0)}</b> cm</span>`;sl.value=st.T}
+let rt=0;function changed(now){syncKnobs();draw();out();sendUI();clearTimeout(rt);const go=()=>{MB=measures('b');MA=measures('a');trails();table();syncKnobs();draw()};if(now)go();else rt=setTimeout(go,90)}
+function seg(id,fn){const g=$(id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(id==='trail'){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');fn(b.getAttribute('aria-pressed')==='true')}else{for(const x of g.children)x.setAttribute('aria-pressed',x===b);fn(b.dataset.v)}draw()})}
+seg('spd',v=>st.spd=+v);seg('mode',v=>st.mode=v);seg('view',v=>{st.yaw=+v;st.pitch=.1});seg('trail',v=>st.trail=v);seg('sw',v=>{swHand=v;changed(true)});
+function setPlay(p){st.play=p;$('play').textContent=p?'❚❚':'▶'}
+$('play').addEventListener('click',()=>setPlay(!st.play));
+sl.addEventListener('input',()=>{st.T=+sl.value;setPlay(false);out();draw()});
+let drag=null;cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:st.yaw,p:st.pitch};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;st.yaw=drag.yaw-(e.clientX-drag.x)*0.01;st.pitch=Math.max(-.2,Math.min(.9,drag.p+(e.clientY-drag.y)*0.006));for(const x of $('view').children)x.setAttribute('aria-pressed',false);draw()});
+cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();$('play').click()}});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)setPlay(false);
+let last=performance.now();function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(st.play&&card){const[a,b]=RANGE[type];if(st.hold>0){st.hold-=dt;if(st.hold<=0){st.hold=0;st.T=a}}else{st.T+=dt*st.spd;if(st.T>=b){st.T=b;st.hold=.6}}out();draw()}requestAnimationFrame(tick)}
+/* ---------- 시작 ---------- */
+async function getJ(urls){for(const u of urls){try{const r=await fetch(u,{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}}return null}
+(async()=>{$('chip').textContent='카드 목록을 불러오는 중…';
+ const [rows,forms]=await Promise.all([getJ(['cards.json']),getJ(['../../data/forms.json','forms.json'])]);
+ SNAP=fmLoad(forms);CARDS=(Array.isArray(rows)?rows:[]).filter(r=>Array.isArray(r)&&r.length===6).map(mkCard);
+ if(!CARDS.length){$('chip').textContent='카드 목록을 불러오지 못했다. 새로고침해 줘.';return}
+ const first=CARDS.find(c=>c.name==="'19 배영수"&&c.t==='P')||CARDS.find(c=>c.t==='P');pick(first);
+ if(!effective(first,'p')){P=Object.assign(clone(FM_DEF.p),clone(JB_P));HIST=[];changed(true);$('msg').textContent='예시로 장발에이스 값을 넣어 두었다. ‘기본값’으로 지울 수 있다.'}
+ requestAnimationFrame(tick)})();
+}
+</script>
+</body></html>

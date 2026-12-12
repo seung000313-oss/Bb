@@ -1458,10 +1458,12 @@ function drawPM(J,map,opt){const V=PM.V,F=PM.buildPlayer(J,opt),T=[];
 function pmShadow(w,r){const c=pt(w);if(!c)return;ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(c.x,c.y,c.k*r,c.k*r*.3,0,0,7);ctx.fill()}
 const PM_S=1.85,WIND=0.9;let PM_CULL=1;
 function pitcherPM(wp,u,pit){const kind=['over','three','side','under'].includes(pit&&pit.arm)?pit.arm:'over',hand=pit&&pit.hand==='L'?'L':'R';let J,T=null;
-  if(st.mode==='windup'){const x=clamp(1-(st.until-NOW)/WIND,0,1);T=-WIND+x*WIND;J=motJ(kind,T,hand)}
+  const FP=pit&&!(typeof hasTrait==='function'&&hasTrait(pit,'장발에이스'))&&typeof fmOf==='function'?fmOf(pit,'p'):null;   // 고유 폼
+  if(st.mode==='windup'){const x=clamp(1-(st.until-NOW)/WIND,0,1);T=-WIND+x*WIND;if(FP)T=fmWarp(T,FP);J=motJ(kind,T,hand)}
   else if(st.fs&&(st.mode==='flight'||st.mode==='post'||st.mode==='inplay')&&NOW-st.fs<1.2){const t=NOW-st.fs;T=t;J=t<=.65?motJ(kind,t,hand):lerpPJ(motJ(kind,.65,hand),motJ(kind,-1.3,hand),ease(clamp((t-.65)/.55,0,1)))}
   else J=motJ(kind,-1.3,hand);
   if(T!=null&&pit&&typeof hasTrait==='function'&&hasTrait(pit,'장발에이스'))J=jbPose(J,T,hand);   // 장발에이스 고유 투구폼
+  else if(T!=null&&FP)J=fmPose(J,T,hand,FP);
   pmShadow([wp[0],wp[1]+.01,wp[2]-.6],.55);
   drawPM(J,p=>[wp[0]+p[0]*PM_S,wp[1]+p[1]*PM_S,wp[2]-p[2]*PM_S],{glove:hand==='R'?'L':'R',U:pmUni(u),look:lookOf(pit)})}
 /* 3D 번트 자세(우타 기준, 좌타는 좌우 반전): 상체를 투수 쪽으로 돌리고 배트를 홈플레이트 위로 수평에 가깝게 */
@@ -1470,16 +1472,17 @@ function buntPJ(hand){hand=hand==='L'?'L':'R';if(BUNT_PJ[hand])return BUNT_PJ[ha
   Object.assign(o,{pel:[.78,.46,-.02],hipL:[.74,.46,.05],hipR:[.82,.46,-.09],knL:[.72,.27,.15],knR:[.75,.27,-.16],
     neck:[.78,.75,0],head:[.765,.865,.035],shL:[.70,.73,.01],shR:[.86,.73,-.03],elL:[.76,.62,.08],elR:[.63,.63,.1],haL:[.71,.575,.2],haR:[.56,.59,.23],batK:[.73,.57,.2],batT:[.36,.615,.27]});
   if(hand==='L'){const m={};for(const k in o){const v=o[k];m[MIRK(k)]=[-v[0],v[1],v[2]]}return BUNT_PJ[hand]=m}return BUNT_PJ[hand]=o}
-function batterPM(b,u,bun){const hand=curH(b),side=hand==='R'?-1:1;let J;const st0=motJ('bat',-.8,hand);
+function batterPM(b,u,bun){const hand=curH(b),side=hand==='R'?-1:1;let J,fT=-.8;const st0=motJ('bat',-.8,hand);
   // v4.3: 스윙은 지금 자세(_bt)에서 바로 이어지고, 버튼을 누른 순간(=판정 시점) 뒤 SW초 안에 컨택 자세에 닿도록 압축 → 판정과 화면의 컨택 타이밍 일치
   const SW=0.07;
   {const sw=st.swingAt>0&&NOW-st.swingAt<1.4,tg=bun&&!sw?1:0,dt=Math.min(.1,Math.max(0,NOW-(st._bwT||NOW)));st._bwT=NOW;st._bw=st._bw??tg;st._bw+=(tg-st._bw)*(1-Math.exp(-dt*(sw?30:11)))}   // v7.1: 번트 진입·해제를 연속 보간(배트 기준점·각도 유지)
   if(false);
-  else if(st.swingAt>0&&NOW-st.swingAt<1.4){const e=NOW-st.swingAt,t0=st._bt??-.3,t=e<SW?t0+(0-t0)*ease(e/SW):e-SW;J=t<=.4?motJ('bat',t,hand):lerpPJ(motJ('bat',.4,hand),st0,ease(clamp((t-.4)/.5,0,1)))}
-  else if(st.mode==='windup'){st._bt=-.8+clamp(1-(st.until-NOW)/WIND,0,1)*.5;J=motJ('bat',st._bt,hand)}
-  else if(st.mode==='flight'&&st.pitch){st._bt=-.3+clamp((NOW-st.fs)/st.pitch.D,0,1)*.15;J=motJ('bat',st._bt,hand)}
-  else if(st.fs&&st.pitch&&(st.mode==='post'||st.mode==='inplay')&&NOW-st.fs<st.pitch.D+.7){const x=clamp((NOW-st.fs-st.pitch.D)/.6,0,1);J=lerpPJ(motJ('bat',-.15,hand),st0,ease(x))}
+  else if(st.swingAt>0&&NOW-st.swingAt<1.4){const e=NOW-st.swingAt,t0=st._bt??-.3,t=e<SW?t0+(0-t0)*ease(e/SW):e-SW;fT=t<=.4?t:.4+(-.8-.4)*ease(clamp((t-.4)/.5,0,1));J=t<=.4?motJ('bat',t,hand):lerpPJ(motJ('bat',.4,hand),st0,ease(clamp((t-.4)/.5,0,1)))}
+  else if(st.mode==='windup'){st._bt=-.8+clamp(1-(st.until-NOW)/WIND,0,1)*.5;fT=st._bt;J=motJ('bat',st._bt,hand)}
+  else if(st.mode==='flight'&&st.pitch){st._bt=-.3+clamp((NOW-st.fs)/st.pitch.D,0,1)*.15;fT=st._bt;J=motJ('bat',st._bt,hand)}
+  else if(st.fs&&st.pitch&&(st.mode==='post'||st.mode==='inplay')&&NOW-st.fs<st.pitch.D+.7){const x=clamp((NOW-st.fs-st.pitch.D)/.6,0,1);fT=-.15+(-.8+.15)*ease(x);J=lerpPJ(motJ('bat',-.15,hand),st0,ease(x))}
   else{J=st0;st._bt=-.8}
+  {const FB=typeof fmOf==='function'?fmOf(b,'b'):null;if(FB)J=fmBat(J,fT,hand,FB,motJ('bat',0,hand))}   // 고유 타격폼(판정·몸에 맞는 공 범위는 그대로)
   if(st._bw>0.002)J=lerpPJ(J,buntPJ(hand),ease(clamp(st._bw,0,1)));
   const X=p=>side*0.95-(p+side*0.93)*PM_S;   // v4.0: 스탠스를 홈플레이트 쪽으로 0.15(신장 비) 당김
   pmShadow([side*0.95,.01,0.75],.5);
@@ -3772,7 +3775,80 @@ function jbPose(J,T,hand){if(!J.pel)return J;const P=JB_P,o={};for(const k in J)
 // 몸이 앞으로 나가 손 위치가 바뀌므로 공이 나오는 지점도 같은 만큼 옮김(비행 시간은 그대로)
 const JB_REL={};function jbRelD(pit){const kind=['over','three','side','under'].includes(pit.arm)?pit.arm:'over',hand=pit.hand==='L'?'L':'R',key=kind+hand;
   if(!JB_REL[key]){const N=motJ(kind,0,hand),B=jbPose(N,0,hand),h=hand==='L'?'haL':'haR';JB_REL[key]=[(B[h][0]-N[h][0])*PM_S,(B[h][1]-N[h][1])*PM_S,-(B[h][2]-N[h][2])*PM_S]}return JB_REL[key]}
-function jbRel(rel,pit){if(pit&&hasTrait(pit,'장발에이스')){const d=jbRelD(pit);rel[0]+=d[0];rel[1]+=d[1];rel[2]+=d[2]}return rel}
+function jbRel(rel,pit){if(pit&&hasTrait(pit,'장발에이스')){const d=jbRelD(pit);rel[0]+=d[0];rel[1]+=d[1];rel[2]+=d[2]}else{const d=fmRelD(pit);if(d){rel[0]+=d[0];rel[1]+=d[1];rel[2]+=d[2]}}return rel}
+/* FORM_ENGINE_BEGIN — 고유 폼(투구·타격) 엔진. 고유 폼 스튜디오(studio/forms)가 이 구간을 그대로 복사해 쓴다. 값이 모두 0이면 기본 폼과 같다.
+   좌표: 신장=1, y 위, 투수는 +z가 홈 쪽, 타자는 +z가 투수 쪽(우투·우타 기준, 좌는 motJ가 x를 뒤집음) */
+const FM_SPEC={"p":{"back":[[-0.8,0],[-0.6,0.2],[0.05,0.4]],"fwd":[[0,0.6],[-0.2,0.3],[0.05,0.4]],"lat":[[-0.4,0.4],[-0.3,0.3],[0.05,0.4]],"stride":[[-0.15,0.45]],"shift":[[-0.1,0.45]],"drop":[[0,0.15]],"kick":[[-0.15,0.25],[-0.85,-0.45],[0.06,0.3]],"slot":[[-0.9,0.5]],"glove":[[-0.2,0.25]],"tempo":[[-0.6,0.6]],"pause":[[0,3]]},"b":{"width":[[-0.12,0.2]],"open":[[-0.15,0.2]],"hands":[[-0.15,0.15]],"batAng":[[-0.8,0.8]],"kick":[[0,0.25],[-0.7,-0.2],[0.05,0.25]],"crouch":[[0,0.12]],"lean":[[-0.35,0.35]],"follow":[[-0.5,0.8]]}};
+const FM_DEF={p:{back:[0,-0.25,0.17],fwd:[0,0.05,0.12],lat:[0,0,0.12],stride:0,shift:0,drop:0,kick:[0,-0.7,0.14],slot:0,glove:0,tempo:0,pause:0},
+  b:{width:0,open:0,hands:0,batAng:0,kick:[0,-0.45,0.1],crouch:0,lean:0,follow:0}};
+// 값 검사: 아는 키만, 유한한 숫자만, 범위 안으로. 쓸모없으면 null
+function fmClean(o,type){const S=FM_SPEC[type];if(!S||!o||typeof o!=='object'||Array.isArray(o))return null;const out={};let any=false;
+  for(const k of Object.keys(S)){if(!Object.prototype.hasOwnProperty.call(o,k))continue;const r=S[k],v=o[k];
+    if(r.length===1){const n=+v;if(typeof v!=='number'||!isFinite(n))continue;out[k]=Math.max(r[0][0],Math.min(r[0][1],n));if(out[k]!==0)any=true}
+    else{if(!Array.isArray(v)||v.length!==r.length||!v.every(x=>typeof x==='number'&&isFinite(x)))continue;out[k]=v.map((x,i)=>Math.max(r[i][0],Math.min(r[i][1],x)));if(out[k][0]!==0)any=true}}
+  if(!any)return null;const d=FM_DEF[type];for(const k in d)if(!(k in out))out[k]=Array.isArray(d[k])?d[k].slice():d[k];return out}
+const fmSm=x=>x<=0?0:x>=1?1:x*x*(3-2*x),fmG=(T,c,w)=>Math.exp(-(((T-c)/w)**2));
+function fmIK(H,A,K0,L1,L2){let d=Math.hypot(A[0]-H[0],A[1]-H[1],A[2]-H[2]);const mx=L1+L2-1e-4;if(d>mx){const k=mx/d;A=[H[0]+(A[0]-H[0])*k,H[1]+(A[1]-H[1])*k,H[2]+(A[2]-H[2])*k];d=mx}
+  if(d<1e-6)return{K:K0.slice(),A};const u=[(A[0]-H[0])/d,(A[1]-H[1])/d,(A[2]-H[2])/d],a=(L1*L1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L1*L1-a*a));let p=[K0[0]-H[0],K0[1]-H[1],K0[2]-H[2]];const pu=p[0]*u[0]+p[1]*u[1]+p[2]*u[2];
+  p=[p[0]-u[0]*pu,p[1]-u[1]*pu,p[2]-u[2]*pu];const pl=Math.hypot(p[0],p[1],p[2])||1;return{K:[H[0]+u[0]*a+p[0]/pl*h,H[1]+u[1]*a+p[1]/pl*h,H[2]+u[2]*a+p[2]/pl*h],A}}
+const fmLen=(J,a,b)=>Math.hypot(J[a][0]-J[b][0],J[a][1]-J[b][1],J[a][2]-J[b][2]);
+// 다리 하나를 발목 목표로 다시 맞춤(엉덩이 고정, 무릎은 IK, 발끝은 발목과 같이 이동)
+function fmLeg(o,J,s,A,kh){const h='hip'+s,kn='kn'+s,an='an'+s,toe='toe'+s,r=fmIK(o[h],A,kh||o[kn],fmLen(J,h,kn),fmLen(J,kn,an)),sh=[r.A[0]-o[an][0],r.A[1]-o[an][1],r.A[2]-o[an][2]];
+  o[kn]=r.K;o[toe]=[o[toe][0]+sh[0],o[toe][1]+sh[1],o[toe][2]+sh[2]];o[an]=r.A}
+function fmRot(o,keys,P,ax,a){if(Math.abs(a)<1e-5)return;const c=Math.cos(a),s=Math.sin(a);for(const k of keys){if(!o[k])continue;const v=o[k],d=[v[0]-P[0],v[1]-P[1],v[2]-P[2]];let x=d[0],y=d[1],z=d[2];
+  if(ax==='x'){const y1=y*c-z*s,z1=y*s+z*c;y=y1;z=z1}else if(ax==='z'){const x1=x*c-y*s,y1=x*s+y*c;x=x1;y=y1}o[k]=[P[0]+x,P[1]+y,P[2]+z]}}
+const FM_UP=['neck','head','shL','shR','elR','haR','elL','haL'];
+// 와인드업 리듬: T∈[-0.9,-0.05] 구간의 진행 속도를 바꿔 같은 시간 안에 다시 펼친다(시작·끝 시점은 그대로)
+const FM_WARP=new WeakMap();
+function fmWarp(T,P){if(!P||(!P.tempo&&!P.pause)||T<=-0.9||T>=-0.05)return T;let tb=FM_WARP.get(P);
+  if(!tb){const N=120,uk=(P.kick[1]+0.9)/0.85,c=[0];for(let i=1;i<=N;i++){const u=(i-.5)/N,r=Math.max(.05,1+P.tempo*(2*u-1))/(1+P.pause*fmG(u,uk,.07));c.push(c[i-1]+r/N)}const tot=c[N];tb=c.map(x=>x/tot);FM_WARP.set(P,tb)}
+  const u=(T+0.9)/0.85,N=tb.length-1,i=Math.min(N-1,Math.floor(u*N)),f=u*N-i;return -0.9+0.85*(tb[i]+(tb[i+1]-tb[i])*f)}
+// 투구폼: 장발에이스(jbPose)의 상체 회전·긴 스트라이드에 다리 들기·팔 각도·글러브 팔을 더한 일반형
+function fmPose(J,T,hand,P){if(!J.pel||!P)return J;const o={};for(const k in J)o[k]=J[k].slice();const sx=hand==='L'?-1:1;
+  const fade=T>0.65?1-fmSm((T-0.65)/0.55):1,ramp=fmSm((T+0.9)/0.2),wb=fmSm((T+0.5)/0.4)*fade,wf=fmSm((T+0.6)/0.45)*fade,wr=fmSm((T+0.25)/0.35)*fade;
+  const F=hand==='L'?'R':'L',B=hand==='L'?'L':'R',LEG=new Set(['an'+F,'toe'+F,'an'+B,'toe'+B,'kn'+F,'kn'+B]);
+  const dz=P.shift*wb,dy=-P.drop*wb;
+  if(dz||dy||P.stride){for(const k in o)if(!LEG.has(k)){o[k][1]+=dy;o[k][2]+=dz}
+    for(const[s,off]of[[F,P.stride*wf],[B,P.shift*wr]])fmLeg(o,J,s,[J['an'+s][0],J['an'+s][1],J['an'+s][2]+off],[J['kn'+s][0],J['kn'+s][1]+dy,J['kn'+s][2]+dz])}
+  if(P.kick[0]){const g=P.kick[0]*fmG(T,P.kick[1],P.kick[2])*ramp;if(Math.abs(g)>1e-4){const a=o['an'+F],k=o['kn'+F];fmLeg(o,J,F,[a[0],Math.max(0.02,a[1]+g),a[2]+g*0.25],[k[0],k[1]+g,k[2]+Math.abs(g)*0.5])}}
+  if(P.glove){const g=P.glove*fmG(T,-0.1,0.2)*ramp;for(const[k,m]of[['ha'+F,1],['el'+F,.5]])o[k][1]+=g*m}
+  if(P.slot){const a=-P.slot*sx*fmG(T,-0.05,0.22)*ramp,S=o['sh'+B].slice();fmRot(o,['el'+B,'ha'+B],S,'z',a)}
+  const a=(P.back[0]*fmG(T,P.back[1],P.back[2])+P.fwd[0]*fmG(T,P.fwd[1],P.fwd[2]))*ramp,b=P.lat[0]*fmG(T,P.lat[1],P.lat[2])*ramp*sx;
+  if(Math.abs(a)>1e-4||Math.abs(b)>1e-4){const Pv=o.pel,c=Math.cos(a),sn=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
+    for(const k of FM_UP){const[x,y,z]=o[k],dx=x-Pv[0],y0=y-Pv[1],z0=z-Pv[2],y1=y0*c-z0*sn,z1=y0*sn+z0*c;o[k]=[Pv[0]+dx*cb+y1*sb,Pv[1]-dx*sb+y1*cb,Pv[2]+z1]}}
+  return o}
+// 타격폼: 스탠스(폭·오픈)·손 높이·배트 각도·레그킥·무릎 굽힘·상체 숙임·팔로스루
+const FM_BUP=['neck','head','shL','shR','elL','elR','haL','haR','batK','batT'];
+function fmBat(J,T,hand,P,Jc){if(!J.pel||!P)return J;const o={};for(const k in J)o[k]=J[k].slice();const sx=hand==='L'?-1:1,F=hand==='L'?'R':'L',B=hand==='L'?'L':'R';
+  const ws=1-fmSm((T+0.3)/0.3),wh=1-fmSm((T+0.2)/0.18),LEG=new Set(['an'+F,'toe'+F,'an'+B,'toe'+B,'kn'+F,'kn'+B]);
+  if(P.crouch){for(const k in o)if(!LEG.has(k))o[k][1]-=P.crouch}
+  if(P.follow&&T>0&&Jc){const w=fmSm(T/0.12)*P.follow;for(const k of['elL','elR','haL','haR','batK','batT'])if(o[k]&&Jc[k])for(let i=0;i<3;i++)o[k][i]+=(J[k][i]-Jc[k][i])*w}
+  if(P.hands&&wh>0)for(const k of['elL','elR','haL','haR','batK','batT'])if(o[k])o[k][1]+=P.hands*wh*(k[0]==='e'?.6:1);
+  if(P.batAng&&wh>0&&o.batK&&o.batT){const K=o.batK,d=[o.batT[0]-K[0],o.batT[1]-K[1],o.batT[2]-K[2]],h=Math.hypot(d[0],d[2])||1e-6,L=Math.hypot(h,d[1]),e=Math.atan2(d[1],h)+P.batAng*wh,nh=Math.cos(e)*L;
+    o.batT=[K[0]+d[0]/h*nh,K[1]+Math.sin(e)*L,K[2]+d[2]/h*nh]}
+  if(P.lean)fmRot(o,FM_BUP,o.pel.slice(),'z',P.lean*sx);
+  // 다리: 스탠스 폭(뒷발), 오픈(앞발 바깥쪽), 레그킥(앞발 들기), 무릎 굽힘은 발을 그대로 두고 무릎만 다시 계산
+  const kg=P.kick[0]?P.kick[0]*fmG(T,P.kick[1],P.kick[2]):0;
+  {const a=J['an'+B];fmLeg(o,J,B,[a[0],a[1],a[2]-P.width],[J['kn'+B][0],J['kn'+B][1]-P.crouch,J['kn'+B][2]])}
+  {const a=J['an'+F];fmLeg(o,J,F,[a[0]+P.open*sx*ws,Math.max(0.02,a[1]+kg),a[2]+kg*0.2],[J['kn'+F][0],J['kn'+F][1]-P.crouch+kg,J['kn'+F][2]+kg*0.4])}
+  return o}
+// 데이터: data/forms.json {v, card:{카드키:{p,b}}, name:{같은 이름:{p,b}}}. 카드 하나 설정이 이름 설정보다 우선
+let FORMS={card:Object.create(null),name:Object.create(null)};
+const FM_BAD=new Set(['__proto__','constructor','prototype']);
+function fmLoad(j){const out={card:Object.create(null),name:Object.create(null)};if(!j||typeof j!=='object')return out;
+  for(const sc of['card','name']){const m=j[sc];if(!m||typeof m!=='object'||Array.isArray(m))continue;let n=0;
+    for(const key of Object.keys(m)){if(++n>3000)break;if(FM_BAD.has(key)||key.length>120||/[\u0000-\u001f]/.test(key))continue;const e=m[key];if(!e||typeof e!=='object')continue;
+      const p=fmClean(e.p,'p'),b=fmClean(e.b,'b');if(p||b)out[sc][key]=Object.assign(Object.create(null),p?{p}:{},b?{b}:{})}}
+  return out}
+function fmKey(o){if(!o)return'';return o.special?'sp:'+String(o.spKey||o.name||''):String(o.dbId||'')}
+function fmName(o){return String(o&&o.name||'').replace(/^'?\d{2,4}\s+/,'').replace(/\(.*\)$/,'').replace(/\s+/g,'').trim()}
+function fmOf(o,type){if(!o)return null;const c=FORMS.card[fmKey(o)];if(c&&c[type])return c[type];const n=FORMS.name[fmName(o)];return n&&n[type]||null}
+/* FORM_ENGINE_END */
+// 고유 폼: 몸이 움직인 만큼 공이 나오는 지점도 옮김(비행 시간·판정은 그대로). 장발에이스는 위 jbPose 고정값을 쓴다
+const FM_REL=new WeakMap();function fmRelD(pit){const P=pit&&fmOf(pit,'p');if(!P)return null;const kind=['over','three','side','under'].includes(pit.arm)?pit.arm:'over',hand=pit.hand==='L'?'L':'R',key=kind+hand;let m=FM_REL.get(P);if(!m){m={};FM_REL.set(P,m)}
+  if(!m[key]){const N=motJ(kind,0,hand),B=fmPose(N,0,hand,P),h=hand==='L'?'haL':'haR';m[key]=[(B[h][0]-N[h][0])*PM_S,(B[h][1]-N[h][1])*PM_S,-(B[h][2]-N[h][2])*PM_S]}return m[key]}
+// data/forms.json: 배너처럼 GitHub 원본을 먼저 읽고(커밋 뒤 몇 분 안에 반영), 실패하면 사이트 사본
+async function loadForms(){for(const u of['https://raw.githubusercontent.com/seung000313-oss/Bb/main/data/forms.json?t='+Date.now(),(/\/versions\//.test(location.pathname)?'../':'')+'data/forms.json?t='+Date.now()]){try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)continue;const t=await r.text();if(t.length>400000)continue;FORMS=fmLoad(JSON.parse(t));return true}catch(e){}}return false}
 // 쓰리피처('25 산체스): 주자 1/2/3명이면 제구 +2/4/8, 2스트라이크 뒤 모든 구종의 낙차 증가
 const TP_DROP=0.12;
 // 전력피칭('26 미즈로우스키): 주자 1/2/3명이면 구위 +3/6/9, 이번 타석 파울마다 제구 -3·구위 +3(타석이 끝나면 초기화)
@@ -3868,7 +3944,7 @@ const TRAIT_ENGINE={
   '바람의아들':{sym:'wind',act:()=>false,always:true},                             // (이종범) 내야안타 +7%, 대도 ×2, 땅볼·뜬공 때 1루 더 진루, 폭투 2루→홈 10%, 홈스틸 7%
   '라이온킹':{sym:'lion',act:()=>true,c:()=>10+(G&&G.inning===8?5:0),p:()=>G&&G.inning===8?5:0},   // (이승엽) 컨택 +10, 8회 컨·파 +5 추가, 안타 중 장타 확률 +56%
   '헐크':{sym:'hulk',act:()=>true,c:()=>4+(G&&G.bases.some(Boolean)?21:0),p:()=>4},   // (이만수) 컨·파 +4, 주자만 있으면 득점권의악마 ×1.4(컨택 +21)
-  '원조 푸피에':{sym:'pupie0',role:'P',act:p=>pupie0On(p),s:()=>8,ctl:()=>8},      // (배영수) 삼성: 항상 제구·구위 +8 / 두산: 상대가 우승팀·'14 넥센이고 9회
+  '원조 푸피에':{sym:'pupie0',role:'P',act:p=>pupie0On(p),s:()=>8,ctl:()=>8},      // (배영수) 삼성: 항상 제구·구위 +8 / 두산: 9회 이후(연장 포함) 등판
   '푸피에':{sym:'pupie',role:'P',act:p=>!!G&&(isStarter(p)||G.inning>=9),ctl:p=>isStarter(p)?9:0,s:()=>G&&G.inning>=9?9:0},   // (원태인) 선발: 제구 +9 / 9회: 구위 +9·구속 +9km/h
   '니느님':{sym:'god',role:'P',act:()=>true,s:p=>[0,1,3,5,7][niLv(p)],ctl:p=>[5,2,4,6,8][niLv(p)]},   // (니퍼트) 2011~14 삼성 상대: 구속 +5~8·구위 +1~7·제구 +2~8 / 그 외 제구·구속 +5
   '타달':{sym:'tadal',act:()=>false,always:true},                                  // (장효조) 컨택 95 고정, 다른 컨택 보너스의 50%는 파워로
@@ -3934,7 +4010,7 @@ const isStarter=p=>{const t=teamOfP(p);return!!(t&&(t.pitchLog||[])[0]===p)};
 function phxOn(p){const t=teamOfP(p);return!!(t&&isStarter(p)&&t.pitcher===p&&p.st&&p.st.outs>=15&&leadOf(t)>0)}
 function dolOver(p){return!!(p&&p.st&&p.st.outs>9)}
 function usaOn(b){const t=teamOfP(b),o=oppOf(t);return /MLB/i.test(clubOf(o))||!!(PARK&&US_PARKS.includes(PARK.id))}
-function pupie0On(p){const t=teamOfP(p),c=clubOf(t);if(/삼성/.test(c))return true;if(/두산|OB/.test(c)){const o=oppOf(t);return!!G&&G.inning>=9&&(oppChamp(t)||/2014 넥센/.test(clubOf(o)))}return false}
+function pupie0On(p){const t=teamOfP(p),c=clubOf(t);if(/삼성/.test(c))return true;if(/두산|OB/.test(c))return!!G&&G.inning>=9;return false}
 function niLv(p){const o=oppOf(teamOfP(p)),m=clubOf(o).match(/^(201[1-4]) 삼성/);return m?(+m[1]-2010):0}
 function niVelo(p){return[5,5,6,7,8][niLv(p)]}
 function yawangOn(b){const t=teamOfP(b);if(!t)return false;const d=leadOf(t);return d<=0&&d>=-3}
@@ -4966,7 +5042,7 @@ for(const [id,fn] of [['btnPitch',doPitch],['btnSwing',doSwing],['btnBunt',buntT
 window.addEventListener('keydown',e=>{if(e.defaultPrevented||e.repeat||e.altKey||e.ctrlKey||e.metaKey||anyOpen()||document.activeElement.closest('input,textarea,select,button,summary,a,[contenteditable=true]'))return;if(e.code==='Space'){e.preventDefault();doSwing()}else if(e.code==='Enter'||e.code==='KeyP'){e.preventDefault();doPitch()}});
 window.addEventListener('resize',resize);try{new ResizeObserver(()=>{const r=cv.getBoundingClientRect();if(Math.abs(r.width-W)>0.5||Math.abs(r.height-H)>0.5)resize()}).observe(cv)}catch(e){}
 ['#cardP','#cardB'].forEach(id=>$(id).addEventListener('click',e=>{if(G&&e.target.closest('.nm,.hexes')){const o=id==='#cardP'?fieldTeam().pitcher:curBatter(),n=traitsOf(o).length;if(n>1){T_IDX[o.name]=((T_IDX[o.name]||0)+1)%n;updateHUD();return}}st.cardRt=!st.cardRt;updateHUD()}));cv=$('#cv');ctx=cv.getContext('2d');bg=document.createElement('canvas');bgctx=bg.getContext('2d');
-resize();updateHUD();loadDefaultDB().then(()=>{$('#boot').classList.add('off');if(!PlayerDB.managed){
+resize();updateHUD();loadForms();loadDefaultDB().then(()=>{$('#boot').classList.add('off');if(!PlayerDB.managed){
     overlay('<h3>선수 DB를 열 수 없습니다</h3><p>'+esc(PlayerDB.error)+'</p><button class="btn" id="retryDB">다시 시도</button>',el=>el.querySelector('#retryDB').onclick=()=>location.reload());return
   }updateHUD();showStart();recFromHash();
   {let RL=null;try{RL=JSON.parse(sessionStorage.getItem('dny_reload')||'null');sessionStorage.removeItem('dny_reload')}catch(e){}   // 경기 후 새로고침: 고르던 화면과 팀 설정으로 복귀

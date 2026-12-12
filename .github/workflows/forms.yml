@@ -1,0 +1,28 @@
+name: 고유 폼 반영
+# 고유 폼 스튜디오의 '게임에 보내기' → GitHub 새 파일 화면에서 커밋하면(data/forms-inbox/*.json) 자동으로 실행됩니다.
+# data/forms.json에 합치고 받은 파일은 지웁니다. 게임은 몇 분 안에(GitHub 캐시 최대 5분) 다음 접속부터 반영합니다.
+on:
+  push:
+    branches: [main]
+    paths: ['data/forms-inbox/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: forms-merge
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: 합치기
+        run: python3 tools/forms_merge.py | tee merge.log
+      - name: 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/forms.json data/forms-inbox
+          git diff --cached --quiet && echo "바뀐 것 없음" && exit 0
+          git commit -m "고유 폼 반영: $(head -c 200 merge.log | tr '\n' ' ')"
+          git pull --rebase
+          git push
