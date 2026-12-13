@@ -1,0 +1,152 @@
+/* 선수 키우기 어댑터 — 가명 리그(alias)
+   career/data/alias-league.json(가상 10구단·가명 선수)과 skills.json(alias 라벨)을 core에 넘긴다.
+   화면 표시용 구단·선수 이름은 이 어댑터에서만 나온다. DOM을 쓰지 않는다.
+
+   만들기: CareerAdapters.alias.create({ league, skills, tuning, core, engine? })
+     league  : alias-league.json 객체
+     skills  : skills.json 객체(배포판 빌드에서는 label.real이 빠져 있다)
+     tuning  : tuning.json 객체
+     core    : { league: CareerCore.league } (브라우저에서는 생략하면 window.CareerCore 사용)
+     engine  : 선택. { simGame(home, away, ctx), playMoment(ctx) } — 3단계에서 경기 엔진을 연결하면 여기로 넘긴다.
+   ctx(simGame·playMoment 공통): { rng, player?, playerTeam?, playing?, moment?, event? } */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CareerAdapters = root.CareerAdapters || {}; root.CareerAdapters.alias = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var STORAGE_PREFIX = 'sig-alias:';
+  var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+
+  function fail(msg) { throw new TypeError('alias league: ' + msg); }
+
+  // 묶어 넣은 데이터라도 모양을 확인한다(가져온 값처럼 다룬다).
+  function validateLeague(league, teamCount) {
+    if (!league || typeof league !== 'object' || league.schema !== 'sig-alias-league') fail('schema');
+    if (!Array.isArray(league.clubs) || league.clubs.length !== teamCount) fail('clubs');
+    var ids = Object.create(null);
+    league.clubs.forEach(function (c) {
+      if (!c || typeof c.id !== 'string' || !/^c\d{2}$/.test(c.id) || ids[c.id]) fail('club id');
+      if (typeof c.name !== 'string' || typeof c.short !== 'string' || !/^#[0-9a-f]{6}$/i.test(String(c.color))) fail('club fields');
+      ids[c.id] = 0;
+    });
+    if (!Array.isArray(league.players) || !league.players.length) fail('players');
+    league.players.forEach(function (p) {
+      if (!p || typeof p.id !== 'string' || typeof p.name !== 'string' || !has(ids, p.club)) fail('player');
+      ids[p.club]++;
+    });
+    Object.keys(ids).forEach(function (k) { if (!ids[k]) fail('empty club ' + k); });
+  }
+
+  function mean(arr) { return arr.length ? arr.reduce(function (s, x) { return s + x; }, 0) / arr.length : 0; }
+
+  function create(opts) {
+    opts = opts || {};
+    var tuning = opts.tuning, league = opts.league, engine = opts.engine || null;
+    var core = opts.core || (typeof globalThis !== 'undefined' && globalThis.CareerCore) || {};
+    if (!tuning || !tuning.adapter || !tuning.sim) fail('tuning');
+    if (!core.league || typeof core.league.quickSim !== 'function') fail('core.league');
+    validateLeague(league, tuning.start.teamCount);
+    var A = tuning.adapter, W = tuning.overall;
+
+    var catalog = (opts.skills && Array.isArray(opts.skills.skills)) ? opts.skills.skills : [];
+    var skillById = Object.create(null);
+    catalog.forEach(function (s) { if (s && typeof s.id === 'string') skillById[s.id] = s; });
+
+    var clubs = league.clubs.map(function (c) { return { id: c.id, name: c.name, short: c.short, color: c.color }; });
+    var parkById = Object.create(null), rosterById = Object.create(null);
+    league.clubs.forEach(function (c) { parkById[c.id] = c.park || null; rosterById[c.id] = []; });
+    league.players.forEach(function (p) { rosterById[p.club].push(p); });
+
+    function batVal(p) {
+      return (p.contact || 0) * W.B.contact + (p.power || 0) * W.B.power + (typeof p.speed === 'number' ? p.speed : A.defaultSpeed) * W.B.speed;
+    }
+    function pitVal(p) { return (p.control || 0) * W.P.control + (p.stuff || 0) * W.P.stuff; }
+    function topMean(list, fn, n) { return mean(list.map(fn).sort(function (a, b) { return b - a; }).slice(0, n)); }
+
+    var raw = Object.create(null);
+    clubs.forEach(function (c) {
+      var r = rosterById[c.id];
+      var bats = r.filter(function (p) { return !p.isP; });
+      var sp = r.filter(function (p) { return p.isP && p.role === 'SP'; });
+      var rp = r.filter(function (p) { return p.isP && p.role !== 'SP'; });
+      if (!sp.length) sp = r.filter(function (p) { return p.isP; });
+      if (!rp.length) rp = sp;
+      raw[c.id] = {
+        bat: topMean(bats, batVal, A.lineup),
+        pit: A.starterWeight * topMean(sp, pitVal, A.rotation) + (1 - A.starterWeight) * topMean(rp, pitVal, A.bullpen)
+      };
+    });
+    var avgBat = mean(clubs.map(function (c) { return raw[c.id].bat; })) || 1;
+    var avgPit = mean(clubs.map(function (c) { return raw[c.id].pit; })) || 1;
+    var strengthById = Object.create(null);
+    clubs.forEach(function (c) {
+      strengthById[c.id] = { bat: tuning.sim.pivot * raw[c.id].bat / avgBat, pit: tuning.sim.pivot * raw[c.id].pit / avgPit };
+    });
+
+    function needClub(id) { if (!has(strengthById, id)) throw new RangeError('unknown team'); }
+
+    // 키우기 선수 능력치 + 고른 기술의 평균 환산 보정
+    function effectiveStats(player) {
+      var s = Object.assign(Object.create(null), player && player.stats);
+      ((player && player.skills) || []).forEach(function (id) {
+        var sk = skillById[id], mods = sk && sk.effect && sk.effect.mods;
+        if (!mods) return;
+        Object.keys(mods).forEach(function (k) { if (has(s, k)) s[k] = s[k] + mods[k]; });
+      });
+      return s;
+    }
+
+    // 키우기 선수가 뛰면 팀 전력에 반영(라인업 한 자리·투수진 비중만큼)
+    function strengthWith(teamId, ctx) {
+      needClub(teamId);
+      var base = strengthById[teamId], out = { bat: base.bat, pit: base.pit };
+      var pl = ctx && ctx.player;
+      if (pl && ctx.playerTeam === teamId && ctx.playing) {
+        var s = effectiveStats(pl);
+        if (pl.role === 'B') out.bat += (tuning.sim.pivot * batVal(s) / avgBat - base.bat) / A.lineup;
+        else out.pit += (tuning.sim.pivot * pitVal(s) / avgPit - base.pit) * A.starterWeight / A.rotation;
+      }
+      return out;
+    }
+
+    function momentOutcome(ctx) {
+      var ev = ctx && ctx.event, keys = ev && ev.outcomes ? Object.keys(ev.outcomes) : [];
+      if (!keys.length) return ev && ev.defaultOutcome;
+      var M = A.moment, s = effectiveStats(ctx.player);
+      var weights = keys.map(function (k) {
+        var o = has(M.outcomes, k) ? M.outcomes[k] : null;
+        if (!o) return M.defaultWeight;
+        var v = typeof s[o.stat] === 'number' ? s[o.stat] : (o.stat === 'speed' ? A.defaultSpeed : 50);
+        return Math.max(M.minWeight, o.base + o.per * (v - 50));
+      });
+      return keys[ctx.rng.weighted(weights)];
+    }
+
+    return {
+      id: 'alias',
+      storageKey: STORAGE_PREFIX + 'career',
+      storagePrefix: STORAGE_PREFIX,
+      teams: function () { return clubs.map(function (c) { return Object.assign({}, c); }); },
+      park: function (teamId) { needClub(teamId); var p = parkById[teamId]; return p ? JSON.parse(JSON.stringify(p)) : null; },
+      roster: function (teamId) { needClub(teamId); return rosterById[teamId].map(function (p) { return JSON.parse(JSON.stringify(p)); }); },
+      strength: function (teamId, ctx) { return strengthWith(teamId, ctx); },
+      simGame: function (home, away, ctx) {
+        if (engine && typeof engine.simGame === 'function') return engine.simGame(home, away, ctx);
+        return core.league.quickSim(ctx.rng, strengthWith(home, ctx), strengthWith(away, ctx), tuning, ctx && ctx.sim);
+      },
+      playMoment: function (ctx) {
+        if (engine && typeof engine.playMoment === 'function') return Promise.resolve(engine.playMoment(ctx));
+        return Promise.resolve(momentOutcome(ctx));
+      },
+      skillLabel: function (id) { var s = skillById[id]; return s && s.label && typeof s.label.alias === 'string' ? s.label.alias : String(id); },
+      skillTooltip: function (id) { var s = skillById[id]; return s && typeof s.tooltip === 'string' ? s.tooltip : ''; },
+      skillCatalog: function () { return catalog; },
+      effectiveStats: effectiveStats
+    };
+  }
+
+  return { create: create, validateLeague: validateLeague, STORAGE_PREFIX: STORAGE_PREFIX };
+});

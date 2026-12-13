@@ -1,0 +1,980 @@
+{
+  "version": 1,
+  "_note": "고유 기술 카탈로그. 효과·툴팁은 실명판 고유 기술(UNIQUE_T·traits.csv)에서 옮겼다. label.alias는 배포판 표시 이름(실명 별명 금지), label.real은 실명판 원래 이름이며 배포판 빌드에서는 빠진다. 툴팁 중 특정 구단·시너지 조건은 중립 문장으로 바꿨다. effect.mods는 경기 엔진을 쓰지 않는 시즌 시뮬에서 쓰는 평균 환산 보정(추정, 4단계에서 조정). 선수에게서는 고유 기술을 모두 지웠고, 키우기 선수만 이 카탈로그에서 1개 고른다.",
+  "skills": [
+    {
+      "id": "sk01",
+      "unique": true,
+      "label": {
+        "alias": "경계선 장악",
+        "real": "괴물"
+      },
+      "tooltip": "보더라인을 노린 공은 90% 확률로 스트라이크 판정을 받는다. 공마다 구속이 ±4km/h 흔들리고, 2스트라이크 이후에는 결정구 효과가 붙는다.",
+      "effect": {
+        "mods": {
+          "control": 4,
+          "stuff": 2
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "control",
+          "power"
+        ],
+        "min": {
+          "control": 60
+        }
+      }
+    },
+    {
+      "id": "sk02",
+      "unique": true,
+      "label": {
+        "alias": "느린 곡선",
+        "real": "아리랑"
+      },
+      "tooltip": "커브의 39%가 아주 느린 이퓨스성 공으로 들어간다. 존 아래 경계에 공 1개만큼 걸친 공은 60% 확률로 루킹 스트라이크가 된다.",
+      "effect": {
+        "mods": {
+          "control": 4
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "control",
+          "breaking"
+        ],
+        "min": {
+          "control": 55
+        }
+      }
+    },
+    {
+      "id": "sk03",
+      "unique": true,
+      "label": {
+        "alias": "위기 탈출",
+        "real": "안경에이스"
+      },
+      "tooltip": "주자가 2루나 3루에 있으면 구위 +10.",
+      "effect": {
+        "mods": {
+          "stuff": 3
+        }
+      },
+      "fit": {
+        "role": "P",
+        "min": {
+          "stuff": 55
+        }
+      }
+    },
+    {
+      "id": "sk04",
+      "unique": true,
+      "label": {
+        "alias": "후반 장타",
+        "real": "소년장사"
+      },
+      "tooltip": "출전한 뒤 이닝이 지날 때마다 파워 +1·컨택 −1(최대 6). 8회부터는 컨택 감소 없이 파워 +14.",
+      "effect": {
+        "mods": {
+          "power": 4
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "slugger"
+        ],
+        "min": {
+          "power": 60
+        }
+      }
+    },
+    {
+      "id": "sk05",
+      "unique": true,
+      "label": {
+        "alias": "후반 역투",
+        "real": "인천에이스"
+      },
+      "tooltip": "7회부터 구위 +9, 제구 +2. 포심·투심 구속이 최대 +5km/h 오른다.",
+      "effect": {
+        "mods": {
+          "stuff": 3,
+          "control": 1
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "power"
+        ],
+        "min": {
+          "velo": 145
+        }
+      }
+    },
+    {
+      "id": "sk06",
+      "unique": true,
+      "label": {
+        "alias": "솟구치는 포심",
+        "real": "안장군"
+      },
+      "tooltip": "구위 +8. 포심이 떠오르는 궤적을 그리고, 포심·슬라이더에 결정구 효과가 붙는다.",
+      "effect": {
+        "mods": {
+          "stuff": 6
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "power"
+        ],
+        "min": {
+          "velo": 150
+        }
+      }
+    },
+    {
+      "id": "sk07",
+      "unique": true,
+      "label": {
+        "alias": "초반 불꽃",
+        "real": "히밥"
+      },
+      "tooltip": "제구·구위 +5(풀카운트에서는 구위 +4.7 추가). 5회까지 포심 구속이 최소 155km/h이고, 높은 포심에 헛스윙이 늘어난다.",
+      "effect": {
+        "mods": {
+          "control": 4,
+          "stuff": 4
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "power"
+        ],
+        "min": {
+          "velo": 150
+        }
+      }
+    },
+    {
+      "id": "sk08",
+      "unique": true,
+      "label": {
+        "alias": "견제 역이용",
+        "real": "슈퍼소닉"
+      },
+      "tooltip": "상대가 견제를 0/1/2번 시도할 때마다 주력이 +3/6/9가 되며 도루 성공률이 견제 횟수에 비례해 상승. 2번보다 많은 횟수는 2회로 고정. 기습번트 및 스퀴즈 성공률이 소폭 상승하며, 번트 시 컨택+10, 파워-10. 이 선수가 타자·주자로 걸린 플레이에서 상대 송구 실책(견제·땅볼·병살·도루저지 악송구) 확률 1.5배.",
+      "effect": {
+        "mods": {
+          "speed": 4
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "speed"
+        ],
+        "min": {
+          "speed": 75
+        }
+      }
+    },
+    {
+      "id": "sk09",
+      "unique": true,
+      "label": {
+        "alias": "후반 질주",
+        "real": "전문대주자"
+      },
+      "tooltip": "7회 이후에 대주자로 출전 시 '스틸러' 효과가 소폭 상승하며, 점수차가 지고 있거나 동점/1~3점 리드/4점 이상 리드 시 주력+10/5/1. 이 선수가 타자·주자로 걸린 플레이에서 상대 송구 실책(견제·땅볼·병살·도루저지 악송구) 확률 1.5배.",
+      "effect": {
+        "mods": {
+          "speed": 3
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "speed"
+        ],
+        "min": {
+          "speed": 80
+        }
+      }
+    },
+    {
+      "id": "sk10",
+      "unique": true,
+      "label": {
+        "alias": "타고난 주루",
+        "real": "원조 대도"
+      },
+      "tooltip": "선발 출장 시에도 '대주자' 특성 상시 발동. 7회 이후 주력+5 및 폭투나 안타 시 2개 베이스 진루 확률 상승. 이 선수가 타자·주자로 걸린 플레이에서 상대 송구 실책(견제·땅볼·병살·도루저지 악송구) 확률 1.5배.",
+      "effect": {
+        "mods": {
+          "speed": 4
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "speed"
+        ],
+        "min": {
+          "speed": 80
+        }
+      }
+    },
+    {
+      "id": "sk11",
+      "unique": true,
+      "label": {
+        "alias": "돔 장타",
+        "real": "청라의 맛"
+      },
+      "tooltip": "주자가 1/2/3명일 때 컨택 +1/2/3, 파워 +6/7/8. 돔구장 경기에서 장타 확률 30.8% 증가. 경기 후반(3이닝 3회, 6이닝 5·6회, 9이닝 7·8·9회)에 파워·주력 +10.",
+      "effect": {
+        "mods": {
+          "power": 5,
+          "speed": 1
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "slugger"
+        ],
+        "min": {
+          "power": 65
+        }
+      }
+    },
+    {
+      "id": "sk12",
+      "unique": true,
+      "label": {
+        "alias": "선발 집념",
+        "real": "선발 욕심"
+      },
+      "tooltip": "특성 '파이널보스' 효과(구위 +10, 제구 +4)가 이닝에 관계없이 발동하며, 등판 후 1/2/3번째 이닝에 효과가 1/1.5/2배. 선발 등판 시 구위 +15, 최고구속 +10km/h, 체력 -10.",
+      "effect": {
+        "mods": {
+          "stuff": 5
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "power"
+        ],
+        "min": {
+          "stuff": 60
+        }
+      }
+    },
+    {
+      "id": "sk13",
+      "unique": true,
+      "label": {
+        "alias": "투타 병행",
+        "real": "투타겸업"
+      },
+      "tooltip": "타격과 투구를 모두 할 수 있다. 선발투수로 나오면 지명타자 타석에 대신 들어간다. 투수만 할 때 제구·구위 +5, 타자만 할 때 컨택·파워 +5, 둘 다 할 때 파워 +2·구위 +1.",
+      "effect": {
+        "mods": {
+          "control": 5,
+          "stuff": 5,
+          "contact": 5,
+          "power": 5
+        }
+      },
+      "fit": {}
+    },
+    {
+      "id": "sk14",
+      "unique": true,
+      "label": {
+        "alias": "역동 투구폼",
+        "real": "장발에이스"
+      },
+      "tooltip": "고유 투구폼: 상체를 더 젖혔다가 강하게 공을 뿌린다. 남은 체력이 10%p 줄어들 때마다(90/80/70/60%) 구위 +2. 단 체력이 50% 이하로 떨어지면 구위 보너스가 사라지고 그 증가분(8)만큼 구위·체력이 감소한다.",
+      "effect": {
+        "mods": {
+          "stuff": 3
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "power"
+        ],
+        "min": {
+          "stuff": 60
+        }
+      }
+    },
+    {
+      "id": "sk15",
+      "unique": true,
+      "label": {
+        "alias": "위기 제구",
+        "real": "쓰리피처"
+      },
+      "tooltip": "주자가 1/2/3명일 때 제구 +2/4/8. 2스트라이크 이후에는 전 구종의 아래로 떨어지는 종적 움직임이 커진다.",
+      "effect": {
+        "mods": {
+          "control": 3
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "control"
+        ],
+        "min": {
+          "control": 60
+        }
+      }
+    },
+    {
+      "id": "sk16",
+      "unique": true,
+      "label": {
+        "alias": "파울 승부",
+        "real": "전력피칭"
+      },
+      "tooltip": "주자가 1/2/3명일 때 구위 +3/6/9. 이번 타석에서 파울이 나올 때마다 제구 -3, 구위 +3(타석이 끝나면 초기화).",
+      "effect": {
+        "mods": {
+          "stuff": 3
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "power"
+        ]
+      }
+    },
+    {
+      "id": "sk17",
+      "unique": true,
+      "label": {
+        "alias": "역방향 투구",
+        "real": "야생마"
+      },
+      "tooltip": "투구 시 보더라인에 걸치는 공을 지시하면, 60% 확률로 반대투구가 발생하며, 이 반대투구에 적용되는 스탯은 제구 47 구위 100으로 고정된다.",
+      "effect": {
+        "mods": {
+          "stuff": 3,
+          "control": -2
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "power"
+        ],
+        "min": {
+          "stuff": 70
+        }
+      }
+    },
+    {
+      "id": "sk18",
+      "unique": true,
+      "label": {
+        "alias": "외야 수비 달인",
+        "real": "베중정"
+      },
+      "tooltip": "중견수, 우익수, 좌익수 수비시 호수비 발동 확률 31%, 기습번트 시도시 컨택+31, 내야안타 확률+15%, 희생번트 및 스퀴즈번트 시도시 10%확률로 한 주자를 2개 베이스까지 진루시킬 수 있음. 수비 중이면 자기 팀 송구 실책(견제·땅볼·병살·도루저지 악송구) 확률 25% 감소(보유 선수가 여럿이면 곱해지며 최대 50%).",
+      "effect": {
+        "mods": {
+          "contact": 2,
+          "speed": 2
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "contact",
+          "speed"
+        ],
+        "min": {
+          "speed": 65
+        }
+      }
+    },
+    {
+      "id": "sk19",
+      "unique": true,
+      "label": {
+        "alias": "중반 집중",
+        "real": "자려고누웠는데"
+      },
+      "tooltip": "경기 중반(3이닝 경기는 2회, 6이닝 경기는 3~4회, 9이닝 경기는 4~6회) 타석에 들어오면 컨택/파워 +15",
+      "effect": {
+        "mods": {
+          "contact": 3,
+          "power": 3
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "contact",
+          "slugger"
+        ]
+      }
+    },
+    {
+      "id": "sk20",
+      "unique": true,
+      "label": {
+        "alias": "슬라이더 폭격",
+        "real": "무등산폭격기"
+      },
+      "tooltip": "슬라이더 투구 시 제구/구위+8, 특성 '슬러브' 보유자보다 더욱 큰 무브먼트를 가진 공을 던짐",
+      "effect": {
+        "mods": {
+          "stuff": 4,
+          "control": 3
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "breaking"
+        ],
+        "min": {
+          "stuff": 60
+        }
+      }
+    },
+    {
+      "id": "sk21",
+      "unique": true,
+      "label": {
+        "alias": "강철 체력",
+        "real": "무쇠팔"
+      },
+      "tooltip": "6회까지 체력 감소 x, 커브 투구 시 특성 '12-6'보유자보다 더 큰 무브먼트를 가진 공을 던짐",
+      "effect": {
+        "mods": {
+          "stuff": 2,
+          "control": 2
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "breaking",
+          "control"
+        ]
+      }
+    },
+    {
+      "id": "sk22",
+      "unique": true,
+      "label": {
+        "alias": "승리 요건 각성",
+        "real": "불사조"
+      },
+      "tooltip": "특성 '팔색조' 효과 1.84배 증가, 경기 중 승리요건(5이닝 이상 투구, 팀 리드 중)이 갖춰지면 직구 최고구속+21km/h, 제력+22 상승. 승리요건 소멸시 스탯 상승도 해제",
+      "effect": {
+        "mods": {
+          "stuff": 4
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "breaking",
+          "power"
+        ]
+      }
+    },
+    {
+      "id": "sk23",
+      "unique": true,
+      "label": {
+        "alias": "4번 타자 리더",
+        "real": "두목곰"
+      },
+      "tooltip": "4번 타자로 출장 시, 1,2,3번 타자의 컨택+10, 자신의 파워 +8",
+      "effect": {
+        "mods": {
+          "power": 4
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "slugger"
+        ],
+        "min": {
+          "power": 70
+        }
+      }
+    },
+    {
+      "id": "sk24",
+      "unique": true,
+      "label": {
+        "alias": "철벽 마무리",
+        "real": "돌부처"
+      },
+      "tooltip": "등판이닝에 관계없이 특성 '파이널보스'가 효과 2배로 발동. 단, 한 경기에서 3이닝을 초과해서 던지게 될 경우(6회 0out에 등판해 9회에까지 올라온 경우), 특성 '파이널보스'가 비활성화되고 최고구속-10km/h, 구위 -21",
+      "effect": {
+        "mods": {
+          "stuff": 5,
+          "control": 2
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "power",
+          "control"
+        ]
+      }
+    },
+    {
+      "id": "sk25",
+      "unique": true,
+      "label": {
+        "alias": "원정 강자",
+        "real": "형저메"
+      },
+      "tooltip": "메이저리그 선수를 상대하거나, 경기장이 미국 소재의 구장인 경우 컨택/파워 +15",
+      "effect": {
+        "mods": {
+          "contact": 1,
+          "power": 1
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "contact",
+          "slugger"
+        ]
+      }
+    },
+    {
+      "id": "sk26",
+      "unique": true,
+      "label": {
+        "alias": "질풍 주루",
+        "real": "바람의아들"
+      },
+      "tooltip": "내야안타 확률 +7%, 특성 '대도' 효과를 2배 확률로 가짐, 직선타와 병살타로 지워지는 주자인 경우를 제외하고 땅볼/뜬공 발생시 100% 확률로 1개 베이스 진루, 폭투 발생시 2루에 위치한 경우 10%의 확률로 홈인, 홈스틸 시도가 가능하며 성공 확률은 7%. 이 선수가 타자·주자로 걸린 플레이에서 상대 송구 실책(견제·땅볼·병살·도루저지 악송구) 확률 1.5배.",
+      "effect": {
+        "mods": {
+          "speed": 5,
+          "contact": 1
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "speed"
+        ],
+        "min": {
+          "speed": 85
+        }
+      }
+    },
+    {
+      "id": "sk27",
+      "unique": true,
+      "label": {
+        "alias": "정교한 장타",
+        "real": "라이온킹"
+      },
+      "tooltip": "컨택+10, 8회일 경우 추가로 컨택/파워+5, 안타로 판정될 경우 장타 확률 56% 증가.",
+      "effect": {
+        "mods": {
+          "contact": 8,
+          "power": 2
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "contact",
+          "slugger"
+        ],
+        "min": {
+          "contact": 70
+        }
+      }
+    },
+    {
+      "id": "sk28",
+      "unique": true,
+      "label": {
+        "alias": "괴력 해결사",
+        "real": "헐크"
+      },
+      "tooltip": "컨택/파워 +4, 주자가 존재하기만 하면 특성 '득점권의 악마' 효과를 1.4배의 크기로 받음",
+      "effect": {
+        "mods": {
+          "contact": 4,
+          "power": 5
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "slugger"
+        ],
+        "min": {
+          "power": 70
+        }
+      }
+    },
+    {
+      "id": "sk29",
+      "unique": true,
+      "label": {
+        "alias": "소속팀 수호",
+        "real": "원조 푸피에"
+      },
+      "tooltip": "특정 소속 구단에서는 항상 제구·구위 +8(다른 특성과 따로 적용). 또 다른 특정 소속 구단에서는 9회 이후(연장 포함) 등판할 때만 같은 효과를 받는다.",
+      "effect": {
+        "mods": {
+          "control": 4,
+          "stuff": 4
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "control",
+          "power"
+        ],
+        "min": {
+          "control": 60
+        }
+      }
+    },
+    {
+      "id": "sk30",
+      "unique": true,
+      "label": {
+        "alias": "상황형 에이스",
+        "real": "푸피에"
+      },
+      "tooltip": "선발 등판일 경우: 제구+9, 9회 등판일 경우: 구위+9, 최고구속+9km/h",
+      "effect": {
+        "mods": {
+          "control": 3,
+          "stuff": 3
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "control",
+          "power"
+        ]
+      }
+    },
+    {
+      "id": "sk31",
+      "unique": true,
+      "label": {
+        "alias": "천적 사냥꾼",
+        "real": "니느님"
+      },
+      "tooltip": "특정 상대 구단을 만나면 상대 시즌에 따라 직구 최고구속 +5~8km/h, 구위 +1~7, 제구 +2~8. 다른 팀을 만나면 제구·구속 +5.",
+      "effect": {
+        "mods": {
+          "control": 5
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "control",
+          "power"
+        ],
+        "min": {
+          "control": 60
+        }
+      }
+    },
+    {
+      "id": "sk32",
+      "unique": true,
+      "label": {
+        "alias": "고정 컨택",
+        "real": "타달"
+      },
+      "tooltip": "컨택 스탯을 항상 95로 고정. 다른 특성에 의해 컨택스탯이 증가하게 되는 상황에서는 그 증가분의 50%가 파워스탯에 추가됨",
+      "effect": {
+        "mods": {
+          "contact": 6
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "contact"
+        ],
+        "min": {
+          "contact": 80
+        }
+      }
+    },
+    {
+      "id": "sk33",
+      "unique": true,
+      "label": {
+        "alias": "정밀 제구",
+        "real": "칼제구"
+      },
+      "tooltip": "상시 '매덕스'특성 효과 1.5배, 주자가 2루나 3루에 있는 경우 효과 2배",
+      "effect": {
+        "mods": {
+          "control": 6
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "control"
+        ],
+        "min": {
+          "control": 75
+        }
+      }
+    },
+    {
+      "id": "sk34",
+      "unique": true,
+      "label": {
+        "alias": "근성 출루",
+        "real": "악바리"
+      },
+      "tooltip": "컨택+8, 몸쪽 볼에 대해 '자석 몸' 효과 2배 강화, 몸에 맞는 공으로 출루시 회당 컨택/파워 +10",
+      "effect": {
+        "mods": {
+          "contact": 5
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "contact"
+        ]
+      }
+    },
+    {
+      "id": "sk35",
+      "unique": true,
+      "label": {
+        "alias": "추격의 한 방",
+        "real": "야왕"
+      },
+      "tooltip": "동점 혹은 3점차 이내로 뒤지고 있을 때 파워 +17, 홈런 확률 +5%",
+      "effect": {
+        "mods": {
+          "power": 5
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "slugger"
+        ]
+      }
+    },
+    {
+      "id": "sk36",
+      "unique": true,
+      "label": {
+        "alias": "번트 장인",
+        "real": "개구리번트"
+      },
+      "tooltip": "번트파울이 나지 않음. 스퀴즈 상황에서 성공률 +15%. 일본 팀(팀명에 '일본' 혹은 'NPB'가 들어가거나 NPB 소속 구단인 경우)인 경우 스퀴즈 성공률 99.5%. 이 선수가 타자·주자로 걸린 플레이에서 상대 송구 실책(견제·땅볼·병살·도루저지 악송구) 확률 1.5배.",
+      "effect": {
+        "mods": {
+          "contact": 2,
+          "speed": 2
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "contact",
+          "speed"
+        ]
+      }
+    },
+    {
+      "id": "sk37",
+      "unique": true,
+      "label": {
+        "alias": "주인공 본능",
+        "real": "슈퍼스타"
+      },
+      "tooltip": "주자가 0/1/2/3명이면 파워 +0/3/5/10. 2·3루타가 홈런으로 바뀔 확률 0/3/5/15%. 타석에 들어서면 고유 기술명과 선수명이 전광판에 표시됩니다.",
+      "effect": {
+        "mods": {
+          "power": 5
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "slugger"
+        ],
+        "min": {
+          "power": 70,
+          "contact": 60
+        }
+      }
+    },
+    {
+      "id": "sk38",
+      "unique": true,
+      "label": {
+        "alias": "교과서 타격",
+        "real": "서교수"
+      },
+      "tooltip": "주력+5, 특성 '200' 효과를 2배로 받으며 컨택이 100을 넘어가면 남은 증가분이 장타(파워)로 넘어간다.",
+      "effect": {
+        "mods": {
+          "contact": 5,
+          "power": 2,
+          "speed": 2
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "contact"
+        ],
+        "min": {
+          "contact": 75
+        }
+      }
+    },
+    {
+      "id": "sk39",
+      "unique": true,
+      "label": {
+        "alias": "끈질긴 승부",
+        "real": "택근브이"
+      },
+      "tooltip": "2스트라이크 이후 컨택률이 소폭 오른다. 실명판에서는 특정 시너지 보유 동료가 출루해 있으면 컨택·파워 +5. (배포판 v1.0에는 시너지가 없어 이 부분은 발동하지 않는다.)",
+      "effect": {
+        "mods": {
+          "contact": 3
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "contact"
+        ]
+      }
+    },
+    {
+      "id": "sk40",
+      "unique": true,
+      "label": {
+        "alias": "볼카운트 장타",
+        "real": "킹캉"
+      },
+      "tooltip": "3루수로 나가도 '내야 사령관'이 발동한다. 0/1/2스트라이크에서 스윙 스피드가 1.0/1.3/1.5배로 빨라져 비거리가 늘어난다. 실명판에서는 특정 시너지 보유 동료가 그 이닝에 홈런을 치면 장타 확률 10% 상승. (배포판 v1.0에는 시너지가 없어 이 부분은 발동하지 않는다.)",
+      "effect": {
+        "mods": {
+          "power": 5
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "slugger"
+        ],
+        "min": {
+          "power": 70
+        }
+      }
+    },
+    {
+      "id": "sk41",
+      "unique": true,
+      "label": {
+        "alias": "대포 장인",
+        "real": "국민거포"
+      },
+      "tooltip": "특성 '거포' 효과 1.4배. 1루 수비 시 실책 발생 확률 감소. 7회 이후 컨택/장타+5. 대타로 출전 시 특성 '대타 신화' 효과를 받음.",
+      "effect": {
+        "mods": {
+          "power": 6,
+          "contact": 1
+        }
+      },
+      "fit": {
+        "role": "B",
+        "types": [
+          "slugger"
+        ],
+        "min": {
+          "power": 75
+        }
+      }
+    },
+    {
+      "id": "sk42",
+      "unique": true,
+      "label": {
+        "alias": "휘는 포심",
+        "real": "궁수"
+      },
+      "tooltip": "던지는 포심에 좌우 무브먼트가 소폭 더해지며, 특성 '닥터K'의 효과가 1스트라이크부터 적용된다. 7회부터 구위+5.",
+      "effect": {
+        "mods": {
+          "stuff": 4
+        }
+      },
+      "fit": {
+        "role": "P",
+        "types": [
+          "power"
+        ]
+      }
+    },
+    {
+      "id": "sk43",
+      "unique": true,
+      "label": {
+        "alias": "1회 승부",
+        "real": "롤러코스터"
+      },
+      "tooltip": "1회 무실점 시: 해당 경기 최고구속+5km/h, 제구+3, 구위+10, 체력+10. 1회 실점 시: 제구/구위+3, 체력-5.",
+      "effect": {
+        "mods": {
+          "stuff": 3,
+          "control": 2
+        }
+      },
+      "fit": {
+        "role": "P"
+      }
+    }
+  ]
+}

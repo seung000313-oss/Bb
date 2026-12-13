@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f172a">
+<title>시그니처 나인 배포판</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#0f172a;color:#e2e8f0}
+#app{max-width:640px;margin:0 auto;padding:24px 16px}h1{font-size:22px;margin:0 0 8px}.muted{color:#94a3b8;font-size:14px}
+.teams{list-style:none;padding:0;margin:16px 0}.teams li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #1e293b}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}.ver{color:#64748b;font-size:12px;margin-top:24px}</style>
+</head>
+<body>
+<main id="app" data-version="1.0"></main>
+<script type="application/json" id="career-tuning">{"version":1,"_note":"선수 키우기 밸런스 상수는 이 파일 한곳에 둔다. (추정) 표시 값은 인계 문서의 추정치이며 4단계 밸런스에서 조정한다.","start":{"age":19,"teamCount":10},"velo":{"min":138,"max":158,"mean":144,"sigmaLow":4,"sigmaMid":3,"midMax":149,"decay":0.19,"cap":165,"floor":120},"pitcher":{"sum":100,"statMin":20,"statMax":80},"batter":{"sum":150,"contactPowerMax":100,"statMin":20,"statMax":99},"statCap":{"min":20,"max":99},"types":{"P":[{"id":"control","label":"제구형"},{"id":"breaking","label":"변화구형"},{"id":"power","label":"강속구형"}],"B":[{"id":"contact","label":"컨택형"},{"id":"slugger","label":"장타형"},{"id":"speed","label":"주루형"}]},"recommend":{"P":{"powerVelo":147,"powerStuffGap":20,"controlGap":10},"B":{"speedMin":75}},"overall":{"P":{"control":0.5,"stuff":0.5},"B":{"contact":0.5,"power":0.5,"speed":0.2}},"growth":{"ageCurve":[{"maxAge":27,"base":4},{"maxAge":32,"base":0},{"maxAge":99,"base":-4}],"seasonSd":2,"perfBonusMax":2,"veloPerPoint":0.5,"weights":{"P":{"power":{"velo":0.4,"stuff":0.45,"control":0.15},"control":{"control":0.7,"stuff":0.2,"velo":0.1},"breaking":{"stuff":0.6,"control":0.3,"velo":0.1}},"B":{"contact":{"contact":0.6,"power":0.2,"speed":0.2},"slugger":{"power":0.6,"contact":0.25,"speed":0.15},"speed":{"speed":0.55,"contact":0.3,"power":0.15}}},"declineBias":{"speed":1.5,"velo":1.3},"training":{"chance":0.08,"maxAge":32}},"league":{"games":144,"postseasonTeams":5},"sim":{"baseRuns":4.4,"pivot":62,"batExp":1.8,"pitExp":1.5,"homeAdv":1.04,"minLambda":0.5,"extraInnings":3,"tieBreakMul":2.2},"playing":{"base":0.35,"perOvr":0.012,"perTrust":0.004,"ovrPivot":60,"trustPivot":50,"min":0.05,"max":0.98},"events":{"regular":{"min":5,"max":10},"post":{"min":1,"max":5},"status":{"min":0,"max":100},"statusInit":{"fame":10,"clubTrust":50,"managerTrust":50,"opinion":50},"chanceMod":{"min":-20,"max":20}},"skills":{"offerCount":3,"minOverall":75,"maxUnique":1},"records":{"maxSeasons":40},"save":{"maxBytes":262144,"maxDepth":8,"maxArray":2000,"maxString":2000,"maxKeys":200},"adapter":{"_note":"어댑터 공통 상수. 팀 전력은 리그 평균 대비 비율로 sim.pivot에 맞춘다. moment는 엔진 연결 전 플레이 이벤트 결과 가중치: base + per × (능력치 − 50), 최소 minWeight (추정).","defaultSpeed":50,"lineup":9,"rotation":5,"bullpen":6,"starterWeight":0.65,"moment":{"minWeight":0.5,"defaultWeight":1,"outcomes":{"hr":{"base":4,"stat":"power","per":0.15},"hit":{"base":22,"stat":"contact","per":0.3},"walk":{"base":9,"stat":"contact","per":0.05},"out":{"base":57,"stat":"contact","per":-0.3},"gidp":{"base":8,"stat":"speed","per":-0.1},"escape":{"base":45,"stat":"stuff","per":0.4},"one_run":{"base":25,"stat":"control","per":0},"run":{"base":22,"stat":"control","per":-0.3},"grand_slam":{"base":4,"stat":"stuff","per":-0.08},"save":{"base":75,"stat":"stuff","per":0.4},"blown":{"base":25,"stat":"stuff","per":-0.4}}}}}</script>
+<script type="application/json" id="career-events">{"version":1,"_note":"선수 키우기 이벤트 표. 문구에 구단명·선수명을 쓰지 않는다({team}·{player}는 화면에서 어댑터 값으로 바꾼다). 효과 키: fame, clubTrust, managerTrust, opinion, chance, injury{games, drop}, suspend{games}. [a, b]는 a~b 무작위.","events":[{"id":"injury_minor","kind":"fixed","phases":["regular"],"weight":3,"when":{"notInjured":true},"title":"가벼운 부상","text":"훈련 중 가벼운 부상을 입었다.","effects":{"injury":{"games":[3,8],"drop":[1,3]},"managerTrust":-2}},{"id":"injury_major","kind":"fixed","phases":["regular"],"weight":1,"when":{"notInjured":true},"title":"부상 이탈","text":"경기 중 부상으로 한동안 결장한다.","effects":{"injury":{"games":[10,25],"drop":[3,6]},"managerTrust":-3,"opinion":-2}},{"id":"suspension","kind":"fixed","phases":["regular"],"weight":1,"title":"출장 정지","text":"벤치 클리어링 끝에 출장 정지 징계를 받았다.","effects":{"suspend":{"games":[1,3]},"opinion":-8,"clubTrust":-5,"managerTrust":-3}},{"id":"fan_meeting","kind":"fixed","phases":["regular"],"weight":2,"title":"팬 사인회","text":"{team} 팬 사인회에서 좋은 반응을 얻었다.","effects":{"fame":3,"opinion":4}},{"id":"media_criticism","kind":"fixed","phases":["regular"],"weight":2,"when":{"status":{"opinion":{"max":60}}},"title":"언론의 비판","text":"최근 부진을 두고 비판 기사가 나왔다.","effects":{"opinion":-5,"clubTrust":-2}},{"id":"extra_training","kind":"fixed","phases":["regular"],"weight":2,"title":"특별 훈련","text":"코치와 특별 훈련을 소화했다.","effects":{"managerTrust":3,"chance":2}},{"id":"pinch_hit_9th","kind":"play","phases":["regular","WC","SPO","PO","KS"],"weight":3,"when":{"role":"B","notInjured":true},"title":"9회 대타","text":"9회, 한 점 차로 뒤진 상황에서 대타로 나선다.","moment":{"type":"pinch_hit","inning":9,"scoreDiff":-1,"outs":[0,2]},"defaultOutcome":"out","outcomes":{"hr":{"fame":12,"clubTrust":6,"managerTrust":8,"opinion":8,"chance":3},"hit":{"fame":5,"clubTrust":3,"managerTrust":4,"opinion":4,"chance":1},"walk":{"managerTrust":1},"out":{"managerTrust":-2},"gidp":{"opinion":-8,"clubTrust":-4,"managerTrust":-6,"chance":-3}}},{"id":"bases_loaded_at_bat","kind":"play","phases":["regular","WC","SPO","PO","KS"],"weight":2,"when":{"role":"B","notInjured":true},"title":"만루 찬스","text":"7회 이후 만루, 타석에 들어선다.","moment":{"type":"at_bat","inning":7,"bases":"loaded"},"defaultOutcome":"out","outcomes":{"hr":{"fame":15,"clubTrust":6,"managerTrust":6,"opinion":10,"chance":2},"hit":{"fame":6,"clubTrust":3,"managerTrust":4,"opinion":5},"walk":{"managerTrust":2,"opinion":1},"out":{"managerTrust":-2,"opinion":-2},"gidp":{"opinion":-10,"clubTrust":-4,"managerTrust":-6,"chance":-3}}},{"id":"relief_bases_loaded","kind":"play","phases":["regular","WC","SPO","PO","KS"],"weight":3,"when":{"role":"P","notInjured":true},"title":"만루 구원 등판","text":"무사 만루, 위기 상황에 마운드에 오른다.","moment":{"type":"relief","inning":8,"bases":"loaded","outs":0},"defaultOutcome":"run","outcomes":{"escape":{"fame":10,"clubTrust":5,"managerTrust":8,"opinion":8,"chance":3},"one_run":{"managerTrust":1},"run":{"managerTrust":-3,"opinion":-3},"grand_slam":{"opinion":-10,"clubTrust":-4,"managerTrust":-7,"chance":-3}}},{"id":"closing_save","kind":"play","phases":["regular","WC","SPO","PO","KS"],"weight":2,"when":{"role":"P","notInjured":true},"title":"9회 마무리","text":"9회, 한 점 차 리드를 지키러 올라간다.","moment":{"type":"relief","inning":9,"scoreDiff":1,"outs":0},"defaultOutcome":"blown","outcomes":{"save":{"fame":8,"clubTrust":4,"managerTrust":6,"opinion":6,"chance":2},"blown":{"managerTrust":-5,"opinion":-6,"chance":-2}}}]}</script>
+<script type="application/json" id="career-skills">{"version":1,"skills":[{"id":"sk01","unique":true,"label":{"alias":"경계선 장악"},"tooltip":"보더라인을 노린 공은 90% 확률로 스트라이크 판정을 받는다. 공마다 구속이 ±4km/h 흔들리고, 2스트라이크 이후에는 결정구 효과가 붙는다.","effect":{"mods":{"control":4,"stuff":2}},"fit":{"role":"P","types":["control","power"],"min":{"control":60}}},{"id":"sk02","unique":true,"label":{"alias":"느린 곡선"},"tooltip":"커브의 39%가 아주 느린 이퓨스성 공으로 들어간다. 존 아래 경계에 공 1개만큼 걸친 공은 60% 확률로 루킹 스트라이크가 된다.","effect":{"mods":{"control":4}},"fit":{"role":"P","types":["control","breaking"],"min":{"control":55}}},{"id":"sk03","unique":true,"label":{"alias":"위기 탈출"},"tooltip":"주자가 2루나 3루에 있으면 구위 +10.","effect":{"mods":{"stuff":3}},"fit":{"role":"P","min":{"stuff":55}}},{"id":"sk04","unique":true,"label":{"alias":"후반 장타"},"tooltip":"출전한 뒤 이닝이 지날 때마다 파워 +1·컨택 −1(최대 6). 8회부터는 컨택 감소 없이 파워 +14.","effect":{"mods":{"power":4}},"fit":{"role":"B","types":["slugger"],"min":{"power":60}}},{"id":"sk05","unique":true,"label":{"alias":"후반 역투"},"tooltip":"7회부터 구위 +9, 제구 +2. 포심·투심 구속이 최대 +5km/h 오른다.","effect":{"mods":{"stuff":3,"control":1}},"fit":{"role":"P","types":["power"],"min":{"velo":145}}},{"id":"sk06","unique":true,"label":{"alias":"솟구치는 포심"},"tooltip":"구위 +8. 포심이 떠오르는 궤적을 그리고, 포심·슬라이더에 결정구 효과가 붙는다.","effect":{"mods":{"stuff":6}},"fit":{"role":"P","types":["power"],"min":{"velo":150}}},{"id":"sk07","unique":true,"label":{"alias":"초반 불꽃"},"tooltip":"제구·구위 +5(풀카운트에서는 구위 +4.7 추가). 5회까지 포심 구속이 최소 155km/h이고, 높은 포심에 헛스윙이 늘어난다.","effect":{"mods":{"control":4,"stuff":4}},"fit":{"role":"P","types":["power"],"min":{"velo":150}}},{"id":"sk08","unique":true,"label":{"alias":"견제 역이용"},"tooltip":"상대가 견제를 0/1/2번 시도할 때마다 주력이 +3/6/9가 되며 도루 성공률이 견제 횟수에 비례해 상승. 2번보다 많은 횟수는 2회로 고정. 기습번트 및 스퀴즈 성공률이 소폭 상승하며, 번트 시 컨택+10, 파워-10. 이 선수가 타자·주자로 걸린 플레이에서 상대 송구 실책(견제·땅볼·병살·도루저지 악송구) 확률 1.5배.","effect":{"mods":{"speed":4}},"fit":{"role":"B","types":["speed"],"min":{"speed":75}}},{"id":"sk09","unique":true,"label":{"alias":"후반 질주"},"tooltip":"7회 이후에 대주자로 출전 시 '스틸러' 효과가 소폭 상승하며, 점수차가 지고 있거나 동점/1~3점 리드/4점 이상 리드 시 주력+10/5/1. 이 선수가 타자·주자로 걸린 플레이에서 상대 송구 실책(견제·땅볼·병살·도루저지 악송구) 확률 1.5배.","effect":{"mods":{"speed":3}},"fit":{"role":"B","types":["speed"],"min":{"speed":80}}},{"id":"sk10","unique":true,"label":{"alias":"타고난 주루"},"tooltip":"선발 출장 시에도 '대주자' 특성 상시 발동. 7회 이후 주력+5 및 폭투나 안타 시 2개 베이스 진루 확률 상승. 이 선수가 타자·주자로 걸린 플레이에서 상대 송구 실책(견제·땅볼·병살·도루저지 악송구) 확률 1.5배.","effect":{"mods":{"speed":4}},"fit":{"role":"B","types":["speed"],"min":{"speed":80}}},{"id":"sk11","unique":true,"label":{"alias":"돔 장타"},"tooltip":"주자가 1/2/3명일 때 컨택 +1/2/3, 파워 +6/7/8. 돔구장 경기에서 장타 확률 30.8% 증가. 경기 후반(3이닝 3회, 6이닝 5·6회, 9이닝 7·8·9회)에 파워·주력 +10.","effect":{"mods":{"power":5,"speed":1}},"fit":{"role":"B","types":["slugger"],"min":{"power":65}}},{"id":"sk12","unique":true,"label":{"alias":"선발 집념"},"tooltip":"특성 '파이널보스' 효과(구위 +10, 제구 +4)가 이닝에 관계없이 발동하며, 등판 후 1/2/3번째 이닝에 효과가 1/1.5/2배. 선발 등판 시 구위 +15, 최고구속 +10km/h, 체력 -10.","effect":{"mods":{"stuff":5}},"fit":{"role":"P","types":["power"],"min":{"stuff":60}}},{"id":"sk13","unique":true,"label":{"alias":"투타 병행"},"tooltip":"타격과 투구를 모두 할 수 있다. 선발투수로 나오면 지명타자 타석에 대신 들어간다. 투수만 할 때 제구·구위 +5, 타자만 할 때 컨택·파워 +5, 둘 다 할 때 파워 +2·구위 +1.","effect":{"mods":{"control":5,"stuff":5,"contact":5,"power":5}},"fit":{}},{"id":"sk14","unique":true,"label":{"alias":"역동 투구폼"},"tooltip":"고유 투구폼: 상체를 더 젖혔다가 강하게 공을 뿌린다. 남은 체력이 10%p 줄어들 때마다(90/80/70/60%) 구위 +2. 단 체력이 50% 이하로 떨어지면 구위 보너스가 사라지고 그 증가분(8)만큼 구위·체력이 감소한다.","effect":{"mods":{"stuff":3}},"fit":{"role":"P","types":["power"],"min":{"stuff":60}}},{"id":"sk15","unique":true,"label":{"alias":"위기 제구"},"tooltip":"주자가 1/2/3명일 때 제구 +2/4/8. 2스트라이크 이후에는 전 구종의 아래로 떨어지는 종적 움직임이 커진다.","effect":{"mods":{"control":3}},"fit":{"role":"P","types":["control"],"min":{"control":60}}},{"id":"sk16","unique":true,"label":{"alias":"파울 승부"},"tooltip":"주자가 1/2/3명일 때 구위 +3/6/9. 이번 타석에서 파울이 나올 때마다 제구 -3, 구위 +3(타석이 끝나면 초기화).","effect":{"mods":{"stuff":3}},"fit":{"role":"P","types":["power"]}},{"id":"sk17","unique":true,"label":{"alias":"역방향 투구"},"tooltip":"투구 시 보더라인에 걸치는 공을 지시하면, 60% 확률로 반대투구가 발생하며, 이 반대투구에 적용되는 스탯은 제구 47 구위 100으로 고정된다.","effect":{"mods":{"stuff":3,"control":-2}},"fit":{"role":"P","types":["power"],"min":{"stuff":70}}},{"id":"sk18","unique":true,"label":{"alias":"외야 수비 달인"},"tooltip":"중견수, 우익수, 좌익수 수비시 호수비 발동 확률 31%, 기습번트 시도시 컨택+31, 내야안타 확률+15%, 희생번트 및 스퀴즈번트 시도시 10%확률로 한 주자를 2개 베이스까지 진루시킬 수 있음. 수비 중이면 자기 팀 송구 실책(견제·땅볼·병살·도루저지 악송구) 확률 25% 감소(보유 선수가 여럿이면 곱해지며 최대 50%).","effect":{"mods":{"contact":2,"speed":2}},"fit":{"role":"B","types":["contact","speed"],"min":{"speed":65}}},{"id":"sk19","unique":true,"label":{"alias":"중반 집중"},"tooltip":"경기 중반(3이닝 경기는 2회, 6이닝 경기는 3~4회, 9이닝 경기는 4~6회) 타석에 들어오면 컨택/파워 +15","effect":{"mods":{"contact":3,"power":3}},"fit":{"role":"B","types":["contact","slugger"]}},{"id":"sk20","unique":true,"label":{"alias":"슬라이더 폭격"},"tooltip":"슬라이더 투구 시 제구/구위+8, 특성 '슬러브' 보유자보다 더욱 큰 무브먼트를 가진 공을 던짐","effect":{"mods":{"stuff":4,"control":3}},"fit":{"role":"P","types":["breaking"],"min":{"stuff":60}}},{"id":"sk21","unique":true,"label":{"alias":"강철 체력"},"tooltip":"6회까지 체력 감소 x, 커브 투구 시 특성 '12-6'보유자보다 더 큰 무브먼트를 가진 공을 던짐","effect":{"mods":{"stuff":2,"control":2}},"fit":{"role":"P","types":["breaking","control"]}},{"id":"sk22","unique":true,"label":{"alias":"승리 요건 각성"},"tooltip":"특성 '팔색조' 효과 1.84배 증가, 경기 중 승리요건(5이닝 이상 투구, 팀 리드 중)이 갖춰지면 직구 최고구속+21km/h, 제력+22 상승. 승리요건 소멸시 스탯 상승도 해제","effect":{"mods":{"stuff":4}},"fit":{"role":"P","types":["breaking","power"]}},{"id":"sk23","unique":true,"label":{"alias":"4번 타자 리더"},"tooltip":"4번 타자로 출장 시, 1,2,3번 타자의 컨택+10, 자신의 파워 +8","effect":{"mods":{"power":4}},"fit":{"role":"B","types":["slugger"],"min":{"power":70}}},{"id":"sk24","unique":true,"label":{"alias":"철벽 마무리"},"tooltip":"등판이닝에 관계없이 특성 '파이널보스'가 효과 2배로 발동. 단, 한 경기에서 3이닝을 초과해서 던지게 될 경우(6회 0out에 등판해 9회에까지 올라온 경우), 특성 '파이널보스'가 비활성화되고 최고구속-10km/h, 구위 -21","effect":{"mods":{"stuff":5,"control":2}},"fit":{"role":"P","types":["power","control"]}},{"id":"sk25","unique":true,"label":{"alias":"원정 강자"},"tooltip":"메이저리그 선수를 상대하거나, 경기장이 미국 소재의 구장인 경우 컨택/파워 +15","effect":{"mods":{"contact":1,"power":1}},"fit":{"role":"B","types":["contact","slugger"]}},{"id":"sk26","unique":true,"label":{"alias":"질풍 주루"},"tooltip":"내야안타 확률 +7%, 특성 '대도' 효과를 2배 확률로 가짐, 직선타와 병살타로 지워지는 주자인 경우를 제외하고 땅볼/뜬공 발생시 100% 확률로 1개 베이스 진루, 폭투 발생시 2루에 위치한 경우 10%의 확률로 홈인, 홈스틸 시도가 가능하며 성공 확률은 7%. 이 선수가 타자·주자로 걸린 플레이에서 상대 송구 실책(견제·땅볼·병살·도루저지 악송구) 확률 1.5배.","effect":{"mods":{"speed":5,"contact":1}},"fit":{"role":"B","types":["speed"],"min":{"speed":85}}},{"id":"sk27","unique":true,"label":{"alias":"정교한 장타"},"tooltip":"컨택+10, 8회일 경우 추가로 컨택/파워+5, 안타로 판정될 경우 장타 확률 56% 증가.","effect":{"mods":{"contact":8,"power":2}},"fit":{"role":"B","types":["contact","slugger"],"min":{"contact":70}}},{"id":"sk28","unique":true,"label":{"alias":"괴력 해결사"},"tooltip":"컨택/파워 +4, 주자가 존재하기만 하면 특성 '득점권의 악마' 효과를 1.4배의 크기로 받음","effect":{"mods":{"contact":4,"power":5}},"fit":{"role":"B","types":["slugger"],"min":{"power":70}}},{"id":"sk29","unique":true,"label":{"alias":"소속팀 수호"},"tooltip":"특정 소속 구단에서는 항상 제구·구위 +8(다른 특성과 따로 적용). 또 다른 특정 소속 구단에서는 9회 이후(연장 포함) 등판할 때만 같은 효과를 받는다.","effect":{"mods":{"control":4,"stuff":4}},"fit":{"role":"P","types":["control","power"],"min":{"control":60}}},{"id":"sk30","unique":true,"label":{"alias":"상황형 에이스"},"tooltip":"선발 등판일 경우: 제구+9, 9회 등판일 경우: 구위+9, 최고구속+9km/h","effect":{"mods":{"control":3,"stuff":3}},"fit":{"role":"P","types":["control","power"]}},{"id":"sk31","unique":true,"label":{"alias":"천적 사냥꾼"},"tooltip":"특정 상대 구단을 만나면 상대 시즌에 따라 직구 최고구속 +5~8km/h, 구위 +1~7, 제구 +2~8. 다른 팀을 만나면 제구·구속 +5.","effect":{"mods":{"control":5}},"fit":{"role":"P","types":["control","power"],"min":{"control":60}}},{"id":"sk32","unique":true,"label":{"alias":"고정 컨택"},"tooltip":"컨택 스탯을 항상 95로 고정. 다른 특성에 의해 컨택스탯이 증가하게 되는 상황에서는 그 증가분의 50%가 파워스탯에 추가됨","effect":{"mods":{"contact":6}},"fit":{"role":"B","types":["contact"],"min":{"contact":80}}},{"id":"sk33","unique":true,"label":{"alias":"정밀 제구"},"tooltip":"상시 '매덕스'특성 효과 1.5배, 주자가 2루나 3루에 있는 경우 효과 2배","effect":{"mods":{"control":6}},"fit":{"role":"P","types":["control"],"min":{"control":75}}},{"id":"sk34","unique":true,"label":{"alias":"근성 출루"},"tooltip":"컨택+8, 몸쪽 볼에 대해 '자석 몸' 효과 2배 강화, 몸에 맞는 공으로 출루시 회당 컨택/파워 +10","effect":{"mods":{"contact":5}},"fit":{"role":"B","types":["contact"]}},{"id":"sk35","unique":true,"label":{"alias":"추격의 한 방"},"tooltip":"동점 혹은 3점차 이내로 뒤지고 있을 때 파워 +17, 홈런 확률 +5%","effect":{"mods":{"power":5}},"fit":{"role":"B","types":["slugger"]}},{"id":"sk36","unique":true,"label":{"alias":"번트 장인"},"tooltip":"번트파울이 나지 않음. 스퀴즈 상황에서 성공률 +15%. 일본 팀(팀명에 '일본' 혹은 'NPB'가 들어가거나 NPB 소속 구단인 경우)인 경우 스퀴즈 성공률 99.5%. 이 선수가 타자·주자로 걸린 플레이에서 상대 송구 실책(견제·땅볼·병살·도루저지 악송구) 확률 1.5배.","effect":{"mods":{"contact":2,"speed":2}},"fit":{"role":"B","types":["contact","speed"]}},{"id":"sk37","unique":true,"label":{"alias":"주인공 본능"},"tooltip":"주자가 0/1/2/3명이면 파워 +0/3/5/10. 2·3루타가 홈런으로 바뀔 확률 0/3/5/15%. 타석에 들어서면 고유 기술명과 선수명이 전광판에 표시됩니다.","effect":{"mods":{"power":5}},"fit":{"role":"B","types":["slugger"],"min":{"power":70,"contact":60}}},{"id":"sk38","unique":true,"label":{"alias":"교과서 타격"},"tooltip":"주력+5, 특성 '200' 효과를 2배로 받으며 컨택이 100을 넘어가면 남은 증가분이 장타(파워)로 넘어간다.","effect":{"mods":{"contact":5,"power":2,"speed":2}},"fit":{"role":"B","types":["contact"],"min":{"contact":75}}},{"id":"sk39","unique":true,"label":{"alias":"끈질긴 승부"},"tooltip":"2스트라이크 이후 컨택률이 소폭 오른다. 실명판에서는 특정 시너지 보유 동료가 출루해 있으면 컨택·파워 +5. (배포판 v1.0에는 시너지가 없어 이 부분은 발동하지 않는다.)","effect":{"mods":{"contact":3}},"fit":{"role":"B","types":["contact"]}},{"id":"sk40","unique":true,"label":{"alias":"볼카운트 장타"},"tooltip":"3루수로 나가도 '내야 사령관'이 발동한다. 0/1/2스트라이크에서 스윙 스피드가 1.0/1.3/1.5배로 빨라져 비거리가 늘어난다. 실명판에서는 특정 시너지 보유 동료가 그 이닝에 홈런을 치면 장타 확률 10% 상승. (배포판 v1.0에는 시너지가 없어 이 부분은 발동하지 않는다.)","effect":{"mods":{"power":5}},"fit":{"role":"B","types":["slugger"],"min":{"power":70}}},{"id":"sk41","unique":true,"label":{"alias":"대포 장인"},"tooltip":"특성 '거포' 효과 1.4배. 1루 수비 시 실책 발생 확률 감소. 7회 이후 컨택/장타+5. 대타로 출전 시 특성 '대타 신화' 효과를 받음.","effect":{"mods":{"power":6,"contact":1}},"fit":{"role":"B","types":["slugger"],"min":{"power":75}}},{"id":"sk42","unique":true,"label":{"alias":"휘는 포심"},"tooltip":"던지는 포심에 좌우 무브먼트가 소폭 더해지며, 특성 '닥터K'의 효과가 1스트라이크부터 적용된다. 7회부터 구위+5.","effect":{"mods":{"stuff":4}},"fit":{"role":"P","types":["power"]}},{"id":"sk43","unique":true,"label":{"alias":"1회 승부"},"tooltip":"1회 무실점 시: 해당 경기 최고구속+5km/h, 제구+3, 구위+10, 체력+10. 1회 실점 시: 제구/구위+3, 체력-5.","effect":{"mods":{"stuff":3,"control":2}},"fit":{"role":"P"}}]}</script>
+<script type="application/json" id="career-league">{"schema":"sig-alias-league","version":1,"seed":"sig-alias-v1.0","_note":"가명 배포판 리그 데이터. tools/make_alias_db.py 가 시드 고정으로 만든다. 가명·가상 구단·가상 구장만 들어 있고 원래 이름과의 대응표는 없다. 능력치는 ±3 흔든 값이다.","clubs":[{"id":"c01","name":"한강 크레인즈","short":"크레인즈","color":"#2b6cb0","park":{"name":"한강 볼파크","dims":{"lf":103.2,"lcf":116.9,"cf":122.2,"rcf":117.7,"rf":101.4},"wall":3.0,"roof":false}},{"id":"c02","name":"백두 울브스","short":"울브스","color":"#374151","park":{"name":"백두 볼파크","dims":{"lf":101.6,"lcf":121.3,"cf":127.3,"rcf":122.2,"rf":101.1},"wall":2.5,"roof":false}},{"id":"c03","name":"태백 호크스","short":"호크스","color":"#b45309","park":{"name":"태백 볼파크","dims":{"lf":101.3,"lcf":118.1,"cf":124.8,"rcf":119.4,"rf":100.3},"wall":3.4,"roof":false}},{"id":"c04","name":"노을 피닉스","short":"피닉스","color":"#dc2626","park":{"name":"노을 볼파크","dims":{"lf":97.9,"lcf":114.5,"cf":122.3,"rcf":115.0,"rf":97.1},"wall":4.6,"roof":false}},{"id":"c05","name":"은하 코메츠","short":"코메츠","color":"#6d28d9","park":{"name":"은하 볼파크","dims":{"lf":99.2,"lcf":115.6,"cf":121.6,"rcf":114.0,"rf":99.3},"wall":3.1,"roof":false}},{"id":"c06","name":"푸른솔 레인저스","short":"레인저스","color":"#15803d","park":{"name":"푸른솔 볼파크","dims":{"lf":99.8,"lcf":113.7,"cf":122.0,"rcf":112.7,"rf":99.9},"wall":3.8,"roof":true}},{"id":"c07","name":"별빛 나이츠","short":"나이츠","color":"#0e7490","park":{"name":"별빛 볼파크","dims":{"lf":97.9,"lcf":115.3,"cf":120.6,"rcf":116.4,"rf":97.6},"wall":4.3,"roof":false}},{"id":"c08","name":"단풍 세일러스","short":"세일러스","color":"#ea580c","park":{"name":"단풍 볼파크","dims":{"lf":96.3,"lcf":112.8,"cf":119.5,"rcf":109.7,"rf":93.3},"wall":8.3,"roof":false}},{"id":"c09","name":"청운 스톰","short":"스톰","color":"#1d4ed8","park":{"name":"청운 볼파크","dims":{"lf":92.7,"lcf":112.8,"cf":117.5,"rcf":113.0,"rf":93.9},"wall":2.4,"roof":false}},{"id":"c10","name":"해오름 썬더스","short":"썬더스","color":"#ca8a04","park":{"name":"해오름 볼파크","dims":{"lf":97.4,"lcf":111.8,"cf":119.9,"rcf":110.0,"rf":96.2},"wall":3.8,"roof":true}}],"players":[{"id":"a0001","name":"설혁근","club":"c01","isP":true,"hand":"L","order":83,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":82,"control":79,"stamina":43,"arsenal":[{"n":"투심","v":144,"u":65.2},{"n":"커터","v":136,"u":19.1},{"n":"커브","v":124,"u":15.7}]},{"id":"a0002","name":"김용기","club":"c01","isP":true,"hand":"R","order":84,"role":"SP","cl":false,"arm":"over","velo":147,"stuff":76,"control":70,"stamina":88,"arsenal":[{"n":"포심","v":147,"u":49.2},{"n":"슬라이더","v":137,"u":22.2},{"n":"스위퍼","v":127,"u":17.4},{"n":"체인지업","v":134,"u":11.2}]},{"id":"a0003","name":"김대영","club":"c01","isP":true,"hand":"R","order":85,"role":"RP","cl":false,"arm":"over","velo":139,"stuff":84,"control":79,"stamina":47,"arsenal":[{"n":"포심","v":139,"u":55.9},{"n":"슬라이더","v":124,"u":31.7},{"n":"포크","v":132,"u":12.4}]},{"id":"a0004","name":"윤덕호","club":"c01","isP":true,"hand":"R","order":86,"role":"RP","cl":false,"arm":"over","velo":146,"stuff":63,"control":63,"stamina":52,"arsenal":[{"n":"포심","v":146,"u":72.0},{"n":"스위퍼","v":128,"u":14.0},{"n":"커브","v":122,"u":14.0}]},{"id":"a0005","name":"노디노","club":"c01","isP":true,"hand":"R","order":87,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":150,"stuff":82,"control":81,"stamina":88,"arsenal":[{"n":"포심","v":150,"u":44.3},{"n":"슬라이더","v":135,"u":34.5},{"n":"체인지업","v":139,"u":13.6},{"n":"커브","v":130,"u":7.6}]},{"id":"a0006","name":"류대우","club":"c01","isP":true,"hand":"L","order":88,"role":"RP","cl":false,"arm":"over","velo":146,"stuff":62,"control":60,"stamina":46,"arsenal":[{"n":"포심","v":146,"u":61.4},{"n":"슬라이더","v":135,"u":20.0},{"n":"체인지업","v":133,"u":18.6}]},{"id":"a0007","name":"함한혁","club":"c01","isP":true,"hand":"R","order":89,"role":"SP","cl":false,"arm":"over","velo":138,"stuff":73,"control":69,"stamina":82,"arsenal":[{"n":"포심","v":138,"u":38.3},{"n":"슬라이더","v":126,"u":33.3},{"n":"포크","v":127,"u":21.1},{"n":"커브","v":114,"u":7.3}]},{"id":"a0008","name":"유건완","club":"c01","isP":true,"hand":"R","order":90,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":84,"control":82,"stamina":46,"arsenal":[{"n":"포심","v":144,"u":48.0},{"n":"포크","v":129,"u":27.0},{"n":"슬라이더","v":131,"u":25.0}]},{"id":"a0009","name":"이현종","club":"c01","isP":true,"hand":"L","order":91,"role":"SP","cl":false,"arm":"over","velo":147,"stuff":66,"control":66,"stamina":88,"arsenal":[{"n":"포심","v":147,"u":58.4},{"n":"슬라이더","v":134,"u":28.3},{"n":"체인지업","v":133,"u":8.3},{"n":"커브","v":125,"u":5.0}]},{"id":"a0010","name":"류용성","club":"c01","isP":true,"hand":"L","order":92,"role":"RP","cl":false,"arm":"over","velo":143,"stuff":74,"control":68,"stamina":42,"arsenal":[{"n":"포심","v":143,"u":49.2},{"n":"슬라이더","v":133,"u":33.8},{"n":"포크","v":134,"u":17.0}]},{"id":"a0011","name":"박서재","club":"c01","isP":true,"hand":"R","order":93,"role":"RP","cl":false,"arm":"over","velo":140,"stuff":89,"control":83,"stamina":42,"arsenal":[{"n":"포심","v":140,"u":44.7},{"n":"슬라이더","v":132,"u":35.9},{"n":"포크","v":131,"u":19.4}]},{"id":"a0012","name":"김인웅","club":"c01","isP":true,"hand":"L","order":94,"role":"SP","cl":false,"arm":"over","velo":134,"stuff":78,"control":73,"stamina":87,"arsenal":[{"n":"포심","v":134,"u":39.0},{"n":"슬라이더","v":127,"u":27.7},{"n":"체인지업","v":123,"u":26.7},{"n":"커브","v":112,"u":6.6}]},{"id":"a0013","name":"임시욱","club":"c01","isP":true,"hand":"R","order":95,"role":"RP","cl":false,"arm":"over","velo":141,"stuff":75,"control":76,"stamina":44,"arsenal":[{"n":"포심","v":141,"u":52.3},{"n":"슬라이더","v":128,"u":40.6},{"n":"포크","v":130,"u":7.1}]},{"id":"a0014","name":"김준우","club":"c01","isP":true,"hand":"R","order":96,"role":"RP","cl":false,"arm":"over","velo":152,"stuff":72,"control":70,"stamina":46,"arsenal":[{"n":"포심","v":152,"u":0.0},{"n":"싱커","v":150,"u":0.0},{"n":"체인지업","v":136,"u":0.0}]},{"id":"a0015","name":"박준환","club":"c01","isP":true,"hand":"R","order":97,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":83,"control":82,"stamina":47,"arsenal":[{"n":"커터","v":136,"u":47.1},{"n":"투심","v":144,"u":43.8},{"n":"체인지업","v":134,"u":9.1}]},{"id":"a0016","name":"차대우","club":"c01","isP":true,"hand":"R","order":98,"role":"RP","cl":false,"arm":"over","velo":139,"stuff":64,"control":60,"stamina":48,"arsenal":[{"n":"포심","v":139,"u":44.4},{"n":"체인지업","v":124,"u":42.4},{"n":"슬라이더","v":130,"u":13.2}]},{"id":"a0017","name":"안민휘","club":"c01","isP":false,"hand":"L","order":99,"pos":"DH","contact":61,"power":51},{"id":"a0018","name":"조대범","club":"c01","isP":false,"hand":"L","order":100,"pos":"C","contact":64,"power":46},{"id":"a0019","name":"황광결","club":"c01","isP":false,"hand":"R","order":101,"pos":"C","contact":50,"power":50},{"id":"a0020","name":"강환수","club":"c01","isP":false,"hand":"L","order":102,"pos":"DH","contact":57,"power":49},{"id":"a0021","name":"이경엽","club":"c01","isP":false,"hand":"L","order":103,"pos":"SS","contact":47,"power":35},{"id":"a0022","name":"원훈표","club":"c01","isP":false,"hand":"R","order":104,"pos":"SS","contact":34,"power":41},{"id":"a0023","name":"양광태","club":"c01","isP":false,"hand":"R","order":105,"pos":"DH","contact":60,"power":51},{"id":"a0024","name":"전건기","club":"c01","isP":false,"hand":"R","order":106,"pos":"2B","contact":60,"power":36},{"id":"a0025","name":"김형후","club":"c01","isP":false,"hand":"L","order":107,"pos":"DH","contact":61,"power":51},{"id":"a0026","name":"전도율","club":"c01","isP":false,"hand":"R","order":108,"pos":"DH","contact":59,"power":51},{"id":"a0027","name":"윤영후","club":"c01","isP":false,"hand":"L","order":109,"pos":"2B","contact":53,"power":45},{"id":"a0028","name":"김철혁","club":"c01","isP":false,"hand":"R","order":110,"pos":"3B","contact":69,"power":99},{"id":"a0029","name":"장정섭","club":"c01","isP":false,"hand":"L","order":111,"pos":"RF","contact":62,"power":36},{"id":"a0030","name":"최광휘","club":"c01","isP":false,"hand":"L","order":112,"pos":"LF","contact":62,"power":62,"speed":67},{"id":"a0031","name":"트켄넬","club":"c01","isP":false,"hand":"L","order":113,"foreign":true,"pos":"1B","contact":73,"power":74},{"id":"a0032","name":"김은종","club":"c01","isP":false,"hand":"R","order":114,"pos":"CF","contact":61,"power":53},{"id":"a0033","name":"오대규","club":"c01","isP":false,"hand":"R","order":115,"pos":"DH","contact":57,"power":47,"speed":61},{"id":"a0034","name":"김기호","club":"c01","isP":false,"hand":"L","order":116,"pos":"RF","contact":71,"power":78},{"id":"a0035","name":"김기민","club":"c01","isP":false,"hand":"L","order":117,"pos":"1B","contact":41,"power":53},{"id":"a0036","name":"오리키","club":"c01","isP":false,"hand":"R","order":118,"foreign":true,"pos":"1B","contact":57,"power":79},{"id":"a0037","name":"오태성","club":"c01","isP":false,"hand":"L","order":119,"pos":"1B","contact":60,"power":51},{"id":"a0038","name":"바든","club":"c01","isP":false,"hand":"R","order":120,"foreign":true,"pos":"SS","contact":52,"power":47},{"id":"a0039","name":"에튼","club":"c01","isP":true,"hand":"R","order":121,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":145,"stuff":85,"control":81,"stamina":87,"arsenal":[{"n":"스위퍼","v":130,"u":33.7},{"n":"투심","v":145,"u":33.3},{"n":"커터","v":140,"u":20.1},{"n":"체인지업","v":136,"u":12.9}]},{"id":"a0040","name":"그네레스","club":"c01","isP":true,"hand":"R","order":122,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":146,"stuff":75,"control":74,"stamina":83,"arsenal":[{"n":"포심","v":146,"u":49.2},{"n":"슬라이더","v":129,"u":23.4},{"n":"포크","v":135,"u":20.2},{"n":"커브","v":111,"u":7.2}]},{"id":"a0041","name":"마르먼","club":"c02","isP":true,"hand":"R","order":294,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":142,"stuff":77,"control":70,"stamina":82,"arsenal":[{"n":"포심","v":142,"u":41.3},{"n":"커터","v":134,"u":21.7},{"n":"포크","v":128,"u":20.6},{"n":"슬라이더","v":124,"u":16.4}]},{"id":"a0042","name":"홍하진","club":"c02","isP":true,"hand":"L","order":296,"role":"RP","cl":false,"arm":"side","velo":139,"stuff":64,"control":64,"stamina":52,"arsenal":[{"n":"슬라이더","v":131,"u":36.3},{"n":"투심","v":139,"u":32.2},{"n":"스위퍼","v":123,"u":31.5}]},{"id":"a0043","name":"김성완","club":"c02","isP":true,"hand":"R","order":297,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":89,"control":81,"stamina":42,"arsenal":[{"n":"투심","v":145,"u":55.1},{"n":"스위퍼","v":129,"u":25.7},{"n":"슬라이더","v":134,"u":19.2}]},{"id":"a0044","name":"김성철","club":"c02","isP":true,"hand":"R","order":298,"role":"RP","cl":false,"arm":"over","velo":149,"stuff":83,"control":84,"stamina":43,"arsenal":[{"n":"슬라이더","v":136,"u":47.3},{"n":"포심","v":149,"u":36.3},{"n":"커터","v":134,"u":16.4}]},{"id":"a0045","name":"정광환","club":"c02","isP":true,"hand":"R","order":299,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":69,"control":66,"stamina":47,"arsenal":[{"n":"포심","v":145,"u":50.0},{"n":"스위퍼","v":124,"u":36.4},{"n":"포크","v":134,"u":13.6}]},{"id":"a0046","name":"박하민","club":"c02","isP":true,"hand":"R","order":300,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":60,"control":63,"stamina":45,"arsenal":[{"n":"포심","v":144,"u":50.4},{"n":"슬라이더","v":132,"u":40.4},{"n":"포크","v":133,"u":9.2}]},{"id":"a0047","name":"김윤후","club":"c02","isP":true,"hand":"R","order":301,"role":"RP","cl":false,"arm":"over","velo":139,"stuff":77,"control":75,"stamina":47,"arsenal":[{"n":"포심","v":139,"u":47.3},{"n":"슬라이더","v":121,"u":30.9},{"n":"포크","v":123,"u":21.8}]},{"id":"a0048","name":"김현휘","club":"c02","isP":true,"hand":"R","order":303,"role":"RP","cl":false,"arm":"over","velo":148,"stuff":69,"control":67,"stamina":47,"arsenal":[{"n":"투심","v":148,"u":66.7},{"n":"스위퍼","v":129,"u":18.8},{"n":"포크","v":136,"u":14.5}]},{"id":"a0049","name":"이형진","club":"c02","isP":true,"hand":"L","order":304,"role":"SP","cl":false,"arm":"over","velo":140,"stuff":76,"control":80,"stamina":85,"arsenal":[{"n":"포심","v":140,"u":49.0},{"n":"슬라이더","v":129,"u":29.5},{"n":"포크","v":129,"u":19.0},{"n":"커브","v":115,"u":2.5}]},{"id":"a0050","name":"박혁혁","club":"c02","isP":true,"hand":"R","order":305,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":74,"control":73,"stamina":43,"arsenal":[{"n":"포심","v":144,"u":45.8},{"n":"슬라이더","v":132,"u":28.7},{"n":"포크","v":139,"u":25.5}]},{"id":"a0051","name":"김용겸","club":"c02","isP":false,"hand":"R","order":307,"pos":"C","contact":60,"power":43},{"id":"a0052","name":"유인규","club":"c02","isP":false,"hand":"R","order":308,"pos":"C","contact":50,"power":65},{"id":"a0053","name":"이성결","club":"c02","isP":false,"hand":"L","order":309,"pos":"2B","contact":75,"power":44,"speed":84},{"id":"a0054","name":"신광흠","club":"c02","isP":false,"hand":"R","order":310,"pos":"CF","contact":75,"power":42},{"id":"a0055","name":"손훈웅","club":"c02","isP":false,"hand":"S","order":311,"pos":"SS","contact":64,"power":62,"speed":69},{"id":"a0056","name":"고진표","club":"c02","isP":false,"hand":"R","order":312,"pos":"DH","contact":56,"power":50},{"id":"a0057","name":"김현원","club":"c02","isP":false,"hand":"L","order":313,"pos":"DH","contact":55,"power":49},{"id":"a0058","name":"박수결","club":"c02","isP":false,"hand":"R","order":314,"pos":"3B","contact":39,"power":34},{"id":"a0059","name":"조희호","club":"c02","isP":false,"hand":"L","order":315,"pos":"CF","contact":56,"power":36,"speed":73},{"id":"a0060","name":"원상식","club":"c02","isP":false,"hand":"L","order":316,"pos":"3B","contact":32,"power":35},{"id":"a0061","name":"채기찬","club":"c02","isP":false,"hand":"R","order":317,"pos":"DH","contact":60,"power":48},{"id":"a0062","name":"윤시석","club":"c02","isP":false,"hand":"R","order":318,"pos":"3B","contact":62,"power":64},{"id":"a0063","name":"테시데스","club":"c02","isP":false,"hand":"R","order":319,"foreign":true,"pos":"DH","contact":59,"power":52},{"id":"a0064","name":"김진진","club":"c02","isP":false,"hand":"R","order":320,"pos":"CF","contact":69,"power":49},{"id":"a0065","name":"강상균","club":"c02","isP":false,"hand":"L","order":321,"pos":"RF","contact":55,"power":46},{"id":"a0066","name":"이경찬","club":"c02","isP":false,"hand":"R","order":322,"pos":"LF","contact":47,"power":47},{"id":"a0067","name":"김덕균","club":"c02","isP":false,"hand":"R","order":323,"pos":"DH","contact":72,"power":64},{"id":"a0068","name":"진봉욱","club":"c02","isP":false,"hand":"L","order":324,"pos":"LF","contact":46,"power":45},{"id":"a0069","name":"노서영","club":"c02","isP":false,"hand":"L","order":325,"pos":"DH","contact":56,"power":49},{"id":"a0070","name":"박환수","club":"c02","isP":false,"hand":"R","order":326,"pos":"LF","contact":68,"power":49},{"id":"a0071","name":"가런키","club":"c02","isP":true,"hand":"R","order":327,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":149,"stuff":83,"control":80,"stamina":82,"arsenal":[{"n":"포심","v":149,"u":38.6},{"n":"포크","v":134,"u":21.9},{"n":"슬라이더","v":137,"u":20.9},{"n":"커브","v":132,"u":18.6}]},{"id":"a0072","name":"엘리키","club":"c02","isP":true,"hand":"R","order":328,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":148,"stuff":79,"control":72,"stamina":88,"arsenal":[{"n":"포심","v":148,"u":32.1},{"n":"스위퍼","v":134,"u":28.2},{"n":"투심","v":147,"u":20.4},{"n":"체인지업","v":136,"u":19.3}]},{"id":"a0073","name":"박석성","club":"c02","isP":true,"hand":"R","order":330,"role":"SP","cl":false,"arm":"over","velo":133,"stuff":78,"control":75,"stamina":87,"arsenal":[{"n":"커터","v":128,"u":39.5},{"n":"체인지업","v":117,"u":31.9},{"n":"포심","v":133,"u":20.2},{"n":"포크","v":120,"u":8.4}]},{"id":"a0074","name":"고서욱","club":"c02","isP":true,"hand":"L","order":332,"role":"RP","cl":false,"arm":"over","velo":141,"stuff":79,"control":78,"stamina":44,"arsenal":[{"n":"포심","v":141,"u":53.9},{"n":"슬라이더","v":130,"u":31.2},{"n":"포크","v":130,"u":14.9}]},{"id":"a0075","name":"한인휘","club":"c02","isP":true,"hand":"R","order":333,"role":"SP","cl":false,"arm":"over","velo":139,"stuff":69,"control":69,"stamina":83,"arsenal":[{"n":"포심","v":139,"u":39.2},{"n":"슬라이더","v":128,"u":31.8},{"n":"포크","v":125,"u":16.6},{"n":"커브","v":111,"u":12.4}]},{"id":"a0076","name":"박범빈","club":"c02","isP":true,"hand":"R","order":334,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":77,"control":76,"stamina":44,"arsenal":[{"n":"포심","v":145,"u":77.1},{"n":"슬라이더","v":129,"u":17.9},{"n":"포크","v":132,"u":5.0}]},{"id":"a0077","name":"이재준","club":"c02","isP":true,"hand":"R","order":335,"role":"RP","cl":false,"arm":"over","velo":147,"stuff":74,"control":69,"stamina":44,"arsenal":[{"n":"포심","v":147,"u":63.5},{"n":"슬라이더","v":130,"u":22.4},{"n":"포크","v":131,"u":14.1}]},{"id":"a0078","name":"장재태","club":"c02","isP":true,"hand":"R","order":336,"role":"RP","cl":false,"arm":"over","velo":139,"stuff":72,"control":65,"stamina":42,"arsenal":[{"n":"투심","v":139,"u":59.0},{"n":"체인지업","v":122,"u":36.6},{"n":"커브","v":117,"u":4.4}]},{"id":"a0079","name":"김명표","club":"c02","isP":true,"hand":"R","order":337,"role":"RP","cl":false,"arm":"over","velo":142,"stuff":66,"control":67,"stamina":43,"arsenal":[{"n":"포심","v":142,"u":59.7},{"n":"체인지업","v":125,"u":35.1},{"n":"슬라이더","v":124,"u":5.2}]},{"id":"a0080","name":"최경일","club":"c02","isP":true,"hand":"R","order":338,"role":"RP","cl":false,"arm":"over","velo":148,"stuff":55,"control":56,"stamina":43,"arsenal":[{"n":"포심","v":148,"u":60.5},{"n":"포크","v":138,"u":32.0},{"n":"커터","v":141,"u":7.5}]},{"id":"a0081","name":"박현종","club":"c03","isP":true,"hand":"R","order":206,"role":"RP","cl":false,"arm":"over","velo":141,"stuff":86,"control":84,"stamina":42,"arsenal":[{"n":"포심","v":141,"u":58.7},{"n":"포크","v":131,"u":20.9},{"n":"슬라이더","v":129,"u":20.4}]},{"id":"a0082","name":"김재원","club":"c03","isP":true,"hand":"R","order":207,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":87,"control":84,"stamina":46,"arsenal":[{"n":"포심","v":144,"u":74.6},{"n":"포크","v":129,"u":21.1},{"n":"커브","v":122,"u":4.3}]},{"id":"a0083","name":"송광태","club":"c03","isP":true,"hand":"R","order":208,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":75,"control":73,"stamina":48,"arsenal":[{"n":"포심","v":144,"u":75.8},{"n":"포크","v":129,"u":14.2},{"n":"슬라이더","v":132,"u":10.0}]},{"id":"a0084","name":"강영찬","club":"c03","isP":true,"hand":"R","order":209,"role":"SP","cl":false,"arm":"over","velo":143,"stuff":72,"control":74,"stamina":88,"arsenal":[{"n":"포심","v":143,"u":42.7},{"n":"커브","v":123,"u":24.7},{"n":"투심","v":141,"u":17.0},{"n":"커터","v":138,"u":15.6}]},{"id":"a0085","name":"레라로","club":"c03","isP":true,"hand":"R","order":210,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":154,"stuff":92,"control":87,"stamina":85,"arsenal":[{"n":"투심","v":153,"u":37.6},{"n":"커터","v":147,"u":24.7},{"n":"포심","v":154,"u":21.2},{"n":"체인지업","v":139,"u":16.5}]},{"id":"a0086","name":"최진수","club":"c03","isP":true,"hand":"L","order":211,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":75,"control":67,"stamina":46,"arsenal":[{"n":"포심","v":144,"u":49.5},{"n":"슬라이더","v":131,"u":41.8},{"n":"커브","v":109,"u":8.7}]},{"id":"a0087","name":"오광종","club":"c03","isP":true,"hand":"R","order":212,"role":"SP","cl":false,"arm":"over","velo":142,"stuff":83,"control":80,"stamina":87,"arsenal":[{"n":"포심","v":142,"u":50.5},{"n":"포크","v":129,"u":28.6},{"n":"슬라이더","v":129,"u":14.2},{"n":"커브","v":118,"u":6.7}]},{"id":"a0088","name":"김창환","club":"c03","isP":true,"hand":"R","order":213,"role":"RP","cl":false,"arm":"over","velo":147,"stuff":85,"control":78,"stamina":47,"arsenal":[{"n":"포심","v":147,"u":57.2},{"n":"슬라이더","v":135,"u":24.3},{"n":"투심","v":143,"u":18.5}]},{"id":"a0089","name":"백명재","club":"c03","isP":true,"hand":"L","order":214,"role":"RP","cl":false,"arm":"over","velo":142,"stuff":66,"control":66,"stamina":43,"arsenal":[{"n":"슬라이더","v":130,"u":48.8},{"n":"투심","v":142,"u":47.1},{"n":"커브","v":121,"u":4.1}]},{"id":"a0090","name":"황덕흠","club":"c03","isP":true,"hand":"R","order":215,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":60,"control":63,"stamina":48,"arsenal":[{"n":"포심","v":145,"u":79.6},{"n":"슬라이더","v":129,"u":17.7},{"n":"포크","v":134,"u":2.7}]},{"id":"a0091","name":"박성표","club":"c03","isP":true,"hand":"R","order":218,"role":"SP","cl":false,"arm":"over","velo":145,"stuff":71,"control":70,"stamina":82,"arsenal":[{"n":"포심","v":145,"u":49.1},{"n":"체인지업","v":123,"u":21.4},{"n":"슬라이더","v":133,"u":14.8},{"n":"커브","v":122,"u":14.7}]},{"id":"a0092","name":"남하휘","club":"c03","isP":false,"hand":"R","order":219,"pos":"C","contact":59,"power":50},{"id":"a0093","name":"이석율","club":"c03","isP":false,"hand":"L","order":220,"pos":"DH","contact":52,"power":52},{"id":"a0094","name":"최수율","club":"c03","isP":false,"hand":"R","order":221,"pos":"C","contact":58,"power":43},{"id":"a0095","name":"김환성","club":"c03","isP":false,"hand":"L","order":222,"pos":"SS","contact":76,"power":45},{"id":"a0096","name":"김명하","club":"c03","isP":false,"hand":"R","order":223,"pos":"DH","contact":53,"power":47},{"id":"a0097","name":"노훈준","club":"c03","isP":false,"hand":"R","order":224,"pos":"3B","contact":44,"power":46},{"id":"a0098","name":"강동철","club":"c03","isP":false,"hand":"R","order":225,"pos":"3B","contact":56,"power":74},{"id":"a0099","name":"양현원","club":"c03","isP":false,"hand":"L","order":226,"pos":"DH","contact":52,"power":50},{"id":"a0100","name":"임시형","club":"c03","isP":false,"hand":"L","order":227,"pos":"1B","contact":53,"power":62},{"id":"a0101","name":"임기우","club":"c03","isP":false,"hand":"R","order":228,"pos":"DH","contact":56,"power":49},{"id":"a0102","name":"김건혁","club":"c03","isP":false,"hand":"L","order":229,"pos":"DH","contact":58,"power":51},{"id":"a0103","name":"김재범","club":"c03","isP":false,"hand":"L","order":230,"pos":"3B","contact":49,"power":35},{"id":"a0104","name":"조병범","club":"c03","isP":false,"hand":"R","order":231,"pos":"RF","contact":42,"power":42},{"id":"a0105","name":"제튼","club":"c03","isP":false,"hand":"R","order":232,"foreign":true,"pos":"LF","contact":63,"power":66},{"id":"a0106","name":"손호익","club":"c03","isP":false,"hand":"L","order":233,"pos":"DH","contact":42,"power":73},{"id":"a0107","name":"김범원","club":"c03","isP":false,"hand":"L","order":234,"pos":"DH","contact":58,"power":48},{"id":"a0108","name":"정성균","club":"c03","isP":false,"hand":"R","order":235,"pos":"1B","contact":51,"power":54},{"id":"a0109","name":"정준철","club":"c03","isP":false,"hand":"L","order":236,"pos":"DH","contact":58,"power":47},{"id":"a0110","name":"황주재","club":"c03","isP":false,"hand":"L","order":237,"pos":"CF","contact":51,"power":51},{"id":"a0111","name":"최찬태","club":"c03","isP":false,"hand":"R","order":238,"pos":"RF","contact":47,"power":45},{"id":"a0112","name":"염용민","club":"c03","isP":false,"hand":"L","order":239,"pos":"2B","contact":57,"power":40,"speed":64},{"id":"a0113","name":"김석익","club":"c03","isP":false,"hand":"R","order":240,"pos":"3B","contact":68,"power":87},{"id":"a0114","name":"이인욱","club":"c03","isP":false,"hand":"R","order":241,"pos":"RF","contact":57,"power":50},{"id":"a0115","name":"이란키","club":"c03","isP":false,"hand":"L","order":242,"foreign":true,"pos":"LF","contact":42,"power":62},{"id":"a0116","name":"백서준","club":"c03","isP":true,"hand":"R","order":243,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":82,"control":83,"stamina":48,"arsenal":[{"n":"투심","v":145,"u":62.6},{"n":"슬라이더","v":131,"u":30.1},{"n":"체인지업","v":135,"u":7.3}]},{"id":"a0117","name":"테니","club":"c03","isP":true,"hand":"R","order":244,"foreign":true,"role":"RP","cl":false,"arm":"over","velo":151,"stuff":78,"control":75,"stamina":44,"arsenal":[{"n":"포심","v":151,"u":59.4},{"n":"커브","v":129,"u":27.3},{"n":"커터","v":144,"u":13.3}]},{"id":"a0118","name":"몬노","club":"c03","isP":true,"hand":"L","order":245,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":148,"stuff":71,"control":66,"stamina":82,"arsenal":[{"n":"포심","v":148,"u":42.0},{"n":"스위퍼","v":130,"u":24.3},{"n":"투심","v":147,"u":18.7},{"n":"슬라이더","v":136,"u":15.0}]},{"id":"a0119","name":"신기태","club":"c03","isP":true,"hand":"L","order":246,"role":"SP","cl":false,"arm":"over","velo":142,"stuff":67,"control":66,"stamina":83,"arsenal":[{"n":"포심","v":142,"u":52.7},{"n":"슬라이더","v":133,"u":18.8},{"n":"체인지업","v":128,"u":16.9},{"n":"커브","v":115,"u":11.6}]},{"id":"a0120","name":"조상결","club":"c03","isP":true,"hand":"R","order":247,"role":"RP","cl":false,"arm":"over","velo":137,"stuff":74,"control":74,"stamina":43,"arsenal":[{"n":"포크","v":124,"u":54.8},{"n":"포심","v":137,"u":41.5},{"n":"슬라이더","v":126,"u":3.7}]},{"id":"a0121","name":"김도우","club":"c03","isP":true,"hand":"R","order":248,"role":"RP","cl":false,"arm":"over","velo":150,"stuff":78,"control":72,"stamina":47,"arsenal":[{"n":"포심","v":150,"u":0.0},{"n":"커터","v":144,"u":0.0},{"n":"커브","v":125,"u":0.0}]},{"id":"a0122","name":"벤레리","club":"c03","isP":true,"hand":"R","order":249,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":149,"stuff":68,"control":71,"stamina":85,"arsenal":[{"n":"커터","v":142,"u":31.6},{"n":"슬라이더","v":135,"u":24.2},{"n":"포심","v":149,"u":22.1},{"n":"스위퍼","v":130,"u":22.1}]},{"id":"a0123","name":"조바튼","club":"c03","isP":true,"hand":"R","order":251,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":141,"stuff":63,"control":61,"stamina":83,"arsenal":[{"n":"포심","v":141,"u":50.4},{"n":"커브","v":112,"u":20.9},{"n":"투심","v":141,"u":15.8},{"n":"슬라이더","v":128,"u":12.9}]},{"id":"a0124","name":"문선수","club":"c03","isP":true,"hand":"R","order":253,"role":"RP","cl":false,"arm":"over","velo":141,"stuff":61,"control":59,"stamina":45,"arsenal":[{"n":"포심","v":141,"u":61.3},{"n":"체인지업","v":129,"u":31.6},{"n":"슬라이더","v":131,"u":7.1}]},{"id":"a0125","name":"채대기","club":"c04","isP":true,"hand":"R","order":340,"role":"RP","cl":false,"arm":"side","velo":142,"stuff":82,"control":74,"stamina":45,"arsenal":[{"n":"투심","v":142,"u":66.6},{"n":"커터","v":137,"u":24.1},{"n":"커브","v":124,"u":9.3}]},{"id":"a0126","name":"손찬하","club":"c04","isP":true,"hand":"R","order":341,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":75,"control":74,"stamina":45,"arsenal":[{"n":"포심","v":144,"u":39.5},{"n":"커터","v":136,"u":33.0},{"n":"스위퍼","v":126,"u":27.5}]},{"id":"a0127","name":"마드레스","club":"c04","isP":true,"hand":"R","order":342,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":144,"stuff":80,"control":75,"stamina":88,"arsenal":[{"n":"포심","v":144,"u":50.6},{"n":"스위퍼","v":126,"u":23.8},{"n":"커터","v":135,"u":14.6},{"n":"커브","v":119,"u":11.0}]},{"id":"a0128","name":"문지철","club":"c04","isP":true,"hand":"R","order":343,"role":"RP","cl":false,"arm":"over","velo":142,"stuff":74,"control":75,"stamina":44,"arsenal":[{"n":"투심","v":142,"u":44.2},{"n":"커터","v":136,"u":32.4},{"n":"커브","v":120,"u":23.4}]},{"id":"a0129","name":"이기표","club":"c04","isP":true,"hand":"R","order":344,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":86,"control":80,"stamina":48,"arsenal":[{"n":"포심","v":145,"u":57.8},{"n":"슬라이더","v":128,"u":30.2},{"n":"커브","v":114,"u":12.0}]},{"id":"a0130","name":"이시영","club":"c04","isP":true,"hand":"L","order":345,"role":"SP","cl":false,"arm":"over","velo":143,"stuff":73,"control":72,"stamina":86,"arsenal":[{"n":"포심","v":143,"u":41.0},{"n":"포크","v":125,"u":37.0},{"n":"커브","v":110,"u":15.6},{"n":"슬라이더","v":126,"u":6.4}]},{"id":"a0131","name":"임봉찬","club":"c04","isP":true,"hand":"R","order":346,"role":"RP","cl":false,"arm":"over","velo":140,"stuff":64,"control":67,"stamina":42,"arsenal":[{"n":"포심","v":140,"u":54.8},{"n":"슬라이더","v":131,"u":36.7},{"n":"커브","v":120,"u":8.5}]},{"id":"a0132","name":"김원민","club":"c04","isP":true,"hand":"R","order":347,"role":"RP","cl":false,"arm":"over","velo":148,"stuff":68,"control":61,"stamina":46,"arsenal":[{"n":"포심","v":148,"u":72.5},{"n":"슬라이더","v":129,"u":16.7},{"n":"체인지업","v":134,"u":10.8}]},{"id":"a0133","name":"이혁근","club":"c04","isP":true,"hand":"R","order":349,"role":"RP","cl":false,"arm":"side","velo":141,"stuff":75,"control":78,"stamina":48,"arsenal":[{"n":"슬라이더","v":131,"u":45.2},{"n":"투심","v":137,"u":33.1},{"n":"포심","v":141,"u":21.7}]},{"id":"a0134","name":"김진석","club":"c04","isP":true,"hand":"L","order":350,"role":"RP","cl":false,"arm":"over","velo":143,"stuff":76,"control":72,"stamina":43,"arsenal":[{"n":"슬라이더","v":125,"u":46.6},{"n":"포심","v":143,"u":43.7},{"n":"체인지업","v":129,"u":9.7}]},{"id":"a0135","name":"한한균","club":"c04","isP":true,"hand":"R","order":351,"role":"RP","cl":false,"arm":"over","velo":150,"stuff":57,"control":60,"stamina":48,"arsenal":[{"n":"포심","v":150,"u":82.7},{"n":"슬라이더","v":135,"u":9.5},{"n":"커브","v":125,"u":7.8}]},{"id":"a0136","name":"김하형","club":"c04","isP":true,"hand":"R","order":352,"role":"RP","cl":false,"arm":"over","velo":143,"stuff":71,"control":65,"stamina":46,"arsenal":[{"n":"포심","v":143,"u":47.5},{"n":"체인지업","v":130,"u":27.1},{"n":"슬라이더","v":134,"u":25.4}]},{"id":"a0137","name":"윤원철","club":"c04","isP":false,"hand":"R","order":354,"pos":"DH","contact":62,"power":53},{"id":"a0138","name":"이지후","club":"c04","isP":false,"hand":"L","order":355,"pos":"DH","contact":63,"power":49},{"id":"a0139","name":"김시찬","club":"c04","isP":false,"hand":"R","order":356,"pos":"C","contact":59,"power":65},{"id":"a0140","name":"서성민","club":"c04","isP":false,"hand":"L","order":357,"pos":"DH","contact":59,"power":47},{"id":"a0141","name":"이덕기","club":"c04","isP":false,"hand":"R","order":358,"pos":"SS","contact":59,"power":47,"speed":71},{"id":"a0142","name":"손주우","club":"c04","isP":false,"hand":"R","order":359,"pos":"3B","contact":60,"power":77},{"id":"a0143","name":"안선철","club":"c04","isP":false,"hand":"L","order":360,"pos":"DH","contact":57,"power":51},{"id":"a0144","name":"엄환근","club":"c04","isP":false,"hand":"L","order":361,"pos":"DH","contact":65,"power":88},{"id":"a0145","name":"이규빈","club":"c04","isP":false,"hand":"R","order":362,"pos":"SS","contact":49,"power":65},{"id":"a0146","name":"윤희웅","club":"c04","isP":false,"hand":"L","order":363,"pos":"DH","contact":57,"power":48},{"id":"a0147","name":"박남엽","club":"c04","isP":false,"hand":"L","order":364,"pos":"DH","contact":59,"power":48},{"id":"a0148","name":"박창하","club":"c04","isP":false,"hand":"R","order":365,"pos":"1B","contact":58,"power":54},{"id":"a0149","name":"헤건","club":"c04","isP":false,"hand":"S","order":366,"foreign":true,"pos":"RF","contact":64,"power":69},{"id":"a0150","name":"유창현","club":"c04","isP":false,"hand":"R","order":367,"pos":"DH","contact":58,"power":50},{"id":"a0151","name":"김형표","club":"c04","isP":false,"hand":"R","order":368,"pos":"DH","contact":58,"power":47},{"id":"a0152","name":"김희섭","club":"c04","isP":false,"hand":"L","order":369,"pos":"CF","contact":72,"power":49},{"id":"a0153","name":"송현혁","club":"c04","isP":false,"hand":"L","order":370,"pos":"LF","contact":69,"power":57},{"id":"a0154","name":"김한욱","club":"c04","isP":false,"hand":"R","order":371,"pos":"RF","contact":59,"power":50},{"id":"a0155","name":"황준엽","club":"c04","isP":false,"hand":"R","order":372,"pos":"CF","contact":53,"power":45},{"id":"a0156","name":"주철일","club":"c04","isP":false,"hand":"L","order":373,"pos":"CF","contact":55,"power":37},{"id":"a0157","name":"노성겸","club":"c04","isP":false,"hand":"R","order":374,"pos":"1B","contact":62,"power":61},{"id":"a0158","name":"이창현","club":"c04","isP":false,"hand":"R","order":375,"pos":"LF","contact":51,"power":64},{"id":"a0159","name":"이건종","club":"c04","isP":true,"hand":"L","order":376,"role":"SP","cl":false,"arm":"over","velo":140,"stuff":79,"control":78,"stamina":85,"arsenal":[{"n":"포심","v":140,"u":45.7},{"n":"체인지업","v":125,"u":25.3},{"n":"커터","v":132,"u":17.5},{"n":"커브","v":108,"u":11.5}]},{"id":"a0160","name":"카로","club":"c04","isP":true,"hand":"L","order":377,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":146,"stuff":81,"control":77,"stamina":87,"arsenal":[{"n":"포심","v":146,"u":47.9},{"n":"투심","v":146,"u":22.3},{"n":"슬라이더","v":126,"u":18.0},{"n":"스위퍼","v":125,"u":11.8}]},{"id":"a0161","name":"아키","club":"c04","isP":true,"hand":"R","order":378,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":148,"stuff":75,"control":76,"stamina":82,"arsenal":[{"n":"포심","v":148,"u":53.7},{"n":"슬라이더","v":135,"u":35.5},{"n":"체인지업","v":136,"u":10.1},{"n":"투심","v":148,"u":0.7}]},{"id":"a0162","name":"박선종","club":"c04","isP":true,"hand":"R","order":379,"role":"SP","cl":false,"arm":"over","velo":147,"stuff":63,"control":62,"stamina":84,"arsenal":[{"n":"포심","v":147,"u":49.9},{"n":"포크","v":136,"u":32.1},{"n":"슬라이더","v":135,"u":13.2},{"n":"커브","v":123,"u":4.8}]},{"id":"a0163","name":"이수율","club":"c04","isP":true,"hand":"R","order":380,"role":"RP","cl":false,"arm":"over","velo":143,"stuff":75,"control":70,"stamina":47,"arsenal":[{"n":"포심","v":143,"u":48.2},{"n":"포크","v":131,"u":35.0},{"n":"슬라이더","v":133,"u":16.8}]},{"id":"a0164","name":"에먼","club":"c04","isP":true,"hand":"R","order":381,"foreign":true,"role":"RP","cl":false,"arm":"over","velo":151,"stuff":74,"control":72,"stamina":47,"arsenal":[{"n":"포심","v":151,"u":0.0},{"n":"커터","v":145,"u":0.0},{"n":"커브","v":126,"u":0.0}]},{"id":"a0165","name":"주진원","club":"c04","isP":true,"hand":"R","order":382,"role":"RP","cl":false,"arm":"over","velo":147,"stuff":72,"control":73,"stamina":46,"arsenal":[{"n":"포심","v":147,"u":62.8},{"n":"포크","v":133,"u":21.2},{"n":"슬라이더","v":134,"u":16.0}]},{"id":"a0166","name":"이한익","club":"c04","isP":true,"hand":"R","order":384,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":74,"control":66,"stamina":48,"arsenal":[{"n":"포심","v":145,"u":44.7},{"n":"커브","v":124,"u":28.4},{"n":"슬라이더","v":134,"u":26.9}]},{"id":"a0167","name":"정도율","club":"c05","isP":true,"hand":"R","order":123,"role":"SP","cl":false,"arm":"over","velo":141,"stuff":75,"control":78,"stamina":84,"arsenal":[{"n":"포심","v":141,"u":31.9},{"n":"체인지업","v":125,"u":31.8},{"n":"커브","v":113,"u":27.9},{"n":"슬라이더","v":132,"u":8.4}]},{"id":"a0168","name":"신승휘","club":"c05","isP":true,"hand":"R","order":124,"role":"RP","cl":false,"arm":"over","velo":155,"stuff":93,"control":86,"stamina":47,"arsenal":[{"n":"포심","v":155,"u":40.0},{"n":"커터","v":150,"u":40.0},{"n":"커브","v":135,"u":20.0}]},{"id":"a0169","name":"박봉규","club":"c05","isP":true,"hand":"R","order":125,"role":"RP","cl":false,"arm":"side","velo":146,"stuff":75,"control":71,"stamina":45,"arsenal":[{"n":"포심","v":146,"u":76.0},{"n":"커브","v":124,"u":17.7},{"n":"포크","v":130,"u":6.3}]},{"id":"a0170","name":"박철기","club":"c05","isP":true,"hand":"L","order":126,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":86,"control":77,"stamina":42,"arsenal":[{"n":"포심","v":144,"u":51.4},{"n":"슬라이더","v":137,"u":30.0},{"n":"포크","v":133,"u":18.6}]},{"id":"a0171","name":"이광겸","club":"c05","isP":true,"hand":"L","order":127,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":84,"control":78,"stamina":48,"arsenal":[{"n":"포심","v":145,"u":46.1},{"n":"커터","v":137,"u":33.5},{"n":"커브","v":120,"u":20.4}]},{"id":"a0172","name":"몬바턴","club":"c05","isP":true,"hand":"R","order":128,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":149,"stuff":79,"control":79,"stamina":83,"arsenal":[{"n":"포심","v":149,"u":44.2},{"n":"커터","v":138,"u":25.1},{"n":"커브","v":125,"u":16.9},{"n":"포크","v":133,"u":13.8}]},{"id":"a0173","name":"황현형","club":"c05","isP":true,"hand":"R","order":129,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":65,"control":61,"stamina":47,"arsenal":[{"n":"포심","v":144,"u":66.7},{"n":"슬라이더","v":132,"u":26.2},{"n":"커브","v":116,"u":7.1}]},{"id":"a0174","name":"오현익","club":"c05","isP":true,"hand":"R","order":131,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":81,"control":80,"stamina":47,"arsenal":[{"n":"포심","v":145,"u":41.4},{"n":"포크","v":132,"u":29.6},{"n":"커브","v":122,"u":29.0}]},{"id":"a0175","name":"최창성","club":"c05","isP":true,"hand":"L","order":132,"role":"RP","cl":false,"arm":"over","velo":140,"stuff":66,"control":67,"stamina":42,"arsenal":[{"n":"포심","v":140,"u":56.1},{"n":"슬라이더","v":124,"u":24.2},{"n":"체인지업","v":116,"u":19.7}]},{"id":"a0176","name":"안광종","club":"c05","isP":true,"hand":"R","order":133,"role":"SP","cl":false,"arm":"over","velo":145,"stuff":76,"control":76,"stamina":85,"arsenal":[{"n":"포심","v":145,"u":44.7},{"n":"슬라이더","v":130,"u":42.9},{"n":"포크","v":132,"u":8.9},{"n":"커브","v":117,"u":3.5}]},{"id":"a0177","name":"정남웅","club":"c05","isP":true,"hand":"R","order":134,"role":"SP","cl":false,"arm":"over","velo":149,"stuff":83,"control":81,"stamina":87,"arsenal":[{"n":"포심","v":149,"u":70.9},{"n":"슬라이더","v":138,"u":20.6},{"n":"커브","v":127,"u":6.4},{"n":"포크","v":140,"u":2.1}]},{"id":"a0178","name":"케셀스","club":"c05","isP":true,"hand":"R","order":135,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":141,"stuff":82,"control":74,"stamina":86,"arsenal":[{"n":"투심","v":141,"u":27.9},{"n":"커터","v":139,"u":27.9},{"n":"슬라이더","v":133,"u":24.6},{"n":"체인지업","v":133,"u":19.6}]},{"id":"a0179","name":"현세겸","club":"c05","isP":true,"hand":"R","order":137,"role":"RP","cl":false,"arm":"over","velo":146,"stuff":82,"control":76,"stamina":42,"arsenal":[{"n":"포심","v":146,"u":73.6},{"n":"슬라이더","v":137,"u":18.9},{"n":"커브","v":125,"u":7.5}]},{"id":"a0180","name":"다윈리","club":"c05","isP":true,"hand":"L","order":138,"foreign":true,"role":"RP","cl":false,"arm":"over","velo":140,"stuff":84,"control":76,"stamina":45,"arsenal":[{"n":"포심","v":140,"u":50.0},{"n":"체인지업","v":130,"u":50.0}]},{"id":"a0181","name":"이남균","club":"c05","isP":false,"hand":"R","order":139,"pos":"C","contact":47,"power":58},{"id":"a0182","name":"박용표","club":"c05","isP":false,"hand":"R","order":140,"pos":"DH","contact":53,"power":53},{"id":"a0183","name":"윤수겸","club":"c05","isP":false,"hand":"R","order":141,"pos":"DH","contact":54,"power":48},{"id":"a0184","name":"박인식","club":"c05","isP":false,"hand":"L","order":142,"pos":"SS","contact":48,"power":60},{"id":"a0185","name":"김범하","club":"c05","isP":false,"hand":"R","order":143,"pos":"DH","contact":55,"power":53},{"id":"a0186","name":"박현완","club":"c05","isP":false,"hand":"L","order":144,"pos":"3B","contact":54,"power":55},{"id":"a0187","name":"김윤범","club":"c05","isP":false,"hand":"R","order":145,"pos":"1B","contact":75,"power":93},{"id":"a0188","name":"김석성","club":"c05","isP":false,"hand":"L","order":146,"pos":"2B","contact":55,"power":37},{"id":"a0189","name":"김도혁","club":"c05","isP":false,"hand":"L","order":147,"pos":"3B","contact":63,"power":40},{"id":"a0190","name":"이병결","club":"c05","isP":false,"hand":"R","order":148,"pos":"1B","contact":62,"power":73},{"id":"a0191","name":"허세섭","club":"c05","isP":false,"hand":"R","order":149,"pos":"3B","contact":62,"power":35},{"id":"a0192","name":"이정표","club":"c05","isP":false,"hand":"L","order":150,"pos":"DH","contact":58,"power":47},{"id":"a0193","name":"강선형","club":"c05","isP":false,"hand":"L","order":151,"pos":"CF","contact":66,"power":42},{"id":"a0194","name":"박기율","club":"c05","isP":false,"hand":"R","order":152,"pos":"DH","contact":52,"power":51},{"id":"a0195","name":"윤찬완","club":"c05","isP":false,"hand":"L","order":153,"pos":"RF","contact":47,"power":38},{"id":"a0196","name":"손남결","club":"c05","isP":false,"hand":"R","order":154,"pos":"RF","contact":49,"power":64},{"id":"a0197","name":"강범현","club":"c05","isP":false,"hand":"R","order":155,"pos":"LF","contact":57,"power":62},{"id":"a0198","name":"고인식","club":"c05","isP":false,"hand":"L","order":156,"pos":"LF","contact":64,"power":38},{"id":"a0199","name":"루켄드","club":"c05","isP":true,"hand":"L","order":157,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":142,"stuff":82,"control":74,"stamina":85,"arsenal":[{"n":"포심","v":142,"u":50.2},{"n":"체인지업","v":133,"u":20.0},{"n":"커브","v":120,"u":17.3},{"n":"슬라이더","v":133,"u":12.5}]},{"id":"a0200","name":"황혁욱","club":"c05","isP":true,"hand":"L","order":158,"role":"SP","cl":false,"arm":"over","velo":143,"stuff":73,"control":71,"stamina":82,"arsenal":[{"n":"포심","v":143,"u":47.3},{"n":"슬라이더","v":131,"u":20.6},{"n":"체인지업","v":131,"u":19.1},{"n":"커브","v":118,"u":13.0}]},{"id":"a0201","name":"백환일","club":"c05","isP":true,"hand":"R","order":159,"role":"RP","cl":false,"arm":"over","velo":137,"stuff":73,"control":70,"stamina":46,"arsenal":[{"n":"포크","v":123,"u":49.3},{"n":"포심","v":137,"u":45.4},{"n":"슬라이더","v":127,"u":5.3}]},{"id":"a0202","name":"오용민","club":"c05","isP":true,"hand":"L","order":160,"role":"RP","cl":false,"arm":"over","velo":141,"stuff":69,"control":66,"stamina":43,"arsenal":[{"n":"포심","v":141,"u":55.5},{"n":"체인지업","v":126,"u":24.2},{"n":"슬라이더","v":125,"u":20.3}]},{"id":"a0203","name":"파로","club":"c05","isP":true,"hand":"R","order":162,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":147,"stuff":65,"control":68,"stamina":86,"arsenal":[{"n":"투심","v":146,"u":45.3},{"n":"포크","v":135,"u":29.3},{"n":"스위퍼","v":131,"u":20.1},{"n":"포심","v":147,"u":5.3}]},{"id":"a0204","name":"김환석","club":"c05","isP":true,"hand":"R","order":163,"role":"SP","cl":false,"arm":"over","velo":142,"stuff":66,"control":60,"stamina":83,"arsenal":[{"n":"포심","v":142,"u":41.0},{"n":"포크","v":132,"u":21.2},{"n":"슬라이더","v":131,"u":20.6},{"n":"커브","v":116,"u":17.2}]},{"id":"a0205","name":"정봉율","club":"c06","isP":true,"hand":"R","order":254,"role":"RP","cl":false,"arm":"over","velo":139,"stuff":79,"control":71,"stamina":47,"arsenal":[{"n":"포심","v":139,"u":42.1},{"n":"커터","v":131,"u":37.6},{"n":"슬라이더","v":123,"u":20.3}]},{"id":"a0206","name":"박창원","club":"c06","isP":true,"hand":"R","order":255,"role":"SP","cl":false,"arm":"over","velo":147,"stuff":78,"control":71,"stamina":82,"arsenal":[{"n":"포심","v":147,"u":38.8},{"n":"슬라이더","v":137,"u":25.0},{"n":"스위퍼","v":128,"u":18.8},{"n":"포크","v":134,"u":17.4}]},{"id":"a0207","name":"허병결","club":"c06","isP":true,"hand":"R","order":256,"role":"RP","cl":false,"arm":"over","velo":141,"stuff":62,"control":60,"stamina":49,"arsenal":[{"n":"포크","v":129,"u":48.0},{"n":"포심","v":141,"u":37.0},{"n":"슬라이더","v":126,"u":15.0}]},{"id":"a0208","name":"손승환","club":"c06","isP":true,"hand":"R","order":257,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":76,"control":76,"stamina":46,"arsenal":[{"n":"투심","v":145,"u":0.0},{"n":"슬라이더","v":135,"u":0.0},{"n":"포크","v":134,"u":0.0}]},{"id":"a0209","name":"조건재","club":"c06","isP":true,"hand":"R","order":258,"role":"RP","cl":false,"arm":"over","velo":147,"stuff":81,"control":81,"stamina":46,"arsenal":[{"n":"포심","v":147,"u":42.0},{"n":"체인지업","v":126,"u":34.8},{"n":"슬라이더","v":135,"u":23.2}]},{"id":"a0210","name":"딘데스","club":"c06","isP":true,"hand":"R","order":259,"foreign":true,"role":"RP","cl":false,"arm":"over","velo":149,"stuff":70,"control":65,"stamina":44,"arsenal":[{"n":"슬라이더","v":136,"u":43.8},{"n":"포심","v":149,"u":29.0},{"n":"포크","v":140,"u":27.2}]},{"id":"a0211","name":"이윤엽","club":"c06","isP":true,"hand":"L","order":260,"role":"RP","cl":false,"arm":"over","velo":143,"stuff":62,"control":65,"stamina":50,"arsenal":[{"n":"포심","v":143,"u":90.9},{"n":"슬라이더","v":133,"u":9.1}]},{"id":"a0212","name":"남은기","club":"c06","isP":true,"hand":"R","order":262,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":59,"control":59,"stamina":51,"arsenal":[{"n":"슬라이더","v":137,"u":50.0},{"n":"포심","v":145,"u":34.6},{"n":"커브","v":125,"u":15.4}]},{"id":"a0213","name":"오한진","club":"c06","isP":true,"hand":"R","order":263,"role":"RP","cl":false,"arm":"over","velo":142,"stuff":59,"control":59,"stamina":47,"arsenal":[{"n":"포심","v":142,"u":57.1},{"n":"커브","v":125,"u":42.9}]},{"id":"a0214","name":"김철민","club":"c06","isP":true,"hand":"R","order":264,"role":"RP","cl":false,"arm":"over","velo":150,"stuff":79,"control":81,"stamina":48,"arsenal":[{"n":"포심","v":150,"u":63.4},{"n":"체인지업","v":137,"u":20.0},{"n":"슬라이더","v":139,"u":16.6}]},{"id":"a0215","name":"김호섭","club":"c06","isP":true,"hand":"R","order":265,"role":"RP","cl":false,"arm":"over","velo":143,"stuff":77,"control":71,"stamina":44,"arsenal":[{"n":"포심","v":143,"u":57.6},{"n":"슬라이더","v":130,"u":31.7},{"n":"포크","v":130,"u":10.7}]},{"id":"a0216","name":"김훈완","club":"c06","isP":true,"hand":"L","order":266,"role":"RP","cl":false,"arm":"over","velo":143,"stuff":62,"control":65,"stamina":52,"arsenal":[{"n":"슬라이더","v":128,"u":54.5},{"n":"포크","v":129,"u":27.3},{"n":"포심","v":143,"u":18.2}]},{"id":"a0217","name":"신호종","club":"c06","isP":false,"hand":"R","order":267,"pos":"DH","contact":63,"power":49},{"id":"a0218","name":"김창호","club":"c06","isP":false,"hand":"R","order":268,"pos":"C","contact":59,"power":49},{"id":"a0219","name":"이기영","club":"c06","isP":false,"hand":"R","order":269,"pos":"DH","contact":61,"power":52},{"id":"a0220","name":"임창일","club":"c06","isP":false,"hand":"R","order":270,"pos":"SS","contact":60,"power":50,"speed":61},{"id":"a0221","name":"정대균","club":"c06","isP":false,"hand":"L","order":271,"pos":"2B","contact":63,"power":62},{"id":"a0222","name":"김주익","club":"c06","isP":false,"hand":"R","order":272,"pos":"3B","contact":70,"power":76},{"id":"a0223","name":"전기준","club":"c06","isP":false,"hand":"R","order":273,"pos":"DH","contact":62,"power":50},{"id":"a0224","name":"송규혁","club":"c06","isP":false,"hand":"L","order":274,"pos":"1B","contact":63,"power":49},{"id":"a0225","name":"백명석","club":"c06","isP":false,"hand":"L","order":275,"pos":"DH","contact":63,"power":49},{"id":"a0226","name":"채인형","club":"c06","isP":false,"hand":"L","order":276,"pos":"DH","contact":60,"power":47},{"id":"a0227","name":"정철욱","club":"c06","isP":false,"hand":"R","order":277,"pos":"2B","contact":52,"power":43},{"id":"a0228","name":"김희원","club":"c06","isP":false,"hand":"L","order":278,"pos":"DH","contact":62,"power":51},{"id":"a0229","name":"박준욱","club":"c06","isP":false,"hand":"L","order":279,"pos":"CF","contact":66,"power":40},{"id":"a0230","name":"김윤규","club":"c06","isP":false,"hand":"R","order":280,"pos":"DH","contact":57,"power":53},{"id":"a0231","name":"다니","club":"c06","isP":false,"hand":"S","order":281,"foreign":true,"pos":"LF","contact":90,"power":63},{"id":"a0232","name":"김혁겸","club":"c06","isP":false,"hand":"L","order":282,"pos":"DH","contact":57,"power":52},{"id":"a0233","name":"최상재","club":"c06","isP":false,"hand":"L","order":283,"pos":"CF","contact":61,"power":40},{"id":"a0234","name":"양주석","club":"c06","isP":false,"hand":"R","order":284,"pos":"DH","contact":58,"power":49},{"id":"a0235","name":"정재근","club":"c06","isP":false,"hand":"R","order":285,"pos":"RF","contact":43,"power":48},{"id":"a0236","name":"아런리오","club":"c06","isP":true,"hand":"R","order":286,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":152,"stuff":76,"control":74,"stamina":84,"arsenal":[{"n":"포심","v":152,"u":44.0},{"n":"스위퍼","v":134,"u":23.8},{"n":"커터","v":143,"u":21.1},{"n":"커브","v":131,"u":11.1}]},{"id":"a0237","name":"한규원","club":"c06","isP":true,"hand":"R","order":287,"role":"SP","cl":false,"arm":"over","velo":140,"stuff":80,"control":73,"stamina":86,"arsenal":[{"n":"포심","v":140,"u":37.4},{"n":"포크","v":128,"u":30.9},{"n":"커터","v":135,"u":17.9},{"n":"슬라이더","v":124,"u":13.8}]},{"id":"a0238","name":"서환기","club":"c06","isP":true,"hand":"L","order":288,"role":"SP","cl":false,"arm":"over","velo":145,"stuff":81,"control":78,"stamina":87,"arsenal":[{"n":"포심","v":145,"u":50.8},{"n":"슬라이더","v":133,"u":28.8},{"n":"커브","v":125,"u":12.7},{"n":"체인지업","v":131,"u":7.7}]},{"id":"a0239","name":"미르노","club":"c06","isP":true,"hand":"R","order":289,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":151,"stuff":78,"control":71,"stamina":82,"arsenal":[{"n":"포심","v":151,"u":36.5},{"n":"스위퍼","v":134,"u":34.0},{"n":"커터","v":144,"u":19.2},{"n":"포크","v":140,"u":10.3}]},{"id":"a0240","name":"정규일","club":"c06","isP":true,"hand":"R","order":290,"role":"RP","cl":false,"arm":"over","velo":147,"stuff":88,"control":85,"stamina":48,"arsenal":[{"n":"포심","v":147,"u":49.2},{"n":"슬라이더","v":133,"u":37.1},{"n":"포크","v":136,"u":13.7}]},{"id":"a0241","name":"임남익","club":"c06","isP":true,"hand":"R","order":291,"role":"SP","cl":false,"arm":"over","velo":150,"stuff":72,"control":68,"stamina":85,"arsenal":[{"n":"포심","v":150,"u":44.1},{"n":"슬라이더","v":138,"u":41.8},{"n":"커브","v":126,"u":8.4},{"n":"포크","v":138,"u":5.7}]},{"id":"a0242","name":"권봉호","club":"c06","isP":true,"hand":"R","order":292,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":74,"control":78,"stamina":45,"arsenal":[{"n":"슬라이더","v":128,"u":51.2},{"n":"포심","v":144,"u":47.7},{"n":"체인지업","v":130,"u":1.1}]},{"id":"a0243","name":"김훈하","club":"c06","isP":true,"hand":"R","order":293,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":66,"control":61,"stamina":47,"arsenal":[{"n":"포심","v":144,"u":52.9},{"n":"슬라이더","v":129,"u":40.3},{"n":"포크","v":129,"u":6.8}]},{"id":"a0244","name":"조승재","club":"c07","isP":true,"hand":"R","order":41,"role":"SP","cl":false,"arm":"side","velo":133,"stuff":85,"control":80,"stamina":82,"arsenal":[{"n":"YP체인지업","v":118,"u":47.5},{"n":"투심","v":133,"u":32.4},{"n":"커브","v":116,"u":11.0},{"n":"포심","v":133,"u":9.1}]},{"id":"a0245","name":"트스턴","club":"c07","isP":true,"hand":"R","order":42,"foreign":true,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":67,"control":70,"stamina":46,"arsenal":[{"n":"포심","v":144,"u":44.4},{"n":"커터","v":137,"u":35.1},{"n":"슬라이더","v":130,"u":20.5}]},{"id":"a0246","name":"권태표","club":"c07","isP":true,"hand":"R","order":43,"role":"RP","cl":false,"arm":"side","velo":139,"stuff":86,"control":79,"stamina":46,"arsenal":[{"n":"포심","v":139,"u":43.1},{"n":"커브","v":119,"u":32.5},{"n":"포크","v":127,"u":24.4}]},{"id":"a0247","name":"이호우","club":"c07","isP":true,"hand":"R","order":44,"role":"SP","cl":false,"arm":"over","velo":143,"stuff":82,"control":83,"stamina":85,"arsenal":[{"n":"포심","v":143,"u":49.5},{"n":"슬라이더","v":131,"u":39.4},{"n":"포크","v":133,"u":6.3},{"n":"커브","v":119,"u":4.8}]},{"id":"a0248","name":"조동훈","club":"c07","isP":true,"hand":"R","order":45,"role":"RP","cl":false,"arm":"over","velo":141,"stuff":69,"control":70,"stamina":47,"arsenal":[{"n":"포심","v":141,"u":42.2},{"n":"슬라이더","v":127,"u":42.1},{"n":"체인지업","v":126,"u":15.7}]},{"id":"a0249","name":"김현엽","club":"c07","isP":true,"hand":"R","order":46,"role":"SP","cl":false,"arm":"over","velo":146,"stuff":81,"control":81,"stamina":88,"arsenal":[{"n":"투심","v":146,"u":51.1},{"n":"커터","v":141,"u":22.5},{"n":"체인지업","v":132,"u":21.2},{"n":"커브","v":126,"u":5.2}]},{"id":"a0250","name":"손대결","club":"c07","isP":true,"hand":"R","order":47,"role":"RP","cl":false,"arm":"over","velo":138,"stuff":66,"control":61,"stamina":45,"arsenal":[{"n":"포심","v":138,"u":47.9},{"n":"슬라이더","v":129,"u":38.6},{"n":"포크","v":125,"u":13.5}]},{"id":"a0251","name":"박형섭","club":"c07","isP":true,"hand":"R","order":48,"role":"RP","cl":false,"arm":"over","velo":140,"stuff":76,"control":74,"stamina":43,"arsenal":[{"n":"투심","v":140,"u":56.1},{"n":"체인지업","v":126,"u":35.2},{"n":"포크","v":134,"u":8.7}]},{"id":"a0252","name":"장은빈","club":"c07","isP":true,"hand":"L","order":49,"role":"SP","cl":false,"arm":"over","velo":143,"stuff":72,"control":71,"stamina":85,"arsenal":[{"n":"포심","v":143,"u":53.8},{"n":"체인지업","v":131,"u":30.8},{"n":"커브","v":117,"u":11.4},{"n":"슬라이더","v":129,"u":4.0}]},{"id":"a0253","name":"신기우","club":"c07","isP":true,"hand":"R","order":50,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":84,"control":85,"stamina":42,"arsenal":[{"n":"포심","v":144,"u":62.7},{"n":"슬라이더","v":131,"u":21.3},{"n":"체인지업","v":127,"u":16.0}]},{"id":"a0254","name":"김범흠","club":"c07","isP":true,"hand":"R","order":51,"role":"RP","cl":false,"arm":"over","velo":141,"stuff":84,"control":80,"stamina":48,"arsenal":[{"n":"포심","v":141,"u":47.6},{"n":"체인지업","v":130,"u":33.8},{"n":"슬라이더","v":128,"u":18.6}]},{"id":"a0255","name":"김봉현","club":"c07","isP":true,"hand":"R","order":52,"role":"RP","cl":false,"arm":"over","velo":143,"stuff":65,"control":60,"stamina":52,"arsenal":[{"n":"슬라이더","v":128,"u":48.7},{"n":"포심","v":143,"u":43.2},{"n":"체인지업","v":134,"u":8.1}]},{"id":"a0256","name":"서봉영","club":"c07","isP":false,"hand":"R","order":53,"pos":"DH","contact":36,"power":65},{"id":"a0257","name":"한하겸","club":"c07","isP":false,"hand":"R","order":54,"pos":"C","contact":66,"power":43},{"id":"a0258","name":"오상종","club":"c07","isP":false,"hand":"R","order":55,"pos":"C","contact":47,"power":43},{"id":"a0259","name":"김환형","club":"c07","isP":false,"hand":"R","order":56,"pos":"DH","contact":67,"power":50},{"id":"a0260","name":"이규진","club":"c07","isP":false,"hand":"R","order":57,"pos":"3B","contact":77,"power":41},{"id":"a0261","name":"공찬식","club":"c07","isP":false,"hand":"R","order":58,"pos":"DH","contact":62,"power":48},{"id":"a0262","name":"에토리오","club":"c07","isP":false,"hand":"L","order":59,"foreign":true,"pos":"LF","contact":66,"power":99},{"id":"a0263","name":"윤봉완","club":"c07","isP":false,"hand":"R","order":60,"pos":"DH","contact":66,"power":51},{"id":"a0264","name":"김희성","club":"c07","isP":false,"hand":"L","order":61,"pos":"SS","contact":57,"power":45},{"id":"a0265","name":"김희혁","club":"c07","isP":false,"hand":"R","order":62,"pos":"SS","contact":38,"power":52},{"id":"a0266","name":"현세흠","club":"c07","isP":false,"hand":"L","order":63,"pos":"DH","contact":68,"power":48},{"id":"a0267","name":"박호현","club":"c07","isP":false,"hand":"R","order":64,"pos":"DH","contact":65,"power":48},{"id":"a0268","name":"김선수","club":"c07","isP":false,"hand":"R","order":65,"pos":"2B","contact":64,"power":37},{"id":"a0269","name":"백주종","club":"c07","isP":false,"hand":"L","order":66,"pos":"2B","contact":82,"power":39},{"id":"a0270","name":"문규환","club":"c07","isP":false,"hand":"L","order":67,"pos":"1B","contact":68,"power":57},{"id":"a0271","name":"김훈웅","club":"c07","isP":false,"hand":"R","order":68,"pos":"RF","contact":65,"power":65},{"id":"a0272","name":"이준완","club":"c07","isP":false,"hand":"R","order":69,"pos":"CF","contact":41,"power":39},{"id":"a0273","name":"김호찬","club":"c07","isP":false,"hand":"L","order":70,"pos":"RF","contact":83,"power":49,"speed":70},{"id":"a0274","name":"장창태","club":"c07","isP":false,"hand":"L","order":71,"pos":"DH","contact":64,"power":44},{"id":"a0275","name":"박기찬","club":"c07","isP":false,"hand":"L","order":72,"pos":"LF","contact":68,"power":49},{"id":"a0276","name":"황준우","club":"c07","isP":false,"hand":"L","order":73,"pos":"LF","contact":62,"power":37},{"id":"a0277","name":"박경우","club":"c07","isP":false,"hand":"L","order":74,"pos":"CF","contact":66,"power":38},{"id":"a0278","name":"칼니레스","club":"c07","isP":true,"hand":"L","order":75,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":147,"stuff":79,"control":80,"stamina":88,"arsenal":[{"n":"포심","v":147,"u":51.6},{"n":"슬라이더","v":132,"u":25.4},{"n":"체인지업","v":134,"u":13.6},{"n":"커터","v":139,"u":9.4}]},{"id":"a0279","name":"트토","club":"c07","isP":true,"hand":"R","order":76,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":144,"stuff":88,"control":83,"stamina":83,"arsenal":[{"n":"투심","v":144,"u":40.1},{"n":"체인지업","v":136,"u":28.7},{"n":"스위퍼","v":130,"u":18.7},{"n":"커터","v":139,"u":12.5}]},{"id":"a0280","name":"레레스","club":"c07","isP":true,"hand":"R","order":77,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":141,"stuff":83,"control":81,"stamina":84,"arsenal":[{"n":"투심","v":141,"u":52.5},{"n":"스위퍼","v":127,"u":22.2},{"n":"체인지업","v":129,"u":16.5},{"n":"커터","v":137,"u":8.8}]},{"id":"a0281","name":"엘로리오","club":"c07","isP":true,"hand":"R","order":78,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":147,"stuff":77,"control":71,"stamina":85,"arsenal":[{"n":"포심","v":147,"u":42.1},{"n":"커터","v":142,"u":23.0},{"n":"스위퍼","v":128,"u":21.6},{"n":"커브","v":125,"u":13.3}]},{"id":"a0282","name":"박태민","club":"c07","isP":true,"hand":"R","order":79,"role":"RP","cl":false,"arm":"over","velo":140,"stuff":82,"control":80,"stamina":45,"arsenal":[{"n":"포심","v":140,"u":52.4},{"n":"포크","v":122,"u":39.6},{"n":"커브","v":115,"u":8.0}]},{"id":"a0283","name":"심경섭","club":"c07","isP":true,"hand":"L","order":80,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":77,"control":78,"stamina":47,"arsenal":[{"n":"포심","v":145,"u":65.1},{"n":"슬라이더","v":130,"u":34.9}]},{"id":"a0284","name":"이수준","club":"c07","isP":true,"hand":"R","order":81,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":56,"control":60,"stamina":47,"arsenal":[{"n":"포심","v":144,"u":48.3},{"n":"포크","v":132,"u":44.2},{"n":"커브","v":125,"u":7.5}]},{"id":"a0285","name":"박원준","club":"c07","isP":true,"hand":"R","order":82,"role":"RP","cl":false,"arm":"over","velo":149,"stuff":68,"control":67,"stamina":42,"arsenal":[{"n":"포심","v":149,"u":47.3},{"n":"슬라이더","v":138,"u":35.4},{"n":"포크","v":138,"u":17.3}]},{"id":"a0286","name":"김훈호","club":"c08","isP":true,"hand":"R","order":0,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":86,"control":85,"stamina":48,"arsenal":[{"n":"포심","v":145,"u":50.8},{"n":"슬라이더","v":135,"u":42.8},{"n":"포크","v":139,"u":6.4}]},{"id":"a0287","name":"김한성","club":"c08","isP":true,"hand":"R","order":1,"role":"SP","cl":false,"arm":"over","velo":142,"stuff":74,"control":71,"stamina":82,"arsenal":[{"n":"포심","v":142,"u":43.1},{"n":"체인지업","v":128,"u":27.7},{"n":"슬라이더","v":130,"u":18.0},{"n":"커터","v":135,"u":11.2}]},{"id":"a0288","name":"양우환","club":"c08","isP":true,"hand":"R","order":2,"role":"RP","cl":false,"arm":"over","velo":137,"stuff":86,"control":85,"stamina":43,"arsenal":[{"n":"투심","v":137,"u":50.4},{"n":"포크","v":126,"u":32.9},{"n":"포심","v":137,"u":16.7}]},{"id":"a0289","name":"박은후","club":"c08","isP":true,"hand":"L","order":3,"role":"RP","cl":false,"arm":"over","velo":143,"stuff":89,"control":81,"stamina":42,"arsenal":[{"n":"포심","v":143,"u":45.8},{"n":"슬라이더","v":132,"u":27.4},{"n":"체인지업","v":125,"u":26.8}]},{"id":"a0290","name":"윤병욱","club":"c08","isP":true,"hand":"L","order":4,"role":"RP","cl":false,"arm":"over","velo":136,"stuff":62,"control":62,"stamina":42,"arsenal":[{"n":"포심","v":136,"u":49.2},{"n":"슬라이더","v":126,"u":30.7},{"n":"포크","v":126,"u":20.1}]},{"id":"a0291","name":"이서원","club":"c08","isP":true,"hand":"R","order":5,"role":"RP","cl":false,"arm":"side","velo":138,"stuff":75,"control":71,"stamina":48,"arsenal":[{"n":"포심","v":138,"u":49.9},{"n":"체인지업","v":126,"u":34.8},{"n":"슬라이더","v":131,"u":15.3}]},{"id":"a0292","name":"지명율","club":"c08","isP":true,"hand":"R","order":6,"role":"SP","cl":false,"arm":"over","velo":143,"stuff":75,"control":73,"stamina":83,"arsenal":[{"n":"포심","v":143,"u":32.2},{"n":"슬라이더","v":128,"u":28.9},{"n":"투심","v":140,"u":23.3},{"n":"체인지업","v":127,"u":15.6}]},{"id":"a0293","name":"염민휘","club":"c08","isP":true,"hand":"L","order":7,"role":"RP","cl":false,"arm":"over","velo":152,"stuff":89,"control":84,"stamina":46,"arsenal":[{"n":"포심","v":151,"u":49.9},{"n":"슬라이더","v":137,"u":44.9},{"n":"투심","v":152,"u":5.2}]},{"id":"a0294","name":"정철수","club":"c08","isP":true,"hand":"R","order":8,"role":"RP","cl":false,"arm":"over","velo":142,"stuff":67,"control":70,"stamina":43,"arsenal":[{"n":"포심","v":142,"u":65.8},{"n":"체인지업","v":120,"u":17.2},{"n":"슬라이더","v":129,"u":17.0}]},{"id":"a0295","name":"윌토튼","club":"c08","isP":true,"hand":"R","order":9,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":150,"stuff":88,"control":82,"stamina":84,"arsenal":[{"n":"커터","v":142,"u":27.0},{"n":"커브","v":123,"u":25.7},{"n":"체인지업","v":136,"u":25.7},{"n":"포심","v":150,"u":21.6}]},{"id":"a0296","name":"송세휘","club":"c08","isP":true,"hand":"R","order":10,"role":"SP","cl":false,"arm":"over","velo":138,"stuff":75,"control":73,"stamina":82,"arsenal":[{"n":"포심","v":138,"u":44.8},{"n":"포크","v":125,"u":26.7},{"n":"슬라이더","v":127,"u":23.3},{"n":"투심","v":132,"u":5.2}]},{"id":"a0297","name":"김시혁","club":"c08","isP":true,"hand":"R","order":11,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":84,"control":80,"stamina":48,"arsenal":[{"n":"포심","v":144,"u":54.5},{"n":"슬라이더","v":128,"u":25.5},{"n":"포크","v":132,"u":20.0}]},{"id":"a0298","name":"다윈로","club":"c08","isP":true,"hand":"R","order":12,"foreign":true,"role":"RP","cl":false,"arm":"over","velo":153,"stuff":70,"control":67,"stamina":43,"arsenal":[{"n":"포심","v":153,"u":44.1},{"n":"커브","v":127,"u":35.9},{"n":"체인지업","v":143,"u":20.0}]},{"id":"a0299","name":"노건","club":"c08","isP":true,"hand":"R","order":13,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":144,"stuff":83,"control":79,"stamina":88,"arsenal":[{"n":"투심","v":144,"u":31.1},{"n":"체인지업","v":134,"u":25.2},{"n":"포심","v":144,"u":22.9},{"n":"슬라이더","v":132,"u":20.8}]},{"id":"a0300","name":"노건찬","club":"c08","isP":false,"hand":"R","order":14,"pos":"C","contact":48,"power":49},{"id":"a0301","name":"박원흠","club":"c08","isP":false,"hand":"R","order":15,"pos":"DH","contact":58,"power":53},{"id":"a0302","name":"서현환","club":"c08","isP":false,"hand":"R","order":16,"pos":"C","contact":59,"power":61},{"id":"a0303","name":"미노","club":"c08","isP":false,"hand":"L","order":17,"foreign":true,"pos":"1B","contact":71,"power":68},{"id":"a0304","name":"유지빈","club":"c08","isP":false,"hand":"L","order":18,"pos":"2B","contact":64,"power":45,"speed":75},{"id":"a0305","name":"최용찬","club":"c08","isP":false,"hand":"R","order":19,"pos":"DH","contact":62,"power":51},{"id":"a0306","name":"김인일","club":"c08","isP":false,"hand":"L","order":20,"pos":"DH","contact":58,"power":52},{"id":"a0307","name":"박하범","club":"c08","isP":false,"hand":"L","order":21,"pos":"DH","contact":58,"power":48},{"id":"a0308","name":"김기빈","club":"c08","isP":false,"hand":"R","order":22,"pos":"3B","contact":49,"power":54},{"id":"a0309","name":"서경엽","club":"c08","isP":false,"hand":"R","order":23,"pos":"SS","contact":44,"power":73},{"id":"a0310","name":"정대원","club":"c08","isP":false,"hand":"R","order":24,"pos":"DH","contact":61,"power":47},{"id":"a0311","name":"김훈준","club":"c08","isP":false,"hand":"L","order":25,"pos":"DH","contact":57,"power":52},{"id":"a0312","name":"임석후","club":"c08","isP":false,"hand":"R","order":26,"pos":"LF","contact":69,"power":42},{"id":"a0313","name":"윤봉환","club":"c08","isP":false,"hand":"L","order":27,"pos":"DH","contact":66,"power":59},{"id":"a0314","name":"윤환진","club":"c08","isP":false,"hand":"L","order":28,"pos":"RF","contact":68,"power":48,"speed":66},{"id":"a0315","name":"최봉석","club":"c08","isP":false,"hand":"L","order":29,"pos":"DH","contact":58,"power":47},{"id":"a0316","name":"김찬규","club":"c08","isP":false,"hand":"L","order":30,"pos":"DH","contact":62,"power":52},{"id":"a0317","name":"박호겸","club":"c08","isP":false,"hand":"L","order":31,"pos":"CF","contact":76,"power":38},{"id":"a0318","name":"장지하","club":"c08","isP":false,"hand":"R","order":32,"pos":"RF","contact":61,"power":62},{"id":"a0319","name":"김호일","club":"c08","isP":false,"hand":"L","order":33,"pos":"LF","contact":92,"power":62},{"id":"a0320","name":"배경찬","club":"c08","isP":false,"hand":"L","order":34,"pos":"SS","contact":32,"power":42},{"id":"a0321","name":"유광욱","club":"c08","isP":true,"hand":"R","order":35,"role":"SP","cl":false,"arm":"over","velo":144,"stuff":76,"control":75,"stamina":84,"arsenal":[{"n":"포심","v":144,"u":45.1},{"n":"체인지업","v":125,"u":23.8},{"n":"커터","v":136,"u":19.5},{"n":"투심","v":144,"u":11.6}]},{"id":"a0322","name":"다르비","club":"c08","isP":true,"hand":"L","order":36,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":143,"stuff":75,"control":75,"stamina":84,"arsenal":[{"n":"포심","v":143,"u":51.4},{"n":"스위퍼","v":124,"u":17.7},{"n":"슬라이더","v":131,"u":15.9},{"n":"커브","v":117,"u":15.0}]},{"id":"a0323","name":"임인휘","club":"c08","isP":true,"hand":"R","order":37,"role":"RP","cl":false,"arm":"over","velo":138,"stuff":86,"control":87,"stamina":48,"arsenal":[{"n":"슬라이더","v":128,"u":48.3},{"n":"포심","v":138,"u":28.9},{"n":"커브","v":110,"u":22.8}]},{"id":"a0324","name":"카스","club":"c08","isP":true,"hand":"R","order":38,"foreign":true,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":77,"control":71,"stamina":45,"arsenal":[{"n":"스위퍼","v":125,"u":49.2},{"n":"포심","v":145,"u":26.2},{"n":"커브","v":117,"u":24.6}]},{"id":"a0325","name":"황철일","club":"c08","isP":true,"hand":"R","order":39,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":78,"control":73,"stamina":45,"arsenal":[{"n":"포심","v":144,"u":47.6},{"n":"슬라이더","v":132,"u":30.1},{"n":"커브","v":117,"u":22.3}]},{"id":"a0326","name":"데텔슨","club":"c08","isP":true,"hand":"R","order":40,"foreign":true,"role":"RP","cl":false,"arm":"over","velo":148,"stuff":69,"control":69,"stamina":48,"arsenal":[{"n":"포심","v":148,"u":47.9},{"n":"포크","v":139,"u":38.8},{"n":"슬라이더","v":129,"u":13.3}]},{"id":"a0327","name":"강원민","club":"c09","isP":true,"hand":"R","order":385,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":66,"control":66,"stamina":42,"arsenal":[{"n":"슬라이더","v":135,"u":44.4},{"n":"포심","v":145,"u":37.1},{"n":"커브","v":121,"u":18.5}]},{"id":"a0328","name":"이규기","club":"c09","isP":true,"hand":"R","order":386,"role":"RP","cl":false,"arm":"over","velo":147,"stuff":70,"control":70,"stamina":42,"arsenal":[{"n":"투심","v":147,"u":67.7},{"n":"스위퍼","v":130,"u":24.5},{"n":"포크","v":137,"u":7.8}]},{"id":"a0329","name":"장정태","club":"c09","isP":true,"hand":"R","order":387,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":62,"control":66,"stamina":43,"arsenal":[{"n":"포심","v":144,"u":58.6},{"n":"슬라이더","v":134,"u":23.5},{"n":"커브","v":120,"u":17.9}]},{"id":"a0330","name":"방건익","club":"c09","isP":true,"hand":"L","order":388,"role":"SP","cl":false,"arm":"over","velo":146,"stuff":71,"control":71,"stamina":87,"arsenal":[{"n":"투심","v":146,"u":81.1},{"n":"슬라이더","v":133,"u":11.9},{"n":"커브","v":121,"u":5.9},{"n":"체인지업","v":135,"u":1.1}]},{"id":"a0331","name":"서병규","club":"c09","isP":true,"hand":"R","order":389,"role":"SP","cl":false,"arm":"over","velo":149,"stuff":69,"control":70,"stamina":86,"arsenal":[{"n":"포심","v":149,"u":53.7},{"n":"슬라이더","v":137,"u":34.0},{"n":"커브","v":122,"u":11.9},{"n":"스위퍼","v":132,"u":0.4}]},{"id":"a0332","name":"손석완","club":"c09","isP":true,"hand":"R","order":390,"role":"RP","cl":false,"arm":"over","velo":142,"stuff":79,"control":78,"stamina":43,"arsenal":[{"n":"포심","v":142,"u":47.1},{"n":"체인지업","v":123,"u":35.2},{"n":"슬라이더","v":128,"u":17.7}]},{"id":"a0333","name":"정준원","club":"c09","isP":true,"hand":"R","order":391,"role":"RP","cl":false,"arm":"over","velo":141,"stuff":80,"control":73,"stamina":42,"arsenal":[{"n":"포심","v":141,"u":41.0},{"n":"슬라이더","v":129,"u":30.9},{"n":"포크","v":128,"u":28.1}]},{"id":"a0334","name":"정범재","club":"c09","isP":true,"hand":"L","order":392,"role":"RP","cl":false,"arm":"over","velo":138,"stuff":57,"control":53,"stamina":45,"arsenal":[{"n":"포심","v":138,"u":51.6},{"n":"슬라이더","v":125,"u":36.3},{"n":"체인지업","v":127,"u":12.1}]},{"id":"a0335","name":"주대재","club":"c09","isP":true,"hand":"R","order":394,"role":"RP","cl":false,"arm":"over","velo":147,"stuff":66,"control":70,"stamina":43,"arsenal":[{"n":"포심","v":147,"u":61.1},{"n":"슬라이더","v":130,"u":38.9}]},{"id":"a0336","name":"이영민","club":"c09","isP":true,"hand":"R","order":395,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":80,"control":78,"stamina":44,"arsenal":[{"n":"포심","v":144,"u":62.8},{"n":"슬라이더","v":132,"u":21.6},{"n":"커브","v":123,"u":15.6}]},{"id":"a0337","name":"김원재","club":"c09","isP":false,"hand":"R","order":397,"pos":"C","contact":61,"power":50},{"id":"a0338","name":"임봉범","club":"c09","isP":false,"hand":"R","order":398,"pos":"C","contact":38,"power":44},{"id":"a0339","name":"조대성","club":"c09","isP":false,"hand":"R","order":399,"pos":"DH","contact":47,"power":49},{"id":"a0340","name":"김민일","club":"c09","isP":false,"hand":"R","order":400,"pos":"DH","contact":50,"power":49},{"id":"a0341","name":"오영완","club":"c09","isP":false,"hand":"R","order":401,"pos":"DH","contact":49,"power":51},{"id":"a0342","name":"정선일","club":"c09","isP":false,"hand":"R","order":402,"pos":"DH","contact":49,"power":49},{"id":"a0343","name":"이윤우","club":"c09","isP":false,"hand":"L","order":403,"pos":"3B","contact":51,"power":57},{"id":"a0344","name":"표상일","club":"c09","isP":false,"hand":"L","order":404,"pos":"DH","contact":47,"power":51},{"id":"a0345","name":"론셀데스","club":"c09","isP":false,"hand":"R","order":405,"foreign":true,"pos":"1B","contact":64,"power":77},{"id":"a0346","name":"김상원","club":"c09","isP":false,"hand":"R","order":406,"pos":"DH","contact":53,"power":51},{"id":"a0347","name":"이호기","club":"c09","isP":false,"hand":"L","order":407,"pos":"DH","contact":51,"power":52},{"id":"a0348","name":"조승익","club":"c09","isP":false,"hand":"R","order":408,"pos":"3B","contact":28,"power":53},{"id":"a0349","name":"김지흠","club":"c09","isP":false,"hand":"L","order":409,"pos":"DH","contact":50,"power":53},{"id":"a0350","name":"염하일","club":"c09","isP":false,"hand":"R","order":410,"pos":"DH","contact":47,"power":50},{"id":"a0351","name":"라즈","club":"c09","isP":false,"hand":"R","order":411,"foreign":true,"pos":"LF","contact":55,"power":69},{"id":"a0352","name":"윤수휘","club":"c09","isP":false,"hand":"L","order":412,"pos":"CF","contact":40,"power":42},{"id":"a0353","name":"서선호","club":"c09","isP":false,"hand":"R","order":413,"pos":"RF","contact":48,"power":62},{"id":"a0354","name":"장진후","club":"c09","isP":false,"hand":"R","order":414,"pos":"LF","contact":38,"power":48},{"id":"a0355","name":"최정욱","club":"c09","isP":false,"hand":"L","order":415,"pos":"CF","contact":51,"power":64},{"id":"a0356","name":"강원호","club":"c09","isP":false,"hand":"L","order":416,"pos":"CF","contact":62,"power":44},{"id":"a0357","name":"박인호","club":"c09","isP":false,"hand":"L","order":417,"pos":"2B","contact":67,"power":42},{"id":"a0358","name":"추우태","club":"c09","isP":false,"hand":"L","order":418,"pos":"CF","contact":49,"power":48},{"id":"a0359","name":"이재하","club":"c09","isP":false,"hand":"R","order":419,"pos":"LF","contact":39,"power":48},{"id":"a0360","name":"바네드","club":"c09","isP":true,"hand":"R","order":420,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":152,"stuff":81,"control":80,"stamina":83,"arsenal":[{"n":"포심","v":152,"u":48.5},{"n":"포크","v":137,"u":34.7},{"n":"슬라이더","v":139,"u":16.8}]},{"id":"a0361","name":"정범기","club":"c09","isP":true,"hand":"R","order":421,"role":"SP","cl":false,"arm":"over","velo":151,"stuff":84,"control":82,"stamina":87,"arsenal":[{"n":"포심","v":151,"u":44.0},{"n":"슬라이더","v":141,"u":29.7},{"n":"커브","v":126,"u":18.0},{"n":"체인지업","v":134,"u":8.3}]},{"id":"a0362","name":"지준완","club":"c09","isP":true,"hand":"R","order":422,"role":"SP","cl":false,"arm":"over","velo":147,"stuff":80,"control":78,"stamina":83,"arsenal":[{"n":"포심","v":147,"u":36.0},{"n":"포크","v":134,"u":30.4},{"n":"스위퍼","v":127,"u":17.1},{"n":"커터","v":137,"u":16.5}]},{"id":"a0363","name":"김재수","club":"c09","isP":true,"hand":"R","order":423,"role":"SP","cl":false,"arm":"over","velo":151,"stuff":75,"control":72,"stamina":83,"arsenal":[{"n":"포심","v":151,"u":72.8},{"n":"슬라이더","v":137,"u":17.1},{"n":"커브","v":124,"u":7.9},{"n":"체인지업","v":136,"u":2.2}]},{"id":"a0364","name":"앨스건","club":"c09","isP":true,"hand":"L","order":424,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":142,"stuff":74,"control":73,"stamina":86,"arsenal":[{"n":"포심","v":142,"u":44.0},{"n":"체인지업","v":125,"u":25.5},{"n":"슬라이더","v":131,"u":22.6},{"n":"커브","v":117,"u":7.9}]},{"id":"a0365","name":"김승결","club":"c09","isP":true,"hand":"R","order":425,"role":"RP","cl":false,"arm":"over","velo":136,"stuff":74,"control":69,"stamina":48,"arsenal":[{"n":"포심","v":136,"u":53.1},{"n":"커브","v":108,"u":30.7},{"n":"포크","v":122,"u":16.2}]},{"id":"a0366","name":"양명범","club":"c09","isP":true,"hand":"R","order":428,"role":"SP","cl":false,"arm":"over","velo":141,"stuff":71,"control":66,"stamina":85,"arsenal":[{"n":"포심","v":141,"u":45.6},{"n":"슬라이더","v":133,"u":22.2},{"n":"체인지업","v":120,"u":19.2},{"n":"커브","v":116,"u":13.0}]},{"id":"a0367","name":"김도표","club":"c09","isP":true,"hand":"R","order":429,"role":"RP","cl":false,"arm":"over","velo":148,"stuff":72,"control":71,"stamina":43,"arsenal":[{"n":"포심","v":148,"u":76.3},{"n":"포크","v":136,"u":14.2},{"n":"슬라이더","v":128,"u":9.5}]},{"id":"a0368","name":"엄한태","club":"c09","isP":true,"hand":"R","order":431,"role":"RP","cl":false,"arm":"side","velo":146,"stuff":72,"control":70,"stamina":44,"arsenal":[{"n":"포심","v":146,"u":52.6},{"n":"슬라이더","v":136,"u":37.3},{"n":"포크","v":136,"u":10.1}]},{"id":"a0369","name":"조용겸","club":"c09","isP":true,"hand":"L","order":432,"role":"RP","cl":false,"arm":"over","velo":144,"stuff":51,"control":50,"stamina":44,"arsenal":[{"n":"포심","v":144,"u":49.6},{"n":"슬라이더","v":126,"u":34.5},{"n":"커브","v":113,"u":15.9}]},{"id":"a0370","name":"곽정영","club":"c10","isP":true,"hand":"R","order":165,"role":"RP","cl":false,"arm":"side","velo":143,"stuff":74,"control":72,"stamina":45,"arsenal":[{"n":"포심","v":143,"u":54.9},{"n":"커브","v":125,"u":37.6},{"n":"투심","v":141,"u":7.5}]},{"id":"a0371","name":"도즈","club":"c10","isP":true,"hand":"L","order":166,"foreign":true,"role":"RP","cl":false,"arm":"over","velo":140,"stuff":86,"control":83,"stamina":44,"arsenal":[{"n":"포심","v":140,"u":51.9},{"n":"슬라이더","v":125,"u":31.6},{"n":"투심","v":137,"u":16.5}]},{"id":"a0372","name":"김철하","club":"c10","isP":true,"hand":"R","order":167,"role":"RP","cl":false,"arm":"over","velo":147,"stuff":89,"control":85,"stamina":45,"arsenal":[{"n":"포심","v":147,"u":47.1},{"n":"슬라이더","v":133,"u":35.0},{"n":"체인지업","v":130,"u":17.9}]},{"id":"a0373","name":"김범철","club":"c10","isP":true,"hand":"R","order":168,"role":"RP","cl":false,"arm":"over","velo":148,"stuff":61,"control":61,"stamina":49,"arsenal":[{"n":"슬라이더","v":133,"u":52.9},{"n":"포심","v":148,"u":47.1}]},{"id":"a0374","name":"조수빈","club":"c10","isP":true,"hand":"L","order":169,"role":"SP","cl":false,"arm":"over","velo":144,"stuff":66,"control":65,"stamina":87,"arsenal":[{"n":"포심","v":144,"u":52.5},{"n":"커브","v":117,"u":20.7},{"n":"슬라이더","v":133,"u":15.0},{"n":"커터","v":136,"u":11.8}]},{"id":"a0375","name":"차명혁","club":"c10","isP":true,"hand":"L","order":170,"role":"RP","cl":false,"arm":"over","velo":149,"stuff":71,"control":70,"stamina":42,"arsenal":[{"n":"포심","v":149,"u":46.2},{"n":"슬라이더","v":135,"u":45.5},{"n":"투심","v":147,"u":8.3}]},{"id":"a0376","name":"오몬튼","club":"c10","isP":true,"hand":"L","order":171,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":141,"stuff":78,"control":75,"stamina":85,"arsenal":[{"n":"포심","v":141,"u":40.1},{"n":"스위퍼","v":121,"u":28.0},{"n":"커터","v":136,"u":21.4},{"n":"투심","v":139,"u":10.5}]},{"id":"a0377","name":"김윤민","club":"c10","isP":true,"hand":"R","order":172,"role":"RP","cl":false,"arm":"over","velo":146,"stuff":82,"control":73,"stamina":47,"arsenal":[{"n":"포크","v":132,"u":48.7},{"n":"포심","v":146,"u":41.1},{"n":"커브","v":126,"u":10.2}]},{"id":"a0378","name":"황훈범","club":"c10","isP":true,"hand":"R","order":173,"role":"SP","cl":false,"arm":"over","velo":149,"stuff":90,"control":87,"stamina":88,"arsenal":[{"n":"포심","v":149,"u":48.5},{"n":"커터","v":144,"u":21.4},{"n":"슬라이더","v":134,"u":16.6},{"n":"체인지업","v":132,"u":13.5}]},{"id":"a0379","name":"루니","club":"c10","isP":true,"hand":"L","order":174,"foreign":true,"role":"SP","cl":false,"arm":"over","velo":144,"stuff":90,"control":85,"stamina":83,"arsenal":[{"n":"커터","v":136,"u":37.0},{"n":"포심","v":144,"u":25.3},{"n":"스위퍼","v":127,"u":19.1},{"n":"투심","v":143,"u":18.6}]},{"id":"a0380","name":"남한식","club":"c10","isP":true,"hand":"R","order":175,"role":"RP","cl":false,"arm":"over","velo":151,"stuff":85,"control":83,"stamina":46,"arsenal":[{"n":"포심","v":151,"u":51.3},{"n":"슬라이더","v":137,"u":43.9},{"n":"커브","v":122,"u":4.8}]},{"id":"a0381","name":"김우진","club":"c10","isP":true,"hand":"R","order":176,"role":"RP","cl":false,"arm":"over","velo":150,"stuff":88,"control":83,"stamina":48,"arsenal":[{"n":"포심","v":150,"u":63.3},{"n":"슬라이더","v":136,"u":25.3},{"n":"포크","v":137,"u":11.4}]},{"id":"a0382","name":"안서결","club":"c10","isP":true,"hand":"R","order":177,"role":"RP","cl":false,"arm":"over","velo":142,"stuff":80,"control":80,"stamina":47,"arsenal":[{"n":"포심","v":142,"u":53.5},{"n":"슬라이더","v":127,"u":41.1},{"n":"커브","v":114,"u":5.4}]},{"id":"a0383","name":"정동찬","club":"c10","isP":true,"hand":"R","order":178,"role":"SP","cl":false,"arm":"over","velo":139,"stuff":86,"control":79,"stamina":82,"arsenal":[{"n":"MS투심","v":139,"u":48.5},{"n":"커터","v":135,"u":27.5},{"n":"MS스위퍼","v":123,"u":12.1},{"n":"포크","v":133,"u":11.9}]},{"id":"a0384","name":"나병욱","club":"c10","isP":true,"hand":"R","order":179,"role":"RP","cl":false,"arm":"over","velo":145,"stuff":60,"control":63,"stamina":52,"arsenal":[{"n":"포심","v":145,"u":67.9},{"n":"슬라이더","v":130,"u":21.4},{"n":"포크","v":128,"u":10.7}]},{"id":"a0385","name":"송광후","club":"c10","isP":false,"hand":"R","order":180,"pos":"C","contact":48,"power":42},{"id":"a0386","name":"안원욱","club":"c10","isP":false,"hand":"R","order":181,"pos":"C","contact":49,"power":66},{"id":"a0387","name":"김원혁","club":"c10","isP":false,"hand":"R","order":182,"pos":"C","contact":39,"power":41},{"id":"a0388","name":"이지성","club":"c10","isP":false,"hand":"R","order":183,"pos":"DH","contact":58,"power":51},{"id":"a0389","name":"이병수","club":"c10","isP":false,"hand":"R","order":184,"pos":"DH","contact":55,"power":50},{"id":"a0390","name":"황하성","club":"c10","isP":false,"hand":"R","order":185,"pos":"1B","contact":57,"power":51},{"id":"a0391","name":"그바드","club":"c10","isP":false,"hand":"S","order":186,"foreign":true,"pos":"1B","contact":64,"power":65},{"id":"a0392","name":"손도호","club":"c10","isP":false,"hand":"R","order":187,"pos":"3B","contact":58,"power":41},{"id":"a0393","name":"김영식","club":"c10","isP":false,"hand":"R","order":188,"pos":"DH","contact":55,"power":47},{"id":"a0394","name":"박경하","club":"c10","isP":false,"hand":"L","order":189,"pos":"2B","contact":48,"power":48},{"id":"a0395","name":"허시수","club":"c10","isP":false,"hand":"L","order":190,"pos":"3B","contact":60,"power":55},{"id":"a0396","name":"이인성","club":"c10","isP":false,"hand":"R","order":191,"pos":"SS","contact":62,"power":42,"speed":77},{"id":"a0397","name":"서봉웅","club":"c10","isP":false,"hand":"L","order":192,"pos":"RF","contact":47,"power":38},{"id":"a0398","name":"구석근","club":"c10","isP":false,"hand":"L","order":193,"pos":"LF","contact":75,"power":41},{"id":"a0399","name":"백태표","club":"c10","isP":false,"hand":"L","order":194,"pos":"DH","contact":60,"power":53},{"id":"a0400","name":"이규후","club":"c10","isP":false,"hand":"L","order":195,"pos":"CF","contact":56,"power":48},{"id":"a0401","name":"이승율","club":"c10","isP":false,"hand":"R","order":196,"pos":"DH","contact":56,"power":53},{"id":"a0402","name":"강범태","club":"c10","isP":false,"hand":"L","order":197,"pos":"DH","contact":56,"power":51},{"id":"a0403","name":"김도민","club":"c10","isP":false,"hand":"L","order":198,"pos":"LF","contact":72,"power":34},{"id":"a0404","name":"최명웅","club":"c10","isP":false,"hand":"R","order":199,"pos":"2B","contact":64,"power":68},{"id":"a0405","name":"코토건","club":"c10","isP":false,"hand":"R","order":200,"foreign":true,"pos":"RF","contact":62,"power":57},{"id":"a0406","name":"우은태","club":"c10","isP":true,"hand":"R","order":201,"role":"RP","cl":false,"arm":"over","velo":154,"stuff":78,"control":77,"stamina":42,"arsenal":[{"n":"포심","v":154,"u":0.0},{"n":"슬라이더","v":143,"u":0.0},{"n":"커브","v":129,"u":0.0}]},{"id":"a0407","name":"정인형","club":"c10","isP":true,"hand":"R","order":202,"role":"RP","cl":false,"arm":"over","velo":148,"stuff":72,"control":68,"stamina":46,"arsenal":[{"n":"포심","v":148,"u":60.5},{"n":"슬라이더","v":137,"u":28.4},{"n":"포크","v":135,"u":11.1}]},{"id":"a0408","name":"이희후","club":"c10","isP":true,"hand":"R","order":203,"role":"RP","cl":false,"arm":"over","velo":147,"stuff":70,"control":66,"stamina":44,"arsenal":[{"n":"포심","v":147,"u":49.7},{"n":"슬라이더","v":133,"u":34.0},{"n":"체인지업","v":129,"u":16.3}]},{"id":"a0409","name":"파건","club":"c10","isP":true,"hand":"R","order":204,"foreign":true,"role":"RP","cl":false,"arm":"over","velo":146,"stuff":65,"control":65,"stamina":42,"arsenal":[{"n":"포심","v":146,"u":45.1},{"n":"포크","v":132,"u":36.2},{"n":"슬라이더","v":135,"u":18.7}]}]}</script>
+<script>
+/* 선수 키우기 core — 시드 고정 난수 (DOM·실명 참조 없음)
+   같은 시드면 같은 결과. state()/fromState()로 저장·복원한다. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CareerCore = root.CareerCore || {}; root.CareerCore.rng = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // 문자열·숫자 시드 → 32비트 정수 (FNV-1a + 섞기)
+  function hashSeed(seed) {
+    var s = String(seed), h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+    return h >>> 0;
+  }
+
+  function fromState(state) {
+    if (!state || typeof state.s !== 'number' || !Number.isFinite(state.s)) throw new TypeError('rng state');
+    var a = state.s >>> 0;
+    var spare = null;
+    function next() { // mulberry32
+      a = (a + 0x6d2b79f5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    var api = {
+      next: next,
+      // lo~hi 정수(양끝 포함)
+      int: function (lo, hi) {
+        lo = Math.ceil(lo); hi = Math.floor(hi);
+        if (!(hi >= lo)) throw new RangeError('int range');
+        return lo + Math.floor(next() * (hi - lo + 1));
+      },
+      chance: function (p) { return next() < p; },
+      pick: function (arr) {
+        if (!arr || !arr.length) throw new RangeError('pick empty');
+        return arr[Math.floor(next() * arr.length)];
+      },
+      // weights: 숫자 배열 → 인덱스
+      weighted: function (weights) {
+        var sum = 0, i;
+        for (i = 0; i < weights.length; i++) if (weights[i] > 0) sum += weights[i];
+        if (!(sum > 0)) throw new RangeError('weights');
+        var r = next() * sum;
+        for (i = 0; i < weights.length; i++) {
+          if (weights[i] > 0) { r -= weights[i]; if (r < 0) return i; }
+        }
+        for (i = weights.length - 1; i >= 0; i--) if (weights[i] > 0) return i;
+        return 0;
+      },
+      normal: function (mean, sd) { // Box-Muller
+        var z;
+        if (spare !== null) { z = spare; spare = null; }
+        else {
+          var u = 0, v = 0;
+          while (u === 0) u = next();
+          v = next();
+          var m = Math.sqrt(-2 * Math.log(u));
+          z = m * Math.cos(2 * Math.PI * v);
+          spare = m * Math.sin(2 * Math.PI * v);
+        }
+        return (mean || 0) + (sd === undefined ? 1 : sd) * z;
+      },
+      poisson: function (lambda) {
+        if (!(lambda > 0)) return 0;
+        var L = Math.exp(-lambda), k = 0, p = 1;
+        do { k++; p *= next(); } while (p > L && k < 1000);
+        return k - 1;
+      },
+      shuffle: function (arr) {
+        var a2 = arr.slice();
+        for (var i = a2.length - 1; i > 0; i--) {
+          var j = Math.floor(next() * (i + 1)), t = a2[i]; a2[i] = a2[j]; a2[j] = t;
+        }
+        return a2;
+      },
+      // 같은 시드에서 갈라진 독립 흐름(예: 'league', 'events')
+      fork: function (label) { return fromState({ s: hashSeed(a + ':' + label) }); },
+      state: function () { return { s: a >>> 0 }; }
+    };
+    return api;
+  }
+
+  function createRng(seed) { return fromState({ s: hashSeed(seed === undefined ? 0 : seed) }); }
+
+  return { createRng: createRng, fromState: fromState, hashSeed: hashSeed };
+});
+</script>
+<script>
+/* 선수 키우기 core — 선수 생성 (DOM·실명 참조 없음)
+   모든 숫자는 tuning(career/data/tuning.json)에서 받는다. rng는 rng.js의 객체. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CareerCore = root.CareerCore || {}; root.CareerCore.create = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // 구속 가중치: 평균 이하 반정규(σLow), 평균~midMax 정규(σMid), 그 위는 midMax 값에서 지수 감소
+  function veloWeight(v, t) {
+    if (v <= t.mean) return Math.exp(-Math.pow(v - t.mean, 2) / (2 * t.sigmaLow * t.sigmaLow));
+    if (v <= t.midMax) return Math.exp(-Math.pow(v - t.mean, 2) / (2 * t.sigmaMid * t.sigmaMid));
+    return Math.exp(-Math.pow(t.midMax - t.mean, 2) / (2 * t.sigmaMid * t.sigmaMid)) * Math.exp(-t.decay * (v - t.midMax));
+  }
+
+  // [{v, p}] p는 퍼센트(합 100)
+  function veloTable(tuning) {
+    var t = tuning.velo, rows = [], sum = 0, v;
+    for (v = t.min; v <= t.max; v++) { var w = veloWeight(v, t); rows.push({ v: v, w: w }); sum += w; }
+    return rows.map(function (r) { return { v: r.v, p: r.w / sum * 100 }; });
+  }
+
+  function rollVelo(rng, tuning, table) {
+    var tab = table || veloTable(tuning);
+    return tab[rng.weighted(tab.map(function (r) { return r.p; }))].v;
+  }
+
+  // 투수: 제구+구위 = sum, 각 statMin~statMax
+  function rollPitcherStats(rng, tuning) {
+    var c = tuning.pitcher;
+    var lo = Math.max(c.statMin, c.sum - c.statMax), hi = Math.min(c.statMax, c.sum - c.statMin);
+    var control = rng.int(lo, hi);
+    return { control: control, stuff: c.sum - control, velo: rollVelo(rng, tuning) };
+  }
+
+  // 타자: 컨택+파워+주력 = sum, 컨택+파워 ≤ contactPowerMax, 각 statMin~statMax
+  function rollBatterStats(rng, tuning) {
+    var c = tuning.batter;
+    var cpLo = Math.max(2 * c.statMin, c.sum - c.statMax);
+    var cpHi = Math.min(c.contactPowerMax, 2 * c.statMax, c.sum - c.statMin);
+    var cp = rng.int(cpLo, cpHi);
+    var contact = rng.int(Math.max(c.statMin, cp - c.statMax), Math.min(c.statMax, cp - c.statMin));
+    return { contact: contact, power: cp - contact, speed: c.sum - cp };
+  }
+
+  function typeIds(role, tuning) { return tuning.types[role].map(function (x) { return x.id; }); }
+
+  // 배분으로 추천 유형 판정
+  function recommendType(role, stats, tuning) {
+    if (role === 'P') {
+      var r = tuning.recommend.P;
+      if (stats.velo >= r.powerVelo || stats.stuff - stats.control >= r.powerStuffGap) return 'power';
+      if (stats.control - stats.stuff >= r.controlGap) return 'control';
+      return 'breaking';
+    }
+    var b = tuning.recommend.B;
+    if (stats.speed >= b.speedMin) return 'speed';
+    return stats.contact >= stats.power ? 'contact' : 'slugger';
+  }
+
+  // 종합(오버롤): 투수 (제구+구위)/2, 타자 (컨택+파워+0.4×주력)/2
+  function overall(player, tuning) {
+    var w = tuning.overall[player.role], s = player.stats, sum = 0;
+    for (var k in w) if (Object.prototype.hasOwnProperty.call(w, k)) sum += (s[k] || 0) * w[k];
+    return Math.round(sum);
+  }
+
+  // opts: { role: 'P'|'B', teamIds: [...], type?: 유형 id }
+  function createPlayer(rng, tuning, opts) {
+    opts = opts || {};
+    var role = opts.role;
+    if (role !== 'P' && role !== 'B') throw new TypeError('role must be P or B');
+    var teamIds = opts.teamIds || [];
+    if (!teamIds.length) throw new TypeError('teamIds required');
+    var stats = role === 'P' ? rollPitcherStats(rng, tuning) : rollBatterStats(rng, tuning);
+    var rec = recommendType(role, stats, tuning);
+    var p = {
+      v: 1,
+      role: role,
+      age: tuning.start.age,
+      stats: stats,
+      recommendedType: rec,
+      type: rec,
+      typeFixed: false,
+      teamId: rng.pick(teamIds),
+      skills: []
+    };
+    if (opts.type !== undefined) chooseType(p, opts.type, tuning);
+    return p;
+  }
+
+  // 성장 방향은 시작할 때 한 번만 확정한다
+  function chooseType(player, type, tuning) {
+    if (player.typeFixed) throw new Error('type already fixed');
+    if (typeIds(player.role, tuning).indexOf(type) < 0) throw new RangeError('unknown type: ' + type);
+    player.type = type;
+    player.typeFixed = true;
+    return player;
+  }
+
+  return {
+    veloWeight: veloWeight, veloTable: veloTable, rollVelo: rollVelo,
+    rollPitcherStats: rollPitcherStats, rollBatterStats: rollBatterStats,
+    recommendType: recommendType, typeIds: typeIds, overall: overall,
+    createPlayer: createPlayer, chooseType: chooseType
+  };
+});
+</script>
+<script>
+/* 선수 키우기 core — 성장 (DOM·실명 참조 없음)
+   시즌 중 소폭 성장(훈련) + 시즌 끝 결산 성장. 나이 곡선·유형 가중치는 tuning.growth. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CareerCore = root.CareerCore || {}; root.CareerCore.growth = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+
+  // 나이별 기본 성장 점수(시즌 끝)
+  function ageBase(age, tuning) {
+    var curve = tuning.growth.ageCurve;
+    for (var i = 0; i < curve.length; i++) if (age <= curve[i].maxAge) return curve[i].base;
+    return curve[curve.length - 1].base;
+  }
+
+  function capStat(key, value, tuning) {
+    if (key === 'velo') return clamp(Math.round(value), tuning.velo.floor, tuning.velo.cap);
+    return clamp(Math.round(value), tuning.statCap.min, tuning.statCap.max);
+  }
+
+  // 점수(양수=성장, 음수=하락)를 유형 가중치로 능력치에 나눠 준다. 정수 반올림은 확률 반올림.
+  function distribute(rng, player, points, tuning) {
+    var g = tuning.growth;
+    var w = g.weights[player.role][player.type];
+    if (!w) throw new RangeError('no weights for ' + player.role + '/' + player.type);
+    var delta = {}, k;
+    for (k in w) {
+      if (!Object.prototype.hasOwnProperty.call(w, k)) continue;
+      var share = points * w[k];
+      if (points < 0 && g.declineBias[k]) share *= g.declineBias[k];
+      if (k === 'velo') share *= g.veloPerPoint;
+      var whole = Math.trunc(share), frac = Math.abs(share - whole);
+      delta[k] = whole + (rng.next() < frac ? Math.sign(share) : 0);
+    }
+    return delta;
+  }
+
+  function applyDelta(player, delta, tuning) {
+    var stats = Object.assign({}, player.stats), applied = {};
+    for (var k in delta) {
+      if (!Object.prototype.hasOwnProperty.call(delta, k) || !(k in stats)) continue;
+      var before = stats[k];
+      stats[k] = capStat(k, before + delta[k], tuning);
+      applied[k] = stats[k] - before;
+    }
+    return { player: Object.assign({}, player, { stats: stats }), applied: applied };
+  }
+
+  // 시즌 끝 결산 성장. perf: 0~1 (시즌 성적 평가, 없으면 0.5). 나이는 1 증가.
+  function seasonEnd(rng, player, tuning, perf) {
+    var g = tuning.growth;
+    var p = typeof perf === 'number' && Number.isFinite(perf) ? clamp(perf, 0, 1) : 0.5;
+    var points = ageBase(player.age, tuning) + rng.normal(0, g.seasonSd) + (p - 0.5) * 2 * g.perfBonusMax;
+    var res = applyDelta(player, distribute(rng, player, points, tuning), tuning);
+    res.player.age = player.age + 1;
+    res.points = points;
+    return res;
+  }
+
+  // 시즌 중 훈련: 낮은 확률로 유형 가중치에 맞는 능력치 +1 (나이 제한)
+  function trainingTick(rng, player, tuning) {
+    var t = tuning.growth.training;
+    if (player.age > t.maxAge || !rng.chance(t.chance)) return { player: player, applied: {} };
+    var w = tuning.growth.weights[player.role][player.type];
+    var keys = Object.keys(w);
+    var key = keys[rng.weighted(keys.map(function (k) { return w[k]; }))];
+    var d = {}; d[key] = 1;
+    return applyDelta(player, d, tuning);
+  }
+
+  // 일시 능력 하락(부상 등)을 반영한 경기용 능력치. 저장 능력치는 바꾸지 않는다.
+  function effectiveStats(player, tuning, drop) {
+    var s = Object.assign({}, player.stats);
+    var d = Math.max(0, drop || 0);
+    if (!d) return s;
+    for (var k in s) if (Object.prototype.hasOwnProperty.call(s, k) && k !== 'velo') s[k] = capStat(k, s[k] - d, tuning);
+    if ('velo' in s) s.velo = capStat('velo', s.velo - Math.round(d / 2), tuning);
+    return s;
+  }
+
+  return {
+    ageBase: ageBase, capStat: capStat, distribute: distribute, applyDelta: applyDelta,
+    seasonEnd: seasonEnd, trainingTick: trainingTick, effectiveStats: effectiveStats
+  };
+});
+</script>
+<script>
+/* 선수 키우기 core — 리그 일정·순위표·빠른 시뮬·가을야구 (DOM·실명 참조 없음)
+   구단은 어댑터가 준 id로만 다룬다. 가을야구 형식은 기존 가을야구 모드(assets/postseason.js)의
+   PS_FMT·psBuild·psRecord 규칙을 화면 없이 옮긴 것이다. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CareerCore = root.CareerCore || {}; root.CareerCore.league = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  /* ---------- 일정 ---------- */
+  // 원형 라운드로빈. 하루에 모든 팀이 한 경기씩. games = (팀 수-1)의 배수면 상대별 경기 수가 같다.
+  // 반환: [[{home, away}, ...], ...] (날짜별)
+  function makeSchedule(rng, teamIds, games) {
+    var ids = teamIds.slice();
+    if (ids.length < 2) throw new RangeError('need 2+ teams');
+    var bye = null;
+    if (ids.length % 2) { bye = {}; ids.push(bye); }
+    var n = ids.length, rounds = n - 1, cycles = Math.ceil(games / rounds), days = [];
+    for (var c = 0; c < cycles; c++) {
+      var order = ids.slice(), cycleDays = [];
+      for (var r = 0; r < rounds; r++) {
+        var day = [];
+        for (var i = 0; i < n / 2; i++) {
+          var a = order[i], b = order[n - 1 - i];
+          if (a === bye || b === bye) continue;
+          var flip = (r + i + c) % 2 === 1;
+          day.push(flip ? { home: b, away: a } : { home: a, away: b });
+        }
+        cycleDays.push(day);
+        order.splice(1, 0, order.pop()); // 첫 팀 고정 회전
+      }
+      days = days.concat(rng ? rng.shuffle(cycleDays) : cycleDays);
+    }
+    // 홀수 팀이면 경기 수가 팀마다 games를 넘지 않게 자른다
+    var count = {};
+    teamIds.forEach(function (t) { count[t] = 0; });
+    return days.map(function (day) {
+      return day.filter(function (g) {
+        if (count[g.home] >= games || count[g.away] >= games) return false;
+        count[g.home]++; count[g.away]++;
+        return true;
+      });
+    }).filter(function (day) { return day.length; });
+  }
+
+  /* ---------- 순위표 ---------- */
+  // 승률 = 승/(승+패) (무승부 제외), 경기차 = ((1위 승-팀 승)+(팀 패-1위 패))/2
+  function winPct(w, l) { return w + l > 0 ? w / (w + l) : 0; }
+  function gamesBehind(top, row) { return ((top.w - row.w) + (row.l - top.l)) / 2; }
+
+  // results: [{home, away, hs, as}] → [{rank, team, g, w, d, l, pct, gb}]
+  function standings(teamIds, results) {
+    var map = {};
+    teamIds.forEach(function (t) { map[t] = { team: t, g: 0, w: 0, d: 0, l: 0 }; });
+    (results || []).forEach(function (r) {
+      var h = map[r.home], a = map[r.away];
+      if (!h || !a) return;
+      h.g++; a.g++;
+      if (r.hs > r.as) { h.w++; a.l++; } else if (r.as > r.hs) { a.w++; h.l++; } else { h.d++; a.d++; }
+    });
+    var rows = teamIds.map(function (t) { var x = map[t]; x.pct = winPct(x.w, x.l); return x; });
+    rows.sort(function (x, y) { return (y.pct - x.pct) || (y.w - x.w) || (x.l - y.l); });
+    var top = rows[0];
+    rows.forEach(function (x, i) {
+      x.gb = gamesBehind(top, x);
+      x.rank = i > 0 && x.pct === rows[i - 1].pct ? rows[i - 1].rank : i + 1;
+    });
+    return rows;
+  }
+
+  /* ---------- 빠른 시뮬(내 선수가 없는 경기) ---------- */
+  // strength: { bat, pit } (어댑터가 팀 전력으로 계산해 넘김). 포아송 득점, 연장 후 동점이면 무승부.
+  function quickSim(rng, home, away, tuning, opts) {
+    var s = tuning.sim, inn = (opts && opts.innings) || 9, N = inn / 9;
+    function lam(bat, pit, isHome) {
+      return Math.max(s.minLambda, s.baseRuns * N * Math.pow(bat / s.pivot, s.batExp) *
+        Math.pow(s.pivot / (pit || s.pivot), s.pitExp) * (isHome ? s.homeAdv : 1));
+    }
+    var la = lam(away.bat, home.pit, false), lh = lam(home.bat, away.pit, true);
+    var as = rng.poisson(la), hs = rng.poisson(lh), xi = 0;
+    while (as === hs && xi < s.extraInnings) {
+      xi++;
+      var mul = xi >= s.extraInnings ? s.tieBreakMul : 1;
+      as += rng.poisson(la / 9 * mul); hs += rng.poisson(lh / 9 * mul);
+    }
+    return { hs: hs, as: as, innings: inn + xi };
+  }
+
+  /* ---------- 출장 기회 ---------- */
+  // 감독 신뢰·종합 능력치로 선발 출장 확률
+  function startChance(ovr, managerTrust, chanceMod, tuning) {
+    var p = tuning.playing;
+    var x = p.base + p.perOvr * (ovr - p.ovrPivot) + p.perTrust * (managerTrust - p.trustPivot) + (chanceMod || 0) / 100;
+    return Math.max(p.min, Math.min(p.max, x));
+  }
+
+  /* ---------- 가을야구 ---------- */
+  // 와일드카드: 4위가 1승 안고 시작(최대 2경기) / 준PO·PO: 5판 3선승 / KS: 7판 4선승
+  var PS_FORMAT = {
+    WC: { need: { hi: 1, lo: 2, max: 2 }, home: function () { return true; } },
+    SPO: { need: { hi: 3, lo: 3, max: 5 }, home: function (n) { return [1, 2, 5].indexOf(n) >= 0; } },
+    PO: { need: { hi: 3, lo: 3, max: 5 }, home: function (n) { return [1, 2, 5].indexOf(n) >= 0; } },
+    KS: { need: { hi: 4, lo: 4, max: 7 }, home: function (n) { return [1, 2, 6, 7].indexOf(n) >= 0; } }
+  };
+  var PS_STAGES = ['WC', 'SPO', 'PO', 'KS'];
+
+  // seeds: 1위부터 순서대로 팀 id (2~5팀)
+  function postseasonBuild(seeds) {
+    var n = seeds.length;
+    if (n < 2 || n > 5) throw new RangeError('postseason needs 2~5 teams');
+    var ks = n >= 5 ? ['WC', 'SPO', 'PO', 'KS'] : n === 4 ? ['SPO', 'PO', 'KS'] : n === 3 ? ['PO', 'KS'] : ['KS'];
+    var hiSeed = { WC: 3, SPO: 2, PO: 1, KS: 0 };
+    var firstLo = { WC: 4, SPO: 3, PO: 2, KS: 1 };
+    return {
+      seeds: seeds.slice(),
+      series: ks.map(function (k, j) {
+        return { k: k, hi: hiSeed[k], lo: j === 0 ? firstLo[k] : null, w: [0, 0], games: [], done: false, winner: null };
+      }),
+      champ: null
+    };
+  }
+
+  function postseasonCurrent(ps) {
+    for (var i = 0; i < ps.series.length; i++) if (!ps.series[i].done) return ps.series[i];
+    return null;
+  }
+
+  // 다음 경기: { k, n(차전), home, away } (팀 id). 끝났으면 null
+  function postseasonNext(ps) {
+    var s = postseasonCurrent(ps);
+    if (!s || s.lo == null) return null;
+    var n = s.games.length + 1, hiHome = PS_FORMAT[s.k].home(n);
+    var hi = ps.seeds[s.hi], lo = ps.seeds[s.lo];
+    return { k: s.k, n: n, home: hiHome ? hi : lo, away: hiHome ? lo : hi };
+  }
+
+  // result: { hs, as } (다음 경기 기준 홈·원정 점수). 무승부는 상위 시드 승으로 친다(기존 규칙).
+  function postseasonRecord(ps, result) {
+    var g = postseasonNext(ps);
+    if (!g) throw new Error('postseason finished');
+    var s = postseasonCurrent(ps), need = PS_FORMAT[s.k].need;
+    var hiId = ps.seeds[s.hi];
+    var winnerId = result.hs > result.as ? g.home : result.as > result.hs ? g.away : hiId;
+    s.games.push({ n: g.n, home: g.home, away: g.away, hs: result.hs, as: result.as });
+    s.w[winnerId === hiId ? 0 : 1]++;
+    if (s.w[0] >= need.hi || s.w[1] >= need.lo || s.games.length >= need.max) {
+      s.done = true;
+      s.winner = (s.w[0] >= need.hi || (s.games.length >= need.max && s.w[0] >= s.w[1])) ? s.hi : s.lo;
+      var j = ps.series.indexOf(s), nx = ps.series[j + 1];
+      if (nx) nx.lo = s.winner;
+      else ps.champ = ps.seeds[s.winner];
+    }
+    return ps;
+  }
+
+  // 남은 가을야구를 simFn(home, away) → {hs, as}로 끝까지 진행
+  function postseasonRun(ps, simFn) {
+    var guard = 0, g;
+    while ((g = postseasonNext(ps)) && guard++ < 40) postseasonRecord(ps, simFn(g.home, g.away, g));
+    return ps;
+  }
+
+  return {
+    makeSchedule: makeSchedule, standings: standings, winPct: winPct, gamesBehind: gamesBehind,
+    quickSim: quickSim, startChance: startChance,
+    PS_FORMAT: PS_FORMAT, PS_STAGES: PS_STAGES,
+    postseasonBuild: postseasonBuild, postseasonCurrent: postseasonCurrent,
+    postseasonNext: postseasonNext, postseasonRecord: postseasonRecord, postseasonRun: postseasonRun
+  };
+});
+</script>
+<script>
+/* 선수 키우기 core — 이벤트 (DOM·실명 참조 없음)
+   상태값: 인지도(fame), 구단 신뢰도(clubTrust), 감독 신뢰도(managerTrust), 여론(opinion) 0~100.
+   이벤트 표는 career/data/events.json(데이터). 확정 이벤트는 결과가 정해져 있고,
+   플레이 이벤트는 어댑터의 playMoment로 한 상황을 직접 플레이한 뒤 결과 키로 효과를 고른다. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CareerCore = root.CareerCore || {}; root.CareerCore.events = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var STATUS_KEYS = ['fame', 'clubTrust', 'managerTrust', 'opinion'];
+  var PHASES = ['regular', 'WC', 'SPO', 'PO', 'KS'];
+  var EFFECT_KEYS = STATUS_KEYS.concat(['chance', 'injury', 'suspend']);
+  var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+
+  function initialStatus(tuning) {
+    var s = { chanceMod: 0, injury: null, suspend: 0 }, init = tuning.events.statusInit;
+    STATUS_KEYS.forEach(function (k) { s[k] = init[k]; });
+    return s;
+  }
+
+  // 시즌·단계별 이벤트 발생 위치. 반환: 0~1 사이 오름차순 배열(길이 = 발생 횟수).
+  // 호출 측이 floor(at × 경기 수)로 경기에 대응시킨다.
+  function planEvents(rng, tuning, phase) {
+    if (PHASES.indexOf(phase) < 0) throw new RangeError('phase');
+    var r = phase === 'regular' ? tuning.events.regular : tuning.events.post;
+    var n = rng.int(r.min, r.max), out = [];
+    for (var i = 0; i < n; i++) out.push(rng.next());
+    return out.sort(function (a, b) { return a - b; });
+  }
+
+  // ctx: { phase, role, age, status }
+  function eligible(ev, ctx) {
+    if (ev.phases && ev.phases.indexOf(ctx.phase) < 0) return false;
+    var w = ev.when || {};
+    if (w.role && w.role !== ctx.role) return false;
+    if (typeof w.minAge === 'number' && ctx.age < w.minAge) return false;
+    if (typeof w.maxAge === 'number' && ctx.age > w.maxAge) return false;
+    if (w.notInjured && ctx.status && ctx.status.injury) return false;
+    if (w.status) {
+      for (var k in w.status) {
+        if (!has(w.status, k)) continue;
+        var cond = w.status[k], v = ctx.status ? ctx.status[k] : undefined;
+        if (typeof cond.min === 'number' && !(v >= cond.min)) return false;
+        if (typeof cond.max === 'number' && !(v <= cond.max)) return false;
+      }
+    }
+    return true;
+  }
+
+  function pickEvent(rng, table, ctx) {
+    var list = table.events.filter(function (ev) { return eligible(ev, ctx); });
+    if (!list.length) return null;
+    return list[rng.weighted(list.map(function (ev) { return ev.weight || 1; }))];
+  }
+
+  function rangeValue(rng, v) { return Array.isArray(v) ? rng.int(v[0], v[1]) : v; }
+
+  // 효과 적용 → { status(새 객체), log }
+  function applyEffects(rng, status, effects, tuning) {
+    var s = Object.assign({}, status), lim = tuning.events.status, cm = tuning.events.chanceMod, log = {};
+    effects = effects || {};
+    STATUS_KEYS.forEach(function (k) {
+      if (!has(effects, k)) return;
+      var d = rangeValue(rng, effects[k]);
+      var before = s[k];
+      s[k] = Math.max(lim.min, Math.min(lim.max, before + d));
+      log[k] = s[k] - before;
+    });
+    if (has(effects, 'chance')) {
+      var c = rangeValue(rng, effects.chance);
+      s.chanceMod = Math.max(cm.min, Math.min(cm.max, (s.chanceMod || 0) + c));
+      log.chance = c;
+    }
+    if (effects.injury) {
+      var games = rangeValue(rng, effects.injury.games), drop = rangeValue(rng, effects.injury.drop || 0);
+      var cur = s.injury || { games: 0, drop: 0 };
+      s.injury = { games: Math.max(cur.games, games), drop: Math.max(cur.drop, drop) };
+      log.injury = { games: games, drop: drop };
+    }
+    if (effects.suspend) {
+      var sg = rangeValue(rng, effects.suspend.games);
+      s.suspend = (s.suspend || 0) + sg;
+      log.suspend = sg;
+    }
+    return { status: s, log: log };
+  }
+
+  // 이벤트 해결. 플레이 이벤트는 outcome(어댑터 playMoment 결과 키)을 넘긴다.
+  function resolveEvent(rng, ev, status, tuning, outcome) {
+    var effects, key = null;
+    if (ev.kind === 'fixed') effects = ev.effects;
+    else {
+      key = outcome && has(ev.outcomes, outcome) ? outcome : ev.defaultOutcome;
+      effects = ev.outcomes[key];
+    }
+    var r = applyEffects(rng, status, effects, tuning);
+    r.event = ev.id;
+    r.outcome = key;
+    return r;
+  }
+
+  // 경기 하나가 지날 때 결장 경기 수를 줄인다
+  function tickGame(status) {
+    var s = Object.assign({}, status);
+    if (s.suspend > 0) s.suspend--;
+    if (s.injury) { s.injury = s.injury.games > 1 ? { games: s.injury.games - 1, drop: s.injury.drop } : null; }
+    return s;
+  }
+
+  function unavailable(status) { return !!(status.suspend > 0 || (status.injury && status.injury.games > 0)); }
+
+  // 이벤트 표 검사(잘못된 키·값을 빌드·검사 단계에서 잡는다)
+  function validateTable(table) {
+    var errors = [], ids = Object.create(null);
+    if (!table || !Array.isArray(table.events)) return ['events array missing'];
+    table.events.forEach(function (ev, i) {
+      var at = 'events[' + i + ']';
+      if (!ev || typeof ev.id !== 'string' || !/^[a-z0-9_]+$/.test(ev.id)) { errors.push(at + ': id'); return; }
+      if (ids[ev.id]) errors.push(at + ': duplicate id ' + ev.id);
+      ids[ev.id] = true;
+      if (ev.kind !== 'fixed' && ev.kind !== 'play') errors.push(ev.id + ': kind');
+      if (!Array.isArray(ev.phases) || !ev.phases.length || ev.phases.some(function (p) { return PHASES.indexOf(p) < 0; })) errors.push(ev.id + ': phases');
+      if (ev.when && ev.when.role && ev.when.role !== 'P' && ev.when.role !== 'B') errors.push(ev.id + ': role');
+      var checkEffects = function (eff, where) {
+        if (!eff || typeof eff !== 'object') { errors.push(where + ': effects'); return; }
+        Object.keys(eff).forEach(function (k) { if (EFFECT_KEYS.indexOf(k) < 0) errors.push(where + ': unknown effect ' + k); });
+      };
+      if (ev.kind === 'fixed') checkEffects(ev.effects, ev.id);
+      if (ev.kind === 'play') {
+        if (!ev.moment || typeof ev.moment.type !== 'string') errors.push(ev.id + ': moment');
+        if (!ev.outcomes || !has(ev.outcomes, ev.defaultOutcome)) errors.push(ev.id + ': defaultOutcome');
+        else Object.keys(ev.outcomes).forEach(function (k) { checkEffects(ev.outcomes[k], ev.id + '.' + k); });
+      }
+    });
+    return errors;
+  }
+
+  return {
+    STATUS_KEYS: STATUS_KEYS, PHASES: PHASES,
+    initialStatus: initialStatus, planEvents: planEvents, eligible: eligible, pickEvent: pickEvent,
+    applyEffects: applyEffects, resolveEvent: resolveEvent, tickGame: tickGame, unavailable: unavailable,
+    validateTable: validateTable
+  };
+});
+</script>
+<script>
+/* 선수 키우기 core — 시즌 결산·누적 기록실 (DOM·실명 참조 없음)
+   한 시즌 = 한 줄. 맨 앞 칸은 나이·종합·능력치, 그 뒤가 시즌 성적.
+   wRC+·WAR·ERA+처럼 리그 환경이 필요한 값은 어댑터(기존 기록실 계산 함수)가 넘긴다. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CareerCore = root.CareerCore || {}; root.CareerCore.records = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var HEAD = { P: ['season', 'age', 'ovr', 'control', 'stuff', 'velo'], B: ['season', 'age', 'ovr', 'contact', 'power', 'speed'] };
+  var STATS = {
+    B: ['g', 'pa', 'avg', 'hr', 'rbi', 'sb', 'ops', 'wrcPlus', 'war'],
+    P: ['g', 'ip', 'w', 'l', 'sv', 'era', 'so', 'whip', 'eraPlus', 'war']
+  };
+  var ADV = ['wrcPlus', 'war', 'eraPlus'];
+
+  function num(v) { return typeof v === 'number' && Number.isFinite(v) ? v : 0; }
+  function round(v, d) { var m = Math.pow(10, d); return Math.round(v * m) / m; }
+
+  function columns(role) { return HEAD[role].concat(STATS[role]); }
+
+  // 타자 누적 → 비율 (line: g, pa, ab, h, d2, d3, hr, rbi, sb, bb, hbp, sf)
+  function batterRates(line) {
+    var ab = num(line.ab), h = num(line.h), bb = num(line.bb), hbp = num(line.hbp), sf = num(line.sf);
+    var tb = h + num(line.d2) + 2 * num(line.d3) + 3 * num(line.hr);
+    var obpDen = ab + bb + hbp + sf;
+    var avg = ab ? h / ab : 0, obp = obpDen ? (h + bb + hbp) / obpDen : 0, slg = ab ? tb / ab : 0;
+    return { avg: round(avg, 3), obp: round(obp, 3), slg: round(slg, 3), ops: round(obp + slg, 3) };
+  }
+
+  // 투수 누적 → 비율 (line: g, outs, w, l, sv, er, so, bb, h). 이닝은 아웃카운트로 받는다.
+  function pitcherRates(line) {
+    var outs = num(line.outs), ip = outs / 3;
+    return {
+      ip: Math.floor(outs / 3) + (outs % 3) / 10, // 표기용 6.2 = 6⅔
+      era: ip ? round(num(line.er) * 9 / ip, 2) : null,
+      whip: ip ? round((num(line.bb) + num(line.h)) / ip, 2) : null
+    };
+  }
+
+  // 시즌 한 줄 만들기. player는 결산 직전(그 시즌 나이·능력치), ovr은 create.overall 값.
+  function seasonRow(season, player, ovr, line) {
+    line = line || {};
+    var role = player.role, s = player.stats, row = { season: season, age: player.age, ovr: ovr, role: role };
+    HEAD[role].slice(3).forEach(function (k) { row[k] = s[k]; });
+    if (role === 'B') {
+      var br = batterRates(line);
+      row.g = num(line.g); row.pa = num(line.pa); row.avg = br.avg; row.hr = num(line.hr);
+      row.rbi = num(line.rbi); row.sb = num(line.sb); row.ops = br.ops;
+    } else {
+      var pr = pitcherRates(line);
+      row.g = num(line.g); row.ip = pr.ip; row.w = num(line.w); row.l = num(line.l); row.sv = num(line.sv);
+      row.era = pr.era; row.so = num(line.so); row.whip = pr.whip;
+    }
+    ADV.forEach(function (k) {
+      if (STATS[role].indexOf(k) >= 0) row[k] = typeof line[k] === 'number' && Number.isFinite(line[k]) ? line[k] : null;
+    });
+    if (line.award) row.award = String(line.award).slice(0, 40);
+    return row;
+  }
+
+  // 기록실에 한 줄 추가(새 배열). 같은 시즌이 이미 있으면 바꾼다. 오래된 줄은 상한에서 자른다.
+  function appendSeason(records, row, tuning) {
+    var out = (records || []).filter(function (r) { return r.season !== row.season; });
+    out.push(row);
+    out.sort(function (a, b) { return a.season - b.season; });
+    var max = tuning.records.maxSeasons;
+    return out.length > max ? out.slice(out.length - max) : out;
+  }
+
+  return { columns: columns, batterRates: batterRates, pitcherRates: pitcherRates, seasonRow: seasonRow, appendSeason: appendSeason };
+});
+</script>
+<script>
+/* 선수 키우기 core — 기술 선택 (DOM·실명 참조 없음)
+   카탈로그(career/data/skills.json, 2단계에서 채움)의 항목:
+   { id, tooltip, effect, unique, fit: { role, types?, min?: {능력치: 값} }, label: { alias, real } }
+   잘 성장했을 때(종합 기준 이상 또는 시즌 수상) 맞는 기술 3개를 보여 주고 1개 고른다. 고유 기술은 1개만. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CareerCore = root.CareerCore || {}; root.CareerCore.skills = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  function canOffer(ovr, hasAward, tuning) { return ovr >= tuning.skills.minOverall || !!hasAward; }
+
+  function uniqueCount(player, catalog) {
+    var byId = indexById(catalog);
+    return (player.skills || []).filter(function (id) { return byId[id] && byId[id].unique; }).length;
+  }
+
+  function indexById(catalog) {
+    var m = Object.create(null);
+    (catalog || []).forEach(function (s) { if (s && typeof s.id === 'string') m[s.id] = s; });
+    return m;
+  }
+
+  function fits(skill, player) {
+    var f = skill.fit || {};
+    if (f.role && f.role !== player.role) return false;
+    if (Array.isArray(f.types) && f.types.length && f.types.indexOf(player.type) < 0) return false;
+    if (f.min) {
+      for (var k in f.min) {
+        if (Object.prototype.hasOwnProperty.call(f.min, k) && !((player.stats[k] || 0) >= f.min[k])) return false;
+      }
+    }
+    return true;
+  }
+
+  function eligibleSkills(catalog, player, tuning) {
+    var owned = player.skills || [], full = uniqueCount(player, catalog) >= tuning.skills.maxUnique;
+    return (catalog || []).filter(function (s) {
+      return owned.indexOf(s.id) < 0 && fits(s, player) && !(s.unique && full);
+    });
+  }
+
+  // 보여 줄 기술 id 목록(최대 offerCount)
+  function offerSkills(rng, catalog, player, tuning) {
+    return rng.shuffle(eligibleSkills(catalog, player, tuning)).slice(0, tuning.skills.offerCount).map(function (s) { return s.id; });
+  }
+
+  // 고른 기술 반영(새 player). 보여 준 목록 밖이거나 규칙 위반이면 오류.
+  function chooseSkill(catalog, player, offer, id, tuning) {
+    if ((offer || []).indexOf(id) < 0) throw new RangeError('skill not offered');
+    var ok = eligibleSkills(catalog, player, tuning).some(function (s) { return s.id === id; });
+    if (!ok) throw new RangeError('skill not eligible');
+    return Object.assign({}, player, { skills: (player.skills || []).concat([id]) });
+  }
+
+  return { canOffer: canOffer, fits: fits, eligibleSkills: eligibleSkills, offerSkills: offerSkills, chooseSkill: chooseSkill, uniqueCount: uniqueCount };
+});
+</script>
+<script>
+/* 선수 키우기 core — 저장값 직렬화·검증 (DOM·실명 참조 없음)
+   localStorage 등에서 읽은 값은 믿지 않는다: 크기·깊이·배열 길이·문자열 길이 상한,
+   __proto__/constructor/prototype 키 거부, 프로토타입 없는 객체(Object.create(null))로 다시 만든다. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CareerCore = root.CareerCore || {}; root.CareerCore.save = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var BAD_KEYS = ['__proto__', 'constructor', 'prototype'];
+  function isBadKey(k) { return BAD_KEYS.indexOf(k) >= 0; }
+
+  function byteLength(str) {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str).length;
+    return unescape(encodeURIComponent(str)).length;
+  }
+
+  // 값을 상한 안에서 깨끗하게 복사. 위반하면 throw.
+  function clean(value, lim, depth) {
+    if (depth > lim.maxDepth) throw new Error('too deep');
+    if (value === null || typeof value === 'boolean') return value;
+    if (typeof value === 'number') { if (!Number.isFinite(value)) throw new Error('bad number'); return value; }
+    if (typeof value === 'string') { if (value.length > lim.maxString) throw new Error('string too long'); return value; }
+    if (Array.isArray(value)) {
+      if (value.length > lim.maxArray) throw new Error('array too long');
+      return value.map(function (v) { return clean(v, lim, depth + 1); });
+    }
+    if (typeof value === 'object') {
+      var keys = Object.keys(value);
+      if (keys.length > lim.maxKeys) throw new Error('too many keys');
+      var out = Object.create(null);
+      keys.forEach(function (k) {
+        if (isBadKey(k)) throw new Error('forbidden key');
+        if (k.length > 64) throw new Error('key too long');
+        out[k] = clean(value[k], lim, depth + 1);
+      });
+      return out;
+    }
+    throw new Error('bad type');
+  }
+
+  // 저장 문자열 → { ok, value | error }
+  function parse(str, tuning) {
+    var lim = tuning.save;
+    try {
+      if (typeof str !== 'string') throw new Error('not a string');
+      if (byteLength(str) > lim.maxBytes) throw new Error('too large');
+      var raw = JSON.parse(str, function (k, v) { if (isBadKey(k)) throw new Error('forbidden key'); return v; });
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('not an object');
+      var value = clean(raw, lim, 0);
+      if (value.v !== 1) throw new Error('unsupported version');
+      return { ok: true, value: value };
+    } catch (e) {
+      return { ok: false, error: String(e && e.message || e) };
+    }
+  }
+
+  // 저장 객체 → 문자열. 같은 검사를 거쳐 상한을 넘으면 throw.
+  function serialize(obj, tuning) {
+    var value = clean(obj, tuning.save, 0);
+    var str = JSON.stringify(value);
+    if (byteLength(str) > tuning.save.maxBytes) throw new Error('too large');
+    return str;
+  }
+
+  return { parse: parse, serialize: serialize, clean: clean, BAD_KEYS: BAD_KEYS.slice() };
+});
+</script>
+<script>
+/* 선수 키우기 어댑터 — 가명 리그(alias)
+   career/data/alias-league.json(가상 10구단·가명 선수)과 skills.json(alias 라벨)을 core에 넘긴다.
+   화면 표시용 구단·선수 이름은 이 어댑터에서만 나온다. DOM을 쓰지 않는다.
+
+   만들기: CareerAdapters.alias.create({ league, skills, tuning, core, engine? })
+     league  : alias-league.json 객체
+     skills  : skills.json 객체(배포판 빌드에서는 label.real이 빠져 있다)
+     tuning  : tuning.json 객체
+     core    : { league: CareerCore.league } (브라우저에서는 생략하면 window.CareerCore 사용)
+     engine  : 선택. { simGame(home, away, ctx), playMoment(ctx) } — 3단계에서 경기 엔진을 연결하면 여기로 넘긴다.
+   ctx(simGame·playMoment 공통): { rng, player?, playerTeam?, playing?, moment?, event? } */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CareerAdapters = root.CareerAdapters || {}; root.CareerAdapters.alias = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var STORAGE_PREFIX = 'sig-alias:';
+  var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+
+  function fail(msg) { throw new TypeError('alias league: ' + msg); }
+
+  // 묶어 넣은 데이터라도 모양을 확인한다(가져온 값처럼 다룬다).
+  function validateLeague(league, teamCount) {
+    if (!league || typeof league !== 'object' || league.schema !== 'sig-alias-league') fail('schema');
+    if (!Array.isArray(league.clubs) || league.clubs.length !== teamCount) fail('clubs');
+    var ids = Object.create(null);
+    league.clubs.forEach(function (c) {
+      if (!c || typeof c.id !== 'string' || !/^c\d{2}$/.test(c.id) || ids[c.id]) fail('club id');
+      if (typeof c.name !== 'string' || typeof c.short !== 'string' || !/^#[0-9a-f]{6}$/i.test(String(c.color))) fail('club fields');
+      ids[c.id] = 0;
+    });
+    if (!Array.isArray(league.players) || !league.players.length) fail('players');
+    league.players.forEach(function (p) {
+      if (!p || typeof p.id !== 'string' || typeof p.name !== 'string' || !has(ids, p.club)) fail('player');
+      ids[p.club]++;
+    });
+    Object.keys(ids).forEach(function (k) { if (!ids[k]) fail('empty club ' + k); });
+  }
+
+  function mean(arr) { return arr.length ? arr.reduce(function (s, x) { return s + x; }, 0) / arr.length : 0; }
+
+  function create(opts) {
+    opts = opts || {};
+    var tuning = opts.tuning, league = opts.league, engine = opts.engine || null;
+    var core = opts.core || (typeof globalThis !== 'undefined' && globalThis.CareerCore) || {};
+    if (!tuning || !tuning.adapter || !tuning.sim) fail('tuning');
+    if (!core.league || typeof core.league.quickSim !== 'function') fail('core.league');
+    validateLeague(league, tuning.start.teamCount);
+    var A = tuning.adapter, W = tuning.overall;
+
+    var catalog = (opts.skills && Array.isArray(opts.skills.skills)) ? opts.skills.skills : [];
+    var skillById = Object.create(null);
+    catalog.forEach(function (s) { if (s && typeof s.id === 'string') skillById[s.id] = s; });
+
+    var clubs = league.clubs.map(function (c) { return { id: c.id, name: c.name, short: c.short, color: c.color }; });
+    var parkById = Object.create(null), rosterById = Object.create(null);
+    league.clubs.forEach(function (c) { parkById[c.id] = c.park || null; rosterById[c.id] = []; });
+    league.players.forEach(function (p) { rosterById[p.club].push(p); });
+
+    function batVal(p) {
+      return (p.contact || 0) * W.B.contact + (p.power || 0) * W.B.power + (typeof p.speed === 'number' ? p.speed : A.defaultSpeed) * W.B.speed;
+    }
+    function pitVal(p) { return (p.control || 0) * W.P.control + (p.stuff || 0) * W.P.stuff; }
+    function topMean(list, fn, n) { return mean(list.map(fn).sort(function (a, b) { return b - a; }).slice(0, n)); }
+
+    var raw = Object.create(null);
+    clubs.forEach(function (c) {
+      var r = rosterById[c.id];
+      var bats = r.filter(function (p) { return !p.isP; });
+      var sp = r.filter(function (p) { return p.isP && p.role === 'SP'; });
+      var rp = r.filter(function (p) { return p.isP && p.role !== 'SP'; });
+      if (!sp.length) sp = r.filter(function (p) { return p.isP; });
+      if (!rp.length) rp = sp;
+      raw[c.id] = {
+        bat: topMean(bats, batVal, A.lineup),
+        pit: A.starterWeight * topMean(sp, pitVal, A.rotation) + (1 - A.starterWeight) * topMean(rp, pitVal, A.bullpen)
+      };
+    });
+    var avgBat = mean(clubs.map(function (c) { return raw[c.id].bat; })) || 1;
+    var avgPit = mean(clubs.map(function (c) { return raw[c.id].pit; })) || 1;
+    var strengthById = Object.create(null);
+    clubs.forEach(function (c) {
+      strengthById[c.id] = { bat: tuning.sim.pivot * raw[c.id].bat / avgBat, pit: tuning.sim.pivot * raw[c.id].pit / avgPit };
+    });
+
+    function needClub(id) { if (!has(strengthById, id)) throw new RangeError('unknown team'); }
+
+    // 키우기 선수 능력치 + 고른 기술의 평균 환산 보정
+    function effectiveStats(player) {
+      var s = Object.assign(Object.create(null), player && player.stats);
+      ((player && player.skills) || []).forEach(function (id) {
+        var sk = skillById[id], mods = sk && sk.effect && sk.effect.mods;
+        if (!mods) return;
+        Object.keys(mods).forEach(function (k) { if (has(s, k)) s[k] = s[k] + mods[k]; });
+      });
+      return s;
+    }
+
+    // 키우기 선수가 뛰면 팀 전력에 반영(라인업 한 자리·투수진 비중만큼)
+    function strengthWith(teamId, ctx) {
+      needClub(teamId);
+      var base = strengthById[teamId], out = { bat: base.bat, pit: base.pit };
+      var pl = ctx && ctx.player;
+      if (pl && ctx.playerTeam === teamId && ctx.playing) {
+        var s = effectiveStats(pl);
+        if (pl.role === 'B') out.bat += (tuning.sim.pivot * batVal(s) / avgBat - base.bat) / A.lineup;
+        else out.pit += (tuning.sim.pivot * pitVal(s) / avgPit - base.pit) * A.starterWeight / A.rotation;
+      }
+      return out;
+    }
+
+    function momentOutcome(ctx) {
+      var ev = ctx && ctx.event, keys = ev && ev.outcomes ? Object.keys(ev.outcomes) : [];
+      if (!keys.length) return ev && ev.defaultOutcome;
+      var M = A.moment, s = effectiveStats(ctx.player);
+      var weights = keys.map(function (k) {
+        var o = has(M.outcomes, k) ? M.outcomes[k] : null;
+        if (!o) return M.defaultWeight;
+        var v = typeof s[o.stat] === 'number' ? s[o.stat] : (o.stat === 'speed' ? A.defaultSpeed : 50);
+        return Math.max(M.minWeight, o.base + o.per * (v - 50));
+      });
+      return keys[ctx.rng.weighted(weights)];
+    }
+
+    return {
+      id: 'alias',
+      storageKey: STORAGE_PREFIX + 'career',
+      storagePrefix: STORAGE_PREFIX,
+      teams: function () { return clubs.map(function (c) { return Object.assign({}, c); }); },
+      park: function (teamId) { needClub(teamId); var p = parkById[teamId]; return p ? JSON.parse(JSON.stringify(p)) : null; },
+      roster: function (teamId) { needClub(teamId); return rosterById[teamId].map(function (p) { return JSON.parse(JSON.stringify(p)); }); },
+      strength: function (teamId, ctx) { return strengthWith(teamId, ctx); },
+      simGame: function (home, away, ctx) {
+        if (engine && typeof engine.simGame === 'function') return engine.simGame(home, away, ctx);
+        return core.league.quickSim(ctx.rng, strengthWith(home, ctx), strengthWith(away, ctx), tuning, ctx && ctx.sim);
+      },
+      playMoment: function (ctx) {
+        if (engine && typeof engine.playMoment === 'function') return Promise.resolve(engine.playMoment(ctx));
+        return Promise.resolve(momentOutcome(ctx));
+      },
+      skillLabel: function (id) { var s = skillById[id]; return s && s.label && typeof s.label.alias === 'string' ? s.label.alias : String(id); },
+      skillTooltip: function (id) { var s = skillById[id]; return s && typeof s.tooltip === 'string' ? s.tooltip : ''; },
+      skillCatalog: function () { return catalog; },
+      effectiveStats: effectiveStats
+    };
+  }
+
+  return { create: create, validateLeague: validateLeague, STORAGE_PREFIX: STORAGE_PREFIX };
+});
+</script>
+<script>(function () {
+  'use strict';
+  function data(id) { return JSON.parse(document.getElementById(id).textContent); }
+  var C = window.CareerCore, tuning = data('career-tuning');
+  var adapter = window.CareerAdapters.alias.create({
+    league: data('career-league'), skills: data('career-skills'), tuning: tuning, core: C
+  });
+  var events = data('career-events'), errs = C.events.validateTable(events);
+  window.SigAlias = { version: '1.0', adapter: adapter, tuning: tuning, events: events };
+  var root = document.getElementById('app');
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+  root.appendChild(el('h1', '시그니처 나인 배포판'));
+  root.appendChild(el('p', '선수 키우기 모드 준비 중입니다. 화면은 다음 단계에서 붙습니다.', 'muted'));
+  var ul = el('ul', null, 'teams');
+  adapter.teams().forEach(function (t) {
+    var li = el('li'), dot = el('span', null, 'dot');
+    dot.style.background = t.color;
+    li.appendChild(dot); li.appendChild(el('span', t.name));
+    li.appendChild(el('span', ' 선수 ' + adapter.roster(t.id).length + '명', 'muted'));
+    ul.appendChild(li);
+  });
+  root.appendChild(ul);
+  root.appendChild(el('p', '기술 ' + adapter.skillCatalog().length + '개 · 이벤트 ' + events.events.length + '개' + (errs.length ? ' · 이벤트 표 오류 ' + errs.length : ''), 'muted'));
+  root.appendChild(el('p', 'v1.0', 'ver'));
+  root.setAttribute('data-ready', errs.length ? 'error' : 'ok');
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+})();</script>
+</body>
+</html>

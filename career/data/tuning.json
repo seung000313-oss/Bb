@@ -116,5 +116,30 @@
     "maxArray": 2000,
     "maxString": 2000,
     "maxKeys": 200
+  },
+  "adapter": {
+    "_note": "어댑터 공통 상수. 팀 전력은 리그 평균 대비 비율로 sim.pivot에 맞춘다. moment는 엔진 연결 전 플레이 이벤트 결과 가중치: base + per × (능력치 − 50), 최소 minWeight (추정).",
+    "defaultSpeed": 50,
+    "lineup": 9,
+    "rotation": 5,
+    "bullpen": 6,
+    "starterWeight": 0.65,
+    "moment": {
+      "minWeight": 0.5,
+      "defaultWeight": 1,
+      "outcomes": {
+        "hr": { "base": 4, "stat": "power", "per": 0.15 },
+        "hit": { "base": 22, "stat": "contact", "per": 0.3 },
+        "walk": { "base": 9, "stat": "contact", "per": 0.05 },
+        "out": { "base": 57, "stat": "contact", "per": -0.3 },
+        "gidp": { "base": 8, "stat": "speed", "per": -0.1 },
+        "escape": { "base": 45, "stat": "stuff", "per": 0.4 },
+        "one_run": { "base": 25, "stat": "control", "per": 0 },
+        "run": { "base": 22, "stat": "control", "per": -0.3 },
+        "grand_slam": { "base": 4, "stat": "stuff", "per": -0.08 },
+        "save": { "base": 75, "stat": "stuff", "per": 0.4 },
+        "blown": { "base": 25, "stat": "stuff", "per": -0.4 }
+      }
+    }
   }
 }
