@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "_note": "선수 키우기 밸런스 상수는 이 파일 한곳에 둔다. (추정) 표시 값은 인계 문서의 추정치이며 4단계 밸런스에서 조정한다.",
+  "start": {
+    "age": 19,
+    "teamCount": 10
+  },
+  "velo": {
+    "min": 138,
+    "max": 158,
+    "mean": 144,
+    "sigmaLow": 4,
+    "sigmaMid": 3,
+    "midMax": 149,
+    "decay": 0.19,
+    "cap": 165,
+    "floor": 120
+  },
+  "pitcher": {
+    "sum": 100,
+    "statMin": 20,
+    "statMax": 80
+  },
+  "batter": {
+    "sum": 150,
+    "contactPowerMax": 100,
+    "statMin": 20,
+    "statMax": 99
+  },
+  "statCap": { "min": 20, "max": 99 },
+  "types": {
+    "P": [
+      { "id": "control", "label": "제구형" },
+      { "id": "breaking", "label": "변화구형" },
+      { "id": "power", "label": "강속구형" }
+    ],
+    "B": [
+      { "id": "contact", "label": "컨택형" },
+      { "id": "slugger", "label": "장타형" },
+      { "id": "speed", "label": "주루형" }
+    ]
+  },
+  "recommend": {
+    "P": { "powerVelo": 147, "powerStuffGap": 20, "controlGap": 10 },
+    "B": { "speedMin": 75 }
+  },
+  "overall": {
+    "P": { "control": 0.5, "stuff": 0.5 },
+    "B": { "contact": 0.5, "power": 0.5, "speed": 0.2 }
+  },
+  "growth": {
+    "ageCurve": [
+      { "maxAge": 27, "base": 4 },
+      { "maxAge": 32, "base": 0 },
+      { "maxAge": 99, "base": -4 }
+    ],
+    "seasonSd": 2,
+    "perfBonusMax": 2,
+    "veloPerPoint": 0.5,
+    "weights": {
+      "P": {
+        "power": { "velo": 0.4, "stuff": 0.45, "control": 0.15 },
+        "control": { "control": 0.7, "stuff": 0.2, "velo": 0.1 },
+        "breaking": { "stuff": 0.6, "control": 0.3, "velo": 0.1 }
+      },
+      "B": {
+        "contact": { "contact": 0.6, "power": 0.2, "speed": 0.2 },
+        "slugger": { "power": 0.6, "contact": 0.25, "speed": 0.15 },
+        "speed": { "speed": 0.55, "contact": 0.3, "power": 0.15 }
+      }
+    },
+    "declineBias": { "speed": 1.5, "velo": 1.3 },
+    "training": { "chance": 0.08, "maxAge": 32 }
+  },
+  "league": {
+    "games": 144,
+    "postseasonTeams": 5
+  },
+  "sim": {
+    "baseRuns": 4.4,
+    "pivot": 62,
+    "batExp": 1.8,
+    "pitExp": 1.5,
+    "homeAdv": 1.04,
+    "minLambda": 0.5,
+    "extraInnings": 3,
+    "tieBreakMul": 2.2
+  },
+  "playing": {
+    "base": 0.35,
+    "perOvr": 0.012,
+    "perTrust": 0.004,
+    "ovrPivot": 60,
+    "trustPivot": 50,
+    "min": 0.05,
+    "max": 0.98
+  },
+  "events": {
+    "regular": { "min": 5, "max": 10 },
+    "post": { "min": 1, "max": 5 },
+    "status": { "min": 0, "max": 100 },
+    "statusInit": { "fame": 10, "clubTrust": 50, "managerTrust": 50, "opinion": 50 },
+    "chanceMod": { "min": -20, "max": 20 }
+  },
+  "skills": {
+    "offerCount": 3,
+    "minOverall": 75,
+    "maxUnique": 1
+  },
+  "records": {
+    "maxSeasons": 40
+  },
+  "save": {
+    "maxBytes": 262144,
+    "maxDepth": 8,
+    "maxArray": 2000,
+    "maxString": 2000,
+    "maxKeys": 200
+  }
+}
