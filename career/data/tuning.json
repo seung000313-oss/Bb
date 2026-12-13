@@ -142,5 +142,32 @@
         "blown": { "base": 25, "stat": "stuff", "per": -0.4 }
       }
     }
+  },
+  "engine": {
+    "_note": "경기 엔진 연결(3단계). 타구 판정은 실명판 bipJudge를 빌드 때 가져와 쓰고, 여기에는 투구 조준·투수 교체·주자 진루 숫자만 둔다. 스트라이크 존·스윙 식 계수는 실명판과 같은 값, 나머지는 리그 평균(경기당 팀 4.4~4.8점)에 맞춘 추정값.",
+    "lineup": 9,
+    "rotation": 5,
+    "bullpen": 6,
+    "innings": 9,
+    "extraInnings": 3,
+    "zoneX": 0.257,
+    "zoneLow": 0.413,
+    "zoneHigh": 1.087,
+    "zoneAim": 0.42,
+    "zoneAimBall": 0.1,
+    "zoneAimStrike": 0.08,
+    "breakingShare": 0.4,
+    "aiSd": 1.4,
+    "aiSdK": 0.006,
+    "hbpBase": 0.006,
+    "hbpPerCtl": 0.0002,
+    "fatigueFrom": 70,
+    "starterPitches": 100,
+    "mePitchBonus": 5,
+    "starterHook": 6,
+    "relieverPitches": 30,
+    "winOuts": 15,
+    "run": { "speedK": 0.15, "firstHomeOn2B": 0.45, "secondHomeOn1B": 0.6, "firstThirdOn1B": 0.28, "dp": 0.45, "thirdHomeOnGround": 0.45, "sacFly": 0.6, "tagSecond": 0.3 },
+    "steal": { "minSpeed": 65, "tryPer": 0.01, "base": 0.65, "per": 0.008 }
   }
 }

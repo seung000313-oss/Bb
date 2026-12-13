@@ -2,20 +2,25 @@
 """배포판(실명 없는 가명판) 빌드: python3 tools/build_alias_release.py [--check]
 
 alias/ 아래에 GitHub Pages /Bb/alias/ 로 열리는 독립 배포판을 만든다. 실명판 빌드·버전과 따로 간다.
-- alias/index.html : career/core·career/adapters/alias.js·career/data(tuning·events·skills·alias-league)를 한 파일에 묶는다.
+- alias/index.html : career/core·career/engine·career/adapters/alias.js·career/ui·career/data(tuning·events·skills·alias-league)를 한 파일에 묶는다.
+- 경기 엔진: 실명판 index.html에서 타구 판정·물리·기록 계산 함수만 tools/alias_engine.py로 꺼내 넣는다(저장소에 복사본을 두지 않음).
 - alias/sw.js      : 캐시 꼬리표 sig-alias-v<버전>, 범위는 alias/ 안쪽만.
 - alias/manifest.webmanifest, alias/icon.svg
 - skills.json은 id·unique·tooltip·effect·fit만 넣는다(기술 이름 없음, 화면 표시는 '[선수명] 고유 기술').
-- 2단계에서는 화면 대신 데이터·어댑터 연결을 확인하는 임시 첫 화면만 넣는다(3단계에서 career/ui로 교체).
+- 화면은 career/ui(flow.js 진행 흐름 + app.js 화면). 빌드 결과에 실명 단어가 있으면 멈춘다(tools/test-career-clean.cjs 금칙어).
 --check: 파일을 쓰지 않고 다시 만든 결과가 저장된 alias/ 와 같은지만 확인한다.
 """
 import json
+import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import alias_engine  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'alias'
-VERSION = '1.1'
+VERSION = '1.2'
 CACHE = 'sig-alias-v' + VERSION
 CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save']
 TITLE = '시그니처 나인 배포판'
@@ -51,29 +56,26 @@ def alias_skills():
 BOOT = r"""
 (function () {
   'use strict';
-  function data(id) { return JSON.parse(document.getElementById(id).textContent); }
-  var C = window.CareerCore, tuning = data('career-tuning');
-  var adapter = window.CareerAdapters.alias.create({
-    league: data('career-league'), skills: data('career-skills'), tuning: tuning, core: C
-  });
-  var events = data('career-events'), errs = C.events.validateTable(events);
-  window.SigAlias = { version: '__VERSION__', adapter: adapter, tuning: tuning, events: events };
   var root = document.getElementById('app');
-  function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
-  root.appendChild(el('h1', '__TITLE__'));
-  root.appendChild(el('p', '선수 키우기 모드 준비 중입니다. 화면은 다음 단계에서 붙습니다.', 'muted'));
-  var ul = el('ul', null, 'teams');
-  adapter.teams().forEach(function (t) {
-    var li = el('li'), dot = el('span', null, 'dot');
-    dot.style.background = t.color;
-    li.appendChild(dot); li.appendChild(el('span', t.name));
-    li.appendChild(el('span', ' 선수 ' + adapter.roster(t.id).length + '명', 'muted'));
-    ul.appendChild(li);
-  });
-  root.appendChild(ul);
-  root.appendChild(el('p', '기술 ' + adapter.skillCatalog().length + '개 · 이벤트 ' + events.events.length + '개' + (errs.length ? ' · 이벤트 표 오류 ' + errs.length : ''), 'muted'));
-  root.appendChild(el('p', 'v__VERSION__', 'ver'));
-  root.setAttribute('data-ready', errs.length ? 'error' : 'ok');
+  function data(id) { return JSON.parse(document.getElementById(id).textContent); }
+  try {
+    var C = window.CareerCore, tuning = data('career-tuning'), league = data('career-league');
+    var events = data('career-events'), errs = C.events.validateTable(events);
+    if (errs.length) throw new Error('이벤트 표 오류 ' + errs.length);
+    var engine = window.CareerEngine.create({ real: window.CareerEngineReal, tuning: tuning, league: league });
+    var adapter = window.CareerAdapters.alias.create({ league: league, skills: data('career-skills'), tuning: tuning, core: C, engine: engine });
+    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: tuning, events: events });
+    var storage = null;
+    try { storage = window.localStorage; } catch (e) { storage = null; }
+    var app = window.CareerUI.app.mount(root, { core: C, adapter: adapter, tuning: tuning, events: events, flow: flow, storage: storage, version: '__VERSION__' });
+    window.SigAlias = { version: '__VERSION__', adapter: adapter, tuning: tuning, events: events, flow: flow, app: app };
+    root.setAttribute('data-ready', 'ok');
+  } catch (e) {
+    var p = document.createElement('p');
+    p.textContent = '불러오지 못했어요: ' + (e && e.message || e);
+    root.appendChild(p);
+    root.setAttribute('data-ready', 'error');
+  }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
 })();
 """
@@ -98,16 +100,29 @@ ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect widt
 """
 
 CSS = """*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#0f172a;color:#e2e8f0}
-#app{max-width:640px;margin:0 auto;padding:24px 16px}h1{font-size:22px;margin:0 0 8px}.muted{color:#94a3b8;font-size:14px}
-.teams{list-style:none;padding:0;margin:16px 0}.teams li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #1e293b}
-.dot{width:12px;height:12px;border-radius:50%;display:inline-block}.ver{color:#64748b;font-size:12px;margin-top:24px}"""
+#app{max-width:640px;margin:0 auto;padding:24px 16px}h1{font-size:22px;margin:0 0 8px}h2{font-size:18px;margin:4px 0 8px}.muted{color:#94a3b8;font-size:14px}.small{font-size:12px}
+.big{font-size:18px;font-weight:700}.warn{color:#fbbf24}.head{display:flex;gap:8px;align-items:center}.dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.row.col{flex-direction:column}
+.btn{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;cursor:pointer}
+.btn.primary{background:#1d4ed8;border-color:#1d4ed8}.btn.danger{background:#b91c1c;border-color:#b91c1c}.btn.ghost{background:none}
+.field{display:flex;flex-direction:column;gap:6px;margin:12px 0}.field input{font:inherit;padding:10px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e2e8f0}
+.stats,.status,.log{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stats li,.status li{background:#111c33;border-radius:10px;padding:8px;display:flex;flex-direction:column}.status{grid-template-columns:repeat(4,1fr)}
+.log{display:block}.log li{padding:4px 0}.card{background:#111c33;border:1px solid #1e293b;border-radius:14px;padding:16px;margin:12px 0}.notice{border-color:#eab308}
+.chip{display:inline-block;background:#eab308;color:#111;border-radius:999px;padding:4px 10px;font-weight:700;font-size:13px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}th,td{padding:6px 4px;text-align:center;border-bottom:1px solid #1e293b;white-space:nowrap}
+tr.me td{color:#fde047;font-weight:700}.ver{color:#64748b;font-size:12px;margin-top:24px}"""
 
 
 def build_files():
     scripts = []
     for name in CORE:
         scripts.append(js_for_script(read('career/core/%s.js' % name), name))
+    scripts.append('window.CareerEngineReal = ' + js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
+    scripts.append(js_for_script(read('career/engine/sim.js'), 'engine'))
     scripts.append(js_for_script(read('career/adapters/alias.js'), 'alias'))
+    scripts.append(js_for_script(read('career/ui/flow.js'), 'flow'))
+    scripts.append(js_for_script(read('career/ui/app.js'), 'app'))
     blobs = {
         'career-tuning': json.loads(read('career/data/tuning.json')),
         'career-events': json.loads(read('career/data/events.json')),
@@ -153,7 +168,16 @@ def build_files():
     # 실명판 원래 이름 키가 섞이지 않았는지 확인
     if '"real":' in html:
         sys.exit('배포판에 실명 라벨 키가 들어갔습니다')
+    clean_check(html)
     return files
+
+
+def clean_check(html):
+    """빌드 결과에 실명 단어(선수·구단·특성·기술 이름 등)가 없는지 금칙어 검사기로 확인한다."""
+    r = subprocess.run(['node', str(ROOT / 'tools' / 'test-career-clean.cjs'), '--stdin'], input=html,
+                       capture_output=True, text=True, encoding='utf-8')
+    if r.returncode != 0:
+        sys.exit('배포판 실명 검사 실패:\n' + (r.stdout + r.stderr)[-2000:])
 
 
 def main():

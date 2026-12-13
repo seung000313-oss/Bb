@@ -7,8 +7,8 @@
      skills  : skills.json 객체. 기술 이름은 없고 화면에는 '[선수명] 고유 기술'로만 보인다(skillLabel).
      tuning  : tuning.json 객체
      core    : { league: CareerCore.league, skills?: CareerCore.skills } (브라우저에서는 생략하면 window.CareerCore 사용)
-     engine  : 선택. { simGame(home, away, ctx), playMoment(ctx) } — 3단계에서 경기 엔진을 연결하면 여기로 넘긴다.
-   ctx(simGame·playMoment 공통): { rng, player?, playerTeam?, playing?, moment?, event? } */
+     engine  : 선택. career/engine/sim.js가 만든 { simGame, playMoment, newSeason, seasonLine }. 빌드된 가명판은 이것을 넘긴다.
+   ctx(simGame·playMoment 공통): { rng, player?, playerTeam?, playing?, gameNo?, event? } */
 (function (root, factory) {
   'use strict';
   var api = factory();
@@ -129,6 +129,12 @@
       return keys[ctx.rng.weighted(weights)];
     }
 
+    // 엔진에는 기술 보정까지 더한 능력치를 넘긴다(기술 이름은 넘기지 않는다)
+    function withStats(ctx) {
+      if (!ctx || !ctx.player) return ctx;
+      return Object.assign({}, ctx, { playerStats: effectiveStats(ctx.player) });
+    }
+
     return {
       id: 'alias',
       storageKey: STORAGE_PREFIX + 'career',
@@ -137,14 +143,24 @@
       park: function (teamId) { needClub(teamId); var p = parkById[teamId]; return p ? JSON.parse(JSON.stringify(p)) : null; },
       roster: function (teamId) { needClub(teamId); return rosterById[teamId].map(function (p) { return JSON.parse(JSON.stringify(p)); }); },
       strength: function (teamId, ctx) { return strengthWith(teamId, ctx); },
+      // 엔진이 있으면 내 선수 팀 경기는 엔진이 끝까지 돌리고(null이면 간이 계산), 나머지 경기는 간이 계산
       simGame: function (home, away, ctx) {
-        if (engine && typeof engine.simGame === 'function') return engine.simGame(home, away, ctx);
+        if (engine && typeof engine.simGame === 'function') {
+          var r = engine.simGame(home, away, withStats(ctx));
+          if (r) return r;
+        }
         return core.league.quickSim(ctx.rng, strengthWith(home, ctx), strengthWith(away, ctx), tuning, ctx && ctx.sim);
       },
       playMoment: function (ctx) {
-        if (engine && typeof engine.playMoment === 'function') return Promise.resolve(engine.playMoment(ctx));
+        if (engine && typeof engine.playMoment === 'function') return Promise.resolve(engine.playMoment(withStats(ctx)));
         return Promise.resolve(momentOutcome(ctx));
       },
+      // 시즌 누적(엔진 연결 때만): 시즌 시작에 newSeason, 결산에 seasonLine(role) → 기록실 한 줄의 성적
+      newSeason: function () { if (engine && typeof engine.newSeason === 'function') engine.newSeason(); },
+      seasonLine: function (role) { return engine && typeof engine.seasonLine === 'function' ? engine.seasonLine(role) : null; },
+      seasonState: function () { return engine && typeof engine.exportSeason === 'function' ? engine.exportSeason() : null; },
+      restoreSeason: function (obj) { if (engine && typeof engine.importSeason === 'function') engine.importSeason(obj); },
+      hasEngine: !!engine,
       // 기술 이름은 두지 않는다: 가진 선수 이름으로 '[선수명] 고유 기술'
       skillLabel: function (id, ownerName) { return skillById[id] ? skillName(ownerName) : ''; },
       skillTooltip: function (id) { var s = skillById[id]; return s && typeof s.tooltip === 'string' ? s.tooltip : ''; },

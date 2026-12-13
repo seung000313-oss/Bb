@@ -181,7 +181,7 @@ test('배포판 빌드: 결과 동일, 실명 라벨 키 없음, 캐시·저장�
   const sw = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8');
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.webmanifest'), 'utf8'));
   assert.ok(!html.includes('"real":'));
-  assert.match(sw, /const CACHE='sig-alias-v1\.1'/);
+  assert.match(sw, /const CACHE='sig-alias-v1\.2'/);
   assert.ok(!/dny-/.test(sw) && !/dny-/.test(html), '실명판 캐시 이름 없음');
   assert.match(sw, /k\.startsWith\(PREFIX\)/, '배포판 캐시만 지운다');
   assert.equal(manifest.scope, './');
@@ -189,27 +189,8 @@ test('배포판 빌드: 결과 동일, 실명 라벨 키 없음, 캐시·저장�
   assert.match(html, /Content-Security-Policy/);
   assert.ok(!/\.\.\//.test(html), '상위 폴더(실명판) 파일을 불러오지 않는다');
 
-  // 첫 화면 스크립트를 간이 DOM으로 실행해 오류가 없는지 확인(헤드리스 브라우저 대신)
-  const blobs = Object.fromEntries([...html.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g)].map((m) => [m[1], m[2]]));
-  const codes = [...html.matchAll(/<script>\n?([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-  const made = [];
-  function node(tag) {
-    return { tag, children: [], style: {}, attrs: {}, textContent: '', className: '',
-      appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; } };
-  }
-  const app = node('main');
-  const document = {
-    getElementById: (id) => (id === 'app' ? app : (Object.prototype.hasOwnProperty.call(blobs, id) ? { textContent: blobs[id] } : null)),
-    createElement: (t) => { const n = node(t); made.push(n); return n; }
-  };
-  const ctx = { document, navigator: {}, location: { protocol: 'file:' }, console };
-  ctx.window = ctx; ctx.globalThis = ctx;
-  vm.createContext(ctx);
-  for (const code of codes) vm.runInContext(code, ctx);
-  assert.equal(app.attrs['data-ready'], 'ok');
-  const ul = app.children.find((c) => c.tag === 'ul');
-  assert.equal(ul.children.length, 10);
-  assert.equal(ctx.SigAlias.version, '1.1');
-  assert.equal(ctx.SigAlias.adapter.skillCatalog().length, skillDoc.skills.length);
-  assert.ok(ctx.SigAlias.adapter.skillCatalog().every((s) => !('label' in s)));
+  // 화면 전체 흐름(선수 만들기 → 기록실)은 tools/career-ui.test.cjs에서 간이 DOM으로 확인한다
+  assert.match(html, /CareerEngineReal = /, '경기 엔진은 빌드 때 실명판에서 가져와 넣는다');
+  assert.ok(!/[가-힣]/.test(html.match(/window\.CareerEngineReal = ([\s\S]*?)\n<\/script>/)[1]), '가져온 엔진 코드에 주석·이름 없음');
+  assert.match(html, /<main id="app" data-version="1\.2">/);
 });

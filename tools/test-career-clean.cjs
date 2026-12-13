@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 'use strict';
 /* 선수 키우기 실명 0건 검사: node tools/test-career-clean.cjs
-   - career/core, career/adapters, career/ui, career/data(skills·events·tuning·alias-league) 안에 실제 선수 이름·구단명·구장명·고유 기술 이름이 없어야 한다.
+   - career/core, career/adapters, career/engine, career/ui, career/data(skills·events·tuning·alias-league) 안에 실제 선수 이름·구단명·구장명·고유 기술 이름이 없어야 한다.
      (고유 기술은 이름 없이 툴팁만 두고 화면에는 '[선수명] 고유 기술'로 보인다.)
    - alias/ (가명 배포판 산출물)이 있으면 같은 목록으로 검사한다.
    금지어 목록은 data/player-db.json(선수·구단), index.html의 고유 기술 이름(읽기만 함), 아래 고정 목록에서 만든다.
-   검사 결과에는 파일·줄·금지어만 출력한다. */
+   검사 결과에는 파일·줄·금지어만 출력한다.
+   --stdin: 표준 입력 글 하나만 검사한다(배포판 빌드가 저장 전에 결과를 넘긴다). */
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -13,6 +14,7 @@ const ROOT = path.join(__dirname, '..');
 const TARGETS = [
   { dir: 'career/core', required: true },
   { dir: 'career/adapters', required: true },
+  { dir: 'career/engine', required: true },
   { dir: 'career/data', required: true },
   { dir: 'career/ui', required: false },
   { dir: 'alias', required: false }
@@ -90,6 +92,13 @@ function main() {
   const probe = scanText('const x = "LG"; // 잠실 경기', matchers).map((h) => h.term);
   if (!probe.includes('LG') || !probe.includes('잠실')) { console.error('검출기 자체 검사 실패'); process.exit(2); }
   if (scanText('const KTX = 1; // 잠실하다', buildMatchers(['KT', '잠실'])).length) { console.error('경계 검사 실패'); process.exit(2); }
+
+  if (process.argv.includes('--stdin')) {
+    const hits = scanText(fs.readFileSync(0, 'utf8'), matchers);
+    for (const h of hits) console.log(`  stdin:${h.line}  ${h.term}`);
+    console.log(`금지어 ${terms.length}개로 입력 검사, 실명 ${hits.length}건`);
+    process.exit(hits.length ? 1 : 0);
+  }
 
   let total = 0, files = 0;
   for (const t of TARGETS) {
