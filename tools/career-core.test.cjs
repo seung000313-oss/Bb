@@ -13,6 +13,7 @@ const events = require(path.join(root, 'core', 'events.js'));
 const records = require(path.join(root, 'core', 'records.js'));
 const skills = require(path.join(root, 'core', 'skills.js'));
 const save = require(path.join(root, 'core', 'save.js'));
+const legacy = require(path.join(root, 'core', 'legacy.js'));
 const tuning = require(path.join(root, 'data', 'tuning.json'));
 const eventTable = require(path.join(root, 'data', 'events.json'));
 
@@ -606,4 +607,66 @@ test('선택 이벤트: 예/아니오 결과가 다르고, 선택지·그림·�
   const ctx = (facts) => ({ phase: 'regular', age: 28, role: 'B', status: base, facts: Object.assign({ proSeasons: 8, ovr: 80, married: false, children: 0, pitches: 0, positions: 1, abroad: false, abroadSeasons: 0, moving: false, grade: 0 }, facts) });
   assert.ok(events.eligible(mar, ctx({})) && !events.eligible(mar, ctx({ married: true })));
   assert.ok(events.eligible(us, ctx({})) && !events.eligible(us, ctx({ proSeasons: 5 })) && !events.eligible(us, ctx({ abroad: true })));
+});
+
+test('은퇴·명예의 전당·영구 결번(기준 추정): 은퇴 시점, 원클럽맨·우승·압도적 성적, 목록 검증', () => {
+  const L = tuning.legacy, rng = createRng('lg');
+  const p = create.createPlayer(rng, tuning, { role: 'B', position: 'SS', number: 10 });
+  p.teamId = 't1';
+  // 은퇴 시점
+  assert.equal(legacy.retireCheck(Object.assign({}, p, { age: 30 }), [], tuning).can, false, '프로 기록 없으면 못 함');
+  const one = [{ season: 1 }];
+  assert.equal(legacy.retireCheck(Object.assign({}, p, { age: L.retire.minAge - 1, stats: { contact: 90, power: 90, speed: 90 } }), one, tuning).can, false);
+  assert.equal(legacy.retireCheck(Object.assign({}, p, { age: L.retire.minAge, stats: { contact: 90, power: 90, speed: 90 } }), one, tuning).can, true);
+  assert.equal(legacy.retireCheck(Object.assign({}, p, { age: L.retire.earlyAge, stats: { contact: 40, power: 40, speed: 40 } }), one, tuning).can, true, '일찍 은퇴(낮은 오버롤)');
+  assert.equal(legacy.retireCheck(Object.assign({}, p, { age: L.retire.forcedAge, stats: { contact: 99, power: 99, speed: 99 } }), one, tuning).forced, true);
+  assert.equal(legacy.retireCheck(Object.assign({}, p, { age: L.retire.forcedOvrAge, stats: { contact: 40, power: 40, speed: 40 } }), one, tuning).forced, true);
+
+  const row = (season, team, war, champ, extra) => Object.assign({ season, age: 20 + season, ovr: 90, role: 'B', team, bat: { g: 140, pa: 600, ab: 520, h: 170, hr: 35, bb: 70, so: 90, war }, pit: {}, post: { bat: { g: 5, pa: 20, h: 6 }, pit: {} }, parts: [{ team, bat: {}, pit: {} }], champ: champ || undefined }, extra || {});
+  const career = (rows) => ({ cid: 'c1', player: Object.assign({}, p, { age: 40, name: '레전드' }), records: rows });
+  const teamIds = ['t1', 't2'];
+  // 원클럽맨 + 우승 + 압도적 WAR → 영구 결번
+  const legend = Array.from({ length: 20 }, (_, i) => row(i + 1, 't1', 10, i === 5));
+  let s = legacy.summary(career(legend), tuning, teamIds);
+  assert.equal(s.war, 200); assert.equal(s.hof, true); assert.equal(s.oneClub, true); assert.equal(s.champs, 1);
+  assert.deepEqual(s.retiredNo, { team: 't1', number: 10 });
+  assert.ok(s.reg.bat.h === 3400 && s.post.bat.pa === 400, '정규·가을 통산 따로');
+  // 우승 없으면 영구 결번 없음(명예의 전당은 유지)
+  s = legacy.summary(career(legend.map((r) => Object.assign({}, r, { champ: undefined }))), tuning, teamIds);
+  assert.equal(s.hof, true); assert.equal(s.retiredNo, null);
+  // 이적(두 팀) → 원클럽맨 아님
+  s = legacy.summary(career(legend.map((r, i) => (i > 15 ? Object.assign({}, r, { team: 't2', parts: [{ team: 't2' }] }) : r))), tuning, teamIds);
+  assert.equal(s.oneClub, false); assert.equal(s.retiredNo, null); assert.deepEqual(s.teams, ['t1', 't2']);
+  // 시즌 중 이적(팀별 기록 두 개)도 원클럽맨이 아니다
+  s = legacy.summary(career(legend.map((r, i) => (i === 3 ? Object.assign({}, r, { parts: [{ team: 't1' }, { team: 't2' }] }) : r))), tuning, teamIds);
+  assert.equal(s.oneClub, false);
+  // 해외 갔다가 같은 팀 복귀는 원클럽맨 인정
+  s = legacy.summary(career(legend.map((r, i) => (i === 8 || i === 9 ? Object.assign({}, r, { team: null, league: 'us', parts: [] }) : r))), tuning, teamIds);
+  assert.equal(s.oneClub, true); assert.deepEqual(s.leagues, ['us']); assert.ok(s.retiredNo);
+  // 평범한 커리어 → 명예의 전당 아님
+  s = legacy.summary(career(Array.from({ length: 12 }, (_, i) => row(i + 1, 't1', 2, true))), tuning, teamIds);
+  assert.equal(s.hof, false); assert.equal(s.retiredNo, null);
+  // 대기록(투수 세이브)으로 명예의 전당
+  const pp = Object.assign(create.createPlayer(rng, tuning, { role: 'P', prole: 'CL', number: 51 }), { teamId: 't2', age: 40, name: '수호신' });
+  const prow = (i) => ({ season: i, age: 20 + i, ovr: 80, role: 'P', team: 't2', bat: {}, pit: { g: 60, outs: 180, sv: 40, war: 1 }, post: { bat: {}, pit: {} }, parts: [{ team: 't2' }] });
+  s = legacy.summary({ player: pp, records: Array.from({ length: 18 }, (_, i) => prow(i + 1)) }, tuning, teamIds);
+  assert.equal(s.reg.pit.sv, 720); assert.equal(s.hof, true); assert.deepEqual(s.milestones, ['pit:sv']);
+
+  // 목록 검증: 금지 키, 잘못된 이름·팀·번호, 상한, 같은 커리어 한 번만
+  const good = legacy.summary(career(legend), tuning, teamIds);
+  assert.deepEqual(legacy.parseList('{"v":2,"list":[{"__proto__":{"x":1}}]}', tuning, teamIds), []);
+  assert.deepEqual(legacy.parseList('not json', tuning, teamIds), []);
+  const bad = legacy.restoreList({ list: [Object.assign({}, good, { name: '<img>' }), Object.assign({}, good, { role: 'Z' }), Object.assign({}, good, { teams: ['t1', 'zz'], retiredNo: { team: 'zz', number: 10 } })] }, tuning, teamIds);
+  assert.equal(bad.length, 1); assert.deepEqual(bad[0].teams, ['t1']); assert.equal(bad[0].retiredNo, null);
+  const noHof = legacy.restoreList({ list: [Object.assign({}, good, { hof: false })] }, tuning, teamIds);
+  assert.equal(noHof[0].retiredNo, null, '명예의 전당이 아니면 영구 결번도 없다');
+  let list = [];
+  for (let i = 0; i < L.maxLegends + 5; i++) list = legacy.addLegend(list, Object.assign({}, good, { cid: 'c' + i }), tuning);
+  assert.equal(list.length, L.maxLegends);
+  list = legacy.addLegend(list, Object.assign({}, good, { cid: 'c10' }), tuning);
+  assert.equal(list.filter((x) => x.cid === 'c10').length, 1);
+  const back = legacy.parseList(legacy.serializeList(list, tuning), tuning, teamIds);
+  assert.equal(back.length, L.maxLegends);
+  assert.deepEqual(legacy.retiredMap(back, teamIds), { t1: [10] });
+  assert.ok(legacy.serializeList(list, tuning).length < tuning.save.maxBytes, '목록 크기 상한 안');
 });

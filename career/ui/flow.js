@@ -110,7 +110,8 @@
       player.name = name;
       var state = {
         v: 2, stage: 'hs', rng: null, player: player, status: C.events.initialStatus(T), records: [], seasonNo: 1, season: null, notice: null,
-        hs: { grade: 1, queue: [], idx: 0, pending: null, lines: [] }, draft: null, retired: {}
+        hs: { grade: 1, queue: [], idx: 0, pending: null, lines: [] }, draft: null, retired: cleanRetired(o.retired),
+        cid: 'c' + rng.int(1, 2147483646).toString(36) + '-' + rng.int(1, 2147483646).toString(36), saved: false
       };
       startGrade(state, rng);
       keep(state, rng);
@@ -460,7 +461,7 @@
       state.seasonNo = s.no + 1;
       newSeason(state, rng);
       keep(state, rng);
-      return { row: row, prev: prev, applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, moved: moved };
+      return { row: row, prev: prev, applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, moved: moved, retire: canRetire(state) };
     }
 
     // 시즌 끝 이동: 해외 진출(이벤트로 정해 둔 moving) 또는 국내 복귀
@@ -486,6 +487,30 @@
       }
       return null;
     }
+
+    // 역대 선수의 영구 결번(팀별 번호) → 새 커리어에 넘긴다. 팀·번호를 하나씩 확인.
+    function cleanRetired(v) {
+      var out = {};
+      if (v && typeof v === 'object') teamIds.forEach(function (t) {
+        if (Object.prototype.hasOwnProperty.call(v, t) && Array.isArray(v[t])) out[t] = v[t].map(function (n) { return C.create.cleanNumber(n, T); }).filter(function (n, i, a) { return n != null && a.indexOf(n) === i; }).slice(0, 20);
+      });
+      return out;
+    }
+
+    // ---- 은퇴 ----
+    // 시즌과 시즌 사이(새 시즌을 아직 시작하지 않았을 때)에만 고를 수 있다.
+    function seasonFresh(s) { return !!s && !s.pending && (s.abroad ? s.idx === 0 && s.phase === 'abroad' : s.day === 0 && s.phase === 'regular' && !(s.results && s.results.length)); }
+    function canRetire(state) {
+      if (state.stage !== 'pro' || !seasonFresh(state.season)) return { can: false, forced: false };
+      return C.legacy.retireCheck(state.player, state.records, T);
+    }
+    function retire(state) {
+      var c = canRetire(state);
+      if (!c.can) throw new Error('지금은 은퇴할 수 없어요');
+      state.stage = 'retired'; state.season = null; state.notice = null;
+      return legacy(state);
+    }
+    function legacy(state) { return C.legacy.summary(state, T, teamIds); }
 
     function standings(state) {
       return C.league.standings(teamIds, state.season.results.map(function (r) {
@@ -613,7 +638,8 @@
       });
       var state = {
         v: 2, stage: stage, rng: rs, player: player, status: st, records: records, seasonNo: int(v.seasonNo, 1, 999, 1), season: null, notice: null,
-        hs: restoreHs(v.hs, stage), draft: null, retired: retired
+        hs: restoreHs(v.hs, stage), draft: null, retired: retired,
+        cid: typeof v.cid === 'string' && /^[a-z0-9-]{1,32}$/.test(v.cid) ? v.cid : 'old-' + (rs.s >>> 0).toString(36), saved: v.saved === true
       };
       if (v.draft && typeof v.draft === 'object' && teamIds.indexOf(v.draft.team) >= 0) {
         state.draft = { pick: int(v.draft.pick, 0, 500, 0), round: int(v.draft.round, 0, 60, 0), team: v.draft.team, undrafted: v.draft.undrafted === true, score: fnum(v.draft.score, -999, 999, 0) };
@@ -689,6 +715,7 @@
       newCareer: newCareer, chooseType: chooseType, step: step, resolvePending: resolvePending, liveMoment: liveMoment,
       runDraft: runDraft, enterPro: enterPro, retiredNumbers: retiredNumbers, assignRole: assignRole,
       finishSeason: finishSeason, standings: standings, save: save, load: load, restore: restore,
+      canRetire: canRetire, retire: retire, legacy: legacy,
       eventById: eventById, ovr: ovr, cleanName: cleanName, schedule: schedule
     };
   }

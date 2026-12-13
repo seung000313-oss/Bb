@@ -31,7 +31,7 @@
     var store = o.storage || null, key = A.storageKey;
     var defer = o.defer || function (fn) { setTimeout(fn, 0); };
     var teams = {}; A.teams().forEach(function (t) { teams[t.id] = t; });
-    var state = null, view = 'start', make = null, pick = { B: null, P: null }, last = null, busy = false, numberInput = '', live = null;
+    var back = 'home', state = null, view = 'start', make = null, pick = { B: null, P: null }, last = null, busy = false, numberInput = '', live = null;
 
     function el(tag, text, cls) {
       var e = doc.createElement(tag);
@@ -64,6 +64,16 @@
       if (!store) return null;
       try { var s = store.getItem(key); return s ? F.load(s) : null; } catch (e) { return null; }
     }
+    // 역대 선수 목록(커리어와 따로 저장). 읽을 때마다 항목을 검증한다.
+    var LKEY = key + ':legends', teamIdList = A.teams().map(function (t) { return t.id; });
+    function loadLegends() {
+      if (!store) return [];
+      try { return C.legacy.parseList(store.getItem(LKEY), T, teamIdList); } catch (e) { return []; }
+    }
+    function saveLegends(list) {
+      if (!store) return false;
+      try { store.setItem(LKEY, C.legacy.serializeList(list, T)); return true; } catch (e) { return false; }
+    }
     function fail(e) { busy = false; last = { error: String(e && e.message || e) }; go('error'); }
     function go(v) { view = v; render(); }
 
@@ -89,6 +99,12 @@
       [['B', '타자'], ['P', '투수'], ['TW', '투타 겸업']].forEach(function (r) {
         button(row, r[1], 'role-' + r[0], function () { startMake(r[0], input.value); });
       });
+      var lg = loadLegends();
+      if (lg.length) {
+        var r2 = add(rootEl, el('div', null, 'row'));
+        button(r2, '역대 선수 ' + lg.length + '명', 'legends', function () { back = 'start'; go('legends'); }, 'btn ghost');
+        if (lg.some(function (x) { return x.hof; })) button(r2, '명예의 전당', 'hall', function () { back = 'start'; go('hall'); }, 'btn ghost');
+      }
     }
 
     function startMake(role, name) {
@@ -152,7 +168,7 @@
         var n = C.create.cleanNumber(Number(String(numberInput).trim()), T);
         if (n == null || String(numberInput).trim() === '') { last = { warn: '등번호는 ' + T.numbers.min + '~' + T.numbers.max + ' 사이 숫자로 적어 주세요.' }; render(); return; }
         m.number = n;
-        state = F.newCareer({ name: m.name, role: m.role, position: m.position, prole: m.prole, number: n, look: m.look, seed: o.seed });
+        state = F.newCareer({ name: m.name, role: m.role, position: m.position, prole: m.prole, number: n, look: m.look, seed: o.seed, retired: C.legacy.retiredMap(loadLegends(), teamIdList) });
         pick = { B: null, P: null }; last = null;
         go('type');
       }, 'btn primary');
@@ -222,6 +238,30 @@
       if (p.role !== 'B') parts.push(roleLabel(p.prole) + (p.prefRole && p.prefRole !== p.prole ? ' (희망 ' + roleLabel(p.prefRole) + ')' : ''));
       return parts.join(' · ');
     }
+    // 우승 횟수: 트로피(10개까지 그림, 그 위는 ×N) + 반지 줄
+    function trophies(parent, n) {
+      var t = add(parent, el('p', null, 'trophies'));
+      t.setAttribute('data-champs', String(n));
+      add(t, el('span', n <= 10 ? new Array(n + 1).join('🏆') : '🏆 ×' + n, 'cup'));
+      add(t, el('span', ' 우승 ' + n + '회 ', 'muted small'));
+      add(t, el('span', n <= 10 ? new Array(n + 1).join('💍') : '💍 ×' + n, 'ring'));
+      return t;
+    }
+    // 통산 합계 표(정규시즌·가을야구 각각). blocks: { bat, pit } 합계
+    var TOT_COLS = {
+      B: ['g', 'pa', 'h', 'hr', 'rbi', 'sb', 'avg', 'obp', 'slg', 'ops', 'babip', 'wrcPlus', 'war'],
+      P: ['g', 'gs', 'w', 'l', 'sv', 'hld', 'ip', 'so', 'era', 'whip', 'k9', 'kbb', 'fip', 'war']
+    };
+    function totalsTable(parent, role, title, blocks, act) {
+      C.records.sides(role).forEach(function (side) {
+        var b = side === 'P' ? blocks.pit : blocks.bat, cols = TOT_COLS[side];
+        if (!b || !(side === 'P' ? b.g || b.outs : b.pa)) return;
+        add(parent, el('h3', title + (role === 'TW' ? (side === 'P' ? ' · 투구' : ' · 타격') : '')));
+        var wrap = add(parent, el('div', null, 'scroll'));
+        var tb = table(wrap, cols.map(function (k) { return C.records.label(k, side); }), [cols.map(function (k) { return cell(k, k === 'ip' && typeof b.outs === 'number' ? Math.floor(b.outs / 3) + (b.outs % 3) / 10 : b[k]); })]);
+        tb.setAttribute('data-act', act + '-' + side);
+      });
+    }
     function profile(p) {
       var head = add(rootEl, el('div', null, 'head'));
       portrait(head, p.look, 72);
@@ -230,6 +270,8 @@
       var where = state.stage === 'hs' ? '고교 ' + state.hs.grade + '학년' : whereOf(p);
       add(box, el('p', where + ' · ' + p.age + '세 · ' + roleLine(p), 'muted'));
       add(box, el('p', '종합 ' + F.ovr(state), 'big'));
+      var ch = state.records.filter(function (r) { return r.champ; }).length;
+      if (ch) trophies(box, ch);
       var life = p.life || {};
       if (life.married || life.children) add(box, el('p', (life.married ? '기혼' : '') + (life.children ? (life.married ? ' · ' : '') + '자녀 ' + life.children + '명' : ''), 'muted small'));
       if (p.moving) add(box, el('p', p.moving.to === 'home' ? '시즌이 끝나면 국내로 복귀' : '시즌이 끝나면 ' + leagueLabel(p.moving.to) + ' 진출', 'warn'));
@@ -265,7 +307,9 @@
         button(r0, '새로 시작', 'reset', function () { go('confirmReset'); }, 'btn ghost');
         return;
       }
+      if (state.stage === 'retired') { go('career'); return; }
       var s = state.season;
+      if (s.abroad && retireRow()) return;
       if (s.abroad) {
         add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + leagueLabel(s.abroad) + (s.phase === 'end' ? ' · 시즌 종료' : ' · 남은 일정 ' + Math.max(0, s.queue.length - s.idx) + '개'), 'muted'));
         var ra = add(rootEl, el('div', null, 'row'));
@@ -276,6 +320,7 @@
         button(rb, '새로 시작', 'reset', function () { go('confirmReset'); }, 'btn ghost');
         return;
       }
+      if (retireRow()) return;
       if (s.roleNote && s.roleNote.got !== s.roleNote.pref && s.day === 0) add(rootEl, el('p', '이번 시즌은 팀 사정으로 ' + roleLabel(s.roleNote.got) + ' 보직을 맡습니다.', 'warn'));
       if (C.events.unavailable(state.status)) add(rootEl, el('p', state.status.suspend > 0 ? '출전 정지 중' : '부상으로 결장 중', 'warn'));
       var total = F.schedule(state).length, rec = myRecord();
@@ -288,6 +333,84 @@
       button(row, '기록실', 'records', function () { go('records'); });
       var row2 = add(rootEl, el('div', null, 'row'));
       button(row2, '새로 시작', 'reset', function () { go('confirmReset'); }, 'btn ghost');
+    }
+
+    // 은퇴: 강제면 은퇴식만, 고를 수 있으면 홈에 은퇴 버튼을 하나 더 둔다. 강제면 true(다른 버튼 없음)
+    function retireRow() {
+      var c = F.canRetire(state);
+      if (!c.can) return false;
+      if (c.forced) {
+        add(rootEl, el('p', '몸이 더는 따라 주지 않는다. 이제 유니폼을 벗을 때다.', 'warn'));
+        var rf = add(rootEl, el('div', null, 'row'));
+        button(rf, '은퇴식', 'retire-yes', doRetire, 'btn gold');
+        button(rf, '기록실', 'records', function () { go('records'); });
+        return true;
+      }
+      var rr = add(rootEl, el('div', null, 'row'));
+      button(rr, '은퇴하기', 'retire-ask', function () { go('retireAsk'); }, 'btn ghost');
+      return false;
+    }
+    function doRetire() {
+      try { F.retire(state); } catch (e) { fail(e); return; }
+      persist(); go('career');
+    }
+    function viewRetireAsk() {
+      add(rootEl, el('h1', '은퇴할까요?'));
+      add(rootEl, el('p', state.player.age + '세, 프로 ' + state.records.length + '시즌. 은퇴하면 더 뛸 수 없고 커리어를 저장할 수 있어요.', 'muted'));
+      var row = add(rootEl, el('div', null, 'row'));
+      button(row, '은퇴한다', 'retire-yes', doRetire, 'btn gold');
+      button(row, '더 뛴다', 'retire-no', function () { go('home'); });
+    }
+    function legendCard(parent, L) {
+      var card = add(parent, el('div', null, 'card legend' + (L.hof ? ' hof' : '')));
+      card.setAttribute('data-legend', L.cid || '');
+      var head = add(card, el('div', null, 'head'));
+      if (ART) add(head, ART.portrait(doc, L.look, T, { size: 64, color: teams[L.team] ? teams[L.team].color : '#2f7df6', number: L.number }));
+      var box = add(head, el('div'));
+      add(box, el('h2', L.name + (L.number != null ? ' #' + L.number : '')));
+      add(box, el('p', ROLE[L.role] + ' · ' + (L.teams.map(teamName).join(' → ') || '-') + (L.leagues.length ? ' · ' + L.leagues.map(leagueLabel).join('·') : '') + ' · ' + L.seasons + '시즌', 'muted small'));
+      add(box, el('p', '통산 WAR ' + cell('war', L.war) + ' · 최고 종합 ' + L.peakOvr, 'small'));
+      if (L.champs) trophies(card, L.champs);
+      var bd = add(card, el('p', null, 'badges'));
+      if (L.hof) add(bd, el('span', '명예의 전당', 'chip gold'));
+      if (L.retiredNo) add(bd, el('span', teamName(L.retiredNo.team) + ' 영구 결번 #' + L.retiredNo.number, 'chip red'));
+      if (L.oneClub) add(bd, el('span', '원클럽맨', 'chip'));
+      return card;
+    }
+    var MS_LABEL = { 'bat:h': '통산 안타', 'bat:hr': '통산 홈런', 'pit:w': '통산 승리', 'pit:sv': '통산 세이브', 'pit:hld': '통산 홀드' };
+    function viewCareer() {
+      var L = F.legacy(state);
+      add(rootEl, el('h1', '은퇴 · 커리어 결산'));
+      legendCard(rootEl, L);
+      if (L.milestones.length) add(rootEl, el('p', '대기록: ' + L.milestones.map(function (m) { return MS_LABEL[m] || m; }).join(', '), 'small'));
+      if (L.hof) add(rootEl, el('p', '명예의 전당 헌액!', 'champ-banner'));
+      if (L.retiredNo) add(rootEl, el('p', teamName(L.retiredNo.team) + '이(가) ' + L.retiredNo.number + '번을 영구 결번했다. 그 팀은 이 번호를 다시 쓰지 않는다.', 'fall-banner'));
+      add(rootEl, el('h2', '통산 기록 합계'));
+      totalsTable(rootEl, L.role, '정규시즌', L.reg, 'career-reg');
+      totalsTable(rootEl, L.role, '가을야구', L.post, 'career-post');
+      var row = add(rootEl, el('div', null, 'row'));
+      var sv = button(row, state.saved ? '저장됨' : '커리어 저장', 'save-career', function () {
+        var list = C.legacy.addLegend(loadLegends(), L, T);
+        if (!saveLegends(list)) { last = { warn: '저장하지 못했어요. 저장 공간을 확인해 주세요.' }; render(); return; }
+        state.saved = true; persist(); last = null; render();
+      }, state.saved ? 'btn' : 'btn primary');
+      if (state.saved) sv.disabled = true;
+      button(row, '역대 선수', 'legends', function () { back = 'career'; go('legends'); });
+      if (L.hof || loadLegends().some(function (x) { return x.hof; })) button(row, '명예의 전당', 'hall', function () { back = 'career'; go('hall'); });
+      var row2 = add(rootEl, el('div', null, 'row'));
+      button(row2, '기록실', 'records', function () { back = 'career'; go('records'); });
+      button(row2, '새 선수 만들기', 'new-career', function () {
+        try { if (store) store.removeItem(key); } catch (e) { /* 무시 */ }
+        state = null; make = null; go('start');
+      }, 'btn ghost');
+      if (last && last.warn) add(rootEl, el('p', last.warn, 'warn'));
+    }
+    function viewLegends(hallOnly) {
+      var list = loadLegends().filter(function (x) { return !hallOnly || x.hof; }).reverse();
+      add(rootEl, el('h1', hallOnly ? '명예의 전당' : '역대 선수'));
+      if (!list.length) add(rootEl, el('p', hallOnly ? '아직 헌액된 선수가 없어요.' : '저장한 커리어가 없어요. 은퇴 뒤 커리어 저장을 누르면 여기에 남습니다.', 'muted'));
+      list.forEach(function (L) { legendCard(rootEl, L); });
+      button(rootEl, '돌아가기', 'back', function () { go(state ? back : 'start'); });
     }
 
     function viewConfirmReset() {
@@ -573,7 +696,14 @@
         add(card, el('p', A.skillTooltip(r.granted)));
       }
       var row2 = add(rootEl, el('div', null, 'row'));
-      button(row2, '다음 시즌', 'next-season', function () { go('home'); }, 'btn primary');
+      var rc2 = r.retire || {};
+      if (rc2.forced && state.stage === 'pro') {
+        add(rootEl, el('p', '몸이 더는 따라 주지 않는다. 이번 시즌을 끝으로 은퇴한다.', 'warn'));
+        button(row2, '은퇴식', 'retire-yes', doRetire, 'btn gold');
+      } else {
+        button(row2, '다음 시즌', 'next-season', function () { go('home'); }, 'btn primary');
+        if (rc2.can && state.stage === 'pro') button(row2, '은퇴하기', 'retire-ask', function () { go('retireAsk'); }, 'btn ghost');
+      }
       button(row2, '기록실', 'records', function () { go('records'); });
     }
 
@@ -623,7 +753,12 @@
         }));
         tb.setAttribute('data-act', i === 0 ? 'records-table' : 'records-table-' + side);
       });
-      button(rootEl, '돌아가기', 'back', function () { go('home'); });
+      if (state.records.length) {
+        add(rootEl, el('h2', '통산 기록 합계'));
+        totalsTable(rootEl, p.role, '정규시즌', C.records.totals(state.records), 'totals-reg');
+        totalsTable(rootEl, p.role, '가을야구', C.records.totals(state.records, 'post'), 'totals-post');
+      }
+      button(rootEl, '돌아가기', 'back', function () { go(state.stage === 'retired' ? 'career' : 'home'); });
     }
 
     function viewError() {
@@ -634,7 +769,8 @@
 
     var VIEWS = {
       start: viewStart, make: viewMake, type: viewType, home: viewHome, confirmReset: viewConfirmReset, grade: viewGrade, draft: viewDraft,
-      event: viewEvent, play: viewPlay, eventResult: viewEventResult, seasonEnd: viewSeasonEnd, standings: viewStandings, records: viewRecords, error: viewError
+      event: viewEvent, play: viewPlay, eventResult: viewEventResult, seasonEnd: viewSeasonEnd, standings: viewStandings, records: viewRecords, error: viewError,
+      retireAsk: viewRetireAsk, career: viewCareer, legends: function () { viewLegends(false); }, hall: function () { viewLegends(true); }
     };
     function render() {
       clear();
@@ -642,14 +778,15 @@
       if (view === 'play' && !live) view = state && pendingOf() ? 'event' : 'home';
       if (state && !state.player.typeFixed && ['type', 'error', 'confirmReset'].indexOf(view) < 0) view = 'type';
       if (state && view === 'home' && state.stage === 'draft') view = 'draft';
-      if (!state && ['start', 'make', 'error'].indexOf(view) < 0) view = 'start';
+      if (!state && ['start', 'make', 'error', 'legends', 'hall'].indexOf(view) < 0) view = 'start';
+      if (state && state.stage === 'retired' && ['career', 'records', 'legends', 'hall', 'error', 'confirmReset'].indexOf(view) < 0) view = 'career';
       (VIEWS[view] || viewStart)();
       add(rootEl, el('p', 'v' + (o.version || ''), 'ver'));
       if (rootEl.setAttribute) rootEl.setAttribute('data-view', view);
     }
 
     state = loadSaved();
-    if (state) view = state.player.typeFixed ? 'home' : 'type';
+    if (state) view = state.stage === 'retired' ? 'career' : state.player.typeFixed ? 'home' : 'type';
     render();
     return { render: render, state: function () { return state; }, view: function () { return view; } };
   }

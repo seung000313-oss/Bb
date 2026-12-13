@@ -12,7 +12,7 @@ const C = (p) => path.join(ROOT, 'career', p);
 const J = (p) => JSON.parse(fs.readFileSync(C('data/' + p), 'utf8'));
 const tuning = J('tuning.json'), league = J('alias-league.json'), skillDoc = J('skills.json'), events = J('events.json');
 const core = {};
-for (const n of ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save']) core[n] = require(C('core/' + n + '.js'));
+for (const n of ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy']) core[n] = require(C('core/' + n + '.js'));
 const Engine = require(C('engine/sim.js'));
 const aliasAdapter = require(C('adapters/alias.js'));
 const Flow = require(C('ui/flow.js'));
@@ -452,7 +452,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   vm.createContext(ctx);
   for (const code of codes) vm.runInContext(code, ctx);
   assert.equal(app.attrs['data-ready'], 'ok', app.textContent);
-  assert.equal(ctx.SigAlias.version, '1.6');
+  assert.equal(ctx.SigAlias.version, '1.7');
   const btn = (act) => find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
   let choiceSeen = 0;
   // 이벤트 넘기기: 선택 이벤트면 첫 선택지(예), 아니면 결과만 보기. 선택 이벤트는 그림과 선택지 2~3개가 있다.
@@ -584,6 +584,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   assert.ok(table, '기록실 표');
   const body = table.children.find((c) => c.tag === 'tbody');
   assert.equal(body.children.length, 2, '기록실 두 줄');
+  assert.ok(find(app, (n) => /^totals-reg-/.test(n.attrs['data-act'] || '')), '통산 기록 합계(정규시즌)');
   await press('back');
   await press('standings');
   assert.equal(app.attrs['data-view'], 'standings');
@@ -618,4 +619,74 @@ test('결산 컷씬 그림: 장면마다 SVG(외부 이미지 없음), 표정, �
   assert.notEqual(h, n); assert.notEqual(s, n); assert.notEqual(h, s);
   const fb = ART.scene({ createElement: mk }, 'nope', look, T, {});
   assert.equal(fb.tag, 'span'); assert.equal(fb.attrs['data-art'], 'scene-mid');
+});
+
+test('은퇴·커리어 저장: 강제 은퇴 → 은퇴식 → 통산 합계·우승 심벌 → 역대 선수 목록, 영구 결번은 새 커리어에서 못 고름', async () => {
+  // 흐름: 1시즌 뛴 선수를 43세로 만들어 강제 은퇴
+  const { flow } = setup();
+  let st = flow.newCareer({ name: '노장', role: 'B', position: 'CF', number: 33, seed: 9 });
+  flow.chooseType(st, st.player.recommendedType);
+  while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await flow.resolvePending(st); }
+  const d = flow.runDraft(st), used = flow.retiredNumbers(st, d.team);
+  flow.enterPro(st, used.includes(33) ? [...Array(100).keys()].find((x) => !used.includes(x)) : 33);
+  for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
+  st.player.age = tuning.legacy.retire.minAge - 1; // 결산에서 한 살 먹어 minAge
+  const res = flow.finishSeason(st);
+  assert.equal(res.retire.can, true, 'minAge면 은퇴 가능');
+  assert.equal(flow.canRetire(st).forced, false);
+  st.player.age = tuning.legacy.retire.forcedAge;
+  assert.equal(flow.canRetire(st).forced, true);
+  flow.step(st, 1); // 시즌을 시작하면 그 시즌 안에서는 못 고른다
+  assert.equal(flow.canRetire(st).can, false);
+  st = flow.load(flow.save(Object.assign(st, { season: null, stage: 'pro' }))); // 시즌을 새로 시작한 상태로 복원
+  assert.equal(flow.canRetire(st).forced, true);
+  const saved = flow.save(st);
+
+  // 화면: 저장된 커리어로 시작 → 은퇴식만 → 결산 → 저장 → 역대 선수
+  const html = fs.readFileSync(path.join(ROOT, 'alias', 'index.html'), 'utf8');
+  const blobs = Object.fromEntries([...html.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g)].map((m) => [m[1], m[2]]));
+  const codes = [...html.matchAll(/<script>\n?([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const { app, document, find } = fakeDom(blobs);
+  const errors = [], queue = [], store = new Map([['sig-alias:career', saved]]);
+  const ctx = {
+    document, navigator: {}, location: { protocol: 'file:' },
+    console: { log() {}, warn: (...a) => errors.push(a.join(' ')), error: (...a) => errors.push(a.join(' ')) },
+    setTimeout: (fn) => { queue.push(fn); return queue.length; },
+    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
+    Date, Math, JSON, TextEncoder, Promise
+  };
+  ctx.window = ctx; ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  for (const code of codes) vm.runInContext(code, ctx);
+  const btn = (act) => find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
+  const press = async (act) => { const b = btn(act); assert.ok(b, '버튼 없음: ' + act + ' / 화면 ' + app.attrs['data-view']); b.fire('click'); for (let i = 0; i < 5; i++) await null; while (queue.length) { queue.shift()(); for (let i = 0; i < 5; i++) await null; } };
+  assert.equal(app.attrs['data-view'], 'home');
+  assert.ok(btn('retire-yes') && !btn('play'), '강제 은퇴면 은퇴식만');
+  await press('retire-yes');
+  assert.equal(app.attrs['data-view'], 'career');
+  assert.ok(find(app, (n) => n.attrs['data-act'] === 'career-reg-B'), '통산 정규시즌 합계');
+  assert.ok(/통산 기록 합계/.test(app.textContent));
+  await press('save-career');
+  assert.ok(btn('save-career').disabled, '한 번 저장하면 저장됨');
+  const lg = JSON.parse(store.get('sig-alias:career:legends'));
+  assert.equal(lg.list.length, 1); assert.equal(lg.list[0].name, '노장');
+  await press('legends');
+  assert.equal(app.attrs['data-view'], 'legends');
+  assert.ok(find(app, (n) => /legend/.test(n.className || '')));
+  await press('back');
+  assert.equal(app.attrs['data-view'], 'career');
+  // 다시 열어도 은퇴 상태 유지
+  store.set('sig-alias:career', store.get('sig-alias:career'));
+  await press('new-career');
+  assert.equal(app.attrs['data-view'], 'start');
+  assert.ok(btn('legends'), '시작 화면에서 역대 선수 보기');
+  assert.deepEqual(errors, []);
+
+  // 영구 결번 목록(가짜 명예의 전당 선수) → 새 커리어 드래프트 팀에서 그 번호를 못 고른다
+  const team = league.clubs[0].id;
+  const fake = { v: 2, list: [{ name: '전설', role: 'B', number: 10, look: {}, team, teams: [team], leagues: [], seasons: 20, lastAge: 40, peakOvr: 95, champs: 3, war: 150, oneClub: true, hof: true, retiredNo: { team, number: 10 }, milestones: [], reg: { bat: {}, pit: {} }, post: { bat: {}, pit: {} } }] };
+  const list = core.legacy.parseList(JSON.stringify(fake), tuning, league.clubs.map((c) => c.id));
+  const st2 = flow.newCareer({ name: '후배', role: 'B', number: 10, seed: 3, retired: core.legacy.retiredMap(list, league.clubs.map((c) => c.id)) });
+  assert.ok(flow.retiredNumbers(st2, team).includes(10));
+  assert.ok(flow.load(flow.save(st2)).retired[team].includes(10), '영구 결번 저장·복원');
 });
