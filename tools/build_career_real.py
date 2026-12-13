@@ -165,19 +165,108 @@ def abroad():
     return out, park_ids
 
 
+# 본게임 테마(설정 > 화면 테마: classic·v4·mc·night). 화면에 붙는 Shadow DOM 호스트에 data-theme를 달고
+# 본게임 테마 스타일(thV4·thMC·thNight)에서 공용 부품 규칙만 :host([data-theme=..]) 아래로 옮긴다.
+# classic은 기본 규칙(main_css)과 CAREER_CSS의 --k-* 기본값 그대로.
+THEME_BLOCKS = (('thV4', 'v4'), ('thMC', 'mc'), ('thNight', 'night'))
+THEME_PARTS = ('.btn', '#btnPitch', '#btnSwing', '.seg', '.card', '.title', 'h3', 'h4', 'input', 'select', 'textarea',
+               ':is(input', '.board', '.dot', '.bases', '.big', ':focus-visible')
+# 선수키우기 전용 색(--k-*)과 본게임 테마에 없는 부품. 테마마다 본게임 배경·글자·강조색을 그대로 따른다.
+THEME_CAREER = {
+    'v4': (':host([data-theme=v4]){--k-bg:#0f151c;--k-fg:#e6edf3;--k-app:linear-gradient(#17212c,#10171f);--k-title:#f4ecd8;'
+           '--k-stroke:transparent;--k-muted:#93a8bb;--k-panel:#1a2430;--k-tbl:#0f151c;--k-line:#1e2a36;--k-th:#93a8bb;--k-hi:#e9c46a;'
+           '--k-input:#0f151c;--k-bar:#1a2531;--k-pick:rgba(233,196,106,.12);--k-ver:#6c7f90;--k-same:#93a8bb}\n'
+           ':host([data-theme=v4]) h2{color:#e9c46a}'
+           ':host([data-theme=v4]) table,:host([data-theme=v4]) .stats li,:host([data-theme=v4]) .status li{border:1px solid #2c3a48}'
+           ':host([data-theme=v4]) .career-bar{border-bottom:1px solid #2c3a48}'
+           ':host([data-theme=v4]) .btn.primary{background:#3b6ea5}:host([data-theme=v4]) .btn.danger{background:#a83232}'
+           ':host([data-theme=v4]) .btn.ghost{background:#3d4a57}'),
+    'mc': (':host([data-theme=mc]){--k-bg:#2b1d0e;--k-fg:#fff;'
+           '--k-app:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 4px,transparent 4px 8px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 4px,transparent 4px 8px),linear-gradient(#866043,#6b4a30);'
+           '--k-title:#ffff55;--k-stroke:#3f3f15;--k-muted:#ece3d0;--k-panel:#8b8b8b;--k-tbl:#8b8b8b;--k-line:#6b6b6b;--k-th:#fff;'
+           '--k-hi:#ffff55;--k-input:#000;--k-bar:linear-gradient(#5d9b3a 0 6px,#866043 6px);--k-pick:rgba(255,255,85,.2);--k-ver:#d8c8a8;--k-same:#e0e0e0}\n'
+           ':host([data-theme=mc]) .card{--k-fg:#2b2b2b;--k-muted:#404040;--k-title:#3f3f3f;--k-stroke:transparent;--k-hi:#7a5c00;--k-same:#555;color:var(--k-fg)}'
+           ':host([data-theme=mc]) table,:host([data-theme=mc]) .stats li,:host([data-theme=mc]) .status li{--k-fg:#fff;--k-muted:#f0f0f0;--k-hi:#ffff55;--k-same:#e0e0e0;'
+           'color:#fff;text-shadow:1px 1px 0 #3f3f3f;border:2px solid #000;border-radius:0}'
+           ':host([data-theme=mc]) th{background:#5a5a5a}:host([data-theme=mc]) tr:nth-child(even) td{background:#7f7f7f}'
+           ':host([data-theme=mc]) .portrait,:host([data-theme=mc]) .scene,:host([data-theme=mc]) .live-board,:host([data-theme=mc]) .chip{border-radius:0}'
+           ':host([data-theme=mc]) .career-bar{border-bottom:4px solid #3b2a18}:host([data-theme=mc]) .career-bar b{color:#fff;text-shadow:3px 3px 0 #3f3f3f}'
+           ':host([data-theme=mc]) .btn.primary{background:#3d6eaa!important}:host([data-theme=mc]) .btn.danger{background:#aa2a2a!important}'
+           ':host([data-theme=mc]) .field input{border-radius:0}'),
+    'night': (':host([data-theme=night]){--k-bg:#080e1c;--k-fg:#ecf4ff;--k-app:linear-gradient(160deg,#14182e 0%,#080f1c 65%);--k-title:#abefef;'
+              '--k-stroke:transparent;--k-muted:#b7c6df;--k-panel:#10172b;--k-tbl:#0c1326;--k-line:#26344f;--k-th:#b7c6df;--k-hi:#ffac6e;'
+              '--k-input:#111b32;--k-bar:#10162b;--k-pick:rgba(147,237,242,.12);--k-ver:#7d8aa3;--k-same:#9fb0c9}\n'
+              ':host([data-theme=night]) h2{color:#ffac6e}'
+              ':host([data-theme=night]) table,:host([data-theme=night]) .stats li,:host([data-theme=night]) .status li{border:1px solid #364765}'
+              ':host([data-theme=night]) .career-bar{border-bottom:1px solid #344665}'
+              ':host([data-theme=night]) .btn.primary{background:#1d3a5c}:host([data-theme=night]) .btn.danger{background:#51233e;color:#ffcae2}'),
+}
+
+
+def split_sel(sel):
+    """쉼표로 선택자 나누기(:is(...) 안의 쉼표는 그대로)."""
+    out, depth, buf = [], 0, ''
+    for ch in sel:
+        if ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth -= 1
+        if ch == ',' and depth == 0:
+            out.append(buf.strip())
+            buf = ''
+        else:
+            buf += ch
+    out.append(buf.strip())
+    return [x for x in out if x]
+
+
+def theme_css():
+    src = read('index.html')
+    css = []
+    for sid, theme in THEME_BLOCKS:
+        tag = '<style id="%s"' % sid
+        if src.count(tag) != 1:
+            sys.exit('본게임 테마 스타일을 못 찾음: ' + sid)
+        a = src.index('>', src.index(tag)) + 1
+        block = re.sub(r'/\*.*?\*/', '', src[a:src.index('</style>', a)], flags=re.S)
+        host = ':host([data-theme=%s])' % theme
+        kept = 0
+        for sel, rule in BA.css_rules(block):
+            if sel.startswith('@'):
+                continue
+            body = rule[rule.index('{'):]
+            if sel == ':root' or sel == '[data-theme="night"] body':   # 테마 색 변수(--gold 등)
+                css.append(host + body)
+                continue
+            parts = []
+            for one in split_sel(sel):
+                one = re.sub(r'^\[data-theme="night"\]\s+', '', one)
+                if one.startswith('html') or one.startswith('[data-theme'):
+                    continue
+                if any(one == t or one.startswith(t + c) for t in THEME_PARTS for c in ('', ' ', '.', ':', '[', ',')) and not one.startswith('.board ') :
+                    parts.append(host + ' ' + one)
+            if parts:
+                kept += 1
+                css.append(','.join(parts) + body)
+        if not kept:
+            sys.exit('본게임 테마에서 옮길 규칙이 없음: ' + sid)
+        css.append(THEME_CAREER[theme])
+    return '\n'.join(css)
+
+
 def shadow_css():
-    """본게임 스타일 규칙 + 선수키우기 스타일을 Shadow DOM 안에서 쓰게 고친다."""
+    """본게임 스타일 규칙 + 선수키우기 스타일 + 본게임 테마를 Shadow DOM 안에서 쓰게 고친다."""
     main = BA.main_css().replace(':root{', ':host{', 1)
     career = BA.CAREER_CSS.replace("html,body{margin:0;", '.career-shell{margin:0;min-height:100%;', 1)
     career = career.replace('#app{', '.career-app{', 1)
     if 'html,body' in career or '#app{' in career:
         sys.exit('선수키우기 스타일 변환 실패')
-    host = (':host{all:initial;display:block}\n'
+    host = (':host{all:initial;display:block;background:var(--k-bg)}\n'
             '.career-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;max-width:520px;margin:0 auto;'
-            'padding:8px 10px;background:#082427;border-bottom:2px solid #000}\n'
-            '.career-bar b{font-family:\'Black Han Sans\',sans-serif;font-weight:normal;font-size:18px;color:#ffe066;flex:1}\n'
+            'padding:8px 10px;background:var(--k-bar);border-bottom:2px solid #000}\n'
+            '.career-bar b{font-family:\'Black Han Sans\',sans-serif;font-weight:normal;font-size:18px;color:var(--k-title);flex:1}\n'
             '.career-bar .btn{font-size:14px;padding:6px 12px}')
-    return main + '\n' + career + '\n' + host
+    return main + '\n' + career + '\n' + host + '\n' + theme_css()
 
 
 # 실명판에서만 바꾸는 곳(가명판 파일은 그대로). 각 문구가 정확히 한 번 있어야 한다.
@@ -338,7 +427,7 @@ OPEN = r"""
     if (!host) {
       host = document.createElement('div');
       host.id = 'careerHost';
-      host.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9500;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#061517');
+      host.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9500;overflow-y:auto;-webkit-overflow-scrolling:touch');
       var sr = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
       var style = document.createElement('style');
       style.textContent = CSS;
@@ -365,6 +454,7 @@ OPEN = r"""
       document.body.appendChild(host);
       window.CareerReal.shell = shell;
     }
+    syncTheme();
     host.style.display = 'block';
     if (!mounted) {
       mounted = true;
@@ -379,6 +469,18 @@ OPEN = r"""
     return host;
   }
   function close() { if (host) host.style.display = 'none'; }
+  // 본게임 테마(html data-theme)를 화면 호스트에 옮긴다. 설정에서 테마를 바꾸면 바로 따라간다.
+  var themeWatch = null;
+  function syncTheme() {
+    var de = document.documentElement;
+    if (!host || !host.setAttribute || !de || !de.getAttribute) return;
+    var t = de.getAttribute('data-theme');
+    host.setAttribute('data-theme', /^(classic|v4|mc|night)$/.test(t || '') ? t : 'v4');
+    if (!themeWatch && typeof MutationObserver === 'function') {
+      themeWatch = new MutationObserver(syncTheme);
+      themeWatch.observe(de, { attributes: true, attributeFilter: ['data-theme'] });
+    }
+  }
   window.CareerReal = { open: open, close: close, season: DATA.league.season };
 """
 
