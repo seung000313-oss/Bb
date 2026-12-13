@@ -21,10 +21,10 @@ rangers,맥켄지 고어,P,SP,,L,L,34,,,,,4.58,173.0,174,0,0,,,name|hld
 rangers,제이콥 디그롬,P,SP,,L,R,31,,,,,4.20,162.2,201,0,0,,,hld
 rangers,네이선 이볼디,P,SP,RP,R,R,27,,,,,4.20,145.2,144,0,1,,,name|hld
 rangers,쿠마 라커,P,SP,RP,R,R,30,,,,,4.38,148.0,138,0,0,,,name|hld
-rangers,칼 콴트릴,P,SP,RP,L,R,32,,,,,2.86,110.0,81,0,0,,,name|hld
-rangers,제이콥 래츠,P,CL,,R,L,58,,,,,2.12,72.0,83,30,3,,,name|hld
+rangers,칼 콴트릴,P,SP,RP,L,R,32,,,,,2.86,110.0,81,0,0,151,싱커|포심|스플리터|커터|커브,name|hld
+rangers,제이콥 래츠,P,CL,,R,L,58,,,,,2.12,72.0,83,30,3,153,포심|체인지업|슬라이더|커브,name|hld
 rangers,타일러 알렉산더,P,RP,SP,R,L,75,,,,,3.70,73.0,60,4,16,,,name|hld
-rangers,제이콥 주니스,P,RP,SP,R,R,53,,,,,3.64,54.1,38,6,18,,,name|hld
+rangers,제이콥 주니스,P,RP,SP,R,R,53,,,,,3.64,54.1,38,6,18,149,스위퍼|체인지업|포심|싱커,name|hld
 rangers,페이턴 그레이,P,RP,,R,R,49,,,,,3.86,56.0,60,0,8,,,name|hld
 rangers,콜 윈,P,RP,SP,R,R,51,,,,,5.62,48.0,49,1,11,,,name|hld
 rangers,제일런 빅스,P,RP,,L,L,29,,,,,3.81,26.0,21,0,6,,,name|hld

@@ -22,10 +22,10 @@ athletics,J.T. 긴,P,SP,RP,R,R,27,,,,,3.71,138.1,121,0,0,,,name|hld
 athletics,제이콥 로페스,P,SP,RP,L,L,27,,,,,5.47,123.1,112,0,1,,,name|hld
 athletics,잭 퍼킨스,P,SP,RP,R,R,37,,,,,6.10,121.0,140,3,3,,,name|hld
 athletics,게이지 점프,P,SP,,L,L,20,,,,,5.47,98.2,108,0,0,,,name|hld
-athletics,호건 해리스,P,CL,,R,L,74,,,,,3.33,70.1,88,17,13,,,name|hld
+athletics,호건 해리스,P,CL,,R,L,74,,,,,3.33,70.1,88,17,13,153,포심|커브|슬라이더|체인지업,name|hld
 athletics,엘비스 알바라도,P,RP,,R,R,56,,,,,3.90,55.1,65,6,9,,,name|hld
 athletics,호세 수아레스,P,RP,SP,L,L,36,,,,,5.65,43.0,37,0,3,,,name|hld
 athletics,저스틴 스터너,P,RP,,R,R,46,,,,,6.12,42.2,40,1,12,,,name|hld
 athletics,마크 라이터,P,RP,,R,R,36,,,,,4.28,33.2,38,4,6,,,name|hld
-athletics,루이스 메디나,P,RP,SP,R,R,60,,,,,3.08,73.0,93,0,13,,,name|hld
+athletics,루이스 메디나,P,RP,SP,R,R,60,,,,,3.08,73.0,93,0,13,157,포심|싱커|슬라이더|체인지업|커브,name|hld
 athletics,스콧 발로우,P,RP,,R,R,36,,,,,6.48,33.1,29,2,10,,,name|hld
