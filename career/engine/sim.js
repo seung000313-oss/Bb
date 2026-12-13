@@ -501,9 +501,13 @@
       o.st = { outs: outs, bases: bases };
       return o;
     }
-    function batOutcome(r, adv) {
-      if (r.res === 'HR') return 'hr';
-      if (isHit(r.res)) return 'hit';
+    // v10 안타 반응 단계: 안타 < 적시타 < 적시 2·3루타 < 홈런 < 끝내기 안타 < 끝내기 홈런
+    //  끝내기: 9회 이후 상황(이벤트 inning ≥ 9, scoreDiff = 내 팀 점수 차)에서 이번 타석 득점으로 앞서면
+    function batOutcome(r, adv, o) {
+      var m = (o && o.m) || {}, n = adv && adv.runs ? adv.runs.length : 0;
+      var wo = num(m.inning, 0) >= 9 && typeof m.scoreDiff === 'number' && m.scoreDiff + n > 0;
+      if (r.res === 'HR') return wo ? 'walkoff_hr' : 'hr';
+      if (isHit(r.res)) return wo ? 'walkoff_hit' : (r.res === '2B' || r.res === '3B') ? 'xbh' : n > 0 ? 'hit_rbi' : 'hit';
       if (r.res === 'BB' || r.res === 'HBP') return 'walk';
       if (adv && adv.dp) return 'gidp';
       if (adv && (adv.sf || (adv.runs && adv.runs.length))) return 'sac';   // 희생플라이·타점 난 범타는 희생타(병살 타점만 제외)
@@ -522,7 +526,7 @@
       var rng = ctx.rng, o = setupMoment(ctx);
       if (o.side === 'B') {
         var r = plateAppearance(rng, o.bat, o.pit);
-        return batOutcome(r, advance(rng, o.st, r, o.bat));
+        return batOutcome(r, advance(rng, o.st, r, o.bat), o);
       }
       var g = {
         teams: [{ lineup: o.lineup, idx: o.idx }, { pitcher: o.pit, pen: [], starter: null, used: [o.pit], allowed: 0, starterRuns: 0 }],
@@ -555,7 +559,7 @@
         if (r.res === 'HR' && adv.runs.length === 4) S.slam = true;
         S.log.push({ res: r.res, runs: adv.runs.length, dp: adv.dp });
         S.balls = 0; S.strikes = 0;
-        if (o.side === 'B') { S.done = true; S.outcome = batOutcome(r, adv); return; }
+        if (o.side === 'B') { S.done = true; S.outcome = batOutcome(r, adv, o); return; }
         o.idx++;
         if (o.st.outs >= 3 || (untilLead(o) && S.runs >= o.lead)) { S.done = true; S.outcome = pitOutcome(o, S.runs, S.slam); }
       }

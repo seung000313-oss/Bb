@@ -4,6 +4,7 @@
    yearlyOffer(t, o, prev)    → 매년 협상 { kind:'yearly', club, ask, prev, arb }
    negotiate(t, rng, offer, choice) → { salary, years, trust, result }  (choice: accept | hold | arb)
    faOffers(t, o)             → FA 계약 제안 [{ id, years, perYear, total }] (계약기간이 끝나면 다시 FA)
+   faMarket(t, rng, o, m)     → v10 FA 시장: 원소속팀 포함 3~4개 구단 제안 [{ id, team, years, perYear, total, tag(low|fair|over), home }], 금액은 억 단위
    abroadSalary(t, league, o) → 해외 리그 한 해 연봉(추정)
    wonText(m)                 → '3,000만원' / '1억 2,000만원' / '42억' */
 (function (root, factory) {
@@ -16,6 +17,7 @@
 
   var CHOICES = ['accept', 'hold', 'arb'];
   var FA_IDS = ['short', 'std', 'long'];
+  var MARKET_IDS = ['o1', 'o2', 'o3', 'o4'], FA_TAGS = ['low', 'fair', 'over'];
   var KINDS = ['rookie', 'yearly', 'fa', 'abroad'];
 
   function num(v, d) { return typeof v === 'number' && Number.isFinite(v) ? v : d; }
@@ -82,6 +84,30 @@
       return { id: id, years: years, perYear: per, total: per * years };
     });
   }
+  // v10 FA 시장(사용자 요청): 원소속팀 포함 3~4개 구단이 제안, 선수 가치에 따라 헐값·적정가·오버페이가 섞인다. 한 해 금액은 억 단위(최소 1억).
+  //  m = { home(원소속팀 id), others(다른 구단 id 목록), count?(3|4), loyal?(잔류 우선: 원소속팀이 후하게) }
+  function eok(t, v) { return clamp(Math.max(1, Math.round(v / 10000)) * 10000, 10000, Math.floor(t.salary.max / 10000) * 10000); }
+  function faMarket(t, rng, o, m) {
+    var F = t.salary.fa, K = F.market || {}, fair = value(t, o) * F.mul * interp(F.ageMul, num(o.age, 30), false);
+    var terms = faYears(t, num(o.age, 30)), ids = FA_IDS;
+    var others = (m.others || []).slice(), n = m.count === 4 || m.count === 3 ? m.count : (rng.chance(num(K.fourChance, 0.5)) ? 4 : 3);
+    var teams = [m.home];
+    while (teams.length < n && others.length) teams.push(others.splice(rng.int(0, others.length - 1), 1)[0]);
+    // 가치가 높을수록 오버페이가, 낮을수록 헐값이 잘 나온다(0~1로 본 시장가 위치)
+    var lv = clamp((Math.log(Math.max(fair, 3000)) - Math.log(10000)) / (Math.log(150000) - Math.log(10000)), 0, 1);
+    var W = { low: num(K.low, 1) * (1.4 - lv), fair: num(K.fair, 1.2), over: num(K.over, 1) * (0.6 + lv) };
+    var R = K.range || { low: [0.6, 0.85], fair: [0.9, 1.1], over: [1.2, 1.55] };
+    var tags = teams.map(function (tm, i) {
+      if (i === 0 && m.loyal) return rng.chance(0.5) ? 'over' : 'fair';
+      return FA_TAGS[rng.weighted(FA_TAGS.map(function (k) { return W[k]; }))];
+    });
+    if (tags.every(function (x) { return x === tags[0]; })) tags[tags.length - 1] = tags[0] === 'fair' ? (rng.chance(0.5) ? 'low' : 'over') : 'fair';   // 같은 종류만 나오지 않게
+    return teams.map(function (tm, i) {
+      var tag = tags[i], ti = rng.int(0, terms.length - 1), years = terms[ti];
+      var per = eok(t, fair * F.termMul[ids[ti]] * (R[tag][0] + rng.next() * (R[tag][1] - R[tag][0])));
+      return { id: MARKET_IDS[i], team: tm, years: years, perYear: per, total: per * years, tag: tag, home: i === 0 };
+    });
+  }
   function abroadSalary(t, league, o) {
     var A = t.salary.abroad[league];
     if (!A) return floorMin(t, value(t, o));
@@ -97,7 +123,7 @@
   function contractLabel(kind) { return { rookie: '신인', yearly: '연봉', fa: 'FA', abroad: '해외' }[kind] || '-'; }
 
   return {
-    value: value, yearlyOffer: yearlyOffer, negotiate: negotiate, faOffers: faOffers, abroadSalary: abroadSalary,
+    value: value, yearlyOffer: yearlyOffer, negotiate: negotiate, faOffers: faOffers, faMarket: faMarket, MARKET_IDS: MARKET_IDS, FA_TAGS: FA_TAGS, abroadSalary: abroadSalary,
     wonText: wonText, contractLabel: contractLabel, interp: interp, CHOICES: CHOICES, FA_IDS: FA_IDS, KINDS: KINDS
   };
 });

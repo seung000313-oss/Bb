@@ -144,8 +144,8 @@
       effects = res.effects || {};
       text = res.text;
     } else {
-      key = outcome && has(ev.outcomes, outcome) ? outcome : ev.defaultOutcome;
-      effects = ev.outcomes[key];
+      if (outcome === 'none') { key = 'none'; effects = {}; }   // v10 직접 플레이 실책 출루: 변화 없음
+      else { key = outcome && has(ev.outcomes, outcome) ? outcome : ev.defaultOutcome; effects = ev.outcomes[key]; }
     }
     var r = applyEffects(rng, status, effects, tuning);
     r.event = ev.id;

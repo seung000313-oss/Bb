@@ -17,7 +17,7 @@
   var STAGE = { hs: '고교 시즌', regular: '정규시즌', WC: '와일드카드', SPO: '준플레이오프', PO: '플레이오프', KS: '한국시리즈', abroad: '해외 리그' };
   var ROLE = { B: '타자', P: '투수', TW: '투타 겸업' };
   var OUTCOME = {
-    hr: '홈런', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타',
+    walkoff_hr: '끝내기 홈런', walkoff_hit: '끝내기 안타', hr: '홈런', xbh: '적시 2·3루타', hit_rbi: '적시타', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타', none: '실책 출루(변화 없음)',
     escape: '무실점으로 막았다', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
     save: '세이브 성공', blown: '동점·역전 허용'
   };
@@ -73,7 +73,7 @@
         if (d && d.season === state.seasonNo) {
           var c0 = add(parent, el('div', null, 'card deal'));
           c0.setAttribute('data-act', 'deal-done');
-          add(c0, el('p', d.kind === 'fa' ? 'FA 계약' : '연봉 협상', 'muted small'));
+          add(c0, el('p', d.kind === 'fa' ? (d.moved ? 'FA 이적 계약' : 'FA 계약') : '연봉 협상', 'muted small'));
           add(c0, el('h3', d.kind === 'fa' ? teamName(d.team) + ' ' + d.years + '년 총액 ' + won(d.total) + ' (한 해 ' + won(d.salary) + ')' : '다음 시즌 연봉 ' + won(d.salary)));
           if (d.kind !== 'fa') add(c0, el('p', DEAL_TEXT[d.result] || '', 'small'));
         }
@@ -89,6 +89,19 @@
       };
       var row = add(card, el('div', null, 'row'));
       if (o.kind === 'fa') {
+        if (o.options[0] && o.options[0].team) {   // v10 FA 시장: 원소속팀 포함 3~4개 구단 제안
+          var TAG = { low: '헐값', fair: '적정가', over: '오버페이' };
+          add(card, el('h3', 'FA 시장 · 구단 제안 ' + o.options.length + '개 중 하나를 고르세요'));
+          add(card, el('p', '계약기간이 끝나는 시즌에 다시 FA 자격을 얻어요. 고르지 않고 진행하면 원소속팀과 계약해요.', 'muted small'));
+          var col = add(card, el('div', null, 'fa-offers'));
+          o.options.forEach(function (x) {
+            var line = add(col, el('div', null, 'row fa-offer fa-' + x.tag));
+            line.setAttribute('data-deal', x.id);
+            add(line, el('p', (x.home ? '원소속팀 ' : '') + teamName(x.team) + ' · ' + x.years + '년 총액 ' + won(x.total) + ' (한 해 ' + won(x.perYear) + ') · ' + (TAG[x.tag] || ''), 'small'));
+            button(line, x.home ? '잔류' : '이적', 'deal-fa-' + x.id, function () { pickDeal(x.id); }, x.home ? 'btn primary' : 'btn');
+          });
+          return;
+        }
         add(card, el('h3', (o.moved ? teamName(o.team) + ' 이적 FA 계약' : teamName(o.team) + ' 잔류 FA 계약') + ' · 기간을 고르세요'));
         add(card, el('p', '계약기간이 끝나는 시즌에 다시 FA 자격을 얻어요.', 'muted small'));
         var NAME = { short: '단기', std: '표준', long: '장기' };
@@ -683,7 +696,7 @@
       return side === 'P' ? '마운드에 오른다' : '타석에 들어선다';
     }
     function viewEvent() {
-      var pend = pendingOf(), ev = pend && F.eventById(pend.id);
+      var pend = pendingOf(), ev = pend && (F.eventOf ? F.eventOf(state, pend.id) : F.eventById(pend.id));
       if (!ev) { go('home'); return; }
       var card = add(rootEl, el('div', null, 'card event ev-' + ev.kind));
       card.setAttribute('data-event', ev.id);
@@ -712,7 +725,7 @@
       live = lv; go('play');
     }
     function viewPlay() {
-      var pend = pendingOf(), ev = pend && F.eventById(pend.id);
+      var pend = pendingOf(), ev = pend && (F.eventOf ? F.eventOf(state, pend.id) : F.eventById(pend.id));
       if (!live || !ev) { live = null; go(ev ? 'event' : 'home'); return; }
       var card = add(rootEl, el('div', null, 'card play'));
       add(card, el('h2', ev.title));
@@ -856,7 +869,7 @@
       var cut = add(rootEl, el('div', null, 'card cut cut-' + (r.champ ? 'champ' : rc.scene)));
       cut.setAttribute('data-rank', r.abroad ? 'abroad' : String(rank));
       if (ART && ART.scene) add(cut, ART.scene(doc, r.champ ? 'champ' : rc.scene, p.look, T, { color: teams[row.team] ? teams[row.team].color : null, mood: r.champ ? 'happy' : rc.mood }));
-      if (r.moved) add(rootEl, el('p', r.moved.to === 'home' ? '국내 복귀! 다음 시즌부터 ' + teamName(r.moved.team) + ' 유니폼을 입는다.' : r.moved.to === 'fa' ? 'FA 이적! 다음 시즌부터 ' + teamName(r.moved.team) + ' 유니폼을 입는다.' : leagueLabel(r.moved.to) + ' 진출! 다음 시즌은 바다 건너에서 뛴다.', 'move-banner'));
+      if (r.moved) add(rootEl, el('p', r.moved.to === 'home' ? '국내 복귀! 다음 시즌부터 ' + teamName(r.moved.team) + ' 유니폼을 입는다.' : r.moved.to === 'fa' ? (r.moved.market ? 'FA 시장에 나왔다! 원소속팀을 포함한 구단 제안을 보고 다음 시즌 팀을 고른다.' : 'FA 이적! 다음 시즌부터 ' + teamName(r.moved.team) + ' 유니폼을 입는다.') : leagueLabel(r.moved.to) + ' 진출! 다음 시즌은 바다 건너에서 뛴다.', 'move-banner'));
       add(cut, el('h2', rc.title));
       add(cut, el('p', rc.line));
       if (rank <= POST_CUT) { var fb = add(rootEl, el('p', '가을야구 진출!!', 'fall-banner')); fb.setAttribute('data-act', 'fall-banner'); }

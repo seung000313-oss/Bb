@@ -294,7 +294,9 @@
     "ovrPivot": 60,
     "trustPivot": 50,
     "min": 0.05,
-    "max": 0.98
+    "max": 0.98,
+    "starterLine": 0.5,
+    "_starterNote": "v10: 선발 출장 확률이 starterLine 이상이면 주전으로 보고 대타 이벤트를 선발 출장 타석(starterView)으로 보여 준다. 0.5 = 나가는 날이 더 많은 선수(추정 기준)."
   },
   "events": {
     "regular": {
@@ -1115,6 +1117,18 @@
           0.45
         ]
       ],
+      "market": {
+        "_note": "v10 FA 시장(사용자 요청 2026-12-13): 원소속팀 포함 3~4개 구단 제안(fourChance로 4개), 종류별 기본 가중치 low·fair·over에 선수 시장가 위치(1억~15억 로그 구간)를 곱해 가치 높으면 오버페이, 낮으면 헐값이 잘 나온다. range는 적정 FA 금액에 곱하는 배율(추정). 금액은 억 단위로 반올림, 최소 1억.",
+        "fourChance": 0.5,
+        "low": 1,
+        "fair": 1.2,
+        "over": 1,
+        "range": {
+          "low": [0.6, 0.85],
+          "fair": [0.9, 1.1],
+          "over": [1.2, 1.55]
+        }
+      },
       "termMul": {
         "short": 1.12,
         "std": 1.0,

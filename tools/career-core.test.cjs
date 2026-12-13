@@ -742,3 +742,16 @@ test('연봉(추정 분포): 최저연봉, 매년 협상(제시액 ≤ 요구액
   assert.ok(salary.abroadSalary(tuning, 'us', { ovr: 70, perf: 0.4 }) >= S.abroad.us.min);
   assert.ok(salary.value(tuning, { ovr: 99, perf: 1 }) * S.fa.mul <= S.max, '최고액 상한 안');
 });
+
+test('v10 FA 시장: 원소속팀 포함 3~4개, 억 단위, 가치 높으면 오버페이·낮으면 헐값이 잘 나온다', () => {
+  const S = tuning.salary, teams = ['a', 'b', 'c', 'd', 'e', 'f'], cnt = (o) => { const c = { low: 0, fair: 0, over: 0 }; const rng = createRng(9);
+    for (let i = 0; i < 300; i++) { const m = salary.faMarket(tuning, rng, o, { home: 'a', others: teams.slice(1) });
+      assert.ok(m.length >= 3 && m.length <= 4); assert.equal(m[0].team, 'a'); assert.equal(new Set(m.map((x) => x.team)).size, m.length);
+      assert.ok(new Set(m.map((x) => x.tag)).size >= 2);
+      for (const x of m) { assert.equal(x.perYear % 10000, 0); assert.ok(x.perYear >= 10000 && x.perYear <= S.max); assert.equal(x.total, x.perYear * x.years); c[x.tag]++; } }
+    return c; };
+  const star = cnt({ ovr: 92, perf: 0.8, age: 28, prev: 50000 }), bench = cnt({ ovr: 62, perf: 0.3, age: 31, prev: 5000 });
+  assert.ok(star.over / (star.low + 1) > bench.over / (bench.low + 1), '가치에 따라 오버페이·헐값 비율이 다름');
+  const loyal = salary.faMarket(tuning, createRng(3), { ovr: 80, perf: 0.5, age: 30 }, { home: 'a', others: teams.slice(1), count: 3, loyal: true });
+  assert.equal(loyal.length, 3); assert.ok(['fair', 'over'].includes(loyal[0].tag), '잔류 우선이면 원소속팀이 후하게');
+});

@@ -101,18 +101,23 @@
     function validOutcome(ev, k) {
       var has = function (x) { return ev && ev.outcomes && Object.prototype.hasOwnProperty.call(ev.outcomes, x); };
       if (k && has(k)) return k;
+      if (k === 'none') return 'none';   // v10 실책 출루: 효과 없음
       if ((k === 'gidp' || k === 'sac') && has('out')) return 'out';
       if (k === 'grand_slam' && has('run')) return 'run';
+      var down = { walkoff_hr: 'hr', walkoff_hit: 'hit_rbi', xbh: 'hit_rbi', hit_rbi: 'hit' };   // 이벤트에 없는 단계는 한 단계씩 내린다
+      while (down[k]) { k = down[k]; if (has(k)) return k; }
       return undefined;   // 없으면 자동 결과
     }
 
     function outcomeB() {
       var b = cur.me, s = (b && b.st) || {}, g = H.getG();
-      if (s.hr > 0) return 'hr';
-      if (s.h > 0) return 'hit';
+      var wo = !!(g && g.walkoff);   // v10 안타 반응 단계: 안타 < 적시타 < 적시 2·3루타 < 홈런 < 끝내기 안타 < 끝내기 홈런
+      if (s.hr > 0) return wo ? 'walkoff_hr' : 'hr';
+      if (s.h > 0) return wo ? 'walkoff_hit' : (s.d2 || 0) + (s.d3 || 0) > 0 ? 'xbh' : (s.rbi || 0) > 0 ? 'hit_rbi' : 'hit';
       if ((s.bb || 0) + (s.hbp || 0) > 0) return 'walk';
       if (g && g.outs - cur.outs0 >= 2) return 'gidp';
       if ((s.sf || 0) + (s.sh || 0) + (s.rbi || 0) > 0) return 'sac';   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
+      if (g && (g.eo || 0) > cur.eo0 && g.outs === cur.outs0) return H.tot(g.home) > cur.home0 ? 'sac' : 'none';   // v10 실책 출루: 점수 안 나면 변화 없음   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
       return 'out';
     }
     function outcomeP() {
@@ -213,7 +218,7 @@
       g.bases = [0, 1, 2].map(function (k) { return bases[k] ? { b: bt.lineup[(bt.idx - 3 + k + n * 2) % n], p: ft.pitcher } : null; });
       var batter = bt.lineup[bt.idx]; try { batter.curHand = H.decideHand(batter); } catch (e) { }
       c.me = side === 'B' ? batter : g.home.pitcher;
-      c.opp = g.away; c.outs0 = g.outs; c.runs0 = H.tot(g.away); c.last = c.runs0;
+      c.opp = g.away; c.eo0 = g.eo || 0; c.home0 = H.tot(g.home); c.outs0 = g.outs; c.runs0 = H.tot(g.away); c.last = c.runs0;
       H.refresh();
       c.bar = H.bar(ev ? ev.title : '선수키우기', function () { if (cur && !cur.done) { cur.done = true; finish(null); } });
       cur = c;

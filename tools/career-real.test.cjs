@@ -39,7 +39,7 @@ function fakeDom() {
   };
   const document = { createElement: (t) => node(t) };
   const body = node('body');
-  const ver = node('span'); ver.className = 'ver'; ver.textContent = 'v9.4'; body.appendChild(ver);
+  const ver = node('span'); ver.className = 'ver'; ver.textContent = 'v10.0'; body.appendChild(ver);
   document.body = body;
   document.querySelector = (sel) => body.querySelector(sel);
   return { document, body, find };
@@ -66,16 +66,16 @@ test('묶음 빌드가 career/ 소스와 같다(다시 빌드해도 동일)', ()
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
 
-test('본게임 연결: 시작 화면 세 번째 버튼, 스크립트 태그, 서비스 워커 목록, 버전 v9.4 유지', () => {
+test('본게임 연결: 시작 화면 세 번째 버튼, 스크립트 태그, 서비스 워커 목록, 버전 v10.0 유지', () => {
   const html = read('index.html'), sw = read('sw.js');
   const start = html.slice(html.indexOf('function showStart('), html.indexOf('function showStartSettings('));
   const order = ['id="stMi"', 'id="stMa"', 'id="stCa"'].map((x) => start.indexOf(x));
   assert.ok(order.every((x) => x > 0) && order[0] < order[1] && order[1] < order[2], '마이너 → 메이저 → 선수키우기 순서');
   assert.match(start, /#stCa'\)\.onclick=\(\)=>\{if\(window\.CareerReal&&CareerReal\.open\)CareerReal\.open\(\)/);
-  assert.equal((html.match(/<script src="assets\/career\.js\?v=9\.4"><\/script>/g) || []).length, 1);
-  assert.match(html, /class="ver">v9\.4</);
-  assert.match(sw, /const CACHE='dny-v9\.4';/);
-  assert.ok(sw.includes("'assets/career.js?v=9.4'"));
+  assert.equal((html.match(/<script src="assets\/career\.js\?v=10\.0"><\/script>/g) || []).length, 1);
+  assert.match(html, /class="ver">v10\.0</);
+  assert.match(sw, /const CACHE='dny-v10\.0';/);
+  assert.ok(sw.includes("'assets/career.js?v=10.0'"));
 });
 
 test('리그 데이터: 최신 1군 10개 구단 실명·홈구장 크기, 원래 기록·특성·dbId 없음', () => {
@@ -109,7 +109,7 @@ test('화면: Shadow DOM에 열리고 시작 화면 → 선수 만들기, 나가
   assert.ok(host.shadowRoot, 'Shadow DOM');
   const app = dom.find(host, (n) => n.className === 'career-app');
   assert.equal(app.attrs['data-ready'], 'ok', app.textContent);
-  assert.ok(/9\.4 선수키우기/.test(app.textContent));
+  assert.ok(/10\.0 선수키우기/.test(app.textContent));
   const css = dom.find(host, (n) => n.tag === 'style').textContent;
   assert.ok(css.includes(':host{') && css.includes('#btnPitch') && !css.includes('html,body'));
   const btns = [];
@@ -359,7 +359,7 @@ test('직접 플레이 선수 행: 고른 특성을 본게임 특성 칸으로, 
 test('직접 플레이 판정: 타점이 나면 희생타(병살 타점만 범타 쪽), 희생번트·스퀴즈·희생플라이도 희생타', () => {
   const cases = [
     [{ rbi: 1, ab: 1 }, 0, 'sac'], [{ sh: 1 }, 0, 'sac'], [{ sh: 1, rbi: 1 }, 0, 'sac'], [{ sf: 1, rbi: 1 }, 0, 'sac'],
-    [{ rbi: 1, ab: 1 }, 2, 'gidp'], [{ ab: 1 }, 0, 'out'], [{ h: 1, rbi: 2 }, 0, 'hit']
+    [{ rbi: 1, ab: 1 }, 2, 'gidp'], [{ ab: 1 }, 0, 'out'], [{ h: 1, rbi: 2 }, 0, 'hit_rbi']
   ];
   for (const [stt, outs, want] of cases) {
     const r = playOnce('bases_loaded_at_bat', { side: 'B', outs: 0, bases: () => [true, true, true], lead: 0 }, { position: 'SS', stats: { contact: 61, power: 55 } });
@@ -370,6 +370,45 @@ test('직접 플레이 판정: 타점이 나면 희생타(병살 타점만 범�
     f.log.later.shift()();
     assert.equal(r.done(), want, JSON.stringify(stt) + ' 아웃 ' + outs);
   }
+});
+
+test('v10 직접 플레이: 안타 반응 단계(안타<적시타<적시 2·3루타<홈런<끝내기 안타<끝내기 홈런)와 실책 출루 변화 없음', () => {
+  const cases = [
+    [{ h: 1, ab: 1 }, {}, 'hit'], [{ h: 1, ab: 1, rbi: 1 }, {}, 'hit_rbi'], [{ h: 1, ab: 1, d2: 1, rbi: 2 }, {}, 'xbh'], [{ h: 1, ab: 1, d3: 1 }, {}, 'xbh'],
+    [{ h: 1, ab: 1, hr: 1, rbi: 4 }, {}, 'hr'], [{ h: 1, ab: 1, rbi: 1 }, { walkoff: true }, 'walkoff_hit'], [{ h: 1, ab: 1, hr: 1, rbi: 2 }, { walkoff: true }, 'walkoff_hr'],
+    [{ ab: 1 }, { eo: 1 }, 'none'], [{ ab: 1 }, { eo: 1, run: 1 }, 'sac']
+  ];
+  for (const [stt, g, want] of cases) {
+    const r = playOnce('bases_loaded_at_bat', { side: 'B', outs: 0, bases: () => [true, true, true], lead: 0 }, { position: 'SS', stats: { contact: 61, power: 55 } });
+    const { f, G } = r;
+    const me = G.home.lineup[G.home.idx];
+    Object.assign(me.st, stt);
+    if (g.walkoff) G.walkoff = true;
+    if (g.eo) G.eo = (G.eo || 0) + g.eo;
+    if (g.run) G.home.ls[G.inning - 1] = (G.home.ls[G.inning - 1] || 0) + g.run;
+    f.wraps.nextBatter();
+    f.log.later.shift()();
+    assert.equal(r.done(), want, JSON.stringify(stt) + ' ' + JSON.stringify(g));
+  }
+  const ev = require('../career/data/events.json'), list = Array.isArray(ev) ? ev : ev.events;
+  for (const e of list.filter((x) => x.outcomes && x.outcomes.hr && x.outcomes.hit)) {
+    const fame = ['hit', 'hit_rbi', 'xbh', 'hr', 'walkoff_hit', 'walkoff_hr'].map((k) => e.outcomes[k] && e.outcomes[k].fame);
+    for (let i = 1; i < fame.length; i++) assert.ok(fame[i] > fame[i - 1], e.id + ' 단계별 인기 상승 ' + fame);
+  }
+});
+
+test('v10 주전이면 대타 이벤트를 선발 출장 타석으로 보여 준다', () => {
+  const ev = require('../career/data/events.json'), list = Array.isArray(ev) ? ev : ev.events;
+  const ph = list.find((e) => e.id === 'pinch_hit_9th');
+  assert.ok(ph.starterView && !/대타/.test(ph.starterView.title + ph.starterView.text), '주전 문구에 대타 없음');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../career/ui/flow.js'), 'utf8');
+  assert.match(src, /function eventOf\(state, id\)/); assert.match(src, /ev = p && eventOf\(state, p\.id\)/);
+  assert.ok(require('../career/data/tuning.json').playing.starterLine > 0);
+});
+
+test('v10 자동 결과도 안타 단계를 나눈다(엔진 batOutcome)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../career/engine/sim.js'), 'utf8');
+  assert.match(src, /walkoff_hr/); assert.match(src, /'xbh'/); assert.match(src, /'hit_rbi'/);
 });
 
 test('직접 플레이 선수 행: 잠금 표시, 고유 기술 상시 표시·능력치 보정(extra)', () => {

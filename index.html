@@ -218,6 +218,7 @@ nav button{min-height:34px;min-width:36px;padding:4px 7px!important;font-size:12
 /* ===== v6.0 시작 화면·마이너 모드·튜토리얼 ===== */
 body.minor #btnTactic,body.minor #btnBunt,body.minor nav button[data-m="ars"]{display:none!important}
 .startm{display:flex;flex-direction:column;gap:12px;margin:22px 0 6px}
+.st-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.st-head h3{margin:0}.st-rf{flex:none;width:36px;height:36px;min-width:0;padding:0;font-size:19px;line-height:1;border-radius:8px;display:flex;align-items:center;justify-content:center}
 .startm .btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px 10px;font-size:24px}
 .startm .btn small{font-size:13px;opacity:.85;font-family:'Noto Sans KR',system-ui,sans-serif}
 .cblk{position:fixed;z-index:10000;background:rgba(0,0,0,.7)}
@@ -441,7 +442,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v9.4</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v10.0</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -498,14 +499,14 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 
 <datalist id="clubs"></datalist>
 <style>.lsub .lhand{color:#ffd23f;font-weight:700}.trait-rules{margin-block:14px}.trait-rule{display:flex;gap:8px;align-items:center;margin-block:5px}.trait-rule button{flex:0 0 44px;min-height:44px;background:transparent;border:0;border-radius:6px;cursor:pointer}.trait-rule button:focus-visible{outline:2px solid currentColor}.trait-holders{margin:0 0 10px 52px;color:var(--muted,#8fc3c9);font-size:12px}</style>
-<script src="assets/inapp.js?v=9.4"></script><script src="assets/share.js?v=9.4"></script>
+<script src="assets/inapp.js?v=10.0"></script><script src="assets/share.js?v=10.0"></script>
 <script src="assets/player-db-runtime.js?v=4"></script>
-<script src="assets/motion.js?v=9.4"></script>
-<script src="assets/traits.js?v=9.4"></script>
-<script src="assets/draft.js?v=9.4&amp;draft=11"></script>
-<script src="assets/draft-ui.js?v=9.4&amp;draft=11"></script>
-<script src="assets/postseason.js?v=9.4"></script>
-<link rel="stylesheet" href="assets/gacha.css?v=9.4">
+<script src="assets/motion.js?v=10.0"></script>
+<script src="assets/traits.js?v=10.0"></script>
+<script src="assets/draft.js?v=10.0&amp;draft=11"></script>
+<script src="assets/draft-ui.js?v=10.0&amp;draft=11"></script>
+<script src="assets/postseason.js?v=10.0"></script>
+<link rel="stylesheet" href="assets/gacha.css?v=10.0">
 <script>
 /* ================= 유틸 ================= */
 const $=s=>document.querySelector(s);
@@ -2025,11 +2026,12 @@ function groundPlay(o,bases,outs,batter,wantsTwo,want){
   const second=forces.find(x=>x.base===1&&x.out);
   const alreadyAtFirst=f==='1B'&&!first.cov&&bagDistance(o.land,BASES[0])<=1.2;
   let initial=wantsTwo&&outs<2&&second&&!alreadyAtFirst?second:first;
-  if(want==='first')initial=first;else if(want==='lead'){initial=forces.sort((a,b)=>b.base-a.base)[0]||first}else if(want==='home'){initial=option(3,f,o.land,o.T,true)}else if(want==='none')return{legs,move,reach};   // v8.1 번트: 판정에 맞춘 송구
+  if(want==='homeDP'){initial=forces.find(x=>x.base===3&&x.out)||null}   // 홈이 안 되면 1루로도 안 던짐(1루 아웃=끝내기 실점)   // v10 끝내기 위기 만루 땅볼: 병살각이어도 홈 포스부터, 그다음 포수가 1루로
+  else if(want==='first')initial=first;else if(want==='lead'){initial=forces.sort((a,b)=>b.base-a.base)[0]||first}else if(want==='home'){initial=option(3,f,o.land,o.T,true)}else if(want==='none')return{legs,move,reach};   // v8.1 번트: 판정에 맞춘 송구
   else if(!initial.out) initial=forces.filter(x=>x.out).sort((a,b)=>b.base-a.base)[0];
   if(!initial)return {legs,move,reach};
   add(initial);
-  if(want&&want!=='two')return {legs,move,reach};
+  if(want&&want!=='two'&&want!=='homeDP')return {legs,move,reach};
   if(outs>=2||!bases[0])return {legs,move,reach};
   const next=initial.cov||initial.by;
   if(initial.base!==0&&wantsTwo){
@@ -2051,9 +2053,15 @@ function groundPlay(o,bases,outs,batter,wantsTwo,want){
   }
   return {legs,move,reach};
 }
+// v10 끝내기 위기: 마지막 이닝 이후 말, 동점, 3루 주자, 2아웃 전이면 3루 주자 득점 = 패배. 땅볼은 병살각이어도 홈부터 막는다
+function woRisk(){return !!(G&&G.half===1&&G.inning>=G.innings&&tot(G.home)===tot(G.away)&&G.bases[2]&&G.outs<2)}
+function woGround(o){const B=G.bases,b=curBatter();
+  if(B[0]&&B[1]&&B[2])return groundPlay(o,B,G.outs,b,o.dp??dpRoll(o),'homeDP');   // 만루: 홈 포스아웃 → (되면) 포수 1루 송구 병살
+  const home=groundPlay(o,B,G.outs,b,false,'home');   // 3루 주자 포스가 아니면 홈 태그 승부
+  return home.legs[0]&&home.legs[0].out?home:groundPlay(o,B,G.outs,b,false,'first')}
 function mkThrow(o){
   if(o.res!=='OUT'||o.how!=='GO'||!o.land)return 0;
-  const plan=groundPlay(o,G.bases,G.outs,curBatter(),o.dp??dpRoll(o));
+  const plan=woRisk()?woGround(o):groundPlay(o,G.bases,G.outs,curBatter(),o.dp??dpRoll(o));
   const [first,last]=plan.legs;
   if(!first){o.res='1B';o.how=INFIELDERS.includes(o.fielder)?'IFH':'OFHIT';return 0}
   o.force=plan;o.dp=!!last;o.thr=first;o.thr2=last;
@@ -2378,7 +2386,9 @@ function applyHit(){const h=st.hit;if(h.how==='BUNT')return applyBunt(h);
   else if(h.res==='OUT'&&run.length&&(h.type==='ld'||h.how==='LO')&&G.outs<2&&R()<((run.includes(1)&&['2B','SS'].includes(h.fielder))||(run.includes(0)&&h.fielder==='1B')?0.90:0.65)){b.st.ab++;   // 히트앤드런 직선타: 귀루 못 한 주자 병살
     const i=run.includes(1)&&['2B','SS'].includes(h.fielder)?1:run.includes(0)&&h.fielder==='1B'?0:Math.max(...run);B[i]=null;G.outs+=2;pit.st.outs+=2;rbi=false;txt='직선타 병살!'}
   else if(h.res==='OUT'){b.st.ab++;
-    if(h.how==='GO'){const dpF=ifCmdF(fieldTeam()),dpB=ifCmdOn(b);if(B[0]&&G.outs<2&&!h.drag&&(h.dp!=null?h.dp:R()<.75+(dpF?.10:0)+(dfsOn(fieldTeam())?.05:0)-(dpB?.15:0)-0.15*spK(b))){if(dpF)h.trait='내야 사령관';G.outs+=2;pit.st.outs+=2;B[0]=null;rbi=false;if(G.outs<3){if(B[2]){sc.push(B[2]);B[2]=null}if(B[1]){B[2]=B[1];B[1]=null}}txt='병살타!'}
+    if(h.how==='GO'&&woRisk()&&B[0]&&B[1]&&B[2]){G.outs++;pit.st.outs++;B[2]=B[1];B[1]=B[0];B[0]=me;rbi=false;txt='홈 포스아웃 — 야수 선택';   // v10 끝내기 위기 만루: 홈부터
+      if(G.outs<2&&!h.drag&&R()<.45-0.15*spK(b)){G.outs++;pit.st.outs++;B[0]=null;txt='홈-1루 병살타!'}}
+    else if(h.how==='GO'){const dpF=ifCmdF(fieldTeam()),dpB=ifCmdOn(b);if(B[0]&&G.outs<2&&!h.drag&&!woRisk()&&(h.dp!=null?h.dp:R()<.75+(dpF?.10:0)+(dfsOn(fieldTeam())?.05:0)-(dpB?.15:0)-0.15*spK(b))){if(dpF)h.trait='내야 사령관';G.outs+=2;pit.st.outs+=2;B[0]=null;rbi=false;if(G.outs<3){if(B[2]){sc.push(B[2]);B[2]=null}if(B[1]){B[2]=B[1];B[1]=null}}txt='병살타!'}
       else{const wi=windIdx(B);G.outs++;pit.st.outs++;if(G.outs<3){if(B[2]&&((B[0]&&B[1])||R()<.5+0.2*spK(B[2].b))){sc.push(B[2]);B[2]=null}if(B[1]&&!B[2]&&(B[0]||R()<.6+0.2*spK(B[1].b))){B[2]=B[1];B[1]=null}if(B[0]&&!B[1]){B[1]=B[0];B[0]=null}windPush(B,sc,wi)}txt='땅볼 아웃'}}
     else if(h.how==='FO'){const wi=windIdx(B);G.outs++;pit.st.outs++;txt='플라이 아웃';
       const pl=h.plan&&h.plan.kind==='fo'&&planOK(h.plan)?h.plan:null;
@@ -2597,8 +2607,13 @@ function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_
     el.querySelector('#stSettings').onclick=showStartSettings;
     el.querySelector('#stInv').onclick=()=>window.SHARE&&SHARE.invite();
     el.querySelector('#stEx').onclick=exitGame})}
+// v10 설정 새로고침: 나갔다 들어오지 않아도 서비스 워커·저장본을 갱신하고 최신 버전으로 다시 연다
+async function freshReload(btn){if(btn){btn.disabled=true;btn.textContent='…'}
+  try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}}catch(e){}
+  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.filter(k=>/^dny-/.test(k)).map(k=>caches.delete(k)))}}catch(e){}
+  location.reload()}
 function showStartSettings(){
-  overlay(`<h3>설정</h3><div class="startm" id="startSettings">
+  overlay(`<div class="st-head"><h3>설정</h3><button type="button" class="btn gray st-rf" id="settingsRefresh" title="최신 버전 받기" aria-label="새로고침: 최신 버전 받기">⟳</button></div><div class="startm" id="startSettings">
     <button class="btn" id="settingsTheme">테마 설정</button>
     <button class="btn" id="settingsSound">음향 설정</button>
     <button class="btn" id="settingsLU">라인업 표시: ${LU_VIEW()==='card'?'카드형':'목록형'}</button>
@@ -2608,6 +2623,7 @@ function showStartSettings(){
     <button class="btn" id="bPlayerDB">선수 DB 편집</button>
     <button class="btn gray" id="settingsBack">시작 화면으로</button></div>`,el=>{
     el.querySelector('#settingsTheme').onclick=themeModal;
+    el.querySelector('#settingsRefresh').onclick=e=>freshReload(e.currentTarget);
     el.querySelector('#settingsSound').onclick=sndModal;
     el.querySelector('#settingsStat').onclick=()=>{statViewModal();const mo=new MutationObserver(()=>{if(!$('#modal').classList.contains('on')){mo.disconnect();showStartSettings()}});mo.observe($('#modal'),{attributes:true})};
     el.querySelector('#settingsLU').onclick=()=>{LS.set('dny_luview',LU_VIEW()==='card'?'list':'card');showStartSettings()};
@@ -5294,8 +5310,8 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{bgKey=''}
 requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
-<script src="assets/pixface.js?v=9.4"></script>
-<script src="assets/gacha.js?v=9.4"></script>
-<script src="assets/career.js?v=9.4"></script>
+<script src="assets/pixface.js?v=10.0"></script>
+<script src="assets/gacha.js?v=10.0"></script>
+<script src="assets/career.js?v=10.0"></script>
 </body>
 </html>

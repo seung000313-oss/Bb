@@ -730,14 +730,18 @@ test('이적·기록실(H): 시즌 중 트레이드 → 팀별 분할(토탈), F
   for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
   assert.equal(st.player.salary, club1, '고르지 않고 진행하면 구단 제시액'); assert.equal(st.player.contract.kind, 'yearly');
   const before = st.player.teamId, fr = flow.finishSeason(st);
-  assert.equal(fr.moved.to, 'fa'); assert.notEqual(fr.moved.team, before);
-  assert.equal(st.player.teamId, fr.moved.team);
+  // v10 FA 시장: 시즌 끝엔 팀이 그대로이고, 원소속팀 포함 3~4개 구단 제안 중 하나를 고른다(억 단위)
+  assert.equal(fr.moved.to, 'fa'); assert.equal(fr.moved.market, true); assert.equal(st.player.teamId, before);
+  assert.equal(fr.offer.kind, 'fa'); assert.ok(fr.offer.moved); assert.ok(fr.offer.options.length >= 3 && fr.offer.options.length <= 4);
+  assert.equal(fr.offer.options[0].team, before); assert.ok(fr.offer.options[0].home);
+  assert.equal(new Set(fr.offer.options.map((x) => x.team)).size, fr.offer.options.length, '구단 중복 없음');
+  assert.ok(fr.offer.options.every((x) => ids.includes(x.team) && x.perYear % 10000 === 0 && x.perYear >= 10000 && x.total === x.perYear * x.years && ['low', 'fair', 'over'].includes(x.tag)));
+  assert.ok(new Set(fr.offer.options.map((x) => x.tag)).size >= 2, '헐값·적정가·오버페이가 섞임');
+  st = flow.load(flow.save(st));
+  assert.deepEqual(st.offer.options, fr.offer.options, 'FA 시장 제안 저장·복원');
+  const lg = st.offer.options[1], dl = flow.negotiate(st, lg.id);
+  assert.equal(st.player.teamId, lg.team); assert.notEqual(st.player.teamId, before); assert.equal(dl.moved, true);
   assert.equal(st.player.history[st.player.history.length - 1].how, 'fa');
-  assert.ok(ids.includes(st.player.teamId));
-  // FA 계약: 기간 세 가지 중 고르고, 계약 마지막 시즌에 다시 FA
-  assert.equal(fr.offer.kind, 'fa'); assert.ok(fr.offer.moved); assert.equal(fr.offer.options.length, 3);
-  assert.ok(fr.offer.options.every((x) => x.total === x.perYear * x.years));
-  const lg = fr.offer.options[2], dl = flow.negotiate(st, 'long');
   assert.equal(dl.years, lg.years); assert.equal(st.player.salary, lg.perYear); assert.equal(st.offer, null);
   assert.deepEqual([st.player.contract.kind, st.player.contract.start, st.player.contract.end], ['fa', st.seasonNo, st.seasonNo + lg.years - 1]);
   assert.equal(flow.facts(st).faReady, lg.years === 1, '계약 첫해엔 다시 FA 아님');
@@ -915,4 +919,18 @@ test('은퇴: 실명판(retireAny)은 프로 1시즌 뒤 매 시즌 끝마다 �
   assert.equal(plain.canRetire(st).can, false, '가명판은 나이 조건 그대로');
   any.step(st, 1);
   assert.equal(any.canRetire(st).can, false, '시즌 중에는 못 고른다');
+});
+
+test('v10 주전이면 대타 이벤트를 선발 출장 타석으로(대타 문구 없이), 백업이면 그대로', async () => {
+  const { flow } = setup(5);
+  const st = await toPro(flow, flow.newCareer({ name: '가', role: 'B', position: 'SS', seed: 5 }));
+  st.status.managerTrust = 100; st.status.chanceMod = 60;
+  assert.ok(flow.isStarter(st));
+  const a = flow.eventOf(st, 'pinch_hit_9th');
+  assert.ok(a.asStarter && !/대타/.test(a.title + a.text) && a.moment.type === 'at_bat' && a.moment.inning === 9, a.title);
+  assert.deepEqual(a.outcomes, flow.eventById('pinch_hit_9th').outcomes, '결과 효과는 같음');
+  st.status.managerTrust = 0; st.status.chanceMod = -60;
+  assert.ok(!flow.isStarter(st));
+  assert.equal(flow.eventOf(st, 'pinch_hit_9th').title, '9회 대타');
+  assert.equal(flow.eventOf(st, 'bases_loaded_at_bat'), flow.eventById('bases_loaded_at_bat'));
 });

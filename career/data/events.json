@@ -83,8 +83,36 @@
         ],
         "bases": "any"
       },
+      "starterView": {
+        "title": "9회 결정적 타석",
+        "text": "9회, 한 점 차로 뒤진 상황에서 선발로 나선 내 타석이 돌아왔다.",
+        "moment": {
+          "type": "at_bat"
+        }
+      },
       "defaultOutcome": "out",
       "outcomes": {
+        "hit": {
+          "fame": 5,
+          "clubTrust": 3,
+          "managerTrust": 4,
+          "opinion": 4,
+          "chance": 1
+        },
+        "hit_rbi": {
+          "fame": 7,
+          "clubTrust": 4,
+          "managerTrust": 5,
+          "opinion": 5,
+          "chance": 1
+        },
+        "xbh": {
+          "fame": 9,
+          "clubTrust": 5,
+          "managerTrust": 6,
+          "opinion": 6,
+          "chance": 2
+        },
         "hr": {
           "fame": 12,
           "clubTrust": 6,
@@ -92,12 +120,19 @@
           "opinion": 8,
           "chance": 3
         },
-        "hit": {
-          "fame": 5,
-          "clubTrust": 3,
-          "managerTrust": 4,
-          "opinion": 4,
-          "chance": 1
+        "walkoff_hit": {
+          "fame": 15,
+          "clubTrust": 8,
+          "managerTrust": 10,
+          "opinion": 10,
+          "chance": 3
+        },
+        "walkoff_hr": {
+          "fame": 20,
+          "clubTrust": 10,
+          "managerTrust": 12,
+          "opinion": 14,
+          "chance": 4
         },
         "walk": {
           "managerTrust": 1
@@ -147,6 +182,25 @@
       },
       "defaultOutcome": "out",
       "outcomes": {
+        "hit": {
+          "fame": 6,
+          "clubTrust": 3,
+          "managerTrust": 4,
+          "opinion": 5
+        },
+        "hit_rbi": {
+          "fame": 8,
+          "clubTrust": 4,
+          "managerTrust": 5,
+          "opinion": 6
+        },
+        "xbh": {
+          "fame": 11,
+          "clubTrust": 5,
+          "managerTrust": 5,
+          "opinion": 8,
+          "chance": 1
+        },
         "hr": {
           "fame": 15,
           "clubTrust": 6,
@@ -154,11 +208,19 @@
           "opinion": 10,
           "chance": 2
         },
-        "hit": {
-          "fame": 6,
-          "clubTrust": 3,
-          "managerTrust": 4,
-          "opinion": 5
+        "walkoff_hit": {
+          "fame": 18,
+          "clubTrust": 7,
+          "managerTrust": 8,
+          "opinion": 12,
+          "chance": 2
+        },
+        "walkoff_hr": {
+          "fame": 24,
+          "clubTrust": 9,
+          "managerTrust": 10,
+          "opinion": 16,
+          "chance": 3
         },
         "walk": {
           "managerTrust": 2,
@@ -372,13 +434,29 @@
       },
       "defaultOutcome": "out",
       "outcomes": {
+        "hit": {
+          "fame": 5,
+          "opinion": 2
+        },
+        "hit_rbi": {
+          "fame": 6,
+          "opinion": 3
+        },
+        "xbh": {
+          "fame": 8,
+          "opinion": 3
+        },
         "hr": {
           "fame": 10,
           "opinion": 4
         },
-        "hit": {
-          "fame": 5,
-          "opinion": 2
+        "walkoff_hit": {
+          "fame": 12,
+          "opinion": 5
+        },
+        "walkoff_hr": {
+          "fame": 15,
+          "opinion": 6
         },
         "walk": {
           "fame": 1
@@ -395,8 +473,12 @@
         }
       },
       "hsBoost": {
-        "hr": 3,
         "hit": 2,
+        "hit_rbi": 2,
+        "xbh": 3,
+        "hr": 3,
+        "walkoff_hit": 3,
+        "walkoff_hr": 4,
         "walk": 0,
         "out": -1,
         "gidp": -1
@@ -1756,7 +1838,7 @@
         }
       },
       "title": "FA 자격 취득",
-      "text": "이번 시즌이 끝나면 FA 자격을 얻는다. 시장에 나가 다른 팀의 제안을 들어 볼까, 지금 팀과 일찍 계약할까?",
+      "text": "이번 시즌이 끝나면 FA 자격을 얻는다. 시장에 나가 여러 구단의 제안을 받아 볼까, 지금 팀과 먼저 이야기할까?",
       "art": "contract",
       "defaultChoice": "no",
       "choices": [
@@ -1766,7 +1848,7 @@
           "results": [
             {
               "w": 3,
-              "text": "여러 팀이 뛰어들었다. 시즌이 끝나면 새 팀과 계약 기간을 정해 FA 계약을 맺고 옮긴다.",
+              "text": "여러 팀이 뛰어들었다. 시즌이 끝나면 원소속팀을 포함한 구단 제안 중에서 하나를 고른다.",
               "effects": {
                 "fa": true,
                 "faMark": true,
@@ -1775,7 +1857,7 @@
             },
             {
               "w": 2,
-              "text": "시장 반응을 보고 결국 지금 팀에 남기로 했다. 시즌이 끝나면 계약 기간을 정한다.",
+              "text": "시장 반응이 생각보다 조용했다. 시즌이 끝나면 원소속팀이 먼저 좋은 조건을 내밀고, 다른 구단 제안과 견줘 고른다.",
               "effects": {
                 "faMark": true,
                 "clubTrust": 2
@@ -1785,11 +1867,11 @@
         },
         {
           "id": "no",
-          "label": "남는다",
+          "label": "지금 팀 우선",
           "results": [
             {
               "w": 5,
-              "text": "지금 팀에 남기로 했다. 팬들이 크게 반겼다. 시즌이 끝나면 계약 기간을 정한다.",
+              "text": "지금 팀과 먼저 이야기하기로 했다. 팬들이 크게 반겼다. 시즌이 끝나면 원소속팀의 후한 제안과 다른 구단 제안을 보고 고른다.",
               "effects": {
                 "faMark": true,
                 "clubTrust": 6,

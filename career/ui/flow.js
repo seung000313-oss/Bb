@@ -449,6 +449,17 @@
       for (var i = 0; i < EV.events.length; i++) if (EV.events[i].id === id) return EV.events[i];
       return null;
     }
+    // v10 주전이면(선발 출장 확률 playing.starterLine 이상) 대타 이벤트를 선발 출장 타석으로 보여 준다(starterView: 제목·글·상황만 바뀌고 결과 효과는 같음)
+    function isStarter(state) {
+      if (!state || state.stage !== 'pro' || !state.status) return false;
+      var st = state.status;
+      return C.league.startChance(ovr(state), st.managerTrust, st.chanceMod, T) >= (T.playing && typeof T.playing.starterLine === 'number' ? T.playing.starterLine : 0.5);
+    }
+    function eventOf(state, id) {
+      var ev = eventById(id), v = ev && ev.starterView;
+      if (!v || !isStarter(state)) return ev;
+      return Object.assign({}, ev, { title: v.title || ev.title, text: v.text || ev.text, moment: Object.assign({}, ev.moment, v.moment || {}), starterView: null, asStarter: true });
+    }
     function pendingBox(state) { return state.stage === 'hs' ? state.hs : state.season; }
     function momentCtx(state, rng, ev, phase) {
       var hs = state.stage === 'hs';
@@ -457,7 +468,7 @@
 
     // 직접 플레이 진행 객체(화면용). 엔진이 없으면 null(자동 결과로 해결).
     function liveMoment(state) {
-      var box = pendingBox(state), p = box && box.pending, ev = p && eventById(p.id);
+      var box = pendingBox(state), p = box && box.pending, ev = p && eventOf(state, p.id);
       if (!ev || ev.kind !== 'play' || typeof A.live !== 'function') return null;
       var rng = rngOf(state), lv = A.live(momentCtx(state, rng, ev, p.phase));
       if (lv) lv.commit = function () { keep(state, rng); };
@@ -466,11 +477,11 @@
 
     // 이벤트 카드 해결. 플레이 이벤트는 outcome이 오면(직접 플레이) 그걸 쓰고, 없으면 엔진으로 그 상황 하나를 자동으로 돌린다.
     function resolvePending(state, given) {
-      var box = pendingBox(state), p = box && box.pending, ev = p && eventById(p.id);
+      var box = pendingBox(state), p = box && box.pending, ev = p && eventOf(state, p.id);
       if (!ev) { if (box) box.pending = null; return Promise.resolve(null); }
       var rng = rngOf(state);
       var go = ev.kind === 'play'
-        ? (given && has(ev.outcomes, given) ? Promise.resolve(given) : A.playMoment(momentCtx(state, rng, ev, p.phase)))
+        ? (given && (has(ev.outcomes, given) || given === 'none') ? Promise.resolve(given) : A.playMoment(momentCtx(state, rng, ev, p.phase)))
         : Promise.resolve(ev.kind === 'choice' && typeof given === 'string' ? given : null);
       return go.then(function (outcome) {
         var r = C.events.resolveEvent(rng, ev, state.status, T, outcome, eventCtx(state, p.phase));
@@ -520,7 +531,7 @@
       state.status = Object.assign({}, state.status, { injury: null, suspend: 0, injCount: 0 });
       var moved = move(state, rng);
       state.seasonNo = s.no + 1;
-      contractStep(state, perfOf(pl.role, line), moved);
+      contractStep(state, perfOf(pl.role, line), moved, rng);
       newSeason(state, rng);
       keep(state, rng);
       return { row: row, prev: prev, applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, moved: moved, retire: canRetire(state), offer: state.offer };
@@ -533,7 +544,7 @@
       var pl = state.player;
       return { ovr: ovr(state), perf: perf, service: domCount(state), age: pl.age, prev: pl.salary };
     }
-    function contractStep(state, perf, moved) {
+    function contractStep(state, perf, moved, rng) {
       var pl = state.player, S = C.salary, o = salaryCtx(state, perf), next = state.seasonNo;
       state.offer = null;
       if (typeof pl.salary !== 'number') pl.salary = T.salary.min;
@@ -544,7 +555,10 @@
       }
       var faNow = (moved && moved.to === 'fa') || (pl.faAt && pl.faAt === o.service && !(moved && moved.to === 'home'));
       if (faNow) {
-        state.offer = { kind: 'fa', team: pl.teamId, moved: !!(moved && moved.to === 'fa'), options: S.faOffers(T, o) };
+        // v10 FA 시장: 원소속팀 포함 3~4개 구단 제안 중에서 고른다(시장에 나가면 3~4개, 잔류 우선이면 3개에 원소속팀이 후하게)
+        var market = !!(moved && moved.to === 'fa'), home = pl.teamId;
+        var opts = S.faMarket(T, rng || rngOf(state), o, { home: home, others: teamIds.filter(function (t) { return t !== home; }), count: market ? undefined : 3, loyal: !market });
+        state.offer = { kind: 'fa', team: home, moved: market, options: opts };
         return;
       }
       if (pl.contract && pl.contract.kind === 'fa' && next <= pl.contract.end) { pl.salary = pl.contract.salary; return; }
@@ -556,10 +570,17 @@
       if (!offer || state.stage !== 'pro') throw new Error('협상할 계약이 없어요');
       var next = state.seasonNo, out;
       if (offer.kind === 'fa') {
+        // 고르지 않고 진행하면 원소속팀 제안(첫 번째)
         var pick = offer.options.filter(function (x) { return x.id === choice; })[0] || offer.options.filter(function (x) { return x.id === 'std'; })[0] || offer.options[0];
+        var to = pick.team && teamIds.indexOf(pick.team) >= 0 ? pick.team : pl.teamId, moveTo = to !== pl.teamId;
+        if (moveTo) {
+          pl.teamId = to;
+          pl.history = (pl.history || []).concat([{ team: to, season: next, how: 'fa' }]);
+          joined(state, to);
+        }
         pl.salary = pick.perYear;
         pl.contract = { kind: 'fa', years: pick.years, start: next, end: next + pick.years - 1, salary: pick.perYear };
-        out = { kind: 'fa', salary: pick.perYear, years: pick.years, total: pick.total, id: pick.id, team: pl.teamId, result: 'fa' };
+        out = { kind: 'fa', salary: pick.perYear, years: pick.years, total: pick.total, id: pick.id, team: pl.teamId, tag: pick.tag || null, moved: moveTo, result: 'fa' };
       } else {
         var rng = rngOf(state), r = C.salary.negotiate(T, rng, offer, choice);
         keep(state, rng);
@@ -590,13 +611,7 @@
         pl.history.push({ league: m.to, season: state.seasonNo + 1, how: 'abroad' });
         return { to: m.to };
       }
-      if (m.to === 'fa' && !pl.abroad) {
-        var others = teamIds.filter(function (t) { return t !== pl.teamId; }), to = others[rng.int(0, others.length - 1)];
-        pl.teamId = to;
-        pl.history.push({ team: to, season: state.seasonNo + 1, how: 'fa' });
-        joined(state, to);
-        return { to: 'fa', team: to };
-      }
+      if (m.to === 'fa' && !pl.abroad) return { to: 'fa', team: pl.teamId, market: true };   // v10: 팀은 시즌 뒤 FA 제안에서 직접 고른다
       if (m.to === 'home' && pl.abroad) {
         var back = teamIds.indexOf(pl.abroad.from) >= 0 && rng.chance(0.6) ? pl.abroad.from : teamIds[rng.int(0, teamIds.length - 1)];
         delete pl.abroad;
@@ -795,6 +810,18 @@
     function restoreOffer(o, state) {
       if (!o || typeof o !== 'object' || !state.season || !seasonFresh(state.season)) return null;
       var M = T.salary;
+      if (o.kind === 'fa' && Array.isArray(o.options) && o.options[0] && o.options[0].id === 'o1') {   // v10 FA 시장 제안
+        var home = state.player.teamId, seen = {};
+        var mk = o.options.slice(0, 4).map(function (x, i) {
+          if (!x || x.id !== C.salary.MARKET_IDS[i] || teamIds.indexOf(x.team) < 0 || seen[x.team]) return null;
+          seen[x.team] = 1;
+          var y = int(x.years, 1, 6, null), per = int(x.perYear, 10000, M.max, null);
+          if (!y || !per || per % 10000) return null;
+          return { id: x.id, team: x.team, years: y, perYear: per, total: per * y, tag: C.salary.FA_TAGS.indexOf(x.tag) >= 0 ? x.tag : 'fair', home: x.team === home };
+        });
+        if (mk.length < 3 || mk.indexOf(null) >= 0 || mk[0].team !== home) return null;
+        return { kind: 'fa', team: home, moved: o.moved === true, options: mk };
+      }
       if (o.kind === 'fa' && Array.isArray(o.options)) {
         var opts = o.options.slice(0, 3).map(function (x, i) {
           if (!x || x.id !== C.salary.FA_IDS[i]) return null;
@@ -875,7 +902,7 @@
       runDraft: runDraft, enterPro: enterPro, retiredNumbers: retiredNumbers, assignRole: assignRole,
       finishSeason: finishSeason, negotiate: negotiate, standings: standings, save: save, load: load, restore: restore,
       canRetire: canRetire, retire: retire, legacy: legacy,
-      eventById: eventById, facts: facts, ovr: ovr, cleanName: cleanName, schedule: schedule, traitInfo: traitInfo, pickTrait: pickTrait
+      eventById: eventById, eventOf: eventOf, isStarter: isStarter, facts: facts, ovr: ovr, cleanName: cleanName, schedule: schedule, traitInfo: traitInfo, pickTrait: pickTrait
     };
   }
 
