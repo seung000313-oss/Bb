@@ -330,7 +330,8 @@
     "grantChance": 1,
     "fallbackRoleOnly": true,
     "uniqueOverall": 90,
-    "_note": "minOverall: 특성 슬롯이 없는 판(가명판) 기준. uniqueOverall: 실명판은 특성 3칸을 다 얻은 뒤 종합 90 이상 또는 우승 시 고유 기술(사용자 12-13)."
+    "uniqueChampOverall": 85,
+    "_note": "minOverall: 특성 슬롯이 없는 판(가명판) 기준. 실명판 고유 기술(사용자 12-13): 최고 종합 uniqueOverall(90) 이상, 또는 최고 종합 uniqueChampOverall(85) 이상 + 우승 경험(85 찍은 해 우승, 우승 뒤 85, 85 뒤 우승). 시즌 결산 때 판정."
   },
   "records": {
     "maxSeasons": 40

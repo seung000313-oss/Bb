@@ -371,3 +371,37 @@ test('직접 플레이 판정: 타점이 나면 희생타(병살 타점만 범�
     assert.equal(r.done(), want, JSON.stringify(stt) + ' 아웃 ' + outs);
   }
 });
+
+test('직접 플레이 선수 행: 잠금 표시, 고유 기술 상시 표시·능력치 보정(extra)', () => {
+  const T = require('../career/data/tuning.json');
+  const st = { player: { name: '가', role: 'B', position: 'SS', traits: ['가'], skills: ['sk9'], stats: { contact: 60, power: 50 } } };
+  const plain = realPlay.rowOf(st, 'B', T);
+  assert.equal(plain.careerLock, true); assert.equal(plain.careerSkill, undefined);
+  const extra = { stats: (p) => Object.assign({}, p.stats, { contact: p.stats.contact + 4 }), skill: (p) => ({ label: p.name + ' 고유 기술', tip: '설명', icon: 5 }) };
+  const b = realPlay.rowOf(st, 'B', T, extra);
+  assert.equal(b.contact, 64, '고유 기술 보정');
+  assert.deepEqual(b.careerSkill, { label: '가 고유 기술', tip: '설명', icon: 5 });
+  assert.equal(st.player.stats.contact, 60, '원본은 그대로');
+});
+
+test('본게임: 선수키우기 선수는 자동 채우기·수동 장착 잠금, 고유 기술 아이콘 표시', () => {
+  const html = read('index.html');
+  assert.match(html, /const carryCareer=\(d,o\)=>/);
+  assert.match(html, /mkP=d=>carryCareer\(d,/);
+  assert.match(html, /return carryCareer\(d,PlayerDB\.decorate\(d,b\)\)/);
+  assert.match(html, /p\.careerLock\?\(p\.traitSlots\|\|\[\]\)/, '배정 때 칸 고정');
+  assert.match(html, /function traitPick\(i,f,state,d,sl\)\{if\(spLockD\(d\)\|\|d&&d\.careerLock\)return;/);
+  assert.match(html, /const cuHex=o=>/);
+  // carryCareer만 떼어 실행해 본다
+  const src = /const carryCareer=[^\n]*/.exec(html)[0];
+  const fn = vm.runInNewContext(src.replace('const carryCareer=', '(').replace(/;\s*$/, '') + ')');
+  const o = fn({ careerLock: true, traitSlots: ['가', 3, '나', '다', '라'], careerSkill: { label: '가 고유 기술', tip: 't', icon: 2 } }, {});
+  assert.deepEqual(o.traitSlots, ['가', '나', '다']); assert.equal(o.careerLock, true); assert.equal(o.careerSkill.label, '가 고유 기술');
+  assert.deepEqual(fn({ traitSlots: ['가'] }, {}), {}, '일반 선수는 그대로');
+});
+
+test('은퇴: 묶음은 retireAny·savePrompt를 켜고, 은퇴하면 저장 여부 팝업', () => {
+  assert.match(bundle, /retireAny: true/);
+  assert.match(bundle, /savePrompt: true/);
+  assert.match(bundle, /'save-pop-yes'/);
+});

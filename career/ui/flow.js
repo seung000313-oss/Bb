@@ -37,6 +37,7 @@
   function create(opts) {
     var C = opts.core, A = opts.adapter, T = opts.tuning, EV = opts.events;
     var TR = opts.traits && typeof opts.traits.pool === 'function' ? opts.traits : null;   // 특성 슬롯(실명판만)
+    var RETIRE_ANY = !!opts.retireAny;   // 은퇴를 매 시즌 끝에 고를 수 있게(실명판만)
     if (!C || !A || !T || !EV) throw new TypeError('flow: options');
     var teamIds = A.teams().map(function (t) { return t.id; });
     var catalog = A.skillCatalog();
@@ -512,7 +513,7 @@
       var after = grown.player;
       var ovrAfter = C.create.overall(after, T);
       if (TR) after.ovrPeak = Math.max(typeof after.ovrPeak === 'number' ? after.ovrPeak : 0, ovrAfter);
-      var g = C.skills.grantRandom(rng, catalog, after, T, { ovr: ovrAfter, award: champ, traitsOn: !!TR, traitsFull: !!TR && C.skills.traitsEarned(after, T) >= C.skills.traitThresholds(T).length });
+      var g = C.skills.grantRandom(rng, catalog, after, T, { ovr: ovrAfter, award: champ, traitsOn: !!TR, peak: after.ovrPeak, everChamp: state.records.some(function (r) { return r.champ === true; }) });
       state.player = g.player;
       state.player.name = pl.name;
       state.notice = g.granted ? { skill: g.granted, season: s.no } : null;
@@ -623,7 +624,9 @@
     function seasonFresh(s) { return !!s && !s.pending && (s.abroad ? s.idx === 0 && s.phase === 'abroad' : s.day === 0 && s.phase === 'regular' && !(s.results && s.results.length)); }
     function canRetire(state) {
       if (state.stage !== 'pro' || !seasonFresh(state.season)) return { can: false, forced: false };
-      return C.legacy.retireCheck(state.player, state.records, T);
+      var c = C.legacy.retireCheck(state.player, state.records, T);
+      if (RETIRE_ANY && (state.records || []).length >= 1) c.can = true;   // 실명판: 나이와 상관없이 매 시즌 끝나면 고를 수 있다
+      return c;
     }
     function retire(state) {
       var c = canRetire(state);

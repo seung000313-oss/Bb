@@ -29,6 +29,7 @@
     var ART = o.art || (root.CareerUI && root.CareerUI.art) || null;
     var PLAY = o.play || (root.CareerUI && root.CareerUI.play) || null;
     var TRI = o.traits && typeof o.traits.icon === 'function' ? o.traits.icon : null;   // 본게임 특성 아이콘(실명판)
+    var SAVE_POP = !!o.savePrompt, asked = null;   // 은퇴 직후 커리어 저장 여부를 팝업으로 묻기(실명판)
     var store = o.storage || null, key = A.storageKey;
     var defer = o.defer || function (fn) { setTimeout(fn, 0); };
     var teams = {}; A.teams().forEach(function (t) { teams[t.id] = t; });
@@ -550,14 +551,28 @@
       totalsTable(rootEl, L.role, '가을야구', L.post, 'career-post');
       if (state.records.some(function (r) { return typeof r.salary === 'number'; })) { add(rootEl, el('h2', '연도별 연봉')); salaryTable(add(rootEl, el('div', null, 'scroll')), state.records, 'career-salary'); }
       var row = add(rootEl, el('div', null, 'row'));
-      var sv = button(row, state.saved ? '저장됨' : '커리어 저장', 'save-career', function () {
+      function saveCareer() {
         var list = C.legacy.addLegend(loadLegends(), L, T);
         if (!saveLegends(list)) { last = { warn: '저장하지 못했어요. 저장 공간을 확인해 주세요.' }; render(); return; }
         state.saved = true; persist(); last = null; render();
-      }, state.saved ? 'btn' : 'btn primary');
+      }
+      var sv = button(row, state.saved ? '저장됨' : '커리어 저장', 'save-career', saveCareer, state.saved ? 'btn' : 'btn primary');
       if (state.saved) sv.disabled = true;
       button(row, '역대 선수', 'legends', function () { back = 'career'; go('legends'); });
       if (L.hof || loadLegends().some(function (x) { return x.hof; })) button(row, '명예의 전당', 'hall', function () { back = 'career'; go('hall'); });
+      if (SAVE_POP && !state.saved && asked !== state) {
+        // 저장 여부 팝업: 저장하면 역대 선수에 남고, 안 하면 화면의 '커리어 저장'으로 나중에 저장할 수 있다
+        var pop = add(rootEl, el('div', null, 'save-pop'));
+        pop.setAttribute('data-pop', 'save-career');
+        pop.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)');
+        var box = add(pop, el('div', null, 'card'));
+        box.setAttribute('style', 'max-width:360px;width:100%');
+        add(box, el('h2', '커리어를 저장할까요?'));
+        add(box, el('p', '저장하면 역대 선수와 명예의 전당에 남아요. 저장하지 않아도 이 화면의 커리어 저장 버튼으로 나중에 저장할 수 있어요.', 'muted small'));
+        var pr = add(box, el('div', null, 'row'));
+        button(pr, '저장한다', 'save-pop-yes', function () { asked = state; saveCareer(); }, 'btn primary');
+        button(pr, '저장 안 함', 'save-pop-no', function () { asked = state; render(); });
+      }
       var row2 = add(rootEl, el('div', null, 'row'));
       button(row2, '기록실', 'records', function () { back = 'career'; go('records'); });
       button(row2, '새 선수 만들기', 'new-career', function () {

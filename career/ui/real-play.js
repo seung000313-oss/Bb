@@ -64,12 +64,22 @@
   }
 
   // 내 선수를 본게임 선수 행으로(고른 특성은 traitSlots: 본게임 traitsOf가 역할·구종·포지션 조건으로 다시 거른다)
-  function rowOf(state, side, tuning) {
-    var p = state.player, s = p.stats || {};
-    if (side === 'B') {
-      var pos = p.position || 'DH';
-      return { name: p.name, pos: pos, hand: 'R', traitSlots: (p.traits || []).slice(), contact: Math.round(s.contact || 50), power: Math.round(s.power || 50), nat: (p.positions && p.positions.length ? p.positions : [pos]).slice() };
-    }
+  //  extra(선택): { stats(p) → 고유 기술 보정까지 더한 능력치, skill(p) → { label, tip, icon } 상시 표시용 }
+  //  careerLock: 본게임 자동 채우기·수동 장착이 이 선수 칸을 건드리지 않게(특성은 70/80/85 슬롯에서만 얻는다)
+  function rowOf(state, side, tuning, extra) {
+    var p = state.player, x = extra || {};
+    var s = (typeof x.stats === 'function' ? x.stats(p) : null) || p.stats || {};
+    var sk = typeof x.skill === 'function' ? x.skill(p) : null;
+    var row = side === 'B' ? batRow(p, s) : pitRow(p, s, tuning);
+    row.careerLock = true;
+    if (sk && typeof sk.label === 'string') row.careerSkill = { label: sk.label, tip: String(sk.tip || ''), icon: sk.icon | 0 };
+    return row;
+  }
+  function batRow(p, s) {
+    var pos = p.position || 'DH';
+    return { name: p.name, pos: pos, hand: 'R', traitSlots: (p.traits || []).slice(), contact: Math.round(s.contact || 50), power: Math.round(s.power || 50), nat: (p.positions && p.positions.length ? p.positions : [pos]).slice() };
+  }
+  function pitRow(p, s, tuning) {
     var list = (tuning.pitches && tuning.pitches.list) || [], velo = Math.round(s.velo || 140);
     var ars = (p.pitches || []).filter(function (x) { return x && !x.off; }).map(function (x) {
       var info = list.filter(function (q) { return q.id === x.id; })[0];
@@ -174,7 +184,7 @@
       if (okRoster(myR) && okRoster(opR)) names = [myShort, oppShort];
       else { myR = H.gen(11 + Math.floor(rand() * 900)); opR = H.gen(13 + Math.floor(rand() * 900)); names = hs ? ['내 학교', '상대 학교'] : ['소속 구단', '상대 구단']; }
       myR = copyRoster(myR); opR = copyRoster(opR);
-      var meRow = rowOf(state, side, T), slot = Math.floor(rand() * 9);
+      var meRow = rowOf(state, side, T, o.extra), slot = Math.floor(rand() * 9);
       if (side === 'B') myR.lineup[slot] = meRow;
       else myR.pitchers = [meRow].concat(myR.pitchers.filter(function (x) { return x.name !== meRow.name; }));
       var parkId = myShort ? parkIds[p.teamId] : null;

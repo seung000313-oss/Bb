@@ -845,15 +845,20 @@ test('이벤트 상황: 아웃카운트·주자 배치가 이벤트마다 정한
   }
 });
 
-test('특성 슬롯: 종합 70·80·85 첫 도달마다 후보 3개 중 하나, 고유 기술은 세 칸 뒤 종합 90+ 또는 우승', async () => {
+test('특성 슬롯: 종합 70·80·85 첫 도달마다 후보 3개 중 하나, 고유 기술은 최고 종합 90+ 또는 85+와 우승 경험', async () => {
   const sk = core.skills;
   assert.deepEqual(sk.traitThresholds(tuning), [70, 80, 85]);
   assert.deepEqual([60, 70, 79, 80, 85, 99].map((v) => sk.traitsEarned({ ovrPeak: v }, tuning)), [0, 1, 1, 2, 3, 3]);
-  const on = (full) => ({ traitsOn: true, traitsFull: full });
-  assert.equal(sk.canGrant(95, false, tuning, on(false)), false, '세 칸 전에는 안 생김');
-  assert.equal(sk.canGrant(90, false, tuning, on(true)), true);
-  assert.equal(sk.canGrant(89, false, tuning, on(true)), false);
-  assert.equal(sk.canGrant(60, true, tuning, on(true)), true, '우승');
+  const on = (peak, everChamp) => ({ traitsOn: true, peak, everChamp });
+  // 네 경우(사용자 12-13): 85 찍은 해 우승 / 우승 뒤 85 / 85 뒤 우승 / 우승 없이 90
+  assert.equal(sk.canGrant(86, true, tuning, on(86, true)), true, '85 이상 찍은 시즌에 우승');
+  assert.equal(sk.canGrant(85, false, tuning, on(85, true)), true, '예전에 우승, 이번에 85');
+  assert.equal(sk.canGrant(78, true, tuning, on(87, true)), true, '예전에 85 찍고 이번에 우승(지금 종합은 떨어짐)');
+  assert.equal(sk.canGrant(90, false, tuning, on(90, false)), true, '우승 없이 90');
+  assert.equal(sk.canGrant(80, false, tuning, on(91, false)), true, '90 찍은 기록이면 지금 떨어져도');
+  assert.equal(sk.canGrant(89, false, tuning, on(89, false)), false, '우승 없이 89');
+  assert.equal(sk.canGrant(84, true, tuning, on(84, true)), false, '우승만으로는 안 됨');
+  assert.equal(sk.canGrant(60, true, tuning, on(60, true)), false);
   assert.equal(sk.canGrant(75, false, tuning), true, '가명판(특성 없음)은 그대로');
   const mods = sk.traitMods('장타력이 늘어난다', 'B');
   assert.ok(Object.values(mods).every((v) => v > 0 && v <= 2));
@@ -888,4 +893,26 @@ test('특성 슬롯: 종합 70·80·85 첫 도달마다 후보 3개 중 하나, 
   assert.equal(back.player.ovrPeak, 82);
   // 특성은 능력치 보정에 들어간다
   assert.ok(adapter.effectiveStats ? adapter.effectiveStats(back.player).contact > back.player.stats.contact : true);
+});
+
+test('은퇴: 실명판(retireAny)은 프로 1시즌 뒤 매 시즌 끝마다 나이와 상관없이 고를 수 있고, 가명판은 기존 나이 조건', async () => {
+  const real = makeReal();
+  const engine = Engine.create({ real, tuning, league });
+  const adapter = aliasAdapter.create({ league, skills: skillDoc, tuning, core, engine });
+  const any = Flow.create({ core, adapter, tuning, events, retireAny: true });
+  const st = any.newCareer({ name: '신인', role: 'B', position: 'CF', number: 33, seed: 11 });
+  any.chooseType(st, st.player.recommendedType);
+  while (st.stage === 'hs') { const r = any.step(st); if (r.kind === 'event') await any.resolvePending(st); }
+  const d = any.runDraft(st), used = any.retiredNumbers(st, d.team);
+  any.enterPro(st, used.includes(33) ? [...Array(100).keys()].find((x) => !used.includes(x)) : 33);
+  assert.equal(any.canRetire(st).can, false, '프로 첫 시즌 전에는 못 함');
+  for (let n = 0; ; n++) { const r = any.step(st, 200); if (r.kind === 'event') await any.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
+  assert.ok(st.player.age < tuning.legacy.retire.earlyAge, '젊은 선수');
+  const res = any.finishSeason(st);
+  assert.equal(res.retire.can, true, '시즌 끝나면 고를 수 있다');
+  assert.equal(res.retire.forced, false);
+  const plain = Flow.create({ core, adapter, tuning, events });
+  assert.equal(plain.canRetire(st).can, false, '가명판은 나이 조건 그대로');
+  any.step(st, 1);
+  assert.equal(any.canRetire(st).can, false, '시즌 중에는 못 고른다');
 });

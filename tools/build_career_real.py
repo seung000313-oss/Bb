@@ -252,13 +252,28 @@ OPEN = r"""
     if (errs.length) throw new Error('이벤트 표 오류 ' + errs.length);
     var engine = window.CareerEngine.create({ real: ENGINE_REAL, tuning: D.tuning, league: D.league });
     var adapter = window.CareerAdapters.real.create({ league: D.league, skills: D.skills, tuning: D.tuning, core: C, engine: engine, traits: TRAITS });
-    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, traits: TRAITS });
+    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, traits: TRAITS, retireAny: true });
     var storage = null;
     try { storage = window.localStorage; } catch (e) { storage = null; }
     var root = shell.querySelector('.career-app');
     var art = UI.realArt.create({ base: UI.art, clubs: D.league.clubs });
-    var play = UI.realPlay.create({ host: HOST, clubs: D.league.clubs, parkIds: D.parkIds, lookRow: UI.realArt.lookRow, base: UI.play });
-    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), art: art, play: play, traits: TRAITS });
+    // 직접 플레이 선수 행: 고유 기술 효과(능력치 보정)와 상시 표시용 이름·설명. 특성 보정은 본게임 특성 효과로 따로 들어가므로 여기서 더하지 않는다.
+    var skillById = {}; (D.skills.skills || []).forEach(function (k) { if (k && typeof k.id === 'string') skillById[k.id] = k; });
+    var extra = {
+      stats: function (p) {
+        var s = Object.assign({}, p.stats);
+        (p.skills || []).forEach(function (id) { var m = skillById[id] && skillById[id].effect && skillById[id].effect.mods; if (m) Object.keys(m).forEach(function (k) { if (typeof s[k] === 'number' && typeof m[k] === 'number') s[k] += m[k]; }); });
+        return s;
+      },
+      skill: function (p) {
+        var id = (p.skills || []).filter(function (x) { return skillById[x] && skillById[x].unique; })[0];
+        if (!id) return null;
+        var n = 0; for (var i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) % 997;
+        return { label: adapter.skillLabel(id, p.name), tip: adapter.skillTooltip(id), icon: n };
+      }
+    };
+    var play = UI.realPlay.create({ host: HOST, clubs: D.league.clubs, parkIds: D.parkIds, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra });
+    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), art: art, play: play, traits: TRAITS, savePrompt: true });
     window.CareerReal.play = play;
     window.CareerReal.adapter = adapter;
     window.CareerReal.flow = flow;

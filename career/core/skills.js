@@ -20,11 +20,16 @@
   }
 
   // '잘 성장했을 때' 판정.
-  //  특성 슬롯을 쓰는 판(실명판)은 특성 3칸을 모두 얻은 뒤, 종합 tuning.skills.uniqueOverall(90) 이상 또는 우승일 때.
+  //  특성 슬롯을 쓰는 판(실명판)은 최고 종합(ctx.peak) 기준으로 아래 넷 중 하나(사용자 12-13).
+  //   85 이상 찍은 시즌에 우승 / 우승한 뒤 나중에 85 이상 / 85 이상 찍은 뒤 나중에 우승 / 우승 없이 90 이상
+  //   → 최고 종합 uniqueOverall(90) 이상, 또는 최고 종합 uniqueChampOverall(85) 이상 + 우승 경험(ctx.everChamp).
   //  특성을 쓰지 않는 판(가명판)은 종합 tuning.skills.minOverall 이상 또는 우승일 때.
   function canGrant(ovr, hasAward, tuning, ctx) {
     var c = ctx || {};
-    if (c.traitsOn) return !!c.traitsFull && (ovr >= num(tuning.skills.uniqueOverall, 90) || !!hasAward);
+    if (c.traitsOn) {
+      var peak = Math.max(num(c.peak, 0), num(ovr, 0)), champ = !!hasAward || !!c.everChamp;
+      return peak >= num(tuning.skills.uniqueOverall, 90) || (champ && peak >= num(tuning.skills.uniqueChampOverall, 85));
+    }
     return ovr >= tuning.skills.minOverall || !!hasAward;
   }
   function num(v, d) { return typeof v === 'number' && Number.isFinite(v) ? v : d; }
