@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "_note": "선수 키우기 이벤트 표. 문구에 구단명·선수명을 쓰지 않는다({team}·{player}는 화면에서 어댑터 값으로 바꾼다). kind: fixed(고를 수 없음: 부상 등), play(직접 플레이), choice(선택지 2~3개, 각 선택지에 결과 후보 w·text·effects; 결과는 가중치로 뽑는다, defaultChoice는 결과만 볼 때 쓰는 선택지). 효과 키: fame, clubTrust, managerTrust, opinion, chance, injury{games, drop}, suspend{games}, grow(오버롤 점수), life(marry|child), posAdd, posChange, proleChange, pitchAdd, pitchHurt{drop}, abroad(us|jp, 시즌 끝에 이동), returnHome. [a, b]는 a~b 무작위. when.facts: proSeasons, ovr, married, children, pitches(쓰는 구종 수), positions, abroad, abroadSeasons, moving, grade. art: 상황 그림 장면 키(career/ui/art.js SCENES). 부상 결과는 시즌 부상 상한·부상 중이면 뽑히지 않는다. 수치는 추정.",
+  "_note": "선수 키우기 이벤트 표. 문구에 구단명·선수명을 쓰지 않는다({team}·{player}는 화면에서 어댑터 값으로 바꾼다). kind: fixed(고를 수 없음: 부상 등), play(직접 플레이), choice(선택지 2~3개, 각 선택지에 결과 후보 w·text·effects; 결과는 가중치로 뽑는다, defaultChoice는 결과만 볼 때 쓰는 선택지). 효과 키: fame, clubTrust, managerTrust, opinion, chance, injury{games, drop}, suspend{games}, grow(오버롤 점수), life(marry|child), posAdd, posChange, proleChange, pitchAdd, pitchHurt{drop}, abroad(us|jp, 시즌 끝에 이동), returnHome, trade(시즌 중 바로 다른 팀으로), fa(시즌 끝나고 다른 팀으로), faMark(FA 자격 사용 표시). [a, b]는 a~b 무작위. when.facts: proSeasons, ovr, married, children, pitches(쓰는 구종 수), positions, abroad, abroadSeasons, moving, grade, faReady(FA 자격 시즌). art: 상황 그림 장면 키(career/ui/art.js SCENES). 부상 결과는 시즌 부상 상한·부상 중이면 뽑히지 않는다. 수치는 추정.",
   "events": [
     {
       "id": "injury_minor",
@@ -1703,6 +1703,92 @@
           ]
         }
       ]
+    },
+    {
+      "id": "fa_market",
+      "kind": "choice",
+      "phases": [
+        "regular"
+      ],
+      "weight": 30,
+      "when": {
+        "facts": {
+          "faReady": true,
+          "abroad": false,
+          "moving": false
+        }
+      },
+      "title": "FA 자격 취득",
+      "text": "이번 시즌이 끝나면 FA 자격을 얻는다. 시장에 나가 다른 팀의 제안을 들어 볼까, 지금 팀과 일찍 계약할까?",
+      "art": "contract",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "시장에 나간다",
+          "results": [
+            {
+              "w": 3,
+              "text": "여러 팀이 뛰어들었다. 시즌이 끝나면 새 팀과 FA 계약을 맺고 옮긴다.",
+              "effects": {
+                "fa": true,
+                "faMark": true,
+                "fame": 5
+              }
+            },
+            {
+              "w": 2,
+              "text": "시장 반응을 보고 결국 지금 팀과 좋은 조건에 다시 계약했다.",
+              "effects": {
+                "faMark": true,
+                "clubTrust": 2
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "남는다",
+          "results": [
+            {
+              "w": 5,
+              "text": "지금 팀과 FA 계약을 맺었다. 팬들이 크게 반겼다.",
+              "effects": {
+                "faMark": true,
+                "clubTrust": 6,
+                "opinion": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trade",
+      "kind": "fixed",
+      "phases": [
+        "regular"
+      ],
+      "weight": 0.12,
+      "when": {
+        "facts": {
+          "proSeasons": {
+            "min": 2
+          },
+          "abroad": false,
+          "moving": false,
+          "ovr": {
+            "max": 80
+          }
+        }
+      },
+      "title": "트레이드",
+      "text": "구단이 트레이드를 결정했다. 오늘부터 새 팀 유니폼을 입는다. 이번 시즌 기록은 팀별로 나뉘어 남는다.",
+      "art": "trade",
+      "effects": {
+        "trade": true,
+        "opinion": -1
+      }
     }
   ]
 }

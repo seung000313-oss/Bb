@@ -15,14 +15,17 @@
   var BAT_RAW = ['g', 'pa', 'ab', 'h', 'd2', 'd3', 'hr', 'rbi', 'r', 'sb', 'cs', 'bb', 'hbp', 'sf', 'so', 'gidp'];
   var PIT_RAW = ['g', 'gs', 'outs', 'w', 'l', 'sv', 'hld', 'bs', 'svo', 'er', 'r', 'so', 'bb', 'hbp', 'h', 'hr', 'pc', 'tbf', 'cg', 'sho'];
   var BAT_ADV = ['wrcPlus', 'war'], PIT_ADV = ['eraPlus', 'war', 'fip'];
-  // 화면 기록 칸(순서대로)
-  var BAT_COLS = ['g', 'pa', 'ab', 'r', 'h', 'd2', 'd3', 'hr', 'rbi', 'sb', 'bb', 'so', 'avg', 'obp', 'slg', 'ops', 'babip', 'wrcPlus', 'war'];
-  var PIT_COLS = ['g', 'gs', 'w', 'l', 'sv', 'hld', 'ip', 'era', 'h', 'hr', 'bbhbp', 'so', 'k9', 'kbb', 'whip', 'fip', 'eraPlus', 'war'];
+  // 화면 기록 칸(순서대로). 앞쪽은 리그 공식 기록실 기본기록 순서(타자: 타율·경기·타석·타수·득점·안타·2루타·3루타·홈런·루타·타점,
+  //   투수: 평균자책·경기·승·패·세이브·홀드·승률·이닝·피안타·피홈런·사사구·탈삼진·WHIP), 뒤쪽은 세부·추가 항목.
+  var BAT_COLS = ['avg', 'g', 'pa', 'ab', 'r', 'h', 'd2', 'd3', 'hr', 'tb', 'rbi', 'sb', 'bb', 'so', 'obp', 'slg', 'ops', 'babip', 'wrcPlus', 'war'];
+  var PIT_COLS = ['era', 'g', 'w', 'l', 'sv', 'hld', 'wpct', 'ip', 'h', 'hr', 'bbhbp', 'so', 'whip', 'gs', 'k9', 'kbb', 'fip', 'eraPlus', 'war'];
+  // 보직 묶음별로 눈여겨볼 칸(선발: 선발 등판·승·패·이닝 / 중간계투: 홀드 / 마무리: 세이브)
+  var ROLE_KEYS = { '선발': ['gs', 'w', 'l', 'ip'], '중간계투': ['hld'], '마무리': ['sv'] };
   var LABELS = {
     season: '시즌', age: '나이', ovr: '종합', team: '소속',
     g: '경기', pa: '타석', ab: '타수', r: '득점', h: '안타', d2: '2루타', d3: '3루타', hr: '홈런', rbi: '타점', sb: '도루', bb: '볼넷', so: '삼진',
-    avg: '타율', obp: '출루율', slg: '장타율', ops: 'OPS', babip: 'BABIP', wrcPlus: 'wRC+', war: 'WAR',
-    gs: '선발', w: '승', l: '패', sv: '세이브', hld: '홀드', ip: '이닝', era: '평균자책', bbhbp: '사사구', k9: 'K/9', kbb: 'K/BB', whip: 'WHIP', fip: 'FIP', eraPlus: 'ERA+'
+    tb: '루타', avg: '타율', obp: '출루율', slg: '장타율', ops: 'OPS', babip: 'BABIP', wrcPlus: 'wRC+', war: 'WAR',
+    gs: '선발', w: '승', l: '패', wpct: '승률', sv: '세이브', hld: '홀드', ip: '이닝', era: '평균자책', bbhbp: '사사구', k9: 'K/9', kbb: 'K/BB', whip: 'WHIP', fip: 'FIP', eraPlus: 'ERA+'
   };
   var PIT_LABEL = { h: '피안타', hr: '피홈런', so: '탈삼진' };
 
@@ -31,6 +34,7 @@
   function sides(role) { return role === 'TW' ? ['B', 'P'] : [role === 'P' ? 'P' : 'B']; }
   function label(key, side) { return (side === 'P' && PIT_LABEL[key]) || LABELS[key] || key; }
   function columns(side) { return (side === 'P' ? PIT_COLS : BAT_COLS).slice(); }
+  function roleKeys(group) { return (ROLE_KEYS[group] || []).slice(); }
 
   // 타자 누적 → 비율 (BABIP = (안타−홈런) / (타수−삼진−홈런+희생플라이))
   function batterRates(line) {
@@ -39,20 +43,21 @@
     var obpDen = ab + bb + hbp + sf, babipDen = ab - so - hr + sf;
     var avg = ab ? h / ab : 0, obp = obpDen ? (h + bb + hbp) / obpDen : 0, slg = ab ? tb / ab : 0;
     return {
-      avg: round(avg, 3), obp: round(obp, 3), slg: round(slg, 3), ops: round(obp + slg, 3),
+      tb: tb, avg: round(avg, 3), obp: round(obp, 3), slg: round(slg, 3), ops: round(obp + slg, 3),
       babip: babipDen > 0 ? round((h - hr) / babipDen, 3) : null
     };
   }
 
   // 투수 누적 → 비율. 이닝은 아웃카운트로 받는다.
   function pitcherRates(line) {
-    var outs = num(line.outs), ip = outs / 3, bb = num(line.bb), so = num(line.so);
+    var outs = num(line.outs), ip = outs / 3, bb = num(line.bb), so = num(line.so), dec = num(line.w) + num(line.l);
     return {
       ip: Math.floor(outs / 3) + (outs % 3) / 10, // 표기용 6.2 = 6⅔
       era: ip ? round(num(line.er) * 9 / ip, 2) : null,
       whip: ip ? round((bb + num(line.h)) / ip, 2) : null,
       k9: ip ? round(so * 9 / ip, 2) : null,
       kbb: bb ? round(so / bb, 2) : null,
+      wpct: dec ? round(num(line.w) / dec, 3) : null,
       bbhbp: bb + num(line.hbp)
     };
   }
@@ -147,7 +152,7 @@
   // 화면 표시용 숫자 서식은 이 함수 하나로 모은다. 비율 스탯은 관례 자릿수를 끝자리 0까지 유지한다(0.650, 2.30).
   //   셋째 자리: 타율·출루율·장타율·OPS·BABIP·승률 / 둘째 자리: 평균자책·WHIP·FIP·K/9·K/BB / 첫째 자리: 경기차
   //   WAR(둘째 자리)·wRC+·ERA+(정수)·구사율·구속(첫째 자리)은 사용자 확인으로 지금 표시 유지(PENDING_FMT).
-  var RATE_DIGITS = { avg: 3, obp: 3, slg: 3, ops: 3, babip: 3, pct: 3, era: 2, whip: 2, fip: 2, k9: 2, kbb: 2, gb: 1 };
+  var RATE_DIGITS = { avg: 3, obp: 3, slg: 3, ops: 3, babip: 3, pct: 3, wpct: 3, era: 2, whip: 2, fip: 2, k9: 2, kbb: 2, gb: 1 };
   //   이닝은 '6 2/3' 형식(사용자 확인). 저장값은 6.2 표기(정수 이닝 + 아웃 수/10).
   var PENDING_FMT = { war: 2 };
   function ipOuts(v) { var w = Math.floor(v + 1e-9); return w * 3 + Math.round((v - w) * 10); }
@@ -163,10 +168,18 @@
     return d == null ? String(v) : v.toFixed(d);
   }
 
+  // 한 시즌의 소속 팀 목록(시즌 중 이적이면 여러 팀, 순서대로)
+  function rowTeams(row) {
+    var out = [];
+    (row && Array.isArray(row.parts) ? row.parts : []).forEach(function (pt) { if (pt.team && out.indexOf(pt.team) < 0) out.push(pt.team); });
+    if (!out.length && row && row.team) out.push(row.team);
+    return out;
+  }
+
   return {
     format: format, ipOuts: ipOuts, ipText: ipText, RATE_DIGITS: RATE_DIGITS, PENDING_FMT: PENDING_FMT,
-    columns: columns, label: label, sides: sides, batterRates: batterRates, pitcherRates: pitcherRates, pitchMix: pitchMix,
-    seasonRow: seasonRow, appendSeason: appendSeason, totals: totals, used: used,
+    columns: columns, roleKeys: roleKeys, label: label, sides: sides, batterRates: batterRates, pitcherRates: pitcherRates, pitchMix: pitchMix,
+    rowTeams: rowTeams, seasonRow: seasonRow, appendSeason: appendSeason, totals: totals, used: used,
     batBlock: batBlock, pitBlock: pitBlock, pitchBlock: pitchBlock,
     BAT_RAW: BAT_RAW, PIT_RAW: PIT_RAW, STAT_KEYS: STAT_KEYS
   };

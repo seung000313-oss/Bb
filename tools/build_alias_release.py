@@ -20,7 +20,7 @@ import alias_engine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'alias'
-VERSION = '1.7'
+VERSION = '1.8'
 CACHE = 'sig-alias-v' + VERSION
 CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy']
 TITLE = '시그니처 나인 배포판'
@@ -177,6 +177,7 @@ tr.me td{color:#ffd23f}.ver{color:#6f8f93;font-size:12px;margin-top:24px}.portra
 .event .scene,.event-result .scene{display:block;width:100%;height:auto;aspect-ratio:2/1;image-rendering:pixelated;border:2px solid #000;border-radius:9px;margin:4px 0 8px;background:#0a2629}.event .row .btn{flex:1 1 40%}.big-text{font-size:17px;font-weight:700;margin:8px 0}
 .move-banner{text-align:center;font-family:'Black Han Sans',sans-serif;font-size:24px;margin:12px 0;padding:10px 6px;border:3px solid #000;border-radius:12px;color:#fff;background:linear-gradient(#4dabf7,#1864ab);animation:bannerIn .6s ease-out both}
 .trophies{margin:6px 0;font-size:18px;line-height:1.4}.trophies .ring{font-size:15px}.badges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chip.red{background:linear-gradient(#ff8787,#e03131);color:#fff}.chip.gold{background:linear-gradient(#fff3bf,#fab005)}.legend.hof{border-color:#f2b705;box-shadow:0 0 0 3px #f2b705 inset}
+.tabs{gap:6px;margin:6px 0}table.records tr.pick{cursor:pointer}table.records tr.pick:hover td{background:#fff3bf}td.key{font-weight:700;background:#e7f5ff}
 .fall-banner{color:#fff;background:linear-gradient(#ff8a3d,#d9480f);text-shadow:0 2px 0 #5a2a00}.champ-banner{color:#5a2a00;background:linear-gradient(#ffe066,#f2b705)}
 .stats.grow{grid-template-columns:repeat(3,1fr)}"""
 

@@ -20,7 +20,7 @@
 
   var STATUS_KEYS = ['fame', 'clubTrust', 'managerTrust', 'opinion'];
   var PHASES = ['hs', 'regular', 'WC', 'SPO', 'PO', 'KS', 'abroad'];
-  var PLAYER_KEYS = ['grow', 'life', 'posAdd', 'posChange', 'proleChange', 'pitchAdd', 'pitchHurt', 'abroad', 'returnHome'];
+  var PLAYER_KEYS = ['grow', 'life', 'posAdd', 'posChange', 'proleChange', 'pitchAdd', 'pitchHurt', 'abroad', 'returnHome', 'trade', 'fa', 'faMark'];
   var EFFECT_KEYS = STATUS_KEYS.concat(['chance', 'injury', 'suspend'], PLAYER_KEYS);
   var LEAGUES = ['us', 'jp'];
   var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
@@ -217,6 +217,17 @@
       }
     }
     if (effects.abroad && LEAGUES.indexOf(effects.abroad) >= 0 && !p.abroad) { p.moving = { to: effects.abroad, season: (ctx && ctx.seasonNo) || 0 }; log.abroad = effects.abroad; }
+    // 트레이드(시즌 중 바로 팀 이동, 기록은 팀별로 나뉨) / FA(시즌 끝나고 이동) / FA 자격 사용 표시
+    if (effects.trade && !p.abroad && !p.moving && ctx && Array.isArray(ctx.teamIds) && p.teamId) {
+      var others = ctx.teamIds.filter(function (t) { return t !== p.teamId; });
+      if (others.length) {
+        var tt = others[rng.int(0, others.length - 1)];
+        p.teamId = tt; p.history = (p.history || []).concat([{ team: tt, season: ctx.seasonNo || 1, how: 'trade' }]);
+        log.trade = tt;
+      }
+    }
+    if (effects.fa && !p.abroad && !p.moving) { p.moving = { to: 'fa', season: (ctx && ctx.seasonNo) || 0 }; log.fa = true; }
+    if (effects.faMark && ctx && typeof ctx.domSeasons === 'number') p.faAt = ctx.domSeasons + 1;
     if (effects.returnHome && p.abroad) { p.moving = { to: 'home', season: (ctx && ctx.seasonNo) || 0 }; log.returnHome = true; }
     return { player: p, log: log };
   }

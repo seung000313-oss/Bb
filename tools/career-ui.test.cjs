@@ -452,7 +452,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   vm.createContext(ctx);
   for (const code of codes) vm.runInContext(code, ctx);
   assert.equal(app.attrs['data-ready'], 'ok', app.textContent);
-  assert.equal(ctx.SigAlias.version, '1.7');
+  assert.equal(ctx.SigAlias.version, '1.8');
   const btn = (act) => find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
   let choiceSeen = 0;
   // 이벤트 넘기기: 선택 이벤트면 첫 선택지(예), 아니면 결과만 보기. 선택 이벤트는 그림과 선택지 2~3개가 있다.
@@ -689,4 +689,89 @@ test('은퇴·커리어 저장: 강제 은퇴 → 은퇴식 → 통산 합계·�
   const st2 = flow.newCareer({ name: '후배', role: 'B', number: 10, seed: 3, retired: core.legacy.retiredMap(list, league.clubs.map((c) => c.id)) });
   assert.ok(flow.retiredNumbers(st2, team).includes(10));
   assert.ok(flow.load(flow.save(st2)).retired[team].includes(10), '영구 결번 저장·복원');
+});
+
+test('이적·기록실(H): 시즌 중 트레이드 → 팀별 분할(토탈), FA 이적, 정규시즌/가을야구 분리, 시즌 상세(팀별·구종 구속·구사율)', async () => {
+  const { flow } = setup();
+  const ids = league.clubs.map((c) => c.id);
+  let st = flow.newCareer({ name: '떠돌이', role: 'P', prole: 'SP', number: 21, seed: 17 });
+  flow.chooseType(st, st.player.recommendedType);
+  while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await flow.resolvePending(st); }
+  const d = flow.runDraft(st), used = flow.retiredNumbers(st, d.team);
+  flow.enterPro(st, used.includes(21) ? [...Array(100).keys()].find((x) => !used.includes(x)) : 21);
+  for (const k of Object.keys(st.player.stats)) st.player.stats[k] = k === 'velo' ? 152 : 80; // 선발로 많이 던지게(검사용)
+  // 시즌 절반쯤에서 트레이드 이벤트
+  for (let n = 0; st.season.day < 70; n++) { const r = flow.step(st, 10); if (r.kind === 'event') await flow.resolvePending(st); assert.ok(n < 200); }
+  st.season.pending = { id: 'trade', phase: 'regular' };
+  const tr = await flow.resolvePending(st);
+  assert.ok(tr.log.trade && tr.log.trade !== d.team, '다른 팀으로');
+  assert.equal(st.player.teamId, tr.log.trade);
+  assert.equal(st.player.history[st.player.history.length - 1].how, 'trade');
+  st = flow.load(flow.save(st));
+  for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
+  flow.finishSeason(st);
+  const row = st.records[st.records.length - 1];
+  assert.deepEqual(core.records.rowTeams(row), [d.team, tr.log.trade], '두 팀으로 나뉜 기록');
+  assert.equal(row.parts[0].pit.g + row.parts[1].pit.g, row.pit.g, '팀별 합 = 토탈');
+  assert.ok(Object.keys(row.pitches).length >= 2);
+  assert.equal(core.legacy.teamsOf(st.records).length, 2, '원클럽맨 아님');
+  // FA: 시즌 끝 이동 → 다음 시즌 새 팀
+  st.player.moving = { to: 'fa', season: st.seasonNo };
+  st = flow.load(flow.save(st));
+  assert.equal(st.player.moving.to, 'fa', 'FA 예약 저장·복원');
+  for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
+  const before = st.player.teamId, fr = flow.finishSeason(st);
+  assert.equal(fr.moved.to, 'fa'); assert.notEqual(fr.moved.team, before);
+  assert.equal(st.player.teamId, fr.moved.team);
+  assert.equal(st.player.history[st.player.history.length - 1].how, 'fa');
+  assert.ok(ids.includes(st.player.teamId));
+  // 가을야구 기록 한 줄을 넣어 둔다(분리 표 검사용)
+  const last = st.records[st.records.length - 1];
+  last.post.pit = core.records.pitBlock({ g: 2, gs: 2, outs: 34, w: 1, l: 1, er: 4, so: 12, bb: 3, h: 9, hr: 1 });
+  const saved = flow.save(st);
+
+  const html = fs.readFileSync(path.join(ROOT, 'alias', 'index.html'), 'utf8');
+  const blobs = Object.fromEntries([...html.matchAll(/<script type="application\/json" id="([^"]+)">([\s\S]*?)<\/script>/g)].map((m) => [m[1], m[2]]));
+  const codes = [...html.matchAll(/<script>\n?([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const { app, document, find } = fakeDom(blobs);
+  const errors = [], queue = [], store = new Map([['sig-alias:career', saved]]);
+  const ctx = {
+    document, navigator: {}, location: { protocol: 'file:' },
+    console: { log() {}, warn: (...a) => errors.push(a.join(' ')), error: (...a) => errors.push(a.join(' ')) },
+    setTimeout: (fn) => { queue.push(fn); return queue.length; },
+    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
+    Date, Math, JSON, TextEncoder, Promise
+  };
+  ctx.window = ctx; ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  for (const code of codes) vm.runInContext(code, ctx);
+  const byAct = (act) => find(app, (n) => n.attrs['data-act'] === act);
+  const flush = async () => { for (let i = 0; i < 5; i++) await null; while (queue.length) { queue.shift()(); for (let i = 0; i < 5; i++) await null; } };
+  const press = async (act) => { const b = byAct(act); assert.ok(b, '없음: ' + act + ' / 화면 ' + app.attrs['data-view']); b.fire('click'); await flush(); };
+  await press('records');
+  assert.equal(app.attrs['data-view'], 'records');
+  const tb = byAct('records-table');
+  assert.ok(tb && /→/.test(tb.textContent) && /토탈/.test(tb.textContent), '이적 시즌은 A→B (토탈)');
+  const heads = find(tb, (n) => n.tag === 'tr').children.map((c) => c.textContent);
+  assert.deepEqual(heads.slice(4, 13), ['평균자책', '경기', '승', '패', '세이브', '홀드', '승률', '이닝', '피안타'], '리그 기록실 기본기록 순서');
+  for (const h of ['피홈런', '사사구', '탈삼진', 'WHIP', 'K/9', 'K/BB', 'FIP']) assert.ok(heads.includes(h), h);
+  assert.ok(find(tb, (n) => n.tag === 'td' && n.className === 'key'), '선발 보직 핵심 칸 표시');
+  assert.ok(!byAct('records-post-table'));
+  await press('records-post');
+  const pt = byAct('records-post-table');
+  assert.ok(pt, '가을야구 표');
+  assert.ok(/11 1\/3/.test(pt.textContent), '가을야구 이닝 11 1/3');
+  assert.ok(!byAct('records-table'), '정규시즌 표는 따로');
+  await press('records-reg');
+  await press('season-' + row.season);
+  assert.equal(app.attrs['data-view'], 'season');
+  const parts = byAct('season-parts-P');
+  assert.ok(parts && /토탈/.test(parts.textContent), '팀별 분할 + 토탈');
+  assert.equal(find(parts, (n) => n.tag === 'tbody').children.length, 3);
+  const mix = byAct('season-pitches');
+  assert.ok(mix && /%/.test(mix.textContent) && /km\/h/.test(mix.textContent), '구종별 구사율·평균 구속');
+  assert.ok(/\d+\.\d%/.test(mix.textContent), '구사율 소수 첫째 자리');
+  await press('back');
+  assert.equal(app.attrs['data-view'], 'records');
+  assert.deepEqual(errors, []);
 });

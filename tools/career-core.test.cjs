@@ -536,7 +536,8 @@ test('부상: 한 시즌 부상 이벤트 상한, 가벼운 부상은 감독 신
   assert.equal(s.injCount, max);
   const minor = eventTable.events.find((e) => e.id === 'injury_minor');
   assert.ok(!('managerTrust' in minor.effects), '가벼운 부상은 신뢰 감소 없음');
-  const elig = eventTable.events.filter((e) => e.phases.includes('regular') && (!e.when || !e.when.role || e.when.role === 'B'));
+  // FA 자격 시즌에만 뜨는 이벤트(faReady)는 평소 후보가 아니라 뺀다
+  const elig = eventTable.events.filter((e) => e.phases.includes('regular') && (!e.when || !e.when.role || e.when.role === 'B') && !(e.when && e.when.facts && e.when.facts.faReady));
   const w = (e) => e.weight || 1;
   const share = elig.filter((e) => e.effects && e.effects.injury).reduce((a, e) => a + w(e), 0) / elig.reduce((a, e) => a + w(e), 0);
   assert.ok(share > 0.05 && share < 0.15, '부상 비중 ' + share);
@@ -669,4 +670,43 @@ test('은퇴·명예의 전당·영구 결번(기준 추정): 은퇴 시점, 원
   assert.equal(back.length, L.maxLegends);
   assert.deepEqual(legacy.retiredMap(back, teamIds), { t1: [10] });
   assert.ok(legacy.serializeList(list, tuning).length < tuning.save.maxBytes, '목록 크기 상한 안');
+});
+
+test('이적(H): 트레이드는 바로 다른 팀, FA는 시즌 끝 이동 예약, FA 권리 행사 표시, FA·트레이드 이벤트 조건', () => {
+  const rng = createRng(77);
+  const p = create.createPlayer(rng, tuning, { role: 'B', position: 'SS', teamIds: TEAMS });
+  const from = p.teamId;
+  const t = events.applyPlayer(rng, p, { trade: true }, tuning, { teamIds: TEAMS, seasonNo: 3 });
+  assert.ok(TEAMS.includes(t.log.trade) && t.log.trade !== from);
+  assert.equal(t.player.teamId, t.log.trade);
+  assert.deepEqual(t.player.history[t.player.history.length - 1], { team: t.log.trade, season: 3, how: 'trade' });
+  assert.equal(p.teamId, from, '원본은 그대로');
+  const f = events.applyPlayer(rng, p, { fa: true, faMark: true }, tuning, { teamIds: TEAMS, seasonNo: 8, domSeasons: 7 });
+  assert.equal(f.player.moving.to, 'fa'); assert.equal(f.player.faAt, 8); assert.equal(f.player.teamId, from, 'FA는 시즌 끝에 이동');
+  assert.ok(!events.applyPlayer(rng, f.player, { trade: true }, tuning, { teamIds: TEAMS }).log.trade, '이동 예약 중엔 트레이드 없음');
+  const ab = Object.assign({}, p, { abroad: { league: 'us', from } });
+  assert.ok(!events.applyPlayer(rng, ab, { trade: true, fa: true }, tuning, { teamIds: TEAMS }).log.trade, '해외에선 트레이드 없음');
+  assert.ok(tuning.fa.first === 8 && tuning.fa.again === 4, '규정(첫 자격 8시즌, 재자격 4시즌)');
+  const fm = eventTable.events.find((e) => e.id === 'fa_market'), td = eventTable.events.find((e) => e.id === 'trade');
+  assert.equal(fm.when.facts.faReady, true); assert.equal(fm.kind, 'choice');
+  assert.ok(fm.choices.every((c) => c.results.every((r) => r.effects.faMark)), 'FA 이벤트는 어느 쪽이든 권리 행사로 표시');
+  const base = { phase: 'regular', role: 'B', age: 28, status: events.initialStatus(tuning) };
+  assert.ok(!events.eligible(fm, Object.assign({}, base, { facts: { faReady: false, abroad: false, moving: false } })));
+  assert.ok(events.eligible(fm, Object.assign({}, base, { facts: { faReady: true, abroad: false, moving: false } })));
+  assert.ok(!events.eligible(td, Object.assign({}, base, { facts: { proSeasons: 1, ovr: 70, abroad: false, moving: false } })));
+  assert.ok(events.eligible(td, Object.assign({}, base, { facts: { proSeasons: 2, ovr: 70, abroad: false, moving: false } })));
+  assert.ok(!events.eligible(td, Object.assign({}, base, { facts: { proSeasons: 5, ovr: 92, abroad: false, moving: false } })), '간판급은 트레이드 안 됨');
+});
+
+test('기록실 칸(H): 리그 기록실 기본기록 순서, 승률·루타, 보직별 핵심 칸, 시즌 팀 목록', () => {
+  assert.deepEqual(records.columns('P').slice(0, 13), ['era', 'g', 'w', 'l', 'sv', 'hld', 'wpct', 'ip', 'h', 'hr', 'bbhbp', 'so', 'whip']);
+  assert.deepEqual(records.columns('B').slice(0, 11), ['avg', 'g', 'pa', 'ab', 'r', 'h', 'd2', 'd3', 'hr', 'tb', 'rbi']);
+  const pb = records.pitBlock({ w: 13, l: 7, outs: 394, er: 50 });
+  assert.equal(records.format('wpct', pb.wpct), '0.650'); assert.equal(records.format('ip', pb.ip), '131 1/3');
+  assert.equal(records.pitBlock({}).wpct, null);
+  assert.equal(records.batBlock({ ab: 10, h: 4, d2: 1, hr: 1 }).tb, 8);
+  assert.deepEqual(records.roleKeys('선발'), ['gs', 'w', 'l', 'ip']);
+  assert.deepEqual(records.roleKeys('중간계투'), ['hld']); assert.deepEqual(records.roleKeys('마무리'), ['sv']);
+  assert.deepEqual(records.rowTeams({ team: 'b', parts: [{ team: 'a' }, { team: 'b' }] }), ['a', 'b']);
+  assert.deepEqual(records.rowTeams({ team: 'a', parts: [] }), ['a']);
 });
