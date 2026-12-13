@@ -8,7 +8,7 @@
       "phases": [
         "regular"
       ],
-      "weight": 3,
+      "weight": 1,
       "when": {
         "notInjured": true
       },
@@ -18,14 +18,13 @@
         "injury": {
           "games": [
             3,
-            8
+            7
           ],
           "drop": [
             1,
             3
           ]
-        },
-        "managerTrust": -2
+        }
       }
     },
     {
@@ -34,7 +33,7 @@
       "phases": [
         "regular"
       ],
-      "weight": 1,
+      "weight": 0.3,
       "when": {
         "notInjured": true
       },
@@ -51,7 +50,7 @@
             6
           ]
         },
-        "managerTrust": -3,
+        "managerTrust": -1,
         "opinion": -2
       }
     },

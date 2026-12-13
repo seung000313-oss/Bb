@@ -16,7 +16,7 @@
   var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 
   function initialStatus(tuning) {
-    var s = { chanceMod: 0, injury: null, suspend: 0 }, init = tuning.events.statusInit;
+    var s = { chanceMod: 0, injury: null, suspend: 0, injCount: 0 }, init = tuning.events.statusInit;
     STATUS_KEYS.forEach(function (k) { s[k] = init[k]; });
     return s;
   }
@@ -39,6 +39,8 @@
     if (typeof w.minAge === 'number' && ctx.age < w.minAge) return false;
     if (typeof w.maxAge === 'number' && ctx.age > w.maxAge) return false;
     if (w.notInjured && ctx.status && ctx.status.injury) return false;
+    // 한 시즌 부상 이벤트 상한(tuning.events.injury.seasonMax): 부상이 연달아 나서 성장·출전이 막히지 않게
+    if (ev.effects && ev.effects.injury && typeof ctx.injuryMax === 'number' && ctx.status && (ctx.status.injCount || 0) >= ctx.injuryMax) return false;
     if (w.status) {
       for (var k in w.status) {
         if (!has(w.status, k)) continue;
@@ -78,6 +80,7 @@
       var games = rangeValue(rng, effects.injury.games), drop = rangeValue(rng, effects.injury.drop || 0);
       var cur = s.injury || { games: 0, drop: 0 };
       s.injury = { games: Math.max(cur.games, games), drop: Math.max(cur.drop, drop) };
+      s.injCount = (s.injCount || 0) + 1;
       log.injury = { games: games, drop: drop };
     }
     if (effects.suspend) {

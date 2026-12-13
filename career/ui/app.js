@@ -3,7 +3,7 @@
    - 구단·선수 이름은 어댑터에서만 받는다. 기술 이름은 없고 '[선수명] 고유 기술' + 툴팁만 보인다.
    - 화면 글자는 모두 textContent로 넣는다(innerHTML 쓰지 않음).
    - 저장: localStorage(어댑터 storageKey). 읽을 때 flow.load가 모양·범위를 확인한다.
-   CareerUI.app.mount(root, { core, adapter, tuning, events, flow, art?, storage?, defer?, version?, seed? }) */
+   CareerUI.app.mount(root, { core, adapter, tuning, events, flow, art?, play?, now?, raf?, storage?, defer?, version?, seed? }) */
 (function (root, factory) {
   'use strict';
   var api = factory(root);
@@ -23,15 +23,15 @@
   };
   var LOG = { fame: '인기', clubTrust: '구단 신뢰', managerTrust: '감독 신뢰', opinion: '여론', chance: '출전 기회' };
   var LOOK = [['skin', '피부색'], ['hair', '머리 모양'], ['hairColor', '머리색'], ['beard', '수염'], ['eyes', '눈']];
-  var DEC = { avg: 3, obp: 3, slg: 3, ops: 3, babip: 3, era: 2, whip: 2, k9: 2, kbb: 2, fip: 2, war: 2, ip: 1 };
 
   function mount(rootEl, o) {
     var C = o.core, A = o.adapter, T = o.tuning, F = o.flow, doc = rootEl.ownerDocument || o.document;
     var ART = o.art || (root.CareerUI && root.CareerUI.art) || null;
+    var PLAY = o.play || (root.CareerUI && root.CareerUI.play) || null;
     var store = o.storage || null, key = A.storageKey;
     var defer = o.defer || function (fn) { setTimeout(fn, 0); };
     var teams = {}; A.teams().forEach(function (t) { teams[t.id] = t; });
-    var state = null, view = 'start', make = null, pick = { B: null, P: null }, last = null, busy = false, numberInput = '';
+    var state = null, view = 'start', make = null, pick = { B: null, P: null }, last = null, busy = false, numberInput = '', live = null;
 
     function el(tag, text, cls) {
       var e = doc.createElement(tag);
@@ -49,7 +49,7 @@
     }
     function clear() { while (rootEl.firstChild) rootEl.removeChild(rootEl.firstChild); }
     function fmt(v, d) { return typeof v === 'number' && Number.isFinite(v) ? (d != null ? v.toFixed(d) : String(v)) : '-'; }
-    function cell(k, v) { return fmt(v, DEC[k]); }
+    function cell(k, v) { return C.records.format(k, v); }
     function teamName(id) { return teams[id] ? teams[id].name : ''; }
     function labelOf(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].label; return id || ''; }
     function posLabel(id) { return labelOf(T.positions, id); }
@@ -177,7 +177,8 @@
       var row = add(parent, el('div', null, 'row col'));
       T.types[side].forEach(function (t) {
         var isRec = t.id === rec, on = t.id === cur;
-        button(row, t.label + (isRec ? ' (추천)' : ''), prefix + t.id, function () { onPick(t.id); }, on || (isRec && !cur) ? 'btn primary' : 'btn');
+        var b = button(row, (on ? '✔ ' : '') + t.label + (isRec ? ' (추천)' : ''), prefix + t.id, function () { onPick(t.id); }, on ? 'btn gold on' : 'btn');
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
     }
     function viewType() {
@@ -188,15 +189,22 @@
       statList(rootEl, p);
       pitchList(rootEl, p);
       add(rootEl, el('p', '성장 방향은 한 번 정하면 바꿀 수 없어요. 능력치에 맞는 방향을 추천해 드립니다.', 'muted'));
-      var done = function (t) { F.chooseType(state, t); persist(); go('home'); };
-      if (p.role !== 'TW') { typeButtons(rootEl, p.role, p.recommendedType, 'type-', done); return; }
-      add(rootEl, el('h2', '타격'));
-      typeButtons(rootEl, 'B', p.recommendedType, 'type-B-', function (id) { pick.B = id; render(); }, pick.B);
-      add(rootEl, el('h2', '투구'));
-      typeButtons(rootEl, 'P', p.recommendedPtype, 'type-P-', function (id) { pick.P = id; render(); }, pick.P);
-      button(rootEl, '이 방향으로 확정', 'type-go', function () {
-        done({ B: pick.B || p.recommendedType, P: pick.P || p.recommendedPtype });
+      // 추천은 표시만 한다. 직접 고르고 '확정'을 눌러야 정해진다(빈 선택으로 추천이 자동 적용되던 문제 수정).
+      add(rootEl, el('p', '방향을 고른 뒤 아래 확정 버튼을 눌러 주세요.', 'muted small'));
+      var setPick = function (k) { return function (id) { pick[k] = id; render(); }; };
+      if (p.role === 'TW') {
+        add(rootEl, el('h2', '타격'));
+        typeButtons(rootEl, 'B', p.recommendedType, 'type-B-', setPick('B'), pick.B);
+        add(rootEl, el('h2', '투구'));
+        typeButtons(rootEl, 'P', p.recommendedPtype, 'type-P-', setPick('P'), pick.P);
+      } else typeButtons(rootEl, p.role, p.recommendedType, 'type-', setPick('B'), pick.B);
+      var ready = p.role === 'TW' ? !!(pick.B && pick.P) : !!pick.B;
+      var go1 = button(rootEl, '이 방향으로 확정', 'type-go', function () {
+        if (!ready || state.player.typeFixed) return;
+        try { F.chooseType(state, p.role === 'TW' ? { B: pick.B, P: pick.P } : pick.B); } catch (e) { fail(e); return; }
+        persist(); go('home');
       }, 'btn primary');
+      go1.disabled = !ready;
     }
 
     // ---- 홈 ----
@@ -292,8 +300,8 @@
       add(rootEl, el('h1', '고교 ' + line.grade + '학년 성적'));
       var ul = add(rootEl, el('ul', null, 'stats'));
       var put = function (k, v) { var li = add(ul, el('li')); add(li, el('span', k)); add(li, el('b', v)); };
-      if (line.bat) { put('타율', fmt(line.bat.avg, 3)); put('홈런', line.bat.hr); put('타석', line.bat.pa); }
-      if (line.pit) { put('평균자책', fmt(line.pit.era, 2)); put('이닝', Math.floor(line.pit.outs / 3)); put('탈삼진', line.pit.so); }
+      if (line.bat) { put('타율', cell('avg', line.bat.avg)); put('홈런', line.bat.hr); put('타석', line.bat.pa); }
+      if (line.pit) { put('평균자책', cell('era', line.pit.era)); put('이닝', Math.floor(line.pit.outs / 3)); put('탈삼진', line.pit.so); }
       growthLine(r.applied);
       button(rootEl, r.kind === 'hsEnd' ? '드래프트로' : '다음 학년', 'grade-next', function () { go(state.stage === 'draft' ? 'draft' : 'home'); }, 'btn primary');
     }
@@ -308,7 +316,7 @@
       add(rootEl, el('h1', '신인 드래프트'));
       portrait(rootEl, p.look, 80);
       var lines = state.hs.lines;
-      if (lines.length) add(rootEl, el('p', '고교 3년 ' + lines.map(function (l) { return l.bat ? '타율 ' + fmt(l.bat.avg, 3) : '평균자책 ' + fmt(l.pit.era, 2); }).join(' / '), 'muted'));
+      if (lines.length) add(rootEl, el('p', '고교 3년 ' + lines.map(function (l) { return l.bat ? '타율 ' + cell('avg', l.bat.avg) : '평균자책 ' + cell('era', l.pit.era); }).join(' / '), 'muted'));
       if (!state.draft) { button(rootEl, '지명 결과 보기', 'draft-go', function () { try { F.runDraft(state); persist(); } catch (e) { fail(e); return; } render(); }, 'btn primary'); return; }
       var d = state.draft;
       add(rootEl, el('p', d.undrafted ? '지명은 받지 못했지만 ' + teamName(d.team) + '에서 육성 선수로 계약을 제안했어요.' : d.round + '라운드 전체 ' + d.pick + '순위로 ' + teamName(d.team) + '에 지명됐어요!', 'big'));
@@ -366,7 +374,32 @@
       add(card, el('p', STAGE[pend.phase] || '', 'muted small'));
       add(card, el('h2', ev.title));
       add(card, el('p', evText(ev.text)));
+      if (ev.kind === 'play' && PLAY && typeof F.liveMoment === 'function') {
+        var ctl = add(card, el('div', null, 'ctrl'));
+        button(ctl, playLabel(ev), 'event-play', startPlay, 'btn gold');
+        button(ctl, '결과만 보기', 'event-go', function () { resolve(); }, 'btn gray');
+        return;
+      }
       button(card, ev.kind === 'play' ? playLabel(ev) : '확인', 'event-go', function () { resolve(); }, 'btn primary');
+    }
+    // ---- 직접 플레이(본게임 화면 구성) ----
+    function startPlay() {
+      var lv = null;
+      try { lv = F.liveMoment(state); } catch (e) { fail(e); return; }
+      if (!lv) { resolve(); return; }
+      live = lv; go('play');
+    }
+    function viewPlay() {
+      var pend = pendingOf(), ev = pend && F.eventById(pend.id);
+      if (!live || !ev) { live = null; go(ev ? 'event' : 'home'); return; }
+      var card = add(rootEl, el('div', null, 'card play'));
+      add(card, el('h2', ev.title));
+      var box = add(card, el('div', null, 'live'));
+      var lv = live;
+      PLAY.mount(box, {
+        doc: doc, live: lv, tuning: T, now: o.now, raf: o.raf,
+        onDone: function (outcome) { live = null; lv.commit(); resolve(outcome); }
+      });
     }
     function resolve(given) {
       busy = true;
@@ -442,7 +475,7 @@
       add(rootEl, el('h1', state.seasonNo + '번째 시즌 순위표'));
       var rows = F.standings(state), me = state.player.teamId;
       table(rootEl, ['순위', '구단', '경기', '승', '무', '패', '승률', '게임차'], rows.map(function (r) {
-        return [r.rank, teamName(r.team), r.g, r.w, r.d, r.l, fmt(r.pct, 3), r.gb ? fmt(r.gb, 1) : '-'];
+        return [r.rank, teamName(r.team), r.g, r.w, r.d, r.l, cell('pct', r.pct), r.gb ? cell('gb', r.gb) : '-'];
       }), function (i) { return rows[i].team === me; });
       var s = state.season;
       if (s.ps) {
@@ -483,11 +516,13 @@
 
     var VIEWS = {
       start: viewStart, make: viewMake, type: viewType, home: viewHome, confirmReset: viewConfirmReset, grade: viewGrade, draft: viewDraft,
-      event: viewEvent, eventResult: viewEventResult, seasonEnd: viewSeasonEnd, standings: viewStandings, records: viewRecords, error: viewError
+      event: viewEvent, play: viewPlay, eventResult: viewEventResult, seasonEnd: viewSeasonEnd, standings: viewStandings, records: viewRecords, error: viewError
     };
     function render() {
       clear();
       if (state && view === 'home' && pendingOf()) view = 'event';
+      if (view === 'play' && !live) view = state && pendingOf() ? 'event' : 'home';
+      if (state && !state.player.typeFixed && ['type', 'error', 'confirmReset'].indexOf(view) < 0) view = 'type';
       if (state && view === 'home' && state.stage === 'draft') view = 'draft';
       if (!state && ['start', 'make', 'error'].indexOf(view) < 0) view = 'start';
       (VIEWS[view] || viewStart)();

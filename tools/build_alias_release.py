@@ -20,7 +20,7 @@ import alias_engine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'alias'
-VERSION = '1.3'
+VERSION = '1.4'
 CACHE = 'sig-alias-v' + VERSION
 CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save']
 TITLE = '시그니처 나인 배포판'
@@ -99,19 +99,75 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
 ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1d4ed8"/><circle cx="32" cy="32" r="18" fill="#fff"/><path d="M20 22c6 5 6 15 0 20M44 22c-6 5-6 15 0 20" fill="none" stroke="#dc2626" stroke-width="2.5"/></svg>
 """
 
-CSS = """*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#0f172a;color:#e2e8f0}
-#app{max-width:640px;margin:0 auto;padding:24px 16px}h1{font-size:22px;margin:0 0 8px}h2{font-size:18px;margin:4px 0 8px}.muted{color:#94a3b8;font-size:14px}.small{font-size:12px}
-.big{font-size:18px;font-weight:700}.warn{color:#fbbf24}.head{display:flex;gap:8px;align-items:center}.dot{width:14px;height:14px;border-radius:50%;display:inline-block}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.row.col{flex-direction:column}
-.btn{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;cursor:pointer}
-.btn.primary{background:#1d4ed8;border-color:#1d4ed8}.btn.danger{background:#b91c1c;border-color:#b91c1c}.btn.ghost{background:none}
-.field{display:flex;flex-direction:column;gap:6px;margin:12px 0}.field input{font:inherit;padding:10px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e2e8f0}
-.stats,.status,.log{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.stats li,.status li{background:#111c33;border-radius:10px;padding:8px;display:flex;flex-direction:column}.status{grid-template-columns:repeat(4,1fr)}
-.log{display:block}.log li{padding:4px 0}.card{background:#111c33;border:1px solid #1e293b;border-radius:14px;padding:16px;margin:12px 0}.notice{border-color:#eab308}
-.chip{display:inline-block;background:#eab308;color:#111;border-radius:999px;padding:4px 10px;font-weight:700;font-size:13px}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}th,td{padding:6px 4px;text-align:center;border-bottom:1px solid #1e293b;white-space:nowrap}
-tr.me td{color:#fde047;font-weight:700}.ver{color:#64748b;font-size:12px;margin-top:24px}"""
+# 본게임 화면 스타일은 빌드 때 실명판 index.html 첫 <style>에서 아래 선택자 규칙만 꺼내 쓴다(복사본을 저장소에 두지 않음).
+# 폰트 이름(Black Han Sans·Do Hyeon)은 그대로 두되 외부 폰트는 불러오지 않는다(CSP 'self'). 기기에 없으면 기본 글꼴로 보인다.
+MAIN_CSS = [
+    ':root', 'button', '.btn', '.btn:active', '.btn:disabled', '#btnPitch', '#btnPitch.ready', '@keyframes pulse', '#btnSwing',
+    '.btn.gray', '.btn.red', '.btn.gold', '.btn.sm', '.title', '.title small', 'h3', 'h4',
+    '.seg', '.seg button', '.seg button.on', '.board', '.count', '.dot', '.dot.b.on', '.dot.s.on', '.dot.o.on', '.bases', '.bases i', '.bases i.on', '.ctrl',
+    '.pbtns', '.pbtns button', '.pbtns button small', '.pbtns button.on', '.big', '@keyframes pop',
+]
+MAIN_CARD = '.card{background:linear-gradient(#174a50,#0f3438)'
+
+
+def css_rules(text):
+    """최상위 CSS 규칙을 (선택자, 규칙 전체) 목록으로 나눈다. @keyframes 같은 중첩 블록은 통째로 하나."""
+    out, depth, buf = [], 0, ''
+    for ch in text:
+        buf += ch
+        if ch == '{':
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+            if depth == 0:
+                sel = buf[:buf.index('{')].strip()
+                out.append((sel, buf.strip()))
+                buf = ''
+    return out
+
+
+def main_css():
+    src = read('index.html')
+    a = src.index('<style>', src.index('fonts.googleapis.com')) + len('<style>')
+    block = src[a:src.index('</style>', a)]
+    rules = css_rules(block)
+    found, picked = {}, []
+    for sel, rule in rules:
+        if sel in MAIN_CSS and sel not in found:
+            found[sel] = True
+            picked.append(rule)
+        elif rule.startswith(MAIN_CARD) and '.card' not in found:
+            found['.card'] = True
+            picked.append(rule)
+    miss = [x for x in MAIN_CSS + ['.card'] if x not in found]
+    if miss:
+        sys.exit('본게임 스타일에서 못 찾은 선택자: ' + ', '.join(miss))
+    return '\n'.join(picked)
+
+
+# 선수 키우기 전용(본게임 규칙 위에 덧씌움): 스크롤 되는 세로 화면, 표·목록, 직접 플레이 존
+CAREER_CSS = """*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#061517;color:#fff;font-family:'Do Hyeon',system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:14px 10px 28px;background:linear-gradient(#0f3b40,#082427)}
+h1{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:30px;margin:4px 0 10px;color:#ffe066;-webkit-text-stroke:1px #5a2a00;text-shadow:0 3px 0 #5a2a00}
+h2{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:20px;margin:4px 0 8px;color:#ffe066;-webkit-text-stroke:.6px #5a2a00}
+.card{padding:12px 12px;margin:10px 0}.muted{color:#9fd0d5;font-size:14px}.small{font-size:12px}.warn{color:#ffd23f}
+.btn.primary{background:linear-gradient(#4a96ff,#1f5fd0)}.btn.danger{background:linear-gradient(#ff6b5b,#c92a2a)}.btn.ghost{background:linear-gradient(#64777c,#36464a)}
+.btn.on{outline:3px solid #ffd23f;outline-offset:-1px}
+.head{display:flex;gap:10px;align-items:center}.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.row.col{flex-direction:column}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field input{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:2px solid #000;background:#06222a;color:#fff}
+.stats,.status,.log{list-style:none;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stats li,.status li{background:#0a2629;border:2px solid #000;border-radius:9px;padding:6px 8px;display:flex;flex-direction:column}.stats b,.status b{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:18px}
+.status{grid-template-columns:repeat(4,1fr)}.log{display:block}.log li{padding:3px 0}.notice{border-color:#ffd23f}
+.chip{display:inline-block;background:linear-gradient(#ffe066,#ff9f1c);color:#3a1a00;border:2px solid #000;border-radius:999px;padding:2px 10px;font-family:'Black Han Sans',sans-serif;font-size:13px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0;background:#061719;border:2px solid #000}
+th,td{padding:5px 4px;text-align:center;border-bottom:1px solid #143a40;white-space:nowrap}th{color:#8fc3c9;font-weight:normal;font-size:12px}
+tr.me td{color:#ffd23f}.ver{color:#6f8f93;font-size:12px;margin-top:24px}.portrait{display:block;image-rendering:pixelated;border:2px solid #000;border-radius:10px;background:#0a2629}
+.big{font-size:40px}.big-result{font-family:'Black Han Sans',sans-serif;font-size:36px;text-align:center;color:#ffe066;-webkit-text-stroke:1.5px #000;text-shadow:0 4px 0 #000;margin:8px 0}
+.live-board{border:2px solid #000;border-radius:10px;margin-bottom:8px}.live-info{flex:1;text-align:right;font-size:14px}.live-info b{font-family:'Black Han Sans',sans-serif;font-weight:normal;color:#ffd23f;margin-right:4px}
+.live-zone{max-width:300px;margin:0 auto;border:2px solid #000;border-radius:10px;overflow:hidden}.zone-svg{display:block}.zone-svg rect[data-act]{cursor:pointer}
+.live-msg{text-align:center;min-height:2.6em;margin:8px 0;font-size:15px}.live .ctrl{padding:6px 0;align-items:flex-end}.live .pbtns{grid-template-columns:repeat(3,46px)}
+.live .pbtns button{background:rgba(10,20,30,.7)}.live .pbtns button.on{background:#ffd23f;color:#1a1a1a}.live #btnPitch{flex:1}.live-ball{width:12px;height:12px;border-radius:50%;background:#fff;position:relative}"""
 
 
 def build_files():
@@ -123,6 +179,7 @@ def build_files():
     scripts.append(js_for_script(read('career/adapters/alias.js'), 'alias'))
     scripts.append(js_for_script(read('career/ui/flow.js'), 'flow'))
     scripts.append(js_for_script(read('career/ui/art.js'), 'art'))
+    scripts.append(js_for_script(read('career/ui/play.js'), 'play'))
     scripts.append(js_for_script(read('career/ui/app.js'), 'app'))
     blobs = {
         'career-tuning': json.loads(read('career/data/tuning.json')),
@@ -141,11 +198,11 @@ def build_files():
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
         '<meta http-equiv="Content-Security-Policy" content="%s">' % csp,
         '<meta name="referrer" content="no-referrer">',
-        '<meta name="theme-color" content="#0f172a">',
+        '<meta name="theme-color" content="#0f3b40">',
         '<title>%s</title>' % TITLE,
         '<link rel="manifest" href="manifest.webmanifest">',
         '<link rel="icon" href="icon.svg" type="image/svg+xml">',
-        '<style>%s</style>' % CSS,
+        '<style>%s\n%s</style>' % (main_css(), CAREER_CSS),
         '</head>',
         '<body>',
         '<main id="app" data-version="%s"></main>' % VERSION,
@@ -158,7 +215,7 @@ def build_files():
     parts += ['</body>', '</html>', '']
     html = '\n'.join(parts)
     manifest = {'name': TITLE, 'short_name': '배포판', 'start_url': './', 'scope': './', 'display': 'standalone',
-                'background_color': '#0f172a', 'theme_color': '#0f172a', 'lang': 'ko',
+                'background_color': '#082427', 'theme_color': '#0f3b40', 'lang': 'ko',
                 'icons': [{'src': 'icon.svg', 'sizes': 'any', 'type': 'image/svg+xml'}]}
     files = {
         'index.html': html,

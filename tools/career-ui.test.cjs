@@ -16,6 +16,7 @@ for (const n of ['rng', 'create', 'growth', 'league', 'events', 'records', 'skil
 const Engine = require(C('engine/sim.js'));
 const aliasAdapter = require(C('adapters/alias.js'));
 const Flow = require(C('ui/flow.js'));
+const Play = require(C('ui/play.js'));
 
 // 실명판 엔진 함수는 빌드 도구로 그때그때 꺼낸다(저장소에 복사본 없음)
 const realSrc = (() => {
@@ -78,6 +79,7 @@ test('경기 엔진: 내 선수 팀 경기만 끝까지 돌리고, 리그 평균
 // 고교 3학년까지 돌리고 드래프트 → 입단(영구 결번이면 다른 번호)
 async function toPro(flow, st) {
   let guard = 0;
+  if (!st.player.typeFixed) flow.chooseType(st, st.player.role === 'TW' ? { B: st.player.recommendedType, P: st.player.recommendedPtype } : st.player.recommendedType);
   while (st.stage === 'hs') {
     const r = flow.step(st);
     if (r.kind === 'event') await flow.resolvePending(st);
@@ -239,7 +241,123 @@ test('진행 흐름: 저장 값 검증(금지 키·크기·잘못된 값은 거�
   assert.deepEqual(fixed.retired, { c01: [5] });
 });
 
+test('회귀: 성장 방향은 직접 골라야 정해진다(추천 자동 적용 없음)', () => {
+  for (const role of ['B', 'P', 'TW']) {
+    const { flow } = setup(4);
+    const st = flow.newCareer({ name: '가', role, seed: 4 });
+    assert.equal(st.player.typeFixed, false);
+    assert.throws(() => flow.step(st), /성장 방향/, '고르기 전엔 진행 안 됨');
+    const again = flow.load(flow.save(st));
+    assert.equal(again.player.typeFixed, false, '저장·복원해도 미확정 그대로');
+    assert.throws(() => flow.chooseType(st, role === 'TW' ? { B: st.player.recommendedType } : null), RangeError, '빈 선택으로 추천이 들어가지 않음');
+    assert.equal(st.player.typeFixed, false);
+  }
+});
+
+// 고교 시즌을 돌려 직접 플레이 이벤트가 걸린 상태를 만든다
+async function toPlay(flow, role, seed) {
+  const st = flow.newCareer({ name: '가', role, prole: 'SP', seed });
+  flow.chooseType(st, role === 'TW' ? { B: st.player.recommendedType, P: st.player.recommendedPtype } : st.player.recommendedType);
+  for (let i = 0; i < 40; i++) {
+    const r = flow.step(st);
+    if (r.kind === 'event') {
+      const ev = flow.eventById(r.pending.id);
+      if (ev.kind === 'play') return { st, ev };
+      await flow.resolvePending(st);
+    }
+  }
+  throw new Error('플레이 이벤트 없음');
+}
+
+test('직접 플레이: 타석(공 보기·스윙 타이밍)과 마운드(구종·조준) 판정, 결과는 이벤트 결과표 안', async () => {
+  const counts = {};
+  for (const role of ['B', 'P']) {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { flow } = setup(seed);
+      const { st, ev } = await toPlay(flow, role, seed);
+      const lv = flow.liveMoment(st);
+      assert.ok(lv, ev.id);
+      assert.equal(lv.side, role);
+      let guard = 0;
+      while (!lv.done && guard++ < 200) {
+        if (role === 'B') {
+          const p = lv.next();
+          assert.ok(p.D > 0.3 && p.D < 0.7 && p.velo > 90 && typeof p.zone === 'boolean');
+          const r = (guard % 3) ? lv.take() : lv.swing(0);
+          assert.ok(['ball', 'strike', 'whiff', 'foul', 'inplay'].includes(r.kind));
+          counts[r.kind] = (counts[r.kind] || 0) + 1;
+        } else {
+          const id = lv.pitches[guard % lv.pitches.length].id;
+          const r = lv.pitch(id, { x: (guard % 5 - 2) * 0.2, y: 0.4 + (guard % 3) * 0.3 });
+          assert.equal(r.pitch.id, id);
+          counts['P' + r.kind] = (counts['P' + r.kind] || 0) + 1;
+        }
+        assert.ok(lv.balls <= 3 && lv.strikes <= 2);
+      }
+      assert.ok(lv.done && Object.prototype.hasOwnProperty.call(ev.outcomes, lv.outcome), ev.id + ' ' + lv.outcome);
+      lv.commit();
+      const res = await flow.resolvePending(st, lv.outcome);
+      assert.equal(res.outcome, lv.outcome, '직접 플레이 결과를 그대로 쓴다');
+      assert.equal(st.hs.pending, null);
+    }
+  }
+  assert.ok(counts.ball && counts.strike, '공 보기: 볼과 스트라이크');
+  assert.ok(counts.inplay || counts.foul || counts.whiff, '스윙 판정');
+  assert.ok(counts.Pball && (counts.Pstrike || counts.Pwhiff || counts.Pfoul || counts.Pinplay), '투구 판정');
+});
+
+test('직접 플레이 화면: 다음 공 → 도착 순간 SWING!, 늦게 두면 공 보기, 구종·조준 투구, 자동 진행, 결과 확인', async () => {
+  for (const role of ['B', 'P']) {
+    const { flow } = setup(3);
+    const { st, ev } = await toPlay(flow, role, 3);
+    const lv = flow.liveMoment(st);
+    const { app, document, find } = fakeDom({});
+    const ns = [];
+    document.createElementNS = (n, t) => { const e = document.createElement(t); ns.push(n); return e; };
+    let t = 0; const frames = [];
+    let done = null;
+    Play.mount(app, { doc: document, live: lv, tuning, now: () => t, raf: (f) => frames.push(f), onDone: (o) => { done = o; } });
+    const btn = (act) => find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
+    const anyAct = (re) => find(app, (n) => re.test(n.attrs['data-act'] || ''));
+    assert.ok(ns.length && ns.every((n) => n === 'http://www.w3.org/2000/svg'), '존은 SVG');
+    assert.ok(find(app, (n) => /count/.test(n.className)) && find(app, (n) => n.className === 'bases'), '볼카운트·주자');
+    if (role === 'B') {
+      assert.ok(btn('swing').disabled, '공이 오기 전엔 SWING! 꺼짐');
+      btn('next-pitch').fire('click');
+      assert.ok(!btn('swing').disabled, '공이 날아오는 동안 SWING! 켜짐');
+      assert.equal(lv.last, null);
+      frames.length = 0;
+      t = 1000 * 0.5 * tuning.engine.live.slow; // 화면 시작 시각 0에서 대략 도착 순간
+      btn('swing').fire('click');
+      assert.ok(lv.last && ['ball', 'strike', 'whiff', 'foul', 'inplay'].includes(lv.last.kind));
+      if (!lv.done) {
+        // 이번엔 스윙하지 않고 시간이 지나면 공 보기로 처리
+        btn('next-pitch').fire('click');
+        const p0 = lv.last;
+        t += 5000;
+        while (frames.length) frames.shift()();
+        assert.notEqual(lv.last, p0);
+        assert.ok(['ball', 'strike'].includes(lv.last.kind), '스윙 없이 지나가면 공 보기');
+      }
+    } else {
+      const ids = lv.pitches.map((x) => x.id);
+      assert.ok(btn('pt-' + ids[ids.length - 1]) && btn('throw'));
+      btn('pt-' + ids[ids.length - 1]).fire('click');
+      anyAct(/^aim-1-1$/).fire('click');
+      assert.ok(/ready/.test(btn('throw').className), '조준하면 투구 버튼 깜빡임');
+      btn('throw').fire('click');
+      assert.equal(lv.last.pitch.id, ids[ids.length - 1]);
+    }
+    if (!lv.done) btn('play-auto').fire('click');
+    assert.ok(lv.done && btn('play-done'));
+    assert.ok(/./.test(find(app, (n) => n.className === 'big-result').textContent));
+    btn('play-done').fire('click');
+    assert.ok(Object.prototype.hasOwnProperty.call(ev.outcomes, done), String(done));
+  }
+});
+
 // ---- 빌드된 배포판을 간이 DOM으로 끝까지 눌러 본다(헤드리스 브라우저 대신) ----
+function tuningOf(ctx) { return JSON.parse(ctx.document.getElementById('career-tuning').textContent); }
 function fakeDom(blobs) {
   const listeners = new WeakMap();
   function node(tag) {
@@ -288,7 +406,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   vm.createContext(ctx);
   for (const code of codes) vm.runInContext(code, ctx);
   assert.equal(app.attrs['data-ready'], 'ok', app.textContent);
-  assert.equal(ctx.SigAlias.version, '1.3');
+  assert.equal(ctx.SigAlias.version, '1.4');
   const btn = (act) => find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
   const press = async (act) => { const b = btn(act); assert.ok(b, '버튼 없음: ' + act + ' / 화면 ' + app.attrs['data-view']); b.fire('click'); for (let i = 0; i < 5; i++) await null; while (queue.length) { queue.shift()(); for (let i = 0; i < 5; i++) await null; } };
 
@@ -312,22 +430,46 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   await press('make-go');
   assert.equal(app.attrs['data-view'], 'type');
   assert.ok(/\(추천\)/.test(app.textContent));
-  const typeBtn = find(app, (n) => n.tag === 'button' && /^type-/.test(n.attrs['data-act']));
-  await press(typeBtn.attrs['data-act']);
+  // 회귀: 추천은 표시만. 고르기 전엔 확정 버튼이 꺼져 있고, 눌러도 정해지지 않는다
+  assert.ok(btn('type-go').disabled, '고르기 전 확정 꺼짐');
+  await press('type-go');
+  assert.equal(app.attrs['data-view'], 'type');
+  assert.equal(ctx.SigAlias.app.state().player.typeFixed, false, '추천이 자동으로 정해지지 않음');
+  const rec = ctx.SigAlias.app.state().player.recommendedType;
+  const other = tuningOf(ctx).types.B.map((t) => t.id).find((id) => id !== rec);
+  await press('type-' + other);
+  assert.equal(app.attrs['data-view'], 'type', '고르기만 해서는 넘어가지 않음');
+  assert.equal(btn('type-' + other).attrs['aria-pressed'], 'true');
+  assert.equal(ctx.SigAlias.app.state().player.typeFixed, false);
+  await press('type-go');
   assert.equal(app.attrs['data-view'], 'home');
+  assert.equal(ctx.SigAlias.app.state().player.type, other, '고른 방향(추천 아님)으로 확정');
   const me = ctx.SigAlias.app.state().player;
   assert.equal(me.position, 'CF'); assert.equal(me.number, 27); assert.equal(me.look.skin, 1); assert.equal(me.look.beard, 1);
   assert.ok(store.has('sig-alias:career'), '어댑터 저장 키로 저장');
   // 고교 3학년 → 드래프트 → 입단
-  let hsGuard = 0, grades = 0;
+  let hsGuard = 0, grades = 0, played = 0;
   while (app.attrs['data-view'] !== 'draft' && hsGuard++ < 60) {
     const v = app.attrs['data-view'];
-    if (v === 'event') { await press('event-go'); assert.equal(app.attrs['data-view'], 'eventResult'); await press('event-next'); }
+    if (v === 'event' && btn('event-play') && !played) {
+      // 직접 플레이: 본게임 화면 구성(볼카운트·주자·존·SWING!/투구) → 자동 진행 → 결과 확인
+      played++;
+      await press('event-play');
+      assert.equal(app.attrs['data-view'], 'play');
+      assert.ok(btn('swing') || btn('throw'));
+      assert.ok(/btn/.test(btn('play-auto').className));
+      await press('play-auto');
+      await press('play-done');
+      assert.equal(app.attrs['data-view'], 'eventResult');
+      assert.ok(/결과:/.test(app.textContent));
+      await press('event-next');
+    } else if (v === 'event') { await press('event-go'); assert.equal(app.attrs['data-view'], 'eventResult'); await press('event-next'); }
     else if (v === 'grade') { grades++; await press('grade-next'); }
     else if (v === 'home') await press('play');
     else assert.fail('예상 밖 화면 ' + v + ': ' + app.textContent);
   }
   assert.equal(grades, 3);
+  assert.equal(played, 1, '고교 직접 플레이 1회 화면으로');
   await press('draft-go');
   assert.ok(/지명|육성 선수/.test(app.textContent));
   const numIn = find(app, (n) => n.attrs['data-act'] === 'number');

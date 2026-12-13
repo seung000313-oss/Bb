@@ -473,3 +473,42 @@ test('성장곡선(추정): 고교부터 은퇴까지 정점 오버롤 99 가능
   assert.ok(med >= 25 && med <= 31, '정점 나이 중앙값 ' + med);
   assert.ok(drops > N * 0.9, '30대 중반에는 대부분 정점보다 낮다');
 });
+
+test('표시 서식: 비율 스탯은 관례 자릿수를 끝자리 0까지 유지(0.650, 2.30), 관례 애매 항목은 이전 표시 유지', () => {
+  const R = require(path.join(__dirname, '..', 'career', 'core', 'records.js'));
+  const f = R.format;
+  assert.equal(f('slg', 0.65), '0.650'); assert.equal(f('avg', 0.3), '0.300'); assert.equal(f('obp', 0.4), '0.400');
+  assert.equal(f('ops', 1), '1.000'); assert.equal(f('babip', 0.31), '0.310'); assert.equal(f('pct', 0.6), '0.600');
+  assert.equal(f('era', 2.3), '2.30'); assert.equal(f('era', 3), '3.00'); assert.equal(f('whip', 1.1), '1.10');
+  assert.equal(f('fip', 4), '4.00'); assert.equal(f('k9', 9.5), '9.50'); assert.equal(f('kbb', 3), '3.00'); assert.equal(f('gb', 3), '3.0');
+  assert.equal(f('avg', 0.3456), '0.346', '반올림');
+  assert.equal(f('era', null), '-'); assert.equal(f('avg', NaN), '-'); assert.equal(f('era', Infinity), '-');
+  assert.equal(f('war', 2.5), '2.50', 'WAR은 확인 전까지 이전 표시');
+  assert.equal(f('ip', 6.2), '6.2'); assert.equal(f('wrcPlus', 120), '120'); assert.equal(f('hr', 30), '30');
+  for (const side of ['B', 'P']) for (const k of R.columns(side)) assert.equal(typeof f(k, 0.5), 'string');
+});
+
+test('부상: 한 시즌 부상 이벤트 상한, 가벼운 부상은 감독 신뢰를 깎지 않음, 정규시즌 부상 비중(추정) 10% 안팎', () => {
+  const max = tuning.events.injury.seasonMax;
+  const st = events.initialStatus(tuning);
+  assert.equal(st.injCount, 0);
+  const ctx = (s) => ({ phase: 'regular', role: 'B', age: 25, status: s, injuryMax: max });
+  const rng = createRng(11);
+  let s = st, picked = 0;
+  for (let i = 0; i < 4000; i++) {
+    const ev = events.pickEvent(rng, eventTable, ctx(s));
+    if (ev && ev.effects && ev.effects.injury) {
+      picked++;
+      const r = events.resolveEvent(rng, ev, s, tuning, null);
+      s = Object.assign({}, r.status, { injury: null });
+    }
+  }
+  assert.equal(picked, max, '상한만큼만 부상');
+  assert.equal(s.injCount, max);
+  const minor = eventTable.events.find((e) => e.id === 'injury_minor');
+  assert.ok(!('managerTrust' in minor.effects), '가벼운 부상은 신뢰 감소 없음');
+  const elig = eventTable.events.filter((e) => e.phases.includes('regular') && (!e.when || !e.when.role || e.when.role === 'B'));
+  const w = (e) => e.weight || 1;
+  const share = elig.filter((e) => e.effects && e.effects.injury).reduce((a, e) => a + w(e), 0) / elig.reduce((a, e) => a + w(e), 0);
+  assert.ok(share > 0.05 && share < 0.15, '부상 비중 ' + share);
+});

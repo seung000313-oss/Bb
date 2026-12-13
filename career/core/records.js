@@ -144,7 +144,20 @@
     return { bat: B, pit: P, pitches: pitches, seasons: (records || []).length };
   }
 
+  // 화면 표시용 숫자 서식은 이 함수 하나로 모은다. 비율 스탯은 관례 자릿수를 끝자리 0까지 유지한다(0.650, 2.30).
+  //   셋째 자리: 타율·출루율·장타율·OPS·BABIP·승률 / 둘째 자리: 평균자책·WHIP·FIP·K/9·K/BB / 첫째 자리: 경기차
+  //   관례가 애매한 항목(WAR·wRC+·ERA+·구사율·구속 등)은 사용자 확인 전까지 이전 표시를 그대로 둔다(PENDING_FMT).
+  var RATE_DIGITS = { avg: 3, obp: 3, slg: 3, ops: 3, babip: 3, pct: 3, era: 2, whip: 2, fip: 2, k9: 2, kbb: 2, gb: 1 };
+  var PENDING_FMT = { war: 2, ip: 1 };
+  function format(key, v) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return '-';
+    var d = Object.prototype.hasOwnProperty.call(RATE_DIGITS, key) ? RATE_DIGITS[key]
+      : Object.prototype.hasOwnProperty.call(PENDING_FMT, key) ? PENDING_FMT[key] : null;
+    return d == null ? String(v) : v.toFixed(d);
+  }
+
   return {
+    format: format, RATE_DIGITS: RATE_DIGITS, PENDING_FMT: PENDING_FMT,
     columns: columns, label: label, sides: sides, batterRates: batterRates, pitcherRates: pitcherRates, pitchMix: pitchMix,
     seasonRow: seasonRow, appendSeason: appendSeason, totals: totals, used: used,
     batBlock: batBlock, pitBlock: pitBlock, pitchBlock: pitchBlock,

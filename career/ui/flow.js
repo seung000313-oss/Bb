@@ -78,7 +78,7 @@
 
     // ---- 고교 ----
     function kindTable(kind) { return { events: EV.events.filter(function (e) { return kind === 'play' ? e.kind === 'play' : e.kind !== 'play'; }) }; }
-    function eventCtx(state, phase) { return { phase: phase, role: state.player.role, age: state.player.age, status: state.status }; }
+    function eventCtx(state, phase) { return { phase: phase, role: state.player.role, age: state.player.age, status: state.status, injuryMax: T.events.injury ? T.events.injury.seasonMax : undefined }; }
 
     function startGrade(state, rng) {
       var n = C.events.planEvents(rng, T, 'hs').length, queue = [], ctx = eventCtx(state, 'hs');
@@ -142,7 +142,7 @@
       var grown = C.growth.seasonEnd(rng, state.player, T, line.perf);
       var name = state.player.name;
       state.player = grown.player; state.player.name = name;
-      state.status = Object.assign({}, state.status, { injury: null, suspend: 0 });
+      state.status = Object.assign({}, state.status, { injury: null, suspend: 0, injCount: 0 });
       hs.boost = 0;
       hs.grade++;
       if (hs.grade > T.hs.grades) { state.stage = 'draft'; hs.queue = []; hs.idx = 0; return { kind: 'hsEnd', line: line, applied: grown.applied }; }
@@ -294,6 +294,8 @@
 
     // 진행. 고교는 이벤트 하나 또는 학년 마감, 프로는 maxDays 경기일만큼 돌리거나 이벤트가 생기면 멈춘다.
     function step(state, maxDays) {
+      // 성장 방향을 직접 고르기 전에는 진행하지 않는다(추천이 그대로 적용되던 문제 방지)
+      if (!state.player.typeFixed) throw new Error('성장 방향을 먼저 골라 주세요');
       var rng = rngOf(state), limit = typeof maxDays === 'number' ? maxDays : 20;
       try {
         if (state.stage === 'hs') return hsStep(state, rng);
@@ -368,7 +370,7 @@
       state.player = g.player;
       state.player.name = pl.name;
       state.notice = g.granted ? { skill: g.granted, season: s.no } : null;
-      state.status = Object.assign({}, state.status, { injury: null, suspend: 0 });
+      state.status = Object.assign({}, state.status, { injury: null, suspend: 0, injCount: 0 });
       state.seasonNo = s.no + 1;
       newSeason(state, rng);
       keep(state, rng);
@@ -485,6 +487,7 @@
       C.events.STATUS_KEYS.forEach(function (k) { st[k] = int(vs[k], T.events.status.min, T.events.status.max, st[k]); });
       st.chanceMod = int(vs.chanceMod, T.events.chanceMod.min, T.events.chanceMod.max, 0);
       st.suspend = int(vs.suspend, 0, 200, 0);
+      st.injCount = int(vs.injCount, 0, 50, 0);
       st.injury = vs.injury && typeof vs.injury === 'object' ? { games: int(vs.injury.games, 0, 200, 0), drop: int(vs.injury.drop, 0, 50, 0) } : null;
       var rs = v.rng && typeof v.rng.s === 'number' && Number.isFinite(v.rng.s) ? { s: v.rng.s >>> 0 } : null;
       if (!rs) return null;
