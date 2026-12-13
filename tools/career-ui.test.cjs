@@ -12,7 +12,7 @@ const C = (p) => path.join(ROOT, 'career', p);
 const J = (p) => JSON.parse(fs.readFileSync(C('data/' + p), 'utf8'));
 const tuning = J('tuning.json'), league = J('alias-league.json'), skillDoc = J('skills.json'), events = J('events.json');
 const core = {};
-for (const n of ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy']) core[n] = require(C('core/' + n + '.js'));
+for (const n of ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy', 'salary']) core[n] = require(C('core/' + n + '.js'));
 const Engine = require(C('engine/sim.js'));
 const aliasAdapter = require(C('adapters/alias.js'));
 const Flow = require(C('ui/flow.js'));
@@ -452,7 +452,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   vm.createContext(ctx);
   for (const code of codes) vm.runInContext(code, ctx);
   assert.equal(app.attrs['data-ready'], 'ok', app.textContent);
-  assert.equal(ctx.SigAlias.version, '1.8');
+  assert.equal(ctx.SigAlias.version, '1.9');
   const btn = (act) => find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
   let choiceSeen = 0;
   // 이벤트 넘기기: 선택 이벤트면 첫 선택지(예), 아니면 결과만 보기. 선택 이벤트는 그림과 선택지 2~3개가 있다.
@@ -577,7 +577,8 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   se = seCheck(false);
   const statMarks = se.marks.filter((n) => /^[+−]|±0/.test(n.textContent));
   assert.ok(statMarks.length >= 9, '전년 대비 시즌 성적 증감 ' + statMarks.length);
-  assert.ok(se.marks.every((n) => (/\bup\b/.test(n.className) ? /^\+/.test(n.textContent) : /\bdown\b/.test(n.className) ? /^−/.test(n.textContent) : n.textContent === '±0')), '늘면 빨강(+) 줄면 파랑(−)');
+  assert.ok(se.marks.every((n) => (/\bup\b/.test(n.className) ? /^\+/.test(n.textContent) : /\bdown\b/.test(n.className) ? /^−/.test(n.textContent) : n.textContent === '±0')), '늘면 +, 줄면 −');
+  assert.ok(se.marks.every((n) => n.textContent === '±0' || /\b(good|bad)\b/.test(n.className)), '증감 색은 좋아짐(빨강)·나빠짐(파랑)');
   await press('records');
   assert.equal(app.attrs['data-view'], 'records');
   const table = find(app, (n) => n.attrs['data-act'] === 'records-table');
@@ -709,9 +710,14 @@ test('이적·기록실(H): 시즌 중 트레이드 → 팀별 분할(토탈), F
   assert.equal(st.player.history[st.player.history.length - 1].how, 'trade');
   st = flow.load(flow.save(st));
   for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
-  flow.finishSeason(st);
+  const f1 = flow.finishSeason(st);
   const row = st.records[st.records.length - 1];
   assert.deepEqual(core.records.rowTeams(row), [d.team, tr.log.trade], '두 팀으로 나뉜 기록');
+  // 연봉: 신인은 최저연봉, 시즌이 끝나면 매년 협상(제시액 ≤ 요구액)
+  assert.equal(row.salary, tuning.salary.min); assert.equal(row.contract, 'rookie');
+  assert.equal(f1.offer.kind, 'yearly'); assert.ok(f1.offer.club >= tuning.salary.min && f1.offer.ask >= f1.offer.club);
+  assert.equal(f1.offer.arb, false, '연봉조정은 3시즌부터');
+  const club1 = f1.offer.club;
   assert.equal(row.parts[0].pit.g + row.parts[1].pit.g, row.pit.g, '팀별 합 = 토탈');
   assert.ok(Object.keys(row.pitches).length >= 2);
   assert.equal(core.legacy.teamsOf(st.records).length, 2, '원클럽맨 아님');
@@ -719,15 +725,27 @@ test('이적·기록실(H): 시즌 중 트레이드 → 팀별 분할(토탈), F
   st.player.moving = { to: 'fa', season: st.seasonNo };
   st = flow.load(flow.save(st));
   assert.equal(st.player.moving.to, 'fa', 'FA 예약 저장·복원');
+  assert.equal(st.offer.kind, 'yearly', '협상 제안 저장·복원'); assert.equal(st.offer.club, club1);
   for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
+  assert.equal(st.player.salary, club1, '고르지 않고 진행하면 구단 제시액'); assert.equal(st.player.contract.kind, 'yearly');
   const before = st.player.teamId, fr = flow.finishSeason(st);
   assert.equal(fr.moved.to, 'fa'); assert.notEqual(fr.moved.team, before);
   assert.equal(st.player.teamId, fr.moved.team);
   assert.equal(st.player.history[st.player.history.length - 1].how, 'fa');
   assert.ok(ids.includes(st.player.teamId));
+  // FA 계약: 기간 세 가지 중 고르고, 계약 마지막 시즌에 다시 FA
+  assert.equal(fr.offer.kind, 'fa'); assert.ok(fr.offer.moved); assert.equal(fr.offer.options.length, 3);
+  assert.ok(fr.offer.options.every((x) => x.total === x.perYear * x.years));
+  const lg = fr.offer.options[2], dl = flow.negotiate(st, 'long');
+  assert.equal(dl.years, lg.years); assert.equal(st.player.salary, lg.perYear); assert.equal(st.offer, null);
+  assert.deepEqual([st.player.contract.kind, st.player.contract.start, st.player.contract.end], ['fa', st.seasonNo, st.seasonNo + lg.years - 1]);
+  assert.equal(flow.facts(st).faReady, lg.years === 1, '계약 첫해엔 다시 FA 아님');
+  const keepNo = st.seasonNo; st.seasonNo = st.player.contract.end;
+  assert.equal(flow.facts(st).faReady, true, '계약 마지막 시즌에 다시 FA'); st.seasonNo = keepNo;
   // 가을야구 기록 한 줄을 넣어 둔다(분리 표 검사용)
   const last = st.records[st.records.length - 1];
   last.post.pit = core.records.pitBlock({ g: 2, gs: 2, outs: 34, w: 1, l: 1, er: 4, so: 12, bb: 3, h: 9, hr: 1 });
+  st.offer = { kind: 'yearly', club: 9000, ask: 12000, prev: 8000, arb: true }; // 화면 검사용 협상(연봉조정은 3시즌 미만이라 복원 때 꺼짐)
   const saved = flow.save(st);
 
   const html = fs.readFileSync(path.join(ROOT, 'alias', 'index.html'), 'utf8');
@@ -748,8 +766,17 @@ test('이적·기록실(H): 시즌 중 트레이드 → 팀별 분할(토탈), F
   const byAct = (act) => find(app, (n) => n.attrs['data-act'] === act);
   const flush = async () => { for (let i = 0; i < 5; i++) await null; while (queue.length) { queue.shift()(); for (let i = 0; i < 5; i++) await null; } };
   const press = async (act) => { const b = byAct(act); assert.ok(b, '없음: ' + act + ' / 화면 ' + app.attrs['data-view']); b.fire('click'); await flush(); };
+  const dc = byAct('deal-card');
+  assert.ok(dc && /구단 제시 9,000만원/.test(dc.textContent) && /내 요구 1억 2,000만원/.test(dc.textContent), '홈에 연봉 협상 카드');
+  assert.ok(byAct('deal-hold') && !byAct('deal-arb'), '연봉조정은 3시즌부터');
+  await press('deal-hold');
+  const done = byAct('deal-done');
+  assert.ok(done && /다음 시즌 연봉 (9,000만원|1억 500만원)/.test(done.textContent), '버티기 결과(중간 금액 또는 제시액)');
+  assert.ok(!byAct('deal-card'));
   await press('records');
   assert.equal(app.attrs['data-view'], 'records');
+  const sal = byAct('salary-table');
+  assert.ok(sal && /3,000만원/.test(sal.textContent) && /신인/.test(sal.textContent) && /통산 연봉/.test(app.textContent), '연도별 연봉 표');
   const tb = byAct('records-table');
   assert.ok(tb && /→/.test(tb.textContent) && /토탈/.test(tb.textContent), '이적 시즌은 A→B (토탈)');
   const heads = find(tb, (n) => n.tag === 'tr').children.map((c) => c.textContent);

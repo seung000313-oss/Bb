@@ -50,6 +50,77 @@
     function clear() { while (rootEl.firstChild) rootEl.removeChild(rootEl.firstChild); }
     function fmt(v, d) { return typeof v === 'number' && Number.isFinite(v) ? (d != null ? v.toFixed(d) : String(v)) : '-'; }
     function cell(k, v) { return C.records.format(k, v); }
+    function won(m) { return C.salary.wonText(m); }
+    function contractNote(p) {
+      var c = p.contract;
+      if (!c) return '';
+      if (c.kind === 'fa') return ' · FA ' + c.years + '년 계약 ' + (state.seasonNo - c.start + 1) + '년차';
+      if (c.kind === 'abroad') return ' · 해외 계약';
+      if (c.kind === 'rookie') return ' · 신인 계약';
+      return '';
+    }
+    // 연봉 협상 카드: 매년(구단 제시액·내 요구액) 또는 FA(기간 세 가지). 고르면 바로 계약.
+    var DEAL_TEXT = {
+      accept: '구단 제시액에 도장을 찍었다.', up: '버틴 끝에 구단이 한발 물러섰다. 중간 금액에 합의.', same: '구단은 끝내 제시액을 고수했다. 그대로 사인.',
+      bad: '협상이 길어지며 서로 감정이 상했다. 결국 제시액에 사인.', win: '연봉조정위원회가 내 손을 들어 줬다!', lose: '연봉조정에서 구단 안이 받아들여졌다.'
+    };
+    function dealCard(parent) {
+      var o = state.offer;
+      if (!o) {
+        var d = state.deal;
+        if (d && d.season === state.seasonNo) {
+          var c0 = add(parent, el('div', null, 'card deal'));
+          c0.setAttribute('data-act', 'deal-done');
+          add(c0, el('p', d.kind === 'fa' ? 'FA 계약' : '연봉 협상', 'muted small'));
+          add(c0, el('h3', d.kind === 'fa' ? teamName(d.team) + ' ' + d.years + '년 총액 ' + won(d.total) + ' (한 해 ' + won(d.salary) + ')' : '다음 시즌 연봉 ' + won(d.salary)));
+          if (d.kind !== 'fa') add(c0, el('p', DEAL_TEXT[d.result] || '', 'small'));
+        }
+        return;
+      }
+      var card = add(parent, el('div', null, 'card deal'));
+      card.setAttribute('data-act', 'deal-card');
+      if (ART && ART.scene) add(card, ART.scene(doc, 'contract', state.player.look, T, { color: teams[state.player.teamId] ? teams[state.player.teamId].color : null }));
+      var pickDeal = function (choice) {
+        if (busy) return;
+        try { var r = F.negotiate(state, choice); r.season = state.seasonNo; state.deal = r; persist(); } catch (e) { fail(e); return; }
+        render();
+      };
+      var row = add(card, el('div', null, 'row'));
+      if (o.kind === 'fa') {
+        add(card, el('h3', (o.moved ? teamName(o.team) + ' 이적 FA 계약' : teamName(o.team) + ' 잔류 FA 계약') + ' · 기간을 고르세요'));
+        add(card, el('p', '계약기간이 끝나는 시즌에 다시 FA 자격을 얻어요.', 'muted small'));
+        var NAME = { short: '단기', std: '표준', long: '장기' };
+        o.options.forEach(function (x) {
+          var line = add(card, el('p', NAME[x.id] + ' ' + x.years + '년 · 총액 ' + won(x.total) + ' (한 해 ' + won(x.perYear) + ')', 'small'));
+          line.setAttribute('data-deal', x.id);
+          button(row, NAME[x.id] + ' ' + x.years + '년', 'deal-fa-' + x.id, function () { pickDeal(x.id); }, x.id === 'std' ? 'btn primary' : 'btn');
+        });
+      } else {
+        add(card, el('h3', '연봉 협상'));
+        add(card, el('p', '올해 연봉 ' + won(o.prev) + ' → 구단 제시 ' + won(o.club) + ' · 내 요구 ' + won(o.ask), 'small'));
+        button(row, '도장 찍는다', 'deal-accept', function () { pickDeal('accept'); }, 'btn primary');
+        if (o.ask > o.club) button(row, '더 달라고 버틴다', 'deal-hold', function () { pickDeal('hold'); });
+        if (o.ask > o.club && o.arb) button(row, '연봉조정 신청', 'deal-arb', function () { pickDeal('arb'); });
+        if (o.ask > o.club) add(card, el('p', '버티면 중간 금액을 받을 수도, 구단 신뢰를 잃을 수도 있어요.' + (o.arb ? ' 연봉조정은 이기면 요구액, 지면 제시액이에요.' : ' 연봉조정은 3시즌을 채우면 신청할 수 있어요.'), 'muted small'));
+      }
+    }
+    // 연도별 연봉 표(기록실·커리어 결산)
+    function salaryTable(parent, rows, act) {
+      var list = rows.filter(function (r) { return typeof r.salary === 'number'; });
+      if (!list.length) return null;
+      var tb = add(parent, el('table', null, 'records salary'));
+      tb.setAttribute('data-act', act);
+      var tr = add(add(tb, el('thead')), el('tr'));
+      ['시즌', '나이', '소속', '연봉', '계약'].forEach(function (h) { add(tr, el('th', h)); });
+      var body = add(tb, el('tbody')), sum = 0;
+      list.forEach(function (r) {
+        sum += r.salary;
+        var line = add(body, el('tr'));
+        [r.season, r.age, rowTeam(r), won(r.salary), C.salary.contractLabel(r.contract)].forEach(function (c) { add(line, el('td', c)); });
+      });
+      add(parent, el('p', '통산 연봉 ' + won(sum), 'small'));
+      return tb;
+    }
     function teamName(id) { return teams[id] ? teams[id].name : ''; }
     function labelOf(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].label; return id || ''; }
     function posLabel(id) { return labelOf(T.positions, id); }
@@ -280,6 +351,7 @@
       if (ch) trophies(box, ch);
       var life = p.life || {};
       if (life.married || life.children) add(box, el('p', (life.married ? '기혼' : '') + (life.children ? (life.married ? ' · ' : '') + '자녀 ' + life.children + '명' : ''), 'muted small'));
+      if (state.stage === 'pro' && typeof p.salary === 'number') add(box, el('p', '연봉 ' + won(p.salary) + contractNote(p), 'muted small salary'));
       if (p.moving) add(box, el('p', p.moving.to === 'home' ? '시즌이 끝나면 국내로 복귀' : '시즌이 끝나면 ' + leagueLabel(p.moving.to) + ' 진출', 'warn'));
       statList(rootEl, p);
       pitchList(rootEl, p);
@@ -327,6 +399,7 @@
         return;
       }
       if (retireRow()) return;
+      if (state.offer || (state.deal && s.day === 0)) dealCard(rootEl);
       if (s.roleNote && s.roleNote.got !== s.roleNote.pref && s.day === 0) add(rootEl, el('p', '이번 시즌은 팀 사정으로 ' + roleLabel(s.roleNote.got) + ' 보직을 맡습니다.', 'warn'));
       if (C.events.unavailable(state.status)) add(rootEl, el('p', state.status.suspend > 0 ? '출전 정지 중' : '부상으로 결장 중', 'warn'));
       var total = F.schedule(state).length, rec = myRecord();
@@ -394,6 +467,7 @@
       add(rootEl, el('h2', '통산 기록 합계'));
       totalsTable(rootEl, L.role, '정규시즌', L.reg, 'career-reg');
       totalsTable(rootEl, L.role, '가을야구', L.post, 'career-post');
+      if (state.records.some(function (r) { return typeof r.salary === 'number'; })) { add(rootEl, el('h2', '연도별 연봉')); salaryTable(add(rootEl, el('div', null, 'scroll')), state.records, 'career-salary'); }
       var row = add(rootEl, el('div', null, 'row'));
       var sv = button(row, state.saved ? '저장됨' : '커리어 저장', 'save-career', function () {
         var list = C.legacy.addLegend(loadLegends(), L, T);
@@ -632,13 +706,15 @@
       var t = C.records.format(k, Math.abs(d));
       return (d > 0 ? '+' : '−') + (digits != null ? t : String(Math.round(Math.abs(d) * 100) / 100));
     }
-    // 전년 대비 증감: 늘면 빨강(up), 줄면 파랑(down)
-    function delta(parent, k, cur, prev) {
+    // 전년 대비 증감: 부호는 늘면 +(up), 줄면 −(down). 색은 좋아지면 빨강(good), 나빠지면 파랑(bad).
+    // ERA·WHIP·FIP처럼 낮을수록 좋은 기록은 줄어야 빨강이다.
+    function delta(parent, k, cur, prev, side) {
       if (typeof cur !== 'number' || typeof prev !== 'number' || !Number.isFinite(cur) || !Number.isFinite(prev)) return null;
       var d = k === 'ip' ? C.records.ipOuts(cur) - C.records.ipOuts(prev) : cur - prev;
       if (Math.abs(d) < 1e-9) return add(parent, el('small', '±0', 'same'));
       var txt = k === 'ip' ? (d > 0 ? '+' : '−') + C.records.ipText(Math.abs(d)) : signed(k, d);
-      return add(parent, el('small', txt, d > 0 ? 'up' : 'down'));
+      var good = side && C.records.lowerBetter(k, side) ? d < 0 : d > 0;
+      return add(parent, el('small', txt, (d > 0 ? 'up' : 'down') + (good ? ' good' : ' bad')));
     }
     function statCompare(parent, side, block, prevBlock, keys) {
       var ul = add(parent, el('ul', null, 'stats'));
@@ -646,7 +722,7 @@
         var li = add(ul, el('li'));
         add(li, el('span', C.records.label(k, side)));
         add(li, el('b', cell(k, block && block[k])));
-        delta(li, k, block && block[k], prevBlock && prevBlock[k]);
+        delta(li, k, block && block[k], prevBlock && prevBlock[k], side);
       });
     }
     function growthCompare(parent, applied, before, after) {
@@ -704,8 +780,9 @@
         add(card, el('h2', A.skillLabel(r.granted, last.name)));
         add(card, el('p', A.skillTooltip(r.granted)));
       }
-      var row2 = add(rootEl, el('div', null, 'row'));
       var rc2 = r.retire || {};
+      if (!(rc2.forced && state.stage === 'pro')) dealCard(rootEl);
+      var row2 = add(rootEl, el('div', null, 'row'));
       if (rc2.forced && state.stage === 'pro') {
         add(rootEl, el('p', '몸이 더는 따라 주지 않는다. 이번 시즌을 끝으로 은퇴한다.', 'warn'));
         button(row2, '은퇴식', 'retire-yes', doRetire, 'btn gold');
@@ -787,6 +864,7 @@
           var wrap = add(rootEl, el('div', null, 'scroll'));
           recTable(wrap, side, rows, recMode, (recMode === 'post' ? 'records-post-table' : 'records-table') + (i === 0 ? '' : '-' + side));
         });
+        if (recMode === 'reg' && state.records.some(function (r) { return typeof r.salary === 'number'; })) { add(rootEl, el('h2', '연도별 연봉')); salaryTable(add(rootEl, el('div', null, 'scroll')), state.records, 'salary-table'); }
         add(rootEl, el('h2', '통산 기록 합계'));
         totalsTable(rootEl, p.role, '정규시즌', C.records.totals(state.records), 'totals-reg');
         totalsTable(rootEl, p.role, '가을야구', C.records.totals(state.records, 'post'), 'totals-post');

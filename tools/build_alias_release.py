@@ -20,9 +20,9 @@ import alias_engine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'alias'
-VERSION = '1.8'
+VERSION = '1.9'
 CACHE = 'sig-alias-v' + VERSION
-CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy']
+CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy', 'salary']
 TITLE = '시그니처 나인 배포판'
 
 
@@ -170,7 +170,7 @@ tr.me td{color:#ffd23f}.ver{color:#6f8f93;font-size:12px;margin-top:24px}.portra
 .live .pbtns button{background:rgba(10,20,30,.7)}.live .pbtns button.on{background:#ffd23f;color:#1a1a1a}.live #btnPitch{flex:1}.live-ball{width:12px;height:12px;border-radius:50%;background:#fff;position:relative}
 .hero{display:flex;gap:12px;align-items:center}.hero .portrait{width:128px;height:128px;flex:none}.hero-info{flex:1;min-width:0}.hero-info h2{margin:0 0 2px}
 .ovr-big{display:flex;align-items:baseline;gap:8px;margin-top:6px}.ovr-big b{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:52px;line-height:1;color:#ffe066;-webkit-text-stroke:1px #5a2a00;text-shadow:0 3px 0 #5a2a00}.ovr-label{color:#9fd0d5;font-size:14px}.ovr-big small{font-size:18px}
-.up{color:#ff5a5a}.down{color:#5aa9ff}.same{color:#8aa6aa}.stats li small{font-size:13px}
+.good{color:#ff5a5a}.bad{color:#5aa9ff}.same{color:#8aa6aa}.stats li small{font-size:13px}
 .cut{text-align:center;overflow:hidden}.cut .scene{display:block;width:100%;height:auto;aspect-ratio:2/1;image-rendering:pixelated;border:2px solid #000;border-radius:9px;margin-bottom:8px;background:#0a2629}.cut p{margin:6px 0 0}
 .fall-banner,.champ-banner{text-align:center;font-family:'Black Han Sans',sans-serif;font-size:30px;margin:12px 0;padding:10px 6px;border:3px solid #000;border-radius:12px;animation:bannerIn .6s ease-out both}
 @keyframes bannerIn{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}

@@ -12,6 +12,7 @@ const league = require(path.join(root, 'core', 'league.js'));
 const events = require(path.join(root, 'core', 'events.js'));
 const records = require(path.join(root, 'core', 'records.js'));
 const skills = require(path.join(root, 'core', 'skills.js'));
+const salary = require(path.join(root, 'core', 'salary.js'));
 const save = require(path.join(root, 'core', 'save.js'));
 const legacy = require(path.join(root, 'core', 'legacy.js'));
 const tuning = require(path.join(root, 'data', 'tuning.json'));
@@ -627,9 +628,9 @@ test('은퇴·명예의 전당·영구 결번(기준 추정): 은퇴 시점, 원
   const career = (rows) => ({ cid: 'c1', player: Object.assign({}, p, { age: 40, name: '레전드' }), records: rows });
   const teamIds = ['t1', 't2'];
   // 원클럽맨 + 우승 + 압도적 WAR → 영구 결번
-  const legend = Array.from({ length: 20 }, (_, i) => row(i + 1, 't1', 10, i === 5));
+  const legend = Array.from({ length: 20 }, (_, i) => row(i + 1, 't1', 13, i === 5));
   let s = legacy.summary(career(legend), tuning, teamIds);
-  assert.equal(s.war, 200); assert.equal(s.hof, true); assert.equal(s.oneClub, true); assert.equal(s.champs, 1);
+  assert.equal(s.war, 260); assert.equal(s.hof, true); assert.equal(s.oneClub, true); assert.equal(s.champs, 1);
   assert.deepEqual(s.retiredNo, { team: 't1', number: 10 });
   assert.ok(s.reg.bat.h === 3400 && s.post.bat.pa === 400, '정규·가을 통산 따로');
   // 우승 없으면 영구 결번 없음(명예의 전당은 유지)
@@ -649,9 +650,9 @@ test('은퇴·명예의 전당·영구 결번(기준 추정): 은퇴 시점, 원
   assert.equal(s.hof, false); assert.equal(s.retiredNo, null);
   // 대기록(투수 세이브)으로 명예의 전당
   const pp = Object.assign(create.createPlayer(rng, tuning, { role: 'P', prole: 'CL', number: 51 }), { teamId: 't2', age: 40, name: '수호신' });
-  const prow = (i) => ({ season: i, age: 20 + i, ovr: 80, role: 'P', team: 't2', bat: {}, pit: { g: 60, outs: 180, sv: 40, war: 1 }, post: { bat: {}, pit: {} }, parts: [{ team: 't2' }] });
+  const prow = (i) => ({ season: i, age: 20 + i, ovr: 80, role: 'P', team: 't2', bat: {}, pit: { g: 60, outs: 180, sv: 48, war: 1 }, post: { bat: {}, pit: {} }, parts: [{ team: 't2' }] });
   s = legacy.summary({ player: pp, records: Array.from({ length: 18 }, (_, i) => prow(i + 1)) }, tuning, teamIds);
-  assert.equal(s.reg.pit.sv, 720); assert.equal(s.hof, true); assert.deepEqual(s.milestones, ['pit:sv']);
+  assert.equal(s.reg.pit.sv, 864); assert.equal(s.hof, true); assert.deepEqual(s.milestones, ['pit:sv']);
 
   // 목록 검증: 금지 키, 잘못된 이름·팀·번호, 상한, 같은 커리어 한 번만
   const good = legacy.summary(career(legend), tuning, teamIds);
@@ -709,4 +710,35 @@ test('기록실 칸(H): 리그 기록실 기본기록 순서, 승률·루타, �
   assert.deepEqual(records.roleKeys('중간계투'), ['hld']); assert.deepEqual(records.roleKeys('마무리'), ['sv']);
   assert.deepEqual(records.rowTeams({ team: 'b', parts: [{ team: 'a' }, { team: 'b' }] }), ['a', 'b']);
   assert.deepEqual(records.rowTeams({ team: 'a', parts: [] }), ['a']);
+  assert.ok(records.lowerBetter('era', 'P') && records.lowerBetter('whip', 'P') && records.lowerBetter('fip', 'P') && records.lowerBetter('hr', 'P'), '낮을수록 좋은 투수 기록');
+  assert.ok(!records.lowerBetter('so', 'P') && records.lowerBetter('so', 'B') && !records.lowerBetter('h', 'B') && !records.lowerBetter('avg', 'B'), '같은 키도 투타 따로');
+});
+test('연봉(추정 분포): 최저연봉, 매년 협상(제시액 ≤ 요구액, 인상·삭감 상한), 버티기·연봉조정, FA 기간별 금액, 해외 연봉, 금액 표기', () => {
+  const S = tuning.salary;
+  assert.equal(S.min, 3000, '리그 최저연봉 3,000만원');
+  assert.equal(salary.wonText(3000), '3,000만원'); assert.equal(salary.wonText(12000), '1억 2,000만원'); assert.equal(salary.wonText(420000), '42억'); assert.equal(salary.wonText(10500), '1억 500만원');
+  assert.ok(salary.value(tuning, { ovr: 60, perf: 0.4 }) < salary.value(tuning, { ovr: 80, perf: 0.4 }), '종합이 높을수록 시장가가 높다');
+  assert.ok(salary.value(tuning, { ovr: 80, perf: 0.2 }) < salary.value(tuning, { ovr: 80, perf: 0.8 }), '성적이 좋을수록 시장가가 높다');
+  const rookie = salary.yearlyOffer(tuning, { ovr: 58, perf: 0.3, service: 1, age: 20 }, 3000);
+  assert.ok(rookie.club >= S.min && rookie.ask >= rookie.club && rookie.club % S.unit === 0);
+  const star = salary.yearlyOffer(tuning, { ovr: 95, perf: 1, service: 3, age: 22 }, 3000);
+  assert.ok(star.club <= 3000 * S.yearly.maxRaise && star.ask <= 3000 * S.yearly.maxRaise, '한 해 인상 상한');
+  assert.equal(star.arb, true, '3시즌부터 연봉조정');
+  const slump = salary.yearlyOffer(tuning, { ovr: 60, perf: 0, service: 9, age: 33 }, 50000);
+  assert.ok(slump.club >= 50000 * (1 - S.yearly.maxCut) - S.unit && slump.club < 50000, '삭감 상한');
+  const rng = createRng(5), offer = { kind: 'yearly', club: 9000, ask: 12000, prev: 8000, arb: true };
+  assert.equal(salary.negotiate(tuning, rng, offer, 'accept').salary, 9000);
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) { const r = salary.negotiate(tuning, rng, offer, 'hold'); seen.add(r.result); assert.ok([9000, 10500].includes(r.salary)); }
+  assert.deepEqual([...seen].sort(), ['bad', 'same', 'up']);
+  for (let i = 0; i < 50; i++) { const r = salary.negotiate(tuning, rng, offer, 'arb'); assert.ok(r.result === 'win' ? r.salary === 12000 : r.salary === 9000); assert.ok(r.trust < 0); }
+  assert.equal(salary.negotiate(tuning, rng, Object.assign({}, offer, { arb: false }), 'arb').result, 'accept', '자격 없으면 연봉조정 불가');
+  const young = salary.faOffers(tuning, { ovr: 88, perf: 0.7, age: 27, prev: 30000 }), old = salary.faOffers(tuning, { ovr: 80, perf: 0.5, age: 36, prev: 30000 });
+  assert.deepEqual(young.map((x) => x.id), ['short', 'std', 'long']);
+  assert.ok(young[0].perYear > young[2].perYear && young[2].years > young[0].years, '짧으면 한 해 금액이 크고 길면 작다');
+  assert.ok(young.every((x) => x.total === x.perYear * x.years && x.years >= 1 && x.years <= 6));
+  assert.ok(Math.max(...old.map((x) => x.years)) < Math.max(...young.map((x) => x.years)), '나이가 많을수록 짧은 계약');
+  assert.ok(old.every((x) => x.perYear >= 30000 * S.fa.keepRatio - S.unit), '직전 연봉 일정 비율 아래로는 제시 안 함');
+  assert.ok(salary.abroadSalary(tuning, 'us', { ovr: 70, perf: 0.4 }) >= S.abroad.us.min);
+  assert.ok(salary.value(tuning, { ovr: 99, perf: 1 }) * S.fa.mul <= S.max, '최고액 상한 안');
 });

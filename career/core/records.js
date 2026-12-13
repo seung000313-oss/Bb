@@ -155,6 +155,9 @@
   var RATE_DIGITS = { avg: 3, obp: 3, slg: 3, ops: 3, babip: 3, pct: 3, wpct: 3, era: 2, whip: 2, fip: 2, k9: 2, kbb: 2, gb: 1 };
   //   이닝은 '6 2/3' 형식(사용자 확인). 저장값은 6.2 표기(정수 이닝 + 아웃 수/10).
   var PENDING_FMT = { war: 2 };
+  // 낮을수록 좋은 기록(증감 색 반전: 빨강은 늘 '좋아짐'). 투수와 타자가 같은 키를 쓰므로 쪽별로 나눈다.
+  var LOWER_BETTER = { P: { era: 1, whip: 1, fip: 1, l: 1, h: 1, hr: 1, bbhbp: 1, bb: 1, er: 1, r: 1 }, B: { so: 1, cs: 1, gidp: 1 } };
+  function lowerBetter(key, side) { var m = LOWER_BETTER[side === 'P' ? 'P' : 'B']; return Object.prototype.hasOwnProperty.call(m, key); }
   function ipOuts(v) { var w = Math.floor(v + 1e-9); return w * 3 + Math.round((v - w) * 10); }
   function ipText(outs) {
     var w = Math.floor(outs / 3), f = outs % 3;
@@ -177,7 +180,7 @@
   }
 
   return {
-    format: format, ipOuts: ipOuts, ipText: ipText, RATE_DIGITS: RATE_DIGITS, PENDING_FMT: PENDING_FMT,
+    format: format, lowerBetter: lowerBetter, ipOuts: ipOuts, ipText: ipText, RATE_DIGITS: RATE_DIGITS, PENDING_FMT: PENDING_FMT,
     columns: columns, roleKeys: roleKeys, label: label, sides: sides, batterRates: batterRates, pitcherRates: pitcherRates, pitchMix: pitchMix,
     rowTeams: rowTeams, seasonRow: seasonRow, appendSeason: appendSeason, totals: totals, used: used,
     batBlock: batBlock, pitBlock: pitBlock, pitchBlock: pitchBlock,
