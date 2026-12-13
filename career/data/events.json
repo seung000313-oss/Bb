@@ -388,6 +388,10 @@
         },
         "gidp": {
           "fame": -2
+        },
+        "sac": {
+          "fame": 3,
+          "opinion": 1
         }
       },
       "hsBoost": {

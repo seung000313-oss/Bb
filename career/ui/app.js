@@ -17,7 +17,7 @@
   var STAGE = { hs: '고교 시즌', regular: '정규시즌', WC: '와일드카드', SPO: '준플레이오프', PO: '플레이오프', KS: '한국시리즈', abroad: '해외 리그' };
   var ROLE = { B: '타자', P: '투수', TW: '투타 겸업' };
   var OUTCOME = {
-    hr: '홈런', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생플라이',
+    hr: '홈런', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타',
     escape: '무실점으로 막았다', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
     save: '세이브 성공', blown: '동점·역전 허용'
   };

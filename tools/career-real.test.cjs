@@ -355,3 +355,19 @@ test('직접 플레이 선수 행: 고른 특성을 본게임 특성 칸으로, 
   const b = realPlay.rowOf({ player: { name: '가', role: 'B', position: 'SS', traits: [], stats: { contact: 60, power: 50 } } }, 'B', T);
   assert.deepEqual(b.traitSlots, []); assert.equal(b.pos, 'SS');
 });
+
+test('직접 플레이 판정: 타점이 나면 희생타(병살 타점만 범타 쪽), 희생번트·스퀴즈·희생플라이도 희생타', () => {
+  const cases = [
+    [{ rbi: 1, ab: 1 }, 0, 'sac'], [{ sh: 1 }, 0, 'sac'], [{ sh: 1, rbi: 1 }, 0, 'sac'], [{ sf: 1, rbi: 1 }, 0, 'sac'],
+    [{ rbi: 1, ab: 1 }, 2, 'gidp'], [{ ab: 1 }, 0, 'out'], [{ h: 1, rbi: 2 }, 0, 'hit']
+  ];
+  for (const [stt, outs, want] of cases) {
+    const r = playOnce('bases_loaded_at_bat', { side: 'B', outs: 0, bases: () => [true, true, true], lead: 0 }, { position: 'SS', stats: { contact: 61, power: 55 } });
+    const { f, G } = r;
+    const me = G.home.lineup[G.home.idx];
+    Object.assign(me.st, stt); G.outs += outs || 1;
+    f.wraps.nextBatter();
+    f.log.later.shift()();
+    assert.equal(r.done(), want, JSON.stringify(stt) + ' 아웃 ' + outs);
+  }
+});

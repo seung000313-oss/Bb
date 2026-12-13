@@ -506,7 +506,7 @@
       if (isHit(r.res)) return 'hit';
       if (r.res === 'BB' || r.res === 'HBP') return 'walk';
       if (adv && adv.dp) return 'gidp';
-      if (adv && adv.sf) return 'sac';   // 희생플라이: 범타가 아니라 희생타
+      if (adv && (adv.sf || (adv.runs && adv.runs.length))) return 'sac';   // 희생플라이·타점 난 범타는 희생타(병살 타점만 제외)
       return 'out';
     }
     // 만루 구원·한 이닝 막기는 실점 수로, 리드 지키기(마무리)는 리드를 넘겼는지로 결과 키를 정한다

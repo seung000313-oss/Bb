@@ -102,7 +102,7 @@
       if (s.h > 0) return 'hit';
       if ((s.bb || 0) + (s.hbp || 0) > 0) return 'walk';
       if (g && g.outs - cur.outs0 >= 2) return 'gidp';
-      if (s.sf > 0) return 'sac';   // 희생플라이: 범타가 아니라 희생타
+      if ((s.sf || 0) + (s.sh || 0) + (s.rbi || 0) > 0) return 'sac';   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
       return 'out';
     }
     function outcomeP() {
