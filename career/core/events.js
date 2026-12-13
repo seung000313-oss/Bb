@@ -1,18 +1,28 @@
 /* 선수 키우기 core — 이벤트 (DOM·실명 참조 없음)
    상태값: 인지도(fame), 구단 신뢰도(clubTrust), 감독 신뢰도(managerTrust), 여론(opinion) 0~100.
    이벤트 표는 career/data/events.json(데이터). 확정 이벤트는 결과가 정해져 있고,
-   플레이 이벤트는 어댑터의 playMoment로 한 상황을 직접 플레이한 뒤 결과 키로 효과를 고른다. */
+   플레이 이벤트는 어댑터의 playMoment로 한 상황을 직접 플레이한 뒤 결과 키로 효과를 고른다.
+   선택 이벤트(kind 'choice')는 예/아니오 같은 선택지마다 결과 후보(가중치 w)를 두고, 고른 선택지 안에서 결과를 뽑는다.
+   선수에게 직접 닿는 효과(성장·사생활·포지션·보직·구종·해외 진출)는 applyPlayer가 처리한다. */
 (function (root, factory) {
   'use strict';
-  var api = factory();
+  var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.CareerCore = root.CareerCore || {}; root.CareerCore.events = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
   'use strict';
+  var isNode = typeof module === 'object' && module.exports;
+  var mods = {};
+  function M(name) {
+    if (!mods[name]) mods[name] = isNode ? require('./' + name + '.js') : root.CareerCore[name];
+    return mods[name];
+  }
 
   var STATUS_KEYS = ['fame', 'clubTrust', 'managerTrust', 'opinion'];
-  var PHASES = ['hs', 'regular', 'WC', 'SPO', 'PO', 'KS'];
-  var EFFECT_KEYS = STATUS_KEYS.concat(['chance', 'injury', 'suspend']);
+  var PHASES = ['hs', 'regular', 'WC', 'SPO', 'PO', 'KS', 'abroad'];
+  var PLAYER_KEYS = ['grow', 'life', 'posAdd', 'posChange', 'proleChange', 'pitchAdd', 'pitchHurt', 'abroad', 'returnHome'];
+  var EFFECT_KEYS = STATUS_KEYS.concat(['chance', 'injury', 'suspend'], PLAYER_KEYS);
+  var LEAGUES = ['us', 'jp'];
   var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 
   function initialStatus(tuning) {
@@ -25,13 +35,23 @@
   // 호출 측이 floor(at × 경기 수)로 경기에 대응시킨다.
   function planEvents(rng, tuning, phase) {
     if (PHASES.indexOf(phase) < 0) throw new RangeError('phase');
-    var r = phase === 'hs' ? tuning.hs.events : phase === 'regular' ? tuning.events.regular : tuning.events.post;
+    var r = phase === 'hs' ? tuning.hs.events : phase === 'abroad' ? tuning.abroad.events : phase === 'regular' ? tuning.events.regular : tuning.events.post;
     var n = rng.int(r.min, r.max), out = [];
     for (var i = 0; i < n; i++) out.push(rng.next());
     return out.sort(function (a, b) { return a - b; });
   }
 
-  // ctx: { phase, role, age, status }
+  function checkRange(cond, v) {
+    if (cond === true || cond === false) return !!v === cond;
+    if (typeof cond === 'number') return v === cond;
+    if (!cond || typeof cond !== 'object') return true;
+    if (typeof cond.min === 'number' && !(v >= cond.min)) return false;
+    if (typeof cond.max === 'number' && !(v <= cond.max)) return false;
+    return true;
+  }
+
+  // ctx: { phase, role, age, status, injuryMax, facts }
+  // facts: 선수·커리어 사실값(proSeasons, ovr, married, children, pitches(쓰는 구종 수), positions, abroad, abroadSeasons, moving)
   function eligible(ev, ctx) {
     if (ev.phases && ev.phases.indexOf(ctx.phase) < 0) return false;
     var w = ev.when || {};
@@ -41,6 +61,12 @@
     if (w.notInjured && ctx.status && ctx.status.injury) return false;
     // 한 시즌 부상 이벤트 상한(tuning.events.injury.seasonMax): 부상이 연달아 나서 성장·출전이 막히지 않게
     if (ev.effects && ev.effects.injury && typeof ctx.injuryMax === 'number' && ctx.status && (ctx.status.injCount || 0) >= ctx.injuryMax) return false;
+    if (w.facts) {
+      for (var fk in w.facts) {
+        if (!has(w.facts, fk)) continue;
+        if (!checkRange(w.facts[fk], ctx.facts ? ctx.facts[fk] : undefined)) return false;
+      }
+    }
     if (w.status) {
       for (var k in w.status) {
         if (!has(w.status, k)) continue;
@@ -91,18 +117,108 @@
     return { status: s, log: log };
   }
 
-  // 이벤트 해결. 플레이 이벤트는 outcome(어댑터 playMoment 결과 키)을 넘긴다.
-  function resolveEvent(rng, ev, status, tuning, outcome) {
-    var effects, key = null;
+  // 결과 후보 중 지금 쓸 수 없는 것(부상 상한에 닿았는데 부상 결과)은 뺀다
+  function usableResult(res, status, ctx) {
+    if (res.effects && res.effects.injury && ctx && typeof ctx.injuryMax === 'number' && status && (status.injCount || 0) >= ctx.injuryMax) return false;
+    if (res.effects && res.effects.injury && status && status.injury) return false;
+    return true;
+  }
+  function choiceOf(ev, id) {
+    var list = ev.choices || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    for (var j = 0; j < list.length; j++) if (list[j].id === ev.defaultChoice) return list[j];
+    return list[list.length - 1];
+  }
+
+  // 이벤트 해결. 플레이 이벤트는 outcome(어댑터 playMoment 결과 키), 선택 이벤트는 고른 선택지 id를 넘긴다.
+  // 반환: { status, log, event, outcome, effects(선수 효과는 applyPlayer로), text(선택 결과 문구), choice }
+  function resolveEvent(rng, ev, status, tuning, outcome, ctx) {
+    var effects, key = null, text = null, choice = null;
     if (ev.kind === 'fixed') effects = ev.effects;
-    else {
+    else if (ev.kind === 'choice') {
+      choice = choiceOf(ev, outcome);
+      key = choice.id;
+      var pool = choice.results.filter(function (x) { return usableResult(x, status, ctx); });
+      if (!pool.length) pool = [{ w: 1, text: '별일 없이 지나갔다.', effects: {} }];
+      var res = pool[rng.weighted(pool.map(function (x) { return x.w; }))];
+      effects = res.effects || {};
+      text = res.text;
+    } else {
       key = outcome && has(ev.outcomes, outcome) ? outcome : ev.defaultOutcome;
       effects = ev.outcomes[key];
     }
     var r = applyEffects(rng, status, effects, tuning);
     r.event = ev.id;
     r.outcome = key;
+    r.effects = effects || {};
+    r.text = text;
+    if (choice) r.choice = { id: choice.id, label: choice.label };
     return r;
+  }
+
+  // ---- 선수 효과 ----
+  function activePitches(player) { return (player.pitches || []).filter(function (x) { return !x.off; }); }
+  // effects의 선수 효과 적용 → { player(새 객체), log }. ctx: { seasonNo }
+  function applyPlayer(rng, player, effects, tuning, ctx) {
+    var C = M('create'), G = M('growth');
+    var p = Object.assign({}, player), log = {};
+    effects = effects || {};
+    if (has(effects, 'grow')) {
+      var pts = rangeValue(rng, effects.grow);
+      if (pts) {
+        var before = C.overall(p, tuning);
+        var g = G.applyPoints(rng, p, pts, tuning);
+        p = Object.assign(g.player, { name: player.name });
+        log.grow = C.overall(p, tuning) - before;
+      }
+    }
+    if (effects.life === 'marry' && !(p.life && p.life.married)) { p.life = Object.assign({ married: false, children: 0 }, p.life, { married: true }); log.life = 'marry'; }
+    if (effects.life === 'child') { var L = Object.assign({ married: false, children: 0 }, p.life); L.children = Math.min(5, (L.children || 0) + 1); p.life = L; log.life = 'child'; }
+    if (p.role !== 'P' && (effects.posAdd || effects.posChange)) {
+      var all = C.positionIds(tuning).filter(function (x) { return x !== 'DH'; });
+      var have = (p.positions || [p.position]).slice();
+      var fresh = all.filter(function (x) { return have.indexOf(x) < 0; });
+      if (effects.posAdd && fresh.length) { var add = fresh[rng.int(0, fresh.length - 1)]; have.push(add); log.posAdd = add; }
+      if (effects.posChange) {
+        var cand = all.filter(function (x) { return x !== p.position; });
+        if (cand.length) {
+          var to = cand[rng.int(0, cand.length - 1)];
+          if (have.indexOf(to) < 0) have.push(to);
+          p.position = to; log.posChange = to;
+        }
+      }
+      p.positions = have;
+    }
+    if (effects.proleChange && p.role !== 'B') {
+      var roles = C.roleIds(tuning).filter(function (x) { return x !== p.prole && (p.role !== 'TW' || x === 'SP' || x === 'OP'); });
+      var want = typeof effects.proleChange === 'string' && roles.indexOf(effects.proleChange) >= 0 ? effects.proleChange : roles.length ? roles[rng.int(0, roles.length - 1)] : null;
+      if (want) { p.prole = want; p.prefRole = want; log.proleChange = want; }
+    }
+    if (effects.pitchAdd && p.role !== 'B') {
+      var P = tuning.pitches, list = (p.pitches || []).map(function (x) { return Object.assign({}, x); });
+      if (activePitches({ pitches: list }).length < P.max) {
+        var pool = P.list.filter(function (x) { return x.w > 0 && !list.some(function (y) { return y.id === x.id && !y.off; }); });
+        if (pool.length) {
+          var pick = pool[rng.weighted(pool.map(function (x) { return x.w; }))];
+          var lv = rng.int(P.lvMin, P.lvMax - 10), old = list.filter(function (y) { return y.id === pick.id; })[0];
+          if (old) { old.off = false; old.lv = Math.max(old.lv, lv); } else list.push({ id: pick.id, lv: lv, off: false });
+          p.pitches = list; log.pitchAdd = pick.id;
+        }
+      }
+    }
+    if (effects.pitchHurt && p.role !== 'B') {
+      var lst = (p.pitches || []).map(function (x) { return Object.assign({}, x); });
+      var cands = lst.filter(function (x, i) { return i > 0 && !x.off; });
+      if (cands.length && activePitches({ pitches: lst }).length > 2) {
+        var hurt = cands[rng.int(0, cands.length - 1)];
+        var drop = rangeValue(rng, effects.pitchHurt.drop || [8, 15]);
+        hurt.lv = Math.max(1, hurt.lv - drop); hurt.off = true;
+        p.pitches = lst; log.pitchHurt = { id: hurt.id, drop: drop };
+      }
+    }
+    if (effects.abroad && LEAGUES.indexOf(effects.abroad) >= 0 && !p.abroad) { p.moving = { to: effects.abroad, season: (ctx && ctx.seasonNo) || 0 }; log.abroad = effects.abroad; }
+    if (effects.returnHome && p.abroad) { p.moving = { to: 'home', season: (ctx && ctx.seasonNo) || 0 }; log.returnHome = true; }
+    return { player: p, log: log };
   }
 
   // 경기 하나가 지날 때 결장 경기 수를 줄인다
@@ -124,13 +240,28 @@
       if (!ev || typeof ev.id !== 'string' || !/^[a-z0-9_]+$/.test(ev.id)) { errors.push(at + ': id'); return; }
       if (ids[ev.id]) errors.push(at + ': duplicate id ' + ev.id);
       ids[ev.id] = true;
-      if (ev.kind !== 'fixed' && ev.kind !== 'play') errors.push(ev.id + ': kind');
+      if (['fixed', 'play', 'choice'].indexOf(ev.kind) < 0) errors.push(ev.id + ': kind');
+      if (ev.art != null && typeof ev.art !== 'string') errors.push(ev.id + ': art');
       if (!Array.isArray(ev.phases) || !ev.phases.length || ev.phases.some(function (p) { return PHASES.indexOf(p) < 0; })) errors.push(ev.id + ': phases');
       if (ev.when && ev.when.role && ['P', 'B', 'TW'].indexOf(ev.when.role) < 0) errors.push(ev.id + ': role');
       var checkEffects = function (eff, where) {
         if (!eff || typeof eff !== 'object') { errors.push(where + ': effects'); return; }
         Object.keys(eff).forEach(function (k) { if (EFFECT_KEYS.indexOf(k) < 0) errors.push(where + ': unknown effect ' + k); });
+        if (eff.abroad && LEAGUES.indexOf(eff.abroad) < 0) errors.push(where + ': abroad league');
+        if (eff.life && ['marry', 'child'].indexOf(eff.life) < 0) errors.push(where + ': life');
       };
+      if (ev.kind === 'choice') {
+        if (!Array.isArray(ev.choices) || ev.choices.length < 2 || ev.choices.length > 3) errors.push(ev.id + ': choices');
+        else ev.choices.forEach(function (c, ci) {
+          var cw = ev.id + '.choices[' + ci + ']';
+          if (!c || typeof c.id !== 'string' || !/^[a-z0-9_]+$/.test(c.id) || typeof c.label !== 'string' || !c.label) { errors.push(cw + ': id/label'); return; }
+          if (!Array.isArray(c.results) || !c.results.length) { errors.push(cw + ': results'); return; }
+          c.results.forEach(function (r, ri) {
+            if (!r || !(typeof r.w === 'number' && r.w > 0) || typeof r.text !== 'string') errors.push(cw + '.results[' + ri + ']');
+            else checkEffects(r.effects || {}, cw + '.results[' + ri + ']');
+          });
+        });
+      }
       if (ev.kind === 'fixed') checkEffects(ev.effects, ev.id);
       if (ev.kind === 'play') {
         if (!ev.moment || typeof ev.moment.type !== 'string') errors.push(ev.id + ': moment');
@@ -142,7 +273,8 @@
   }
 
   return {
-    STATUS_KEYS: STATUS_KEYS, PHASES: PHASES,
+    STATUS_KEYS: STATUS_KEYS, PHASES: PHASES, PLAYER_KEYS: PLAYER_KEYS, LEAGUES: LEAGUES,
+    applyPlayer: applyPlayer, activePitches: activePitches, choiceOf: choiceOf,
     initialStatus: initialStatus, planEvents: planEvents, eligible: eligible, pickEvent: pickEvent,
     applyEffects: applyEffects, resolveEvent: resolveEvent, tickGame: tickGame, unavailable: unavailable,
     validateTable: validateTable

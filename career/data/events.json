@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "_note": "선수 키우기 이벤트 표. 문구에 구단명·선수명을 쓰지 않는다({team}·{player}는 화면에서 어댑터 값으로 바꾼다). 효과 키: fame, clubTrust, managerTrust, opinion, chance, injury{games, drop}, suspend{games}. [a, b]는 a~b 무작위. phases에 hs(고교)가 있다. hsBoost는 고교 직접 플레이 결과가 그 학년 성적에 더하는 보정(추정).",
+  "version": 2,
+  "_note": "선수 키우기 이벤트 표. 문구에 구단명·선수명을 쓰지 않는다({team}·{player}는 화면에서 어댑터 값으로 바꾼다). kind: fixed(고를 수 없음: 부상 등), play(직접 플레이), choice(선택지 2~3개, 각 선택지에 결과 후보 w·text·effects; 결과는 가중치로 뽑는다, defaultChoice는 결과만 볼 때 쓰는 선택지). 효과 키: fame, clubTrust, managerTrust, opinion, chance, injury{games, drop}, suspend{games}, grow(오버롤 점수), life(marry|child), posAdd, posChange, proleChange, pitchAdd, pitchHurt{drop}, abroad(us|jp, 시즌 끝에 이동), returnHome. [a, b]는 a~b 무작위. when.facts: proSeasons, ovr, married, children, pitches(쓰는 구종 수), positions, abroad, abroadSeasons, moving, grade. art: 상황 그림 장면 키(career/ui/art.js SCENES). 부상 결과는 시즌 부상 상한·부상 중이면 뽑히지 않는다. 수치는 추정.",
   "events": [
     {
       "id": "injury_minor",
@@ -25,7 +25,8 @@
             3
           ]
         }
-      }
+      },
+      "art": "injury"
     },
     {
       "id": "injury_major",
@@ -52,77 +53,8 @@
         },
         "managerTrust": -1,
         "opinion": -2
-      }
-    },
-    {
-      "id": "suspension",
-      "kind": "fixed",
-      "phases": [
-        "regular"
-      ],
-      "weight": 1,
-      "title": "출장 정지",
-      "text": "벤치 클리어링 끝에 출장 정지 징계를 받았다.",
-      "effects": {
-        "suspend": {
-          "games": [
-            1,
-            3
-          ]
-        },
-        "opinion": -8,
-        "clubTrust": -5,
-        "managerTrust": -3
-      }
-    },
-    {
-      "id": "fan_meeting",
-      "kind": "fixed",
-      "phases": [
-        "regular"
-      ],
-      "weight": 2,
-      "title": "팬 사인회",
-      "text": "{team} 팬 사인회에서 좋은 반응을 얻었다.",
-      "effects": {
-        "fame": 3,
-        "opinion": 4
-      }
-    },
-    {
-      "id": "media_criticism",
-      "kind": "fixed",
-      "phases": [
-        "regular"
-      ],
-      "weight": 2,
-      "when": {
-        "status": {
-          "opinion": {
-            "max": 60
-          }
-        }
       },
-      "title": "언론의 비판",
-      "text": "최근 부진을 두고 비판 기사가 나왔다.",
-      "effects": {
-        "opinion": -5,
-        "clubTrust": -2
-      }
-    },
-    {
-      "id": "extra_training",
-      "kind": "fixed",
-      "phases": [
-        "regular"
-      ],
-      "weight": 2,
-      "title": "특별 훈련",
-      "text": "코치와 특별 훈련을 소화했다.",
-      "effects": {
-        "managerTrust": 3,
-        "chance": 2
-      }
+      "art": "injury"
     },
     {
       "id": "pinch_hit_9th",
@@ -330,7 +262,8 @@
       "text": "프로 구단 스카우트들이 경기를 보러 왔다.",
       "effects": {
         "fame": 4
-      }
+      },
+      "art": "scout"
     },
     {
       "id": "hs_tournament",
@@ -344,35 +277,8 @@
       "effects": {
         "fame": 6,
         "opinion": 3
-      }
-    },
-    {
-      "id": "hs_coach",
-      "kind": "fixed",
-      "phases": [
-        "hs"
-      ],
-      "weight": 2,
-      "title": "감독님의 특훈",
-      "text": "방과 후 감독님과 특별 훈련을 했다.",
-      "effects": {
-        "managerTrust": 4,
-        "chance": 1
-      }
-    },
-    {
-      "id": "hs_slump",
-      "kind": "fixed",
-      "phases": [
-        "hs"
-      ],
-      "weight": 2,
-      "title": "성장통",
-      "text": "키가 크면서 몸이 말을 듣지 않는다.",
-      "effects": {
-        "fame": -2,
-        "opinion": -1
-      }
+      },
+      "art": "fans"
     },
     {
       "id": "hs_award",
@@ -393,7 +299,8 @@
       "effects": {
         "fame": 8,
         "opinion": 4
-      }
+      },
+      "art": "award"
     },
     {
       "id": "hs_injury",
@@ -406,7 +313,8 @@
       "text": "연습 중 손목을 삐었다. 한동안 쉬었다.",
       "effects": {
         "fame": -2
-      }
+      },
+      "art": "injury"
     },
     {
       "id": "hs_big_at_bat",
@@ -492,6 +400,1309 @@
         "one_run": 0,
         "run": -2
       }
+    },
+    {
+      "id": "train_hard",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 2.5,
+      "title": "특훈 제안",
+      "text": "코치가 오늘 밤 따로 남아 특훈을 하자고 한다.",
+      "art": "train",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "빡세게 한다",
+          "results": [
+            {
+              "w": 5,
+              "text": "땀을 쏟은 만큼 몸이 달라졌다.",
+              "effects": {
+                "grow": [
+                  1,
+                  2
+                ],
+                "managerTrust": 2
+              }
+            },
+            {
+              "w": 4,
+              "text": "열심히 했지만 아직은 티가 나지 않는다.",
+              "effects": {
+                "managerTrust": 1
+              }
+            },
+            {
+              "w": 1,
+              "text": "무리하다 몸에 탈이 났다.",
+              "effects": {
+                "injury": {
+                  "games": [
+                    3,
+                    6
+                  ],
+                  "drop": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "쉰다",
+          "results": [
+            {
+              "w": 6,
+              "text": "푹 쉬고 다음 경기를 준비했다.",
+              "effects": {}
+            },
+            {
+              "w": 2,
+              "text": "코치가 조금 서운한 눈치다.",
+              "effects": {
+                "managerTrust": -1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rest_request",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 1.5,
+      "title": "몸이 무겁다",
+      "text": "연전으로 몸이 무겁다. 하루 쉬겠다고 말할까?",
+      "art": "rest",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "쉬겠다고 한다",
+          "results": [
+            {
+              "w": 5,
+              "text": "하루 쉬고 나니 몸이 가벼워졌다.",
+              "effects": {
+                "chance": -1
+              }
+            },
+            {
+              "w": 2,
+              "text": "감독이 고개를 갸웃했다.",
+              "effects": {
+                "managerTrust": -2,
+                "chance": -1
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "참고 뛴다",
+          "results": [
+            {
+              "w": 6,
+              "text": "참고 뛰었다. 별일은 없었다.",
+              "effects": {
+                "managerTrust": 1
+              }
+            },
+            {
+              "w": 1,
+              "text": "결국 몸이 버티지 못했다.",
+              "effects": {
+                "injury": {
+                  "games": [
+                    3,
+                    6
+                  ],
+                  "drop": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fan_meeting",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 1.5,
+      "title": "팬 사인회",
+      "text": "{team} 팬 사인회에 와 달라는 요청이 왔다.",
+      "art": "fans",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "간다",
+          "results": [
+            {
+              "w": 5,
+              "text": "긴 줄이 늘어섰다. 팬들이 크게 반겼다.",
+              "effects": {
+                "fame": 3,
+                "opinion": 4
+              }
+            },
+            {
+              "w": 1,
+              "text": "사인하느라 손목이 뻐근하지만 뿌듯하다.",
+              "effects": {
+                "fame": 2,
+                "opinion": 2
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "훈련한다",
+          "results": [
+            {
+              "w": 4,
+              "text": "훈련에 집중하기로 했다.",
+              "effects": {
+                "managerTrust": 1
+              }
+            },
+            {
+              "w": 2,
+              "text": "팬들이 아쉬워했다.",
+              "effects": {
+                "opinion": -2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "media_interview",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 1.5,
+      "title": "인터뷰 요청",
+      "text": "방송국에서 단독 인터뷰를 하자고 한다.",
+      "art": "media",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "한다",
+          "results": [
+            {
+              "w": 4,
+              "text": "솔직한 말솜씨가 화제가 됐다.",
+              "effects": {
+                "fame": 4,
+                "opinion": 3
+              }
+            },
+            {
+              "w": 2,
+              "text": "무난하게 끝났다.",
+              "effects": {
+                "fame": 1
+              }
+            },
+            {
+              "w": 1,
+              "text": "말 한마디가 오해를 샀다.",
+              "effects": {
+                "opinion": -4
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "사양한다",
+          "results": [
+            {
+              "w": 5,
+              "text": "경기로만 말하기로 했다.",
+              "effects": {}
+            },
+            {
+              "w": 1,
+              "text": "건방지다는 말이 조금 돌았다.",
+              "effects": {
+                "opinion": -1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "media_criticism",
+      "kind": "choice",
+      "phases": [
+        "regular"
+      ],
+      "weight": 1.5,
+      "when": {
+        "status": {
+          "opinion": {
+            "max": 60
+          }
+        }
+      },
+      "title": "비판 기사",
+      "text": "최근 부진을 두고 비판 기사가 나왔다. 공개적으로 반박할까?",
+      "art": "media",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "반박한다",
+          "results": [
+            {
+              "w": 2,
+              "text": "당당한 반박에 팬들이 힘을 실어 줬다.",
+              "effects": {
+                "opinion": 4,
+                "fame": 2
+              }
+            },
+            {
+              "w": 3,
+              "text": "반박이 오히려 논쟁을 키웠다.",
+              "effects": {
+                "opinion": -5,
+                "clubTrust": -2
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "참는다",
+          "results": [
+            {
+              "w": 5,
+              "text": "묵묵히 훈련에 매달렸다. 감독이 지켜보고 있다.",
+              "effects": {
+                "managerTrust": 2,
+                "opinion": -2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bench_clear",
+      "kind": "choice",
+      "phases": [
+        "regular"
+      ],
+      "weight": 1,
+      "title": "벤치 클리어링",
+      "text": "상대 투수의 위협구에 양 팀 선수들이 뛰쳐나왔다. 앞장설까?",
+      "art": "scandal",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "앞장선다",
+          "results": [
+            {
+              "w": 2,
+              "text": "몸싸움에 휘말려 출장 정지 징계를 받았다.",
+              "effects": {
+                "suspend": {
+                  "games": [
+                    1,
+                    3
+                  ]
+                },
+                "opinion": -6,
+                "clubTrust": -4
+              }
+            },
+            {
+              "w": 3,
+              "text": "동료를 지켜 줬다며 더그아웃 분위기가 좋아졌다.",
+              "effects": {
+                "clubTrust": 2,
+                "fame": 2
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "말린다",
+          "results": [
+            {
+              "w": 5,
+              "text": "뒤에서 말렸다. 큰일 없이 끝났다.",
+              "effects": {
+                "managerTrust": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "video_study",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad",
+        "hs"
+      ],
+      "weight": 1.5,
+      "title": "영상 분석",
+      "text": "전력분석실에서 상대 영상을 밤늦게까지 볼 수 있다.",
+      "art": "study",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "본다",
+          "results": [
+            {
+              "w": 4,
+              "text": "상대 버릇을 찾아냈다. 실력이 한 뼘 늘었다.",
+              "effects": {
+                "grow": 1
+              }
+            },
+            {
+              "w": 3,
+              "text": "눈이 아프지만 공부는 됐다.",
+              "effects": {
+                "managerTrust": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "쉰다",
+          "results": [
+            {
+              "w": 5,
+              "text": "일찍 들어가 잤다.",
+              "effects": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "position_add",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "hs"
+      ],
+      "weight": 1.2,
+      "when": {
+        "role": "B",
+        "facts": {
+          "positions": {
+            "max": 4
+          }
+        }
+      },
+      "title": "다른 포지션 연습",
+      "text": "수비 코치가 다른 포지션도 연습해 보자고 한다.",
+      "art": "position",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "연습한다",
+          "results": [
+            {
+              "w": 3,
+              "text": "새 포지션 수비가 손에 익었다. 가능 포지션이 늘었다.",
+              "effects": {
+                "posAdd": true,
+                "managerTrust": 1
+              }
+            },
+            {
+              "w": 2,
+              "text": "아직은 어색하다. 조금 더 해 봐야겠다.",
+              "effects": {}
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "지금 포지션만",
+          "results": [
+            {
+              "w": 5,
+              "text": "지금 포지션에 집중하기로 했다.",
+              "effects": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "position_change",
+      "kind": "choice",
+      "phases": [
+        "regular"
+      ],
+      "weight": 0.8,
+      "when": {
+        "role": "B",
+        "facts": {
+          "proSeasons": {
+            "min": 1
+          }
+        }
+      },
+      "title": "포지션 변경 제안",
+      "text": "감독이 팀 사정상 포지션을 바꿔 보자고 한다.",
+      "art": "position",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "바꾼다",
+          "results": [
+            {
+              "w": 5,
+              "text": "새 포지션으로 옮겼다. 감독이 고마워한다.",
+              "effects": {
+                "posChange": true,
+                "managerTrust": 3
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "지킨다",
+          "results": [
+            {
+              "w": 3,
+              "text": "지금 자리를 지키겠다고 했다.",
+              "effects": {
+                "managerTrust": -2
+              }
+            },
+            {
+              "w": 2,
+              "text": "감독이 뜻을 존중해 줬다.",
+              "effects": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "role_change",
+      "kind": "choice",
+      "phases": [
+        "regular"
+      ],
+      "weight": 1,
+      "when": {
+        "role": "P",
+        "facts": {
+          "proSeasons": {
+            "min": 1
+          }
+        }
+      },
+      "title": "보직 변경 제안",
+      "text": "감독이 다른 보직을 맡아 보라고 한다.",
+      "art": "bullpen",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "맡는다",
+          "results": [
+            {
+              "w": 5,
+              "text": "새 보직을 맡았다. 감독이 믿음을 보였다.",
+              "effects": {
+                "proleChange": true,
+                "managerTrust": 3
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "지킨다",
+          "results": [
+            {
+              "w": 3,
+              "text": "지금 보직을 지키겠다고 했다.",
+              "effects": {
+                "managerTrust": -2
+              }
+            },
+            {
+              "w": 2,
+              "text": "감독이 생각을 거둬들였다.",
+              "effects": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "new_pitch",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad",
+        "hs"
+      ],
+      "weight": 1.3,
+      "when": {
+        "role": "P",
+        "facts": {
+          "pitches": {
+            "max": 5
+          }
+        }
+      },
+      "title": "새 구종 연습",
+      "text": "투수 코치가 새 구종을 하나 익혀 보자고 한다.",
+      "art": "pitch",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "익힌다",
+          "results": [
+            {
+              "w": 4,
+              "text": "새 구종을 실전에서 쓸 수 있게 됐다.",
+              "effects": {
+                "pitchAdd": true
+              }
+            },
+            {
+              "w": 4,
+              "text": "감이 잘 오지 않는다. 다음에 다시 해 보자.",
+              "effects": {}
+            },
+            {
+              "w": 1,
+              "text": "무리하다 팔에 탈이 났다.",
+              "effects": {
+                "injury": {
+                  "games": [
+                    3,
+                    6
+                  ],
+                  "drop": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "다듬는다",
+          "results": [
+            {
+              "w": 5,
+              "text": "지금 구종을 다듬기로 했다.",
+              "effects": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "elbow_pain",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 0.8,
+      "when": {
+        "role": "P",
+        "facts": {
+          "pitches": {
+            "min": 3
+          }
+        }
+      },
+      "title": "팔꿈치 통증",
+      "text": "특정 구종을 던질 때마다 팔꿈치가 찌릿하다. 참고 던질까?",
+      "art": "injury",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "참고 던진다",
+          "results": [
+            {
+              "w": 3,
+              "text": "통증이 심해져 그 구종은 더 이상 던지지 않기로 했다.",
+              "effects": {
+                "pitchHurt": {
+                  "drop": [
+                    8,
+                    15
+                  ]
+                }
+              }
+            },
+            {
+              "w": 2,
+              "text": "다행히 통증이 가라앉았다.",
+              "effects": {
+                "managerTrust": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "쉰다",
+          "results": [
+            {
+              "w": 4,
+              "text": "며칠 쉬며 치료했다.",
+              "effects": {
+                "injury": {
+                  "games": [
+                    2,
+                    4
+                  ],
+                  "drop": [
+                    0,
+                    1
+                  ]
+                }
+              }
+            },
+            {
+              "w": 2,
+              "text": "검진 결과 이상 없었다.",
+              "effects": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 0.6,
+      "when": {
+        "minAge": 23,
+        "facts": {
+          "married": false
+        }
+      },
+      "title": "결혼 발표",
+      "text": "오래 만난 연인과의 결혼을 발표할까?",
+      "art": "wedding",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "발표한다",
+          "results": [
+            {
+              "w": 5,
+              "text": "축하가 쏟아졌다. 마음이 든든하다.",
+              "effects": {
+                "life": "marry",
+                "fame": 3,
+                "opinion": 5
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "나중에",
+          "results": [
+            {
+              "w": 5,
+              "text": "조금 더 있다가 발표하기로 했다.",
+              "effects": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "baby",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 0.5,
+      "when": {
+        "facts": {
+          "married": true,
+          "children": {
+            "max": 2
+          }
+        }
+      },
+      "title": "아이 출산",
+      "text": "아이가 태어났다! 출산 휴가를 쓸까?",
+      "art": "baby",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "쓴다",
+          "results": [
+            {
+              "w": 5,
+              "text": "가족 곁을 지켰다. 팬들도 축하해 줬다.",
+              "effects": {
+                "life": "child",
+                "opinion": 4,
+                "chance": -1
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "바로 복귀",
+          "results": [
+            {
+              "w": 5,
+              "text": "바로 팀에 돌아왔다. 구단이 고마워한다.",
+              "effects": {
+                "life": "child",
+                "clubTrust": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sns_controversy",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 0.7,
+      "when": {
+        "facts": {
+          "proSeasons": {
+            "min": 1
+          }
+        }
+      },
+      "title": "SNS 논란",
+      "text": "가볍게 올린 게시물이 논란이 됐다. 사과문을 올릴까?",
+      "art": "scandal",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "사과한다",
+          "results": [
+            {
+              "w": 5,
+              "text": "빠르게 사과해 논란이 가라앉았다.",
+              "effects": {
+                "opinion": -2
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "넘어간다",
+          "results": [
+            {
+              "w": 3,
+              "text": "논란이 커졌다.",
+              "effects": {
+                "opinion": -7,
+                "clubTrust": -2
+              }
+            },
+            {
+              "w": 2,
+              "text": "금세 잊혔다.",
+              "effects": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charity",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 0.8,
+      "title": "자선 행사",
+      "text": "어린이 야구 교실 자선 행사에 초대받았다.",
+      "art": "charity",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "간다",
+          "results": [
+            {
+              "w": 5,
+              "text": "아이들과 즐거운 하루를 보냈다.",
+              "effects": {
+                "fame": 2,
+                "opinion": 5
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "사양한다",
+          "results": [
+            {
+              "w": 4,
+              "text": "훈련 일정 때문에 사양했다.",
+              "effects": {}
+            },
+            {
+              "w": 1,
+              "text": "아쉽다는 반응이 있었다.",
+              "effects": {
+                "opinion": -1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abroad_us",
+      "kind": "choice",
+      "phases": [
+        "regular"
+      ],
+      "weight": 2,
+      "when": {
+        "facts": {
+          "proSeasons": {
+            "min": 7
+          },
+          "ovr": {
+            "min": 75
+          },
+          "abroad": false,
+          "moving": false
+        }
+      },
+      "title": "미국 리그 제안",
+      "text": "미국 리그 구단이 관심을 보인다. 시즌이 끝나면 포스팅(또는 해외 FA)으로 도전할까?",
+      "art": "plane",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "도전한다",
+          "results": [
+            {
+              "w": 4,
+              "text": "구단이 허락했고 계약이 성사됐다. 시즌이 끝나면 미국 리그로 떠난다.",
+              "effects": {
+                "abroad": "us",
+                "fame": 6
+              }
+            },
+            {
+              "w": 1,
+              "text": "구단이 포스팅을 허락하지 않았다.",
+              "effects": {
+                "clubTrust": -3
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "남는다",
+          "results": [
+            {
+              "w": 5,
+              "text": "남기로 했다. 구단이 크게 반겼다.",
+              "effects": {
+                "clubTrust": 4,
+                "opinion": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abroad_jp",
+      "kind": "choice",
+      "phases": [
+        "regular"
+      ],
+      "weight": 1.5,
+      "when": {
+        "facts": {
+          "proSeasons": {
+            "min": 7
+          },
+          "ovr": {
+            "min": 68
+          },
+          "abroad": false,
+          "moving": false
+        }
+      },
+      "title": "일본 리그 제안",
+      "text": "일본 리그 구단이 영입을 제안했다. 시즌이 끝나면 건너갈까?",
+      "art": "plane",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "건너간다",
+          "results": [
+            {
+              "w": 4,
+              "text": "계약이 성사됐다. 시즌이 끝나면 일본 리그로 떠난다.",
+              "effects": {
+                "abroad": "jp",
+                "fame": 4
+              }
+            },
+            {
+              "w": 1,
+              "text": "구단이 이적을 허락하지 않았다.",
+              "effects": {
+                "clubTrust": -3
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "남는다",
+          "results": [
+            {
+              "w": 5,
+              "text": "남기로 했다. 구단이 반겼다.",
+              "effects": {
+                "clubTrust": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abroad_adapt",
+      "kind": "choice",
+      "phases": [
+        "abroad"
+      ],
+      "weight": 2,
+      "title": "낯선 생활",
+      "text": "말도 음식도 낯설다. 통역 없이 동료들과 부딪혀 볼까?",
+      "art": "plane",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "부딪힌다",
+          "results": [
+            {
+              "w": 4,
+              "text": "더듬더듬 말을 섞다 보니 동료들과 가까워졌다.",
+              "effects": {
+                "managerTrust": 3,
+                "fame": 2
+              }
+            },
+            {
+              "w": 2,
+              "text": "오해가 생겨 머쓱했다.",
+              "effects": {
+                "managerTrust": -1
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "천천히",
+          "results": [
+            {
+              "w": 5,
+              "text": "통역과 함께 차근차근 적응했다.",
+              "effects": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abroad_return",
+      "kind": "choice",
+      "phases": [
+        "abroad"
+      ],
+      "weight": 2,
+      "when": {
+        "facts": {
+          "abroadSeasons": {
+            "min": 2
+          },
+          "moving": false
+        }
+      },
+      "title": "국내 복귀 제안",
+      "text": "국내 구단에서 좋은 조건으로 복귀를 제안했다. 시즌이 끝나면 돌아갈까?",
+      "art": "home",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "돌아간다",
+          "results": [
+            {
+              "w": 5,
+              "text": "시즌이 끝나면 고국으로 돌아간다.",
+              "effects": {
+                "returnHome": true,
+                "opinion": 5
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "더 도전한다",
+          "results": [
+            {
+              "w": 5,
+              "text": "조금 더 도전하기로 했다.",
+              "effects": {
+                "fame": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hs_coach",
+      "kind": "choice",
+      "phases": [
+        "hs"
+      ],
+      "weight": 2,
+      "title": "감독님의 특훈",
+      "text": "방과 후 감독님이 특훈을 하자고 한다.",
+      "art": "train",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "빡세게 한다",
+          "results": [
+            {
+              "w": 4,
+              "text": "힘들었지만 실력이 늘었다.",
+              "effects": {
+                "grow": 1,
+                "managerTrust": 3
+              }
+            },
+            {
+              "w": 3,
+              "text": "녹초가 됐다. 그래도 감독님 눈에 들었다.",
+              "effects": {
+                "managerTrust": 3
+              }
+            },
+            {
+              "w": 1,
+              "text": "무리하다 손목을 삐끗했다.",
+              "effects": {
+                "fame": -1
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "쉰다",
+          "results": [
+            {
+              "w": 5,
+              "text": "학원 숙제를 하러 갔다.",
+              "effects": {}
+            },
+            {
+              "w": 1,
+              "text": "감독님이 서운해한다.",
+              "effects": {
+                "managerTrust": -2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hs_slump",
+      "kind": "choice",
+      "phases": [
+        "hs"
+      ],
+      "weight": 1.5,
+      "title": "성장통",
+      "text": "키가 크면서 몸이 말을 듣지 않는다. 폼을 바꿔 볼까?",
+      "art": "rest",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "바꾼다",
+          "results": [
+            {
+              "w": 3,
+              "text": "새 폼이 몸에 맞았다.",
+              "effects": {
+                "grow": 1
+              }
+            },
+            {
+              "w": 3,
+              "text": "폼이 더 꼬였다. 원래대로 돌아갔다.",
+              "effects": {
+                "fame": -2
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "기다린다",
+          "results": [
+            {
+              "w": 5,
+              "text": "기다리다 보니 감이 돌아왔다.",
+              "effects": {}
+            },
+            {
+              "w": 2,
+              "text": "한동안 고생했다.",
+              "effects": {
+                "fame": -1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hs_offer",
+      "kind": "choice",
+      "phases": [
+        "hs"
+      ],
+      "weight": 1,
+      "when": {
+        "facts": {
+          "grade": {
+            "max": 2
+          }
+        }
+      },
+      "title": "강호 전학 제안",
+      "text": "야구 명문고에서 전학을 제안했다. 옮길까?",
+      "art": "scout",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "옮긴다",
+          "results": [
+            {
+              "w": 3,
+              "text": "더 센 팀에서 주전 경쟁을 했다. 이름이 알려졌다.",
+              "effects": {
+                "fame": 5,
+                "managerTrust": -2
+              }
+            },
+            {
+              "w": 2,
+              "text": "벤치에 앉는 날이 많았다.",
+              "effects": {
+                "fame": -1
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "남는다",
+          "results": [
+            {
+              "w": 5,
+              "text": "지금 학교의 에이스로 남았다. 감독님이 기뻐한다.",
+              "effects": {
+                "managerTrust": 4
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

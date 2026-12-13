@@ -540,3 +540,70 @@ test('부상: 한 시즌 부상 이벤트 상한, 가벼운 부상은 감독 신
   const share = elig.filter((e) => e.effects && e.effects.injury).reduce((a, e) => a + w(e), 0) / elig.reduce((a, e) => a + w(e), 0);
   assert.ok(share > 0.05 && share < 0.15, '부상 비중 ' + share);
 });
+
+test('선택 이벤트: 예/아니오 결과가 다르고, 선택지·그림·효과 키 검사, 사생활·포지션·보직·구종·해외 효과', () => {
+  assert.deepEqual(events.validateTable(eventTable, tuning), []);
+  const choice = eventTable.events.filter((e) => e.kind === 'choice');
+  assert.ok(choice.length >= 15, '선택 이벤트 수 ' + choice.length);
+  assert.ok(choice.length / eventTable.events.length > 0.5, '대부분 예/아니오');
+  for (const ev of eventTable.events) if (ev.kind !== 'play') assert.equal(typeof ev.art, 'string', ev.id + ' 그림');
+  for (const id of ['marriage', 'baby', 'sns_controversy', 'position_add', 'position_change', 'role_change', 'new_pitch', 'elbow_pain', 'abroad_us', 'abroad_jp', 'abroad_return', 'train_hard']) {
+    assert.ok(eventTable.events.some((e) => e.id === id), id);
+  }
+  // 검사: 선택지 1개, 없는 효과 키, 없는 리그
+  const bad = { events: [{ id: 'x', kind: 'choice', phases: ['pro'], title: 't', text: 't', w: 1, art: 'mid', choices: [{ id: 'yes', label: '예', results: [{ w: 1, text: 'a', effects: { nope: 1 } }] }] },
+    { id: 'y', kind: 'choice', phases: ['pro'], title: 't', text: 't', w: 1, art: 'mid', choices: [{ id: 'yes', label: '예', results: [{ w: 1, text: 'a', effects: { abroad: 'mars' } }] }, { id: 'no', label: '아니오', results: [{ w: 1, text: 'b', effects: {} }] }] }] };
+  const errs = events.validateTable(bad, tuning);
+  assert.ok(errs.length >= 2, errs.join('\n'));
+
+  // 예/아니오 결과 분포가 다르다(훈련 빡세게 / 쉰다)
+  const ev = eventTable.events.find((e) => e.id === 'train_hard');
+  const base = { managerTrust: 50, clubTrust: 50, fans: 50, fame: 10, opinion: 0, injury: null, injCount: 0, suspend: 0 };
+  const tally = (cid) => { const rng = createRng('ch-' + cid), t = {}; for (let i = 0; i < 400; i++) { const r = events.resolveEvent(rng, ev, base, tuning, cid, {}); t[r.text] = (t[r.text] || 0) + 1; assert.equal(r.choice.id, cid); } return t; };
+  const yes = tally('yes'), no = tally('no');
+  assert.notDeepEqual(Object.keys(yes).sort(), Object.keys(no).sort());
+  // 부상 상한이면 부상 결과는 고르지 않는다
+  const imax = tuning.events.injury.seasonMax, capped = Object.assign({}, base, { injCount: imax });
+  for (let i = 0; i < 300; i++) { const r = events.resolveEvent(createRng('cap' + i), ev, capped, tuning, 'yes', { injuryMax: imax }); assert.ok(!(r.effects && r.effects.injury), '상한 뒤 부상 없음'); }
+
+  // 선수 효과
+  const rng = createRng('fx');
+  let b = create.createPlayer(rng, tuning, { role: 'B', position: 'SS' });
+  b = events.applyPlayer(rng, b, { posAdd: true }, tuning).player;
+  assert.equal(b.positions.length, 2); assert.ok(!b.positions.includes('DH'));
+  const ch = events.applyPlayer(rng, b, { posChange: true }, tuning);
+  assert.notEqual(ch.player.position, 'SS'); assert.ok(ch.player.positions.includes(ch.player.position)); assert.equal(ch.log.posChange, ch.player.position);
+  let m = events.applyPlayer(rng, b, { life: 'marry' }, tuning).player;
+  assert.equal(m.life.married, true);
+  for (let i = 0; i < 8; i++) m = events.applyPlayer(rng, m, { life: 'child' }, tuning).player;
+  assert.equal(m.life.children, 5);
+  const g = events.applyPlayer(rng, b, { grow: [3, 3] }, tuning);
+  assert.ok(g.log.grow >= 0 && g.player.name === b.name);
+
+  let p = create.createPlayer(rng, tuning, { role: 'P', prole: 'SP' });
+  const pr = events.applyPlayer(rng, p, { proleChange: true }, tuning);
+  assert.notEqual(pr.player.prole, 'SP'); assert.equal(pr.player.prefRole, pr.player.prole);
+  for (let i = 0; i < 10; i++) p = events.applyPlayer(rng, p, { pitchAdd: true }, tuning).player;
+  assert.equal(events.activePitches(p).length, tuning.pitches.max, '구종 최대 6');
+  const before = p.pitches.map((x) => x.lv);
+  const h = events.applyPlayer(rng, p, { pitchHurt: { drop: [10, 10] } }, tuning);
+  const hurt = h.player.pitches.find((x) => x.id === h.log.pitchHurt.id);
+  assert.equal(hurt.off, true); assert.notEqual(h.player.pitches[0].off, true, '포심은 안 잃음');
+  assert.equal(events.activePitches(h.player).length, tuning.pitches.max - 1);
+  assert.ok(hurt.lv < before[h.player.pitches.indexOf(hurt)]);
+  // 구종 2개 이하면 더 잃지 않는다
+  const two = Object.assign({}, p, { pitches: [{ id: 'ff', lv: 50, off: false }, { id: 'sl', lv: 50, off: false }] });
+  assert.equal(events.applyPlayer(rng, two, { pitchHurt: { drop: [10, 10] } }, tuning).log.pitchHurt, undefined);
+  const tw = create.createPlayer(rng, tuning, { role: 'TW', position: 'RF' });
+  for (let i = 0; i < 20; i++) assert.ok(['SP', 'OP'].includes(events.applyPlayer(createRng('tw' + i), tw, { proleChange: true }, tuning).player.prole));
+  // 해외 진출·복귀 예약
+  const ab = events.applyPlayer(rng, b, { abroad: 'us' }, tuning, { seasonNo: 9 });
+  assert.deepEqual(ab.player.moving, { to: 'us', season: 9 });
+  const back = events.applyPlayer(rng, Object.assign({}, b, { abroad: { league: 'jp' } }), { returnHome: true }, tuning, { seasonNo: 12 });
+  assert.equal(back.player.moving.to, 'home');
+  // 조건(facts): 결혼 전만 결혼, 프로 7시즌 이상만 해외 제안
+  const mar = eventTable.events.find((e) => e.id === 'marriage'), us = eventTable.events.find((e) => e.id === 'abroad_us');
+  const ctx = (facts) => ({ phase: 'regular', age: 28, role: 'B', status: base, facts: Object.assign({ proSeasons: 8, ovr: 80, married: false, children: 0, pitches: 0, positions: 1, abroad: false, abroadSeasons: 0, moving: false, grade: 0 }, facts) });
+  assert.ok(events.eligible(mar, ctx({})) && !events.eligible(mar, ctx({ married: true })));
+  assert.ok(events.eligible(us, ctx({})) && !events.eligible(us, ctx({ proSeasons: 5 })) && !events.eligible(us, ctx({ abroad: true })));
+});

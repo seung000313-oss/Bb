@@ -198,11 +198,26 @@
       "_note": "슈퍼 유망주(사용자 지정 2026-12-13: 상위 5%). 잠재력 뽑기 상위 share 구간이 해당. 나이 곡선을 ageCurve 대신 superCurve로 써서 10대 후반~20대 초반에 크게 오르고 25~27세에 정점. maxAge 30 이후는 ageCurve(하락) 그대로. 수치는 추정(시뮬레이션으로 맞춤).",
       "share": 0.05,
       "superCurve": [
-        { "maxAge": 19, "base": 6.5 },
-        { "maxAge": 22, "base": 3.8 },
-        { "maxAge": 25, "base": 1.2 },
-        { "maxAge": 27, "base": 0.5 },
-        { "maxAge": 30, "base": 0 }
+        {
+          "maxAge": 19,
+          "base": 6.5
+        },
+        {
+          "maxAge": 22,
+          "base": 3.8
+        },
+        {
+          "maxAge": 25,
+          "base": 1.2
+        },
+        {
+          "maxAge": 27,
+          "base": 0.5
+        },
+        {
+          "maxAge": 30,
+          "base": 0
+        }
       ]
     },
     "seasonSd": 1.2,
@@ -880,5 +895,55 @@
     "pickPerPoint": 4.2,
     "undrafted": 110,
     "presetRetired": 2
+  },
+  "abroad": {
+    "_note": "해외 진출(추정). 리그 규정 공개 자료: 포스팅은 국내 7시즌 이상 + 구단 동의, 국내 FA는 8시즌(나무위키 'FA 제도' 문서, 뉴시스 2021-01-03). 게임은 국내 프로 7시즌을 마친 뒤(8번째 시즌 중) 제안 이벤트가 나오고, 수락하면 그 시즌이 끝난 뒤 떠난다. 해외 시즌은 경기 단위 대신 오버롤로 만든 간이 기록(diff만큼 오버롤을 깎아 계산), 해외 가을야구는 없음. 수치는 추정.",
+    "events": {
+      "min": 2,
+      "max": 3
+    },
+    "leagues": {
+      "us": {
+        "label": "미국 리그",
+        "team": "미국 리그 구단",
+        "games": 162,
+        "diff": 8
+      },
+      "jp": {
+        "label": "일본 리그",
+        "team": "일본 리그 구단",
+        "games": 143,
+        "diff": 4
+      }
+    },
+    "lg": {
+      "ops": 0.72,
+      "era": 4.2,
+      "fipC": 3.1
+    },
+    "bat": {
+      "paPerGame": 4.1,
+      "avgBase": 0.255,
+      "avgPerOvr": 0.0035,
+      "hrBase": 0.025,
+      "hrPerOvr": 0.0011,
+      "bbBase": 0.08,
+      "bbPerOvr": 0.001,
+      "soBase": 0.21,
+      "soPerOvr": -0.002,
+      "wrcPerOps": 300
+    },
+    "pit": {
+      "spStarts": 30,
+      "spIp": 5.6,
+      "spIpPerOvr": 0.04,
+      "rpGames": 62,
+      "eraBase": 4.2,
+      "eraPerOvr": -0.07,
+      "k9Base": 8,
+      "k9PerOvr": 0.09,
+      "bb9Base": 3.3,
+      "bb9PerOvr": -0.025
+    }
   }
 }

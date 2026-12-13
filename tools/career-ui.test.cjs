@@ -203,6 +203,52 @@ test('진행 흐름: 선수 만들기 → 고교 3학년 → 드래프트 → �
   }
 });
 
+test('해외 진출: 진출 예약 → 시즌 끝나고 이동 → 해외 시즌(간이 기록, 리그 표시) → 복귀, 저장·복원', async () => {
+  for (const role of ['B', 'P']) {
+    const { flow } = setup();
+    let st = flow.newCareer({ name: '바다', role, position: 'SS', prole: 'SP', number: 7, seed: 31 });
+    flow.chooseType(st, st.player.recommendedType);
+    let guard = 0;
+    while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await flow.resolvePending(st); assert.ok(++guard < 40); }
+    const d = flow.runDraft(st);
+    const used = flow.retiredNumbers(st, d.team);
+    flow.enterPro(st, [...Array(100).keys()].find((x) => !used.includes(x)));
+    const play = async () => { let n = 0; for (;;) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') return; assert.ok(++n < 400); } };
+    await play();
+    // 해외 주전이 될 만큼 능력치를 올려 둔다(검사용)
+    for (const k of Object.keys(st.player.stats)) st.player.stats[k] = k === 'velo' ? 156 : 92;
+    st.player.moving = { to: 'jp', season: st.seasonNo };
+    const r1 = flow.finishSeason(st);
+    assert.equal(r1.moved.to, 'jp');
+    assert.equal(st.player.abroad.league, 'jp'); assert.equal(st.player.abroad.from, d.team);
+    assert.equal(st.player.history[st.player.history.length - 1].how, 'abroad');
+    st = flow.load(flow.save(st));
+    assert.equal(st.player.abroad.league, 'jp', '해외 상태 저장·복원');
+    await play();
+    assert.equal(st.season.abroad, 'jp');
+    st = flow.load(flow.save(st));
+    const r2 = flow.finishSeason(st);
+    assert.ok(r2.abroad);
+    const row = st.records[st.records.length - 1];
+    assert.equal(row.league, 'jp'); assert.equal(row.team, null);
+    if (role === 'B') assert.ok(row.bat.pa > 300 && typeof row.bat.avg === 'number' && typeof row.bat.wrcPlus === 'number');
+    else assert.ok(row.pit.g > 0 && typeof row.pit.era === 'number' && Object.keys(row.pitches).length >= 2);
+    st = flow.load(flow.save(st));
+    assert.equal(st.records[st.records.length - 1].league, 'jp', '기록 리그 저장·복원');
+    st.player.moving = { to: 'home', season: st.seasonNo };
+    await play();
+    const r3 = flow.finishSeason(st);
+    assert.equal(r3.moved.to, 'home');
+    assert.ok(!st.player.abroad);
+    assert.ok(league.clubs.some((c) => c.id === st.player.teamId));
+    assert.equal(st.player.history[st.player.history.length - 1].how, 'return');
+    assert.ok(!flow.retiredNumbers(st, st.player.teamId).includes(st.player.number), '복귀 팀 영구 결번과 안 겹침');
+    st = flow.load(flow.save(st));
+    await play();
+    assert.ok(!st.season.abroad, '복귀 뒤 국내 시즌');
+  }
+});
+
 test('진행 흐름: 저장 값 검증(금지 키·크기·잘못된 값은 거부하거나 고친다)', async () => {
   const { flow } = setup();
   const hs = flow.newCareer({ name: '가', role: 'B', seed: 2 });
@@ -406,8 +452,20 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   vm.createContext(ctx);
   for (const code of codes) vm.runInContext(code, ctx);
   assert.equal(app.attrs['data-ready'], 'ok', app.textContent);
-  assert.equal(ctx.SigAlias.version, '1.5');
+  assert.equal(ctx.SigAlias.version, '1.6');
   const btn = (act) => find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
+  let choiceSeen = 0;
+  // 이벤트 넘기기: 선택 이벤트면 첫 선택지(예), 아니면 결과만 보기. 선택 이벤트는 그림과 선택지 2~3개가 있다.
+  const passEv = async () => {
+    if (btn('event-go')) return press('event-go');
+    const cs = [];
+    (function walk(n) { if (n.tag === 'button' && /^choice-/.test(n.attrs['data-act'] || '')) cs.push(n); (n.children || []).forEach(walk); })(app);
+    assert.ok(cs.length >= 2 && cs.length <= 3, '선택지 ' + cs.length);
+    assert.ok(find(app, (n) => /^scene-/.test(n.attrs['data-art'] || '')), '이벤트 그림');
+    choiceSeen++;
+    await press(cs[0].attrs['data-act']);
+    assert.ok(/선택: /.test(app.textContent), '고른 선택지 표시');
+  };
   const press = async (act) => { const b = btn(act); assert.ok(b, '버튼 없음: ' + act + ' / 화면 ' + app.attrs['data-view']); b.fire('click'); for (let i = 0; i < 5; i++) await null; while (queue.length) { queue.shift()(); for (let i = 0; i < 5; i++) await null; } };
 
   assert.equal(app.attrs['data-view'], 'start');
@@ -463,13 +521,14 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
       assert.equal(app.attrs['data-view'], 'eventResult');
       assert.ok(/결과:/.test(app.textContent));
       await press('event-next');
-    } else if (v === 'event') { await press('event-go'); assert.equal(app.attrs['data-view'], 'eventResult'); await press('event-next'); }
+    } else if (v === 'event') { await passEv(); assert.equal(app.attrs['data-view'], 'eventResult'); await press('event-next'); }
     else if (v === 'grade') { grades++; await press('grade-next'); }
     else if (v === 'home') await press('play');
     else assert.fail('예상 밖 화면 ' + v + ': ' + app.textContent);
   }
   assert.equal(grades, 3);
   assert.equal(played, 1, '고교 직접 플레이 1회 화면으로');
+  assert.ok(choiceSeen >= 1, '고교 선택 이벤트');
   await press('draft-go');
   assert.ok(/지명|육성 선수/.test(app.textContent));
   const numIn = find(app, (n) => n.attrs['data-act'] === 'number');
@@ -480,7 +539,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   let guard = 0, cards = 0;
   while (app.attrs['data-view'] !== 'seasonEnd' && guard++ < 300) {
     const v = app.attrs['data-view'];
-    if (v === 'event') { cards++; await press('event-go'); assert.equal(app.attrs['data-view'], 'eventResult'); await press('event-next'); }
+    if (v === 'event') { cards++; await passEv(); assert.equal(app.attrs['data-view'], 'eventResult'); await press('event-next'); }
     else if (v === 'home') await press(btn('finish') ? 'finish' : 'play');
     else assert.fail('예상 밖 화면 ' + v + ': ' + app.textContent);
   }
@@ -511,7 +570,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   guard = 0;
   while (app.attrs['data-view'] !== 'seasonEnd' && guard++ < 300) {
     const v = app.attrs['data-view'];
-    if (v === 'event') { await press('event-go'); await press('event-next'); }
+    if (v === 'event') { await passEv(); await press('event-next'); }
     else if (v === 'home') await press(btn('finish') ? 'finish' : 'play');
     else assert.fail('예상 밖 화면 ' + v);
   }

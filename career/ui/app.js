@@ -14,7 +14,7 @@
 
   var STAT = { contact: '컨택', power: '파워', speed: '주력', control: '제구', stuff: '구위', velo: '구속' };
   var STATUS = { fame: '인기', clubTrust: '구단 신뢰', managerTrust: '감독 신뢰', opinion: '여론' };
-  var STAGE = { hs: '고교 시즌', regular: '정규시즌', WC: '와일드카드', SPO: '준플레이오프', PO: '플레이오프', KS: '한국시리즈' };
+  var STAGE = { hs: '고교 시즌', regular: '정규시즌', WC: '와일드카드', SPO: '준플레이오프', PO: '플레이오프', KS: '한국시리즈', abroad: '해외 리그' };
   var ROLE = { B: '타자', P: '투수', TW: '투타 겸업' };
   var OUTCOME = {
     hr: '홈런', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타',
@@ -213,9 +213,12 @@
       for (var i = 0; i < rows.length; i++) if (rows[i].team === me) return rows[i];
       return null;
     }
+    function leagueLabel(id) { return T.abroad && T.abroad.leagues[id] ? T.abroad.leagues[id].label : ''; }
+    function whereOf(p) { return p.abroad ? leagueLabel(p.abroad.league) : teamName(p.teamId); }
+    function rowTeam(r) { return r.league ? leagueLabel(r.league) : teamName(r.team); }
     function roleLine(p) {
       var parts = [ROLE[p.role]];
-      if (p.role !== 'P' && p.position) parts.push(posLabel(p.position));
+      if (p.role !== 'P' && p.position) parts.push(posLabel(p.position) + ((p.positions || []).length > 1 ? ' (가능: ' + p.positions.map(posLabel).join(', ') + ')' : ''));
       if (p.role !== 'B') parts.push(roleLabel(p.prole) + (p.prefRole && p.prefRole !== p.prole ? ' (희망 ' + roleLabel(p.prefRole) + ')' : ''));
       return parts.join(' · ');
     }
@@ -224,9 +227,12 @@
       portrait(head, p.look, 72);
       var box = add(head, el('div'));
       add(box, el('h1', p.name + ' #' + p.number));
-      var where = state.stage === 'hs' ? '고교 ' + state.hs.grade + '학년' : teamName(p.teamId);
+      var where = state.stage === 'hs' ? '고교 ' + state.hs.grade + '학년' : whereOf(p);
       add(box, el('p', where + ' · ' + p.age + '세 · ' + roleLine(p), 'muted'));
       add(box, el('p', '종합 ' + F.ovr(state), 'big'));
+      var life = p.life || {};
+      if (life.married || life.children) add(box, el('p', (life.married ? '기혼' : '') + (life.children ? (life.married ? ' · ' : '') + '자녀 ' + life.children + '명' : ''), 'muted small'));
+      if (p.moving) add(box, el('p', p.moving.to === 'home' ? '시즌이 끝나면 국내로 복귀' : '시즌이 끝나면 ' + leagueLabel(p.moving.to) + ' 진출', 'warn'));
       statList(rootEl, p);
       pitchList(rootEl, p);
       if (p.skills && p.skills.length) {
@@ -260,6 +266,16 @@
         return;
       }
       var s = state.season;
+      if (s.abroad) {
+        add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + leagueLabel(s.abroad) + (s.phase === 'end' ? ' · 시즌 종료' : ' · 남은 일정 ' + Math.max(0, s.queue.length - s.idx) + '개'), 'muted'));
+        var ra = add(rootEl, el('div', null, 'row'));
+        if (s.phase === 'end') button(ra, '시즌 결산', 'finish', finish, 'btn primary');
+        else button(ra, '시즌 진행', 'play', play, 'btn primary');
+        button(ra, '기록실', 'records', function () { go('records'); });
+        var rb = add(rootEl, el('div', null, 'row'));
+        button(rb, '새로 시작', 'reset', function () { go('confirmReset'); }, 'btn ghost');
+        return;
+      }
       if (s.roleNote && s.roleNote.got !== s.roleNote.pref && s.day === 0) add(rootEl, el('p', '이번 시즌은 팀 사정으로 ' + roleLabel(s.roleNote.got) + ' 보직을 맡습니다.', 'warn'));
       if (C.events.unavailable(state.status)) add(rootEl, el('p', state.status.suspend > 0 ? '출전 정지 중' : '부상으로 결장 중', 'warn'));
       var total = F.schedule(state).length, rec = myRecord();
@@ -370,10 +386,17 @@
     function viewEvent() {
       var pend = pendingOf(), ev = pend && F.eventById(pend.id);
       if (!ev) { go('home'); return; }
-      var card = add(rootEl, el('div', null, 'card'));
+      var card = add(rootEl, el('div', null, 'card event ev-' + ev.kind));
+      card.setAttribute('data-event', ev.id);
       add(card, el('p', STAGE[pend.phase] || '', 'muted small'));
+      if (ART && ART.scene) add(card, ART.scene(doc, ART.eventArt(ev, state.player.role), state.player.look, T, { color: teamColor(), mood: null }));
       add(card, el('h2', ev.title));
       add(card, el('p', evText(ev.text)));
+      if (ev.kind === 'choice') {
+        var cr = add(card, el('div', null, 'row'));
+        ev.choices.forEach(function (c, i) { button(cr, c.label, 'choice-' + c.id, function () { resolve(c.id); }, i === 0 ? 'btn primary' : 'btn gray'); });
+        return;
+      }
       if (ev.kind === 'play' && PLAY && typeof F.liveMoment === 'function') {
         var ctl = add(card, el('div', null, 'ctrl'));
         button(ctl, playLabel(ev), 'event-play', startPlay, 'btn gold');
@@ -407,18 +430,37 @@
         busy = false; last = r; persist(); go('eventResult');
       }, fail);
     }
+    function teamColor() { var id = state.player.teamId; return !state.player.abroad && teams[id] ? teams[id].color : null; }
     function logLines(log) {
       var out = [];
+      if (log && typeof log.grow === 'number' && log.grow) out.push('종합 ' + (log.grow > 0 ? '+' : '') + log.grow);
+      if (log && log.life === 'marry') out.push('결혼');
+      if (log && log.life === 'child') out.push('자녀 탄생');
+      if (log && log.posAdd) out.push('가능 포지션 추가: ' + posLabel(log.posAdd));
+      if (log && log.posChange) out.push('포지션 변경: ' + posLabel(log.posChange));
+      if (log && log.proleChange) out.push('보직 변경: ' + roleLabel(log.proleChange));
+      if (log && log.pitchAdd) out.push('새 구종: ' + pitchLabel(log.pitchAdd));
+      if (log && log.pitchHurt) out.push(pitchLabel(log.pitchHurt.id) + ' 능력 −' + log.pitchHurt.drop + ', 앞으로 안 던짐');
+      if (log && log.abroad) out.push('시즌이 끝나면 ' + leagueLabel(log.abroad) + ' 진출');
+      if (log && log.returnHome) out.push('시즌이 끝나면 국내 복귀');
       Object.keys(LOG).forEach(function (k) { if (log && typeof log[k] === 'number' && log[k]) out.push(LOG[k] + ' ' + (log[k] > 0 ? '+' : '') + log[k]); });
       if (log && log.injury) out.push('부상 ' + log.injury.games + '경기 결장');
       if (log && log.suspend) out.push('출전 정지 ' + log.suspend + '경기');
       return out;
     }
+    function resultMood(r) {
+      var lg = r.log || {}, sc = (lg.grow || 0) * 3 + (lg.fame || 0) + (lg.opinion || 0) + (lg.managerTrust || 0) + (lg.clubTrust || 0) + (lg.life ? 5 : 0) + (lg.posAdd || lg.pitchAdd ? 4 : 0);
+      if (lg.injury || lg.suspend || lg.pitchHurt) sc -= 6;
+      return sc > 2 ? 'happy' : sc < -2 ? 'sad' : null;
+    }
     function viewEventResult() {
       var r = last || {}, ev = r.event;
-      var card = add(rootEl, el('div', null, 'card'));
+      var card = add(rootEl, el('div', null, 'card event-result'));
+      if (ev && ART && ART.scene) add(card, ART.scene(doc, ART.eventArt(ev, state.player.role), state.player.look, T, { color: teamColor(), mood: resultMood(r) }));
       add(card, el('h2', ev ? ev.title : '이벤트'));
-      if (r.outcome) add(card, el('p', '결과: ' + (OUTCOME[r.outcome] || r.outcome), 'big'));
+      if (r.choice) add(card, el('p', '선택: ' + r.choice.label, 'muted'));
+      if (r.text) add(card, el('p', r.text, 'big-text'));
+      else if (r.outcome) add(card, el('p', '결과: ' + (OUTCOME[r.outcome] || r.outcome), 'big'));
       var lines = logLines(r.log);
       var ul = add(card, el('ul', null, 'log'));
       (lines.length ? lines : ['변화 없음']).forEach(function (x) { add(ul, el('li', x)); });
@@ -488,21 +530,29 @@
       var r = last && last.res, row = r && r.row;
       if (!row) { go('home'); return; }
       var prev = r.prev, p = state.player, rank = r.rank || row.rank, rc = REACT[rank] || REACT[6];
+      if (r.abroad) {
+        var war = Math.max(row.bat && row.bat.war || 0, row.pit && row.pit.war || 0);
+        rc = war >= 4 ? { scene: 'top', mood: 'happy', title: leagueLabel(r.abroad) + ' 맹활약!', line: '낯선 땅에서 이름을 알렸다. 현지 언론이 연일 기사를 쓴다.' }
+          : war >= 1.5 ? { scene: 'mid', mood: null, title: leagueLabel(r.abroad) + ' 시즌 종료', line: '적응하며 제 몫을 해냈다.' }
+          : { scene: 'low', mood: 'sad', title: leagueLabel(r.abroad) + ' 시즌 종료', line: '벽이 높았다. 다음 시즌을 다짐한다.' };
+        rank = 99;
+      }
       add(rootEl, el('h1', row.season + '번째 시즌 결산'));
       // 선수 프로필과 오버롤 크게
       var hero = add(rootEl, el('div', null, 'card hero'));
       portrait(hero, p.look, 128);
       var hb = add(hero, el('div', null, 'hero-info'));
       add(hb, el('h2', last.name + ' #' + p.number));
-      add(hb, el('p', teamName(row.team) + ' · ' + row.age + '세' + (row.prole ? ' · ' + roleLabel(row.prole) : ''), 'muted'));
+      add(hb, el('p', rowTeam(row) + ' · ' + row.age + '세' + (row.prole ? ' · ' + roleLabel(row.prole) : ''), 'muted'));
       var ov = add(hb, el('div', null, 'ovr-big'));
       add(ov, el('span', '종합', 'ovr-label'));
       add(ov, el('b', r.ovrAfter != null ? r.ovrAfter : row.ovr));
       delta(ov, 'n', r.ovrAfter, row.ovr);
       // 순위 리액션 컷씬
       var cut = add(rootEl, el('div', null, 'card cut cut-' + (r.champ ? 'champ' : rc.scene)));
-      cut.setAttribute('data-rank', String(rank));
+      cut.setAttribute('data-rank', r.abroad ? 'abroad' : String(rank));
       if (ART && ART.scene) add(cut, ART.scene(doc, r.champ ? 'champ' : rc.scene, p.look, T, { color: teams[row.team] ? teams[row.team].color : null, mood: r.champ ? 'happy' : rc.mood }));
+      if (r.moved) add(rootEl, el('p', r.moved.to === 'home' ? '국내 복귀! 다음 시즌부터 ' + teamName(r.moved.team) + ' 유니폼을 입는다.' : leagueLabel(r.moved.to) + ' 진출! 다음 시즌은 바다 건너에서 뛴다.', 'move-banner'));
       add(cut, el('h2', rc.title));
       add(cut, el('p', rc.line));
       if (rank <= POST_CUT) { var fb = add(rootEl, el('p', '가을야구 진출!!', 'fall-banner')); fb.setAttribute('data-act', 'fall-banner'); }
@@ -569,7 +619,7 @@
         var wrap = add(rootEl, el('div', null, 'scroll'));
         var head = ['시즌', '나이', '소속', '종합'].concat(cols.map(function (k) { return C.records.label(k, side); }));
         var tb = table(wrap, head, state.records.map(function (r) {
-          return [r.season, r.age, teamName(r.team), r.ovr].concat(cols.map(function (k) { return cell(k, r[blk] && r[blk][k]); }));
+          return [r.season, r.age, rowTeam(r), r.ovr].concat(cols.map(function (k) { return cell(k, r[blk] && r[blk][k]); }));
         }));
         tb.setAttribute('data-act', i === 0 ? 'records-table' : 'records-table-' + side);
       });

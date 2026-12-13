@@ -103,8 +103,38 @@
     fall: { sky: ['#3a1a05', '#8a3d10'], ground: '#3d7a35', props: function () { return stands('#d68a3a').concat([R(4, 2, 1, 8, '#cccccc'), R(2, 1, 5, 2, '#fff6c0'), R(59, 2, 1, 8, '#cccccc'), R(57, 1, 5, 2, '#fff6c0')], confetti(8, 5, ['#ffb347'])); } },
     mid: { sky: ['#1d2a3a', '#4a5a6a'], ground: '#3a6e36', props: function () { return stands('#55697a').concat([Ci(52, 6, 4, '#c9d3dc'), Ci(56, 6, 3, '#c9d3dc')]); } },
     low: { sky: ['#20262c', '#3a4148'], ground: '#355f33', props: function () { return stands('#3f4a52').concat([Ci(12, 5, 5, '#6b737a'), Ci(18, 5, 4, '#6b737a'), Ci(48, 6, 5, '#6b737a')]); } },
-    last: { sky: ['#101418', '#262c33'], ground: '#2c4f2b', props: function () { return stands('#2e3740').concat([Ci(14, 4, 6, '#4a5158'), Ci(46, 4, 6, '#4a5158')], rain(40)); } }
+    last: { sky: ['#101418', '#262c33'], ground: '#2c4f2b', props: function () { return stands('#2e3740').concat([Ci(14, 4, 6, '#4a5158'), Ci(46, 4, 6, '#4a5158')], rain(40)); } },
+    // ---- 이벤트 장면 ----
+    train: { sky: ['#3a2f28', '#5a4a3a'], ground: '#6b5440', props: function () { return [R(2, 18, 16, 1, '#a0a0a0'), R(1, 16, 2, 5, '#333333'), R(17, 16, 2, 5, '#333333'), R(46, 10, 14, 1, '#7a6a5a'), R(47, 11, 1, 10, '#7a6a5a'), R(58, 11, 1, 10, '#7a6a5a'), R(49, 13, 2, 3, '#444444'), R(53, 13, 2, 3, '#444444'), Ci(8, 5, 3, '#f2f2f2'), R(8, 3, 0.5, 2.5, '#222222'), R(8, 5, 2, 0.5, '#222222'), R(41, 17, 1, 2, '#9ec9ff'), R(22, 18, 1, 2, '#9ec9ff')]; } },
+    rest: { sky: ['#0b1030', '#1a2250'], ground: '#3b2f4a', props: function () { return confetti(14, 3, ['#fff6c0']).concat([Ci(52, 5, 3, '#fff6c0'), Ci(53.5, 4, 2.4, '#0b1030'), R(42, 21, 20, 6, '#c9d3dc'), R(42, 19, 6, 3, '#ffffff'), R(42, 27, 1, 4, '#5a4a3a'), R(61, 27, 1, 4, '#5a4a3a'), R(6, 6, 3, 1, '#9fd0d5'), R(8, 7, 1, 1, '#9fd0d5'), R(6, 8, 3, 1, '#9fd0d5'), R(12, 3, 2, 1, '#9fd0d5'), R(13, 4, 1, 1, '#9fd0d5'), R(12, 5, 2, 1, '#9fd0d5')]); } },
+    injury: { sky: ['#dfe8ee', '#c4d2db'], ground: '#9aa9b3', props: function () { return [R(6, 4, 7, 2, '#e03131'), R(8.5, 1.5, 2, 7, '#e03131'), R(44, 18, 16, 8, '#ffffff'), R(44, 17, 16, 1, '#e9ecef'), R(46, 26, 1, 5, '#868e96'), R(57, 26, 1, 5, '#868e96'), R(50, 6, 8, 5, '#74c0fc'), R(52, 4, 4, 2, '#e9ecef'), R(4, 22, 8, 4, '#a5d8ff'), R(5, 21, 6, 1, '#d0ebff')]; } },
+    fans: { sky: ['#0d1b2a', '#1b3a5a'], ground: '#2f7d3a', props: function () {
+      var out = [];
+      for (var i = 0; i < 20; i++) out.push(Ci(2 + i * 3.2, 11 + (i % 2), 1.3, ['#ffd23f', '#ff6b6b', '#74c0fc', '#ffffff', '#b197fc'][i % 5]));
+      return out.concat([R(4, 2, 14, 5, '#ffffff'), R(5, 3, 12, 3, '#ff6b6b'), R(46, 3, 3, 2, '#ff6b6b'), R(48, 2, 2, 2, '#ff6b6b'), R(45, 2, 2, 2, '#ff6b6b'), R(54, 5, 2, 2, '#ff8787'), R(53, 4, 1, 1, '#ff8787'), R(56, 4, 1, 1, '#ff8787')]);
+    } },
+    media: { sky: ['#1b1b24', '#2c2c3a'], ground: '#2a2a33', props: function () { return [Ci(8, 6, 3, '#ffffff'), Ci(56, 4, 2, '#ffffff'), Ci(46, 8, 1.5, '#fff6c0'), R(4, 14, 10, 7, '#495057'), R(13, 16, 3, 3, '#343a40'), Ci(9, 17.5, 2, '#212529'), R(8, 21, 2, 10, '#495057'), R(44, 14, 1, 10, '#adb5bd'), R(43, 13, 3, 2, '#212529'), R(50, 15, 1, 9, '#adb5bd'), R(49, 14, 3, 2, '#c92a2a'), R(20, 22, 2, 1, '#adb5bd'), R(19, 21, 2, 2, '#212529')]; } },
+    wedding: { sky: ['#ffe3ef', '#ffd0e3'], ground: '#f6f0f3', props: function () { return [R(18, 6, 2, 26, '#ffffff'), R(44, 6, 2, 26, '#ffffff'), R(18, 4, 28, 2, '#ffffff'), Ci(19, 8, 1.6, '#ff8fab'), Ci(45, 8, 1.6, '#ff8fab'), Ci(32, 4, 1.6, '#ff8fab'), Ci(25, 5, 1.2, '#ffc2d1'), Ci(39, 5, 1.2, '#ffc2d1'), R(6, 5, 3, 2, '#ff6b9a'), R(8, 4, 2, 2, '#ff6b9a'), R(5, 4, 2, 2, '#ff6b9a'), R(54, 7, 3, 2, '#ff6b9a'), R(56, 6, 2, 2, '#ff6b9a'), R(53, 6, 2, 2, '#ff6b9a')].concat(confetti(16, 11, ['#ffffff', '#ffc2d1'])); } },
+    baby: { sky: ['#e8f6ff', '#d0ecff'], ground: '#f3efe6', props: function () { return [R(44, 18, 16, 8, '#ffe8a3'), R(44, 16, 1, 14, '#c9a86a'), R(59, 16, 1, 14, '#c9a86a'), R(46, 16, 1, 10, '#c9a86a'), R(50, 16, 1, 10, '#c9a86a'), R(54, 16, 1, 10, '#c9a86a'), R(51, 2, 1, 6, '#adb5bd'), R(46, 7, 12, 1, '#adb5bd'), Ci(46, 9, 1.4, '#ffd23f'), Ci(52, 10, 1.4, '#74c0fc'), Ci(58, 9, 1.4, '#ff8fab'), R(6, 20, 3, 6, '#ffffff'), R(6.5, 18, 2, 2, '#ffc078')]; } },
+    scandal: { sky: ['#1a1014', '#33161e'], ground: '#2a1d22', props: function () { return [R(4, 6, 12, 20, '#212529'), R(5, 8, 10, 15, '#f1f3f5'), R(9, 10, 2, 7, '#e03131'), R(9, 19, 2, 2, '#e03131'), R(48, 2, 4, 1, '#ffd43b'), R(47, 3, 3, 3, '#ffd43b'), R(49, 6, 4, 1, '#ffd43b'), R(50, 7, 2, 4, '#ffd43b'), R(52, 14, 6, 4, '#495057'), R(55, 12, 6, 4, '#495057')]; } },
+    scout: { sky: ['#7fc4ff', '#bfe3ff'], ground: '#4caf50', props: function () { return [Ci(10, 5, 3, '#fff3bf'), R(48, 14, 6, 10, '#343a40'), Ci(51, 12, 2, '#e0b48c'), R(54, 16, 3, 2, '#212529'), R(44, 16, 4, 5, '#ffffff'), R(4, 14, 5, 9, '#495057'), Ci(6.5, 12, 2, '#c69c6d'), R(8, 15, 3, 4, '#ffffff'), R(0, 16, 64, 1, '#ffffff')]; } },
+    position: { sky: ['#8ccfff', '#c5e8ff'], ground: '#4caf50', props: function () { return [R(6, 24, 3, 3, '#ffffff'), R(55, 24, 3, 3, '#ffffff'), R(30, 17, 4, 2, '#ffffff'), R(8, 18, 48, 1, '#d9a066'), Ci(50, 8, 4, '#8b5a2b'), Ci(50, 8, 2.5, '#a0522d'), R(47, 4, 2, 4, '#8b5a2b'), R(51, 3, 2, 4, '#8b5a2b'), Ci(10, 7, 1.6, '#ffffff'), R(9.5, 6, 1, 0.4, '#e03131')]; } },
+    bullpen: { sky: ['#3a2a4a', '#6a4a6a'], ground: '#3d7a35', props: function () { return [R(0, 12, 64, 4, '#2b8a3e'), R(0, 11, 64, 1, '#ffd43b'), Ci(12, 24, 6, '#b5651d'), R(9, 22, 6, 1, '#ffffff'), R(48, 14, 8, 10, '#495057'), R(50, 16, 4, 3, '#212529'), R(51, 19, 2, 3, '#e03131'), Ci(56, 4, 2, '#fff6c0')]; } },
+    pitch: { sky: ['#122b3a', '#1f4a5e'], ground: '#2f7d3a', props: function () { return [Ci(10, 9, 5, '#ffffff'), R(7, 6, 0.6, 7, '#e03131'), R(13, 6, 0.6, 7, '#e03131'), R(46, 4, 2, 2, '#ffd43b'), R(49, 6, 2, 2, '#ffd43b'), R(51, 9, 2, 2, '#ffd43b'), R(52, 12, 2, 2, '#ffd43b'), R(52, 15, 2, 2, '#ffd43b'), Ci(52, 19, 2, '#ffffff')]; } },
+    plane: { sky: ['#4dabf7', '#a5d8ff'], ground: '#868e96', props: function () { return [Ci(8, 5, 3, '#ffffff'), Ci(11, 5, 2.5, '#ffffff'), Ci(56, 8, 2.5, '#ffffff'), R(42, 3, 16, 3, '#f8f9fa'), R(56, 2, 3, 2, '#f8f9fa'), R(47, 0, 3, 3, '#dee2e6'), R(47, 6, 3, 3, '#dee2e6'), R(43, 4, 12, 1, '#4dabf7'), R(0, 22, 64, 1, '#ffffff'), R(8, 24, 6, 6, '#e67700'), R(10, 23, 2, 1, '#343a40')]; } },
+    home: { sky: ['#ffa94d', '#ffd8a8'], ground: '#3d7a35', props: function () { return stands('#c2410c').concat([Ci(32, 9, 5, '#fff3bf'), R(6, 22, 6, 7, '#1971c2'), R(8, 21, 2, 1, '#343a40'), R(50, 3, 1, 10, '#adb5bd'), R(51, 3, 8, 5, '#ffffff'), Ci(55, 5.5, 1.5, '#e03131')]); } },
+    award: { sky: ['#140b24', '#2b1a4a'], ground: '#3a2a5a', props: function () { return [R(30, 0, 4, 16, '#fff6c0'), R(26, 16, 12, 1, '#fff6c0')].concat(trophy(48, 14), confetti(18, 5, ['#ffd23f', '#ffffff'])); } },
+    study: { sky: ['#1c2733', '#2d3e50'], ground: '#3b3b46', props: function () { return [R(42, 4, 20, 12, '#212529'), R(43, 5, 18, 10, '#1864ab'), R(45, 12, 2, 2, '#69db7c'), R(48, 10, 2, 4, '#69db7c'), R(51, 8, 2, 6, '#69db7c'), R(54, 6, 2, 8, '#ffd43b'), R(57, 9, 2, 5, '#69db7c'), R(4, 20, 14, 2, '#8b5a2b'), R(6, 17, 6, 3, '#f1f3f5')]; } },
+    charity: { sky: ['#fff4e6', '#ffe8cc'], ground: '#94d82d', props: function () { return [R(6, 20, 4, 7, '#ff8787'), Ci(8, 18.5, 2, '#e0b48c'), R(52, 20, 4, 7, '#74c0fc'), Ci(54, 18.5, 2, '#c69c6d'), R(30, 3, 2, 2, '#ff6b6b'), R(33, 3, 2, 2, '#ff6b6b'), R(30, 5, 5, 2, '#ff6b6b'), R(31, 7, 3, 1, '#ff6b6b'), R(4, 4, 16, 4, '#ffffff'), R(5, 5, 14, 2, '#ffa94d')]; } },
+    bat: { sky: ['#0b1d2e', '#173a55'], ground: '#2f7d3a', props: function () { return stands('#4a6a8a').concat([R(42, 16, 2, 12, '#c08040'), R(43, 13, 1, 3, '#c08040'), Ci(12, 14, 1.6, '#ffffff'), R(13, 13.8, 6, 0.4, '#ffffff'), R(28, 28, 8, 2, '#ffffff'), Ci(6, 3, 2, '#fff6c0'), Ci(58, 3, 2, '#fff6c0')]); } },
+    mound: { sky: ['#0b1d2e', '#173a55'], ground: '#2f7d3a', props: function () { return stands('#4a6a8a').concat([Ci(32, 30, 12, '#b5651d'), R(28, 28, 8, 1, '#ffffff'), Ci(48, 18, 1.6, '#ffffff'), R(50, 17.8, 6, 0.4, '#ffffff'), R(6, 20, 8, 1, '#ffffff'), Ci(6, 3, 2, '#fff6c0'), Ci(58, 3, 2, '#fff6c0')]); } }
   };
+  // 이벤트에 그림이 지정되지 않았을 때: 직접 플레이는 타석·마운드, 나머지는 보통 장면
+  function eventArt(ev, role) {
+    if (ev && typeof ev.art === 'string' && SCENES[ev.art]) return ev.art;
+    if (ev && ev.kind === 'play') return ev.when && ev.when.role === 'P' ? 'mound' : ev.when && ev.when.role === 'B' ? 'bat' : (role === 'P' ? 'mound' : 'bat');
+    return 'mid';
+  }
 
   function scene(doc, kind, look, tuning, opts) {
     opts = opts || {};
@@ -126,5 +156,5 @@
     return svg;
   }
 
-  return { portrait: portrait, scene: scene, SCENES: SCENES, pixels: pixels, palette: palette, NS: NS };
+  return { portrait: portrait, scene: scene, eventArt: eventArt, SCENES: SCENES, pixels: pixels, palette: palette, NS: NS };
 });
