@@ -316,3 +316,31 @@ test('클리닝 타임: 선수키우기 직접 플레이 중에는 새로고침�
   assert.ok(calls.includes('reload'));
   assert.ok(src('cleaningReload').includes('careerPlayOn()'));
 });
+
+test('직접 플레이 점수판: 접전 안에서 이닝·점수가 매번 달라지고, 정해진 점수 차는 지킨다', () => {
+  let seed = 7;
+  const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const scores = new Set(), firstOnly = [];
+  for (let k = 0; k < 400; k++) {
+    const b = realPlay.board(rand, { side: 'B', m: evOf('bases_loaded_at_bat').moment });
+    const H = sum(b.home), A = sum(b.away);
+    assert.ok(b.inning >= 7 && b.inning <= 9, '7회 이후');
+    assert.ok(Math.abs(H - A) <= 3, '접전');
+    if (b.inning === 9) assert.ok(H <= A, '9회말에 앞서 있지 않음');
+    assert.equal(b.away.length, b.inning); assert.equal(b.home.length, b.inning);
+    assert.equal(b.home[b.inning - 1], 0, '이번 회 말 공격은 아직 0점');
+    assert.ok(b.hits[0] >= A && b.hits[1] >= H);
+    scores.add(A + ':' + H);
+    firstOnly.push(A + H === b.away[0] + b.home[0]);
+  }
+  assert.ok(scores.size >= 15, '점수 조합이 다양함: ' + scores.size);
+  assert.ok(firstOnly.filter(Boolean).length < 100, '1회에만 점수가 몰리지 않음');
+  for (let k = 0; k < 100; k++) {
+    const p = realPlay.board(rand, { side: 'P', m: evOf('closing_save').moment, lead: 1, untilLead: true });
+    assert.equal(p.inning, 9); assert.equal(sum(p.home) - sum(p.away), 1, '마무리 1점 차');
+    assert.equal(p.away[8], 0, '9회초는 아직 0점');
+    const h = realPlay.board(rand, { side: 'B', m: evOf('hs_big_at_bat').moment });
+    assert.equal(sum(h.home) - sum(h.away), -1, '동점 주자 = 1점 뒤짐');
+  }
+});
