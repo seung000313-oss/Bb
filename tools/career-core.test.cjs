@@ -267,21 +267,21 @@ test('빠른 시뮬: 득점 0 이상 정수, 강팀 승률이 더 높음, 시드
   assert.ok(c1 > c2 && c1 <= tuning.playing.max && c2 >= tuning.playing.min);
 });
 
-test('이벤트 횟수: 시즌 1000회 시뮬에서 정규 5~10, 가을 단계별 1~5 위반 0', () => {
+test('이벤트 횟수: 시즌 1000회 시뮬에서 정규 4~8, 가을 단계별 1~5 위반 0', () => {
   const rng = createRng('events');
   let bad = 0;
   const seen = new Set();
   for (let i = 0; i < 1000; i++) {
     const reg = events.planEvents(rng, tuning, 'regular');
     seen.add(reg.length);
-    if (reg.length < 5 || reg.length > 10 || reg.some((x) => x < 0 || x >= 1)) bad++;
+    if (reg.length < 4 || reg.length > 8 || reg.some((x) => x < 0 || x >= 1)) bad++;
     for (const k of league.PS_STAGES) {
       const n = events.planEvents(rng, tuning, k).length;
       if (n < 1 || n > 5) bad++;
     }
   }
   assert.equal(bad, 0);
-  assert.deepEqual([...seen].sort((a, b) => a - b), [5, 6, 7, 8, 9, 10]);
+  assert.deepEqual([...seen].sort((a, b) => a - b), [4, 5, 6, 7, 8]);
 });
 
 test('이벤트 표 검사·조건·효과(상태값 0~100 고정)', () => {

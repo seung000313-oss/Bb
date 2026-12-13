@@ -280,7 +280,8 @@ test('진행 흐름: 저장 값 검증(금지 키·크기·잘못된 값은 거�
   assert.deepEqual(fixed.player.skills, ['sk01']);
   assert.equal(new Set(fixed.player.pitches.map((x) => x.id)).size, fixed.player.pitches.length, '구종 중복 없음');
   assert.ok(fixed.player.pitches.length <= tuning.pitches.max && fixed.player.pitches.every((x) => x.lv <= tuning.pitches.lvCap));
-  assert.equal(fixed.player.prole, fixed.player.prefRole);
+  // 시즌을 처음부터 다시 열면 보직을 새로 배정하므로 희망 보직 또는 한 단계 아래 보직
+  assert.ok([fixed.player.prefRole, tuning.roleAssign.fallback[fixed.player.prefRole]].includes(fixed.player.prole));
   assert.equal(fixed.player.number, 0);
   assert.equal(fixed.status.fame, tuning.events.statusInit.fame);
   assert.equal(fixed.season.day, 0, '잘못된 시즌 기록은 그 시즌을 처음부터');

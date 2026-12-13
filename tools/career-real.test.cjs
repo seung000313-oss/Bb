@@ -296,3 +296,23 @@ test('묶음 패치: 얼굴 부위 목록과 직접 플레이 옵션이 본게�
   assert.ok(bundle.includes('state: state, event: ev,'));
   assert.ok(!read('career/ui/app.js').includes('realArt'), '공용 원본은 그대로');
 });
+
+test('클리닝 타임: 선수키우기 직접 플레이 중에는 새로고침하지 않고 메모리만 정리한다', () => {
+  const html = read('index.html');
+  const src = (name) => { const i = html.indexOf('function ' + name + '('); assert.ok(i >= 0, name); return html.slice(i, html.indexOf('\nfunction ', i + 1)); };
+  const calls = [];
+  const ctx = {
+    G: { over: false, inning: 7, ps: false, solo: false }, st: { _clnI: 6, mode: 'ready' }, MODE: 'game', NET: { on: false }, TUT: { on: false }, PSG: null,
+    showBanner: (t, k, m) => calls.push('banner:' + m), memClean: () => calls.push('clean'), setTimeout: (fn) => calls.push('reload'), cleaningReload: () => {},
+    window: { CareerReal: { play: { active: () => true } } }
+  };
+  ctx.CareerReal = ctx.window.CareerReal;
+  vm.createContext(ctx);
+  vm.runInContext(src('careerPlayOn') + src('cleaningCheck'), ctx);
+  ctx.cleaningCheck();
+  assert.deepEqual(calls.filter((c) => c === 'reload' || c === 'clean'), ['clean']);
+  calls.length = 0; ctx.window.CareerReal.play.active = () => false; ctx.st._clnI = 9; ctx.G.inning = 10;
+  ctx.cleaningCheck();
+  assert.ok(calls.includes('reload'));
+  assert.ok(src('cleaningReload').includes('careerPlayOn()'));
+});
