@@ -211,20 +211,54 @@ OPEN = r"""
       return b;
     }
   };
+  // 특성 슬롯: 본게임 일반 특성(시너지·고유 기술 제외, 포지션·보직·구종 조건 맞는 것)만 후보로
+  var TRAITS = {
+    pool: function (player) {
+      if (typeof TRAIT_ENGINE === 'undefined' || typeof TRAIT_DATA === 'undefined' || !player) return [];
+      var UI = window.CareerUI, tw = player.role === 'TW', rows = [];
+      try {
+        if (player.role !== 'P') rows.push(UI.realPlay.rowOf({ player: player }, 'B', DATA.tuning));
+        if (player.role !== 'B') rows.push(UI.realPlay.rowOf({ player: player }, 'P', DATA.tuning));
+      } catch (e) { return []; }
+      var out = [];
+      TRAIT_DATA.forEach(function (t) {
+        var n = t && t.name;
+        if (typeof n !== 'string' || !TRAIT_ENGINE[n] || NO_PICK.indexOf(n) >= 0 || UNIQUE_T.indexOf(n) >= 0 || SYN_T.indexOf(n) >= 0) return;
+        var pit = P_TRAITS.indexOf(n) >= 0, both = BOTH_T.indexOf(n) >= 0;
+        var ok = rows.some(function (r, i) {
+          var isP = player.role === 'P' || (tw && i === 1);
+          if (!both && pit !== isP) return false;   // 투수 특성은 투수 쪽, 타자 특성은 타자 쪽
+          return pitchOK(r, n) && restrictOK(r, n);
+        });
+        if (ok) out.push({ name: n, desc: TDESC(n) });
+      });
+      return out;
+    },
+    mods: function (name) {
+      var C = window.CareerCore;
+      return C.skills.traitMods(TDESC(name), P_TRAITS.indexOf(name) >= 0 ? 'P' : 'B');
+    },
+    icon: function (name, size) {
+      if (typeof hexIcon !== 'function' || typeof TRAIT_ENGINE === 'undefined' || !TRAIT_ENGINE[name]) return null;
+      var tpl = document.createElement('template');
+      tpl.innerHTML = hexIcon(name, Math.max(12, Math.min(64, size | 0)), true);
+      return tpl.content.firstElementChild;
+    }
+  };
   function build(shell) {
     var C = window.CareerCore, D = DATA, UI = window.CareerUI;
     D.tuning.look = UI.realArt.lookTuning();
     var errs = C.events.validateTable(D.events);
     if (errs.length) throw new Error('이벤트 표 오류 ' + errs.length);
     var engine = window.CareerEngine.create({ real: ENGINE_REAL, tuning: D.tuning, league: D.league });
-    var adapter = window.CareerAdapters.real.create({ league: D.league, skills: D.skills, tuning: D.tuning, core: C, engine: engine });
-    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events });
+    var adapter = window.CareerAdapters.real.create({ league: D.league, skills: D.skills, tuning: D.tuning, core: C, engine: engine, traits: TRAITS });
+    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, traits: TRAITS });
     var storage = null;
     try { storage = window.localStorage; } catch (e) { storage = null; }
     var root = shell.querySelector('.career-app');
     var art = UI.realArt.create({ base: UI.art, clubs: D.league.clubs });
     var play = UI.realPlay.create({ host: HOST, clubs: D.league.clubs, parkIds: D.parkIds, lookRow: UI.realArt.lookRow, base: UI.play });
-    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), art: art, play: play });
+    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), art: art, play: play, traits: TRAITS });
     window.CareerReal.play = play;
     window.CareerReal.adapter = adapter;
     window.CareerReal.flow = flow;

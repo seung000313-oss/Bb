@@ -344,3 +344,14 @@ test('직접 플레이 점수판: 접전 안에서 이닝·점수가 매번 달�
     assert.equal(sum(h.home) - sum(h.away), -1, '동점 주자 = 1점 뒤짐');
   }
 });
+
+test('직접 플레이 선수 행: 고른 특성을 본게임 특성 칸으로, 보직은 본게임 SP/RP로', () => {
+  const T = require('../career/data/tuning.json');
+  const st = { player: { name: '가', role: 'P', prole: 'CL', traits: ['가'], stats: { control: 60, stuff: 60, velo: 148, stamina: 70 }, pitches: [] } };
+  const p = realPlay.rowOf(st, 'P', T);
+  assert.equal(p.role, 'RP'); assert.deepEqual(p.traitSlots, ['가']);
+  p.traitSlots.push('나'); assert.deepEqual(st.player.traits, ['가'], '복사본');
+  st.player.prole = 'SP'; assert.equal(realPlay.rowOf(st, 'P', T).role, 'SP');
+  const b = realPlay.rowOf({ player: { name: '가', role: 'B', position: 'SS', traits: [], stats: { contact: 60, power: 50 } } }, 'B', T);
+  assert.deepEqual(b.traitSlots, []); assert.equal(b.pos, 'SS');
+});

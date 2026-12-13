@@ -328,7 +328,9 @@
     "minOverall": 75,
     "maxUnique": 1,
     "grantChance": 1,
-    "fallbackRoleOnly": true
+    "fallbackRoleOnly": true,
+    "uniqueOverall": 90,
+    "_note": "minOverall: 특성 슬롯이 없는 판(가명판) 기준. uniqueOverall: 실명판은 특성 3칸을 다 얻은 뒤 종합 90 이상 또는 우승 시 고유 기술(사용자 12-13)."
   },
   "records": {
     "maxSeasons": 40
@@ -1163,5 +1165,14 @@
         "mul": 1.8
       }
     }
+  },
+  "traits": {
+    "thresholds": [
+      70,
+      80,
+      85
+    ],
+    "offer": 3,
+    "_note": "종합이 처음 70·80·85를 넘을 때마다 일반 특성(시너지·고유 기술 제외) 1개를 후보 3개 중 고른다(사용자 12-13). 실명판만."
   }
 }

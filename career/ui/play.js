@@ -16,7 +16,7 @@
   var RES = { '1B': '안타', '2B': '2루타', '3B': '3루타', HR: '홈런', OUT: '아웃', BB: '볼넷', K: '삼진', HBP: '몸에 맞는 공' };
   var KIND = { ball: '볼', strike: '스트라이크', whiff: '헛스윙', foul: '파울' };
   var OUTCOME = {
-    hr: '홈런!', hit: '안타!', walk: '볼넷', out: '범타', gidp: '병살타',
+    hr: '홈런!', hit: '안타!', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생플라이!',
     escape: '무실점으로 막았다!', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
     save: '세이브 성공!', blown: '동점·역전 허용'
   };

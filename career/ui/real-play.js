@@ -37,7 +37,6 @@
     var diff;   // 홈(내 팀) - 원정
     if (side === 'B') {
       if (fixed) diff = m.scoreDiff;
-      else if (m.bases === 'second') diff = -1;   // 동점 주자를 2루에 둔 타석
       else diff = pickW(rand, [[-3, 1], [-2, 2], [-1, 3], [0, 3], [1, 2], [2, 1]]);
       if (inning >= 9) diff = Math.min(diff, 0);   // 9회말에 앞서 있으면 경기가 이미 끝났다
     } else if (o.untilLead) diff = Math.max(1, o.lead || 1);
@@ -64,6 +63,22 @@
     return { inning: inning, half: half, away: away, home: home, hits: [hitsOf(sum(away), aSlots), hitsOf(sum(home), hSlots)] };
   }
 
+  // 내 선수를 본게임 선수 행으로(고른 특성은 traitSlots: 본게임 traitsOf가 역할·구종·포지션 조건으로 다시 거른다)
+  function rowOf(state, side, tuning) {
+    var p = state.player, s = p.stats || {};
+    if (side === 'B') {
+      var pos = p.position || 'DH';
+      return { name: p.name, pos: pos, hand: 'R', traitSlots: (p.traits || []).slice(), contact: Math.round(s.contact || 50), power: Math.round(s.power || 50), nat: (p.positions && p.positions.length ? p.positions : [pos]).slice() };
+    }
+    var list = (tuning.pitches && tuning.pitches.list) || [], velo = Math.round(s.velo || 140);
+    var ars = (p.pitches || []).filter(function (x) { return x && !x.off; }).map(function (x) {
+      var info = list.filter(function (q) { return q.id === x.id; })[0];
+      if (!info) return null;
+      return { n: PITCH_NAME[info.label] || info.label, v: Math.max(80, velo + (info.dv || 0)), u: Math.max(1, Math.round(x.lv || 50)) };
+    }).filter(Boolean);
+    if (!ars.length) ars = [{ n: '포심', v: velo, u: 60 }];
+    return { name: p.name, hand: 'R', traitSlots: (p.traits || []).slice(), arm: 'over', velo: velo, control: Math.round(s.control || 50), stuff: Math.round(s.stuff || 50), stamina: Math.round(s.stamina || 70), role: p.prole === 'SP' ? 'SP' : 'RP', arsenal: ars };
+  }
   function create(o) {
     var H = o.host, clubs = o.clubs || [], parkIds = o.parkIds || {}, rand = o.random || Math.random;
     var cur = null, tearing = false, hooked = false;
@@ -73,25 +88,10 @@
       return { lineup: r.lineup.slice(0, 9).map(function (x) { return Object.assign({}, x); }), bench: (r.bench || []).map(function (x) { return Object.assign({}, x); }), pitchers: (r.pitchers || []).map(function (x) { return Object.assign({}, x); }) };
     }
     function okRoster(r) { return r && Array.isArray(r.lineup) && r.lineup.filter(Boolean).length >= 9 && Array.isArray(r.pitchers) && r.pitchers.length >= 1; }
-    function rowOf(state, side, tuning) {
-      var p = state.player, s = p.stats || {};
-      if (side === 'B') {
-        var pos = p.position || 'DH';
-        return { name: p.name, pos: pos, hand: 'R', contact: Math.round(s.contact || 50), power: Math.round(s.power || 50), nat: (p.positions && p.positions.length ? p.positions : [pos]).slice() };
-      }
-      var list = (tuning.pitches && tuning.pitches.list) || [], velo = Math.round(s.velo || 140);
-      var ars = (p.pitches || []).filter(function (x) { return x && !x.off; }).map(function (x) {
-        var info = list.filter(function (q) { return q.id === x.id; })[0];
-        if (!info) return null;
-        return { n: PITCH_NAME[info.label] || info.label, v: Math.max(80, velo + (info.dv || 0)), u: Math.max(1, Math.round(x.lv || 50)) };
-      }).filter(Boolean);
-      if (!ars.length) ars = [{ n: '포심', v: velo, u: 60 }];
-      return { name: p.name, hand: 'R', arm: 'over', velo: velo, control: Math.round(s.control || 50), stuff: Math.round(s.stuff || 50), stamina: Math.round(s.stamina || 70), role: p.prole || 'RP', arsenal: ars };
-    }
     function validOutcome(ev, k) {
       var has = function (x) { return ev && ev.outcomes && Object.prototype.hasOwnProperty.call(ev.outcomes, x); };
       if (k && has(k)) return k;
-      if (k === 'gidp' && has('out')) return 'out';
+      if ((k === 'gidp' || k === 'sac') && has('out')) return 'out';
       if (k === 'grand_slam' && has('run')) return 'run';
       return undefined;   // 없으면 자동 결과
     }
@@ -102,6 +102,7 @@
       if (s.h > 0) return 'hit';
       if ((s.bb || 0) + (s.hbp || 0) > 0) return 'walk';
       if (g && g.outs - cur.outs0 >= 2) return 'gidp';
+      if (s.sf > 0) return 'sac';   // 희생플라이: 범타가 아니라 희생타
       return 'out';
     }
     function outcomeP() {
@@ -222,5 +223,5 @@
     return { mount: mount, active: function () { return !!cur; }, finish: finish };
   }
 
-  return { create: create, board: board };
+  return { create: create, board: board, rowOf: rowOf };
 });

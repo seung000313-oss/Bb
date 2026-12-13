@@ -56,6 +56,7 @@
       var s = typeof n === 'string' ? n.replace(/\s+/g, ' ').trim().slice(0, 20) : '';
       return (s || '선수') + ' 고유 기술';
     };
+    var traitMods = opts.traits && typeof opts.traits.mods === 'function' ? opts.traits.mods : null;   // 특성(실명판)의 평균 환산 보정
     var skillById = Object.create(null);
     catalog.forEach(function (s) { if (s && typeof s.id === 'string') skillById[s.id] = s; });
 
@@ -101,13 +102,17 @@
 
     function needClub(id) { if (!has(strengthById, id)) throw new RangeError('unknown team'); }
 
-    // 키우기 선수 능력치 + 고른 기술의 평균 환산 보정
+    // 키우기 선수 능력치 + 고른 기술·특성의 평균 환산 보정
     function effectiveStats(player) {
       var s = Object.assign(Object.create(null), player && player.stats);
       ((player && player.skills) || []).forEach(function (id) {
         var sk = skillById[id], mods = sk && sk.effect && sk.effect.mods;
         if (!mods) return;
         Object.keys(mods).forEach(function (k) { if (has(s, k)) s[k] = s[k] + mods[k]; });
+      });
+      if (traitMods) ((player && player.traits) || []).forEach(function (n) {
+        var mods = traitMods(n);
+        if (mods && typeof mods === 'object') Object.keys(mods).forEach(function (k) { if (has(s, k) && typeof mods[k] === 'number') s[k] = s[k] + mods[k]; });
       });
       return s;
     }

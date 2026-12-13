@@ -803,3 +803,89 @@ test('이적·기록실(H): 시즌 중 트레이드 → 팀별 분할(토탈), F
   assert.equal(app.attrs['data-view'], 'records');
   assert.deepEqual(errors, []);
 });
+
+test('이벤트 상황: 아웃카운트·주자 배치가 이벤트마다 정한 범위에서 다양하게, 희생플라이는 희생타 결과', () => {
+  const { engine, adapter } = setup(5);
+  const team = adapter.teams()[0].id;
+  const bat = { role: 'B', stats: { contact: 70, power: 60, speed: 60 }, skills: [] };
+  const pit = { role: 'P', prole: 'CL', stats: { control: 60, stuff: 60, velo: 148 }, pitches: [{ id: 'ff', lv: 60 }], skills: [] };
+  const ev = (id) => events.events.find((e) => e.id === id);
+  function survey(id, player, n) {
+    const rng = core.rng.createRng('sit-' + id), outs = new Set(), bases = new Set();
+    for (let i = 0; i < n; i++) {
+      const lv = engine.live({ rng, player, playerTeam: team, event: ev(id) });
+      outs.add(lv.outs); bases.add(lv.bases().map(Number).join(''));
+    }
+    return { outs: [...outs].sort(), bases: [...bases].sort() };
+  }
+  const ph = survey('pinch_hit_9th', bat, 400);
+  assert.deepEqual(ph.outs, [0, 1, 2]);
+  assert.ok(ph.bases.length >= 7, '대타 주자 배치 ' + ph.bases.join(','));
+  const bl = survey('bases_loaded_at_bat', bat, 200);
+  assert.deepEqual(bl.outs, [0, 1, 2]); assert.deepEqual(bl.bases, ['111']);
+  const rl = survey('relief_bases_loaded', pit, 200);
+  assert.deepEqual(rl.outs, [0, 1, 2]); assert.deepEqual(rl.bases, ['111']);
+  assert.ok(!ev('relief_bases_loaded').text.includes('무사'));
+  const cs = survey('closing_save', pit, 300);
+  assert.deepEqual(cs.outs, [0, 1]);
+  assert.ok(cs.bases.includes('000') && cs.bases.every((b) => ['000', '100', '010'].includes(b)), cs.bases.join(','));
+  const hs = survey('hs_big_at_bat', bat, 200);
+  assert.ok(hs.bases.every((b) => ['010', '110'].includes(b)) && hs.bases.length === 2);
+  // 희생플라이: 범타(out)가 아니라 sac, 점수는 플러스
+  const rng = core.rng.createRng('sac'), c = {};
+  for (let i = 0; i < 3000; i++) {
+    const k = engine.playMoment({ rng, player: bat, playerTeam: team, event: ev('bases_loaded_at_bat') });
+    assert.ok(Object.prototype.hasOwnProperty.call(ev('bases_loaded_at_bat').outcomes, k), k);
+    c[k] = (c[k] || 0) + 1;
+  }
+  assert.ok(c.sac > 20, '희생플라이 ' + JSON.stringify(c));
+  for (const id of ['pinch_hit_9th', 'bases_loaded_at_bat']) {
+    const o = ev(id).outcomes.sac;
+    assert.ok(o && Object.values(o).every((v) => v > 0), id + ' sac 보상');
+  }
+});
+
+test('특성 슬롯: 종합 70·80·85 첫 도달마다 후보 3개 중 하나, 고유 기술은 세 칸 뒤 종합 90+ 또는 우승', async () => {
+  const sk = core.skills;
+  assert.deepEqual(sk.traitThresholds(tuning), [70, 80, 85]);
+  assert.deepEqual([60, 70, 79, 80, 85, 99].map((v) => sk.traitsEarned({ ovrPeak: v }, tuning)), [0, 1, 1, 2, 3, 3]);
+  const on = (full) => ({ traitsOn: true, traitsFull: full });
+  assert.equal(sk.canGrant(95, false, tuning, on(false)), false, '세 칸 전에는 안 생김');
+  assert.equal(sk.canGrant(90, false, tuning, on(true)), true);
+  assert.equal(sk.canGrant(89, false, tuning, on(true)), false);
+  assert.equal(sk.canGrant(60, true, tuning, on(true)), true, '우승');
+  assert.equal(sk.canGrant(75, false, tuning), true, '가명판(특성 없음)은 그대로');
+  const mods = sk.traitMods('장타력이 늘어난다', 'B');
+  assert.ok(Object.values(mods).every((v) => v > 0 && v <= 2));
+
+  const POOL = ['가', '나', '다', '라', '마'].map((n) => ({ name: n, desc: n + ' 설명' }));
+  const traits = { pool: () => POOL, mods: () => ({ contact: 1 }) };
+  const real = makeReal();
+  const engine = Engine.create({ real, tuning, league });
+  const adapter = aliasAdapter.create({ league, skills: skillDoc, tuning, core, engine, traits });
+  const flow = Flow.create({ core, adapter, tuning, events, traits });
+  const plain = setup(3).flow;
+  let st = flow.newCareer({ name: '가', role: 'B', position: 'SS', seed: 9 });
+  assert.equal(plain.traitInfo(st).on, false, '특성 연결이 없으면 꺼짐');
+  st.player.ovrPeak = 82;
+  st.player.stats.contact = Math.min(st.player.stats.contact, 40);
+  let info = flow.traitInfo(st);
+  assert.equal(info.pending, 2); assert.equal(info.offer.length, 3);
+  assert.equal(new Set(info.offer.map((t) => t.name)).size, 3);
+  assert.deepEqual(flow.traitInfo(st).offer, info.offer, '다시 열어도 같은 후보');
+  assert.equal(flow.pickTrait(st, 'X'), false);
+  const first = info.offer[0].name;
+  assert.equal(flow.pickTrait(st, first), true);
+  info = flow.traitInfo(st);
+  assert.deepEqual(info.have, [first]); assert.equal(info.pending, 1);
+  assert.ok(!info.offer.some((t) => t.name === first));
+  // 저장·복원: 특성·후보 유지, 잘못된 값은 걸러 낸다
+  const raw = JSON.parse(flow.save(st));
+  raw.player.traits = [first, first, '<img src=x>'.repeat(5), 7];
+  const back = flow.load(JSON.stringify(raw));
+  assert.ok(back);
+  assert.deepEqual(back.player.traits, [first]);
+  assert.equal(back.player.ovrPeak, 82);
+  // 특성은 능력치 보정에 들어간다
+  assert.ok(adapter.effectiveStats ? adapter.effectiveStats(back.player).contact > back.player.stats.contact : true);
+});

@@ -17,7 +17,7 @@
   var STAGE = { hs: '고교 시즌', regular: '정규시즌', WC: '와일드카드', SPO: '준플레이오프', PO: '플레이오프', KS: '한국시리즈', abroad: '해외 리그' };
   var ROLE = { B: '타자', P: '투수', TW: '투타 겸업' };
   var OUTCOME = {
-    hr: '홈런', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타',
+    hr: '홈런', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생플라이',
     escape: '무실점으로 막았다', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
     save: '세이브 성공', blown: '동점·역전 허용'
   };
@@ -28,6 +28,7 @@
     var C = o.core, A = o.adapter, T = o.tuning, F = o.flow, doc = rootEl.ownerDocument || o.document;
     var ART = o.art || (root.CareerUI && root.CareerUI.art) || null;
     var PLAY = o.play || (root.CareerUI && root.CareerUI.play) || null;
+    var TRI = o.traits && typeof o.traits.icon === 'function' ? o.traits.icon : null;   // 본게임 특성 아이콘(실명판)
     var store = o.storage || null, key = A.storageKey;
     var defer = o.defer || function (fn) { setTimeout(fn, 0); };
     var teams = {}; A.teams().forEach(function (t) { teams[t.id] = t; });
@@ -339,6 +340,84 @@
         tb.setAttribute('data-act', act + '-' + side);
       });
     }
+    // ---- 특성 슬롯(육각형 3+1): 특성 3칸(종합 70·80·85) + 고유 기술 1칸 ----
+    var SVGNS = 'http://www.w3.org/2000/svg';
+    function hexSvg(size, kind, text) {   // kind: 'empty' | 'trait' | 'unique' | 'uq-empty'
+      var s = doc.createElementNS(SVGNS, 'svg');
+      s.setAttribute('width', String(size)); s.setAttribute('height', String(Math.round(size * 1.1))); s.setAttribute('viewBox', '0 0 100 110');
+      var g = doc.createElementNS(SVGNS, 'polygon');
+      g.setAttribute('points', '50,4 94,29 94,81 50,106 6,81 6,29');
+      var fill = kind === 'trait' ? '#e2bd5c' : kind === 'unique' ? '#0d0d0f' : 'rgba(0,0,0,.25)';
+      var stroke = kind === 'trait' ? '#4d3a10' : kind === 'unique' || kind === 'uq-empty' ? '#e2bd5c' : '#5d8c91';
+      g.setAttribute('fill', fill); g.setAttribute('stroke', stroke); g.setAttribute('stroke-width', '5');
+      if (kind === 'empty' || kind === 'uq-empty') g.setAttribute('stroke-dasharray', '9 7');
+      s.appendChild(g);
+      if (text) {
+        var t = doc.createElementNS(SVGNS, 'text');
+        t.setAttribute('x', '50'); t.setAttribute('y', '66'); t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('font-size', text.length > 2 ? '26' : '34'); t.setAttribute('font-weight', '700');
+        t.setAttribute('fill', kind === 'trait' ? '#2b2110' : kind === 'unique' || kind === 'uq-empty' ? '#e2bd5c' : '#8fc3c9');
+        t.textContent = text;
+        s.appendChild(t);
+      }
+      return s;
+    }
+    function traitIcon(name, size) {
+      var n = null;
+      if (TRI) { try { n = TRI(name, size); } catch (e) { n = null; } }
+      return n || hexSvg(size, 'trait', name.slice(0, 1));
+    }
+    function uniqueSkill(p) {
+      var cat = A.skillCatalog();
+      return (p.skills || []).filter(function (id) { return cat.some(function (c) { return c.id === id && c.unique; }); })[0] || null;
+    }
+    function traitSlots(parent, p) {
+      var info = F.traitInfo ? F.traitInfo(state) : null;
+      if (!info || !info.on) return null;
+      var row = add(parent, el('div', null, 'trait-slots'));
+      row.setAttribute('data-act', 'trait-slots');
+      var tip = el('p', null, 'muted small trait-tip');
+      function slot(node, label, text, act) {
+        var b = add(row, el('button', null, 'trait-slot'));
+        b.setAttribute('type', 'button'); b.setAttribute('data-act', act); b.setAttribute('title', text);
+        add(b, node);
+        add(b, el('span', label));
+        b.addEventListener('click', function () { tip.textContent = text; });
+        return b;
+      }
+      info.thresholds.forEach(function (t, i) {
+        var n = info.have[i];
+        if (n) slot(traitIcon(n, 34), n, n + ': ' + info.desc(n), 'trait-' + i);
+        else slot(hexSvg(34, 'empty', String(t)), '종합 ' + t, '종합 ' + t + '을 처음 넘으면 특성 하나를 고를 수 있어요.', 'trait-' + i);
+      });
+      add(row, el('i', null, 'trait-gap'));
+      var uq = uniqueSkill(p);
+      if (uq) slot(hexSvg(34, 'unique', '★'), '고유 기술', A.skillLabel(uq, p.name) + ': ' + A.skillTooltip(uq), 'trait-unique');
+      else slot(hexSvg(34, 'uq-empty', '★'), '고유 기술', '특성 3칸을 모두 얻은 뒤 시즌 결산에서 종합 90 이상이거나 우승하면 고유 기술이 생겨요.', 'trait-unique');
+      add(parent, tip);
+      return info;
+    }
+    // 고를 특성이 있으면 후보 카드(홈 맨 위)
+    function traitPick() {
+      var info = F.traitInfo ? F.traitInfo(state) : null;
+      if (!info || !info.on || !info.pending || !info.offer.length) return;
+      var t = info.thresholds[info.have.length];
+      var card = add(rootEl, el('div', null, 'card notice trait-pick'));
+      add(card, el('h3', '특성 선택'));
+      add(card, el('p', '종합 ' + t + ' 달성! 특성 하나를 골라 주세요.', 'muted small'));
+      info.offer.forEach(function (o, i) {
+        var b = add(card, el('button', null, 'trait-opt'));
+        b.setAttribute('type', 'button'); b.setAttribute('data-act', 'trait-pick-' + i);
+        add(b, traitIcon(o.name, 40));
+        var tx = add(b, el('span'));
+        add(tx, el('b', o.name));
+        add(tx, el('small', o.desc));
+        b.addEventListener('click', function () {
+          if (busy) return;
+          if (F.pickTrait(state, o.name)) { persist(); render(); }
+        });
+      });
+    }
     function profile(p) {
       var head = add(rootEl, el('div', null, 'head'));
       portrait(head, p.look, 72);
@@ -346,6 +425,7 @@
       add(box, el('h1', p.name + ' #' + p.number));
       var where = state.stage === 'hs' ? '고교 ' + state.hs.grade + '학년' : whereOf(p);
       add(box, el('p', where + ' · ' + p.age + '세 · ' + roleLine(p), 'muted'));
+      traitSlots(box, p);
       add(box, el('p', '종합 ' + F.ovr(state), 'big'));
       var ch = state.records.filter(function (r) { return r.champ; }).length;
       if (ch) trophies(box, ch);
@@ -376,6 +456,7 @@
       if (state.stage === 'draft') { go('draft'); return; }
       var p = state.player;
       profile(p);
+      traitPick();
       statusList();
       if (state.stage === 'hs') {
         var hs = state.hs;

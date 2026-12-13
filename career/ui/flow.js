@@ -36,6 +36,7 @@
 
   function create(opts) {
     var C = opts.core, A = opts.adapter, T = opts.tuning, EV = opts.events;
+    var TR = opts.traits && typeof opts.traits.pool === 'function' ? opts.traits : null;   // 특성 슬롯(실명판만)
     if (!C || !A || !T || !EV) throw new TypeError('flow: options');
     var teamIds = A.teams().map(function (t) { return t.id; });
     var catalog = A.skillCatalog();
@@ -43,7 +44,51 @@
     var CHO = ['accept', 'hold', 'arb'];
 
     function rngOf(state) { return C.rng.fromState(state.rng); }
-    function keep(state, rng) { state.rng = rng.state(); }
+    function keep(state, rng) { state.rng = rng.state(); markPeak(state); }
+    // 최고 종합 기록(특성 칸 계산용)
+    function markPeak(state) {
+      var p = state && state.player;
+      if (!p || !p.stats) return;
+      var o = C.create.overall(p, T);
+      if (!(typeof p.ovrPeak === 'number' && p.ovrPeak >= o)) p.ovrPeak = o;
+    }
+
+    // ---- 특성 슬롯 ----
+    function traitPool(state) {
+      if (!TR) return [];
+      var list = TR.pool(state.player) || [];
+      return list.filter(function (t) { return t && typeof t.name === 'string'; });
+    }
+    // 화면용: { on, thresholds, have: [이름], pending, offer: [{ name, desc }] }. 고를 칸이 있으면 후보를 만들어 둔다(다시 열어도 같은 후보).
+    function traitInfo(state) {
+      if (!TR || !state || !state.player) return { on: false, thresholds: [], have: [], pending: 0, offer: [] };
+      markPeak(state);
+      var p = state.player, pool = traitPool(state), byName = Object.create(null);
+      pool.forEach(function (t) { byName[t.name] = t; });
+      p.traits = (p.traits || []).filter(function (n) { return byName[n]; });
+      var pending = C.skills.traitsPending(p, T), offer = [];
+      if (pending > 0) {
+        offer = (p.traitOffer || []).filter(function (n) { return byName[n] && p.traits.indexOf(n) < 0; });
+        if (!offer.length) {
+          var rng = rngOf(state);
+          offer = C.skills.traitOffer(rng, pool, p, T);
+          p.traitOffer = offer.slice();
+          keep(state, rng);
+        }
+      } else if (p.traitOffer) delete p.traitOffer;
+      return {
+        on: true, thresholds: C.skills.traitThresholds(T), have: p.traits.slice(), pending: pending,
+        offer: offer.map(function (n) { return { name: n, desc: byName[n].desc || '' }; }),
+        desc: function (n) { return byName[n] ? byName[n].desc || '' : ''; }
+      };
+    }
+    function pickTrait(state, name) {
+      var info = traitInfo(state);
+      if (!info.pending || !info.offer.some(function (t) { return t.name === name; })) return false;
+      state.player.traits = state.player.traits.concat([name]);
+      delete state.player.traitOffer;
+      return true;
+    }
     function ovr(state) { return C.create.overall(state.player, T); }
     function myTeam(state) { return state.player.teamId; }
 
@@ -465,7 +510,9 @@
       state.records = C.records.appendSeason(state.records, row, T);
       var grown = C.growth.seasonEnd(rng, pl, T, perfOf(pl.role, line));
       var after = grown.player;
-      var g = C.skills.grantRandom(rng, catalog, after, T, { ovr: C.create.overall(after, T), award: champ });
+      var ovrAfter = C.create.overall(after, T);
+      if (TR) after.ovrPeak = Math.max(typeof after.ovrPeak === 'number' ? after.ovrPeak : 0, ovrAfter);
+      var g = C.skills.grantRandom(rng, catalog, after, T, { ovr: ovrAfter, award: champ, traitsOn: !!TR, traitsFull: !!TR && C.skills.traitsEarned(after, T) >= C.skills.traitThresholds(T).length });
       state.player = g.player;
       state.player.name = pl.name;
       state.notice = g.granted ? { skill: g.granted, season: s.no } : null;
@@ -639,6 +686,12 @@
           seen[x.id] = true; return true;
         }).slice(0, T.pitches.max).map(function (x) { return { id: x.id, lv: int(x.lv, 1, T.pitches.lvCap, T.pitches.lvMin), off: x.off === true }; });
         if (!player.pitches.length) return null;
+      }
+      if (typeof p.ovrPeak === 'number') player.ovrPeak = int(p.ovrPeak, 0, 120, 0);
+      if (TR && Array.isArray(p.traits)) {
+        var tmax = C.skills.traitThresholds(T).length, okName = function (n) { return typeof n === 'string' && n.length > 0 && n.length <= 20; };
+        player.traits = p.traits.filter(function (n, i, a) { return okName(n) && a.indexOf(n) === i; }).slice(0, tmax);
+        if (Array.isArray(p.traitOffer)) player.traitOffer = p.traitOffer.filter(function (n, i, a) { return okName(n) && a.indexOf(n) === i; }).slice(0, 5);
       }
       if (p.life && typeof p.life === 'object') player.life = { married: p.life.married === true, children: int(p.life.children, 0, 5, 0) };
       if (p.abroad && typeof p.abroad === 'object' && C.events.LEAGUES.indexOf(p.abroad.league) >= 0) player.abroad = { league: p.abroad.league, from: teamIds.indexOf(p.abroad.from) >= 0 ? p.abroad.from : null, startRows: int(p.abroad.startRows, 0, 99, 0) };
@@ -819,7 +872,7 @@
       runDraft: runDraft, enterPro: enterPro, retiredNumbers: retiredNumbers, assignRole: assignRole,
       finishSeason: finishSeason, negotiate: negotiate, standings: standings, save: save, load: load, restore: restore,
       canRetire: canRetire, retire: retire, legacy: legacy,
-      eventById: eventById, facts: facts, ovr: ovr, cleanName: cleanName, schedule: schedule
+      eventById: eventById, facts: facts, ovr: ovr, cleanName: cleanName, schedule: schedule, traitInfo: traitInfo, pickTrait: pickTrait
     };
   }
 

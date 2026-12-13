@@ -80,7 +80,8 @@
         "outs": [
           0,
           2
-        ]
+        ],
+        "bases": "any"
       },
       "defaultOutcome": "out",
       "outcomes": {
@@ -109,6 +110,12 @@
           "clubTrust": -4,
           "managerTrust": -6,
           "chance": -3
+        },
+        "sac": {
+          "fame": 4,
+          "clubTrust": 2,
+          "managerTrust": 4,
+          "opinion": 3
         }
       }
     },
@@ -132,7 +139,11 @@
       "moment": {
         "type": "at_bat",
         "inning": 7,
-        "bases": "loaded"
+        "bases": "loaded",
+        "outs": [
+          0,
+          2
+        ]
       },
       "defaultOutcome": "out",
       "outcomes": {
@@ -162,6 +173,11 @@
           "clubTrust": -4,
           "managerTrust": -6,
           "chance": -3
+        },
+        "sac": {
+          "fame": 2,
+          "managerTrust": 2,
+          "opinion": 2
         }
       }
     },
@@ -181,12 +197,15 @@
         "notInjured": true
       },
       "title": "만루 구원 등판",
-      "text": "무사 만루, 위기 상황에 마운드에 오른다.",
+      "text": "만루 위기, 마운드에 오른다.",
       "moment": {
         "type": "relief",
         "inning": 8,
         "bases": "loaded",
-        "outs": 0
+        "outs": [
+          0,
+          2
+        ]
       },
       "defaultOutcome": "run",
       "outcomes": {
@@ -233,7 +252,17 @@
         "type": "relief",
         "inning": 9,
         "scoreDiff": 1,
-        "outs": 0
+        "outs": [
+          0,
+          1
+        ],
+        "bases": [
+          "none",
+          "none",
+          "none",
+          "first",
+          "second"
+        ]
       },
       "defaultOutcome": "blown",
       "outcomes": {
@@ -331,11 +360,15 @@
       "moment": {
         "type": "at_bat",
         "side": "B",
-        "bases": "second",
+        "bases": [
+          "second",
+          "first_second"
+        ],
         "outs": [
           0,
           2
-        ]
+        ],
+        "scoreDiff": -1
       },
       "defaultOutcome": "out",
       "outcomes": {

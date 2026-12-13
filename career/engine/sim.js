@@ -468,6 +468,15 @@
       if (role === 'TW') return m.side === 'P' || m.side === 'B' ? m.side : (m.type === 'relief' || m.type === 'save' || m.type === 'strikeout' ? 'P' : 'B');
       return role === 'P' ? 'P' : 'B';
     }
+    // 주자 배치: 'none'·'first'·'second'·'third'·'first_second'·'first_third'·'second_third'·'loaded', 'any'(8가지 중 무작위), 또는 그 이름들의 배열(하나를 고름)
+    var BASES = { none: [0, 0, 0], first: [1, 0, 0], second: [0, 1, 0], third: [0, 0, 1], first_second: [1, 1, 0], first_third: [1, 0, 1], second_third: [0, 1, 1], loaded: [1, 1, 1] };
+    var ANY = ['none', 'none', 'first', 'first', 'second', 'third', 'first_second', 'first_third', 'second_third', 'loaded'];
+    function basesOf(rng, spec) {
+      var k = spec === 'any' ? ANY[rng.int(0, ANY.length - 1)] : Array.isArray(spec) && spec.length ? spec[rng.int(0, spec.length - 1)] : spec;
+      if (k === 'any') k = ANY[rng.int(0, ANY.length - 1)];
+      var b = has(BASES, k) ? BASES[k] : BASES.none;
+      return [!!b[0], !!b[1], !!b[2]];
+    }
     // 상황 준비: 직접 플레이와 자동 플레이가 같은 출발점을 쓴다
     function setupMoment(ctx) {
       var rng = ctx.rng, m = (ctx.event && ctx.event.moment) || {}, me = ctx.playerStats || (ctx.player && ctx.player.stats) || {};
@@ -476,15 +485,14 @@
       var scale = ctx.hs ? num(tuning.hs && tuning.hs.oppScale, 0.8) : 1;
       var outs = Array.isArray(m.outs) ? rng.int(m.outs[0], m.outs[1]) : num(m.outs, 0);
       var dummy = function (sp) { return batterOf({ id: 'r', contact: 50, power: 50, speed: sp }); };
-      var loaded = m.bases === 'loaded', side = momentSide(ctx);
-      var bases = loaded ? [dummy(50), dummy(50), dummy(50)] : m.bases === 'second' ? [null, dummy(55), null] : [null, null, null];
+      var side = momentSide(ctx), on = basesOf(rng, m.bases);
+      var bases = on.map(function (x, i) { return x ? dummy(i === 0 ? 50 : 55) : null; }), loaded = on[0] && on[1] && on[2];
       var o = { m: m, side: side, loaded: loaded, opp: opp, lead: Math.max(1, num(m.scoreDiff, 1)) };
       if (side === 'B') {
         var rp = staff[opp].rp;
         o.pit = pitcherOf(rp[rng.int(0, rp.length - 1)]);
         o.pit.control *= scale; o.pit.stuff *= scale;
         o.bat = meBatter(me);
-        if (m.type === 'pinch_hit' && !loaded) { bases = [null, rng.chance(0.5) ? dummy(55) : null, null]; if (!bases[1]) bases[0] = dummy(50); }
       } else {
         o.lineup = staff[opp].bats.map(function (p) { var b = batterOf(p); b.contact *= scale; b.power *= scale; return b; });
         o.idx = rng.int(0, 8);
@@ -498,6 +506,7 @@
       if (isHit(r.res)) return 'hit';
       if (r.res === 'BB' || r.res === 'HBP') return 'walk';
       if (adv && adv.dp) return 'gidp';
+      if (adv && adv.sf) return 'sac';   // 희생플라이: 범타가 아니라 희생타
       return 'out';
     }
     // 만루 구원·한 이닝 막기는 실점 수로, 리드 지키기(마무리)는 리드를 넘겼는지로 결과 키를 정한다
