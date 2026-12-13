@@ -2565,12 +2565,14 @@ function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_
    <div class="startm">
     <button class="btn" id="stMi">마이너 모드<small>교체·작전·특성 없이 경기만 해요</small></button>
     <button class="btn gold" id="stMa">메이저 모드<small>구장·와일드카드·특성·작전·PvP까지 모든 기능</small></button>
+    <button class="btn" id="stCa">선수키우기 모드<small>내 선수를 고교부터 은퇴까지 키워요</small></button>
     <button class="btn gray" id="stSettings">설정</button>
     <button class="btn kakao" id="stInv">카톡으로 친구 초대</button>
     <button class="btn gray" id="stEx">게임 종료</button>
    </div>`,el=>{
     el.querySelector('#stMi').onclick=()=>askTut(()=>{setMinor(true);showMinorSetup()});
     el.querySelector('#stMa').onclick=()=>askTut(()=>{setMinor(false);showMajorSetup()});
+    el.querySelector('#stCa').onclick=()=>{if(window.CareerReal&&CareerReal.open)CareerReal.open();else modal('<h3>선수키우기 모드</h3><p class="note">불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>')};
     el.querySelector('#stSettings').onclick=showStartSettings;
     el.querySelector('#stInv').onclick=()=>window.SHARE&&SHARE.invite();
     el.querySelector('#stEx').onclick=exitGame})}
@@ -4805,7 +4807,7 @@ function pitchModal(){modal(`<h3>구종 인덱스</h3><p class="note">구종 정
   el.querySelectorAll('input').forEach(c=>c.onchange=()=>{PITCHES[+c.dataset.i].on=c.checked;if(!PITCHES.some(p=>p.on)){c.checked=true;PITCHES[+c.dataset.i].on=true}save()});
   el.querySelector('#all').onclick=()=>{PITCHES.forEach(p=>p.on=true);save();pitchModal()};el.querySelector('#cl').onclick=closeModal})}
 function rulesModal(){modal(`<h3>규칙</h3><div class="note rules-body" style="font-size:14px;line-height:1.6">
- <b>모드</b> — 시작 화면에서 <b>마이너 모드</b>(교체·작전·특성 없이 경기만)와 <b>메이저 모드</b>(구장·와일드카드·특성·작전·PvP·가을야구까지 모든 기능)를 골라요. 메이저 모드의 경기 방식은 네 가지예요. <b>투수</b>: 조이스틱으로 코스, 버튼으로 구종을 고르고 [투구]. 빨간 십자가가 조준점, 점선 원이 제구 오차 범위(제구가 낮고 지칠수록 커짐)이고 타격은 컴퓨터가 해요. <b>타자</b>: 두 사람이 번갈아 투구·타격. <b>경기</b>: A팀 공격은 SWING!, 수비는 조이스틱 투구, B팀은 컴퓨터. <b>PvP</b>: 방 번호로 다른 기기와 1:1(방장 A팀·참가자 B팀, 참가자도 팀과 와일드카드를 직접 골라요). 연결이 끊기면 60초 안에 다시 들어올 수 있어요.<br>
+ <b>모드</b> — 시작 화면에서 <b>마이너 모드</b>(교체·작전·특성 없이 경기만)와 <b>메이저 모드</b>(구장·와일드카드·특성·작전·PvP·가을야구까지 모든 기능)를 골라요. <b>선수키우기 모드</b>는 내 선수 한 명을 고교 1학년부터 드래프트·프로·은퇴까지 키워요. 메이저 모드의 경기 방식은 네 가지예요. <b>투수</b>: 조이스틱으로 코스, 버튼으로 구종을 고르고 [투구]. 빨간 십자가가 조준점, 점선 원이 제구 오차 범위(제구가 낮고 지칠수록 커짐)이고 타격은 컴퓨터가 해요. <b>타자</b>: 두 사람이 번갈아 투구·타격. <b>경기</b>: A팀 공격은 SWING!, 수비는 조이스틱 투구, B팀은 컴퓨터. <b>PvP</b>: 방 번호로 다른 기기와 1:1(방장 A팀·참가자 B팀, 참가자도 팀과 와일드카드를 직접 골라요). 연결이 끊기면 60초 안에 다시 들어올 수 있어요.<br>
  <b>투구</b> — [투구](Enter)를 눌러야 공을 던져요. 투수별 구종이 있으면 그 구종 중에서, 없으면 체크된 구종 중 무작위로 던져요. 구속·제구·구위·체력이 반영되고, 투구수가 늘면 체력이 떨어져 제구와 구위가 나빠져요. 몸쪽으로 크게 빠진 공에 맞으면 <b>몸에 맞는 공</b>(1루 진루). 투구폼은 오버핸드·스리쿼터(팔쪽 횡변화 조금)·사이드암(낮고 옆에서 나와 횡변화 큼)·언더핸드(무릎 높이에서 떠오르듯 들어옴)예요.<br>
  <b>타격</b> — 공이 노란 스트라이크 존에 들어올 때 SWING!(Space). 너무 빠르거나 늦으면 헛스윙, 살짝 어긋나면 파울이고 파울로는 삼진이 안 돼요. 존 밖 공은 치기 어려워요. 스위치 타자는 투수 손에 따라 타석을 바꿔요. 타석마다 들어온 공의 위치가 번호로 표시돼요(노랑=스트라이크·헛스윙·파울, 초록=볼, 파랑=타격).<br>
  <b>타구 판정</b> — 타이밍·파워·투수 구위로 <b>타구 속도</b>와 <b>발사각</b>이 정해지고, 방향과 함께 비거리·체공 시간을 계산해요. 담장을 넘기면 홈런(폴대 홈런·장외 홈런·스플래시 히트 포함), 야수가 체공 시간 안에 도착하면 아웃, 못 잡으면 야수가 공을 잡아 던지는 시간과 주자의 주루 시간을 비교해 몇 루까지 가는지 정해요. 멀리 간 타구는 중계 플레이로 이어지고, 펜스 직격·인정 2루타·그라운드 홈런도 나와요. 땅볼은 내야수가 따라잡는지, 송구가 주자보다 빠른지로 아웃·내야안타가 갈려요. 타구 장면은 [▶▶ 2배속]으로 빠르게 볼 수 있어요.<br>
@@ -5262,5 +5264,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 </script>
 <script src="../assets/pixface.js?v=9.4"></script>
 <script src="../assets/gacha.js?v=9.4"></script>
+<script src="../assets/career.js?v=9.4"></script>
 </body>
 </html>

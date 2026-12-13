@@ -34,7 +34,9 @@ function pfTraits(name,team){const b=pfBase(name),L=pfLook(name,team)||{},r=pfRn
     hairLen:pfPick(r,[['short',6],['medium',3],['long',1]]),
     hair:pfPick(r,asian?[['black',7],['dark',3]]:skin==='w'?[['brown',4],['dark',4],['light',2],['blond',2],['red',1]]:[['black',6],['dark',4]]),
     beard:pfPick(r,asian?[['none',70],['stubble',20],['mustache',5],['short',5]]:[['none',35],['stubble',25],['mustache',10],['short',20],['full',10]])};
-  if(L.b)t.beard=L.b;if(L.h)t.hair=L.h;if(L.l)t.hairLen=L.l;return t}
+  if(L.b)t.beard=L.b;if(L.h)t.hair=L.h;if(L.l)t.hairLen=L.l;
+  if(L.f)t.face=L.f;if(L.e)t.eye=L.e;if(L.w)t.brow=L.w;if(L.o)t.nose=L.o;if(L.m)t.mouth=L.m;   // 선수키우기 모드: 직접 고른 얼굴
+  return t}
 
 // 얼굴형별 행 범위 [y, x0, x1]
 const PF_FACE={
@@ -45,8 +47,8 @@ const PF_FACE={
 function pfMix(a,b,k){const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const A=p(a),B=p(b);
   return'#'+A.map((v,i)=>Math.round(v*(1-k)+B[i]*k).toString(16).padStart(2,'0')).join('')}
 
-function pfDraw(name,team){
-  const t=pfTraits(name,team),S=PF_SKIN[t.skin]||PF_SKIN.y,H=PF_HAIR[t.hair]||PF_HAIR.black;
+function pfDraw(name,team,tr){   // tr: 외형 값을 직접 줄 때(선수키우기 모드)
+  const t=tr||pfTraits(name,team),S=PF_SKIN[t.skin]||PF_SKIN.y,H=PF_HAIR[t.hair]||PF_HAIR.black;
   let u=null;try{if(typeof uniOf==='function'&&team)u=uniOf(team)}catch(e){}
   const cap=(u&&u.cap)||'#2b3a67',trim=(u&&u.trim)||cap,jer=(u&&u.jersey)||'#f3f5f9';
   const capD=pfMix(cap,'#000000',.35),capL=pfMix(cap,'#ffffff',.3);

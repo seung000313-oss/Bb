@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""본게임 세 번째 모드 '선수키우기' 묶음 빌드: python3 tools/build_career_real.py [--check]
+
+assets/career.js 하나를 만든다. 본게임 index.html이 <script src="assets/career.js?v=..."> 로 불러오고,
+시작 화면의 '선수키우기 모드' 버튼이 window.CareerReal.open() 을 부른다.
+- career/core·career/engine·career/adapters(alias.js + real.js)·career/ui 를 묶는다(가명판과 같은 코드).
+  실명판에서만 다른 점: 얼굴은 본게임 노멀카드 도트 얼굴(career/ui/real-art.js, assets/pixface.js),
+  직접 플레이는 본게임 경기 화면 그대로(career/ui/real-play.js). 공용 파일은 PATCHES로 이 묶음 안에서만 고친다.
+- 경기 엔진 함수는 가명판처럼 tools/alias_engine.py가 index.html에서 이름으로 꺼낸다.
+- 리그 데이터: data/player-db.json 의 최신 시즌 1군 10개 구단(실명·실제 구단)과 index.html 구장 크기(홈구장).
+  능력치는 흔들지 않는다. 실제 시즌 기록·특성·dbId는 넣지 않는다.
+- 화면은 Shadow DOM 안에 띄워 본게임 스타일과 섞이지 않게 한다. 본게임 스타일 규칙은
+  build_alias_release.py 와 같은 방법(main_css)으로 꺼내 넣는다.
+- 저장 키는 dny-career:career(본게임 dny_* 키·가명판 sig-alias:* 키와 따로).
+--check: 파일을 쓰지 않고 다시 만든 결과가 저장된 assets/career.js 와 같은지만 확인한다.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import alias_engine  # noqa: E402
+import build_alias_release as BA  # noqa: E402
+from make_alias_db import interp, strip_name  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / 'assets' / 'career.js'
+CORE = BA.CORE
+
+# 구단 키(player-db의 team) → (표시 이름, 약칭, 색, 홈구장 id). 색은 화면 표시용 근사값.
+CLUBS = {
+    'LG': ('LG 트윈스', 'LG', '#c30452', 'jamsil'),
+    '두산': ('두산 베어스', '두산', '#131230', 'jamsil'),
+    '삼성': ('삼성 라이온즈', '삼성', '#074ca1', 'daegu'),
+    'KIA': ('KIA 타이거즈', 'KIA', '#ea0029', 'gwangju'),
+    '키움': ('키움 히어로즈', '키움', '#820024', 'gocheok'),
+    '한화': ('한화 이글스', '한화', '#fc4e00', 'daejeon'),
+    '롯데': ('롯데 자이언츠', '롯데', '#041e42', 'sajik'),
+    'SSG': ('SSG 랜더스', 'SSG', '#ce0e2d', 'ssg'),
+    'NC': ('NC 다이노스', 'NC', '#315288', 'nc'),
+    'KT': ('KT 위즈', 'KT', '#231f20', 'kt'),
+}
+
+
+def read(rel):
+    return (ROOT / rel).read_text(encoding='utf-8')
+
+
+def parks():
+    """index.html PARKS에서 국내 구장(미터)의 이름·펜스 거리·높이·지붕을 읽는다."""
+    html = read('index.html')
+    i = html.find('const PARKS=[')
+    seg = html[i:i + 40000]
+    out = {}
+    for chunk in seg.split("{id:'")[1:]:
+        m = re.match(r"(\w+)',name:'([^']+)',city:'[^']+',shape:'\w+',unit:'m',knots:(\[\[.*?\]\])", chunk)
+        if not m:
+            continue
+        knots = json.loads(m.group(3))
+        sky = re.search(r"sky:'(\w+)'", chunk)
+        dims = {k: round(interp(knots, a), 1) for k, a in (('lf', -45), ('lcf', -22.5), ('cf', 0), ('rcf', 22.5), ('rf', 45))}
+        out[m.group(1)] = {'name': m.group(2), 'dims': dims, 'wall': round(max(k[2] for k in knots), 1),
+                           'roof': bool(sky and sky.group(1) in ('dome', 'roof'))}
+    return out
+
+
+def clamp(v, lo, hi):
+    return max(lo, min(hi, v))
+
+
+def num(v, d):
+    return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else d
+
+
+def league():
+    db = json.loads(read('data/player-db.json'))
+    groups = {}
+    for team, meta in db['teams'].items():
+        if isinstance(meta, dict) and isinstance(meta.get('season'), int) and team in CLUBS:
+            groups.setdefault((meta['season'], meta.get('group', '')), []).append(team)
+    cands = sorted((k for k, v in groups.items() if len(v) == 10), reverse=True)
+    if not cands:
+        sys.exit('연도 없는 최신 1군 10개 구단을 찾지 못했습니다')
+    season = cands[0][0]
+    pk = parks()
+    clubs, players, seq = [], [], 0
+    for i, team in enumerate(sorted(CLUBS, key=lambda t: list(CLUBS).index(t))):
+        name, short, color, park_id = CLUBS[team]
+        if park_id not in pk:
+            sys.exit('구장을 찾지 못했습니다: ' + park_id)
+        cid = 'c%02d' % (i + 1)
+        clubs.append({'id': cid, 'name': name, 'short': short, 'color': color, 'park': pk[park_id]})
+        roster = sorted((p for p in db['players'] if p.get('team') == team), key=lambda p: (p.get('order', 0), p['name']))
+        if not roster:
+            sys.exit('선수가 없는 구단: ' + team)
+        for p in roster:
+            seq += 1
+            q = {'id': 'r%04d' % seq, 'name': strip_name(str(p['name']))[:20], 'club': cid, 'isP': bool(p.get('isP')),
+                 'hand': p.get('hand') if p.get('hand') in ('L', 'R', 'S') else 'R', 'order': num(p.get('order'), 0)}
+            if q['isP']:
+                q.update({
+                    'role': p.get('role') if p.get('role') in ('SP', 'RP') else 'RP',
+                    'cl': bool(p.get('cl')),
+                    'arm': p.get('arm') if isinstance(p.get('arm'), str) and re.fullmatch(r'[a-z]{2,8}', p['arm']) else 'over',
+                    'velo': clamp(num(p.get('velo'), 140), 120, 165),
+                    'stuff': clamp(num(p.get('stuff'), 50), 20, 99),
+                    'control': clamp(num(p.get('control'), 50), 20, 99),
+                    'stamina': clamp(num(p.get('stamina'), 50), 10, 100),
+                    'arsenal': [{'n': a['n'], 'v': clamp(num(a.get('v'), 140), 60, 165), 'u': round(float(a.get('u') or 0), 1)}
+                                for a in (p.get('arsenal') or []) if isinstance(a, dict) and isinstance(a.get('n'), str)],
+                })
+            else:
+                q.update({
+                    'pos': p.get('pos') if isinstance(p.get('pos'), str) and re.fullmatch(r'[A-Z0-9]{1,3}', p['pos']) else 'DH',
+                    'contact': clamp(num(p.get('contact'), 50), 20, 99),
+                    'power': clamp(num(p.get('power'), 50), 20, 99),
+                })
+                if isinstance(p.get('speed'), (int, float)):
+                    q['speed'] = clamp(int(p['speed']), 20, 99)
+            players.append(q)
+    return {'schema': 'sig-alias-league', 'version': 1, 'season': season, 'clubs': clubs, 'players': players}
+
+
+def shadow_css():
+    """본게임 스타일 규칙 + 선수키우기 스타일을 Shadow DOM 안에서 쓰게 고친다."""
+    main = BA.main_css().replace(':root{', ':host{', 1)
+    career = BA.CAREER_CSS.replace("html,body{margin:0;", '.career-shell{margin:0;min-height:100%;', 1)
+    career = career.replace('#app{', '.career-app{', 1)
+    if 'html,body' in career or '#app{' in career:
+        sys.exit('선수키우기 스타일 변환 실패')
+    host = (':host{all:initial;display:block}\n'
+            '.career-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;max-width:520px;margin:0 auto;'
+            'padding:8px 10px;background:#082427;border-bottom:2px solid #000}\n'
+            '.career-bar b{font-family:\'Black Han Sans\',sans-serif;font-weight:normal;font-size:18px;color:#ffe066;flex:1}\n'
+            '.career-bar .btn{font-size:14px;padding:6px 12px}')
+    return main + '\n' + career + '\n' + host
+
+
+# 실명판에서만 바꾸는 곳(가명판 파일은 그대로). 각 문구가 정확히 한 번 있어야 한다.
+PATCHES = {
+    'career/core/create.js': [(
+        "    return { skin: idx(l.skin, L.skin.length), hair: idx(l.hair, L.hair.length), hairColor: idx(l.hairColor, L.hairColor.length), beard: idx(l.beard, L.beard.length), eyes: idx(l.eyes, L.eyes.length) };",
+        "    var out = {}; Object.keys(L).forEach(function (k) { if (Array.isArray(L[k])) out[k] = idx(l[k], L[k].length); }); return out;   // 실명판: 본게임 노멀카드 얼굴 부위",
+    )],
+    'career/ui/app.js': [(
+        "  var LOOK = [['skin', '피부색'], ['hair', '머리 모양'], ['hairColor', '머리색'], ['beard', '수염'], ['eyes', '눈']];",
+        "  var LOOK = root.CareerUI && root.CareerUI.realArt ? root.CareerUI.realArt.lookParts() : [['skin', '피부색'], ['hair', '머리 모양'], ['hairColor', '머리색'], ['beard', '수염'], ['eyes', '눈']];",
+    ), (
+        "        doc: doc, live: lv, tuning: T, now: o.now, raf: o.raf,",
+        "        doc: doc, live: lv, tuning: T, now: o.now, raf: o.raf, state: state, event: ev,",
+    )],
+}
+
+
+def patched(rel):
+    text = read(rel)
+    for old, new in PATCHES.get(rel, []):
+        if text.count(old) != 1:
+            sys.exit('실명판 고침 위치를 찾지 못했습니다: ' + rel)
+        text = text.replace(old, new)
+    return text
+
+
+def json_js(obj):
+    text = json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
+    return text.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
+
+
+OPEN = r"""
+  var host = null, app = null, mounted = false;
+  function versionText() {
+    var v = document.querySelector('.ver');
+    var m = v && /v([\d.]+)/.exec(v.textContent || '');
+    return (m ? m[1] : '') + ' 선수키우기';
+  }
+  // 본게임과 잇는 함수 묶음(직접 플레이를 본게임 경기 화면으로). 본게임 전역 이름은 부를 때 찾는다.
+  var HOST = {
+    ready: function () { return typeof startGame === 'function' && typeof rosterFromClub === 'function' && typeof genRoster === 'function' && typeof CLUB_ROWS !== 'undefined'; },
+    getG: function () { return G; },
+    getMode: function () { return MODE; },
+    setMode: function (m) { if (typeof m === 'string') MODE = m; try { updateModeTag(); } catch (e) { } },
+    tot: function (t) { return tot(t); },
+    roster: function (short) { var rows = CLUB_ROWS.get(short); return rows && rows.length ? rosterFromClub(short) : null; },
+    gen: function (seed) { return genRoster(seed); },
+    startGame: function (d) { return startGame(d); },
+    closeModal: function () { closeModal(); },
+    decideHand: function (b) { return decideHand(b); },
+    refresh: function () { renderPList(); updateHUD(); syncButtons(); try { updateModeTag(); } catch (e) { } },
+    clearLive: function () { try { localStorage.removeItem(LIVE_KEY); } catch (e) { } },
+    looks: function (row, on) {
+      if (!row || typeof PF_LOOKS === 'undefined') return;
+      var i = PF_LOOKS.indexOf(row);
+      if (on && i < 0) PF_LOOKS.unshift(row);
+      if (!on && i >= 0) PF_LOOKS.splice(i, 1);
+      try { PF_CACHE.clear(); } catch (e) { }
+      try { LOOKC.clear(); } catch (e) { }
+    },
+    hook: function (name, make) { if (typeof window[name] === 'function') window[name] = make(window[name]); },
+    showStart: function () { showStart(); },
+    later: function (fn, ms) { setTimeout(fn, ms); },
+    showCareer: function (on) { if (host) host.style.display = on ? 'block' : 'none'; },
+    bar: function (title, onAuto) {
+      var b = document.createElement('div');
+      b.id = 'careerPlayBar';
+      b.setAttribute('style', 'position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9400;display:flex;gap:6px;align-items:center;padding:4px 6px 4px 10px;border-radius:999px;background:rgba(6,21,23,.88);border:2px solid #000;color:#ffe066;font:700 13px sans-serif');
+      var t = document.createElement('span'); t.textContent = '선수키우기 · ' + title;
+      var k = document.createElement('button'); k.className = 'btn gray'; k.setAttribute('type', 'button'); k.setAttribute('style', 'font-size:12px;padding:4px 10px'); k.textContent = '자동으로 끝내기';
+      k.addEventListener('click', onAuto);
+      b.appendChild(t); b.appendChild(k); document.body.appendChild(b);
+      return b;
+    }
+  };
+  function build(shell) {
+    var C = window.CareerCore, D = DATA, UI = window.CareerUI;
+    D.tuning.look = UI.realArt.lookTuning();
+    var errs = C.events.validateTable(D.events);
+    if (errs.length) throw new Error('이벤트 표 오류 ' + errs.length);
+    var engine = window.CareerEngine.create({ real: ENGINE_REAL, tuning: D.tuning, league: D.league });
+    var adapter = window.CareerAdapters.real.create({ league: D.league, skills: D.skills, tuning: D.tuning, core: C, engine: engine });
+    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events });
+    var storage = null;
+    try { storage = window.localStorage; } catch (e) { storage = null; }
+    var root = shell.querySelector('.career-app');
+    var art = UI.realArt.create({ base: UI.art, clubs: D.league.clubs });
+    var play = UI.realPlay.create({ host: HOST, clubs: D.league.clubs, parkIds: D.parkIds, lookRow: UI.realArt.lookRow, base: UI.play });
+    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), art: art, play: play });
+    window.CareerReal.play = play;
+    window.CareerReal.adapter = adapter;
+    window.CareerReal.flow = flow;
+    root.setAttribute('data-ready', 'ok');
+  }
+  function open() {
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'careerHost';
+      host.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9500;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#061517');
+      var sr = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
+      var style = document.createElement('style');
+      style.textContent = CSS;
+      sr.appendChild(style);
+      var shell = document.createElement('div');
+      shell.className = 'career-shell';
+      var bar = document.createElement('div');
+      bar.className = 'career-bar';
+      var back = document.createElement('button');
+      back.className = 'btn gray';
+      back.setAttribute('type', 'button');
+      back.setAttribute('data-act', 'career-exit');
+      back.textContent = '← 시작 화면';
+      back.addEventListener('click', close);
+      var title = document.createElement('b');
+      title.textContent = '선수키우기 모드';
+      bar.appendChild(back);
+      bar.appendChild(title);
+      var main = document.createElement('main');
+      main.className = 'career-app';
+      shell.appendChild(bar);
+      shell.appendChild(main);
+      sr.appendChild(shell);
+      document.body.appendChild(host);
+      window.CareerReal.shell = shell;
+    }
+    host.style.display = 'block';
+    if (!mounted) {
+      mounted = true;
+      try { build(window.CareerReal.shell); } catch (e) {
+        var p = document.createElement('p');
+        p.textContent = '선수키우기를 불러오지 못했어요: ' + (e && e.message || e);
+        var r = window.CareerReal.shell.querySelector('.career-app');
+        r.appendChild(p);
+        r.setAttribute('data-ready', 'error');
+      }
+    }
+    return host;
+  }
+  function close() { if (host) host.style.display = 'none'; }
+  window.CareerReal = { open: open, close: close, season: DATA.league.season };
+"""
+
+
+def build_bundle():
+    parts = ['/* 시그니처 나인 선수키우기 모드 묶음 — 자동 생성(tools/build_career_real.py). 직접 고치지 말고 career/ 를 고친 뒤 다시 빌드한다. */',
+             '(function () {',
+             'if (window.CareerReal) return;']
+    for name in CORE:
+        parts.append(BA.js_for_script(patched('career/core/%s.js' % name), name).rstrip() + ';')
+    parts.append('var ENGINE_REAL = ' + BA.js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
+    for rel in ('career/engine/sim.js', 'career/adapters/alias.js', 'career/adapters/real.js', 'career/ui/flow.js',
+                'career/ui/art.js', 'career/ui/play.js', 'career/ui/real-art.js', 'career/ui/real-play.js', 'career/ui/app.js'):
+        parts.append(BA.js_for_script(patched(rel), rel).rstrip() + ';')
+    data = {
+        'tuning': json.loads(read('career/data/tuning.json')),
+        'events': json.loads(read('career/data/events.json')),
+        'skills': BA.alias_skills(),
+        'league': league(),
+        'parkIds': {'c%02d' % (i + 1): CLUBS[t][3] for i, t in enumerate(CLUBS)},
+    }
+    parts.append('var DATA = ' + json_js(data) + ';')
+    parts.append('var CSS = ' + json_js(shadow_css()) + ';')
+    parts.append(OPEN.strip('\n'))
+    parts.append('})();')
+    return '\n'.join(parts) + '\n'
+
+
+def main():
+    text = build_bundle()
+    if '--check' in sys.argv:
+        if not OUT.exists() or OUT.read_text(encoding='utf-8') != text:
+            sys.exit('assets/career.js 가 빌드 결과와 다릅니다')
+        print('assets/career.js 일치')
+        return
+    OUT.write_text(text, encoding='utf-8', newline='\n')
+    print('assets/career.js 빌드 (%d바이트)' % len(text.encode('utf-8')))
+
+
+if __name__ == '__main__':
+    main()
