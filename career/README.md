@@ -4,8 +4,8 @@
 
 | 폴더 | 내용 | 규칙 |
 |---|---|---|
-| `core/` | 순수 로직: `rng` 시드 난수, `create` 선수 생성, `growth` 성장, `league` 일정·순위표·빠른 시뮬·가을야구, `events` 이벤트, `records` 시즌 결산, `skills` 기술 선택, `save` 저장값 검증 | DOM·선수 실명·구단명·구장명을 참조하지 않는다. 밸런스 숫자는 인자로 받은 `tuning`에서만 읽는다. |
-| `data/` | `tuning.json`(밸런스 상수 한곳), `events.json`(이벤트 표), `skills.json`(고유 기술 카탈로그: 효과·툴팁·적합 조건, 라벨 `alias`/`real`), `alias-league.json`(가명 10구단·선수, `tools/make_alias_db.py`가 생성) | 이벤트 문구에 구단명·선수명을 쓰지 않는다. `skills.json`의 `label.real`은 실명판용이라 배포판 빌드에서 뺀다. |
+| `core/` | 순수 로직: `rng` 시드 난수, `create` 선수 생성, `growth` 성장, `league` 일정·순위표·빠른 시뮬·가을야구, `events` 이벤트, `records` 시즌 결산, `skills` 고유 기술 랜덤 획득·표시 이름, `save` 저장값 검증 | DOM·선수 실명·구단명·구장명을 참조하지 않는다. 밸런스 숫자는 인자로 받은 `tuning`에서만 읽는다. |
+| `data/` | `tuning.json`(밸런스 상수 한곳), `events.json`(이벤트 표), `skills.json`(고유 기술 카탈로그: 효과·툴팁·적합 조건, 이름 없음), `alias-league.json`(가명 10구단·선수, `tools/make_alias_db.py`가 생성) | 이벤트 문구에 구단명·선수명을 쓰지 않는다. 고유 기술에는 이름을 두지 않고 화면에는 '[선수명] 고유 기술'로만 보인다. |
 | `adapters/` | 리그 데이터·경기 엔진을 core에 넘기는 어댑터. `alias.js`(가명 리그, 2단계), `real.js`(실명판)는 나중 | 아래 인터페이스만 구현한다. 엔진은 `create({ engine })`로 넘긴다(3단계). |
 | `ui/` | 시작·홈·순위표·이벤트 카드·기록실 화면(3단계) | 구단명·선수명은 어댑터에서 받는다. |
 
@@ -20,7 +20,7 @@ CareerAdapter = {
   strength(teamId),           // → { bat, pit }  league.quickSim에 넘길 팀 전력
   simGame(home, away, ctx),   // → { hs, as, line? }  내 선수가 나오는 경기(엔진 사용 가능)
   playMoment(ctx),            // → Promise<결과 키>  플레이 이벤트 한 상황(events.json의 outcomes 키)
-  skillLabel(id),             // → 기술 표시 이름(alias/real 라벨 선택)
+  skillLabel(id, ownerName),  // → '[선수명] 고유 기술'(기술 이름은 두지 않는다)
   storageKey                  // localStorage 키(어댑터별로 분리)
 }
 ```
@@ -29,7 +29,7 @@ CareerAdapter = {
 
 ```sh
 python3 tools/make_alias_db.py          # career/data/alias-league.json 다시 만들기(시드 고정, 대응표는 남기지 않음)
-python3 tools/build_alias_release.py    # alias/index.html·sw.js·manifest 만들기(v1.0, 캐시 sig-alias-v1.0, 저장 키 sig-alias:)
+python3 tools/build_alias_release.py    # alias/index.html·sw.js·manifest 만들기(v1.1, 캐시 sig-alias-v1.1, 저장 키 sig-alias:)
 ```
 
 ## 검사

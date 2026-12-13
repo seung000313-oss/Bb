@@ -1,12 +1,12 @@
 /* 선수 키우기 어댑터 — 가명 리그(alias)
-   career/data/alias-league.json(가상 10구단·가명 선수)과 skills.json(alias 라벨)을 core에 넘긴다.
+   career/data/alias-league.json(가상 10구단·가명 선수)과 skills.json(고유 기술 툴팁·효과, 이름 없음)을 core에 넘긴다.
    화면 표시용 구단·선수 이름은 이 어댑터에서만 나온다. DOM을 쓰지 않는다.
 
    만들기: CareerAdapters.alias.create({ league, skills, tuning, core, engine? })
      league  : alias-league.json 객체
-     skills  : skills.json 객체(배포판 빌드에서는 label.real이 빠져 있다)
+     skills  : skills.json 객체. 기술 이름은 없고 화면에는 '[선수명] 고유 기술'로만 보인다(skillLabel).
      tuning  : tuning.json 객체
-     core    : { league: CareerCore.league } (브라우저에서는 생략하면 window.CareerCore 사용)
+     core    : { league: CareerCore.league, skills?: CareerCore.skills } (브라우저에서는 생략하면 window.CareerCore 사용)
      engine  : 선택. { simGame(home, away, ctx), playMoment(ctx) } — 3단계에서 경기 엔진을 연결하면 여기로 넘긴다.
    ctx(simGame·playMoment 공통): { rng, player?, playerTeam?, playing?, moment?, event? } */
 (function (root, factory) {
@@ -52,6 +52,10 @@
     var A = tuning.adapter, W = tuning.overall;
 
     var catalog = (opts.skills && Array.isArray(opts.skills.skills)) ? opts.skills.skills : [];
+    var skillName = (core.skills && typeof core.skills.displayName === 'function') ? core.skills.displayName : function (n) {
+      var s = typeof n === 'string' ? n.replace(/\s+/g, ' ').trim().slice(0, 20) : '';
+      return (s || '선수') + ' 고유 기술';
+    };
     var skillById = Object.create(null);
     catalog.forEach(function (s) { if (s && typeof s.id === 'string') skillById[s.id] = s; });
 
@@ -141,7 +145,8 @@
         if (engine && typeof engine.playMoment === 'function') return Promise.resolve(engine.playMoment(ctx));
         return Promise.resolve(momentOutcome(ctx));
       },
-      skillLabel: function (id) { var s = skillById[id]; return s && s.label && typeof s.label.alias === 'string' ? s.label.alias : String(id); },
+      // 기술 이름은 두지 않는다: 가진 선수 이름으로 '[선수명] 고유 기술'
+      skillLabel: function (id, ownerName) { return skillById[id] ? skillName(ownerName) : ''; },
       skillTooltip: function (id) { var s = skillById[id]; return s && typeof s.tooltip === 'string' ? s.tooltip : ''; },
       skillCatalog: function () { return catalog; },
       effectiveStats: effectiveStats

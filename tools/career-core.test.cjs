@@ -295,27 +295,45 @@ test('기록실: 시즌 한 줄(맨 앞 나이·종합·능력치)과 누적', (
   assert.equal(rec.filter((r) => r.season === 2071).length, 1);
 });
 
-test('기술 선택: 조건 맞는 3개 제시, 고유 기술 1개만', () => {
+test('고유 기술: 잘 성장했을 때 맞는 기술 1개 랜덤 획득, 이름은 [선수명] 고유 기술', () => {
   const catalog = [
     { id: 'u1', unique: true, fit: { role: 'B' } },
     { id: 'u2', unique: true, fit: { role: 'B', types: ['speed'] } },
     { id: 'u3', unique: true, fit: { role: 'B', min: { power: 70 } } },
-    { id: 'n1', unique: false, fit: { role: 'B' } },
-    { id: 'n2', unique: false, fit: { role: 'B' } },
     { id: 'p1', unique: true, fit: { role: 'P' } }
   ];
   const pl = { role: 'B', type: 'speed', stats: { contact: 50, power: 40, speed: 80 }, skills: [] };
-  assert.equal(skills.canOffer(75, false, tuning), true);
-  assert.equal(skills.canOffer(74, false, tuning), false);
-  assert.equal(skills.canOffer(60, true, tuning), true);
-  assert.deepEqual(skills.eligibleSkills(catalog, pl, tuning).map((s) => s.id).sort(), ['n1', 'n2', 'u1', 'u2']);
-  const rng = createRng('sk');
-  const offer = skills.offerSkills(rng, catalog, pl, tuning);
-  assert.equal(offer.length, 3);
-  assert.throws(() => skills.chooseSkill(catalog, pl, offer, 'p1', tuning));
-  const withU = skills.chooseSkill(catalog, pl, ['u1'], 'u1', tuning);
-  assert.deepEqual(withU.skills, ['u1']);
-  assert.deepEqual(skills.eligibleSkills(catalog, withU, tuning).map((s) => s.id).sort(), ['n1', 'n2']);
+  assert.equal(skills.displayName('김하늘'), '김하늘 고유 기술');
+  assert.equal(skills.displayName('  김  하늘 '), '김 하늘 고유 기술');
+  assert.equal(skills.displayName(''), '선수 고유 기술');
+  assert.equal(skills.displayName({ toString: () => 'x' }), '선수 고유 기술');
+  assert.equal(skills.canGrant(75, false, tuning), true);
+  assert.equal(skills.canGrant(74, false, tuning), false);
+  assert.equal(skills.canGrant(60, true, tuning), true);
+  assert.deepEqual(skills.eligibleSkills(catalog, pl, tuning).map((s) => s.id).sort(), ['u1', 'u2']);
+  // 기준 미달이면 얻지 않는다
+  const none = skills.grantRandom(createRng('sk'), catalog, pl, tuning, { ovr: 70, award: false });
+  assert.equal(none.granted, null); assert.equal(none.player, pl);
+  // 기준을 넘으면 맞는 기술 중 하나, 같은 시드면 같은 기술, 여러 시드면 둘 다 나온다
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) {
+    const r = skills.grantRandom(createRng('sk' + i), catalog, pl, tuning, { ovr: 80 });
+    assert.ok(['u1', 'u2'].includes(r.granted)); assert.deepEqual(r.player.skills, [r.granted]); seen.add(r.granted);
+    assert.deepEqual(pl.skills, []);
+  }
+  assert.equal(seen.size, 2);
+  assert.equal(skills.grantRandom(createRng('a'), catalog, pl, tuning, { ovr: 80 }).granted, skills.grantRandom(createRng('a'), catalog, pl, tuning, { ovr: 80 }).granted);
+  // 이미 하나 있으면 더 얻지 않는다
+  const has = Object.assign({}, pl, { skills: ['u1'] });
+  assert.equal(skills.grantRandom(createRng('b'), catalog, has, tuning, { ovr: 99, award: true }).granted, null);
+  // 유형·능력치까지 맞는 기술이 없으면 역할만 맞는 기술로 넓힌다
+  const slug = { role: 'B', type: 'contact', stats: { contact: 50, power: 40, speed: 50 }, skills: [] };
+  assert.deepEqual(skills.eligibleSkills([catalog[1], catalog[2], catalog[3]], slug, tuning).map((s) => s.id).sort(), ['u2', 'u3']);
+  const strict = Object.assign({}, tuning, { skills: Object.assign({}, tuning.skills, { fallbackRoleOnly: false }) });
+  assert.deepEqual(skills.eligibleSkills([catalog[1], catalog[2], catalog[3]], slug, strict), []);
+  // 확률이 0이면 얻지 않는다
+  const zero = Object.assign({}, tuning, { skills: Object.assign({}, tuning.skills, { grantChance: 0 }) });
+  assert.equal(skills.grantRandom(createRng('c'), catalog, pl, zero, { ovr: 99 }).granted, null);
 });
 
 test('저장값 검증: __proto__ 거부, 크기 상한, 프로토타입 없는 객체', () => {

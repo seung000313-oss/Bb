@@ -103,9 +103,10 @@
     "chanceMod": { "min": -20, "max": 20 }
   },
   "skills": {
-    "offerCount": 3,
     "minOverall": 75,
-    "maxUnique": 1
+    "maxUnique": 1,
+    "grantChance": 1,
+    "fallbackRoleOnly": true
   },
   "records": {
     "maxSeasons": 40

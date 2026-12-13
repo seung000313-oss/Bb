@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 /* 선수 키우기 실명 0건 검사: node tools/test-career-clean.cjs
-   - career/core, career/adapters, career/ui, career/data/alias-league.json 안에 실제 선수 이름·구단명·구장명·고유 기술 실명 라벨이 없어야 한다.
-     (career/data/skills.json은 실명판용 label.real을 갖고 있어 제외하고, 배포판 빌드에서 그 키를 뺀 결과를 alias/에서 검사한다.)
+   - career/core, career/adapters, career/ui, career/data(skills·events·tuning·alias-league) 안에 실제 선수 이름·구단명·구장명·고유 기술 이름이 없어야 한다.
+     (고유 기술은 이름 없이 툴팁만 두고 화면에는 '[선수명] 고유 기술'로 보인다.)
    - alias/ (가명 배포판 산출물)이 있으면 같은 목록으로 검사한다.
    금지어 목록은 data/player-db.json(선수·구단), index.html의 고유 기술 이름(읽기만 함), 아래 고정 목록에서 만든다.
    검사 결과에는 파일·줄·금지어만 출력한다. */
@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..');
 const TARGETS = [
   { dir: 'career/core', required: true },
   { dir: 'career/adapters', required: true },
-  { dir: 'career/data/alias-league.json', required: true },
+  { dir: 'career/data', required: true },
   { dir: 'career/ui', required: false },
   { dir: 'alias', required: false }
 ];

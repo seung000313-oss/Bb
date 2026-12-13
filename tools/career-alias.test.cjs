@@ -26,23 +26,22 @@ function py(args) {
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
 }
 
-test('skills.json: 실명판 고유 기술 전부, 형식·적합 조건이 올바름', () => {
+test('skills.json: 실명판 고유 기술 수만큼, 기술 이름 없이 툴팁·적합 조건만', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const owner = Object.keys(Object.fromEntries([...html.match(/const OWNER_SKILLS=\{([^}]*)\}/)[1].matchAll(/'([^']+)':'([^']+)'/g)].map((m) => [m[1], m[2]])));
   const uniq = owner.concat([...html.match(/const UNIQUE_T=\[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]));
   const list = skillDoc.skills;
   assert.equal(list.length, uniq.length);
-  assert.deepEqual(list.map((s) => s.label.real).sort(), uniq.slice().sort());
-  const ids = new Set(), aliasLabels = new Set();
-  const realSet = new Set(uniq);
+  const raw = fs.readFileSync(path.join(ROOT, 'career/data/skills.json'), 'utf8');
+  for (const r of uniq) assert.ok(!raw.includes(r) || ['파이널보스'].includes(r), 'skills.json에 고유 기술 실명 ' + r);
+  const ids = new Set(), tips = new Set();
   for (const s of list) {
+    assert.deepEqual(Object.keys(s).sort(), ['effect', 'fit', 'id', 'tooltip', 'unique'], s.id + ' 키(이름 없음)');
     assert.match(s.id, /^sk\d{2}$/);
     assert.ok(!ids.has(s.id)); ids.add(s.id);
     assert.equal(s.unique, true);
-    assert.ok(s.label.alias && !realSet.has(s.label.alias), s.id + ' alias 라벨');
-    assert.ok(!aliasLabels.has(s.label.alias)); aliasLabels.add(s.label.alias);
     assert.ok(typeof s.tooltip === 'string' && s.tooltip.length > 5);
-    for (const r of uniq) assert.ok(!s.tooltip.includes(r) || ['파이널보스'].includes(r), s.id + ' 툴팁에 고유 기술 실명 ' + r);
+    assert.ok(!tips.has(s.tooltip), s.id + ' 툴팁 중복'); tips.add(s.tooltip);
     const f = s.fit;
     if (f.role) assert.ok(['P', 'B'].includes(f.role));
     if (f.types) {
@@ -53,14 +52,17 @@ test('skills.json: 실명판 고유 기술 전부, 형식·적합 조건이 올�
     if (f.min) Object.keys(f.min).forEach((k) => assert.ok(STAT_KEYS[f.role].includes(k), s.id + ' 최소 능력치 키 ' + k));
     Object.keys(s.effect.mods).forEach((k) => assert.ok(STAT_KEYS.P.concat(STAT_KEYS.B).includes(k)));
   }
-  // core 기술 선택과 맞물리는지: 타자·투수 모두 3개 제시가 가능해야 한다
-  const bat = { role: 'B', type: 'slugger', stats: { contact: 80, power: 80, speed: 70 }, skills: [] };
-  const pit = { role: 'P', type: 'power', stats: { control: 70, stuff: 75, velo: 152 }, skills: [] };
-  for (const pl of [bat, pit]) {
-    const offer = skillsCore.offerSkills(createRng('sk-' + pl.role), list, pl, tuning);
-    assert.equal(offer.length, 3);
-    const after = skillsCore.chooseSkill(list, pl, offer, offer[0], tuning);
-    assert.equal(skillsCore.eligibleSkills(list, after, tuning).length, 0, '고유 기술은 1개만');
+  // core 랜덤 획득과 맞물리는지: 모든 역할·유형에서 잘 성장하면 1개를 얻고, 그 뒤로는 더 얻지 않는다
+  for (const role of ['P', 'B']) {
+    for (const t of tuning.types[role]) {
+      const stats = role === 'P' ? { control: 55, stuff: 55, velo: 140 } : { contact: 55, power: 55, speed: 55 };
+      const pl = { role, type: t.id, stats, skills: [] };
+      const r = skillsCore.grantRandom(createRng('sk-' + role + t.id), list, pl, tuning, { ovr: 80 });
+      assert.ok(r.granted && ids.has(r.granted), role + '/' + t.id + ' 획득');
+      const fr = list.find((s) => s.id === r.granted).fit.role;
+      assert.ok(!fr || fr === role, '역할 맞는 기술');
+      assert.equal(skillsCore.grantRandom(createRng('x'), list, r.player, tuning, { ovr: 99, award: true }).granted, null, '고유 기술은 1개만');
+    }
   }
 });
 
@@ -106,7 +108,10 @@ test('alias 어댑터: 인터페이스, 전력 평균, 같은 시드 같은 결�
   assert.ok(Math.abs(avg('bat') - tuning.sim.pivot) < 1e-9 && Math.abs(avg('pit') - tuning.sim.pivot) < 1e-9);
   assert.ok(st.every((x) => x.bat > 50 && x.bat < 75 && x.pit > 50 && x.pit < 75));
   assert.throws(() => a.strength('c99'));
-  assert.equal(a.skillLabel('sk01'), skillDoc.skills[0].label.alias);
+  assert.equal(a.skillLabel('sk01', '김하늘'), '김하늘 고유 기술');
+  assert.equal(a.skillLabel('sk02'), '선수 고유 기술');
+  assert.equal(a.skillLabel('nope', '김하늘'), '');
+  assert.equal(makeAdapter({ core: { league, skills: skillsCore } }).skillLabel('sk01', ' 김하늘 '), skillsCore.displayName(' 김하늘 '));
 
   // 키우기 선수가 뛰면 전력이 능력치 방향으로 움직인다
   const star = { role: 'B', stats: { contact: 95, power: 95, speed: 90 }, skills: [] };
@@ -176,7 +181,7 @@ test('배포판 빌드: 결과 동일, 실명 라벨 키 없음, 캐시·저장�
   const sw = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8');
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.webmanifest'), 'utf8'));
   assert.ok(!html.includes('"real":'));
-  assert.match(sw, /const CACHE='sig-alias-v1\.0'/);
+  assert.match(sw, /const CACHE='sig-alias-v1\.1'/);
   assert.ok(!/dny-/.test(sw) && !/dny-/.test(html), '실명판 캐시 이름 없음');
   assert.match(sw, /k\.startsWith\(PREFIX\)/, '배포판 캐시만 지운다');
   assert.equal(manifest.scope, './');
@@ -204,7 +209,7 @@ test('배포판 빌드: 결과 동일, 실명 라벨 키 없음, 캐시·저장�
   assert.equal(app.attrs['data-ready'], 'ok');
   const ul = app.children.find((c) => c.tag === 'ul');
   assert.equal(ul.children.length, 10);
-  assert.equal(ctx.SigAlias.version, '1.0');
+  assert.equal(ctx.SigAlias.version, '1.1');
   assert.equal(ctx.SigAlias.adapter.skillCatalog().length, skillDoc.skills.length);
-  assert.ok(ctx.SigAlias.adapter.skillCatalog().every((s) => !('real' in s.label)));
+  assert.ok(ctx.SigAlias.adapter.skillCatalog().every((s) => !('label' in s)));
 });

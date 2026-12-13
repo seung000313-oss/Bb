@@ -5,7 +5,7 @@ alias/ 아래에 GitHub Pages /Bb/alias/ 로 열리는 독립 배포판을 만�
 - alias/index.html : career/core·career/adapters/alias.js·career/data(tuning·events·skills·alias-league)를 한 파일에 묶는다.
 - alias/sw.js      : 캐시 꼬리표 sig-alias-v<버전>, 범위는 alias/ 안쪽만.
 - alias/manifest.webmanifest, alias/icon.svg
-- skills.json의 label.real(실명판 원래 이름)은 빼고 넣는다. 원래 이름 대응표는 넣지 않는다.
+- skills.json은 id·unique·tooltip·effect·fit만 넣는다(기술 이름 없음, 화면 표시는 '[선수명] 고유 기술').
 - 2단계에서는 화면 대신 데이터·어댑터 연결을 확인하는 임시 첫 화면만 넣는다(3단계에서 career/ui로 교체).
 --check: 파일을 쓰지 않고 다시 만든 결과가 저장된 alias/ 와 같은지만 확인한다.
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'alias'
-VERSION = '1.0'
+VERSION = '1.1'
 CACHE = 'sig-alias-v' + VERSION
 CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save']
 TITLE = '시그니처 나인 배포판'
@@ -41,10 +41,9 @@ def alias_skills():
     doc = json.loads(read('career/data/skills.json'))
     out = []
     for s in doc['skills']:
-        label = s.get('label') or {}
-        if not isinstance(label.get('alias'), str) or not label['alias']:
-            sys.exit('skills.json: alias 라벨 없음 ' + str(s.get('id')))
-        out.append({'id': s['id'], 'unique': bool(s.get('unique')), 'label': {'alias': label['alias']},
+        if 'label' in s or 'name' in s:
+            sys.exit('skills.json: 기술 이름 키가 있음 ' + str(s.get('id')))
+        out.append({'id': s['id'], 'unique': bool(s.get('unique')),
                     'tooltip': s.get('tooltip', ''), 'effect': s.get('effect', {}), 'fit': s.get('fit', {})})
     return {'version': doc.get('version', 1), 'skills': out}
 
