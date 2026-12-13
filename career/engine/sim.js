@@ -7,14 +7,17 @@
 
    만들기: CareerEngine.create({ real, tuning, league })
      real   : { BAL, bipJudge, bVals, pVals, lgOf, enginePark, setLG, LG_KBO }
-     tuning : tuning.json (engine 절의 숫자만 쓴다)
+     tuning : tuning.json (engine·pitches·twoWay 절의 숫자를 쓴다)
      league : alias-league.json (구단·선수 능력치·구장 크기)
    돌려주는 것:
      simGame(home, away, ctx)  내 선수 팀 경기면 한 경기를 끝까지 돌린 결과, 아니면 null(어댑터가 간이 계산)
-     playMoment(ctx)           이벤트 상황 하나를 돌려 결과 키(hr·hit·walk·out·gidp / escape·one_run·run·grand_slam / save·blown)
-     newSeason()               시즌 누적(리그 환경·내 선수 기록) 초기화
-     seasonLine(role)          내 선수 시즌 기록 + wRC+·WAR(타자) / ERA+·WAR(투수)
-     exportSeason()/importSeason(obj)  시즌 중간 저장·복원(복원 값은 숫자만 골라 확인) */
+     playMoment(ctx)           이벤트 상황 하나를 자동으로 돌려 결과 키
+     live(ctx)                 이벤트 상황 하나를 공 하나씩 직접 플레이하는 진행 객체(화면 play.js가 쓴다)
+     newSeason()               시즌 누적(리그 환경·내 선수 팀별 정규시즌·가을야구) 초기화
+     seasonLine()              내 선수 시즌 기록 { bat, pit, pitches, post, parts } (+ wRC+·WAR·ERA+·FIP)
+     exportSeason()/importSeason(obj)  시즌 중간 저장·복원(복원 값은 숫자만 골라 확인)
+   ctx: { rng, player?, playerStats?, playerTeam?, playing?, gameNo?, post?, rest?, hs?, event? }
+   내 선수 보직(player.prole)은 tuning.engine.roles의 등판 조건을 따른다(선발 순번, 불펜 이닝·점수 차). */
 (function (root, factory) {
   'use strict';
   var api = factory();
@@ -23,13 +26,23 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  var has = function (o, k) { return o != null && Object.prototype.hasOwnProperty.call(o, k); };
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function num(v, d) { return typeof v === 'number' && Number.isFinite(v) ? v : d; }
 
-  function emptyBat() { return { g: 0, pa: 0, ab: 0, h: 0, d2: 0, d3: 0, hr: 0, rbi: 0, r: 0, sb: 0, cs: 0, bb: 0, hbp: 0, sf: 0, so: 0, gidp: 0 }; }
-  function emptyPit() { return { g: 0, gs: 0, outs: 0, w: 0, l: 0, sv: 0, er: 0, r: 0, so: 0, bb: 0, hbp: 0, h: 0, hr: 0, pc: 0 }; }
-  function addInto(dst, src) { Object.keys(src).forEach(function (k) { dst[k] = (dst[k] || 0) + src[k]; }); }
+  var BAT_KEYS = ['g', 'pa', 'ab', 'h', 'd2', 'd3', 'hr', 'rbi', 'r', 'sb', 'cs', 'bb', 'hbp', 'sf', 'so', 'gidp'];
+  var PIT_KEYS = ['g', 'gs', 'outs', 'w', 'l', 'sv', 'hld', 'bs', 'svo', 'er', 'r', 'so', 'bb', 'hbp', 'h', 'hr', 'pc', 'tbf', 'cg', 'sho'];
+  function zero(keys) { var o = {}; keys.forEach(function (k) { o[k] = 0; }); return o; }
+  function emptyBat() { return zero(BAT_KEYS); }
+  function emptyPit() { return zero(PIT_KEYS); }
+  function addInto(dst, src) { Object.keys(src).forEach(function (k) { if (typeof src[k] === 'number') dst[k] = (dst[k] || 0) + src[k]; }); }
+  function addPitches(dst, src) {
+    Object.keys(src || {}).forEach(function (id) {
+      var d = dst[id] || (dst[id] = { n: 0, v: 0 });
+      d.n += src[id].n; d.v += src[id].v;
+    });
+  }
+  function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
   function create(opts) {
     opts = opts || {};
@@ -38,6 +51,9 @@
     if (!tuning || !tuning.engine) throw new TypeError('engine: tuning.engine');
     if (!league || !Array.isArray(league.clubs)) throw new TypeError('engine: league');
     var E = tuning.engine, BAL = real.BAL, defSpeed = num(tuning.adapter && tuning.adapter.defaultSpeed, 50);
+    var PT = tuning.pitches || { list: [{ id: 'ff', label: '포심', dv: 0 }], firstShare: 1.6, stuffPerLv: 0 };
+    var PINFO = Object.create(null);
+    PT.list.forEach(function (x) { PINFO[x.id] = x; });
 
     var parkById = Object.create(null), rosterById = Object.create(null);
     league.clubs.forEach(function (c) { parkById[c.id] = c.park || null; rosterById[c.id] = []; });
@@ -59,62 +75,115 @@
       staff[c.id] = { bats: bats, sp: sp, rp: rp };
     });
 
+    // 리그 선수 구종: 기본 구종 + 구위에 따라 몇 개 더(선수 id로 고정)
+    function leaguePitches(p) {
+      var L = E.leaguePitches || { base: ['ff'], extra: [], per: 99 };
+      var st = num(p.stuff, 50), out = L.base.filter(function (id) { return PINFO[id]; }).map(function (id) { return { id: id, lv: st }; });
+      var extra = Math.min(L.extra.length, Math.floor(st / L.per)), h = hashStr(String(p.id));
+      for (var i = 0; i < extra; i++) {
+        var id = L.extra[(h + i * 7) % L.extra.length];
+        if (PINFO[id] && !out.some(function (x) { return x.id === id; })) out.push({ id: id, lv: st - 5 });
+      }
+      return out;
+    }
+
     function batterOf(p, me) {
       return { id: p.id, me: !!me, contact: num(p.contact, 40), power: num(p.power, 40), speed: num(p.speed, defSpeed) };
     }
-    function pitcherOf(p, me) {
-      return { id: p.id, me: !!me, control: num(p.control, 40), stuff: num(p.stuff, 40), velo: clamp(num(p.velo, 140), 110, 170), pc: 0 };
+    function pitcherOf(p, me, pitches) {
+      var list = (pitches || leaguePitches(p)).filter(function (x) { return x && !x.off && PINFO[x.id]; });
+      if (!list.length) list = [{ id: PT.list[0].id, lv: num(p.stuff, 50) }];
+      return { id: p.id, me: !!me, control: num(p.control, 40), stuff: num(p.stuff, 40), velo: clamp(num(p.velo, 140), 110, 170), pc: 0, outs: 0, pitches: list, log: Object.create(null) };
     }
+    function meBatter(s) { return batterOf({ id: 'me', contact: s.contact, power: s.power, speed: s.speed }, true); }
+    function mePitcher(s, player) { return pitcherOf({ id: 'me', control: s.control, stuff: s.stuff, velo: s.velo }, true, player && player.pitches); }
 
-    // ---- 한 타석 ----
+    // ---- 공 하나 (컴퓨터·직접 플레이 공통) ----
     function gauss(rng) { return rng.normal(0, 1); }
     function inZone(x, y) { return Math.abs(x) <= E.zoneX && y >= E.zoneLow && y <= E.zoneHigh; }
     function nearZone(x, y) { return Math.abs(x) <= 0.38 && y >= 0.29 && y <= 1.21; }
+    function aimSd(pit) {
+      var fat = Math.max(0, pit.pc - E.fatigueFrom) / 100;
+      return 0.03 + Math.max(0, 100 - pit.control) * 0.0021 + fat * 0.05;
+    }
+    function timingWindow(c, S) { return BAL.win * (0.10 + c * 0.0012) * Math.max(0.2, 1.1 - S * 0.002); }
 
+    // 구종 고르기: 포심 가중치 firstShare, 구종 능력(lv)이 높을수록 자주, 2스트라이크면 변화구를 조금 더
+    function selectPitch(rng, pit, strikes) {
+      var w = pit.pitches.map(function (x) {
+        var info = PINFO[x.id], v = (x.id === 'ff' ? num(PT.firstShare, 1.5) : 1) * Math.pow(Math.max(20, num(x.lv, 50)) / 60, 2);
+        if (strikes >= 2 && info.brk) v *= 1.3;
+        return v;
+      });
+      return pit.pitches[rng.weighted(w)];
+    }
+
+    // 조준점(컴퓨터): 볼카운트에 따라 존 안/밖
+    function aiAim(rng, balls, strikes) {
+      var zoneAim = clamp(E.zoneAim + E.zoneAimBall * balls - E.zoneAimStrike * strikes, 0.2, 0.95);
+      if (rng.chance(zoneAim)) return { x: (rng.next() * 2 - 1) * E.zoneX * 0.85, y: E.zoneLow + rng.next() * (E.zoneHigh - E.zoneLow) };
+      var side = rng.chance(0.5) ? 1 : -1;
+      return { x: side * (E.zoneX + rng.next() * 0.16), y: 0.3 + rng.next() * 0.95 };
+    }
+
+    // 실제 공: 조준점 + 제구 흩어짐, 구종 구속·변화구 여부·구위 보정
+    function throwPitch(rng, pit, pick, aim) {
+      pit.pc++;
+      var fat = Math.max(0, pit.pc - E.fatigueFrom) / 100, sd = aimSd(pit), info = PINFO[pick.id];
+      var x = aim.x + gauss(rng) * sd, y = aim.y + gauss(rng) * sd;
+      var velo = Math.round(pit.velo + num(info.dv, 0) - fat * 3);
+      var S = clamp(pit.stuff + (num(pick.lv, 60) - 60) * num(PT.stuffPerLv, 0), 1, 120);
+      if (pit.me) { var l = pit.log[pick.id] || (pit.log[pick.id] = { n: 0, v: 0 }); l.n++; l.v += velo; }
+      return { id: pick.id, label: info.label, x: x, y: y, ax: aim.x, ay: aim.y, velo: velo, brk: !!info.brk, S: S, zone: inZone(x, y), near: nearZone(x, y), D: 17.2 / (velo / 3.6) };
+    }
+
+    // 컴퓨터 타자의 스윙 여부
+    function aiSwings(rng, bat, p, balls, strikes) {
+      var three = balls >= 3 && strikes < 2;
+      var ps = p.zone ? (0.8 + 0.08 * strikes - (three ? 0.22 : 0) - (balls === 0 && strikes === 0 ? 0.05 : 0))
+        : p.near ? (0.34 + 0.16 * strikes - clamp(bat.contact, 1, 120) * 0.001) : 0.08;
+      return rng.chance(clamp(ps, 0, 0.97));
+    }
+    // 컴퓨터 타자의 타이밍 오차(초, +는 늦음)
+    function aiTiming(rng, bat, p) {
+      var c = clamp(bat.contact, 1, 120), w = timingWindow(c, p.S);
+      return gauss(rng) * w * (E.aiSd + (p.S - c) * E.aiSdK) * (1 + (p.velo - 140) * 0.006);
+    }
+
+    // 스윙 결과: dt(초). 반환 { kind: 'inplay'|'foul'|'whiff', res, how, type, q }
+    function swingAt(rng, bat, p, dt) {
+      var c = clamp(bat.contact, 1, 120), w = timingWindow(c, p.S), ad = Math.abs(dt), wF = w * BAL.wF;
+      if (dt <= 0.2 && ad < w && (p.zone || (p.near && rng.chance(0.7)))) {
+        var q = 1 - ad / w;
+        if (!p.zone) q *= 0.7;
+        if (rng.chance(0.05 - q * 0.08)) return { kind: 'foul', q: q };
+        var K = Object.assign({}, BAL, { pv: p.velo, carry: 1, spK: (bat.speed - 55) / 45, ifQ: {}, gcCF: 0, gcLF: 0, gcRF: 0 });
+        var h = real.bipJudge(q, num(bat.power, 40) / 100, c / 100, p.S / 100, K, function () { return rng.next(); }, function () { return gauss(rng); });
+        return { kind: 'inplay', res: h.res, how: h.how, type: h.type, q: q };
+      }
+      if (dt <= 0.2 && ad < wF && p.near) {
+        var x = (ad - w) / (wF - w);
+        var pf = clamp(BAL.fcB - BAL.fcX * x + (c - 60) * BAL.fcC - (p.S - 60) * BAL.fcS - (p.brk ? BAL.fcBrk : 0), 0.05, 0.95);
+        if (rng.chance(pf)) return { kind: 'foul' };
+      }
+      return { kind: 'whiff' };
+    }
+
+    // 한 타석(컴퓨터끼리). 직접 플레이는 live()가 같은 함수를 공 하나씩 부른다.
     function plateAppearance(rng, bat, pit) {
       var balls = 0, strikes = 0;
-      var c = clamp(bat.contact, 1, 120), S = clamp(pit.stuff, 1, 120);
-      var K = Object.assign({}, BAL, { pv: pit.velo, carry: 1, spK: (bat.speed - 55) / 45, ifQ: {}, gcCF: 0, gcLF: 0, gcRF: 0 });
       var hbpP = E.hbpBase + Math.max(0, 70 - pit.control) * E.hbpPerCtl;
       if (rng.chance(hbpP)) { pit.pc += 1 + rng.int(0, 3); return { res: 'HBP' }; }
       for (var n = 0; n < 20; n++) {
-        pit.pc++;
-        var fat = Math.max(0, pit.pc - E.fatigueFrom) / 100;
-        var zoneAim = clamp(E.zoneAim + E.zoneAimBall * balls - E.zoneAimStrike * strikes, 0.2, 0.95);
-        var ax, ay;
-        if (rng.chance(zoneAim)) { ax = (rng.next() * 2 - 1) * E.zoneX * 0.85; ay = E.zoneLow + rng.next() * (E.zoneHigh - E.zoneLow); }
-        else {
-          var side = rng.chance(0.5) ? 1 : -1;
-          ax = side * (E.zoneX + rng.next() * 0.16); ay = 0.3 + rng.next() * 0.95;
-        }
-        var sd = 0.03 + Math.max(0, 100 - pit.control) * 0.0021 + fat * 0.05;
-        var tx = ax + gauss(rng) * sd, ty = ay + gauss(rng) * sd;
-        var zone = inZone(tx, ty), near = nearZone(tx, ty);
-        var breaking = rng.chance(E.breakingShare);
-        var velo = breaking ? pit.velo - 12 : pit.velo - fat * 3;
-        var three = balls >= 3 && strikes < 2;
-        var ps = zone ? (0.8 + 0.08 * strikes - (three ? 0.22 : 0) - (balls === 0 && strikes === 0 ? 0.05 : 0))
-          : near ? (0.34 + 0.16 * strikes - c * 0.001) : 0.08;
-        if (!rng.chance(clamp(ps, 0, 0.97))) {
-          if (zone) { strikes++; if (strikes >= 3) return { res: 'K', looking: true }; }
+        var p = throwPitch(rng, pit, selectPitch(rng, pit, strikes), aiAim(rng, balls, strikes));
+        if (!aiSwings(rng, bat, p, balls, strikes)) {
+          if (p.zone) { strikes++; if (strikes >= 3) return { res: 'K', looking: true }; }
           else { balls++; if (balls >= 4) return { res: 'BB' }; }
           continue;
         }
-        var w = BAL.win * (0.10 + c * 0.0012) * Math.max(0.2, 1.1 - S * 0.002);
-        var sdT = w * (E.aiSd + (S - c) * E.aiSdK) * (1 + (velo - 140) * 0.006);
-        var dt = gauss(rng) * sdT, ad = Math.abs(dt), wF = w * BAL.wF;
-        if (dt <= 0.2 && ad < w && (zone || (near && rng.chance(0.7)))) {
-          var q = 1 - ad / w;
-          if (!zone) q *= 0.7;
-          if (rng.chance(0.05 - q * 0.08)) { if (strikes < 2) strikes++; continue; }
-          var h = real.bipJudge(q, num(bat.power, 40) / 100, c / 100, S / 100, K, function () { return rng.next(); }, function () { return gauss(rng); });
-          return { res: h.res, how: h.how, type: h.type };
-        }
-        if (dt <= 0.2 && ad < wF && near) {
-          var x = (ad - w) / (wF - w);
-          var pf = clamp(BAL.fcB - BAL.fcX * x + (c - 60) * BAL.fcC - (S - 60) * BAL.fcS - (breaking ? BAL.fcBrk : 0), 0.05, 0.95);
-          if (rng.chance(pf)) { if (strikes < 2) strikes++; continue; }
-        }
+        var r = swingAt(rng, bat, p, aiTiming(rng, bat, p));
+        if (r.kind === 'inplay') return { res: r.res, how: r.how, type: r.type };
+        if (r.kind === 'foul') { if (strikes < 2) strikes++; continue; }
         strikes++;
         if (strikes >= 3) return { res: 'K' };
       }
@@ -167,11 +236,16 @@
 
     // ---- 기록 ----
     var season = null;
-    function newSeason() {
-      season = { env: { bat: emptyBat(), pit: emptyPit() }, meBat: emptyBat(), mePit: emptyPit() };
-    }
+    function emptyPart(team) { return { team: team || null, bat: emptyBat(), pit: emptyPit(), pitches: {} }; }
+    function newSeason() { season = { env: { bat: emptyBat(), pit: emptyPit() }, parts: [], post: emptyPart(null) }; }
     newSeason();
+    function partFor(team) {
+      var last = season.parts[season.parts.length - 1];
+      if (!last || last.team !== team) { last = emptyPart(team); season.parts.push(last); }
+      return last;
+    }
 
+    function isHit(res) { return res === '1B' || res === '2B' || res === '3B' || res === 'HR'; }
     function recBat(line, ev, adv) {
       line.pa++;
       if (ev.res === 'BB') line.bb++;
@@ -180,7 +254,7 @@
       else {
         line.ab++;
         if (ev.res === 'K') line.so++;
-        if (ev.res === '1B' || ev.res === '2B' || ev.res === '3B' || ev.res === 'HR') line.h++;
+        if (isHit(ev.res)) line.h++;
         if (ev.res === '2B') line.d2++;
         if (ev.res === '3B') line.d3++;
         if (ev.res === 'HR') line.hr++;
@@ -189,12 +263,59 @@
       line.rbi += adv.dp ? 0 : adv.runs.length;
     }
     function recPit(line, ev, adv) {
+      line.tbf++;
       line.outs += adv.outs; line.r += adv.runs.length; line.er += adv.runs.length;
       if (ev.res === 'K') line.so++;
       if (ev.res === 'BB') line.bb++;
       if (ev.res === 'HBP') line.hbp++;
-      if (ev.res === '1B' || ev.res === '2B' || ev.res === '3B' || ev.res === 'HR') line.h++;
+      if (isHit(ev.res)) line.h++;
       if (ev.res === 'HR') line.hr++;
+    }
+
+    // ---- 내 선수 불펜 등판 ----
+    function inRange(v, r) { return Array.isArray(r) && v >= r[0] && v <= r[1]; }
+    function reliefReady(g, def, side) {
+      var mr = def.meRelief;
+      if (!mr || mr.used || def.pitcher.me) return false;
+      var spec = mr.spec, lead = g.score[side] - g.score[1 - side];
+      if (spec.afterShelled && def.pitcher === def.starter && def.starterRuns >= E.starterHook && g.inning <= 6) return true;
+      return inRange(g.inning, spec.inn) && inRange(lead, spec.lead);
+    }
+    function bringIn(g, def, side, p) {
+      def.pitcher = p; p.pc = 0; p.outs = 0;
+      def.used.push(p);
+      if (p.me && def.meRelief) { def.meRelief.used = true; g.meIn = { side: side, lead: g.score[side] - g.score[1 - side], blown: false }; }
+    }
+    function nextPen(def) {
+      while (def.pen.length) { var p = def.pen.shift(); if (!p.me) return p; }
+      return null;
+    }
+    function maybeChangePitcher(rng, g, def, defSide, st, opts) {
+      if (opts.noChange) return;
+      var p = def.pitcher;
+      // 내 선수 불펜 등판: 이닝 시작(아웃 0, 주자 없음)에 보직 조건이 맞으면
+      if (g.score && st.outs === 0 && !st.bases[0] && !st.bases[1] && !st.bases[2] && reliefReady(g, def, defSide)) {
+        bringIn(g, def, defSide, def.meRelief.pit); return;
+      }
+      if (p.me && p.limit) {
+        if (p.outs >= p.limit.outs || p.pc >= p.limit.pc) { var n = nextPen(def); if (n) bringIn(g, def, defSide, n); }
+        return;
+      }
+      if (p === def.starter) {
+        var tired = p.pc >= E.starterPitches + (p.me ? E.mePitchBonus : 0);
+        var shelled = def.starterRuns >= E.starterHook;
+        if (tired || shelled) { var nx = nextPen(def); if (nx) bringIn(g, def, defSide, nx); }
+      } else if (p.pc >= E.relieverPitches) { var nr = nextPen(def); if (nr) bringIn(g, def, defSide, nr); }
+    }
+
+    // 승·패 후보: 리드가 바뀌는 순간 앞선 팀의 현재 투수가 승 후보, 상대 투수가 패 후보
+    function leader(g) { return g.score[0] > g.score[1] ? 0 : g.score[1] > g.score[0] ? 1 : -1; }
+    function checkLead(g, before, offSide) {
+      var now = leader(g);
+      if (now === before) return;
+      if (now === offSide) { g.winCand[offSide] = g.teams[offSide].pitcher; g.lossCand[1 - offSide] = g.teams[1 - offSide].pitcher; }
+      var mi = g.meIn;
+      if (mi && mi.side === 1 - offSide && g.teams[1 - offSide].pitcher.me && mi.lead > 0 && g.score[mi.side] <= g.score[offSide]) mi.blown = true;
     }
 
     // ---- 한 이닝 절반 ----
@@ -205,14 +326,15 @@
       var runs = 0, guard = 0, events = [];
       while (st.outs < 3 && guard++ < 40) {
         if (opts.walkoffNeed != null && runs >= opts.walkoffNeed) break;
-        maybeChangePitcher(rng, g, def, opts);
+        maybeChangePitcher(rng, g, def, 1 - side, st, opts);
         var pit = def.pitcher, bat = off.lineup[off.idx % off.lineup.length];
         off.idx++;
-        stealTry(rng, st, off, def, g);
+        stealTry(rng, st, def, g);
         if (st.outs >= 3) break;
+        var before = g.score ? leader(g) : 0;
         var ev = plateAppearance(rng, bat, pit);
         var adv = advance(rng, st, ev, bat);
-        st.outs += adv.outs;
+        st.outs += adv.outs; pit.outs += adv.outs;
         runs += adv.runs.length;
         events.push({ res: ev.res, dp: adv.dp, runs: adv.runs.length });
         var bl = g.lines[bat.id] || (g.lines[bat.id] = emptyBat());
@@ -222,78 +344,109 @@
         recPit(pl, ev, adv);
         def.allowed += adv.runs.length;
         if (pit === def.starter) def.starterRuns += adv.runs.length;
+        if (g.score) { g.score[side] += adv.runs.length; checkLead(g, before, side); }
       }
       return { runs: runs, events: events, outs: st.outs };
     }
 
-    function stealTry(rng, st, off, def, g) {
+    function stealTry(rng, st, def, g) {
       var B = st.bases, r = B[0];
       if (!r || B[1] || st.outs >= 2 || r.speed < E.steal.minSpeed) return;
       if (!rng.chance((r.speed - E.steal.minSpeed) * E.steal.tryPer)) return;
       var rl = g.lines[r.id] || (g.lines[r.id] = emptyBat());
       if (rng.chance(clamp(E.steal.base + (r.speed - E.steal.minSpeed) * E.steal.per, 0.3, 0.95))) { rl.sb++; B[1] = r; B[0] = null; }
-      else { rl.cs++; B[0] = null; st.outs++; var pl = g.plines[def.pitcher.id] || (g.plines[def.pitcher.id] = emptyPit()); pl.outs++; }
-    }
-
-    function maybeChangePitcher(rng, g, def, opts) {
-      if (opts.noChange) return;
-      var p = def.pitcher;
-      if (p === def.starter) {
-        var tired = p.pc >= E.starterPitches + (p.me ? E.mePitchBonus : 0);
-        var shelled = def.starterRuns >= E.starterHook;
-        if ((tired || shelled) && def.pen.length) { def.pitcher = def.pen.shift(); def.pitcher.pc = 0; }
-      } else if (p.pc >= E.relieverPitches && def.pen.length) { def.pitcher = def.pen.shift(); def.pitcher.pc = 0; }
+      else {
+        rl.cs++; B[0] = null; st.outs++; def.pitcher.outs++;
+        var pl = g.plines[def.pitcher.id] || (g.plines[def.pitcher.id] = emptyPit()); pl.outs++;
+      }
     }
 
     // ---- 팀 구성 (내 선수 넣기) ----
+    // 오늘 내 선수가 하는 일: bat(타석), start(선발), relief(불펜 대기 보직)
+    function todayJob(ctx) {
+      var pl = ctx.player, role = pl.role, gameNo = num(ctx.gameNo, 0), job = { bat: false, start: false, relief: null, spec: null };
+      if (role === 'B' || role === 'TW') job.bat = true;
+      if (role === 'TW') { job.start = gameNo % num(tuning.twoWay && tuning.twoWay.startEvery, 6) === 0; return job; }
+      if (role !== 'P') return job;
+      var spec = (E.roles && E.roles[pl.prole]) || (E.roles && E.roles.SP) || { start: true, every: 5 };
+      if (spec.start && gameNo % Math.max(1, ctx.post ? spec.every - 1 : spec.every) === 0) { job.start = true; job.spec = spec; return job; }
+      if (spec.inn && num(ctx.rest, 0) < num(E.maxStraight, 3)) job.relief = spec;
+      return job;
+    }
+    function today(ctx) { return ctx && ctx.player && ctx.playing ? todayJob(ctx) : null; }
+
     function teamFor(id, ctx, gameNo) {
       var s = staff[id], meHere = ctx && ctx.player && ctx.playerTeam === id && ctx.playing;
-      var role = meHere ? ctx.player.role : null, mine = meHere ? (ctx.playerStats || ctx.player.stats || {}) : null;
+      var mine = meHere ? (ctx.playerStats || ctx.player.stats || {}) : null, job = meHere ? todayJob(ctx) : {};
       var lineup = s.bats.map(function (p) { return batterOf(p); });
-      if (role === 'B') {
+      if (job.bat) {
         lineup.sort(function (a, b) { return batVal(b) - batVal(a); });
         lineup.pop();
-        var me = batterOf({ id: 'me', contact: mine.contact, power: mine.power, speed: mine.speed }, true);
+        var me = meBatter(mine);
         var at = 0; while (at < lineup.length && batVal(lineup[at]) > batVal(me)) at++;
         lineup.splice(Math.min(at, E.lineup - 1), 0, me);
       }
-      var rot = s.sp[(gameNo || 0) % s.sp.length];
-      var starter = role === 'P' ? pitcherOf({ id: 'me', control: mine.control, stuff: mine.stuff, velo: mine.velo }, true) : pitcherOf(rot);
-      var pen = s.rp.map(function (p) { return pitcherOf(p); });
-      return { id: id, lineup: lineup, idx: 0, starter: starter, pitcher: starter, pen: pen, allowed: 0, starterRuns: 0 };
+      var starter = job.start ? mePitcher(mine, ctx.player) : pitcherOf(s.sp[(gameNo || 0) % s.sp.length]);
+      if (job.start && job.spec && job.spec.outs) starter.limit = { outs: job.spec.outs, pc: job.spec.pc || 99 };
+      var t = { id: id, lineup: lineup, idx: 0, starter: starter, pitcher: starter, pen: s.rp.map(function (p) { return pitcherOf(p); }), allowed: 0, starterRuns: 0, used: [starter], meRelief: null };
+      if (job.relief) {
+        var mp = mePitcher(mine, ctx.player);
+        mp.limit = { outs: job.relief.outs || 3, pc: job.relief.pc || 35 };
+        t.meRelief = { pit: mp, spec: job.relief, used: false };
+      }
+      return t;
     }
 
     // ---- 한 경기 ----
     function playGame(rng, home, away, ctx) {
       real.enginePark(parkById[home]);
       var gameNo = num(ctx && ctx.gameNo, 0);
-      var g = { teams: [teamFor(away, ctx, gameNo), teamFor(home, ctx, gameNo + 2)], lines: Object.create(null), plines: Object.create(null) };
-      var score = [0, 0], inning = 1, maxInn = E.innings + E.extraInnings;
+      var g = {
+        teams: [teamFor(away, ctx, gameNo), teamFor(home, ctx, gameNo + 2)], lines: Object.create(null), plines: Object.create(null),
+        score: [0, 0], inning: 1, winCand: [null, null], lossCand: [null, null], meIn: null
+      };
+      g.winCand = [g.teams[0].starter, g.teams[1].starter];
+      var maxInn = E.innings + E.extraInnings, inning = 1;
       for (; inning <= maxInn; inning++) {
-        score[0] += halfInning(rng, g, 0).runs;
-        if (inning >= E.innings && score[1] > score[0]) break;
-        var need = inning >= E.innings ? score[0] - score[1] + 1 : null;
-        score[1] += halfInning(rng, g, 1, { walkoffNeed: need }).runs;
-        if (inning >= E.innings && score[0] !== score[1]) break;
+        g.inning = inning;
+        halfInning(rng, g, 0);
+        if (inning >= E.innings && g.score[1] > g.score[0]) break;
+        var need = inning >= E.innings ? g.score[0] - g.score[1] + 1 : null;
+        halfInning(rng, g, 1, { walkoffNeed: need });
+        if (inning >= E.innings && g.score[0] !== g.score[1]) break;
       }
-      var res = { hs: score[1], as: score[0], innings: Math.min(inning, maxInn) };
-      if (ctx && ctx.post) return res; // 가을야구 경기는 정규시즌 기록에 넣지 않는다
-      // 리그 환경 누적(두 팀 모두 같은 엔진으로 뛴 경기)
-      Object.keys(g.lines).forEach(function (k) { addInto(season.env.bat, g.lines[k]); });
-      Object.keys(g.plines).forEach(function (k) { addInto(season.env.pit, g.plines[k]); });
-      // 내 선수 기록
-      if (ctx && ctx.playing) {
-        if (g.lines.me) { var bl = g.lines.me; bl.g = 1; addInto(season.meBat, bl); res.me = bl; }
-        if (g.plines.me) {
-          var pl = g.plines.me, mySide = ctx.playerTeam === home ? 1 : 0, myTeam = g.teams[mySide];
-          pl.g = 1; pl.gs = 1;
-          var won = score[mySide] > score[1 - mySide], lost = score[mySide] < score[1 - mySide];
-          var qual = pl.outs >= E.winOuts;
-          if (won && qual) pl.w = 1;
-          else if (lost && myTeam.starterRuns > score[mySide]) pl.l = 1;
-          pl.pc = myTeam.starter.pc;
-          addInto(season.mePit, pl); res.me = pl;
+      var score = g.score, res = { hs: score[1], as: score[0], innings: Math.min(inning, maxInn) };
+      if (!(ctx && ctx.post)) {
+        // 리그 환경 누적(두 팀 모두 같은 엔진으로 뛴 정규시즌 경기)
+        Object.keys(g.lines).forEach(function (k) { addInto(season.env.bat, g.lines[k]); });
+        Object.keys(g.plines).forEach(function (k) { addInto(season.env.pit, g.plines[k]); });
+      }
+      if (!(ctx && ctx.playing && ctx.playerTeam)) return res;
+      var mySide = ctx.playerTeam === home ? 1 : 0, myTeam = g.teams[mySide];
+      var won = score[mySide] > score[1 - mySide], lost = score[mySide] < score[1 - mySide];
+      var dst = ctx.post ? season.post : partFor(ctx.playerTeam);
+      res.me = { pitched: false };
+      if (g.lines.me) { var bl = g.lines.me; bl.g = 1; addInto(dst.bat, bl); res.me.bat = bl; }
+      if (g.plines.me) {
+        var pl = g.plines.me, mp = myTeam.used.filter(function (p) { return p.me; })[0];
+        pl.g = 1; res.me.pitched = true;
+        if (myTeam.starter.me) { pl.gs = 1; if (myTeam.used.length === 1) { pl.cg = 1; if (score[1 - mySide] === 0) pl.sho = 1; } }
+        // 승: 마지막으로 앞서기 시작한 순간 투수(선발이 아웃 15개를 못 채웠으면 다음 투수), 패: 그때 상대 쪽 투수
+        var wc = g.winCand[mySide];
+        if (won && wc && wc === myTeam.starter && wc.outs < E.winOuts) wc = myTeam.used[1] || null;
+        if (won && wc && wc.me) pl.w = 1;
+        if (lost && g.lossCand[mySide] && g.lossCand[mySide].me) pl.l = 1;
+        if (g.meIn) {
+          var lead0 = g.meIn.lead, finished = myTeam.pitcher.me, save = lead0 >= 1 && lead0 <= 3;
+          if (save) pl.svo = 1;
+          if (save && g.meIn.blown) pl.bs = 1;
+          else if (save && finished && won) pl.sv = 1;
+          else if (save && !finished && mp.outs >= 1) pl.hld = 1;
         }
+        pl.pc = mp ? mp.pc : 0;
+        addInto(dst.pit, pl);
+        if (mp) addPitches(dst.pitches, mp.log);
+        res.me.pit = pl;
       }
       return res;
     }
@@ -305,52 +458,141 @@
       return playGame(ctx.rng, home, away, ctx);
     }
 
-    // ---- 이벤트 상황 하나 ----
+    // ---- 이벤트 상황 ----
     function opponentOf(ctx) {
       var ids = Object.keys(staff).filter(function (id) { return id !== ctx.playerTeam; });
       return ids[ctx.rng.int(0, ids.length - 1)];
     }
-    function playMoment(ctx) {
-      var rng = ctx.rng, ev = ctx.event || {}, m = ev.moment || {}, me = ctx.playerStats || (ctx.player && ctx.player.stats) || {};
-      var opp = opponentOf(ctx), park = ctx.playerTeam && parkById[ctx.playerTeam];
-      real.enginePark(park);
+    function momentSide(ctx) {
+      var role = ctx.player && ctx.player.role, m = (ctx.event && ctx.event.moment) || {};
+      if (role === 'TW') return m.side === 'P' || m.side === 'B' ? m.side : (m.type === 'relief' || m.type === 'save' || m.type === 'strikeout' ? 'P' : 'B');
+      return role === 'P' ? 'P' : 'B';
+    }
+    // 상황 준비: 직접 플레이와 자동 플레이가 같은 출발점을 쓴다
+    function setupMoment(ctx) {
+      var rng = ctx.rng, m = (ctx.event && ctx.event.moment) || {}, me = ctx.playerStats || (ctx.player && ctx.player.stats) || {};
+      var opp = opponentOf(ctx);
+      real.enginePark(ctx.playerTeam ? parkById[ctx.playerTeam] : null);
+      var scale = ctx.hs ? num(tuning.hs && tuning.hs.oppScale, 0.8) : 1;
       var outs = Array.isArray(m.outs) ? rng.int(m.outs[0], m.outs[1]) : num(m.outs, 0);
       var dummy = function (sp) { return batterOf({ id: 'r', contact: 50, power: 50, speed: sp }); };
-      var loaded = m.bases === 'loaded';
-      if (ctx.player && ctx.player.role === 'B') {
-        var oppPit = pitcherOf(staff[opp].rp[rng.int(0, staff[opp].rp.length - 1)]);
-        var bat = batterOf({ id: 'me', contact: me.contact, power: me.power, speed: me.speed }, true);
-        var bases = loaded ? [dummy(50), dummy(50), dummy(50)] : (m.type === 'pinch_hit' ? [null, rng.chance(0.5) ? dummy(55) : null, null] : [null, null, null]);
-        if (m.type === 'pinch_hit' && !bases[1]) bases[0] = dummy(50);
-        var st = { outs: outs, bases: bases };
-        var r = plateAppearance(rng, bat, oppPit);
-        var adv = advance(rng, st, r, bat);
-        if (r.res === 'HR') return 'hr';
-        if (r.res === '1B' || r.res === '2B' || r.res === '3B') return 'hit';
-        if (r.res === 'BB' || r.res === 'HBP') return 'walk';
-        if (adv.dp) return 'gidp';
-        return 'out';
+      var loaded = m.bases === 'loaded', side = momentSide(ctx);
+      var bases = loaded ? [dummy(50), dummy(50), dummy(50)] : m.bases === 'second' ? [null, dummy(55), null] : [null, null, null];
+      var o = { m: m, side: side, loaded: loaded, opp: opp, lead: Math.max(1, num(m.scoreDiff, 1)) };
+      if (side === 'B') {
+        var rp = staff[opp].rp;
+        o.pit = pitcherOf(rp[rng.int(0, rp.length - 1)]);
+        o.pit.control *= scale; o.pit.stuff *= scale;
+        o.bat = meBatter(me);
+        if (m.type === 'pinch_hit' && !loaded) { bases = [null, rng.chance(0.5) ? dummy(55) : null, null]; if (!bases[1]) bases[0] = dummy(50); }
+      } else {
+        o.lineup = staff[opp].bats.map(function (p) { var b = batterOf(p); b.contact *= scale; b.power *= scale; return b; });
+        o.idx = rng.int(0, 8);
+        o.pit = mePitcher(me, ctx.player);
       }
-      // 투수: 그 이닝을 끝까지 막는다
-      var off = staff[opp], g = {
-        teams: [
-          { lineup: off.bats.map(function (p) { return batterOf(p); }), idx: rng.int(0, 8), allowed: 0, starterRuns: 0 },
-          { pitcher: pitcherOf({ id: 'me', control: me.control, stuff: me.stuff, velo: me.velo }, true), pen: [], allowed: 0, starterRuns: 0 }
-        ],
-        lines: Object.create(null), plines: Object.create(null)
+      o.st = { outs: outs, bases: bases };
+      return o;
+    }
+    function batOutcome(r, adv) {
+      if (r.res === 'HR') return 'hr';
+      if (isHit(r.res)) return 'hit';
+      if (r.res === 'BB' || r.res === 'HBP') return 'walk';
+      if (adv && adv.dp) return 'gidp';
+      return 'out';
+    }
+    // 만루 구원·한 이닝 막기는 실점 수로, 리드 지키기(마무리)는 리드를 넘겼는지로 결과 키를 정한다
+    function untilLead(o) { return !(o.m.type === 'relief' && o.loaded) && o.m.type !== 'inning'; }
+    function pitOutcome(o, runs, slam) {
+      if (!untilLead(o)) {
+        if (o.loaded && slam) return 'grand_slam';
+        return runs === 0 ? 'escape' : runs === 1 ? 'one_run' : 'run';
+      }
+      return runs >= o.lead ? 'blown' : 'save';
+    }
+    function playMoment(ctx) {
+      var rng = ctx.rng, o = setupMoment(ctx);
+      if (o.side === 'B') {
+        var r = plateAppearance(rng, o.bat, o.pit);
+        return batOutcome(r, advance(rng, o.st, r, o.bat));
+      }
+      var g = {
+        teams: [{ lineup: o.lineup, idx: o.idx }, { pitcher: o.pit, pen: [], starter: null, used: [o.pit], allowed: 0, starterRuns: 0 }],
+        lines: Object.create(null), plines: Object.create(null), score: null
       };
-      g.teams[1].starter = null;
-      var startBases = loaded ? [dummy(50), dummy(50), dummy(50)] : [null, null, null];
-      var half = halfInning(rng, g, 0, { outs: outs, bases: startBases, noChange: true });
-      var runs = half.runs, slam = half.events.some(function (e) { return e.res === 'HR' && e.runs === 4; });
-      if (m.type === 'relief' && loaded) {
-        if (slam) return 'grand_slam';
-        if (runs === 0) return 'escape';
-        if (runs === 1) return 'one_run';
-        return 'run';
+      var half = halfInning(rng, g, 0, { outs: o.st.outs, bases: o.st.bases, noChange: true });
+      var slam = half.events.some(function (e) { return e.res === 'HR' && e.runs === 4; });
+      return pitOutcome(o, half.runs, slam);
+    }
+
+    // 직접 플레이 진행 객체.
+    //  타자: next()로 컴퓨터 투수의 공을 받고 swing(dt초, +는 늦음) 또는 take().
+    //  투수: pitch(구종 id, {x, y} 조준점)를 부르면 컴퓨터 타자가 대응한다.
+    //  끝나면 done=true, outcome에 이벤트 결과 키. auto()는 남은 부분을 자동으로 끝낸다(화면 없을 때·건너뛰기).
+    function live(ctx) {
+      var rng = ctx.rng, o = setupMoment(ctx), cur = null;
+      var S = { side: o.side, balls: 0, strikes: 0, outs: o.st.outs, runs: 0, slam: false, done: false, outcome: null, last: null, log: [], lead: o.lead, type: o.m.type || null };
+      S.bases = function () { return o.st.bases.map(function (b) { return !!b; }); };
+      S.pitches = o.pit.pitches.map(function (x) { return { id: x.id, label: PINFO[x.id].label, dv: num(PINFO[x.id].dv, 0), brk: !!PINFO[x.id].brk }; });
+      S.velo = o.pit.velo;
+      S.batter = function () { return o.side === 'P' ? o.lineup[o.idx % o.lineup.length] : o.bat; };
+      S.zone = { x: E.zoneX, low: E.zoneLow, high: E.zoneHigh };
+      S.window = function (p) { return timingWindow(clamp(o.bat ? o.bat.contact : 50, 1, 120), p.S); };
+      S.foulWindow = function (p) { return S.window(p) * BAL.wF; };
+      S.aimSd = function () { return aimSd(o.pit); };
+      function finishPA(r) {
+        var adv = advance(rng, o.st, r, S.batter());
+        o.st.outs += adv.outs; S.outs = o.st.outs;
+        S.runs += adv.runs.length;
+        if (r.res === 'HR' && adv.runs.length === 4) S.slam = true;
+        S.log.push({ res: r.res, runs: adv.runs.length, dp: adv.dp });
+        S.balls = 0; S.strikes = 0;
+        if (o.side === 'B') { S.done = true; S.outcome = batOutcome(r, adv); return; }
+        o.idx++;
+        if (o.st.outs >= 3 || (untilLead(o) && S.runs >= o.lead)) { S.done = true; S.outcome = pitOutcome(o, S.runs, S.slam); }
       }
-      var lead = Math.max(1, num(m.scoreDiff, 1));
-      return runs >= lead ? 'blown' : 'save';
+      function counted(kind) {
+        var p = cur; cur = null;
+        if (kind === 'ball') { S.balls++; if (S.balls >= 4) finishPA({ res: 'BB' }); }
+        else if (kind === 'strike' || kind === 'whiff') { S.strikes++; if (S.strikes >= 3) finishPA({ res: 'K' }); }
+        else if (kind === 'foul') { if (S.strikes < 2) S.strikes++; }
+        S.last = { kind: kind, pitch: p, res: S.log.length ? S.log[S.log.length - 1].res : null, pa: S.balls === 0 && S.strikes === 0 };
+        return S.last;
+      }
+      function inplay(r) { var p = cur; cur = null; finishPA({ res: r.res, how: r.how, type: r.type }); S.last = { kind: 'inplay', res: r.res, pitch: p, q: r.q, pa: true }; return S.last; }
+      S.next = function () {
+        if (S.done || o.side !== 'B') return null;
+        cur = throwPitch(rng, o.pit, selectPitch(rng, o.pit, S.strikes), aiAim(rng, S.balls, S.strikes));
+        return cur;
+      };
+      S.take = function () { return cur ? counted(cur.zone ? 'strike' : 'ball') : null; };
+      S.swing = function (dt) {
+        if (!cur) return null;
+        var r = swingAt(rng, o.bat, cur, num(dt, 1));
+        return r.kind === 'inplay' ? inplay(r) : counted(r.kind);
+      };
+      S.pitch = function (pitchId, aim) {
+        if (S.done || o.side !== 'P') return null;
+        var pick = o.pit.pitches.filter(function (x) { return x.id === pitchId; })[0] || o.pit.pitches[0];
+        var a = aim && typeof aim.x === 'number' && typeof aim.y === 'number' && Number.isFinite(aim.x) && Number.isFinite(aim.y)
+          ? { x: clamp(aim.x, -0.6, 0.6), y: clamp(aim.y, 0.1, 1.4) } : aiAim(rng, S.balls, S.strikes);
+        cur = throwPitch(rng, o.pit, pick, a);
+        var bat = S.batter();
+        if (!aiSwings(rng, bat, cur, S.balls, S.strikes)) return counted(cur.zone ? 'strike' : 'ball');
+        var r = swingAt(rng, bat, cur, aiTiming(rng, bat, cur));
+        return r.kind === 'inplay' ? inplay(r) : counted(r.kind);
+      };
+      S.auto = function () {
+        var guard = 0;
+        while (!S.done && guard++ < 300) {
+          if (o.side === 'B') {
+            var p = S.next(); if (!p) break;
+            if (aiSwings(rng, o.bat, p, S.balls, S.strikes)) S.swing(aiTiming(rng, o.bat, p)); else S.take();
+          } else S.pitch(selectPitch(rng, o.pit, S.strikes).id, null);
+        }
+        if (!S.done) { S.done = true; S.outcome = o.side === 'B' ? 'out' : pitOutcome(o, S.runs, S.slam); }
+        return S.outcome;
+      };
+      return S;
     }
 
     // ---- 시즌 성적 (기록실 계산 함수 그대로) ----
@@ -360,17 +602,39 @@
     function upperPit(l) { return { OUT: l.outs, ER: l.er, R: l.r, H: l.h, BB: l.bb, SO: l.so, HR: l.hr, HBP: l.hbp, W: l.w, L: l.l, SV: l.sv, G: l.g, GS: l.gs }; }
     function finite(v, d) { return typeof v === 'number' && Number.isFinite(v) ? Math.round(v * Math.pow(10, d)) / Math.pow(10, d) : null; }
 
-    function seasonLine(role) {
+    // FIP = (13HR + 3(BB+HBP) − 2K) / IP + 상수, 상수 = 리그 ERA − 리그 (13HR + 3(BB+HBP) − 2K) / IP
+    function fipConst(env) {
+      var ip = env.outs / 3;
+      if (!ip) return 3.1;
+      return env.er * 9 / ip - (13 * env.hr + 3 * (env.bb + env.hbp) - 2 * env.so) / ip;
+    }
+    function batAdv(b) {
+      var out = Object.assign({}, b);
+      if (b.pa > 0) { var v = real.bVals(upperBat(b)); out.wrcPlus = finite(v.WRCP, 0); out.war = finite(v.WAR, 2); }
+      return out;
+    }
+    function pitAdv(p, cst) {
+      var o = Object.assign({}, p);
+      if (p.outs > 0) {
+        var pv = real.pVals(upperPit(p)), ip = p.outs / 3;
+        o.eraPlus = finite(pv.ERAP, 0); o.war = finite(pv.WAR, 2);
+        o.fip = finite((13 * p.hr + 3 * (p.bb + p.hbp) - 2 * p.so) / ip + cst, 2);
+      }
+      return o;
+    }
+    function copyPitches(src) { return JSON.parse(JSON.stringify(src || {})); }
+
+    function seasonLine() {
       var env = { bat: { all: upperBat(season.env.bat) }, pit: { all: upperPit(season.env.pit) } };
       real.setLG(real.lgOf(env));
-      if (role === 'B') {
-        var b = season.meBat, out = Object.assign({}, b);
-        if (b.pa > 0) { var v = real.bVals(upperBat(b)); out.wrcPlus = finite(v.WRCP, 0); out.war = finite(v.WAR, 2); }
-        return out;
-      }
-      var p = season.mePit, o = Object.assign({}, p);
-      if (p.outs > 0) { var pv = real.pVals(upperPit(p)); o.eraPlus = finite(pv.ERAP, 0); o.war = finite(pv.WAR, 2); }
-      return o;
+      var cst = fipConst(season.env.pit);
+      var bat = emptyBat(), pit = emptyPit(), pitches = {};
+      season.parts.forEach(function (pt) { addInto(bat, pt.bat); addInto(pit, pt.pit); addPitches(pitches, pt.pitches); });
+      return {
+        bat: batAdv(bat), pit: pitAdv(pit, cst), pitches: pitches, fipConst: finite(cst, 2),
+        post: { bat: batAdv(season.post.bat), pit: pitAdv(season.post.pit, cst), pitches: copyPitches(season.post.pitches) },
+        parts: season.parts.map(function (pt) { return { team: pt.team, bat: batAdv(pt.bat), pit: pitAdv(pt.pit, cst), pitches: copyPitches(pt.pitches) }; })
+      };
     }
 
     function envTotals() { return JSON.parse(JSON.stringify(season.env)); }
@@ -380,18 +644,36 @@
     function pickNums(src, tmpl) {
       var out = {};
       Object.keys(tmpl).forEach(function (k) {
-        var v = src && Object.prototype.hasOwnProperty.call(src, k) ? src[k] : 0;
+        var v = src && typeof src === 'object' && has(src, k) ? src[k] : 0;
         out[k] = typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1e7 ? Math.floor(v) : 0;
       });
       return out;
     }
+    function pickPitches(src) {
+      var out = {};
+      if (!src || typeof src !== 'object' || Array.isArray(src)) return out;
+      Object.keys(src).slice(0, 12).forEach(function (id) {
+        if (PINFO[id] && src[id] && typeof src[id] === 'object') out[id] = pickNums(src[id], { n: 0, v: 0 });
+      });
+      return out;
+    }
+    function pickPart(src, team) {
+      var s = src && typeof src === 'object' ? src : {};
+      return { team: team, bat: pickNums(s.bat, emptyBat()), pit: pickNums(s.pit, emptyPit()), pitches: pickPitches(s.pitches) };
+    }
     function importSeason(obj) {
       var o = obj && typeof obj === 'object' ? obj : {}, env = o.env && typeof o.env === 'object' ? o.env : {};
-      season = { env: { bat: pickNums(env.bat, emptyBat()), pit: pickNums(env.pit, emptyPit()) }, meBat: pickNums(o.meBat, emptyBat()), mePit: pickNums(o.mePit, emptyPit()) };
+      var parts = (Array.isArray(o.parts) ? o.parts.slice(0, 6) : [])
+        .filter(function (p) { return p && typeof p.team === 'string' && has(staff, p.team); })
+        .map(function (p) { return pickPart(p, p.team); });
+      season = { env: { bat: pickNums(env.bat, emptyBat()), pit: pickNums(env.pit, emptyPit()) }, parts: parts, post: pickPart(o.post, null) };
     }
 
-    return { simGame: simGame, playMoment: playMoment, newSeason: newSeason, seasonLine: seasonLine, envTotals: envTotals, exportSeason: exportSeason, importSeason: importSeason, plateAppearance: plateAppearance };
+    return {
+      simGame: simGame, playMoment: playMoment, live: live, today: today, newSeason: newSeason, seasonLine: seasonLine, envTotals: envTotals,
+      exportSeason: exportSeason, importSeason: importSeason, plateAppearance: plateAppearance
+    };
   }
 
-  return { create: create };
+  return { create: create, BAT_KEYS: BAT_KEYS, PIT_KEYS: PIT_KEYS };
 });

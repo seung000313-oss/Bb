@@ -2,8 +2,10 @@
   "version": 1,
   "_note": "선수 키우기 밸런스 상수는 이 파일 한곳에 둔다. (추정) 표시 값은 인계 문서의 추정치이며 4단계 밸런스에서 조정한다.",
   "start": {
-    "age": 19,
-    "teamCount": 10
+    "age": 16,
+    "proAge": 19,
+    "teamCount": 10,
+    "_note": "고1(16세)에 시작해 고3(18세)까지 고교 시즌, 19세에 프로 입단"
   },
   "velo": {
     "min": 138,
@@ -14,7 +16,8 @@
     "midMax": 149,
     "decay": 0.19,
     "cap": 165,
-    "floor": 120
+    "floor": 120,
+    "ageOffset": 2
   },
   "pitcher": {
     "sum": 100,
@@ -25,52 +28,224 @@
     "sum": 150,
     "contactPowerMax": 100,
     "statMin": 20,
-    "statMax": 99
+    "statMax": 99,
+    "speedStartMax": 70
   },
-  "statCap": { "min": 20, "max": 99 },
+  "statCap": {
+    "min": 20,
+    "max": 99
+  },
   "types": {
     "P": [
-      { "id": "control", "label": "제구형" },
-      { "id": "breaking", "label": "변화구형" },
-      { "id": "power", "label": "강속구형" }
+      {
+        "id": "control",
+        "label": "제구형"
+      },
+      {
+        "id": "breaking",
+        "label": "변화구형"
+      },
+      {
+        "id": "power",
+        "label": "강속구형"
+      }
     ],
     "B": [
-      { "id": "contact", "label": "컨택형" },
-      { "id": "slugger", "label": "장타형" },
-      { "id": "speed", "label": "주루형" }
+      {
+        "id": "contact",
+        "label": "컨택형"
+      },
+      {
+        "id": "slugger",
+        "label": "장타형"
+      },
+      {
+        "id": "speed",
+        "label": "주루형"
+      }
     ]
   },
   "recommend": {
-    "P": { "powerVelo": 147, "powerStuffGap": 20, "controlGap": 10 },
-    "B": { "speedMin": 75 }
+    "P": {
+      "powerVelo": 147,
+      "powerStuffGap": 20,
+      "controlGap": 10
+    },
+    "B": {
+      "speedMin": 75
+    }
   },
   "overall": {
-    "P": { "control": 0.5, "stuff": 0.5 },
-    "B": { "contact": 0.5, "power": 0.5, "speed": 0.2 }
+    "_note": "오버롤 상한 99: 모든 능력치 99(구속 160 이상)면 99가 되도록 가중치 합 1",
+    "P": {
+      "control": 0.45,
+      "stuff": 0.45,
+      "veloScore": 0.1
+    },
+    "B": {
+      "contact": 0.42,
+      "power": 0.42,
+      "speed": 0.16
+    },
+    "veloScore": {
+      "lo": 130,
+      "hi": 160,
+      "min": 20,
+      "max": 99
+    },
+    "max": 99
   },
   "growth": {
     "ageCurve": [
-      { "maxAge": 27, "base": 4 },
-      { "maxAge": 32, "base": 0 },
-      { "maxAge": 99, "base": -4 }
+      {
+        "maxAge": 16,
+        "base": 5
+      },
+      {
+        "maxAge": 17,
+        "base": 5
+      },
+      {
+        "maxAge": 18,
+        "base": 4
+      },
+      {
+        "maxAge": 19,
+        "base": 4
+      },
+      {
+        "maxAge": 20,
+        "base": 4
+      },
+      {
+        "maxAge": 21,
+        "base": 3
+      },
+      {
+        "maxAge": 22,
+        "base": 3
+      },
+      {
+        "maxAge": 23,
+        "base": 2
+      },
+      {
+        "maxAge": 24,
+        "base": 2
+      },
+      {
+        "maxAge": 25,
+        "base": 2
+      },
+      {
+        "maxAge": 26,
+        "base": 1
+      },
+      {
+        "maxAge": 27,
+        "base": 1
+      },
+      {
+        "maxAge": 28,
+        "base": 1
+      },
+      {
+        "maxAge": 29,
+        "base": 0
+      },
+      {
+        "maxAge": 30,
+        "base": 0
+      },
+      {
+        "maxAge": 31,
+        "base": -1
+      },
+      {
+        "maxAge": 32,
+        "base": -2
+      },
+      {
+        "maxAge": 33,
+        "base": -2
+      },
+      {
+        "maxAge": 34,
+        "base": -3
+      },
+      {
+        "maxAge": 35,
+        "base": -3
+      },
+      {
+        "maxAge": 36,
+        "base": -4
+      },
+      {
+        "maxAge": 37,
+        "base": -4
+      },
+      {
+        "maxAge": 38,
+        "base": -5
+      },
+      {
+        "maxAge": 99,
+        "base": -6
+      }
     ],
-    "seasonSd": 2,
-    "perfBonusMax": 2,
-    "veloPerPoint": 0.5,
+    "seasonSd": 1.2,
+    "perfBonusMax": 0.8,
+    "veloPerPoint": 0.25,
     "weights": {
       "P": {
-        "power": { "velo": 0.4, "stuff": 0.45, "control": 0.15 },
-        "control": { "control": 0.7, "stuff": 0.2, "velo": 0.1 },
-        "breaking": { "stuff": 0.6, "control": 0.3, "velo": 0.1 }
+        "power": {
+          "velo": 0.4,
+          "stuff": 0.45,
+          "control": 0.15
+        },
+        "control": {
+          "control": 0.7,
+          "stuff": 0.2,
+          "velo": 0.1
+        },
+        "breaking": {
+          "stuff": 0.6,
+          "control": 0.3,
+          "velo": 0.1
+        }
       },
       "B": {
-        "contact": { "contact": 0.6, "power": 0.2, "speed": 0.2 },
-        "slugger": { "power": 0.6, "contact": 0.25, "speed": 0.15 },
-        "speed": { "speed": 0.55, "contact": 0.3, "power": 0.15 }
+        "contact": {
+          "contact": 0.6,
+          "power": 0.2,
+          "speed": 0.2
+        },
+        "slugger": {
+          "power": 0.6,
+          "contact": 0.25,
+          "speed": 0.15
+        },
+        "speed": {
+          "speed": 0.55,
+          "contact": 0.3,
+          "power": 0.15
+        }
       }
     },
-    "declineBias": { "speed": 1.5, "velo": 1.3 },
-    "training": { "chance": 0.08, "maxAge": 32 }
+    "declineBias": {
+      "speed": 1.5,
+      "velo": 1.3
+    },
+    "training": {
+      "chance": 0.08,
+      "maxAge": 32
+    },
+    "_note": "성장곡선(추정): 나이별 오버롤 변화 점수. 16~20세 빠른 상승, 23~28세 완만, 29~30세 정점 유지, 31세부터 하락. 상승분은 잠재력(potential 0.55~1.15)을 곱하고, 하락분은 잠재력이 높을수록 덜 떨어진다. 점수는 오버롤 점수 단위이며 유형 가중치로 능력치에 나눈다. 모양만 '벤치에서 발롱까지'류 축구 커리어 게임의 빠른 성장·정점·하락을 참고(공개 수치 자료 없음).",
+    "declineKeep": {
+      "base": 1.3,
+      "perPotential": 0.5
+    }
   },
   "league": {
     "games": 144,
@@ -96,11 +271,28 @@
     "max": 0.98
   },
   "events": {
-    "regular": { "min": 5, "max": 10 },
-    "post": { "min": 1, "max": 5 },
-    "status": { "min": 0, "max": 100 },
-    "statusInit": { "fame": 10, "clubTrust": 50, "managerTrust": 50, "opinion": 50 },
-    "chanceMod": { "min": -20, "max": 20 }
+    "regular": {
+      "min": 5,
+      "max": 10
+    },
+    "post": {
+      "min": 1,
+      "max": 5
+    },
+    "status": {
+      "min": 0,
+      "max": 100
+    },
+    "statusInit": {
+      "fame": 10,
+      "clubTrust": 50,
+      "managerTrust": 50,
+      "opinion": 50
+    },
+    "chanceMod": {
+      "min": -20,
+      "max": 20
+    }
   },
   "skills": {
     "minOverall": 75,
@@ -129,17 +321,61 @@
       "minWeight": 0.5,
       "defaultWeight": 1,
       "outcomes": {
-        "hr": { "base": 4, "stat": "power", "per": 0.15 },
-        "hit": { "base": 22, "stat": "contact", "per": 0.3 },
-        "walk": { "base": 9, "stat": "contact", "per": 0.05 },
-        "out": { "base": 57, "stat": "contact", "per": -0.3 },
-        "gidp": { "base": 8, "stat": "speed", "per": -0.1 },
-        "escape": { "base": 45, "stat": "stuff", "per": 0.4 },
-        "one_run": { "base": 25, "stat": "control", "per": 0 },
-        "run": { "base": 22, "stat": "control", "per": -0.3 },
-        "grand_slam": { "base": 4, "stat": "stuff", "per": -0.08 },
-        "save": { "base": 75, "stat": "stuff", "per": 0.4 },
-        "blown": { "base": 25, "stat": "stuff", "per": -0.4 }
+        "hr": {
+          "base": 4,
+          "stat": "power",
+          "per": 0.15
+        },
+        "hit": {
+          "base": 22,
+          "stat": "contact",
+          "per": 0.3
+        },
+        "walk": {
+          "base": 9,
+          "stat": "contact",
+          "per": 0.05
+        },
+        "out": {
+          "base": 57,
+          "stat": "contact",
+          "per": -0.3
+        },
+        "gidp": {
+          "base": 8,
+          "stat": "speed",
+          "per": -0.1
+        },
+        "escape": {
+          "base": 45,
+          "stat": "stuff",
+          "per": 0.4
+        },
+        "one_run": {
+          "base": 25,
+          "stat": "control",
+          "per": 0
+        },
+        "run": {
+          "base": 22,
+          "stat": "control",
+          "per": -0.3
+        },
+        "grand_slam": {
+          "base": 4,
+          "stat": "stuff",
+          "per": -0.08
+        },
+        "save": {
+          "base": 75,
+          "stat": "stuff",
+          "per": 0.4
+        },
+        "blown": {
+          "base": 25,
+          "stat": "stuff",
+          "per": -0.4
+        }
       }
     }
   },
@@ -167,7 +403,462 @@
     "starterHook": 6,
     "relieverPitches": 30,
     "winOuts": 15,
-    "run": { "speedK": 0.15, "firstHomeOn2B": 0.45, "secondHomeOn1B": 0.6, "firstThirdOn1B": 0.28, "dp": 0.45, "thirdHomeOnGround": 0.45, "sacFly": 0.6, "tagSecond": 0.3 },
-    "steal": { "minSpeed": 65, "tryPer": 0.01, "base": 0.65, "per": 0.008 }
+    "run": {
+      "speedK": 0.15,
+      "firstHomeOn2B": 0.45,
+      "secondHomeOn1B": 0.6,
+      "firstThirdOn1B": 0.28,
+      "dp": 0.45,
+      "thirdHomeOnGround": 0.45,
+      "sacFly": 0.6,
+      "tagSecond": 0.3
+    },
+    "steal": {
+      "minSpeed": 65,
+      "tryPer": 0.01,
+      "base": 0.65,
+      "per": 0.008
+    },
+    "roles": {
+      "_note": "보직별 등판 조건(추정). inn=이닝 범위, lead=내 팀 리드 범위(음수는 뒤짐), outs=최대 아웃 수, pc=최대 투구 수, every=선발 등판 간격(경기)",
+      "SP": {
+        "start": true,
+        "every": 5
+      },
+      "OP": {
+        "start": true,
+        "every": 3,
+        "outs": 3,
+        "pc": 30
+      },
+      "WIN": {
+        "inn": [
+          6,
+          7
+        ],
+        "lead": [
+          1,
+          3
+        ],
+        "outs": 3,
+        "pc": 35
+      },
+      "SETUP": {
+        "inn": [
+          8,
+          8
+        ],
+        "lead": [
+          1,
+          3
+        ],
+        "outs": 3,
+        "pc": 35
+      },
+      "CL": {
+        "inn": [
+          9,
+          12
+        ],
+        "lead": [
+          1,
+          3
+        ],
+        "outs": 3,
+        "pc": 40
+      },
+      "CHASE": {
+        "inn": [
+          6,
+          8
+        ],
+        "lead": [
+          -3,
+          -1
+        ],
+        "outs": 3,
+        "pc": 35
+      },
+      "LONG": {
+        "inn": [
+          3,
+          6
+        ],
+        "lead": [
+          -9,
+          -3
+        ],
+        "outs": 9,
+        "pc": 70,
+        "afterShelled": true
+      },
+      "MOP": {
+        "inn": [
+          6,
+          9
+        ],
+        "lead": [
+          -15,
+          -5
+        ],
+        "outs": 6,
+        "pc": 50
+      },
+      "SWING": {
+        "start": true,
+        "every": 12,
+        "inn": [
+          3,
+          6
+        ],
+        "lead": [
+          -9,
+          -3
+        ],
+        "outs": 9,
+        "pc": 70,
+        "afterShelled": true
+      }
+    },
+    "maxStraight": 3,
+    "openerOuts": 3,
+    "leaguePitches": {
+      "_note": "리그 선수 구종 수(구위가 높을수록 많게, 추정)",
+      "base": [
+        "ff",
+        "sl"
+      ],
+      "extra": [
+        "ch",
+        "cu",
+        "fc",
+        "fs",
+        "ft",
+        "fk",
+        "si"
+      ],
+      "per": 20
+    }
+  },
+  "twoWay": {
+    "_note": "투타 겸업(추정): 두 능력치 합을 조금씩 낮춰 시작, 타자로 뛰고 선발 로테이션 6경기마다 한 번 등판",
+    "pitcherSum": 90,
+    "batterSum": 135,
+    "ovrMinorShare": 0.08,
+    "startEvery": 6,
+    "growthShare": 0.85
+  },
+  "positions": [
+    {
+      "id": "C",
+      "label": "포수"
+    },
+    {
+      "id": "1B",
+      "label": "1루수"
+    },
+    {
+      "id": "2B",
+      "label": "2루수"
+    },
+    {
+      "id": "3B",
+      "label": "3루수"
+    },
+    {
+      "id": "SS",
+      "label": "유격수"
+    },
+    {
+      "id": "LF",
+      "label": "좌익수"
+    },
+    {
+      "id": "CF",
+      "label": "중견수"
+    },
+    {
+      "id": "RF",
+      "label": "우익수"
+    },
+    {
+      "id": "DH",
+      "label": "지명타자"
+    }
+  ],
+  "pitchRoles": [
+    {
+      "id": "SP",
+      "label": "클래식 선발",
+      "group": "선발"
+    },
+    {
+      "id": "OP",
+      "label": "오프너",
+      "group": "선발"
+    },
+    {
+      "id": "WIN",
+      "label": "필승조",
+      "group": "중간계투"
+    },
+    {
+      "id": "CHASE",
+      "label": "추격조",
+      "group": "중간계투"
+    },
+    {
+      "id": "LONG",
+      "label": "롱릴리프",
+      "group": "중간계투"
+    },
+    {
+      "id": "MOP",
+      "label": "패전처리",
+      "group": "중간계투"
+    },
+    {
+      "id": "SETUP",
+      "label": "셋업맨",
+      "group": "중간계투"
+    },
+    {
+      "id": "SWING",
+      "label": "스윙맨",
+      "group": "중간계투"
+    },
+    {
+      "id": "CL",
+      "label": "마무리",
+      "group": "마무리"
+    }
+  ],
+  "roleAssign": {
+    "_note": "희망 보직이 받아들여질 확률 = base + (오버롤-pivot)×perOvr + (감독 신뢰-50)×perTrust (추정). 안 되면 fallback 보직",
+    "base": 0.55,
+    "pivot": 60,
+    "perOvr": 0.025,
+    "perTrust": 0.004,
+    "min": 0.1,
+    "max": 0.97,
+    "fallback": {
+      "SP": "SWING",
+      "OP": "LONG",
+      "CL": "SETUP",
+      "SETUP": "WIN",
+      "WIN": "CHASE",
+      "SWING": "LONG",
+      "LONG": "MOP",
+      "CHASE": "MOP",
+      "MOP": "MOP"
+    }
+  },
+  "pitches": {
+    "_note": "구종: dv=직구 대비 구속 차(km/h), brk=변화구 여부, w=시작 구종 뽑기 가중치. 시작 2~4개, 최대 6개(추정)",
+    "list": [
+      {
+        "id": "ff",
+        "label": "포심",
+        "dv": 0,
+        "brk": false,
+        "w": 0
+      },
+      {
+        "id": "ft",
+        "label": "투심",
+        "dv": -3,
+        "brk": false,
+        "w": 3
+      },
+      {
+        "id": "si",
+        "label": "싱커",
+        "dv": -4,
+        "brk": false,
+        "w": 2
+      },
+      {
+        "id": "fc",
+        "label": "커터",
+        "dv": -6,
+        "brk": true,
+        "w": 3
+      },
+      {
+        "id": "sl",
+        "label": "슬라이더",
+        "dv": -12,
+        "brk": true,
+        "w": 6
+      },
+      {
+        "id": "cu",
+        "label": "커브",
+        "dv": -22,
+        "brk": true,
+        "w": 5
+      },
+      {
+        "id": "ch",
+        "label": "체인지업",
+        "dv": -14,
+        "brk": true,
+        "w": 5
+      },
+      {
+        "id": "fs",
+        "label": "스플리터",
+        "dv": -10,
+        "brk": true,
+        "w": 3
+      },
+      {
+        "id": "fk",
+        "label": "포크",
+        "dv": -12,
+        "brk": true,
+        "w": 3
+      },
+      {
+        "id": "kn",
+        "label": "너클",
+        "dv": -38,
+        "brk": true,
+        "w": 0.3
+      }
+    ],
+    "countWeights": [
+      0,
+      0,
+      4,
+      4,
+      2
+    ],
+    "max": 6,
+    "lvMin": 40,
+    "lvMax": 65,
+    "lvCap": 99,
+    "stuffPerLv": 0.3,
+    "firstShare": 2.6
+  },
+  "look": {
+    "_note": "도트 프로필 선택지(색은 화면 그림에만 쓴다)",
+    "skin": [
+      "#f6d3b3",
+      "#e8b48f",
+      "#c98b5e",
+      "#a8693f",
+      "#7a4a2a",
+      "#4f2f1c"
+    ],
+    "hair": [
+      {
+        "id": "short",
+        "label": "짧은 머리"
+      },
+      {
+        "id": "buzz",
+        "label": "까까머리"
+      },
+      {
+        "id": "side",
+        "label": "옆가르마"
+      },
+      {
+        "id": "long",
+        "label": "긴 머리"
+      },
+      {
+        "id": "bald",
+        "label": "민머리"
+      }
+    ],
+    "hairColor": [
+      "#1b1b1b",
+      "#4a2f1a",
+      "#8a5a2b",
+      "#d9b45a",
+      "#b0b0b0"
+    ],
+    "beard": [
+      {
+        "id": "none",
+        "label": "없음"
+      },
+      {
+        "id": "stubble",
+        "label": "수염 자국"
+      },
+      {
+        "id": "mustache",
+        "label": "콧수염"
+      },
+      {
+        "id": "goatee",
+        "label": "턱수염"
+      },
+      {
+        "id": "full",
+        "label": "덥수룩"
+      }
+    ],
+    "eyes": [
+      {
+        "id": "dot",
+        "label": "점눈"
+      },
+      {
+        "id": "line",
+        "label": "실눈"
+      },
+      {
+        "id": "big",
+        "label": "큰 눈"
+      }
+    ]
+  },
+  "numbers": {
+    "min": 0,
+    "max": 99
+  },
+  "hs": {
+    "_note": "고교 시즌(고1~고3): 학년마다 이벤트 1~2개 + 직접 플레이 1회. 성적은 오버롤로 만든 간이 기록(추정). 상대는 프로 팀 선수 능력치×oppScale",
+    "grades": 3,
+    "events": {
+      "min": 1,
+      "max": 2
+    },
+    "games": 30,
+    "oppScale": 0.78,
+    "bat": {
+      "paPerGame": 4.1,
+      "avgBase": 0.18,
+      "avgPerOvr": 0.0035,
+      "hrBase": 0.004,
+      "hrPerOvr": 0.0007,
+      "bbRate": 0.1,
+      "soBase": 0.24,
+      "soPerOvr": -0.0025
+    },
+    "pit": {
+      "ipPerGame": 4.5,
+      "appear": 0.6,
+      "eraBase": 7.5,
+      "eraPerOvr": -0.08,
+      "soPer9Base": 4,
+      "soPer9PerOvr": 0.09,
+      "bbPer9": 3.6
+    }
+  },
+  "draft": {
+    "_note": "고3 성적·오버롤·인지도로 점수, 약한 팀부터 지명(추정). 110순번 밖이면 육성선수 계약",
+    "rounds": 11,
+    "perfK": 8,
+    "fameK": 0.05,
+    "noiseSd": 2.5,
+    "topScore": 72,
+    "pickPerPoint": 4.2,
+    "undrafted": 110,
+    "presetRetired": 2
   }
 }

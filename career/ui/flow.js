@@ -1,16 +1,18 @@
 /* 선수 키우기 진행 흐름 (DOM 없음) — 화면(app.js)과 검사가 같이 쓴다.
-   선수 만들기 → 정규시즌(경기·이벤트) → 가을야구 → 시즌 결산(기록실 한 줄·성장·고유 기술) → 다음 시즌.
+   선수 만들기 → 고교 1~3학년(학년마다 이벤트 1~2개 + 직접 플레이 1회) → 신인 드래프트(고교 성적으로 팀 결정)
+   → 정규시즌(경기·이벤트) → 가을야구 → 시즌 결산(기록실 한 줄·성장·고유 기술) → 다음 시즌.
    상태는 그대로 저장할 수 있는 순수 객체 하나(state)다. 저장 값을 다시 읽을 때는 restore()가 모양·범위를 확인한다.
 
    만들기: CareerUI.flow.create({ core, adapter, tuning, events })
-     core    : window.CareerCore (rng·create·growth·league·events·records·skills·save)
-     adapter : CareerAdapters.alias.create(...) 결과
    주요 함수:
-     newCareer({ name, role, seed }) → state(유형 고르기 전)
-     chooseType(state, type)
-     step(state, maxDays) → { kind: 'event'|'progress'|'seasonEnd', ... } 경기를 진행한다
-     resolvePending(state) → Promise<{ event, outcome, log }> 이벤트 카드 해결
-     finishSeason(state) → { row, growth, granted } 기록실 한 줄·성장·기술 획득
+     newCareer({ name, role, position, prole, number, look, seed }) → state(stage 'hs', 유형 고르기 전)
+     chooseType(state, type)                 type: 'contact' 등, 투타 겸업은 { B, P }
+     step(state, maxDays) → { kind: 'event'|'progress'|'hsGrade'|'hsEnd'|'seasonEnd', ... }
+     resolvePending(state, outcome?) → Promise<{ event, outcome, log }>  플레이 이벤트는 outcome(직접 플레이 결과)을 넘기면 그걸 쓴다
+     liveMoment(state) → 직접 플레이 진행 객체(엔진 live) 또는 null
+     runDraft(state) → { pick, round, team, undrafted, needNumber }
+     enterPro(state, number?)                드래프트 팀에 입단(영구 결번과 겹치면 새 번호 필요)
+     finishSeason(state) → { row, prev, applied, granted, rank, champ }
      save(state) / load(str) */
 (function (root, factory) {
   'use strict';
@@ -21,7 +23,7 @@
   'use strict';
 
   var has = function (o, k) { return o != null && Object.prototype.hasOwnProperty.call(o, k); };
-  var NAME_MAX = 12;
+  var NAME_MAX = 12, STAGES = ['hs', 'draft', 'pro', 'retired'];
 
   // 이름: 글자·숫자·공백만, 12자까지. 화면에는 textContent로만 넣는다.
   function cleanName(v) {
@@ -29,6 +31,8 @@
     return s.slice(0, NAME_MAX);
   }
   function int(v, lo, hi, d) { return typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? Math.floor(v) : d; }
+  function fnum(v, lo, hi, d) { return typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : d; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
   function create(opts) {
     var C = opts.core, A = opts.adapter, T = opts.tuning, EV = opts.events;
@@ -39,45 +43,167 @@
 
     function rngOf(state) { return C.rng.fromState(state.rng); }
     function keep(state, rng) { state.rng = rng.state(); }
+    function ovr(state) { return C.create.overall(state.player, T); }
+    function myTeam(state) { return state.player.teamId; }
+
+    function retiredNumbers(state, teamId) {
+      var base = typeof A.retiredNumbers === 'function' ? A.retiredNumbers(teamId) : [];
+      var extra = (state.retired && state.retired[teamId]) || [];
+      return base.concat(extra).filter(function (n, i, a) { return a.indexOf(n) === i; }).sort(function (a, b) { return a - b; });
+    }
+
+    // ---- 보직 배정: 희망 보직은 확률로 받고, 아니면 한 단계 아래 보직 ----
+    function assignRole(state, rng) {
+      var pl = state.player;
+      if (pl.role !== 'P') return null;
+      var R = T.roleAssign, pref = pl.prefRole || 'SP';
+      var p = clamp(R.base + (ovr(state) - R.pivot) * R.perOvr + (state.status.managerTrust - 50) * R.perTrust, R.min, R.max);
+      var got = rng.chance(p) ? pref : (R.fallback[pref] || pref);
+      pl.prole = got;
+      return { pref: pref, got: got };
+    }
 
     function newSeason(state, rng) {
       var s = {
         no: state.seasonNo, seed: rng.int(1, 2147483646), day: 0, phase: 'regular',
         results: [], evPos: C.events.planEvents(rng, T, 'regular'), evIdx: 0,
-        pending: null, teamGames: 0, starts: 0, ps: null, psLog: [], psStage: null, psEv: [], psEvIdx: 0, psMyGames: 0,
-        champ: null, eng: null
+        pending: null, teamGames: 0, starts: 0, rest: 0, ps: null, psLog: [], psStage: null, psEv: [], psEvIdx: 0, psMyGames: 0,
+        champ: null, eng: null, roleNote: null
       };
       state.season = s;
+      s.roleNote = assignRole(state, rng);
       A.newSeason();
       return s;
+    }
+
+    // ---- 고교 ----
+    function kindTable(kind) { return { events: EV.events.filter(function (e) { return kind === 'play' ? e.kind === 'play' : e.kind !== 'play'; }) }; }
+    function eventCtx(state, phase) { return { phase: phase, role: state.player.role, age: state.player.age, status: state.status }; }
+
+    function startGrade(state, rng) {
+      var n = C.events.planEvents(rng, T, 'hs').length, queue = [], ctx = eventCtx(state, 'hs');
+      for (var i = 0; i < n; i++) {
+        var ev = C.events.pickEvent(rng, kindTable('fixed'), ctx);
+        if (ev && queue.indexOf(ev.id) < 0) queue.push(ev.id);
+      }
+      var pv = C.events.pickEvent(rng, kindTable('play'), ctx);
+      if (pv) queue.splice(rng.int(0, queue.length), 0, pv.id);
+      state.hs.queue = queue; state.hs.idx = 0; state.hs.pending = null;
     }
 
     function newCareer(o) {
       o = o || {};
       var name = cleanName(o.name) || '신인';
       var rng = C.rng.createRng(typeof o.seed === 'number' ? o.seed : Date.now() % 2147483647);
-      var player = C.create.createPlayer(rng, T, { role: o.role, teamIds: teamIds });
+      var player = C.create.createPlayer(rng, T, { role: o.role, position: o.position, prole: o.prole, number: o.number, look: o.look });
       player.name = name;
-      var state = { v: 1, rng: null, player: player, status: C.events.initialStatus(T), records: [], seasonNo: 1, season: null, notice: null };
-      newSeason(state, rng);
+      var state = {
+        v: 2, stage: 'hs', rng: null, player: player, status: C.events.initialStatus(T), records: [], seasonNo: 1, season: null, notice: null,
+        hs: { grade: 1, queue: [], idx: 0, pending: null, lines: [] }, draft: null, retired: {}
+      };
+      startGrade(state, rng);
       keep(state, rng);
       return state;
     }
 
     function chooseType(state, type) { C.create.chooseType(state.player, type, T); return state; }
 
+    // 고교 한 시즌 성적(공식으로 계산, 직접 플레이 결과는 perfBoost로 더한다)
+    function hsLine(rng, state) {
+      var H = T.hs, pl = state.player, line = { grade: state.hs.grade, age: pl.age, ovr: ovr(state) }, perf = [];
+      var boost = state.hs.boost || 0;
+      if (pl.role !== 'P') {
+        var o = C.create.sideOverall('B', pl.stats, T, true), B = H.bat;
+        var pa = Math.round(H.games * B.paPerGame), bb = Math.round(pa * B.bbRate), ab = pa - bb;
+        var avg = clamp(B.avgBase + B.avgPerOvr * o + rng.normal(0, 0.025) + boost * 0.02, 0.12, 0.52);
+        var h = Math.round(ab * avg), hr = Math.max(0, Math.round(pa * Math.max(0, B.hrBase + B.hrPerOvr * (o - 40)) + rng.normal(0, 1)));
+        var so = Math.max(0, Math.round(pa * clamp(B.soBase + B.soPerOvr * (o - 40), 0.05, 0.4)));
+        line.bat = { g: H.games, pa: pa, ab: ab, h: h, hr: Math.min(hr, h), bb: bb, so: so, avg: Math.round(h / ab * 1000) / 1000 };
+        perf.push(clamp((line.bat.avg - 0.25) / 0.2, 0, 1));
+      }
+      if (pl.role !== 'B') {
+        var op = C.create.sideOverall('P', pl.stats, T, true), P = H.pit;
+        var g = Math.round(H.games * P.appear), outs = Math.round(g * P.ipPerGame * 3);
+        var era = clamp(P.eraBase + P.eraPerOvr * op + rng.normal(0, 0.5) - boost * 0.3, 0.3, 12);
+        var ip = outs / 3;
+        line.pit = {
+          g: g, outs: outs, era: Math.round(era * 100) / 100, er: Math.round(era * ip / 9),
+          so: Math.round(ip * clamp(P.soPer9Base + P.soPer9PerOvr * (op - 40), 2, 16) / 9), bb: Math.round(ip * P.bbPer9 / 9)
+        };
+        perf.push(clamp((5 - line.pit.era) / 4, 0, 1));
+      }
+      line.perf = Math.round(Math.max.apply(null, perf) * 1000) / 1000;
+      return line;
+    }
+
+    function finishGrade(state, rng) {
+      var line = hsLine(rng, state), hs = state.hs;
+      hs.lines.push(line);
+      var grown = C.growth.seasonEnd(rng, state.player, T, line.perf);
+      var name = state.player.name;
+      state.player = grown.player; state.player.name = name;
+      state.status = Object.assign({}, state.status, { injury: null, suspend: 0 });
+      hs.boost = 0;
+      hs.grade++;
+      if (hs.grade > T.hs.grades) { state.stage = 'draft'; hs.queue = []; hs.idx = 0; return { kind: 'hsEnd', line: line, applied: grown.applied }; }
+      startGrade(state, rng);
+      return { kind: 'hsGrade', line: line, applied: grown.applied };
+    }
+
+    function hsStep(state, rng) {
+      var hs = state.hs;
+      if (hs.pending) return { kind: 'event', pending: hs.pending };
+      if (hs.idx < hs.queue.length) { hs.pending = { id: hs.queue[hs.idx++], phase: 'hs' }; return { kind: 'event', pending: hs.pending }; }
+      return finishGrade(state, rng);
+    }
+
+    // ---- 드래프트: 고교 성적·인지도·종합으로 순번, 약한 팀부터 지명 ----
+    function runDraft(state) {
+      if (state.stage !== 'draft') throw new Error('not draft');
+      if (state.draft) return state.draft;
+      var rng = rngOf(state), D = T.draft, lines = state.hs.lines;
+      var perf = lines.length ? lines.reduce(function (s, l, i) { return s + l.perf * (i + 1); }, 0) / lines.reduce(function (s, l, i) { return s + i + 1; }, 0) : 0.3;
+      var score = ovr(state) + perf * D.perfK + state.status.fame * D.fameK + rng.normal(0, D.noiseSd);
+      var pick = Math.max(1, Math.round((D.topScore - score) * D.pickPerPoint) + 1), undrafted = pick > D.undrafted;
+      var order = teamIds.slice().sort(function (a, b) { var x = A.strength(a), y = A.strength(b); return (x.bat + x.pit) - (y.bat + y.pit); });
+      var team = undrafted ? teamIds[rng.int(0, teamIds.length - 1)] : order[(pick - 1) % order.length];
+      var d = {
+        pick: undrafted ? 0 : pick, round: undrafted ? 0 : Math.ceil(pick / order.length), team: team, undrafted: undrafted,
+        score: Math.round(score * 10) / 10, needNumber: retiredNumbers(state, team).indexOf(state.player.number) >= 0
+      };
+      state.draft = d;
+      keep(state, rng);
+      return d;
+    }
+
+    function enterPro(state, number) {
+      if (state.stage !== 'draft' || !state.draft) throw new Error('draft first');
+      var team = state.draft.team, retired = retiredNumbers(state, team);
+      if (number !== undefined) {
+        var n = C.create.cleanNumber(number, T);
+        if (n == null) throw new RangeError('number');
+        state.player.number = n;
+      }
+      if (retired.indexOf(state.player.number) >= 0) throw new RangeError('retired number');
+      var rng = rngOf(state);
+      state.player.teamId = team;
+      state.player.draft = { pick: state.draft.pick, round: state.draft.round, undrafted: state.draft.undrafted };
+      state.player.history = [{ team: team, season: 1, how: 'draft' }];
+      state.stage = 'pro';
+      state.seasonNo = 1;
+      state.status = Object.assign({}, state.status, { clubTrust: T.events.statusInit.clubTrust, managerTrust: T.events.statusInit.managerTrust });
+      newSeason(state, rng);
+      keep(state, rng);
+      return state;
+    }
+
+    // ---- 프로 정규시즌·가을야구 ----
     function schedule(state) { return C.league.makeSchedule(C.rng.createRng(state.season.seed), teamIds, GAMES); }
 
-    function myTeam(state) { return state.player.teamId; }
-    function ovr(state) { return C.create.overall(state.player, T); }
-
-    function playingToday(state, rng, post) {
-      var s = state.season, st = state.status;
+    function playingToday(state, rng) {
+      var st = state.status;
       if (C.events.unavailable(st)) return false;
-      var chance = C.league.startChance(ovr(state), st.managerTrust, st.chanceMod, T);
-      if (state.player.role === 'B') return rng.chance(chance);
-      var n = post ? s.psMyGames : s.teamGames;
-      return n % (post ? 4 : T.adapter.rotation) === 0 && rng.chance(chance);
+      return rng.chance(C.league.startChance(ovr(state), st.managerTrust, st.chanceMod, T));
     }
 
     function playGame(state, rng, home, away, post) {
@@ -85,21 +211,19 @@
       var ctx = { rng: rng, sim: null, post: !!post };
       if (mine) {
         ctx.player = state.player; ctx.playerTeam = me;
-        ctx.playing = playingToday(state, rng, post);
+        ctx.playing = playingToday(state, rng);
         ctx.gameNo = post ? s.psMyGames : s.teamGames;
+        ctx.rest = s.rest;
       }
       var r = A.simGame(home, away, ctx);
       if (mine) {
         if (post) s.psMyGames++; else s.teamGames++;
         if (ctx.playing) s.starts++;
+        s.rest = r.me && r.me.pitched && state.player.role === 'P' ? s.rest + 1 : 0;
         state.status = C.events.tickGame(state.status);
         if (!post && s.teamGames % 10 === 0) state.player = C.growth.trainingTick(rng, state.player, T).player;
       }
       return { hs: r.hs, as: r.as };
-    }
-
-    function eventCtx(state, phase) {
-      return { phase: phase, role: state.player.role, age: state.player.age, status: state.status };
     }
 
     function setPending(state, rng, phase) {
@@ -128,50 +252,56 @@
       }
     }
 
-    // 경기 진행. maxDays 경기일만큼 돌리거나 이벤트가 생기면 멈춘다.
+    function proStep(state, rng, limit) {
+      var s = state.season, out = { kind: 'progress' };
+      if (s.pending) return { kind: 'event', pending: s.pending };
+      if (s.phase === 'regular') {
+        var days = schedule(state), total = days.length;
+        for (var n = 0; n < limit && s.day < total; n++) {
+          if (s.evIdx < s.evPos.length && s.evPos[s.evIdx] * total <= s.day) {
+            s.evIdx++;
+            if (setPending(state, rng, 'regular')) return { kind: 'event', pending: s.pending };
+          }
+          days[s.day].forEach(function (g) {
+            var r = playGame(state, rng, g.home, g.away, false);
+            s.results.push([teamIds.indexOf(g.home), teamIds.indexOf(g.away), r.hs, r.as]);
+          });
+          s.day++;
+        }
+        if (s.day >= total) startPostseason(state, rng);
+        return out;
+      }
+      if (s.phase === 'post') {
+        var me = myTeam(state);
+        for (var k = 0; k < limit; k++) {
+          var g = C.league.postseasonNext(s.ps);
+          if (!g) { s.champ = s.ps.champ; s.phase = 'end'; break; }
+          var cur = C.league.postseasonCurrent(s.ps), mine = g.home === me || g.away === me;
+          if (mine && s.psStage !== cur.k) {
+            s.psStage = cur.k; s.psEvIdx = 0; s.psEv = C.events.planEvents(rng, T, cur.k).slice(0, C.league.PS_FORMAT[cur.k].need.max);
+          }
+          if (mine && s.psEvIdx < s.psEv.length && s.psEv[s.psEvIdx] * C.league.PS_FORMAT[cur.k].need.max <= cur.games.length) {
+            s.psEvIdx++;
+            if (setPending(state, rng, cur.k)) return { kind: 'event', pending: s.pending };
+          }
+          recordPs(s, playGame(state, rng, g.home, g.away, true));
+        }
+        if (!C.league.postseasonNext(s.ps)) { s.champ = s.ps.champ; s.phase = 'end'; }
+        return out;
+      }
+      return { kind: 'seasonEnd' };
+    }
+
+    // 진행. 고교는 이벤트 하나 또는 학년 마감, 프로는 maxDays 경기일만큼 돌리거나 이벤트가 생기면 멈춘다.
     function step(state, maxDays) {
-      var s = state.season, rng = rngOf(state), out = { kind: 'progress' };
-      var limit = typeof maxDays === 'number' ? maxDays : 20;
+      var rng = rngOf(state), limit = typeof maxDays === 'number' ? maxDays : 20;
       try {
-        if (s.pending) return { kind: 'event', pending: s.pending };
-        if (s.phase === 'regular') {
-          var days = schedule(state);
-          var total = days.length;
-          for (var n = 0; n < limit && s.day < total; n++) {
-            if (s.evIdx < s.evPos.length && s.evPos[s.evIdx] * total <= s.day) {
-              s.evIdx++;
-              if (setPending(state, rng, 'regular')) return { kind: 'event', pending: s.pending };
-            }
-            days[s.day].forEach(function (g) {
-              var r = playGame(state, rng, g.home, g.away, false);
-              s.results.push([teamIds.indexOf(g.home), teamIds.indexOf(g.away), r.hs, r.as]);
-            });
-            s.day++;
-          }
-          if (s.day >= total) startPostseason(state, rng);
-          return out;
-        }
-        if (s.phase === 'post') {
-          var me = myTeam(state);
-          for (var k = 0; k < limit; k++) {
-            var g = C.league.postseasonNext(s.ps);
-            if (!g) { s.champ = s.ps.champ; s.phase = 'end'; break; }
-            var cur = C.league.postseasonCurrent(s.ps), mine = g.home === me || g.away === me;
-            if (mine && s.psStage !== cur.k) {
-              s.psStage = cur.k; s.psEvIdx = 0; s.psEv = C.events.planEvents(rng, T, cur.k).slice(0, C.league.PS_FORMAT[cur.k].need.max);
-            }
-            if (mine && s.psEvIdx < s.psEv.length && s.psEv[s.psEvIdx] * C.league.PS_FORMAT[cur.k].need.max <= cur.games.length) {
-              s.psEvIdx++;
-              if (setPending(state, rng, cur.k)) return { kind: 'event', pending: s.pending };
-            }
-            recordPs(s, playGame(state, rng, g.home, g.away, true));
-          }
-          if (!C.league.postseasonNext(s.ps)) { s.champ = s.ps.champ; s.phase = 'end'; }
-          return out;
-        }
-        return { kind: 'seasonEnd' };
+        if (state.stage === 'hs') return hsStep(state, rng);
+        if (state.stage === 'draft') return { kind: 'draft' };
+        if (state.stage !== 'pro') return { kind: 'retired' };
+        return proStep(state, rng, limit);
       } finally {
-        s.eng = A.seasonState();
+        if (state.season) state.season.eng = A.seasonState();
         keep(state, rng);
       }
     }
@@ -180,44 +310,61 @@
       for (var i = 0; i < EV.events.length; i++) if (EV.events[i].id === id) return EV.events[i];
       return null;
     }
+    function pendingBox(state) { return state.stage === 'hs' ? state.hs : state.season; }
+    function momentCtx(state, rng, ev, phase) {
+      var hs = state.stage === 'hs';
+      return { rng: rng, player: state.player, playerTeam: hs ? teamIds[0] : myTeam(state), event: ev, phase: phase, hs: hs };
+    }
 
-    // 이벤트 카드 해결. 플레이 이벤트는 엔진으로 그 상황 하나를 돌린다.
-    function resolvePending(state) {
-      var s = state.season, p = s.pending, ev = p && eventById(p.id);
-      if (!ev) { s.pending = null; return Promise.resolve(null); }
+    // 직접 플레이 진행 객체(화면용). 엔진이 없으면 null(자동 결과로 해결).
+    function liveMoment(state) {
+      var box = pendingBox(state), p = box && box.pending, ev = p && eventById(p.id);
+      if (!ev || ev.kind !== 'play' || typeof A.live !== 'function') return null;
+      var rng = rngOf(state), lv = A.live(momentCtx(state, rng, ev, p.phase));
+      if (lv) lv.commit = function () { keep(state, rng); };
+      return lv;
+    }
+
+    // 이벤트 카드 해결. 플레이 이벤트는 outcome이 오면(직접 플레이) 그걸 쓰고, 없으면 엔진으로 그 상황 하나를 자동으로 돌린다.
+    function resolvePending(state, given) {
+      var box = pendingBox(state), p = box && box.pending, ev = p && eventById(p.id);
+      if (!ev) { if (box) box.pending = null; return Promise.resolve(null); }
       var rng = rngOf(state);
       var go = ev.kind === 'play'
-        ? A.playMoment({ rng: rng, player: state.player, playerTeam: myTeam(state), event: ev, phase: p.phase })
+        ? (given && has(ev.outcomes, given) ? Promise.resolve(given) : A.playMoment(momentCtx(state, rng, ev, p.phase)))
         : Promise.resolve(null);
       return go.then(function (outcome) {
         var r = C.events.resolveEvent(rng, ev, state.status, T, outcome);
         state.status = r.status;
-        s.pending = null;
+        if (state.stage === 'hs' && ev.kind === 'play') state.hs.boost = (state.hs.boost || 0) + (ev.hsBoost && has(ev.hsBoost, r.outcome) ? ev.hsBoost[r.outcome] : 0);
+        box.pending = null;
         keep(state, rng);
         return { event: ev, outcome: r.outcome, log: r.log };
       });
     }
 
     function perfOf(role, line) {
-      var v = role === 'B' ? line && line.wrcPlus : line && line.eraPlus;
-      if (typeof v !== 'number') return 0.3;
-      return Math.max(0, Math.min(1, (v - 60) / 100));
+      var vals = [];
+      if (role !== 'P' && line.bat && typeof line.bat.wrcPlus === 'number') vals.push((line.bat.wrcPlus - 60) / 100);
+      if (role !== 'B' && line.pit && typeof line.pit.eraPlus === 'number') vals.push((line.pit.eraPlus - 60) / 100);
+      if (!vals.length) return 0.3;
+      return clamp(Math.max.apply(null, vals), 0, 1);
     }
 
     // 시즌 결산: 기록실 한 줄 → 성장 → 잘 성장했으면 고유 기술 랜덤 획득 → 다음 시즌
     function finishSeason(state) {
       var s = state.season;
-      if (s.phase !== 'end') throw new Error('season not finished');
+      if (state.stage !== 'pro' || s.phase !== 'end') throw new Error('season not finished');
       var rng = rngOf(state), pl = state.player;
       var line = A.seasonLine(pl.role) || {};
-      var award = s.champ === myTeam(state) ? '우승' : '';
-      if (award) line = Object.assign({}, line, { award: award });
-      var o = ovr(state);
-      var row = C.records.seasonRow(s.no, pl, o, line);
+      var table = standings(state), rank = 1 + table.map(function (r) { return r.team; }).indexOf(myTeam(state));
+      var champ = s.champ === myTeam(state);
+      var o = ovr(state), prev = state.records.length ? state.records[state.records.length - 1] : null;
+      var row = C.records.seasonRow(s.no, pl, o, line, { team: myTeam(state), rank: rank, champ: champ, award: champ ? '우승' : '' });
       state.records = C.records.appendSeason(state.records, row, T);
       var grown = C.growth.seasonEnd(rng, pl, T, perfOf(pl.role, line));
       var after = grown.player;
-      var g = C.skills.grantRandom(rng, catalog, after, T, { ovr: C.create.overall(after, T), award: !!award });
+      var g = C.skills.grantRandom(rng, catalog, after, T, { ovr: C.create.overall(after, T), award: champ });
       state.player = g.player;
       state.player.name = pl.name;
       state.notice = g.granted ? { skill: g.granted, season: s.no } : null;
@@ -225,7 +372,7 @@
       state.seasonNo = s.no + 1;
       newSeason(state, rng);
       keep(state, rng);
-      return { row: row, applied: grown.applied, granted: g.granted };
+      return { row: row, prev: prev, applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T) };
     }
 
     function standings(state) {
@@ -243,21 +390,97 @@
       try { return restore(r.value); } catch (e) { return null; }
     }
 
-    function restore(v) {
-      var p = v.player;
-      if (!p || (p.role !== 'B' && p.role !== 'P') || teamIds.indexOf(p.teamId) < 0) return null;
-      var keys = p.role === 'B' ? ['contact', 'power', 'speed'] : ['control', 'stuff', 'velo'];
-      var stats = {};
-      keys.forEach(function (k) { stats[k] = int(p.stats && p.stats[k], 1, 200, null); });
-      if (keys.some(function (k) { return stats[k] == null; })) return null;
-      var types = C.create.typeIds(p.role, T);
+    // ---- 저장 값 복원(값을 하나씩 골라 범위 확인) ----
+    function restorePlayer(p, stage) {
+      if (!p || ['B', 'P', 'TW'].indexOf(p.role) < 0) return null;
+      var role = p.role, sides = C.create.sides(role), stats = {}, bad = false;
+      sides.forEach(function (side) {
+        C.records.STAT_KEYS[side].forEach(function (k) { stats[k] = int(p.stats && p.stats[k], 1, 200, null); if (stats[k] == null) bad = true; });
+      });
+      if (bad) return null;
+      var pro = stage === 'pro' || stage === 'retired';
+      if (pro && teamIds.indexOf(p.teamId) < 0) return null;
       var player = {
-        v: 1, role: p.role, age: int(p.age, 15, 60, T.start.age), stats: stats,
-        recommendedType: types.indexOf(p.recommendedType) >= 0 ? p.recommendedType : types[0],
-        type: types.indexOf(p.type) >= 0 ? p.type : types[0], typeFixed: p.typeFixed === true,
-        teamId: p.teamId, name: cleanName(p.name) || '신인',
-        skills: Array.isArray(p.skills) ? p.skills.filter(function (id) { return catalog.some(function (c) { return c.id === id; }); }).slice(0, 10) : []
+        v: 2, role: role, age: int(p.age, 14, 60, T.start.age), stats: stats, teamId: pro ? p.teamId : null,
+        name: cleanName(p.name) || '신인', number: C.create.cleanNumber(p.number, T), look: C.create.cleanLook(p.look, T, null),
+        potential: fnum(p.potential, 0.3, 1.5, 0.8), typeFixed: p.typeFixed === true,
+        skills: Array.isArray(p.skills) ? p.skills.filter(function (id, i, a) { return a.indexOf(id) === i && catalog.some(function (c) { return c.id === id; }); }).slice(0, 10) : []
       };
+      if (player.number == null) player.number = 0;
+      var bTypes = C.create.typeIds('B', T), pTypes = C.create.typeIds('P', T);
+      var pickT = function (list, v) { return list.indexOf(v) >= 0 ? v : list[0]; };
+      if (role === 'P') { player.recommendedType = pickT(pTypes, p.recommendedType); player.type = pickT(pTypes, p.type); }
+      else { player.recommendedType = pickT(bTypes, p.recommendedType); player.type = pickT(bTypes, p.type); }
+      if (role === 'TW') { player.recommendedPtype = pickT(pTypes, p.recommendedPtype); player.ptype = pickT(pTypes, p.ptype); }
+      var positions = C.create.positionIds(T), roles = C.create.roleIds(T);
+      if (role !== 'P') {
+        player.position = positions.indexOf(p.position) >= 0 ? p.position : positions[0];
+        player.positions = (Array.isArray(p.positions) ? p.positions : []).filter(function (x, i, a) { return positions.indexOf(x) >= 0 && a.indexOf(x) === i; }).slice(0, positions.length);
+        if (player.positions.indexOf(player.position) < 0) player.positions.unshift(player.position);
+      }
+      if (role !== 'B') {
+        player.prefRole = roles.indexOf(p.prefRole) >= 0 ? p.prefRole : 'SP';
+        player.prole = roles.indexOf(p.prole) >= 0 ? p.prole : player.prefRole;
+        if (role === 'TW' && player.prole !== 'SP' && player.prole !== 'OP') player.prole = 'SP';
+        var seen = Object.create(null);
+        player.pitches = (Array.isArray(p.pitches) ? p.pitches : []).filter(function (x) {
+          if (!x || typeof x.id !== 'string' || !C.create.pitchInfo(x.id, T) || seen[x.id]) return false;
+          seen[x.id] = true; return true;
+        }).slice(0, T.pitches.max).map(function (x) { return { id: x.id, lv: int(x.lv, 1, T.pitches.lvCap, T.pitches.lvMin), off: x.off === true }; });
+        if (!player.pitches.length) return null;
+      }
+      if (p.draft && typeof p.draft === 'object') player.draft = { pick: int(p.draft.pick, 0, 500, 0), round: int(p.draft.round, 0, 60, 0), undrafted: p.draft.undrafted === true };
+      if (Array.isArray(p.history)) {
+        player.history = p.history.slice(0, 30).filter(function (h) { return h && teamIds.indexOf(h.team) >= 0; }).map(function (h) {
+          return { team: h.team, season: int(h.season, 1, 999, 1), how: ['draft', 'fa', 'trade', 'return'].indexOf(h.how) >= 0 ? h.how : 'draft' };
+        });
+      }
+      return player;
+    }
+
+    function restoreRow(r, role) {
+      if (!r || typeof r !== 'object') return null;
+      var row = {
+        season: int(r.season, 1, 999, null), age: int(r.age, 14, 60, null), ovr: int(r.ovr, 0, 99, 0), role: role,
+        team: teamIds.indexOf(r.team) >= 0 ? r.team : null, stats: {},
+        bat: C.records.batBlock(r.bat), pit: C.records.pitBlock(r.pit), pitches: C.records.pitchBlock(r.pitches, T.pitches.list.map(function (x) { return x.id; })),
+        post: { bat: C.records.batBlock(r.post && r.post.bat), pit: C.records.pitBlock(r.post && r.post.pit), pitches: C.records.pitchBlock(r.post && r.post.pitches, T.pitches.list.map(function (x) { return x.id; })) },
+        parts: (Array.isArray(r.parts) ? r.parts.slice(0, 6) : []).filter(function (pt) { return pt && teamIds.indexOf(pt.team) >= 0; })
+          .map(function (pt) { return { team: pt.team, bat: C.records.batBlock(pt.bat), pit: C.records.pitBlock(pt.pit) }; })
+      };
+      if (row.season == null || row.age == null) return null;
+      C.records.sides(role).forEach(function (side) { C.records.STAT_KEYS[side].forEach(function (k) { row.stats[k] = int(r.stats && r.stats[k], 0, 200, 0); }); });
+      ['bat', 'pit'].forEach(function (b) { ['wrcPlus', 'war', 'eraPlus', 'fip'].forEach(function (k) { if (has(r[b], k) && typeof r[b][k] === 'number' && Number.isFinite(r[b][k]) && Math.abs(r[b][k]) < 1e4) row[b][k] = r[b][k]; }); });
+      if (C.create.roleIds(T).indexOf(r.prole) >= 0) row.prole = r.prole;
+      if (C.create.positionIds(T).indexOf(r.position) >= 0) row.position = r.position;
+      if (typeof r.award === 'string') row.award = cleanName(r.award);
+      if (typeof r.rank === 'number') row.rank = int(r.rank, 1, teamIds.length, null);
+      if (r.champ === true) row.champ = true;
+      return row;
+    }
+
+    function restoreHs(h, stage) {
+      var o = { grade: 1, queue: [], idx: 0, pending: null, lines: [], boost: 0 };
+      if (!h || typeof h !== 'object') return o;
+      o.grade = int(h.grade, 1, T.hs.grades + 1, 1);
+      o.queue = (Array.isArray(h.queue) ? h.queue : []).filter(function (id) { var e = typeof id === 'string' && eventById(id); return e && e.phases.indexOf('hs') >= 0; }).slice(0, 6);
+      o.idx = int(h.idx, 0, o.queue.length, 0);
+      o.boost = int(h.boost, -10, 10, 0);
+      if (h.pending && typeof h.pending.id === 'string' && o.queue.indexOf(h.pending.id) >= 0 && stage === 'hs') o.pending = { id: h.pending.id, phase: 'hs' };
+      o.lines = (Array.isArray(h.lines) ? h.lines : []).slice(0, T.hs.grades).map(function (l) {
+        var x = { grade: int(l && l.grade, 1, T.hs.grades, 1), age: int(l && l.age, 14, 30, 16), ovr: int(l && l.ovr, 0, 99, 0), perf: fnum(l && l.perf, 0, 1, 0.3) };
+        if (l && l.bat) x.bat = { g: int(l.bat.g, 0, 200, 0), pa: int(l.bat.pa, 0, 2000, 0), ab: int(l.bat.ab, 0, 2000, 0), h: int(l.bat.h, 0, 2000, 0), hr: int(l.bat.hr, 0, 500, 0), bb: int(l.bat.bb, 0, 2000, 0), so: int(l.bat.so, 0, 2000, 0), avg: fnum(l.bat.avg, 0, 1, 0) };
+        if (l && l.pit) x.pit = { g: int(l.pit.g, 0, 200, 0), outs: int(l.pit.outs, 0, 3000, 0), era: fnum(l.pit.era, 0, 99, 0), er: int(l.pit.er, 0, 2000, 0), so: int(l.pit.so, 0, 2000, 0), bb: int(l.pit.bb, 0, 2000, 0) };
+        return x;
+      });
+      return o;
+    }
+
+    function restore(v) {
+      var stage = STAGES.indexOf(v.stage) >= 0 ? v.stage : null;
+      if (!stage) return null;
+      var player = restorePlayer(v.player, stage);
+      if (!player) return null;
       var st = C.events.initialStatus(T), vs = v.status || {};
       C.events.STATUS_KEYS.forEach(function (k) { st[k] = int(vs[k], T.events.status.min, T.events.status.max, st[k]); });
       st.chanceMod = int(vs.chanceMod, T.events.chanceMod.min, T.events.chanceMod.max, 0);
@@ -265,23 +488,24 @@
       st.injury = vs.injury && typeof vs.injury === 'object' ? { games: int(vs.injury.games, 0, 200, 0), drop: int(vs.injury.drop, 0, 50, 0) } : null;
       var rs = v.rng && typeof v.rng.s === 'number' && Number.isFinite(v.rng.s) ? { s: v.rng.s >>> 0 } : null;
       if (!rs) return null;
-      var cols = C.records.columns(p.role).concat(['role', 'award']);
-      var records = (Array.isArray(v.records) ? v.records : []).slice(-T.records.maxSeasons).map(function (r) {
-        var o = {};
-        cols.forEach(function (k) {
-          if (!has(r, k)) return;
-          var x = r[k];
-          if (k === 'award') { if (typeof x === 'string') o.award = x.slice(0, 40); }
-          else if (k === 'role') o.role = player.role;
-          else o[k] = typeof x === 'number' && Number.isFinite(x) ? x : null;
-        });
-        return o;
+      var records = (Array.isArray(v.records) ? v.records : []).slice(-T.records.maxSeasons).map(function (r) { return restoreRow(r, player.role); }).filter(Boolean);
+      var retired = {};
+      if (v.retired && typeof v.retired === 'object') teamIds.forEach(function (t) {
+        if (Array.isArray(v.retired[t])) retired[t] = v.retired[t].map(function (n) { return C.create.cleanNumber(n, T); }).filter(function (n) { return n != null; }).slice(0, 20);
       });
-      var state = { v: 1, rng: rs, player: player, status: st, records: records, seasonNo: int(v.seasonNo, 1, 999, 1), season: null, notice: null };
+      var state = {
+        v: 2, stage: stage, rng: rs, player: player, status: st, records: records, seasonNo: int(v.seasonNo, 1, 999, 1), season: null, notice: null,
+        hs: restoreHs(v.hs, stage), draft: null, retired: retired
+      };
+      if (v.draft && typeof v.draft === 'object' && teamIds.indexOf(v.draft.team) >= 0) {
+        state.draft = { pick: int(v.draft.pick, 0, 500, 0), round: int(v.draft.round, 0, 60, 0), team: v.draft.team, undrafted: v.draft.undrafted === true, score: fnum(v.draft.score, -999, 999, 0) };
+        state.draft.needNumber = retiredNumbers(state, state.draft.team).indexOf(player.number) >= 0;
+      }
       if (v.notice && typeof v.notice.skill === 'string' && catalog.some(function (c) { return c.id === v.notice.skill; })) {
         state.notice = { skill: v.notice.skill, season: int(v.notice.season, 1, 999, 1) };
       }
-      state.season = restoreSeason(v.season, state);
+      if (stage === 'hs' && !state.hs.queue.length) { var r0 = rngOf(state); startGrade(state, r0); keep(state, r0); }
+      if (stage === 'pro') state.season = restoreSeason(v.season, state);
       return state;
     }
 
@@ -301,15 +525,16 @@
       if (phase !== 'regular' && day !== total) return fresh();
       var ended = phase === 'end';
       var evPos = (Array.isArray(s.evPos) ? s.evPos : []).filter(function (x) { return typeof x === 'number' && x >= 0 && x < 1; }).slice(0, 20);
-      var pPhase = s.pending && C.events.PHASES.indexOf(s.pending.phase) >= 0 ? s.pending.phase : null;
+      var pPhase = s.pending && C.events.PHASES.indexOf(s.pending.phase) >= 0 && s.pending.phase !== 'hs' ? s.pending.phase : null;
       var pend = pPhase && typeof s.pending.id === 'string' && eventById(s.pending.id) && (pPhase === 'regular') === (phase === 'regular') ? { id: s.pending.id, phase: pPhase } : null;
+      var note = s.roleNote && typeof s.roleNote === 'object' && C.create.roleIds(T).indexOf(s.roleNote.pref) >= 0 && C.create.roleIds(T).indexOf(s.roleNote.got) >= 0 ? { pref: s.roleNote.pref, got: s.roleNote.got } : null;
       var out = {
         no: state.seasonNo, seed: s.seed, day: day, phase: ended ? 'end' : 'regular',
         results: results.map(function (r) { return [r[0], r[1], r[2], r[3]]; }),
         evPos: evPos, evIdx: int(s.evIdx, 0, evPos.length, 0), pending: pend,
-        teamGames: int(s.teamGames, 0, GAMES, 0), starts: int(s.starts, 0, GAMES, 0),
+        teamGames: int(s.teamGames, 0, GAMES, 0), starts: int(s.starts, 0, GAMES, 0), rest: int(s.rest, 0, 10, 0),
         ps: null, psLog: [], psStage: null, psEv: [], psEvIdx: 0, psMyGames: 0,
-        champ: ended && teamIds.indexOf(s.champ) >= 0 ? s.champ : null, eng: null
+        champ: ended && teamIds.indexOf(s.champ) >= 0 ? s.champ : null, eng: null, roleNote: note
       };
       state.season = out;
       if (phase === 'post') {
@@ -334,11 +559,12 @@
     }
 
     return {
-      newCareer: newCareer, chooseType: chooseType, step: step, resolvePending: resolvePending,
+      newCareer: newCareer, chooseType: chooseType, step: step, resolvePending: resolvePending, liveMoment: liveMoment,
+      runDraft: runDraft, enterPro: enterPro, retiredNumbers: retiredNumbers, assignRole: assignRole,
       finishSeason: finishSeason, standings: standings, save: save, load: load, restore: restore,
       eventById: eventById, ovr: ovr, cleanName: cleanName, schedule: schedule
     };
   }
 
-  return { create: create, NAME_MAX: NAME_MAX };
+  return { create: create, NAME_MAX: NAME_MAX, STAGES: STAGES };
 });

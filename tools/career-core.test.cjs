@@ -97,8 +97,51 @@ test('추천 유형 판정과 성장 방향 한 번만 선택', () => {
   assert.equal(p.type, 'speed');
   assert.throws(() => create.chooseType(p, 'contact', tuning));
   assert.throws(() => create.chooseType(create.createPlayer(createRng('x'), tuning, { role: 'P', teamIds: TEAMS }), 'slugger', tuning));
-  assert.equal(create.overall({ role: 'P', stats: { control: 60, stuff: 70 } }, tuning), 65);
-  assert.equal(create.overall({ role: 'B', stats: { contact: 50, power: 50, speed: 50 } }, tuning), 60);
+  // 종합: 투수 제구·구위·구속 점수, 타자 컨택·파워·주력 가중합(tuning.overall), 투타 겸업은 큰 쪽 + 작은 쪽 일부, 최대 99
+  assert.equal(create.overall({ role: 'P', stats: { control: 60, stuff: 70, velo: 145 } }, tuning), Math.round(0.45 * 60 + 0.45 * 70 + 0.1 * (20 + 15 * 79 / 30)));
+  assert.equal(create.overall({ role: 'B', stats: { contact: 50, power: 50, speed: 50 } }, tuning), 50);
+  assert.equal(create.overall({ role: 'TW', stats: { contact: 60, power: 60, speed: 60, control: 50, stuff: 50, velo: 130 } }, tuning), Math.round(60 + (45 + 2) * tuning.twoWay.ovrMinorShare));
+  assert.equal(create.overall({ role: 'B', stats: { contact: 120, power: 120, speed: 120 } }, tuning), 99);
+});
+
+test('선수 만들기: 주력 시작 상한 70, 투타 겸업·포지션·희망 보직·구종 2~4개·외모·등번호', () => {
+  const rng = createRng('make');
+  const posIds = tuning.positions.map((x) => x.id), roleIds = tuning.pitchRoles.map((x) => x.id), pitchIds = tuning.pitches.list.map((x) => x.id);
+  const counts = {};
+  for (let i = 0; i < 3000; i++) {
+    const b = create.createPlayer(rng, tuning, { role: 'B', position: 'CF' });
+    assert.ok(b.stats.speed <= tuning.batter.speedStartMax);
+    assert.equal(b.age, tuning.start.age);
+    assert.equal(b.teamId, null);
+    assert.equal(b.position, 'CF');
+    assert.ok(b.positions.includes('CF'));
+    const p = create.createPlayer(rng, tuning, { role: 'P', prole: 'CL' });
+    assert.equal(p.prefRole, 'CL');
+    assert.ok(p.pitches.length >= 2 && p.pitches.length <= 4, 'start pitches 2~4');
+    assert.equal(p.pitches[0].id, 'ff');
+    assert.equal(new Set(p.pitches.map((x) => x.id)).size, p.pitches.length);
+    assert.ok(p.pitches.every((x) => pitchIds.includes(x.id)));
+    counts[p.pitches.length] = (counts[p.pitches.length] || 0) + 1;
+  }
+  assert.deepEqual(Object.keys(counts).sort(), ['2', '3', '4']);
+  const tw = create.createPlayer(rng, tuning, { role: 'TW', position: 'RF', prole: 'CL', number: 11, look: { skin: 2, hair: 1, hairColor: 3, beard: 4, eyes: 1 } });
+  assert.ok('contact' in tw.stats && 'control' in tw.stats);
+  assert.equal(tw.position, 'RF');
+  assert.ok(tw.prole === 'SP' || tw.prole === 'OP', '투타 겸업은 선발 보직만');
+  assert.equal(tw.number, 11);
+  assert.deepEqual(tw.look, { skin: 2, hair: 1, hairColor: 3, beard: 4, eyes: 1 });
+  assert.ok(posIds.includes(create.createPlayer(rng, tuning, { role: 'B', position: 'zz' }).position));
+  assert.ok(roleIds.includes(create.createPlayer(rng, tuning, { role: 'P', prole: 'zz' }).prole));
+  assert.equal(create.cleanNumber(100, tuning), null);
+  assert.equal(create.cleanNumber(-1, tuning), null);
+  assert.equal(create.cleanNumber(1.5, tuning), null);
+  assert.equal(create.cleanNumber(0, tuning), 0);
+  const look = create.cleanLook({ skin: 99, hair: -1, __proto__: { x: 1 } }, tuning, null);
+  assert.ok(look.skin >= 0 && look.skin < tuning.look.skin.length && look.hair === 0);
+  // 투타 겸업 성장 방향은 타격·투구 둘 다
+  create.chooseType(tw, { B: 'slugger', P: 'power' }, tuning);
+  assert.equal(tw.type, 'slugger'); assert.equal(tw.ptype, 'power');
+  assert.throws(() => create.chooseType(tw, { B: 'contact', P: 'power' }, tuning));
 });
 
 test('성장: 나이 곡선 방향, 상한(능력치 99·구속 165), 시드 동일', () => {
@@ -275,24 +318,42 @@ test('이벤트 표 검사·조건·효과(상태값 0~100 고정)', () => {
   }
 });
 
-test('기록실: 시즌 한 줄(맨 앞 나이·종합·능력치)과 누적', () => {
-  const bat = { role: 'B', age: 21, stats: { contact: 55, power: 45, speed: 60 } };
-  const row = records.seasonRow(2027, bat, 62, { g: 120, pa: 450, ab: 400, h: 120, d2: 20, d3: 2, hr: 10, rbi: 55, sb: 15, bb: 40, hbp: 5, sf: 5, wrcPlus: 112, war: 2.4 });
-  assert.deepEqual(records.columns('B').slice(0, 6), ['season', 'age', 'ovr', 'contact', 'power', 'speed']);
-  assert.equal(row.age, 21); assert.equal(row.ovr, 62); assert.equal(row.contact, 55);
-  assert.equal(row.avg, 0.3);
-  assert.equal(row.ops, Math.round(((120 + 40 + 5) / 450 + (120 + 20 + 4 + 30) / 400) * 1000) / 1000);
-  assert.equal(row.wrcPlus, 112);
-  const pit = { role: 'P', age: 22, stats: { control: 60, stuff: 55, velo: 148 } };
-  const prow = records.seasonRow(2027, pit, 58, { g: 30, outs: 452, w: 10, l: 8, er: 60, so: 140, bb: 50, h: 150 });
-  assert.equal(prow.ip, 150.2);
-  assert.equal(prow.era, Math.round(60 * 9 / (452 / 3) * 100) / 100);
-  assert.equal(prow.eraPlus, null);
+test('기록실: 시즌 한 줄(정규·가을 분리, 팀별 기록, BABIP·K/9·K/BB·FIP)과 통산', () => {
+  const bat = { role: 'B', age: 21, position: 'SS', stats: { contact: 55, power: 45, speed: 60 } };
+  const bline = { bat: { g: 120, pa: 450, ab: 400, h: 120, d2: 20, d3: 2, hr: 10, rbi: 55, sb: 15, bb: 40, hbp: 5, sf: 5, so: 80, wrcPlus: 112, war: 2.4 },
+    post: { bat: { g: 3, pa: 12, ab: 10, h: 4, hr: 1, bb: 2, so: 2 } }, parts: [{ team: 't1', bat: { g: 120, pa: 450, ab: 400, h: 120 } }] };
+  const row = records.seasonRow(2027, bat, 62, bline, { team: 't1', rank: 3, champ: true, award: '우승' });
+  assert.deepEqual(Object.keys(row.stats), ['contact', 'power', 'speed']);
+  assert.equal(row.age, 21); assert.equal(row.ovr, 62); assert.equal(row.team, 't1'); assert.equal(row.rank, 3); assert.equal(row.champ, true);
+  assert.equal(row.bat.avg, 0.3);
+  assert.equal(row.bat.ops, Math.round(((120 + 40 + 5) / 450 + (120 + 20 + 4 + 30) / 400) * 1000) / 1000);
+  assert.equal(row.bat.babip, Math.round((120 - 10) / (400 - 80 - 10 + 5) * 1000) / 1000);
+  assert.equal(row.bat.wrcPlus, 112);
+  assert.equal(row.post.bat.h, 4);
+  assert.equal(row.parts[0].team, 't1');
+  assert.ok(records.columns('B').includes('babip'));
+  for (const k of ['k9', 'kbb', 'h', 'hr', 'hld', 'bbhbp', 'fip']) assert.ok(records.columns('P').includes(k), k);
+  assert.equal(records.label('h', 'P'), '피안타'); assert.equal(records.label('hr', 'P'), '피홈런'); assert.equal(records.label('h', 'B'), '안타');
+  const pit = { role: 'P', age: 22, prole: 'SETUP', stats: { control: 60, stuff: 55, velo: 148 } };
+  const prow = records.seasonRow(2027, pit, 58, { pit: { g: 30, outs: 452, w: 10, l: 8, hld: 12, er: 60, so: 140, bb: 50, hbp: 6, h: 150, hr: 12, fip: 3.9 }, pitches: { ff: { n: 600, v: 88800 }, sl: { n: 400, v: 54000 } } });
+  assert.equal(prow.prole, 'SETUP');
+  assert.equal(prow.pit.ip, 150.2);
+  assert.equal(prow.pit.era, Math.round(60 * 9 / (452 / 3) * 100) / 100);
+  assert.equal(prow.pit.k9, Math.round(140 * 9 / (452 / 3) * 100) / 100);
+  assert.equal(prow.pit.kbb, 2.8);
+  assert.equal(prow.pit.bbhbp, 56);
+  assert.equal(prow.pit.hld, 12);
+  assert.equal(prow.pit.eraPlus, null);
+  const mix = records.pitchMix(prow.pitches);
+  assert.deepEqual(mix.map((x) => [x.id, x.share, x.velo]), [['ff', 60, 148], ['sl', 40, 135]]);
   let rec = [];
   for (let y = 2027; y < 2027 + 45; y++) rec = records.appendSeason(rec, Object.assign({}, row, { season: y }), tuning);
   assert.equal(rec.length, tuning.records.maxSeasons);
   rec = records.appendSeason(rec, Object.assign({}, row, { season: 2071, age: 99 }), tuning);
   assert.equal(rec.filter((r) => r.season === 2071).length, 1);
+  const tot = records.totals([row, Object.assign({}, row, { season: 2028 })]);
+  assert.equal(tot.bat.h, 240); assert.equal(tot.bat.wrcPlus, 112); assert.equal(tot.bat.war, 4.8);
+  assert.equal(records.totals([row], 'post').bat.hr, 1);
 });
 
 test('고유 기술: 잘 성장했을 때 맞는 기술 1개 랜덤 획득, 이름은 [선수명] 고유 기술', () => {
@@ -337,23 +398,24 @@ test('고유 기술: 잘 성장했을 때 맞는 기술 1개 랜덤 획득, 이�
 });
 
 test('저장값 검증: __proto__ 거부, 크기 상한, 프로토타입 없는 객체', () => {
-  const good = save.serialize({ v: 1, player: { role: 'B', stats: { contact: 50 } }, records: [] }, tuning);
+  const good = save.serialize({ v: 2, player: { role: 'B', stats: { contact: 50 } }, records: [] }, tuning);
   const r = save.parse(good, tuning);
   assert.equal(r.ok, true);
   assert.equal(Object.getPrototypeOf(r.value), null);
   assert.equal(Object.getPrototypeOf(r.value.player.stats), null);
-  assert.equal(save.parse('{"v":1,"__proto__":{"polluted":1}}', tuning).ok, false);
-  assert.equal(save.parse('{"v":1,"a":{"constructor":{"prototype":{"x":1}}}}', tuning).ok, false);
+  assert.equal(save.parse('{"v":2,"__proto__":{"polluted":1}}', tuning).ok, false);
+  assert.equal(save.parse('{"v":2,"a":{"constructor":{"prototype":{"x":1}}}}', tuning).ok, false);
   assert.equal({}.polluted, undefined);
-  assert.equal(save.parse('{"v":2}', tuning).ok, false);
+  assert.equal(save.parse('{"v":1}', tuning).ok, false); // 1단계 저장은 새로 시작
+  assert.equal(save.parse('{"v":3}', tuning).ok, false);
   assert.equal(save.parse('[1,2]', tuning).ok, false);
   assert.equal(save.parse('not json', tuning).ok, false);
-  assert.equal(save.parse(JSON.stringify({ v: 1, s: 'x'.repeat(tuning.save.maxString + 1) }), tuning).ok, false);
-  assert.equal(save.parse(JSON.stringify({ v: 1, a: new Array(tuning.save.maxArray + 1).fill(0) }), tuning).ok, false);
-  let deep = { v: 1 }, cur = deep;
+  assert.equal(save.parse(JSON.stringify({ v: 2, s: 'x'.repeat(tuning.save.maxString + 1) }), tuning).ok, false);
+  assert.equal(save.parse(JSON.stringify({ v: 2, a: new Array(tuning.save.maxArray + 1).fill(0) }), tuning).ok, false);
+  let deep = { v: 2 }, cur = deep;
   for (let i = 0; i < tuning.save.maxDepth + 2; i++) { cur.n = {}; cur = cur.n; }
   assert.equal(save.parse(JSON.stringify(deep), tuning).ok, false);
-  assert.equal(save.parse('{"v":1,"big":"' + 'y'.repeat(tuning.save.maxBytes) + '"}', tuning).ok, false);
+  assert.equal(save.parse('{"v":2,"big":"' + 'y'.repeat(tuning.save.maxBytes) + '"}', tuning).ok, false);
 });
 
 test('통합: 같은 시드면 선수 생성→시즌→가을야구→기록 한 줄까지 결과 동일', () => {
@@ -374,7 +436,7 @@ test('통합: 같은 시드면 선수 생성→시즌→가을야구→기록 �
       const ev = events.pickEvent(rEv, eventTable, { phase: 'regular', role: pl.role, age: pl.age, status });
       if (ev) status = events.resolveEvent(rEv, ev, status, tuning, ev.kind === 'play' ? ev.defaultOutcome : undefined).status;
     }
-    const row = records.seasonRow(2027, pl, create.overall(pl, tuning), { g: 30, outs: 300 });
+    const row = records.seasonRow(2027, pl, create.overall(pl, tuning), { pit: { g: 30, outs: 300 } });
     pl = growth.seasonEnd(rGrow, pl, tuning, 0.6).player;
     return { pl, table, champ: ps.champ, status, rec: records.appendSeason([], row, tuning) };
   }
@@ -383,4 +445,31 @@ test('통합: 같은 시드면 선수 생성→시즌→가을야구→기록 �
   assert.notDeepEqual(a, c);
   assert.equal(a.rec.length, 1);
   assert.equal(a.table.reduce((s, r) => s + r.g, 0), 144 * 10);
+});
+
+test('성장곡선(추정): 고교부터 은퇴까지 정점 오버롤 99 가능, 정점 나이 20대 후반, 30대 하락', () => {
+  const rng = createRng('curve');
+  let reach99 = 0, peakAges = [], drops = 0;
+  const N = 400;
+  for (let i = 0; i < N; i++) {
+    let pl = create.createPlayer(rng, tuning, { role: i % 2 ? 'B' : 'P' });
+    create.chooseType(pl, pl.recommendedType, tuning);
+    let peak = 0, peakAge = 0, at36 = 0;
+    while (pl.age < 38) {
+      pl = growth.seasonEnd(rng, pl, tuning, 0.8).player;
+      const o = create.overall(pl, tuning);
+      assert.ok(o <= 99);
+      if (o > peak) { peak = o; peakAge = pl.age; }
+      if (pl.age === 36) at36 = o;
+    }
+    if (peak === 99) reach99++;
+    if (at36 < peak) drops++;
+    peakAges.push(peakAge);
+  }
+  peakAges.sort((a, b) => a - b);
+  const med = peakAges[N >> 1];
+  assert.ok(reach99 > 0, '잘하면 99까지 오른다');
+  assert.ok(reach99 < N * 0.4, '99는 드물다 ' + reach99);
+  assert.ok(med >= 25 && med <= 31, '정점 나이 중앙값 ' + med);
+  assert.ok(drops > N * 0.9, '30대 중반에는 대부분 정점보다 낮다');
 });

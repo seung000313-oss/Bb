@@ -90,6 +90,15 @@
       strengthById[c.id] = { bat: tuning.sim.pivot * raw[c.id].bat / avgBat, pit: tuning.sim.pivot * raw[c.id].pit / avgPit };
     });
 
+    // 가상 구단 영구 결번: 구단 id 해시로 tuning.draft.presetRetired 개수만큼(1~99 사이, 고정)
+    var presetRetired = Object.create(null);
+    clubs.forEach(function (c) {
+      var h = 2166136261, out = [], n = (tuning.draft && tuning.draft.presetRetired) || 0;
+      for (var i = 0; i < c.id.length; i++) { h ^= c.id.charCodeAt(i); h = Math.imul(h, 16777619); }
+      while (out.length < n) { h = Math.imul(h ^ (h >>> 13), 1103515245) + 12345; var v = 1 + ((h >>> 0) % 99); if (out.indexOf(v) < 0) out.push(v); }
+      presetRetired[c.id] = out.sort(function (a, b) { return a - b; });
+    });
+
     function needClub(id) { if (!has(strengthById, id)) throw new RangeError('unknown team'); }
 
     // 키우기 선수 능력치 + 고른 기술의 평균 환산 보정
@@ -110,8 +119,8 @@
       var pl = ctx && ctx.player;
       if (pl && ctx.playerTeam === teamId && ctx.playing) {
         var s = effectiveStats(pl);
-        if (pl.role === 'B') out.bat += (tuning.sim.pivot * batVal(s) / avgBat - base.bat) / A.lineup;
-        else out.pit += (tuning.sim.pivot * pitVal(s) / avgPit - base.pit) * A.starterWeight / A.rotation;
+        if (pl.role !== 'P') out.bat += (tuning.sim.pivot * batVal(s) / avgBat - base.bat) / A.lineup;
+        if (pl.role !== 'B') out.pit += (tuning.sim.pivot * pitVal(s) / avgPit - base.pit) * A.starterWeight / A.rotation;
       }
       return out;
     }
@@ -151,13 +160,18 @@
         }
         return core.league.quickSim(ctx.rng, strengthWith(home, ctx), strengthWith(away, ctx), tuning, ctx && ctx.sim);
       },
+      // 직접 플레이(공 하나씩). 엔진이 없으면 null → 화면은 자동 결과로 해결한다.
+      live: function (ctx) { return engine && typeof engine.live === 'function' ? engine.live(withStats(ctx)) : null; },
+      // 구단 영구 결번(가상 구단에 정해 둔 번호, 구단 id로 고정). 키우기 선수가 새로 만든 결번은 flow가 더한다.
+      retiredNumbers: function (teamId) { needClub(teamId); return presetRetired[teamId].slice(); },
+      teamName: function (teamId) { var c = clubs.filter(function (x) { return x.id === teamId; })[0]; return c ? c.name : ''; },
       playMoment: function (ctx) {
         if (engine && typeof engine.playMoment === 'function') return Promise.resolve(engine.playMoment(withStats(ctx)));
         return Promise.resolve(momentOutcome(ctx));
       },
-      // 시즌 누적(엔진 연결 때만): 시즌 시작에 newSeason, 결산에 seasonLine(role) → 기록실 한 줄의 성적
+      // 시즌 누적(엔진 연결 때만): 시즌 시작에 newSeason, 결산에 seasonLine() → { bat, pit, pitches, post, parts }
       newSeason: function () { if (engine && typeof engine.newSeason === 'function') engine.newSeason(); },
-      seasonLine: function (role) { return engine && typeof engine.seasonLine === 'function' ? engine.seasonLine(role) : null; },
+      seasonLine: function () { return engine && typeof engine.seasonLine === 'function' ? engine.seasonLine() : null; },
       seasonState: function () { return engine && typeof engine.exportSeason === 'function' ? engine.exportSeason() : null; },
       restoreSeason: function (obj) { if (engine && typeof engine.importSeason === 'function') engine.importSeason(obj); },
       hasEngine: !!engine,

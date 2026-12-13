@@ -27,24 +27,45 @@
     return tab[rng.weighted(tab.map(function (r) { return r.p; }))].v;
   }
 
-  // 투수: 제구+구위 = sum, 각 statMin~statMax
-  function rollPitcherStats(rng, tuning) {
-    var c = tuning.pitcher;
+  // 투수: 제구+구위 = sum(투타 겸업은 더 낮은 합), 각 statMin~statMax
+  function rollPitcherStats(rng, tuning, sum) {
+    var c = Object.assign({}, tuning.pitcher, { sum: sum || tuning.pitcher.sum });
     var lo = Math.max(c.statMin, c.sum - c.statMax), hi = Math.min(c.statMax, c.sum - c.statMin);
     var control = rng.int(lo, hi);
     return { control: control, stuff: c.sum - control, velo: rollVelo(rng, tuning) };
   }
 
   // 타자: 컨택+파워+주력 = sum, 컨택+파워 ≤ contactPowerMax, 각 statMin~statMax
-  function rollBatterStats(rng, tuning) {
-    var c = tuning.batter;
-    var cpLo = Math.max(2 * c.statMin, c.sum - c.statMax);
+  // 주력은 시작 상한(speedStartMax, 70)을 넘지 않는다. sum을 넘기면 투타 겸업용 낮은 합으로 굴린다.
+  function rollBatterStats(rng, tuning, sum) {
+    var c = Object.assign({}, tuning.batter, { sum: sum || tuning.batter.sum });
+    var spMax = Math.min(c.statMax, c.speedStartMax || c.statMax);
+    var cpLo = Math.max(2 * c.statMin, c.sum - spMax);
     var cpHi = Math.min(c.contactPowerMax, 2 * c.statMax, c.sum - c.statMin);
     var cp = rng.int(cpLo, cpHi);
     var contact = rng.int(Math.max(c.statMin, cp - c.statMax), Math.min(c.statMax, cp - c.statMin));
     return { contact: contact, power: cp - contact, speed: c.sum - cp };
   }
 
+  // 시작 구종: 포심 + 2~4개 중 나머지는 가중치로 뽑는다(중복 없음)
+  function rollPitches(rng, tuning) {
+    var P = tuning.pitches, n = rng.weighted(P.countWeights);
+    var pool = P.list.filter(function (x) { return x.id !== 'ff'; });
+    var out = [{ id: 'ff', lv: rng.int(P.lvMin, P.lvMax), off: false }];
+    while (out.length < n && pool.length) {
+      var i = rng.weighted(pool.map(function (x) { return x.w; }));
+      out.push({ id: pool[i].id, lv: rng.int(P.lvMin, P.lvMax), off: false });
+      pool.splice(i, 1);
+    }
+    return out;
+  }
+  function pitchInfo(id, tuning) {
+    var L = tuning.pitches.list;
+    for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i];
+    return null;
+  }
+
+  function sides(role) { return role === 'TW' ? ['B', 'P'] : [role]; }
   function typeIds(role, tuning) { return tuning.types[role].map(function (x) { return x.id; }); }
 
   // 배분으로 추천 유형 판정
@@ -60,50 +81,110 @@
     return stats.contact >= stats.power ? 'contact' : 'slugger';
   }
 
-  // 종합(오버롤): 투수 (제구+구위)/2, 타자 (컨택+파워+0.4×주력)/2
-  function overall(player, tuning) {
-    var w = tuning.overall[player.role], s = player.stats, sum = 0;
-    for (var k in w) if (Object.prototype.hasOwnProperty.call(w, k)) sum += (s[k] || 0) * w[k];
-    return Math.round(sum);
+  // 오버롤(최대 99). 투수: 제구·구위·구속 점수, 타자: 컨택·파워·주력. 투타 겸업: 높은 쪽 + 낮은 쪽 일부.
+  function veloScore(v, tuning) {
+    var V = tuning.overall.veloScore;
+    return Math.max(V.min, Math.min(V.max, V.min + (v - V.lo) * (V.max - V.min) / (V.hi - V.lo)));
+  }
+  function sideOverall(side, stats, tuning, exact) {
+    var w = tuning.overall[side], sum = 0;
+    for (var k in w) {
+      if (!Object.prototype.hasOwnProperty.call(w, k)) continue;
+      var v = k === 'veloScore' ? veloScore(stats.velo || 0, tuning) : (stats[k] || 0);
+      sum += v * w[k];
+    }
+    return exact ? sum : Math.round(sum);
+  }
+  function overall(player, tuning, exact) {
+    var s = player.stats, max = tuning.overall.max || 99, v;
+    if (player.role === 'TW') {
+      var b = sideOverall('B', s, tuning, true), p = sideOverall('P', s, tuning, true);
+      v = Math.max(b, p) + Math.min(b, p) * tuning.twoWay.ovrMinorShare;
+    } else v = sideOverall(player.role, s, tuning, true);
+    v = Math.min(max, v);
+    return exact ? v : Math.round(v);
   }
 
-  // opts: { role: 'P'|'B', teamIds: [...], type?: 유형 id }
+  function positionIds(tuning) { return tuning.positions.map(function (x) { return x.id; }); }
+  function roleIds(tuning) { return tuning.pitchRoles.map(function (x) { return x.id; }); }
+  function pickOf(list, v, d) { return list.indexOf(v) >= 0 ? v : d; }
+  function cleanLook(look, tuning, rng) {
+    var L = tuning.look, l = look && typeof look === 'object' ? look : {};
+    var idx = function (v, n) { return typeof v === 'number' && v >= 0 && v < n ? Math.floor(v) : (rng ? rng.int(0, n - 1) : 0); };
+    return { skin: idx(l.skin, L.skin.length), hair: idx(l.hair, L.hair.length), hairColor: idx(l.hairColor, L.hairColor.length), beard: idx(l.beard, L.beard.length), eyes: idx(l.eyes, L.eyes.length) };
+  }
+  function cleanNumber(n, tuning) {
+    var N = tuning.numbers;
+    return typeof n === 'number' && Number.isInteger(n) && n >= N.min && n <= N.max ? n : null;
+  }
+
+  // opts: { role: 'P'|'B'|'TW', position?, prole?, number?, look?, teamIds?(주면 바로 프로 입단, 검사용), age?, type? }
   function createPlayer(rng, tuning, opts) {
     opts = opts || {};
     var role = opts.role;
-    if (role !== 'P' && role !== 'B') throw new TypeError('role must be P or B');
+    if (role !== 'P' && role !== 'B' && role !== 'TW') throw new TypeError('role must be P, B or TW');
+    var tw = tuning.twoWay, stats;
+    if (role === 'P') stats = rollPitcherStats(rng, tuning);
+    else if (role === 'B') stats = rollBatterStats(rng, tuning);
+    else stats = Object.assign(rollBatterStats(rng, tuning, tw.batterSum), rollPitcherStats(rng, tuning, tw.pitcherSum));
     var teamIds = opts.teamIds || [];
-    if (!teamIds.length) throw new TypeError('teamIds required');
-    var stats = role === 'P' ? rollPitcherStats(rng, tuning) : rollBatterStats(rng, tuning);
-    var rec = recommendType(role, stats, tuning);
+    var age0 = typeof opts.age === 'number' ? opts.age : (teamIds.length ? tuning.start.proAge : tuning.start.age);
+    // 구속표는 프로 입단 나이 기준. 고교생은 한 살에 ageOffset(km/h)만큼 낮게 시작한다.
+    if (stats.velo != null && age0 < tuning.start.proAge) stats.velo -= (tuning.start.proAge - age0) * (tuning.velo.ageOffset || 0);
     var p = {
-      v: 1,
+      v: 2,
       role: role,
-      age: tuning.start.age,
+      age: age0,
       stats: stats,
-      recommendedType: rec,
-      type: rec,
-      typeFixed: false,
-      teamId: rng.pick(teamIds),
-      skills: []
+      teamId: teamIds.length ? rng.pick(teamIds) : null,
+      number: cleanNumber(opts.number, tuning),
+      look: cleanLook(opts.look, tuning, rng),
+      skills: [],
+      potential: Math.round((0.55 + rng.next() * 0.6) * 100) / 100
     };
+    if (role !== 'P') {
+      p.recommendedType = recommendType('B', stats, tuning);
+      p.type = p.recommendedType;
+      var pos = pickOf(positionIds(tuning), opts.position, 'DH');
+      p.position = pos; p.positions = [pos];
+    }
+    if (role !== 'B') {
+      var rec = recommendType('P', stats, tuning);
+      if (role === 'P') { p.recommendedType = rec; p.type = rec; } else { p.recommendedPtype = rec; p.ptype = rec; }
+      var pr = pickOf(roleIds(tuning), opts.prole, 'SP');
+      if (role === 'TW') pr = pr === 'OP' ? 'OP' : 'SP';
+      p.prefRole = pr; p.prole = pr;
+      p.pitches = rollPitches(rng, tuning);
+    }
+    p.typeFixed = false;
     if (opts.type !== undefined) chooseType(p, opts.type, tuning);
     return p;
   }
 
-  // 성장 방향은 시작할 때 한 번만 확정한다
+  // 성장 방향은 시작할 때 한 번만 확정한다. 투타 겸업은 { B: 타격 유형, P: 투구 유형 }
   function chooseType(player, type, tuning) {
     if (player.typeFixed) throw new Error('type already fixed');
-    if (typeIds(player.role, tuning).indexOf(type) < 0) throw new RangeError('unknown type: ' + type);
-    player.type = type;
+    if (player.role === 'TW') {
+      var t = type || {};
+      if (typeIds('B', tuning).indexOf(t.B) < 0 || typeIds('P', tuning).indexOf(t.P) < 0) throw new RangeError('unknown type');
+      player.type = t.B; player.ptype = t.P;
+    } else {
+      if (typeIds(player.role, tuning).indexOf(type) < 0) throw new RangeError('unknown type: ' + type);
+      player.type = type;
+    }
     player.typeFixed = true;
     return player;
   }
 
+  // 그 쪽(B/P) 성장 유형
+  function typeOf(player, side) { return side === 'P' && player.role === 'TW' ? player.ptype : player.type; }
+
   return {
     veloWeight: veloWeight, veloTable: veloTable, rollVelo: rollVelo,
     rollPitcherStats: rollPitcherStats, rollBatterStats: rollBatterStats,
-    recommendType: recommendType, typeIds: typeIds, overall: overall,
-    createPlayer: createPlayer, chooseType: chooseType
+    recommendType: recommendType, typeIds: typeIds, overall: overall, sideOverall: sideOverall, veloScore: veloScore,
+    createPlayer: createPlayer, chooseType: chooseType, typeOf: typeOf, sides: sides,
+    rollPitches: rollPitches, pitchInfo: pitchInfo, positionIds: positionIds, roleIds: roleIds,
+    cleanLook: cleanLook, cleanNumber: cleanNumber
   };
 });

@@ -50,7 +50,7 @@
       var raw = JSON.parse(str, function (k, v) { if (isBadKey(k)) throw new Error('forbidden key'); return v; });
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('not an object');
       var value = clean(raw, lim, 0);
-      if (value.v !== 1) throw new Error('unsupported version');
+      if (value.v !== 2) throw new Error('unsupported version'); // v1(1단계 저장)은 새로 시작
       return { ok: true, value: value };
     } catch (e) {
       return { ok: false, error: String(e && e.message || e) };

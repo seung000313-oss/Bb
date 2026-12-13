@@ -1,16 +1,21 @@
 /* 선수 키우기 core — 성장 (DOM·실명 참조 없음)
-   시즌 중 소폭 성장(훈련) + 시즌 끝 결산 성장. 나이 곡선·유형 가중치는 tuning.growth. */
+   시즌 중 소폭 성장(훈련) + 시즌 끝 결산 성장. 나이 곡선·유형 가중치는 tuning.growth.
+   결산 성장은 '오버롤 점수'로 정하고(나이 곡선 × 잠재력 + 성적 보너스), 유형 가중치대로 능력치에 나눈다.
+   능력치가 99에 닿으면 남은 점수를 다른 능력치로 넘겨 오버롤 99까지 오를 수 있다. */
 (function (root, factory) {
   'use strict';
-  var api = factory();
+  var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.CareerCore = root.CareerCore || {}; root.CareerCore.growth = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
   'use strict';
 
+  var createMod = (typeof module === 'object' && module.exports) ? require('./create.js') : null;
+  function CR() { return createMod || (root.CareerCore && root.CareerCore.create); }
   function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+  var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 
-  // 나이별 기본 성장 점수(시즌 끝)
+  // 나이별 기본 성장 점수(시즌 끝, 오버롤 점수 단위)
   function ageBase(age, tuning) {
     var curve = tuning.growth.ageCurve;
     for (var i = 0; i < curve.length; i++) if (age <= curve[i].maxAge) return curve[i].base;
@@ -21,28 +26,83 @@
     if (key === 'velo') return clamp(Math.round(value), tuning.velo.floor, tuning.velo.cap);
     return clamp(Math.round(value), tuning.statCap.min, tuning.statCap.max);
   }
+  function capExact(key, value, tuning) {
+    if (key === 'velo') return clamp(value, tuning.velo.floor, tuning.velo.cap);
+    return clamp(value, tuning.statCap.min, tuning.statCap.max);
+  }
 
-  // 점수(양수=성장, 음수=하락)를 유형 가중치로 능력치에 나눠 준다. 정수 반올림은 확률 반올림.
-  function distribute(rng, player, points, tuning) {
-    var g = tuning.growth;
-    var w = g.weights[player.role][player.type];
-    if (!w) throw new RangeError('no weights for ' + player.role + '/' + player.type);
-    var delta = {}, k;
-    for (k in w) {
-      if (!Object.prototype.hasOwnProperty.call(w, k)) continue;
-      var share = points * w[k];
-      if (points < 0 && g.declineBias[k]) share *= g.declineBias[k];
-      if (k === 'velo') share *= g.veloPerPoint;
-      var whole = Math.trunc(share), frac = Math.abs(share - whole);
-      delta[k] = whole + (rng.next() < frac ? Math.sign(share) : 0);
+  function weightsFor(player, side, tuning) {
+    var w = tuning.growth.weights[side][CR().typeOf(player, side)];
+    if (!w) throw new RangeError('no weights for ' + side + '/' + CR().typeOf(player, side));
+    return w;
+  }
+
+  // 능력치 1이 오버롤에 주는 몫(구속은 구속 점수 기울기 × veloPerPoint로 줄여 성장 속도를 맞춘다)
+  function ovrSlope(key, side, stats, tuning) {
+    var W = tuning.overall[side];
+    if (key === 'velo') {
+      var V = tuning.overall.veloScore;
+      return (stats.velo >= V.lo && stats.velo < V.hi ? W.veloScore * (V.max - V.min) / (V.hi - V.lo) : 0);
     }
-    return delta;
+    return W[key] || 0;
+  }
+
+  // 한 쪽(B/P) 능력치를 오버롤 points만큼 바꾼다(소수 유지). 상한·하한에 닿은 능력치는 빼고 다시 나눈다.
+  function growSide(stats, player, side, points, tuning) {
+    var C = CR(), g = tuning.growth, w = weightsFor(player, side, tuning);
+    var target = C.sideOverall(side, stats, tuning, true) + points;
+    var maxOvr = tuning.overall.max || 99;
+    if (target > maxOvr) target = maxOvr;
+    for (var it = 0; it < 6; it++) {
+      var need = target - C.sideOverall(side, stats, tuning, true);
+      if (Math.abs(need) < 0.02) break;
+      var keys = Object.keys(w).filter(function (k) {
+        if (!has(stats, k)) return false;
+        var lo = k === 'velo' ? tuning.velo.floor : tuning.statCap.min, hi = k === 'velo' ? tuning.velo.cap : tuning.statCap.max;
+        return need > 0 ? stats[k] < hi : stats[k] > lo;
+      });
+      if (!keys.length) break;
+      var eff = {}, denom = 0;
+      keys.forEach(function (k) {
+        var x = w[k] * (k === 'velo' ? g.veloPerPoint : 1);
+        if (need < 0 && g.declineBias[k]) x *= g.declineBias[k];
+        eff[k] = x;
+        denom += x * Math.max(0.01, ovrSlope(k, side, stats, tuning));
+      });
+      if (denom <= 0) break;
+      keys.forEach(function (k) { stats[k] = capExact(k, stats[k] + need * eff[k] / denom, tuning); });
+    }
+  }
+
+  function roundStats(rng, before, exact, tuning) {
+    var out = {}, applied = {};
+    Object.keys(exact).forEach(function (k) {
+      var v = exact[k], whole = Math.floor(v), frac = v - whole;
+      out[k] = capStat(k, whole + (rng.next() < frac ? 1 : 0), tuning);
+      applied[k] = out[k] - before[k];
+    });
+    return { stats: out, applied: applied };
+  }
+
+  // 성장 점수(오버롤 단위) → 새 능력치. 투타 겸업은 두 쪽 모두 growthShare만큼.
+  function applyPoints(rng, player, points, tuning) {
+    var C = CR(), exact = Object.assign({}, player.stats);
+    var share = player.role === 'TW' ? tuning.twoWay.growthShare : 1;
+    C.sides(player.role).forEach(function (side) { growSide(exact, player, side, points * share, tuning); });
+    var r = roundStats(rng, player.stats, exact, tuning);
+    return { player: Object.assign({}, player, { stats: r.stats }), applied: r.applied };
+  }
+
+  // 예전 방식 호환: 점수를 유형 가중치로 나눈 정수 변화량(검사·이벤트용)
+  function distribute(rng, player, points, tuning) {
+    var r = applyPoints(rng, player, points, tuning);
+    return r.applied;
   }
 
   function applyDelta(player, delta, tuning) {
     var stats = Object.assign({}, player.stats), applied = {};
     for (var k in delta) {
-      if (!Object.prototype.hasOwnProperty.call(delta, k) || !(k in stats)) continue;
+      if (!has(delta, k) || !(k in stats)) continue;
       var before = stats[k];
       stats[k] = capStat(k, before + delta[k], tuning);
       applied[k] = stats[k] - before;
@@ -50,12 +110,20 @@
     return { player: Object.assign({}, player, { stats: stats }), applied: applied };
   }
 
+  // 시즌 끝에 받을 오버롤 점수. 상승분은 잠재력을 곱하고, 하락분은 잠재력이 높을수록 덜 떨어진다.
+  function seasonPoints(rng, player, tuning, perf) {
+    var g = tuning.growth, pot = typeof player.potential === 'number' ? player.potential : 0.85;
+    var base = ageBase(player.age, tuning);
+    var keep = g.declineKeep || { base: 1, perPotential: 0 };
+    var p = typeof perf === 'number' && Number.isFinite(perf) ? clamp(perf, 0, 1) : 0.5;
+    var scaled = base > 0 ? base * pot : base * Math.max(0.3, keep.base - pot * keep.perPotential);
+    return scaled + rng.normal(0, g.seasonSd) + (p - 0.5) * 2 * g.perfBonusMax;
+  }
+
   // 시즌 끝 결산 성장. perf: 0~1 (시즌 성적 평가, 없으면 0.5). 나이는 1 증가.
   function seasonEnd(rng, player, tuning, perf) {
-    var g = tuning.growth;
-    var p = typeof perf === 'number' && Number.isFinite(perf) ? clamp(perf, 0, 1) : 0.5;
-    var points = ageBase(player.age, tuning) + rng.normal(0, g.seasonSd) + (p - 0.5) * 2 * g.perfBonusMax;
-    var res = applyDelta(player, distribute(rng, player, points, tuning), tuning);
+    var points = seasonPoints(rng, player, tuning, perf);
+    var res = applyPoints(rng, player, points, tuning);
     res.player.age = player.age + 1;
     res.points = points;
     return res;
@@ -65,8 +133,9 @@
   function trainingTick(rng, player, tuning) {
     var t = tuning.growth.training;
     if (player.age > t.maxAge || !rng.chance(t.chance)) return { player: player, applied: {} };
-    var w = tuning.growth.weights[player.role][player.type];
-    var keys = Object.keys(w);
+    var sides = CR().sides(player.role), side = sides[rng.int(0, sides.length - 1)];
+    var w = weightsFor(player, side, tuning);
+    var keys = Object.keys(w).filter(function (k) { return k !== 'velo'; });
     var key = keys[rng.weighted(keys.map(function (k) { return w[k]; }))];
     var d = {}; d[key] = 1;
     return applyDelta(player, d, tuning);
@@ -77,13 +146,13 @@
     var s = Object.assign({}, player.stats);
     var d = Math.max(0, drop || 0);
     if (!d) return s;
-    for (var k in s) if (Object.prototype.hasOwnProperty.call(s, k) && k !== 'velo') s[k] = capStat(k, s[k] - d, tuning);
+    for (var k in s) if (has(s, k) && k !== 'velo') s[k] = capStat(k, s[k] - d, tuning);
     if ('velo' in s) s.velo = capStat('velo', s.velo - Math.round(d / 2), tuning);
     return s;
   }
 
   return {
-    ageBase: ageBase, capStat: capStat, distribute: distribute, applyDelta: applyDelta,
-    seasonEnd: seasonEnd, trainingTick: trainingTick, effectiveStats: effectiveStats
+    ageBase: ageBase, capStat: capStat, distribute: distribute, applyDelta: applyDelta, applyPoints: applyPoints,
+    seasonPoints: seasonPoints, seasonEnd: seasonEnd, trainingTick: trainingTick, effectiveStats: effectiveStats
   };
 });

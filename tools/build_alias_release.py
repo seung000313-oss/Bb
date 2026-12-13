@@ -20,7 +20,7 @@ import alias_engine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'alias'
-VERSION = '1.2'
+VERSION = '1.3'
 CACHE = 'sig-alias-v' + VERSION
 CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save']
 TITLE = '시그니처 나인 배포판'
@@ -122,6 +122,7 @@ def build_files():
     scripts.append(js_for_script(read('career/engine/sim.js'), 'engine'))
     scripts.append(js_for_script(read('career/adapters/alias.js'), 'alias'))
     scripts.append(js_for_script(read('career/ui/flow.js'), 'flow'))
+    scripts.append(js_for_script(read('career/ui/art.js'), 'art'))
     scripts.append(js_for_script(read('career/ui/app.js'), 'app'))
     blobs = {
         'career-tuning': json.loads(read('career/data/tuning.json')),

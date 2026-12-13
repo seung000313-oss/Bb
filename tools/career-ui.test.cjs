@@ -75,23 +75,63 @@ test('경기 엔진: 내 선수 팀 경기만 끝까지 돌리고, 리그 평균
   assert.ok(a > 3 && a < 6.5, '경기당 팀 득점 ' + a);
 });
 
-test('경기 엔진: 시즌 성적에 wRC+·WAR / ERA+·WAR, 이벤트 상황 결과는 이벤트 결과 키 안에서', async () => {
-  for (const role of ['B', 'P']) {
-    const { engine, adapter, rng } = setup(3);
-    const player = { role, name: '가나', stats: role === 'B' ? { contact: 70, power: 65, speed: 60 } : { control: 75, stuff: 78, velo: 148 }, skills: [] };
+// 고교 3학년까지 돌리고 드래프트 → 입단(영구 결번이면 다른 번호)
+async function toPro(flow, st) {
+  let guard = 0;
+  while (st.stage === 'hs') {
+    const r = flow.step(st);
+    if (r.kind === 'event') await flow.resolvePending(st);
+    assert.ok(++guard < 60);
+  }
+  assert.equal(st.stage, 'draft');
+  const d = flow.runDraft(st);
+  let n;
+  if (d.needNumber) { const used = flow.retiredNumbers(st, d.team); n = [...Array(100).keys()].find((x) => !used.includes(x)); }
+  flow.enterPro(st, n);
+  return st;
+}
+
+test('경기 엔진: 시즌 성적(타자 wRC+·BABIP, 투수 ERA+·FIP·홀드·세이브·구종), 이벤트 상황 결과는 이벤트 결과 키 안에서', async () => {
+  const cases = [
+    { role: 'B', stats: { contact: 70, power: 65, speed: 60 }, position: 'SS' },
+    { role: 'P', stats: { control: 75, stuff: 78, velo: 148 }, prole: 'SP' },
+    { role: 'P', stats: { control: 75, stuff: 78, velo: 150 }, prole: 'CL' },
+    { role: 'P', stats: { control: 70, stuff: 72, velo: 147 }, prole: 'SETUP' },
+    { role: 'TW', stats: { contact: 65, power: 65, speed: 55, control: 65, stuff: 66, velo: 150 }, prole: 'SP', position: 'RF' }
+  ];
+  for (const c of cases) {
+    const { adapter, rng } = setup(3);
+    const player = { role: c.role, name: '가나', stats: c.stats, skills: [], position: c.position, prole: c.prole,
+      pitches: c.role === 'B' ? undefined : [{ id: 'ff', lv: 60 }, { id: 'sl', lv: 55 }, { id: 'ch', lv: 50 }] };
     adapter.newSeason();
-    for (let i = 0; i < 60; i++) adapter.simGame(i % 2 ? 'c01' : 'c02', i % 2 ? 'c02' : 'c01', { rng, player, playerTeam: 'c01', playing: role === 'B' || i % 5 === 0, gameNo: i });
-    const line = adapter.seasonLine(role);
-    if (role === 'B') { assert.ok(line.pa > 150); assert.equal(typeof line.wrcPlus, 'number'); assert.equal(typeof line.war, 'number'); }
-    else { assert.ok(line.outs > 30); assert.equal(typeof line.eraPlus, 'number'); assert.equal(typeof line.war, 'number'); }
+    let rest = 0;
+    for (let i = 0; i < 100; i++) {
+      const ctx = { rng, player, playerTeam: 'c01', playing: true, gameNo: i, rest };
+      const r = adapter.simGame(i % 2 ? 'c01' : 'c02', i % 2 ? 'c02' : 'c01', ctx);
+      rest = r && r.me && r.me.pitched && c.role === 'P' ? rest + 1 : 0;
+    }
+    const line = adapter.seasonLine();
+    if (c.role !== 'P') { assert.ok(line.bat.pa > 200, 'pa'); assert.equal(typeof line.bat.wrcPlus, 'number'); assert.equal(typeof line.bat.war, 'number'); }
+    if (c.role !== 'B') {
+      assert.ok(line.pit.outs > 30, c.prole + ' outs ' + line.pit.outs);
+      assert.equal(typeof line.pit.eraPlus, 'number'); assert.equal(typeof line.pit.fip, 'number');
+      const mix = core.records.pitchMix(line.pitches);
+      assert.ok(mix.length >= 2 && mix.every((x) => ['ff', 'sl', 'ch'].includes(x.id) && x.velo > 100), JSON.stringify(mix));
+      if (c.prole === 'SP') assert.ok(line.pit.gs > 10, 'SP gs');
+      if (c.prole === 'CL') assert.ok(line.pit.sv + line.pit.bs > 5 && line.pit.gs === 0, 'CL sv ' + line.pit.sv);
+      if (c.prole === 'SETUP') assert.ok(line.pit.hld + line.pit.bs > 3 && line.pit.gs === 0, 'SETUP hld ' + line.pit.hld);
+    }
+    assert.equal(line.parts.length, 1); assert.equal(line.parts[0].team, 'c01');
     // 중간 저장·복원: 숫자만 받아들인다
     const saved = adapter.seasonState();
     adapter.restoreSeason(JSON.parse(JSON.stringify(saved)));
     assert.deepEqual(adapter.seasonState(), saved);
-    adapter.restoreSeason({ meBat: { pa: '9', h: -1, __proto__x: 1 }, env: null });
-    assert.equal(adapter.seasonState().meBat.pa, 0);
-    for (const ev of events.events.filter((e) => e.kind === 'play' && e.when.role === role)) {
-      for (let i = 0; i < 40; i++) {
+    adapter.restoreSeason({ parts: [{ team: 'c01', bat: { pa: '9', h: -1, __proto__x: 1 }, pitches: { zz: { n: 3 } } }, { team: 'zz' }], env: null });
+    const bad = adapter.seasonState();
+    assert.equal(bad.parts.length, 1); assert.equal(bad.parts[0].bat.pa, 0); assert.equal(bad.parts[0].bat.h, 0);
+    assert.deepEqual(bad.parts[0].pitches, {});
+    for (const ev of events.events.filter((e) => e.kind === 'play' && (e.when.role === c.role || (c.role === 'TW' && e.when.role)))) {
+      for (let i = 0; i < 20; i++) {
         const o = await adapter.playMoment({ rng, player, playerTeam: 'c01', event: ev });
         assert.ok(Object.prototype.hasOwnProperty.call(ev.outcomes, o), ev.id + ' ' + o);
       }
@@ -99,16 +139,45 @@ test('경기 엔진: 시즌 성적에 wRC+·WAR / ERA+·WAR, 이벤트 상황 �
   }
 });
 
-test('진행 흐름: 선수 생성 → 정규시즌 → 가을야구 → 시즌 결산(기록실 한 줄), 단계마다 저장·복원', async () => {
-  for (const role of ['B', 'P']) {
+test('진행 흐름: 선수 만들기 → 고교 3학년 → 드래프트 → 정규시즌 → 가을야구 → 시즌 결산(기록실 한 줄), 단계마다 저장·복원', async () => {
+  for (const role of ['B', 'P', 'TW']) {
     const { flow } = setup();
-    let st = flow.newCareer({ name: ' <img src=x> 새싹  ', role, seed: 77 });
+    let st = flow.newCareer({ name: ' <img src=x> 새싹  ', role, position: 'CF', prole: role === 'P' ? 'CL' : 'SP', number: 99, look: { skin: 1, hair: 2, hairColor: 0, beard: 3, eyes: 2 }, seed: 77 });
     assert.equal(st.player.name, 'img srcx 새싹');
-    flow.chooseType(st, st.player.recommendedType);
-    let evs = 0, steps = 0, sawPost = false;
+    assert.equal(st.stage, 'hs'); assert.equal(st.player.age, tuning.start.age); assert.equal(st.player.teamId, null);
+    flow.chooseType(st, role === 'TW' ? { B: st.player.recommendedType, P: st.player.recommendedPtype } : st.player.recommendedType);
+    // 고교: 학년마다 이벤트 1~2개 + 직접 플레이 1회
+    let grades = 0, plays = 0, hsEvents = 0, guard = 0;
+    while (st.stage === 'hs') {
+      const r = flow.step(st);
+      if (r.kind === 'event') {
+        const ev = flow.eventById(r.pending.id);
+        assert.ok(ev.phases.includes('hs'));
+        if (ev.kind === 'play') plays++; else hsEvents++;
+        await flow.resolvePending(st);
+      }
+      if (r.kind === 'hsGrade' || r.kind === 'hsEnd') { grades++; assert.ok(r.line.perf >= 0 && r.line.perf <= 1); }
+      st = flow.load(flow.save(st)); assert.ok(st, '고교 저장·복원');
+      assert.ok(++guard < 40);
+    }
+    assert.equal(grades, tuning.hs.grades); assert.equal(plays, tuning.hs.grades);
+    assert.ok(hsEvents >= tuning.hs.grades * tuning.hs.events.min && hsEvents <= tuning.hs.grades * tuning.hs.events.max);
+    assert.equal(st.player.age, tuning.start.age + 3);
+    assert.equal(st.hs.lines.length, 3);
+    const d = flow.runDraft(st);
+    assert.ok(league.clubs.some((c) => c.id === d.team));
+    assert.deepEqual(flow.runDraft(st), d, '드래프트는 한 번만');
+    st = flow.load(flow.save(st));
+    const used = flow.retiredNumbers(st, d.team);
+    assert.equal(used.length, tuning.draft.presetRetired);
+    assert.throws(() => flow.enterPro(st, used[0]), '영구 결번은 고를 수 없다');
+    flow.enterPro(st, [...Array(100).keys()].find((x) => !used.includes(x)));
+    assert.equal(st.stage, 'pro'); assert.equal(st.player.teamId, d.team); assert.equal(st.player.history[0].how, 'draft');
+    if (role !== 'B') assert.ok(tuning.pitchRoles.some((r) => r.id === st.player.prole));
+    if (role === 'TW') assert.ok(['SP', 'OP'].includes(st.player.prole));
+    let evs = 0, steps = 0;
     for (;;) {
       const r = flow.step(st, 25);
-      if (st.season.phase === 'post') sawPost = true;
       if (r.kind === 'event') { const x = await flow.resolvePending(st); assert.ok(x && x.event); evs++; }
       if (r.kind === 'seasonEnd') break;
       st = flow.load(flow.save(st));
@@ -116,41 +185,58 @@ test('진행 흐름: 선수 생성 → 정규시즌 → 가을야구 → 시즌 
       assert.ok(++steps < 400);
     }
     assert.ok(evs >= 1, '이벤트 카드가 한 번 이상 나온다');
+    const age0 = st.player.age;
     const res = flow.finishSeason(st);
     assert.equal(st.records.length, 1);
     const row = st.records[0];
-    assert.equal(row.season, 1);
-    assert.ok(row.g > 0, '출전 경기');
-    if (role === 'B') assert.ok(row.pa > 0 && typeof row.avg === 'number' && typeof row.wrcPlus === 'number');
-    else assert.ok(typeof row.era === 'number' && typeof row.eraPlus === 'number');
+    assert.equal(row.season, 1); assert.equal(row.team, d.team);
+    if (role !== 'P') assert.ok(row.bat.pa > 0 && typeof row.bat.avg === 'number' && typeof row.bat.babip === 'number' && typeof row.bat.wrcPlus === 'number');
+    if (role !== 'B') assert.ok(row.pit.g > 0 && typeof row.pit.era === 'number' && typeof row.pit.fip === 'number' && Object.keys(row.pitches).length >= 1);
+    assert.ok(row.parts.length >= 1);
     assert.equal(st.seasonNo, 2);
-    assert.equal(st.player.age, 20);
-    assert.ok(res.row && typeof res.applied === 'object');
-    assert.equal(typeof sawPost, 'boolean');
+    assert.equal(st.player.age, age0 + 1);
+    assert.ok(res.row && typeof res.applied === 'object' && res.rank >= 1 && res.rank <= 10);
+    st = flow.load(flow.save(st));
+    assert.equal(st.records.length, 1);
   }
 });
 
-test('진행 흐름: 저장 값 검증(금지 키·크기·잘못된 값은 거부하거나 고친다)', () => {
+test('진행 흐름: 저장 값 검증(금지 키·크기·잘못된 값은 거부하거나 고친다)', async () => {
   const { flow } = setup();
-  const st = flow.newCareer({ name: '가', role: 'B', seed: 2 });
+  const hs = flow.newCareer({ name: '가', role: 'B', seed: 2 });
+  assert.ok(flow.load(flow.save(hs)));
+  const st = await toPro(flow, flow.newCareer({ name: '가', role: 'P', seed: 2 }));
   const good = flow.save(st);
   assert.ok(flow.load(good));
-  assert.equal(flow.load('{"v":1,"__proto__":{"x":1}}'), null);
+  assert.equal(flow.load('{"v":2,"__proto__":{"x":1}}'), null);
+  assert.equal(flow.load('{"v":1,"player":{}}'), null, '1단계 저장은 새로 시작');
   assert.equal(flow.load('not json'), null);
   assert.equal(flow.load('x'.repeat(tuning.save.maxBytes + 1)), null);
   const bad = JSON.parse(good);
   bad.player.teamId = 'zz';
   assert.equal(flow.load(JSON.stringify(bad)), null);
+  const noPitch = JSON.parse(good);
+  noPitch.player.pitches = [{ id: 'zz', lv: 50 }];
+  assert.equal(flow.load(JSON.stringify(noPitch)), null, '구종이 하나도 없으면 거부');
   const odd = JSON.parse(good);
   odd.player.name = '<script>';
   odd.player.skills = ['sk01', 'nope'];
+  odd.player.pitches = odd.player.pitches.concat([{ id: 'ff', lv: 99 }, { id: 'kn', lv: 500 }]);
+  odd.player.prole = 'boss';
+  odd.player.number = 300;
   odd.status.fame = 9999;
   odd.season.results = [[0, 1, 3]];
+  odd.retired = { c01: [5, 'x', 200], zz: [1] };
   const fixed = flow.load(JSON.stringify(odd));
   assert.equal(fixed.player.name, 'script');
   assert.deepEqual(fixed.player.skills, ['sk01']);
+  assert.equal(new Set(fixed.player.pitches.map((x) => x.id)).size, fixed.player.pitches.length, '구종 중복 없음');
+  assert.ok(fixed.player.pitches.length <= tuning.pitches.max && fixed.player.pitches.every((x) => x.lv <= tuning.pitches.lvCap));
+  assert.equal(fixed.player.prole, fixed.player.prefRole);
+  assert.equal(fixed.player.number, 0);
   assert.equal(fixed.status.fame, tuning.events.statusInit.fame);
   assert.equal(fixed.season.day, 0, '잘못된 시즌 기록은 그 시즌을 처음부터');
+  assert.deepEqual(fixed.retired, { c01: [5] });
 });
 
 // ---- 빌드된 배포판을 간이 DOM으로 끝까지 눌러 본다(헤드리스 브라우저 대신) ----
@@ -202,19 +288,53 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   vm.createContext(ctx);
   for (const code of codes) vm.runInContext(code, ctx);
   assert.equal(app.attrs['data-ready'], 'ok', app.textContent);
-  assert.equal(ctx.SigAlias.version, '1.2');
+  assert.equal(ctx.SigAlias.version, '1.3');
   const btn = (act) => find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
   const press = async (act) => { const b = btn(act); assert.ok(b, '버튼 없음: ' + act + ' / 화면 ' + app.attrs['data-view']); b.fire('click'); for (let i = 0; i < 5; i++) await null; while (queue.length) { queue.shift()(); for (let i = 0; i < 5; i++) await null; } };
 
   assert.equal(app.attrs['data-view'], 'start');
+  // 투타 겸업 만들기 화면: 선발 보직만, 포지션·외모·등번호
+  await press('role-TW');
+  assert.equal(app.attrs['data-view'], 'make');
+  assert.ok(btn('prole-SP') && btn('prole-OP') && !btn('prole-CL'), '투타 겸업은 선발만');
+  assert.ok(btn('pos-RF'));
+  await press('back');
   find(app, (n) => n.attrs['data-act'] === 'name').value = '새싹';
   await press('role-B');
+  assert.equal(app.attrs['data-view'], 'make');
+  assert.ok(!btn('prole-SP'), '타자는 보직 없음');
+  await press('pos-CF');
+  await press('look-skin'); await press('look-beard'); await press('look-hair-prev');
+  find(app, (n) => n.attrs['data-act'] === 'number').value = '150';
+  await press('make-go');
+  assert.equal(app.attrs['data-view'], 'make', '잘못된 등번호는 다시');
+  find(app, (n) => n.attrs['data-act'] === 'number').value = '27';
+  await press('make-go');
   assert.equal(app.attrs['data-view'], 'type');
   assert.ok(/\(추천\)/.test(app.textContent));
   const typeBtn = find(app, (n) => n.tag === 'button' && /^type-/.test(n.attrs['data-act']));
   await press(typeBtn.attrs['data-act']);
   assert.equal(app.attrs['data-view'], 'home');
+  const me = ctx.SigAlias.app.state().player;
+  assert.equal(me.position, 'CF'); assert.equal(me.number, 27); assert.equal(me.look.skin, 1); assert.equal(me.look.beard, 1);
   assert.ok(store.has('sig-alias:career'), '어댑터 저장 키로 저장');
+  // 고교 3학년 → 드래프트 → 입단
+  let hsGuard = 0, grades = 0;
+  while (app.attrs['data-view'] !== 'draft' && hsGuard++ < 60) {
+    const v = app.attrs['data-view'];
+    if (v === 'event') { await press('event-go'); assert.equal(app.attrs['data-view'], 'eventResult'); await press('event-next'); }
+    else if (v === 'grade') { grades++; await press('grade-next'); }
+    else if (v === 'home') await press('play');
+    else assert.fail('예상 밖 화면 ' + v + ': ' + app.textContent);
+  }
+  assert.equal(grades, 3);
+  await press('draft-go');
+  assert.ok(/지명|육성 선수/.test(app.textContent));
+  const numIn = find(app, (n) => n.attrs['data-act'] === 'number');
+  if (numIn) numIn.value = String([...Array(100).keys()].find((x) => !ctx.SigAlias.flow.retiredNumbers(ctx.SigAlias.app.state(), ctx.SigAlias.app.state().draft.team).includes(x)));
+  await press('enter');
+  assert.equal(app.attrs['data-view'], 'home');
+  assert.equal(ctx.SigAlias.app.state().stage, 'pro');
   let guard = 0, cards = 0;
   while (app.attrs['data-view'] !== 'seasonEnd' && guard++ < 300) {
     const v = app.attrs['data-view'];

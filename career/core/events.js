@@ -11,7 +11,7 @@
   'use strict';
 
   var STATUS_KEYS = ['fame', 'clubTrust', 'managerTrust', 'opinion'];
-  var PHASES = ['regular', 'WC', 'SPO', 'PO', 'KS'];
+  var PHASES = ['hs', 'regular', 'WC', 'SPO', 'PO', 'KS'];
   var EFFECT_KEYS = STATUS_KEYS.concat(['chance', 'injury', 'suspend']);
   var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 
@@ -25,7 +25,7 @@
   // 호출 측이 floor(at × 경기 수)로 경기에 대응시킨다.
   function planEvents(rng, tuning, phase) {
     if (PHASES.indexOf(phase) < 0) throw new RangeError('phase');
-    var r = phase === 'regular' ? tuning.events.regular : tuning.events.post;
+    var r = phase === 'hs' ? tuning.hs.events : phase === 'regular' ? tuning.events.regular : tuning.events.post;
     var n = rng.int(r.min, r.max), out = [];
     for (var i = 0; i < n; i++) out.push(rng.next());
     return out.sort(function (a, b) { return a - b; });
@@ -35,7 +35,7 @@
   function eligible(ev, ctx) {
     if (ev.phases && ev.phases.indexOf(ctx.phase) < 0) return false;
     var w = ev.when || {};
-    if (w.role && w.role !== ctx.role) return false;
+    if (w.role && w.role !== ctx.role && !(ctx.role === 'TW' && (w.role === 'B' || w.role === 'P'))) return false;
     if (typeof w.minAge === 'number' && ctx.age < w.minAge) return false;
     if (typeof w.maxAge === 'number' && ctx.age > w.maxAge) return false;
     if (w.notInjured && ctx.status && ctx.status.injury) return false;
@@ -123,7 +123,7 @@
       ids[ev.id] = true;
       if (ev.kind !== 'fixed' && ev.kind !== 'play') errors.push(ev.id + ': kind');
       if (!Array.isArray(ev.phases) || !ev.phases.length || ev.phases.some(function (p) { return PHASES.indexOf(p) < 0; })) errors.push(ev.id + ': phases');
-      if (ev.when && ev.when.role && ev.when.role !== 'P' && ev.when.role !== 'B') errors.push(ev.id + ': role');
+      if (ev.when && ev.when.role && ['P', 'B', 'TW'].indexOf(ev.when.role) < 0) errors.push(ev.id + ': role');
       var checkEffects = function (eff, where) {
         if (!eff || typeof eff !== 'object') { errors.push(where + ': effects'); return; }
         Object.keys(eff).forEach(function (k) { if (EFFECT_KEYS.indexOf(k) < 0) errors.push(where + ': unknown effect ' + k); });
