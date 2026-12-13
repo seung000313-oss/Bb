@@ -140,8 +140,12 @@
       number: cleanNumber(opts.number, tuning),
       look: cleanLook(opts.look, tuning, rng),
       skills: [],
-      potential: Math.round((0.55 + rng.next() * 0.6) * 100) / 100
+      potential: 0
     };
+    // 잠재력(숨김). 뽑기 상위 superProspect.share 구간은 슈퍼 유망주(성장 곡선이 다르다).
+    var potRoll = rng.next(), sp = tuning.growth && tuning.growth.superProspect;
+    p.potential = Math.round((0.55 + potRoll * 0.6) * 100) / 100;
+    if (sp && potRoll >= 1 - sp.share) p.superProspect = true;
     if (role !== 'P') {
       p.recommendedType = recommendType('B', stats, tuning);
       p.type = p.recommendedType;

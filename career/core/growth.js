@@ -16,7 +16,11 @@
   var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 
   // 나이별 기본 성장 점수(시즌 끝, 오버롤 점수 단위)
-  function ageBase(age, tuning) {
+  function ageBase(age, tuning, player) {
+    var sp = tuning.growth.superProspect;
+    if (player && player.superProspect === true && sp && Array.isArray(sp.superCurve)) {
+      for (var j = 0; j < sp.superCurve.length; j++) if (age <= sp.superCurve[j].maxAge) return sp.superCurve[j].base;
+    }
     var curve = tuning.growth.ageCurve;
     for (var i = 0; i < curve.length; i++) if (age <= curve[i].maxAge) return curve[i].base;
     return curve[curve.length - 1].base;
@@ -113,7 +117,7 @@
   // 시즌 끝에 받을 오버롤 점수. 상승분은 잠재력을 곱하고, 하락분은 잠재력이 높을수록 덜 떨어진다.
   function seasonPoints(rng, player, tuning, perf) {
     var g = tuning.growth, pot = typeof player.potential === 'number' ? player.potential : 0.85;
-    var base = ageBase(player.age, tuning);
+    var base = ageBase(player.age, tuning, player);
     var keep = g.declineKeep || { base: 1, perPotential: 0 };
     var p = typeof perf === 'number' && Number.isFinite(perf) ? clamp(perf, 0, 1) : 0.5;
     var scaled = base > 0 ? base * pot : base * Math.max(0.3, keep.base - pot * keep.perPotential);

@@ -438,16 +438,84 @@
       var ul = add(parent, el('ul', null, 'stats'));
       keys.forEach(function (k) { var li = add(ul, el('li')); add(li, el('span', C.records.label(k, side))); add(li, el('b', cell(k, block && block[k]))); });
     }
+    // 순위별 리액션 컷씬(1~10위). 5위 이내는 가을야구 진출 문구, 우승이면 우승 장면.
+    var REACT = [
+      null,
+      { scene: 'top', mood: 'happy', title: '정규시즌 1위!', line: '마지막 경기가 끝나자 선수단이 그라운드로 뛰쳐나와 서로 얼싸안았다.' },
+      { scene: 'top', mood: 'happy', title: '정규시즌 2위!', line: '플레이오프 직행. 더그아웃에 웃음이 끊이지 않는다.' },
+      { scene: 'fall', mood: 'happy', title: '정규시즌 3위', line: '준플레이오프 홈 경기를 확보했다. 관중석이 들썩인다.' },
+      { scene: 'fall', mood: 'happy', title: '정규시즌 4위', line: '와일드카드 결정전은 홈에서. 1승을 안고 시작한다.' },
+      { scene: 'fall', mood: 'happy', title: '정규시즌 5위', line: '마지막 날까지 가슴을 졸이다 막차를 탔다.' },
+      { scene: 'mid', mood: null, title: '정규시즌 6위', line: '한 걸음이 모자랐다. 짐을 싸는 손이 무겁다.' },
+      { scene: 'mid', mood: null, title: '정규시즌 7위', line: '좋은 날도 있었지만 버티지 못한 시즌이었다.' },
+      { scene: 'low', mood: 'sad', title: '정규시즌 8위', line: '팬들 앞에서 고개를 숙였다. 다음 시즌을 다짐한다.' },
+      { scene: 'low', mood: 'sad', title: '정규시즌 9위', line: '관중석의 한숨이 길었다. 비시즌 훈련이 길어질 것 같다.' },
+      { scene: 'last', mood: 'sad', title: '최하위…', line: '비 내리는 그라운드에 홀로 남아 한참을 서 있었다.' }
+    ];
+    var POST_CUT = 5;
+    function signed(k, d) {
+      var digits = C.records.RATE_DIGITS[k] != null ? C.records.RATE_DIGITS[k] : C.records.PENDING_FMT[k];
+      var t = C.records.format(k, Math.abs(d));
+      return (d > 0 ? '+' : '−') + (digits != null ? t : String(Math.round(Math.abs(d) * 100) / 100));
+    }
+    // 전년 대비 증감: 늘면 빨강(up), 줄면 파랑(down)
+    function delta(parent, k, cur, prev) {
+      if (typeof cur !== 'number' || typeof prev !== 'number' || !Number.isFinite(cur) || !Number.isFinite(prev)) return null;
+      var d = k === 'ip' ? C.records.ipOuts(cur) - C.records.ipOuts(prev) : cur - prev;
+      if (Math.abs(d) < 1e-9) return add(parent, el('small', '±0', 'same'));
+      var txt = k === 'ip' ? (d > 0 ? '+' : '−') + C.records.ipText(Math.abs(d)) : signed(k, d);
+      return add(parent, el('small', txt, d > 0 ? 'up' : 'down'));
+    }
+    function statCompare(parent, side, block, prevBlock, keys) {
+      var ul = add(parent, el('ul', null, 'stats'));
+      keys.forEach(function (k) {
+        var li = add(ul, el('li'));
+        add(li, el('span', C.records.label(k, side)));
+        add(li, el('b', cell(k, block && block[k])));
+        delta(li, k, block && block[k], prevBlock && prevBlock[k]);
+      });
+    }
+    function growthCompare(parent, applied, before, after) {
+      var ul = add(parent, el('ul', null, 'stats grow'));
+      Object.keys(after.stats).forEach(function (k) {
+        var li = add(ul, el('li'));
+        add(li, el('span', STAT[k] || k));
+        add(li, el('b', k === 'velo' ? after.stats[k] + 'km/h' : after.stats[k]));
+        delta(li, 'n', after.stats[k], before && before.stats ? before.stats[k] : after.stats[k] - ((applied && applied[k]) || 0));
+      });
+    }
     function viewSeasonEnd() {
       var r = last && last.res, row = r && r.row;
       if (!row) { go('home'); return; }
+      var prev = r.prev, p = state.player, rank = r.rank || row.rank, rc = REACT[rank] || REACT[6];
       add(rootEl, el('h1', row.season + '번째 시즌 결산'));
-      add(rootEl, el('p', teamName(row.team) + ' · ' + (row.rank ? row.rank + '위' : '') + (row.prole ? ' · ' + roleLabel(row.prole) : ''), 'muted'));
-      if (row.award) add(rootEl, el('p', '팀 ' + row.award + '!', 'big'));
+      // 선수 프로필과 오버롤 크게
+      var hero = add(rootEl, el('div', null, 'card hero'));
+      portrait(hero, p.look, 128);
+      var hb = add(hero, el('div', null, 'hero-info'));
+      add(hb, el('h2', last.name + ' #' + p.number));
+      add(hb, el('p', teamName(row.team) + ' · ' + row.age + '세' + (row.prole ? ' · ' + roleLabel(row.prole) : ''), 'muted'));
+      var ov = add(hb, el('div', null, 'ovr-big'));
+      add(ov, el('span', '종합', 'ovr-label'));
+      add(ov, el('b', r.ovrAfter != null ? r.ovrAfter : row.ovr));
+      delta(ov, 'n', r.ovrAfter, row.ovr);
+      // 순위 리액션 컷씬
+      var cut = add(rootEl, el('div', null, 'card cut cut-' + (r.champ ? 'champ' : rc.scene)));
+      cut.setAttribute('data-rank', String(rank));
+      if (ART && ART.scene) add(cut, ART.scene(doc, r.champ ? 'champ' : rc.scene, p.look, T, { color: teams[row.team] ? teams[row.team].color : null, mood: r.champ ? 'happy' : rc.mood }));
+      add(cut, el('h2', rc.title));
+      add(cut, el('p', rc.line));
+      if (rank <= POST_CUT) { var fb = add(rootEl, el('p', '가을야구 진출!!', 'fall-banner')); fb.setAttribute('data-act', 'fall-banner'); }
+      if (r.champ) add(rootEl, el('p', '🏆 한국시리즈 우승!', 'champ-banner'));
+      // 시즌 성적(전년 대비)
       C.records.sides(row.role).forEach(function (side) {
-        statBlock(rootEl, side, side === 'P' ? row.pit : row.bat, side === 'P' ? ['g', 'ip', 'w', 'sv', 'hld', 'era', 'so', 'fip', 'war'] : ['g', 'pa', 'avg', 'hr', 'rbi', 'ops', 'babip', 'wrcPlus', 'war']);
+        add(rootEl, el('h3', side === 'P' ? '투구' : '타격'));
+        statCompare(rootEl, side, side === 'P' ? row.pit : row.bat, prev && (side === 'P' ? prev.pit : prev.bat),
+          side === 'P' ? ['g', 'ip', 'w', 'sv', 'hld', 'era', 'so', 'fip', 'war'] : ['g', 'pa', 'avg', 'hr', 'rbi', 'ops', 'babip', 'wrcPlus', 'war']);
       });
-      growthLine(r.applied);
+      if (!prev) add(rootEl, el('p', '첫 시즌이라 비교할 전년 기록이 없어요.', 'muted small'));
+      add(rootEl, el('h3', '능력치 성장'));
+      growthCompare(rootEl, r.applied, last.before, p);
       if (r.granted) {
         var card = add(rootEl, el('div', null, 'card notice'));
         add(card, el('p', '고유 기술 획득', 'muted small'));

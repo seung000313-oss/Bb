@@ -405,7 +405,7 @@
       var player = {
         v: 2, role: role, age: int(p.age, 14, 60, T.start.age), stats: stats, teamId: pro ? p.teamId : null,
         name: cleanName(p.name) || '신인', number: C.create.cleanNumber(p.number, T), look: C.create.cleanLook(p.look, T, null),
-        potential: fnum(p.potential, 0.3, 1.5, 0.8), typeFixed: p.typeFixed === true,
+        potential: fnum(p.potential, 0.3, 1.5, 0.8), typeFixed: p.typeFixed === true, superProspect: p.superProspect === true,
         skills: Array.isArray(p.skills) ? p.skills.filter(function (id, i, a) { return a.indexOf(id) === i && catalog.some(function (c) { return c.id === id; }); }).slice(0, 10) : []
       };
       if (player.number == null) player.number = 0;

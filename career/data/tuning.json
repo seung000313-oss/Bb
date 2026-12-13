@@ -194,6 +194,17 @@
         "base": -6
       }
     ],
+    "superProspect": {
+      "_note": "슈퍼 유망주(사용자 지정 2026-12-13: 상위 5%). 잠재력 뽑기 상위 share 구간이 해당. 나이 곡선을 ageCurve 대신 superCurve로 써서 10대 후반~20대 초반에 크게 오르고 25~27세에 정점. maxAge 30 이후는 ageCurve(하락) 그대로. 수치는 추정(시뮬레이션으로 맞춤).",
+      "share": 0.05,
+      "superCurve": [
+        { "maxAge": 19, "base": 6.5 },
+        { "maxAge": 22, "base": 3.8 },
+        { "maxAge": 25, "base": 1.2 },
+        { "maxAge": 27, "base": 0.5 },
+        { "maxAge": 30, "base": 0 }
+      ]
+    },
     "seasonSd": 1.2,
     "perfBonusMax": 0.8,
     "veloPerPoint": 0.25,

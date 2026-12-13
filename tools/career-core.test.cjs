@@ -474,7 +474,35 @@ test('성장곡선(추정): 고교부터 은퇴까지 정점 오버롤 99 가능
   assert.ok(drops > N * 0.9, '30대 중반에는 대부분 정점보다 낮다');
 });
 
-test('표시 서식: 비율 스탯은 관례 자릿수를 끝자리 0까지 유지(0.650, 2.30), 관례 애매 항목은 이전 표시 유지', () => {
+test('슈퍼 유망주(사용자 지정 5%): 비율, 일찍 크게 올라 25~27세 정점, 일반 상위보다 빠름', () => {
+  const rng = createRng('super');
+  const N = 4000; let sup = 0; const sAges = [], nAges = []; let s23 = 0, n23 = 0, sc = 0, nc = 0;
+  for (let i = 0; i < N; i++) {
+    let pl = create.createPlayer(rng, tuning, { role: i % 2 ? 'B' : 'P' });
+    const isSup = pl.superProspect === true; if (isSup) sup++;
+    if (!isSup && pl.potential < 0.95) continue;
+    if (!isSup && i % 4) continue;
+    let peak = 0, peakAge = 0;
+    while (pl.age < 34) {
+      pl = growth.seasonEnd(rng, pl, tuning, 0.8).player;
+      const o = create.overall(pl, tuning);
+      if (pl.age === 23) { if (isSup) { s23 += o; sc++; } else { n23 += o; nc++; } }
+      if (o > peak) { peak = o; peakAge = pl.age; }
+    }
+    (isSup ? sAges : nAges).push(peakAge);
+  }
+  const ratio = sup / N;
+  assert.ok(ratio > 0.035 && ratio < 0.065, '슈퍼 유망주 비율 ' + ratio);
+  sAges.sort((a, b) => a - b); nAges.sort((a, b) => a - b);
+  const sMed = sAges[sAges.length >> 1], nMed = nAges[nAges.length >> 1];
+  assert.ok(sMed >= 25 && sMed <= 27, '슈퍼 정점 나이 중앙값 ' + sMed);
+  assert.ok(sMed < nMed, '일반 상위보다 정점이 빠르다 ' + sMed + ' < ' + nMed);
+  assert.ok(s23 / sc > n23 / nc + 8, '23세 오버롤 차이');
+  assert.equal(growth.ageBase(18, tuning, { superProspect: true }) > growth.ageBase(18, tuning), true);
+  assert.equal(growth.ageBase(35, tuning, { superProspect: true }), growth.ageBase(35, tuning));
+});
+
+test('표시 서식: 비율 스탯은 관례 자릿수를 끝자리 0까지 유지(0.650, 2.30), 이닝 6 2/3, 나머지는 지금 표시 유지', () => {
   const R = require(path.join(__dirname, '..', 'career', 'core', 'records.js'));
   const f = R.format;
   assert.equal(f('slg', 0.65), '0.650'); assert.equal(f('avg', 0.3), '0.300'); assert.equal(f('obp', 0.4), '0.400');
@@ -484,7 +512,7 @@ test('표시 서식: 비율 스탯은 관례 자릿수를 끝자리 0까지 유�
   assert.equal(f('avg', 0.3456), '0.346', '반올림');
   assert.equal(f('era', null), '-'); assert.equal(f('avg', NaN), '-'); assert.equal(f('era', Infinity), '-');
   assert.equal(f('war', 2.5), '2.50', 'WAR은 확인 전까지 이전 표시');
-  assert.equal(f('ip', 6.2), '6.2'); assert.equal(f('wrcPlus', 120), '120'); assert.equal(f('hr', 30), '30');
+  assert.equal(f('ip', 6.2), '6 2/3'); assert.equal(f('ip', 6), '6'); assert.equal(f('ip', 0.1), '1/3'); assert.equal(f('ip', 180.1), '180 1/3'); assert.equal(R.ipOuts(6.2), 20); assert.equal(f('wrcPlus', 120), '120'); assert.equal(f('hr', 30), '30');
   for (const side of ['B', 'P']) for (const k of R.columns(side)) assert.equal(typeof f(k, 0.5), 'string');
 });
 

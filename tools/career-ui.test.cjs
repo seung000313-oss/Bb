@@ -406,7 +406,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   vm.createContext(ctx);
   for (const code of codes) vm.runInContext(code, ctx);
   assert.equal(app.attrs['data-ready'], 'ok', app.textContent);
-  assert.equal(ctx.SigAlias.version, '1.4');
+  assert.equal(ctx.SigAlias.version, '1.5');
   const btn = (act) => find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
   const press = async (act) => { const b = btn(act); assert.ok(b, '버튼 없음: ' + act + ' / 화면 ' + app.attrs['data-view']); b.fire('click'); for (let i = 0; i < 5; i++) await null; while (queue.length) { queue.shift()(); for (let i = 0; i < 5; i++) await null; } };
 
@@ -486,12 +486,45 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   }
   assert.equal(app.attrs['data-view'], 'seasonEnd');
   assert.ok(cards >= 1, '이벤트 카드');
+  // 결산: 프로필·오버롤 크게, 순위 리액션 컷씬, 5위 이내 가을야구 문구, 첫 시즌은 비교 없음
+  const ranks = [];
+  const seCheck = (first) => {
+    const st = ctx.SigAlias.app.state();
+    const cut = find(app, (n) => /\bcut\b/.test(n.className || ''));
+    assert.ok(cut, '리액션 컷씬');
+    const rank = Number(cut.attrs['data-rank']);
+    assert.ok(rank >= 1 && rank <= 10);
+    assert.ok(find(cut, (n) => /^scene-/.test(n.attrs['data-art'] || '')), '컷씬 그림');
+    assert.ok(find(app, (n) => /\bovr-big\b/.test(n.className || '')), '오버롤 크게');
+    assert.ok(find(app, (n) => /\bportrait\b/.test(n.className || '') || /portrait/.test(n.attrs['data-art'] || '')), '프로필 사진');
+    assert.equal(!!find(app, (n) => n.attrs['data-act'] === 'fall-banner'), rank <= 5, '가을야구 문구는 5위 이내만');
+    if (rank <= 5) assert.ok(/가을야구 진출!!/.test(app.textContent));
+    assert.equal(/비교할 전년 기록이 없어요/.test(app.textContent), first);
+    const marks = [];
+    (function walk(n) { if (n.tag === 'small' && /\b(up|down|same)\b/.test(n.className || '')) marks.push(n); (n.children || []).forEach(walk); })(app);
+    ranks.push(rank);
+    return { st, marks };
+  };
+  let se = seCheck(true);
+  assert.ok(se.marks.some((n) => /\b(up|down|same)\b/.test(n.className)), '능력치·오버롤 증감 표시');
+  await press('next-season');
+  guard = 0;
+  while (app.attrs['data-view'] !== 'seasonEnd' && guard++ < 300) {
+    const v = app.attrs['data-view'];
+    if (v === 'event') { await press('event-go'); await press('event-next'); }
+    else if (v === 'home') await press(btn('finish') ? 'finish' : 'play');
+    else assert.fail('예상 밖 화면 ' + v);
+  }
+  se = seCheck(false);
+  const statMarks = se.marks.filter((n) => /^[+−]|±0/.test(n.textContent));
+  assert.ok(statMarks.length >= 9, '전년 대비 시즌 성적 증감 ' + statMarks.length);
+  assert.ok(se.marks.every((n) => (/\bup\b/.test(n.className) ? /^\+/.test(n.textContent) : /\bdown\b/.test(n.className) ? /^−/.test(n.textContent) : n.textContent === '±0')), '늘면 빨강(+) 줄면 파랑(−)');
   await press('records');
   assert.equal(app.attrs['data-view'], 'records');
   const table = find(app, (n) => n.attrs['data-act'] === 'records-table');
   assert.ok(table, '기록실 표');
   const body = table.children.find((c) => c.tag === 'tbody');
-  assert.equal(body.children.length, 1, '기록실 한 줄');
+  assert.equal(body.children.length, 2, '기록실 두 줄');
   await press('back');
   await press('standings');
   assert.equal(app.attrs['data-view'], 'standings');
@@ -503,6 +536,27 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   vm.createContext(ctx2);
   for (const code of codes) vm.runInContext(code, ctx2);
   assert.equal(again.app.attrs['data-view'], 'home');
-  assert.equal(ctx2.SigAlias.app.state().records.length, 1);
+  assert.equal(ctx2.SigAlias.app.state().records.length, 2);
   assert.deepEqual(errors, []);
+});
+
+test('결산 컷씬 그림: 장면마다 SVG(외부 이미지 없음), 표정, 간이 DOM은 span', () => {
+  const ART = require(C('ui/art.js'));
+  const T = J('tuning.json');
+  const mk = (tag) => ({ tag, attrs: {}, children: [], setAttribute(k, v) { this.attrs[k] = String(v); }, appendChild(c) { this.children.push(c); return c; } });
+  const doc = { createElement: mk, createElementNS: (ns, t) => mk(t) };
+  const look = { skin: 0, hair: 0, hairColor: 0, beard: 0, eyes: 0 };
+  const all = (n, out = []) => { out.push(n); n.children.forEach((c) => all(c, out)); return out; };
+  for (const kind of ['champ', 'top', 'fall', 'mid', 'low', 'last']) {
+    assert.ok(ART.SCENES[kind], kind);
+    const svg = ART.scene(doc, kind, look, T, { color: '#c33', mood: 'happy' });
+    assert.equal(svg.tag, 'svg'); assert.equal(svg.attrs['data-art'], 'scene-' + kind);
+    const nodes = all(svg);
+    assert.ok(nodes.length > 20, kind + ' 그림 요소');
+    assert.ok(!nodes.some((n) => n.tag === 'image' || /^https?:|^\/\//.test(n.attrs.href || n.attrs['xlink:href'] || '')), '외부 이미지 없음');
+  }
+  const h = JSON.stringify(ART.pixels(look, T, 'happy')), s = JSON.stringify(ART.pixels(look, T, 'sad')), n = JSON.stringify(ART.pixels(look, T));
+  assert.notEqual(h, n); assert.notEqual(s, n); assert.notEqual(h, s);
+  const fb = ART.scene({ createElement: mk }, 'nope', look, T, {});
+  assert.equal(fb.tag, 'span'); assert.equal(fb.attrs['data-art'], 'scene-mid');
 });

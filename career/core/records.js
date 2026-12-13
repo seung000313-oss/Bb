@@ -146,18 +146,25 @@
 
   // 화면 표시용 숫자 서식은 이 함수 하나로 모은다. 비율 스탯은 관례 자릿수를 끝자리 0까지 유지한다(0.650, 2.30).
   //   셋째 자리: 타율·출루율·장타율·OPS·BABIP·승률 / 둘째 자리: 평균자책·WHIP·FIP·K/9·K/BB / 첫째 자리: 경기차
-  //   관례가 애매한 항목(WAR·wRC+·ERA+·구사율·구속 등)은 사용자 확인 전까지 이전 표시를 그대로 둔다(PENDING_FMT).
+  //   WAR(둘째 자리)·wRC+·ERA+(정수)·구사율·구속(첫째 자리)은 사용자 확인으로 지금 표시 유지(PENDING_FMT).
   var RATE_DIGITS = { avg: 3, obp: 3, slg: 3, ops: 3, babip: 3, pct: 3, era: 2, whip: 2, fip: 2, k9: 2, kbb: 2, gb: 1 };
-  var PENDING_FMT = { war: 2, ip: 1 };
+  //   이닝은 '6 2/3' 형식(사용자 확인). 저장값은 6.2 표기(정수 이닝 + 아웃 수/10).
+  var PENDING_FMT = { war: 2 };
+  function ipOuts(v) { var w = Math.floor(v + 1e-9); return w * 3 + Math.round((v - w) * 10); }
+  function ipText(outs) {
+    var w = Math.floor(outs / 3), f = outs % 3;
+    return f ? (w ? w + ' ' : '') + f + '/3' : String(w);
+  }
   function format(key, v) {
     if (typeof v !== 'number' || !Number.isFinite(v)) return '-';
+    if (key === 'ip') return ipText(ipOuts(Math.abs(v)));
     var d = Object.prototype.hasOwnProperty.call(RATE_DIGITS, key) ? RATE_DIGITS[key]
       : Object.prototype.hasOwnProperty.call(PENDING_FMT, key) ? PENDING_FMT[key] : null;
     return d == null ? String(v) : v.toFixed(d);
   }
 
   return {
-    format: format, RATE_DIGITS: RATE_DIGITS, PENDING_FMT: PENDING_FMT,
+    format: format, ipOuts: ipOuts, ipText: ipText, RATE_DIGITS: RATE_DIGITS, PENDING_FMT: PENDING_FMT,
     columns: columns, label: label, sides: sides, batterRates: batterRates, pitcherRates: pitcherRates, pitchMix: pitchMix,
     seasonRow: seasonRow, appendSeason: appendSeason, totals: totals, used: used,
     batBlock: batBlock, pitBlock: pitBlock, pitchBlock: pitchBlock,
