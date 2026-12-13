@@ -124,9 +124,19 @@
     return scaled + rng.normal(0, g.seasonSd) + (p - 0.5) * 2 * g.perfBonusMax;
   }
 
+  // v10 정점 근처 성장 둔화(사용자 요청 2026-12-13: 슈퍼 유망주 중 99 도달 약 5%). 오버롤이 from 이상이면 오르는 점수만 줄인다.
+  function topDamp(player, points, tuning) {
+    var d = tuning.growth.topDamp;
+    if (!d || !(points > 0)) return 1;
+    var o = CR().overall(player, tuning);
+    return o < d.from ? 1 : Math.max(d.min, 1 - (o - d.from) * d.perPoint);
+  }
   // 시즌 끝 결산 성장. perf: 0~1 (시즌 성적 평가, 없으면 0.5). 나이는 1 증가.
-  function seasonEnd(rng, player, tuning, perf) {
+  // opt.extra: 더할 오버롤 점수(해외 리그 하락 배율 등, 음수면 깎는다)
+  function seasonEnd(rng, player, tuning, perf, opt) {
     var points = seasonPoints(rng, player, tuning, perf);
+    if (opt && typeof opt.extra === 'number' && Number.isFinite(opt.extra)) points += opt.extra;
+    points *= topDamp(player, points, tuning);
     var res = applyPoints(rng, player, points, tuning);
     res.player.age = player.age + 1;
     res.points = points;
@@ -156,7 +166,7 @@
   }
 
   return {
-    ageBase: ageBase, capStat: capStat, distribute: distribute, applyDelta: applyDelta, applyPoints: applyPoints,
+    ageBase: ageBase, topDamp: topDamp, capStat: capStat, distribute: distribute, applyDelta: applyDelta, applyPoints: applyPoints,
     seasonPoints: seasonPoints, seasonEnd: seasonEnd, trainingTick: trainingTick, effectiveStats: effectiveStats
   };
 });

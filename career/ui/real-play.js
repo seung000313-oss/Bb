@@ -21,7 +21,7 @@
     return list[list.length - 1][0];
   }
   function intIn(rand, lo, hi) { return lo + Math.min(hi - lo, Math.floor(rand() * (hi - lo + 1))); }
-  // 한 이닝 득점 분포(대략 KBO 이닝당 0.5점 안팎): 0점이 대부분, 가끔 빅이닝
+  // 한 이닝 득점 분포(대략 국내 리그 이닝당 0.5점 안팎): 0점이 대부분, 가끔 빅이닝
   var INNING_RUNS = [[0, 70], [1, 16], [2, 8], [3, 4], [4, 2]];
   // 점수판 만들기. 이벤트에 적힌 점수 차(마무리 1점 차, 대타 1점 뒤짐)는 그대로 지키고,
   // 그 밖에는 접전(-3~+3점) 안에서 이닝·점수 차·이닝별 득점·안타 수를 무작위로 만든다.
@@ -93,7 +93,8 @@
     var H = o.host, clubs = o.clubs || [], parkIds = o.parkIds || {}, rand = o.random || Math.random;
     var cur = null, tearing = false, hooked = false;
 
-    function shortOf(id) { for (var i = 0; i < clubs.length; i++) if (clubs[i].id === id) return clubs[i].short; return null; }
+    function clubOf(id) { for (var i = 0; i < clubs.length; i++) if (clubs[i].id === id) return clubs[i]; return null; }
+    function keyOf(c) { return c ? (typeof c.key === 'string' && c.key ? c.key : c.short) : null; }   // 본게임 CLUB_ROWS 키(해외 구단은 key)
     function copyRoster(r) {
       return { lineup: r.lineup.slice(0, 9).map(function (x) { return Object.assign({}, x); }), bench: (r.bench || []).map(function (x) { return Object.assign({}, x); }), pitchers: (r.pitchers || []).map(function (x) { return Object.assign({}, x); }) };
     }
@@ -114,6 +115,8 @@
       var wo = !!(g && g.walkoff);   // v10 안타 반응 단계: 안타 < 적시타 < 적시 2·3루타 < 홈런 < 끝내기 안타 < 끝내기 홈런
       if (s.hr > 0) return wo ? 'walkoff_hr' : 'hr';
       if (s.h > 0) return wo ? 'walkoff_hit' : (s.d2 || 0) + (s.d3 || 0) > 0 ? 'xbh' : (s.rbi || 0) > 0 ? 'hit_rbi' : 'hit';
+      // v10 안타가 아니어도 경기를 끝낸 타점(끝내기 밀어내기·희생플라이·땅볼 타점)은 적시타와 같은 반응. 병살 타점·실책(타점 없음)은 제외
+      if (wo && (s.rbi || 0) > 0 && !(g && g.outs - cur.outs0 >= 2)) return 'hit_rbi';
       if ((s.bb || 0) + (s.hbp || 0) > 0) return 'walk';
       if (g && g.outs - cur.outs0 >= 2) return 'gidp';
       if ((s.sf || 0) + (s.sh || 0) + (s.rbi || 0) > 0) return 'sac';   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
@@ -179,11 +182,13 @@
 
     function launch(opts) {
       var state = opts.state, ev = opts.event, lv = opts.live, T = opts.tuning, m = (ev && ev.moment) || {};
-      var side = lv.side === 'P' ? 'P' : 'B', p = state.player, hs = state.stage === 'hs', abroad = !!p.abroad;
-      var myShort = !hs && !abroad ? shortOf(p.teamId) : null, oppShort = null;
+      var side = lv.side === 'P' ? 'P' : 'B', p = state.player, hs = state.stage === 'hs';
+      // v10 해외 구단 소속이면 그 구단(본게임 구단 키)으로, 상대는 같은 리그 구단에서 고른다
+      var teamId = hs ? null : p.abroad ? (p.abroad.team || null) : p.teamId, mine = clubOf(teamId);
+      var myShort = keyOf(mine), oppShort = null;
       if (myShort) {
-        var others = clubs.filter(function (c) { return c.short !== myShort; });
-        oppShort = others.length ? others[Math.floor(rand() * others.length)].short : null;
+        var others = clubs.filter(function (c) { return c.id !== teamId && (c.lg || null) === (mine.lg || null) && keyOf(c); });
+        oppShort = others.length ? keyOf(others[Math.floor(rand() * others.length)]) : null;
       }
       var myR = myShort ? H.roster(myShort) : null, opR = oppShort ? H.roster(oppShort) : null, names;
       if (okRoster(myR) && okRoster(opR)) names = [myShort, oppShort];
@@ -192,7 +197,7 @@
       var meRow = rowOf(state, side, T, o.extra), slot = Math.floor(rand() * 9);
       if (side === 'B') myR.lineup[slot] = meRow;
       else myR.pitchers = [meRow].concat(myR.pitchers.filter(function (x) { return x.name !== meRow.name; }));
-      var parkId = myShort ? parkIds[p.teamId] : null;
+      var parkId = myShort ? parkIds[teamId] : null;
       var look = o.lookRow ? o.lookRow(p.name, names[0], p.look) : null;
 
       var c = { side: side, type: lv.type || m.type || null, lead: Math.max(1, lv.lead || 1), ev: ev, onDone: opts.onDone, prevMode: H.getMode(), look: look, done: false, slam: false };

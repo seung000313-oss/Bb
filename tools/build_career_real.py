@@ -48,21 +48,29 @@ def read(rel):
 
 
 def parks():
-    """index.html PARKS에서 국내 구장(미터)의 이름·펜스 거리·높이·지붕을 읽는다."""
+    """index.html PARKS에서 구장의 이름·펜스 거리·높이·지붕을 읽는다(미터. 피트 구장은 *FT를 미터로 바꿈)."""
     html = read('index.html')
     i = html.find('const PARKS=[')
     seg = html[i:i + 40000]
     out = {}
     for chunk in seg.split("{id:'")[1:]:
-        m = re.match(r"(\w+)',name:'([^']+)',city:'[^']+',shape:'\w+',unit:'m',knots:(\[\[.*?\]\])", chunk)
+        m = re.match(r"(\w+)'(?:,carry:[\d.]+)?,name:'([^']+)',city:'[^']+',shape:'\w+',unit:'(?:m|ft)',knots:(\[\[.*?\]\])", chunk)
         if not m:
             continue
-        knots = json.loads(m.group(3))
+        raw = re.sub(r'(\d+(?:\.\d+)?)\*FT', lambda x: repr(round(float(x.group(1)) * FT, 2)), m.group(3))
+        knots = json.loads(raw)
         sky = re.search(r"sky:'(\w+)'", chunk)
         dims = {k: round(interp(knots, a), 1) for k, a in (('lf', -45), ('lcf', -22.5), ('cf', 0), ('rcf', 22.5), ('rf', 45))}
         out[m.group(1)] = {'name': m.group(2), 'dims': dims, 'wall': round(max(k[2] for k in knots), 1),
                            'roof': bool(sky and sky.group(1) in ('dome', 'roof'))}
     return out
+
+
+FT = 0.3048
+# v10 해외 구단 홈구장(본게임 PARKS에 있는 곳만. 나머지는 엔진 기본 구장)
+ABROAD_PARKS = {'redsox': 'fenway', 'yankees': 'yankee', 'padres': 'petco', 'astros': 'minute', 'rockies': 'coors',
+                'giants': 'oracle', 'npb-giants': 'tokyo'}
+ABROAD_LEAGUES = (('us', 'u', ('AL', 'NL')), ('jp', 'j', ('CL', 'PL')))
 
 
 def clamp(v, lo, hi):
@@ -71,6 +79,32 @@ def clamp(v, lo, hi):
 
 def num(v, d):
     return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else d
+
+
+def player_row(p, pid, cid):
+    q = {'id': pid, 'name': strip_name(str(p['name']))[:20], 'club': cid, 'isP': bool(p.get('isP')),
+         'hand': p.get('hand') if p.get('hand') in ('L', 'R', 'S') else 'R', 'order': num(p.get('order'), 0)}
+    if q['isP']:
+        q.update({
+            'role': p.get('role') if p.get('role') in ('SP', 'RP') else 'RP',
+            'cl': bool(p.get('cl')),
+            'arm': p.get('arm') if isinstance(p.get('arm'), str) and re.fullmatch(r'[a-z]{2,8}', p['arm']) else 'over',
+            'velo': clamp(num(p.get('velo'), 140), 120, 165),
+            'stuff': clamp(num(p.get('stuff'), 50), 20, 99),
+            'control': clamp(num(p.get('control'), 50), 20, 99),
+            'stamina': clamp(num(p.get('stamina'), 50), 10, 100),
+            'arsenal': [{'n': a['n'], 'v': clamp(num(a.get('v'), 140), 60, 165), 'u': round(float(a.get('u') or 0), 1)}
+                        for a in (p.get('arsenal') or []) if isinstance(a, dict) and isinstance(a.get('n'), str)],
+        })
+    else:
+        q.update({
+            'pos': p.get('pos') if isinstance(p.get('pos'), str) and re.fullmatch(r'[A-Z0-9]{1,3}', p['pos']) else 'DH',
+            'contact': clamp(num(p.get('contact'), 50), 20, 99),
+            'power': clamp(num(p.get('power'), 50), 20, 99),
+        })
+        if isinstance(p.get('speed'), (int, float)):
+            q['speed'] = clamp(int(p['speed']), 20, 99)
+    return q
 
 
 def league():
@@ -96,30 +130,39 @@ def league():
             sys.exit('선수가 없는 구단: ' + team)
         for p in roster:
             seq += 1
-            q = {'id': 'r%04d' % seq, 'name': strip_name(str(p['name']))[:20], 'club': cid, 'isP': bool(p.get('isP')),
-                 'hand': p.get('hand') if p.get('hand') in ('L', 'R', 'S') else 'R', 'order': num(p.get('order'), 0)}
-            if q['isP']:
-                q.update({
-                    'role': p.get('role') if p.get('role') in ('SP', 'RP') else 'RP',
-                    'cl': bool(p.get('cl')),
-                    'arm': p.get('arm') if isinstance(p.get('arm'), str) and re.fullmatch(r'[a-z]{2,8}', p['arm']) else 'over',
-                    'velo': clamp(num(p.get('velo'), 140), 120, 165),
-                    'stuff': clamp(num(p.get('stuff'), 50), 20, 99),
-                    'control': clamp(num(p.get('control'), 50), 20, 99),
-                    'stamina': clamp(num(p.get('stamina'), 50), 10, 100),
-                    'arsenal': [{'n': a['n'], 'v': clamp(num(a.get('v'), 140), 60, 165), 'u': round(float(a.get('u') or 0), 1)}
-                                for a in (p.get('arsenal') or []) if isinstance(a, dict) and isinstance(a.get('n'), str)],
-                })
-            else:
-                q.update({
-                    'pos': p.get('pos') if isinstance(p.get('pos'), str) and re.fullmatch(r'[A-Z0-9]{1,3}', p['pos']) else 'DH',
-                    'contact': clamp(num(p.get('contact'), 50), 20, 99),
-                    'power': clamp(num(p.get('power'), 50), 20, 99),
-                })
-                if isinstance(p.get('speed'), (int, float)):
-                    q['speed'] = clamp(int(p['speed']), 20, 99)
-            players.append(q)
+            players.append(player_row(p, 'r%04d' % seq, cid))
     return {'schema': 'sig-alias-league', 'version': 1, 'season': season, 'clubs': clubs, 'players': players}
+
+
+def abroad():
+    """v10 해외 리그(미국 30·일본 12): data/overseas/teams.json 순서대로 구단 id u01·j01.., 선수는 player-db의 그 구단 선수.
+    구단 키(key)는 본게임 구단 이름(player-db team)이라 직접 플레이 때 본게임 로스터를 그대로 쓴다. 자료가 모자라면 빌드를 멈춘다."""
+    meta = json.loads(read('data/overseas/teams.json'))
+    db = json.loads(read('data/player-db.json'))
+    pk = parks()
+    by_team = {}
+    for p in db['players']:
+        by_team.setdefault(p.get('team'), []).append(p)
+    out, park_ids = {}, {}
+    for lg, prefix, groups in ABROAD_LEAGUES:
+        teams = [t for t in meta['teams'] if t['league'] in groups]
+        clubs, players, seq = [], [], 0
+        for i, t in enumerate(teams):
+            cid = '%s%02d' % (prefix, i + 1)
+            roster = sorted(by_team.get(t['full'], []), key=lambda p: (p.get('order', 0), p['name']))
+            if len(roster) < 20:
+                sys.exit('해외 구단 선수가 모자랍니다: ' + t['id'])
+            park = ABROAD_PARKS.get(t['id'])
+            club = {'id': cid, 'name': t['full'], 'short': t['short'], 'color': t['color'], 'league': t['league'], 'div': t['div'],
+                    'logo': t['logo'], 'key': t['full'], 'park': pk[park] if park in pk else None}
+            if park in pk:
+                park_ids[cid] = park
+            clubs.append(club)
+            for p in roster:
+                seq += 1
+                players.append(player_row(p, '%s%04d' % (prefix, seq), cid))
+        out[lg] = {'schema': 'sig-alias-league', 'version': 1, 'season': meta['season'], 'clubs': clubs, 'players': players}
+    return out, park_ids
 
 
 def shadow_css():
@@ -252,11 +295,21 @@ OPEN = r"""
     if (errs.length) throw new Error('이벤트 표 오류 ' + errs.length);
     var engine = window.CareerEngine.create({ real: ENGINE_REAL, tuning: D.tuning, league: D.league });
     var adapter = window.CareerAdapters.real.create({ league: D.league, skills: D.skills, tuning: D.tuning, core: C, engine: engine, traits: TRAITS });
-    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, traits: TRAITS, retireAny: true });
+    // v10 해외 리그(미국·일본): 리그마다 엔진·어댑터. 자료가 잘못되면 그 리그는 빼고(간이 기록) 계속한다.
+    var abroad = {}, clubs = D.league.clubs.slice();
+    Object.keys(D.abroad || {}).forEach(function (lg) {
+      var L = D.abroad[lg];
+      try {
+        var eng = window.CareerEngine.create({ real: ENGINE_REAL, tuning: D.tuning, league: L });
+        abroad[lg] = window.CareerAdapters.real.create({ league: L, skills: D.skills, tuning: D.tuning, core: C, engine: eng, traits: TRAITS, teamCount: L.clubs.length });
+        L.clubs.forEach(function (c) { clubs.push(Object.assign({}, c, { lg: lg })); });
+      } catch (e) { delete abroad[lg]; }
+    });
+    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, traits: TRAITS, retireAny: true, abroad: abroad });
     var storage = null;
     try { storage = window.localStorage; } catch (e) { storage = null; }
     var root = shell.querySelector('.career-app');
-    var art = UI.realArt.create({ base: UI.art, clubs: D.league.clubs });
+    var art = UI.realArt.create({ base: UI.art, clubs: clubs });
     // 직접 플레이 선수 행: 고유 기술 효과(능력치 보정)와 상시 표시용 이름·설명. 특성 보정은 본게임 특성 효과로 따로 들어가므로 여기서 더하지 않는다.
     var skillById = {}; (D.skills.skills || []).forEach(function (k) { if (k && typeof k.id === 'string') skillById[k.id] = k; });
     var extra = {
@@ -272,8 +325,8 @@ OPEN = r"""
         return { label: adapter.skillLabel(id, p.name), tip: adapter.skillTooltip(id), icon: n };
       }
     };
-    var play = UI.realPlay.create({ host: HOST, clubs: D.league.clubs, parkIds: D.parkIds, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra });
-    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), art: art, play: play, traits: TRAITS, savePrompt: true });
+    var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra });
+    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), art: art, play: play, traits: TRAITS, savePrompt: true, v10: true });
     window.CareerReal.play = play;
     window.CareerReal.adapter = adapter;
     window.CareerReal.flow = flow;
@@ -338,12 +391,16 @@ def build_bundle():
     for rel in ('career/engine/sim.js', 'career/adapters/alias.js', 'career/adapters/real.js', 'career/ui/flow.js',
                 'career/ui/art.js', 'career/ui/play.js', 'career/ui/real-art.js', 'career/ui/real-play.js', 'career/ui/app.js'):
         parts.append(BA.js_for_script(patched(rel), rel).rstrip() + ';')
+    ab, ab_parks = abroad()
+    park_ids = {'c%02d' % (i + 1): CLUBS[t][3] for i, t in enumerate(CLUBS)}
+    park_ids.update(ab_parks)
     data = {
         'tuning': json.loads(read('career/data/tuning.json')),
         'events': json.loads(read('career/data/events.json')),
         'skills': BA.alias_skills(),
         'league': league(),
-        'parkIds': {'c%02d' % (i + 1): CLUBS[t][3] for i, t in enumerate(CLUBS)},
+        'abroad': ab,
+        'parkIds': park_ids,
     }
     parts.append('var DATA = ' + json_js(data) + ';')
     parts.append('var CSS = ' + json_js(shadow_css()) + ';')

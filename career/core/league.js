@@ -123,12 +123,14 @@
   }
 
   function postseasonCurrent(ps) {
+    if (ps.fmt) return genericCurrent(ps);
     for (var i = 0; i < ps.series.length; i++) if (!ps.series[i].done) return ps.series[i];
     return null;
   }
 
   // 다음 경기: { k, n(차전), home, away } (팀 id). 끝났으면 null
   function postseasonNext(ps) {
+    if (ps.fmt) return genericNext(ps);
     var s = postseasonCurrent(ps);
     if (!s || s.lo == null) return null;
     var n = s.games.length + 1, hiHome = PS_FORMAT[s.k].home(n);
@@ -138,6 +140,7 @@
 
   // result: { hs, as } (다음 경기 기준 홈·원정 점수). 무승부는 상위 시드 승으로 친다(기존 규칙).
   function postseasonRecord(ps, result) {
+    if (ps.fmt) return genericRecord(ps, result);
     var g = postseasonNext(ps);
     if (!g) throw new Error('postseason finished');
     var s = postseasonCurrent(ps), need = PS_FORMAT[s.k].need;
@@ -155,17 +158,107 @@
     return ps;
   }
 
+  /* ---------- 해외 리그 가을야구(미국·일본) ----------
+     나무위키 'MLB 포스트시즌'·'일본시리즈'·'클라이맥스 시리즈' 문서 기준(2026-12 확인).
+     미국: 리그마다 지구 1위 3팀(시드 1~3, 승률순)+와일드카드 3팀(시드 4~6). 와일드카드 시리즈(3판 2선승, 상위 시드 홈 전 경기:
+       3v6·4v5) → 디비전 시리즈(5판 3선승, 2-2-1: 1v(4·5 승자)·2v(3·6 승자)) → 리그 챔피언십(7판 4선승, 2-3-2) → 월드시리즈(7판 4선승, 승률 높은 팀 홈 1·2·6·7).
+     일본: 리그마다 3위까지. 클라이맥스 1스테이지(2위 홈 3판 2선승, 동률이면 2위 진출) → 2스테이지(1위가 1승 안고, 1위 홈 최대 6경기 4선승,
+       동률이면 1위 진출) → 일본시리즈(7판 4선승).
+     무승부는 기존 규칙처럼 상위 팀 승으로 친다(단순화, 추정). 정규시즌 승률이 같으면 순위표 순서. */
+  var EXTRA_FORMAT = {
+    WCS: { need: { hi: 2, lo: 2, max: 3 }, home: function () { return true; }, ev: 'WC' },
+    DS: { need: { hi: 3, lo: 3, max: 5 }, home: function (n) { return [1, 2, 5].indexOf(n) >= 0; }, ev: 'SPO' },
+    LCS: { need: { hi: 4, lo: 4, max: 7 }, home: function (n) { return [1, 2, 6, 7].indexOf(n) >= 0; }, ev: 'PO' },
+    WS: { need: { hi: 4, lo: 4, max: 7 }, home: function (n) { return [1, 2, 6, 7].indexOf(n) >= 0; }, ev: 'KS' },
+    CS1: { need: { hi: 2, lo: 2, max: 3 }, home: function () { return true; }, ev: 'WC' },
+    CS2: { need: { hi: 4, lo: 4, max: 6 }, home: function () { return true; }, ev: 'PO', start: [1, 0] },
+    JS: { need: { hi: 4, lo: 4, max: 7 }, home: function (n) { return [1, 2, 6, 7].indexOf(n) >= 0; }, ev: 'KS' }
+  };
+  Object.keys(EXTRA_FORMAT).forEach(function (k) { PS_FORMAT[k] = EXTRA_FORMAT[k]; });
+  var EXTRA_STAGES = Object.keys(EXTRA_FORMAT);
+  // 이벤트 표(가을야구 단계 WC·SPO·PO·KS)에 쓰는 단계 키
+  function eventStage(k) { return EXTRA_FORMAT[k] ? EXTRA_FORMAT[k].ev : k; }
+
+  // rows: standings() 결과, meta: { 팀 id: { league, div } }. fmt 'mlb' | 'npb'
+  function bracketBuild(fmt, rows, meta) {
+    var seeds = [], series = [];
+    var byLg = {};
+    rows.forEach(function (r, i) { var m = meta[r.team] || {}; (byLg[m.league] = byLg[m.league] || []).push({ team: r.team, pct: r.pct, at: i, div: m.div || '' }); });
+    var lgs = Object.keys(byLg).sort();
+    if (lgs.length !== 2) throw new RangeError('two leagues needed');
+    function seedOf(team, lg, n) { seeds.push({ team: team.team, lg: lg, seed: n, at: team.at }); return seeds.length - 1; }
+    function ser(k, a, b, rule, src) { var f = EXTRA_FORMAT[k]; series.push({ k: k, a: a, b: b, src: src || [null, null], rule: rule, w: (f.start || [0, 0]).slice(), games: [], done: false, winner: null, hi: null, lo: null }); return series.length - 1; }
+    var S = lgs.map(function (lg) {
+      var list = byLg[lg];
+      if (fmt !== 'mlb') return list.slice(0, 3).map(function (t, i) { return seedOf(t, lg, i + 1); });
+      var divs = {}, leaders = [];
+      list.forEach(function (t) { if (!divs[t.div]) { divs[t.div] = t; leaders.push(t); } });
+      var rest = list.filter(function (t) { return leaders.indexOf(t) < 0; }).slice(0, 3);
+      return leaders.concat(rest).map(function (t, i) { return seedOf(t, lg, i + 1); });
+    });
+    var last;
+    if (fmt === 'mlb') {
+      var wc = S.map(function (s) { return [ser('WCS', s[2], s[5], 'seed'), ser('WCS', s[3], s[4], 'seed')]; });
+      var ds = S.map(function (s, i) { return [ser('DS', s[0], null, 'seed', [null, wc[i][1]]), ser('DS', s[1], null, 'seed', [null, wc[i][0]])]; });
+      last = ds.map(function (d) { return ser('LCS', null, null, 'seed', [d[0], d[1]]); });
+    } else {
+      var c1 = S.map(function (s) { return ser('CS1', s[1], s[2], 'seed'); });
+      last = S.map(function (s, i) { return ser('CS2', s[0], null, 'seed', [null, c1[i]]); });
+    }
+    ser(fmt === 'mlb' ? 'WS' : 'JS', null, null, 'pct', [last[0], last[1]]);   // 두 리그 우승팀 결승(승률 높은 팀이 홈 먼저)
+    var ps = { fmt: fmt, seeds: seeds, series: series, champ: null };
+    series.forEach(function (s) { fixSides(ps, s); });
+    return ps;
+  }
+  function fixSides(ps, s) {
+    if (s.a == null || s.b == null) return;
+    var A = ps.seeds[s.a], B = ps.seeds[s.b];
+    var aHi = s.rule === 'pct' ? A.at <= B.at : A.seed <= B.seed;
+    s.hi = aHi ? s.a : s.b; s.lo = aHi ? s.b : s.a;
+  }
+  function genericCurrent(ps) {
+    for (var i = 0; i < ps.series.length; i++) if (!ps.series[i].done && ps.series[i].hi != null) return ps.series[i];
+    return null;
+  }
+  function genericNext(ps) {
+    var s = genericCurrent(ps);
+    if (!s) return null;
+    var n = s.games.length + 1, hiHome = EXTRA_FORMAT[s.k].home(n);
+    var hi = ps.seeds[s.hi].team, lo = ps.seeds[s.lo].team;
+    return { k: s.k, n: n, home: hiHome ? hi : lo, away: hiHome ? lo : hi };
+  }
+  function genericRecord(ps, result) {
+    var g = genericNext(ps);
+    if (!g) throw new Error('postseason finished');
+    var s = genericCurrent(ps), need = EXTRA_FORMAT[s.k].need, hiId = ps.seeds[s.hi].team;
+    var winnerId = result.hs > result.as ? g.home : result.as > result.hs ? g.away : hiId;
+    s.games.push({ n: g.n, home: g.home, away: g.away, hs: result.hs, as: result.as });
+    s.w[winnerId === hiId ? 0 : 1]++;
+    if (s.w[0] >= need.hi || s.w[1] >= need.lo || s.games.length >= need.max) {
+      s.done = true;
+      s.winner = (s.w[0] >= need.hi || (s.games.length >= need.max && s.w[0] >= s.w[1])) ? s.hi : s.lo;
+      var j = ps.series.indexOf(s), fed = false;
+      ps.series.forEach(function (t) {
+        [0, 1].forEach(function (k) { if (t.src[k] === j) { if (k === 0) t.a = s.winner; else t.b = s.winner; fixSides(ps, t); fed = true; } });
+      });
+      if (!fed) ps.champ = ps.seeds[s.winner].team;
+    }
+    return ps;
+  }
+  // 가을야구에 나간 팀 id 목록(형식 공통)
+  function postseasonTeams(ps) { return ps.fmt ? ps.seeds.map(function (x) { return x.team; }) : ps.seeds.slice(); }
+
   // 남은 가을야구를 simFn(home, away) → {hs, as}로 끝까지 진행
   function postseasonRun(ps, simFn) {
     var guard = 0, g;
-    while ((g = postseasonNext(ps)) && guard++ < 40) postseasonRecord(ps, simFn(g.home, g.away, g));
+    while ((g = postseasonNext(ps)) && guard++ < 80) postseasonRecord(ps, simFn(g.home, g.away, g));
     return ps;
   }
 
   return {
     makeSchedule: makeSchedule, standings: standings, winPct: winPct, gamesBehind: gamesBehind,
     quickSim: quickSim, startChance: startChance,
-    PS_FORMAT: PS_FORMAT, PS_STAGES: PS_STAGES,
+    PS_FORMAT: PS_FORMAT, PS_STAGES: PS_STAGES, EXTRA_STAGES: EXTRA_STAGES, eventStage: eventStage, bracketBuild: bracketBuild, postseasonTeams: postseasonTeams,
     postseasonBuild: postseasonBuild, postseasonCurrent: postseasonCurrent,
     postseasonNext: postseasonNext, postseasonRecord: postseasonRecord, postseasonRun: postseasonRun
   };

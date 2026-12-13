@@ -841,7 +841,7 @@ function luFill(r){if(!r)return;while(r.lineup.length<9)r.lineup.push(null);if(!
     if(j<0)break;r.lineup[k]=Object.assign({},r.bench[j],{pos});r.bench.splice(j,1)}
   r.lineup=r.lineup.filter(Boolean)}
 // 기본 데이터: 2026 KBO(내장, 이름 앞 '26) + 역대 우승팀 + MLB/NPB 올스타(같은 폴더의 CSV)
-const CLUB_GROUP={};
+const CLUB_GROUP={};const CLUB_LOGO=Object.create(null);   // 해외 구단 로고(studio/logos/<id>.png)
 const RUNNER_GROUP='역대 준우승팀';
 const RUNNER_CLUBS='SK 삼성 SK SK 두산 넥센 삼성 NC 두산 두산 키움 두산 두산 키움 KT 삼성 한화'.split(' ').map((team,i)=>(2009+i)+' '+team);
 const SEASON_META=new Map();
@@ -3107,7 +3107,7 @@ function showSetup(){return MINOR?showMinorSetup():showMajorSetup()}
 /* ===== 메이저 모드 설정: 홈(모드 고르기) → READY! → 팀·경기 설정 → PLAY BALL! ===== */
 let MAJ_KIND='normal',MAJ_PICKED=false;
 const LOGO_KEYS=[['삼성','samsung'],['KIA','kia'],['해태','kia'],['LG','lg'],['MBC','lg'],['두산','doosan'],['OB','doosan'],['SSG','ssg'],['SK','ssg'],['롯데','lotte'],['NC','nc'],['한화','hanwha'],['빙그레','hanwha'],['키움','kiwoom'],['넥센','kiwoom'],['히어로즈','kiwoom'],['우리','kiwoom'],['KT','kt'],['현대','hyundai'],['쌍방울','ssangbangwool']];
-function teamLogoId(c){if(!c)return'';const t=String(c).trim().split(/\s+/).pop();const k=LOGO_KEYS.find(([n])=>n.toLowerCase()===t.toLowerCase());return k?'kbo-'+k[1]:''}
+function teamLogoId(c){if(!c)return'';if(CLUB_LOGO[c])return CLUB_LOGO[c];const t=String(c).trim().split(/\s+/).pop();const k=LOGO_KEYS.find(([n])=>n.toLowerCase()===t.toLowerCase());return k?'kbo-'+k[1]:''}
 function teamLogoHtml(i){const c=S.club[i],nm=S.names[i]||'AB'[i]+'팀',id=teamLogoId(c),yr=(String(c||'').match(/^(\d{4})\s/)||[])[1];
   const ini=esc(String(nm).replace(/^\d{4}\s*/,'').slice(0,2)||'AB'[i]);
   return`<div class="mt-logo-img">${id?`<img src="studio/logos/${id}.png" alt="" loading="lazy" decoding="async">`:`<span class="mt-ini">${ini}</span>`}</div><div class="mt-logo-nm">${esc(nm)}</div>${yr?`<div class="mt-logo-yr">${yr} 시즌</div>`:''}`}

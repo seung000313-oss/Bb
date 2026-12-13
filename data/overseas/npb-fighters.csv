@@ -1,0 +1,31 @@
+team_id,name,type,pos,pos2,bats,throws,g,avg,hr,ops,sb,era,ip,so,sv,hld,velo,pitches,est
+npb-fighters,타미야 유아,B,C,LF,L,,94,0.266,7,0.695,4,,,,,,,,name
+npb-fighters,신토 유야,B,C,DH,R,R,66,0.211,8,0.724,0,,,,,,,,name
+npb-fighters,키요미야 코타로,B,1B,3B,L,,135,0.237,23,0.758,2,,,,,,,,
+npb-fighters,요시다 켄고,B,1B,CF,R,,53,0.269,8,0.820,1,,,,,,,,name
+npb-fighters,나라마 타이키,B,2B,3B,R,,116,0.249,5,0.672,7,,,,,,,,name
+npb-fighters,오츠카 루안,B,2B,SS,L,,61,0.181,6,0.615,0,,,,,,,,name
+npb-fighters,아리조노 나오키,B,3B,1B,R,,35,0.227,1,0.650,2,,,,,,,,name
+npb-fighters,군지 유야,B,3B,LF,R,,110,0.251,7,0.718,0,,,,,,,,name
+npb-fighters,미즈노 타츠키,B,SS,2B,L,,132,0.289,11,0.783,16,,,,,,,,name
+npb-fighters,야마가타 슈,B,SS,2B,R,,61,0.227,0,0.533,2,,,,,,,,name
+npb-fighters,미즈타니 슌,B,LF,RF,R,,62,0.239,6,0.664,2,,,,,,,,name
+npb-fighters,노무라 유키,B,LF,3B,R,,118,0.257,17,0.717,4,,,,,,,,name
+npb-fighters,이소바타 료타,B,CF,DH,L,,101,0.224,0,0.526,13,,,,,,,,name
+npb-fighters,로돌포 카스트로,B,CF,2B,R,,71,0.215,8,0.644,4,,,,,,,,name
+npb-fighters,호소카와 료헤이,B,RF,CF,L,,84,0.219,2,0.624,8,,,,,,,,name
+npb-fighters,만나미 츄세이,B,RF,DH,R,,119,0.257,21,0.772,0,,,,,,,,name
+npb-fighters,프란밀 레예스,B,DH,1B,R,,128,0.313,32,0.946,0,,,,,,,,name
+npb-fighters,시바타 레오,B,DH,1B,L,R,16,0.355,1,0.859,0,,,,,,,,name
+npb-fighters,아리하라 코헤이,P,SP,,,R,17,,,,,4.44,103.1,67,0,0,146,,name
+npb-fighters,키타야마 코키,P,SP,,R,R,24,,,,,2.56,147.2,139,0,0,150,,
+npb-fighters,카토 타카유키,P,SP,,L,L,20,,,,,2.90,115.0,59,0,0,138,,name
+npb-fighters,타츠 코타,P,SP,,,R,27,,,,,2.96,124.2,126,2,5,150,,name
+npb-fighters,이토 히로미,P,SP,,L,R,26,,,,,3.18,172.2,159,0,0,148,,name
+npb-fighters,야나가와 타이세이,P,CL,,,R,53,,,,,1.56,52.0,58,30,5,153,,name
+npb-fighters,시마모토 히로야,P,RP,,,L,46,,,,,2.61,38.0,23,2,22,145,,name
+npb-fighters,우에하라 켄타,P,RP,,,L,42,,,,,4.03,38.0,31,0,11,149,,name
+npb-fighters,타나카 세이기,P,RP,,,R,40,,,,,4.26,38.0,37,1,18,151,,name
+npb-fighters,호리 미즈키,P,RP,,,L,43,,,,,2.60,34.2,53,1,19,148,,name
+npb-fighters,쑨이레이,P,RP,,,R,22,,,,,2.64,30.2,28,0,8,154,,name
+npb-fighters,야마모토 타쿠미,P,RP,,,R,15,,,,,4.91,14.2,14,1,2,151,,name

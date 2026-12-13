@@ -113,6 +113,61 @@
     if (!A) return floorMin(t, value(t, o));
     return clamp(round(t, Math.max(A.min, value(t, o) * A.mul)), t.salary.min, t.salary.max);
   }
+  // ---- 해외 리그 계약(v10 사용자 요청: FA처럼 0~4개 구단 제안, 계약기간·옵트아웃, 만료 뒤 한·미·일 제안) ----
+  // 금액·확률은 추정. o = salaryCtx(ovr, perf, service, age, prev)
+  var ABROAD_IDS = ['a1', 'a2', 'a3', 'a4'], MARKET2_IDS = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'];
+  function abroadMax(t) { var A = t.salary.abroad || {}; return Math.max(t.salary.max, num(A.max, t.salary.max)); }
+  // 제안 구단 수: 오버롤이 ovr0 아래면 0개 쪽, ovr4 위면 4개 쪽(정규분포 흔들림)
+  function abroadCount(t, rng, league, o) {
+    var C = (t.abroad.offers || {})[league] || { ovr0: 70, ovr4: 88, sd: 0.8 };
+    var x = 4 * clamp((num(o.ovr, 60) - C.ovr0) / Math.max(1, C.ovr4 - C.ovr0), 0, 1) + rng.normal(0, num(C.sd, 0.8));
+    return clamp(Math.round(x), 0, 4);
+  }
+  function abroadYears(t, rng, age) {
+    var Y = (t.abroad.contract && t.abroad.contract.years) || [{ maxAge: 99, terms: [1, 2, 3] }];
+    for (var i = 0; i < Y.length; i++) if (age <= Y[i].maxAge) return Y[i].terms[rng.int(0, Y[i].terms.length - 1)];
+    return 1;
+  }
+  function abroadPer(t, league, o, mul) {
+    var A = t.salary.abroad[league] || { min: t.salary.min, mul: 1 };
+    var v = Math.max(A.min, value(t, o) * A.mul) * mul;
+    return clamp(v >= 10000 ? Math.round(v / 1000) * 1000 : round(t, v), t.salary.min, abroadMax(t));
+  }
+  // m = { league, teams: [구단 id] | null(구단 자료 없음), count?, rookie?, ids? }
+  function abroadOffers(t, rng, o, m) {
+    var K = t.abroad.contract || {}, n = typeof m.count === 'number' ? m.count : abroadCount(t, rng, m.league, o);
+    var pool = Array.isArray(m.teams) ? m.teams.slice() : null, out = [], ids = m.ids || ABROAD_IDS;
+    n = Math.min(n, ids.length, pool ? pool.length : ids.length);
+    for (var i = 0; i < n; i++) {
+      var team = pool ? pool.splice(rng.int(0, pool.length - 1), 1)[0] : null;
+      var years = m.rookie ? num(K.rookieYears, 3) : abroadYears(t, rng, num(o.age, 28));
+      var lo = num(K.spread && K.spread[0], 0.8), hi = num(K.spread && K.spread[1], 1.25);
+      var per = m.rookie ? (t.salary.abroad[m.league] || {}).min || t.salary.min : abroadPer(t, m.league, o, lo + rng.next() * (hi - lo));
+      var opt = !m.rookie && years >= 2 && rng.chance(num(K.optOutChance, 0.35));
+      out.push({ id: ids[i], lg: m.league, team: team, years: years, perYear: per, total: per * years, optOut: opt });
+    }
+    return out.sort(function (a, b) { return b.perYear - a.perYear; }).map(function (x, i) { x.id = ids[i]; return x; });
+  }
+  // 해외 계약 만료: 국내(원소속 구단 포함) 1~2개 + 미국·일본 구단 제안(오버롤에 따라 0~2개씩)
+  //  m = { home, dom: [국내 구단], us: [구단]|null, jp: [구단]|null }
+  function marketOffers(t, rng, o, m) {
+    var out = [], K = t.abroad.market || {};
+    var dom = faMarket(t, rng, o, { home: m.home, others: (m.dom || []).filter(function (x) { return x !== m.home; }), count: 3, loyal: true }).slice(0, rng.chance(num(K.twoKbo, 0.5)) ? 2 : 1);
+    dom.forEach(function (x) { out.push({ lg: 'kbo', team: x.team, years: x.years, perYear: x.perYear, total: x.total, optOut: false, home: x.home }); });
+    ['us', 'jp'].forEach(function (lg) {
+      var n = Math.min(num(K.maxPerLeague, 2), abroadCount(t, rng, lg, o));
+      abroadOffers(t, rng, o, { league: lg, teams: m[lg] || null, count: n, ids: ['x1', 'x2'] }).forEach(function (x) { out.push(x); });
+    });
+    return out.slice(0, MARKET2_IDS.length).map(function (x, i) { x.id = MARKET2_IDS[i]; return x; });
+  }
+  // 계약 중 복귀 위약금: 옵트아웃 조항이 없고 남은 시즌이 있으면 남은 연봉 × rate(추정)
+  function penalty(t, contract, seasonNo) {
+    if (!contract || contract.kind !== 'abroad' || contract.optOut) return { amount: 0, left: 0 };
+    var left = Math.max(0, num(contract.end, 0) - seasonNo + 1);
+    var rate = num(t.abroad.contract && t.abroad.contract.penaltyRate, 0.3);
+    return { amount: left ? Math.max(t.salary.unit || 100, round(t, num(contract.salary, 0) * left * rate)) : 0, left: left };
+  }
+
   function wonText(m) {
     m = Math.round(num(m, 0));
     var eok = Math.floor(m / 10000), man = m % 10000;
@@ -124,6 +179,7 @@
 
   return {
     value: value, yearlyOffer: yearlyOffer, negotiate: negotiate, faOffers: faOffers, faMarket: faMarket, MARKET_IDS: MARKET_IDS, FA_TAGS: FA_TAGS, abroadSalary: abroadSalary,
+    abroadOffers: abroadOffers, marketOffers: marketOffers, abroadCount: abroadCount, penalty: penalty, abroadMax: abroadMax, ABROAD_IDS: ABROAD_IDS, MARKET2_IDS: MARKET2_IDS,
     wonText: wonText, contractLabel: contractLabel, interp: interp, CHOICES: CHOICES, FA_IDS: FA_IDS, KINDS: KINDS
   };
 });

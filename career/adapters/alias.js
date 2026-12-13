@@ -28,7 +28,7 @@
     if (!Array.isArray(league.clubs) || league.clubs.length !== teamCount) fail('clubs');
     var ids = Object.create(null);
     league.clubs.forEach(function (c) {
-      if (!c || typeof c.id !== 'string' || !/^c\d{2}$/.test(c.id) || ids[c.id]) fail('club id');
+      if (!c || typeof c.id !== 'string' || !/^[a-z]\d{2}$/.test(c.id) || ids[c.id]) fail('club id');
       if (typeof c.name !== 'string' || typeof c.short !== 'string' || !/^#[0-9a-f]{6}$/i.test(String(c.color))) fail('club fields');
       ids[c.id] = 0;
     });
@@ -48,7 +48,7 @@
     var core = opts.core || (typeof globalThis !== 'undefined' && globalThis.CareerCore) || {};
     if (!tuning || !tuning.adapter || !tuning.sim) fail('tuning');
     if (!core.league || typeof core.league.quickSim !== 'function') fail('core.league');
-    validateLeague(league, tuning.start.teamCount);
+    validateLeague(league, typeof opts.teamCount === 'number' ? opts.teamCount : tuning.start.teamCount);
     var A = tuning.adapter, W = tuning.overall;
 
     var catalog = (opts.skills && Array.isArray(opts.skills.skills)) ? opts.skills.skills : [];
@@ -60,7 +60,15 @@
     var skillById = Object.create(null);
     catalog.forEach(function (s) { if (s && typeof s.id === 'string') skillById[s.id] = s; });
 
-    var clubs = league.clubs.map(function (c) { return { id: c.id, name: c.name, short: c.short, color: c.color }; });
+    // 해외 리그(실명판)는 리그·지구·로고 id·본게임 구단 키를 더 가진다
+    var clubs = league.clubs.map(function (c) {
+      var o = { id: c.id, name: c.name, short: c.short, color: c.color };
+      if (typeof c.league === 'string' && /^[A-Z]{2}$/.test(c.league)) o.league = c.league;
+      if (typeof c.div === 'string' && /^[ECW]?$/.test(c.div)) o.div = c.div;
+      if (typeof c.logo === 'string' && /^(npb-)?[a-z]{2,16}$/.test(c.logo)) o.logo = c.logo;
+      if (typeof c.key === 'string' && c.key.length <= 30) o.key = c.key;
+      return o;
+    });
     var parkById = Object.create(null), rosterById = Object.create(null);
     league.clubs.forEach(function (c) { parkById[c.id] = c.park || null; rosterById[c.id] = []; });
     league.players.forEach(function (p) { rosterById[p.club].push(p); });

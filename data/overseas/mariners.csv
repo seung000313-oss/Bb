@@ -1,0 +1,31 @@
+team_id,name,type,pos,pos2,bats,throws,g,avg,hr,ops,sb,era,ip,so,sv,hld,velo,pitches,est
+mariners,칼 랄리,B,C,DH,S,R,126,0.182,23,0.664,2,,,,,,,,
+mariners,미치 가버,B,C,DH,R,R,50,0.175,4,0.596,1,,,,,,,,name
+mariners,패트릭 위즈덤,B,1B,3B,R,R,19,0.106,1,0.351,0,,,,,,,,name
+mariners,조시 네일러,B,1B,,L,L,152,0.261,10,0.667,30,,,,,,,,name
+mariners,콜 영,B,2B,SS,L,R,160,0.246,17,0.694,4,,,,,,,,name
+mariners,마이클 아로요,B,2B,LF,R,R,15,0.371,1,0.953,2,,,,,,,,name
+mariners,웨스턴 윌슨,B,3B,RF,R,R,54,0.192,3,0.559,5,,,,,,,,name
+mariners,브렌던 도노반,B,3B,DH,L,R,39,0.277,3,0.780,1,,,,,,,,name
+mariners,콜트 에머슨,B,SS,3B,L,R,69,0.190,8,0.581,3,,,,,,,,name
+mariners,J.P. 크로포드,B,SS,3B,L,R,116,0.221,14,0.687,1,,,,,,,,name
+mariners,랜디 아로자레나,B,LF,DH,R,R,154,0.281,26,0.865,26,,,,,,,,name
+mariners,라자로 몬테스,B,LF,RF,L,R,21,0.212,4,0.786,0,,,,,,,,name
+mariners,빅터 로블레스,B,CF,RF,R,R,66,0.256,0,0.623,10,,,,,,,,name
+mariners,훌리오 로드리게스,B,CF,DH,R,R,150,0.247,22,0.708,22,,,,,,,,
+mariners,코너 조,B,RF,LF,R,R,21,0.179,1,0.597,2,,,,,,,,name
+mariners,루크 레일리,B,RF,CF,L,R,95,0.225,15,0.723,1,,,,,,,,name
+mariners,롭 레프스나이더,B,DH,RF,R,R,53,0.140,4,0.465,0,,,,,,,,name
+mariners,도미닉 캔존,B,DH,RF,L,R,146,0.264,23,0.820,2,,,,,,,,name
+mariners,조지 커비,P,SP,,R,R,30,,,,,4.33,174.2,148,0,0,,,name|hld
+mariners,로건 길버트,P,SP,,R,R,32,,,,,3.73,186.0,205,0,0,,,name|hld
+mariners,브라이스 밀러,P,SP,RP,R,R,22,,,,,4.17,118.2,119,0,0,,,name|hld
+mariners,브라이언 우,P,SP,,R,R,30,,,,,4.01,173.0,175,0,0,,,name|hld
+mariners,에머슨 핸콕,P,SP,,R,R,25,,,,,3.57,138.2,126,0,0,,,name|hld
+mariners,안드레스 무뇨스,P,CL,,R,R,61,,,,,4.24,57.1,89,28,1,,,name|hld
+mariners,호세 A. 페러,P,RP,,L,L,73,,,,,4.18,64.2,54,3,14,,,name|hld
+mariners,마이클 루커,P,RP,,R,R,37,,,,,5.56,43.2,50,0,2,,,name|hld
+mariners,게이브 스파이어,P,RP,,L,L,54,,,,,2.93,46.0,45,1,21,,,name|hld
+mariners,쿠퍼 크리스웰,P,RP,,R,R,37,,,,,3.32,40.2,31,1,3,,,name|hld
+mariners,에두아르드 바자르도,P,RP,,R,R,73,,,,,4.01,67.1,70,1,27,,,name|hld
+mariners,맷 브래시,P,RP,,R,R,20,,,,,0.54,16.2,15,0,6,,,name|hld

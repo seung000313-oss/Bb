@@ -11,7 +11,7 @@ window.PlayerDB=(()=>{
   }
   function adopt(data){
     catalog=data;version=data.version||null;byId=new Map(data.players.map(p=>[p.dbId,p]));
-    for(const [team,meta] of Object.entries(data.teams||{})){CLUB_GROUP[team]=meta.group;if(meta.season)SEASON_META.set(team,meta.season)}
+    for(const [team,meta] of Object.entries(data.teams||{})){CLUB_GROUP[team]=meta.group;if(meta.season)SEASON_META.set(team,meta.season);if(typeof CLUB_LOGO==='object'&&typeof meta.overseas==='string'&&/^(npb-)?[a-z]{2,16}$/.test(meta.overseas))CLUB_LOGO[team]=meta.overseas}
     DB=data.players.filter(p=>p.sourceKind!=='special').map(clone);
     for(const p of data.players.filter(p=>p.sourceKind==='special'&&p.img)) {   // v8.0 와일드카드는 카드 이미지가 있는 스페셜 카드만
       const i=SPECIALS.findIndex(s=>s.name===p.name&&s.type===p.type);

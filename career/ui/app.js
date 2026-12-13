@@ -14,7 +14,8 @@
 
   var STAT = { contact: '컨택', power: '파워', speed: '주력', control: '제구', stuff: '구위', velo: '구속' };
   var STATUS = { fame: '인기', clubTrust: '구단 신뢰', managerTrust: '감독 신뢰', opinion: '여론' };
-  var STAGE = { hs: '고교 시즌', regular: '정규시즌', WC: '와일드카드', SPO: '준플레이오프', PO: '플레이오프', KS: '한국시리즈', abroad: '해외 리그' };
+  var STAGE = { hs: '고교 시즌', regular: '정규시즌', WC: '와일드카드', SPO: '준플레이오프', PO: '플레이오프', KS: '한국시리즈', abroad: '해외 리그',
+    WCS: '와일드카드 시리즈', DS: '디비전 시리즈', LCS: '리그 챔피언십 시리즈', WS: '월드시리즈', CS1: '클라이맥스 시리즈 1스테이지', CS2: '클라이맥스 시리즈 2스테이지', JS: '일본시리즈' };
   var ROLE = { B: '타자', P: '투수', TW: '투타 겸업' };
   var OUTCOME = {
     walkoff_hr: '끝내기 홈런', walkoff_hit: '끝내기 안타', hr: '홈런', xbh: '적시 2·3루타', hit_rbi: '적시타', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타', none: '실책 출루(변화 없음)',
@@ -32,7 +33,9 @@
     var SAVE_POP = !!o.savePrompt, asked = null;   // 은퇴 직후 커리어 저장 여부를 팝업으로 묻기(실명판)
     var store = o.storage || null, key = A.storageKey;
     var defer = o.defer || function (fn) { setTimeout(fn, 0); };
-    var teams = {}; A.teams().forEach(function (t) { teams[t.id] = t; });
+    var teams = {}; (typeof F.allTeams === 'function' ? F.allTeams() : A.teams()).forEach(function (t) { teams[t.id] = t; });   // v10 실명판은 해외 구단까지
+    var V10 = o.v10 === true;   // v10 실명판: 국내 복귀·트레이드 요청·해외 출발 버튼
+    var ask = null;   // 확인을 기다리는 버튼(return | trade)
     var back = 'home', state = null, view = 'start', make = null, pick = { B: null, P: null }, last = null, busy = false, numberInput = '', live = null;
 
     function el(tag, text, cls) {
@@ -57,7 +60,7 @@
       var c = p.contract;
       if (!c) return '';
       if (c.kind === 'fa') return ' · FA ' + c.years + '년 계약 ' + (state.seasonNo - c.start + 1) + '년차';
-      if (c.kind === 'abroad') return ' · 해외 계약';
+      if (c.kind === 'abroad') return ' · 해외 계약' + (c.years > 1 ? ' ' + c.years + '년 ' + (state.seasonNo - c.start + 1) + '년차' : '') + (c.optOut ? ' (옵트아웃)' : '');
       if (c.kind === 'rookie') return ' · 신인 계약';
       return '';
     }
@@ -73,7 +76,8 @@
         if (d && d.season === state.seasonNo) {
           var c0 = add(parent, el('div', null, 'card deal'));
           c0.setAttribute('data-act', 'deal-done');
-          add(c0, el('p', d.kind === 'fa' ? (d.moved ? 'FA 이적 계약' : 'FA 계약') : '연봉 협상', 'muted small'));
+          if (d.kind === 'abroad' || d.kind === 'market' || d.kind === 'return' || d.kind === 'trade') { doneMove(c0, d); return; }
+          add(c0, el('p', d.kind === 'fa' ? (d.ret ? '국내 복귀 계약' : d.moved ? 'FA 이적 계약' : 'FA 계약') : '연봉 협상', 'muted small'));
           add(c0, el('h3', d.kind === 'fa' ? teamName(d.team) + ' ' + d.years + '년 총액 ' + won(d.total) + ' (한 해 ' + won(d.salary) + ')' : '다음 시즌 연봉 ' + won(d.salary)));
           if (d.kind !== 'fa') add(c0, el('p', DEAL_TEXT[d.result] || '', 'small'));
         }
@@ -81,13 +85,14 @@
       }
       var card = add(parent, el('div', null, 'card deal'));
       card.setAttribute('data-act', 'deal-card');
-      if (ART && ART.scene) add(card, ART.scene(doc, 'contract', state.player.look, T, { color: teams[state.player.teamId] ? teams[state.player.teamId].color : null }));
+      if (ART && ART.scene) add(card, ART.scene(doc, 'contract', state.player.look, T, { color: teams[curTeam()] ? teams[curTeam()].color : null }));
       var pickDeal = function (choice) {
         if (busy) return;
         try { var r = F.negotiate(state, choice); r.season = state.seasonNo; state.deal = r; persist(); } catch (e) { fail(e); return; }
         render();
       };
       var row = add(card, el('div', null, 'row'));
+      if (o.kind === 'abroad' || o.kind === 'market') { moveOffers(card, o, pickDeal); return; }
       if (o.kind === 'fa') {
         if (o.options[0] && o.options[0].team) {   // v10 FA 시장: 원소속팀 포함 3~4개 구단 제안
           var TAG = { low: '헐값', fair: '적정가', over: '오버페이' };
@@ -118,6 +123,75 @@
         if (o.ask > o.club && o.arb) button(row, '연봉조정 신청', 'deal-arb', function () { pickDeal('arb'); });
         if (o.ask > o.club) add(card, el('p', '버티면 중간 금액을 받을 수도, 구단 신뢰를 잃을 수도 있어요.' + (o.arb ? ' 연봉조정은 이기면 요구액, 지면 제시액이에요.' : ' 연봉조정은 3시즌을 채우면 신청할 수 있어요.'), 'muted small'));
       }
+    }
+    // v10 해외 제안(진출·만료 뒤 시장) 카드
+    function lgName(lg) { return lg === 'kbo' ? '국내' : leagueLabel(lg); }
+    function offerLine(x) { return (x.home ? '원소속팀 ' : '') + teamName(x.team) + ' · ' + x.years + '년 총액 ' + won(x.total) + ' (한 해 ' + won(x.perYear) + ')' + (x.optOut ? ' · 옵트아웃' : ''); }
+    function moveOffers(card, o, pickDeal) {
+      var opts = o.options || [];
+      if (o.kind === 'abroad') {
+        add(card, el('h3', leagueLabel(o.league) + (o.rookie ? '에서 출발 · ' : ' 진출 · ') + (opts.length ? '구단 제안 ' + opts.length + '개' : '제안한 구단이 없어요')));
+        add(card, el('p', opts.length ? '하나를 골라 계약하면 그 팀에서 시즌을 치르고 가을야구까지 갑니다. 옵트아웃이 없는 계약은 중간에 돌아오면 위약금이 있어요(추정).' : '이번에는 국내 구단에 남습니다.', 'muted small'));
+      } else {
+        add(card, el('h3', '해외 계약 만료 · 한·미·일 구단 제안 ' + opts.length + '개'));
+        add(card, el('p', '하나를 골라 주세요. 국내 구단을 고르면 국내로 돌아갑니다.', 'muted small'));
+      }
+      var col = add(card, el('div', null, 'fa-offers'));
+      opts.forEach(function (x) {
+        var line = add(col, el('div', null, 'row fa-offer'));
+        line.setAttribute('data-deal', x.id);
+        add(line, el('p', (o.kind === 'market' ? '[' + lgName(x.lg) + '] ' : '') + offerLine(x), 'small'));
+        button(line, '계약', 'deal-move-' + x.id, function () { pickDeal(x.id); }, 'btn');
+      });
+      if (o.kind === 'abroad') {
+        var r2 = add(card, el('div', null, 'row'));
+        button(r2, '국내에 남기', 'deal-stay', function () { pickDeal('stay'); }, opts.length ? 'btn ghost' : 'btn primary');
+      }
+    }
+    function doneMove(c0, d) {
+      if (d.kind === 'return') {
+        add(c0, el('p', '국내 복귀', 'muted small'));
+        add(c0, el('h3', teamName(d.team) + '(으)로 돌아왔다'));
+        add(c0, el('p', d.penalty ? '남은 계약 ' + d.left + '시즌 위약금 ' + won(d.penalty) + '을 물었다.' : '위약금 없이 돌아왔다.', 'small'));
+      } else if (d.kind === 'trade') {
+        add(c0, el('p', '트레이드 요청', 'muted small'));
+        add(c0, el('h3', d.ok ? '트레이드 성사: ' + teamName(d.team) + '(으)로 이적' : '구단이 트레이드 요청을 받아들이지 않았다'));
+        if (!d.ok) add(c0, el('p', '구단·감독 신뢰가 조금 떨어졌다.', 'small'));
+      } else if (d.result === 'stay') {
+        add(c0, el('p', '해외 제안', 'muted small'));
+        add(c0, el('h3', teamName(d.team) + '에 남았다'));
+      } else {
+        add(c0, el('p', d.lg === 'kbo' ? '국내 복귀 계약' : lgName(d.lg) + ' 계약', 'muted small'));
+        add(c0, el('h3', teamName(d.team) + ' ' + d.years + '년 총액 ' + won(d.total) + ' (한 해 ' + won(d.salary) + ')' + (d.optOut ? ' · 옵트아웃' : '')));
+      }
+    }
+    // v10 시즌 전: 국내 복귀(위약금 미리 보기)·트레이드 요청. 한 번 누르면 확인을 묻는다.
+    function moveRow(parent) {
+      if (!V10 || state.offer) return;
+      var rp = typeof F.returnPreview === 'function' ? F.returnPreview(state) : null;
+      var tp = typeof F.tradePreview === 'function' ? F.tradePreview(state) : null;
+      if (!rp && !tp) { ask = null; return; }
+      var box = add(parent, el('div', null, 'card'));
+      box.setAttribute('data-act', 'move-row');
+      if (ask === 'return' && rp) {
+        add(box, el('p', rp.penalty ? '옵트아웃이 없고 계약이 ' + rp.left + '시즌 남아 위약금 ' + won(rp.penalty) + '을 물어요(추정). 그래도 ' + teamName(rp.home) + '(으)로 돌아갈까요?' : teamName(rp.home) + '(으)로 돌아갈까요? 위약금은 없어요.', 'small'));
+        var ra = add(box, el('div', null, 'row'));
+        button(ra, '돌아간다', 'return-yes', function () { ask = null; try { F.returnHome(state); if (state.deal) state.deal.season = state.seasonNo; persist(); } catch (e) { fail(e); return; } render(); }, 'btn primary');
+        button(ra, '그만두기', 'return-no', function () { ask = null; render(); }, 'btn ghost');
+        return;
+      }
+      if (ask === 'trade' && tp) {
+        add(box, el('p', '구단에 트레이드를 요청할까요? 받아들여질 확률은 약 ' + Math.round(tp.chance * 100) + '%예요(추정). 거절되면 구단·감독 신뢰가 떨어져요. 한 시즌에 한 번만 할 수 있어요.', 'small'));
+        var rt = add(box, el('div', null, 'row'));
+        button(rt, '요청한다', 'trade-yes', function () { ask = null; try { F.tradeRequest(state); if (state.deal) state.deal.season = state.seasonNo; persist(); } catch (e) { fail(e); return; } render(); }, 'btn primary');
+        button(rt, '그만두기', 'trade-no', function () { ask = null; render(); }, 'btn ghost');
+        return;
+      }
+      ask = null;
+      var r = add(box, el('div', null, 'row'));
+      if (rp) button(r, '국내 복귀', 'return-home', function () { ask = 'return'; render(); });
+      if (tp) button(r, '트레이드 요청', 'trade-ask', function () { ask = 'trade'; render(); });
+      if (rp) add(box, el('p', rp.penalty ? '계약이 ' + rp.left + '시즌 남아 복귀하면 위약금 ' + won(rp.penalty) + '(추정)' : '지금 복귀하면 위약금 없음', 'muted small'));
     }
     // 연도별 연봉 표(기록실·커리어 결산)
     function salaryTable(parent, rows, act) {
@@ -165,7 +239,7 @@
 
     function portrait(parent, look, size) {
       if (!ART) return null;
-      var t = state && teams[state.player.teamId];
+      var t = state && teams[state.stage === 'pro' ? curTeam() : state.player.teamId];
       var num = state ? state.player.number : make && make.number;
       return add(parent, ART.portrait(doc, look, T, { size: size || 96, color: t ? t.color : '#2f7df6', number: num }));
     }
@@ -310,16 +384,17 @@
     }
 
     // ---- 홈 ----
+    function curTeam() { return typeof F.myTeam === 'function' ? F.myTeam(state) : state.player.teamId; }
     function myRecord() {
-      var me = state.player.teamId, rows = F.standings(state);
+      var me = curTeam(), rows = F.standings(state);
       for (var i = 0; i < rows.length; i++) if (rows[i].team === me) return rows[i];
       return null;
     }
     function leagueLabel(id) { return T.abroad && T.abroad.leagues[id] ? T.abroad.leagues[id].label : ''; }
-    function whereOf(p) { return p.abroad ? leagueLabel(p.abroad.league) : teamName(p.teamId); }
+    function whereOf(p) { return p.abroad ? leagueLabel(p.abroad.league) + (p.abroad.team && teams[p.abroad.team] ? ' ' + teamName(p.abroad.team) : '') : teamName(p.teamId); }
     // 시즌 중 이적이면 'A→B (토탈)'
     function rowTeam(r) {
-      if (r.league) return leagueLabel(r.league);
+      if (r.league) return r.team && teams[r.team] ? teamName(r.team) : leagueLabel(r.league);
       var ts = C.records.rowTeams(r);
       return ts.length > 1 ? ts.map(teamName).join('→') + ' (토탈)' : teamName(ts[0] || r.team);
     }
@@ -482,8 +557,9 @@
       }
       if (state.stage === 'retired') { go('career'); return; }
       var s = state.season;
-      if (s.abroad && retireRow()) return;
-      if (s.abroad) {
+      var synth = !!(s.abroad && !s.full);   // 구단 자료 없는 해외(가명판): 간이 일정
+      if (synth && retireRow()) return;
+      if (synth) {
         add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + leagueLabel(s.abroad) + (s.phase === 'end' ? ' · 시즌 종료' : ' · 남은 일정 ' + Math.max(0, s.queue.length - s.idx) + '개'), 'muted'));
         var ra = add(rootEl, el('div', null, 'row'));
         if (s.phase === 'end') button(ra, '시즌 결산', 'finish', finish, 'btn primary');
@@ -495,11 +571,12 @@
       }
       if (retireRow()) return;
       if (state.offer || (state.deal && s.day === 0)) dealCard(rootEl);
+      if (s.day === 0 && s.phase === 'regular') moveRow(rootEl);
       if (s.roleNote && s.roleNote.got !== s.roleNote.pref && s.day === 0) add(rootEl, el('p', '이번 시즌은 팀 사정으로 ' + roleLabel(s.roleNote.got) + ' 보직을 맡습니다.', 'warn'));
       if (C.events.unavailable(state.status)) add(rootEl, el('p', state.status.suspend > 0 ? '출전 정지 중' : '부상으로 결장 중', 'warn'));
       var total = F.schedule(state).length, rec = myRecord();
       var phase = s.phase === 'regular' ? '정규시즌 ' + s.day + '/' + total + '일' : s.phase === 'post' ? '가을야구 진행 중' : '시즌 종료';
-      add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + phase + (rec ? ' · 팀 ' + rec.w + '승 ' + rec.d + '무 ' + rec.l + '패 (' + rec.rank + '위)' : '') + ' · 내 출전 ' + s.starts + '경기', 'muted'));
+      add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + (s.full ? leagueLabel(s.abroad) + ' ' + teamName(curTeam()) + ' · ' : '') + phase + (rec ? ' · 팀 ' + rec.w + '승 ' + rec.d + '무 ' + rec.l + '패 (' + rec.rank + '위)' : '') + ' · 내 출전 ' + s.starts + '경기', 'muted'));
       var row = add(rootEl, el('div', null, 'row'));
       if (s.phase === 'end') button(row, '시즌 결산', 'finish', finish, 'btn primary');
       else button(row, s.phase === 'post' ? '가을야구 진행' : '경기 진행', 'play', play, 'btn primary');
@@ -659,16 +736,36 @@
         input.value = numberInput;
         input.addEventListener('input', function () { numberInput = input.value; });
       }
-      button(rootEl, '입단하기', 'enter', function () {
+      // 등번호 확인: 영구 결번이면 새 번호를 받는다. 쓸 수 없으면 false
+      var numberOk = function () {
         var n;
         if (d.needNumber) {
           if (input) numberInput = input.value;
           n = C.create.cleanNumber(Number(String(numberInput).trim()), T);
-          if (n == null || String(numberInput).trim() === '' || retired.indexOf(n) >= 0) { last = { warn: '쓸 수 있는 번호(' + T.numbers.min + '~' + T.numbers.max + ', 영구 결번 제외)를 적어 주세요.' }; render(); return; }
+          if (n == null || String(numberInput).trim() === '' || retired.indexOf(n) >= 0) { last = { warn: '쓸 수 있는 번호(' + T.numbers.min + '~' + T.numbers.max + ', 영구 결번 제외)를 적어 주세요.' }; render(); return false; }
         }
-        try { F.enterPro(state, n); } catch (e) { fail(e); return; }
+        return { n: n };
+      };
+      var dr = add(rootEl, el('div', null, 'row'));
+      button(dr, '입단하기', 'enter', function () {
+        var k = numberOk();
+        if (!k) return;
+        try { F.enterPro(state, k.n); } catch (e) { fail(e); return; }
         last = null; persist(); go('home');
       }, 'btn primary');
+      // v10 슈퍼 유망주: 미국·일본 구단에서 커리어 시작(지명 구단은 국내 복귀 때 돌아갈 곳)
+      if (V10 && typeof F.abroadStartOk === 'function' && F.abroadStartOk(state)) {
+        add(rootEl, el('p', '슈퍼 유망주라 해외 구단도 관심을 보여요. 해외에서 시작하면 제안한 구단 중 하나를 고릅니다.', 'muted small'));
+        ['us', 'jp'].forEach(function (lg) {
+          if (!F.hasLeague(lg)) return;
+          button(dr, leagueLabel(lg) + '에서 시작', 'start-' + lg, function () {
+            var k = numberOk();
+            if (!k) return;
+            try { F.startAbroad(state, lg, k.n); } catch (e) { fail(e); return; }
+            last = null; persist(); go('home');
+          });
+        });
+      }
       if (last && last.warn) add(rootEl, el('p', last.warn, 'warn'));
     }
 
@@ -700,7 +797,7 @@
       if (!ev) { go('home'); return; }
       var card = add(rootEl, el('div', null, 'card event ev-' + ev.kind));
       card.setAttribute('data-event', ev.id);
-      add(card, el('p', STAGE[pend.phase] || '', 'muted small'));
+      add(card, el('p', STAGE[pend.stage] || STAGE[pend.phase] || '', 'muted small'));
       if (ART && ART.scene) add(card, ART.scene(doc, ART.eventArt(ev, state.player.role), state.player.look, T, { color: teamColor(), mood: null }));
       add(card, el('h2', ev.title));
       add(card, el('p', evText(ev.text)));
@@ -742,7 +839,7 @@
         busy = false; last = r; persist(); go('eventResult');
       }, fail);
     }
-    function teamColor() { var id = state.player.teamId; return !state.player.abroad && teams[id] ? teams[id].color : null; }
+    function teamColor() { var id = curTeam(); return teams[id] && (!state.player.abroad || state.player.abroad.team) ? teams[id].color : null; }
     function logLines(log) {
       var out = [];
       if (log && typeof log.grow === 'number' && log.grow) out.push('종합 ' + (log.grow > 0 ? '+' : '') + log.grow);
@@ -852,6 +949,7 @@
         rc = war >= 4 ? { scene: 'top', mood: 'happy', title: leagueLabel(r.abroad) + ' 맹활약!', line: '낯선 땅에서 이름을 알렸다. 현지 언론이 연일 기사를 쓴다.' }
           : war >= 1.5 ? { scene: 'mid', mood: null, title: leagueLabel(r.abroad) + ' 시즌 종료', line: '적응하며 제 몫을 해냈다.' }
           : { scene: 'low', mood: 'sad', title: leagueLabel(r.abroad) + ' 시즌 종료', line: '벽이 높았다. 다음 시즌을 다짐한다.' };
+        if (row.team && row.rank) rc.line = teamName(row.team) + ' ' + row.rank + '위로 시즌을 마쳤다. ' + rc.line;
         rank = 99;
       }
       add(rootEl, el('h1', row.season + '번째 시즌 결산'));
@@ -873,7 +971,8 @@
       add(cut, el('h2', rc.title));
       add(cut, el('p', rc.line));
       if (rank <= POST_CUT) { var fb = add(rootEl, el('p', '가을야구 진출!!', 'fall-banner')); fb.setAttribute('data-act', 'fall-banner'); }
-      if (r.champ) add(rootEl, el('p', '🏆 한국시리즈 우승!', 'champ-banner'));
+      if (r.champ) add(rootEl, el('p', r.abroad === 'us' ? '🏆 월드시리즈 우승!' : r.abroad === 'jp' ? '🏆 일본시리즈 우승!' : '🏆 한국시리즈 우승!', 'champ-banner'));
+      if (r.drop < 0) add(rootEl, el('p', leagueLabel(r.abroad) + '의 높은 벽: 성장 점수 ' + r.drop + '(오버롤이 높을수록 줄어듦)', 'muted small'));
       // 시즌 성적(전년 대비)
       C.records.sides(row.role).forEach(function (side) {
         add(rootEl, el('h3', side === 'P' ? '투구' : '타격'));
@@ -916,16 +1015,21 @@
     }
     function viewStandings() {
       add(rootEl, el('h1', state.seasonNo + '번째 시즌 순위표'));
-      var rows = F.standings(state), me = state.player.teamId;
-      table(rootEl, ['순위', '구단', '경기', '승', '무', '패', '승률', '게임차'], rows.map(function (r) {
-        return [r.rank, teamName(r.team), r.g, r.w, r.d, r.l, cell('pct', r.pct), r.gb ? cell('gb', r.gb) : '-'];
+      var rows = F.standings(state), me = curTeam(), s0 = state.season;
+      if (s0 && s0.full) add(rootEl, el('p', leagueLabel(s0.abroad), 'muted'));
+      var DIV = { E: '동부', C: '중부', W: '서부' };
+      var divOf = function (id) { var t = teams[id]; return t && t.league ? t.league + (t.div ? ' ' + (DIV[t.div] || t.div) : '') : ''; };
+      var withDiv = !!(s0 && s0.full);
+      table(rootEl, ['순위', '구단'].concat(withDiv ? ['리그'] : []).concat(['경기', '승', '무', '패', '승률', '게임차']), rows.map(function (r) {
+        return [r.rank, teamName(r.team)].concat(withDiv ? [divOf(r.team)] : []).concat([r.g, r.w, r.d, r.l, cell('pct', r.pct), r.gb ? cell('gb', r.gb) : '-']);
       }), function (i) { return rows[i].team === me; });
       var s = state.season;
       if (s.ps) {
         add(rootEl, el('h2', '가을야구'));
         s.ps.series.forEach(function (x) {
           if (x.lo == null) return;
-          var hi = s.ps.seeds[x.hi], lo = s.ps.seeds[x.lo];
+          var sid = function (v) { return v && typeof v === 'object' ? v.team : v; };   // 해외 대진은 시드가 {team, lg, seed}
+          var hi = sid(s.ps.seeds[x.hi]), lo = sid(s.ps.seeds[x.lo]);
           add(rootEl, el('p', STAGE[x.k] + ': ' + teamName(hi) + ' ' + x.w[0] + ' : ' + x.w[1] + ' ' + teamName(lo) + (x.done ? ' (끝)' : ''), 'muted'));
         });
       }

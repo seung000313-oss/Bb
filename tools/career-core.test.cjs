@@ -476,9 +476,9 @@ test('성장곡선(추정): 고교부터 은퇴까지 정점 오버롤 99 가능
   assert.ok(drops > N * 0.9, '30대 중반에는 대부분 정점보다 낮다');
 });
 
-test('슈퍼 유망주(사용자 지정 5%): 비율, 일찍 크게 올라 25~27세 정점, 일반 상위보다 빠름', () => {
+test('슈퍼 유망주(사용자 지정 5%): 비율, 일찍 크게 올라 25~27세 정점, 일반 상위보다 빠름, 99 도달은 약 5%', () => {
   const rng = createRng('super');
-  const N = 4000; let sup = 0; const sAges = [], nAges = []; let s23 = 0, n23 = 0, sc = 0, nc = 0;
+  const N = 4000; let sup = 0, s99 = 0, n99 = 0, nTop = 0; const sAges = [], nAges = []; let s23 = 0, n23 = 0, sc = 0, nc = 0;
   for (let i = 0; i < N; i++) {
     let pl = create.createPlayer(rng, tuning, { role: i % 2 ? 'B' : 'P' });
     const isSup = pl.superProspect === true; if (isSup) sup++;
@@ -491,6 +491,8 @@ test('슈퍼 유망주(사용자 지정 5%): 비율, 일찍 크게 올라 25~27�
       if (pl.age === 23) { if (isSup) { s23 += o; sc++; } else { n23 += o; nc++; } }
       if (o > peak) { peak = o; peakAge = pl.age; }
     }
+    if (isSup && peak >= 99) s99++;
+    if (!isSup) { nTop++; if (peak >= 99) n99++; }
     (isSup ? sAges : nAges).push(peakAge);
   }
   const ratio = sup / N;
@@ -502,6 +504,10 @@ test('슈퍼 유망주(사용자 지정 5%): 비율, 일찍 크게 올라 25~27�
   assert.ok(s23 / sc > n23 / nc + 8, '23세 오버롤 차이');
   assert.equal(growth.ageBase(18, tuning, { superProspect: true }) > growth.ageBase(18, tuning), true);
   assert.equal(growth.ageBase(35, tuning, { superProspect: true }), growth.ageBase(35, tuning));
+  // v10(사용자 요청): 슈퍼 유망주 중 99 도달 약 5%(성적 0.8 기준, 추정). 일반 상위 선수는 그보다 드물다
+  assert.ok(s99 / sup > 0.005 && s99 / sup < 0.12, '슈퍼 유망주 99 도달 ' + s99 + '/' + sup);
+  assert.ok(n99 / nTop <= s99 / sup, '일반 상위가 더 자주 99에 닿지 않는다');
+  assert.equal(growth.topDamp({ stats: {} , role: 'B' }, -1, tuning), 1, '하락 점수는 줄이지 않는다');
 });
 
 test('표시 서식: 비율 스탯은 관례 자릿수를 끝자리 0까지 유지(0.650, 2.30), 이닝 6 2/3, 나머지는 지금 표시 유지', () => {

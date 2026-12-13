@@ -37,7 +37,7 @@ function fakeDom() {
     for (const c of n.children.concat(n.shadowRoot ? [n.shadowRoot] : [])) { const f = find(c, pred); if (f) return f; }
     return null;
   };
-  const document = { createElement: (t) => node(t) };
+  const document = { createElement: (t) => node(t), createElementNS: (ns, t) => node(t) };
   const body = node('body');
   const ver = node('span'); ver.className = 'ver'; ver.textContent = 'v10.0'; body.appendChild(ver);
   document.body = body;
@@ -443,4 +443,243 @@ test('은퇴: 묶음은 retireAny·savePrompt를 켜고, 은퇴하면 저장 여
   assert.match(bundle, /retireAny: true/);
   assert.match(bundle, /savePrompt: true/);
   assert.match(bundle, /'save-pop-yes'/);
+});
+
+// ---- v10 미국·일본 리그(사용자 요청 2026-12-13) ----
+const OVERSEAS = JSON.parse(read('data/overseas/teams.json'));
+async function playSeason(flow, st, picks) {
+  for (let n = 0; ; n++) {
+    const r = flow.step(st, 40);
+    if (r.kind === 'event') { if (picks) picks.push(r.pending.phase + (r.pending.stage ? ':' + r.pending.stage : '')); await flow.resolvePending(st); }
+    if (r.kind === 'seasonEnd') return st;
+    st = flow.load(flow.save(st));
+    assert.ok(st && n < 900, '시즌 진행');
+  }
+}
+async function proCareer(flow, seed, role) {
+  let st = flow.newCareer({ name: '테스트', role: role || 'B', position: 'SS', prole: 'SP', number: 7, look: { skin: 0, hair: 0, hairColor: 0, beard: 0, eyes: 0 }, seed });
+  flow.chooseType(st, st.player.recommendedType);
+  while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await flow.resolvePending(st); }
+  flow.runDraft(st);
+  return st;
+}
+
+test('v10 해외 구단 자료: 미국 30(AL·NL 동·중·서 5팀씩)·일본 12(센트럴·퍼시픽 6팀씩), 로스터 검사 통과, 본게임 DB에 1,260명', () => {
+  const r = spawnSync('python3', ['tools/import_overseas.py', '--check'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.match(r.stdout, /해외 42팀 1260명/);
+  const count = {};
+  for (const t of OVERSEAS.teams) { const k = t.league + (t.div || ''); count[k] = (count[k] || 0) + 1; assert.ok(/^#[0-9A-Fa-f]{6}$/.test(t.color) && t.logo, t.id + ' 색·로고'); }
+  for (const k of ['ALE', 'ALC', 'ALW', 'NLE', 'NLC', 'NLW']) assert.equal(count[k], 5, k);
+  assert.equal(count.CL, 6); assert.equal(count.PL, 6);
+  const full = new Set(OVERSEAS.teams.map((t) => t.full));
+  const rows = db.players.filter((p) => full.has(p.team));
+  assert.equal(rows.length, 1260);
+  for (const t of OVERSEAS.teams) assert.equal(db.teams[t.full].overseas, t.id, t.full + ' 메이저 모드 구단');
+});
+
+test('v10 해외 리그 구조: 선수키우기 구단 52개, 미국·일본 포스트시즌 대진(와일드카드·디비전·챔피언십 / 클라이맥스 1·2스테이지)', () => {
+  const { ctx } = load();
+  ctx.CareerReal.open();
+  const flow = ctx.CareerReal.flow, L = ctx.CareerCore.league;
+  const all = flow.allTeams();
+  assert.equal(all.length, 52);
+  assert.equal(all.filter((t) => t.lg === 'us').length, 30); assert.equal(all.filter((t) => t.lg === 'jp').length, 12);
+  assert.ok(flow.hasLeague('us') && flow.hasLeague('jp') && !flow.hasLeague('kbo'));
+  const us = all.filter((t) => t.lg === 'us'), meta = {};
+  us.forEach((t) => { meta[t.id] = { league: t.league, div: t.div }; });
+  const rows = us.map((t, i) => ({ team: t.id, pct: 1 - i / 100 }));
+  const ps = L.bracketBuild('mlb', rows, meta);
+  assert.equal(ps.seeds.length, 12, '리그마다 6팀');
+  assert.deepEqual([...new Set(ps.series.map((s) => s.k))], ['WCS', 'DS', 'LCS', 'WS']);
+  const jp = all.filter((t) => t.lg === 'jp'), jm = {};
+  jp.forEach((t) => { jm[t.id] = { league: t.league }; });
+  const pj = L.bracketBuild('npb', jp.map((t, i) => ({ team: t.id, pct: 1 - i / 100 })), jm);
+  assert.equal(pj.seeds.length, 6, '리그마다 3팀');
+  assert.deepEqual([...new Set(pj.series.map((s) => s.k))], ['CS1', 'CS2', 'JS']);
+  for (const x of [ps, pj]) {
+    let n = 0;
+    L.postseasonRun(x, (home, away) => ({ hs: (n++ % 3) ? 3 : 1, as: 2 }));
+    const fin = x.series[x.series.length - 1];
+    assert.ok(fin.done && x.champ === x.seeds[fin.winner].team, '결승 승자가 우승');
+    assert.ok(x.series.every((s) => s.done || s.hi == null));
+  }
+});
+
+test('v10 해외 진출: 미국 구단 0~4곳 제안 → 계약 → 국내처럼 한 시즌(이벤트 여러 개)·가을야구, 저장·복원, 하락 배율, 만료 뒤 한·미·일 제안', async () => {
+  const { ctx, errors } = load();
+  ctx.CareerReal.open();
+  const flow = ctx.CareerReal.flow, T = ctx.CareerReal.adapter && null;
+  let st = await proCareer(flow, 5, 'B');
+  flow.enterPro(st, 7);
+  st = await playSeason(flow, st); flow.finishSeason(st); if (st.offer) flow.negotiate(st);
+  for (const k of Object.keys(st.player.stats)) st.player.stats[k] = 80;
+  st = await playSeason(flow, st);
+  st.player.moving = { to: 'us', season: st.seasonNo };
+  const r1 = flow.finishSeason(st);
+  assert.equal(r1.moved.to, 'us');
+  assert.equal(st.offer.kind, 'abroad');
+  assert.ok(st.offer.options.length >= 0 && st.offer.options.length <= 4);
+  if (!st.offer.options.length) st.offer.options.push({ id: 'a1', lg: 'us', team: 'u01', years: 2, perYear: 50000, total: 100000, optOut: false });
+  st = flow.load(flow.save(st));
+  const pick = st.offer.options[0];
+  assert.ok(/^u\d{2}$/.test(pick.team) && pick.years >= 1, JSON.stringify(pick));
+  const d = flow.negotiate(st, pick.id);
+  assert.equal(d.result, 'signed');
+  assert.equal(flow.leagueOf(st), 'us'); assert.equal(flow.myTeam(st), pick.team);
+  assert.ok(st.season.full && st.season.abroad === 'us');
+  assert.equal(flow.standings(st).length, 30);
+  st.player.contract.end = st.seasonNo; st.player.contract.years = 1;   // 이번 시즌으로 계약 만료
+  const picks = [];
+  st = await playSeason(flow, st, picks);
+  assert.ok(picks.length > 2, '해외 시즌 이벤트 ' + picks.length);
+  assert.ok(picks.some((p) => p === 'regular') && picks.some((p) => p === 'abroad'), picks.join(','));
+  assert.ok(/^u\d{2}$/.test(st.season.champ), '미국 리그 우승팀 ' + st.season.champ);
+  const r2 = flow.finishSeason(st);
+  assert.equal(r2.row.league, 'us'); assert.equal(r2.row.team, pick.team);
+  assert.ok(r2.row.rank >= 1 && r2.row.rank <= 30);
+  assert.ok(r2.drop < 0, '오버롤 80이면 미국 리그 하락 배율 ' + r2.drop);
+  assert.equal(st.offer.kind, 'market');
+  assert.ok(st.offer.options.some((o) => o.lg === 'kbo'), '국내 제안');
+  assert.ok(st.offer.options.every((o) => ['kbo', 'us', 'jp'].includes(o.lg)));
+  st = flow.load(flow.save(st));
+  assert.equal(st.offer.kind, 'market');
+  const home = st.offer.options.find((o) => o.lg === 'kbo');
+  flow.negotiate(st, home.id);
+  assert.equal(flow.leagueOf(st), 'kbo'); assert.ok(!st.player.abroad);
+  assert.equal(flow.standings(st).length, 10);
+  assert.deepEqual(errors, []);
+});
+
+test('v10 국내 복귀 버튼(옵트아웃 없으면 위약금)·트레이드 요청(시즌마다 한 번)·슈퍼 유망주 해외 출발', async () => {
+  const { ctx, errors } = load();
+  ctx.CareerReal.open();
+  const flow = ctx.CareerReal.flow;
+  let st = await proCareer(flow, 6, 'B');
+  flow.enterPro(st, 7);
+  const tp = flow.tradePreview(st);
+  assert.ok(tp && tp.chance >= 0.15 && tp.chance <= 0.85, JSON.stringify(tp));
+  const t1 = flow.tradeRequest(st);
+  assert.equal(typeof t1.ok, 'boolean');
+  assert.equal(flow.tradePreview(st), null, '한 시즌에 한 번');
+  assert.throws(() => flow.tradeRequest(st));
+  if (t1.ok) assert.notEqual(st.player.history.at(-1).team, undefined);
+  // 해외 계약 중 복귀: 옵트아웃 없음 → 위약금
+  st = flow.load(flow.save(st));
+  assert.equal(flow.returnPreview(st), null, '국내 선수는 복귀 버튼 없음');
+  st = await playSeason(flow, st);
+  st.player.moving = { to: 'jp', season: st.seasonNo };
+  flow.finishSeason(st);
+  st.offer.options = [{ id: 'a1', lg: 'jp', team: 'j03', years: 3, perYear: 30000, total: 90000, optOut: false }];
+  flow.negotiate(st, 'a1');
+  assert.equal(flow.leagueOf(st), 'jp');
+  assert.equal(flow.standings(st).length, 12);
+  const pv = flow.returnPreview(st);
+  assert.ok(pv.penalty > 0 && pv.left === 3 && pv.optOut === false, JSON.stringify(pv));
+  const domTeam = st.player.teamId;
+  const rh = flow.returnHome(st);
+  assert.equal(rh.penalty, pv.penalty);
+  assert.equal(st.player.penalty, pv.penalty);
+  assert.equal(st.offer.kind, 'fa'); assert.equal(st.offer.ret, true);
+  flow.negotiate(st);
+  assert.equal(flow.leagueOf(st), 'kbo'); assert.ok(flow.allTeams().some((t) => t.id === st.player.teamId && !t.lg));
+  assert.ok(domTeam);
+  // 옵트아웃이 있으면 위약금 없음
+  const C = ctx.CareerCore, T = JSON.parse(read('career/data/tuning.json'));
+  assert.equal(C.salary.penalty(T, { kind: 'abroad', end: 5, salary: 10000, optOut: true }, 3).amount, 0);
+  assert.equal(C.salary.penalty(T, { kind: 'abroad', end: 2, salary: 10000 }, 3).amount, 0, '계약이 끝났으면 0');
+  // 슈퍼 유망주: 드래프트 뒤 일본·미국에서 시작
+  let sp = await proCareer(flow, 8, 'P');
+  sp.player.superProspect = false;
+  assert.equal(flow.abroadStartOk(sp), false);
+  sp.player.superProspect = true;
+  assert.equal(flow.abroadStartOk(sp), true);
+  const of = flow.startAbroad(sp, 'jp', 7);
+  assert.equal(of.kind, 'abroad'); assert.equal(of.rookie, true);
+  assert.ok(of.options.length >= 1 && of.options.length <= 3 && of.options.every((o) => /^j\d{2}$/.test(o.team)));
+  sp = flow.load(flow.save(sp));
+  flow.negotiate(sp, sp.offer.options[0].id);
+  assert.equal(flow.leagueOf(sp), 'jp'); assert.ok(sp.season.full);
+  assert.equal(sp.player.abroad.from, sp.player.teamId, '지명 구단은 복귀할 곳');
+  // 거절하면 지명 구단 신인 계약
+  let sp2 = await proCareer(flow, 9, 'B');
+  sp2.player.superProspect = true;
+  flow.startAbroad(sp2, 'us', 7);
+  const stay = flow.negotiate(sp2, 'stay');
+  assert.equal(stay.result, 'stay'); assert.equal(flow.leagueOf(sp2), 'kbo'); assert.equal(sp2.player.contract.kind, 'rookie');
+  assert.deepEqual(errors, []);
+});
+
+test('v10 복원 검사: 해외 제안·계약을 망가뜨린 저장은 거른다', async () => {
+  const { ctx } = load();
+  ctx.CareerReal.open();
+  const flow = ctx.CareerReal.flow;
+  const st = await proCareer(flow, 10, 'B');
+  st.player.superProspect = true;
+  flow.startAbroad(st, 'us', 7);
+  const good = flow.save(st);
+  assert.ok(flow.load(good));
+  for (const broke of [(x) => { x.team = 'j01'; }, (x) => { x.perYear = 1e12; }, (x) => { x.years = 40; }, (x) => { x.id = '__proto__'; }]) {
+    const bad = JSON.parse(good);
+    broke(bad.offer.options[0]);
+    const back = flow.load(JSON.stringify(bad));
+    assert.ok(back, '저장 자체는 읽는다');
+    assert.equal(back.offer, null, '망가진 제안은 버린다');
+    assert.ok(!back.player.abroad, '제안이 없으면 국내에 남은 것으로');
+  }
+});
+
+test('v10 화면: 해외 제안 카드·국내 복귀/트레이드 확인·슈퍼 유망주 해외 출발 버튼(글자는 textContent)', async () => {
+  const { ctx, dom, queue, store, errors } = load();
+  ctx.CareerReal.open();
+  const flow = ctx.CareerReal.flow, key = ctx.CareerReal.adapter.storageKey;
+  // 드래프트: 슈퍼 유망주면 미국·일본 출발 버튼
+  const st = await proCareer(flow, 12, 'B');
+  st.player.superProspect = true;
+  store.set(key, flow.save(st));
+  const UI = ctx.CareerUI, D = { core: ctx.CareerCore, adapter: ctx.CareerReal.adapter, flow };
+  const T = JSON.parse(read('career/data/tuning.json'));
+  const box = dom.document.createElement('div');
+  UI.app.mount(box, { core: D.core, adapter: D.adapter, tuning: T, events: { events: [] }, flow, storage: { getItem: (k) => store.get(k) || null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }, v10: true });
+  while (queue.length) queue.shift()();
+  const all = () => { const out = []; (function walk(n) { if (n.attrs && n.attrs['data-act']) out.push(n.attrs['data-act']); n.children.forEach(walk); })(box); return out; };
+  const press = (act) => { const b = dom.find(box, (n) => n.tag === 'button' && n.attrs['data-act'] === act); assert.ok(b, act + ' 버튼: ' + all().join(',')); b.fire('click'); while (queue.length) queue.shift()(); };
+  const cont = dom.find(box, (n) => n.tag === 'button' && /이어하기|continue/.test(n.attrs['data-act'] || ''));
+  if (cont) { cont.fire('click'); while (queue.length) queue.shift()(); }
+  assert.ok(all().includes('start-us') && all().includes('start-jp'), all().join(','));
+  press('start-jp');
+  assert.ok(all().includes('deal-card') && all().includes('deal-stay'), all().join(','));
+  assert.ok(/일본 리그에서 출발/.test(box.textContent));
+  const first = all().find((a) => /^deal-move-/.test(a));
+  press(first);
+  assert.ok(all().includes('deal-done'), all().join(','));
+  assert.ok(/일본 리그 계약/.test(box.textContent), box.textContent.slice(0, 300));
+  assert.ok(all().includes('return-home') && all().includes('trade-ask'), all().join(','));
+  press('return-home');
+  assert.ok(all().includes('return-yes') && all().includes('return-no'));
+  assert.ok(/위약금/.test(box.textContent));
+  press('return-no');
+  press('trade-ask');
+  assert.ok(/확률은 약 \d+%/.test(box.textContent));
+  press('trade-yes');
+  assert.ok(/트레이드/.test(box.textContent));
+  assert.ok(!all().includes('trade-ask'), '한 시즌에 한 번');
+  press('return-home'); press('return-yes');
+  assert.ok(all().includes('deal-card'), '복귀하면 국내 구단 제안');
+  assert.deepEqual(errors, []);
+});
+
+test('v10 끝내기 타점: 안타가 아니어도 경기를 끝낸 타점(밀어내기·희생플라이·땅볼)은 적시타 반응, 병살 타점은 제외', () => {
+  const cases = [[{ bb: 1, rbi: 1 }, 0, 'hit_rbi'], [{ sf: 1, rbi: 1 }, 1, 'hit_rbi'], [{ rbi: 1, ab: 1 }, 1, 'hit_rbi'], [{ hbp: 1, rbi: 1 }, 0, 'hit_rbi'], [{ rbi: 1, ab: 1 }, 2, 'gidp'], [{ bb: 1 }, 0, 'walk']];
+  for (const [stt, outs, want] of cases) {
+    const r = playOnce('bases_loaded_at_bat', { side: 'B', outs: 0, bases: () => [true, true, true], lead: 0 }, { position: 'SS', stats: { contact: 61, power: 55 } });
+    const { f, G } = r;
+    const me = G.home.lineup[G.home.idx];
+    Object.assign(me.st, stt); G.outs += outs; if (stt.rbi) G.walkoff = true;
+    f.wraps.nextBatter();
+    f.log.later.shift()();
+    assert.equal(r.done(), want, JSON.stringify(stt) + ' 아웃 ' + outs);
+  }
+  const src = read('career/engine/sim.js');
+  assert.match(src, /if \(wo && n > 0 && !\(adv && adv\.dp\)\) return 'hit_rbi';/);
 });

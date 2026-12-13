@@ -1,0 +1,31 @@
+team_id,name,type,pos,pos2,bats,throws,g,avg,hr,ops,sb,era,ip,so,sv,hld,velo,pitches,est
+dodgers,윌 스미스,B,C,DH,R,R,73,0.260,10,0.781,0,,,,,,,,name
+dodgers,달튼 러싱,B,C,1B,L,R,80,0.246,12,0.788,0,,,,,,,,name
+dodgers,프레디 프리먼,B,1B,DH,L,R,153,0.288,16,0.792,7,,,,,,,,name
+dodgers,키케 에르난데스,B,1B,3B,R,R,41,0.222,4,0.671,0,,,,,,,,name
+dodgers,미겔 로하스,B,2B,SS,R,R,107,0.267,4,0.703,1,,,,,,,,name
+dodgers,알렉스 프릴랜드,B,2B,SS,S,R,89,0.234,4,0.652,4,,,,,,,,name
+dodgers,맥스 먼시,B,3B,DH,L,R,149,0.252,29,0.837,3,,,,,,,,name
+dodgers,산티아고 에스피날,B,3B,2B,R,R,36,0.268,1,0.651,0,,,,,,,,name
+dodgers,무키 베츠,B,SS,,R,R,123,0.257,23,0.780,2,,,,,,,,name
+dodgers,김혜성,B,SS,2B,L,R,43,0.259,1,0.651,5,,,,,,,,name
+dodgers,테오스카 에르난데스,B,LF,RF,R,R,125,0.267,16,0.759,5,,,,,,,,name
+dodgers,라이언 워드,B,LF,1B,L,R,20,0.218,3,0.738,0,,,,,,,,
+dodgers,앤디 파헤스,B,CF,DH,R,R,134,0.274,23,0.811,13,,,,,,,,name
+dodgers,토미 에드먼,B,CF,2B,S,R,84,0.247,8,0.714,7,,,,,,,,name
+dodgers,카일 터커,B,RF,,L,R,154,0.233,17,0.715,12,,,,,,,,name
+dodgers,알렉스 콜,B,RF,LF,R,R,88,0.233,1,0.655,1,,,,,,,,name
+dodgers,호수에 데 파울라,B,DH,LF,L,L,11,0.323,1,1.081,1,,,,,,,,name
+dodgers,오타니 쇼헤이,B,DH,,L,R,139,0.275,30,0.889,11,,,,,,,,name
+dodgers,타일러 글래스나우,P,SP,,L,R,13,,,,,3.53,74.0,98,0,0,,,name|hld
+dodgers,저스틴 로블레스키,P,SP,RP,L,L,28,,,,,3.66,140.0,118,0,0,,,name|hld
+dodgers,에밋 시핸,P,SP,RP,R,R,23,,,,,4.57,112.1,132,0,0,,,name|hld
+dodgers,사사키 로키,P,SP,RP,R,R,26,,,,,4.49,122.1,123,0,1,,,name|hld
+dodgers,야마모토 요시노부,P,SP,,R,R,28,,,,,2.53,185.0,182,0,0,,,name|hld
+dodgers,태너 스캇,P,CL,,R,L,69,,,,,2.69,63.2,82,25,13,,,name|hld
+dodgers,알렉스 베시아,P,RP,,L,L,72,,,,,2.64,58.0,74,3,21,,,name|hld
+dodgers,블레이크 트라이넨,P,RP,,R,R,36,,,,,3.64,29.2,31,1,6,,,name|hld
+dodgers,윌 클라인,P,RP,SP,R,R,36,,,,,3.67,41.2,49,2,13,,,name|hld
+dodgers,잭 드라이어,P,RP,SP,R,L,67,,,,,3.20,64.2,73,2,11,,,name|hld
+dodgers,에드가르도 엔리케스,P,RP,SP,R,R,61,,,,,2.85,60.0,71,2,11,,,name|hld
+dodgers,카일 허트,P,RP,SP,R,R,44,,,,,4.14,45.2,58,1,9,,,name|hld

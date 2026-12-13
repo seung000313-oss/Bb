@@ -508,6 +508,8 @@
       var wo = num(m.inning, 0) >= 9 && typeof m.scoreDiff === 'number' && m.scoreDiff + n > 0;
       if (r.res === 'HR') return wo ? 'walkoff_hr' : 'hr';
       if (isHit(r.res)) return wo ? 'walkoff_hit' : (r.res === '2B' || r.res === '3B') ? 'xbh' : n > 0 ? 'hit_rbi' : 'hit';
+      // v10 안타가 아니어도 경기를 끝낸 타점(끝내기 밀어내기·희생플라이·땅볼 타점)은 적시타와 같은 반응. 병살 타점은 제외
+      if (wo && n > 0 && !(adv && adv.dp)) return 'hit_rbi';
       if (r.res === 'BB' || r.res === 'HBP') return 'walk';
       if (adv && adv.dp) return 'gidp';
       if (adv && (adv.sf || (adv.runs && adv.runs.length))) return 'sac';   // 희생플라이·타점 난 범타는 희생타(병살 타점만 제외)

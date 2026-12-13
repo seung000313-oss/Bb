@@ -1,0 +1,433 @@
+{
+ "schema": "bb-overseas-teams",
+ "version": 1,
+ "season": 2026,
+ "groups": {
+  "AL": "2026 MLB 아메리칸리그",
+  "NL": "2026 MLB 내셔널리그",
+  "CL": "2026 NPB 센트럴리그",
+  "PL": "2026 NPB 퍼시픽리그"
+ },
+ "teams": [
+  {
+   "id": "orioles",
+   "full": "볼티모어 오리올스",
+   "short": "오리올스",
+   "league": "AL",
+   "div": "E",
+   "color": "#DF4601",
+   "abbr": "BAL",
+   "logo": "orioles"
+  },
+  {
+   "id": "redsox",
+   "full": "보스턴 레드삭스",
+   "short": "레드삭스",
+   "league": "AL",
+   "div": "E",
+   "color": "#BD3039",
+   "abbr": "BOS",
+   "logo": "redsox"
+  },
+  {
+   "id": "yankees",
+   "full": "뉴욕 양키스",
+   "short": "양키스",
+   "league": "AL",
+   "div": "E",
+   "color": "#0C2340",
+   "abbr": "NYY",
+   "logo": "yankees"
+  },
+  {
+   "id": "rays",
+   "full": "탬파베이 레이스",
+   "short": "레이스",
+   "league": "AL",
+   "div": "E",
+   "color": "#092C5C",
+   "abbr": "TB",
+   "logo": "rays"
+  },
+  {
+   "id": "bluejays",
+   "full": "토론토 블루제이스",
+   "short": "블루제이스",
+   "league": "AL",
+   "div": "E",
+   "color": "#134A8E",
+   "abbr": "TOR",
+   "logo": "bluejays"
+  },
+  {
+   "id": "whitesox",
+   "full": "시카고 화이트삭스",
+   "short": "화이트삭스",
+   "league": "AL",
+   "div": "C",
+   "color": "#27251F",
+   "abbr": "CWS",
+   "logo": "whitesox"
+  },
+  {
+   "id": "guardians",
+   "full": "클리블랜드 가디언스",
+   "short": "가디언스",
+   "league": "AL",
+   "div": "C",
+   "color": "#00385D",
+   "abbr": "CLE",
+   "logo": "guardians"
+  },
+  {
+   "id": "tigers",
+   "full": "디트로이트 타이거스",
+   "short": "디트로이트",
+   "league": "AL",
+   "div": "C",
+   "color": "#0C2340",
+   "abbr": "DET",
+   "logo": "tigers"
+  },
+  {
+   "id": "royals",
+   "full": "캔자스시티 로열스",
+   "short": "로열스",
+   "league": "AL",
+   "div": "C",
+   "color": "#004687",
+   "abbr": "KC",
+   "logo": "royals"
+  },
+  {
+   "id": "twins",
+   "full": "미네소타 트윈스",
+   "short": "미네소타",
+   "league": "AL",
+   "div": "C",
+   "color": "#002B5C",
+   "abbr": "MIN",
+   "logo": "twins"
+  },
+  {
+   "id": "astros",
+   "full": "휴스턴 애스트로스",
+   "short": "애스트로스",
+   "league": "AL",
+   "div": "W",
+   "color": "#EB6E1F",
+   "abbr": "HOU",
+   "logo": "astros"
+  },
+  {
+   "id": "angels",
+   "full": "로스앤젤레스 에인절스",
+   "short": "에인절스",
+   "league": "AL",
+   "div": "W",
+   "color": "#BA0021",
+   "abbr": "LAA",
+   "logo": "angels"
+  },
+  {
+   "id": "athletics",
+   "full": "애슬레틱스",
+   "short": "애슬레틱스",
+   "league": "AL",
+   "div": "W",
+   "color": "#003831",
+   "abbr": "ATH",
+   "logo": "athletics"
+  },
+  {
+   "id": "mariners",
+   "full": "시애틀 매리너스",
+   "short": "매리너스",
+   "league": "AL",
+   "div": "W",
+   "color": "#005C5C",
+   "abbr": "SEA",
+   "logo": "mariners"
+  },
+  {
+   "id": "rangers",
+   "full": "텍사스 레인저스",
+   "short": "레인저스",
+   "league": "AL",
+   "div": "W",
+   "color": "#003278",
+   "abbr": "TEX",
+   "logo": "rangers"
+  },
+  {
+   "id": "braves",
+   "full": "애틀랜타 브레이브스",
+   "short": "브레이브스",
+   "league": "NL",
+   "div": "E",
+   "color": "#CE1141",
+   "abbr": "ATL",
+   "logo": "braves"
+  },
+  {
+   "id": "marlins",
+   "full": "마이애미 말린스",
+   "short": "말린스",
+   "league": "NL",
+   "div": "E",
+   "color": "#00A3E0",
+   "abbr": "MIA",
+   "logo": "marlins"
+  },
+  {
+   "id": "mets",
+   "full": "뉴욕 메츠",
+   "short": "메츠",
+   "league": "NL",
+   "div": "E",
+   "color": "#FF5910",
+   "abbr": "NYM",
+   "logo": "mets"
+  },
+  {
+   "id": "phillies",
+   "full": "필라델피아 필리스",
+   "short": "필리스",
+   "league": "NL",
+   "div": "E",
+   "color": "#E81828",
+   "abbr": "PHI",
+   "logo": "phillies"
+  },
+  {
+   "id": "nationals",
+   "full": "워싱턴 내셔널스",
+   "short": "내셔널스",
+   "league": "NL",
+   "div": "E",
+   "color": "#AB0003",
+   "abbr": "WSH",
+   "logo": "nationals"
+  },
+  {
+   "id": "cubs",
+   "full": "시카고 컵스",
+   "short": "컵스",
+   "league": "NL",
+   "div": "C",
+   "color": "#0E3386",
+   "abbr": "CHC",
+   "logo": "cubs"
+  },
+  {
+   "id": "reds",
+   "full": "신시내티 레즈",
+   "short": "레즈",
+   "league": "NL",
+   "div": "C",
+   "color": "#C6011F",
+   "abbr": "CIN",
+   "logo": "reds"
+  },
+  {
+   "id": "brewers",
+   "full": "밀워키 브루어스",
+   "short": "브루어스",
+   "league": "NL",
+   "div": "C",
+   "color": "#12284B",
+   "abbr": "MIL",
+   "logo": "brewers"
+  },
+  {
+   "id": "pirates",
+   "full": "피츠버그 파이리츠",
+   "short": "파이리츠",
+   "league": "NL",
+   "div": "C",
+   "color": "#FDB827",
+   "abbr": "PIT",
+   "logo": "pirates"
+  },
+  {
+   "id": "cardinals",
+   "full": "세인트루이스 카디널스",
+   "short": "카디널스",
+   "league": "NL",
+   "div": "C",
+   "color": "#C41E3A",
+   "abbr": "STL",
+   "logo": "cardinals"
+  },
+  {
+   "id": "dbacks",
+   "full": "애리조나 다이아몬드백스",
+   "short": "다이아몬드백스",
+   "league": "NL",
+   "div": "W",
+   "color": "#A71930",
+   "abbr": "ARI",
+   "logo": "dbacks"
+  },
+  {
+   "id": "rockies",
+   "full": "콜로라도 로키스",
+   "short": "로키스",
+   "league": "NL",
+   "div": "W",
+   "color": "#33006F",
+   "abbr": "COL",
+   "logo": "rockies"
+  },
+  {
+   "id": "dodgers",
+   "full": "로스앤젤레스 다저스",
+   "short": "다저스",
+   "league": "NL",
+   "div": "W",
+   "color": "#005A9C",
+   "abbr": "LAD",
+   "logo": "dodgers"
+  },
+  {
+   "id": "padres",
+   "full": "샌디에이고 파드리스",
+   "short": "파드리스",
+   "league": "NL",
+   "div": "W",
+   "color": "#2F241D",
+   "abbr": "SD",
+   "logo": "padres"
+  },
+  {
+   "id": "giants",
+   "full": "샌프란시스코 자이언츠",
+   "short": "샌프란시스코",
+   "league": "NL",
+   "div": "W",
+   "color": "#FD5A1E",
+   "abbr": "SF",
+   "logo": "giants"
+  },
+  {
+   "id": "npb-giants",
+   "full": "요미우리 자이언츠",
+   "short": "요미우리",
+   "league": "CL",
+   "div": "",
+   "color": "#F97709",
+   "abbr": "G",
+   "logo": "npb-giants"
+  },
+  {
+   "id": "npb-tigers",
+   "full": "한신 타이거스",
+   "short": "한신",
+   "league": "CL",
+   "div": "",
+   "color": "#FFE201",
+   "abbr": "T",
+   "logo": "npb-tigers"
+  },
+  {
+   "id": "npb-baystars",
+   "full": "요코하마 DeNA 베이스타즈",
+   "short": "DeNA",
+   "league": "CL",
+   "div": "",
+   "color": "#0055A5",
+   "abbr": "DB",
+   "logo": "npb-baystars"
+  },
+  {
+   "id": "npb-carp",
+   "full": "히로시마 도요 카프",
+   "short": "히로시마",
+   "league": "CL",
+   "div": "",
+   "color": "#E50012",
+   "abbr": "C",
+   "logo": "npb-carp"
+  },
+  {
+   "id": "npb-swallows",
+   "full": "도쿄 야쿠르트 스왈로즈",
+   "short": "야쿠르트",
+   "league": "CL",
+   "div": "",
+   "color": "#00AB5C",
+   "abbr": "S",
+   "logo": "npb-swallows"
+  },
+  {
+   "id": "npb-dragons",
+   "full": "주니치 드래곤즈",
+   "short": "주니치",
+   "league": "CL",
+   "div": "",
+   "color": "#002569",
+   "abbr": "D",
+   "logo": "npb-dragons"
+  },
+  {
+   "id": "npb-hawks",
+   "full": "후쿠오카 소프트뱅크 호크스",
+   "short": "소프트뱅크",
+   "league": "PL",
+   "div": "",
+   "color": "#F5C700",
+   "abbr": "H",
+   "logo": "npb-hawks"
+  },
+  {
+   "id": "npb-fighters",
+   "full": "홋카이도 닛폰햄 파이터스",
+   "short": "닛폰햄",
+   "league": "PL",
+   "div": "",
+   "color": "#006298",
+   "abbr": "F",
+   "logo": "npb-fighters"
+  },
+  {
+   "id": "npb-buffaloes",
+   "full": "오릭스 버팔로즈",
+   "short": "오릭스",
+   "league": "PL",
+   "div": "",
+   "color": "#B08F3E",
+   "abbr": "B",
+   "logo": "npb-buffaloes"
+  },
+  {
+   "id": "npb-eagles",
+   "full": "도호쿠 라쿠텐 골든이글스",
+   "short": "라쿠텐",
+   "league": "PL",
+   "div": "",
+   "color": "#860010",
+   "abbr": "E",
+   "logo": "npb-eagles"
+  },
+  {
+   "id": "npb-lions",
+   "full": "사이타마 세이부 라이온즈",
+   "short": "세이부",
+   "league": "PL",
+   "div": "",
+   "color": "#1F366A",
+   "abbr": "L",
+   "logo": "npb-lions"
+  },
+  {
+   "id": "npb-marines",
+   "full": "치바 롯데 마린즈",
+   "short": "지바롯데",
+   "league": "PL",
+   "div": "",
+   "color": "#1A1A1A",
+   "abbr": "M",
+   "logo": "npb-marines"
+  }
+ ]
+}

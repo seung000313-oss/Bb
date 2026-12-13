@@ -216,9 +216,15 @@
         },
         {
           "maxAge": 30,
-          "base": 0
+          "base": -0.6
         }
       ]
+    },
+    "topDamp": {
+      "_note": "v10(사용자 요청 2026-12-13: 슈퍼 유망주 중 99 도달 약 5%). 오버롤이 from 이상이면 오르는 성장 점수에 max(min, 1 - (오버롤 - from) × perPoint)를 곱한다(모든 선수). 슈퍼 유망주 28~30세는 -0.6(25~27세 정점 유지). 성장 시뮬레이션(성적 0.8 = wRC+ 140급, 이벤트·훈련 제외) 기준 슈퍼 유망주 99 도달 88.5% → 4.9%. 수치는 추정.",
+      "from": 88,
+      "perPoint": 0.09,
+      "min": 0.1
     },
     "seasonSd": 1.2,
     "perfBonusMax": 0.8,
@@ -382,7 +388,7 @@
   "save": {
     "maxBytes": 262144,
     "maxDepth": 8,
-    "maxArray": 2000,
+    "maxArray": 3000,
     "maxString": 2000,
     "maxKeys": 200
   },
@@ -948,6 +954,28 @@
       "min": 2,
       "max": 3
     },
+    "_v10Note": "v10(사용자 요청 2026-12-13): 실명판은 해외 리그도 구단(미국 30·일본 12)·일정·가을야구를 국내처럼 치른다(경기 수 leagues.games, 이벤트는 정규시즌 표 + 해외 표). 진출·만료 때 FA처럼 0~4개 구단 제안(offers: 오버롤 ovr0 아래면 0개 쪽, ovr4 위면 4개 쪽). 계약기간·옵트아웃·위약금(contract), 만료 뒤 국내 1~2개+미·일 각 0~2개(market). 해외 시즌 성장 하락(growth: 오버롤 safeOvr 아래면 최대 maxPenalty만큼 성장 점수를 깎는다, span에 걸쳐 줄어듦). 구단 자료가 없는 가명판은 예전처럼 간이 기록. 수치는 모두 추정.",
+    "offers": {
+      "us": { "ovr0": 72, "ovr4": 90, "sd": 0.8 },
+      "jp": { "ovr0": 64, "ovr4": 84, "sd": 0.8 }
+    },
+    "contract": {
+      "years": [
+        { "maxAge": 27, "terms": [2, 3, 4, 5] },
+        { "maxAge": 31, "terms": [1, 2, 3, 4] },
+        { "maxAge": 99, "terms": [1, 1, 2] }
+      ],
+      "rookieYears": 3,
+      "spread": [0.8, 1.25],
+      "optOutChance": 0.35,
+      "penaltyRate": 0.3
+    },
+    "market": { "twoKbo": 0.5, "maxPerLeague": 2 },
+    "growth": {
+      "us": { "safeOvr": 92, "span": 14, "maxPenalty": 3.0 },
+      "jp": { "safeOvr": 91, "span": 15, "maxPenalty": 2.7 }
+    },
+    "eventAbroadShare": 0.3,
     "leagues": {
       "us": {
         "label": "미국 리그",
@@ -1171,6 +1199,8 @@
     },
     "abroad": {
       "_note": "해외 리그 한 해 연봉(추정): 미국 리그 최저 연봉 76만 달러 안팎, 일본 리그 평균 4억 9,000만원 안팎(공개 보도) 수준을 바닥으로",
+      "max": 6000000,
+      "_maxNote": "해외 계약 한 해 상한 600억원(추정, 미국 리그 최고 연봉 수준). 국내 상한 max와 따로.",
       "us": {
         "min": 100000,
         "mul": 2.5
@@ -1180,6 +1210,11 @@
         "mul": 1.8
       }
     }
+  },
+  "tradeRequest": {
+    "_note": "v10 트레이드 요청(사용자 요청 2026-12-13): 시즌과 시즌 사이에 한 번. 성공 확률 base + perOvr×(종합-pivot) + perTrust×(50-구단 신뢰), min~max. 실패하면 구단·감독 신뢰가 깎인다. 수치는 추정.",
+    "base": 0.4, "perOvr": 0.01, "pivot": 70, "perTrust": 0.004, "min": 0.15, "max": 0.85,
+    "failClub": -6, "failManager": -4
   },
   "traits": {
     "thresholds": [
