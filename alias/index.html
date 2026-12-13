@@ -1654,11 +1654,11 @@ function bipJudge(q,pw,ct,sf,K,R,N){
   return{th,dist:Math.min(dist,fr-0.6),type,res,how:wall?'FENCE':'OFHIT',fielder:pk.k,T:hang,h:apex,ev,la,mw:blk,hop,great:fp,fp,line:line&&b>=2,post,pick,ipr:ipr&&!fp};
 }
 function wobaOf(s){const d=(s.AB||0)+(s.BB||0)+(s.HBP||0)+(s.SF||0);if(!d)return NaN;const b1=s.H-s.D2-s.D3-s.HR;return(0.69*(s.BB||0)+0.72*(s.HBP||0)+0.89*b1+1.27*s.D2+1.62*s.D3+2.10*s.HR)/d}
-function lgOf(C){const B={PA:0,AB:0,H:0,D2:0,D3:0,HR:0,BB:0,HBP:0,SF:0},P={OUT:0,ER:0,R:0};for(const x of Object.values(C.bat||{}))for(const k in B)B[k]+=+x[k]||0;for(const x of Object.values(C.pit||{}))for(const k in P)P[k]+=+x[k]||0;
-  const ok=B.PA>=600&&P.OUT>=450,w=wobaOf(B);return{woba:ok&&isFinite(w)?w:LG_KBO.woba,rpa:ok&&P.R?P.R/B.PA:LG_KBO.rpa,era:ok&&P.ER?P.ER*27/P.OUT:LG_KBO.era,own:ok}}
+function lgOf(C){const B={PA:0,AB:0,H:0,D2:0,D3:0,HR:0,BB:0,HBP:0,SF:0},P={OUT:0,ER:0,R:0,HR:0,BB:0,K:0};for(const x of Object.values(C.bat||{}))for(const k in B)B[k]+=+x[k]||0;for(const x of Object.values(C.pit||{}))for(const k in P)P[k]+=+x[k]||0;
+  const ok=B.PA>=600&&P.OUT>=450,w=wobaOf(B);return{woba:ok&&isFinite(w)?w:LG_KBO.woba,rpa:ok&&P.R?P.R/B.PA:LG_KBO.rpa,era:ok&&P.ER?P.ER*27/P.OUT:LG_KBO.era,cfip:ok&&P.ER?P.ER*27/P.OUT-(13*P.HR+3*P.BB-2*P.K)*3/P.OUT:LG_KBO.cfip,own:ok}}
 function bVals(s){const tb=s.H+s.D2+2*s.D3+3*s.HR,o=(s.AB+s.BB+s.HBP+s.SF),obp=o?(s.H+s.BB+s.HBP)/o:NaN,slg=s.AB?tb/s.AB:NaN;
-  return Object.assign({},s,{R:s.R||0,SB:s.SB||0,CS:s.CS||0,BBH:s.BB+s.HBP,AVG:s.AB?s.H/s.AB:NaN,OBP:obp,SLG:slg,OPS:isFinite(obp)&&isFinite(slg)?obp+slg:NaN,...(()=>{const L=LGE||(LGE=lgOf(loadCareer())),w=wobaOf(s),pa=s.PA||0;if(!pa||!isFinite(w))return{WRCP:NaN,WAR:NaN};const raa=(w-L.woba)/1.2*pa;return{WRCP:(raa/pa+L.rpa)/L.rpa*100,WAR:(raa+20*pa/600)/10}})()})}
-function pVals(s){const L=LGE||(LGE=lgOf(loadCareer())),era=s.OUT?s.ER*27/s.OUT:NaN;return Object.assign({},s,{IP:s.OUT/3,ERA:era,ERAP:!s.OUT?NaN:era>0?Math.min(999,L.era/era*100):999,WAR:s.OUT?(L.era*1.25-era)*s.OUT/27/10:NaN})}
+  return Object.assign({},s,{R:s.R||0,SB:s.SB||0,CS:s.CS||0,BBH:s.BB+s.HBP,AVG:s.AB?s.H/s.AB:NaN,BABIP:(s.AB-(s.K||0)-s.HR+s.SF)>0?(s.H-s.HR)/(s.AB-(s.K||0)-s.HR+s.SF):NaN,OBP:obp,SLG:slg,OPS:isFinite(obp)&&isFinite(slg)?obp+slg:NaN,...(()=>{const L=LGE||(LGE=lgOf(loadCareer())),w=wobaOf(s),pa=s.PA||0;if(!pa||!isFinite(w))return{WRCP:NaN,WAR:NaN};const raa=(w-L.woba)/1.2*pa;return{WRCP:(raa/pa+L.rpa)/L.rpa*100,WAR:(raa+20*pa/600)/10}})()})}
+function pVals(s){const L=LGE||(LGE=lgOf(loadCareer())),era=s.OUT?s.ER*27/s.OUT:NaN;return Object.assign({},s,{IP:s.OUT/3,ERA:era,K9:s.OUT?s.K*27/s.OUT:NaN,KBB:s.BB?s.K/s.BB:NaN,FIP:s.OUT?(13*s.HR+3*s.BB-2*s.K)*3/s.OUT+L.cfip:NaN,ERAP:!s.OUT?NaN:era>0?Math.min(999,L.era/era*100):999,WAR:s.OUT?(L.era*1.25-era)*s.OUT/27/10:NaN})}
 return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO};
 })();
 </script>

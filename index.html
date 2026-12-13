@@ -441,7 +441,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v9.2</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v9.3</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -498,14 +498,14 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 
 <datalist id="clubs"></datalist>
 <style>.lsub .lhand{color:#ffd23f;font-weight:700}.trait-rules{margin-block:14px}.trait-rule{display:flex;gap:8px;align-items:center;margin-block:5px}.trait-rule button{flex:0 0 44px;min-height:44px;background:transparent;border:0;border-radius:6px;cursor:pointer}.trait-rule button:focus-visible{outline:2px solid currentColor}.trait-holders{margin:0 0 10px 52px;color:var(--muted,#8fc3c9);font-size:12px}</style>
-<script src="assets/inapp.js?v=9.2"></script><script src="assets/share.js?v=9.2"></script>
+<script src="assets/inapp.js?v=9.3"></script><script src="assets/share.js?v=9.3"></script>
 <script src="assets/player-db-runtime.js?v=4"></script>
-<script src="assets/motion.js?v=9.2"></script>
-<script src="assets/traits.js?v=9.2"></script>
-<script src="assets/draft.js?v=9.2&amp;draft=11"></script>
-<script src="assets/draft-ui.js?v=9.2&amp;draft=11"></script>
-<script src="assets/postseason.js?v=9.2"></script>
-<link rel="stylesheet" href="assets/gacha.css?v=9.2">
+<script src="assets/motion.js?v=9.3"></script>
+<script src="assets/traits.js?v=9.3"></script>
+<script src="assets/draft.js?v=9.3&amp;draft=11"></script>
+<script src="assets/draft-ui.js?v=9.3&amp;draft=11"></script>
+<script src="assets/postseason.js?v=9.3"></script>
+<link rel="stylesheet" href="assets/gacha.css?v=9.3">
 <script>
 /* ================= 유틸 ================= */
 const $=s=>document.querySelector(s);
@@ -3581,17 +3581,17 @@ function preLineup(i,sortK){if(!MINOR&&!G)spApply(i);const r=S.rosters[i];sortK=
 /* ===== 누적 기록실: 팀별 보기 + 정렬 ===== */
 const CS={tab:'bat',team:'',sort:{bat:['PA',-1],pit:['IP',-1],team:['W',-1]}};
 const f3n=v=>isFinite(v)?v.toFixed(3).replace(/^0/,''):'-';
-const BCOLS=[['G','경기'],['PA','타석'],['AB','타수'],['H','안타'],['R','득점'],['RBI','타점'],['HR','홈런'],['SB','도루'],['CS','도루<br>실패'],['D2','2루타'],['D3','3루타'],['BBH','사<br>사구'],['AVG','타율',f3n],['OBP','출루율',f3n],['SLG','장타율',f3n],['OPS','OPS',f3n],['WRCP','wRC+',v=>isFinite(v)?Math.round(v):'-'],['WAR','WAR',v=>isFinite(v)?v.toFixed(2):'-']];
-const PCOLS=[['G','경기'],['W','승'],['L','패'],['HLD','홀드'],['SV','세이브'],['IP','이닝',v=>`${Math.floor(v)}${v%1?' '+Math.round(v%1*3)+'/3':''}`],['ERA','ERA',v=>isFinite(v)?v.toFixed(2):'-'],['K','삼진'],['BB','사<br>사구'],['H','피<br>안타'],['HR','피<br>홈런'],['NP','투구<br>수'],['ERAP','ERA+',v=>isFinite(v)?Math.round(v):'-'],['WAR','WAR',v=>isFinite(v)?v.toFixed(2):'-']];
+const BCOLS=[['G','경기'],['PA','타석'],['AB','타수'],['H','안타'],['R','득점'],['RBI','타점'],['HR','홈런'],['SB','도루'],['CS','도루<br>실패'],['D2','2루타'],['D3','3루타'],['BBH','사<br>사구'],['AVG','타율',f3n],['OBP','출루율',f3n],['SLG','장타율',f3n],['OPS','OPS',f3n],['BABIP','BABIP',v=>isFinite(v)?v.toFixed(3):'-'],['WRCP','wRC+',v=>isFinite(v)?Math.round(v):'-'],['WAR','WAR',v=>isFinite(v)?v.toFixed(2):'-']];
+const PCOLS=[['G','경기'],['W','승'],['L','패'],['HLD','홀드'],['SV','세이브'],['IP','이닝',v=>`${Math.floor(v)}${v%1?' '+Math.round(v%1*3)+'/3':''}`],['ERA','ERA',v=>isFinite(v)?v.toFixed(2):'-'],['K','삼진'],['BB','사<br>사구'],['H','피<br>안타'],['HR','피<br>홈런'],['NP','투구<br>수'],['K9','K/9',v=>isFinite(v)?v.toFixed(2):'-'],['KBB','K/BB',v=>isFinite(v)?v.toFixed(2):'-'],['FIP','FIP',v=>isFinite(v)?v.toFixed(2):'-'],['ERAP','ERA+',v=>isFinite(v)?Math.round(v):'-'],['WAR','WAR',v=>isFinite(v)?v.toFixed(2):'-']];
 const TCOLS=[['TG','경기',v=>v||'-'],['W','승',v=>v??'-'],['L','패',v=>v??'-'],['WP','승률',f3n],['R','득점'],['HR','홈런'],['AVG','타율',f3n],['OPS','OPS',f3n],['ERA','ERA',v=>isFinite(v)?v.toFixed(2):'-'],['K','투수<br>삼진']];
 /* v9.0 세이버 지표: 리그 기준 = 저장된 전체 경기(타석 600·아웃 450 미만이면 KBO 평균값). 구장·수비·포지션 보정 없는 간이 계산 */
-let LG=null;const LG_KBO={woba:0.335,rpa:0.121,era:4.55};   // 2024(ERA 4.91·OPS .772)와 2025(ERA 4.20대·OPS .717대) 사이
+let LG=null;const LG_KBO={woba:0.335,rpa:0.121,era:4.55,cfip:3.4};   // cfip: FIP 상수(리그 평균자책 − 리그 (13홈런+3사사구−2삼진)/이닝, 추정)   // 2024(ERA 4.91·OPS .772)와 2025(ERA 4.20대·OPS .717대) 사이
 function wobaOf(s){const d=(s.AB||0)+(s.BB||0)+(s.HBP||0)+(s.SF||0);if(!d)return NaN;const b1=s.H-s.D2-s.D3-s.HR;return(0.69*(s.BB||0)+0.72*(s.HBP||0)+0.89*b1+1.27*s.D2+1.62*s.D3+2.10*s.HR)/d}
-function lgOf(C){const B={PA:0,AB:0,H:0,D2:0,D3:0,HR:0,BB:0,HBP:0,SF:0},P={OUT:0,ER:0,R:0};for(const x of Object.values(C.bat||{}))for(const k in B)B[k]+=+x[k]||0;for(const x of Object.values(C.pit||{}))for(const k in P)P[k]+=+x[k]||0;
-  const ok=B.PA>=600&&P.OUT>=450,w=wobaOf(B);return{woba:ok&&isFinite(w)?w:LG_KBO.woba,rpa:ok&&P.R?P.R/B.PA:LG_KBO.rpa,era:ok&&P.ER?P.ER*27/P.OUT:LG_KBO.era,own:ok}}
+function lgOf(C){const B={PA:0,AB:0,H:0,D2:0,D3:0,HR:0,BB:0,HBP:0,SF:0},P={OUT:0,ER:0,R:0,HR:0,BB:0,K:0};for(const x of Object.values(C.bat||{}))for(const k in B)B[k]+=+x[k]||0;for(const x of Object.values(C.pit||{}))for(const k in P)P[k]+=+x[k]||0;
+  const ok=B.PA>=600&&P.OUT>=450,w=wobaOf(B);return{woba:ok&&isFinite(w)?w:LG_KBO.woba,rpa:ok&&P.R?P.R/B.PA:LG_KBO.rpa,era:ok&&P.ER?P.ER*27/P.OUT:LG_KBO.era,cfip:ok&&P.ER?P.ER*27/P.OUT-(13*P.HR+3*P.BB-2*P.K)*3/P.OUT:LG_KBO.cfip,own:ok}}
 function bVals(s){const tb=s.H+s.D2+2*s.D3+3*s.HR,o=(s.AB+s.BB+s.HBP+s.SF),obp=o?(s.H+s.BB+s.HBP)/o:NaN,slg=s.AB?tb/s.AB:NaN;
-  return Object.assign({},s,{R:s.R||0,SB:s.SB||0,CS:s.CS||0,BBH:s.BB+s.HBP,AVG:s.AB?s.H/s.AB:NaN,OBP:obp,SLG:slg,OPS:isFinite(obp)&&isFinite(slg)?obp+slg:NaN,...(()=>{const L=LG||(LG=lgOf(loadCareer())),w=wobaOf(s),pa=s.PA||0;if(!pa||!isFinite(w))return{WRCP:NaN,WAR:NaN};const raa=(w-L.woba)/1.2*pa;return{WRCP:(raa/pa+L.rpa)/L.rpa*100,WAR:(raa+20*pa/600)/10}})()})}
-function pVals(s){const L=LG||(LG=lgOf(loadCareer())),era=s.OUT?s.ER*27/s.OUT:NaN;return Object.assign({},s,{IP:s.OUT/3,ERA:era,ERAP:!s.OUT?NaN:era>0?Math.min(999,L.era/era*100):999,WAR:s.OUT?(L.era*1.25-era)*s.OUT/27/10:NaN})}
+  return Object.assign({},s,{R:s.R||0,SB:s.SB||0,CS:s.CS||0,BBH:s.BB+s.HBP,AVG:s.AB?s.H/s.AB:NaN,BABIP:(s.AB-(s.K||0)-s.HR+s.SF)>0?(s.H-s.HR)/(s.AB-(s.K||0)-s.HR+s.SF):NaN,OBP:obp,SLG:slg,OPS:isFinite(obp)&&isFinite(slg)?obp+slg:NaN,...(()=>{const L=LG||(LG=lgOf(loadCareer())),w=wobaOf(s),pa=s.PA||0;if(!pa||!isFinite(w))return{WRCP:NaN,WAR:NaN};const raa=(w-L.woba)/1.2*pa;return{WRCP:(raa/pa+L.rpa)/L.rpa*100,WAR:(raa+20*pa/600)/10}})()})}
+function pVals(s){const L=LG||(LG=lgOf(loadCareer())),era=s.OUT?s.ER*27/s.OUT:NaN;return Object.assign({},s,{IP:s.OUT/3,ERA:era,K9:s.OUT?s.K*27/s.OUT:NaN,KBB:s.BB?s.K/s.BB:NaN,FIP:s.OUT?(13*s.HR+3*s.BB-2*s.K)*3/s.OUT+L.cfip:NaN,ERAP:!s.OUT?NaN:era>0?Math.min(999,L.era/era*100):999,WAR:s.OUT?(L.era*1.25-era)*s.OUT/27/10:NaN})}
 function sortRows(rows,[k,dir]){return rows.sort((a,b)=>{const x=a.v[k],y=b.v[k];const fx=isFinite(x),fy=isFinite(y);if(!fx&&!fy)return 0;if(!fx)return 1;if(!fy)return -1;return dir*(x-y)||a.n.localeCompare(b.n)})}
 function sTable(first,cols,rows,sk,sub){
   return`<div style="overflow-x:auto"><table class="pt srt"><tr><th class="l">${first}</th>${cols.map(([k,l])=>`<th data-sk="${k}" class="${sk[0]===k?'on':''}">${l}${sk[0]===k?(sk[1]<0?'▼':'▲'):''}</th>`).join('')}</tr>
@@ -3624,7 +3624,7 @@ function careerModal(tab){const C=loadCareer();LG=lgOf(C);if(tab)CS.tab=tab;tab=
    <div class="seg" id="ctab"><button data-v="bat" class="${tab==='bat'?'on':''}">타자</button><button data-v="pit" class="${tab==='pit'?'on':''}">투수</button><button data-v="team" class="${tab==='team'?'on':''}">팀별</button><button data-v="champ" class="${tab==='champ'?'on':''}">🏆 우승</button></div>
    ${tab!=='team'&&tab!=='champ'?`<div class="row" style="margin-top:6px"><span class="lbl" style="width:auto">팀</span><select id="cteam" style="flex:1"><option value="">전체 팀</option>${teams.map(t=>`<option ${CS.team===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`:''}
    ${tab!=='team'&&tab!=='champ'?`<div class="row"><span class="lbl" style="width:auto">🔍</span><input id="cq" type="search" placeholder="선수 이름 검색 (연도별·통산)" value="${esc(CS.q||'')}" style="flex:1"></div>`:''}
-   <p class="note" style="margin:4px 0">항목 이름을 누르면 그 기록 순으로 정렬돼요. 한 번 더 누르면 오름차순·내림차순이 바뀌어요. wRC+·ERA+(100 = 리그 평균)·WAR은 ${LG&&LG.own?'저장한 전체 경기를 리그 기준으로':'KBO 리그 평균을 기준으로(저장 경기가 더 쌓이면 이 게임 리그 기준)'} 계산한 간이 지표예요. 구장·수비 보정은 없어요.</p>
+   <p class="note" style="margin:4px 0">항목 이름을 누르면 그 기록 순으로 정렬돼요. 한 번 더 누르면 오름차순·내림차순이 바뀌어요. wRC+·ERA+(100 = 리그 평균)·FIP·WAR은 ${LG&&LG.own?'저장한 전체 경기를 리그 기준으로':'KBO 리그 평균을 기준으로(저장 경기가 더 쌓이면 이 게임 리그 기준)'} 계산한 간이 지표예요. 구장·수비 보정은 없어요.</p>
    <div>${body}</div>
    ${CLOUD.ok?'<p class="note" style="color:#8fe39a">☁ 경기가 끝나면 기록이 로그인한 계정에 자동으로 쌓여요. 다른 기기에서 열어도 그대로 이어져요.</p>':''}<p class="note">${CLOUD.ok||cst==='acc'?'예비용으로':'기록은 이 기기의 이 브라우저에만 저장돼요.'} <b>🔗 기록 링크 복사</b>를 누르면 지금까지의 기록이 담긴 링크가 바로 복사돼요. 다른 기기에서 그 링크를 열거나, [가져오기]에 붙여넣으면 그 기록이 지금 기록에 더해져요.</p>
    <div class="row"><button class="btn sm gold" id="cx">🔗 기록 링크 복사</button><button class="btn sm gray" id="cf">⬇ 파일 저장</button></div>
@@ -3637,7 +3637,7 @@ function careerModal(tab){const C=loadCareer();LG=lgOf(C);if(tab)CS.tab=tab;tab=
    const ct=el.querySelector('#cteam');if(ct)ct.onchange=()=>{CS.team=ct.value;careerModal()};
    const cq=el.querySelector('#cq');if(cq){if(CS.qf){cq.focus();const L=cq.value.length;cq.setSelectionRange(L,L);CS.qf=false}
      cq.oninput=()=>{clearTimeout(CS.qt);CS.qt=setTimeout(()=>{CS.q=cq.value;CS.qf=true;careerModal()},250)}}
-   el.querySelectorAll('th[data-sk]').forEach(th=>th.onclick=()=>{const so=CS.sort[tab];if(so[0]===th.dataset.sk)so[1]*=-1;else{so[0]=th.dataset.sk;so[1]=th.dataset.sk==='ERA'?1:-1}careerModal()});
+   el.querySelectorAll('th[data-sk]').forEach(th=>th.onclick=()=>{const so=CS.sort[tab];if(so[0]===th.dataset.sk)so[1]*=-1;else{so[0]=th.dataset.sk;so[1]=th.dataset.sk==='ERA'||th.dataset.sk==='FIP'?1:-1}careerModal()});
    el.querySelector('#cx').onclick=async()=>{const link=REC_BASE+'#rec='+await encRec(loadCareer());
      if(await copyText(link)){showBanner('링크 복사 완료','ball','붙여넣어 보내세요');el.querySelector('#cio').innerHTML=''}
      else{el.querySelector('#cio').innerHTML='<p class="note">자동 복사가 막혀 있어요. 아래 링크를 길게 눌러 복사하세요.</p><textarea readonly id="cxt"></textarea>';const t=el.querySelector('#cxt');t.value=link;t.focus();t.select()}};
@@ -5260,7 +5260,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{bgKey=''}
 requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
-<script src="assets/pixface.js?v=9.2"></script>
-<script src="assets/gacha.js?v=9.2"></script>
+<script src="assets/pixface.js?v=9.3"></script>
+<script src="assets/gacha.js?v=9.3"></script>
 </body>
 </html>
