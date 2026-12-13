@@ -786,3 +786,80 @@ test('직접 플레이 기록 한 줄: 본게임 경기 화면 성적 차이로 
   l = ml(c, 'escape', 3);
   assert.equal(l.pit.r, 0); assert.equal(l.pit.er, 0); assert.equal(l.pit.hld, 1); assert.equal(l.pit.sv, 0);
 });
+
+test('v10 해외 구단 홈구장: 일본은 모두 도쿄돔, 미국은 자기 구장 또는 미국 구장 중 하나(그 구단에 있는 동안 유지)', () => {
+  const { ctx } = load();
+  const D = /var DATA = (\{.*?\});\nvar CSS/s.exec(bundle);
+  assert.ok(D, 'DATA');
+  const data = JSON.parse(D[1]);
+  const pool = data.usHome.ids;
+  assert.deepEqual(pool, ['fenway', 'petco', 'yankee', 'minute', 'coors', 'oracle'], '본게임 MLB 구장(클래식 제외)');
+  for (const c of data.abroad.jp.clubs) {
+    assert.equal(data.parkIds[c.id], 'tokyo', c.name);
+    assert.ok(c.park && c.park.roof, '일본 구단 시즌 시뮬레이션도 돔 구장 ' + c.name);
+  }
+  const byFull = Object.fromEntries(data.abroad.us.clubs.map((c) => [c.name, c]));
+  assert.equal(data.parkIds[byFull['뉴욕 양키스'].id], 'yankee');
+  assert.equal(data.parkIds[byFull['샌프란시스코 자이언츠'].id], 'oracle');
+  const HP = realPlay.homePark;
+  const dodgers = Object.assign({}, byFull['로스앤젤레스 다저스'], { lg: 'us' });
+  assert.equal(data.parkIds[dodgers.id], undefined, '다저스 구장은 게임에 없음');
+  const pl = { name: '테스트', history: [{ team: 'c01', season: 1 }, { league: 'us', team: dodgers.id, season: 6 }] };
+  const k = HP(dodgers, pl, data.parkIds, pool);
+  assert.ok(pool.includes(k), k);
+  assert.equal(HP(dodgers, JSON.parse(JSON.stringify(pl)), data.parkIds, pool), k, '같은 입단이면 같은 구장(저장·복원 뒤에도)');
+  const seen = new Set();
+  for (let s = 1; s <= 40; s++) seen.add(HP(dodgers, { name: '테스트', history: [{ league: 'us', team: dodgers.id, season: s }] }, data.parkIds, pool));
+  assert.ok(seen.size >= 3, '입단마다 무작위 ' + [...seen].join(','));
+  assert.equal(HP(Object.assign({}, byFull['뉴욕 양키스'], { lg: 'us' }), pl, data.parkIds, pool), 'yankee', '자기 구장이 있으면 그 구장');
+  assert.equal(HP({ id: 'c01' }, pl, data.parkIds, pool), data.parkIds.c01, '국내 구단은 그대로');
+  assert.equal(HP({ id: 'zz' }, pl, {}, pool), null, '국내 구단에 구장이 없으면 무작위로 정하지 않는다');
+  // 직접 플레이: 미국 구단(구장 없음) 소속이면 그 구단·같은 리그 상대·정해 둔 미국 구장
+  const clubs = [{ id: 'c01', short: 'LG' }].concat(data.abroad.us.clubs.map((c) => Object.assign({}, c, { lg: 'us' })), data.abroad.jp.clubs.map((c) => Object.assign({}, c, { lg: 'jp' })));
+  const parks = [];
+  for (const team of [dodgers.id, dodgers.id, data.abroad.jp.clubs[3].id]) {
+    const f = fakeHost();
+    const play = realPlay.create({ host: f.H, clubs, parkIds: data.parkIds, homePool: pool, lookRow: realArt.lookRow, random: () => 0.3 });
+    const { document } = fakeDom();
+    const lg = team === dodgers.id ? 'us' : 'jp';
+    const player = { name: '테스트', teamId: 'c01', abroad: { league: lg, from: 'c01', team }, history: pl.history.concat(lg === 'jp' ? [{ league: 'jp', team, season: 9 }] : []), stats: { contact: 60, power: 50 }, position: 'SS', look: {} };
+    play.mount(document.createElement('div'), { doc: document, state: { stage: 'pro', player }, event: evOf('pinch_hit_9th'), live: { side: 'B', outs: 1, bases: () => [false, false, false], lead: 0 }, tuning: { pitches: { list: [{ id: 'ff', label: '포심' }] } }, onDone() {} });
+    const names = f.log.started.names, me = clubs.find((c) => c.id === team);
+    assert.equal(names[0], me.key, '내 팀은 해외 구단');
+    assert.ok(clubs.find((c) => c.key === names[1] && c.lg === lg), '상대도 같은 리그 ' + names[1]);
+    parks.push(f.log.started.game.park);
+  }
+  assert.equal(parks[0], k); assert.equal(parks[1], k);
+  assert.equal(parks[2], 'tokyo');
+  assert.ok(ctx.CareerReal);
+});
+
+test('v10 해외 소속 이벤트 문구: {team}은 지금 뛰는 해외 구단 이름(국내 원소속팀 아님)', async () => {
+  const { ctx, dom, queue, store, errors } = load();
+  ctx.CareerReal.open();
+  const flow = ctx.CareerReal.flow, key = ctx.CareerReal.adapter.storageKey;
+  let st = await proCareer(flow, 12, 'B');
+  st.player.superProspect = true;
+  const of = flow.startAbroad(st, 'jp', 7);
+  if (!st.offer.options.length) st.offer.options.push({ id: 'a1', lg: 'jp', team: 'j03', years: 2, perYear: 50000, total: 100000, optOut: false });
+  flow.negotiate(st, st.offer.options[0].id);
+  assert.ok(of);
+  const team = flow.myTeam(st);
+  assert.ok(/^j\d{2}$/.test(team), team);
+  const all = flow.allTeams(), name = (id) => all.find((t) => t.id === id).name;
+  st.season.pending = { id: 'fan_meeting', phase: 'regular' };
+  store.set(key, flow.save(st));
+  const T = JSON.parse(read('career/data/tuning.json'));
+  const EV = JSON.parse(read('career/data/events.json'));
+  const box = dom.document.createElement('div');
+  ctx.CareerUI.app.mount(box, { core: ctx.CareerCore, adapter: ctx.CareerReal.adapter, tuning: T, events: EV, flow, storage: { getItem: (k) => store.get(k) || null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }, v10: true });
+  while (queue.length) queue.shift()();
+  const cont = dom.find(box, (n) => n.tag === 'button' && /이어하기|continue/.test(n.attrs['data-act'] || ''));
+  if (cont) { cont.fire('click'); while (queue.length) queue.shift()(); }
+  const go = dom.find(box, (n) => n.tag === 'button' && /event|pending/.test(n.attrs['data-act'] || ''));
+  if (go && !/팬 사인회/.test(box.textContent)) { go.fire('click'); while (queue.length) queue.shift()(); }
+  assert.ok(/팬 사인회에 와 달라는/.test(box.textContent), box.textContent.slice(0, 400));
+  assert.ok(box.textContent.includes(name(team) + ' 팬 사인회'), '해외 구단 이름');
+  assert.ok(!box.textContent.includes(name(st.player.teamId) + ' 팬 사인회'), '국내 원소속팀 아님');
+  assert.deepEqual(errors, []);
+});

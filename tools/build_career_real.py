@@ -67,9 +67,12 @@ def parks():
 
 
 FT = 0.3048
-# v10 해외 구단 홈구장(본게임 PARKS에 있는 곳만. 나머지는 엔진 기본 구장)
+# v10 해외 구단 홈구장(본게임 PARKS에 있는 곳만). 일본 구단은 모두 도쿄돔(사용자 결정).
+# 구장이 없는 미국 구단은 MLB_HOME_POOL(본게임 'MLB' 구장 묶음, 클래식 구장 제외) 중 하나를 실행 중에 정한다(real-play.homePark).
 ABROAD_PARKS = {'redsox': 'fenway', 'yankees': 'yankee', 'padres': 'petco', 'astros': 'minute', 'rockies': 'coors',
                 'giants': 'oracle', 'npb-giants': 'tokyo'}
+JP_HOME = 'tokyo'
+MLB_HOME_POOL = ('fenway', 'petco', 'yankee', 'minute', 'coors', 'oracle')
 ABROAD_LEAGUES = (('us', 'u', ('AL', 'NL')), ('jp', 'j', ('CL', 'PL')))
 
 
@@ -152,7 +155,7 @@ def abroad():
             roster = sorted(by_team.get(t['full'], []), key=lambda p: (p.get('order', 0), p['name']))
             if len(roster) < 20:
                 sys.exit('해외 구단 선수가 모자랍니다: ' + t['id'])
-            park = ABROAD_PARKS.get(t['id'])
+            park = JP_HOME if lg == 'jp' else ABROAD_PARKS.get(t['id'])
             club = {'id': cid, 'name': t['full'], 'short': t['short'], 'color': t['color'], 'league': t['league'], 'div': t['div'],
                     'logo': t['logo'], 'key': t['full'], 'park': pk[park] if park in pk else None}
             if park in pk:
@@ -162,7 +165,12 @@ def abroad():
                 seq += 1
                 players.append(player_row(p, '%s%04d' % (prefix, seq), cid))
         out[lg] = {'schema': 'sig-alias-league', 'version': 1, 'season': meta['season'], 'clubs': clubs, 'players': players}
-    return out, park_ids
+    if JP_HOME not in pk:
+        sys.exit('일본 구단 홈구장(도쿄돔)을 찾지 못했습니다')
+    pool = [k for k in MLB_HOME_POOL if k in pk]
+    if not pool:
+        sys.exit('미국 구장을 찾지 못했습니다')
+    return out, park_ids, {'ids': pool, 'dims': {k: pk[k] for k in pool}}
 
 
 # 본게임 테마(설정 > 화면 테마: classic·v4·mc·night). 화면에 붙는 Shadow DOM 호스트에 data-theme를 달고
@@ -387,9 +395,16 @@ OPEN = r"""
     // v10 해외 리그(미국·일본): 리그마다 엔진·어댑터. 자료가 잘못되면 그 리그는 빼고(간이 기록) 계속한다.
     var abroad = {}, clubs = D.league.clubs.slice();
     Object.keys(D.abroad || {}).forEach(function (lg) {
-      var L = D.abroad[lg];
+      var L = D.abroad[lg], byId = {};
+      L.clubs.forEach(function (c) { byId[c.id] = Object.assign({}, c, { lg: lg }); });
+      // v10 구장이 없는 미국 구단: 내 선수가 그 구단에 있을 때만 직접 플레이와 같은 구장(homePark)으로 시뮬레이션한다
+      var parkFor = function (id, pl) {
+        if (!pl || !pl.abroad || pl.abroad.team !== id) return null;
+        var k = UI.realPlay.homePark(byId[id], pl, D.parkIds, D.usHome.ids);
+        return k && D.usHome.dims[k] ? D.usHome.dims[k] : null;
+      };
       try {
-        var eng = window.CareerEngine.create({ real: ENGINE_REAL, tuning: D.tuning, league: L });
+        var eng = window.CareerEngine.create({ real: ENGINE_REAL, tuning: D.tuning, league: L, parkFor: parkFor });
         abroad[lg] = window.CareerAdapters.real.create({ league: L, skills: D.skills, tuning: D.tuning, core: C, engine: eng, traits: TRAITS, teamCount: L.clubs.length });
         L.clubs.forEach(function (c) { clubs.push(Object.assign({}, c, { lg: lg })); });
       } catch (e) { delete abroad[lg]; }
@@ -414,7 +429,7 @@ OPEN = r"""
         return { label: adapter.skillLabel(id, p.name), tip: adapter.skillTooltip(id), icon: n };
       }
     };
-    var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra });
+    var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra });
     app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), art: art, play: play, traits: TRAITS, savePrompt: true, v10: true,
       forms: function () { try { return typeof window.careerFormList === 'function' ? window.careerFormList() : []; } catch (e) { return []; } } });   // 고유 폼 커스터마이징(본게임 data/forms.json)
     window.CareerReal.play = play;
@@ -495,7 +510,7 @@ def build_bundle():
     for rel in ('career/engine/sim.js', 'career/adapters/alias.js', 'career/adapters/real.js', 'career/ui/flow.js',
                 'career/ui/art.js', 'career/ui/play.js', 'career/ui/real-art.js', 'career/ui/real-play.js', 'career/ui/app.js'):
         parts.append(BA.js_for_script(patched(rel), rel).rstrip() + ';')
-    ab, ab_parks = abroad()
+    ab, ab_parks, us_pool = abroad()
     park_ids = {'c%02d' % (i + 1): CLUBS[t][3] for i, t in enumerate(CLUBS)}
     park_ids.update(ab_parks)
     data = {
@@ -505,6 +520,7 @@ def build_bundle():
         'league': league(),
         'abroad': ab,
         'parkIds': park_ids,
+        'usHome': us_pool,
     }
     parts.append('var DATA = ' + json_js(data) + ';')
     parts.append('var CSS = ' + json_js(shadow_css()) + ';')

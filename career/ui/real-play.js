@@ -5,7 +5,9 @@
    경기 기록은 본게임 누적 기록실에 남기지 않는다(드래프트 경기 처리, 이어하기 저장도 지움).
    대신 그 상황에서 내 선수가 낸 기록(타석 결과, 투수 아웃·실점·세이브·홀드·블론)을 onDone(결과 키, 기록)으로 넘겨
    선수키우기 시즌·통산 기록에 더한다(momentLine).
-   CareerUI.realPlay.create({ host, clubs, parkIds, lookRow, base }) → { mount(box, opts) }
+   CareerUI.realPlay.create({ host, clubs, parkIds, homePool, lookRow, base }) → { mount(box, opts) }
+   홈구장: parkIds[구단 id](국내 구단, 구장이 있는 해외 구단, 일본 구단은 빌드에서 모두 같은 돔 구장)가 있으면 그것,
+   없는 미국 구단은 homePool(게임 속 미국 구장 id 목록) 중 하나를 입단 시즌·이름으로 정해 그 구단에 있는 동안 유지한다(homePark).
    host: 본게임과 잇는 함수 묶음(assets/career.js 묶음이 만든다). 본게임이 없으면 base(가명판 직접 플레이 화면)로 대신한다. */
 (function (root, factory) {
   'use strict';
@@ -129,8 +131,26 @@
     return { side: 'P', pit: p };
   }
 
+  // v10 해외 구단 홈구장: 구장이 있으면 그것, 미국 구단인데 없으면 homePool 중 하나.
+  // 무작위지만 같은 구단에 있는 동안은 같은 구장(입단 시즌·선수 이름·구단 id로 정한다). 저장값은 늘리지 않는다.
+  function joinSeason(player, teamId) {
+    var h = (player && player.history) || [];
+    for (var i = h.length - 1; i >= 0; i--) if (h[i] && h[i].team === teamId) return typeof h[i].season === 'number' ? h[i].season : 0;
+    return 0;
+  }
+  function homePark(club, player, parkIds, pool) {
+    if (!club) return null;
+    var own = parkIds && Object.prototype.hasOwnProperty.call(parkIds, club.id) ? parkIds[club.id] : null;
+    if (own) return own;
+    if (club.lg !== 'us' || !Array.isArray(pool) || !pool.length) return null;
+    var key = club.id + '|' + joinSeason(player, club.id) + '|' + String((player && player.name) || '');
+    var n = 7;
+    for (var i = 0; i < key.length; i++) n = (n * 31 + key.charCodeAt(i)) % 1000003;
+    return pool[n % pool.length];
+  }
+
   function create(o) {
-    var H = o.host, clubs = o.clubs || [], parkIds = o.parkIds || {}, rand = o.random || Math.random;
+    var H = o.host, clubs = o.clubs || [], parkIds = o.parkIds || {}, pool = o.homePool || [], rand = o.random || Math.random;
     var cur = null, tearing = false, hooked = false;
 
     function clubOf(id) { for (var i = 0; i < clubs.length; i++) if (clubs[i].id === id) return clubs[i]; return null; }
@@ -238,7 +258,7 @@
       var meRow = rowOf(state, side, T, o.extra), slot = Math.floor(rand() * 9);
       if (side === 'B') myR.lineup[slot] = meRow;
       else myR.pitchers = [meRow].concat(myR.pitchers.filter(function (x) { return x.name !== meRow.name; }));
-      var parkId = myShort ? parkIds[teamId] : null;
+      var parkId = myShort ? homePark(mine, p, parkIds, pool) : null;   // v10 해외 구단도 그 리그 구장(일본은 돔, 미국은 자기 구장 또는 미국 구장 중 하나)
       var look = o.lookRow ? o.lookRow(p.name, names[0], p.look) : null;
 
       var c = { side: side, type: lv.type || m.type || null, lead: Math.max(1, lv.lead || 1), ev: ev, onDone: opts.onDone, prevMode: H.getMode(), look: look, done: false, slam: false };
@@ -288,5 +308,5 @@
     return { mount: mount, active: function () { return !!cur; }, finish: finish };
   }
 
-  return { create: create, board: board, rowOf: rowOf, momentLine: momentLine };
+  return { create: create, board: board, rowOf: rowOf, momentLine: momentLine, homePark: homePark };
 });

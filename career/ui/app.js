@@ -849,7 +849,13 @@
 
     // ---- 이벤트 카드 ----
     function pendingOf() { var box = state.stage === 'hs' ? state.hs : state.season; return box && box.pending; }
-    function evText(s) { return String(s || '').split('{team}').join(state.stage === 'hs' ? '학교' : teamName(state.player.teamId)); }
+    // 지금 뛰는 구단(해외 구단 포함). 구단 자료가 없는 해외 시즌(가명판)은 리그 이름 + 구단
+    function nowTeamText() {
+      var p = state.player, id = curTeam();
+      if (p.abroad && !(p.abroad.team && p.abroad.team === id && teams[id])) { var lb = leagueLabel(p.abroad.league); return (lb ? lb + ' ' : '') + '구단'; }
+      return teamName(id);
+    }
+    function evText(s) { return String(s || '').split('{team}').join(state.stage === 'hs' ? '학교' : nowTeamText()); }
     function playLabel(ev) {
       var side = ev.moment && ev.moment.side || (state.player.role === 'P' ? 'P' : 'B');
       return side === 'P' ? '마운드에 오른다' : '타석에 들어선다';

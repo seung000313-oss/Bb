@@ -5,7 +5,8 @@
    투구·스윙 식은 실명판 컴퓨터 투구(aimSD)·컴퓨터 타격(aiPlan)·스윙 판정(doSwing)을 따랐다.
    특성(고유 기술 이름) 처리는 하지 않는다. 키우기 선수 기술은 어댑터가 능력치 보정으로 넘긴다.
 
-   만들기: CareerEngine.create({ real, tuning, league })
+   만들기: CareerEngine.create({ real, tuning, league, parkFor? })
+     parkFor: 선택. 구장 자료가 없는 구단의 홈구장(구단 id, 내 선수) → 구장 자료 또는 null(실명판 해외 구단)
      real   : { BAL, bipJudge, bVals, pVals, lgOf, enginePark, setLG, LG_KBO }
      tuning : tuning.json (engine·pitches·twoWay 절의 숫자를 쓴다)
      league : alias-league.json (구단·선수 능력치·구장 크기)
@@ -58,6 +59,12 @@
 
     var parkById = Object.create(null), rosterById = Object.create(null);
     league.clubs.forEach(function (c) { parkById[c.id] = c.park || null; rosterById[c.id] = []; });
+    // v10 구장이 없는 구단의 홈구장(실명판 해외 구단): opts.parkFor(구단 id, 내 선수) → 구장 자료 또는 null
+    function parkOf(id, ctx) {
+      if (parkById[id]) return parkById[id];
+      if (typeof opts.parkFor !== 'function' || !ctx || !ctx.player) return null;
+      try { return opts.parkFor(id, ctx.player) || null; } catch (e) { return null; }
+    }
     league.players.forEach(function (p) { if (has(rosterById, p.club)) rosterById[p.club].push(p); });
 
     function batVal(p) { return num(p.contact, 40) * 0.45 + num(p.power, 40) * 0.4 + num(p.speed, defSpeed) * 0.15; }
@@ -417,7 +424,7 @@
 
     // ---- 한 경기 ----
     function playGame(rng, home, away, ctx) {
-      real.enginePark(parkById[home]);
+      real.enginePark(parkOf(home, ctx));
       var gameNo = num(ctx && ctx.gameNo, 0);
       var g = {
         teams: [teamFor(away, ctx, gameNo), teamFor(home, ctx, gameNo + 2)], lines: Object.create(null), plines: Object.create(null),
@@ -499,7 +506,7 @@
     function setupMoment(ctx) {
       var rng = ctx.rng, m = (ctx.event && ctx.event.moment) || {}, me = ctx.playerStats || (ctx.player && ctx.player.stats) || {};
       var opp = opponentOf(ctx);
-      real.enginePark(ctx.playerTeam ? parkById[ctx.playerTeam] : null);
+      real.enginePark(ctx.playerTeam ? parkOf(ctx.playerTeam, ctx) : null);
       var scale = ctx.hs ? num(tuning.hs && tuning.hs.oppScale, 0.8) : 1;
       var outs = Array.isArray(m.outs) ? rng.int(m.outs[0], m.outs[1]) : num(m.outs, 0);
       var dummy = function (sp) { var d = batterOf({ id: 'r', contact: 50, power: 50, speed: sp }); d.inh = true; return d; };
