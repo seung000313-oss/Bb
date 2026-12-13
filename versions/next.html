@@ -450,7 +450,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v9.3</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v9.4</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -361776,8 +361776,8 @@ function preLineup(i,sortK){if(!MINOR&&!G)spApply(i);const r=S.rosters[i];sortK=
 
 /* ===== 누적 기록실: 팀별 보기 + 정렬 ===== */
 const CS={tab:'bat',team:'',sort:{bat:['PA',-1],pit:['IP',-1],team:['W',-1]}};
-const f3n=v=>isFinite(v)?v.toFixed(3).replace(/^0/,''):'-';
-const BCOLS=[['G','경기'],['PA','타석'],['AB','타수'],['H','안타'],['R','득점'],['RBI','타점'],['HR','홈런'],['SB','도루'],['CS','도루<br>실패'],['D2','2루타'],['D3','3루타'],['BBH','사<br>사구'],['AVG','타율',f3n],['OBP','출루율',f3n],['SLG','장타율',f3n],['OPS','OPS',f3n],['BABIP','BABIP',v=>isFinite(v)?v.toFixed(3):'-'],['WRCP','wRC+',v=>isFinite(v)?Math.round(v):'-'],['WAR','WAR',v=>isFinite(v)?v.toFixed(2):'-']];
+const f3n=v=>isFinite(v)?v.toFixed(3):'-';   // v9.4 누적 기록실 비율은 0.300처럼 앞자리 0과 끝자리 0을 모두 표시
+const BCOLS=[['G','경기'],['PA','타석'],['AB','타수'],['H','안타'],['R','득점'],['RBI','타점'],['HR','홈런'],['SB','도루'],['CS','도루<br>실패'],['D2','2루타'],['D3','3루타'],['BBH','사<br>사구'],['AVG','타율',f3n],['OBP','출루율',f3n],['SLG','장타율',f3n],['OPS','OPS',f3n],['BABIP','BABIP',f3n],['WRCP','wRC+',v=>isFinite(v)?Math.round(v):'-'],['WAR','WAR',v=>isFinite(v)?v.toFixed(2):'-']];
 const PCOLS=[['G','경기'],['W','승'],['L','패'],['HLD','홀드'],['SV','세이브'],['IP','이닝',v=>`${Math.floor(v)}${v%1?' '+Math.round(v%1*3)+'/3':''}`],['ERA','ERA',v=>isFinite(v)?v.toFixed(2):'-'],['K','삼진'],['BB','사<br>사구'],['H','피<br>안타'],['HR','피<br>홈런'],['NP','투구<br>수'],['K9','K/9',v=>isFinite(v)?v.toFixed(2):'-'],['KBB','K/BB',v=>isFinite(v)?v.toFixed(2):'-'],['FIP','FIP',v=>isFinite(v)?v.toFixed(2):'-'],['ERAP','ERA+',v=>isFinite(v)?Math.round(v):'-'],['WAR','WAR',v=>isFinite(v)?v.toFixed(2):'-']];
 const TCOLS=[['TG','경기',v=>v||'-'],['W','승',v=>v??'-'],['L','패',v=>v??'-'],['WP','승률',f3n],['R','득점'],['HR','홈런'],['AVG','타율',f3n],['OPS','OPS',f3n],['ERA','ERA',v=>isFinite(v)?v.toFixed(2):'-'],['K','투수<br>삼진']];
 /* v9.0 세이버 지표: 리그 기준 = 저장된 전체 경기(타석 600·아웃 450 미만이면 KBO 평균값). 구장·수비·포지션 보정 없는 간이 계산 */
