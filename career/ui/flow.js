@@ -195,7 +195,7 @@
       o = o || {};
       var name = cleanName(o.name) || '신인';
       var rng = C.rng.createRng(typeof o.seed === 'number' ? o.seed : Date.now() % 2147483647);
-      var player = C.create.createPlayer(rng, T, { role: o.role, position: o.position, prole: o.prole, number: o.number, look: o.look });
+      var player = C.create.createPlayer(rng, T, { role: o.role, position: o.position, prole: o.prole, number: o.number, look: o.look, throws: o.throws, bats: o.bats, arm: o.arm, form: o.form });
       player.name = name;
       var state = {
         v: 2, stage: 'hs', rng: null, player: player, status: C.events.initialStatus(T), records: [], seasonNo: 1, season: null, notice: null,
@@ -901,6 +901,7 @@
         }).slice(0, T.pitches.max).map(function (x) { return { id: x.id, lv: int(x.lv, 1, T.pitches.lvCap, T.pitches.lvMin), off: x.off === true }; });
         if (!player.pitches.length) return null;
       }
+      C.create.applyStyle(player, p);   // 투타 방향·투구 폼·고유 폼(예전 저장은 우투우타·오버핸드)
       if (typeof p.ovrPeak === 'number') player.ovrPeak = int(p.ovrPeak, 0, 120, 0);
       if (TR && Array.isArray(p.traits)) {
         var tmax = C.skills.traitThresholds(T).length, okName = function (n) { return typeof n === 'string' && n.length > 0 && n.length <= 20; };

@@ -118,7 +118,35 @@
     return typeof n === 'number' && Number.isInteger(n) && n >= N.min && n <= N.max ? n : null;
   }
 
-  // opts: { role: 'P'|'B'|'TW', position?, prole?, number?, look?, teamIds?(주면 바로 프로 입단, 검사용), age?, type? }
+  // 투타 방향·투구 폼. throws: 던지는 손(R/L), bats: 타석(R/L/S 양타), arm: 투구 폼(오버핸드·스리쿼터·사이드암·언더핸드)
+  //  form: 고유 폼 { p?, b? } 각 { sc: 'card'|'name', key, label, arm? } — 본게임 data/forms.json의 항목을 가리킨다(이름은 어댑터가 준 값 그대로)
+  var THROWS = ['R', 'L'], BATS = ['R', 'L', 'S'], ARMS = ['over', 'three', 'side', 'under'];
+  function cleanHand(v, list) { return list.indexOf(v) >= 0 ? v : list[0]; }
+  function cleanFormRef(f) {
+    if (!f || typeof f !== 'object' || (f.sc !== 'card' && f.sc !== 'name')) return null;
+    if (typeof f.key !== 'string' || !f.key || f.key.length > 120 || /[\u0000-\u001f]/.test(f.key)) return null;
+    if (['__proto__', 'constructor', 'prototype'].indexOf(f.key) >= 0) return null;
+    var out = { sc: f.sc, key: f.key, label: typeof f.label === 'string' ? f.label.replace(/[\u0000-\u001f]/g, '').slice(0, 40) : '' };
+    if (ARMS.indexOf(f.arm) >= 0) out.arm = f.arm;
+    return out;
+  }
+  // 선수 객체에 방향·폼을 정리해 넣는다(생성·복원 공용). 투수 쪽 고유 폼에 팔 각도가 있으면 그 값을 따른다.
+  function applyStyle(p, o) {
+    o = o || {};
+    p.throws = cleanHand(o.throws, THROWS);
+    if (p.role !== 'P') p.bats = cleanHand(o.bats, BATS); else delete p.bats;
+    var f = o.form && typeof o.form === 'object' ? o.form : {}, form = {};
+    if (p.role !== 'B') {
+      p.arm = cleanHand(o.arm, ARMS);
+      var fp = cleanFormRef(f.p);
+      if (fp) { form.p = fp; if (fp.arm) p.arm = fp.arm; }
+    } else delete p.arm;
+    if (p.role !== 'P') { var fb = cleanFormRef(f.b); if (fb) form.b = fb; }
+    if (form.p || form.b) p.form = form; else delete p.form;
+    return p;
+  }
+
+  // opts: { role: 'P'|'B'|'TW', position?, prole?, number?, look?, throws?, bats?, arm?, form?, teamIds?(주면 바로 프로 입단, 검사용), age?, type? }
   function createPlayer(rng, tuning, opts) {
     opts = opts || {};
     var role = opts.role;
@@ -160,6 +188,7 @@
       p.prefRole = pr; p.prole = pr;
       p.pitches = rollPitches(rng, tuning);
     }
+    applyStyle(p, opts);
     p.typeFixed = false;
     if (opts.type !== undefined) chooseType(p, opts.type, tuning);
     return p;
@@ -189,6 +218,7 @@
     recommendType: recommendType, typeIds: typeIds, overall: overall, sideOverall: sideOverall, veloScore: veloScore,
     createPlayer: createPlayer, chooseType: chooseType, typeOf: typeOf, sides: sides,
     rollPitches: rollPitches, pitchInfo: pitchInfo, positionIds: positionIds, roleIds: roleIds,
-    cleanLook: cleanLook, cleanNumber: cleanNumber
+    cleanLook: cleanLook, cleanNumber: cleanNumber,
+    THROWS: THROWS.slice(), BATS: BATS.slice(), ARMS: ARMS.slice(), cleanFormRef: cleanFormRef, applyStyle: applyStyle
   };
 });

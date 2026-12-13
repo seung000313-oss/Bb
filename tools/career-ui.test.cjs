@@ -475,12 +475,16 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   assert.equal(app.attrs['data-view'], 'make');
   assert.ok(btn('prole-SP') && btn('prole-OP') && !btn('prole-CL'), '투타 겸업은 선발만');
   assert.ok(btn('pos-RF'));
+  assert.ok(btn('throws-L') && btn('bats-S') && btn('arm-under') && btn('arm-three'), '투타 겸업: 던지는 손·타석·투구 폼');
+  assert.ok(!btn('form-custom'), '가명판에는 고유 폼 커스터마이징 없음');
   await press('back');
   find(app, (n) => n.attrs['data-act'] === 'name').value = '새싹';
   await press('role-B');
   assert.equal(app.attrs['data-view'], 'make');
   assert.ok(!btn('prole-SP'), '타자는 보직 없음');
   await press('pos-CF');
+  assert.ok(btn('bats-S') && !btn('throws-L') && !btn('arm-over'), '타자는 타석 방향만');
+  await press('bats-S');
   await press('look-skin'); await press('look-beard'); await press('look-hair-prev');
   find(app, (n) => n.attrs['data-act'] === 'number').value = '150';
   await press('make-go');
@@ -488,6 +492,8 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   find(app, (n) => n.attrs['data-act'] === 'number').value = '27';
   await press('make-go');
   assert.equal(app.attrs['data-view'], 'type');
+  assert.equal(ctx.SigAlias.app.state().player.bats, 'S', '고른 타석 방향 저장');
+  assert.ok(/양타/.test(app.textContent), '선수 정보에 타석 방향');
   assert.ok(/\(추천\)/.test(app.textContent));
   // 회귀: 추천은 표시만. 고르기 전엔 확정 버튼이 꺼져 있고, 눌러도 정해지지 않는다
   assert.ok(btn('type-go').disabled, '고르기 전 확정 꺼짐');

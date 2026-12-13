@@ -326,10 +326,12 @@ OPEN = r"""
       }
     };
     var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra });
-    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), art: art, play: play, traits: TRAITS, savePrompt: true, v10: true });
+    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), art: art, play: play, traits: TRAITS, savePrompt: true, v10: true,
+      forms: function () { try { return typeof window.careerFormList === 'function' ? window.careerFormList() : []; } catch (e) { return []; } } });   // 고유 폼 커스터마이징(본게임 data/forms.json)
     window.CareerReal.play = play;
     window.CareerReal.adapter = adapter;
     window.CareerReal.flow = flow;
+    window.CareerReal.app = app;
     root.setAttribute('data-ready', 'ok');
   }
   function open() {

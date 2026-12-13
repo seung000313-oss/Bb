@@ -683,3 +683,84 @@ test('v10 끝내기 타점: 안타가 아니어도 경기를 끝낸 타점(밀�
   const src = read('career/engine/sim.js');
   assert.match(src, /if \(wo && n > 0 && !\(adv && adv\.dp\)\) return 'hit_rbi';/);
 });
+
+
+test('투타 방향·투구 폼·고유 폼: 만들기 화면에서 고르고, 저장·복원, 직접 플레이 선수 행까지 이어진다', async () => {
+  const { ctx, dom, queue, errors } = load();
+  ctx.pfDraw = () => Array.from({ length: 32 }, () => Array.from({ length: 32 }, () => null));   // 본게임 도트 얼굴 대신
+  dom.document.createElementNS = (ns, tag) => dom.document.createElement(tag);
+  ctx.careerFormList = () => [
+    { sc: 'name', key: '가나', label: '가나', type: 'p', arm: 'under' },
+    { sc: 'card', key: '["2009 다라","1","P"]', label: '마바 (2009 다라)', type: 'p', arm: 'side' },
+    { sc: 'name', key: '사아', label: '사아', type: 'b' },
+    { sc: 'name', key: '__proto__', label: '나쁜', type: 'p' }
+  ];
+  const host = ctx.CareerReal.open();
+  const app = dom.find(host, (n) => n.className === 'career-app');
+  const btn = (act) => dom.find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
+  const press = async (act) => { const b = btn(act); assert.ok(b, '버튼 없음: ' + act); b.fire('click'); for (let i = 0; i < 5; i++) await null; while (queue.length) queue.shift()(); };
+  await press('role-TW');
+  assert.ok(btn('throws-L') && btn('bats-S') && btn('arm-side') && btn('form-custom'));
+  assert.ok(!btn('form-p-0'), '커스터마이징을 누르기 전엔 목록을 숨김');
+  await press('form-custom');
+  assert.ok(btn('form-p-0') && btn('form-p-1') && btn('form-b-0') && !btn('form-p-2'), '잘못된 키는 목록에서 뺌');
+  await press('throws-L'); await press('bats-S');
+  await press('form-p-1');
+  assert.equal(btn('form-p-1').className, 'btn primary');
+  assert.ok(/마바 \(2009 다라\) 고유 폼 \(사이드암\)/.test(app.textContent));
+  await press('form-b-0');
+  await press('arm-three');   // 기본 폼을 다시 고르면 고유 투구폼은 풀린다
+  assert.ok(!/투구폼: 마바/.test(app.textContent));
+  await press('form-p-0');
+  dom.find(app, (n) => n.attrs['data-act'] === 'number').value = '11';
+  await press('make-go');
+  const p = ctx.CareerReal.app.state().player;
+  assert.equal(p.throws, 'L'); assert.equal(p.bats, 'S'); assert.equal(p.arm, 'under', '고유 투구폼의 팔 각도');
+  assert.equal(p.form.p.key, '가나'); assert.equal(p.form.b.key, '사아');
+  assert.ok(/좌투 언더핸드 · 양타 · 투구폼: 가나 고유 폼 · 타격폼: 사아 고유 폼/.test(app.textContent), app.textContent);
+  // 저장·복원
+  const { flow } = ctx.CareerReal;
+  const back = flow.load(flow.save(ctx.CareerReal.app.state()));
+  assert.equal(back.player.throws, 'L'); assert.equal(back.player.bats, 'S'); assert.equal(back.player.arm, 'under');
+  assert.equal(back.player.form.p.sc, 'name'); assert.equal(back.player.form.b.key, '사아');
+  // 직접 플레이 선수 행
+  const T = require('../career/data/tuning.json');
+  const pr = realPlay.rowOf({ player: back.player }, 'P', T), br = realPlay.rowOf({ player: back.player }, 'B', T);
+  assert.equal(pr.hand, 'L'); assert.equal(pr.arm, 'under'); assert.deepEqual(JSON.parse(JSON.stringify(pr.careerForm)), { p: { sc: 'name', key: '가나' } });
+  assert.equal(br.hand, 'S'); assert.deepEqual(JSON.parse(JSON.stringify(br.careerForm)), { b: { sc: 'name', key: '사아' } });
+  assert.deepEqual(errors, []);
+});
+
+test('투타 방향 기본값·망가진 저장: 예전 저장은 우투우타·오버핸드, 이상한 값은 기본값으로', () => {
+  const C = require('../career/core/create.js');
+  const p = C.applyStyle({ role: 'P' }, { throws: 'X', bats: 'L', arm: 'sub', form: { p: { sc: 'name', key: 'constructor' }, b: { sc: 'name', key: '가' } } });
+  assert.equal(p.throws, 'R'); assert.equal(p.arm, 'over'); assert.equal(p.bats, undefined); assert.equal(p.form, undefined);
+  const b = C.applyStyle({ role: 'B' }, {});
+  assert.equal(b.throws, 'R'); assert.equal(b.bats, 'R'); assert.equal(b.arm, undefined);
+  assert.equal(C.cleanFormRef({ sc: 'x', key: '가' }), null);
+  assert.equal(C.cleanFormRef({ sc: 'card', key: 'a'.repeat(121) }), null);
+  const old = realPlay.rowOf({ player: { name: '가', role: 'P', prole: 'SP', traits: [], stats: { control: 50, stuff: 50, velo: 145 }, pitches: [] } }, 'P', require('../career/data/tuning.json'));
+  assert.equal(old.hand, 'R'); assert.equal(old.arm, 'over'); assert.equal(old.careerForm, undefined);
+});
+
+test('본게임 고유 폼 연결: careerFormList가 forms.json에서 목록을 만들고, fmPick이 고른 폼을 쓰며, 선수 행이 careerForm을 옮긴다', () => {
+  const html = read('index.html');
+  assert.ok(html.includes("return fmPick(pit,'p')") && html.includes("fmFrame('bat',fT,hand,fmPick(b,'b'))"), '투구·타격 모두 fmPick');
+  assert.ok(/const carryCareer=[^\n]*careerForm/.test(html), 'carryCareer가 careerForm을 옮김');
+  const grab = (re) => { const m = html.match(re); assert.ok(m, String(re)); return m[0]; };
+  const src = [grab(/function fmName\([^\n]*/), grab(/function fmOf\([^\n]*/), grab(/function fmKey\([^\n]*/), grab(/function fmPick\([^\n]*/), grab(/function careerFormList\(\)\{[\s\S]*?\n  return items\.map[^\n]*/)].join('\n');
+  const raw = JSON.parse(read('data/forms.json'));
+  const FORMS = { card: Object.assign(Object.create(null), raw.card), name: Object.assign(Object.create(null), raw.name) };
+  const ctx = { FORMS, DB: db.players.filter((p) => p.sourceKind !== 'special') };
+  vm.createContext(ctx);
+  vm.runInContext(src + '\nthis.careerFormList=careerFormList;this.fmPick=fmPick;', ctx);
+  const L = ctx.careerFormList();
+  assert.ok(L.length >= 5 && L.length <= Object.keys(raw.card).length + Object.keys(raw.name).length * 2);
+  assert.ok(L.every((x) => typeof x.label === 'string' && x.label && (x.type === 'p' || x.type === 'b')));
+  assert.equal(new Set(L.map((x) => x.type + JSON.stringify((raw[x.sc][x.key] || {})[x.type]))).size, L.length, '같은 폼은 한 번만');
+  const under = L.find((x) => x.sc === 'card');
+  assert.equal(under.arm, 'under', '카드 고유 폼은 그 선수 팔 각도');
+  const f = ctx.fmPick({ name: '아무개', careerForm: { p: { sc: under.sc, key: under.key } } }, 'p');
+  assert.deepEqual(f, raw.card[under.key].p);
+  assert.equal(ctx.fmPick({ name: '아무개', careerForm: { p: { sc: 'name', key: '__proto__' } } }, 'p'), null);
+});

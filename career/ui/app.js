@@ -17,6 +17,9 @@
   var STAGE = { hs: '고교 시즌', regular: '정규시즌', WC: '와일드카드', SPO: '준플레이오프', PO: '플레이오프', KS: '한국시리즈', abroad: '해외 리그',
     WCS: '와일드카드 시리즈', DS: '디비전 시리즈', LCS: '리그 챔피언십 시리즈', WS: '월드시리즈', CS1: '클라이맥스 시리즈 1스테이지', CS2: '클라이맥스 시리즈 2스테이지', JS: '일본시리즈' };
   var ROLE = { B: '타자', P: '투수', TW: '투타 겸업' };
+  var THROW_L = [{ id: 'R', label: '우투' }, { id: 'L', label: '좌투' }];
+  var BAT_L = [{ id: 'R', label: '우타' }, { id: 'L', label: '좌타' }, { id: 'S', label: '양타' }];
+  var ARM_L = [{ id: 'over', label: '오버핸드' }, { id: 'three', label: '스리쿼터' }, { id: 'side', label: '사이드암' }, { id: 'under', label: '언더핸드' }];
   var OUTCOME = {
     walkoff_hr: '끝내기 홈런', walkoff_hit: '끝내기 안타', hr: '홈런', xbh: '적시 2·3루타', hit_rbi: '적시타', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타', none: '실책 출루(변화 없음)',
     escape: '무실점으로 막았다', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
@@ -36,6 +39,12 @@
     var teams = {}; (typeof F.allTeams === 'function' ? F.allTeams() : A.teams()).forEach(function (t) { teams[t.id] = t; });   // v10 실명판은 해외 구단까지
     var V10 = o.v10 === true;   // v10 실명판: 국내 복귀·트레이드 요청·해외 출발 버튼
     var ask = null;   // 확인을 기다리는 버튼(return | trade)
+    // 고유 폼 목록(실명판만): [{ sc, key, label, type: 'p'|'b', arm? }]. 없으면 커스터마이징 버튼을 숨긴다.
+    var FORMS = typeof o.forms === 'function' ? o.forms : null;
+    function formList(type) {
+      var L = []; try { L = FORMS ? FORMS() : []; } catch (e) { L = []; }
+      return (Array.isArray(L) ? L : []).filter(function (x) { return x && x.type === type && C.create.cleanFormRef(x); }).slice(0, 60);
+    }
     var back = 'home', state = null, view = 'start', make = null, pick = { B: null, P: null }, last = null, busy = false, numberInput = '', live = null;
 
     function el(tag, text, cls) {
@@ -273,10 +282,60 @@
       make = {
         name: name || '', role: role, look: look,
         position: role === 'P' ? null : 'SS', prole: role === 'B' ? null : 'SP',
-        number: role === 'B' ? 7 : role === 'P' ? 18 : 17
+        number: role === 'B' ? 7 : role === 'P' ? 18 : 17,
+        throws: 'R', bats: 'R', arm: 'over', form: {}, custom: false
       };
       numberInput = String(make.number);
       go('make');
+    }
+
+    // ---- 투타 방향·투구 폼·고유 폼 ----
+    function viewStyle(m) {
+      add(rootEl, el('h2', '투타 방향'));
+      if (m.role !== 'B') { add(rootEl, el('p', '던지는 손', 'muted small')); choiceRow(rootEl, THROW_L, m.throws, 'throws-', function (id) { m.throws = id; }); }
+      if (m.role !== 'P') { add(rootEl, el('p', '타석', 'muted small')); choiceRow(rootEl, BAT_L, m.bats, 'bats-', function (id) { m.bats = id; }); }
+      if (m.role !== 'B') {
+        add(rootEl, el('h2', '투구 폼'));
+        choiceRow(rootEl, ARM_L, m.form.p ? null : m.arm, 'arm-', function (id) { m.arm = id; delete m.form.p; });   // 기본 폼을 고르면 고유 투구폼은 풀린다
+      }
+      var types = (m.role !== 'B' ? ['p'] : []).concat(m.role !== 'P' ? ['b'] : []);
+      var lists = {}, any = false;
+      if (FORMS) types.forEach(function (t) { lists[t] = formList(t); if (lists[t].length) any = true; });
+      if (FORMS) {
+        var r = add(rootEl, el('div', null, 'row'));
+        button(r, m.custom ? '커스터마이징 닫기' : '커스터마이징', 'form-custom', function () { m.custom = !m.custom; render(); }, 'btn ghost');
+      }
+      types.forEach(function (t) {
+        var f = m.form[t];
+        if (f) add(rootEl, el('p', (t === 'p' ? '투구폼: ' : '타격폼: ') + f.label + ' 고유 폼' + (t === 'p' && f.arm ? ' (' + labelOf(ARM_L, f.arm) + ')' : ''), 'chip'));
+      });
+      if (!FORMS || !m.custom) return;
+      if (!any) { add(rootEl, el('p', '고유 폼을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.', 'muted small')); return; }
+      add(rootEl, el('p', '고유 폼이 있는 선수의 폼을 그대로 써요. 던지는 손·타석 방향은 위에서 고른 대로 따라요.', 'muted small'));
+      types.forEach(function (t) {
+        if (!lists[t].length) return;
+        add(rootEl, el('p', t === 'p' ? '고유 투구폼' : '고유 타격폼', 'muted small'));
+        var row = add(rootEl, el('div', null, 'row'));
+        lists[t].forEach(function (x, i) {
+          var on = m.form[t] && m.form[t].sc === x.sc && m.form[t].key === x.key;
+          var label = x.label + (t === 'p' && x.arm ? ' · ' + labelOf(ARM_L, x.arm) : '');
+          button(row, label, 'form-' + t + '-' + i, function () {
+            if (on) delete m.form[t];
+            else { m.form[t] = C.create.cleanFormRef(x); if (t === 'p' && m.form[t].arm) m.arm = m.form[t].arm; }
+            render();
+          }, on ? 'btn primary' : 'btn');
+        });
+        if (m.form[t]) button(add(rootEl, el('div', null, 'row')), '기본 폼으로', 'form-' + t + '-clear', function () { delete m.form[t]; render(); });
+      });
+    }
+    function styleLine(p) {
+      var parts = [];
+      if (p.role !== 'B') parts.push(labelOf(THROW_L, p.throws || 'R') + ' ' + labelOf(ARM_L, p.arm || 'over'));
+      if (p.role !== 'P') parts.push(labelOf(BAT_L, p.bats || 'R'));
+      var f = p.form || {};
+      if (f.p) parts.push('투구폼: ' + f.p.label + ' 고유 폼');
+      if (f.b) parts.push('타격폼: ' + f.b.label + ' 고유 폼');
+      return parts.join(' · ');
     }
 
     // ---- 선수 만들기 ----
@@ -306,6 +365,7 @@
           choiceRow(rootEl, list.filter(function (r) { return r.group === g; }), m.prole, 'prole-', function (id) { m.prole = id; });
         });
       }
+      viewStyle(m);
       add(rootEl, el('h2', '외모'));
       var looks = add(rootEl, el('div', null, 'looks'));
       LOOK.forEach(function (l) {
@@ -328,7 +388,7 @@
         var n = C.create.cleanNumber(Number(String(numberInput).trim()), T);
         if (n == null || String(numberInput).trim() === '') { last = { warn: '등번호는 ' + T.numbers.min + '~' + T.numbers.max + ' 사이 숫자로 적어 주세요.' }; render(); return; }
         m.number = n;
-        state = F.newCareer({ name: m.name, role: m.role, position: m.position, prole: m.prole, number: n, look: m.look, seed: o.seed, retired: C.legacy.retiredMap(loadLegends(), teamIdList) });
+        state = F.newCareer({ name: m.name, role: m.role, position: m.position, prole: m.prole, number: n, look: m.look, throws: m.throws, bats: m.bats, arm: m.arm, form: m.form, seed: o.seed, retired: C.legacy.retiredMap(loadLegends(), teamIdList) });
         pick = { B: null, P: null }; last = null;
         go('type');
       }, 'btn primary');
@@ -361,6 +421,7 @@
       var p = state.player;
       add(rootEl, el('h1', p.name));
       add(rootEl, el('p', ROLE[p.role] + ' · 종합 ' + F.ovr(state), 'muted'));
+      add(rootEl, el('p', styleLine(p), 'muted small style-line'));
       portrait(rootEl, p.look, 80);
       statList(rootEl, p);
       pitchList(rootEl, p);
@@ -514,6 +575,7 @@
       add(box, el('h1', p.name + ' #' + p.number));
       var where = state.stage === 'hs' ? '고교 ' + state.hs.grade + '학년' : whereOf(p);
       add(box, el('p', where + ' · ' + p.age + '세 · ' + roleLine(p), 'muted'));
+      add(box, el('p', styleLine(p), 'muted small style-line'));
       traitSlots(box, p);
       add(box, el('p', '종합 ' + F.ovr(state), 'big'));
       var ch = state.records.filter(function (r) { return r.champ; }).length;

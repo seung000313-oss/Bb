@@ -72,12 +72,15 @@
     var sk = typeof x.skill === 'function' ? x.skill(p) : null;
     var row = side === 'B' ? batRow(p, s) : pitRow(p, s, tuning);
     row.careerLock = true;
+    var f = p.form && p.form[side === 'B' ? 'b' : 'p'];   // 고유 폼: 본게임 fmPick이 data/forms.json에서 이 칸을 찾아 쓴다
+    if (f && (f.sc === 'card' || f.sc === 'name') && typeof f.key === 'string') { row.careerForm = {}; row.careerForm[side === 'B' ? 'b' : 'p'] = { sc: f.sc, key: f.key }; }
     if (sk && typeof sk.label === 'string') row.careerSkill = { label: sk.label, tip: String(sk.tip || ''), icon: sk.icon | 0 };
     return row;
   }
   function batRow(p, s) {
     var pos = p.position || 'DH';
-    return { name: p.name, pos: pos, hand: 'R', traitSlots: (p.traits || []).slice(), contact: Math.round(s.contact || 50), power: Math.round(s.power || 50), nat: (p.positions && p.positions.length ? p.positions : [pos]).slice() };
+    var hand = p.bats === 'L' || p.bats === 'S' ? p.bats : 'R';
+    return { name: p.name, pos: pos, hand: hand, traitSlots: (p.traits || []).slice(), contact: Math.round(s.contact || 50), power: Math.round(s.power || 50), nat: (p.positions && p.positions.length ? p.positions : [pos]).slice() };
   }
   function pitRow(p, s, tuning) {
     var list = (tuning.pitches && tuning.pitches.list) || [], velo = Math.round(s.velo || 140);
@@ -87,7 +90,8 @@
       return { n: PITCH_NAME[info.label] || info.label, v: Math.max(80, velo + (info.dv || 0)), u: Math.max(1, Math.round(x.lv || 50)) };
     }).filter(Boolean);
     if (!ars.length) ars = [{ n: '포심', v: velo, u: 60 }];
-    return { name: p.name, hand: 'R', traitSlots: (p.traits || []).slice(), arm: 'over', velo: velo, control: Math.round(s.control || 50), stuff: Math.round(s.stuff || 50), stamina: Math.round(s.stamina || 70), role: p.prole === 'SP' ? 'SP' : 'RP', arsenal: ars };
+    var hand = p.throws === 'L' ? 'L' : 'R', arm = ['over', 'three', 'side', 'under'].indexOf(p.arm) >= 0 ? p.arm : 'over';
+    return { name: p.name, hand: hand, traitSlots: (p.traits || []).slice(), arm: arm, velo: velo, control: Math.round(s.control || 50), stuff: Math.round(s.stuff || 50), stamina: Math.round(s.stamina || 70), role: p.prole === 'SP' ? 'SP' : 'RP', arsenal: ars };
   }
   function create(o) {
     var H = o.host, clubs = o.clubs || [], parkIds = o.parkIds || {}, rand = o.random || Math.random;

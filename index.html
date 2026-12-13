@@ -619,7 +619,7 @@ function mkP(d){const sp=d.cardDef||(d.blk||d.dbId&&d.sourceKind!=='special'?nul
     arm:sp?(sp.arm||'over'):(d.arm||'over'),veloAvg:sp?!!(sp.ars&&sp.ars.length):!!d.veloAvg,arsenal:sp?(sp.ars&&sp.ars.length?sp.ars.map(x=>({n:x.n,v:+x.v,u:x.u??null})):null):(d.arsenal?.map(x=>({...x}))||null),era:sp?null:d.era,role:sp?(sp.role||''):(d.role||''),cl:!!d.cl,
     special:!!sp,spKey:sp?sp.name:null,twoWay:!!sp?.twoWay,cardTraits:sp?.traits?.slice(),veloModel:!sp&&!!d.veloModel,id:++UID,pc:0,st:{outs:0,h:0,r:0,er:0,k:0,bb:0,hr:0}}}
 // 선수키우기 직접 플레이 선수: 고른 특성 칸(traitSlots)·잠금·고유 기술 표시를 경기 선수에 그대로 옮김(자동 채우기·수동 장착 막기)
-const carryCareer=(d,o)=>{if(d&&d.careerLock&&o&&typeof o==='object'){o.careerLock=true;o.traitSlots=Array.isArray(d.traitSlots)?d.traitSlots.filter(t=>typeof t==='string').slice(0,3):[];if(d.careerSkill&&typeof d.careerSkill.label==='string')o.careerSkill={label:String(d.careerSkill.label).slice(0,40),tip:String(d.careerSkill.tip||'').slice(0,300),icon:d.careerSkill.icon|0}}return o};
+const carryCareer=(d,o)=>{if(d&&d.careerLock&&o&&typeof o==='object'){o.careerLock=true;const cf=d.careerForm;if(cf&&typeof cf==='object'){const f={};for(const t of['p','b']){const x=cf[t];if(x&&(x.sc==='card'||x.sc==='name')&&typeof x.key==='string'&&x.key.length<=120)f[t]={sc:x.sc,key:x.key}}if(f.p||f.b)o.careerForm=f}o.traitSlots=Array.isArray(d.traitSlots)?d.traitSlots.filter(t=>typeof t==='string').slice(0,3):[];if(d.careerSkill&&typeof d.careerSkill.label==='string')o.careerSkill={label:String(d.careerSkill.label).slice(0,40),tip:String(d.careerSkill.tip||'').slice(0,300),icon:d.careerSkill.icon|0}}return o};
 const _mkP0=mkP;mkP=d=>carryCareer(d,PlayerDB.decorate(d,applyHand(applyOvr(_mkP0(d)),'p')));
 const _mkH0=mkH;mkH=d=>{const b=applyHand(_mkH0(d),'b');b.curHand=decideHand(b);return carryCareer(d,PlayerDB.decorate(d,b))};
 /* ===== 좌/우 직접 설정 ===== */
@@ -1488,7 +1488,7 @@ function batterPM(b,u,bun){const hand=curH(b),side=hand==='R'?-1:1;let J,fT=-.8;
   }else if(st.fs&&st.pitch&&(st.mode==='post'||st.mode==='inplay')&&NOW-st.fs<st.pitch.D+.7){
     fT=-.15-.65*ease(clamp((NOW-st.fs-st.pitch.D)/.6,0,1))
   }else st._bt=-.8;
-  J=fmFrame('bat',fT,hand,fmOf(b,'b'));
+  J=fmFrame('bat',fT,hand,fmPick(b,'b'));
   if(st._bw>0.002)J=lerpPJ(J,buntPJ(hand),ease(clamp(st._bw,0,1)));
   const X=p=>side*0.95-(p+side*0.93)*PM_S;   // v4.0: 스탠스를 홈플레이트 쪽으로 0.15(신장 비) 당김
   pmShadow([side*0.95,.01,0.75],.5);
@@ -3838,8 +3838,10 @@ function jbStuff(p){if(!G||!p)return 0;if(jbDown(p))return-JB_STEP*JB_MAX;return
 const JB_P={back:[-0.6,-0.45,0.26],fwd:[0.26,0.05,0.12],lat:[0.12,0.02,0.12],stride:0.38,shift:0.39,drop:0.04};
 function pitchForm(pit){
   if(pit&&hasTrait(pit,'장발에이스'))return {...FM_DEF.p,...JB_P};
-  return fmOf(pit,'p')
+  return fmPick(pit,'p')
 }
+// 선수키우기 커스터마이징: 선수 행의 careerForm {p|b:{sc,key}}가 가리키는 고유 폼을 먼저 쓰고, 없으면 원래 규칙(fmOf)
+function fmPick(o,type){const f=o&&o.careerForm&&o.careerForm[type];if(f&&(f.sc==='card'||f.sc==='name')&&typeof f.key==='string'){const m=FORMS[f.sc],e=m&&Object.prototype.hasOwnProperty.call(m,f.key)?m[f.key]:null;if(e&&e[type])return e[type]}return fmOf(o,type)}
 function jbRel(rel,pit){
   if(!pit)return rel;
   const hand=pit.hand==='L'?'L':'R',kind=['over','three','side','under'].includes(pit.arm)?pit.arm:'over';
@@ -4092,6 +4094,16 @@ function fmOf(o,type){if(!o)return null;const c=FORMS.card[fmKey(o)];if(c&&c[typ
 /* FORM_ENGINE_END */
 // data/forms.json: 배너처럼 GitHub 원본을 먼저 읽고(커밋 뒤 몇 분 안에 반영), 실패하면 사이트 사본
 async function loadForms(){for(const u of['https://raw.githubusercontent.com/seung000313-oss/Bb/main/data/forms.json?t='+Date.now(),(/\/versions\//.test(location.pathname)?'../':'')+'data/forms.json?t='+Date.now()]){try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)continue;const t=await r.text();if(t.length>400000)continue;FORMS=fmLoad(JSON.parse(t));return true}catch(e){}}return false}
+// 선수키우기 '커스터마이징' 목록: data/forms.json의 고유 폼(같은 폼은 한 번만). [{sc,key,label,type,arm?}] — 화면은 textContent로만 쓴다
+function careerFormList(){const items=[],seen=new Set();
+  for(const sc of['name','card'])for(const key of Object.keys(FORMS[sc]||{})){const e=FORMS[sc][key];
+    for(const type of['p','b']){if(!e[type])continue;const sig=type+JSON.stringify(e[type]);if(seen.has(sig))continue;seen.add(sig);
+      const isP=type==='p',r=(DB||[]).find(x=>sc==='card'?x.dbId===key:fmName(x)===key&&!!x.isP===isP);
+      let team='';if(sc==='card'){try{const a=JSON.parse(key);if(Array.isArray(a))team=String(a[0]||'')}catch(er){}}
+      const base=sc==='name'?key:(r?fmName(r):'')||team;if(!base)continue;
+      items.push({sc,key,type,base,team,arm:isP?(['over','three','side','under'].includes(r&&r.arm)?r.arm:'over'):undefined})}}
+  const cnt={};items.forEach(x=>{const k=x.type+x.base;cnt[k]=(cnt[k]||0)+1});
+  return items.map(x=>({sc:x.sc,key:x.key,type:x.type,label:(x.base+(cnt[x.type+x.base]>1&&x.team?' ('+x.team+')':'')).slice(0,40),...(x.arm?{arm:x.arm}:{})}))}
 // 쓰리피처('25 산체스): 주자 1/2/3명이면 제구 +2/4/8, 2스트라이크 뒤 모든 구종의 낙차 증가
 const TP_DROP=0.12;
 // 전력피칭('26 미즈로우스키): 주자 1/2/3명이면 구위 +3/6/9, 이번 타석 파울마다 제구 -3·구위 +3(타석이 끝나면 초기화)
