@@ -8,7 +8,8 @@
      newCareer({ name, role, position, prole, number, look, seed }) → state(stage 'hs', 유형 고르기 전)
      chooseType(state, type)                 type: 'contact' 등, 투타 겸업은 { B, P }
      step(state, maxDays) → { kind: 'event'|'progress'|'hsGrade'|'hsEnd'|'seasonEnd', ... }
-     resolvePending(state, outcome?) → Promise<{ event, outcome, log }>  플레이 이벤트는 outcome(직접 플레이 결과)을 넘기면 그걸 쓴다
+     resolvePending(state, outcome?, line?) → Promise<{ event, outcome, log }>  플레이 이벤트는 outcome(직접 플레이 결과)을 넘기면 그걸 쓴다.
+       line은 그 상황 기록 { bat?, pit? }(자동 결과면 엔진 기록). 프로 시즌이면 시즌·통산 기록에 더한다
      liveMoment(state) → 직접 플레이 진행 객체(엔진 live) 또는 null
      runDraft(state) → { pick, round, team, undrafted, needNumber }
      enterPro(state, number?)                드래프트 팀에 입단(영구 결번과 겹치면 새 번호 필요)
@@ -525,14 +526,19 @@
     }
 
     // 이벤트 카드 해결. 플레이 이벤트는 outcome이 오면(직접 플레이) 그걸 쓰고, 없으면 엔진으로 그 상황 하나를 자동으로 돌린다.
-    function resolvePending(state, given) {
+    //  line(선택): 직접 플레이 화면이 넘긴 그 상황의 기록 { bat?, pit? }. 자동 결과면 엔진이 만든 기록을 쓴다.
+    function resolvePending(state, given, line) {
       var box = pendingBox(state), p = box && box.pending, ev = p && eventOf(state, p.id);
       if (!ev) { if (box) box.pending = null; return Promise.resolve(null); }
-      var rng = rngOf(state);
+      var rng = rngOf(state), auto = null;
+      var direct = !!(given && (has(ev.outcomes, given) || given === 'none'));
+      var mctx = momentCtx(state, rng, ev, p.phase);
+      mctx.onLine = function (l) { auto = l; };
       var go = ev.kind === 'play'
-        ? (given && (has(ev.outcomes, given) || given === 'none') ? Promise.resolve(given) : A.playMoment(momentCtx(state, rng, ev, p.phase)))
+        ? (direct ? Promise.resolve(given) : A.playMoment(mctx))
         : Promise.resolve(ev.kind === 'choice' && typeof given === 'string' ? given : null);
       return go.then(function (outcome) {
+        if (ev.kind === 'play') recordMoment(state, direct ? line : auto);
         var r = C.events.resolveEvent(rng, ev, state.status, T, outcome, eventCtx(state, p.phase));
         state.status = r.status;
         var dom = (state.records || []).filter(function (x) { return !x.league; }).length;
@@ -546,6 +552,20 @@
         keep(state, rng);
         return { event: ev, outcome: r.outcome, log: r.log, text: r.text, choice: r.choice || null };
       });
+    }
+
+    // v10 이벤트 상황(직접 플레이·자동 결과)에서 낸 기록을 그 시즌 기록(정규시즌 소속 팀 칸 / 가을야구)에 더한다.
+    //  전에는 결과 키만 이벤트 효과에 쓰고 기록은 버려서, 직접 친 홈런·세이브·홀드가 시즌·통산 기록에 빠졌다.
+    //  고교(공식 계산 + 결과 보너스)와 구단 자료 없는 해외 시즌(간이 기록)은 그대로 둔다.
+    function recordMoment(state, line) {
+      var s = state.season;
+      if (!line || state.stage !== 'pro' || !s || (s.abroad && !s.full) || typeof A.addMoment !== 'function') return false;
+      var post = s.phase === 'post';
+      var maxG = post ? s.psMyGames + 1 : GAMES;
+      var ok = false;
+      try { ok = A.addMoment(line, { post: post, team: myTeam(state), maxG: maxG }); } catch (e) { ok = false; }
+      if (ok) s.eng = A.seasonState();
+      return ok;
     }
 
     function perfOf(role, line) {

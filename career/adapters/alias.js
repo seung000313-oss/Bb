@@ -187,6 +187,8 @@
       seasonLine: function () { return engine && typeof engine.seasonLine === 'function' ? engine.seasonLine() : null; },
       seasonState: function () { return engine && typeof engine.exportSeason === 'function' ? engine.exportSeason() : null; },
       restoreSeason: function (obj) { if (engine && typeof engine.importSeason === 'function') engine.importSeason(obj); },
+      // 이벤트 상황(직접 플레이·자동 결과)에서 낸 기록을 시즌 기록에 더한다. opts: { post, team, maxG }
+      addMoment: function (line, opts) { return engine && typeof engine.addMoment === 'function' ? engine.addMoment(line, opts) : false; },
       hasEngine: !!engine,
       // 기술 이름은 두지 않는다: 가진 선수 이름으로 '[선수명] 고유 기술'
       skillLabel: function (id, ownerName) { return skillById[id] ? skillName(ownerName) : ''; },

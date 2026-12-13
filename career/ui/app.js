@@ -892,12 +892,17 @@
       var lv = live;
       PLAY.mount(box, {
         doc: doc, live: lv, tuning: T, now: o.now, raf: o.raf,
-        onDone: function (outcome) { live = null; lv.commit(); resolve(outcome); }
+        // line: 그 상황에서 낸 기록(본게임 경기 화면은 직접 넘기고, 공 하나씩 화면은 진행 객체에서 읽는다) → 시즌·통산 기록에 더함
+        onDone: function (outcome, line) {
+          live = null; lv.commit();
+          var l = line && typeof line === 'object' ? line : (typeof lv.line === 'function' ? lv.line() : null);
+          resolve(outcome, l);
+        }
       });
     }
-    function resolve(given) {
+    function resolve(given, line) {
       busy = true;
-      F.resolvePending(state, given).then(function (r) {
+      F.resolvePending(state, given, line).then(function (r) {
         busy = false; last = r; persist(); go('eventResult');
       }, fail);
     }

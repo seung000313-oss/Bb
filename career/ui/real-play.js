@@ -3,6 +3,8 @@
    실제 구단 선수단을 불러 그 상황(이닝·점수·아웃·주자)을 맞춰 놓고, 내 선수가 타석(또는 마운드)에 선다.
    타자는 그 타석이 끝나면, 투수는 이닝이 끝나거나(만루 구원·한 이닝) 리드를 넘기면(마무리) 결과를 돌려준다.
    경기 기록은 본게임 누적 기록실에 남기지 않는다(드래프트 경기 처리, 이어하기 저장도 지움).
+   대신 그 상황에서 내 선수가 낸 기록(타석 결과, 투수 아웃·실점·세이브·홀드·블론)을 onDone(결과 키, 기록)으로 넘겨
+   선수키우기 시즌·통산 기록에 더한다(momentLine).
    CareerUI.realPlay.create({ host, clubs, parkIds, lookRow, base }) → { mount(box, opts) }
    host: 본게임과 잇는 함수 묶음(assets/career.js 묶음이 만든다). 본게임이 없으면 base(가명판 직접 플레이 화면)로 대신한다. */
 (function (root, factory) {
@@ -93,6 +95,40 @@
     var hand = p.throws === 'L' ? 'L' : 'R', arm = ['over', 'three', 'side', 'under'].indexOf(p.arm) >= 0 ? p.arm : 'over';
     return { name: p.name, hand: hand, traitSlots: (p.traits || []).slice(), arm: arm, velo: velo, control: Math.round(s.control || 50), stuff: Math.round(s.stuff || 50), stamina: Math.round(s.stamina || 70), role: p.prole === 'SP' ? 'SP' : 'RP', arsenal: ars };
   }
+  // ---- 그 상황 기록(선수키우기 시즌 기록에 더할 한 줄) ----
+  function n0(v) { return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0; }
+  function snap(st) { var out = {}; Object.keys(st || {}).forEach(function (k) { if (typeof st[k] === 'number') out[k] = st[k]; }); return out; }
+  function delta(st, st0, k) { return Math.max(0, n0(st && st[k]) - n0(st0 && st0[k])); }
+  // 세이브 상황(리드 1~3점, 또는 동점 주자가 누상·타석·대기 타석)에서 리드를 지키고 아웃 1개 이상:
+  //  9회 이후 경기를 끝내면 세이브, 아니면 홀드. 리드를 잃으면 블론(세이브 기회 포함). 엔진(sim.js decide)과 같은 규칙.
+  function decide(line, lead, on, runs, outs, endGame) {
+    if (!(lead > 0 && (lead <= 3 || lead <= on + 2))) return line;
+    if (runs >= lead) { line.bs = 1; line.svo = 1; }
+    else if (outs >= 1) { if (endGame) { line.sv = 1; line.svo = 1; } else line.hld = 1; }
+    return line;
+  }
+  //  c: 진행 정보 { side, me, st0, pc0, outs0, runs0, lead0, on0, inh: [{ b, r0 }], inning }, k: 결과 키, runsNow: 지금 상대 득점
+  function momentLine(c, k, runsNow) {
+    var st = (c.me && c.me.st) || {}, st0 = c.st0 || {};
+    if (c.side === 'B') {
+      var b = { g: 1, pa: delta(st, st0, 'pa'), ab: delta(st, st0, 'ab'), h: delta(st, st0, 'h'), d2: delta(st, st0, 'd2'), d3: delta(st, st0, 'd3'), hr: delta(st, st0, 'hr'),
+        rbi: delta(st, st0, 'rbi'), r: delta(st, st0, 'r'), sb: delta(st, st0, 'sb'), cs: delta(st, st0, 'cs'), bb: delta(st, st0, 'bb'), hbp: delta(st, st0, 'hbp'),
+        sf: delta(st, st0, 'sf'), so: delta(st, st0, 'k'), gidp: k === 'gidp' ? 1 : 0 };
+      if (!b.pa) return null;   // 타석을 마치지 못했으면(건너뛰기) 기록하지 않는다
+      return { side: 'B', bat: b };
+    }
+    var inhRuns = (c.inh || []).filter(function (x) { return x.b && x.b.st && n0(x.b.st.r) > x.r0; }).length;   // 이미 나가 있던 주자 득점은 앞 투수 몫
+    var outs = delta(st, st0, 'outs'), h = delta(st, st0, 'h'), bb = delta(st, st0, 'bb'), hbp = delta(st, st0, 'hbp');
+    var r = Math.max(0, delta(st, st0, 'r') - inhRuns), er = Math.min(r, Math.max(0, delta(st, st0, 'er') - inhRuns));
+    var p = { g: 1, outs: outs, h: h, hr: delta(st, st0, 'hr'), so: delta(st, st0, 'k'), bb: bb, hbp: hbp, r: r, er: er,
+      pc: Math.max(0, n0(c.me && c.me.pc) - n0(c.pc0)), tbf: 0, sv: 0, hld: 0, bs: 0, svo: 0 };
+    p.tbf = outs + h + bb + hbp;
+    if (!p.tbf) return null;
+    var runs = Math.max(0, n0(runsNow) - n0(c.runs0));
+    decide(p, c.lead0, c.on0, runs, outs, c.inning >= 9 && c.outs0 + outs >= 3);
+    return { side: 'P', pit: p };
+  }
+
   function create(o) {
     var H = o.host, clubs = o.clubs || [], parkIds = o.parkIds || {}, rand = o.random || Math.random;
     var cur = null, tearing = false, hooked = false;
@@ -139,6 +175,7 @@
     function conclude(k) {
       if (!cur || cur.done) return;
       cur.done = true; cur.result = k;
+      try { cur.line = momentLine(cur, k, H.tot(cur.opp)); } catch (e) { cur.line = null; }   // 기록 계산 실패는 결과 반영을 막지 않는다
       var g = H.getG(); if (g) g.halt = true;
       H.later(function () { finish(k); }, 1800);   // 결과 장면을 잠깐 보여 준 뒤 돌아간다
     }
@@ -156,7 +193,7 @@
       } catch (e) { /* 화면 정리 실패는 결과 반영을 막지 않는다 */ }
       tearing = false;
       H.showCareer(true);
-      c.onDone(k == null ? undefined : validOutcome(c.ev, k));
+      c.onDone(k == null ? undefined : validOutcome(c.ev, k), k == null ? null : c.line || null);
     }
     function hook() {
       if (hooked) return;
@@ -228,6 +265,10 @@
       var batter = bt.lineup[bt.idx]; try { batter.curHand = H.decideHand(batter); } catch (e) { }
       c.me = side === 'B' ? batter : g.home.pitcher;
       c.opp = g.away; c.eo0 = g.eo || 0; c.home0 = H.tot(g.home); c.outs0 = g.outs; c.runs0 = H.tot(g.away); c.last = c.runs0;
+      // 기록 출발점: 내 선수 기록·투구 수, 들어설 때 리드(내 팀=홈)·주자 수, 이미 나가 있던 주자의 득점 수
+      c.st0 = snap(c.me && c.me.st); c.pc0 = c.me ? c.me.pc : 0; c.inning = inning;
+      c.lead0 = c.home0 - c.runs0; c.on0 = g.bases.filter(Boolean).length;
+      c.inh = side === 'P' ? g.bases.filter(Boolean).map(function (e) { return { b: e.b, r0: n0(e.b && e.b.st && e.b.st.r) }; }) : [];
       H.refresh();
       c.bar = H.bar(ev ? ev.title : '선수키우기', function () { if (cur && !cur.done) { cur.done = true; finish(null); } });
       cur = c;
@@ -247,5 +288,5 @@
     return { mount: mount, active: function () { return !!cur; }, finish: finish };
   }
 
-  return { create: create, board: board, rowOf: rowOf };
+  return { create: create, board: board, rowOf: rowOf, momentLine: momentLine };
 });

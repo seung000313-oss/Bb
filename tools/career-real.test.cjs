@@ -764,3 +764,25 @@ test('본게임 고유 폼 연결: careerFormList가 forms.json에서 목록을 
   assert.deepEqual(f, raw.card[under.key].p);
   assert.equal(ctx.fmPick({ name: '아무개', careerForm: { p: { sc: 'name', key: '__proto__' } } }, 'p'), null);
 });
+
+test('직접 플레이 기록 한 줄: 본게임 경기 화면 성적 차이로 홈런·타점, 세이브·홀드·블론(이어받은 주자 득점 제외)', () => {
+  const ml = realPlay.momentLine;
+  // 타자: 만루 홈런
+  let c = { side: 'B', st0: { pa: 3, ab: 3, h: 1, hr: 0, rbi: 0, r: 0, k: 1 }, me: { st: { pa: 4, ab: 4, h: 2, hr: 1, rbi: 4, r: 1, k: 1 } } };
+  let l = ml(c, 'grand_slam', 0);
+  assert.deepEqual([l.bat.pa, l.bat.ab, l.bat.h, l.bat.hr, l.bat.rbi, l.bat.r, l.bat.so], [1, 1, 1, 1, 4, 1, 0]);
+  assert.equal(ml({ side: 'B', st0: { pa: 2 }, me: { st: { pa: 2 } } }, undefined, 0), null, '타석을 못 마치면 기록 없음');
+  // 투수: 9회 1점 리드 무사에서 세 타자 처리 → 세이브
+  const P = (st0, st, extra) => Object.assign({ side: 'P', st0, me: { st, pc: 15 }, pc0: 0, outs0: 0, runs0: 2, lead0: 1, on0: 0, inning: 9, inh: [] }, extra);
+  l = ml(P({ outs: 0, h: 0, k: 0 }, { outs: 3, h: 1, k: 2, r: 0, er: 0 }), 'save', 2);
+  assert.deepEqual([l.pit.outs, l.pit.so, l.pit.tbf, l.pit.sv, l.pit.svo, l.pit.hld, l.pit.pc], [3, 2, 4, 1, 1, 0, 15]);
+  // 리드를 잃으면 블론
+  l = ml(P({ outs: 0 }, { outs: 2, h: 2, r: 1, er: 1 }), 'blown', 3);
+  assert.equal(l.pit.bs, 1); assert.equal(l.pit.sv, 0);
+  // 7회 만루 구원: 이어받은 주자 득점은 실점에서 뺀다, 리드 지키면 홀드
+  const runner = { st: { r: 0 } };
+  c = P({ outs: 0, r: 0, er: 0 }, { outs: 3, h: 1, r: 1, er: 1 }, { inning: 7, lead0: 3, on0: 3, inh: [{ b: runner, r0: 0 }] });
+  runner.st.r = 1;
+  l = ml(c, 'escape', 3);
+  assert.equal(l.pit.r, 0); assert.equal(l.pit.er, 0); assert.equal(l.pit.hld, 1); assert.equal(l.pit.sv, 0);
+});

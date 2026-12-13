@@ -15,6 +15,7 @@
      live(ctx)                 이벤트 상황 하나를 공 하나씩 직접 플레이하는 진행 객체(화면 play.js가 쓴다)
      newSeason()               시즌 누적(리그 환경·내 선수 팀별 정규시즌·가을야구) 초기화
      seasonLine()              내 선수 시즌 기록 { bat, pit, pitches, post, parts } (+ wRC+·WAR·ERA+·FIP)
+     addMoment(line, opts)     이벤트 상황(직접 플레이·자동 결과)의 기록 한 줄을 시즌 기록에 더한다(opts: post, team, maxG)
      exportSeason()/importSeason(obj)  시즌 중간 저장·복원(복원 값은 숫자만 골라 확인)
    ctx: { rng, player?, playerStats?, playerTeam?, playing?, gameNo?, post?, rest?, hs?, event? }
    내 선수 보직(player.prole)은 tuning.engine.roles의 등판 조건을 따른다(선발 순번, 불펜 이닝·점수 차). */
@@ -279,7 +280,9 @@
     }
     function recPit(line, ev, adv) {
       line.tbf++;
-      line.outs += adv.outs; line.r += adv.runs.length; line.er += adv.runs.length;
+      // 이벤트 상황에서 이미 나가 있던 주자(inh)의 득점은 앞 투수 몫이라 이 투수 실점에 넣지 않는다(일반 경기 주자는 inh가 없다)
+      var own = adv.runs.filter(function (x) { return !(x && x.inh); }).length;
+      line.outs += adv.outs; line.r += own; line.er += own;
       if (ev.res === 'K') line.so++;
       if (ev.res === 'BB') line.bb++;
       if (ev.res === 'HBP') line.hbp++;
@@ -499,10 +502,10 @@
       real.enginePark(ctx.playerTeam ? parkById[ctx.playerTeam] : null);
       var scale = ctx.hs ? num(tuning.hs && tuning.hs.oppScale, 0.8) : 1;
       var outs = Array.isArray(m.outs) ? rng.int(m.outs[0], m.outs[1]) : num(m.outs, 0);
-      var dummy = function (sp) { return batterOf({ id: 'r', contact: 50, power: 50, speed: sp }); };
+      var dummy = function (sp) { var d = batterOf({ id: 'r', contact: 50, power: 50, speed: sp }); d.inh = true; return d; };
       var side = momentSide(ctx), on = basesOf(rng, m.bases);
       var bases = on.map(function (x, i) { return x ? dummy(i === 0 ? 50 : 55) : null; }), loaded = on[0] && on[1] && on[2];
-      var o = { m: m, side: side, loaded: loaded, opp: opp, lead: Math.max(1, num(m.scoreDiff, 1)) };
+      var o = { m: m, side: side, loaded: loaded, opp: opp, lead: Math.max(1, num(m.scoreDiff, 1)), on: on.filter(Boolean).length, outs0: outs };
       if (side === 'B') {
         var rp = staff[opp].rp;
         o.pit = pitcherOf(rp[rng.int(0, rp.length - 1)]);
@@ -539,11 +542,43 @@
       }
       return runs >= o.lead ? 'blown' : 'save';
     }
+    // ---- 이벤트 상황 기록(직접 플레이·자동 결과 모두): 시즌 기록에 더할 한 줄 ----
+    //  타자: 그 타석 한 번(타석·타수·안타·2루타·3루타·홈런·타점·득점·볼넷·삼진·병살…)
+    //  투수: 등판 1경기 + 아웃·피안타·실점(이미 나가 있던 주자 득점 제외)·탈삼진·투구 수 + 세이브·홀드·블론
+    //  세이브 상황: 리드 1~3점, 또는 동점 주자가 누상·타석·대기 타석. 리드를 지키고 아웃 1개 이상이면
+    //  9회 이후 경기를 끝냈을 때 세이브, 그 밖엔 홀드. 리드를 잃으면 블론(세이브 기회 포함). 승·패는 경기 결과가 없어 넣지 않는다.
+    function momentBat(r, adv, bat) {
+      var line = emptyBat();
+      recBat(line, r, adv);
+      if (adv.runs.indexOf(bat) >= 0) line.r++;
+      line.g = 1;
+      return line;
+    }
+    function decide(line, lead, on, runs, outs, endGame) {
+      if (!(lead > 0 && (lead <= 3 || lead <= on + 2))) return line;
+      if (runs >= lead) { line.bs = 1; line.svo = 1; }
+      else if (outs >= 1) { if (endGame) { line.sv = 1; line.svo = 1; } else line.hld = 1; }
+      return line;
+    }
+    function momentPit(o, src, pit, runs, outs) {
+      var line = emptyPit();
+      addInto(line, src || {});
+      line.g = 1; line.pc = num(pit && pit.pc, 0);
+      // 9회 이후 리드를 지키고 3아웃을 채우면 경기 끝(마무리)
+      var endGame = num(o.m.inning, 0) >= 9 && o.outs0 + outs >= 3;
+      decide(line, o.lead, o.on, runs, outs, endGame);
+      line.pitches = copyLog(pit && pit.log);
+      return line;
+    }
+    function copyLog(log) { var out = {}; Object.keys(log || {}).forEach(function (id) { out[id] = { n: log[id].n, v: log[id].v }; }); return out; }
+    function emit(ctx, line) { if (ctx && typeof ctx.onLine === 'function') { try { ctx.onLine(line); } catch (e) { /* 기록 실패가 결과를 막지 않는다 */ } } }
+
     function playMoment(ctx) {
       var rng = ctx.rng, o = setupMoment(ctx);
       if (o.side === 'B') {
-        var r = plateAppearance(rng, o.bat, o.pit);
-        return batOutcome(r, advance(rng, o.st, r, o.bat), o);
+        var r = plateAppearance(rng, o.bat, o.pit), adv = advance(rng, o.st, r, o.bat);
+        emit(ctx, { side: 'B', bat: momentBat(r, adv, o.bat) });
+        return batOutcome(r, adv, o);
       }
       var g = {
         teams: [{ lineup: o.lineup, idx: o.idx }, { pitcher: o.pit, pen: [], starter: null, used: [o.pit], allowed: 0, starterRuns: 0 }],
@@ -551,6 +586,7 @@
       };
       var half = halfInning(rng, g, 0, { outs: o.st.outs, bases: o.st.bases, noChange: true });
       var slam = half.events.some(function (e) { return e.res === 'HR' && e.runs === 4; });
+      emit(ctx, { side: 'P', pit: momentPit(o, g.plines[o.pit.id], o.pit, half.runs, half.outs - o.outs0) });
       return pitOutcome(o, half.runs, slam);
     }
 
@@ -559,7 +595,7 @@
     //  투수: pitch(구종 id, {x, y} 조준점)를 부르면 컴퓨터 타자가 대응한다.
     //  끝나면 done=true, outcome에 이벤트 결과 키. auto()는 남은 부분을 자동으로 끝낸다(화면 없을 때·건너뛰기).
     function live(ctx) {
-      var rng = ctx.rng, o = setupMoment(ctx), cur = null;
+      var rng = ctx.rng, o = setupMoment(ctx), cur = null, mb = emptyBat(), mpl = emptyPit();
       var S = { side: o.side, balls: 0, strikes: 0, outs: o.st.outs, runs: 0, slam: false, done: false, outcome: null, last: null, log: [], lead: o.lead, type: o.m.type || null };
       S.bases = function () { return o.st.bases.map(function (b) { return !!b; }); };
       S.pitches = o.pit.pitches.map(function (x) { return { id: x.id, label: PINFO[x.id].label, dv: num(PINFO[x.id].dv, 0), brk: !!PINFO[x.id].brk }; });
@@ -576,6 +612,8 @@
         if (r.res === 'HR' && adv.runs.length === 4) S.slam = true;
         S.log.push({ res: r.res, runs: adv.runs.length, dp: adv.dp, tp: adv.tp });
         if (adv.tp) S.tp = true;   // v10 삼중살(결과 키는 gidp 그대로, 문구만 바꿈)
+        if (o.side === 'B') { recBat(mb, r, adv); if (adv.runs.indexOf(o.bat) >= 0) mb.r++; }
+        else recPit(mpl, r, adv);
         S.balls = 0; S.strikes = 0;
         if (o.side === 'B') { S.done = true; S.outcome = batOutcome(r, adv, o); return; }
         o.idx++;
@@ -611,6 +649,12 @@
         if (!aiSwings(rng, bat, cur, S.balls, S.strikes)) return counted(cur.zone ? 'strike' : 'ball');
         var r = swingAt(rng, bat, cur, aiTiming(rng, bat, cur));
         return r.kind === 'inplay' ? inplay(r) : counted(r.kind);
+      };
+      // 이 상황에서 낸 기록(시즌 기록에 더할 한 줄). 끝나기 전이면 null
+      S.line = function () {
+        if (!S.done) return null;
+        if (o.side === 'B') { var b = Object.assign({}, mb); b.g = 1; return { side: 'B', bat: b }; }
+        return { side: 'P', pit: momentPit(o, mpl, o.pit, S.runs, S.outs - o.outs0) };
       };
       S.auto = function () {
         var guard = 0;
@@ -670,6 +714,50 @@
 
     function envTotals() { return JSON.parse(JSON.stringify(season.env)); }
 
+    // 이벤트 상황 기록을 시즌 기록에 더한다(정규시즌은 소속 팀 칸, 가을야구는 post).
+    //  line: { bat?, pit?(pitches 포함 가능) } — 화면(본게임 경기 화면)에서 온 값일 수 있으므로 숫자 칸만 골라 범위를 확인한다.
+    //  opts: { post, team, maxG } — 경기 수(g)는 그 시즌 팀 경기 수(maxG)를 넘지 않게 더한다.
+    var MOMENT_MAX = 60;
+    function momentNums(src, tmpl) {
+      var out = {};
+      Object.keys(tmpl).forEach(function (k) {
+        var v = src && typeof src === 'object' && has(src, k) ? src[k] : 0;
+        out[k] = typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(MOMENT_MAX * (k === 'pc' || k === 'tbf' ? 5 : 1), Math.floor(v)) : 0;
+      });
+      return out;
+    }
+    function addMoment(line, opts) {
+      if (!line || typeof line !== 'object' || !season) return false;
+      opts = opts || {};
+      var dst = opts.post ? season.post : (typeof opts.team === 'string' && has(staff, opts.team) ? partFor(opts.team) : null);
+      if (!dst) return false;
+      var maxG = typeof opts.maxG === 'number' && Number.isFinite(opts.maxG) ? opts.maxG : Infinity;
+      function gOf(side) {
+        var list = opts.post ? [season.post] : season.parts;
+        return list.reduce(function (s, pt) { return s + num(pt[side].g, 0); }, 0);
+      }
+      var done = false;
+      if (line.bat && typeof line.bat === 'object') {
+        var b = momentNums(line.bat, emptyBat());
+        if (b.pa > 0) {
+          b.g = b.g > 0 && gOf('bat') < maxG ? 1 : 0;
+          addInto(dst.bat, b); done = true;
+        }
+      }
+      if (line.pit && typeof line.pit === 'object') {
+        var p = momentNums(line.pit, emptyPit());
+        if (p.tbf > 0 || p.outs > 0) {
+          p.g = gOf('pit') < maxG ? 1 : 0;
+          p.gs = 0; p.cg = 0; p.sho = 0; p.w = 0; p.l = 0;
+          ['sv', 'hld', 'bs', 'svo'].forEach(function (k) { p[k] = Math.min(1, p[k]); });
+          addInto(dst.pit, p);
+          addPitches(dst.pitches, pickPitches(line.pit.pitches));
+          done = true;
+        }
+      }
+      return done;
+    }
+
     // 시즌 중간 저장·복원. 복원 값은 저장소에서 온 것이므로 숫자 칸만 골라 범위를 확인한다.
     function exportSeason() { return JSON.parse(JSON.stringify(season)); }
     function pickNums(src, tmpl) {
@@ -701,7 +789,7 @@
     }
 
     return {
-      simGame: simGame, playMoment: playMoment, live: live, today: today, newSeason: newSeason, seasonLine: seasonLine, envTotals: envTotals,
+      simGame: simGame, playMoment: playMoment, live: live, today: today, newSeason: newSeason, seasonLine: seasonLine, envTotals: envTotals, addMoment: addMoment,
       exportSeason: exportSeason, importSeason: importSeason, plateAppearance: plateAppearance
     };
   }

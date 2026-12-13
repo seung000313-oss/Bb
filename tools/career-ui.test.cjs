@@ -940,3 +940,79 @@ test('v10 주전이면 대타 이벤트를 선발 출장 타석으로(대타 문
   assert.equal(flow.eventOf(st, 'pinch_hit_9th').title, '9회 대타');
   assert.equal(flow.eventOf(st, 'bases_loaded_at_bat'), flow.eventById('bases_loaded_at_bat'));
 });
+
+test('이벤트 상황 기록: 직접 플레이·자동 결과의 홈런·세이브·홀드가 시즌 기록(정규/가을)에 더해지고 저장된다', async () => {
+  const ev = (id) => events.events.find((e) => e.id === id);
+  // 엔진: 자동 결과도 기록 한 줄을 넘긴다(onLine), 이어받은 주자 득점은 투수 실점에서 뺀다
+  {
+    const { adapter } = setup(9);
+    const team = adapter.teams()[0].id;
+    const bat = { role: 'B', stats: { contact: 80, power: 80, speed: 60 }, skills: [] };
+    const pit = { role: 'P', prole: 'CL', stats: { control: 70, stuff: 70, velo: 150 }, pitches: [{ id: 'ff', lv: 60 }], skills: [] };
+    adapter.newSeason();
+    const rng = core.rng.createRng('mom');
+    let hr = 0, pa = 0;
+    for (let i = 0; i < 200; i++) {
+      let got = null;
+      const k = await adapter.playMoment({ rng, player: bat, playerTeam: team, event: ev('bases_loaded_at_bat'), onLine: (l) => { got = l; } });
+      assert.ok(got && got.side === 'B' && got.bat.pa === 1, 'bat line ' + k);
+      if (k === 'grand_slam' || k === 'hr') assert.equal(got.bat.hr, 1);
+      assert.ok(adapter.addMoment(got, { team }));
+      hr += got.bat.hr; pa += got.bat.pa;
+    }
+    let line = adapter.seasonLine();
+    assert.equal(line.bat.pa, pa); assert.equal(line.bat.hr, hr); assert.ok(hr > 0, '홈런 ' + hr);
+    let sv = 0, hld = 0, bs = 0;
+    for (const id of ['closing_save', 'relief_bases_loaded']) {
+      for (let i = 0; i < 150; i++) {
+        let got = null;
+        await adapter.playMoment({ rng, player: pit, playerTeam: team, event: ev(id), onLine: (l) => { got = l; } });
+        assert.ok(got && got.side === 'P' && got.pit.tbf > 0);
+        assert.ok(got.pit.r <= got.pit.tbf, '실점은 맞은 타자 수 이하(이어받은 주자 제외)');
+        assert.ok(adapter.addMoment(got, { post: true }));
+        sv += got.pit.sv; hld += got.pit.hld; bs += got.pit.bs;
+      }
+    }
+    line = adapter.seasonLine();
+    assert.equal(line.pit.sv || 0, 0, '정규시즌 칸에는 안 들어감');
+    const post = adapter.seasonState().post.pit;
+    assert.equal(post.sv, sv); assert.equal(post.hld, hld); assert.equal(post.bs, bs);
+    assert.ok(sv > 10 && hld > 10, 'sv ' + sv + ' hld ' + hld);
+    // 화면에서 온 값은 숫자만, 범위 안에서, 소속 팀이 아니면 버린다
+    assert.equal(adapter.addMoment({ bat: { pa: 1 } }, { team: 'zz' }), false);
+    assert.equal(adapter.addMoment({ bat: { pa: 0, hr: 5 } }, { team }), false);
+    const before = adapter.seasonLine().bat.hr;
+    assert.ok(adapter.addMoment({ bat: { pa: 1, ab: '1', hr: 1e9, __proto__: { x: 1 } } }, { team }));
+    assert.equal(adapter.seasonLine().bat.hr - before, 60);
+    assert.ok(adapter.addMoment({ pit: { outs: 1, tbf: 1, sv: 5, w: 1, gs: 1 } }, { team }));
+    const p2 = adapter.seasonLine().pit;
+    assert.equal(p2.sv, 1); assert.equal(p2.w, 0); assert.equal(p2.gs, 0);
+  }
+  // 진행 흐름: 직접 플레이가 넘긴 기록, 자동 결과 기록 모두 시즌·저장에 남는다
+  for (const role of ['B', 'P']) {
+    const { flow } = setup(21);
+    let st = flow.newCareer({ name: '기록', role, position: 'CF', prole: 'CL', number: 7, seed: 5 });
+    flow.chooseType(st, st.player.recommendedType);
+    while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await flow.resolvePending(st); }
+    flow.runDraft(st);
+    const used = flow.retiredNumbers(st, st.player.teamId || flow.runDraft(st).team);
+    flow.enterPro(st, [...Array(100).keys()].find((x) => !used.includes(x)));
+    const id = role === 'B' ? 'bases_loaded_at_bat' : 'closing_save';
+    const key = role === 'B' ? 'hr' : 'save';
+    const mine = role === 'B' ? { bat: { pa: 1, ab: 1, h: 1, hr: 1, rbi: 4, r: 1 } } : { pit: { outs: 3, tbf: 3, so: 2, sv: 1, svo: 1 } };
+    const tot = () => { const l = flow.load(flow.save(st)); return l; };
+    st.season.pending = { id, phase: 'regular' };
+    await flow.resolvePending(st, key, mine);
+    st = tot();
+    const eng = st.season.eng;
+    const part = eng.parts.find((p) => p.team === st.player.teamId);
+    if (role === 'B') { assert.equal(part.bat.hr, 1); assert.equal(part.bat.rbi, 4); }
+    else { assert.equal(part.pit.sv, 1); assert.equal(part.pit.outs, 3); }
+    // 자동 결과(결과 키 없이)도 기록이 쌓인다
+    st.season.pending = { id, phase: 'regular' };
+    await flow.resolvePending(st);
+    st = tot();
+    const part2 = st.season.eng.parts.find((p) => p.team === st.player.teamId);
+    if (role === 'B') assert.equal(part2.bat.pa, 2); else assert.ok(part2.pit.tbf > 3);
+  }
+});
