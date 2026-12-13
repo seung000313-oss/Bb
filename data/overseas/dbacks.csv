@@ -1,0 +1,31 @@
+team_id,name,type,pos,pos2,bats,throws,g,avg,hr,ops,sb,era,ip,so,sv,hld,velo,pitches,est
+dbacks,가브리엘 모레노,B,C,DH,R,R,130,0.311,16,0.874,6,,,,,,,,name
+dbacks,제임스 맥캔,B,C,1B,R,R,52,0.282,7,0.766,0,,,,,,,,name
+dbacks,페이빈 스미스,B,1B,DH,L,L,40,0.183,3,0.556,2,,,,,,,,name
+dbacks,팀 타와,B,1B,LF,R,R,104,0.240,11,0.689,8,,,,,,,,name
+dbacks,일데마로 바르가스,B,2B,1B,S,R,142,0.254,9,0.675,3,,,,,,,,name
+dbacks,케텔 마르테,B,2B,DH,S,R,141,0.249,22,0.748,4,,,,,,,,name
+dbacks,놀란 아레나도,B,3B,DH,R,R,152,0.255,30,0.806,4,,,,,,,,name
+dbacks,루제임스 그루버,B,3B,1B,R,R,15,0.167,1,0.530,0,,,,,,,,
+dbacks,호세 페르난데스,B,SS,DH,R,R,73,0.255,3,0.643,9,,,,,,,,name
+dbacks,헤랄도 페르도모,B,SS,,S,R,157,0.262,9,0.747,21,,,,,,,,name
+dbacks,맥스 케플러,B,LF,DH,L,L,41,0.205,2,0.565,0,,,,,,,,name
+dbacks,토미 트로이,B,LF,CF,R,R,45,0.217,4,0.638,1,,,,,,,,name
+dbacks,라이언 월드슈미트,B,CF,LF,R,R,82,0.256,3,0.693,7,,,,,,,,name
+dbacks,조던 롤러,B,CF,LF,R,R,44,0.258,6,0.778,6,,,,,,,,name
+dbacks,코빈 캐롤,B,RF,DH,L,L,156,0.239,22,0.795,21,,,,,,,,name
+dbacks,호르헤 바로사,B,RF,CF,S,L,97,0.201,2,0.628,3,,,,,,,,name
+dbacks,루르데스 구리엘 주니어,B,DH,LF,R,R,51,0.210,2,0.544,1,,,,,,,,name
+dbacks,아드리안 델 카스티요,B,DH,C,L,R,64,0.193,5,0.556,1,,,,,,,,name
+dbacks,메릴 켈리,P,SP,,R,R,29,,,,,4.94,162.0,113,0,0,,,name|hld
+dbacks,에두아르도 로드리게스,P,SP,,L,L,32,,,,,2.89,189.2,143,0,0,,,name|hld
+dbacks,마이클 소로카,P,SP,RP,R,R,22,,,,,3.41,116.0,114,0,0,,,name|hld
+dbacks,브랜든 파트,P,SP,RP,R,R,29,,,,,3.77,136.0,94,0,2,,,name|hld
+dbacks,잭 갤런,P,SP,RP,R,R,22,,,,,6.07,105.1,64,0,0,,,name|hld
+dbacks,폴 시월드,P,CL,,R,R,45,,,,,6.23,39.0,44,24,0,,,name|hld
+dbacks,테일러 클라크,P,RP,SP,R,R,71,,,,,2.96,73.0,45,0,14,,,name|hld
+dbacks,라이언 톰슨,P,RP,,R,R,46,,,,,4.43,40.2,29,0,7,,,name|hld
+dbacks,케빈 진켈,P,RP,,L,R,74,,,,,4.12,67.2,72,3,11,,,name|hld
+dbacks,조나단 로아이시가,P,RP,,R,R,67,,,,,2.42,67.0,48,2,10,,,name|hld
+dbacks,후안 모리요,P,RP,,R,R,70,,,,,2.24,64.1,74,3,19,,,name|hld
+dbacks,브랜딘 가르시아,P,RP,,L,L,57,,,,,1.93,51.1,60,5,18,,,name|hld

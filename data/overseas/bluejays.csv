@@ -1,0 +1,31 @@
+team_id,name,type,pos,pos2,bats,throws,g,avg,hr,ops,sb,era,ip,so,sv,hld,velo,pitches,est
+bluejays,알레한드로 커크,B,C,DH,R,R,79,0.278,10,0.767,1,,,,,,,,
+bluejays,브랜든 발렌수엘라,B,C,1B,S,R,91,0.222,9,0.680,2,,,,,,,,
+bluejays,블라디미르 게레로 주니어,B,1B,DH,R,R,144,0.260,9,0.688,7,,,,,,,,name
+bluejays,숀 키스,B,1B,DH,L,R,25,0.197,2,0.570,0,,,,,,,,name
+bluejays,루이스 우리아스,B,2B,,R,R,26,0.250,3,0.803,0,,,,,,,,name
+bluejays,레닌 소사,B,2B,1B,R,R,28,0.188,1,0.480,0,,,,,,,,name
+bluejays,찰스 맥아두,B,3B,2B,R,R,36,0.258,3,0.694,2,,,,,,,,name
+bluejays,오카모토 카즈마,B,3B,1B,R,R,156,0.232,33,0.762,1,,,,,,,,name
+bluejays,안드레스 히메네스,B,SS,,L,R,148,0.244,9,0.649,20,,,,,,,,
+bluejays,어니 클레멘트,B,SS,2B,R,R,158,0.259,9,0.649,7,,,,,,,,
+bluejays,데이비스 슈나이더,B,LF,2B,R,R,69,0.145,5,0.624,1,,,,,,,,name
+bluejays,마일스 스트로,B,LF,CF,R,R,147,0.241,3,0.646,7,,,,,,,,
+bluejays,브렛 베이트먼,B,CF,RF,L,L,41,0.329,2,0.826,3,,,,,,,,name
+bluejays,돌튼 바쇼,B,CF,DH,L,R,99,0.243,7,0.682,9,,,,,,,,
+bluejays,네이선 루케스,B,RF,LF,L,R,125,0.277,10,0.715,1,,,,,,,,
+bluejays,헤수스 산체스,B,RF,LF,L,R,99,0.260,8,0.734,1,,,,,,,,name
+bluejays,조지 스프링어,B,DH,LF,R,R,126,0.249,15,0.726,12,,,,,,,,name
+bluejays,요헨드릭 피냔고,B,DH,LF,L,L,58,0.260,5,0.702,0,,,,,,,,name
+bluejays,케빈 가우스먼,P,SP,,L,R,23,,,,,4.38,127.1,127,0,0,,,name|hld
+bluejays,딜런 시즈,P,SP,,R,R,29,,,,,2.40,169.0,239,0,0,,,hld
+bluejays,맥스 슈어저,P,SP,,R,R,18,,,,,5.74,84.2,68,0,0,,,name|hld
+bluejays,트레이 예세비지,P,SP,,R,R,20,,,,,3.69,97.2,97,0,0,,,hld
+bluejays,패트릭 코빈,P,SP,RP,L,L,19,,,,,5.51,80.0,63,1,0,,,name|hld
+bluejays,루이 발랜드,P,CL,,L,R,71,,,,,1.27,78.0,97,35,5,,,hld
+bluejays,제프 호프먼,P,RP,,R,R,51,,,,,3.94,48.0,75,5,12,,,name|hld
+bluejays,스펜서 마일스,P,RP,SP,L,R,49,,,,,2.73,95.2,93,2,4,,,name|hld
+bluejays,브레이든 피셔,P,RP,SP,R,R,75,,,,,3.21,75.2,74,1,14,,,name|hld
+bluejays,타일러 로저스,P,RP,,R,R,74,,,,,1.77,71.0,40,4,33,,,name|hld
+bluejays,메이슨 플루하티,P,RP,SP,R,L,83,,,,,3.30,62.2,65,1,22,,,name|hld
+bluejays,토미 낸스,P,RP,,R,R,32,,,,,3.82,33.0,34,0,3,,,name|hld

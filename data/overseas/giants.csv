@@ -1,0 +1,31 @@
+team_id,name,type,pos,pos2,bats,throws,g,avg,hr,ops,sb,era,ip,so,sv,hld,velo,pitches,est
+giants,드류 캐버너,B,C,DH,L,R,59,0.229,1,0.606,1,,,,,,,,name
+giants,다니엘 수색,B,C,3B,R,R,53,0.243,3,0.664,2,,,,,,,,name
+giants,브렛 해리스,B,1B,3B,R,R,15,0.158,0,0.430,0,,,,,,,,name
+giants,라파엘 데버스,B,1B,DH,L,R,148,0.258,37,0.865,0,,,,,,,,name
+giants,루이스 아라에스,B,2B,DH,L,R,105,0.324,4,0.801,10,,,,,,,,name
+giants,오슬레이비스 바사베,B,2B,3B,R,R,46,0.202,5,0.609,2,,,,,,,,
+giants,맷 채프먼,B,3B,DH,R,R,84,0.235,7,0.692,0,,,,,,,,name
+giants,셰이 휘트컴,B,3B,2B,R,R,32,0.226,2,0.573,2,,,,,,,,name
+giants,윌리 아다메스,B,SS,,R,R,121,0.230,21,0.713,5,,,,,,,,name
+giants,크리스티안 코스,B,SS,3B,R,R,71,0.217,4,0.562,5,,,,,,,,name
+giants,엘리엇 라모스,B,LF,RF,R,R,74,0.264,9,0.728,3,,,,,,,,name
+giants,터너 힐,B,LF,DH,L,L,34,0.219,1,0.621,2,,,,,,,,name
+giants,드류 길버트,B,CF,LF,L,L,134,0.238,11,0.724,3,,,,,,,,name
+giants,조나 콕스,B,CF,2B,R,R,62,0.252,4,0.682,16,,,,,,,,name
+giants,이정후,B,RF,CF,L,R,143,0.276,10,0.724,12,,,,,,,,name
+giants,빅터 베리코토,B,RF,LF,R,R,41,0.241,5,0.687,1,,,,,,,,name
+giants,브라이스 엘드리지,B,DH,1B,L,R,107,0.269,17,0.825,1,,,,,,,,name
+giants,케이시 슈미트,B,DH,LF,R,R,98,0.271,21,0.784,9,,,,,,,,name
+giants,로비 레이,P,SP,RP,L,L,22,,,,,3.08,122.2,107,0,0,,,name|hld
+giants,로건 웹,P,SP,,R,R,27,,,,,4.31,160.2,134,0,0,,,name|hld
+giants,타일러 말리,P,SP,,R,R,18,,,,,5.13,94.2,89,0,0,,,name|hld
+giants,애드리안 하우저,P,SP,RP,R,R,26,,,,,4.02,109.2,75,0,1,,,name|hld
+giants,랜든 루프,P,SP,,R,R,29,,,,,4.01,155.0,143,0,0,,,name|hld
+giants,케일럽 킬리안,P,CL,,R,R,45,,,,,4.26,44.1,53,8,4,,,name|hld
+giants,JT 브루베이커,P,RP,SP,R,R,41,,,,,3.58,60.1,39,2,3,,,name|hld
+giants,키튼 윈,P,RP,,R,R,44,,,,,3.35,43.0,33,1,14,,,name|hld
+giants,샘 헨치스,P,RP,,L,L,45,,,,,3.19,36.2,41,0,11,,,name|hld
+giants,맷 게이지,P,RP,,L,L,34,,,,,5.60,27.1,22,1,6,,,name|hld
+giants,에릭 밀러,P,RP,,L,L,38,,,,,2.76,32.2,45,4,11,,,name|hld
+giants,딜런 스미스,P,RP,,R,R,42,,,,,3.86,39.2,45,4,7,,,name|hld

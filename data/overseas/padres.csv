@@ -1,0 +1,31 @@
+team_id,name,type,pos,pos2,bats,throws,g,avg,hr,ops,sb,era,ip,so,sv,hld,velo,pitches,est
+padres,루이스 캄푸사노,B,C,DH,R,R,71,0.265,8,0.795,0,,,,,,,,name
+padres,프레디 퍼민,B,C,DH,R,R,96,0.203,4,0.589,1,,,,,,,,name
+padres,개빈 시츠,B,1B,LF,L,L,125,0.212,17,0.709,4,,,,,,,,name
+padres,타이 프랜스,B,1B,DH,R,R,133,0.295,21,0.865,1,,,,,,,,name
+padres,페르난도 타티스 주니어,B,2B,RF,R,R,159,0.289,25,0.828,38,,,,,,,,name
+padres,제이크 크로넨워스,B,2B,1B,L,R,109,0.225,7,0.629,9,,,,,,,,name
+padres,윌 와그너,B,3B,DH,L,R,16,0.257,0,0.708,0,,,,,,,,name
+padres,매니 마차도,B,3B,DH,R,R,158,0.217,30,0.711,5,,,,,,,,name
+padres,송성문,B,SS,2B,L,R,78,0.191,1,0.536,13,,,,,,,,name
+padres,잰더 보가츠,B,SS,DH,R,R,153,0.231,13,0.676,22,,,,,,,,name
+padres,사마드 테일러,B,LF,RF,R,R,47,0.316,2,0.797,13,,,,,,,,name
+padres,라몬 라우레아노,B,LF,RF,R,R,53,0.203,7,0.660,7,,,,,,,,name
+padres,잭슨 메릴,B,CF,DH,L,R,158,0.254,26,0.743,27,,,,,,,,name
+padres,더스틴 해리스,B,CF,LF,L,R,28,0.322,0,0.786,6,,,,,,,,name
+padres,닉 카스테야노스,B,RF,DH,R,R,39,0.191,4,0.560,2,,,,,,,,name
+padres,제이스 보웬,B,RF,LF,R,R,83,0.146,2,0.438,6,,,,,,,,
+padres,오스틴 헤이스,B,DH,LF,R,R,26,0.316,2,0.800,0,,,,,,,,name
+padres,미겔 안두하,B,DH,3B,R,R,74,0.259,5,0.726,2,,,,,,,,name
+padres,워커 뷸러,P,SP,,R,R,32,,,,,4.63,153.2,131,0,0,,,name|hld
+padres,마이클 킹,P,SP,,R,R,32,,,,,3.21,185.0,159,0,0,,,name|hld
+padres,랜디 바스케스,P,SP,RP,R,R,32,,,,,3.90,140.2,87,0,1,,,name|hld
+padres,그리핀 캐닝,P,SP,RP,R,R,30,,,,,5.68,88.2,87,0,1,,,name|hld
+padres,헤르만 마르케스,P,SP,RP,R,R,13,,,,,5.26,53.0,37,1,0,,,name|hld
+padres,메이슨 밀러,P,CL,,R,R,66,,,,,1.67,70.0,129,38,0,,,name|hld
+padres,완디 페랄타,P,RP,SP,L,L,65,,,,,3.61,77.1,50,0,5,,,name|hld
+padres,브래들리 로드리게스,P,RP,SP,R,R,68,,,,,2.19,74.0,81,2,17,,,name|hld
+padres,아드리안 모레혼,P,RP,,L,L,76,,,,,2.83,86.0,107,3,28,,,name|hld
+padres,제이슨 애덤,P,RP,,R,R,38,,,,,2.62,34.1,22,2,18,,,name|hld
+padres,카일 하트,P,RP,SP,L,L,46,,,,,4.92,64.0,59,0,10,,,name|hld
+padres,마츠이 유키,P,RP,,L,L,54,,,,,1.83,64.0,68,1,11,,,name|hld

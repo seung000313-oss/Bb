@@ -1,0 +1,31 @@
+team_id,name,type,pos,pos2,bats,throws,g,avg,hr,ops,sb,era,ip,so,sv,hld,velo,pitches,est
+astros,야이너 디아스,B,C,DH,R,R,98,0.285,14,0.772,0,,,,,,,,name
+astros,크리스티안 바스케스,B,C,DH,R,R,86,0.207,7,0.583,1,,,,,,,,name
+astros,크리스천 워커,B,1B,DH,R,R,156,0.226,29,0.727,0,,,,,,,,name
+astros,라몬테 웨이드,B,1B,LF,L,L,56,0.205,4,0.655,0,,,,,,,,name
+astros,호세 알투베,B,2B,DH,R,R,135,0.250,16,0.701,5,,,,,,,,name
+astros,닉 앨런,B,2B,SS,R,R,94,0.283,3,0.720,2,,,,,,,,name
+astros,이삭 파레데스,B,3B,1B,R,R,155,0.262,25,0.806,0,,,,,,,,name
+astros,브레이든 슈메이크,B,3B,SS,L,R,30,0.256,3,0.695,0,,,,,,,,name
+astros,제레미 페냐,B,SS,DH,R,R,112,0.277,22,0.802,12,,,,,,,,name
+astros,카를로스 코레아,B,SS,3B,R,R,32,0.279,3,0.787,1,,,,,,,,name
+astros,테일러 트래멀,B,LF,CF,L,L,99,0.192,8,0.626,4,,,,,,,,name
+astros,조이 로퍼피도,B,LF,CF,L,R,40,0.214,1,0.641,1,,,,,,,,name
+astros,브라이스 매튜스,B,CF,LF,R,R,84,0.201,7,0.587,4,,,,,,,,name
+astros,제이크 마이어스,B,CF,LF,R,L,57,0.213,3,0.594,1,,,,,,,,name
+astros,캠 스미스,B,RF,CF,R,R,157,0.210,21,0.669,12,,,,,,,,name
+astros,잭 콜,B,RF,LF,L,R,19,0.157,3,0.542,0,,,,,,,,name
+astros,잭 데젠조,B,DH,LF,R,R,35,0.213,1,0.587,1,,,,,,,,name
+astros,요르단 알바레즈,B,DH,LF,L,R,158,0.316,42,1.033,1,,,,,,,,
+astros,피터 램버트,P,SP,,R,R,29,,,,,3.82,155.2,154,0,0,,,name|hld
+astros,헌터 브라운,P,SP,,R,R,20,,,,,3.19,107.1,124,0,0,,,hld
+astros,스펜서 아리게티,P,SP,,R,R,17,,,,,4.60,88.0,87,0,0,,,name|hld
+astros,마이크 버로우스,P,SP,RP,R,R,18,,,,,5.99,94.2,75,0,0,,,name|hld
+astros,이마이 타츠야,P,SP,RP,R,R,23,,,,,4.93,76.2,97,0,0,,,name|hld
+astros,조시 헤이더,P,CL,,L,L,45,,,,,1.01,44.2,55,26,0,,,name|hld
+astros,스티븐 오커트,P,RP,SP,L,L,68,,,,,2.13,67.2,68,0,22,,,name|hld
+astros,베넷 수자,P,RP,SP,L,L,35,,,,,6.00,30.0,32,0,14,,,name|hld
+astros,브라이언 아브레우,P,RP,,R,R,66,,,,,3.73,62.2,80,9,16,,,name|hld
+astros,A.J. 블루바,P,RP,,R,R,64,,,,,3.66,96.0,94,1,11,,,name|hld
+astros,브라이언 킹,P,RP,SP,R,L,60,,,,,5.19,60.2,51,6,12,,,name|hld
+astros,엔옐 데 로스 산토스,P,RP,,R,R,66,,,,,4.79,71.1,67,5,11,,,name|hld
