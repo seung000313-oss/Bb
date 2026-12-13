@@ -359654,11 +359654,9 @@ function drawPM(J,map,opt){const V=PM.V,F=PM.buildPlayer(J,opt),T=[];
 function pmShadow(w,r){const c=pt(w);if(!c)return;ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(c.x,c.y,c.k*r,c.k*r*.3,0,0,7);ctx.fill()}
 const PM_S=1.85,WIND=0.9;let PM_CULL=1;
 function pitcherPM(wp,u,pit){const kind=['over','three','side','under'].includes(pit&&pit.arm)?pit.arm:'over',hand=pit&&pit.hand==='L'?'L':'R';let J,T=null;
-  const JB=!!(pit&&typeof hasTrait==='function'&&hasTrait(pit,'장발에이스')),FP=pit&&!JB&&typeof fmOf==='function'?fmOf(pit,'p'):null;   // 고유 폼(없으면 기본 폼)
-  if(st.mode==='windup'){const x=clamp(1-(st.until-NOW)/WIND,0,1);T=-WIND+x*WIND}
-  else if(st.fs&&(st.mode==='flight'||st.mode==='post'||st.mode==='inplay')&&NOW-st.fs<1.2)T=NOW-st.fs;
-  if(JB){J=T==null?motJ(kind,-1.3,hand):T<=.65?motJ(kind,T,hand):lerpPJ(motJ(kind,.65,hand),motJ(kind,-1.3,hand),ease(clamp((T-.65)/.55,0,1)));if(T!=null)J=jbPose(J,T,hand)}   // 장발에이스 고유 투구폼
-  else J=fmFrame(kind,T==null?-WIND:T,hand,FP);   // v9.2 모든 투수: 관절 가동 범위·발 접지를 지키는 물리 엔진(와인드업 -0.9 → 릴리스 0 → 복귀 1.2)
+  if(st.mode==='windup')T=-clamp(st.until-NOW,0,WIND);
+  else if(st.fs&&['flight','post','inplay'].includes(st.mode))T=NOW-st.fs;
+  J=fmFrame(kind,T??-.9,hand,pitchForm(pit));
   pmShadow([wp[0],wp[1]+.01,wp[2]-.6],.55);
   drawPM(J,p=>[wp[0]+p[0]*PM_S,wp[1]+p[1]*PM_S,wp[2]-p[2]*PM_S],{glove:hand==='R'?'L':'R',U:pmUni(u),look:lookOf(pit)})}
 /* 3D 번트 자세(우타 기준, 좌타는 좌우 반전): 상체를 투수 쪽으로 돌리고 배트를 홈플레이트 위로 수평에 가깝게 */
@@ -359667,16 +359665,23 @@ function buntPJ(hand){hand=hand==='L'?'L':'R';if(BUNT_PJ[hand])return BUNT_PJ[ha
   Object.assign(o,{pel:[.78,.46,-.02],hipL:[.74,.46,.05],hipR:[.82,.46,-.09],knL:[.72,.27,.15],knR:[.75,.27,-.16],
     neck:[.78,.75,0],head:[.765,.865,.035],shL:[.70,.73,.01],shR:[.86,.73,-.03],elL:[.76,.62,.08],elR:[.63,.63,.1],haL:[.71,.575,.2],haR:[.56,.59,.23],batK:[.73,.57,.2],batT:[.36,.615,.27]});
   if(hand==='L'){const m={};for(const k in o){const v=o[k];m[MIRK(k)]=[-v[0],v[1],v[2]]}return BUNT_PJ[hand]=m}return BUNT_PJ[hand]=o}
-function batterPM(b,u,bun){const hand=curH(b),side=hand==='R'?-1:1;let J;const FB=typeof fmOf==='function'?fmOf(b,'b'):null,BJ=t=>fmFrame('bat',t,hand,FB),st0=BJ(-.8);   // v9.2 모든 타자: 물리 엔진(고유 타격폼 포함, 판정·몸에 맞는 공 범위는 그대로)
+function batterPM(b,u,bun){const hand=curH(b),side=hand==='R'?-1:1;let J,fT=-.8;
   // v4.3: 스윙은 지금 자세(_bt)에서 바로 이어지고, 버튼을 누른 순간(=판정 시점) 뒤 SW초 안에 컨택 자세에 닿도록 압축 → 판정과 화면의 컨택 타이밍 일치
   const SW=0.07;
   {const sw=st.swingAt>0&&NOW-st.swingAt<1.4,tg=bun&&!sw?1:0,dt=Math.min(.1,Math.max(0,NOW-(st._bwT||NOW)));st._bwT=NOW;st._bw=st._bw??tg;st._bw+=(tg-st._bw)*(1-Math.exp(-dt*(sw?30:11)))}   // v7.1: 번트 진입·해제를 연속 보간(배트 기준점·각도 유지)
-  if(false);
-  else if(st.swingAt>0&&NOW-st.swingAt<1.4){const e=NOW-st.swingAt,t0=st._bt??-.3,t=e<SW?t0+(0-t0)*ease(e/SW):e-SW;J=BJ(t)}
-  else if(st.mode==='windup'){st._bt=-.8+clamp(1-(st.until-NOW)/WIND,0,1)*.5;J=BJ(st._bt)}
-  else if(st.mode==='flight'&&st.pitch){st._bt=-.3+clamp((NOW-st.fs)/st.pitch.D,0,1)*.15;J=BJ(st._bt)}
-  else if(st.fs&&st.pitch&&(st.mode==='post'||st.mode==='inplay')&&NOW-st.fs<st.pitch.D+.7){const x=clamp((NOW-st.fs-st.pitch.D)/.6,0,1);J=lerpPJ(BJ(-.15),st0,ease(x))}
-  else{J=st0;st._bt=-.8}
+  if(st.swingAt>0&&NOW-st.swingAt<1.4){
+    const e=NOW-st.swingAt,t0=st._bt??-.3;
+    // 컨택에서 시간 미분을 1로 맞춰, 임팩트 직전에 배트가 멈추지 않게 한다.
+    const w=clamp(e/SW,0,1);
+    fT=e<SW?t0*(1-fmSm(w))+SW*w*w*(w-1):e-SW
+  }else if(st.mode==='windup'){
+    fT=st._bt=-.8+clamp(1-(st.until-NOW)/WIND,0,1)*.5
+  }else if(st.mode==='flight'&&st.pitch){
+    fT=st._bt=-.3+clamp((NOW-st.fs)/st.pitch.D,0,1)*.15
+  }else if(st.fs&&st.pitch&&(st.mode==='post'||st.mode==='inplay')&&NOW-st.fs<st.pitch.D+.7){
+    fT=-.15-.65*ease(clamp((NOW-st.fs-st.pitch.D)/.6,0,1))
+  }else st._bt=-.8;
+  J=fmFrame('bat',fT,hand,fmOf(b,'b'));
   if(st._bw>0.002)J=lerpPJ(J,buntPJ(hand),ease(clamp(st._bw,0,1)));
   const X=p=>side*0.95-(p+side*0.93)*PM_S;   // v4.0: 스탠스를 홈플레이트 쪽으로 0.15(신장 비) 당김
   pmShadow([side*0.95,.01,0.75],.5);
@@ -361982,24 +361987,16 @@ function jbSta(p){return G&&p&&hasTrait(p,'장발에이스')&&jbDown(p)?JB_STEP*
 function jbStuff(p){if(!G||!p)return 0;if(jbDown(p))return-JB_STEP*JB_MAX;return JB_STEP*Math.min(JB_MAX,Math.floor((1-jbRawSta(p))*10+1e-9))}
 // 장발에이스('08 린스컴) 고유 투구폼 — 비교 아티팩트에서 확정한 값(2026-12-05). 상체: 뒤로 젖힘·앞으로 숙임·글러브 쪽 기울기, 하체: 긴 스트라이드(몸 전진·골반 낮춤·디딤발 연장, 무릎은 IK로 다시 계산)
 const JB_P={back:[-0.6,-0.45,0.26],fwd:[0.26,0.05,0.12],lat:[0.12,0.02,0.12],stride:0.38,shift:0.39,drop:0.04};
-const JB_UP=['neck','head','shL','shR','elR','haR','elL','haL'],jbSm=x=>x<=0?0:x>=1?1:x*x*(3-2*x),jbG=(T,q)=>Math.exp(-(((T-q[1])/q[2])**2));
-function jbIK(H,A,K0,L1,L2){let d=Math.hypot(A[0]-H[0],A[1]-H[1],A[2]-H[2]);const mx=L1+L2-1e-4;if(d>mx){const k=mx/d;A=[H[0]+(A[0]-H[0])*k,H[1]+(A[1]-H[1])*k,H[2]+(A[2]-H[2])*k];d=mx}
-  const u=[(A[0]-H[0])/d,(A[1]-H[1])/d,(A[2]-H[2])/d],a=(L1*L1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L1*L1-a*a));let p=[K0[0]-H[0],K0[1]-H[1],K0[2]-H[2]];const pu=p[0]*u[0]+p[1]*u[1]+p[2]*u[2];
-  p=[p[0]-u[0]*pu,p[1]-u[1]*pu,p[2]-u[2]*pu];const pl=Math.hypot(p[0],p[1],p[2])||1;return{K:[H[0]+u[0]*a+p[0]/pl*h,H[1]+u[1]*a+p[1]/pl*h,H[2]+u[2]*a+p[2]/pl*h],A}}
-function jbPose(J,T,hand){if(!J.pel)return J;const P=JB_P,o={};for(const k in J)o[k]=J[k].slice();
-  const fade=T>0.65?1-jbSm((T-0.65)/0.55):1,ramp=jbSm((T+0.9)/0.2),wb=jbSm((T+0.5)/0.4)*fade,wf=jbSm((T+0.6)/0.45)*fade,wr=jbSm((T+0.25)/0.35)*fade;
-  const dz=P.shift*wb,dy=-P.drop*wb,F=hand==='L'?'R':'L',B=hand==='L'?'L':'R',LEG=new Set(['an'+F,'toe'+F,'an'+B,'toe'+B,'kn'+F,'kn'+B]),len=(a,b)=>Math.hypot(J[a][0]-J[b][0],J[a][1]-J[b][1],J[a][2]-J[b][2]);
-  for(const k in o)if(!LEG.has(k)){o[k][1]+=dy;o[k][2]+=dz}
-  for(const[s,off]of[[F,P.stride*wf],[B,P.shift*wr]]){const h='hip'+s,kn='kn'+s,an='an'+s,toe='toe'+s,r=jbIK(o[h],[J[an][0],J[an][1],J[an][2]+off],[J[kn][0],J[kn][1]+dy,J[kn][2]+dz],len(h,kn),len(kn,an)),sh=[r.A[0]-J[an][0],r.A[1]-J[an][1],r.A[2]-J[an][2]];
-    o[kn]=r.K;o[an]=r.A;o[toe]=[J[toe][0]+sh[0],J[toe][1]+sh[1],J[toe][2]+sh[2]]}
-  const a=(P.back[0]*jbG(T,P.back)+P.fwd[0]*jbG(T,P.fwd))*ramp,b=P.lat[0]*jbG(T,P.lat)*ramp*(hand==='L'?-1:1);
-  if(Math.abs(a)>1e-4||Math.abs(b)>1e-4){const Pv=o.pel,c=Math.cos(a),sn=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
-    for(const k of JB_UP){const[x,y,z]=o[k],dx=x-Pv[0],y0=y-Pv[1],z0=z-Pv[2],y1=y0*c-z0*sn,z1=y0*sn+z0*c;o[k]=[Pv[0]+dx*cb+y1*sb,Pv[1]-dx*sb+y1*cb,Pv[2]+z1]}}
-  return o}
-// 몸이 앞으로 나가 손 위치가 바뀌므로 공이 나오는 지점도 같은 만큼 옮김(비행 시간은 그대로)
-const JB_REL={};function jbRelD(pit){const kind=['over','three','side','under'].includes(pit.arm)?pit.arm:'over',hand=pit.hand==='L'?'L':'R',key=kind+hand;
-  if(!JB_REL[key]){const N=motJ(kind,0,hand),B=jbPose(N,0,hand),h=hand==='L'?'haL':'haR';JB_REL[key]=[(B[h][0]-N[h][0])*PM_S,(B[h][1]-N[h][1])*PM_S,-(B[h][2]-N[h][2])*PM_S]}return JB_REL[key]}
-function jbRel(rel,pit){if(pit&&hasTrait(pit,'장발에이스')){const d=jbRelD(pit);rel[0]+=d[0];rel[1]+=d[1];rel[2]+=d[2]}else{const d=fmRelD(pit);if(d){rel[0]+=d[0];rel[1]+=d[1];rel[2]+=d[2]}}return rel}
+function pitchForm(pit){
+  if(pit&&hasTrait(pit,'장발에이스'))return {...FM_DEF.p,...JB_P};
+  return fmOf(pit,'p')
+}
+function jbRel(rel,pit){
+  if(!pit)return rel;
+  const hand=pit.hand==='L'?'L':'R',kind=['over','three','side','under'].includes(pit.arm)?pit.arm:'over';
+  const h=fmFrame(kind,0,hand,pitchForm(pit))['ha'+hand],m=FP.P;
+  return [m[0]+PM_S*h[0],m[1]+PM_S*h[1],m[2]-PM_S*h[2]]
+}
 /* FORM_ENGINE_BEGIN — 고유 폼(투구·타격) 엔진. 고유 폼 스튜디오(studio/forms)가 이 구간을 그대로 복사해 쓴다. 기본 폼과 조정안은 같은 제약을 거친다.
    좌표: 신장=1, y 위, 투수는 +z가 홈 쪽, 타자는 +z가 투수 쪽(우투·우타 기준, 좌는 motJ가 x를 뒤집음) */
 const FM_SPEC={"p":{"back":[[-0.8,0],[-0.6,0.2],[0.05,0.4]],"fwd":[[0,0.6],[-0.2,0.3],[0.05,0.4]],"lat":[[-0.4,0.4],[-0.3,0.3],[0.05,0.4]],"stride":[[-0.15,0.45]],"shift":[[-0.1,0.45]],"drop":[[0,0.15]],"kick":[[-0.15,0.25],[-0.85,-0.45],[0.06,0.3]],"slot":[[-0.9,0.5]],"glove":[[-0.2,0.25]],"tempo":[[-0.6,0.6]],"pause":[[0,3]]},"b":{"width":[[-0.12,0.2]],"open":[[-0.15,0.2]],"hands":[[-0.15,0.15]],"batAng":[[-0.8,0.8]],"kick":[[0,0.25],[-0.7,-0.2],[0.05,0.25]],"crouch":[[0,0.12]],"lean":[[-0.35,0.35]],"follow":[[-0.5,0.8]]}};
@@ -362244,9 +362241,6 @@ function fmKey(o){if(!o)return'';return o.special?'sp:'+String(o.spKey||o.name||
 function fmName(o){return String(o&&o.name||'').replace(/^'?\d{2,4}\s+/,'').replace(/\(.*\)$/,'').replace(/\s+/g,'').trim()}
 function fmOf(o,type){if(!o)return null;const c=FORMS.card[fmKey(o)];if(c&&c[type])return c[type];const n=FORMS.name[fmName(o)];return n&&n[type]||null}
 /* FORM_ENGINE_END */
-// 물리 엔진 자세의 릴리스 손 위치만큼 공이 나오는 지점을 옮김(기준: motJ 릴리스, 비행 시간·판정은 그대로). 장발에이스는 위 jbPose 고정값을 쓴다
-const FM_REL=new WeakMap(),FM_REL0={};function fmRelD(pit){if(!pit)return null;const P=fmOf(pit,'p'),kind=['over','three','side','under'].includes(pit.arm)?pit.arm:'over',hand=pit.hand==='L'?'L':'R',key=kind+hand;let m=P?FM_REL.get(P):FM_REL0;if(!m){m={};FM_REL.set(P,m)}
-  if(!m[key]){const N=motJ(kind,0,hand),B=fmFrame(kind,0,hand,P),h=hand==='L'?'haL':'haR';m[key]=[(B[h][0]-N[h][0])*PM_S,(B[h][1]-N[h][1])*PM_S,-(B[h][2]-N[h][2])*PM_S]}return m[key]}
 // data/forms.json: 배너처럼 GitHub 원본을 먼저 읽고(커밋 뒤 몇 분 안에 반영), 실패하면 사이트 사본
 async function loadForms(){for(const u of['https://raw.githubusercontent.com/seung000313-oss/Bb/main/data/forms.json?t='+Date.now(),(/\/versions\//.test(location.pathname)?'../':'')+'data/forms.json?t='+Date.now()]){try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)continue;const t=await r.text();if(t.length>400000)continue;FORMS=fmLoad(JSON.parse(t));return true}catch(e){}}return false}
 // 쓰리피처('25 산체스): 주자 1/2/3명이면 제구 +2/4/8, 2스트라이크 뒤 모든 구종의 낙차 증가

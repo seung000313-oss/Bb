@@ -45,6 +45,36 @@ const GEN = `(function(){
     await page.eval(GEN);
     assert.equal(await page.eval('!document.getElementById("refBox").hidden'), false, '처음에는 영상 칸이 닫혀 있다');
 
+    // 같은 드래그의 여러 input은 최초 자세와 비교하고 한 번에 되돌린다.
+    async function compareKnob(id,part){
+      const prior=await page.eval(`(()=>{
+        const s=document.getElementById('${id}'),v=s.value;
+        s.scrollIntoView({block:'center'});
+        s.dispatchEvent(new PointerEvent('pointerdown'));
+        s.value=s.min;s.dispatchEvent(new Event('input'));
+        return v
+      })()`);
+      await page.wait('!document.getElementById("peek").hidden','직전 폼 비교');
+      const first=await page.eval("document.getElementById('peekValues').textContent");
+      await page.eval(`(()=>{
+        const s=document.getElementById('${id}');
+        s.value=s.max;s.dispatchEvent(new Event('input'));s.dispatchEvent(new PointerEvent('pointerup'))
+      })()`);
+      await page.wait(`document.getElementById('peekValues').textContent!==${JSON.stringify(first)}`,'드래그 갱신');
+      const view=await page.eval(`(()=>{
+        const rect=k=>document.getElementById(k).getBoundingClientRect(),a=rect('peek'),b=rect('${id}');
+        return [document.getElementById('peekValues').textContent,document.getElementById('peekDelta').textContent,
+          a.left>=0&&a.right<=innerWidth&&(a.bottom<=b.top||a.top>=b.bottom)]
+      })()`);
+      assert.equal(view[0].split('→')[0],first.split('→')[0]);
+      assert.ok(view[1].includes(part)&&view[1].includes('cm'),view[1]);
+      assert.ok(view[2],'비교창이 슬라이더를 가리지 않는다');
+      await page.click('#undo');
+      assert.equal(await page.eval(`document.getElementById('${id}').value`),prior);
+      assert.ok(await page.eval("document.getElementById('peek').hidden"));
+    }
+    await compareKnob('k2_0','투구 손');
+
     // 투구폼: 알려진 값 → 복원
     const QP = {back:[-0.45,-0.35,0.2],fwd:[0.2,0.05,0.12],lat:[0.12,0,0.12],stride:0.22,shift:0.12,drop:0.05,kick:[0.15,-0.6,0.18],slot:-0.35,glove:0.1,tempo:0,pause:0};
     const keysP = [['back',0,.12],['kick',0,.06],['slot',null,.15],['fwd',0,.12],['lat',0,.1]];
@@ -65,6 +95,9 @@ const GEN = `(function(){
     // 타격폼: 타자 카드로 바꾼 뒤
     await page.eval(`(()=>{const q=document.getElementById('q');q.value='이승엽';q.dispatchEvent(new Event('input'));const b=[...document.querySelectorAll('#res button')].find(x=>x.textContent.includes('타자'));b.click()})()`);
     await page.wait('document.getElementById("tuneH").textContent==="타격폼 조정"','batter card');
+    await page.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+    await compareKnob('k1_1','배트 끝');
+    await page.send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
     const QB = {width:0.08,open:0.06,hands:0.06,batAng:0,kick:[0.15,-0.4,0.12],crouch:0.05,lean:0.15,follow:0.3};
     const keysB = [['open',null,.05],['kick',0,.05],['lean',null,.12]];
     for(const opt of [{yaw:0.3},{yaw:2.2,mirror:true,noise:0.01}]){
