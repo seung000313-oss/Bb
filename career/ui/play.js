@@ -114,7 +114,7 @@
       zone();
       add(box, el('p', msg || lastText(), 'live-msg'));
       if (L.done) {
-        var out = add(box, el('p', OUTCOME[L.outcome] || L.outcome, 'big-result'));
+        var out = add(box, el('p', (L.outcome === 'gidp' && L.tp ? '삼중살타!' : OUTCOME[L.outcome]) || L.outcome, 'big-result'));
         out.setAttribute('data-outcome', L.outcome);
         var c = add(box, el('div', null, 'ctrl'));
         button(c, '결과 확인', 'play-done', function () { if (!finished) { finished = true; o.onDone(L.outcome); } }, 'btn gold');

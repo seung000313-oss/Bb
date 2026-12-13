@@ -192,7 +192,7 @@
 
     // ---- 주자 진루 (밸런스 숫자는 tuning.engine.run) ----
     function advance(rng, st, ev, batter) {
-      var R = E.run, B = st.bases, runs = [], outs = 0, dp = false, sf = false;
+      var R = E.run, B = st.bases, runs = [], outs = 0, dp = false, tp = false, sf = false;
       var spd = function (r) { return r ? (r.speed - 55) / 45 : 0; };
       function score(r) { if (r) runs.push(r); }
       var res = ev.res;
@@ -218,9 +218,24 @@
         outs = 1;
         var ground = ev.type === 'gb' || ev.how === 'GO' || ev.how === 'GB';
         if (ground) {
-          if (B[0] && st.outs < 2 && rng.chance(clamp(R.dp - spd(batter) * R.speedK, 0.05, 0.9))) {
-            dp = true; outs = 2; B[0] = null;
-            if (st.outs === 0) { if (B[2]) score(B[2]); B[2] = B[1]; B[1] = null; }
+          // v10 수비 판정: 만루면 홈 포스부터(되면 포수 1루 송구 병살), 1·2루 병살은 3루를 직접 찍고 2루·1루로도 던짐,
+          //  무사 1·2루 이상 병살은 내야 사령관이 있다고 보고 R.triple(0.33%)로 삼중살
+          var hf = R.homeForce == null ? 0.8 : R.homeForce, tri = R.triple == null ? 0.0033 : R.triple;
+          if (B[0] && B[1] && B[2] && st.outs < 2 && rng.chance(hf)) {
+            outs = 1; B[2] = B[1]; B[1] = B[0]; B[0] = batter;
+            if (rng.chance(clamp((R.homeDP == null ? 0.45 : R.homeDP) - spd(batter) * R.speedK, 0.05, 0.9))) {
+              dp = true; outs = 2; B[0] = null;
+              if (st.outs === 0 && rng.chance(tri)) { outs = 3; tp = true; B[0] = B[1] = B[2] = null; }
+            }
+          } else if (B[0] && st.outs < 2 && rng.chance(clamp(R.dp - spd(batter) * R.speedK, 0.05, 0.9))) {
+            dp = true; outs = 2;
+            if (st.outs === 0 && B[1] && rng.chance(tri)) { outs = 3; tp = true; B[0] = B[1] = B[2] = null; }
+            else if (B[1] && !B[2] && rng.chance(R.thirdDP == null ? 0.25 : R.thirdDP)) {   // 3루를 찍고 2루(타자 1루) 또는 1루(1루 주자 2루)
+              if (rng.chance(0.65)) { B[1] = null; B[0] = batter; } else { B[1] = B[0]; B[0] = null; }
+            } else {
+              B[0] = null;
+              if (st.outs === 0) { if (B[2]) score(B[2]); B[2] = B[1]; B[1] = null; }
+            }
           } else if (st.outs < 2) {
             if (B[2] && rng.chance(R.thirdHomeOnGround)) { score(B[2]); B[2] = null; }
             if (B[1] && !B[2]) { B[2] = B[1]; B[1] = null; }
@@ -231,7 +246,7 @@
           if (B[1] && !B[2] && rng.chance(R.tagSecond)) { B[2] = B[1]; B[1] = null; }
         }
       }
-      return { runs: runs, outs: outs, dp: dp, sf: sf };
+      return { runs: runs, outs: outs, dp: dp, tp: tp, sf: sf };
     }
 
     // ---- 기록 ----
@@ -559,7 +574,8 @@
         o.st.outs += adv.outs; S.outs = o.st.outs;
         S.runs += adv.runs.length;
         if (r.res === 'HR' && adv.runs.length === 4) S.slam = true;
-        S.log.push({ res: r.res, runs: adv.runs.length, dp: adv.dp });
+        S.log.push({ res: r.res, runs: adv.runs.length, dp: adv.dp, tp: adv.tp });
+        if (adv.tp) S.tp = true;   // v10 삼중살(결과 키는 gidp 그대로, 문구만 바꿈)
         S.balls = 0; S.strikes = 0;
         if (o.side === 'B') { S.done = true; S.outcome = batOutcome(r, adv, o); return; }
         o.idx++;

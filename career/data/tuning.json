@@ -491,6 +491,10 @@
       "secondHomeOn1B": 0.6,
       "firstThirdOn1B": 0.28,
       "dp": 0.45,
+      "homeForce": 0.8,
+      "homeDP": 0.45,
+      "thirdDP": 0.25,
+      "triple": 0.0033,
       "thirdHomeOnGround": 0.45,
       "sacFly": 0.6,
       "tagSecond": 0.3
