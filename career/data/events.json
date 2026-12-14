@@ -776,6 +776,9 @@
         "abroad"
       ],
       "weight": 2.5,
+      "when": {
+        "maxAge": 29
+      },
       "title": "특훈 제안",
       "text": "코치가 오늘 밤 따로 남아 특훈을 하자고 한다.",
       "art": "train",

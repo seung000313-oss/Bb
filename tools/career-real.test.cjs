@@ -66,16 +66,16 @@ test('묶음 빌드가 career/ 소스와 같다(다시 빌드해도 동일)', ()
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
 
-test('본게임 연결: 시작 화면 세 번째 버튼, 스크립트 태그, 서비스 워커 목록, 버전 v10.0 유지', () => {
+test('본게임 연결: 시작 화면 세 번째 버튼, 스크립트 태그, 서비스 워커 목록, 버전 v10.1 유지', () => {
   const html = read('index.html'), sw = read('sw.js');
   const start = html.slice(html.indexOf('function showStart('), html.indexOf('function showStartSettings('));
   const order = ['id="stMi"', 'id="stMa"', 'id="stCa"'].map((x) => start.indexOf(x));
   assert.ok(order.every((x) => x > 0) && order[0] < order[1] && order[1] < order[2], '마이너 → 메이저 → 선수키우기 순서');
   assert.match(start, /#stCa'\)\.onclick=\(\)=>\{if\(window\.CareerReal&&CareerReal\.open\)CareerReal\.open\(\)/);
-  assert.equal((html.match(/<script src="assets\/career\.js\?v=10\.0"><\/script>/g) || []).length, 1);
-  assert.match(html, /class="ver">v10\.0</);
-  assert.match(sw, /const CACHE='dny-v10\.0';/);
-  assert.ok(sw.includes("'assets/career.js?v=10.0'"));
+  assert.equal((html.match(/<script src="assets\/career\.js\?v=10\.1"><\/script>/g) || []).length, 1);
+  assert.match(html, /class="ver">v10\.1</);
+  assert.match(sw, /const CACHE='dny-v10\.1';/);
+  assert.ok(sw.includes("'assets/career.js?v=10.1'"));
 });
 
 test('리그 데이터: 최신 1군 10개 구단 실명·홈구장 크기, 원래 기록·특성·dbId 없음', () => {

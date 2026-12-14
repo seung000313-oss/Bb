@@ -587,6 +587,8 @@ test('선택 이벤트: 예/아니오 결과가 다르고, 선택지·그림·�
   const base = { managerTrust: 50, clubTrust: 50, fans: 50, fame: 10, opinion: 0, injury: null, injCount: 0, suspend: 0 };
   const tally = (cid) => { const rng = createRng('ch-' + cid), t = {}; for (let i = 0; i < 400; i++) { const r = events.resolveEvent(rng, ev, base, tuning, cid, {}); t[r.text] = (t[r.text] || 0) + 1; assert.equal(r.choice.id, cid); } return t; };
   const yes = tally('yes'), no = tally('no');
+  // 특훈은 30세부터 나오지 않는다
+  for (const [age, ok] of [[22, true], [29, true], [30, false], [35, false]]) assert.equal(events.eligible(ev, { phase: 'regular', role: 'B', age, status: base, facts: {} }), ok, '특훈 ' + age + '세');
   assert.notDeepEqual(Object.keys(yes).sort(), Object.keys(no).sort());
   // 부상 상한이면 부상 결과는 고르지 않는다
   const imax = tuning.events.injury.seasonMax, capped = Object.assign({}, base, { injCount: imax });
