@@ -43,6 +43,7 @@
     var domIds = DOM.teams().map(function (t) { return t.id; });
     var teamIds = domIds;
     var catalog = A.skillCatalog();
+    var P = C.perks || (typeof module === 'object' && module.exports ? require('../core/perks.js') : null);
     var GAMES = T.league.games;
     // ---- v10 해외 리그(실명판): opts.abroad = { us: 어댑터, jp: 어댑터 }. 없으면(가명판) 예전처럼 간이 기록 ----
     // 해외 구단에서 뛰는 동안은 A·teamIds·GAMES를 그 리그 것으로 바꿔 쓴다(sync). 국내 구단 id(domIds)는 복귀·결번·드래프트용으로 따로 둔다.
@@ -55,6 +56,10 @@
       LGS[lg] = { key: lg, A: a, ids: list.map(function (t) { return t.id; }), games: T.abroad.leagues[lg].games, meta: meta };
     });
     var SMAX = C.salary.abroadMax ? C.salary.abroadMax(T) : T.salary.max;
+    var longTerms = T.abroad.contract && T.abroad.contract.long && T.abroad.contract.long.terms;
+    var AMAX_YEARS = (Array.isArray(longTerms) ? longTerms : []).reduce(function (max, term) {
+      return Math.max(max, int(term, 1, 30, 0));
+    }, 6);
     function full(lg) { return lg !== 'kbo' && !!LGS[lg]; }
     function idsOf(lg) { return LGS[lg] ? LGS[lg].ids : []; }
     function fullAbroad(pl) { return !!(pl && pl.abroad && pl.abroad.team && full(pl.abroad.league)); }
@@ -78,6 +83,20 @@
       return out;
     }
     var CHO = ['accept', 'hold', 'arb'];
+    var resolving = new WeakMap();  // UI의 중복 클릭은 같은 결과 Promise를 받는다.
+    function cleanEventSeen(ids) {
+      return (Array.isArray(ids) ? ids : []).filter(function (id, i, a) {
+        return typeof id === 'string' && a.indexOf(id) === i && !!eventById(id);
+      }).slice(0, EV.events.length);
+    }
+    function eventMemory(box, legacy) {
+      var current = cleanEventSeen(box.eventSeen);
+      if (!Array.isArray(box.eventSeen) && legacy) current = cleanEventSeen(legacy);
+      box.eventSeen = current;
+      box.playDone = current.some(function (id) { return eventById(id).kind === 'play'; });
+      return current;
+    }
+    function seen(box) { return box.eventSeen || eventMemory(box); }
 
     function rngOf(state) { return C.rng.fromState(state.rng); }
     function keep(state, rng) { state.rng = rng.state(); markPeak(state); }
@@ -140,6 +159,11 @@
       var pl = state.player;
       if (pl.role !== 'P') return null;
       var R = T.roleAssign, pref = pl.prefRole || 'SP';
+      if (pl.roleMode === 'auto' || pl.roleMode === 'manual') {
+        var chosen = pl.prole || pref;
+        return { pref: pref, got: chosen };
+      }
+      // 기존 커리어는 옛 희망 보직/신뢰도 규칙을 그대로 쓴다.
       var p = clamp(R.base + (ovr(state) - R.pivot) * R.perOvr + (state.status.managerTrust - 50) * R.perTrust, R.min, R.max);
       var got = rng.chance(p) ? pref : (R.fallback[pref] || pref);
       pl.prole = got;
@@ -153,7 +177,7 @@
         no: state.seasonNo, seed: rng.int(1, 2147483646), day: 0, phase: 'regular',
         results: [], evPos: C.events.planEvents(rng, T, 'regular'), evIdx: 0,
         pending: null, teamGames: 0, starts: 0, rest: 0, ps: null, psLog: [], psStage: null, psEv: [], psEvIdx: 0, psMyGames: 0,
-        champ: null, eng: null, roleNote: null
+        champ: null, eng: null, roleNote: null, eventSeen: [], playDone: false
       };
       if (fullAbroad(state.player)) { s.abroad = state.player.abroad.league; s.full = true; }   // 해외 구단 시즌: 해외 구단과 계약이 확정됐을 때만(제안만 받은 상태는 국내 시즌)
       state.season = s;
@@ -183,6 +207,8 @@
 
     function startGrade(state, rng) {
       var n = C.events.planEvents(rng, T, 'hs').length, queue = [], ctx = eventCtx(state, 'hs');
+      ctx.used = queue;
+      state.hs.eventSeen = []; state.hs.playDone = false;
       for (var i = 0; i < n; i++) {
         var ev = C.events.pickEvent(rng, kindTable('fixed'), ctx);
         if (ev && queue.indexOf(ev.id) < 0) queue.push(ev.id);
@@ -255,7 +281,15 @@
     function hsStep(state, rng) {
       var hs = state.hs;
       if (hs.pending) return { kind: 'event', pending: hs.pending };
-      if (hs.idx < hs.queue.length) { hs.pending = { id: hs.queue[hs.idx++], phase: 'hs' }; return { kind: 'event', pending: hs.pending }; }
+      while (hs.idx < hs.queue.length) {
+        var id = hs.queue[hs.idx++];
+        if (seen(hs).indexOf(id) < 0) { hs.pending = { id: id, phase: 'hs' }; return { kind: 'event', pending: hs.pending }; }
+      }
+      if (!hs.playDone) {
+        var ctx = eventCtx(state, 'hs'); ctx.used = seen(hs); ctx.kind = 'play';
+        var ev = C.events.pickEvent(rng, EV, ctx);
+        if (ev) { hs.queue.push(ev.id); hs.idx++; hs.pending = { id: ev.id, phase: 'hs' }; return { kind: 'event', pending: hs.pending }; }
+      }
       return finishGrade(state, rng);
     }
 
@@ -334,13 +368,25 @@
 
     // stage: 해외 가을야구 단계 키(DS 등). 이벤트 표는 국내 단계(WC·SPO·PO·KS)로 고른다.
     // 해외 구단 정규시즌은 정규시즌 이벤트에 해외 이벤트를 eventAbroadShare만큼 섞는다.
-    function setPending(state, rng, phase, stage) {
+    function setPending(state, rng, phase, stage, onlyPlay, practice) {
       var s = state.season, ph = phase;
-      if (s.full && phase === 'regular' && rng.chance(typeof T.abroad.eventAbroadShare === 'number' ? T.abroad.eventAbroadShare : 0.3)) ph = 'abroad';
-      var ev = C.events.pickEvent(rng, EV, eventCtx(state, ph));
-      if (!ev && ph !== phase) { ph = phase; ev = C.events.pickEvent(rng, EV, eventCtx(state, ph)); }
+      if (!onlyPlay && s.full && phase === 'regular') {
+        var abroadRoll = rng.chance(typeof T.abroad.eventAbroadShare === 'number' ? T.abroad.eventAbroadShare : 0.3);
+        if (s.evIdx === 1 || abroadRoll) ph = 'abroad';   // 첫 일반 이벤트는 해외 맥락 1회 보장, 나머지는 기존 혼합
+      }
+      var pick = function (usePhase) {
+        var ctx = eventCtx(state, usePhase); ctx.used = seen(s);
+        if (onlyPlay) ctx.kind = 'play';
+        if (!practice && C.events.unavailable(state.status)) ctx.noPlay = true;
+        if (practice) ctx.status = Object.assign({}, ctx.status, { injury: null, suspend: 0 });
+        return C.events.pickEvent(rng, EV, ctx);
+      };
+      var ev = pick(ph);
+      if (!ev && ph !== phase) { ph = phase; ev = pick(ph); }
+      if (!ev && onlyPlay && phase === 'abroad') ev = pick('regular');
       if (!ev) return false;
       s.pending = { id: ev.id, phase: ph };
+      if (practice) s.pending.practice = true;
       if (stage && stage !== ph) s.pending.stage = stage;
       return true;
     }
@@ -369,18 +415,23 @@
     // ---- 해외 리그 시즌: 경기 대신 이벤트 몇 개 + 오버롤로 만든 간이 기록 ----
     function newAbroadSeason(state, rng) {
       var ctx = eventCtx(state, 'abroad'), n = C.events.planEvents(rng, T, 'abroad').length, queue = [];
+      ctx.used = queue;
       for (var i = 0; i < n; i++) {
         var ev = C.events.pickEvent(rng, kindTable('fixed'), ctx);
         if (ev && queue.indexOf(ev.id) < 0) queue.push(ev.id);
       }
-      var s = { no: state.seasonNo, seed: rng.int(1, 2147483646), abroad: state.player.abroad.league, phase: 'abroad', queue: queue, idx: 0, pending: null, starts: 0, champ: null, eng: null, roleNote: null, day: 0, results: [] };
+      var s = { no: state.seasonNo, seed: rng.int(1, 2147483646), abroad: state.player.abroad.league, phase: 'abroad', queue: queue, idx: 0, pending: null, starts: 0, champ: null, eng: null, roleNote: null, day: 0, results: [], eventSeen: [], playDone: false };
       state.season = s;
       return s;
     }
-    function abroadStep(state) {
+    function abroadStep(state, rng) {
       var s = state.season;
       if (s.pending) return { kind: 'event', pending: s.pending };
-      if (s.idx < s.queue.length) { s.pending = { id: s.queue[s.idx++], phase: 'abroad' }; return { kind: 'event', pending: s.pending }; }
+      while (s.idx < s.queue.length) {
+        var id = s.queue[s.idx++];
+        if (seen(s).indexOf(id) < 0) { s.pending = { id: id, phase: 'abroad' }; return { kind: 'event', pending: s.pending }; }
+      }
+      if (!s.playDone && setPending(state, rng, 'abroad', null, true, true)) return { kind: 'event', pending: s.pending };
       s.phase = 'end';
       return { kind: 'progress' };
     }
@@ -435,14 +486,26 @@
 
     function proStep(state, rng, limit) {
       var s = state.season, out = { kind: 'progress' };
+      if (s.pending) return { kind: 'event', pending: s.pending };
+      if (!s.playDone && s.phase === 'end' && setPending(state, rng, s.abroad && !s.full ? 'abroad' : 'regular', null, true, true)) return { kind: 'event', pending: s.pending };
       if (s.abroad && !s.full) {   // 구단 자료 없는 해외 시즌(가명판): 이벤트 몇 개 + 간이 기록
-        if (s.phase !== 'end') return abroadStep(state);
+        if (s.phase !== 'end') return abroadStep(state, rng);
         return { kind: 'seasonEnd' };
       }
-      if (s.pending) return { kind: 'event', pending: s.pending };
       if (s.phase === 'regular') {
         var days = schedule(state), total = days.length;
         for (var n = 0; n < limit && s.day < total; n++) {
+          var guarantee = typeof T.events.guaranteedAt === 'number' ? T.events.guaranteedAt : 0.33;
+          if (!s.playDone && s.day >= Math.floor(total * guarantee) && !C.events.unavailable(state.status) && setPending(state, rng, 'regular', null, true)) return { kind: 'event', pending: s.pending };
+          var oldCatcher = state.player.role !== 'P' && state.player.position === 'C' &&
+            state.player.age >= (((T.events || {}).positionEvolution || {}).catcherAge || 30);
+          if (oldCatcher && s.day >= Math.floor(total / 2) && seen(s).indexOf('position_change') < 0) {
+            var moveEvent = eventById('position_change');
+            if (moveEvent && C.events.eligible(moveEvent, eventCtx(state, 'regular'))) {
+              s.pending = { id: moveEvent.id, phase: 'regular' };
+              return { kind: 'event', pending: s.pending };
+            }
+          }
           if (s.evIdx < s.evPos.length && s.evPos[s.evIdx] * total <= s.day) {
             s.evIdx++;
             if (setPending(state, rng, 'regular')) return { kind: 'event', pending: s.pending };
@@ -453,7 +516,10 @@
           });
           s.day++;
         }
-        if (s.day >= total) startPostseason(state, rng);
+        if (s.day >= total) {
+          if (!s.playDone && (setPending(state, rng, 'regular', null, true) || setPending(state, rng, 'regular', null, true, true))) return { kind: 'event', pending: s.pending };
+          startPostseason(state, rng);
+        }
         return out;
       }
       if (s.phase === 'post') {
@@ -507,6 +573,17 @@
     }
     function eventOf(state, id) {
       var ev = eventById(id), v = ev && ev.starterView;
+      var box = pendingBox(state), pending = box && box.pending;
+      if (ev && pending && pending.id === id && pending.practice) {
+        return Object.assign({}, ev, { title: '가상 훈련 · ' + ev.title, text: '경기 출전이 아닌 가상 상황 훈련입니다. 결과는 시즌 기록이나 상태에 반영되지 않습니다.', starterView: null, practice: true });
+      }
+      if (ev && id === 'position_change') {
+        var player = state.player, pos = player.position;
+        if (pos === 'C' && player.age >= (((T.events || {}).positionEvolution || {}).catcherAge || 30))
+          return Object.assign({}, ev, { title: '포수에서 1루로', text: '포수 수비 부담을 줄이고 더 오래 뛰도록 주 포지션을 1루로 옮기자는 제안입니다. 포수 적성은 남습니다.' });
+        if (pos === '3B')
+          return Object.assign({}, ev, { title: '3루 수비 부담을 덜 기회', text: '지속적인 3루 수비 부담을 줄이기 위해 외야를 새 주 포지션으로 맡자는 제안입니다. 3루 적성은 남습니다.' });
+      }
       if (!v || !isStarter(state)) return ev;
       return Object.assign({}, ev, { title: v.title || ev.title, text: v.text || ev.text, moment: Object.assign({}, ev.moment, v.moment || {}), starterView: null, asStarter: true });
     }
@@ -529,7 +606,8 @@
     //  line(선택): 직접 플레이 화면이 넘긴 그 상황의 기록 { bat?, pit? }. 자동 결과면 엔진이 만든 기록을 쓴다.
     function resolvePending(state, given, line) {
       var box = pendingBox(state), p = box && box.pending, ev = p && eventOf(state, p.id);
-      if (!ev) { if (box) box.pending = null; return Promise.resolve(null); }
+      if (!ev || seen(box).indexOf(ev.id) >= 0) { if (box) box.pending = null; return Promise.resolve(null); }
+      if (resolving.has(box)) return resolving.get(box);
       var rng = rngOf(state), auto = null;
       var direct = !!(given && (has(ev.outcomes, given) || given === 'none' || given === 'sub'));
       var mctx = momentCtx(state, rng, ev, p.phase);
@@ -537,9 +615,12 @@
       var go = ev.kind === 'play'
         ? (direct ? Promise.resolve(given) : A.playMoment(mctx))
         : Promise.resolve(ev.kind === 'choice' && typeof given === 'string' ? given : null);
-      return go.then(function (outcome) {
-        if (ev.kind === 'play') recordMoment(state, direct ? line : auto);
-        var r = C.events.resolveEvent(rng, ev, state.status, T, outcome, eventCtx(state, p.phase));
+      var task = go.then(function (outcome) {
+        if (box.pending !== p || seen(box).indexOf(ev.id) >= 0) return null;
+        if (ev.kind === 'play' && !p.practice) recordMoment(state, direct ? line : auto);
+        var r = p.practice
+          ? { status: state.status, log: {}, effects: {}, outcome: outcome }
+          : C.events.resolveEvent(rng, ev, state.status, T, outcome, eventCtx(state, p.phase));
         state.status = r.status;
         var dom = (state.records || []).filter(function (x) { return !x.league; }).length;
         var pr = C.events.applyPlayer(rng, state.player, r.effects, T, { seasonNo: state.seasonNo, teamIds: teamIds, domSeasons: dom });
@@ -548,10 +629,15 @@
         Object.keys(pr.log).forEach(function (k) { r.log[k] = pr.log[k]; });
         if (pr.log.trade) joined(state, pr.log.trade);
         if (state.stage === 'hs' && ev.kind === 'play') state.hs.boost = (state.hs.boost || 0) + (ev.hsBoost && has(ev.hsBoost, r.outcome) ? ev.hsBoost[r.outcome] : 0);
+        seen(box).push(ev.id);
+        if (ev.kind === 'play') box.playDone = true;
         box.pending = null;
         keep(state, rng);
         return { event: ev, outcome: r.outcome, log: r.log, text: r.text, choice: r.choice || null };
       });
+      resolving.set(box, task);
+      task.then(function () { resolving.delete(box); }, function () { resolving.delete(box); });
+      return task;
     }
 
     // v10 이벤트 상황(직접 플레이·자동 결과)에서 낸 기록을 그 시즌 기록(정규시즌 소속 팀 칸 / 가을야구)에 더한다.
@@ -579,7 +665,7 @@
     // 시즌 결산: 기록실 한 줄 → 성장 → 잘 성장했으면 고유 기술 랜덤 획득 → 다음 시즌
     function finishSeason(state) {
       var s = state.season;
-      if (state.stage !== 'pro' || s.phase !== 'end') throw new Error('season not finished');
+      if (state.stage !== 'pro' || s.phase !== 'end' || s.pending) throw new Error('season not finished');
       var rng = rngOf(state), pl = state.player, abroad = s.abroad || null, synth = !!abroad && !s.full;
       var line = synth ? abroadLine(rng, state) : (A.seasonLine(pl.role) || {});
       var table = synth ? [] : rankTable(state), at = table.map(function (r) { return r.team; }).indexOf(myTeam(state));
@@ -594,11 +680,13 @@
       if (typeof pl.salary === 'number') { row.salary = pl.salary; row.contract = pl.contract ? pl.contract.kind : 'yearly'; }
       state.records = C.records.appendSeason(state.records, row, T);
       var drop = abroad ? abroadDrop(abroad, o) : 0;   // v10 해외 리그 하락 배율(오버롤이 아주 높으면 0)
-      var grown = C.growth.seasonEnd(rng, pl, T, perfOf(pl.role, line), { extra: drop });
+      var grown = C.growth.seasonEnd(rng, pl, T, perfOf(pl.role, line), { extra: drop, ageRelief: P ? P.ageRelief(state) : 0 });
       var after = grown.player;
       var ovrAfter = C.create.overall(after, T);
       if (TR) after.ovrPeak = Math.max(typeof after.ovrPeak === 'number' ? after.ovrPeak : 0, ovrAfter);
-      var g = C.skills.grantRandom(rng, catalog, after, T, { ovr: ovrAfter, award: champ, traitsOn: !!TR, peak: after.ovrPeak, everChamp: state.records.some(function (r) { return r.champ === true; }) });
+      var uniqueCtx = { ovr: ovrAfter, award: champ, traitsOn: !!TR, peak: after.ovrPeak, everChamp: state.records.some(function (r) { return r.champ === true; }) };
+      var g = TR && P ? {player:after,granted:null} : C.skills.grantRandom(rng, catalog, after, T, uniqueCtx);
+      if(TR && P) state.skillChoice=P.offer(Object.assign({},state,{player:after}),catalog,C.skills,T,uniqueCtx,rng.fork('unique:'+s.no));
       state.player = g.player;
       state.player.name = pl.name;
       state.notice = g.granted ? { skill: g.granted, season: s.no } : null;
@@ -928,6 +1016,7 @@
       if (role !== 'B') {
         player.prefRole = roles.indexOf(p.prefRole) >= 0 ? p.prefRole : 'SP';
         player.prole = roles.indexOf(p.prole) >= 0 ? p.prole : player.prefRole;
+        if (role === 'P' && (p.roleMode === 'auto' || p.roleMode === 'manual')) player.roleMode = p.roleMode;
         if (role === 'TW' && player.prole !== 'SP' && player.prole !== 'OP') player.prole = 'SP';
         var seen = Object.create(null);
         player.pitches = (Array.isArray(p.pitches) ? p.pitches : []).filter(function (x) {
@@ -955,7 +1044,7 @@
       var smax = player.abroad && full(player.abroad.league) ? SMAX : T.salary.max;
       if (pro && typeof p.salary === 'number') player.salary = int(p.salary, T.salary.min, smax, T.salary.min);
       if (pro && p.contract && typeof p.contract === 'object' && C.salary.KINDS.indexOf(p.contract.kind) >= 0) {
-        var cy = int(p.contract.years, 1, 6, 1), cs = int(p.contract.start, 1, 999, 1);
+        var cy = int(p.contract.years, 1, p.contract.kind === 'abroad' ? AMAX_YEARS : 6, 1), cs = int(p.contract.start, 1, 999, 1);
         player.contract = { kind: p.contract.kind, years: cy, start: cs, end: cs + cy - 1, salary: int(p.contract.salary, T.salary.min, smax, player.salary || T.salary.min) };
         if (p.contract.kind === 'abroad' && p.contract.optOut === true) player.contract.optOut = true;
       }
@@ -1014,6 +1103,9 @@
       o.idx = int(h.idx, 0, o.queue.length, 0);
       o.boost = int(h.boost, -10, 10, 0);
       if (h.pending && typeof h.pending.id === 'string' && o.queue.indexOf(h.pending.id) >= 0 && stage === 'hs') o.pending = { id: h.pending.id, phase: 'hs' };
+      if (Array.isArray(h.eventSeen)) o.eventSeen = cleanEventSeen(h.eventSeen);
+      eventMemory(o, o.queue.slice(0, o.idx - (o.pending ? 1 : 0)));
+      if (o.pending && seen(o).indexOf(o.pending.id) >= 0) o.pending = null;
       o.lines = (Array.isArray(h.lines) ? h.lines : []).slice(0, T.hs.grades).map(function (l) {
         var x = { grade: int(l && l.grade, 1, T.hs.grades, 1), age: int(l && l.age, 14, 30, 16), ovr: int(l && l.ovr, 0, 99, 0), perf: fnum(l && l.perf, 0, 1, 0.3) };
         if (l && l.bat) x.bat = { g: int(l.bat.g, 0, 200, 0), pa: int(l.bat.pa, 0, 2000, 0), ab: int(l.bat.ab, 0, 2000, 0), h: int(l.bat.h, 0, 2000, 0), hr: int(l.bat.hr, 0, 500, 0), bb: int(l.bat.bb, 0, 2000, 0), so: int(l.bat.so, 0, 2000, 0), avg: fnum(l.bat.avg, 0, 1, 0) };
@@ -1047,6 +1139,19 @@
         hs: restoreHs(v.hs, stage), draft: null, retired: retired,
         cid: typeof v.cid === 'string' && /^[a-z0-9-]{1,32}$/.test(v.cid) ? v.cid : 'old-' + (rs.s >>> 0).toString(36), saved: v.saved === true
       };
+      if (P) {
+        state.perks=P.clean(v.perks);
+        state.skillChoice=P.cleanChoice(v.skillChoice,catalog);
+        var lost=(Array.isArray(v.player && v.player.skills)?v.player.skills:[]).filter(function(id){
+          return typeof id==='string'&&/^sk[0-9]{2,6}$/.test(id)&&!P.find(catalog,id);
+        })[0] || v.obsoleteSkill;
+        if(typeof lost==='string'&&/^sk[0-9]{2,6}$/.test(lost)&&!P.find(catalog,lost)) state.obsoleteSkill=lost;
+        if(stage==='pro'&&TR) {
+          var champ=records.some(function(r){return r.champ===true;});
+          var curOvr=C.create.overall(player,T);
+          state.skillChoice=P.offer(state,catalog,C.skills,T,{ovr:curOvr,peak:player.ovrPeak,everChamp:champ,traitsOn:true},rngOf(state).fork('unique:'+state.seasonNo));
+        }
+      }
       if (v.draft && typeof v.draft === 'object' && domIds.indexOf(v.draft.team) >= 0) {
         state.draft = { pick: int(v.draft.pick, 0, 500, 0), round: int(v.draft.round, 0, 60, 0), team: v.draft.team, undrafted: v.draft.undrafted === true, score: fnum(v.draft.score, -999, 999, 0) };
         state.draft.needNumber = retiredNumbers(state, state.draft.team).indexOf(player.number) >= 0;
@@ -1077,7 +1182,7 @@
           var pool = lg === 'kbo' ? domIds : idsOf(lg);
           if (pool.indexOf(x.team) < 0 || taken[x.team]) return null;
           taken[x.team] = 1;
-          var y = int(x.years, 1, 6, null), per = int(x.perYear, M.min, SMAX, null);
+          var y = int(x.years, 1, lg === 'kbo' ? 6 : AMAX_YEARS, null), per = int(x.perYear, M.min, SMAX, null);
           if (!y || !per) return null;
           return { id: x.id, lg: lg, team: x.team, years: y, perYear: per, total: per * y, optOut: lg !== 'kbo' && x.optOut === true, home: lg === 'kbo' && x.home === true };
         });
@@ -1121,7 +1226,14 @@
         if (!s || s.abroad !== state.player.abroad.league || int(s.seed, 1, 2147483646, null) == null) return fresh();
         var q = (Array.isArray(s.queue) ? s.queue : []).filter(function (id) { var e = typeof id === 'string' && eventById(id); return e && e.phases.indexOf('abroad') >= 0; }).slice(0, 6);
         var ab = { no: state.seasonNo, seed: s.seed, abroad: s.abroad, phase: s.phase === 'end' ? 'end' : 'abroad', queue: q, idx: int(s.idx, 0, q.length, 0), pending: null, starts: 0, champ: null, eng: null, roleNote: null, day: 0, results: [] };
-        if (s.pending && typeof s.pending.id === 'string' && q.indexOf(s.pending.id) >= 0) ab.pending = { id: s.pending.id, phase: 'abroad' };
+        if (s.pending && typeof s.pending.id === 'string') {
+          var ae = eventById(s.pending.id);
+          if (ae && s.pending.practice === true && ae.kind === 'play' && ae.phases.indexOf('regular') >= 0) ab.pending = { id: ae.id, phase: 'abroad', practice: true };
+          else if (q.indexOf(s.pending.id) >= 0) ab.pending = { id: s.pending.id, phase: 'abroad' };
+        }
+        if (Array.isArray(s.eventSeen)) ab.eventSeen = cleanEventSeen(s.eventSeen);
+        eventMemory(ab, q.slice(0, ab.idx - (ab.pending && !ab.pending.practice ? 1 : 0)));
+        if (ab.pending && seen(ab).indexOf(ab.pending.id) >= 0) ab.pending = null;
         state.season = ab;
         return ab;
       }
@@ -1144,7 +1256,10 @@
       var evPos = (Array.isArray(s.evPos) ? s.evPos : []).filter(function (x) { return typeof x === 'number' && x >= 0 && x < 1; }).slice(0, 20);
       var pPhase = s.pending && C.events.PHASES.indexOf(s.pending.phase) >= 0 && s.pending.phase !== 'hs' && (s.pending.phase !== 'abroad' || lgNow) ? s.pending.phase : null;
       var regLike = pPhase === 'regular' || pPhase === 'abroad';
-      var pend = pPhase && typeof s.pending.id === 'string' && eventById(s.pending.id) && regLike === (phase === 'regular') ? { id: s.pending.id, phase: pPhase } : null;
+      var pe = pPhase && typeof s.pending.id === 'string' && eventById(s.pending.id);
+      var practice = pe && pe.kind === 'play' && s.pending.practice === true && pPhase === 'regular';
+      var pend = pe && (regLike === (phase === 'regular') || (phase === 'end' && practice)) ? { id: pe.id, phase: pPhase } : null;
+      if (pend && practice) pend.practice = true;
       if (pend && !regLike && C.league.EXTRA_STAGES.indexOf(s.pending.stage) >= 0 && C.league.eventStage(s.pending.stage) === pPhase) pend.stage = s.pending.stage;
       var note = s.roleNote && typeof s.roleNote === 'object' && C.create.roleIds(T).indexOf(s.roleNote.pref) >= 0 && C.create.roleIds(T).indexOf(s.roleNote.got) >= 0 ? { pref: s.roleNote.pref, got: s.roleNote.got } : null;
       var out = {
@@ -1156,6 +1271,9 @@
         champ: ended && teamIds.indexOf(s.champ) >= 0 ? s.champ : null, eng: null, roleNote: note
       };
       if (lgNow) { out.abroad = lgNow; out.full = true; }
+      out.eventSeen = cleanEventSeen(s.eventSeen);
+      eventMemory(out);
+      if (out.pending && seen(out).indexOf(out.pending.id) >= 0) out.pending = null;
       state.season = out;
       if (phase === 'post') {
         // 정규시즌 순위로 대진을 다시 만들고 저장된 점수만 차례로 넣는다

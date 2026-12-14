@@ -79,7 +79,10 @@
   }
 
   function pickEvent(rng, table, ctx) {
-    var list = table.events.filter(function (ev) { return eligible(ev, ctx); });
+    var used = ctx.used || [];
+    var list = table.events.filter(function (ev) {
+      return used.indexOf(ev.id) < 0 && (!ctx.kind || ev.kind === ctx.kind) && (!ctx.noPlay || ev.kind !== 'play') && eligible(ev, ctx);
+    });
     if (!list.length) return null;
     return list[rng.weighted(list.map(function (ev) { return ev.weight || 1; }))];
   }
@@ -158,6 +161,31 @@
 
   // ---- 선수 효과 ----
   function activePitches(player) { return (player.pitches || []).filter(function (x) { return !x.off; }); }
+  function evolvePosition(rng, p, tuning, change) {
+    var P = (tuning.events || {}).positionEvolution || {};
+    var pos = p.position, have = (p.positions || [pos]).slice();
+    if (have.indexOf(pos) < 0) have.unshift(pos);
+    var prefs = {
+      C: ['1B', '3B', 'LF'], '1B': ['3B', 'LF', 'RF', '2B'], '2B': ['SS', '3B', '1B'],
+      '3B': ['LF', 'RF', 'CF'], SS: ['2B', '3B', '1B'],
+      RF: ['CF', 'LF'], CF: ['LF', 'RF'], LF: ['CF', 'RF'],
+      DH: ['1B', 'LF', 'RF']
+    };
+    var pool = (prefs[pos] || []).filter(function (x) { return x !== pos && M('create').positionIds(tuning).indexOf(x) >= 0; });
+    var speed = p.stats && p.stats.speed;
+    if (pos === 'RF' && typeof speed === 'number' && speed < (P.centerSpeed || 52)) pool.reverse();
+    var fresh = pool.filter(function (x) { return have.indexOf(x) < 0; });
+    var to = null;
+    if (change && pos === 'C' && p.age >= (P.catcherAge || 30)) to = '1B';
+    else if (change && pos === '3B') to = fresh[0] || pool[0]; // 이동하는 3루수에게 우선 새 외야 주포지션
+    else if (fresh.length) to = fresh[0];
+    else if (change && pool.length) to = pool[rng.int(0, pool.length - 1)];
+    if (!to) return { player: p, to: null };
+    if (have.indexOf(to) < 0) have.push(to);
+    var out = Object.assign({}, p, { positions: have });
+    if (change) out.position = to;
+    return { player: out, to: to };
+  }
   // effects의 선수 효과 적용 → { player(새 객체), log }. ctx: { seasonNo }
   function applyPlayer(rng, player, effects, tuning, ctx) {
     var C = M('create'), G = M('growth');
@@ -175,24 +203,18 @@
     if (effects.life === 'marry' && !(p.life && p.life.married)) { p.life = Object.assign({ married: false, children: 0 }, p.life, { married: true }); log.life = 'marry'; }
     if (effects.life === 'child') { var L = Object.assign({ married: false, children: 0 }, p.life); L.children = Math.min(5, (L.children || 0) + 1); p.life = L; log.life = 'child'; }
     if (p.role !== 'P' && (effects.posAdd || effects.posChange)) {
-      var all = C.positionIds(tuning).filter(function (x) { return x !== 'DH'; });
-      var have = (p.positions || [p.position]).slice();
-      var fresh = all.filter(function (x) { return have.indexOf(x) < 0; });
-      if (effects.posAdd && fresh.length) { var add = fresh[rng.int(0, fresh.length - 1)]; have.push(add); log.posAdd = add; }
-      if (effects.posChange) {
-        var cand = all.filter(function (x) { return x !== p.position; });
-        if (cand.length) {
-          var to = cand[rng.int(0, cand.length - 1)];
-          if (have.indexOf(to) < 0) have.push(to);
-          p.position = to; log.posChange = to;
-        }
-      }
-      p.positions = have;
+      var beforeGroups = C.positionGroups(p);
+      if (effects.posAdd) { var added = evolvePosition(rng, p, tuning, false); p = added.player; if (added.to) log.posAdd = added.to; }
+      if (effects.posChange) { var moved = evolvePosition(rng, p, tuning, true); p = moved.player; if (moved.to) log.posChange = moved.to; }
+      var groups = C.positionGroups(p).filter(function (x) { return beforeGroups.indexOf(x) < 0; });
+      if (groups.length) log.positionGroups = groups;
     }
     if (effects.proleChange && p.role !== 'B') {
       var roles = C.roleIds(tuning).filter(function (x) { return x !== p.prole && (p.role !== 'TW' || x === 'SP' || x === 'OP'); });
-      var want = typeof effects.proleChange === 'string' && roles.indexOf(effects.proleChange) >= 0 ? effects.proleChange : roles.length ? roles[rng.int(0, roles.length - 1)] : null;
-      if (want) { p.prole = want; p.prefRole = want; log.proleChange = want; }
+      var want = typeof effects.proleChange === 'string'
+        ? (roles.indexOf(effects.proleChange) >= 0 ? effects.proleChange : null)
+        : C.rollPitchRole(rng, tuning, roles);
+      if (want) { p.prole = want; p.prefRole = want; if (p.roleMode !== 'auto') p.roleMode = 'manual'; log.proleChange = want; }
     }
     if (effects.pitchAdd && p.role !== 'B') {
       var P = tuning.pitches, list = (p.pitches || []).map(function (x) { return Object.assign({}, x); });
@@ -285,7 +307,7 @@
 
   return {
     STATUS_KEYS: STATUS_KEYS, PHASES: PHASES, PLAYER_KEYS: PLAYER_KEYS, LEAGUES: LEAGUES,
-    applyPlayer: applyPlayer, activePitches: activePitches, choiceOf: choiceOf,
+    applyPlayer: applyPlayer, activePitches: activePitches, evolvePosition: evolvePosition, choiceOf: choiceOf,
     initialStatus: initialStatus, planEvents: planEvents, eligible: eligible, pickEvent: pickEvent,
     applyEffects: applyEffects, resolveEvent: resolveEvent, tickGame: tickGame, unavailable: unavailable,
     validateTable: validateTable

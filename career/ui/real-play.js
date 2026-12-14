@@ -257,7 +257,7 @@
       tearing = true;
       try {
         if (c.bar && c.bar.parentNode) c.bar.parentNode.removeChild(c.bar);
-        var g = H.getG(); if (g) { g.over = true; g.halt = true; }
+        var g = H.getG(); if (g) { delete g.careerBackdrop; g.over = true; g.halt = true; }
         H.clearLive();
         H.looks(c.look, false);
         H.setMode(c.prevMode);
@@ -336,6 +336,8 @@
       try { H.closeModal(); ok = H.startGame(draft); } catch (e) { ok = false; }
       var g = H.getG();
       if (!ok || !g) { H.looks(look, false); H.setMode(c.prevMode); return false; }
+
+      if (o.extra && typeof o.extra.backdrop === 'function') g.careerBackdrop=o.extra.backdrop(state,parkId);
 
       // 상황 맞추기: 내 팀=홈(A팀). 타자는 말 공격, 투수는 초 수비. 점수판은 접전 안에서 매번 다르게 만든다.
       var sb = board(rand, { side: side, m: m, lead: c.lead, untilLead: untilLeadOf(c.type, c.loaded), pre: c.pre || null });

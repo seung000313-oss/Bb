@@ -115,7 +115,8 @@
       var s = Object.assign(Object.create(null), player && player.stats);
       ((player && player.skills) || []).forEach(function (id) {
         var sk = skillById[id], mods = sk && sk.effect && sk.effect.mods;
-        if (!mods) return;
+        var P=core.perks;
+        if (!mods || (P && sk.unique && !P.active(sk,player))) return;
         Object.keys(mods).forEach(function (k) { if (has(s, k)) s[k] = s[k] + mods[k]; });
       });
       if (traitMods) ((player && player.traits) || []).forEach(function (n) {

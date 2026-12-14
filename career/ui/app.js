@@ -46,6 +46,7 @@
       var L = []; try { L = FORMS ? FORMS() : []; } catch (e) { L = []; }
       return (Array.isArray(L) ? L : []).filter(function (x) { return x && x.type === type && C.create.cleanFormRef(x); }).slice(0, 60);
     }
+    var deleteSelection = null;
     var back = 'home', state = null, view = 'start', make = null, pick = { B: null, P: null }, last = null, busy = false, numberInput = '', live = null;
 
     function el(tag, text, cls) {
@@ -561,7 +562,7 @@
     }
     function uniqueSkill(p) {
       var cat = A.skillCatalog();
-      return (p.skills || []).filter(function (id) { return cat.some(function (c) { return c.id === id && c.unique; }); })[0] || null;
+      return (p.skills || []).filter(function (id) { return C.perks ? C.perks.active(C.perks.find(cat,id),p) : cat.some(function (c) { return c.id === id && c.unique; }); })[0] || null;
     }
     function traitSlots(parent, p) {
       var info = F.traitInfo ? F.traitInfo(state) : null;
@@ -584,8 +585,8 @@
       });
       add(row, el('i', null, 'trait-gap'));
       var uq = uniqueSkill(p);
-      if (uq) slot(hexSvg(34, 'unique', '★'), '고유 기술', A.skillLabel(uq, p.name) + ': ' + A.skillTooltip(uq), 'trait-unique');
-      else slot(hexSvg(34, 'uq-empty', '★'), '고유 기술', '특성 3칸을 모두 얻은 뒤 시즌 결산에서 종합 90 이상이거나 우승하면 고유 기술이 생겨요.', 'trait-unique');
+      if (uq) slot(hexSvg(34, 'unique', '★'), '고유 기술', A.skillLabel(uq, p.name) + ': ' + (C.perks ? C.perks.modsText(C.perks.find(A.skillCatalog(),uq),p) : A.skillTooltip(uq)), 'trait-unique');
+      else slot(hexSvg(34, 'uq-empty', '★'), '고유 기술', '시즌 결산에서 최고 종합 90 이상, 또는 최고 종합 85 이상과 우승을 모두 달성하면 고유 기술 후보가 열려요.', 'trait-unique');
       add(parent, tip);
       return info;
     }
@@ -631,9 +632,11 @@
       if (p.skills && p.skills.length) {
         var sk = add(rootEl, el('div', null, 'skills'));
         p.skills.forEach(function (id) {
+          var ability=C.perks&&C.perks.find(A.skillCatalog(),id);
+          var detail = ability ? (C.perks.active(ability,p) ? C.perks.modsText(ability,p) : '현재 적용 조건을 충족하지 않아요.') : A.skillTooltip(id);
           var chip = add(sk, el('span', A.skillLabel(id, p.name), 'chip'));
-          chip.setAttribute('title', A.skillTooltip(id));
-          add(sk, el('p', A.skillTooltip(id), 'muted small'));
+          chip.setAttribute('title', detail);
+          add(sk, el('p', detail, 'muted small'));
         });
       }
     }
@@ -645,11 +648,120 @@
         add(li, el('b', fmt(state.status[k])));
       });
     }
+    // Career perks: explicit confirmation, one transaction per catalog item and career.
+    var perkAsk=null, perkMessage='';
+    function savePerkUpdate(before) {
+      try {
+        if (!store) throw new Error('no storage');
+        store.setItem(key,F.save(state)); return true;
+      } catch(e) { state=before; perkMessage='저장할 수 없어서 변경을 취소했어요.'; return false; }
+    }
+    function perkParks() {
+      var rows=typeof o.perkParks==='function' ? o.perkParks() : [];
+      return Array.isArray(rows)?rows.filter(function(p){return p&&typeof p.id==='string'&&typeof p.name==='string';}):[];
+    }
+    function perkParkLabel(id,rows) {
+      var n=rows.filter(function(p){return p.id===id;})[0];
+      return n ? n.name+' ('+n.id+')' : id||'미지정';
+    }
+    var perkPreview=null;
+    function placementPreview(parent, park, ids) {
+      var f=add(parent,el('figure',null,'card')), svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+      add(f,svg);svg.setAttribute('viewBox','0 0 320 170');svg.setAttribute('width','100%');
+      svg.setAttribute('role','img');svg.setAttribute('aria-label',park+' 자산 배치 개념도');
+      function shape(tag, attrs) {
+        var v=add(svg,doc.createElementNS('http://www.w3.org/2000/svg',tag));
+        Object.keys(attrs).forEach(function(k){v.setAttribute(k,attrs[k]);});return v;
+      }
+      shape('rect',{x:0,y:0,width:320,height:170,fill:'#132c38',rx:8});
+      if(park==='oracle')shape('path',{d:'M180 0 H320 V100 L238 55 180 40 Z',fill:'#35657f'});
+      shape('path',{d:'M160 146 L59 71 Q160 7 261 71 Z',fill:'#397c60',stroke:'#ffe09b','stroke-width':3});
+      shape('path',{d:'M160 146 134 128 160 109 186 128 Z',fill:'#bb8e64'});
+      if(ids.indexOf('house')!==-1){shape('rect',{x:78,y:45,width:24,height:13,fill:'#d0a87b'});shape('path',{d:'M74 46 L90 36 106 46 Z',fill:'#d4817d'});}
+      if(ids.indexOf('tower')!==-1){var x=park==='oracle'?143:202;shape('rect',{x:x,y:9,width:12,height:26,fill:'#a8d9e5'});shape('path',{d:'M'+(x+3)+' 12 v18 m5 -18 v18',stroke:'#668399'});}
+      if(ids.indexOf('yacht')!==-1){shape('path',{d:'M245 40 H272 L267 46 H250 Z M257 17 V38 H269 Z',fill:'#fff3d9'});shape('path',{d:'M244 49 H271',stroke:'#d8f4fd'});}
+      add(f,el('figcaption','배치 미리보기 · 구장 선택이나 경기 진행을 바꾸지 않아요.','muted small'));
+    }
+    function perksView() {
+      var P=C.perks;
+      var w=P.wallet(state), parks=perkParks(), parkIds=parks.map(function(p){return p.id;});
+      add(rootEl,el('h1','내 자산'));
+      add(rootEl,el('p','게임에서 정산된 시즌 연봉만 사용해요. 실제 결제는 없어요.','muted'));
+      add(rootEl,el('p','사용 가능 '+won(w.balance)+' · 누적 연봉 '+won(w.earned)+' · 사용 '+won(w.spent),'chip'));
+      if(perkMessage) { var msg=add(rootEl,el('p',perkMessage,'notice')); msg.setAttribute('role','status'); }
+      P.items.forEach(function(i){
+        var card=add(rootEl,el('article',null,'card'));
+        var have=w.owned.indexOf(i.id)!==-1, askHere=perkAsk===i.id;
+        add(card,el('h3',i.label+' · '+won(i.cost)));
+        add(card,el('p',i.text,'muted small'));
+        var property=P.isProperty(i.id), loc=P.location(state.perks,i.id), legacy=have&&property&&!loc;
+        if(have) add(card,el('p','보유 중'+((property||i.id==='yacht')?' · '+perkParkLabel(loc,parks):''),'chip'));
+        if(loc){
+          button(card,perkPreview===i.id?'배치 미리보기 닫기':'배치 미리보기','perk-preview-'+i.id,function(){perkPreview=perkPreview===i.id?null:i.id;render();},'btn ghost');
+          if(perkPreview===i.id)placementPreview(card,loc,P.backdrop(Object.assign({},state,{stage:'pro'}),loc));
+        }
+        if(i.id==='yacht'&&!have) add(card,el('p','전시 위치: 오라클 파크 (oracle)','muted small'));
+        if(have&&!legacy || state.stage!=='pro'&&!legacy) return;
+        if(legacy&&!askHere) add(card,el('p','예전 저장에 구장 정보가 없어요. 추가 비용 없이 한 번 설정할 수 있어요.','muted small'));
+        if(askHere) {
+          var sel=null;
+          if(property){
+            var label=add(card,el('label',null,'field'));
+            add(label,el('span','전시할 구장 (구장 ID)','small'));
+            sel=add(label,el('select'));
+            sel.setAttribute('data-act','perk-park-'+i.id);
+            var empty=add(sel,el('option','구장을 선택하세요'));empty.setAttribute('value','');
+            parks.forEach(function(p){var op=add(sel,el('option',perkParkLabel(p.id,parks)));op.setAttribute('value',p.id);});
+          }
+          var msg=add(card,el('p',legacy?'추가 비용 없이 구장을 지정해요.':won(i.cost)+'을(를) 게임 연봉에서 사용할까요?','small'));
+          var confirm=button(card,legacy?'무료 지정 확정':'구매 확정','perk-confirm-'+i.id,function(){
+            var before=Object.assign({},state), at=sel?sel.value:null;
+            perkAsk=null;perkMessage='';
+            var ok=legacy?P.assign(state,i.id,at,parkIds):P.purchase(state,i.id,at,parkIds);
+            perkMessage=ok&&savePerkUpdate(before)?i.label+(legacy?' 위치 지정 완료':' 구매 완료')+(at?' · '+perkParkLabel(at,parks):''):(perkMessage||'구장, 잔액 또는 보유 상태를 다시 확인해 주세요.');
+            render();
+          },'btn primary');
+          if(sel){
+            confirm.disabled=true;
+            sel.addEventListener('change',function(){
+              confirm.disabled=parkIds.indexOf(sel.value)===-1;
+              msg.textContent=(legacy?'무료 지정: ':'게임 연봉 '+won(i.cost)+' 사용 · ')+perkParkLabel(sel.value,parks)+' · 확정 후 변경할 수 없어요.';
+            });
+          }
+          button(card,'취소','perk-cancel',function(){perkAsk=null;render();},'btn ghost');
+        } else {
+          var b=button(card,legacy?'구장 지정':w.balance<i.cost?'연봉 부족':'구매하기','perk-buy-'+i.id,function(){perkAsk=i.id;perkMessage='';render();});
+          b.disabled=(!legacy&&w.balance<i.cost)||!store||(property&&!parks.length);
+        }
+      });
+      button(rootEl,'돌아가기','perks-back',function(){perkAsk=null;perkPreview=null;perkMessage='';go(state.stage==='retired'?'career':'home');});
+    }
+    function uniquePick() {
+      if(!C.perks||!state.skillChoice) return;
+      var P=C.perks, cat=A.skillCatalog(), c=P.cleanChoice(state.skillChoice,cat);
+      if(!c) return;
+      var card=add(rootEl,el('article',null,'card notice'));
+      add(card,el('h3',c.replace?'고유 기술 다시 선택':'고유 기술 선택'));
+      add(card,el('p',c.replace?'기존 기술의 적용 조건을 더 이상 충족하지 않아요.':'후보 중 하나를 골라 선수의 고유 기술로 장착하세요.','muted small'));
+      c.ids.forEach(function(id,i){
+        var skill=P.find(cat,id);
+        if(!P.active(skill,state.player)) return;
+        var b=button(card,'★ '+(i+1)+'번 · '+P.modsText(skill,state.player),'pick-unique-'+id,function(){
+          var before=Object.assign({},state,{player:Object.assign({},state.player)});
+          perkMessage='';
+          if(P.choose(state,id,cat)) savePerkUpdate(before);
+          render();
+        });
+      });
+      if(perkMessage) add(card,el('p',perkMessage,'warn'));
+    }
+
     function viewHome() {
       if (state.stage === 'draft') { go('draft'); return; }
       var p = state.player;
       profile(p);
       traitPick();
+      uniquePick();
       statusList();
       if (state.stage === 'hs') {
         var hs = state.hs;
@@ -660,6 +772,7 @@
         return;
       }
       if (state.stage === 'retired') { go('career'); return; }
+      if (C.perks) button(rootEl,'내 자산 · '+won(C.perks.wallet(state).balance),'perks-open',function(){go('perks');});
       var s = state.season;
       var synth = !!(s.abroad && !s.full);   // 구단 자료 없는 해외(가명판): 간이 일정
       if (synth && retireRow()) return;
@@ -725,6 +838,7 @@
       add(box, el('h2', L.name + (L.number != null ? ' #' + L.number : '')));
       add(box, el('p', ROLE[L.role] + ' · ' + (L.teams.map(teamName).join(' → ') || '-') + (L.leagues.length ? ' · ' + L.leagues.map(leagueLabel).join('·') : '') + ' · ' + L.seasons + '시즌', 'muted small'));
       add(box, el('p', '통산 WAR ' + cell('war', L.war) + ' · 최고 종합 ' + L.peakOvr, 'small'));
+      if(L.perks && C.perks && L.perks.owned.length) add(card,el('p','보유 자산: '+C.perks.items.filter(function(i){return L.perks.owned.indexOf(i.id)!==-1;}).map(function(i){var id=C.perks.location(L.perks,i.id);return i.label+(id?' ('+perkParkLabel(id,perkParks())+')':C.perks.isProperty(i.id)?' (미지정)':'');}).join(' · '),'muted'));
       if (L.champs) trophies(card, L.champList, L.champs);
       var bd = add(card, el('p', null, 'badges'));
       if (L.hof) add(bd, el('span', '명예의 전당', 'chip gold'));
@@ -736,6 +850,7 @@
     function viewCareer() {
       var L = F.legacy(state);
       add(rootEl, el('h1', '은퇴 · 커리어 결산'));
+      if(C.perks) button(rootEl,'내 자산 (보유 내역)','perks-open',function(){go('perks');});
       legendCard(rootEl, L);
       if (L.milestones.length) add(rootEl, el('p', '대기록: ' + L.milestones.map(function (m) { return MS_LABEL[m] || m; }).join(', '), 'small'));
       if (L.hof) add(rootEl, el('p', '명예의 전당 헌액!', 'champ-banner'));
@@ -755,11 +870,12 @@
       }
       // 시즌별 기록을 남기기 전에 저장한 커리어: 이 화면에 들어오면 기록을 채운다
       if (state.saved && L.cid && !hasLegendRows(L) && loadLegends().some(function (x) { return x.cid === L.cid; })) saveLegendRows(L.cid, L.role, state.records);
-      var sv = button(row, state.saved ? '저장됨' : '커리어 저장', 'save-career', saveCareer, state.saved ? 'btn' : 'btn primary');
-      if (state.saved) sv.disabled = true;
+      var removed=!!(L.cid&&store&&typeof store.isLegendDeleted==='function'&&store.isLegendDeleted(L.cid));
+      var sv = button(row, removed?'보관 삭제됨':state.saved?'저장됨':'커리어 저장', 'save-career', saveCareer, state.saved||removed?'btn':'btn primary');
+      if (state.saved||removed) sv.disabled = true;
       button(row, '역대 선수', 'legends', function () { back = 'career'; go('legends'); });
       if (L.hof || loadLegends().some(function (x) { return x.hof; })) button(row, '명예의 전당', 'hall', function () { back = 'career'; go('hall'); });
-      if (SAVE_POP && !state.saved && asked !== state) {
+      if (SAVE_POP && !state.saved && !removed && asked !== state) {
         // 저장 여부 팝업: 저장하면 역대 선수에 남고, 안 하면 화면의 '커리어 저장'으로 나중에 저장할 수 있다
         var pop = add(rootEl, el('div', null, 'save-pop'));
         pop.setAttribute('data-pop', 'save-career');
@@ -781,12 +897,32 @@
       if (last && last.warn) add(rootEl, el('p', last.warn, 'warn'));
     }
     function viewLegends(hallOnly) {
-      var list = loadLegends().filter(function (x) { return !hallOnly || x.hof; }).reverse();
+      var list = loadLegends().map(function (x, index) { return { player: x, index: index }; }).filter(function (x) { return !hallOnly || x.player.hof; }).reverse();
       add(rootEl, el('h1', hallOnly ? '명예의 전당' : '역대 선수'));
       if (!list.length) add(rootEl, el('p', hallOnly ? '아직 헌액된 선수가 없어요.' : '저장한 커리어가 없어요. 은퇴 뒤 커리어 저장을 누르면 여기에 남습니다.', 'muted'));
       if (typeof o.cloudNote === 'function') { var note = o.cloudNote(); if (note) add(rootEl, el('p', note, 'muted small')); }
-      list.forEach(function (L) {
-        var card = legendCard(rootEl, L);
+      list.forEach(function (entry) {
+        var L = entry.player, card = legendCard(rootEl, L);
+        var token = L.cid || 'legacy-' + entry.index;
+        card.style.position = 'relative';
+        card.style.paddingRight = '58px';
+        var trash = button(card, '', 'legend-delete-' + token, function () {
+          deleteSelection = { player: L, index: entry.index, from: hallOnly ? 'hall' : 'legends', token: token };
+          render();
+        }, 'btn ghost legend-trash');
+        trash.setAttribute('aria-label', L.name + '의 저장된 커리어 삭제');
+        trash.setAttribute('title', '저장된 커리어 삭제');
+        trash.setAttribute('style', 'position:absolute;right:8px;top:8px;width:44px;height:44px;display:grid;place-items:center;padding:0;z-index:1;');
+        if (doc.createElementNS) {
+          var icon = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          icon.setAttribute('width', '18'); icon.setAttribute('height', '18'); icon.setAttribute('viewBox', '0 0 24 24');
+          icon.setAttribute('aria-hidden', 'true'); icon.setAttribute('focusable', 'false');
+          var path = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7');
+          path.setAttribute('fill', 'none'); path.setAttribute('stroke', 'currentColor'); path.setAttribute('stroke-width', '1.75');
+          path.setAttribute('stroke-linecap', 'round'); path.setAttribute('stroke-linejoin', 'round'); add(icon, path); add(trash, icon);
+        } else { trash.textContent = '삭제'; }
+
         if (!hasLegendRows(L)) return;
         button(card, '시즌별 기록', 'legend-rec-' + L.cid, function () {
           var rows = loadLegendRows(L);
@@ -796,7 +932,61 @@
         }, 'btn ghost');
       });
       if (last && last.warn) { add(rootEl, el('p', last.warn, 'warn')); last = null; }
-      button(rootEl, '돌아가기', 'back', function () { go(state ? back : 'start'); });
+      button(rootEl, '돌아가기', 'back', function () { deleteSelection = null; go(state ? back : 'start'); });
+      if (deleteSelection && deleteSelection.from === (hallOnly ? 'hall' : 'legends')) showDeleteDialog();
+    }
+
+    function showDeleteDialog() {
+      var target = deleteSelection;
+      var nativeDialog = el('dialog', null, 'card legend-delete-dialog');
+      var supportsModal = typeof nativeDialog.showModal === 'function';
+      var popup = add(rootEl, supportsModal ? nativeDialog : el('div', null, 'card legend-delete-dialog'));
+      popup.setAttribute('aria-labelledby', 'career-delete-title');
+      popup.setAttribute('aria-describedby', 'career-delete-detail');
+      popup.setAttribute('style', 'max-width:min(440px,calc(100vw - 36px));box-sizing:border-box;padding:20px;color:inherit;background:#171e2a;');
+      if (!supportsModal) {
+        popup.setAttribute('role', 'dialog');
+        popup.style.position = 'fixed'; popup.style.zIndex = '40';
+        popup.style.top = '32%'; popup.style.left = '50%'; popup.style.transform = 'translateX(-50%)';
+      }
+      var heading = add(popup, el('h2', target.player.name + '의 커리어를 삭제할까요?'));
+      heading.id = 'career-delete-title';
+      var detail = add(popup, el('p', '저장된 선수 카드와 시즌별 기록이 사라집니다. 현재 진행 중인 선수와 다른 선수 기록은 유지됩니다.', 'muted'));
+      detail.id = 'career-delete-detail';
+      var row = add(popup, el('div', null, 'row'));
+      function closeDialog(refocus) {
+        if (supportsModal && popup.open) popup.close();
+        deleteSelection = null;
+        render();
+        if (refocus && rootEl.querySelector) {
+          var buttonToFocus = rootEl.querySelector('[data-act="legend-delete-' + target.token + '"]');
+          if (buttonToFocus && buttonToFocus.focus) buttonToFocus.focus();
+        }
+      }
+      var cancel = button(row, '취소', 'legend-delete-cancel', function () { closeDialog(true); });
+      button(row, '이 선수 삭제', 'legend-delete-confirm', function () {
+        var list = loadLegends(), L = target.player;
+        var match = L.cid ? list.findIndex(function (x) { return x.cid === L.cid; }) : target.index;
+        if (match < 0 || !list[match] || (!L.cid && JSON.stringify(list[match]) !== JSON.stringify(L))) {
+          last = { warn: '저장 목록이 바뀌었어요. 목록에서 선수를 다시 확인해 주세요.' };
+          closeDialog(false); return;
+        }
+        list.splice(match, 1);
+        if (!saveLegends(list)) {
+          last = { warn: '삭제하지 못했어요. 브라우저 저장 공간을 확인해 주세요.' };
+          closeDialog(true); return;
+        }
+        if (L.cid && !list.some(function (x) { return x.cid === L.cid; })) {
+          try { if (typeof store.markLegendDeleted === 'function') store.markLegendDeleted(L.cid); store.removeItem(recKey(L.cid)); } catch (e) { last = { warn: '저장 목록에서 삭제했지만, 브라우저가 시즌 기록 정리를 허용하지 않았어요.' }; }
+        }
+        if (state && state.stage === 'retired' && state.saved && L.cid && F.legacy(state).cid === L.cid) {
+          state.saved = false; asked = state; persist();
+        }
+        closeDialog(false);
+      }, 'btn danger');
+      popup.addEventListener('cancel', function (event) { event.preventDefault(); closeDialog(true); });
+      if (supportsModal) popup.showModal();
+      if (cancel.focus) cancel.focus();
     }
 
     function viewConfirmReset() {
@@ -1287,7 +1477,7 @@
     var VIEWS = {
       start: viewStart, make: viewMake, type: viewType, home: viewHome, confirmReset: viewConfirmReset, grade: viewGrade, draft: viewDraft,
       event: viewEvent, play: viewPlay, eventResult: viewEventResult, seasonEnd: viewSeasonEnd, standings: viewStandings, records: viewRecords, season: viewSeason, error: viewError,
-      retireAsk: viewRetireAsk, career: viewCareer, legends: function () { viewLegends(false); }, hall: function () { viewLegends(true); }
+      retireAsk: viewRetireAsk, career: viewCareer, perks: perksView, legends: function () { viewLegends(false); }, hall: function () { viewLegends(true); }
     };
     function render() {
       clear();
@@ -1297,7 +1487,7 @@
       if (state && view === 'home' && state.stage === 'draft') view = 'draft';
       if (legendSel && view !== 'records' && view !== 'season') legendSel = null;   // 역대 선수 기록은 기록실·시즌 상세에서만
       if (!state && ['start', 'make', 'error', 'legends', 'hall'].concat(legendSel ? ['records', 'season'] : []).indexOf(view) < 0) view = 'start';
-      if (state && state.stage === 'retired' && ['career', 'records', 'season', 'legends', 'hall', 'error', 'confirmReset'].indexOf(view) < 0) view = 'career';
+      if (state && state.stage === 'retired' && ['career', 'perks', 'records', 'season', 'legends', 'hall', 'error', 'confirmReset'].indexOf(view) < 0) view = 'career';
       (VIEWS[view] || viewStart)();
       add(rootEl, el('p', 'v' + (o.version || ''), 'ver'));
       if (rootEl.setAttribute) rootEl.setAttribute('data-view', view);

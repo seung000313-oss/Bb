@@ -63,7 +63,7 @@
   // 커리어 요약. 명예의 전당: 통산 WAR 기준 또는 대기록 하나 이상 + 프로 시즌 수.
   // 영구 결번: 원클럽맨(국내에서 한 팀만, 해외 갔다가 같은 팀 복귀는 인정) + 명예의 전당 + 압도적 성적 + 그 팀 우승 1회 이상.
   function summary(state, tuning, teamIds) {
-    var R = M('records'), L = tuning.legacy, pl = state.player, recs = state.records || [];
+    var R = M('records'), L = tuning.legacy, pl = state.player, recs = state.records || [], P=M('perks');
     var reg = R.totals(recs), post = R.totals(recs, 'post');
     var war = Math.round((num(reg.bat.war) + num(reg.pit.war)) * 100) / 100;
     var teams = teamsOf(recs), dom = recs.filter(function (r) { return !r.league; });
@@ -86,6 +86,7 @@
       look: pl.look, team: main, teams: teams, leagues: leagues, seasons: recs.length, lastAge: pl.age,
       peakOvr: recs.reduce(function (m, r) { return Math.max(m, num(r.ovr)); }, 0),
       champs: champs, war: war, oneClub: oneClub, hof: hof, retiredNo: retiredNo,
+      perks: P ? P.clean(state.perks) : {owned:[]},
       champList: recs.filter(function (r) { return r.champ; }).slice(-60).map(function (r) { return { season: r.season, league: r.league || null, team: r.team || null }; }),
       milestones: ms.map(function (m) { return m.side + ':' + m.key; }),
       reg: { bat: keepBlock('bat', reg.bat), pit: keepBlock('pit', reg.pit) },
@@ -129,6 +130,7 @@
       leagues: Array.isArray(x.leagues) ? x.leagues.filter(function (l, i, a) { return (l === 'us' || l === 'jp') && a.indexOf(l) === i; }) : [],
       seasons: int(x.seasons, 0, 60, 0), lastAge: int(x.lastAge, 14, 60, 0), peakOvr: int(x.peakOvr, 0, 99, 0),
       champs: int(x.champs, 0, 60, 0), war: fnum(x.war, -100, 500, 0), oneClub: x.oneClub === true, hof: hof, retiredNo: rn,
+      perks: M('perks') ? M('perks').clean(x.perks) : {owned:[]},
       champList: cleanChamps(x.champList),
       milestones: Array.isArray(x.milestones) ? x.milestones.filter(function (m) { return typeof m === 'string' && /^(bat|pit):[a-z0-9]{1,8}$/.test(m); }).slice(0, 10) : [],
       reg: { bat: cleanBlock('bat', x.reg && x.reg.bat), pit: cleanBlock('pit', x.reg && x.reg.pit) },

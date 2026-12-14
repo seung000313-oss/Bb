@@ -63,6 +63,18 @@ def parks():
         dims = {k: round(interp(knots, a), 1) for k, a in (('lf', -45), ('lcf', -22.5), ('cf', 0), ('rcf', 22.5), ('rf', 45))}
         out[m.group(1)] = {'name': m.group(2), 'dims': dims, 'wall': round(max(k[2] for k in knots), 1),
                            'roof': bool(sky and sky.group(1) in ('dome', 'roof'))}
+    # Add and refine visual/game park records from the same declarative sources as index.html.
+    stadium = ROOT / 'assets/stadium-2026.js'
+    detail = ROOT / 'assets/stadium-detail.js'
+    if stadium.exists():
+        added = json.loads(re.search(r'^const added=(\[.*\]);$', stadium.read_text(encoding='utf-8'), re.M).group(1))
+        detail_rows = json.loads(re.search(r'^const records=(\{.*\});$', detail.read_text(encoding='utf-8'), re.M).group(1)) if detail.exists() else {}
+        def built(rec, exact):
+            knots = exact.get('knots', rec['knots'])
+            return {'name': rec['name'], 'dims': {k: round(interp(knots, a), 1) for k, a in (('lf', -45), ('lcf', -22.5), ('cf', 0), ('rcf', 22.5), ('rf', 45))},
+                    'wall': round(max(k[2] for k in knots), 1), 'roof': rec.get('th', {}).get('sky') in ('dome', 'roof')}
+        for rec in added:
+            out[rec['id']] = built(rec, detail_rows.get(rec['id'], {}))
     return out
 
 
@@ -147,6 +159,8 @@ def abroad():
     for p in db['players']:
         by_team.setdefault(p.get('team'), []).append(p)
     out, park_ids = {}, {}
+    stadium = ROOT / 'assets/stadium-2026.js'
+    park_map = json.loads(re.search(r'^const mapping=(\{.*\});$', stadium.read_text(encoding='utf-8'), re.M).group(1)) if stadium.exists() else {}
     for lg, prefix, groups in ABROAD_LEAGUES:
         teams = [t for t in meta['teams'] if t['league'] in groups]
         clubs, players, seq = [], [], 0
@@ -155,7 +169,9 @@ def abroad():
             roster = sorted(by_team.get(t['full'], []), key=lambda p: (p.get('order', 0), p['name']))
             if len(roster) < 20:
                 sys.exit('해외 구단 선수가 모자랍니다: ' + t['id'])
-            park = JP_HOME if lg == 'jp' else ABROAD_PARKS.get(t['id'])
+            park = park_map.get(cid) or (JP_HOME if lg == 'jp' else ABROAD_PARKS.get(t['id']))
+            if park_map and (cid not in park_map or park not in pk):
+                sys.exit('해외 구단 홈구장 검증 실패: ' + t['id'])
             club = {'id': cid, 'name': t['full'], 'short': t['short'], 'color': t['color'], 'league': t['league'], 'div': t['div'],
                     'logo': t['logo'], 'key': t['full'], 'park': pk[park] if park in pk else None}
             if park in pk:
@@ -167,10 +183,10 @@ def abroad():
         out[lg] = {'schema': 'sig-alias-league', 'version': 1, 'season': meta['season'], 'clubs': clubs, 'players': players}
     if JP_HOME not in pk:
         sys.exit('일본 구단 홈구장(도쿄돔)을 찾지 못했습니다')
-    pool = [k for k in MLB_HOME_POOL if k in pk]
+    pool = [k for k in dict.fromkeys([*MLB_HOME_POOL, *(park for cid, park in park_ids.items() if cid.startswith("u"))]) if k in pk]
     if not pool:
         sys.exit('미국 구장을 찾지 못했습니다')
-    return out, park_ids, {'ids': pool, 'dims': {k: pk[k] for k in pool}}
+    return out, park_ids, {'ids': pool, 'dims': {k: pk[k] for k in dict.fromkeys([*pool, *park_ids.values()])}}
 
 
 # 본게임 테마(설정 > 화면 테마: classic·v4·mc·night). 화면에 붙는 Shadow DOM 호스트에 data-theme를 달고
@@ -417,20 +433,24 @@ OPEN = r"""
     // 직접 플레이 선수 행: 고유 기술 효과(능력치 보정)와 상시 표시용 이름·설명. 특성 보정은 본게임 특성 효과로 따로 들어가므로 여기서 더하지 않는다.
     var skillById = {}; (D.skills.skills || []).forEach(function (k) { if (k && typeof k.id === 'string') skillById[k.id] = k; });
     var extra = {
+      backdrop: C.perks.backdrop,
       stats: function (p) {
         var s = Object.assign({}, p.stats);
-        (p.skills || []).forEach(function (id) { var m = skillById[id] && skillById[id].effect && skillById[id].effect.mods; if (m) Object.keys(m).forEach(function (k) { if (typeof s[k] === 'number' && typeof m[k] === 'number') s[k] += m[k]; }); });
+        (p.skills || []).forEach(function (id) { var k0=skillById[id]; var m=k0 && k0.effect && k0.effect.mods; if(m && (!k0.unique || C.perks.active(k0,p))) Object.keys(m).forEach(function (k) { if (typeof s[k] === 'number' && typeof m[k] === 'number') s[k] += m[k]; }); });
         return s;
       },
       skill: function (p) {
-        var id = (p.skills || []).filter(function (x) { return skillById[x] && skillById[x].unique; })[0];
+        var id = (p.skills || []).filter(function (x) { return C.perks.active(C.perks.find(D.skills.skills,x),p); })[0];
         if (!id) return null;
-        var n = 0; for (var i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) % 997;
-        return { label: adapter.skillLabel(id, p.name), tip: adapter.skillTooltip(id), icon: n };
+        return { label: adapter.skillLabel(id, p.name), tip: C.perks.modsText(skillById[id],p), icon: 0 };
       }
     };
     var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra, oppOf: flow.psOpponent });
     app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true,
+      perkParks: function () {
+        var ids=Object.keys(D.parkIds).map(function(k){return D.parkIds[k];}).concat(D.usHome.ids);
+        return typeof window.nineCareerPropertyParks==='function' ? window.nineCareerPropertyParks(ids) : [];
+      },
       forms: function () { try { return typeof window.careerFormList === 'function' ? window.careerFormList() : []; } catch (e) { return []; } } });   // 고유 폼 커스터마이징(본게임 data/forms.json)
     window.CareerReal.play = play;
     window.CareerReal.adapter = adapter;
@@ -505,12 +525,23 @@ OPEN = r"""
     function base(u) { return u ? LEG + '@' + u : LEG; }
     function mapKey(k) { return uid && typeof k === 'string' && k.indexOf(LEG) === 0 ? base(uid) + k.slice(LEG.length) : k; }
     function touched(k) { if (typeof k === 'string' && k.indexOf(LEG) === 0 && uid && typeof window.careerLegendsChanged === 'function') { try { window.careerLegendsChanged(); } catch (e) { } } }
+    function validDeleted(v){return [...new Set((Array.isArray(v)?v:[]).filter(function(c){return typeof c==='string'&&CID_RE.test(c);} ))].slice(-1024);}
+    function goneKey(u){return base(u)+':deleted';}
+    function goneRead(r,u){try{return validDeleted(JSON.parse(r.getItem(goneKey(u))||'[]'));}catch(e){return [];}}
+    function goneWrite(r,u,list){r.setItem(goneKey(u),JSON.stringify(validDeleted(list)));}
     function store(r) {
       if (!r) return null;
       return {
         getItem: function (k) { return r.getItem(mapKey(k)); },
         setItem: function (k, v) { r.setItem(mapKey(k), v); touched(k); },
-        removeItem: function (k) { r.removeItem(mapKey(k)); touched(k); }
+        removeItem: function (k) { r.removeItem(mapKey(k)); touched(k); },
+        isLegendDeleted: function (c) { return goneRead(r,uid).includes(c); },
+        markLegendDeleted: function (c) {
+          if(typeof c!=='string'||!CID_RE.test(c))return;
+          var gone=goneRead(r,uid);
+          if(!gone.includes(c)){gone.push(c);goneWrite(r,uid,gone);}
+          touched(LEG);
+        }
       };
     }
     function parse(str) {
@@ -522,12 +553,12 @@ OPEN = r"""
     function local(u) {
       var r = raw(), list = r ? listOf(r.getItem(base(u))) : [], rec = {};
       list.forEach(function (x) { if (typeof x.cid === 'string' && CID_RE.test(x.cid)) { var t = r.getItem(base(u) + ':rec:' + x.cid); if (t && parse(t)) rec[x.cid] = t; } });
-      return { list: list, rec: rec };
+      return { list: list, rec: rec, deleted:r?goneRead(r,u):[] };
     }
     function fromRemote(g) {
-      var out = { list: [], rec: {} };
+      var out = { list: [], rec: {}, deleted:[] };
       if (!g || typeof g !== 'object') return out;
-      out.list = listOf(g.list);
+      out.list = listOf(g.list);out.deleted=validDeleted(g.deleted);
       if (g.rec && typeof g.rec === 'object') Object.keys(g.rec).forEach(function (c) { if (CID_RE.test(c) && typeof g.rec[c] === 'string' && parse(g.rec[c])) out.rec[c] = g.rec[c]; });
       return out;
     }
@@ -536,24 +567,30 @@ OPEN = r"""
       var r = raw();
       if (!r || !UID_RE.test(u || '')) return 0;
       var parts = [fromRemote(remote), local(u), local(null)], seen = {}, list = [], rec = {}, moved = 0;
+      var gone=validDeleted(parts.flatMap(function(pt){return pt.deleted||[]})),blocked=new Set(gone);
+      if(gone.length)goneWrite(r,u,gone);
+      gone.forEach(function(c){r.removeItem(base(u)+':rec:'+c);});
       parts.forEach(function (pt, i) {
-        pt.list.forEach(function (x) { var k = sig(x); if (seen[k]) return; seen[k] = 1; list.push(x); if (i === 2) moved++; });
+        pt.list.forEach(function (x) { var k = sig(x); if(blocked.has(x.cid))return; if(seen[k]!=null){var at=seen[k]; var P=window.CareerCore.perks;if(P&&(list[at].perks||x.perks))list[at]=Object.assign({},list[at],{perks:P.merge(list[at].perks,x.perks)});return;} seen[k]=list.length; list.push(x); if (i === 2) moved++; });
         Object.keys(pt.rec).forEach(function (c) { rec[c] = pt.rec[c]; });   // 나중(이 기기) 것이 이긴다
       });
       list = list.slice(-DATA.tuning.legacy.maxLegends);
-      if (!list.length) return 0;
+      if (!list.length&&!gone.length) return 0;
       r.setItem(base(u), window.CareerCore.save.serialize({ v: 2, list: list }, DATA.tuning));
       list.forEach(function (x) { if (typeof x.cid === 'string' && rec[x.cid]) r.setItem(base(u) + ':rec:' + x.cid, rec[x.cid]); });
       return moved;
     }
     // 계정에 올릴 묶음. maxRecs: 시즌별 기록을 남길 최근 선수 수(용량이 넘치면 줄인다)
     function pack(u, maxRecs) {
-      var r = raw(), s = r && UID_RE.test(u || '') ? r.getItem(base(u)) : null;
-      if (!s) return null;
+      var r = raw();
+      if(!r||!UID_RE.test(u||''))return null;
+      var s=r.getItem(base(u)),removed=goneRead(r,u);
+      if(!s&&!removed.length)return null;
+      if(!s)s=window.CareerCore.save.serialize({v:2,list:[]},DATA.tuning);
       var cids = listOf(s).map(function (x) { return x.cid; }).filter(function (c) { return typeof c === 'string' && CID_RE.test(c); });
       var rec = {}, n = maxRecs == null ? cids.length : Math.max(0, maxRecs | 0);
       cids.slice(cids.length - n).forEach(function (c) { if (n > 0) { var t = r.getItem(base(u) + ':rec:' + c); if (t) rec[c] = t; } });
-      return { list: s, rec: rec };
+      var packed={list:s,rec:rec};if(removed.length)packed.deleted=removed;return packed;
     }
     // 게스트 기록은 계정으로 옮긴 뒤 비운다(백업 하나 남김)
     function clearGuest() {
@@ -581,7 +618,7 @@ def build_bundle():
     parts = ['/* 시그니처 나인 선수키우기 모드 묶음 — 자동 생성(tools/build_career_real.py). 직접 고치지 말고 career/ 를 고친 뒤 다시 빌드한다. */',
              '(function () {',
              'if (window.CareerReal) return;']
-    for name in CORE:
+    for name in (*CORE, 'perks'):
         parts.append(BA.js_for_script(patched('career/core/%s.js' % name), name).rstrip() + ';')
     parts.append('var ENGINE_REAL = ' + BA.js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
     for rel in ('career/engine/sim.js', 'career/adapters/alias.js', 'career/adapters/real.js', 'career/ui/flow.js',

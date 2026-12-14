@@ -1,0 +1,46 @@
+const sp=process.env.BB_CHROME ? null : require(process.env.BB_CHROMIUM_MODULE || '@sparticuz/chromium');
+const {chromium}=require(process.env.BB_PLAYWRIGHT_MODULE || 'playwright');
+(async()=>{const b=await chromium.launch({executablePath:process.env.BB_CHROME || await sp.executablePath(),args:sp ? sp.args : ['--no-sandbox','--disable-dev-shm-usage']});
+try{
+const c=await b.newContext(), url=process.env.BB_TEST_ORIGIN || 'http://127.0.0.1:4394/';
+if (!/^http:\/\/127\.0\.0\.1:\d+\/$/.test(url)) throw Error('PvP fixture only accepts an isolated loopback server');
+await c.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
+await c.addInitScript(()=>{window.NET_BC=true; window.WebSocket=function(){throw new Error('blocked')};});
+const [h,g]=await Promise.all([c.newPage(),c.newPage()]);
+await Promise.all([h.goto(url),g.goto(url)]);for(const p of [h,g])await p.waitForFunction(()=>$('#boot').classList.contains('off')&&typeof PVP_COMPAT==='string');
+await h.evaluate(()=>pvpHost('8427'));
+await g.evaluate(()=>{setMode('pvp');return pvpJoin('8427')});
+await g.waitForFunction(()=>NETX.welcomed&&NET.room);
+await g.evaluate(()=>{netClose();NET.code='8427';NET.host=false;NET.on=true;NETX.welcomed=false;NETX.bc=new BroadcastChannel('dny-8427');NETX.bc.onmessage=e=>{if(e.data.from==='h')netRecv(e.data.d)};netOut(JSON.stringify({t:'hello',compat:'other-build'}))});
+await g.waitForFunction(()=>!NET.on&&!NET.code);
+console.log('PASS incompatible build rejected by real host over local channel');
+await g.evaluate(()=>pvpJoin('8427'));await g.waitForFunction(()=>NETX.welcomed&&NET.room);
+const room=await g.evaluate(()=>NET.room);
+if(room!==await h.evaluate(()=>NET.room))throw Error('room mismatch');
+console.log('PASS matching fingerprint + shared room identity');
+await h.evaluate(()=>{setMode('pvp');if(startGame(undefined,{specials:false})===false)throw Error('could not create game');closeOverlay();closeModal();G.halt=false;st.mode='ready';NET.lk='';netTick();});
+await g.waitForFunction(()=>G?.inning===1&&st.mode==='ready');
+for(let i=1;i<=2;i++){
+ await h.evaluate(()=>{NET.lk='';startPitch({name:'포심',aim:{x:0,y:0.8}});});
+ await g.waitForFunction(()=>st.pitch&&['windup','flight'].includes(st.mode));
+ await h.waitForFunction(q=>st.mode==='ready'&&(G.strikes+G.balls+G.outs)>=q,i);
+ await g.waitForFunction(q=>st.mode==='ready'&&(G.strikes+G.balls+G.outs)>=q,i);
+ const a=await h.evaluate(()=>[G.outs,G.balls,G.strikes,G.away.idx,G.home.idx]),d=await g.evaluate(()=>[G.outs,G.balls,G.strikes,G.away.idx,G.home.idx]);
+ if(JSON.stringify(a)!==JSON.stringify(d))throw Error(JSON.stringify({a,d}));console.log('PASS pitch',i,a);
+}
+await g.evaluate(()=>{NET.re=true;rsSave();});await g.reload();
+await g.waitForFunction(()=>NETX.welcomed&&G?.inning===1);
+if(await g.evaluate(()=>NET.room)!==room)throw Error('wrong room on reload');
+console.log('PASS real reload resumes same room and receives state');
+await g.evaluate(()=>{netClose();NET.re=true;NET.room='old-room';return pvpJoin('8427')});
+await g.waitForFunction(()=>!NET.on&&!NET.room);
+console.log('PASS stale room restore rejected');
+await g.evaluate(()=>{NET.re=false;return pvpJoin('8427')});
+await g.waitForFunction(()=>!NET.on&&!NET.room);
+console.log('PASS fresh guest cannot replace active player');
+await g.evaluate(()=>{NET.code='7351';NET.host=false;NET.on=true;NETX.welcomed=false;netRecv(JSON.stringify({t:'welcome',room:'legacy'}))});
+if(await g.evaluate(()=>NET.on||NETX.welcomed||NET.code))throw Error('legacy accepted');
+console.log('PASS legacy host welcome rejected');
+await g.evaluate(()=>{localStorage.setItem(PVP_RS,JSON.stringify({code:'8427',host:false,at:Date.now()}));if(rsGet()||localStorage.getItem(PVP_RS))throw Error('legacy save accepted')});
+console.log('PASS legacy restore discarded');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

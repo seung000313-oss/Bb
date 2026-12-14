@@ -305,6 +305,8 @@
     "_starterNote": "v10: 선발 출장 확률이 starterLine 이상이면 주전으로 보고 대타 이벤트를 선발 출장 타석(starterView)으로 보여 준다. 0.5 = 나가는 날이 더 많은 선수(추정 기준)."
   },
   "events": {
+    "guaranteedAt": 0.33,
+    "positionEvolution": {"catcherAge": 30, "centerSpeed": 52},
     "regular": {
       "min": 4,
       "max": 8
@@ -725,6 +727,8 @@
     }
   ],
   "roleAssign": {
+    "autoMajorShare": 0.8,
+    "autoWeights": {"SP": 52, "SETUP": 27, "CL": 21, "OP": 10, "WIN": 23, "CHASE": 14, "LONG": 20, "MOP": 10, "SWING": 23},
     "_note": "희망 보직이 받아들여질 확률 = base + (오버롤-pivot)×perOvr + (감독 신뢰-50)×perTrust (추정). 안 되면 fallback 보직",
     "base": 0.55,
     "pivot": 60,

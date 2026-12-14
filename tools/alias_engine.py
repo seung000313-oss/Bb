@@ -139,7 +139,9 @@ def engine_source(src_text=None):
     m = re.search(r"<script>(.*?)</script>", src_text, re.S)
     scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", src_text, re.S)
     code = "\n".join(scripts) if scripts else (m.group(1) if m else src_text)
-    parts = [SHIM.strip()]
+    # Fast season simulation retains its calibrated statistical ground distribution.
+    # Direct-play career situations run the live engine; do not use its global field here.
+    parts = [SHIM.strip(), 'const NineGround=undefined;']
     for name in NAMES:
         if name.startswith("@"):
             m = re.search(r"(?m)^[ \t]*(%s[^\n]*)$" % re.escape(name[1:]), code)
@@ -148,7 +150,7 @@ def engine_source(src_text=None):
             parts.append(m.group(1).strip())
             continue
         parts.append(find_definition(code, name))
-    body = "\n".join(parts)
+    body = "\n".join(line.rstrip() for line in "\n".join(parts).splitlines())
     # 리그 환경 변수 이름(두 글자 영문)이 실명 금칙어와 겹쳐 가명판에서는 이름만 바꾼다
     body = re.sub(r"(?<![A-Za-z0-9_$])LG(?![A-Za-z0-9_$])", "LGE", body)
     # 가져온 코드에는 한글이 하나도 없어야 한다(주석·특성 이름·실명이 섞이지 않게)

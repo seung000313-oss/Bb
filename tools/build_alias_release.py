@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'alias'
 VERSION = '1.9'
 CACHE = 'sig-alias-v' + VERSION
-CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy', 'salary']
+CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy', 'salary', 'perks']
 TITLE = '시그니처 나인 배포판'
 
 
@@ -194,7 +194,8 @@ def build_files():
     scripts.append('window.CareerEngineReal = ' + js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
     scripts.append(js_for_script(read('career/engine/sim.js'), 'engine'))
     scripts.append(js_for_script(read('career/adapters/alias.js'), 'alias'))
-    scripts.append(js_for_script(read('career/ui/flow.js'), 'flow'))
+    flow = read('career/ui/flow.js').replace(" || (typeof module === 'object' && module.exports ? require('../core/perks.js') : null)", "")
+    scripts.append(js_for_script(flow, 'flow'))
     scripts.append(js_for_script(read('career/ui/art.js'), 'art'))
     scripts.append(js_for_script(read('career/ui/play.js'), 'play'))
     scripts.append(js_for_script(read('career/ui/app.js'), 'app'))

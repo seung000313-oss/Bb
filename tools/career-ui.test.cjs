@@ -1037,8 +1037,12 @@ test('이벤트 상황 기록: 직접 플레이·자동 결과의 홈런·세이
     const part = eng.parts.find((p) => p.team === st.player.teamId);
     if (role === 'B') { assert.equal(part.bat.hr, 1); assert.equal(part.bat.rbi, 4); }
     else { assert.equal(part.pit.sv, 1); assert.equal(part.pit.outs, 3); }
-    // 자동 결과(결과 키 없이)도 기록이 쌓인다
+    // 같은 이벤트를 다시 주입해도 두 번 기록되지 않는다. 다른 자동 결과는 집계된다.
     st.season.pending = { id, phase: 'regular' };
+    assert.equal(await flow.resolvePending(st), null);
+    assert.equal(st.season.pending, null);
+    assert.deepEqual(st.season.eng, eng);
+    st.season.pending = { id: role === 'B' ? 'pinch_hit_9th' : 'relief_bases_loaded', phase: 'regular' };
     await flow.resolvePending(st);
     st = tot();
     const part2 = st.season.eng.parts.find((p) => p.team === st.player.teamId);

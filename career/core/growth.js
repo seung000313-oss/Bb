@@ -115,9 +115,10 @@
   }
 
   // 시즌 끝에 받을 오버롤 점수. 상승분은 잠재력을 곱하고, 하락분은 잠재력이 높을수록 덜 떨어진다.
-  function seasonPoints(rng, player, tuning, perf) {
+  function seasonPoints(rng, player, tuning, perf, opt) {
     var g = tuning.growth, pot = typeof player.potential === 'number' ? player.potential : 0.85;
     var base = ageBase(player.age, tuning, player);
+    if (base < 0 && opt && Number.isFinite(opt.ageRelief)) base *= 1-clamp(opt.ageRelief,0,0.35);
     var keep = g.declineKeep || { base: 1, perPotential: 0 };
     var p = typeof perf === 'number' && Number.isFinite(perf) ? clamp(perf, 0, 1) : 0.5;
     var scaled = base > 0 ? base * pot : base * Math.max(0.3, keep.base - pot * keep.perPotential);
@@ -134,7 +135,7 @@
   // 시즌 끝 결산 성장. perf: 0~1 (시즌 성적 평가, 없으면 0.5). 나이는 1 증가.
   // opt.extra: 더할 오버롤 점수(해외 리그 하락 배율 등, 음수면 깎는다)
   function seasonEnd(rng, player, tuning, perf, opt) {
-    var points = seasonPoints(rng, player, tuning, perf);
+    var points = seasonPoints(rng, player, tuning, perf, opt);
     if (opt && typeof opt.extra === 'number' && Number.isFinite(opt.extra)) points += opt.extra;
     points *= topDamp(player, points, tuning);
     var res = applyPoints(rng, player, points, tuning);

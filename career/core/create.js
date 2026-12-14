@@ -107,6 +107,25 @@
 
   function positionIds(tuning) { return tuning.positions.map(function (x) { return x.id; }); }
   function roleIds(tuning) { return tuning.pitchRoles.map(function (x) { return x.id; }); }
+  // Only unchosen assignments use this distribution. A player's deliberate choice is not a draw.
+  function rollPitchRole(rng, tuning, valid, bias) {
+    var R = tuning.roleAssign || {}, weights = R.autoWeights || {};
+    var major = ['SP', 'SETUP', 'CL'].filter(function (x) { return valid.indexOf(x) >= 0; });
+    var rest = valid.filter(function (x) { return major.indexOf(x) < 0; });
+    var p = R.autoMajorShare == null ? 0.8 : R.autoMajorShare;
+    var pool = major.length && (!rest.length || rng.chance(p)) ? major : rest;
+    if (!pool.length) return null;
+    var w = pool.map(function (x) { return (weights[x] || 1) * (x === bias ? 1.25 : 1); });
+    return pool[rng.weighted(w)];
+  }
+
+  function positionGroups(player) {
+    var have = player.positions || [player.position], out = [];
+    if (['LF', 'CF', 'RF'].every(function (x) { return have.indexOf(x) >= 0; })) out.push('OF');
+    if (['1B', '2B', '3B', 'SS'].filter(function (x) { return have.indexOf(x) >= 0; }).length >= 3) out.push('IF');
+    return out;
+  }
+
   function pickOf(list, v, d) { return list.indexOf(v) >= 0 ? v : d; }
   function cleanLook(look, tuning, rng) {
     var L = tuning.look, l = look && typeof look === 'object' ? look : {};
@@ -187,6 +206,13 @@
       if (role === 'TW') pr = pr === 'OP' ? 'OP' : 'SP';
       p.prefRole = pr; p.prole = pr;
       p.pitches = rollPitches(rng, tuning);
+      if (role === 'P') {
+        p.roleMode = roleIds(tuning).indexOf(opts.prole) >= 0 ? 'manual' : 'auto';
+        if (p.roleMode === 'auto') {
+          var auto = rollPitchRole(rng.fork('pitch-role'), tuning, roleIds(tuning));
+          p.prefRole = auto; p.prole = auto;
+        }
+      }
     }
     applyStyle(p, opts);
     p.typeFixed = false;
@@ -217,7 +243,7 @@
     rollPitcherStats: rollPitcherStats, rollBatterStats: rollBatterStats,
     recommendType: recommendType, typeIds: typeIds, overall: overall, sideOverall: sideOverall, veloScore: veloScore,
     createPlayer: createPlayer, chooseType: chooseType, typeOf: typeOf, sides: sides,
-    rollPitches: rollPitches, pitchInfo: pitchInfo, positionIds: positionIds, roleIds: roleIds,
+    rollPitches: rollPitches, pitchInfo: pitchInfo, positionIds: positionIds, roleIds: roleIds, rollPitchRole: rollPitchRole, positionGroups: positionGroups,
     cleanLook: cleanLook, cleanNumber: cleanNumber,
     THROWS: THROWS.slice(), BATS: BATS.slice(), ARMS: ARMS.slice(), cleanFormRef: cleanFormRef, applyStyle: applyStyle
   };

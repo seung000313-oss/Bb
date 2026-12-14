@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const P=require('../career/core/perks'), fs=require('node:fs'), vm=require('node:vm');
+const parks=['jamsil','oracle','sajik'];
+const player=(perks)=>({stage:'pro',perks,records:[{season:1,salary:310000}]});
+test('property requires chosen park, one salary transaction, migration is neutral and free',()=>{
+ const p=player();assert.equal(P.purchase(p,'house'),false);assert.equal(P.purchase(p,'house','not-a-park',parks),false);
+ assert.equal(P.purchase(p,'house','sajik',parks),true);assert.equal(P.purchase(p,'house','oracle',parks),false);
+ assert.equal(P.wallet(p).balance,275000);
+ const saved=player(JSON.parse(JSON.stringify(p.perks)));assert.deepEqual(P.backdrop(saved,'sajik'),['house']);assert.deepEqual(P.backdrop(saved,'oracle'),[]);
+ assert.equal(P.purchase(saved,'yacht'),true);assert.deepEqual(P.backdrop(saved,'oracle'),['yacht']);assert.deepEqual(P.backdrop(saved,'jamsil'),[]);
+ const old=player({owned:['tower','yacht']});assert.deepEqual(P.backdrop(old,'jamsil'),[]);assert.deepEqual(P.backdrop(old,'oracle'),['yacht']);
+ assert.equal(P.wallet(old).balance,50000);assert.equal(P.assign(old,'tower','jamsil',parks),true);assert.equal(P.wallet(old).balance,50000);
+ assert.equal(P.assign(old,'tower','oracle',parks),false);assert.deepEqual(P.backdrop(old,'jamsil'),['tower']);
+ const a={owned:['house'],locations:{house:'sajik'}}, b={owned:['house','tower'],locations:{house:'oracle',tower:'jamsil'}}, n={owned:['house']};
+ assert.deepEqual(P.merge(a,b),P.merge(b,a));assert.deepEqual(P.merge(a,a),P.clean(a));assert.deepEqual(P.merge(P.merge(a,b),n),P.merge(a,P.merge(b,n)));
+ assert.deepEqual(P.merge({owned:[],locations:{tower:'oracle'}},n).locations,{});
+ assert.equal(P.location(P.merge(n,a),'house'),'sajik');
+});
+test('scene uses only Oracle career yacht after water layer, all yacht vertices beyond wall',()=>{
+ const src=fs.readFileSync(new URL('../index.html','file://'+__filename),'utf8');
+ const snippet=src.slice(src.indexOf('function careerYachtBackdrop()'),src.indexOf('function drawScene()'));
+ const pts=[], marks=[];const S={PARK:{id:'oracle'},G:{careerBackdrop:['yacht']},W:400,bnd:()=>100,P:(r,a,y)=>{pts.push(r);return [r,a,y]},poly:()=>marks.push(1),polyS:()=>marks.push(1)};
+ const draw=vm.runInNewContext(snippet+';careerYachtBackdrop',S);
+ draw();assert.ok(marks.length>=6);assert.ok(pts.every(r=>r>115));
+ marks.length=0;S.PARK.id='jamsil';draw();assert.equal(marks.length,0);
+ S.PARK.id='oracle';S.G={};draw();assert.equal(marks.length,0);
+ const body=src.slice(src.indexOf('function drawScene()'));
+ assert.ok(body.indexOf('else{backdrop(th)}')<body.indexOf('careerYachtBackdrop();')&&body.indexOf('careerYachtBackdrop();')<body.indexOf('// 펜스:'));
+});
