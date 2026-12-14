@@ -567,7 +567,10 @@ test('v10 해외 진출: 미국 구단 0~4곳 제안 → 계약 → 국내처럼
   assert.equal(d.result, 'signed');
   assert.equal(flow.leagueOf(st), 'us'); assert.equal(flow.myTeam(st), pick.team);
   assert.ok(st.season.full && st.season.abroad === 'us');
-  assert.equal(flow.standings(st).length, 30);
+  const dt = flow.standings(st);
+  assert.equal(dt.length, 30);
+  assert.ok(dt.every((r) => r.rank >= 1 && r.rank <= 5 && ['AL', 'NL'].includes(r.league) && ['E', 'C', 'W'].includes(r.div)), '미국 지구별 순위(최하 5위)');
+  assert.deepEqual([...new Set(dt.map((r) => r.league + r.div))], ['ALE', 'ALC', 'ALW', 'NLE', 'NLC', 'NLW']);
   st.player.contract.end = st.seasonNo; st.player.contract.years = 1;   // 이번 시즌으로 계약 만료
   const picks = [];
   st = await playSeason(flow, st, picks);
@@ -576,7 +579,7 @@ test('v10 해외 진출: 미국 구단 0~4곳 제안 → 계약 → 국내처럼
   assert.ok(/^u\d{2}$/.test(st.season.champ), '미국 리그 우승팀 ' + st.season.champ);
   const r2 = flow.finishSeason(st);
   assert.equal(r2.row.league, 'us'); assert.equal(r2.row.team, pick.team);
-  assert.ok(r2.row.rank >= 1 && r2.row.rank <= 30);
+  assert.ok(r2.row.rank >= 1 && r2.row.rank <= 5, '지구 순위 ' + r2.row.rank);
   assert.ok(r2.drop < 0, '오버롤 80이면 미국 리그 하락 배율 ' + r2.drop);
   assert.equal(st.offer.kind, 'market');
   assert.ok(st.offer.options.some((o) => o.lg === 'kbo'), '국내 제안');

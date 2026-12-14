@@ -560,6 +560,30 @@ if (window.CareerReal) return;
     return rows;
   }
 
+  // v10 미국 리그 순위: 지구(리그+지구)별로 순위·게임차를 다시 매긴다(최하 5위). rows는 standings() 결과(전체 순서),
+  // meta: { 팀 id: { league, div } }. 리그는 meta에 처음 나온 순서, 지구는 동·중·서 순. 가을야구 대진(bracketBuild)은 전체 순서를 그대로 쓴다.
+  var DIV_ORDER = ['E', 'C', 'W'];
+  function divisionStandings(rows, meta) {
+    var groups = {}, order = [], lgs = [];
+    Object.keys(meta || {}).forEach(function (id) { var l = meta[id].league || ''; if (lgs.indexOf(l) < 0) lgs.push(l); });
+    (rows || []).forEach(function (r) {
+      var m = (meta && meta[r.team]) || {}, key = (m.league || '') + '|' + (m.div || '');
+      if (!groups[key]) { groups[key] = []; order.push({ key: key, league: m.league || '', div: m.div || '' }); }
+      groups[key].push(r);
+    });
+    order.sort(function (a, b) { return (lgs.indexOf(a.league) - lgs.indexOf(b.league)) || (DIV_ORDER.indexOf(a.div) - DIV_ORDER.indexOf(b.div)); });
+    var out = [];
+    order.forEach(function (g) {
+      var list = groups[g.key], top = list[0], prev = null;
+      list.forEach(function (x, i) {
+        var y = Object.assign({}, x, { league: g.league, div: g.div, gb: gamesBehind(top, x) });
+        y.rank = i > 0 && x.pct === list[i - 1].pct ? prev.rank : i + 1;
+        prev = y; out.push(y);
+      });
+    });
+    return out;
+  }
+
   /* ---------- 빠른 시뮬(내 선수가 없는 경기) ---------- */
   // strength: { bat, pit } (어댑터가 팀 전력으로 계산해 넘김). 포아송 득점, 연장 후 동점이면 무승부.
   function quickSim(rng, home, away, tuning, opts) {
@@ -746,7 +770,7 @@ if (window.CareerReal) return;
   }
 
   return {
-    makeSchedule: makeSchedule, standings: standings, winPct: winPct, gamesBehind: gamesBehind,
+    makeSchedule: makeSchedule, standings: standings, divisionStandings: divisionStandings, winPct: winPct, gamesBehind: gamesBehind,
     quickSim: quickSim, startChance: startChance,
     PS_FORMAT: PS_FORMAT, PS_STAGES: PS_STAGES, EXTRA_STAGES: EXTRA_STAGES, eventStage: eventStage, bracketBuild: bracketBuild, postseasonTeams: postseasonTeams,
     postseasonBuild: postseasonBuild, postseasonCurrent: postseasonCurrent,
@@ -3565,7 +3589,9 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (state.stage !== 'pro' || s.phase !== 'end') throw new Error('season not finished');
       var rng = rngOf(state), pl = state.player, abroad = s.abroad || null, synth = !!abroad && !s.full;
       var line = synth ? abroadLine(rng, state) : (A.seasonLine(pl.role) || {});
-      var table = synth ? [] : standings(state), rank = synth ? null : 1 + table.map(function (r) { return r.team; }).indexOf(myTeam(state));
+      var table = synth ? [] : rankTable(state), at = table.map(function (r) { return r.team; }).indexOf(myTeam(state));
+      // 순위는 같은 묶음(미국은 지구, 그 밖은 리그 전체) 안의 자리. 미국은 최하 5위
+      var rank = synth ? null : at < 0 ? 0 : 1 + table.slice(0, at).filter(function (r) { return r.league === table[at].league && r.div === table[at].div; }).length;
       var champ = !synth && s.champ === myTeam(state);
       var o = ovr(state), prev = state.records.length ? state.records[state.records.length - 1] : null;
       var row = C.records.seasonRow(s.no, pl, o, line, synth ? {} : { team: myTeam(state), rank: rank, champ: champ, award: champ ? '우승' : '' });
@@ -3855,6 +3881,11 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         return { home: teamIds[r[0]], away: teamIds[r[1]], hs: r[2], as: r[3] };
       }));
     }
+    // 화면·결산 순위: 미국 리그는 지구별(AL·NL 동·중·서, 최하 5위), 나머지는 전체 순위 그대로
+    function rankTable(state) {
+      var rows = standings(state), s = state.season;
+      return s && s.full && s.abroad === 'us' && LGS.us && LGS.us.meta ? C.league.divisionStandings(rows, LGS.us.meta) : rows;
+    }
 
     function save(state) { return C.save.serialize(state, T); }
 
@@ -4141,7 +4172,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     return {
       newCareer: newCareer, chooseType: chooseType, step: W(step), resolvePending: W(resolvePending), liveMoment: W(liveMoment),
       runDraft: W(runDraft), enterPro: W(enterPro), retiredNumbers: W(retiredNumbers), assignRole: W(assignRole),
-      finishSeason: W(finishSeason), negotiate: W(negotiate), standings: W(standings), save: W(save), load: load, restore: restore,
+      finishSeason: W(finishSeason), negotiate: W(negotiate), standings: W(rankTable), save: W(save), load: load, restore: restore,
       canRetire: W(canRetire), retire: W(retire), legacy: W(legacy),
       // v10 해외 리그·계약·복귀·트레이드 요청·슈퍼 유망주 해외 시작
       allTeams: allTeams, myTeam: W(myTeam), leagueOf: leagueOf, leagueOfTeam: leagueOfTeam, hasLeague: full,
@@ -5468,6 +5499,9 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       for (var i = 0; i < rows.length; i++) if (rows[i].team === me) return rows[i];
       return null;
     }
+    // 미국 구단의 지구 이름(예: 'AL 동부'). 지구가 없는 리그는 빈 문자열
+    var DIV_KO = { E: '동부', C: '중부', W: '서부' };
+    function divName(id) { var t = teams[id]; return t && t.league && t.div ? t.league + ' ' + (DIV_KO[t.div] || t.div) : ''; }
     function leagueLabel(id) { return T.abroad && T.abroad.leagues[id] ? T.abroad.leagues[id].label : ''; }
     function whereOf(p) { return p.abroad ? leagueLabel(p.abroad.league) + (p.abroad.team && teams[p.abroad.team] ? ' ' + teamName(p.abroad.team) : '') : teamName(p.teamId); }
     // 시즌 중 이적이면 'A→B (토탈)'
@@ -5674,7 +5708,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (C.events.unavailable(state.status)) add(rootEl, el('p', state.status.suspend > 0 ? '출전 정지 중' : '부상으로 결장 중', 'warn'));
       var total = F.schedule(state).length, rec = myRecord();
       var phase = s.phase === 'regular' ? '정규시즌 ' + s.day + '/' + total + '일' : s.phase === 'post' ? '가을야구 진행 중' : '시즌 종료';
-      add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + (s.full ? leagueLabel(s.abroad) + ' ' + teamName(curTeam()) + ' · ' : '') + phase + (rec ? ' · 팀 ' + rec.w + '승 ' + rec.d + '무 ' + rec.l + '패 (' + rec.rank + '위)' : '') + ' · 내 출전 ' + s.starts + '경기', 'muted'));
+      add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + (s.full ? leagueLabel(s.abroad) + ' ' + teamName(curTeam()) + ' · ' : '') + phase + (rec ? ' · 팀 ' + rec.w + '승 ' + rec.d + '무 ' + rec.l + '패 (' + (rec.div ? divName(curTeam()) + ' ' : '') + rec.rank + '위)' : '') + ' · 내 출전 ' + s.starts + '경기', 'muted'));
       var row = add(rootEl, el('div', null, 'row'));
       if (s.phase === 'end') button(row, '시즌 결산', 'finish', finish, 'btn primary');
       else button(row, s.phase === 'post' ? '가을야구 진행' : '경기 진행', 'play', play, 'btn primary');
@@ -6058,7 +6092,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         rc = war >= 4 ? { scene: 'top', mood: 'happy', title: leagueLabel(r.abroad) + ' 맹활약!', line: '낯선 땅에서 이름을 알렸다. 현지 언론이 연일 기사를 쓴다.' }
           : war >= 1.5 ? { scene: 'mid', mood: null, title: leagueLabel(r.abroad) + ' 시즌 종료', line: '적응하며 제 몫을 해냈다.' }
           : { scene: 'low', mood: 'sad', title: leagueLabel(r.abroad) + ' 시즌 종료', line: '벽이 높았다. 다음 시즌을 다짐한다.' };
-        if (row.team && row.rank) rc.line = teamName(row.team) + ' ' + row.rank + '위로 시즌을 마쳤다. ' + rc.line;
+        if (row.team && row.rank) rc.line = teamName(row.team) + ' ' + (row.league === 'us' && divName(row.team) ? divName(row.team) + ' ' : '') + row.rank + '위로 시즌을 마쳤다. ' + rc.line;
         rank = 99;
       }
       add(rootEl, el('h1', row.season + '번째 시즌 결산'));
@@ -6126,8 +6160,8 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       add(rootEl, el('h1', state.seasonNo + '번째 시즌 순위표'));
       var rows = F.standings(state), me = curTeam(), s0 = state.season;
       if (s0 && s0.full) add(rootEl, el('p', leagueLabel(s0.abroad), 'muted'));
-      var DIV = { E: '동부', C: '중부', W: '서부' };
-      var divOf = function (id) { var t = teams[id]; return t && t.league ? t.league + (t.div ? ' ' + (DIV[t.div] || t.div) : '') : ''; };
+      // 미국은 지구별 순위(F.standings가 AL 동·중·서, NL 동·중·서 순으로 지구마다 1~5위). 표는 지금처럼 한 장에 리그 칸
+      var divOf = function (id) { var t = teams[id]; return t && t.league ? (divName(id) || t.league) : ''; };
       var withDiv = !!(s0 && s0.full);
       table(rootEl, ['순위', '구단'].concat(withDiv ? ['리그'] : []).concat(['경기', '승', '무', '패', '승률', '게임차']), rows.map(function (r) {
         return [r.rank, teamName(r.team)].concat(withDiv ? [divOf(r.team)] : []).concat([r.g, r.w, r.d, r.l, cell('pct', r.pct), r.gb ? cell('gb', r.gb) : '-']);

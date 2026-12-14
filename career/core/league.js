@@ -70,6 +70,30 @@
     return rows;
   }
 
+  // v10 미국 리그 순위: 지구(리그+지구)별로 순위·게임차를 다시 매긴다(최하 5위). rows는 standings() 결과(전체 순서),
+  // meta: { 팀 id: { league, div } }. 리그는 meta에 처음 나온 순서, 지구는 동·중·서 순. 가을야구 대진(bracketBuild)은 전체 순서를 그대로 쓴다.
+  var DIV_ORDER = ['E', 'C', 'W'];
+  function divisionStandings(rows, meta) {
+    var groups = {}, order = [], lgs = [];
+    Object.keys(meta || {}).forEach(function (id) { var l = meta[id].league || ''; if (lgs.indexOf(l) < 0) lgs.push(l); });
+    (rows || []).forEach(function (r) {
+      var m = (meta && meta[r.team]) || {}, key = (m.league || '') + '|' + (m.div || '');
+      if (!groups[key]) { groups[key] = []; order.push({ key: key, league: m.league || '', div: m.div || '' }); }
+      groups[key].push(r);
+    });
+    order.sort(function (a, b) { return (lgs.indexOf(a.league) - lgs.indexOf(b.league)) || (DIV_ORDER.indexOf(a.div) - DIV_ORDER.indexOf(b.div)); });
+    var out = [];
+    order.forEach(function (g) {
+      var list = groups[g.key], top = list[0], prev = null;
+      list.forEach(function (x, i) {
+        var y = Object.assign({}, x, { league: g.league, div: g.div, gb: gamesBehind(top, x) });
+        y.rank = i > 0 && x.pct === list[i - 1].pct ? prev.rank : i + 1;
+        prev = y; out.push(y);
+      });
+    });
+    return out;
+  }
+
   /* ---------- 빠른 시뮬(내 선수가 없는 경기) ---------- */
   // strength: { bat, pit } (어댑터가 팀 전력으로 계산해 넘김). 포아송 득점, 연장 후 동점이면 무승부.
   function quickSim(rng, home, away, tuning, opts) {
@@ -256,7 +280,7 @@
   }
 
   return {
-    makeSchedule: makeSchedule, standings: standings, winPct: winPct, gamesBehind: gamesBehind,
+    makeSchedule: makeSchedule, standings: standings, divisionStandings: divisionStandings, winPct: winPct, gamesBehind: gamesBehind,
     quickSim: quickSim, startChance: startChance,
     PS_FORMAT: PS_FORMAT, PS_STAGES: PS_STAGES, EXTRA_STAGES: EXTRA_STAGES, eventStage: eventStage, bracketBuild: bracketBuild, postseasonTeams: postseasonTeams,
     postseasonBuild: postseasonBuild, postseasonCurrent: postseasonCurrent,

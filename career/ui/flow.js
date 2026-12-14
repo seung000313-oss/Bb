@@ -582,7 +582,9 @@
       if (state.stage !== 'pro' || s.phase !== 'end') throw new Error('season not finished');
       var rng = rngOf(state), pl = state.player, abroad = s.abroad || null, synth = !!abroad && !s.full;
       var line = synth ? abroadLine(rng, state) : (A.seasonLine(pl.role) || {});
-      var table = synth ? [] : standings(state), rank = synth ? null : 1 + table.map(function (r) { return r.team; }).indexOf(myTeam(state));
+      var table = synth ? [] : rankTable(state), at = table.map(function (r) { return r.team; }).indexOf(myTeam(state));
+      // 순위는 같은 묶음(미국은 지구, 그 밖은 리그 전체) 안의 자리. 미국은 최하 5위
+      var rank = synth ? null : at < 0 ? 0 : 1 + table.slice(0, at).filter(function (r) { return r.league === table[at].league && r.div === table[at].div; }).length;
       var champ = !synth && s.champ === myTeam(state);
       var o = ovr(state), prev = state.records.length ? state.records[state.records.length - 1] : null;
       var row = C.records.seasonRow(s.no, pl, o, line, synth ? {} : { team: myTeam(state), rank: rank, champ: champ, award: champ ? '우승' : '' });
@@ -872,6 +874,11 @@
         return { home: teamIds[r[0]], away: teamIds[r[1]], hs: r[2], as: r[3] };
       }));
     }
+    // 화면·결산 순위: 미국 리그는 지구별(AL·NL 동·중·서, 최하 5위), 나머지는 전체 순위 그대로
+    function rankTable(state) {
+      var rows = standings(state), s = state.season;
+      return s && s.full && s.abroad === 'us' && LGS.us && LGS.us.meta ? C.league.divisionStandings(rows, LGS.us.meta) : rows;
+    }
 
     function save(state) { return C.save.serialize(state, T); }
 
@@ -1158,7 +1165,7 @@
     return {
       newCareer: newCareer, chooseType: chooseType, step: W(step), resolvePending: W(resolvePending), liveMoment: W(liveMoment),
       runDraft: W(runDraft), enterPro: W(enterPro), retiredNumbers: W(retiredNumbers), assignRole: W(assignRole),
-      finishSeason: W(finishSeason), negotiate: W(negotiate), standings: W(standings), save: W(save), load: load, restore: restore,
+      finishSeason: W(finishSeason), negotiate: W(negotiate), standings: W(rankTable), save: W(save), load: load, restore: restore,
       canRetire: W(canRetire), retire: W(retire), legacy: W(legacy),
       // v10 해외 리그·계약·복귀·트레이드 요청·슈퍼 유망주 해외 시작
       allTeams: allTeams, myTeam: W(myTeam), leagueOf: leagueOf, leagueOfTeam: leagueOfTeam, hasLeague: full,

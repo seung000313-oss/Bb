@@ -194,6 +194,23 @@ test('순위표: 승률(무승부 제외)·경기차 계산', () => {
   assert.equal(league.gamesBehind({ w: 80, l: 60 }, { w: 75, l: 65 }), 5);
 });
 
+test('미국 지구별 순위: 리그 순서·동중서 순, 지구마다 1위부터 다시·게임차는 지구 1위 기준', () => {
+  const meta = { a1: { league: 'AL', div: 'W' }, a2: { league: 'AL', div: 'E' }, a3: { league: 'AL', div: 'E' }, n1: { league: 'NL', div: 'C' }, n2: { league: 'NL', div: 'C' } };
+  const rows = [
+    { team: 'n1', w: 90, l: 72, pct: 90 / 162, rank: 1, gb: 0 },
+    { team: 'a3', w: 85, l: 77, pct: 85 / 162, rank: 2, gb: 5 },
+    { team: 'a1', w: 80, l: 82, pct: 80 / 162, rank: 3, gb: 10 },
+    { team: 'a2', w: 80, l: 82, pct: 80 / 162, rank: 3, gb: 10 },
+    { team: 'n2', w: 70, l: 92, pct: 70 / 162, rank: 5, gb: 20 },
+  ];
+  const d = league.divisionStandings(rows, meta);
+  assert.deepEqual(d.map((r) => r.team), ['a3', 'a2', 'a1', 'n1', 'n2']);
+  assert.deepEqual(d.map((r) => r.rank), [1, 2, 1, 1, 2]);
+  assert.deepEqual(d.map((r) => r.gb), [0, 5, 0, 0, 20]);
+  assert.deepEqual(d.map((r) => r.div), ['E', 'E', 'W', 'C', 'C']);
+  assert.equal(rows[2].rank, 3, '원래 순위표는 그대로');
+});
+
 test('일정: 10구단 144경기, 상대별 16경기·홈 8경기, 하루 한 경기', () => {
   const days = league.makeSchedule(createRng('sched'), TEAMS, 144);
   const games = {}, home = {}, vs = {};
