@@ -3360,7 +3360,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         pending: null, teamGames: 0, starts: 0, rest: 0, ps: null, psLog: [], psStage: null, psEv: [], psEvIdx: 0, psMyGames: 0,
         champ: null, eng: null, roleNote: null
       };
-      if (state.player.abroad) { s.abroad = state.player.abroad.league; s.full = true; }   // 해외 구단 시즌(일정·가을야구 국내처럼)
+      if (fullAbroad(state.player)) { s.abroad = state.player.abroad.league; s.full = true; }   // 해외 구단 시즌: 해외 구단과 계약이 확정됐을 때만(제안만 받은 상태는 국내 시즌)
       state.season = s;
       s.roleNote = assignRole(state, rng);
       A.newSeason();
@@ -3553,7 +3553,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     // 대진은 정규시즌 순위에서 다시 만들 수 있다. 저장에는 가을야구 경기 점수(psLog)만 둔다.
     function buildPs(state) {
       var ss = state.season;
-      if (ss.full) return C.league.bracketBuild(ss.abroad === 'us' ? 'mlb' : 'npb', standings(state), LGS[ss.abroad].meta);
+      if (ss.full && LGS[ss.abroad] && LGS[ss.abroad].ids.indexOf(myTeam(state)) >= 0) return C.league.bracketBuild(ss.abroad === 'us' ? 'mlb' : 'npb', standings(state), LGS[ss.abroad].meta);
       var seeds = standings(state).slice(0, T.league.postseasonTeams).map(function (r) { return r.team; });
       return C.league.postseasonBuild(seeds);
     }
@@ -3907,7 +3907,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
             out = { kind: 'abroad', result: 'stay', team: pl.teamId };
           }
           state.deal = out;
-          if (fresh && lgBefore !== leagueOf(state)) newSeason(state, rngOf(state));
+          if (fresh && (lgBefore !== leagueOf(state) || (state.season && state.season.full))) newSeason(state, rngOf(state));
           return out;
         }
         if (op.lg === 'kbo') signHome(state, op, 'return');
@@ -4024,8 +4024,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       enterPro(state, number);
       var rng = rngOf(state), pl = state.player, o = salaryCtx(state, 0.4);
       var list = C.salary.abroadOffers(T, rng, o, { league: lg, teams: idsOf(lg), count: rng.int(1, 3), rookie: true });
-      pl.abroad = { league: lg, from: pl.teamId, team: null, startRows: 0 };
-      state.offer = { kind: 'abroad', league: lg, rookie: true, options: list };
+      state.offer = { kind: 'abroad', league: lg, rookie: true, options: list };   // 참가 리그는 계약을 고를 때 정해진다
       keep(state, rng);
       return state.offer;
     }
@@ -4037,8 +4036,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       pl.history = (pl.history || []).slice();
       if ((m.to === 'us' || m.to === 'jp') && full(m.to)) {
         if (pl.abroad) return null;
-        pl.abroad = { league: m.to, from: pl.teamId, team: null, startRows: state.records.filter(function (r) { return r.league; }).length };
-        return { to: m.to, offers: true };   // 구단은 시즌 뒤 제안에서 고른다(contractStep)
+        return { to: m.to, offers: true };   // 구단은 시즌 뒤 제안에서 고른다(contractStep). 참가 리그는 계약을 고를 때(signAbroad) 정해진다
       }
       if (m.to === 'us' || m.to === 'jp') {
         pl.abroad = { league: m.to, from: pl.teamId, startRows: state.records.filter(function (r) { return r.league; }).length };
@@ -4254,12 +4252,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         state.notice = { skill: v.notice.skill, season: int(v.notice.season, 1, 999, 1) };
       }
       if (stage === 'hs' && !state.hs.queue.length) { var r0 = rngOf(state); startGrade(state, r0); keep(state, r0); }
+      // 예전 저장: 해외 구단과 계약하기 전(제안만 받은 상태)에 해외 소속으로 적혀 있으면 국내 소속으로 되돌린다. 참가 리그는 계약을 고를 때 정해진다.
+      if (stage === 'pro' && player.abroad && full(player.abroad.league) && !player.abroad.team) { delete player.abroad; use('kbo'); }
       if (stage === 'pro') { sync(state); state.season = restoreSeason(v.season, state); }
       if (stage === 'pro') state.offer = restoreOffer(v.offer, state);
-      // 해외 구단 제안을 기다리던 중인데 제안이 사라졌으면 국내에 남은 것으로 본다
-      if (stage === 'pro' && player.abroad && full(player.abroad.league) && !player.abroad.team && !(state.offer && state.offer.kind === 'abroad')) {
-        delete player.abroad; use('kbo');
-      }
       sync(state);
       return state;
     }
@@ -4327,6 +4323,8 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         return ab;
       }
       var lgNow = fullAbroad(state.player) ? pa.league : null;
+      // 예전 저장: 해외 제안만 받고(계약 전) 국내 시즌을 치렀는데 시즌에 해외 표시가 남은 경우 → 국내 시즌으로 이어 간다
+      if (s && typeof s === 'object' && s.full && !lgNow) { s = Object.assign({}, s); delete s.abroad; delete s.full; }
       if (s && (s.abroad || null) !== lgNow) return fresh();
       if (!s || typeof s !== 'object' || int(s.seed, 1, 2147483646, null) == null) return fresh();
       var total = schedule({ season: { seed: s.seed } }).length;

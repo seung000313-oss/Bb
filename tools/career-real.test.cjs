@@ -593,6 +593,100 @@ test('v10 해외 진출: 미국 구단 0~4곳 제안 → 계약 → 국내처럼
   assert.deepEqual(errors, []);
 });
 
+test('v10 참가 리그는 계약 확정 때 정해진다: 제안 0개·국내 잔류·국내 복귀·해외 계약 만료 뒤에도 가을야구 정상, 예전 꼬인 저장도 이어짐', async () => {
+  const { ctx, errors } = load();
+  ctx.CareerReal.open();
+  const flow = ctx.CareerReal.flow;
+  const kboIds = new Set(flow.allTeams().filter((t) => !t.lg).map((t) => t.id));
+  const domSeason = (st, why) => {
+    assert.equal(flow.leagueOf(st), 'kbo', why);
+    assert.ok(!st.season.full && !st.season.abroad, why + ': 국내 시즌');
+    assert.ok(!st.player.abroad, why + ': 해외 소속 아님');
+  };
+  const goAbroad = async (st, to) => { st = await playSeason(flow, st); st.player.moving = { to, season: st.seasonNo }; flow.finishSeason(st); return st; };
+  // 1) 미국 제안 0개 → 국내 잔류 → 국내 가을야구까지
+  let st = await proCareer(flow, 21, 'B');
+  flow.enterPro(st, 7);
+  st = await goAbroad(st, 'us');
+  assert.equal(st.offer.kind, 'abroad');
+  domSeason(st, '계약 전(제안만 받음)');
+  st.offer.options = [];
+  st = flow.load(flow.save(st));
+  domSeason(st, '계약 전 저장·복원');
+  const s0 = flow.negotiate(st, 'stay');
+  assert.equal(s0.result, 'stay');
+  domSeason(st, '제안 0개');
+  const picks = [];
+  st = await playSeason(flow, st, picks);
+  assert.ok(kboIds.has(st.season.champ), '국내 우승팀 ' + st.season.champ);
+  const r1 = flow.finishSeason(st);
+  assert.ok(!r1.row.league && !r1.abroad, '국내 기록');
+  if (st.offer) flow.negotiate(st);
+  // 2) 제안이 있어도 고르지 않고 '국내에 남기'
+  st = await goAbroad(st, 'jp');
+  if (!st.offer.options.length) st.offer.options.push({ id: 'a1', lg: 'jp', team: 'j01', years: 1, perYear: 30000, total: 30000, optOut: false });
+  domSeason(st, '제안 대기');
+  flow.negotiate(st, 'stay');
+  domSeason(st, '국내 잔류');
+  st = await playSeason(flow, st);
+  assert.ok(kboIds.has(st.season.champ));
+  flow.finishSeason(st); if (st.offer) flow.negotiate(st);
+  // 3) 해외 계약 → 계약 만료 → 국내 구단 선택 → 국내 가을야구
+  st = await goAbroad(st, 'us');
+  st.offer.options = [{ id: 'a1', lg: 'us', team: 'u05', years: 1, perYear: 50000, total: 50000, optOut: false }];
+  flow.negotiate(st, 'a1');
+  assert.ok(st.season.full && st.season.abroad === 'us' && flow.myTeam(st) === 'u05', '계약하면 미국 시즌');
+  st = await playSeason(flow, st);
+  assert.ok(/^u\d{2}$/.test(st.season.champ));
+  flow.finishSeason(st);
+  assert.equal(st.offer.kind, 'market');
+  flow.negotiate(st, st.offer.options.find((o) => o.lg === 'kbo').id);
+  domSeason(st, '만료 뒤 국내 선택');
+  st = await playSeason(flow, st);
+  assert.ok(kboIds.has(st.season.champ));
+  flow.finishSeason(st); if (st.offer) flow.negotiate(st);
+  // 4) 해외 계약 중 국내 복귀 버튼 → 국내 가을야구
+  st = await goAbroad(st, 'jp');
+  st.offer.options = [{ id: 'a1', lg: 'jp', team: 'j02', years: 3, perYear: 30000, total: 90000, optOut: true }];
+  flow.negotiate(st, 'a1');
+  flow.returnHome(st); flow.negotiate(st);
+  domSeason(st, '국내 복귀');
+  st = await playSeason(flow, st);
+  assert.ok(kboIds.has(st.season.champ));
+  flow.finishSeason(st); if (st.offer) flow.negotiate(st);
+  // 5) 예전 저장: 제안만 받고 국내 시즌을 치렀는데 시즌·선수에 미국 표시가 남은 경우(정규시즌 중간, 가을야구 중)
+  const corrupt = (x) => {
+    const v = JSON.parse(flow.save(x));
+    v.season.abroad = 'us'; v.season.full = true;
+    v.player.abroad = { league: 'us', from: v.player.teamId, team: null, startRows: 0 };
+    return flow.load(JSON.stringify(v));
+  };
+  for (let n = 0; st.season.day < 20; n++) { const r = flow.step(st, 5); if (r.kind === 'event') await flow.resolvePending(st); assert.ok(n < 200); }
+  const day = st.season.day, done = st.season.results.length;
+  st = corrupt(st);
+  domSeason(st, '꼬인 저장(정규시즌)');
+  assert.equal(st.season.day, day, '진행한 경기 그대로');
+  assert.equal(st.season.results.length, done);
+  for (let n = 0; st.season.phase === 'regular'; n++) {
+    const r = flow.step(st, 40);
+    if (r.kind === 'event') await flow.resolvePending(st);
+    if (r.kind === 'seasonEnd') break;
+    assert.ok(n < 900);
+  }
+  assert.equal(st.season.phase, 'post', '가을야구 단계에서 저장');
+  {
+    st = corrupt(st);
+    domSeason(st, '꼬인 저장(가을야구)');
+    assert.equal(st.season.phase, 'post');
+    assert.ok(st.season.ps && st.season.ps.seeds.every((x) => kboIds.has(x.team || x)), '국내 대진');
+  }
+  st = await playSeason(flow, st);
+  assert.ok(kboIds.has(st.season.champ), '꼬인 저장도 국내 가을야구 끝까지');
+  const r5 = flow.finishSeason(st);
+  assert.ok(!r5.row.league);
+  assert.deepEqual(errors, []);
+});
+
 test('v10 국내 복귀 버튼(옵트아웃 없으면 위약금)·트레이드 요청(시즌마다 한 번)·슈퍼 유망주 해외 출발', async () => {
   const { ctx, errors } = load();
   ctx.CareerReal.open();
