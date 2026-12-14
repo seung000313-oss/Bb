@@ -3769,8 +3769,14 @@ async function fsGetCareer(uid){let r;try{r=await fsRequest(uid,'?mask.fieldPath
   const f=(await r.json()).fields||{};
   if(f.careerZ&&f.careerZ.bytesValue)return JSON.parse(new TextDecoder().decode(await pipeBytes(ub64(f.careerZ.bytesValue),new DecompressionStream('gzip'))));
   if(f.career&&f.career.stringValue)return JSON.parse(f.career.stringValue);return null}
-async function fsSetCareer(uid,C){const epoch=ACC.epoch,txt=JSON.stringify(C),fields={careerAt:{integerValue:String(Date.now())}};
-  try{if(typeof CompressionStream==='undefined')throw 0;fields.careerZ={bytesValue:b64s(await pipeBytes(new TextEncoder().encode(txt),new CompressionStream('gzip')))}}catch(e){fields.career={stringValue:txt}}
+/* v10 선수키우기 역대 선수·명예의 전당도 같은 문서(careerZ 안의 grow)에 함께 저장. 문서 한도(70만 바이트)를 넘으면 오래된 선수의 시즌별 기록부터 뺀다 */
+const growLG=()=>typeof window!=='undefined'&&window.CareerReal&&window.CareerReal.legends||null;
+async function fsSetCareer(uid,C){const epoch=ACC.epoch,fields={careerAt:{integerValue:String(Date.now())}},LG=growLG(),base=Object.assign({},C);delete base.grow;
+  let n=null,txt='';
+  for(let k=0;k<8;k++){const g=LG?LG.pack(uid,n):null;txt=JSON.stringify(g?Object.assign({},base,{grow:g}):base);delete fields.careerZ;delete fields.career;
+    try{if(typeof CompressionStream==='undefined')throw 0;fields.careerZ={bytesValue:b64s(await pipeBytes(new TextEncoder().encode(txt),new CompressionStream('gzip')))}}catch(e){fields.career={stringValue:txt}}
+    const size=fields.careerZ?fields.careerZ.bytesValue.length*3/4:txt.length;if(size<=640000||!g||!Object.keys(g.rec).length)break;
+    n=Math.floor(Object.keys(g.rec).length/2)}
   if(!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'account-changed'});
   const q='?updateMask.fieldPaths=careerZ&updateMask.fieldPaths=career&updateMask.fieldPaths=careerAt';let r;
   try{r=await fsRequest(uid,q,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})})}catch(e){throw Object.assign(new Error(e.message),{code:e.code||'network'})}
@@ -3778,16 +3784,23 @@ async function fsSetCareer(uid,C){const epoch=ACC.epoch,txt=JSON.stringify(C),fi
 function careerPush(){if(careerSt()!=='acc')return;const uid=ACC.uid,epoch=ACC.epoch;clearTimeout(CAR.t);
   CAR.t=setTimeout(()=>{if(!accActive(uid,epoch))return;fsSetCareer(uid,LS.get(CAREER_U+uid,null)||careerBlank()).catch(e=>{if(!accActive(uid,epoch))return;console.warn('기록 저장 실패',e.code);showBanner('기록 저장 실패','k',String(e.code||'network').slice(0,40))})},800)}
 async function careerOnLogin(uid){const epoch=ACC.epoch;CAR.uid=uid;CAR.ready=false;CAR.err='불러오는 중';
-  try{const remote=await fsGetCareer(uid);if(!accActive(uid,epoch))return;const cache=LS.get(CAREER_U+uid,null),guest=LS.get(CAREER_KEY,null);
+  try{const remote=await fsGetCareer(uid);if(!accActive(uid,epoch))return;const rgrow=remote&&remote.grow;if(remote)delete remote.grow;const cache=LS.get(CAREER_U+uid,null),guest=LS.get(CAREER_KEY,null);
     let C=remote&&remote.bat?remote:null;
     if(cache&&cache.bat&&(cache.games||0)>(C?C.games||0:-1))C=cache;   // 이 기기에서 저장 못 하고 쌓인 계정 기록
     C=C||careerBlank();let moved=0;
     if(guest&&guest.bat&&(guest.games||0)>0){const r=careerAdd(C,guest);if(r){C=r;moved=guest.games}}
-    C.careerVersion=2;LS.set(CAREER_U+uid,C);await fsSetCareer(uid,C);if(!accActive(uid,epoch))return;
+    const LG=typeof growLG==='function'?growLG():null;if(LG)LG.setUid(uid);const gMoved=LG?LG.merge(uid,rgrow):0;   // 역대 선수: 계정 + 이 기기 + 게스트를 합침
+    C.careerVersion=2;delete C.grow;LS.set(CAREER_U+uid,C);await fsSetCareer(uid,C);if(!accActive(uid,epoch))return;
     if(guest&&(guest.games||0)>0){LS.set(CAREER_KEY+'_bak',guest);LS.set(CAREER_KEY,careerBlank())}   // 계정에 저장된 뒤에만 게스트를 비움
-    if(CAR.uid!==uid)return;CAR.ready=true;CAR.err='';if(moved)showBanner('기록 계승','ball',moved+'경기 → 계정 기록실')}
+    if(LG&&gMoved)LG.clearGuest();
+    if(CAR.uid!==uid)return;CAR.ready=true;CAR.err='';if(LG)LG.setReady(true);if(moved)showBanner('기록 계승','ball',moved+'경기 → 계정 기록실');if(gMoved)showBanner('역대 선수 계승','ball',gMoved+'명 → 계정')}
   catch(e){if(accActive(uid,epoch)&&CAR.uid===uid){console.warn('기록 불러오기 실패',e.code);CAR.err=String(e.code||'network')}}}
-function careerOnLogout(){CAR.uid=null;CAR.ready=false;CAR.err='';clearTimeout(CAR.t)}
+function careerOnLogout(){CAR.uid=null;CAR.ready=false;CAR.err='';clearTimeout(CAR.t);const LG=typeof growLG==='function'?growLG():null;if(LG)LG.setUid(null)}
+function careerLegendsChanged(){careerPush()}   // 선수키우기에서 역대 선수를 저장하면 계정에도 올림
+// 선수키우기 묶음이 로그인 처리보다 늦게 읽힌 경우: 역대 선수만 따로 합치고 올림
+async function careerLegendsLate(){const LG=typeof growLG==='function'?growLG():null;if(!LG||typeof ACC==='undefined'||!ACC.uid||CAR.uid!==ACC.uid||!CAR.ready)return;const uid=ACC.uid,epoch=ACC.epoch;LG.setUid(uid);
+  try{const remote=await fsGetCareer(uid);if(!accActive(uid,epoch))return;const g=LG.merge(uid,remote&&remote.grow);await fsSetCareer(uid,LS.get(CAREER_U+uid,null)||careerBlank());if(!accActive(uid,epoch))return;if(g)LG.clearGuest();LG.setReady(true)}
+  catch(e){console.warn('역대 선수 불러오기 실패',e&&e.code)}}
 async function cloudPush(k,data){if(!CLOUD.ok||!CLOUD.ref[k])return;if(CLOUD.busy[k]){CLOUD.pend[k]=data;return}
   CLOUD.busy[k]=true;try{await CLOUD.ref[k].set({json:JSON.stringify(data),at:Date.now()})}catch(e){try{await new Promise(r=>setTimeout(r,800+Math.random()*800));await CLOUD.ref[k].set({json:JSON.stringify(data),at:Date.now()})}catch(e2){}}
   CLOUD.busy[k]=false;if(CLOUD.pend[k]){const d=CLOUD.pend[k];CLOUD.pend[k]=null;cloudPush(k,d)}}

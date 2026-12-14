@@ -905,3 +905,39 @@ test('v10 해외 소속 이벤트 문구: {team}은 지금 뛰는 해외 구단 
   assert.ok(!box.textContent.includes(name(st.player.teamId) + ' 팬 사인회'), '국내 원소속팀 아님');
   assert.deepEqual(errors, []);
 });
+
+test('역대 선수 계정 저장: 게스트·이 기기·계정 기록을 합치고(같은 선수 한 번), 로그인 중에는 계정 칸에 저장, 시즌별 기록 함께, 용량 넘치면 오래된 기록부터 뺌', () => {
+  const { ctx, store, errors } = load();
+  const LG = ctx.CareerReal.legends, KEY = 'dny-career:career:legends';
+  const ent = (cid, name) => ({ cid, name, role: 'B', number: 7, look: {}, team: null, teams: [], leagues: [], seasons: 1, lastAge: 30, peakOvr: 70, champs: 0, war: 1, oneClub: false, hof: false, retiredNo: null, champList: [], milestones: [], reg: { bat: {}, pit: {} }, post: { bat: {}, pit: {} } });
+  const rec = JSON.stringify({ v: 2, role: 'B', rows: [{ season: 1, age: 20 }] });
+  store.set(KEY, JSON.stringify({ v: 2, list: [ent('g1', '게스트'), ent('a1', '겹침')] }));
+  store.set(KEY + ':rec:g1', rec);
+  const remote = { list: JSON.stringify({ v: 2, list: [ent('a1', '겹침'), ent('a2', '계정')] }), rec: { a2: rec, 'BAD ID': rec, a1: 'not json' } };
+  let pushed = 0; ctx.careerLegendsChanged = () => { pushed++; };
+  LG.setUid('uid_1');
+  const moved = LG.merge('uid_1', remote);
+  assert.equal(moved, 1, '게스트에서 새로 옮긴 선수 1명');
+  const acc = JSON.parse(store.get(KEY + '@uid_1')).list.map((x) => x.cid);
+  assert.deepEqual(acc, ['a1', 'a2', 'g1']);
+  assert.ok(store.get(KEY + '@uid_1:rec:g1') && store.get(KEY + '@uid_1:rec:a2') && !store.get(KEY + '@uid_1:rec:a1'), '시즌별 기록(깨진 것은 버림)');
+  LG.clearGuest();
+  assert.equal(store.get(KEY), undefined); assert.ok(store.get(KEY + '_bak'));
+  const p = LG.pack('uid_1');
+  assert.equal(typeof p.list, 'string'); assert.deepEqual(Object.keys(p.rec).sort(), ['a2', 'g1']);
+  assert.deepEqual(Object.keys(LG.pack('uid_1', 1).rec), ['g1'], '줄이면 최근 선수 기록만');
+  assert.deepEqual(Object.keys(LG.pack('uid_1', 0).rec), []);
+  assert.equal(LG.pack('../x'), null, '이상한 계정 id는 거부');
+  // 로그인 중 화면이 저장하면 계정 칸에 쓰이고 계정 저장을 부른다
+  ctx.CareerReal.open();
+  const s = LG.store(ctx.localStorage);
+  s.setItem(KEY, JSON.stringify({ v: 2, list: [] }));
+  assert.equal(store.get(KEY + '@uid_1'), '{"v":2,"list":[]}'); assert.equal(store.get(KEY), undefined);
+  assert.equal(pushed, 1);
+  s.setItem('dny-career:career', 'x'); assert.equal(pushed, 1, '진행 중 선수는 계정에 올리지 않음');
+  assert.match(LG.note(), /불러오는 중/); LG.setReady(true); assert.match(LG.note(), /구글 계정에 저장/);
+  LG.setUid(null);
+  s.setItem(KEY, 'g'); assert.equal(store.get(KEY), 'g', '로그아웃하면 이 기기(게스트) 칸'); assert.equal(pushed, 1);
+  assert.match(LG.note(), /이 기기에만/);
+  assert.deepEqual(errors, []);
+});

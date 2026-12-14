@@ -411,7 +411,7 @@ OPEN = r"""
     });
     var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, traits: TRAITS, retireAny: true, abroad: abroad });
     var storage = null;
-    try { storage = window.localStorage; } catch (e) { storage = null; }
+    try { storage = LEGENDS.store(window.localStorage); } catch (e) { storage = null; }
     var root = shell.querySelector('.career-app');
     var art = UI.realArt.create({ base: UI.art, clubs: clubs });
     // 직접 플레이 선수 행: 고유 기술 효과(능력치 보정)와 상시 표시용 이름·설명. 특성 보정은 본게임 특성 효과로 따로 들어가므로 여기서 더하지 않는다.
@@ -430,7 +430,7 @@ OPEN = r"""
       }
     };
     var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra });
-    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), art: art, play: play, traits: TRAITS, savePrompt: true, v10: true,
+    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true,
       forms: function () { try { return typeof window.careerFormList === 'function' ? window.careerFormList() : []; } catch (e) { return []; } } });   // 고유 폼 커스터마이징(본게임 data/forms.json)
     window.CareerReal.play = play;
     window.CareerReal.adapter = adapter;
@@ -496,7 +496,84 @@ OPEN = r"""
       themeWatch.observe(de, { attributes: true, attributeFilter: ['data-theme'] });
     }
   }
-  window.CareerReal = { open: open, close: close, season: DATA.league.season };
+  // 역대 선수(명예의 전당 포함)·시즌별 기록 계정 저장. 본게임(index.html)이 구글 로그인 때 setUid·merge·pack을 부른다.
+  //  이 기기: 게스트는 LEG, 로그인 계정은 LEG@uid. 계정 문서에는 누적 기록실(careerZ) 안의 grow = { list, rec: { cid: 문자열 } }로 함께 저장된다.
+  var LEGENDS = (function () {
+    var LEG = 'dny-career:career:legends', UID_RE = /^[A-Za-z0-9_-]{1,128}$/, CID_RE = /^[a-z0-9-]{1,32}$/;
+    var uid = null, ready = false;
+    function raw() { try { return window.localStorage; } catch (e) { return null; } }
+    function base(u) { return u ? LEG + '@' + u : LEG; }
+    function mapKey(k) { return uid && typeof k === 'string' && k.indexOf(LEG) === 0 ? base(uid) + k.slice(LEG.length) : k; }
+    function touched(k) { if (typeof k === 'string' && k.indexOf(LEG) === 0 && uid && typeof window.careerLegendsChanged === 'function') { try { window.careerLegendsChanged(); } catch (e) { } } }
+    function store(r) {
+      if (!r) return null;
+      return {
+        getItem: function (k) { return r.getItem(mapKey(k)); },
+        setItem: function (k, v) { r.setItem(mapKey(k), v); touched(k); },
+        removeItem: function (k) { r.removeItem(mapKey(k)); touched(k); }
+      };
+    }
+    function parse(str) {
+      if (typeof str !== 'string' || !str) return null;
+      try { var r = window.CareerCore.save.parse(str, DATA.tuning); return r.ok ? r.value : null; } catch (e) { return null; }
+    }
+    function listOf(str) { var v = parse(str); return v && Array.isArray(v.list) ? v.list.filter(function (x) { return x && typeof x === 'object'; }) : []; }
+    function sig(x) { return typeof x.cid === 'string' && CID_RE.test(x.cid) ? 'c:' + x.cid : 'j:' + JSON.stringify(x); }
+    function local(u) {
+      var r = raw(), list = r ? listOf(r.getItem(base(u))) : [], rec = {};
+      list.forEach(function (x) { if (typeof x.cid === 'string' && CID_RE.test(x.cid)) { var t = r.getItem(base(u) + ':rec:' + x.cid); if (t && parse(t)) rec[x.cid] = t; } });
+      return { list: list, rec: rec };
+    }
+    function fromRemote(g) {
+      var out = { list: [], rec: {} };
+      if (!g || typeof g !== 'object') return out;
+      out.list = listOf(g.list);
+      if (g.rec && typeof g.rec === 'object') Object.keys(g.rec).forEach(function (c) { if (CID_RE.test(c) && typeof g.rec[c] === 'string' && parse(g.rec[c])) out.rec[c] = g.rec[c]; });
+      return out;
+    }
+    // 계정 기록 + 이 기기의 계정 기록 + 게스트 기록을 합친다(같은 선수는 한 번). 게스트에서 새로 옮긴 선수 수를 돌려준다.
+    function merge(u, remote) {
+      var r = raw();
+      if (!r || !UID_RE.test(u || '')) return 0;
+      var parts = [fromRemote(remote), local(u), local(null)], seen = {}, list = [], rec = {}, moved = 0;
+      parts.forEach(function (pt, i) {
+        pt.list.forEach(function (x) { var k = sig(x); if (seen[k]) return; seen[k] = 1; list.push(x); if (i === 2) moved++; });
+        Object.keys(pt.rec).forEach(function (c) { rec[c] = pt.rec[c]; });   // 나중(이 기기) 것이 이긴다
+      });
+      list = list.slice(-DATA.tuning.legacy.maxLegends);
+      if (!list.length) return 0;
+      r.setItem(base(u), window.CareerCore.save.serialize({ v: 2, list: list }, DATA.tuning));
+      list.forEach(function (x) { if (typeof x.cid === 'string' && rec[x.cid]) r.setItem(base(u) + ':rec:' + x.cid, rec[x.cid]); });
+      return moved;
+    }
+    // 계정에 올릴 묶음. maxRecs: 시즌별 기록을 남길 최근 선수 수(용량이 넘치면 줄인다)
+    function pack(u, maxRecs) {
+      var r = raw(), s = r && UID_RE.test(u || '') ? r.getItem(base(u)) : null;
+      if (!s) return null;
+      var cids = listOf(s).map(function (x) { return x.cid; }).filter(function (c) { return typeof c === 'string' && CID_RE.test(c); });
+      var rec = {}, n = maxRecs == null ? cids.length : Math.max(0, maxRecs | 0);
+      cids.slice(cids.length - n).forEach(function (c) { if (n > 0) { var t = r.getItem(base(u) + ':rec:' + c); if (t) rec[c] = t; } });
+      return { list: s, rec: rec };
+    }
+    // 게스트 기록은 계정으로 옮긴 뒤 비운다(백업 하나 남김)
+    function clearGuest() {
+      var r = raw(), s = r && r.getItem(LEG);
+      if (!s) return;
+      r.setItem(LEG + '_bak', s);
+      listOf(s).forEach(function (x) { if (typeof x.cid === 'string' && CID_RE.test(x.cid)) r.removeItem(LEG + ':rec:' + x.cid); });
+      r.removeItem(LEG);
+    }
+    function refresh() { try { if (app && app.render) app.render(); } catch (e) { } }
+    return {
+      store: store, merge: merge, pack: pack, clearGuest: clearGuest, refresh: refresh,
+      setUid: function (u) { uid = u && UID_RE.test(u) ? u : null; ready = false; refresh(); },
+      setReady: function (v) { ready = !!v; refresh(); },
+      count: function (u) { var r = raw(); return r ? listOf(r.getItem(base(u))).length : 0; },
+      note: function () { return uid ? (ready ? '☁ 구글 계정에 저장돼요. 다른 기기에서 로그인해도 이어져요.' : '☁ 계정 기록을 불러오는 중이에요.') : '📱 이 기기에만 저장돼요. 구글 로그인하면 계정으로 옮겨져요.'; }
+    };
+  })();
+  window.CareerReal = { open: open, close: close, season: DATA.league.season, legends: LEGENDS };
+  try { if (typeof window.careerLegendsLate === 'function') window.careerLegendsLate(); } catch (e) { }
 """
 
 

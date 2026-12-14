@@ -400151,8 +400151,14 @@ async function fsGetCareer(uid){let r;try{r=await fsRequest(uid,'?mask.fieldPath
   const f=(await r.json()).fields||{};
   if(f.careerZ&&f.careerZ.bytesValue)return JSON.parse(new TextDecoder().decode(await pipeBytes(ub64(f.careerZ.bytesValue),new DecompressionStream('gzip'))));
   if(f.career&&f.career.stringValue)return JSON.parse(f.career.stringValue);return null}
-async function fsSetCareer(uid,C){const epoch=ACC.epoch,txt=JSON.stringify(C),fields={careerAt:{integerValue:String(Date.now())}};
-  try{if(typeof CompressionStream==='undefined')throw 0;fields.careerZ={bytesValue:b64s(await pipeBytes(new TextEncoder().encode(txt),new CompressionStream('gzip')))}}catch(e){fields.career={stringValue:txt}}
+/* v10 선수키우기 역대 선수·명예의 전당도 같은 문서(careerZ 안의 grow)에 함께 저장. 문서 한도(70만 바이트)를 넘으면 오래된 선수의 시즌별 기록부터 뺀다 */
+const growLG=()=>typeof window!=='undefined'&&window.CareerReal&&window.CareerReal.legends||null;
+async function fsSetCareer(uid,C){const epoch=ACC.epoch,fields={careerAt:{integerValue:String(Date.now())}},LG=growLG(),base=Object.assign({},C);delete base.grow;
+  let n=null,txt='';
+  for(let k=0;k<8;k++){const g=LG?LG.pack(uid,n):null;txt=JSON.stringify(g?Object.assign({},base,{grow:g}):base);delete fields.careerZ;delete fields.career;
+    try{if(typeof CompressionStream==='undefined')throw 0;fields.careerZ={bytesValue:b64s(await pipeBytes(new TextEncoder().encode(txt),new CompressionStream('gzip')))}}catch(e){fields.career={stringValue:txt}}
+    const size=fields.careerZ?fields.careerZ.bytesValue.length*3/4:txt.length;if(size<=640000||!g||!Object.keys(g.rec).length)break;
+    n=Math.floor(Object.keys(g.rec).length/2)}
   if(!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'account-changed'});
   const q='?updateMask.fieldPaths=careerZ&updateMask.fieldPaths=career&updateMask.fieldPaths=careerAt';let r;
   try{r=await fsRequest(uid,q,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})})}catch(e){throw Object.assign(new Error(e.message),{code:e.code||'network'})}
@@ -400160,16 +400166,23 @@ async function fsSetCareer(uid,C){const epoch=ACC.epoch,txt=JSON.stringify(C),fi
 function careerPush(){if(careerSt()!=='acc')return;const uid=ACC.uid,epoch=ACC.epoch;clearTimeout(CAR.t);
   CAR.t=setTimeout(()=>{if(!accActive(uid,epoch))return;fsSetCareer(uid,LS.get(CAREER_U+uid,null)||careerBlank()).catch(e=>{if(!accActive(uid,epoch))return;console.warn('기록 저장 실패',e.code);showBanner('기록 저장 실패','k',String(e.code||'network').slice(0,40))})},800)}
 async function careerOnLogin(uid){const epoch=ACC.epoch;CAR.uid=uid;CAR.ready=false;CAR.err='불러오는 중';
-  try{const remote=await fsGetCareer(uid);if(!accActive(uid,epoch))return;const cache=LS.get(CAREER_U+uid,null),guest=LS.get(CAREER_KEY,null);
+  try{const remote=await fsGetCareer(uid);if(!accActive(uid,epoch))return;const rgrow=remote&&remote.grow;if(remote)delete remote.grow;const cache=LS.get(CAREER_U+uid,null),guest=LS.get(CAREER_KEY,null);
     let C=remote&&remote.bat?remote:null;
     if(cache&&cache.bat&&(cache.games||0)>(C?C.games||0:-1))C=cache;   // 이 기기에서 저장 못 하고 쌓인 계정 기록
     C=C||careerBlank();let moved=0;
     if(guest&&guest.bat&&(guest.games||0)>0){const r=careerAdd(C,guest);if(r){C=r;moved=guest.games}}
-    C.careerVersion=2;LS.set(CAREER_U+uid,C);await fsSetCareer(uid,C);if(!accActive(uid,epoch))return;
+    const LG=typeof growLG==='function'?growLG():null;if(LG)LG.setUid(uid);const gMoved=LG?LG.merge(uid,rgrow):0;   // 역대 선수: 계정 + 이 기기 + 게스트를 합침
+    C.careerVersion=2;delete C.grow;LS.set(CAREER_U+uid,C);await fsSetCareer(uid,C);if(!accActive(uid,epoch))return;
     if(guest&&(guest.games||0)>0){LS.set(CAREER_KEY+'_bak',guest);LS.set(CAREER_KEY,careerBlank())}   // 계정에 저장된 뒤에만 게스트를 비움
-    if(CAR.uid!==uid)return;CAR.ready=true;CAR.err='';if(moved)showBanner('기록 계승','ball',moved+'경기 → 계정 기록실')}
+    if(LG&&gMoved)LG.clearGuest();
+    if(CAR.uid!==uid)return;CAR.ready=true;CAR.err='';if(LG)LG.setReady(true);if(moved)showBanner('기록 계승','ball',moved+'경기 → 계정 기록실');if(gMoved)showBanner('역대 선수 계승','ball',gMoved+'명 → 계정')}
   catch(e){if(accActive(uid,epoch)&&CAR.uid===uid){console.warn('기록 불러오기 실패',e.code);CAR.err=String(e.code||'network')}}}
-function careerOnLogout(){CAR.uid=null;CAR.ready=false;CAR.err='';clearTimeout(CAR.t)}
+function careerOnLogout(){CAR.uid=null;CAR.ready=false;CAR.err='';clearTimeout(CAR.t);const LG=typeof growLG==='function'?growLG():null;if(LG)LG.setUid(null)}
+function careerLegendsChanged(){careerPush()}   // 선수키우기에서 역대 선수를 저장하면 계정에도 올림
+// 선수키우기 묶음이 로그인 처리보다 늦게 읽힌 경우: 역대 선수만 따로 합치고 올림
+async function careerLegendsLate(){const LG=typeof growLG==='function'?growLG():null;if(!LG||typeof ACC==='undefined'||!ACC.uid||CAR.uid!==ACC.uid||!CAR.ready)return;const uid=ACC.uid,epoch=ACC.epoch;LG.setUid(uid);
+  try{const remote=await fsGetCareer(uid);if(!accActive(uid,epoch))return;const g=LG.merge(uid,remote&&remote.grow);await fsSetCareer(uid,LS.get(CAREER_U+uid,null)||careerBlank());if(!accActive(uid,epoch))return;if(g)LG.clearGuest();LG.setReady(true)}
+  catch(e){console.warn('역대 선수 불러오기 실패',e&&e.code)}}
 async function cloudPush(k,data){if(!CLOUD.ok||!CLOUD.ref[k])return;if(CLOUD.busy[k]){CLOUD.pend[k]=data;return}
   CLOUD.busy[k]=true;try{await CLOUD.ref[k].set({json:JSON.stringify(data),at:Date.now()})}catch(e){try{await new Promise(r=>setTimeout(r,800+Math.random()*800));await CLOUD.ref[k].set({json:JSON.stringify(data),at:Date.now()})}catch(e2){}}
   CLOUD.busy[k]=false;if(CLOUD.pend[k]){const d=CLOUD.pend[k];CLOUD.pend[k]=null;cloudPush(k,d)}}
@@ -406605,7 +406618,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     return {
       newCareer: newCareer, chooseType: chooseType, step: W(step), resolvePending: W(resolvePending), liveMoment: W(liveMoment),
       runDraft: W(runDraft), enterPro: W(enterPro), retiredNumbers: W(retiredNumbers), assignRole: W(assignRole),
-      finishSeason: W(finishSeason), negotiate: W(negotiate), standings: W(rankTable), save: W(save), load: load, restore: restore,
+      finishSeason: W(finishSeason), negotiate: W(negotiate), standings: W(rankTable), cleanRows: function (list, role) { return (Array.isArray(list) ? list : []).slice(-T.records.maxSeasons).map(function (r) { return restoreRow(r, ['B', 'P', 'TW'].indexOf(role) >= 0 ? role : 'B'); }).filter(Boolean); }, save: W(save), load: load, restore: restore,
       canRetire: W(canRetire), retire: W(retire), legacy: W(legacy),
       // v10 해외 리그·계약·복귀·트레이드 요청·슈퍼 유망주 해외 시작
       allTeams: allTeams, myTeam: W(myTeam), leagueOf: leagueOf, leagueOfTeam: leagueOfTeam, hasLeague: full,
@@ -407764,6 +407777,25 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (!store) return false;
       try { store.setItem(LKEY, C.legacy.serializeList(list, T)); return true; } catch (e) { return false; }
     }
+    // 역대 선수 시즌별 기록: 선수마다 따로(LKEY:rec:cid). 읽을 때 flow가 줄마다 다시 검사한다.
+    function recKey(cid) { return LKEY + ':rec:' + cid; }
+    function saveLegendRows(cid, role, records) {
+      if (!store || !cid) return false;
+      try { store.setItem(recKey(cid), C.save.serialize({ v: 2, role: role, rows: (records || []).slice(-T.records.maxSeasons) }, T)); return true; } catch (e) { return false; }
+    }
+    function loadLegendRows(L) {
+      if (!store || !L || !L.cid || typeof F.cleanRows !== 'function') return null;
+      try {
+        var r = C.save.parse(store.getItem(recKey(L.cid)) || '', T);
+        if (!r.ok || !r.value || !Array.isArray(r.value.rows)) return null;
+        var rows = F.cleanRows(r.value.rows, L.role);
+        return rows.length ? rows : null;
+      } catch (e) { return null; }
+    }
+    function hasLegendRows(L) { try { return !!(store && L && L.cid && store.getItem(recKey(L.cid))); } catch (e) { return false; } }
+    // 기록실·시즌 상세가 보는 대상: 지금 선수 또는 고른 역대 선수
+    var legendSel = null;
+    function recSrc() { return legendSel || { name: state.player.name, role: state.player.role, records: state.records }; }
     function fail(e) { busy = false; last = { error: String(e && e.message || e) }; go('error'); }
     function go(v) { view = v; render(); }
 
@@ -408247,10 +408279,15 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (state.records.some(function (r) { return typeof r.salary === 'number'; })) { add(rootEl, el('h2', '연도별 연봉')); salaryTable(add(rootEl, el('div', null, 'scroll')), state.records, 'career-salary'); }
       var row = add(rootEl, el('div', null, 'row'));
       function saveCareer() {
-        var list = C.legacy.addLegend(loadLegends(), L, T);
+        var old = loadLegends(), list = C.legacy.addLegend(old, L, T);
+        saveLegendRows(L.cid, L.role, state.records);
         if (!saveLegends(list)) { last = { warn: '저장하지 못했어요. 저장 공간을 확인해 주세요.' }; render(); return; }
+        // 50명을 넘어 빠진 선수의 시즌별 기록도 지운다
+        old.forEach(function (x) { if (x.cid && !list.some(function (y) { return y.cid === x.cid; })) { try { store.removeItem(recKey(x.cid)); } catch (e) { /* 무시 */ } } });
         state.saved = true; persist(); last = null; render();
       }
+      // 시즌별 기록을 남기기 전에 저장한 커리어: 이 화면에 들어오면 기록을 채운다
+      if (state.saved && L.cid && !hasLegendRows(L) && loadLegends().some(function (x) { return x.cid === L.cid; })) saveLegendRows(L.cid, L.role, state.records);
       var sv = button(row, state.saved ? '저장됨' : '커리어 저장', 'save-career', saveCareer, state.saved ? 'btn' : 'btn primary');
       if (state.saved) sv.disabled = true;
       button(row, '역대 선수', 'legends', function () { back = 'career'; go('legends'); });
@@ -408280,7 +408317,18 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var list = loadLegends().filter(function (x) { return !hallOnly || x.hof; }).reverse();
       add(rootEl, el('h1', hallOnly ? '명예의 전당' : '역대 선수'));
       if (!list.length) add(rootEl, el('p', hallOnly ? '아직 헌액된 선수가 없어요.' : '저장한 커리어가 없어요. 은퇴 뒤 커리어 저장을 누르면 여기에 남습니다.', 'muted'));
-      list.forEach(function (L) { legendCard(rootEl, L); });
+      if (typeof o.cloudNote === 'function') { var note = o.cloudNote(); if (note) add(rootEl, el('p', note, 'muted small')); }
+      list.forEach(function (L) {
+        var card = legendCard(rootEl, L);
+        if (!hasLegendRows(L)) return;
+        button(card, '시즌별 기록', 'legend-rec-' + L.cid, function () {
+          var rows = loadLegendRows(L);
+          if (!rows) { last = { warn: '이 선수의 시즌별 기록을 읽지 못했어요.' }; render(); return; }
+          legendSel = { name: L.name, role: L.role, records: rows, from: hallOnly ? 'hall' : 'legends' };
+          recMode = 'reg'; go('records');
+        }, 'btn ghost');
+      });
+      if (last && last.warn) { add(rootEl, el('p', last.warn, 'warn')); last = null; }
       button(rootEl, '돌아가기', 'back', function () { go(state ? back : 'start'); });
     }
 
@@ -408697,28 +408745,31 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       return tb;
     }
     function viewRecords() {
-      var p = state.player;
+      var S = recSrc(), p = S;
       add(rootEl, el('h1', p.name + ' 기록실'));
-      if (!state.records.length) add(rootEl, el('p', '아직 끝난 프로 시즌이 없어요. 시즌을 마치면 한 줄씩 쌓입니다.', 'muted'));
+      if (!S.records.length) add(rootEl, el('p', '아직 끝난 프로 시즌이 없어요. 시즌을 마치면 한 줄씩 쌓입니다.', 'muted'));
       else {
         var tabs = add(rootEl, el('div', null, 'row tabs'));
         button(tabs, '정규시즌', 'records-reg', function () { recMode = 'reg'; go('records'); }, recMode === 'reg' ? 'btn primary' : 'btn');
         button(tabs, '가을야구', 'records-post', function () { recMode = 'post'; go('records'); }, recMode === 'post' ? 'btn primary' : 'btn');
         add(rootEl, el('p', '시즌 줄을 누르면 팀별 기록' + (p.role !== 'B' ? '과 구종별 구속·구사율' : '') + '을 볼 수 있어요.' + (p.role !== 'B' ? ' 굵은 글씨는 그 시즌 보직의 핵심 기록이에요.' : ''), 'muted small'));
         C.records.sides(p.role).forEach(function (side, i) {
-          var rows = state.records.filter(function (r) { return recMode === 'reg' || C.records.used(recBlock(r, 'post', side), side); });
+          var rows = S.records.filter(function (r) { return recMode === 'reg' || C.records.used(recBlock(r, 'post', side), side); });
           if (p.role === 'TW') add(rootEl, el('h2', side === 'P' ? '투구' : '타격'));
           if (!rows.length) { add(rootEl, el('p', '가을야구에 나간 시즌이 아직 없어요.', 'muted')); return; }
           var wrap = add(rootEl, el('div', null, 'scroll'));
           recTable(wrap, side, rows, recMode, (recMode === 'post' ? 'records-post-table' : 'records-table') + (i === 0 ? '' : '-' + side));
         });
-        if (recMode === 'reg') awardTable(rootEl, state.records);
-        if (recMode === 'reg' && state.records.some(function (r) { return typeof r.salary === 'number'; })) { add(rootEl, el('h2', '연도별 연봉')); salaryTable(add(rootEl, el('div', null, 'scroll')), state.records, 'salary-table'); }
+        if (recMode === 'reg') awardTable(rootEl, S.records);
+        if (recMode === 'reg' && S.records.some(function (r) { return typeof r.salary === 'number'; })) { add(rootEl, el('h2', '연도별 연봉')); salaryTable(add(rootEl, el('div', null, 'scroll')), S.records, 'salary-table'); }
         add(rootEl, el('h2', '통산 기록 합계'));
-        totalsTable(rootEl, p.role, '정규시즌', C.records.totals(state.records), 'totals-reg');
-        totalsTable(rootEl, p.role, '가을야구', C.records.totals(state.records, 'post'), 'totals-post');
+        totalsTable(rootEl, p.role, '정규시즌', C.records.totals(S.records), 'totals-reg');
+        totalsTable(rootEl, p.role, '가을야구', C.records.totals(S.records, 'post'), 'totals-post');
       }
-      button(rootEl, '돌아가기', 'back', function () { go(state.stage === 'retired' ? 'career' : 'home'); });
+      button(rootEl, '돌아가기', 'back', function () {
+        if (legendSel) { var from = legendSel.from; legendSel = null; go(from); return; }
+        go(state.stage === 'retired' ? 'career' : 'home');
+      });
     }
     function simpleTable(parent, side, labels, rows, act) {
       var cols = C.records.columns(side);
@@ -408729,8 +408780,8 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       return tb;
     }
     function viewSeason() {
-      var p = state.player, r = null;
-      state.records.forEach(function (x) { if (x.season === recSeason) r = x; });
+      var r = null;
+      recSrc().records.forEach(function (x) { if (x.season === recSeason) r = x; });
       if (!r) { go('records'); return; }
       add(rootEl, el('h1', r.season + '번째 시즌 상세'));
       add(rootEl, el('p', rowTeam(r) + ' · ' + r.age + '세 · 종합 ' + r.ovr + (r.prole ? ' · ' + roleLabel(r.prole) : '') + (r.position && r.role !== 'P' ? ' · ' + posLabel(r.position) : ''), 'muted'));
@@ -408777,7 +408828,8 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (view === 'play' && !live) view = state && pendingOf() ? 'event' : 'home';
       if (state && !state.player.typeFixed && ['type', 'error', 'confirmReset'].indexOf(view) < 0) view = 'type';
       if (state && view === 'home' && state.stage === 'draft') view = 'draft';
-      if (!state && ['start', 'make', 'error', 'legends', 'hall'].indexOf(view) < 0) view = 'start';
+      if (legendSel && view !== 'records' && view !== 'season') legendSel = null;   // 역대 선수 기록은 기록실·시즌 상세에서만
+      if (!state && ['start', 'make', 'error', 'legends', 'hall'].concat(legendSel ? ['records', 'season'] : []).indexOf(view) < 0) view = 'start';
       if (state && state.stage === 'retired' && ['career', 'records', 'season', 'legends', 'hall', 'error', 'confirmReset'].indexOf(view) < 0) view = 'career';
       (VIEWS[view] || viewStart)();
       add(rootEl, el('p', 'v' + (o.version || ''), 'ver'));
@@ -408897,7 +408949,7 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
     });
     var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, traits: TRAITS, retireAny: true, abroad: abroad });
     var storage = null;
-    try { storage = window.localStorage; } catch (e) { storage = null; }
+    try { storage = LEGENDS.store(window.localStorage); } catch (e) { storage = null; }
     var root = shell.querySelector('.career-app');
     var art = UI.realArt.create({ base: UI.art, clubs: clubs });
     // 직접 플레이 선수 행: 고유 기술 효과(능력치 보정)와 상시 표시용 이름·설명. 특성 보정은 본게임 특성 효과로 따로 들어가므로 여기서 더하지 않는다.
@@ -408916,7 +408968,7 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
       }
     };
     var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra });
-    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), art: art, play: play, traits: TRAITS, savePrompt: true, v10: true,
+    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true,
       forms: function () { try { return typeof window.careerFormList === 'function' ? window.careerFormList() : []; } catch (e) { return []; } } });   // 고유 폼 커스터마이징(본게임 data/forms.json)
     window.CareerReal.play = play;
     window.CareerReal.adapter = adapter;
@@ -408982,7 +409034,84 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
       themeWatch.observe(de, { attributes: true, attributeFilter: ['data-theme'] });
     }
   }
-  window.CareerReal = { open: open, close: close, season: DATA.league.season };
+  // 역대 선수(명예의 전당 포함)·시즌별 기록 계정 저장. 본게임(index.html)이 구글 로그인 때 setUid·merge·pack을 부른다.
+  //  이 기기: 게스트는 LEG, 로그인 계정은 LEG@uid. 계정 문서에는 누적 기록실(careerZ) 안의 grow = { list, rec: { cid: 문자열 } }로 함께 저장된다.
+  var LEGENDS = (function () {
+    var LEG = 'dny-career:career:legends', UID_RE = /^[A-Za-z0-9_-]{1,128}$/, CID_RE = /^[a-z0-9-]{1,32}$/;
+    var uid = null, ready = false;
+    function raw() { try { return window.localStorage; } catch (e) { return null; } }
+    function base(u) { return u ? LEG + '@' + u : LEG; }
+    function mapKey(k) { return uid && typeof k === 'string' && k.indexOf(LEG) === 0 ? base(uid) + k.slice(LEG.length) : k; }
+    function touched(k) { if (typeof k === 'string' && k.indexOf(LEG) === 0 && uid && typeof window.careerLegendsChanged === 'function') { try { window.careerLegendsChanged(); } catch (e) { } } }
+    function store(r) {
+      if (!r) return null;
+      return {
+        getItem: function (k) { return r.getItem(mapKey(k)); },
+        setItem: function (k, v) { r.setItem(mapKey(k), v); touched(k); },
+        removeItem: function (k) { r.removeItem(mapKey(k)); touched(k); }
+      };
+    }
+    function parse(str) {
+      if (typeof str !== 'string' || !str) return null;
+      try { var r = window.CareerCore.save.parse(str, DATA.tuning); return r.ok ? r.value : null; } catch (e) { return null; }
+    }
+    function listOf(str) { var v = parse(str); return v && Array.isArray(v.list) ? v.list.filter(function (x) { return x && typeof x === 'object'; }) : []; }
+    function sig(x) { return typeof x.cid === 'string' && CID_RE.test(x.cid) ? 'c:' + x.cid : 'j:' + JSON.stringify(x); }
+    function local(u) {
+      var r = raw(), list = r ? listOf(r.getItem(base(u))) : [], rec = {};
+      list.forEach(function (x) { if (typeof x.cid === 'string' && CID_RE.test(x.cid)) { var t = r.getItem(base(u) + ':rec:' + x.cid); if (t && parse(t)) rec[x.cid] = t; } });
+      return { list: list, rec: rec };
+    }
+    function fromRemote(g) {
+      var out = { list: [], rec: {} };
+      if (!g || typeof g !== 'object') return out;
+      out.list = listOf(g.list);
+      if (g.rec && typeof g.rec === 'object') Object.keys(g.rec).forEach(function (c) { if (CID_RE.test(c) && typeof g.rec[c] === 'string' && parse(g.rec[c])) out.rec[c] = g.rec[c]; });
+      return out;
+    }
+    // 계정 기록 + 이 기기의 계정 기록 + 게스트 기록을 합친다(같은 선수는 한 번). 게스트에서 새로 옮긴 선수 수를 돌려준다.
+    function merge(u, remote) {
+      var r = raw();
+      if (!r || !UID_RE.test(u || '')) return 0;
+      var parts = [fromRemote(remote), local(u), local(null)], seen = {}, list = [], rec = {}, moved = 0;
+      parts.forEach(function (pt, i) {
+        pt.list.forEach(function (x) { var k = sig(x); if (seen[k]) return; seen[k] = 1; list.push(x); if (i === 2) moved++; });
+        Object.keys(pt.rec).forEach(function (c) { rec[c] = pt.rec[c]; });   // 나중(이 기기) 것이 이긴다
+      });
+      list = list.slice(-DATA.tuning.legacy.maxLegends);
+      if (!list.length) return 0;
+      r.setItem(base(u), window.CareerCore.save.serialize({ v: 2, list: list }, DATA.tuning));
+      list.forEach(function (x) { if (typeof x.cid === 'string' && rec[x.cid]) r.setItem(base(u) + ':rec:' + x.cid, rec[x.cid]); });
+      return moved;
+    }
+    // 계정에 올릴 묶음. maxRecs: 시즌별 기록을 남길 최근 선수 수(용량이 넘치면 줄인다)
+    function pack(u, maxRecs) {
+      var r = raw(), s = r && UID_RE.test(u || '') ? r.getItem(base(u)) : null;
+      if (!s) return null;
+      var cids = listOf(s).map(function (x) { return x.cid; }).filter(function (c) { return typeof c === 'string' && CID_RE.test(c); });
+      var rec = {}, n = maxRecs == null ? cids.length : Math.max(0, maxRecs | 0);
+      cids.slice(cids.length - n).forEach(function (c) { if (n > 0) { var t = r.getItem(base(u) + ':rec:' + c); if (t) rec[c] = t; } });
+      return { list: s, rec: rec };
+    }
+    // 게스트 기록은 계정으로 옮긴 뒤 비운다(백업 하나 남김)
+    function clearGuest() {
+      var r = raw(), s = r && r.getItem(LEG);
+      if (!s) return;
+      r.setItem(LEG + '_bak', s);
+      listOf(s).forEach(function (x) { if (typeof x.cid === 'string' && CID_RE.test(x.cid)) r.removeItem(LEG + ':rec:' + x.cid); });
+      r.removeItem(LEG);
+    }
+    function refresh() { try { if (app && app.render) app.render(); } catch (e) { } }
+    return {
+      store: store, merge: merge, pack: pack, clearGuest: clearGuest, refresh: refresh,
+      setUid: function (u) { uid = u && UID_RE.test(u) ? u : null; ready = false; refresh(); },
+      setReady: function (v) { ready = !!v; refresh(); },
+      count: function (u) { var r = raw(); return r ? listOf(r.getItem(base(u))).length : 0; },
+      note: function () { return uid ? (ready ? '☁ 구글 계정에 저장돼요. 다른 기기에서 로그인해도 이어져요.' : '☁ 계정 기록을 불러오는 중이에요.') : '📱 이 기기에만 저장돼요. 구글 로그인하면 계정으로 옮겨져요.'; }
+    };
+  })();
+  window.CareerReal = { open: open, close: close, season: DATA.league.season, legends: LEGENDS };
+  try { if (typeof window.careerLegendsLate === 'function') window.careerLegendsLate(); } catch (e) { }
 })();
 
 </script>

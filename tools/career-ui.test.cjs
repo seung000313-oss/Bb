@@ -685,9 +685,17 @@ test('은퇴·커리어 저장: 강제 은퇴 → 은퇴식 → 통산 합계·�
   assert.ok(btn('save-career').disabled, '한 번 저장하면 저장됨');
   const lg = JSON.parse(store.get('sig-alias:career:legends'));
   assert.equal(lg.list.length, 1); assert.equal(lg.list[0].name, '노장');
+  const cid = lg.list[0].cid;
+  const recRaw = JSON.parse(store.get('sig-alias:career:legends:rec:' + cid));
+  assert.equal(recRaw.rows.length, st.records.length, '시즌별 기록도 함께 저장');
   await press('legends');
   assert.equal(app.attrs['data-view'], 'legends');
   assert.ok(find(app, (n) => /legend/.test(n.className || '')));
+  await press('legend-rec-' + cid);
+  assert.equal(app.attrs['data-view'], 'records', '역대 선수 카드 → 시즌별 기록');
+  assert.ok(/노장 기록실/.test(app.textContent));
+  await press('back');
+  assert.equal(app.attrs['data-view'], 'legends', '기록실에서 돌아가면 역대 선수로');
   await press('back');
   assert.equal(app.attrs['data-view'], 'career');
   // 다시 열어도 은퇴 상태 유지
@@ -695,6 +703,20 @@ test('은퇴·커리어 저장: 강제 은퇴 → 은퇴식 → 통산 합계·�
   await press('new-career');
   assert.equal(app.attrs['data-view'], 'start');
   assert.ok(btn('legends'), '시작 화면에서 역대 선수 보기');
+  await press('legends');
+  await press('legend-rec-' + cid);
+  assert.equal(app.attrs['data-view'], 'records', '지금 선수가 없어도 역대 선수 기록실');
+  { const tr = find(app, (n) => n.attrs && n.attrs['data-act'] === 'season-' + st.records[0].season); assert.ok(tr, '시즌 줄'); tr.fire('click'); for (let i = 0; i < 5; i++) await null; }
+  assert.equal(app.attrs['data-view'], 'season', '역대 선수 시즌 상세');
+  await press('back');
+  await press('back');
+  assert.equal(app.attrs['data-view'], 'legends');
+  store.set('sig-alias:career:legends:rec:' + cid, '{"v":2,"role":"B","rows":"x"}');
+  await press('back');
+  await press('legends');
+  await press('legend-rec-' + cid);
+  assert.equal(app.attrs['data-view'], 'legends', '깨진 기록은 열지 않음');
+  assert.ok(/읽지 못했어요/.test(app.textContent));
   assert.deepEqual(errors, []);
 
   // 영구 결번 목록(가짜 명예의 전당 선수) → 새 커리어 드래프트 팀에서 그 번호를 못 고른다
