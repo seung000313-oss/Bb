@@ -531,7 +531,7 @@
       var box = pendingBox(state), p = box && box.pending, ev = p && eventOf(state, p.id);
       if (!ev) { if (box) box.pending = null; return Promise.resolve(null); }
       var rng = rngOf(state), auto = null;
-      var direct = !!(given && (has(ev.outcomes, given) || given === 'none'));
+      var direct = !!(given && (has(ev.outcomes, given) || given === 'none' || given === 'sub'));
       var mctx = momentCtx(state, rng, ev, p.phase);
       mctx.onLine = function (l) { auto = l; };
       var go = ev.kind === 'play'

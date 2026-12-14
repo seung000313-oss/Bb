@@ -648,6 +648,8 @@ test('은퇴·커리어 저장: 강제 은퇴 → 은퇴식 → 통산 합계·�
   assert.equal(flow.canRetire(st).can, false);
   st = flow.load(flow.save(Object.assign(st, { season: null, stage: 'pro' }))); // 시즌을 새로 시작한 상태로 복원
   assert.equal(flow.canRetire(st).forced, true);
+  st.records[st.records.length - 1].champ = true;   // 우승 표시 검사용
+  const champTeam = league.clubs.find((c) => c.id === st.records[st.records.length - 1].team).name;
   const saved = flow.save(st);
 
   // 화면: 저장된 커리어로 시작 → 은퇴식만 → 결산 → 저장 → 역대 선수
@@ -674,6 +676,11 @@ test('은퇴·커리어 저장: 강제 은퇴 → 은퇴식 → 통산 합계·�
   assert.equal(app.attrs['data-view'], 'career');
   assert.ok(find(app, (n) => n.attrs['data-act'] === 'career-reg-B'), '통산 정규시즌 합계');
   assert.ok(/통산 기록 합계/.test(app.textContent));
+  const cupRow = find(app, (n) => /trophy-row/.test(n.className || ''));
+  assert.ok(cupRow && cupRow.attrs['data-league'] === 'kr', '국내 우승 한 줄');
+  assert.equal(cupRow.children[0].textContent, '🏆', '심벌 하나');
+  assert.equal(cupRow.children[1].textContent, '국내 우승 1회');
+  assert.equal(cupRow.children[2].textContent, '1번째 시즌 ' + champTeam, '오른쪽에 우승 시즌·소속팀');
   await press('save-career');
   assert.ok(btn('save-career').disabled, '한 번 저장하면 저장됨');
   const lg = JSON.parse(store.get('sig-alias:career:legends'));

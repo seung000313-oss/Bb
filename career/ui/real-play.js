@@ -163,6 +163,7 @@
       var has = function (x) { return ev && ev.outcomes && Object.prototype.hasOwnProperty.call(ev.outcomes, x); };
       if (k && has(k)) return k;
       if (k === 'none') return 'none';   // v10 실책 출루: 효과 없음
+      if (k === 'sub') return 'sub';     // 결과를 내기 전에 교체되어 물러남: 효과 없음
       if ((k === 'gidp' || k === 'sac') && has('out')) return 'out';
       if (k === 'grand_slam' && has('run')) return 'run';
       var down = { walkoff_hr: 'hr', walkoff_hit: 'hit_rbi', xbh: 'hit_rbi', hit_rbi: 'hit' };   // 이벤트에 없는 단계는 한 단계씩 내린다
@@ -191,6 +192,23 @@
         return runs === 0 ? 'escape' : runs === 1 ? 'one_run' : 'run';
       }
       return runs >= cur.lead ? 'blown' : 'save';
+    }
+    // 사용자가(또는 본게임 작전 AI가) 내 선수를 교체했는지: 타자는 타순에서 빠졌는지, 투수는 마운드를 넘겼는지
+    function replaced() {
+      var g = H.getG();
+      if (!cur || cur.done || !g || !g.home) return false;
+      return cur.side === 'B' ? (g.home.lineup || []).indexOf(cur.me) < 0 : g.home.pitcher !== cur.me;
+    }
+    // 교체되면 그 자리에서 이벤트를 끝내고 그때까지 낸 결과로 반응한다. 아무 결과도 없으면 'sub'(변화 없음)
+    function subOutcome() {
+      var st = (cur.me && cur.me.st) || {}, st0 = cur.st0 || {};
+      if (cur.side === 'B') return delta(st, st0, 'pa') > 0 ? outcomeB() : 'sub';
+      var outs = delta(st, st0, 'outs'), faced = outs + delta(st, st0, 'h') + delta(st, st0, 'bb') + delta(st, st0, 'hbp');
+      var runs = H.tot(cur.opp) - cur.runs0;
+      var untilLead = !(cur.type === 'relief' && cur.loaded) && cur.type !== 'inning';
+      if (untilLead) return runs >= cur.lead ? 'blown' : outs >= 1 ? 'save' : 'sub';   // 리드를 지키고 아웃을 잡았으면 지킨 것으로
+      if (!faced || (runs <= 0 && !outs)) return 'sub';
+      return outcomeP();
     }
     function conclude(k) {
       if (!cur || cur.done) return;
@@ -227,6 +245,13 @@
           cur.last = now;
           var untilLead = !(cur.type === 'relief' && cur.loaded) && cur.type !== 'inning';
           if (untilLead && now - cur.runs0 >= cur.lead) conclude('blown');
+          return r;
+        };
+      });
+      H.hook('subDo', function (orig) {
+        return function () {
+          var r = orig.apply(this, arguments);
+          if (r && cur && !cur.done && replaced()) conclude(subOutcome());
           return r;
         };
       });

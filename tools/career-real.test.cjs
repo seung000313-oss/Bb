@@ -278,6 +278,45 @@ test('직접 플레이(투수): 마무리는 리드를 넘기면 blown, 이닝�
   assert.equal(r.done(), 'grand_slam');
 });
 
+test('직접 플레이: 내 선수를 교체하면 그 자리에서 끝나고 그때까지 결과로 반응(결과 없으면 sub)', () => {
+  // 타자: 대타를 내면 타석 전이라 sub, 기록 없음
+  let line = 'x';
+  let r = (() => { const f = fakeHost(); let done = 'none'; const play = realPlay.create({ host: f.H, clubs: CLUBS, random: () => 0.5 }); const { document } = fakeDom();
+    play.mount(document.createElement('div'), { doc: document, state: { stage: 'pro', player: { name: '테스트', teamId: 'c01', stats: {}, look: {} } }, event: evOf('pinch_hit_9th'), live: { side: 'B', outs: 1, bases: () => [false, false, false], lead: 0 }, tuning: {}, onDone: (k, l) => { done = k; line = l; } });
+    return { f, play, done: () => done, G: f.getG() }; })();
+  let G = r.G;
+  assert.equal(r.f.wraps.subDo('P', 0), 'orig:subDo', '내 선수가 그대로면 계속');
+  assert.ok(r.play.active() && !G.halt);
+  G.home.lineup[G.home.idx] = { name: '대타', st: {} };
+  r.f.wraps.subDo('H', 0);
+  assert.ok(G.halt, '교체 즉시 멈춤');
+  r.f.log.later.shift()();
+  assert.equal(r.done(), 'sub'); assert.equal(line, null, '타석을 마치지 않았으면 기록 없음');
+  assert.equal(r.f.wraps.subDo('H', 0), 'orig:subDo', '끝나면 본게임 원래 동작');
+  // 마무리: 아웃 하나 잡고 리드를 지킨 채 교체 → save 반응(기록은 홀드)
+  r = playOnce('closing_save', { side: 'P', outs: 0, bases: () => [false, false, false], lead: 1, type: 'relief' }, { stats: {} });
+  G = r.G;
+  G.home.pitcher.st = { outs: 1 };
+  G.home.pitcher = { name: '구원', st: {} };
+  r.f.wraps.subDo('P', 0);
+  r.f.log.later.shift()();
+  assert.equal(r.done(), 'save');
+  // 마무리: 아무도 못 잡고 교체 → sub
+  r = playOnce('closing_save', { side: 'P', outs: 0, bases: () => [false, false, false], lead: 1, type: 'relief' }, { stats: {} });
+  r.G.home.pitcher = { name: '구원', st: {} };
+  r.f.wraps.subDo('P', 0);
+  r.f.log.later.shift()();
+  assert.equal(r.done(), 'sub');
+  // 만루 구원: 한 점 주고 아웃 하나 뒤 교체 → one_run
+  r = playOnce('relief_bases_loaded', { side: 'P', outs: 0, bases: () => [true, true, true], lead: 2, type: 'relief' }, { stats: {} });
+  G = r.G;
+  G.home.pitcher.st = { outs: 1, h: 1 }; G.away.ls[G.away.ls.length - 1] += 1;
+  G.home.pitcher = { name: '구원', st: {} };
+  r.f.wraps.subDo('P', 0);
+  r.f.log.later.shift()();
+  assert.equal(r.done(), 'one_run');
+});
+
 test('직접 플레이: 시작 화면으로 나가면 자동 결과, 본게임이 없으면 기본 화면으로 대신', () => {
   const r = playOnce('bases_loaded_at_bat', { side: 'B', outs: 0, bases: () => [true, true, true], lead: 0 }, {});
   r.f.wraps.showStart();

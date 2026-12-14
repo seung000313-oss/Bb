@@ -78,7 +78,7 @@ tr.me td{color:var(--k-hi)}.ver{color:var(--k-ver);font-size:12px;margin-top:24p
 .event .scene,.event-result .scene{display:block;width:100%;height:auto;aspect-ratio:2/1;image-rendering:pixelated;border:2px solid #000;border-radius:9px;margin:4px 0 8px;background:var(--k-panel)}.event .row .btn{flex:1 1 40%}.big-text{font-size:17px;font-weight:700;margin:8px 0}
 .fa-offer{align-items:center;justify-content:space-between;gap:8px;margin:6px 0;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.05)}.fa-offer p{flex:1;margin:0}.fa-over{box-shadow:inset 4px 0 0 #f08c00}.fa-low{box-shadow:inset 4px 0 0 #868e96}.fa-fair{box-shadow:inset 4px 0 0 #2f9e44}
 .move-banner{text-align:center;font-family:'Black Han Sans',sans-serif;font-size:24px;margin:12px 0;padding:10px 6px;border:3px solid #000;border-radius:12px;color:#fff;background:linear-gradient(#4dabf7,#1864ab);animation:bannerIn .6s ease-out both}
-.trophies{margin:6px 0;font-size:18px;line-height:1.4}.trophies .ring{font-size:15px}.badges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chip.red{background:linear-gradient(#ff8787,#e03131);color:#fff}.chip.gold{background:linear-gradient(#fff3bf,#fab005)}.legend.hof{border-color:#f2b705;box-shadow:0 0 0 3px #f2b705 inset}
+.trophies{margin:6px 0;line-height:1.4}.trophy-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:2px 0}.trophy-row .cup{font-size:18px}.trophy-row .cnt{font-weight:700;white-space:nowrap}.trophy-row .yrs{margin-left:auto;text-align:right}.badges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chip.red{background:linear-gradient(#ff8787,#e03131);color:#fff}.chip.gold{background:linear-gradient(#fff3bf,#fab005)}.legend.hof{border-color:#f2b705;box-shadow:0 0 0 3px #f2b705 inset}
 .trait-slots{display:flex;align-items:flex-start;gap:4px;margin:6px 0 2px}.trait-slot{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:1px;color:#ffe08a;font:inherit;font-size:10px;line-height:1.2;cursor:pointer;width:46px}.trait-slot span{max-width:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trait-slot svg{display:block}.trait-gap{width:8px;flex:none}.trait-tip{min-height:1em;margin:0 0 4px}.trait-opt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-top:6px;padding:8px;border-radius:10px;border:1.5px solid #3c5a5e;background:linear-gradient(#22343a,#16252a);color:#fff;font:inherit;cursor:pointer}.trait-opt svg{flex:none}.trait-opt span{display:flex;flex-direction:column;gap:2px}.trait-opt small{color:#cfe3e6;font-size:12px}
 .tabs{gap:6px;margin:6px 0}table.records tr.pick{cursor:pointer}table.records tr.pick:hover td{background:var(--k-pick)}td.key{font-weight:700;-webkit-text-stroke:.4px currentColor}
 .fall-banner{color:#fff;background:linear-gradient(#ff8a3d,#d9480f);text-shadow:0 2px 0 #5a2a00}.champ-banner{color:#5a2a00;background:linear-gradient(#ffe066,#f2b705)}
@@ -997,7 +997,7 @@ tr.me td{color:var(--k-hi)}.ver{color:var(--k-ver);font-size:12px;margin-top:24p
       effects = res.effects || {};
       text = res.text;
     } else {
-      if (outcome === 'none') { key = 'none'; effects = {}; }   // v10 직접 플레이 실책 출루: 변화 없음
+      if (outcome === 'none' || outcome === 'sub') { key = outcome; effects = {}; }   // v10 직접 플레이 실책 출루·결과 전 교체: 변화 없음
       else { key = outcome && has(ev.outcomes, outcome) ? outcome : ev.defaultOutcome; effects = ev.outcomes[key]; }
     }
     var r = applyEffects(rng, status, effects, tuning);
@@ -1615,6 +1615,7 @@ tr.me td{color:var(--k-hi)}.ver{color:var(--k-ver);font-size:12px;margin-top:24p
       look: pl.look, team: main, teams: teams, leagues: leagues, seasons: recs.length, lastAge: pl.age,
       peakOvr: recs.reduce(function (m, r) { return Math.max(m, num(r.ovr)); }, 0),
       champs: champs, war: war, oneClub: oneClub, hof: hof, retiredNo: retiredNo,
+      champList: recs.filter(function (r) { return r.champ; }).slice(-60).map(function (r) { return { season: r.season, league: r.league || null, team: r.team || null }; }),
       milestones: ms.map(function (m) { return m.side + ':' + m.key; }),
       reg: { bat: keepBlock('bat', reg.bat), pit: keepBlock('pit', reg.pit) },
       post: { bat: keepBlock('bat', post.bat), pit: keepBlock('pit', post.pit) }
@@ -1629,6 +1630,16 @@ tr.me td{color:var(--k-hi)}.ver{color:var(--k-ver);font-size:12px;margin-top:24p
     if (!b || typeof b !== 'object') return out;
     KEEP[side].forEach(function (k) { if (has(b, k) && typeof b[k] === 'number' && Number.isFinite(b[k])) out[k] = fnum(b[k], -1e6, 1e6, 0); });
     return out;
+  }
+  // 우승 시즌 목록 { season, league(us·jp·없음=국내), team(구단 id 모양만 확인, 해외 구단 포함) }. 없으면 빈 목록(예전 저장)
+  var TEAM_RE = /^[A-Za-z0-9_-]{1,40}$/;
+  function cleanChamps(list) {
+    return (Array.isArray(list) ? list : []).slice(0, 60).map(function (c) {
+      if (!c || typeof c !== 'object') return null;
+      var season = int(c.season, 1, 999, null);
+      if (season == null) return null;
+      return { season: season, league: c.league === 'us' || c.league === 'jp' ? c.league : null, team: typeof c.team === 'string' && TEAM_RE.test(c.team) ? c.team : null };
+    }).filter(Boolean);
   }
   function restoreOne(x, tuning, teamIds) {
     var C = M('create');
@@ -1647,6 +1658,7 @@ tr.me td{color:var(--k-hi)}.ver{color:var(--k-ver);font-size:12px;margin-top:24p
       leagues: Array.isArray(x.leagues) ? x.leagues.filter(function (l, i, a) { return (l === 'us' || l === 'jp') && a.indexOf(l) === i; }) : [],
       seasons: int(x.seasons, 0, 60, 0), lastAge: int(x.lastAge, 14, 60, 0), peakOvr: int(x.peakOvr, 0, 99, 0),
       champs: int(x.champs, 0, 60, 0), war: fnum(x.war, -100, 500, 0), oneClub: x.oneClub === true, hof: hof, retiredNo: rn,
+      champList: cleanChamps(x.champList),
       milestones: Array.isArray(x.milestones) ? x.milestones.filter(function (m) { return typeof m === 'string' && /^(bat|pit):[a-z0-9]{1,8}$/.test(m); }).slice(0, 10) : [],
       reg: { bat: cleanBlock('bat', x.reg && x.reg.bat), pit: cleanBlock('pit', x.reg && x.reg.pit) },
       post: { bat: cleanBlock('bat', x.post && x.post.bat), pit: cleanBlock('pit', x.post && x.post.pit) }
@@ -3574,7 +3586,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var box = pendingBox(state), p = box && box.pending, ev = p && eventOf(state, p.id);
       if (!ev) { if (box) box.pending = null; return Promise.resolve(null); }
       var rng = rngOf(state), auto = null;
-      var direct = !!(given && (has(ev.outcomes, given) || given === 'none'));
+      var direct = !!(given && (has(ev.outcomes, given) || given === 'none' || given === 'sub'));
       var mctx = momentCtx(state, rng, ev, p.phase);
       mctx.onLine = function (l) { auto = l; };
       var go = ev.kind === 'play'
@@ -4590,7 +4602,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
   var BAT_L = [{ id: 'R', label: '우타' }, { id: 'L', label: '좌타' }, { id: 'S', label: '양타' }];
   var ARM_L = [{ id: 'over', label: '오버핸드' }, { id: 'three', label: '스리쿼터' }, { id: 'side', label: '사이드암' }, { id: 'under', label: '언더핸드' }];
   var OUTCOME = {
-    walkoff_hr: '끝내기 홈런', walkoff_hit: '끝내기 안타', hr: '홈런', xbh: '적시 2·3루타', hit_rbi: '적시타', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타', none: '실책 출루(변화 없음)',
+    walkoff_hr: '끝내기 홈런', walkoff_hit: '끝내기 안타', hr: '홈런', xbh: '적시 2·3루타', hit_rbi: '적시타', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타', none: '실책 출루(변화 없음)', sub: '교체되어 물러남(변화 없음)',
     escape: '무실점으로 막았다', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
     save: '세이브 성공', blown: '동점·역전 허용'
   };
@@ -5035,13 +5047,32 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (p.role !== 'B') parts.push(roleLabel(p.prole) + (p.prefRole && p.prefRole !== p.prole ? ' (희망 ' + roleLabel(p.prefRole) + ')' : ''));
       return parts.join(' · ');
     }
-    // 우승 횟수: 트로피(10개까지 그림, 그 위는 ×N) + 반지 줄
-    function trophies(parent, n) {
-      var t = add(parent, el('p', null, 'trophies'));
+    // 우승: 리그마다 한 줄. 왼쪽에 심벌 하나(국내 🏆·일본 🏅·미국 💍)와 '우승 N회', 오른쪽에 우승 시즌과 그때 소속팀.
+    //  list: [{ season, league, team }] (기록실 줄 또는 역대 선수 champList). 목록이 없는 예전 저장은 횟수만 '기록 없음'으로.
+    var CUPS = [['kr', '🏆', '국내'], ['jp', '🏅', '일본'], ['us', '💍', '미국']];
+    function champsOf(records) {
+      return (records || []).filter(function (r) { return r.champ; }).map(function (r) { return { season: r.season, league: r.league || null, team: r.team || null }; });
+    }
+    function trophyRow(t, lg, cup, label, yrs) {
+      var row = add(t, el('div', null, 'trophy-row'));
+      row.setAttribute('data-league', lg);
+      add(row, el('span', cup, 'cup'));
+      add(row, el('span', label, 'cnt'));
+      add(row, el('span', yrs, 'muted small yrs'));
+      return row;
+    }
+    function trophies(parent, list, n) {
+      var t = add(parent, el('div', null, 'trophies'));
       t.setAttribute('data-champs', String(n));
-      add(t, el('span', n <= 10 ? new Array(n + 1).join('🏆') : '🏆 ×' + n, 'cup'));
-      add(t, el('span', ' 우승 ' + n + '회 ', 'muted small'));
-      add(t, el('span', n <= 10 ? new Array(n + 1).join('💍') : '💍 ×' + n, 'ring'));
+      var known = Array.isArray(list) ? list : [];
+      CUPS.forEach(function (c) {
+        var mine = known.filter(function (x) { return (x.league || 'kr') === c[0]; });
+        if (!mine.length) return;
+        trophyRow(t, c[0], c[1], c[2] + ' 우승 ' + mine.length + '회', mine.map(function (x) {
+          return x.season + '번째 시즌 ' + (teamName(x.team) || (x.league ? leagueLabel(x.league) : '') || '-');
+        }).join(' · '));
+      });
+      if (n > known.length) trophyRow(t, 'old', '🏆', (known.length ? '그 밖의 우승 ' : '우승 ') + (n - known.length) + '회', '기록 없음');
       return t;
     }
     // 통산 합계 표(정규시즌·가을야구 각각). blocks: { bat, pit } 합계
@@ -5148,7 +5179,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       traitSlots(box, p);
       add(box, el('p', '종합 ' + F.ovr(state), 'big'));
       var ch = state.records.filter(function (r) { return r.champ; }).length;
-      if (ch) trophies(box, ch);
+      if (ch) trophies(box, champsOf(state.records), ch);
       var life = p.life || {};
       if (life.married || life.children) add(box, el('p', (life.married ? '기혼' : '') + (life.children ? (life.married ? ' · ' : '') + '자녀 ' + life.children + '명' : ''), 'muted small'));
       if (state.stage === 'pro' && typeof p.salary === 'number') add(box, el('p', '연봉 ' + won(p.salary) + contractNote(p), 'muted small salary'));
@@ -5252,7 +5283,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       add(box, el('h2', L.name + (L.number != null ? ' #' + L.number : '')));
       add(box, el('p', ROLE[L.role] + ' · ' + (L.teams.map(teamName).join(' → ') || '-') + (L.leagues.length ? ' · ' + L.leagues.map(leagueLabel).join('·') : '') + ' · ' + L.seasons + '시즌', 'muted small'));
       add(box, el('p', '통산 WAR ' + cell('war', L.war) + ' · 최고 종합 ' + L.peakOvr, 'small'));
-      if (L.champs) trophies(card, L.champs);
+      if (L.champs) trophies(card, L.champList, L.champs);
       var bd = add(card, el('p', null, 'badges'));
       if (L.hof) add(bd, el('span', '명예의 전당', 'chip gold'));
       if (L.retiredNo) add(bd, el('span', teamName(L.retiredNo.team) + ' 영구 결번 #' + L.retiredNo.number, 'chip red'));

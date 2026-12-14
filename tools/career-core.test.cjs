@@ -638,6 +638,10 @@ test('은퇴·명예의 전당·영구 결번(기준 추정): 은퇴 시점, 원
   let s = legacy.summary(career(legend), tuning, teamIds);
   assert.equal(s.war, 260); assert.equal(s.hof, true); assert.equal(s.oneClub, true); assert.equal(s.champs, 1);
   assert.deepEqual(s.retiredNo, { team: 't1', number: 10 });
+  assert.deepEqual(s.champList, [{ season: 6, league: null, team: 't1' }], '우승 시즌·소속팀 목록');
+  const cBack = legacy.restoreList({ list: [Object.assign({}, s, { champList: [{ season: 6, team: 't1' }, { season: 9, league: 'us', team: 'dodgers' }, { season: 'x' }, { season: 3, league: 'mars', team: '<b>' }] })] }, tuning, teamIds)[0];
+  assert.deepEqual(cBack.champList, [{ season: 6, league: null, team: 't1' }, { season: 9, league: 'us', team: 'dodgers' }, { season: 3, league: null, team: null }], '우승 목록 검증(해외 구단 id 허용, 이상한 값은 버림)');
+  assert.deepEqual(legacy.restoreList({ list: [Object.assign({}, s, { champList: undefined })] }, tuning, teamIds)[0].champList, [], '예전 저장은 빈 목록');
   assert.ok(s.reg.bat.h === 3400 && s.post.bat.pa === 400, '정규·가을 통산 따로');
   // 우승 없으면 영구 결번 없음(명예의 전당은 유지)
   s = legacy.summary(career(legend.map((r) => Object.assign({}, r, { champ: undefined }))), tuning, teamIds);

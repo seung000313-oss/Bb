@@ -21,7 +21,7 @@
   var BAT_L = [{ id: 'R', label: '우타' }, { id: 'L', label: '좌타' }, { id: 'S', label: '양타' }];
   var ARM_L = [{ id: 'over', label: '오버핸드' }, { id: 'three', label: '스리쿼터' }, { id: 'side', label: '사이드암' }, { id: 'under', label: '언더핸드' }];
   var OUTCOME = {
-    walkoff_hr: '끝내기 홈런', walkoff_hit: '끝내기 안타', hr: '홈런', xbh: '적시 2·3루타', hit_rbi: '적시타', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타', none: '실책 출루(변화 없음)',
+    walkoff_hr: '끝내기 홈런', walkoff_hit: '끝내기 안타', hr: '홈런', xbh: '적시 2·3루타', hit_rbi: '적시타', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타', none: '실책 출루(변화 없음)', sub: '교체되어 물러남(변화 없음)',
     escape: '무실점으로 막았다', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
     save: '세이브 성공', blown: '동점·역전 허용'
   };
@@ -466,13 +466,32 @@
       if (p.role !== 'B') parts.push(roleLabel(p.prole) + (p.prefRole && p.prefRole !== p.prole ? ' (희망 ' + roleLabel(p.prefRole) + ')' : ''));
       return parts.join(' · ');
     }
-    // 우승 횟수: 트로피(10개까지 그림, 그 위는 ×N) + 반지 줄
-    function trophies(parent, n) {
-      var t = add(parent, el('p', null, 'trophies'));
+    // 우승: 리그마다 한 줄. 왼쪽에 심벌 하나(국내 🏆·일본 🏅·미국 💍)와 '우승 N회', 오른쪽에 우승 시즌과 그때 소속팀.
+    //  list: [{ season, league, team }] (기록실 줄 또는 역대 선수 champList). 목록이 없는 예전 저장은 횟수만 '기록 없음'으로.
+    var CUPS = [['kr', '🏆', '국내'], ['jp', '🏅', '일본'], ['us', '💍', '미국']];
+    function champsOf(records) {
+      return (records || []).filter(function (r) { return r.champ; }).map(function (r) { return { season: r.season, league: r.league || null, team: r.team || null }; });
+    }
+    function trophyRow(t, lg, cup, label, yrs) {
+      var row = add(t, el('div', null, 'trophy-row'));
+      row.setAttribute('data-league', lg);
+      add(row, el('span', cup, 'cup'));
+      add(row, el('span', label, 'cnt'));
+      add(row, el('span', yrs, 'muted small yrs'));
+      return row;
+    }
+    function trophies(parent, list, n) {
+      var t = add(parent, el('div', null, 'trophies'));
       t.setAttribute('data-champs', String(n));
-      add(t, el('span', n <= 10 ? new Array(n + 1).join('🏆') : '🏆 ×' + n, 'cup'));
-      add(t, el('span', ' 우승 ' + n + '회 ', 'muted small'));
-      add(t, el('span', n <= 10 ? new Array(n + 1).join('💍') : '💍 ×' + n, 'ring'));
+      var known = Array.isArray(list) ? list : [];
+      CUPS.forEach(function (c) {
+        var mine = known.filter(function (x) { return (x.league || 'kr') === c[0]; });
+        if (!mine.length) return;
+        trophyRow(t, c[0], c[1], c[2] + ' 우승 ' + mine.length + '회', mine.map(function (x) {
+          return x.season + '번째 시즌 ' + (teamName(x.team) || (x.league ? leagueLabel(x.league) : '') || '-');
+        }).join(' · '));
+      });
+      if (n > known.length) trophyRow(t, 'old', '🏆', (known.length ? '그 밖의 우승 ' : '우승 ') + (n - known.length) + '회', '기록 없음');
       return t;
     }
     // 통산 합계 표(정규시즌·가을야구 각각). blocks: { bat, pit } 합계
@@ -579,7 +598,7 @@
       traitSlots(box, p);
       add(box, el('p', '종합 ' + F.ovr(state), 'big'));
       var ch = state.records.filter(function (r) { return r.champ; }).length;
-      if (ch) trophies(box, ch);
+      if (ch) trophies(box, champsOf(state.records), ch);
       var life = p.life || {};
       if (life.married || life.children) add(box, el('p', (life.married ? '기혼' : '') + (life.children ? (life.married ? ' · ' : '') + '자녀 ' + life.children + '명' : ''), 'muted small'));
       if (state.stage === 'pro' && typeof p.salary === 'number') add(box, el('p', '연봉 ' + won(p.salary) + contractNote(p), 'muted small salary'));
@@ -683,7 +702,7 @@
       add(box, el('h2', L.name + (L.number != null ? ' #' + L.number : '')));
       add(box, el('p', ROLE[L.role] + ' · ' + (L.teams.map(teamName).join(' → ') || '-') + (L.leagues.length ? ' · ' + L.leagues.map(leagueLabel).join('·') : '') + ' · ' + L.seasons + '시즌', 'muted small'));
       add(box, el('p', '통산 WAR ' + cell('war', L.war) + ' · 최고 종합 ' + L.peakOvr, 'small'));
-      if (L.champs) trophies(card, L.champs);
+      if (L.champs) trophies(card, L.champList, L.champs);
       var bd = add(card, el('p', null, 'badges'));
       if (L.hof) add(bd, el('span', '명예의 전당', 'chip gold'));
       if (L.retiredNo) add(bd, el('span', teamName(L.retiredNo.team) + ' 영구 결번 #' + L.retiredNo.number, 'chip red'));

@@ -86,6 +86,7 @@
       look: pl.look, team: main, teams: teams, leagues: leagues, seasons: recs.length, lastAge: pl.age,
       peakOvr: recs.reduce(function (m, r) { return Math.max(m, num(r.ovr)); }, 0),
       champs: champs, war: war, oneClub: oneClub, hof: hof, retiredNo: retiredNo,
+      champList: recs.filter(function (r) { return r.champ; }).slice(-60).map(function (r) { return { season: r.season, league: r.league || null, team: r.team || null }; }),
       milestones: ms.map(function (m) { return m.side + ':' + m.key; }),
       reg: { bat: keepBlock('bat', reg.bat), pit: keepBlock('pit', reg.pit) },
       post: { bat: keepBlock('bat', post.bat), pit: keepBlock('pit', post.pit) }
@@ -100,6 +101,16 @@
     if (!b || typeof b !== 'object') return out;
     KEEP[side].forEach(function (k) { if (has(b, k) && typeof b[k] === 'number' && Number.isFinite(b[k])) out[k] = fnum(b[k], -1e6, 1e6, 0); });
     return out;
+  }
+  // 우승 시즌 목록 { season, league(us·jp·없음=국내), team(구단 id 모양만 확인, 해외 구단 포함) }. 없으면 빈 목록(예전 저장)
+  var TEAM_RE = /^[A-Za-z0-9_-]{1,40}$/;
+  function cleanChamps(list) {
+    return (Array.isArray(list) ? list : []).slice(0, 60).map(function (c) {
+      if (!c || typeof c !== 'object') return null;
+      var season = int(c.season, 1, 999, null);
+      if (season == null) return null;
+      return { season: season, league: c.league === 'us' || c.league === 'jp' ? c.league : null, team: typeof c.team === 'string' && TEAM_RE.test(c.team) ? c.team : null };
+    }).filter(Boolean);
   }
   function restoreOne(x, tuning, teamIds) {
     var C = M('create');
@@ -118,6 +129,7 @@
       leagues: Array.isArray(x.leagues) ? x.leagues.filter(function (l, i, a) { return (l === 'us' || l === 'jp') && a.indexOf(l) === i; }) : [],
       seasons: int(x.seasons, 0, 60, 0), lastAge: int(x.lastAge, 14, 60, 0), peakOvr: int(x.peakOvr, 0, 99, 0),
       champs: int(x.champs, 0, 60, 0), war: fnum(x.war, -100, 500, 0), oneClub: x.oneClub === true, hof: hof, retiredNo: rn,
+      champList: cleanChamps(x.champList),
       milestones: Array.isArray(x.milestones) ? x.milestones.filter(function (m) { return typeof m === 'string' && /^(bat|pit):[a-z0-9]{1,8}$/.test(m); }).slice(0, 10) : [],
       reg: { bat: cleanBlock('bat', x.reg && x.reg.bat), pit: cleanBlock('pit', x.reg && x.reg.pit) },
       post: { bat: cleanBlock('bat', x.post && x.post.bat), pit: cleanBlock('pit', x.post && x.post.pit) }
