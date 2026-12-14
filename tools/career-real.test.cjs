@@ -687,6 +687,32 @@ test('v10 참가 리그는 계약 확정 때 정해진다: 제안 0개·국내 �
   assert.deepEqual(errors, []);
 });
 
+test('가을야구 플레이 이벤트 상대는 지금 라운드 대진 상대(국내·미국)', async () => {
+  const { ctx } = load();
+  ctx.CareerReal.open();
+  const flow = ctx.CareerReal.flow, L = ctx.CareerCore.league;
+  const st = await proCareer(flow, 31, 'B');
+  flow.enterPro(st, 7);
+  assert.equal(flow.psOpponent(st), null, '정규시즌은 고정 없음');
+  const check = (why) => {
+    const g = L.postseasonNext(st.season.ps), me = flow.myTeam(st);
+    const opp = flow.psOpponent(st);
+    if (g.home === me || g.away === me) assert.equal(opp, g.home === me ? g.away : g.home, why);
+    else assert.equal(opp, null, why + ': 내 경기 아님');
+  };
+  const kbo = flow.standings(st).map((r) => r.team), me = st.player.teamId;
+  st.season.phase = 'post';
+  st.season.ps = L.postseasonBuild([me].concat(kbo.filter((t) => t !== me)).slice(0, 5));
+  for (let i = 0; i < 6 && L.postseasonNext(st.season.ps); i++) { check('국내 ' + i); L.postseasonRecord(st.season.ps, { hs: 3, as: 2 }); }
+  st.offer = { kind: 'abroad', league: 'us', rookie: false, options: [{ id: 'a1', lg: 'us', team: 'u05', years: 1, perYear: 50000, total: 50000, optOut: false }] };
+  st.season = null; flow.negotiate(st, 'a1');
+  const us = flow.allTeams().filter((t) => t.lg === 'us'), meta = {};
+  us.forEach((t) => { meta[t.id] = { league: t.league, div: t.div }; });
+  const rows = [{ team: 'u05', pct: 1 }].concat(us.filter((t) => t.id !== 'u05').map((t, i) => ({ team: t.id, pct: 0.9 - i / 100 })));
+  st.season = Object.assign(st.season || {}, { phase: 'post', ps: L.bracketBuild('mlb', rows, meta) });
+  for (let i = 0; i < 12 && L.postseasonNext(st.season.ps); i++) { check('미국 ' + i); L.postseasonRecord(st.season.ps, { hs: 3, as: 2 }); }
+});
+
 test('v10 국내 복귀 버튼(옵트아웃 없으면 위약금)·트레이드 요청(시즌마다 한 번)·슈퍼 유망주 해외 출발', async () => {
   const { ctx, errors } = load();
   ctx.CareerReal.open();

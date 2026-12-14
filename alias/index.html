@@ -4154,6 +4154,14 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       }));
     }
     // 화면·결산 순위: 미국 리그는 지구별(AL·NL 동·중·서, 최하 5위), 나머지는 전체 순위 그대로
+    // 가을야구 지금 경기의 상대 팀(내 팀 경기가 아니면 null)
+    function psOpponent(state) {
+      var s = state && state.season;
+      if (!s || state.stage !== 'pro' || s.phase !== 'post' || !s.ps) return null;
+      var g = C.league.postseasonNext(s.ps), me = myTeam(state);
+      if (!g) return null;
+      return g.home === me ? g.away : g.away === me ? g.home : null;
+    }
     function rankTable(state) {
       var rows = standings(state), s = state.season;
       return s && s.full && s.abroad === 'us' && LGS.us && LGS.us.meta ? C.league.divisionStandings(rows, LGS.us.meta) : rows;
@@ -4454,7 +4462,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     return {
       newCareer: newCareer, chooseType: chooseType, step: W(step), resolvePending: W(resolvePending), liveMoment: W(liveMoment),
       runDraft: W(runDraft), enterPro: W(enterPro), retiredNumbers: W(retiredNumbers), assignRole: W(assignRole),
-      finishSeason: W(finishSeason), negotiate: W(negotiate), standings: W(rankTable), cleanRows: function (list, role) { return (Array.isArray(list) ? list : []).slice(-T.records.maxSeasons).map(function (r) { return restoreRow(r, ['B', 'P', 'TW'].indexOf(role) >= 0 ? role : 'B'); }).filter(Boolean); }, save: W(save), load: load, restore: restore,
+      finishSeason: W(finishSeason), negotiate: W(negotiate), standings: W(rankTable), psOpponent: W(psOpponent), cleanRows: function (list, role) { return (Array.isArray(list) ? list : []).slice(-T.records.maxSeasons).map(function (r) { return restoreRow(r, ['B', 'P', 'TW'].indexOf(role) >= 0 ? role : 'B'); }).filter(Boolean); }, save: W(save), load: load, restore: restore,
       canRetire: W(canRetire), retire: W(retire), legacy: W(legacy),
       // v10 해외 리그·계약·복귀·트레이드 요청·슈퍼 유망주 해외 시작
       allTeams: allTeams, myTeam: W(myTeam), leagueOf: leagueOf, leagueOfTeam: leagueOfTeam, hasLeague: full,

@@ -310,6 +310,9 @@
       if (myShort) {
         var others = clubs.filter(function (c) { return c.id !== teamId && (c.lg || null) === (mine.lg || null) && keyOf(c); });
         oppShort = others.length ? keyOf(others[Math.floor(rand() * others.length)]) : null;
+        // 가을야구: 상대는 지금 라운드 대진 상대(국내·미국·일본 공통)
+        var fixed = !hs && typeof o.oppOf === 'function' ? o.oppOf(state) : null, fc = fixed ? clubOf(fixed) : null;
+        if (fc && keyOf(fc)) oppShort = keyOf(fc);
       }
       var myR = myShort ? H.roster(myShort) : null, opR = oppShort ? H.roster(oppShort) : null, names;
       if (okRoster(myR) && okRoster(opR)) names = [myShort, oppShort];
