@@ -18,7 +18,8 @@
   var OUTCOME = {
     walkoff_hr: '끝내기 홈런!!', walkoff_hit: '끝내기 안타!!', hr: '홈런!', xbh: '적시 2·3루타!', hit_rbi: '적시타!', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타!', none: '실책 출루',
     escape: '무실점으로 막았다!', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
-    save: '세이브 성공!', blown: '동점·역전 허용'
+    save: '세이브 성공!', blown: '동점·역전 허용',
+    perfect: '퍼펙트게임!!', nohit: '노히트노런!!', sho: '완봉승!', cg: '완투승!', pulled: '9회 도중 교체'
   };
 
   function mount(box, o) {
@@ -66,6 +67,8 @@
       var info = add(b, el('div', null, 'live-info'));
       add(info, el('b', L.side === 'B' ? '타석' : '마운드'));
       if (L.side === 'P') add(info, el('span', ' 실점 ' + L.runs + (L.lead > 0 ? ' · 리드 ' + L.lead + '점' : '')));
+      // 선발 상황: 앞 이닝까지 내가 던진 기록(완투 도전은 8회까지, 6회 위기는 5회까지 + 지금 주자)
+      if (L.side === 'P' && L.pre) add(info, el('span', ' · ' + (L.pre.outs / 3) + '회까지 ' + L.pre.h + '피안타 ' + L.pre.r + '실점 ' + (L.pre.bb + L.pre.hbp) + '사사구 · 투구 수 ' + L.pre.pc));
       var bt = L.batter && L.batter();
       if (L.side === 'P' && bt && bt.name) add(info, el('span', ' · 타자 ' + bt.name));
     }

@@ -23,7 +23,8 @@
   var OUTCOME = {
     walkoff_hr: '끝내기 홈런', walkoff_hit: '끝내기 안타', hr: '홈런', xbh: '적시 2·3루타', hit_rbi: '적시타', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타', none: '실책 출루(변화 없음)', sub: '교체되어 물러남(변화 없음)',
     escape: '무실점으로 막았다', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
-    save: '세이브 성공', blown: '동점·역전 허용'
+    save: '세이브 성공', blown: '동점·역전 허용',
+    perfect: '퍼펙트게임 달성', nohit: '노히트노런 달성', sho: '완봉승', cg: '완투승', pulled: '9회 도중 교체'
   };
   var LOG = { fame: '인기', clubTrust: '구단 신뢰', managerTrust: '감독 신뢰', opinion: '여론', chance: '출전 기회' };
   var LOOK = [['skin', '피부색'], ['hair', '머리 모양'], ['hairColor', '머리색'], ['beard', '수염'], ['eyes', '눈']];
@@ -1067,6 +1068,10 @@
       add(cut, el('p', rc.line));
       if (rank <= POST_CUT) { var fb = add(rootEl, el('p', '가을야구 진출!!', 'fall-banner')); fb.setAttribute('data-act', 'fall-banner'); }
       if (r.champ) add(rootEl, el('p', r.abroad === 'us' ? '🏆 월드시리즈 우승!' : r.abroad === 'jp' ? '🏆 일본시리즈 우승!' : '🏆 한국시리즈 우승!', 'champ-banner'));
+      // 이번 시즌 딴 타이틀(수상 일지에 적힘)
+      var won = (row.titles || []).map(C.records.titleLabel).filter(Boolean);
+      var nhs = C.records.rowNote({ pit: row.pit }, 'reg');
+      if (won.length || nhs) { var tl = add(rootEl, el('p', '🎖 ' + won.concat(nhs ? [nhs] : []).join(' · ') + ' (수상 일지에 기록)', 'title-banner')); tl.setAttribute('data-act', 'title-banner'); }
       if (r.drop < 0) add(rootEl, el('p', leagueLabel(r.abroad) + '의 높은 벽: 성장 점수 ' + r.drop + '(오버롤이 높을수록 줄어듦)', 'muted small'));
       // 시즌 성적(전년 대비)
       C.records.sides(row.role).forEach(function (side) {
@@ -1142,7 +1147,7 @@
       var tb = add(parent, el('table', null, 'records'));
       tb.setAttribute('data-act', act);
       var tr = add(add(tb, el('thead')), el('tr'));
-      var head = ['시즌', '나이', '소속'].concat(side === 'P' ? ['보직'] : ['종합']).concat(cols.map(function (k) { return C.records.label(k, side); }));
+      var head = ['시즌', '나이', '소속'].concat(side === 'P' ? ['보직'] : ['종합']).concat(cols.map(function (k) { return C.records.label(k, side); })).concat(['비고']);
       head.forEach(function (h) { add(tr, el('th', h)); });
       var body = add(tb, el('tbody'));
       rows.forEach(function (r) {
@@ -1153,7 +1158,22 @@
         if (side === 'P') { keys = {}; C.records.roleKeys(groupOf(r.prole)).forEach(function (k) { keys[k] = true; }); }
         [r.season, r.age, rowTeam(r), side === 'P' ? (r.prole ? roleLabel(r.prole) : '-') : r.ovr].forEach(function (c) { add(line, el('td', c)); });
         cols.forEach(function (k) { add(line, el('td', cell(k, b[k]), keys && keys[k] ? 'key' : null)); });
+        // 비고: 그 시즌 타이틀(정규시즌 표만)과 노히트노런·퍼펙트게임
+        add(line, el('td', C.records.rowNote(r, which) || '-', 'note'));
       });
+      return tb;
+    }
+    // 수상 일지: 시즌 | 나이 | 소속 | 타이틀 | 비고. 타이틀은 그 시즌 리그 1위 추정값과 비교해 판정(추정)
+    function awardTable(parent, records) {
+      add(parent, el('h2', '수상 일지'));
+      var log = C.records.awardLog(records);
+      if (!log.length) { var e = add(parent, el('p', '아직 딴 타이틀이 없어요. 리그 1위 기록을 내거나 노히트노런·퍼펙트게임을 하면 적혀요.', 'muted')); e.setAttribute('data-act', 'award-empty'); return null; }
+      var tb = table(add(parent, el('div', null, 'scroll')), ['시즌', '나이', '소속', '타이틀', '비고'], log.map(function (x) {
+        var rec = records.filter(function (r) { return r.season === x.season; })[0] || x;   // 시즌 중 이적이면 'A→B (토탈)'
+        return [x.season + '번째 시즌', x.age + '세', rowTeam(rec), x.title, x.note || '-'];
+      }));
+      tb.setAttribute('data-act', 'award-log');
+      if (log.some(function (x) { return x.est; })) add(parent, el('p', '‘지난 기록으로 판정’은 수상 일지가 생기기 전 시즌을 남은 기록으로 다시 판정한 줄이에요.', 'muted small'));
       return tb;
     }
     function viewRecords() {
@@ -1172,6 +1192,7 @@
           var wrap = add(rootEl, el('div', null, 'scroll'));
           recTable(wrap, side, rows, recMode, (recMode === 'post' ? 'records-post-table' : 'records-table') + (i === 0 ? '' : '-' + side));
         });
+        if (recMode === 'reg') awardTable(rootEl, state.records);
         if (recMode === 'reg' && state.records.some(function (r) { return typeof r.salary === 'number'; })) { add(rootEl, el('h2', '연도별 연봉')); salaryTable(add(rootEl, el('div', null, 'scroll')), state.records, 'salary-table'); }
         add(rootEl, el('h2', '통산 기록 합계'));
         totalsTable(rootEl, p.role, '정규시즌', C.records.totals(state.records), 'totals-reg');

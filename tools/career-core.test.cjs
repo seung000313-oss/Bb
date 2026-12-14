@@ -782,3 +782,24 @@ test('v10 FA 시장: 원소속팀 포함 3~4개, 억 단위, 가치 높으면 �
   const loyal = salary.faMarket(tuning, createRng(3), { ovr: 80, perf: 0.5, age: 30 }, { home: 'a', others: teams.slice(1), count: 3, loyal: true });
   assert.equal(loyal.length, 3); assert.ok(['fair', 'over'].includes(loyal[0].tag), '잔류 우선이면 원소속팀이 후하게');
 });
+
+test('수상 일지: 타이틀 판정(규정 타석·이닝), N번째 표기·마일스톤, 노히트노런·퍼펙트게임 비고', () => {
+  const TT = tuning.titles;
+  const big = { role: 'B', bat: { pa: 650, ab: 560, h: 220, hr: 62, rbi: 150, r: 130, sb: 5, avg: 0.393, obp: 0.48, slg: 0.8 } };
+  const won = records.judgeTitles(big, { rng: createRng('t1'), tuning: TT, league: 'kbo', games: 144, env: null });
+  for (const id of ['hr', 'rbi', 'h', 'avg', 'slg']) assert.ok(won.includes(id), id + ' ' + won);
+  assert.ok(!won.includes('sb'));
+  const small = { role: 'B', bat: { pa: 100, ab: 90, h: 45, hr: 3, avg: 0.5, obp: 0.55, slg: 0.7 } };
+  assert.ok(!records.judgeTitles(small, { rng: createRng('t2'), tuning: TT, league: 'kbo', games: 144, env: null }).includes('avg'), '규정 타석 미달은 비율 타이틀 없음');
+  const log = records.awardLog([
+    { season: 3, age: 21, team: 'a', role: 'B', titles: ['hr'], bat: { hr: 45 } },
+    { season: 4, age: 22, team: 'a', role: 'B', titles: ['hr', 'zz'], bat: { hr: 30 }, titlesEst: true },
+    { season: 5, age: 23, team: 'b', role: 'P', pit: { nh: 2, pg: 1 }, post: { pit: { nh: 1, pg: 0 } } },
+  ]);
+  assert.deepEqual(log.map((x) => x.title), ['홈런왕', '홈런왕', '노히트노런', '퍼펙트게임', '노히트노런']);
+  assert.equal(log[0].note, '첫 홈런왕 · 40홈런');
+  assert.equal(log[1].note, '2번째 홈런왕 · 지난 기록으로 판정');
+  assert.equal(log[4].note, '2번째 노히트노런 (가을야구)');
+  assert.equal(records.rowNote({ titles: ['w'], pit: { nh: 2, pg: 1 } }, 'reg'), '다승왕 · 노히트노런 · 퍼펙트게임');
+  assert.equal(records.rowNote({ titles: ['w'], post: { pit: { nh: 1 } } }, 'post'), '노히트노런');
+});

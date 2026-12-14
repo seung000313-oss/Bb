@@ -171,7 +171,7 @@
         proSeasons: state.stage === 'pro' ? dom : 0, ovr: ovr(state), married: !!life.married, children: life.children || 0,
         pitches: pl.role === 'B' ? 0 : C.events.activePitches(pl).length, positions: pl.role === 'P' ? 0 : (pl.positions || []).length,
         abroad: !!pl.abroad, abroadSeasons: pl.abroad ? (state.records || []).filter(function (r) { return r.league; }).length - (pl.abroad.startRows || 0) : 0,
-        moving: !!pl.moving, grade: state.stage === 'hs' && state.hs ? state.hs.grade : 0,
+        moving: !!pl.moving, sp: pl.role === 'P' && pl.prole === 'SP', grade: state.stage === 'hs' && state.hs ? state.hs.grade : 0,
         // FA: 첫 자격은 국내 정규시즌 fa.first시즌(리그 규정 공개 자료). 다시 얻는 건 FA 계약기간이 끝나는 시즌(사용자 결정).
         // 마지막 시즌 중에 묻고 시즌 끝나고 계약. 계약기간을 모를 때(해외 복귀 뒤 등)만 fa.again 예비값.
         faReady: state.stage === 'pro' && !pl.abroad && (pl.contract && pl.contract.kind === 'fa'
@@ -589,6 +589,8 @@
       var o = ovr(state), prev = state.records.length ? state.records[state.records.length - 1] : null;
       var row = C.records.seasonRow(s.no, pl, o, line, synth ? {} : { team: myTeam(state), rank: rank, champ: champ, award: champ ? '우승' : '' });
       if (abroad) { row.team = synth ? null : myTeam(state); row.league = abroad; }
+      // 수상 일지: 리그 1위 추정값과 비교해 딴 타이틀(엔진 rng 흐름은 건드리지 않게 갈라진 흐름으로)
+      row.titles = C.records.judgeTitles(row, { rng: rng.fork('titles:' + s.no), tuning: T.titles, league: abroad || 'kbo', games: synth ? (T.abroad.leagues[abroad] ? T.abroad.leagues[abroad].games : GAMES) : GAMES, env: synth || typeof A.envTotals !== 'function' ? null : A.envTotals() });
       if (typeof pl.salary === 'number') { row.salary = pl.salary; row.contract = pl.contract ? pl.contract.kind : 'yearly'; }
       state.records = C.records.appendSeason(state.records, row, T);
       var drop = abroad ? abroadDrop(abroad, o) : 0;   // v10 해외 리그 하락 배율(오버롤이 아주 높으면 0)
@@ -606,7 +608,7 @@
       contractStep(state, perfOf(pl.role, line), moved, rng);
       newSeason(state, rng);
       keep(state, rng);
-      return { row: row, prev: prev, applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, drop: drop, moved: moved, retire: canRetire(state), offer: state.offer };
+      return { row: row, prev: prev, titles: row.titles.slice(), applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, drop: drop, moved: moved, retire: canRetire(state), offer: state.offer };
     }
 
     // ---- 연봉·계약: 시즌이 끝나면 다음 시즌 연봉을 정한다 ----
@@ -985,6 +987,16 @@
       if (r.champ === true) row.champ = true;
       if (typeof r.salary === 'number') { row.salary = int(r.salary, T.salary.min, SMAX, T.salary.min); row.contract = C.salary.KINDS.indexOf(r.contract) >= 0 ? r.contract : 'yearly'; }
       if (C.events.LEAGUES.indexOf(r.league) >= 0) { row.league = r.league; row.team = idsOf(r.league).indexOf(r.team) >= 0 ? r.team : null; }
+      // 수상 일지: 저장된 타이틀 id만 남긴다. 타이틀 칸이 없던 예전 저장은 남은 기록으로 한 번 판정(추정, 시즌마다 같은 결과)
+      var tids = C.records.titleIds();
+      if (Array.isArray(r.titles)) {
+        row.titles = r.titles.filter(function (id, i, a) { return typeof id === 'string' && tids.indexOf(id) >= 0 && a.indexOf(id) === i; });
+        if (r.titlesEst === true) row.titlesEst = true;
+      } else {
+        var lg = row.league || 'kbo';
+        row.titles = C.records.judgeTitles(row, { rng: C.rng.createRng('titles:' + row.season + ':' + row.age), tuning: T.titles, league: lg, games: lg === 'kbo' ? T.league.games : (T.abroad.leagues[lg] ? T.abroad.leagues[lg].games : T.league.games), env: null });
+        if (row.titles.length) row.titlesEst = true;
+      }
       return row;
     }
 

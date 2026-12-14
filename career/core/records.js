@@ -13,7 +13,7 @@
   var STAT_KEYS = { P: ['control', 'stuff', 'velo'], B: ['contact', 'power', 'speed'] };
   // 저장하는 누적 값(엔진 기록 칸)
   var BAT_RAW = ['g', 'pa', 'ab', 'h', 'd2', 'd3', 'hr', 'rbi', 'r', 'sb', 'cs', 'bb', 'hbp', 'sf', 'so', 'gidp'];
-  var PIT_RAW = ['g', 'gs', 'outs', 'w', 'l', 'sv', 'hld', 'bs', 'svo', 'er', 'r', 'so', 'bb', 'hbp', 'h', 'hr', 'pc', 'tbf', 'cg', 'sho'];
+  var PIT_RAW = ['g', 'gs', 'outs', 'w', 'l', 'sv', 'hld', 'bs', 'svo', 'er', 'r', 'so', 'bb', 'hbp', 'h', 'hr', 'pc', 'tbf', 'cg', 'sho', 'nh', 'pg'];
   var BAT_ADV = ['wrcPlus', 'war'], PIT_ADV = ['eraPlus', 'war', 'fip'];
   // 화면 기록 칸(순서대로). 앞쪽은 리그 공식 기록실 기본기록 순서(타자: 타율·경기·타석·타수·득점·안타·2루타·3루타·홈런·루타·타점,
   //   투수: 평균자책·경기·승·패·세이브·홀드·승률·이닝·피안타·피홈런·사사구·탈삼진·WHIP), 뒤쪽은 세부·추가 항목.
@@ -179,11 +179,134 @@
     return out;
   }
 
+  // ---- 타이틀(수상 일지) ----
+  //  리그 1위 기록은 엔진이 다른 선수 시즌 순위를 따로 두지 않으므로 '그 시즌 리그 1위 추정값'과 비교한다.
+  //  비율·누적 기록은 그 시즌 리그 환경(엔진이 돌린 내 팀 경기 양 팀 누적)에 실제 리그 1위/평균 배율을 곱하고,
+  //  다승·세이브·홀드·도루·승률은 리그별 고정 추정값을 경기 수로 맞춘다. 숫자는 tuning.titles(모두 추정).
+  var TITLES = [
+    { id: 'avg', label: '타격왕', side: 'B', kind: 'rate' },
+    { id: 'hr', label: '홈런왕', side: 'B', kind: 'count', per: 'hrPa' },
+    { id: 'rbi', label: '타점왕', side: 'B', kind: 'count', per: 'rbiPa' },
+    { id: 'r', label: '득점왕', side: 'B', kind: 'count', per: 'rPa' },
+    { id: 'h', label: '최다안타', side: 'B', kind: 'count', per: 'hPa' },
+    { id: 'sb', label: '도루왕', side: 'B', kind: 'fixed' },
+    { id: 'obp', label: '출루율왕', side: 'B', kind: 'rate' },
+    { id: 'slg', label: '장타율왕', side: 'B', kind: 'rate' },
+    { id: 'w', label: '다승왕', side: 'P', kind: 'fixed' },
+    { id: 'era', label: '평균자책점왕', side: 'P', kind: 'rate', low: true },
+    { id: 'so', label: '탈삼진왕', side: 'P', kind: 'count', per: 'kTbf' },
+    { id: 'sv', label: '세이브왕', side: 'P', kind: 'fixed' },
+    { id: 'hld', label: '홀드왕', side: 'P', kind: 'fixed' },
+    { id: 'wpct', label: '승률왕', side: 'P', kind: 'fixed' }
+  ];
+  var TITLE_BY = {};
+  TITLES.forEach(function (t) { TITLE_BY[t.id] = t; });
+  function titleLabel(id) { return TITLE_BY[id] ? TITLE_BY[id].label : ''; }
+  function titleIds() { return TITLES.map(function (t) { return t.id; }); }
+
+  // 리그 환경 비율(엔진 누적이 적으면 기본값)
+  function envRates(env, TT) {
+    var d = TT.envDefault, b = env && env.bat, p = env && env.pit, out = Object.assign({}, d);
+    if (b && num(b.pa) >= TT.minEnvPa) {
+      var r = batterRates(b), pa = num(b.pa);
+      out.avg = r.avg; out.obp = r.obp; out.slg = r.slg;
+      out.hrPa = num(b.hr) / pa; out.rbiPa = num(b.rbi) / pa; out.rPa = num(b.r) / pa; out.hPa = num(b.h) / pa;
+    }
+    if (p && num(p.outs) >= TT.minEnvOuts && num(p.tbf) > 0) { out.era = num(p.er) * 27 / num(p.outs); out.kTbf = num(p.so) / num(p.tbf); }
+    return out;
+  }
+  // 그 시즌 리그 1위 추정값 { id: 값 }. 리그에 없는 타이틀(예: 미국 홀드·승률)은 빠진다.
+  function titleLeaders(rng, TT, o) {
+    var lg = o.league || 'kbo', games = num(o.games) || TT.baseGames, env = envRates(o.env, TT), out = {};
+    var fixed = TT.fixed[lg] || TT.fixed.kbo, std = num(TT.std[lg]) || TT.baseGames;
+    TITLES.forEach(function (t) {
+      var z = Math.max(-2, Math.min(2, rng.normal(0, 1))), wob = 1 + TT.spread * z;
+      if (t.kind === 'rate') out[t.id] = env[t.id] * TT.rate[t.id] * wob;
+      else if (t.kind === 'count') { var c = TT.count[t.id]; out[t.id] = env[t.per] * c[0] * c[1] * games / TT.baseGames * wob; }
+      else if (fixed[t.id]) { var f = fixed[t.id]; out[t.id] = t.id === 'wpct' ? f[0] + f[1] * z : f[0] * games / std + f[1] * z; }
+    });
+    return out;
+  }
+  // 한 시즌 줄(정규시즌 기록)로 딴 타이틀 id 목록. o: { rng, tuning(tuning.titles), league, games, env }
+  function judgeTitles(row, o) {
+    var TT = o.tuning, games = num(o.games) || TT.baseGames, lead = titleLeaders(o.rng, TT, o), won = [];
+    var b = row.bat || {}, p = row.pit || {}, mine = sides(row.role);
+    TITLES.forEach(function (t) {
+      if (mine.indexOf(t.side) < 0 || !(t.id in lead)) return;
+      var blk = t.side === 'P' ? p : b, v = blk[t.id], L = lead[t.id];
+      if (typeof v !== 'number' || !Number.isFinite(v)) return;
+      if (t.kind === 'rate') {
+        var qual = t.side === 'P' ? num(p.outs) >= TT.qualOuts * games : num(b.pa) >= TT.qualPa * games;
+        if (!qual) return;
+        if (t.low ? v <= L : v >= L) won.push(t.id);
+        return;
+      }
+      if (t.id === 'wpct' && num(p.w) < TT.wpctMinW) return;
+      if (v > 0 && v >= L) won.push(t.id);
+    });
+    return won;
+  }
+
+  // 그 시즌 줄의 마일스톤(비고에 붙는 대기록). 타이틀 id별로 돌려준다.
+  function seasonMarks(row, ids) {
+    var b = row.bat || {}, p = row.pit || {}, m = {};
+    function put(id, txt) { if (ids.indexOf(id) >= 0) (m[id] = m[id] || []).push(txt); }
+    if (num(b.hr) >= 40) put('hr', Math.floor(num(b.hr) / 10) * 10 + '홈런');
+    if (num(b.h) >= 200) put('h', '200안타');
+    if (num(b.avg) >= 0.4) put('avg', '4할 타율');
+    if (num(b.sb) >= 50) put('sb', '50도루');
+    if (num(b.rbi) >= 130) put('rbi', Math.floor(num(b.rbi) / 10) * 10 + '타점');
+    if (num(p.w) >= 20) put('w', '20승');
+    if (typeof p.era === 'number' && p.era < 2) put('era', p.era < 1 ? '0점대 평균자책점' : '1점대 평균자책점');
+    if (num(p.so) >= 200) put('so', Math.floor(num(p.so) / 100) * 100 + '탈삼진');
+    if (num(p.sv) >= 40) put('sv', '40세이브');
+    if (num(p.hld) >= 30) put('hld', '30홀드');
+    if (['avg', 'hr', 'rbi'].every(function (k) { return ids.indexOf(k) >= 0; })) ['avg', 'hr', 'rbi'].forEach(function (k) { put(k, '타격 3관왕'); });
+    if (['w', 'era', 'so'].every(function (k) { return ids.indexOf(k) >= 0; })) ['w', 'era', 'so'].forEach(function (k) { put(k, '투수 3관왕'); });
+    return m;
+  }
+  function nth(n, what) { return (n === 1 ? '첫 ' : n + '번째 ') + what; }
+
+  // 수상 일지: 기록실 줄 순서대로 [{ season, age, team, league, title, note, est }].
+  //  타이틀(row.titles)과 노히트노런·퍼펙트게임(정규시즌·가을야구 각각). 횟수는 통산 누적.
+  function awardLog(records) {
+    var cnt = {}, out = [];
+    function bump(k) { cnt[k] = (cnt[k] || 0) + 1; return cnt[k]; }
+    (records || []).forEach(function (r) {
+      var ids = Array.isArray(r.titles) ? r.titles.filter(function (id) { return TITLE_BY[id]; }) : [];
+      var marks = seasonMarks(r, ids);
+      function push(title, notes) { out.push({ season: r.season, age: r.age, team: r.team || null, league: r.league || null, title: title, note: notes.join(' · '), est: !!r.titlesEst }); }
+      ids.forEach(function (id) {
+        var notes = [nth(bump('t:' + id), TITLE_BY[id].label)].concat(marks[id] || []);
+        if (r.titlesEst) notes.push('지난 기록으로 판정');
+        push(TITLE_BY[id].label, notes);
+      });
+      [['pit', ''], ['post', ' (가을야구)']].forEach(function (src) {
+        var p = src[0] === 'post' ? (r.post && r.post.pit) || {} : r.pit || {};
+        var pg = Math.min(num(p.pg), num(p.nh)), nh = num(p.nh) - pg;
+        for (var i = 0; i < nh; i++) push('노히트노런', [nth(bump('nh'), '노히트노런') + src[1]]);
+        for (var j = 0; j < pg; j++) push('퍼펙트게임', [nth(bump('pg'), '퍼펙트게임') + src[1]]);
+      });
+    });
+    return out;
+  }
+  // 기록실 시즌 줄 비고: 그 시즌 타이틀과 노히트노런·퍼펙트게임(which: 'reg' | 'post')
+  function rowNote(row, which) {
+    var parts = [];
+    var p = which === 'post' ? (row.post && row.post.pit) || {} : row.pit || {};
+    if (which !== 'post' && Array.isArray(row.titles)) row.titles.forEach(function (id) { if (TITLE_BY[id]) parts.push(TITLE_BY[id].label); });
+    var pg = Math.min(num(p.pg), num(p.nh)), nh = num(p.nh) - pg;
+    if (nh) parts.push('노히트노런' + (nh > 1 ? ' ' + nh + '회' : ''));
+    if (pg) parts.push('퍼펙트게임' + (pg > 1 ? ' ' + pg + '회' : ''));
+    return parts.join(' · ');
+  }
+
   return {
     format: format, lowerBetter: lowerBetter, ipOuts: ipOuts, ipText: ipText, RATE_DIGITS: RATE_DIGITS, PENDING_FMT: PENDING_FMT,
     columns: columns, roleKeys: roleKeys, label: label, sides: sides, batterRates: batterRates, pitcherRates: pitcherRates, pitchMix: pitchMix,
     rowTeams: rowTeams, seasonRow: seasonRow, appendSeason: appendSeason, totals: totals, used: used,
     batBlock: batBlock, pitBlock: pitBlock, pitchBlock: pitchBlock,
-    BAT_RAW: BAT_RAW, PIT_RAW: PIT_RAW, STAT_KEYS: STAT_KEYS
+    BAT_RAW: BAT_RAW, PIT_RAW: PIT_RAW, STAT_KEYS: STAT_KEYS,
+    TITLES: TITLES, titleLabel: titleLabel, titleIds: titleIds, titleLeaders: titleLeaders, judgeTitles: judgeTitles, awardLog: awardLog, rowNote: rowNote, envRates: envRates
   };
 });

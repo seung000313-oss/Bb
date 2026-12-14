@@ -256,7 +256,10 @@
       "weight": 3,
       "when": {
         "role": "P",
-        "notInjured": true
+        "notInjured": true,
+        "facts": {
+          "sp": false
+        }
       },
       "title": "만루 구원 등판",
       "text": "만루 위기, 마운드에 오른다.",
@@ -306,7 +309,10 @@
       "weight": 2,
       "when": {
         "role": "P",
-        "notInjured": true
+        "notInjured": true,
+        "facts": {
+          "sp": false
+        }
       },
       "title": "9회 마무리",
       "text": "9회, 한 점 차 리드를 지키러 올라간다.",
@@ -339,6 +345,248 @@
           "managerTrust": -5,
           "opinion": -6,
           "chance": -2
+        }
+      }
+    },
+    {
+      "id": "sp_jam_6th",
+      "kind": "play",
+      "phases": [
+        "regular",
+        "WC",
+        "SPO",
+        "PO",
+        "KS"
+      ],
+      "weight": 3,
+      "when": {
+        "role": "P",
+        "notInjured": true,
+        "facts": {
+          "sp": true
+        }
+      },
+      "title": "6회 선발 위기",
+      "text": "선발로 5이닝을 버텼다. 6회, 주자를 내보내 위기를 맞는다.",
+      "moment": {
+        "type": "start_jam",
+        "side": "P",
+        "inning": 6,
+        "bases": [
+          "first_second",
+          "first_third",
+          "second_third",
+          "second",
+          "loaded"
+        ],
+        "outs": [
+          0,
+          1
+        ]
+      },
+      "defaultOutcome": "run",
+      "outcomes": {
+        "escape": {
+          "fame": 8,
+          "clubTrust": 4,
+          "managerTrust": 7,
+          "opinion": 6,
+          "chance": 2
+        },
+        "one_run": {
+          "managerTrust": 1
+        },
+        "run": {
+          "managerTrust": -3,
+          "opinion": -3
+        },
+        "grand_slam": {
+          "managerTrust": -6,
+          "opinion": -6,
+          "chance": -1
+        }
+      }
+    },
+    {
+      "id": "sp_cg_bid",
+      "kind": "play",
+      "phases": [
+        "regular",
+        "WC",
+        "SPO",
+        "PO",
+        "KS"
+      ],
+      "weight": 1,
+      "when": {
+        "role": "P",
+        "notInjured": true,
+        "facts": {
+          "sp": true
+        }
+      },
+      "title": "완투 도전",
+      "text": "8회까지 혼자 던졌다. 9회에도 마운드에 오른다.",
+      "moment": {
+        "type": "complete",
+        "side": "P",
+        "bid": "cg",
+        "inning": 9,
+        "bases": "none",
+        "outs": 0
+      },
+      "defaultOutcome": "pulled",
+      "outcomes": {
+        "sho": {
+          "fame": 14,
+          "clubTrust": 6,
+          "managerTrust": 9,
+          "opinion": 9,
+          "chance": 3
+        },
+        "cg": {
+          "fame": 10,
+          "clubTrust": 5,
+          "managerTrust": 7,
+          "opinion": 7,
+          "chance": 2
+        },
+        "blown": {
+          "managerTrust": -4,
+          "opinion": -4,
+          "chance": -1
+        },
+        "pulled": {
+          "managerTrust": 1
+        }
+      }
+    },
+    {
+      "id": "sp_nohit_bid",
+      "kind": "play",
+      "phases": [
+        "regular",
+        "WC",
+        "SPO",
+        "PO",
+        "KS"
+      ],
+      "weight": 0.15,
+      "when": {
+        "role": "P",
+        "notInjured": true,
+        "facts": {
+          "sp": true
+        }
+      },
+      "title": "노히트노런 도전",
+      "text": "8회까지 안타를 하나도 맞지 않았다. 9회, 노히트노런에 도전한다.",
+      "moment": {
+        "type": "complete",
+        "side": "P",
+        "bid": "nohit",
+        "inning": 9,
+        "bases": "none",
+        "outs": 0
+      },
+      "defaultOutcome": "pulled",
+      "outcomes": {
+        "nohit": {
+          "fame": 25,
+          "clubTrust": 10,
+          "managerTrust": 12,
+          "opinion": 14,
+          "chance": 4
+        },
+        "sho": {
+          "fame": 15,
+          "clubTrust": 6,
+          "managerTrust": 9,
+          "opinion": 9,
+          "chance": 3
+        },
+        "cg": {
+          "fame": 10,
+          "clubTrust": 5,
+          "managerTrust": 7,
+          "opinion": 7,
+          "chance": 2
+        },
+        "blown": {
+          "managerTrust": -4,
+          "opinion": -4,
+          "chance": -1
+        },
+        "pulled": {
+          "managerTrust": 1
+        }
+      }
+    },
+    {
+      "id": "sp_perfect_bid",
+      "kind": "play",
+      "phases": [
+        "regular",
+        "WC",
+        "SPO",
+        "PO",
+        "KS"
+      ],
+      "weight": 0.06,
+      "when": {
+        "role": "P",
+        "notInjured": true,
+        "facts": {
+          "sp": true
+        }
+      },
+      "title": "퍼펙트게임 도전",
+      "text": "8회까지 한 명도 내보내지 않았다. 9회, 퍼펙트게임에 도전한다.",
+      "moment": {
+        "type": "complete",
+        "side": "P",
+        "bid": "perfect",
+        "inning": 9,
+        "bases": "none",
+        "outs": 0
+      },
+      "defaultOutcome": "pulled",
+      "outcomes": {
+        "perfect": {
+          "fame": 35,
+          "clubTrust": 12,
+          "managerTrust": 14,
+          "opinion": 18,
+          "chance": 5
+        },
+        "nohit": {
+          "fame": 25,
+          "clubTrust": 10,
+          "managerTrust": 12,
+          "opinion": 14,
+          "chance": 4
+        },
+        "sho": {
+          "fame": 15,
+          "clubTrust": 6,
+          "managerTrust": 9,
+          "opinion": 9,
+          "chance": 3
+        },
+        "cg": {
+          "fame": 10,
+          "clubTrust": 5,
+          "managerTrust": 7,
+          "opinion": 7,
+          "chance": 2
+        },
+        "blown": {
+          "managerTrust": -4,
+          "opinion": -4,
+          "chance": -1
+        },
+        "pulled": {
+          "managerTrust": 1
         }
       }
     },

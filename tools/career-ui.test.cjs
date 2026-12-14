@@ -1023,3 +1023,41 @@ test('이벤트 상황 기록: 직접 플레이·자동 결과의 홈런·세이
     if (role === 'B') assert.equal(part2.bat.pa, 2); else assert.ok(part2.pit.tbf > 3);
   }
 });
+
+test('선발 이벤트: 6회 위기·완투 도전은 선발(SP)에게만, 결과 기록은 선발 1경기(완투·완봉·노히트노런·퍼펙트는 9이닝·조건 맞을 때만)', async () => {
+  const ev = (id) => events.events.find((e) => e.id === id);
+  for (const id of ['sp_jam_6th', 'sp_cg_bid', 'sp_nohit_bid', 'sp_perfect_bid']) assert.equal(ev(id).when.facts.sp, true, id);
+  assert.equal(ev('closing_save').when.facts.sp, false);
+  const { adapter } = setup(9);
+  const team = adapter.teams()[0].id;
+  const pit = { role: 'P', prole: 'SP', stats: { control: 75, stuff: 75, velo: 152 }, pitches: [{ id: 'ff', lv: 70 }, { id: 'sl', lv: 70 }], skills: [] };
+  adapter.newSeason();
+  const rng = core.rng.createRng('sp');
+  const seen = {};
+  for (const id of ['sp_jam_6th', 'sp_cg_bid', 'sp_nohit_bid', 'sp_perfect_bid']) {
+    for (let i = 0; i < 60; i++) {
+      let got = null;
+      const k = await adapter.playMoment({ rng, player: pit, playerTeam: team, event: ev(id), onLine: (l) => { got = l; } });
+      assert.ok(k in ev(id).outcomes || k === ev(id).default, id + ' ' + k);
+      seen[k] = (seen[k] || 0) + 1;
+      const p = got.pit;
+      assert.equal(p.gs, 1, id + ' 선발 경기');
+      assert.ok(p.outs >= 15, '5회 이상');
+      assert.equal(p.sv || 0, 0); assert.equal(p.hld || 0, 0);
+      if (p.cg) assert.ok(p.outs >= 27 && p.w === 1);
+      if (p.sho) assert.equal(p.r, 0);
+      if (p.nh) assert.ok(p.h === 0 && p.r === 0 && p.cg === 1);
+      if (p.pg) assert.ok(p.nh === 1 && (p.bb || 0) + (p.hbp || 0) === 0);
+      if (k === 'perfect') assert.equal(p.pg, 1);
+      if (k === 'nohit') assert.ok(p.nh === 1 && !p.pg);
+      assert.ok(adapter.addMoment(got, { team }));
+    }
+  }
+  assert.ok(seen.escape && (seen.cg || seen.sho) && seen.blown, JSON.stringify(seen));
+  const before = adapter.seasonLine().pit;
+  assert.ok(adapter.addMoment({ pit: { outs: 27, tbf: 27, gs: 1, cg: 1, w: 1, nh: 1, pg: 1, h: 0, r: 0, bb: 1 } }, { team }));
+  const after = adapter.seasonLine().pit;
+  assert.equal(after.nh - (before.nh || 0), 1); assert.equal((after.pg || 0) - (before.pg || 0), 0, '볼넷이 있으면 퍼펙트 아님');
+  assert.ok(adapter.addMoment({ pit: { outs: 20, tbf: 22, gs: 1, cg: 1, nh: 1, h: 0, r: 0 } }, { team }));
+  assert.equal(adapter.seasonLine().pit.nh, after.nh, '9이닝 미만은 완투·노히트 아님');
+});

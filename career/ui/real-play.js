@@ -32,8 +32,8 @@
   //  o: { side: 'B'|'P', m: 이벤트 moment, lead: 투수 쪽 리드, untilLead: 리드를 넘기면 끝나는 상황인지 }
   //  → { inning, half, home: [이닝별 득점], away: [...], hits: [원정, 홈] }  (홈=내 팀)
   function board(rand, o) {
-    var m = o.m || {}, side = o.side === 'P' ? 'P' : 'B', half = side === 'B' ? 1 : 0;
-    var fixed = typeof m.scoreDiff === 'number';
+    var m = o.m || {}, side = o.side === 'P' ? 'P' : 'B', half = side === 'B' ? 1 : 0, pre = side === 'P' && o.pre ? o.pre : null;
+    var fixed = typeof m.scoreDiff === 'number' || !!pre;   // 선발 상황(6회 위기·9회 완투 도전)은 그 회 그대로
     var inning;
     if (typeof m.inning === 'number') inning = fixed ? m.inning : intIn(rand, m.inning, Math.max(m.inning, 9));   // '7회 이후' 같은 상황은 그 회부터 9회까지
     else inning = intIn(rand, 6, 9);
@@ -43,17 +43,24 @@
       if (fixed) diff = m.scoreDiff;
       else diff = pickW(rand, [[-3, 1], [-2, 2], [-1, 3], [0, 3], [1, 2], [2, 1]]);
       if (inning >= 9) diff = Math.min(diff, 0);   // 9회말에 앞서 있으면 경기가 이미 끝났다
-    } else if (o.untilLead) diff = Math.max(1, o.lead || 1);
+    } else if (pre) diff = Math.max(-(pre.r | 0), o.lead | 0);   // 선발 상황: 엔진이 정한 리드 그대로(원정 점수 = 앞 이닝 내 실점)
+    else if (o.untilLead) diff = Math.max(1, o.lead || 1);
     else diff = pickW(rand, [[-1, 1], [0, 2], [1, 3], [2, 2], [3, 1]]);
     // 이미 끝난 이닝: 원정은 말 공격이면 이번 회까지, 홈은 지난 회까지
     var aSlots = half ? inning : inning - 1, hSlots = inning - 1, i;
     var away = [], home = [];
-    for (i = 0; i < inning; i++) away.push(i < aSlots ? pickW(rand, INNING_RUNS) : 0);
+    for (i = 0; i < inning; i++) away.push(i < aSlots && !pre ? pickW(rand, INNING_RUNS) : 0);
+    if (pre && aSlots > 0) for (i = 0; i < (pre.r | 0); i++) away[intIn(rand, 0, aSlots - 1)]++;   // 내가 내준 점수를 앞 이닝에 나눠 둔다
     for (i = 0; i < inning - 1 + half; i++) home.push(i < hSlots ? pickW(rand, INNING_RUNS) : 0);
     var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
     var nonzero = function (a, n) { var r = []; for (var k = 0; k < n; k++) if (a[k] > 0) r.push(k); return r; };
+    // 선발 상황: 원정 점수(앞 이닝 내 실점)는 그대로 두고 내 팀 점수를 '실점 + 리드'로 맞춘다
+    if (pre) {
+      for (i = 0; i < home.length; i++) home[i] = 0;
+      for (i = 0; i < sum(away) + diff && hSlots > 0; i++) home[intIn(rand, 0, hSlots - 1)]++;
+    }
     // 점수 차 맞추기: 한 점씩 앞선 쪽을 빼거나 뒤진 쪽에 더한다
-    for (var guard = 0; guard < 80; guard++) {
+    for (var guard = pre ? 80 : 0; guard < 80; guard++) {
       var delta = diff - (sum(home) - sum(away));
       if (!delta) break;
       var up = delta > 0 ? home : away, upN = delta > 0 ? hSlots : aSlots;
@@ -64,8 +71,22 @@
       else up[intIn(rand, 0, upN - 1)]++;
     }
     var hitsOf = function (runs, n) { return Math.max(runs, Math.round(runs * 0.9 + n * 0.5 + rand() * 2.5)); };
-    return { inning: inning, half: half, away: away, home: home, hits: [hitsOf(sum(away), aSlots), hitsOf(sum(home), hSlots)] };
+    return { inning: inning, half: half, away: away, home: home, hits: [pre ? Math.max(pre.h | 0, 0) : hitsOf(sum(away), aSlots), hitsOf(sum(home), hSlots)] };
   }
+
+  // 리드를 넘기면 끝나는 상황인지(마무리·완투 도전). 만루 구원·한 이닝·6회 선발 위기는 실점 수로 정한다(엔진 untilLead와 같은 규칙)
+  function untilLeadOf(type, loaded) { return !(type === 'relief' && loaded) && type !== 'inning' && type !== 'start_jam'; }
+  // 선발 상황 결과 키(엔진 startLine과 같은 규칙). pre: 앞 이닝 기록, inn: 이번 이닝 { outs, h, bb, hbp }, runs: 이번 이닝 실점, err: 실책 출루
+  function startOutcome(c, inn, runs, err) {
+    var pre = c.pre || {};
+    if (c.type === 'start_jam') return c.loaded && c.slam ? 'grand_slam' : runs === 0 ? 'escape' : runs === 1 ? 'one_run' : 'run';
+    if (runs >= c.lead) return 'blown';
+    if ((inn.outs | 0) + (c.outs0 | 0) < 3) return 'pulled';
+    var h = (pre.h | 0) + (inn.h | 0), r = (pre.r | 0) + runs, on = (pre.bb | 0) + (pre.hbp | 0) + (inn.bb | 0) + (inn.hbp | 0);
+    if (h === 0 && r === 0) return on === 0 && !err && (pre.tbf | 0) <= (pre.outs | 0) ? 'perfect' : 'nohit';
+    return r === 0 ? 'sho' : 'cg';
+  }
+  var FINISHED = { perfect: 1, nohit: 1, sho: 1, cg: 1 };
 
   // 내 선수를 본게임 선수 행으로(고른 특성은 traitSlots: 본게임 traitsOf가 역할·구종·포지션 조건으로 다시 거른다)
   //  extra(선택): { stats(p) → 고유 기술 보정까지 더한 능력치, skill(p) → { label, tip, icon } 상시 표시용 }
@@ -127,6 +148,12 @@
     p.tbf = outs + h + bb + hbp;
     if (!p.tbf) return null;
     var runs = Math.max(0, n0(runsNow) - n0(c.runs0));
+    if (c.pre) {   // 선발 상황: 앞 이닝 기록을 더하고 선발 1, 끝까지 던졌으면 완투·승(완봉·노히트노런·퍼펙트는 결과대로)
+      ['outs', 'h', 'hr', 'so', 'bb', 'hbp', 'r', 'er', 'pc', 'tbf'].forEach(function (key) { p[key] += n0(c.pre[key]); });
+      p.gs = 1;
+      if (FINISHED[k]) { p.cg = 1; p.w = 1; if (p.r === 0) p.sho = 1; if (k === 'nohit' || k === 'perfect') p.nh = 1; if (k === 'perfect') p.pg = 1; }
+      return { side: 'P', pit: p };
+    }
     decide(p, c.lead0, c.on0, runs, outs, c.inning >= 9 && c.outs0 + outs >= 3);
     return { side: 'P', pit: p };
   }
@@ -166,7 +193,7 @@
       if (k === 'sub') return 'sub';     // 결과를 내기 전에 교체되어 물러남: 효과 없음
       if ((k === 'gidp' || k === 'sac') && has('out')) return 'out';
       if (k === 'grand_slam' && has('run')) return 'run';
-      var down = { walkoff_hr: 'hr', walkoff_hit: 'hit_rbi', xbh: 'hit_rbi', hit_rbi: 'hit' };   // 이벤트에 없는 단계는 한 단계씩 내린다
+      var down = { walkoff_hr: 'hr', walkoff_hit: 'hit_rbi', xbh: 'hit_rbi', hit_rbi: 'hit', perfect: 'nohit', nohit: 'sho', sho: 'cg' };   // 이벤트에 없는 단계는 한 단계씩 내린다
       while (down[k]) { k = down[k]; if (has(k)) return k; }
       return undefined;   // 없으면 자동 결과
     }
@@ -184,9 +211,15 @@
       if (g && (g.eo || 0) > cur.eo0 && g.outs === cur.outs0) return H.tot(g.home) > cur.home0 ? 'sac' : 'none';   // v10 실책 출루: 점수 안 나면 변화 없음   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
       return 'out';
     }
+    function innNow() {
+      var st = (cur.me && cur.me.st) || {}, st0 = cur.st0 || {};
+      return { outs: delta(st, st0, 'outs'), h: delta(st, st0, 'h'), bb: delta(st, st0, 'bb'), hbp: delta(st, st0, 'hbp') };
+    }
+    function errNow() { var g = H.getG(); return !!cur.err || !!(g && (g.eo || 0) > cur.eo0); }
     function outcomeP() {
       var runs = H.tot(cur.opp) - cur.runs0;
-      var untilLead = !(cur.type === 'relief' && cur.loaded) && cur.type !== 'inning';
+      if (cur.pre) return startOutcome(cur, innNow(), runs, errNow());
+      var untilLead = untilLeadOf(cur.type, cur.loaded);
       if (!untilLead) {
         if (cur.loaded && cur.slam) return 'grand_slam';
         return runs === 0 ? 'escape' : runs === 1 ? 'one_run' : 'run';
@@ -205,7 +238,8 @@
       if (cur.side === 'B') return delta(st, st0, 'pa') > 0 ? outcomeB() : 'sub';
       var outs = delta(st, st0, 'outs'), faced = outs + delta(st, st0, 'h') + delta(st, st0, 'bb') + delta(st, st0, 'hbp');
       var runs = H.tot(cur.opp) - cur.runs0;
-      var untilLead = !(cur.type === 'relief' && cur.loaded) && cur.type !== 'inning';
+      var untilLead = untilLeadOf(cur.type, cur.loaded);
+      if (cur.pre && untilLead) return runs >= cur.lead ? 'blown' : faced ? 'pulled' : 'sub';   // 완투 도전 중 교체
       if (untilLead) return runs >= cur.lead ? 'blown' : outs >= 1 ? 'save' : 'sub';   // 리드를 지키고 아웃을 잡았으면 지킨 것으로
       if (!faced || (runs <= 0 && !outs)) return 'sub';
       return outcomeP();
@@ -243,7 +277,8 @@
           var r = orig.apply(this, arguments), now = H.tot(cur.opp);
           if (now - cur.last >= 4) cur.slam = true;
           cur.last = now;
-          var untilLead = !(cur.type === 'relief' && cur.loaded) && cur.type !== 'inning';
+          var gg = H.getG(); if (gg && (gg.eo || 0) > cur.eo0) cur.err = true;   // 실책 출루가 있으면 퍼펙트가 아니다
+          var untilLead = untilLeadOf(cur.type, cur.loaded);
           if (untilLead && now - cur.runs0 >= cur.lead) conclude('blown');
           return r;
         };
@@ -287,6 +322,7 @@
       var look = o.lookRow ? o.lookRow(p.name, names[0], p.look) : null;
 
       var c = { side: side, type: lv.type || m.type || null, lead: Math.max(1, lv.lead || 1), ev: ev, onDone: opts.onDone, prevMode: H.getMode(), look: look, done: false, slam: false };
+      if (side === 'P' && lv.pre && typeof lv.pre === 'object') { c.pre = lv.pre; c.lead = typeof lv.lead === 'number' ? lv.lead : c.lead; }   // 선발 상황: 앞 이닝 기록(엔진이 만든 값)
       var bases = typeof lv.bases === 'function' ? lv.bases() : [false, false, false];
       c.loaded = bases[0] && bases[1] && bases[2];
       hook();
@@ -299,7 +335,7 @@
       if (!ok || !g) { H.looks(look, false); H.setMode(c.prevMode); return false; }
 
       // 상황 맞추기: 내 팀=홈(A팀). 타자는 말 공격, 투수는 초 수비. 점수판은 접전 안에서 매번 다르게 만든다.
-      var sb = board(rand, { side: side, m: m, lead: c.lead, untilLead: !(c.type === 'relief' && c.loaded) && c.type !== 'inning' });
+      var sb = board(rand, { side: side, m: m, lead: c.lead, untilLead: untilLeadOf(c.type, c.loaded), pre: c.pre || null });
       var inning = sb.inning, half = sb.half;
       g.inning = inning; g.half = half; g.outs = Math.max(0, Math.min(2, lv.outs || 0)); g.balls = 0; g.strikes = 0;
       g.away.ls = sb.away; g.home.ls = sb.home; g.away.hits = sb.hits[0]; g.home.hits = sb.hits[1];
@@ -313,7 +349,7 @@
       // 기록 출발점: 내 선수 기록·투구 수, 들어설 때 리드(내 팀=홈)·주자 수, 이미 나가 있던 주자의 득점 수
       c.st0 = snap(c.me && c.me.st); c.pc0 = c.me ? c.me.pc : 0; c.inning = inning;
       c.lead0 = c.home0 - c.runs0; c.on0 = g.bases.filter(Boolean).length;
-      c.inh = side === 'P' ? g.bases.filter(Boolean).map(function (e) { return { b: e.b, r0: n0(e.b && e.b.st && e.b.st.r) }; }) : [];
+      c.inh = side === 'P' && !c.pre ? g.bases.filter(Boolean).map(function (e) { return { b: e.b, r0: n0(e.b && e.b.st && e.b.st.r) }; }) : [];
       H.refresh();
       c.bar = H.bar(ev ? ev.title : '선수키우기', function () { if (cur && !cur.done) { cur.done = true; finish(null); } });
       cur = c;
@@ -333,5 +369,5 @@
     return { mount: mount, active: function () { return !!cur; }, finish: finish };
   }
 
-  return { create: create, board: board, rowOf: rowOf, momentLine: momentLine, homePark: homePark };
+  return { create: create, board: board, rowOf: rowOf, momentLine: momentLine, homePark: homePark, startOutcome: startOutcome };
 });

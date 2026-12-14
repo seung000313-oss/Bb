@@ -33,7 +33,7 @@
   function num(v, d) { return typeof v === 'number' && Number.isFinite(v) ? v : d; }
 
   var BAT_KEYS = ['g', 'pa', 'ab', 'h', 'd2', 'd3', 'hr', 'rbi', 'r', 'sb', 'cs', 'bb', 'hbp', 'sf', 'so', 'gidp'];
-  var PIT_KEYS = ['g', 'gs', 'outs', 'w', 'l', 'sv', 'hld', 'bs', 'svo', 'er', 'r', 'so', 'bb', 'hbp', 'h', 'hr', 'pc', 'tbf', 'cg', 'sho'];
+  var PIT_KEYS = ['g', 'gs', 'outs', 'w', 'l', 'sv', 'hld', 'bs', 'svo', 'er', 'r', 'so', 'bb', 'hbp', 'h', 'hr', 'pc', 'tbf', 'cg', 'sho', 'nh', 'pg'];
   function zero(keys) { var o = {}; keys.forEach(function (k) { o[k] = 0; }); return o; }
   function emptyBat() { return zero(BAT_KEYS); }
   function emptyPit() { return zero(PIT_KEYS); }
@@ -456,6 +456,8 @@
         var pl = g.plines.me, mp = myTeam.used.filter(function (p) { return p.me; })[0];
         pl.g = 1; res.me.pitched = true;
         if (myTeam.starter.me) { pl.gs = 1; if (myTeam.used.length === 1) { pl.cg = 1; if (score[1 - mySide] === 0) pl.sho = 1; } }
+        // 노히트노런: 혼자 9이닝 이상 던지고 안타·실점 0 / 퍼펙트게임: 거기에 볼넷·몸에 맞는 공·실책 출루도 0(상대 타자 수 = 잡은 아웃 수)
+        if (pl.cg && pl.outs >= 27 && pl.h === 0 && pl.r === 0) { pl.nh = 1; if (pl.bb + pl.hbp === 0 && pl.tbf <= pl.outs) pl.pg = 1; }
         // 승: 마지막으로 앞서기 시작한 순간 투수(선발이 아웃 15개를 못 채웠으면 다음 투수), 패: 그때 상대 쪽 투수
         var wc = g.winCand[mySide];
         if (won && wc && wc === myTeam.starter && wc.outs < E.winOuts) wc = myTeam.used[1] || null;
@@ -509,10 +511,17 @@
       real.enginePark(ctx.playerTeam ? parkOf(ctx.playerTeam, ctx) : null);
       var scale = ctx.hs ? num(tuning.hs && tuning.hs.oppScale, 0.8) : 1;
       var outs = Array.isArray(m.outs) ? rng.int(m.outs[0], m.outs[1]) : num(m.outs, 0);
-      var dummy = function (sp) { var d = batterOf({ id: 'r', contact: 50, power: 50, speed: sp }); d.inh = true; return d; };
+      var starter = isStart(m) && momentSide(ctx) === 'P';
+      // 선발 상황(6회 위기·9회 완투 도전)의 주자는 내 선수가 내보낸 주자라 실점이 내 몫(inh 없음)
+      var dummy = function (sp) { var d = batterOf({ id: 'r', contact: 50, power: 50, speed: sp }); d.inh = !starter; return d; };
       var side = momentSide(ctx), on = basesOf(rng, m.bases);
       var bases = on.map(function (x, i) { return x ? dummy(i === 0 ? 50 : 55) : null; }), loaded = on[0] && on[1] && on[2];
       var o = { m: m, side: side, loaded: loaded, opp: opp, lead: Math.max(1, num(m.scoreDiff, 1)), on: on.filter(Boolean).length, outs0: outs };
+      if (starter) {
+        o.starter = true;
+        o.lead = m.type === 'complete' ? rng.int(1, 4) : rng.int(0, 3);   // 내 팀 리드(완투 도전은 앞선 상황, 6회 위기는 동점~3점 차)
+        o.pre = preStart(rng, me, m, on);
+      }
       if (side === 'B') {
         var rp = staff[opp].rp;
         o.pit = pitcherOf(rp[rng.int(0, rp.length - 1)]);
@@ -522,6 +531,7 @@
         o.lineup = staff[opp].bats.map(function (p) { var b = batterOf(p); b.contact *= scale; b.power *= scale; return b; });
         o.idx = rng.int(0, 8);
         o.pit = mePitcher(me, ctx.player);
+        if (o.pre) o.pit.pc = o.pre.pc;   // 앞 이닝 투구 수만큼 지친 상태로
       }
       o.st = { outs: outs, bases: bases };
       return o;
@@ -540,9 +550,57 @@
       if (adv && (adv.sf || (adv.runs && adv.runs.length))) return 'sac';   // 희생플라이·타점 난 범타는 희생타(병살 타점만 제외)
       return 'out';
     }
-    // 만루 구원·한 이닝 막기는 실점 수로, 리드 지키기(마무리)는 리드를 넘겼는지로 결과 키를 정한다
-    function untilLead(o) { return !(o.m.type === 'relief' && o.loaded) && o.m.type !== 'inning'; }
-    function pitOutcome(o, runs, slam) {
+    // ---- 선발 투수 상황(보직 '클래식 선발') ----
+    //  start_jam: 6회 주자 있는 위기(앞 5이닝은 내가 던진 것으로 만든다), complete: 9회 완투 도전(앞 8이닝, 도전 종류 bid:
+    //  'cg' 완투·완봉, 'nohit' 8회까지 노히트, 'perfect' 8회까지 퍼펙트). 앞 이닝 기록은 능력치로 만든 추정 줄(pre).
+    function isStart(m) { return !!m && (m.type === 'start_jam' || m.type === 'complete'); }
+    function preStart(rng, me, m, onBase) {
+      var ctl = num(me.control, 50), stf = num(me.stuff, 50), q = (ctl + stf) / 2;
+      var inn = m.type === 'complete' ? 8 : 5, bid = m.type === 'complete' ? (m.bid || 'cg') : null;
+      var pre = emptyPit(), pois = function (l) { return rng.poisson(Math.max(0.02, l)); };
+      pre.outs = inn * 3;
+      if (bid !== 'perfect') {
+        pre.bb = Math.min(bid === 'nohit' ? 3 : 6, pois(inn * (0.42 - (ctl - 50) * 0.004)));
+        pre.hbp = rng.chance(0.12) ? 1 : 0;
+      }
+      if (!bid || bid === 'cg') {
+        pre.h = pois(inn * (1.0 - (q - 50) * 0.008));
+        pre.hr = Math.min(pre.h, pois(inn * (0.11 - (stf - 50) * 0.0012)));
+        pre.r = Math.min(pre.h + pre.bb + pre.hbp, Math.max(pre.hr, pois(inn * (0.42 - (q - 50) * 0.005))));
+        if (bid === 'cg') pre.r = Math.min(pre.r, rng.chance(0.5) ? 0 : 2);   // 완투 도전은 8회까지 0~2실점
+        pre.er = pre.r;
+      }
+      if (bid === 'cg') pre.h = Math.max(1, pre.h);   // 완투 도전은 안타를 맞은 경기(노히트는 따로 도전)
+      if (bid === 'nohit' && pre.bb + pre.hbp === 0) pre.bb = 1;   // 노히트 도전은 주자를 내보낸 경기(퍼펙트는 따로 도전)
+      pre.so = pois(inn * (0.55 + (stf - 50) * 0.012));
+      // 6회 위기: 지금 나가 있는 주자도 내가 내보낸 주자(안타 60%, 그 밖엔 볼넷)
+      for (var i = 0; i < onBase.length; i++) if (onBase[i]) { if (rng.chance(0.6)) pre.h++; else pre.bb++; }
+      pre.tbf = pre.outs + pre.h + pre.bb + pre.hbp;
+      pre.pc = Math.round(pre.outs * 2.8 + (pre.h + pre.bb + pre.hbp) * 3.2 + pre.so * 1.0 + rng.normal(0, 4));
+      pre.so = Math.min(pre.so, pre.outs);
+      return pre;
+    }
+    // 앞 이닝(pre)과 이번 이닝 기록을 합친 선발 한 줄과 결과 키
+    function startLine(o, inn, runs, slam) {
+      var t = emptyPit();
+      addInto(t, o.pre); addInto(t, inn || {});
+      t.g = 1; t.gs = 1;
+      var k;
+      if (o.m.type === 'start_jam') k = o.loaded && slam ? 'grand_slam' : runs === 0 ? 'escape' : runs === 1 ? 'one_run' : 'run';
+      else if (runs >= o.lead) k = 'blown';
+      else if (num(inn && inn.outs, 0) + o.outs0 < 3) k = 'pulled';
+      else {
+        t.cg = 1; t.w = 1;
+        if (t.r === 0) t.sho = 1;
+        if (t.h === 0 && t.r === 0 && t.outs >= 27) { t.nh = 1; if (t.bb + t.hbp === 0 && t.tbf <= t.outs) t.pg = 1; }
+        k = t.pg ? 'perfect' : t.nh ? 'nohit' : t.sho ? 'sho' : 'cg';
+      }
+      return { line: t, outcome: k };
+    }
+    // 만루 구원·한 이닝 막기·6회 위기는 실점 수로, 리드 지키기(마무리·완투 도전)는 리드를 넘겼는지로 결과 키를 정한다
+    function untilLead(o) { return !(o.m.type === 'relief' && o.loaded) && o.m.type !== 'inning' && o.m.type !== 'start_jam'; }
+    function pitOutcome(o, runs, slam, inn) {
+      if (o.starter) return startLine(o, inn, runs, slam).outcome;
       if (!untilLead(o)) {
         if (o.loaded && slam) return 'grand_slam';
         return runs === 0 ? 'escape' : runs === 1 ? 'one_run' : 'run';
@@ -567,7 +625,13 @@
       else if (outs >= 1) { if (endGame) { line.sv = 1; line.svo = 1; } else line.hld = 1; }
       return line;
     }
-    function momentPit(o, src, pit, runs, outs) {
+    function momentPit(o, src, pit, runs, outs, slam) {
+      if (o.starter) {
+        var sl = startLine(o, src, runs, slam).line;
+        sl.pc = num(pit && pit.pc, 0);   // 앞 이닝 투구 수에서 이어 센 값
+        sl.pitches = copyLog(pit && pit.log);
+        return sl;
+      }
       var line = emptyPit();
       addInto(line, src || {});
       line.g = 1; line.pc = num(pit && pit.pc, 0);
@@ -593,8 +657,8 @@
       };
       var half = halfInning(rng, g, 0, { outs: o.st.outs, bases: o.st.bases, noChange: true });
       var slam = half.events.some(function (e) { return e.res === 'HR' && e.runs === 4; });
-      emit(ctx, { side: 'P', pit: momentPit(o, g.plines[o.pit.id], o.pit, half.runs, half.outs - o.outs0) });
-      return pitOutcome(o, half.runs, slam);
+      emit(ctx, { side: 'P', pit: momentPit(o, g.plines[o.pit.id], o.pit, half.runs, half.outs - o.outs0, slam) });
+      return pitOutcome(o, half.runs, slam, g.plines[o.pit.id]);
     }
 
     // 직접 플레이 진행 객체.
@@ -604,6 +668,7 @@
     function live(ctx) {
       var rng = ctx.rng, o = setupMoment(ctx), cur = null, mb = emptyBat(), mpl = emptyPit();
       var S = { side: o.side, balls: 0, strikes: 0, outs: o.st.outs, runs: 0, slam: false, done: false, outcome: null, last: null, log: [], lead: o.lead, type: o.m.type || null };
+      if (o.pre) { S.pre = JSON.parse(JSON.stringify(o.pre)); S.bid = o.m.type === 'complete' ? (o.m.bid || 'cg') : null; }
       S.bases = function () { return o.st.bases.map(function (b) { return !!b; }); };
       S.pitches = o.pit.pitches.map(function (x) { return { id: x.id, label: PINFO[x.id].label, dv: num(PINFO[x.id].dv, 0), brk: !!PINFO[x.id].brk }; });
       S.velo = o.pit.velo;
@@ -624,7 +689,7 @@
         S.balls = 0; S.strikes = 0;
         if (o.side === 'B') { S.done = true; S.outcome = batOutcome(r, adv, o); return; }
         o.idx++;
-        if (o.st.outs >= 3 || (untilLead(o) && S.runs >= o.lead)) { S.done = true; S.outcome = pitOutcome(o, S.runs, S.slam); }
+        if (o.st.outs >= 3 || (untilLead(o) && S.runs >= o.lead)) { S.done = true; S.outcome = pitOutcome(o, S.runs, S.slam, mpl); }
       }
       function counted(kind) {
         var p = cur; cur = null;
@@ -661,7 +726,7 @@
       S.line = function () {
         if (!S.done) return null;
         if (o.side === 'B') { var b = Object.assign({}, mb); b.g = 1; return { side: 'B', bat: b }; }
-        return { side: 'P', pit: momentPit(o, mpl, o.pit, S.runs, S.outs - o.outs0) };
+        return { side: 'P', pit: momentPit(o, mpl, o.pit, S.runs, S.outs - o.outs0, S.slam) };
       };
       S.auto = function () {
         var guard = 0;
@@ -671,7 +736,7 @@
             if (aiSwings(rng, o.bat, p, S.balls, S.strikes)) S.swing(aiTiming(rng, o.bat, p)); else S.take();
           } else S.pitch(selectPitch(rng, o.pit, S.strikes).id, null);
         }
-        if (!S.done) { S.done = true; S.outcome = o.side === 'B' ? 'out' : pitOutcome(o, S.runs, S.slam); }
+        if (!S.done) { S.done = true; S.outcome = o.side === 'B' ? 'out' : pitOutcome(o, S.runs, S.slam, mpl); }
         return S.outcome;
       };
       return S;
@@ -755,8 +820,16 @@
         var p = momentNums(line.pit, emptyPit());
         if (p.tbf > 0 || p.outs > 0) {
           p.g = gOf('pit') < maxG ? 1 : 0;
-          p.gs = 0; p.cg = 0; p.sho = 0; p.w = 0; p.l = 0;
-          ['sv', 'hld', 'bs', 'svo'].forEach(function (k) { p[k] = Math.min(1, p[k]); });
+          // 선발 상황(6회 위기·완투 도전)만 선발·완투·완봉·노히트노런·퍼펙트·승을 1까지(서로 맞게), 패는 넣지 않는다
+          ['gs', 'cg', 'sho', 'nh', 'pg', 'w', 'sv', 'hld', 'bs', 'svo'].forEach(function (k) { p[k] = Math.min(1, p[k]); });
+          p.l = 0;
+          if (p.outs < 15) p.gs = 0;   // 선발 줄은 앞 5이닝 이상을 담는다(구원 상황 값에 선발이 섞이지 않게)
+          if (!p.gs || p.outs < 27) { p.cg = 0; }
+          if (!p.cg) { p.sho = 0; p.nh = 0; p.w = p.gs ? 0 : p.w; }
+          if (p.gs) { p.w = p.cg; p.sv = 0; p.hld = 0; p.bs = 0; p.svo = 0; } else p.w = 0;
+          if (p.sho && p.r > 0) p.sho = 0;
+          if (p.nh && (p.h > 0 || p.r > 0)) p.nh = 0;
+          if (!p.nh || p.bb + p.hbp > 0 || p.tbf > p.outs) p.pg = 0;
           addInto(dst.pit, p);
           addPitches(dst.pitches, pickPitches(line.pit.pitches));
           done = true;
