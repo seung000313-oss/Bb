@@ -95,8 +95,10 @@
     while (teams.length < n && others.length) teams.push(others.splice(rng.int(0, others.length - 1), 1)[0]);
     // 가치가 높을수록 오버페이가, 낮을수록 헐값이 잘 나온다(0~1로 본 시장가 위치)
     var lv = clamp((Math.log(Math.max(fair, 3000)) - Math.log(10000)) / (Math.log(150000) - Math.log(10000)), 0, 1);
-    var W = { low: num(K.low, 1) * (1.4 - lv), fair: num(K.fair, 1.2), over: num(K.over, 1) * (0.6 + lv) };
-    var R = K.range || { low: [0.6, 0.85], fair: [0.9, 1.1], over: [1.2, 1.55] };
+    var pf = clamp(num(o.perf, 0.4), 0, 1), OP = K.overPerf || null;   // 시즌 성적이 좋을수록 오버페이가 잦고 크다(사용자 요청 12-14)
+    var W = { low: num(K.low, 1) * (1.4 - lv), fair: num(K.fair, 1.2), over: num(K.over, 1) * (0.6 + lv) * (OP ? num(OP.weightBase, 0.6) + num(OP.weightPerf, 1) * pf : 1) };
+    var R0 = K.range || { low: [0.6, 0.85], fair: [0.9, 1.1], over: [1.2, 1.55] };
+    var R = OP ? { low: R0.low, fair: R0.fair, over: [R0.over[0] + num(OP.lo, 0) * pf, R0.over[1] + num(OP.hi, 0) * pf] } : R0;
     var tags = teams.map(function (tm, i) {
       if (i === 0 && m.loyal) return rng.chance(0.5) ? 'over' : 'fair';
       return FA_TAGS[rng.weighted(FA_TAGS.map(function (k) { return W[k]; }))];
@@ -128,10 +130,21 @@
     for (var i = 0; i < Y.length; i++) if (age <= Y[i].maxAge) return Y[i].terms[rng.int(0, Y[i].terms.length - 1)];
     return 1;
   }
+  // 해외 구단 한 해 제시액: 리그별 오버롤 곡선(실제 대형 계약 규모에 맞춘 추정) × 시즌 성적 배율 × 제안 배율(mul). 리그 상한 max.
   function abroadPer(t, league, o, mul) {
-    var A = t.salary.abroad[league] || { min: t.salary.min, mul: 1 };
-    var v = Math.max(A.min, value(t, o) * A.mul) * mul;
-    return clamp(v >= 10000 ? Math.round(v / 1000) * 1000 : round(t, v), t.salary.min, abroadMax(t));
+    var A = t.salary.abroad[league] || { min: t.salary.min, mul: 1 }, P = t.salary.abroad.perf || { base: 0.75, slope: 0.5 };
+    var v = (A.curve ? Math.max(A.min, interp(A.curve, num(o.ovr, 60), true) * (P.base + P.slope * clamp(num(o.perf, 0.4), 0, 1))) : Math.max(A.min, value(t, o) * A.mul)) * mul;
+    return clamp(v >= 10000 ? Math.round(v / 1000) * 1000 : round(t, v), t.salary.min, Math.min(abroadMax(t), num(A.max, abroadMax(t))));
+  }
+  // 제안 하나의 배율: 헐값·적정가·오버페이. 성적(perf)이 좋을수록 오버페이가 잦고 폭도 크다.
+  function abroadMul(t, rng, o) {
+    var K = t.abroad.contract || {}, O = K.over;
+    if (!O) { var lo = num(K.spread && K.spread[0], 0.8), hi = num(K.spread && K.spread[1], 1.25); return lo + rng.next() * (hi - lo); }
+    var p = clamp(num(o.perf, 0.4), 0, 1);
+    var w = [num(O.wLow, 1) * Math.max(0.1, 1.2 - p), num(O.wFair, 1.2), num(O.wOver, 1) * (num(O.wOverBase, 0.4) + num(O.wOverPerf, 1.2) * p)];
+    var tag = FA_TAGS[rng.weighted(w)];
+    var r = tag === 'over' ? [O.over[0] + num(O.overLoPerf, 0) * p, O.over[1] + num(O.overHiPerf, 0) * p] : O[tag];
+    return r[0] + rng.next() * (r[1] - r[0]);
   }
   // m = { league, teams: [구단 id] | null(구단 자료 없음), count?, rookie?, ids? }
   function abroadOffers(t, rng, o, m) {
@@ -140,9 +153,9 @@
     n = Math.min(n, ids.length, pool ? pool.length : ids.length);
     for (var i = 0; i < n; i++) {
       var team = pool ? pool.splice(rng.int(0, pool.length - 1), 1)[0] : null;
-      var years = m.rookie ? num(K.rookieYears, 3) : abroadYears(t, rng, num(o.age, 28));
-      var lo = num(K.spread && K.spread[0], 0.8), hi = num(K.spread && K.spread[1], 1.25);
-      var per = m.rookie ? (t.salary.abroad[m.league] || {}).min || t.salary.min : abroadPer(t, m.league, o, lo + rng.next() * (hi - lo));
+      var L = K.long, star = L && num(o.ovr, 0) >= L.minOvr && num(o.age, 99) <= L.maxAge && rng.chance(num(L.chance, 0.5));   // 젊은 최정상급은 초장기 계약(미국 리그 10년 이상 대형 계약 사례)
+      var years = m.rookie ? num(K.rookieYears, 3) : star ? L.terms[rng.int(0, L.terms.length - 1)] : abroadYears(t, rng, num(o.age, 28));
+      var per = m.rookie ? (t.salary.abroad[m.league] || {}).min || t.salary.min : abroadPer(t, m.league, o, abroadMul(t, rng, o));
       var opt = !m.rookie && years >= 2 && rng.chance(num(K.optOutChance, 0.35));
       out.push({ id: ids[i], lg: m.league, team: team, years: years, perYear: per, total: per * years, optOut: opt });
     }

@@ -785,6 +785,20 @@ test('v10 FA 시장: 원소속팀 포함 3~4개, 억 단위, 가치 높으면 �
   assert.equal(loyal.length, 3); assert.ok(['fair', 'over'].includes(loyal[0].tag), '잔류 우선이면 원소속팀이 후하게');
 });
 
+test('v10 오버페이(12-14): 성적 좋을수록 국내 오버페이 폭이 크고, 해외 최정상급은 대형 계약 사례 수준 제안이 온다', () => {
+  const S = tuning.salary, teams = ['a', 'b', 'c', 'd', 'e'];
+  const ratio = (perf) => { const rng = createRng(5); let best = 0; const fair = salary.value(tuning, { ovr: 90, perf });
+    for (let i = 0; i < 300; i++) for (const x of salary.faMarket(tuning, rng, { ovr: 90, perf, age: 28 }, { home: 'a', others: teams.slice(1) })) { assert.ok(x.perYear <= S.max); if (x.tag === 'over') best = Math.max(best, x.perYear / fair); }
+    return best; };
+  assert.ok(ratio(1) >= 1.4 && ratio(1) > ratio(0.1), '성적 1이면 국내 오버페이 1.4배 이상');
+  const offers = (lg, o) => { const rng = createRng('ab' + lg + o.ovr), all = []; for (let i = 0; i < 150; i++) all.push(...salary.abroadOffers(tuning, rng, o, { league: lg, count: 4 })); return all; };
+  const ace = offers('us', { ovr: 96, perf: 1, age: 26 }), weak = offers('us', { ovr: 74, perf: 0.3, age: 27 }), jp = offers('jp', { ovr: 96, perf: 1, age: 26 });
+  assert.ok(Math.max(...ace.map((x) => x.perYear)) >= 3000000, '미국 최정상급은 한 해 300억 이상 제안이 나온다');
+  assert.ok(ace.some((x) => x.years >= 10), '젊은 최정상급은 10년 이상 장기 계약도 나온다');
+  assert.ok(Math.max(...weak.map((x) => x.perYear)) < 600000, '미국 평범한 선수는 60억 미만');
+  assert.ok(Math.max(...ace.map((x) => x.perYear)) <= S.abroad.max && Math.max(...jp.map((x) => x.perYear)) <= S.abroad.jp.max, '리그별 상한');
+});
+
 test('수상 일지: 타이틀 판정(규정 타석·이닝), N번째 표기·마일스톤, 노히트노런·퍼펙트게임 비고', () => {
   const TT = tuning.titles;
   const big = { role: 'B', bat: { pa: 650, ab: 560, h: 220, hr: 62, rbi: 150, r: 130, sb: 5, avg: 0.393, obp: 0.48, slg: 0.8 } };
