@@ -97,9 +97,15 @@
     var s = (typeof x.stats === 'function' ? x.stats(effective) : null) || effective.stats || {};
     var native = typeof x.native === 'function' ? x.native(state,side) : null;
     var sk = !state.nativeUnique && typeof x.skill === 'function' ? x.skill(p) : null;
-    var row = side === 'B' ? batRow(p, s) : pitRow(p, s, tuning);
+    var cr=root.CareerCore&&root.CareerCore.create;
+    var ratings=cr&&cr.matchRatings?cr.matchRatings(p.stats||{},s,tuning):s;
+    var row = side === 'B' ? batRow(p, ratings) : pitRow(p, ratings, tuning);
+    if(side==='B'&&Number.isFinite(ratings.speed))row.careerSpeed=Math.round(ratings.speed);
     row.careerLock = true;
     if(native)row.careerUnique=native;
+    var gear=typeof x.gearJudgment==='function'?x.gearJudgment(state,side):null;
+    if(gear&&Object.keys(gear).length)row.careerGear=gear;
+    if(side==='B'&&effective.careerGearSpeed)row.careerGearSpeed=effective.careerGearSpeed;
     // Main-game n9Body applies these only to the drawing transform.
     if (Number.isInteger(p.heightBand) && p.heightBand >= 0 && p.heightBand < 5) row.heightBand = p.heightBand;
     if (Number.isInteger(p.buildBand) && p.buildBand >= 0 && p.buildBand < 4) row.buildBand = p.buildBand;
@@ -187,6 +193,7 @@
     var cur = null, tearing = false, hooked = false;
 
     function clubOf(id) { for (var i = 0; i < clubs.length; i++) if (clubs[i].id === id) return clubs[i]; return null; }
+    function clubOfKey(key){var c=clubs.find(function(x){return keyOf(x)===key;});return c&&c.name;}
     function keyOf(c) { return c ? (typeof c.key === 'string' && c.key ? c.key : c.short) : null; }   // 본게임 CLUB_ROWS 키(해외 구단은 key)
     function copyRoster(r) {
       return { lineup: r.lineup.slice(0, 9).map(function (x) { return Object.assign({}, x); }), bench: (r.bench || []).map(function (x) { return Object.assign({}, x); }), pitchers: (r.pitchers || []).map(function (x) { return Object.assign({}, x); }) };
@@ -321,8 +328,9 @@
         if (fc && keyOf(fc)) oppShort = keyOf(fc);
       }
       var myR = myShort ? H.roster(myShort) : null, opR = oppShort ? H.roster(oppShort) : null, names;
-      if (okRoster(myR) && okRoster(opR)) names = [myShort, oppShort];
-      else { myR = H.gen(11 + Math.floor(rand() * 900)); opR = H.gen(13 + Math.floor(rand() * 900)); names = hs ? ['내 학교', '상대 학교'] : ['소속 구단', '상대 구단']; }
+      if(!okRoster(myR))myR=H.gen(11+Math.floor(rand()*900));
+      if(!okRoster(opR))opR=H.gen(13+Math.floor(rand()*900));
+      names=hs?['내 학교','상대 학교']:[mine&&mine.name||myShort||'소속 구단',clubOfKey(oppShort)||oppShort||'상대 구단'];
       myR = copyRoster(myR); opR = copyRoster(opR);
       var meRow = rowOf(state, side, T, o.extra), slot = Math.floor(rand() * 9);
       if (side === 'B') myR.lineup[slot] = meRow;

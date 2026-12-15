@@ -148,10 +148,35 @@
     function nativeUnique(state) {
       return TR&&typeof TR.uniquePool==='function'&&typeof state.nativeUnique==='string'&&TR.uniquePool(state.player).indexOf(state.nativeUnique)!==-1?state.nativeUnique:null;
     }
+    function nativePool(player) {
+      return TR&&typeof TR.uniquePool==='function'?Array.from(new Set(TR.uniquePool(player))):[];
+    }
+    function nativeChoices(state) {
+      if(!state||state.stage!=='pro'||nativeUnique(state)||!Array.isArray(state.nativeChoice))return [];
+      var pool=nativePool(state.player);
+      return Array.from(new Set(state.nativeChoice)).filter(function(n){return pool.indexOf(n)!==-1;}).slice(0,3);
+    }
+    function drawNativeChoices(player, keepNames, rng) {
+      var pool=nativePool(player), out=Array.from(new Set(keepNames||[])).filter(function(n){return pool.indexOf(n)!==-1;}).slice(0,3);
+      var rest=pool.filter(function(n){return out.indexOf(n)===-1;});
+      while(out.length<3&&rest.length)out.push(rest.splice(rng.int(0,rest.length-1),1)[0]);
+      return out;
+    }
+    function pickNative(state,name) {
+      if(nativeChoices(state).indexOf(name)===-1)return false;
+      state.nativeUnique=name;
+      state.nativeUniqueChosen=true;
+      state.nativeChoice=null;
+      state.skillChoice=null;
+      var skills=(state.player.skills||[]).filter(function(id){var skill=P&&P.find(catalog,id);return !skill||!skill.unique;});
+      state.player=Object.assign({},state.player,{skills:skills});
+      delete state.obsoleteSkill;
+      return true;
+    }
     function playerForSim(state) {
       var pl=P?P.playerWithGear(state):state.player, name=nativeUnique(state);
-      if(!name||typeof TR.uniqueMods!=='function')return pl;
-      var stats=Object.assign({},pl.stats), m=TR.uniqueMods(name)||{};
+      var stats=C.create.matchRatings(state.player.stats,pl.stats,T);
+      var m=name&&typeof TR.uniqueMods==='function'?TR.uniqueMods(name)||{}:{};
       Object.keys(m).forEach(function(k){if(Number.isFinite(stats[k])&&Number.isFinite(m[k]))stats[k]+=m[k];});
       return Object.assign({},pl,{stats:stats});
     }
@@ -472,13 +497,15 @@
       var pl = playerForSim(state), AB = T.abroad, L = AB.leagues[pl.abroad.league], st = state.status;
       var share = C.league.startChance(ovr(state) - L.diff, st.managerTrust, st.chanceMod, T), G = L.games, line = {};
       if (pl.role !== 'P') {
-        var B = AB.bat, o = C.create.sideOverall('B', pl.stats, T, true) - L.diff;
+        var B = AB.bat, o = C.create.sideOverall('B', pl.stats, T, true, true) - L.diff;
         var pa = Math.round(G * B.paPerGame * share), bb = Math.round(pa * clamp(B.bbBase + B.bbPerOvr * (o - 60), 0.03, 0.18)), hbp = Math.round(pa * 0.01), sf = Math.round(pa * 0.007);
         var ab = Math.max(0, pa - bb - hbp - sf), avg = clamp(B.avgBase + B.avgPerOvr * (o - 60) + rng.normal(0, 0.02), 0.15, 0.38), h = Math.round(ab * avg);
         var hr = Math.min(h, Math.max(0, Math.round(pa * clamp(B.hrBase + B.hrPerOvr * (o - 60), 0.003, 0.09) + rng.normal(0, 1.5))));
         var spd = pl.stats.speed || 50, sb = Math.round(G * share * clamp((spd - 50) * 0.004, 0, 0.3));
         var bat = { g: Math.round(G * Math.min(1, share * 1.05)), pa: pa, ab: ab, h: h, d2: Math.round((h - hr) * 0.22), d3: Math.round((h - hr) * 0.02 * spd / 60), hr: hr, bb: bb, hbp: hbp, sf: sf,
           so: Math.round(pa * clamp(B.soBase + B.soPerOvr * (o - 60), 0.07, 0.36)), sb: sb, cs: Math.round(sb * 0.3), gidp: Math.round(pa * 0.015) };
+        var stealN = Math.min(bat.cs,Math.round((bat.sb+bat.cs)*(pl.careerGear&&pl.careerGear.steal||0)));
+        bat.sb+=stealN;bat.cs-=stealN;
         bat.r = Math.round(pa * 0.11 + hr * 0.4); bat.rbi = Math.round(h * 0.38 + hr * 0.8);
         var rt = C.records.batBlock(bat);
         bat.wrcPlus = Math.round(clamp(100 + (rt.ops - AB.lg.ops) * B.wrcPerOps, -50, 300));
@@ -486,7 +513,7 @@
         line.bat = bat;
       }
       if (pl.role !== 'B') {
-        var PT = AB.pit, op = C.create.sideOverall('P', pl.stats, T, true) - L.diff, sp = isSpRole(pl), scale = G / 144;
+        var PT = AB.pit, op = C.create.sideOverall('P', pl.stats, T, true, true) - L.diff, sp = isSpRole(pl), scale = G / 144;
         var gs = sp ? Math.round(PT.spStarts * share * scale) : 0, g = sp ? gs : Math.round(PT.rpGames * share * scale);
         var outs = sp ? Math.round(gs * clamp(PT.spIp + PT.spIpPerOvr * (op - 60), 3.5, 7.5) * 3) : Math.round(g * (pl.prole === 'LONG' ? 1.6 : 1) * 3);
         var ip = outs / 3, era = clamp(PT.eraBase + PT.eraPerOvr * (op - 60) + rng.normal(0, 0.45), 0.8, 9);
@@ -698,7 +725,7 @@
       return clamp(Math.max.apply(null, vals), 0, 1);
     }
 
-    // 시즌 결산: 기록실 한 줄 → 성장 → 잘 성장했으면 고유 기술 랜덤 획득 → 다음 시즌
+    // 시즌 결산: 기록실 한 줄 → 성장 → 잘 성장했으면 고유 기술 후보 제안 → 다음 시즌
     function finishSeason(state) {
       var s = state.season;
       if (state.stage !== 'pro' || s.phase !== 'end' || s.pending) throw new Error('season not finished');
@@ -725,13 +752,11 @@
       if(TR && typeof TR.uniquePool==='function'){
         state.skillChoice=null;
         var existing=Object.assign({},state,{player:after});
-        var oldActive=P&&(after.skills||[]).some(function(id){return P.active(P.find(catalog,id),after);});
-        if(!nativeUnique(existing)&&!oldActive&&(state.nativeUnique||C.skills.canGrant(ovrAfter,champ,T,uniqueCtx))){
-          var list=TR.uniquePool(after);
-          if(list.length){
-            var pick=rng.fork('unique:'+s.no).int(0,list.length-1);
-            state.nativeUnique=list[pick];g.granted=state.nativeUnique;
-          }
+        if(!nativeUnique(existing)&&(Array.isArray(state.nativeChoice)&&state.nativeChoice.length||state.nativeUnique||
+          C.skills.canGrant(ovrAfter,champ,T,uniqueCtx))){
+          var names=Array.isArray(state.nativeChoice)?state.nativeChoice:[state.nativeUnique];
+          var candidates=drawNativeChoices(after,names,rng.fork('unique:'+s.no));
+          if(candidates.length)state.nativeChoice=candidates;
         }
       }else if(TR && P)state.skillChoice=P.offer(Object.assign({},state,{player:after}),catalog,C.skills,T,uniqueCtx,rng.fork('unique:'+s.no));
       state.player = g.player;
@@ -1038,7 +1063,7 @@
       if (!p || ['B', 'P', 'TW'].indexOf(p.role) < 0) return null;
       var role = p.role, sides = C.create.sides(role), stats = {}, bad = false;
       sides.forEach(function (side) {
-        C.records.STAT_KEYS[side].forEach(function (k) { stats[k] = int(p.stats && p.stats[k], 1, 200, null); if (stats[k] == null) bad = true; });
+        C.records.STAT_KEYS[side].forEach(function (k) { stats[k] = int(p.stats && p.stats[k], 1, T.statCap.soft&&T.statCap.soft[k]?Number.MAX_SAFE_INTEGER:200, null); if (stats[k] == null) bad = true; });
       });
       if (bad) return null;
       var pro = stage === 'pro' || stage === 'retired';
@@ -1124,7 +1149,7 @@
           .map(function (pt) { return { team: pt.team, bat: C.records.batBlock(pt.bat), pit: C.records.pitBlock(pt.pit) }; })
       };
       if (row.season == null || row.age == null) return null;
-      C.records.sides(role).forEach(function (side) { C.records.STAT_KEYS[side].forEach(function (k) { row.stats[k] = int(r.stats && r.stats[k], 0, 200, 0); }); });
+      C.records.sides(role).forEach(function (side) { C.records.STAT_KEYS[side].forEach(function (k) { row.stats[k] = int(r.stats && r.stats[k], 0, T.statCap.soft&&T.statCap.soft[k]?Number.MAX_SAFE_INTEGER:200, 0); }); });
       ['bat', 'pit'].forEach(function (b) { ['wrcPlus', 'war', 'eraPlus', 'fip'].forEach(function (k) { if (has(r[b], k) && typeof r[b][k] === 'number' && Number.isFinite(r[b][k]) && Math.abs(r[b][k]) < 1e4) row[b][k] = r[b][k]; }); });
       if (C.create.roleIds(T).indexOf(r.prole) >= 0) row.prole = r.prole;
       if (C.create.positionIds(T).indexOf(r.position) >= 0) row.position = r.position;
@@ -1198,10 +1223,17 @@
         })[0] || v.obsoleteSkill;
         if(typeof lost==='string'&&/^sk[0-9]{2,6}$/.test(lost)&&!P.find(catalog,lost)) state.obsoleteSkill=lost;
         if(TR&&typeof TR.uniquePool==='function'){
-          if(typeof v.nativeUnique==='string'&&TR.uniqueNames().indexOf(v.nativeUnique)!==-1)state.nativeUnique=v.nativeUnique;
-          if(stage==='pro'&&!state.nativeUnique&&state.skillChoice&&!state.skillChoice.replace&&!(player.skills||[]).some(function(id){return P.active(P.find(catalog,id),player);})){
-            var pendingNative=TR.uniquePool(player);
-            if(pendingNative.length)state.nativeUnique=pendingNative[rngOf(state).fork('unique-migrate:'+state.seasonNo).int(0,pendingNative.length-1)];
+          var priorNative=typeof v.nativeUnique==='string'&&TR.uniqueNames().indexOf(v.nativeUnique)!==-1?v.nativeUnique:null;
+          if(priorNative&&(v.nativeUniqueChosen===true||stage!=='pro')){
+            state.nativeUnique=priorNative;
+            if(v.nativeUniqueChosen===true)state.nativeUniqueChosen=true;
+          }
+          var hadLegacy=(player.skills||[]).some(function(id){var item=P.find(catalog,id);return !!(item&&item.unique);});
+          var pending=Array.isArray(v.nativeChoice)?v.nativeChoice.slice(0,3):[];
+          if(stage==='pro'&&!nativeUnique(state)&&(pending.length||priorNative||state.skillChoice||hadLegacy||state.obsoleteSkill)){
+            var keepNames=pending.concat(priorNative?[priorNative]:[]);
+            var migrated=drawNativeChoices(player,keepNames,rngOf(state).fork('unique-choice:'+state.seasonNo));
+            if(migrated.length)state.nativeChoice=migrated;
           }
           state.skillChoice=null;
         }else if(stage==='pro'&&TR) {
@@ -1375,7 +1407,7 @@
       allTeams: allTeams, myTeam: W(myTeam), leagueOf: leagueOf, leagueOfTeam: leagueOfTeam, hasLeague: full,
       returnPreview: W(returnPreview), returnHome: W(returnHome), tradePreview: W(tradePreview), tradeRequest: W(tradeRequest),
       abroadStartOk: abroadStartOk, startAbroad: W(startAbroad),
-      eventById: eventById, eventOf: W(eventOf), isStarter: W(isStarter), facts: W(facts), ovr: ovr, cleanName: cleanName, schedule: W(schedule), nativeUnique:nativeUnique, traitInfo: W(traitInfo), pickTrait: W(pickTrait)
+      eventById: eventById, eventOf: W(eventOf), isStarter: W(isStarter), facts: W(facts), ovr: ovr, cleanName: cleanName, schedule: W(schedule), nativeUnique:nativeUnique, nativeChoices:nativeChoices, pickNative:W(pickNative), traitInfo: W(traitInfo), pickTrait: W(pickTrait)
     };
   }
 

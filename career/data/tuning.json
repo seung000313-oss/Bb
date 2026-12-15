@@ -34,7 +34,7 @@
   "statCap": {
     "min": 20,
     "max": 99
-  },
+  ,"soft":{"power":18,"speed":12}},
   "types": {
     "P": [
       {
@@ -95,7 +95,7 @@
     },
     "max": 99
   },
-  "growth": {
+  "growth": {"near99":{"from":85,"min":0.28},
     "ageCurve": [
       {
         "maxAge": 16,

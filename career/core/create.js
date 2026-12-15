@@ -86,11 +86,26 @@
     var V = tuning.overall.veloScore;
     return Math.max(V.min, Math.min(V.max, V.min + (v - V.lo) * (V.max - V.min) / (V.hi - V.lo)));
   }
-  function sideOverall(side, stats, tuning, exact) {
+  // Main-game legend curve: 99 + scale*log1p((raw-99)/scale); career stores the raw integer only.
+  function ratingStat(key, raw, tuning, exact) {
+    var soft=tuning.statCap.soft, scale=soft&&soft[key];
+    if(!scale||raw<=99||!Number.isFinite(raw))return raw;
+    var value=99+scale*Math.log1p((raw-99)/scale);
+    return exact?value:Math.round(value+Math.abs(value)*Number.EPSILON);
+  }
+  function matchRatings(base, adjusted, tuning) {
+    var out=Object.assign({},adjusted);
+    ['power','speed'].forEach(function(k){
+      if(Number.isFinite(base[k])&&Number.isFinite(out[k]))
+        out[k]=ratingStat(k,base[k],tuning)+(out[k]-base[k]);
+    });
+    return out;
+  }
+  function sideOverall(side, stats, tuning, exact, effective) {
     var w = tuning.overall[side], sum = 0;
     for (var k in w) {
       if (!Object.prototype.hasOwnProperty.call(w, k)) continue;
-      var v = k === 'veloScore' ? veloScore(stats.velo || 0, tuning) : (stats[k] || 0);
+      var v = k === 'veloScore' ? veloScore(stats.velo || 0, tuning) : (effective ? (stats[k] || 0) : ratingStat(k,stats[k]||0,tuning,true));
       sum += v * w[k];
     }
     return exact ? sum : Math.round(sum);
@@ -252,7 +267,7 @@
   return {
     veloWeight: veloWeight, veloTable: veloTable, rollVelo: rollVelo,
     rollPitcherStats: rollPitcherStats, rollBatterStats: rollBatterStats,
-    recommendType: recommendType, typeIds: typeIds, overall: overall, sideOverall: sideOverall, veloScore: veloScore,
+    recommendType: recommendType, typeIds: typeIds, overall: overall, sideOverall: sideOverall, ratingStat: ratingStat, matchRatings: matchRatings, veloScore: veloScore,
     createPlayer: createPlayer, chooseType: chooseType, typeOf: typeOf, sides: sides,
     rollPitches: rollPitches, pitchInfo: pitchInfo, positionIds: positionIds, roleIds: roleIds, rollPitchRole: rollPitchRole, positionGroups: positionGroups,
     cleanLook: cleanLook, cleanNumber: cleanNumber, applyBody: applyBody,

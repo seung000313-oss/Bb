@@ -49,8 +49,8 @@
     o = o || {};
     var base = o.base || null;
     var draw = o.faceDraw || (typeof root.pfDraw === 'function' ? root.pfDraw : null);
-    var clubByColor = Object.create(null);
-    (o.clubs || []).forEach(function (c) { if (c && c.color) clubByColor[String(c.color).toLowerCase()] = c.short || c.name; });
+    var clubByColor = Object.create(null),clubById=Object.create(null);
+    (o.clubs||[]).forEach(function(c){if(c&&c.id)clubById[c.id]=c;if(c&&c.color)clubByColor[String(c.color).toLowerCase()]=c.short||c.name;});
     function teamOf(color) { return color ? clubByColor[String(color).toLowerCase()] || '' : ''; }
 
     function grid(look, opts) {
@@ -58,7 +58,8 @@
       var t = traitsOf(look);
       if (opts && opts.mood === 'happy') t.mouth = 'smile';
       if (opts && opts.mood === 'sad') t.mouth = 'flat';
-      try { return draw('', teamOf(opts && opts.color), t); } catch (e) { return null; }
+      var club=opts&&clubById[opts.teamId],kit=club&&typeof o.kit==='function'?o.kit(club):null;
+      try {return draw('',club?(club.key||club.name):teamOf(opts&&opts.color),t,kit);} catch(e){return null;}
     }
     function mk(doc, tag, a) { var e = doc.createElementNS(NS, tag); Object.keys(a).forEach(function (k) { e.setAttribute(k, String(a[k])); }); return e; }
     // 32×32 칸을 가로로 이어진 같은 색끼리 묶어 사각형으로

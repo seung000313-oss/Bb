@@ -26,13 +26,16 @@
     return curve[curve.length - 1].base;
   }
 
+  function statMax(key,tuning) {
+    return key==='velo'?tuning.velo.cap:tuning.statCap.soft&&tuning.statCap.soft[key]?Number.MAX_SAFE_INTEGER:tuning.statCap.max;
+  }
   function capStat(key, value, tuning) {
     if (key === 'velo') return clamp(Math.round(value), tuning.velo.floor, tuning.velo.cap);
-    return clamp(Math.round(value), tuning.statCap.min, tuning.statCap.max);
+    return clamp(Math.round(value), tuning.statCap.min, statMax(key,tuning));
   }
   function capExact(key, value, tuning) {
     if (key === 'velo') return clamp(value, tuning.velo.floor, tuning.velo.cap);
-    return clamp(value, tuning.statCap.min, tuning.statCap.max);
+    return clamp(value, tuning.statCap.min, statMax(key,tuning));
   }
 
   function weightsFor(player, side, tuning) {
@@ -54,6 +57,19 @@
   // 한 쪽(B/P) 능력치를 오버롤 points만큼 바꾼다(소수 유지). 상한·하한에 닿은 능력치는 빼고 다시 나눈다.
   function growSide(stats, player, side, points, tuning) {
     var C = CR(), g = tuning.growth, w = weightsFor(player, side, tuning);
+    // Do not redistribute points lost to individual stat slowdown into another stat.
+    if(points>0&&g.near99){
+      var keys=Object.keys(w).filter(function(k){return has(stats,k)&&stats[k]<statMax(k,tuning);});
+      var eff={}, denom=0;
+      keys.forEach(function(k){
+        eff[k]=w[k]*(k==='velo'?g.veloPerPoint:1);
+        denom+=eff[k]*Math.max(.01,ovrSlope(k,side,stats,tuning));
+      });
+      if(denom>0)keys.forEach(function(k){
+        stats[k]=capExact(k,positiveStat(k,stats[k],points*eff[k]/denom,tuning),tuning);
+      });
+      return;
+    }
     var target = C.sideOverall(side, stats, tuning, true) + points;
     var maxOvr = tuning.overall.max || 99;
     if (target > maxOvr) target = maxOvr;
@@ -62,7 +78,7 @@
       if (Math.abs(need) < 0.02) break;
       var keys = Object.keys(w).filter(function (k) {
         if (!has(stats, k)) return false;
-        var lo = k === 'velo' ? tuning.velo.floor : tuning.statCap.min, hi = k === 'velo' ? tuning.velo.cap : tuning.statCap.max;
+        var lo = k === 'velo' ? tuning.velo.floor : tuning.statCap.min, hi = statMax(k,tuning);
         return need > 0 ? stats[k] < hi : stats[k] > lo;
       });
       if (!keys.length) break;
@@ -76,6 +92,21 @@
       if (denom <= 0) break;
       keys.forEach(function (k) { stats[k] = capExact(k, stats[k] + need * eff[k] / denom, tuning); });
     }
+  }
+
+  // Integrate across the threshold so large event boosts cannot skip the slowdown.
+  function positiveStat(key,base,delta,tuning){
+    var slow=tuning.growth.near99;
+    if(!slow||key==='velo'||delta<=0)return base+delta;
+    var initial=Math.min(delta,Math.max(0,slow.from-base));
+    base+=initial;delta-=initial;
+    if(!delta)return base;
+    var slope=(1-slow.min)/(99-slow.from);
+    if(base>=99)return base+delta*slow.min;
+    var rate=1-(base-slow.from)*slope;
+    var until=Math.max(0,Math.log(rate/slow.min)/slope);
+    if(delta>=until)return 99+(delta-until)*slow.min;
+    return base-rate*Math.expm1(-slope*delta)/slope;
   }
 
   function roundStats(rng, before, exact, tuning) {
@@ -103,12 +134,14 @@
     return r.applied;
   }
 
-  function applyDelta(player, delta, tuning) {
+  function applyDelta(player, delta, tuning, rng) {
     var stats = Object.assign({}, player.stats), applied = {};
     for (var k in delta) {
       if (!has(delta, k) || !(k in stats)) continue;
       var before = stats[k];
-      stats[k] = capStat(k, before + delta[k], tuning);
+      var target=positiveStat(k,before,delta[k],tuning);
+      var intPart=Math.floor(target);
+      stats[k]=capStat(k,rng?intPart+(rng.next()<target-intPart?1:0):target,tuning);
       applied[k] = stats[k] - before;
     }
     return { player: Object.assign({}, player, { stats: stats }), applied: applied };
@@ -153,7 +186,7 @@
     var keys = Object.keys(w).filter(function (k) { return k !== 'velo'; });
     var key = keys[rng.weighted(keys.map(function (k) { return w[k]; }))];
     var d = {}; d[key] = 1;
-    return applyDelta(player, d, tuning);
+    return applyDelta(player, d, tuning, tuning.growth.near99?rng:null);
   }
 
   // 일시 능력 하락(부상 등)을 반영한 경기용 능력치. 저장 능력치는 바꾸지 않는다.

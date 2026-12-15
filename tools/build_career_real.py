@@ -348,6 +348,7 @@ OPEN = r"""
     refresh: function () { renderPList(); updateHUD(); syncButtons(); try { updateModeTag(); } catch (e) { } },
     clearLive: function () { try { localStorage.removeItem(LIVE_KEY); } catch (e) { } },
     looks: function (row, on) {
+      if(on&&row&&typeof standardKit==='function')row.u=standardKit(row.t,row.t,'home');
       if (!row || typeof PF_LOOKS === 'undefined') return;
       var i = PF_LOOKS.indexOf(row);
       if (on && i < 0) PF_LOOKS.unshift(row);
@@ -445,7 +446,7 @@ OPEN = r"""
     var storage = null;
     try { storage = LEGENDS.store(window.localStorage); } catch (e) { storage = null; }
     var root = shell.querySelector('.career-app');
-    var art = UI.realArt.create({ base: UI.art, clubs: clubs });
+    var art = UI.realArt.create({base:UI.art,clubs:clubs,kit:function(c){return standardKit(c.name,c.key||c.short,'home',c.color);}});
     // 직접 플레이 선수 행: 고유 기술 효과(능력치 보정)와 상시 표시용 이름·설명. 특성 보정은 본게임 특성 효과로 따로 들어가므로 여기서 더하지 않는다.
     var skillById = {}; (D.skills.skills || []).forEach(function (k) { if (k && typeof k.id === 'string') skillById[k.id] = k; });
     var extra = {
@@ -456,6 +457,7 @@ OPEN = r"""
       },
       backdrop: C.perks.backdrop,
       withGear: C.perks.playerWithGear,
+      gearJudgment: C.perks.gearJudgment,
       stats: function (p) {
         var s = Object.assign({}, p.stats);
         (p.skills || []).forEach(function (id) { var k0=skillById[id]; var m=k0 && k0.effect && k0.effect.mods; if(m && (!k0.unique || C.perks.active(k0,p))) Object.keys(m).forEach(function (k) { if (typeof s[k] === 'number' && typeof m[k] === 'number') s[k] += m[k]; }); });

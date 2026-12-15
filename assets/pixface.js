@@ -47,9 +47,9 @@ const PF_FACE={
 function pfMix(a,b,k){const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const A=p(a),B=p(b);
   return'#'+A.map((v,i)=>Math.round(v*(1-k)+B[i]*k).toString(16).padStart(2,'0')).join('')}
 
-function pfDraw(name,team,tr){   // tr: 외형 값을 직접 줄 때(선수키우기 모드)
+function pfDraw(name,team,tr,kit){   // tr: 외형 값을 직접 줄 때(선수키우기 모드)
   const t=tr||pfTraits(name,team),S=PF_SKIN[t.skin]||PF_SKIN.y,H=PF_HAIR[t.hair]||PF_HAIR.black;
-  let u=null;try{if(typeof uniOf==='function'&&team)u=uniOf(team)}catch(e){}
+  let u=kit||pfLook(name,team)?.u||null;try{if(!u&&typeof uniOf==='function'&&team)u=uniOf(team)}catch(e){}
   const cap=(u&&u.cap)||'#2b3a67',trim=(u&&u.trim)||cap,jer=(u&&u.jersey)||'#f3f5f9';
   const capD=pfMix(cap,'#000000',.35),capL=pfMix(cap,'#ffffff',.3);
   const G=Array.from({length:32},()=>Array(32).fill(null));
@@ -113,7 +113,7 @@ function pfDraw(name,team,tr){   // tr: 외형 값을 직접 줄 때(선수키�
   [[5,11,12],[5,19,20],[6,9,10],[6,21,22]].forEach(([y,a,b])=>{row(y-1,a,b,PF_OUT)});
   for(let y=7;y<=9;y++){px(7,y,PF_OUT);px(24,y,PF_OUT)}
   px(12,6,capL);px(13,6,capL);px(14,5,capL);px(11,7,capL);
-  row(10,7,24,capD);row(11,7,24,PF_OUT);px(15,2,PF_OUT);px(16,2,PF_OUT);px(15,3,capD);px(16,3,capD);
+  row(10,7,24,(u&&u.brim)||capD);row(11,7,24,PF_OUT);px(15,2,PF_OUT);px(16,2,PF_OUT);px(15,3,capD);px(16,3,capD);
   return G}
 
 // 이름·팀으로 데이터 URL(32×32 PNG)을 돌려줌. 같은 값은 캐시

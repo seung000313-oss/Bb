@@ -32,15 +32,102 @@
     ['pit-seam','제구 훈련공',2400,'control',2],['pit-grip','피칭 그립 키트',2400,'stuff',2],
     ['pit-towel','릴리스 훈련 타월',1200,'control',1],['pit-band','피칭 저항 밴드',1200,'stuff',1],
     ['pit-velo','투구 동작 훈련구',2400,'velo',1],['pit-recovery','휴대용 회복 롤러',1800,'stamina',2]
-  ].map(function(x){return {id:x[0],label:x[1],cost:x[2],stat:x[3],delta:x[4]};});
-  var sponsors=[
-    {id:'sport',label:'스포츠용품 캠페인',pay:3200},
-    {id:'local',label:'지역 생활 캠페인',pay:2600},
-    {id:'base',label:'야구교실 홍보 캠페인',pay:2900}
+  ].map(function(x){return {id:x[0],label:x[1],cost:x[2],stat:x[3],delta:x[4],kind:'basic',stats:{[x[3]]:x[4]}};}).concat([
+    ['bat-soft-mitt','소프트 포구 글러브',1950,'judgment',{}, {catchError:.30}],
+    ['bat-throw-grip','정밀 송구 그립',1950,'judgment',{}, {throwError:.35}],
+    ['bat-steal-spikes','스타트 스파이크',2050,'judgment',{}, {steal:.06}],
+    ['bat-sprint-spikes','가속 스파이크',2150,'judgment',{}, {steal:.08}],
+    ['bat-endloaded','헤드웨이트 배트',3000,'trade',{contact:-1,power:4}],
+    ['bat-short-barrel','숏배럴 배트',2900,'trade',{contact:4,power:-2}],
+    ['bat-anchor-mitt','딥 포켓 글러브',2850,'trade',{speed:-2},{catchError:.45,throwError:.12}],
+    ['bat-track-spikes','경량 트랙 스파이크',2950,'trade',{power:-2,speed:3},{steal:.08}],
+    ['pit-field-mitt','마운드 수비 글러브',1900,'judgment',{}, {catchError:.30}],
+    ['pit-throw-grip','견제 송구 그립',1900,'judgment',{}, {throwError:.35}],
+    ['pit-command-kit','정밀 릴리스 키트',3000,'trade',{stuff:-2,control:4}],
+    ['pit-fast-grip','강속구 그립',3000,'trade',{control:-2,velo:3}],
+    ['pit-spin-seam','회전 보강 훈련구',2950,'trade',{velo:-2,stuff:4}],
+    ['pit-pickoff-mitt','빠른 견제 글러브',2850,'trade',{stamina:-2},{throwError:.45,catchError:.12}]
+  ].map(function(x){return {id:x[0],label:x[1],cost:x[2],kind:x[3],stats:x[4],judgment:x[5]||{}};}));
+  // 1 = 1만원(게임 머니). 공개 리그 연봉 규모와 광고 사례를 참고한 밸런스 범위이며 실계약 단가가 아니다.
+  var sponsorMarkets={
+    kbo:{label:'KBO', ranges:[[300,900],[1000,2500],[3000,8000],[9000,20000]]},
+    jp:{label:'NPB', ranges:[[600,1600],[1800,5000],[6000,18000],[20000,45000]]},
+    us:{label:'MLB', ranges:[[1500,5000],[6000,16000],[20000,70000],[90000,300000]]}
+  };
+  var sponsorTiers=[
+    {min:55,label:'지역 스폰서', rows:[
+      ['local-shop','동네 스포츠 매장','SNS 홍보'],
+      ['local-academy','지역 야구 아카데미','야구교실·팬 행사'],
+      ['local-food','지역 외식 브랜드','매장 홍보']
+    ]},
+    {min:70,label:'중견 스폰서', rows:[
+      ['regional-gear','야구 장비 전문 브랜드','장비 협찬·제품 촬영'],
+      ['regional-sports','중견 스포츠웨어 브랜드','온라인 모델'],
+      ['regional-retail','광역 유통 체인','지역 캠페인']
+    ]},
+    {min:85,label:'전국 대형 스폰서', rows:[
+      ['national-sport','대형 스포츠 브랜드','시즌 전속 모델'],
+      ['national-food','전국 식음료 기업','TV·디지털 광고'],
+      ['national-auto','대표 자동차 브랜드','전국 캠페인']
+    ]},
+    {min:95,label:'최상위 스폰서', rows:[
+      ['headline-signature','대형 스포츠용품 기업','시그니처 제품 캠페인'],
+      ['headline-brand','대형 소비재 기업','대표 브랜드 캠페인'],
+      ['headline-auto','대형 자동차 기업','프리미엄 앰배서더']
+    ]}
   ];
+  var legacyAds={
+    sport:{id:'sport',label:'스포츠용품 캠페인',pay:3200},
+    local:{id:'local',label:'지역 생활 캠페인',pay:2600},
+    base:{id:'base',label:'야구교실 홍보 캠페인',pay:2900}
+  };
+  var sponsors=Object.create(null);
+  sponsorTiers.forEach(function(t,i){
+    t.rows=t.rows.map(function(r){
+      var offer={id:r[0],sponsor:r[1],label:r[2],tier:i};
+      sponsors[offer.id]=offer; return offer;
+    });
+  });
+  function sponsorLeague(s) {
+    var key=s.player.abroad&&s.player.abroad.league;
+    return key==='jp'||key==='us'?key:'kbo';
+  }
+  function adHistory(raw) {
+    var out={};
+    Object.keys(raw||{}).forEach(function(k){
+      var n=Number(k), a=raw[k];
+      if(String(n)!==k || !natural(n,999))return;
+      if(typeof a==='string'){
+        if(Object.prototype.hasOwnProperty.call(legacyAds,a))out[k]=a;
+        return;
+      }
+      if(!a || typeof a!=='object' || typeof a.id!=='string' || !sponsors[a.id] ||
+        !Object.prototype.hasOwnProperty.call(sponsorMarkets,a.league))return;
+      var r=sponsorMarkets[a.league].ranges[sponsors[a.id].tier];
+      if(Number.isSafeInteger(a.pay)&&a.pay>=r[0]&&a.pay<=r[1]&&a.pay%10===0)
+        out[k]={id:a.id,league:a.league,pay:a.pay};
+    });
+    return out;
+  }
+  function adReceipt(entry) {
+    if(!entry)return null;
+    if(typeof entry==='string')return legacyAds[entry];
+    var def=sponsors[entry.id], market=sponsorMarkets[entry.league];
+    return Object.assign({},def,entry,{size:entry.league==='us'&&def.tier===3?'글로벌 대형 스폰서':sponsorTiers[def.tier].label,market:market.label});
+  }
+  function joinAds(x,y) {
+    var out=Object.assign({},x);
+    Object.keys(y||{}).forEach(function(k){
+      var a=out[k], b=y[k];
+      if(!a || (typeof a!=='string' && (typeof b==='string' ||
+        (b.pay<a.pay || (b.pay===a.pay && b.id+':'+b.league<a.id+':'+a.league)))))out[k]=b;
+      else if(typeof a==='string'&&typeof b==='string'&&b<a)out[k]=b;
+    });
+    return out;
+  }
   var gearById=Object.create(null);
   gear.forEach(function(g){gearById[g.id]=g;});
-  var statusNames={contact:'컨택',power:'파워',control:'제구',stuff:'구위',velo:'구속',stamina:'체력'};
+  var statusNames={contact:'컨택',power:'파워',speed:'주력',control:'제구',stuff:'구위',velo:'구속',stamina:'체력'};
   function history(raw,catalog) {
     var out={};
     Object.keys(raw||{}).forEach(function(k){
@@ -56,14 +143,22 @@
   }
   function careerKey(s) {return String(s.cid||s.player.name||'career');}
   function offers(s) {
-    if(!s || s.stage!=='pro' || !s.player || !natural(s.seasonNo,999))return [];
-    var side=s.player.role==='B'?'bat-':s.player.role==='P'?'pit-':null, key=careerKey(s), p=clean(s.perks);
-    var list=gear.filter(function(x){return !side||x.id.indexOf(side)===0;}).sort(function(a,b){return keyHash(key+a.id)-keyHash(key+b.id)||a.id.localeCompare(b.id);});
-    var featured=list[(keyHash(key+':featured')+s.seasonNo)%2];
-    var rollKey=key+':gear:'+s.seasonNo+':';
-    var rows=[featured].concat(list.slice(2).sort(function(a,b){return keyHash(rollKey+a.id)-keyHash(rollKey+b.id)||a.id.localeCompare(b.id);}).slice(0,3));
-    var bought=gearById[(p.gear||{})[s.seasonNo]];
-    if(bought && !rows.some(function(g){return g.id===bought.id;})) rows[3]=bought;
+    if(!s||s.stage!=='pro'||!s.player||!natural(s.seasonNo,999))return [];
+    var role=s.player.role, side=role==='B'?'bat-':role==='P'?'pit-':null;
+    if(!side&&role!=='TW')return [];
+    var key=careerKey(s)+':gear:v2:'+s.seasonNo+':';
+    // Mix all bits before ranking so adjacent season seeds do not preserve the same order.
+    function rank(g) {
+      var h=keyHash(key+g.id);
+      h=Math.imul(h^(h>>>16),0x85ebca6b);
+      return (h^(h>>>13))>>>0;
+    }
+    var list=gear.filter(function(g){return !side||g.id.indexOf(side)===0;})
+      .sort(function(a,b){return rank(a)-rank(b)||a.id.localeCompare(b.id);});
+    var rows=['basic','judgment','trade'].map(function(k){return list.find(function(g){return g.kind===k;});});
+    rows.push(list.find(function(g){return rows.indexOf(g)===-1;}));
+    var bought=gearById[(clean(s.perks).gear||{})[s.seasonNo]];
+    if(bought&&rows.indexOf(bought)===-1)rows[3]=bought;
     return rows;
   }
   function buyGear(s,id) {
@@ -71,27 +166,68 @@
     if(!item||w.balance<item.cost || w.gearNow)return false;
     var p=clean(s.perks); p.gear=Object.assign({},p.gear);p.gear[s.seasonNo]=id;s.perks=p;return true;
   }
-  function gearLabel(x) {return statusNames[x.stat]+' +'+x.delta+(x.stat==='velo'?' km/h':'');}
+  function activeGear(s) {
+    if(!s||s.stage!=='pro'||!s.player||!natural(s.seasonNo,999))return null;
+    var g=gearById[(clean(s.perks).gear||{})[s.seasonNo]];
+    var role=s.player.role;
+    return g&&(role==='TW'||(role==='B'&&g.id.indexOf('bat-')===0)||(role==='P'&&g.id.indexOf('pit-')===0))?g:null;
+  }
+  function gearJudgment(s, side) {
+    var g=activeGear(s);
+    if(!g||!g.judgment||(side&&g.id.indexOf(side==='P'?'pit-':'bat-')!==0))return {};
+    return Object.assign({},g.judgment);
+  }
+  function gearLabel(g) {
+    var stats=Object.keys(g.stats||{}).sort(function(a,b){return g.stats[a]-g.stats[b];}).map(function(k){
+      var n=g.stats[k];return statusNames[k]+(n<0?' −':' +')+Math.abs(n)+(k==='velo'?' km/h':'');
+    });
+    var j=g.judgment||{};
+    if(j.catchError)stats.push('내 포구 실책 확률 −'+Math.round(j.catchError*100)+'%');
+    if(j.throwError)stats.push('내 악송구 확률 −'+Math.round(j.throwError*100)+'%');
+    if(j.steal)stats.push('내 2·3루 도루 성공률 +'+Math.round(j.steal*100)+'%p');
+    return stats.join(' · ');
+  }
   function playerWithGear(s) {
-    var pl=s.player, id=(clean(s.perks).gear||{})[s.seasonNo], g=gearById[id];
-    if(s.stage!=='pro'||!g||!pl||!pl.stats||!Number.isFinite(pl.stats[g.stat]))return pl;
+    if(!s||!s.player)return null;
+    var pl=s.player, g=activeGear(s);
+    if(!g||!pl.stats)return pl;
     var stats=Object.assign({},pl.stats);
-    stats[g.stat]+=g.delta;
-    return Object.assign({},pl,{stats:stats});
+    Object.keys(g.stats).forEach(function(k){
+      if(Number.isFinite(stats[k]))stats[k]=Math.max(k==='velo'?100:1,stats[k]+g.stats[k]);
+    });
+    return Object.assign({},pl,{stats:stats,careerGear:gearJudgment(s),careerGearSpeed:stats.speed-pl.stats.speed||0});
   }
-  function sponsorOffer(s) {
-    if(!s || s.stage!=='pro'||!s.status||!s.player||!natural(s.seasonNo,999))return null;
-    var ads=clean(s.perks).ads||{}, current=ads[s.seasonNo], prior=ads[s.seasonNo-1];
-    if(current)return null;
-    var canRenew=prior&&s.status.opinion>=62;
-    if(!canRenew && (prior || !(s.status.fame>=55)))return null;
-    var found=canRenew?sponsors.filter(function(a){return a.id===prior;})[0]:sponsors[keyHash(careerKey(s)+':ad:'+s.seasonNo)%sponsors.length];
-    return Object.assign({},found,{renew:!!canRenew});
+  function sponsorOffers(s) {
+    if(!s||s.stage!=='pro'||!s.status||!s.player||!natural(s.seasonNo,999)||!Number.isFinite(s.status.fame))return [];
+    var ads=clean(s.perks).ads||{}, prior=ads[s.seasonNo-1];
+    if(ads[s.seasonNo])return [];
+    var tier=-1;
+    for(var i=0;i<sponsorTiers.length;i++)if(s.status.fame>=sponsorTiers[i].min)tier=i;
+    if(tier<0)return [];
+    var lg=sponsorLeague(s), range=sponsorMarkets[lg].ranges[tier], t=sponsorTiers[tier];
+    var seed=careerKey(s)+':ad:'+s.seasonNo+':'+lg+':';
+    var oldId=prior&&typeof prior==='object'&&prior.league===lg?prior.id:null;
+    var renew=oldId&&sponsors[oldId].tier===tier&&s.status.opinion>=62;
+    var fresh=t.rows.filter(function(x){return x.id!==oldId;}).sort(function(a,b){
+      return keyHash(a.id+seed)-keyHash(b.id+seed)||a.id.localeCompare(b.id);
+    });
+    var choices=renew?[sponsors[oldId],fresh[0]]:fresh.slice(0,2);
+    return choices.map(function(x){
+      var isRenew=!!renew&&x.id===oldId;
+      var roll=(keyHash(x.id+':fee:'+seed)%1001)/1000;
+      var demand=(Math.min(s.status.fame,100)-t.min)/((sponsorTiers[tier+1]||{min:101}).min-t.min);
+      var pay=Math.round((range[0]+(range[1]-range[0])*(.65*roll+.35*demand))/10)*10;
+      if(isRenew)pay=Math.max(pay,prior.pay);
+      return Object.assign(adReceipt({id:x.id,league:lg,pay:pay}),{renew:isRenew});
+    });
   }
+  function sponsorOffer(s) {return sponsorOffers(s)[0]||null;}
   function signSponsor(s,id) {
-    var a=sponsorOffer(s);
-    if(!a||a.id!==id)return false;
-    var p=clean(s.perks);p.ads=Object.assign({},p.ads);p.ads[s.seasonNo]=id;s.perks=p;return true;
+    var a=sponsorOffers(s).filter(function(x){return x.id===id;})[0];
+    if(!a)return false;
+    var p=clean(s.perks);p.ads=Object.assign({},p.ads);
+    p.ads[s.seasonNo]={id:a.id,league:a.league,pay:a.pay};
+    s.perks=p;return true;
   }
 
   function isProperty(id) { return propertyIds.indexOf(id)!==-1; }
@@ -105,7 +241,7 @@
       var p=parkId(src && src[id]); if(p && (id!=='gt'||p!=='gwangju') && owned.indexOf(id)!==-1) locations[id]=p;
     });
     var p={owned:owned,locations:locations,carPrize:owned.indexOf('car')!==-1&&raw&&raw.carPrize===true};
-    var g=history(raw&&raw.gear,gear), ads=history(raw&&raw.ads,sponsors);
+    var g=history(raw&&raw.gear,gear), ads=adHistory(raw&&raw.ads);
     if(Object.keys(g).length)p.gear=g;
     if(Object.keys(ads).length)p.ads=ads;
     return p;
@@ -118,7 +254,7 @@
       if(x || y) locations[id]=x && y ? (x<y?x:y) : x||y;
     });
     function join(x,y){var out=Object.assign({},x);Object.keys(y||{}).forEach(function(k){if(!out[k]||y[k]<out[k])out[k]=y[k];});return out;}
-    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize,gear:join(a.gear,b.gear),ads:join(a.ads,b.ads)});
+    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize,gear:join(a.gear,b.gear),ads:joinAds(a.ads,b.ads)});
   }
   function location(raw,id) {
     var p=clean(raw);
@@ -141,9 +277,9 @@
     var perks=clean(s.perks), owned=perks.owned;
     var spent=owned.reduce(function (n,id) { return n+(id==='car'&&perks.carPrize?0:byId[id].cost); },0);
     var g=perks.gear||{}, ads=perks.ads||{};
-    var revenue=Object.keys(ads).reduce(function(sum,k){return sum+sponsors.filter(function(a){return a.id===ads[k];})[0].pay;},0);
+    var revenue=Object.keys(ads).reduce(function(sum,k){return sum+adReceipt(ads[k]).pay;},0);
     spent+=Object.keys(g).reduce(function(sum,k){return sum+gearById[g[k]].cost;},0);
-    return {earned:earned, ads:revenue, adNow:ads[s.seasonNo]||null, gearNow:g[s.seasonNo]||null, spent:spent, balance:Math.max(0,earned+revenue-spent), owned:owned};
+    return {earned:earned, ads:revenue, adNow:adReceipt(ads[s.seasonNo]), gearNow:g[s.seasonNo]||null, spent:spent, balance:Math.max(0,earned+revenue-spent), owned:owned};
   }
   function purchase(s,id,at,available) {
     if (!s || s.stage !== 'pro' || typeof id !== 'string' || !byId[id]) return false;
@@ -216,5 +352,5 @@
     return Object.keys(m).filter(function(k){return Number.isFinite(m[k])&&m[k]!==0&&Number.isFinite((p.stats||{})[k]);})
       .map(function(k){return (labels[k]||k)+(m[k]>0?' +':' ')+m[k];}).join(' · ');
   }
-  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,isProperty:isProperty,isHouse:isHouse,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,signSponsor:signSponsor,location:location,ageRelief:ageRelief,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
+  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,isProperty:isProperty,isHouse:isHouse,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,gearJudgment:gearJudgment,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,sponsorOffers:sponsorOffers,signSponsor:signSponsor,location:location,ageRelief:ageRelief,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
 });

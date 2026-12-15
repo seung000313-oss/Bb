@@ -103,7 +103,11 @@
       if (!list.length) list = [{ id: PT.list[0].id, lv: num(p.stuff, 50) }];
       return { id: p.id, me: !!me, control: num(p.control, 40), stuff: num(p.stuff, 40), velo: clamp(num(p.velo, 140), 110, 170), pc: 0, outs: 0, pitches: list, log: Object.create(null) };
     }
-    function meBatter(s) { return batterOf({ id: 'me', contact: s.contact, power: s.power, speed: s.speed }, true); }
+    function meBatter(s, player) {
+      var b=batterOf({ id: 'me', contact: s.contact, power: s.power, speed: s.speed },true);
+      b.gearSteal=clamp(num(player&&player.careerGear&&player.careerGear.steal,0),0,.10);
+      return b;
+    }
     function mePitcher(s, player) { return pitcherOf({ id: 'me', control: s.control, stuff: s.stuff, velo: s.velo }, true, player && player.pitches); }
 
     // ---- 공 하나 (컴퓨터·직접 플레이 공통) ----
@@ -379,7 +383,7 @@
       if (!r || B[1] || st.outs >= 2 || r.speed < E.steal.minSpeed) return;
       if (!rng.chance((r.speed - E.steal.minSpeed) * E.steal.tryPer)) return;
       var rl = g.lines[r.id] || (g.lines[r.id] = emptyBat());
-      if (rng.chance(clamp(E.steal.base + (r.speed - E.steal.minSpeed) * E.steal.per, 0.3, 0.95))) { rl.sb++; B[1] = r; B[0] = null; }
+      if (rng.chance(clamp(E.steal.base + (r.speed - E.steal.minSpeed) * E.steal.per+(r.gearSteal||0), 0.3, r.gearSteal ? .98 : .95))) { rl.sb++; B[1] = r; B[0] = null; }
       else {
         rl.cs++; B[0] = null; st.outs++; def.pitcher.outs++;
         var pl = g.plines[def.pitcher.id] || (g.plines[def.pitcher.id] = emptyPit()); pl.outs++;
@@ -407,7 +411,7 @@
       if (job.bat) {
         lineup.sort(function (a, b) { return batVal(b) - batVal(a); });
         lineup.pop();
-        var me = meBatter(mine);
+        var me = meBatter(mine,ctx.player);
         var at = 0; while (at < lineup.length && batVal(lineup[at]) > batVal(me)) at++;
         lineup.splice(Math.min(at, E.lineup - 1), 0, me);
       }
@@ -526,7 +530,7 @@
         var rp = staff[opp].rp;
         o.pit = pitcherOf(rp[rng.int(0, rp.length - 1)]);
         o.pit.control *= scale; o.pit.stuff *= scale;
-        o.bat = meBatter(me);
+        o.bat = meBatter(me,ctx.player);
       } else {
         o.lineup = staff[opp].bats.map(function (p) { var b = batterOf(p); b.contact *= scale; b.power *= scale; return b; });
         o.idx = rng.int(0, 8);

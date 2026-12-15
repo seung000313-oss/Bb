@@ -97,7 +97,7 @@
       }
       var card = add(parent, el('div', null, 'card deal'));
       card.setAttribute('data-act', 'deal-card');
-      if (ART && ART.scene) add(card, ART.scene(doc, 'contract', state.player.look, T, { color: teams[curTeam()] ? teams[curTeam()].color : null }));
+      if (ART && ART.scene) add(card, ART.scene(doc, 'contract', state.player.look, T, { teamId:curTeam(), color: teams[curTeam()] ? teams[curTeam()].color : null }));
       var pickDeal = function (choice) {
         if (busy || state.offer!==o) return;
         try { var r = F.negotiate(state, choice); r.season = state.seasonNo; state.deal = r; persist(); } catch (e) { fail(e); return; }
@@ -272,7 +272,7 @@
       if (!ART) return null;
       var t = state && teams[state.stage === 'pro' ? curTeam() : state.player.teamId];
       var num = state ? state.player.number : make && make.number;
-      return add(parent, ART.portrait(doc, look, T, { size: size || 96, color: t ? t.color : '#2f7df6', number: num }));
+      return add(parent, ART.portrait(doc, look, T, { size: size || 96, teamId:t&&t.id, color: t ? t.color : '#2f7df6', number: num }));
     }
 
     // ---- 시작 ----
@@ -453,7 +453,7 @@
       Object.keys(p.stats).forEach(function (k) {
         var li = add(ul, el('li'));
         add(li, el('span', STAT[k] || k));
-        add(li, el('b', k === 'velo' ? p.stats[k] + 'km/h' : p.stats[k]));
+        add(li, el('b', k === 'velo' ? p.stats[k] + 'km/h' : C.create.ratingStat(k,p.stats[k],T)));
       });
     }
     function pitchList(parent, p) {
@@ -615,11 +615,11 @@
       });
       add(row, el('i', null, 'trait-gap'));
       var native=typeof F.nativeUnique==='function'?F.nativeUnique(state):null;
-      var nativeIcon=function(){var icon=null;try{if(typeof o.nativeSkillIcon==='function')icon=o.nativeSkillIcon(34);}catch(e){}return icon||hexSvg(34,'unique','★');};
+      var nativeIcon=function(){var icon=null;try{if(typeof o.nativeSkillIcon==='function')icon=o.nativeSkillIcon(34);}catch(e){}if(icon){icon.removeAttribute('data-t');icon.setAttribute('aria-hidden','true');}return icon||hexSvg(34,'unique','★');};
       var uq = uniqueSkill(p);
       if(native)slot(nativeIcon(),native,'고유 기술 · '+native+': '+(typeof o.nativeSkillDesc==='function'?o.nativeSkillDesc(native):''),'trait-unique');
       else if (uq&&!state.nativeUnique) slot(nativeIcon(), '고유 기술', A.skillLabel(uq, p.name) + ': ' + (C.perks ? C.perks.modsText(C.perks.find(A.skillCatalog(),uq),p) : A.skillTooltip(uq)), 'trait-unique');
-      else slot(hexSvg(34, 'uq-empty', '★'), '고유 기술', '시즌 결산에서 최고 종합 90 이상, 또는 최고 종합 85 이상과 우승을 모두 달성하면 기존 선수의 고유 기술 하나를 무작위로 얻어요.', 'trait-unique');
+      else slot(hexSvg(34, 'uq-empty', '★'), '고유 기술', '시즌 결산에서 최고 종합 90 이상, 또는 최고 종합 85 이상과 우승을 모두 달성하면 기존 선수의 고유 기술 후보 중 하나를 골라요.', 'trait-unique');
       add(parent, tip);
       return info;
     }
@@ -816,7 +816,7 @@
         add(storeSection,el('p','매 시즌 네 가지 중 하나만 구매할 수 있어요. 효과는 이번 시즌 경기에서만 적용됩니다.','muted small'));
         P.offers(state).forEach(function(g){
           var card=add(storeSection,el('article',null,'card'));
-          add(card,el('h3',g.label));add(card,el('p',P.gearLabel(g)+' · '+won(g.cost),'small'));
+          add(card,el('h3',g.label));add(card,el('p',({basic:'능력치',judgment:'판정 보정',trade:'장단점'})[g.kind]+' · '+won(g.cost),'chip'));add(card,el('p',P.gearLabel(g),'small'));
           var key='gear-'+g.id;
           if(w.gearNow){if(w.gearNow===g.id)add(card,el('p','이번 시즌 적용 중','chip'));return;}
           if(perkAsk!==key){
@@ -835,28 +835,56 @@
         });
         var adBox=add(rootEl,el('section',null,'card'));
         add(adBox,el('h2','광고 계약'));
-        var ad=P.sponsorOffer(state);
-        add(adBox,el('p','인기 55 이상이면 신규 제안, 직전 시즌 광고는 여론 62 이상이면 재계약할 수 있어요.','muted small'));
-        if(w.adNow)add(adBox,el('p','이번 시즌 광고비 지급 완료','chip'));
-        else if(!ad)add(adBox,el('p','이번 시즌 받을 수 있는 제안이 없어요.','muted small'));
-        else{
-          add(adBox,el('p',ad.label+' · '+won(ad.pay)+' (게임 머니)'));
-          if(perkAsk!=='sponsor')button(adBox,ad.renew?'재계약 검토':'제안 확인','sponsor-open',function(){perkAsk='sponsor';render();});
+        var ads=P.sponsorOffers(state);
+        add(adBox,el('p','인기 55·70·85·95부터 지역·중견·전국 대형·최상위 광고가 열려요. 여론 62 이상이면 같은 스폰서가 재계약을 제안할 수 있어요.','muted small'));
+        if(w.adNow){
+          var signed=w.adNow;
+          add(adBox,el('p',signed.label+' · '+won(signed.pay)+' 지급 완료','chip'));
+          if(signed.sponsor)add(adBox,el('p',signed.sponsor+' · '+signed.size+' · '+signed.market,'muted small'));
+        } else if(!ads.length)add(adBox,el('p','이번 시즌 받을 수 있는 제안이 없어요.','muted small'));
+        else ads.forEach(function(ad){
+          var card=add(adBox,el('article',null,'card'));
+          add(card,el('h3',ad.label));
+          add(card,el('p',ad.sponsor+' · '+ad.size+' · '+ad.market,'small'));
+          add(card,el('p','이번 시즌 1회 '+won(ad.pay)+' (게임 머니)','muted small'));
+          var ask='sponsor:'+ad.id;
+          if(perkAsk!==ask)button(card,ad.renew?'재계약 검토':'제안 확인','sponsor-open-'+ad.id,function(){perkAsk=ask;render();});
           else{
-            button(adBox,'계약 확정','sponsor-confirm',function(){
+            add(card,el('p','확정하면 이번 시즌 다른 광고는 계약할 수 없어요.','muted small'));
+            button(card,'계약 확정','sponsor-confirm-'+ad.id,function(){
               var before=Object.assign({},state), ok=P.signSponsor(state,ad.id);
               perkAsk=null;perkMessage='';
               if(ok&&savePerkUpdate(before))perkMessage=ad.label+' 계약 완료 · '+won(ad.pay)+' 지급';
               else if(!perkMessage)perkMessage='광고 계약을 갱신할 수 없어요.';
               render();
             },'btn primary').disabled=!store;
-            button(adBox,'취소','sponsor-cancel',function(){perkAsk=null;render();},'btn ghost');
+            button(card,'취소','sponsor-cancel-'+ad.id,function(){perkAsk=null;render();},'btn ghost');
           }
-        }
+        });
       }
       button(rootEl,'돌아가기','perks-back',function(){perkAsk=null;perkPreview=null;perkMessage='';go(state.stage==='retired'?'career':'home');});
     }
     function uniquePick() {
+      var native=typeof F.nativeChoices==='function'?F.nativeChoices(state):[];
+      if(native.length){
+        var pickCard=add(rootEl,el('article',null,'card notice trait-pick'));
+        add(pickCard,el('h3','고유 기술 선택'));
+        add(pickCard,el('p','기존 선수의 고유 기술 후보 '+native.length+'개 중 하나를 골라요.','muted small'));
+        native.forEach(function(name,i){
+          var b=button(pickCard,'','pick-native-'+i,function(){
+            var before=Object.assign({},state);
+            perkMessage='';
+            if(F.pickNative(state,name))savePerkUpdate(before);
+            render();
+          },'trait-opt');
+          if(typeof o.nativeSkillIcon==='function'){var star=o.nativeSkillIcon(34);if(star){star.removeAttribute('data-t');star.setAttribute('aria-hidden','true');add(b,star);}}
+          var detail=add(b,el('span'));
+          add(detail,el('b',name));
+          add(detail,el('small',typeof o.nativeSkillDesc==='function'?o.nativeSkillDesc(name):''));
+        });
+        if(perkMessage)add(pickCard,el('p',perkMessage,'warn'));
+        return;
+      }
       if(!C.perks||!state.skillChoice) return;
       var P=C.perks, cat=A.skillCatalog(), c=P.cleanChoice(state.skillChoice,cat);
       if(!c) return;
@@ -953,7 +981,7 @@
       var card = add(parent, el('div', null, 'card legend' + (L.hof ? ' hof' : '')));
       card.setAttribute('data-legend', L.cid || '');
       var head = add(card, el('div', null, 'head'));
-      if (ART) add(head, ART.portrait(doc, L.look, T, { size: 64, color: teams[L.team] ? teams[L.team].color : '#2f7df6', number: L.number }));
+      if (ART) add(head, ART.portrait(doc, L.look, T, { size: 64, teamId:L.team, color: teams[L.team] ? teams[L.team].color : '#2f7df6', number: L.number }));
       var box = add(head, el('div'));
       add(box, el('h2', L.name + (L.number != null ? ' #' + L.number : '')));
       add(box, el('p', ROLE[L.role] + ' · ' + (L.teams.map(teamName).join(' → ') || '-') + (L.leagues.length ? ' · ' + L.leagues.map(leagueLabel).join('·') : '') + ' · ' + L.seasons + '시즌', 'muted small'));
@@ -1235,7 +1263,7 @@
       var card = add(rootEl, el('div', null, 'card event ev-' + ev.kind));
       card.setAttribute('data-event', ev.id);
       add(card, el('p', STAGE[pend.stage] || STAGE[pend.phase] || '', 'muted small'));
-      if (ART && ART.scene) add(card, ART.scene(doc, ART.eventArt(ev, state.player.role), state.player.look, T, { color: teamColor(), mood: null }));
+      if (ART && ART.scene) add(card, ART.scene(doc, ART.eventArt(ev, state.player.role), state.player.look, T, { teamId:curTeam(), color: teamColor(), mood: null }));
       add(card, el('h2', ev.title));
       add(card, el('p', evText(ev.text)));
       if (ev.kind === 'choice') {
@@ -1291,7 +1319,7 @@
       var run=Array.from(bytes,function(x){return x.toString(16).padStart(8,'0');}).join('');
       var current=true,source=null,themeObserver=null;
       function close(){if(!current)return;current=false;if(themeObserver)themeObserver.disconnect();win.removeEventListener('message',receive);}
-      function sendTheme(type){if(!current||live!==lv||!source){close();return;}var origin=win.location.origin;source.postMessage({type:type,run:run,mode:lv.defenseMode,theme:doc.documentElement.dataset.theme,look:{park:win.n9DefensePark&&win.n9DefensePark(o.defenseVenue?o.defenseVenue(state):null),player:state.player.name,home:teamName(curTeam())||'소속팀',away:'상대팀',fieldKit:teamColor(),uniforms:o.defenseUniforms?o.defenseUniforms(state):null}},frame.hasAttribute('srcdoc')||origin==='null'?'*':origin);}
+      function sendTheme(type){if(!current||live!==lv||!source){close();return;}var origin=win.location.origin;source.postMessage({type:type,run:run,mode:lv.defenseMode,theme:doc.documentElement.dataset.theme,look:{park:win.n9DefensePark&&win.n9DefensePark(o.defenseVenue?o.defenseVenue(state):null),player:state.player.name,home:teamName(curTeam())||'소속팀',away:'상대팀',fieldKit:teamColor(),uniforms:o.defenseUniforms?o.defenseUniforms(state):null,gear:C.perks?C.perks.gearJudgment(state,'B'):null}},frame.hasAttribute('srcdoc')||origin==='null'?'*':origin);}
       function receive(e){
         if(!current||live!==lv||e.source!==source||!e.data||e.data.run!==run||!['n9-defense-result','n9-defense-close'].includes(e.data.type))return;
         var origin=win.location.origin;
@@ -1348,7 +1376,7 @@
     function viewEventResult() {
       var r = last || {}, ev = r.event;
       var card = add(rootEl, el('div', null, 'card event-result'));
-      if (ev && ART && ART.scene) add(card, ART.scene(doc, ART.eventArt(ev, state.player.role), state.player.look, T, { color: teamColor(), mood: resultMood(r) }));
+      if (ev && ART && ART.scene) add(card, ART.scene(doc, ART.eventArt(ev, state.player.role), state.player.look, T, { teamId:curTeam(), color: teamColor(), mood: resultMood(r) }));
       add(card, el('h2', ev ? ev.title : '이벤트'));
       if (r.choice) add(card, el('p', '선택: ' + r.choice.label, 'muted'));
       if (r.text) add(card, el('p', r.text, 'big-text'));
@@ -1416,8 +1444,9 @@
       Object.keys(after.stats).forEach(function (k) {
         var li = add(ul, el('li'));
         add(li, el('span', STAT[k] || k));
-        add(li, el('b', k === 'velo' ? after.stats[k] + 'km/h' : after.stats[k]));
-        delta(li, 'n', after.stats[k], before && before.stats ? before.stats[k] : after.stats[k] - ((applied && applied[k]) || 0));
+        var value=C.create.ratingStat(k,after.stats[k],T), previous=before&&before.stats?before.stats[k]:after.stats[k]-((applied&&applied[k])||0);
+        add(li,el('b',k==='velo'?value+'km/h':value));
+        delta(li,'n',value,C.create.ratingStat(k,previous,T));
       });
     }
     function viewSeasonEnd() {
@@ -1446,7 +1475,7 @@
       // 순위 리액션 컷씬
       var cut = add(rootEl, el('div', null, 'card cut cut-' + (r.champ ? 'champ' : rc.scene)));
       cut.setAttribute('data-rank', r.abroad ? 'abroad' : String(rank));
-      if (ART && ART.scene) add(cut, ART.scene(doc, r.champ ? 'champ' : rc.scene, p.look, T, { color: teams[row.team] ? teams[row.team].color : null, mood: r.champ ? 'happy' : rc.mood }));
+      if (ART && ART.scene) add(cut, ART.scene(doc, r.champ ? 'champ' : rc.scene, p.look, T, { teamId:row.team||curTeam(), color: teams[row.team] ? teams[row.team].color : null, mood: r.champ ? 'happy' : rc.mood }));
       if (r.moved) add(rootEl, el('p', r.moved.to === 'home' ? '국내 복귀! 다음 시즌부터 ' + teamName(r.moved.team) + ' 유니폼을 입는다.' : r.moved.to === 'fa' ? (r.moved.market ? 'FA 시장에 나왔다! 원소속팀을 포함한 구단 제안을 보고 다음 시즌 팀을 고른다.' : 'FA 이적! 다음 시즌부터 ' + teamName(r.moved.team) + ' 유니폼을 입는다.') : leagueLabel(r.moved.to) + ' 진출! 다음 시즌은 바다 건너에서 뛴다.', 'move-banner'));
       add(cut, el('h2', rc.title));
       add(cut, el('p', rc.line));

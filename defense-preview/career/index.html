@@ -669,18 +669,22 @@ function action(){
  if(mode==='c'){
    if(delta>.29){S.metric='공이 가까워지면 다시 터치';paintHud();return}
    if(delta>.11 && !S.fireBuffered){S.buffer=true;S.metric='포구 예약 · 미트까지 기다려요';paintHud();return}
-   const outside=S.zone%3!==1, low=S.zone>=6; S.clean=delta<=(low&&outside?.14:.23)&&delta>=-.18; S.caughtAt=S.t; S.ball=P(S.target.x,-.35,S.target.y);
+   const outside=S.zone%3!==1, low=S.zone>=6; S.clean=delta<=(low&&outside?.14:.23)+cleanCatchWindow()&&delta>=-.18-cleanCatchWindow(); S.caughtAt=S.t; S.ball=P(S.target.x,-.35,S.target.y);
    S.metric=S.clean?'정확한 포구 · 즉시 송구 가능':'공이 미트에서 튐 · 교환 지연';phase('decision');return
  }
 }
-const ringRadius=()=>mode==='of'?2.70:2.85;
+// Career-only gear improves the existing skill window, not the timing of runner movement.
+const gearCatch=()=>careerLink?clamp(Number(careerLook.gear?.catchError)||0,0,.45):0;
+const gearThrow=()=>careerLink?clamp(Number(careerLook.gear?.throwError)||0,0,.45):0;
+const cleanCatchWindow=()=>gearCatch()*.15;
+const ringRadius=()=>(mode==='of'?2.70:2.85)+gearCatch()*.55;
 function intercept(){if(mode==='of')return S.drop;if(!S.length){const v=1-(1-.90)**1.22;return P(mix(-.78,S.drop.x,v),mix(.18,S.drop.z,v))}const b=incoming(S.length*.90);return P(b.x,b.z)}
 function autoCatch(){
  if(S.phase!=='ball'||mode==='c')return false;
  const ring=intercept(),error=D(S.h,ring), delta=S.length-S.t;
  if(error>ringRadius()+1e-8)return false;
  if(mode==='of'?!(S.ball.y<3.75&&delta<.28):!(D(S.ball,ring)<=1.05&&S.ball.z>12))return false;
- S.clean=mode==='of'?error<1.60&&S.ball.y<2.30:error<1.65;S.caughtAt=S.t; S.ball=P(S.h.x,S.h.z,1.3);
+ S.clean=mode==='of'?error<1.60+gearCatch()*.55&&S.ball.y<2.30:error<1.65+gearCatch()*.55;S.caughtAt=S.t; S.ball=P(S.h.x,S.h.z,1.3);
  S.metric=mode==='of'?'자동 포구 · 태그업 시작':S.clean?'자동 포구 · 2루 수비 준비':'자동 포구 · 자세 불안';
  phase('decision');return true
 }
@@ -695,6 +699,7 @@ function send(which){
  if(mode==='of'){if(which==='b'){to=P(CUT.x,CUT.z,1.32);speed=26;exchange=.23;leg='cut'}else{to=P(THREE.x,THREE.z,1.15);speed=27;exchange=(S.clean?.19:.40)+S.pt*.08;leg='three'}}
  if(mode==='if'){if(S.phase==='relay'||which==='b'){to=P(ONE.x,ONE.z,1.15);speed=24;exchange=S.phase==='relay'?.18:S.clean?.21:.47;leg=S.phase==='relay'?'double':'one'}else{to=P(TWO.x,TWO.z,1.15);speed=23;exchange=S.clean?.18:.42;leg='two'}}
  if(mode==='c'){to=P(TWO.x,TWO.z,.92);speed=26;exchange=(S.clean?.21:.58)+(S.zone>=6?.09:0)+(S.zone%3!==1?.045:0);leg='steal'}
+ exchange=Math.max(0,exchange-gearThrow()*(S.clean?.12:.24));
  S.from=from;S.to=to;S.leg=leg;S.air=pass(from,to,speed,exchange,mode==='of'?1.05:.58);S.depart=S.t;phase('throw')
 }
 function outcome(def,run){return window.DefenseMath?.race({defenderTime:def,runnerTime:run})||{out:def<=run,gap:run-def}}
