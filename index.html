@@ -724,10 +724,10 @@ function n9Draw(p,wp,paint){const b=n9Body(p),a=b&&pt(wp);if(!a)return paint();
 const N9_ROT_KEY='dny_rotation_v102',N9_PEN_KEY='dny_bullpen_v102',N9_STARTER_KEY='dny_starter_v102';
 const N9_PEN_LABEL=['필승조','추격조','스윙맨','셋업맨','마무리'];
 function n9StaffChoices(r){
- const rotations=new Set(n9Rotation(r.pitchers));return r.pitchers.filter(p=>p&&!p.blk&&!rotations.has(p));
+ const rotations=new Set(n9Rotation(r.pitchers));return r.pitchers.filter(p=>p&&!p.blk&&(p.role==='RP'||p.role==='CP')&&!rotations.has(p));
 }
 function n9Staff(r,fill=false){
- const pool=n9StaffChoices(r),out=Array(5).fill(null),used=new Set();
+ const pool=n9StaffChoices(r).filter(p=>!(fill||!Array.isArray(r.n9Pen))||!p.special),out=Array(5).fill(null),used=new Set();
  if(Array.isArray(r.n9Pen)){
    r.n9Pen.slice(0,5).forEach((id,i)=>{const p=pool.find(x=>n9RotationToken(x)===id&&!used.has(x));if(p){out[i]=p;used.add(p)}});
    if(!fill)return out;
@@ -738,7 +738,7 @@ function n9Staff(r,fill=false){
    if(p){out[slot]=p;used.add(p)}
  };
  const stuff=q=>(+q.stuff||60)+(+q.control||60);
- best(4,q=>(q.cl?500:0)+stuff(q));best(2,q=>(q.role==='SP'?50:0)+(+q.stamina||0));best(3,stuff);best(0,stuff);
+ best(4,q=>(q.cl||q.role==='CP'?500:0)+stuff(q));best(2,q=>+q.stamina||0);best(3,stuff);best(0,stuff);
  best(1,q=>(+q.stamina||0)+stuff(q)*.35);
  return out;
 }
@@ -764,12 +764,24 @@ function n9BindLineupView(el,reopen){
 function n9PitchRole(t,p){return t?.n9Staff?.[n9RotationToken(p)]||'예비·패전 처리조'}
 
 const n9RotationToken=p=>p?.dbId||p?.name;
-function n9Rotation(pitchers){return pitchers.filter((p,i)=>p&&!p.blk&&(i===0||p.role==='SP')).slice(0,5)}
+function n9Rotation(pitchers){
+ const eligible=pitchers.filter(p=>p&&!p.blk&&(!p.special||p.n9ManualRotation));
+ return eligible.filter((p,i)=>i===0||p.role==='SP').slice(0,5);
+}
 function n9UseRotation(pitchers,ids){
  if(!Array.isArray(ids))return pitchers;
  const left=pitchers.slice(),head=[];
- for(const id of ids.slice(0,5)){const i=left.findIndex(p=>p&&!p.blk&&n9RotationToken(p)===id);if(i>=0)head.push(left.splice(i,1)[0]);}
+ for(const p of left)if(p?.special)delete p.n9ManualRotation;
+ for(const id of ids.slice(0,5)){const i=left.findIndex(p=>p&&!p.blk&&n9RotationToken(p)===id);if(i>=0){const p=left.splice(i,1)[0];if(p.special)p.n9ManualRotation=true;head.push(p);}}
  return [...head,...left];
+}
+function n9AutoPitchLineup(r){
+ const normal=r.pitchers.filter(p=>p&&!p.blk&&!p.special);
+ const starts=normal.filter(p=>p.role==='SP').slice(0,5);
+ if(!starts.length&&normal.length)starts.push(normal[0]);
+ r.pitchers=n9UseRotation(r.pitchers,starts.map(n9RotationToken));
+ if(!starts.some(p=>n9RotationToken(p)===r.n9Starter))r.n9Starter=null;
+ r.n9Pen=n9Staff(r,true).map(p=>p?n9RotationToken(p):null);
 }
 const N9_F4=['니퍼트','보우덴','장원준','유희관'];
 function n9FantasticName(p){
@@ -3962,7 +3974,19 @@ function showSetup(){return MINOR?showMinorSetup():showMajorSetup()}
 /* ===== 메이저 모드 설정: 홈(모드 고르기) → READY! → 팀·경기 설정 → PLAY BALL! ===== */
 let MAJ_KIND='normal',MAJ_PICKED=false;
 const LOGO_KEYS=[['삼성','samsung'],['KIA','kia'],['해태','kia'],['LG','lg'],['MBC','lg'],['두산','doosan'],['OB','doosan'],['SSG','ssg'],['SK','ssg'],['롯데','lotte'],['NC','nc'],['한화','hanwha'],['빙그레','hanwha'],['키움','kiwoom'],['넥센','kiwoom'],['히어로즈','kiwoom'],['우리','kiwoom'],['KT','kt'],['현대','hyundai'],['쌍방울','ssangbangwool']];
-function teamLogoId(c){if(!c)return'';if(CLUB_LOGO[c])return CLUB_LOGO[c];const t=String(c).trim().split(/\s+/).pop();const k=LOGO_KEYS.find(([n])=>n.toLowerCase()===t.toLowerCase());return k?'kbo-'+k[1]:''}
+function n9HistoricLogoId(c){
+ const m=/^(\d{4})\s+(OB|해태|우리|히어로즈|넥센|현대)$/.exec(String(c||'').trim());
+ if(!m)return '';
+ const year=Number(m[1]),team=m[2];
+ if(team==='OB'&&year>=1982&&year<=1998)return 'kbo-retro-ob';
+ if(team==='해태'&&year>=1982&&year<=2001)return year<=1995?'kbo-retro-haitai-classic':'kbo-retro-haitai-1996';
+ if(team==='우리'&&year===2008)return 'kbo-retro-woori';
+ if(team==='히어로즈'&&(year===2008||year===2009))return 'kbo-retro-seoul-heroes';
+ if(team==='넥센'&&year>=2010&&year<=2015)return 'kbo-retro-nexen-classic';
+ if(team==='현대'&&year>=1996&&year<=2007)return 'kbo-hyundai';
+ return '';
+}
+function teamLogoId(c){if(!c)return'';const historic=n9HistoricLogoId(c);if(historic)return historic;if(CLUB_LOGO[c])return CLUB_LOGO[c];const t=String(c).trim().split(/\s+/).pop();const k=LOGO_KEYS.find(([n])=>n.toLowerCase()===t.toLowerCase());return k?'kbo-'+k[1]:''}
 function teamLogoHtml(i){const c=S.club[i],nm=S.names[i]||'AB'[i]+'팀',id=teamLogoId(c),yr=(String(c||'').match(/^(\d{4})\s/)||[])[1];
   const ini=esc(String(nm).replace(/^\d{4}\s*/,'').slice(0,2)||'AB'[i]);
   return`<div class="mt-logo-img">${id?`<img src="studio/logos/${id}.png" alt="" loading="lazy" decoding="async">`:`<span class="mt-ini">${ini}</span>`}</div><div class="mt-logo-nm">${esc(nm)}</div>${yr?`<div class="mt-logo-yr">${yr} 시즌</div>`:''}`}
@@ -4495,13 +4519,13 @@ function preLineup(i,sortK){if(!MINOR&&!G)spApply(i);const r=S.rosters[i];sortK=
    el.querySelector('[data-n9-starter]').onchange=e=>{const v=e.target.value;r.n9Starter=v===''?null:n9RotationToken(n9Rotation(r.pitchers)[+v]);re()};
    el.querySelectorAll('[data-n9-rotation]').forEach(sel=>sel.onchange=()=>{
      const slot=+sel.dataset.n9Rotation,p=r.pitchers[+sel.value],slots=n9Rotation(r.pitchers),i=slots.indexOf(p);
-     if(!p||p.blk||slot>slots.length)return;
+     if(!p||p.blk||(p.role!=='SP'&&p!==r.pitchers[0])||slot>slots.length)return;
      if(i>=0&&slots[slot])[slots[i],slots[slot]]=[slots[slot],slots[i]];
      else if(i<0)slots[slot]=p;
      r.pitchers=n9UseRotation(r.pitchers,slots.map(n9RotationToken));re();
    });
    el.querySelector('#bsort').onclick=e=>{const b=e.target.closest('button');if(b)preLineup(i,b.dataset.v)};
-   el.querySelector('#auto').onclick=()=>{luFill(r);const v=r.lineup.map(d=>{const h=hView(d);return Object.assign({},d,{contact:h.c,power:h.p,_o:d})});r.lineup=battingOrder(v).map(x=>x._o);r.n9Pen=n9Staff(r,true).map(p=>p?n9RotationToken(p):null);re()};
+   el.querySelector('#auto').onclick=()=>{luFill(r);const v=r.lineup.map(d=>{const h=hView(d);return Object.assign({},d,{contact:h.c,power:h.p,_o:d})});r.lineup=battingOrder(v).map(x=>x._o);n9AutoPitchLineup(r);re()};
    el.querySelector('#ars').onclick=()=>arsModal(i);
    el.querySelector('#cl').onclick=()=>{closeModal();if(!G&&$('#overlay').classList.contains('on'))showSetup()}})}
 
