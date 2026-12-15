@@ -1,0 +1,31 @@
+{
+  "name": "시그니처 일레븐",
+  "short_name": "시그니처 일레븐",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#00625C",
+  "background_color": "#00625C",
+  "icons": [
+    {
+      "src": "./app-icon-v1/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./app-icon-v1/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./app-icon-v1/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/Bb/sports/eleven/"
+}

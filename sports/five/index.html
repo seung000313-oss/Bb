@@ -1,17 +1,22 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#0f151c">
- <meta name="signature-five-build" content="FB-4.0">
+ <meta name="signature-five-build" content="FB-4.1">
  <title>Signature Five · Fastbreak</title>
- <link rel="stylesheet" href="./r4/court.css">
- <link rel="stylesheet" href="./r4/scorebook.css">
- <link rel="stylesheet" href="./r4/mobile-court.css">
- <link rel="stylesheet" href="./r4/moments.css">
+ <link rel="stylesheet" href="./r41/court.css">
+ <link rel="stylesheet" href="./r41/scorebook.css">
+ <link rel="stylesheet" href="./r41/mobile-court.css">
+ <link rel="stylesheet" href="./r41/moments.css">
+
+<link rel="icon" type="image/png" sizes="32x32" href="./app-icon-v1/icon-32.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="./app-icon-v1/icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="./app-icon-v1/icon-180.png">
+<link rel="manifest" href="./manifest.webmanifest">
 </head>
 <body data-live="0" data-screen="menu" data-career-view="choose">
 <header>
@@ -165,6 +170,7 @@
   </div>
   <div class="arena">
    <canvas id="court" width="1440" height="810" aria-label="농구 코트"></canvas>
+   <canvas id="transitionFrame" aria-hidden="true" hidden></canvas>
    <div id="scoreResult" aria-hidden="true" hidden><small id="resultTeam"></small><strong id="resultTitle"></strong><span id="resultScore"></span></div>
    <div id="meter" hidden><span id="window"></span><span id="fill"></span></div>
    <div class="touch">
@@ -234,9 +240,9 @@
  <div class="subline"><span id="coachNote"></span><button class="primary" id="acceptCoach">작전 적용</button></div>
 </dialog>
 
-<script src="./r4/rosters.js"></script>
-<script src="./r4/render/review-field-3d.js"></script>
-<script src="./r4/render/review-view.js"></script>
-<script type="module" src="./r4/ui.mjs"></script>
+<script src="./r41/rosters.js"></script>
+<script src="./r41/render/review-field-3d.js"></script>
+<script src="./r41/render/review-view.js"></script>
+<script type="module" src="./r41/ui.mjs"></script>
 </body>
 </html>

@@ -1,0 +1,67 @@
+/* Phone gameplay has two actual canvas layouts, not a patch over the menu. */
+#returnLandscape{display:none}
+#rotateGate{min-height:min(68vh,565px);padding:36px 15px 28px;place-items:center;text-align:center}
+#rotateGate:not([hidden]){display:grid}
+#rotateGate article{max-width:330px;padding:24px 16px;background:#18232e;border:1px solid #34465a;border-radius:13px}
+#rotateGate small{letter-spacing:.15em;color:#e9c46a}
+#rotateGate svg{display:block;width:70px;height:70px;margin:0 auto 15px;color:#e9c46a}
+#rotateGate h2{font-size:24px;margin:.3em 0 .5em}
+#rotateGate p{color:#c2cfde;line-height:1.37}
+#rotateActions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:14px}
+#rotateNote{margin-top:11px;font-size:13px}
+body[data-rotate="1"][data-live="1"] :is(.bar,.arena,#commentary,.keys,.hint,#liveNav #stats,#liveNav #pause){display:none!important}
+body[data-rotate="1"][data-live="1"] #liveNav #desk{min-height:40px;padding-inline:13px}
+#scoreResult{position:absolute;z-index:7;left:50%;top:11%;transform:translateX(-50%);min-width:178px;max-width:90%;
+ border:1px solid #e9c46ab0;border-top:3px solid #e9c46a;border-radius:9px;background:#151f2af2;text-align:center;
+ color:#f4ecd8;box-shadow:0 5px 15px #0a0f1a91;padding:7px 12px 6px;pointer-events:none;line-height:1.1}
+#scoreResult[data-side="1"]{border-top-color:#ff947c}
+#scoreResult[data-made="0"]{border-top-color:#c1cad5}
+#scoreResult small{display:block;color:#bccddd;font-size:13px}
+#scoreResult strong{display:block;font:400 21px/1.1 var(--display);margin:3px 0 4px;color:#f4ecd8}
+#scoreResult span{font-size:12px;color:#e9c46a}
+body[data-result="1"] .touch{opacity:.57}
+body[data-result="1"] :is(#stick,#actions button){pointer-events:none}
+body[data-replay="1"] #scoreResult{display:none}
+body[data-handheld="1"][data-live="1"]{--cap:100%;overscroll-behavior:none}
+body[data-handheld="1"][data-live="1"] main{padding-inline:max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-right))}
+body[data-handheld="1"][data-live="1"][data-rotate="0"]{overflow:hidden}
+body[data-handheld="1"][data-live="1"][data-vertical="0"][data-rotate="0"]{--nav-height:40px;--ticker-height:19px}
+body[data-handheld="1"][data-live="1"][data-vertical="0"][data-rotate="0"] .bar{height:var(--nav-height);padding-right:131px}
+body[data-handheld="1"][data-live="1"][data-vertical="0"][data-rotate="0"] header{min-height:var(--nav-height);right:max(4px,env(safe-area-inset-right))}
+body[data-handheld="1"][data-live="1"][data-vertical="0"][data-rotate="0"] #liveNav button{min-height:34px}
+body[data-handheld="1"][data-live="1"][data-vertical="0"][data-rotate="0"] .arena{
+ height:calc(100dvh - var(--nav-height) - var(--ticker-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ width:100%;aspect-ratio:auto}
+body[data-handheld="1"][data-live="1"][data-vertical="0"][data-rotate="0"] #commentary{height:var(--ticker-height);min-height:0;max-height:none}
+body[data-handheld="1"][data-live="1"][data-rotate="0"] .touch{position:absolute;--unit:clamp(44px,12dvh,54px)}
+body[data-handheld="1"][data-live="1"][data-rotate="0"] #stick{left:12px;bottom:14px;width:calc(2.15*var(--unit))}
+body[data-handheld="1"][data-live="1"][data-rotate="0"] #actions{right:12px;bottom:10px;width:calc(3.65*var(--unit))}
+body[data-handheld="1"][data-live="1"][data-rotate="0"] #actions #pick{bottom:calc(1.57*var(--unit));right:calc(2.54*var(--unit))}
+body[data-handheld="1"][data-live="1"][data-rotate="0"] #actions #reach{bottom:calc(.46*var(--unit));right:calc(2.6*var(--unit))}
+body[data-handheld="1"][data-live="1"][data-vertical="1"]{--controls:clamp(117px,18dvh,145px);--nav:48px;--ticker:27px;--board:46px}
+body[data-handheld="1"][data-live="1"][data-vertical="1"] header{height:var(--nav);min-height:var(--nav);padding-inline:10px}
+body[data-vertical="1"] #scene :is(#view,.keys,.hint,#fouls,#flow){display:none}
+body[data-vertical="1"] #returnLandscape{display:block;margin-left:auto}
+body[data-vertical="1"] .bar{height:var(--board);padding:0 2px;gap:5px}
+body[data-vertical="1"] .bar button{min-height:36px;font-size:12px;padding:.24em .42em}
+body[data-vertical="1"] .arena{height:calc(100dvh - var(--nav) - var(--ticker) - var(--board) - env(safe-area-inset-top) - env(safe-area-inset-bottom));width:100%;aspect-ratio:auto}
+body[data-vertical="1"] #court{width:100%;height:calc(100% - var(--controls));aspect-ratio:auto}
+body[data-live="1"][data-vertical="1"] main{padding-bottom:env(safe-area-inset-bottom)}
+body[data-live="1"][data-vertical="1"] header{padding-top:env(safe-area-inset-top);height:calc(var(--nav) + env(safe-area-inset-top))}
+body[data-handheld="1"][data-live="1"][data-vertical="1"] .touch{inset:auto 0 0;height:var(--controls);background:linear-gradient(180deg,#243041,#14202b);border-top:1px solid #42556a}
+body[data-vertical="1"] #meter{top:auto;bottom:calc(var(--controls) + 10px)}
+body[data-vertical="1"] #scoreResult{top:7%}
+body[data-vertical="1"] #resume,body[data-vertical="1"] #finalBtns{top:calc((100% - var(--controls)) * .67)}
+body[data-vertical="1"] #timeoutTools,body[data-vertical="1"] #stopTape{top:auto;bottom:calc(var(--controls) + 10px)}
+body[data-vertical="1"] #commentary{height:var(--ticker);min-height:0;display:flex;gap:6px;padding:3px 2px;line-height:1.15;font-size:11.5px;overflow:hidden}
+body[data-vertical="1"] #careerOut{max-width:56%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+
+
+/* Camera cuts are visual hand-offs over one saved frame only.
+   HUD, scoreboard and actual input targets are always on the live scene. */
+#transitionFrame{position:absolute;top:0;left:0;width:100%;height:100%;display:block;opacity:0;
+ object-fit:contain;background:#132030;pointer-events:none;z-index:1}
+#transitionFrame[data-kind="rotate"]{object-fit:fill}
+body[data-vertical="1"] #transitionFrame{height:calc(100% - var(--controls))}
+#meter,.touch{z-index:2}
+
