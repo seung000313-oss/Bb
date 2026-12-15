@@ -165,6 +165,16 @@
     return p;
   }
 
+  // Cosmetic bands only. Missing/invalid data from older saves keeps the unmodified model.
+  function applyBody(p, options) {
+    [['heightBand', 5], ['buildBand', 4]].forEach(function (rule) {
+      var k = rule[0], v = options && options[k];
+      if (Number.isInteger(v) && v >= 0 && v < rule[1]) p[k] = v;
+      else delete p[k];
+    });
+    return p;
+  }
+
   // opts: { role: 'P'|'B'|'TW', position?, prole?, number?, look?, throws?, bats?, arm?, form?, teamIds?(주면 바로 프로 입단, 검사용), age?, type? }
   function createPlayer(rng, tuning, opts) {
     opts = opts || {};
@@ -215,6 +225,7 @@
       }
     }
     applyStyle(p, opts);
+    applyBody(p, opts);
     p.typeFixed = false;
     if (opts.type !== undefined) chooseType(p, opts.type, tuning);
     return p;
@@ -244,7 +255,7 @@
     recommendType: recommendType, typeIds: typeIds, overall: overall, sideOverall: sideOverall, veloScore: veloScore,
     createPlayer: createPlayer, chooseType: chooseType, typeOf: typeOf, sides: sides,
     rollPitches: rollPitches, pitchInfo: pitchInfo, positionIds: positionIds, roleIds: roleIds, rollPitchRole: rollPitchRole, positionGroups: positionGroups,
-    cleanLook: cleanLook, cleanNumber: cleanNumber,
+    cleanLook: cleanLook, cleanNumber: cleanNumber, applyBody: applyBody,
     THROWS: THROWS.slice(), BATS: BATS.slice(), ARMS: ARMS.slice(), cleanFormRef: cleanFormRef, applyStyle: applyStyle
   };
 });

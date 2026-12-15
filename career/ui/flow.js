@@ -222,7 +222,7 @@
       o = o || {};
       var name = cleanName(o.name) || '신인';
       var rng = C.rng.createRng(typeof o.seed === 'number' ? o.seed : Date.now() % 2147483647);
-      var player = C.create.createPlayer(rng, T, { role: o.role, position: o.position, prole: o.prole, number: o.number, look: o.look, throws: o.throws, bats: o.bats, arm: o.arm, form: o.form });
+      var player = C.create.createPlayer(rng, T, { role: o.role, position: o.position, prole: o.prole, number: o.number, look: o.look, throws: o.throws, bats: o.bats, arm: o.arm, form: o.form, heightBand: o.heightBand, buildBand: o.buildBand });
       player.name = name;
       var state = {
         v: 2, stage: 'hs', rng: null, player: player, status: C.events.initialStatus(T), records: [], seasonNo: 1, season: null, notice: null,
@@ -368,6 +368,13 @@
 
     // stage: 해외 가을야구 단계 키(DS 등). 이벤트 표는 국내 단계(WC·SPO·PO·KS)로 고른다.
     // 해외 구단 정규시즌은 정규시즌 이벤트에 해외 이벤트를 eventAbroadShare만큼 섞는다.
+    function seasonDefenseEvent(state,phase,s,onlyPlay,practice) {
+      if(!opts.defenseEvents||!onlyPlay||practice||state.stage!=='pro'||phase!=='regular'||C.events.unavailable(state.status)||s.playDone)return null;
+      if(seen(s).some(function(id){return /^career_field_/.test(id);}))return null;
+      var pos=state.player.position;
+      var id=['LF','CF','RF'].indexOf(pos)>=0?'of':['1B','2B','3B','SS'].indexOf(pos)>=0?'if':pos==='C'?'c':null;
+      return id&&eventById('career_field_'+id);
+    }
     function setPending(state, rng, phase, stage, onlyPlay, practice) {
       var s = state.season, ph = phase;
       if (!onlyPlay && s.full && phase === 'regular') {
@@ -381,9 +388,10 @@
         if (practice) ctx.status = Object.assign({}, ctx.status, { injury: null, suspend: 0 });
         return C.events.pickEvent(rng, EV, ctx);
       };
-      var ev = pick(ph);
+      var ev = seasonDefenseEvent(state,ph,s,onlyPlay,practice)||pick(ph);
       if (!ev && ph !== phase) { ph = phase; ev = pick(ph); }
       if (!ev && onlyPlay && phase === 'abroad') ev = pick('regular');
+      if(ev&&ev.kind==='play'&&!ev.defenseMode&&phase==='regular'){var def=seasonDefenseEvent(state,phase,s,true,practice);if(def){ev=def;ph=phase;}}
       if (!ev) return false;
       s.pending = { id: ev.id, phase: ph };
       if (practice) s.pending.practice = true;
@@ -613,7 +621,7 @@
       var mctx = momentCtx(state, rng, ev, p.phase);
       mctx.onLine = function (l) { auto = l; };
       var go = ev.kind === 'play'
-        ? (direct ? Promise.resolve(given) : A.playMoment(mctx))
+        ? (direct ? Promise.resolve(given) : ev.defenseMode ? Promise.resolve('defense_hold') : A.playMoment(mctx))
         : Promise.resolve(ev.kind === 'choice' && typeof given === 'string' ? given : null);
       var task = go.then(function (outcome) {
         if (box.pending !== p || seen(box).indexOf(ev.id) >= 0) return null;
@@ -1025,6 +1033,7 @@
         }).slice(0, T.pitches.max).map(function (x) { return { id: x.id, lv: int(x.lv, 1, T.pitches.lvCap, T.pitches.lvMin), off: x.off === true }; });
         if (!player.pitches.length) return null;
       }
+      C.create.applyBody(player, p);
       C.create.applyStyle(player, p);   // 투타 방향·투구 폼·고유 폼(예전 저장은 우투우타·오버핸드)
       if (typeof p.ovrPeak === 'number') player.ovrPeak = int(p.ovrPeak, 0, 120, 0);
       if (TR && Array.isArray(p.traits)) {

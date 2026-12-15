@@ -97,6 +97,9 @@
     var sk = typeof x.skill === 'function' ? x.skill(p) : null;
     var row = side === 'B' ? batRow(p, s) : pitRow(p, s, tuning);
     row.careerLock = true;
+    // Main-game n9Body applies these only to the drawing transform.
+    if (Number.isInteger(p.heightBand) && p.heightBand >= 0 && p.heightBand < 5) row.heightBand = p.heightBand;
+    if (Number.isInteger(p.buildBand) && p.buildBand >= 0 && p.buildBand < 4) row.buildBand = p.buildBand;
     var f = p.form && p.form[side === 'B' ? 'b' : 'p'];   // 고유 폼: 본게임 fmPick이 data/forms.json에서 이 칸을 찾아 쓴다
     if (f && (f.sc === 'card' || f.sc === 'name') && typeof f.key === 'string') { row.careerForm = {}; row.careerForm[side === 'B' ? 'b' : 'p'] = { sc: f.sc, key: f.key }; }
     if (sk && typeof sk.label === 'string') row.careerSkill = { label: sk.label, tip: String(sk.tip || ''), icon: sk.icon | 0 };
@@ -257,7 +260,7 @@
       tearing = true;
       try {
         if (c.bar && c.bar.parentNode) c.bar.parentNode.removeChild(c.bar);
-        var g = H.getG(); if (g) { delete g.careerBackdrop; g.over = true; g.halt = true; }
+        var g = H.getG(); if (g) { delete g.careerBackdrop; if(H.carReward)H.carReward(g,null); g.over = true; g.halt = true; }
         H.clearLive();
         H.looks(c.look, false);
         H.setMode(c.prevMode);
@@ -350,6 +353,11 @@
       g.bases = [0, 1, 2].map(function (k) { return bases[k] ? { b: bt.lineup[(bt.idx - 3 + k + n * 2) % n], p: ft.pitcher } : null; });
       var batter = bt.lineup[bt.idx]; try { batter.curHand = H.decideHand(batter); } catch (e) { }
       c.me = side === 'B' ? batter : g.home.pitcher;
+      if(side==='B'&&H.carReward&&opts.onCarPrize&&!(ev&&ev.practice))H.carReward(g,function(b){
+        if(cur!==c||c.done||b!==c.me)return false;
+        if(!opts.onCarPrize())return false;
+        g.careerBackdrop=o.extra.backdrop(state,'gwangju');return true;
+      });
       c.opp = g.away; c.eo0 = g.eo || 0; c.home0 = H.tot(g.home); c.outs0 = g.outs; c.runs0 = H.tot(g.away); c.last = c.runs0;
       // 기록 출발점: 내 선수 기록·투구 수, 들어설 때 리드(내 팀=홈)·주자 수, 이미 나가 있던 주자의 득점 수
       c.st0 = snap(c.me && c.me.st); c.pc0 = c.me ? c.me.pc : 0; c.inning = inning;

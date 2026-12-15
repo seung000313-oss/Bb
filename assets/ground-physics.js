@@ -6,7 +6,7 @@ const modes={normal:{e:.47,u:.86,mu:.143,spin:.0},weak:{e:.29,u:.64,mu:.268,spin
 function track({angle=0,speed=22,vertical=-1,height=.82,mode='normal',fenceAt,wallBounce=.46}={}){
  const p=modes[mode]||modes.normal,S=[];
  const a=angle*deg,s=Math.sin(a),c=Math.cos(a),sign=angle>=0?1:-1;
- let d=0,y=height,l=0,vx=speed,vy=vertical,side=0,t=0,hops=0,wall=false,grounded=false;
+ let d=0,y=height,l=0,vx=speed,vy=vertical,side=0,t=0,hops=0,wall=false,grounded=false,wallContact=null;
  const xy=()=>[s*d+c*l,c*d-s*l];
  for(let i=0;i<=540;i++){
   const [x,z]=xy();S.push([t,x,y,z]);if(i===540)break;
@@ -22,12 +22,12 @@ function track({angle=0,speed=22,vertical=-1,height=.82,mode='normal',fenceAt,wa
   const lim=Math.tan(Math.max(.65,44.8-Math.abs(angle))*deg)*d;l=clamp(l,-lim,lim);
   if(fenceAt){
    const [xx,zz]=xy(),az=Math.atan2(xx,zz)/deg,r=Math.hypot(xx,zz),fr=fenceAt(az);
-   if(!wall&&r>=fr-.35&&vx>0){const cap=Math.max(1,fr-.37)/r;d*=cap;l*=cap;vx=-vx*wallBounce;side*=.47;vy*=.64;wall=true;}
+   if(!wall&&r>=fr-.35&&vx>0){const cap=Math.max(1,fr-.37)/r;d*=cap;l*=cap;vx=-vx*wallBounce;side*=.47;vy*=.64;wall=true;wallContact=[t,az,Math.max(0,y)];}
   }
   t+=dt;
   if(grounded&&Math.abs(vx)<.10&&Math.abs(side)<.10){const [x,z]=xy();S.push([t,x,0,z]);break;}
  }
- return {frames:S,wall};
+ return {frames:S,wall,wallContact};
 }
 function at(S,t){
  if(!S.length)return[0,0,0];

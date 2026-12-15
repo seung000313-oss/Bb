@@ -180,6 +180,7 @@
       retiredNumbers: function (teamId) { needClub(teamId); return presetRetired[teamId].slice(); },
       teamName: function (teamId) { var c = clubs.filter(function (x) { return x.id === teamId; })[0]; return c ? c.name : ''; },
       playMoment: function (ctx) {
+        if (ctx && ctx.event && ctx.event.defenseMode) return Promise.resolve(ctx.event.defaultOutcome);
         if (engine && typeof engine.playMoment === 'function') return Promise.resolve(engine.playMoment(withStats(ctx)));
         return Promise.resolve(momentOutcome(ctx));
       },

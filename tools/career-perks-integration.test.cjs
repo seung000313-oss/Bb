@@ -79,7 +79,7 @@ test('mounted bundle: career purchase confirmation, stale click, reload, unique 
  const app=ctx.CareerUI.app.mount(root,{core:C,adapter,tuning:JSON.parse(bundle.match(/^var DATA = (.+);$/m)[1]).tuning,flow,storage:ctx.localStorage,defer:()=>{},perkParks:()=>[{id:'oracle',name:'오라클 파크'}]});
  const click=a=>{const el=dom.find(root,n=>n.attrs['data-act']===a);assert.ok(el,a);el.fire('click');return el};
  click('pick-unique-'+restored.skillChoice.ids[0]);assert.equal(flow.load(store.get(key)).player.skills.length,1);
- click('perks-open');click('perk-buy-house');assert.equal(C.perks.wallet(app.state()).balance,120000);
+ click('perks-open');click('perk-view-toggle');click('perk-buy-house');assert.equal(C.perks.wallet(app.state()).balance,120000);
  click('perk-cancel');click('perk-buy-house');
  const select=dom.find(root,n=>n.attrs['data-act']==='perk-park-house');
  const confirm=dom.find(root,n=>n.attrs['data-act']==='perk-confirm-house');

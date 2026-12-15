@@ -447,7 +447,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
     console: { log() {}, warn: (...a) => errors.push(a.join(' ')), error: (...a) => errors.push(a.join(' ')) },
     setTimeout: (fn) => { queue.push(fn); return queue.length; },
     localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
-    Date, Math, JSON, TextEncoder, Promise
+    Date: class FixtureDate extends Date { static now() { return 77; } }, Math, JSON, TextEncoder, Promise
   };
   ctx.window = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);

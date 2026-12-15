@@ -561,7 +561,7 @@ test('부상: 한 시즌 부상 이벤트 상한, 가벼운 부상은 감독 신
   const minor = eventTable.events.find((e) => e.id === 'injury_minor');
   assert.ok(!('managerTrust' in minor.effects), '가벼운 부상은 신뢰 감소 없음');
   // FA 자격 시즌에만 뜨는 이벤트(faReady)는 평소 후보가 아니라 뺀다
-  const elig = eventTable.events.filter((e) => e.phases.includes('regular') && (!e.when || !e.when.role || e.when.role === 'B') && !(e.when && e.when.facts && e.when.facts.faReady));
+  const elig = eventTable.events.filter((e) => e.phases.includes('regular') && (!e.when || !e.when.role || e.when.role === 'B') && !(e.when && e.when.facts && (e.when.facts.faReady || e.when.facts.careerDefenseOnly)));
   const w = (e) => e.weight || 1;
   const share = elig.filter((e) => e.effects && e.effects.injury).reduce((a, e) => a + w(e), 0) / elig.reduce((a, e) => a + w(e), 0);
   assert.ok(share > 0.05 && share < 0.15, '부상 비중 ' + share);

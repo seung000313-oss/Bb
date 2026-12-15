@@ -15,7 +15,8 @@ function validatePatch(old,patch,schema){
     if(['contact','power','control','stuff','stamina','velo','games','avg','hr','era','speed'].includes(k)) {
       if(v===null&&['avg','hr','era','games','speed'].includes(k))continue;
       const [min,max]=schema.ranges[k];
-      if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max||(!['avg','era'].includes(k)&&!Number.isInteger(v)))fail(`${k}: ${min}~${max}${['avg','era'].includes(k)?'':' 정수'} 범위로 입력하세요.`);
+      const uncapped=old.ratingCurve==='soft-log-v1'&&['power','speed','stuff','stamina'].includes(k);
+      if(typeof v!=='number'||!Number.isFinite(v)||v<min||(!uncapped&&v>max)||(!['avg','era'].includes(k)&&!Number.isSafeInteger(v)))fail(`${k}: ${uncapped?min+' 이상':min+'~'+max}${['avg','era'].includes(k)?'':' 정수'} 범위로 입력하세요.`);
     }
     if(k==='hand'&&!(old.isP?['L','R']:['','L','R','S']).includes(v))fail('투타 방향이 올바르지 않습니다.');
     if(k==='pos'&&!['',...schema.positions,'IF','OF','PH','PR','UT'].includes(v))fail('포지션이 올바르지 않습니다.');

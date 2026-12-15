@@ -8,7 +8,7 @@
   var items = [
     ['house','주택',35000,'고른 구장의 선수키우기 경기에서 외야 배경에 주택이 보여요.'],
     ['tower','빌딩',180000,'고른 구장의 선수키우기 경기에서 외야 배경에 빌딩이 보여요.'],
-    ['car','스포츠카',12000,'내 자산 목록에 스포츠카를 전시해요.'],
+    ['car','스포츠카',12000,'챔필 우측 외야에서 전시해요. 선수 키우기에서 우측 전시대를 홈런 타구로 직격하면 무료로 받을 수 있어요.'],
     ['gt','그랜드투어러',27000,'내 자산 목록에 그랜드투어러를 전시해요.'],
     ['yacht','요트',80000,'오라클 파크의 선수키우기 경기에서 우측 담장 너머 매코비 코브에 보여요.'],
     ['kit','안티에이징 키트',45000,'노화에 따른 시즌 성장 감점만 35% 줄여요. 한 번 구입하면 은퇴까지 적용돼요.']
@@ -27,7 +27,7 @@
     propertyIds.forEach(function(id){
       var p=parkId(src && src[id]); if(p && owned.indexOf(id)!==-1) locations[id]=p;
     });
-    return {owned:owned,locations:locations};
+    return {owned:owned,locations:locations,carPrize:owned.indexOf('car')!==-1&&raw&&raw.carPrize===true};
   }
   function merge(a,b) {
     a=clean(a);b=clean(b);
@@ -36,12 +36,12 @@
       var x=a.locations[id], y=b.locations[id]; // explicit beats unassigned; stable tie-break for concurrent snapshots.
       if(x || y) locations[id]=x && y ? (x<y?x:y) : x||y;
     });
-    return clean({owned:a.owned.concat(b.owned),locations:locations});
+    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize});
   }
   function location(raw,id) {
     var p=clean(raw);
     if(p.owned.indexOf(id)===-1) return null;
-    return id==='yacht' ? 'oracle' : (p.locations[id]||null);
+    return id==='yacht' ? 'oracle' : id==='car' ? 'gwangju' : (p.locations[id]||null);
   }
   function availablePark(id,list) { return !!parkId(id)&&Array.isArray(list)&&list.indexOf(id)!==-1; }
   function assign(s,id,at,list) {
@@ -56,8 +56,8 @@
       if (!r || !natural(r.season,999) || !natural(r.salary,100000000) || seen[r.season]) return;
       earned += r.salary; seen[r.season] = true;
     });
-    var owned=clean(s.perks).owned;
-    var spent=owned.reduce(function (n,id) { return n+byId[id].cost; },0);
+    var perks=clean(s.perks), owned=perks.owned;
+    var spent=owned.reduce(function (n,id) { return n+(id==='car'&&perks.carPrize?0:byId[id].cost); },0);
     return {earned:earned, spent:spent, balance:Math.max(0,earned-spent), owned:owned};
   }
   function purchase(s,id,at,available) {
@@ -68,10 +68,15 @@
     s.perks=merge(s.perks,{owned:[id],locations:isProperty(id)?{[id]:at}:{}});
     return true;
   }
+  function grantCar(s) {
+    if(!s||s.stage!=='pro')return false;
+    var p=clean(s.perks);if(p.owned.indexOf('car')!==-1)return false;
+    s.perks=merge(p,{owned:['car'],carPrize:true});return true;
+  }
   function ageRelief(s) { return clean(s && s.perks).owned.indexOf('kit')!==-1 ? .35 : 0; }
   function backdrop(s,at) {
     if(!s || s.stage!=='pro' || !parkId(at)) return [];
-    return clean(s.perks).owned.filter(function(id){return (isProperty(id)||id==='yacht') && location(s.perks,id)===at;});
+    return clean(s.perks).owned.filter(function(id){return (isProperty(id)||id==='yacht'||id==='car') && location(s.perks,id)===at;});
   }
   function find(cat,id) { return (cat||[]).filter(function (x) { return x && x.unique===true && x.id===id; })[0]; }
   function active(skill,p) {
@@ -123,5 +128,5 @@
     return Object.keys(m).filter(function(k){return Number.isFinite(m[k])&&m[k]!==0&&Number.isFinite((p.stats||{})[k]);})
       .map(function(k){return (labels[k]||k)+(m[k]>0?' +':' ')+m[k];}).join(' · ');
   }
-  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,isProperty:isProperty,location:location,ageRelief:ageRelief,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
+  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,isProperty:isProperty,location:location,ageRelief:ageRelief,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
 });

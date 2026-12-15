@@ -57,6 +57,111 @@
       "art": "injury"
     },
     {
+      "id": "career_field_of",
+      "kind": "play",
+      "phases": [
+        "regular"
+      ],
+      "weight": 1,
+      "when": {
+        "role": "B",
+        "notInjured": true,
+        "facts": {
+          "careerDefenseOnly": true
+        }
+      },
+      "title": "외야 태그업 수비",
+      "text": "뜬공을 잡고 태그업 주자를 막으세요.",
+      "moment": {
+        "type": "career_defense"
+      },
+      "defenseMode": "of",
+      "defaultOutcome": "defense_hold",
+      "outcomes": {
+        "defense_success": {
+          "managerTrust": 3,
+          "fame": 2
+        },
+        "defense_partial": {
+          "managerTrust": 1
+        },
+        "defense_fail": {
+          "managerTrust": -1
+        },
+        "defense_hold": {}
+      }
+    },
+    {
+      "id": "career_field_if",
+      "kind": "play",
+      "phases": [
+        "regular"
+      ],
+      "weight": 1,
+      "when": {
+        "role": "B",
+        "notInjured": true,
+        "facts": {
+          "careerDefenseOnly": true
+        }
+      },
+      "title": "내야 병살 수비",
+      "text": "땅볼을 잡은 뒤 송구로 아웃을 잡으세요.",
+      "moment": {
+        "type": "career_defense"
+      },
+      "defenseMode": "if",
+      "defaultOutcome": "defense_hold",
+      "outcomes": {
+        "defense_success": {
+          "managerTrust": 3,
+          "fame": 2
+        },
+        "defense_partial": {
+          "managerTrust": 1
+        },
+        "defense_fail": {
+          "managerTrust": -1
+        },
+        "defense_hold": {}
+      }
+    },
+    {
+      "id": "career_field_c",
+      "kind": "play",
+      "phases": [
+        "regular"
+      ],
+      "weight": 1,
+      "when": {
+        "role": "B",
+        "notInjured": true,
+        "facts": {
+          "careerDefenseOnly": true
+        }
+      },
+      "title": "포수 도루 저지",
+      "text": "구종과 코스에 사인을 보내고 주자의 도루를 막으세요.",
+      "moment": {
+        "type": "career_defense"
+      },
+      "defenseMode": "c",
+      "defaultOutcome": "defense_hold",
+      "outcomes": {
+        "defense_success": {
+          "managerTrust": 3,
+          "fame": 2
+        },
+        "defense_partial": {
+          "managerTrust": 1
+        },
+        "defense_fail": {
+          "managerTrust": -1
+        },
+        "defense_hold": {}
+      }
+    },
+    {
       "id": "pinch_hit_9th",
       "kind": "play",
       "phases": [

@@ -183,8 +183,8 @@ function build(id,route){
    emit('front',seq(20,i=>[x+Math.cos(i*Math.PI/10)*rad,cy+Math.sin(i*Math.PI/10)*rad,cz]),lit);
    line('front',[[x,cy+rad*.7,cz-.1],[x,cy,cz-.1],[x+rad*.58,cy-rad*.27,cz-.1]],'#2e3c41',1.45);
   }
-  txt('front',[x,y+h+.67,z-1.10],title,w*.8,lit);
-  txt('front',[x,y+h*.57,z-1.19],'',w*.73,'#edf2dc',op?'smallScore':'score');
+  const span=w*(shape==='hex'?.31:(.5-gap)),zz=z-1.19;
+  C.front.push({t:'boardContent',p:[[x-span,low,zz],[x+span,low,zz],[x+span,high,zz],[x-span,high,zz]],title,c:lit,op});
   stamp('board',{a:a0,w,h,y,kind,shape,title});
  }
  for(const [i,x] of (a.boards||[]).entries())board(x,i);
@@ -387,6 +387,9 @@ function draw(scene,layer,io){
   if(x.level&&io.w<610)continue;
   if(x.t==='p'){io.poly(x.p,x.c);count++}
   else if(x.t==='l'){io.line(x.p,x.c,Math.min(4,Math.max(.6,x.w*io.w/1050)));count++}
+  else if(x.t==='boardContent'){
+   if(io.board?.(x.p.map(io.pt),x.c,x.op,x.title))count++;
+  }
   else{
    const q=io.pt(x.p[0]);if(!q||q.x<0||q.x>io.w||q.y<0||q.y>io.h)continue;
    if(x.t==='dot'){const n=Math.min(2.2,Math.max(.65,q.k*.32));io.ctx.fillStyle=x.c;io.ctx.fillRect(q.x,q.y,n,n*.82);count++;continue}

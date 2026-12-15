@@ -3,6 +3,19 @@ window.PlayerDB=(()=>{
   let catalog=null,schema=null,version=null,api=false,csrf=null,error='',byId=new Map();
   const clone=x=>JSON.parse(JSON.stringify(x));
   const keys=['hand','pos','nat','role','cl','arm','velo','veloAvg','veloModel','arsenal','contact','power','control','stuff','stamina','games','avg','hr','era','speed','dbTraits','dbTraitsExact'];
+  const extended=['heightCm','weightKg','heightBand','buildBand','cardSeason','leagueTier'];
+  function leagueTierOf(data,p){
+    if([1,2,3].includes(p.leagueTier))return p.leagueTier;
+    const meta=data.teams?.[p.team], group=meta?.group||'', label=p.team||'';
+    for(const [marker,tier] of [[/\bNPB\b/i,2],[/\bMLB\b/i,3],[/\bKBO\b/i,1]]){
+      if(marker.test(group)||marker.test(label))return tier;
+    }
+    // These catalog groups contain only domestic historical KBO clubs.
+    if(Number.isInteger(meta?.season)&&/^(역대 우승팀|역대 준우승팀|역대 명팀)(?:\s|$)/.test(group))return 1;
+    return null; // International squads and mixed/custom lineups remain unranked.
+  }
+  keys.push(...extended);
+  const display=p=>typeof n9PlayerDisplayName==='function'?n9PlayerDisplayName(p):p.name;
   const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   async function request(url,options={}) {
     const r=await fetch(url,{cache:'no-store',...options,headers:{'Content-Type':'application/json',...(csrf?{'X-BB-CSRF':csrf}:{}),...options.headers}});
@@ -12,7 +25,10 @@ window.PlayerDB=(()=>{
   function adopt(data){
     catalog=data;version=data.version||null;byId=new Map(data.players.map(p=>[p.dbId,p]));
     for(const [team,meta] of Object.entries(data.teams||{})){CLUB_GROUP[team]=meta.group;if(meta.season)SEASON_META.set(team,meta.season);if(typeof CLUB_LOGO==='object'&&typeof meta.overseas==='string'&&/^(npb-)?[a-z]{2,16}$/.test(meta.overseas))CLUB_LOGO[team]=meta.overseas}
-    DB=data.players.filter(p=>p.sourceKind!=='special').map(clone);
+    DB=data.players.filter(p=>p.sourceKind!=='special').map(p=>{
+      const c=clone(p),tier=leagueTierOf(data,p);
+      return tier&&!c.leagueTier?{...c,leagueTier:tier}:c;
+    });
     for(const p of data.players.filter(p=>p.sourceKind==='special'&&p.img)) {   // v8.0 와일드카드는 카드 이미지가 있는 스페셜 카드만
       const i=SPECIALS.findIndex(s=>s.name===p.name&&s.type===p.type);
       const s={...clone(p),ars:clone(p.arsenal||p.ars||[])};
@@ -60,7 +76,10 @@ window.PlayerDB=(()=>{
     const p=resolve(d);if(!p)return o;
     Object.assign(o,identity(p));
     const fields=p.isP?['hand','arm','velo','veloAvg','veloModel','control','stuff','stamina','arsenal','era','role','cl','games']:['hand','contact','power','nat','avg','hr','games','speed'];
-    for(const k of fields)if(k in p)o[k]=p[k]===undefined?undefined:clone(p[k]);
+    for(const k of fields.concat(extended))if(k in p)o[k]=p[k]===undefined?undefined:clone(p[k]);
+    if(p.ratingCurve==='soft-log-v1')o.ratingCurve=p.ratingCurve;else delete o.ratingCurve;
+    const tier=leagueTierOf(catalog,p);if(tier!=null)o.leagueTier=tier;
+    if(p.isP&&typeof n9MlbPitchFallback==='function'){const fill=n9MlbPitchFallback(p);if(fill)Object.assign(o,fill)}
     if(!p.isP&&o.st)o.season={avg:p.avg,hr:p.hr};
     if(o._base)o._base={arsenal:o.arsenal,arm:o.arm,veloAvg:o.veloAvg,velo:o.velo};
     o._hand0=o.hand;if(!p.isP&&o.st)o.curHand=decideHand(o);   // 타격 방향은 R/L만(미정 '타'·빈칸은 decideHand가 고정값으로)
@@ -110,20 +129,20 @@ window.PlayerDB=(()=>{
     q('#pdb-unlock-button').onclick=async()=>{try{session=await request('/api/editor/session',{method:'POST',body:JSON.stringify({key:q('#pdb-key').value})});csrf=session.csrf;q('#pdb-key').value='';q('#pdb-unlock').hidden=true;notice('잠금 해제 완료');mark()}catch(e){notice(e.message,true)}};
     let visible=100,filtered=[];
     function list(reset=true){if(reset)visible=100;const term=q('#pdb-search').value.toLowerCase().trim(),team=q('#pdb-team').value,pos=q('#pdb-position').value;
-      filtered=(catalog?.players||[]).filter(p=>(!term||(p.name+' '+p.team).toLowerCase().includes(term))&&(!team||p.team===team)&&(!pos||(p.isP?(pos==='P'||p.role===pos):p.pos===pos||p.nat?.includes(pos))));
+      filtered=(catalog?.players||[]).filter(p=>(!term||(p.name+' '+display(p)+' '+p.team).toLowerCase().includes(term))&&(!team||p.team===team)&&(!pos||(p.isP?(pos==='P'||p.role===pos):p.pos===pos||p.nat?.includes(pos))));
       q('#pdb-count').textContent=filtered.length.toLocaleString()+'명 · 전체 '+(catalog?.players.length||0).toLocaleString()+'명';
-      q('#pdb-list').innerHTML=filtered.slice(0,visible).map(p=>`<button type="button" data-id="${E(p.dbId)}" class="pdb-player ${p.dbId===selected?'selected':''}"><b>${E(p.name)}</b><small>${E(p.team)} · ${E(p.isP?(p.role||'P'):posK(p.pos))}</small></button>`).join('')||'<p>검색 결과 없음</p>';
+      q('#pdb-list').innerHTML=filtered.slice(0,visible).map(p=>`<button type="button" data-id="${E(p.dbId)}" class="pdb-player ${p.dbId===selected?'selected':''}"><b>${E(display(p))}</b><small>${E(p.team)} · ${E(p.isP?(p.role||'P'):posK(p.pos))}</small></button>`).join('')||'<p>검색 결과 없음</p>';
       q('#pdb-more').hidden=visible>=filtered.length;
     }
     for(const id of ['#pdb-search','#pdb-team','#pdb-position'])q(id).addEventListener(id==='#pdb-search'?'input':'change',()=>list());
     q('#pdb-more').onclick=()=>{visible+=100;list(false)};
     q('#pdb-list').onclick=e=>{const b=e.target.closest('[data-id]');if(b&&canLeave())select(b.dataset.id)};
-    const number=(key,label,nullable=false)=>{const range=schema.ranges[key];return`<label>${label}<input data-field="${key}" type="number" ${nullable?'':'required'} min="${range[0]}" max="${range[1]}" step="${key==='avg'?'0.001':key==='era'?'0.01':'1'}" value="${E(draft[key]??'')}" placeholder="${range.join('~')}"></label>`};
+    const number=(key,label,nullable=false)=>{const range=schema.ranges[key], uncapped=draft.ratingCurve==='soft-log-v1'&&['power','speed','stuff','stamina'].includes(key);return`<label>${label}<input data-field="${key}" type="number" ${nullable?'':'required'} min="${range[0]}" ${uncapped?'':`max="${range[1]}"`} step="${key==='avg'?'0.001':key==='era'?'0.01':'1'}" value="${E(draft[key]??'')}" placeholder="${uncapped?range[0]+'+':range.join('~')}"></label>`};
     const selectField=(key,label,options)=>`<label>${label}<select data-field="${key}">${options.map(([v,n])=>`<option value="${E(v)}" ${draft[key]===v?'selected':''}>${E(n)}</option>`).join('')}</select></label>`;
     function select(id){selected=id;draft=clone(byId.get(id));original=clone(draft);draw();list(false);mark()}
     function draw(){if(!draft)return;
       const d=draft;
-      q('#pdb-detail').innerHTML=`<h3>${E(d.name)} <small>${E(d.team)}</small></h3><details class="pdb-id"><summary>선수 ID / 데이터 정보</summary><code>${E(d.dbId)}</code><p>원본 선수 ID: ${E(d.playerId||'원본에 없음')} · ${d.sourceKind==='special'?'기본 와일드카드':'팀 선수 카드'}</p></details>
+      q('#pdb-detail').innerHTML=`<h3>${E(display(d))} <small>${E(d.team)}</small></h3><details class="pdb-id"><summary>선수 ID / 데이터 정보</summary><code>${E(d.dbId)}</code><p>원본 선수 ID: ${E(d.playerId||'원본에 없음')} · ${d.sourceKind==='special'?'기본 와일드카드':'팀 선수 카드'}</p></details>
       <form id="pdb-form"><h4>스탯 / 포지션</h4><div class="pdb-fields">${selectField('hand',d.isP?'투구 방향':'타격 방향',(d.isP?[['R','우투'],['L','좌투']]:[['','기본 / 무작위'],['R','우타'],['L','좌타'],['S','양타']]))}
       ${d.isP?selectField('role','보직',[['','미지정'],['SP','선발'],['RP','구원']])+selectField('arm','투구폼',[['over','오버핸드'],['three','스리쿼터'],['side','사이드암'],['under','언더핸드']])+number('velo','기준 구속 (km/h)')+number('control','제구')+number('stuff','구위')+number('stamina','체력')+number('era','평균자책점',true):selectField('pos','주 포지션',[['','미지정'],...[...new Set([d.pos,...schema.positions,'IF','OF','PH','PR','UT'])].filter(Boolean).map(p=>[p,posK(p)])])+number('contact','컨택')+number('power','파워')+number('speed','주력 (빈칸: 자동 계산)',true)+number('avg','타율',true)+number('hr','홈런',true)}${number('games','시즌 경기 수',true)}</div>
       ${!d.isP?`<fieldset><legend>본 포지션</legend>${schema.positions.map(p=>`<label class="pdb-check"><input type="checkbox" data-nat="${p}" ${d.nat?.includes(p)?'checked':''}>${E(posK(p))}</label>`).join('')}</fieldset>`:`<label class="pdb-check"><input type="checkbox" data-field="cl" ${d.cl?'checked':''}>마무리투수</label><h4>구종별 구속</h4><p class="pdb-help">구속은 km/h, 60~175 정수 · 최대 5구종. 구사율을 모두 비우면 동일 비율, 합계가 100이 아니면 입력 비율대로 사용합니다.</p><div id="pdb-pitches"></div><button type="button" id="pdb-add-pitch">＋ 구종 추가</button><label class="pdb-check"><input type="checkbox" data-field="veloAvg" ${d.veloAvg?'checked':''}>입력 구속을 평균 구속으로 사용</label><label class="pdb-check"><input type="checkbox" data-field="veloModel" ${d.veloModel?'checked':''}>추정 구속 표시</label>`}
@@ -197,5 +216,13 @@ window.PlayerDB=(()=>{
   function traitHolders(trait){
     return [...new Set((catalog?.players||[]).filter(p=>p.dbTraits?.includes(trait)).map(p=>p.name))];
   }
-  return{load,open,traitHolders,identity,decorate,refresh,matches:d=>!!d?.dbId&&byId.get(d.dbId)?.name===d.name,get error(){return error},get managed(){return !!catalog},get api(){return api}};
+  // A season-team card has a real origin, not a draft team name or an all-star group.
+  function seasonTeam(d){
+    const p=d?.dbId?byId.get(d.dbId):null;
+    if(!p||p.name!==d.name||p.isP||p.sourceKind==='special'||p.legend)return null;
+    const y=catalog?.teams?.[p.team]?.season;
+    if(!Number.isInteger(y)||(Number.isInteger(p.cardSeason)&&p.cardSeason!==y))return null;
+    return {club:p.team,year:y};
+  }
+  return{load,open,traitHolders,identity,decorate,refresh,seasonTeam,cardYear:d=>{const p=d?.dbId?byId.get(d.dbId):null;return p&&p.name===d.name&&Number.isInteger(p.cardSeason)?p.cardSeason:null;},matches:d=>!!d?.dbId&&byId.get(d.dbId)?.name===d.name,get error(){return error},get managed(){return !!catalog},get api(){return api}};
 })();

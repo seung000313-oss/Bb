@@ -22,6 +22,7 @@
   var ARM_L = [{ id: 'over', label: '오버핸드' }, { id: 'three', label: '스리쿼터' }, { id: 'side', label: '사이드암' }, { id: 'under', label: '언더핸드' }];
   var OUTCOME = {
     walkoff_hr: '끝내기 홈런', walkoff_hit: '끝내기 안타', hr: '홈런', xbh: '적시 2·3루타', hit_rbi: '적시타', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타', none: '실책 출루(변화 없음)', sub: '교체되어 물러남(변화 없음)',
+    defense_success:'수비 성공', defense_partial:'아웃 하나 확보', defense_fail:'수비 실패', defense_hold:'직접 플레이 건너뜀',
     escape: '무실점으로 막았다', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
     save: '세이브 성공', blown: '동점·역전 허용',
     perfect: '퍼펙트게임 달성', nohit: '노히트노런 달성', sho: '완봉승', cg: '완투승', pulled: '9회 도중 교체'
@@ -304,7 +305,7 @@
         name: name || '', role: role, look: look,
         position: role === 'P' ? null : 'SS', prole: role === 'B' ? null : 'SP',
         number: role === 'B' ? 7 : role === 'P' ? 18 : 17,
-        throws: 'R', bats: 'R', arm: 'over', form: {}, custom: false
+        throws: 'R', bats: 'R', arm: 'over', form: {}, custom: false, heightBand: 2, buildBand: 1
       };
       numberInput = String(make.number);
       go('make');
@@ -360,17 +361,46 @@
     }
 
     // ---- 선수 만들기 ----
-    function choiceRow(parent, list, cur, prefix, onPick) {
+    function choiceRow(parent, list, cur, prefix, onPick, cosmetic) {
       var row = add(parent, el('div', null, 'row'));
       list.forEach(function (x) {
-        button(row, x.label, prefix + x.id, function () { onPick(x.id); render(); }, x.id === cur ? 'btn primary' : 'btn');
+        var b = button(row, x.label, prefix + x.id, function () { onPick(x.id); render(); }, x.id === cur ? 'btn primary' : 'btn');
+        if (cosmetic) {
+          b.setAttribute('aria-pressed', x.id === cur ? 'true' : 'false');
+          b.setAttribute('style', 'min-height:44px' + (x.id === cur ? ';outline:2px solid #e9c46a;outline-offset:-2px;font-weight:800' : ''));
+        }
       });
+    }
+    var HEIGHT_BANDS = ['170cm 미만', '170~179cm', '180~189cm', '190~199cm', '200cm 이상'];
+    var BUILD_BANDS = ['마름', '보통', '건장', '뚱뚱'];
+    function bodyOptions(labels) { return labels.map(function (label, id) { return { label: label, id: id }; }); }
+    function bodyPreview(parent, m) {
+      if (typeof doc.createElementNS !== 'function') return;
+      var svg = doc.createElementNS('http://www.w3.org/2000/svg','svg');
+      add(parent, svg);
+      svg.setAttribute('viewBox','0 0 88 124'); svg.setAttribute('width','80'); svg.setAttribute('height','112');
+      svg.setAttribute('role','img'); svg.setAttribute('aria-label','체격: ' + HEIGHT_BANDS[m.heightBand] + ' · ' + BUILD_BANDS[m.buildBand]);
+      svg.setAttribute('data-act','body-preview');
+      var silhouette = add(svg, doc.createElementNS('http://www.w3.org/2000/svg','path'));
+      silhouette.setAttribute('d','M36 24a8 8 0 1 1 16 0 8 8 0 0 1-16 0z M39 33h10l9 4 8 24-6 2-8-18 1 14 2 38h-9l-2-29-2 29h-9l2-38 1-14-8 18-6-2 8-24z');
+      silhouette.setAttribute('fill','currentColor');
+      silhouette.setAttribute('transform','translate(44 97) scale(' + [.90,1,1.09,1.20][m.buildBand] + ' ' + [.93,.97,1,1.08,1.13][m.heightBand] + ') translate(-44 -97)');
+    }
+    function viewBody(m) {
+      add(rootEl, el('h2', '신장과 체형'));
+      add(rootEl, el('p', '경기 모델의 외형만 바뀝니다. 능력치에는 영향이 없어요.', 'muted small'));
+      add(rootEl, el('p', '신장', 'muted small'));
+      choiceRow(rootEl, bodyOptions(HEIGHT_BANDS), m.heightBand, 'height-', function (id) { m.heightBand = id; }, true);
+      add(rootEl, el('p', '체형', 'muted small'));
+      choiceRow(rootEl, bodyOptions(BUILD_BANDS), m.buildBand, 'build-', function (id) { m.buildBand = id; }, true);
     }
     function viewMake() {
       var m = make;
       add(rootEl, el('h1', (F.cleanName(m.name) || '신인') + ' · ' + ROLE[m.role]));
       var top = add(rootEl, el('div', null, 'head'));
       portrait(top, m.look, 96);
+      bodyPreview(top, m);
+      viewBody(m);
       if (m.role !== 'P') {
         add(rootEl, el('h2', '포지션'));
         choiceRow(rootEl, T.positions, m.position, 'pos-', function (id) { m.position = id; });
@@ -409,7 +439,7 @@
         var n = C.create.cleanNumber(Number(String(numberInput).trim()), T);
         if (n == null || String(numberInput).trim() === '') { last = { warn: '등번호는 ' + T.numbers.min + '~' + T.numbers.max + ' 사이 숫자로 적어 주세요.' }; render(); return; }
         m.number = n;
-        state = F.newCareer({ name: m.name, role: m.role, position: m.position, prole: m.prole, number: n, look: m.look, throws: m.throws, bats: m.bats, arm: m.arm, form: m.form, seed: o.seed, retired: C.legacy.retiredMap(loadLegends(), teamIdList) });
+        state = F.newCareer({ name: m.name, role: m.role, position: m.position, prole: m.prole, number: n, look: m.look, throws: m.throws, bats: m.bats, arm: m.arm, form: m.form, heightBand: m.heightBand, buildBand: m.buildBand, seed: o.seed, retired: C.legacy.retiredMap(loadLegends(), teamIdList) });
         pick = { B: null, P: null }; last = null;
         go('type');
       }, 'btn primary');
@@ -619,6 +649,8 @@
       var where = state.stage === 'hs' ? '고교 ' + state.hs.grade + '학년' : whereOf(p);
       add(box, el('p', where + ' · ' + p.age + '세 · ' + roleLine(p), 'muted'));
       add(box, el('p', styleLine(p), 'muted small style-line'));
+      var physique = [HEIGHT_BANDS[p.heightBand], BUILD_BANDS[p.buildBand]].filter(Boolean);
+      if (physique.length) add(box, el('p', physique.join(' · '), 'muted small'));
       traitSlots(box, p);
       add(box, el('p', '종합 ' + F.ovr(state), 'big'));
       var ch = state.records.filter(function (r) { return r.champ; }).length;
@@ -680,7 +712,26 @@
       if(ids.indexOf('house')!==-1){shape('rect',{x:78,y:45,width:24,height:13,fill:'#d0a87b'});shape('path',{d:'M74 46 L90 36 106 46 Z',fill:'#d4817d'});}
       if(ids.indexOf('tower')!==-1){var x=park==='oracle'?143:202;shape('rect',{x:x,y:9,width:12,height:26,fill:'#a8d9e5'});shape('path',{d:'M'+(x+3)+' 12 v18 m5 -18 v18',stroke:'#668399'});}
       if(ids.indexOf('yacht')!==-1){shape('path',{d:'M245 40 H272 L267 46 H250 Z M257 17 V38 H269 Z',fill:'#fff3d9'});shape('path',{d:'M244 49 H271',stroke:'#d8f4fd'});}
+      if(park==='gwangju'&&ids.indexOf('car')!==-1){
+        shape('rect',{x:209,y:37,width:39,height:16,fill:'#162953',stroke:'#91dcff'});
+        shape('path',{d:'M217 36 v-5 l7-3 4-4 h8 l3 4 4 2 v6z',fill:'#dedee5'});
+        shape('circle',{cx:222,cy:35,r:2.4,fill:'#111827'});shape('circle',{cx:238,cy:35,r:2.4,fill:'#111827'});
+      }
       add(f,el('figcaption','배치 미리보기 · 구장 선택이나 경기 진행을 바꾸지 않아요.','muted small'));
+    }
+    var compactProperty=false, propertyDetails=null;
+    function propertyListing(card,i,loc,parks) {
+      var area=parks.filter(function(p){return p.id===loc;})[0];
+      card.setAttribute('class','card listing-card');
+      var body=add(card,el('div',null,'listing-heading'));
+      var film=add(body,el('div',null,'listing-thumb '+(i.id==='tower'?'listing-tower':'listing-house')));
+      film.setAttribute('aria-hidden','true');
+      var content=add(body,el('div',null,'listing-info'));
+      add(content,el('p',i.id==='tower'?'상업용 · 건물':'주거용 · 단독주택','listing-tag'));
+      add(content,el('h3',i.label));
+      add(content,el('p',loc?(area&&area.city?area.city+' · ':'')+perkParkLabel(loc,parks):'구장 인근 · 매물 위치 선택','muted small'));
+      add(content,el('strong',won(i.cost),'listing-price'));
+      return content;
     }
     function perksView() {
       var P=C.perks;
@@ -688,18 +739,29 @@
       add(rootEl,el('h1','내 자산'));
       add(rootEl,el('p','게임에서 정산된 시즌 연봉만 사용해요. 실제 결제는 없어요.','muted'));
       add(rootEl,el('p','사용 가능 '+won(w.balance)+' · 누적 연봉 '+won(w.earned)+' · 사용 '+won(w.spent),'chip'));
+      var listBtn=button(rootEl,compactProperty?'매물 카드로 보기':'기존 목록으로 보기','perk-view-toggle',function(){compactProperty=!compactProperty;propertyDetails=null;perkAsk=null;render();},'btn ghost listing-toggle');
+      if(!compactProperty)add(rootEl,el('h2','구장 주변 매물','listing-title'));
       if(perkMessage) { var msg=add(rootEl,el('p',perkMessage,'notice')); msg.setAttribute('role','status'); }
       P.items.forEach(function(i){
         var card=add(rootEl,el('article',null,'card'));
         var have=w.owned.indexOf(i.id)!==-1, askHere=perkAsk===i.id;
-        add(card,el('h3',i.label+' · '+won(i.cost)));
-        add(card,el('p',i.text,'muted small'));
         var property=P.isProperty(i.id), loc=P.location(state.perks,i.id), legacy=have&&property&&!loc;
-        if(have) add(card,el('p','보유 중'+((property||i.id==='yacht')?' · '+perkParkLabel(loc,parks):''),'chip'));
+        var styled=property&&!compactProperty;
+        if(styled) propertyListing(card,i,loc,parks);
+        else { add(card,el('h3',i.label+' · '+won(i.cost))); add(card,el('p',i.text,'muted small')); }
+        if(styled&&!askHere&&!have&&state.stage==='pro'){
+          var details=propertyDetails===i.id;
+          button(card,details?'매물 상세 닫기':'매물 상세','perk-details-'+i.id,function(){propertyDetails=details?null:i.id;render();},'btn ghost listing-details');
+          if(!details)return;
+          add(card,el('p',i.text,'muted small'));
+        }
+        if(have) add(card,el('p','보유 중'+((property||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
+        if(have&&i.id==='car'&&P.clean(state.perks).carPrize)add(card,el('p','챔필 홈런존 증정','chip'));
         if(loc){
           button(card,perkPreview===i.id?'배치 미리보기 닫기':'배치 미리보기','perk-preview-'+i.id,function(){perkPreview=perkPreview===i.id?null:i.id;render();},'btn ghost');
           if(perkPreview===i.id)placementPreview(card,loc,P.backdrop(Object.assign({},state,{stage:'pro'}),loc));
         }
+        if(i.id==='car'&&!have) add(card,el('p','전시 위치: '+perkParkLabel(loc||'gwangju',parks)+' 우측 홈런존','muted small'));
         if(i.id==='yacht'&&!have) add(card,el('p','전시 위치: 오라클 파크 (oracle)','muted small'));
         if(have&&!legacy || state.stage!=='pro'&&!legacy) return;
         if(legacy&&!askHere) add(card,el('p','예전 저장에 구장 정보가 없어요. 추가 비용 없이 한 번 설정할 수 있어요.','muted small'));
@@ -707,7 +769,7 @@
           var sel=null;
           if(property){
             var label=add(card,el('label',null,'field'));
-            add(label,el('span','전시할 구장 (구장 ID)','small'));
+            add(label,el('span',styled?'매물 위치 · 구장 선택':'전시할 구장 (구장 ID)','small'));
             sel=add(label,el('select'));
             sel.setAttribute('data-act','perk-park-'+i.id);
             var empty=add(sel,el('option','구장을 선택하세요'));empty.setAttribute('value','');
@@ -730,7 +792,7 @@
           }
           button(card,'취소','perk-cancel',function(){perkAsk=null;render();},'btn ghost');
         } else {
-          var b=button(card,legacy?'구장 지정':w.balance<i.cost?'연봉 부족':'구매하기','perk-buy-'+i.id,function(){perkAsk=i.id;perkMessage='';render();});
+          var b=button(card,legacy?'구장 지정':w.balance<i.cost?'연봉 부족':styled?'구매 조건 확인':'구매하기','perk-buy-'+i.id,function(){perkAsk=i.id;perkMessage='';render();});
           b.disabled=(!legacy&&w.balance<i.cost)||!store||(property&&!parks.length);
         }
       });
@@ -1105,6 +1167,7 @@
     }
     function evText(s) { return String(s || '').split('{team}').join(state.stage === 'hs' ? '학교' : nowTeamText()); }
     function playLabel(ev) {
+      if(ev.defenseMode)return '수비에 들어선다';
       var side = ev.moment && ev.moment.side || (state.player.role === 'P' ? 'P' : 'B');
       return side === 'P' ? '마운드에 오른다' : '타석에 들어선다';
     }
@@ -1125,13 +1188,15 @@
       if (ev.kind === 'play' && PLAY && typeof F.liveMoment === 'function') {
         var ctl = add(card, el('div', null, 'ctrl'));
         button(ctl, playLabel(ev), 'event-play', startPlay, 'btn gold');
-        button(ctl, '결과만 보기', 'event-go', function () { resolve(); }, 'btn gray');
+        button(ctl, ev.defenseMode?'직접 플레이 건너뛰기':'결과만 보기', 'event-go', function () { resolve(); }, 'btn gray');
         return;
       }
       button(card, ev.kind === 'play' ? playLabel(ev) : '확인', 'event-go', function () { resolve(); }, 'btn primary');
     }
     // ---- 직접 플레이(본게임 화면 구성) ----
     function startPlay() {
+      var p=pendingOf(),ev=p&&F.eventOf(state,p.id);
+      if(ev&&ev.defenseMode&&o.defensePractice){live={defenseMode:ev.defenseMode,id:ev.id};go('play');return;}
       var lv = null;
       try { lv = F.liveMoment(state); } catch (e) { fail(e); return; }
       if (!lv) { resolve(); return; }
@@ -1140,12 +1205,17 @@
     function viewPlay() {
       var pend = pendingOf(), ev = pend && (F.eventOf ? F.eventOf(state, pend.id) : F.eventById(pend.id));
       if (!live || !ev) { live = null; go(ev ? 'event' : 'home'); return; }
+      if(live.defenseMode){mountDefenseEvent(rootEl,live);return;}
       var card = add(rootEl, el('div', null, 'card play'));
       add(card, el('h2', ev.title));
       var box = add(card, el('div', null, 'live'));
       var lv = live;
       PLAY.mount(box, {
         doc: doc, live: lv, tuning: T, now: o.now, raf: o.raf,
+        onCarPrize: function () {
+          if(live!==lv||!C.perks.grantCar(state))return false;
+          persist();return true;
+        },
         // line: 그 상황에서 낸 기록(본게임 경기 화면은 직접 넘기고, 공 하나씩 화면은 진행 객체에서 읽는다) → 시즌·통산 기록에 더함
         onDone: function (outcome, line) {
           live = null; lv.commit();
@@ -1153,6 +1223,37 @@
           resolve(outcome, l);
         }
       });
+    }
+    function mountDefenseEvent(box,lv) {
+      var win=doc.defaultView||root;
+      var frame=add(box,el('iframe'));
+      frame.setAttribute('title','선수 키우기 수비 이벤트');
+      frame.setAttribute('style','position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;display:block;z-index:2147483000;background:#10171f');
+      var bytes=new Uint32Array(4);win.crypto.getRandomValues(bytes);
+      var run=Array.from(bytes,function(x){return x.toString(16).padStart(8,'0');}).join('');
+      var current=true,source=null,themeObserver=null;
+      function close(){if(!current)return;current=false;if(themeObserver)themeObserver.disconnect();win.removeEventListener('message',receive);}
+      function sendTheme(type){if(!current||live!==lv||!source){close();return;}var origin=win.location.origin;source.postMessage({type:type,run:run,mode:lv.defenseMode,theme:doc.documentElement.dataset.theme,look:{park:win.n9DefensePark&&win.n9DefensePark(o.defenseVenue?o.defenseVenue(state):null),player:state.player.name,home:teamName(curTeam())||'소속팀',away:'상대팀',fieldKit:teamColor(),uniforms:o.defenseUniforms?o.defenseUniforms(state):null}},frame.hasAttribute('srcdoc')||origin==='null'?'*':origin);}
+      function receive(e){
+        if(!current||live!==lv||e.source!==source||!e.data||e.data.run!==run||!['n9-defense-result','n9-defense-close'].includes(e.data.type))return;
+        var origin=win.location.origin;
+        if(e.origin!==origin&&!(frame.hasAttribute('srcdoc')&&e.origin==='null'))return;
+        if(e.data.type==='n9-defense-close'){close();live=null;go('event');return;}
+        if(['defense_success','defense_partial','defense_fail'].indexOf(e.data.result)<0)return;
+        close();live=null;resolve(e.data.result);
+      }
+      win.addEventListener('message',receive);
+      frame.addEventListener('load',function(){
+        if(!current||live!==lv){close();return;}
+        source=frame.contentWindow;
+        sendTheme('n9-defense-init');
+        if(!themeObserver&&win.MutationObserver){themeObserver=new win.MutationObserver(function(){sendTheme('n9-defense-theme');});themeObserver.observe(doc.documentElement,{attributes:true,attributeFilter:['data-theme']});}
+        if(typeof frame.focus==='function')frame.focus();
+      });
+      var target=o.defensePractice(),markup=typeof win.n9OfflineMarkup==='function'?win.n9OfflineMarkup(target):null;
+      if(typeof markup==='string'&&markup)frame.setAttribute('srcdoc',markup);
+      else frame.setAttribute('src',target);
+
     }
     function resolve(given, line) {
       busy = true;
@@ -1488,6 +1589,7 @@
       if (legendSel && view !== 'records' && view !== 'season') legendSel = null;   // 역대 선수 기록은 기록실·시즌 상세에서만
       if (!state && ['start', 'make', 'error', 'legends', 'hall'].concat(legendSel ? ['records', 'season'] : []).indexOf(view) < 0) view = 'start';
       if (state && state.stage === 'retired' && ['career', 'perks', 'records', 'season', 'legends', 'hall', 'error', 'confirmReset'].indexOf(view) < 0) view = 'career';
+      if (rootEl.style) rootEl.style.maxWidth=view==='play'&&live&&live.defenseMode?'1120px':'';
       (VIEWS[view] || viewStart)();
       add(rootEl, el('p', 'v' + (o.version || ''), 'ver'));
       if (rootEl.setAttribute) rootEl.setAttribute('data-view', view);

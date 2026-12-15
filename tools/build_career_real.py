@@ -303,8 +303,8 @@ PATCHES = {
         "  var LOOK = [['skin', '피부색'], ['hair', '머리 모양'], ['hairColor', '머리색'], ['beard', '수염'], ['eyes', '눈']];",
         "  var LOOK = root.CareerUI && root.CareerUI.realArt ? root.CareerUI.realArt.lookParts() : [['skin', '피부색'], ['hair', '머리 모양'], ['hairColor', '머리색'], ['beard', '수염'], ['eyes', '눈']];",
     ), (
-        "        doc: doc, live: lv, tuning: T, now: o.now, raf: o.raf,",
-        "        doc: doc, live: lv, tuning: T, now: o.now, raf: o.raf, state: state, event: ev,",
+        "          persist();return true;\n        },",
+        "          persist();return true;\n        }, state: state, event: ev,",
     )],
 }
 
@@ -334,6 +334,9 @@ OPEN = r"""
   var HOST = {
     ready: function () { return typeof startGame === 'function' && typeof rosterFromClub === 'function' && typeof genRoster === 'function' && typeof CLUB_ROWS !== 'undefined'; },
     getG: function () { return G; },
+    carReward: function (g,eligible) {
+      if(!eligible)N9_CAR_REWARD.delete(g);else N9_CAR_REWARD.set(g,eligible);
+    },
     getMode: function () { return MODE; },
     setMode: function (m) { if (typeof m === 'string') MODE = m; try { updateModeTag(); } catch (e) { } },
     tot: function (t) { return tot(t); },
@@ -425,7 +428,7 @@ OPEN = r"""
         L.clubs.forEach(function (c) { clubs.push(Object.assign({}, c, { lg: lg })); });
       } catch (e) { delete abroad[lg]; }
     });
-    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, traits: TRAITS, retireAny: true, abroad: abroad });
+    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, defenseEvents: true, traits: TRAITS, retireAny: true, abroad: abroad });
     var storage = null;
     try { storage = LEGENDS.store(window.localStorage); } catch (e) { storage = null; }
     var root = shell.querySelector('.career-app');
@@ -451,6 +454,17 @@ OPEN = r"""
         var ids=Object.keys(D.parkIds).map(function(k){return D.parkIds[k];}).concat(D.usHome.ids);
         return typeof window.nineCareerPropertyParks==='function' ? window.nineCareerPropertyParks(ids) : [];
       },
+      defenseUniforms: function (st) {
+        var mine=clubs.find(function(c){return c.id===flow.myTeam(st);});
+        if(!mine)return {field:standardKit('','','home','#1d3557'),bat:{...standardKit('','','away','#a22b39'),jersey:'#ac3644',sleeve:'#ac3644'}};
+        var oppId=flow.psOpponent(st), rival=clubs.find(function(c){return c.id===oppId;});
+        var peers=clubs.filter(function(c){return c.id!==mine.id&&c.lg===mine.lg;});
+        if(!rival&&peers.length)rival=peers[Math.max(0,(Number(st.season?.evIdx)||0))%peers.length];
+        return {field:standardKit(mine.name,mine.key||mine.short,'home','#1d3557'),
+          bat:standardKit(rival?.name,rival?.key||rival?.short,'away','#a22b39'),away:rival?.name||''};
+      },
+      defenseVenue: function (st) { return UI.realPlay.homePark(clubs.find(function(c){return c.id===flow.myTeam(st);}),st.player,D.parkIds,D.usHome.ids); },
+      defensePractice: function () { return (/\/versions\//.test(location.pathname)?'../':'./')+(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches?'defense-preview/career/mobile/':'defense-preview/career/'); },
       forms: function () { try { return typeof window.careerFormList === 'function' ? window.careerFormList() : []; } catch (e) { return []; } } });   // 고유 폼 커스터마이징(본게임 data/forms.json)
     window.CareerReal.play = play;
     window.CareerReal.adapter = adapter;
@@ -637,7 +651,8 @@ def build_bundle():
         'usHome': us_pool,
     }
     parts.append('var DATA = ' + json_js(data) + ';')
-    parts.append('var CSS = ' + json_js(shadow_css()) + ';')
+    property_css = '.listing-heading{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}.listing-thumb{height:85px;position:relative;overflow:hidden;border-radius:8px;background:linear-gradient(#8fa8aa 0 66%,#748177 66% 100%)}.listing-thumb:before{content:"";position:absolute;width:52px;height:35px;left:23px;bottom:13px;background:#b7a693;border:1px solid #716a61;box-shadow:10px 5px 0 -3px #6e7770}.listing-thumb:after{content:"";position:absolute;width:62px;height:26px;left:18px;bottom:45px;clip-path:polygon(50% 0,100% 100%,0 100%);background:#5f5955}.listing-tower:before{width:37px;height:58px;left:30px;background:repeating-linear-gradient(90deg,#718389 0 6px,#b2bdb9 7px 11px);box-shadow:none}.listing-tower:after{display:none}.listing-info h3,.listing-info p{margin:0 0 3px}.listing-tag{color:#a3bec6;font-size:11px}.listing-price{font-family:system-ui,sans-serif;color:#ffe39a;font-size:17px}.listing-title{margin-top:14px}.listing-details{margin:8px 0 2px}.listing-toggle{font-size:13px}.listing-card select{color:var(--k-fg);background:var(--k-input);min-height:37px;padding:5px 7px;border:1px solid var(--k-line);border-radius:6px}.listing-card select option{color:#f8fafc;background:#192632}'
+    parts.append('var CSS = ' + json_js(shadow_css()+property_css) + ';')
     parts.append(OPEN.strip('\n'))
     parts.append('})();')
     return '\n'.join(parts) + '\n'
