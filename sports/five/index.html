@@ -17,6 +17,12 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="./app-icon-v1/icon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./app-icon-v1/icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
+<style>
+#modeSelect .sports-return-link{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;max-width:100%;padding:5px 13px;border:1px solid #83a4b0;border-radius:9px;background:#1b313e;color:#f5faff;text-decoration:none;font:700 .875rem/1.2 system-ui,sans-serif;letter-spacing:0;white-space:nowrap;touch-action:manipulation}
+#modeSelect .sports-return-link:hover{background:#294757;color:#fff}
+#modeSelect .sports-return-link:focus-visible{outline:2px solid #f4d17b;outline-offset:2px}
+#modeSelect .sports-entry-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+</style>
 </head>
 <body data-live="0" data-screen="menu" data-career-view="choose">
 <header>
@@ -24,13 +30,13 @@
   <svg width="41" height="40" viewBox="0 0 48 46" aria-hidden="true"><path fill="#54edc2" d="M6 3h39l-4 8H13l-2 5h26l-11 25H8l3-8h9l4-10H0z"/><path fill="#fff" d="M0 33h7l-3 8h-4zm32 0h7l-4 8h-6z"/></svg>
   <h1>SIGNATURE <em>FIVE</em></h1>
  </div>
- <div id="edition">FASTBREAK <span>26 / 27</span><a class="siteHome" href="../">스포츠 홈</a></div>
+ <div id="edition">FASTBREAK <span>26 / 27</span></div>
  <nav id="liveNav"><button id="desk">로비</button><button id="stats">기록</button><button id="pause">정지</button></nav>
 </header>
 <main>
  <section id="modeSelect" aria-labelledby="modeTitle">
   <div class="modeMast">
-   <span>시그니처 스포츠 · 농구</span>
+   <div class="sports-entry-row"><span>시그니처 스포츠 · 농구</span><a class="sports-return-link" href="../">스포츠 메인으로</a></div>
    <h2 id="modeTitle">어떤 경기를 할까요?</h2>
    <p>선수의 시즌 기록이 슛과 패스, 수비에 반영됩니다.</p>
   </div>

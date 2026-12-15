@@ -236,6 +236,9 @@ nav button{min-height:34px;min-width:36px;padding:4px 7px!important;font-size:12
 body.minor #btnTactic,body.minor #btnBunt,body.minor nav button[data-m="ars"]{display:none!important}
 .sn-install{display:flex;align-items:center;justify-content:center;gap:4px 8px;flex-wrap:wrap;margin:0 0 14px;font:600 12px/1.4 'Noto Sans KR',system-ui,sans-serif;text-align:center}
 .sn-install a,.sn-install button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:3px 11px;border:1px solid #759d93;border-radius:9px;background:#113f37;color:#fff9e6;text-decoration:none;font:inherit;font-size:13px;cursor:pointer;touch-action:manipulation}
+.sn-install a.sports-return-link{min-height:44px;background:#1b313e;border-color:#83a4b0;color:#f5faff;font-size:14px}
+.sn-install a.sports-return-link:hover{background:#294757;color:#fff}
+.sn-install a.sports-return-link:focus-visible{outline:2px solid #f4d17b;outline-offset:2px}
 .sn-install button{border-color:currentColor;background:transparent;color:inherit}
 .sn-install input{width:100%;font:16px system-ui;user-select:text;-webkit-user-select:text}
 .sn-install input[hidden]{display:none}
@@ -3425,6 +3428,7 @@ function setMinor(v){MINOR=!!v;document.body.classList.toggle('minor',MINOR)}
 function resetStage(){G=null;try{buildStands()}catch(e){}st.mode='idle';st.camMode='pitch';st.ballAnim=null;bgKey='';updateHUD()}
 function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_mode','bat');if(!MODES.some(m=>m[0]===MODE))MODE='bat';updateModeTag();
   overlay(`<div class="sn-install">
+    <a class="sports-return-link" href="/Bb/sports/">스포츠 메인으로</a>
     <a id="snSafari" href="https://seung000313-oss.github.io/Bb/" target="_blank" rel="noopener noreferrer">Safari로 열기</a>
     <button type="button" id="snCopy">주소 복사</button>
     <span id="snHint" role="status">Safari 공유 → 홈 화면에 추가</span>

@@ -14,12 +14,18 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="./app-icon-v1/icon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./app-icon-v1/icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
+<style>
+#entrance .sports-return-link{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;max-width:100%;padding:5px 13px;border:1px solid #83a4b0;border-radius:9px;background:#1b313e;color:#f5faff;text-decoration:none;font:700 .875rem/1.2 system-ui,sans-serif;letter-spacing:0;white-space:nowrap;touch-action:manipulation}
+#entrance .sports-return-link:hover{background:#294757;color:#fff}
+#entrance .sports-return-link:focus-visible{outline:2px solid #f4d17b;outline-offset:2px}
+#entrance .sports-entry-row{margin-top:7px}
+</style>
 </head>
 <body>
 <div class="entrance" id="entrance">
  <section class="pick" aria-labelledby="brandTitle">
   <div class="clubmark" aria-hidden="true"><svg viewBox="0 0 60 50"><path fill="#e9c46a" d="M1 46L19 5h14L15 46zm19 0L38 5h14L34 46z"/><path fill="#f4ecd8" d="M2 6h12l21 40H23zM41 46l6-13h11l-6 13z"/></svg></div>
-  <div class="wordseal"><h1 id="brandTitle">시그니처 일레븐</h1><small>SIGNATURE ELEVEN <i>26 / 27</i></small></div>
+  <div class="wordseal"><h1 id="brandTitle">시그니처 일레븐</h1><small>SIGNATURE ELEVEN <i>26 / 27</i></small><div class="sports-entry-row"><a class="sports-return-link" href="../">스포츠 메인으로</a></div></div>
   <nav class="modebar" aria-label="모드 선택">
    <button data-mode="friendly">빠른 경기<small>11 대 11 · 24개 팀</small></button>
    <button data-mode="league" class="cream">프리미어리그<small id="leagueBlurb">20개 팀 · 홈과 원정 38라운드</small></button>
@@ -32,7 +38,6 @@
    <select id="tempoTop"><option value="0.75">여유롭게 · 0.75×</option><option selected value="0.86">보통 · 0.86×</option><option value="1">빠르게 · 1×</option></select>
   </div>
   <p class="trustNote">경기 기록은 현재 브라우저에 저장됩니다.</p>
-  <a class="sports-back" href="../">‹ 시그니처 스포츠</a>
  </section>
 </div>
 <section id="journey" class="journey" hidden></section>
