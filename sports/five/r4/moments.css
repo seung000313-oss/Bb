@@ -1,0 +1,14 @@
+#careerMoments{border-color:#8f783f;color:#ffe29a}
+#careerMomentsNote{font-size:13px;color:#aebdd0}
+#momentCard{position:absolute;z-index:6;top:45%;left:50%;transform:translate(-50%,-50%);
+ width:min(318px,calc(100% - 24px));text-align:center;padding:14px 13px;background:#131e2bf5;
+ border:1px solid #7b8594;border-top:3px solid #e9c46a;border-radius:8px;box-shadow:0 10px 40px #06101ca0}
+#momentCard span{letter-spacing:.04em;font-size:13px;color:#e9c46a}
+#momentCard h2{margin:5px 0;font-size:24px}
+#momentCard p{font-size:14px;line-height:1.3;margin:7px 0;color:#dbe6ee}
+#momentCard #momentStory{font-size:13px;color:#aebcd1}
+#momentCard button{margin-top:6px;min-height:44px}
+body[data-vertical="1"] #momentCard{top:calc((100% - var(--controls)) * .46)}
+body[data-replay="1"] #momentCard{display:none}
+body[data-moments="1"] #finalBtns{gap:6px}
+

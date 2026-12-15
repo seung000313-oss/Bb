@@ -1,0 +1,116 @@
+/* Signature Nine's scorebook tone, without taking over the basketball canvas. */
+@font-face{font-family:"Black Han Sans";src:url("../../shared/fonts/BlackHanSans-Regular.woff2") format("woff2");font-display:swap;font-weight:400}
+@font-face{font-family:"Do Hyeon";src:url("../../shared/fonts/DoHyeon-Regular.woff2") format("woff2");font-display:swap;font-weight:400}
+:root{--dark:#0f151c;--bg:#131b24;--paper:#f4ecd8;--rule:#2c3a48;--mint:#e9c46a;--dim:#a4b6c8;--accent:#3b6ea5;--green:#2e7d5b;--red:#b23a32;--display:"Black Han Sans","Malgun Gothic",system-ui,sans-serif;--face:"Do Hyeon","Malgun Gothic",system-ui,sans-serif}
+body{font-size:16px;font-family:var(--face);color:#e7edf3}
+h1,h2,h3{font-family:var(--display);font-weight:400;color:var(--paper)}
+h1{font-style:normal;letter-spacing:-.45px}
+.lockup svg path:first-child{fill:#e9c46a}
+header{background:#1a2531}
+#edition{color:#a5b9cc}#edition .siteHome{font-family:var(--face);font-size:14px}
+button,input,select{border-radius:6px;background:#1a2531;border-color:#34465a}
+input,select{background:#0f151c}
+button{color:#e7eef3;font-weight:400}
+button.primary{font:400 16px/1 var(--display);background:#2e7d5b;color:#fff;letter-spacing:0;border:1px solid #3f966e;box-shadow:0 2px 0 #040707}
+button.primary:hover{background:#398966}
+details,dialog,#factCard,#playbook{border-color:#34465a}
+#guide p,.rulebar span{font-family:var(--face)}
+.rulebar{background:#131b24;border-radius:0}
+#playbook{border-radius:0}
+.rating{color:#e9c46a}
+.eyebrow,.clubBand small,.pmeta,th,.tag{font-family:var(--face);font-weight:400}
+.pRow .pName{font-family:var(--face);font-weight:400}
+.vs{color:#a4b6c8}
+#modeSelect,#practiceSetup{display:none}
+body[data-live="0"][data-screen="menu"] #modeSelect,body[data-live="0"][data-screen="practice"] #practiceSetup{display:block}
+body[data-screen="menu"] #setup,body[data-screen="practice"] #setup{display:none}
+body[data-screen="career"] :is(#matchups,#playbook,#setup>.subline,#setup>.rulebar,#setup>.lead>.settings,#setup>details){display:none}
+#setupNav{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;gap:8px;color:#9fb6c9;font-size:15px}
+#setupNav span{background:#1a2531;border:1px solid #34465a;color:#e9c46a;padding:4px 9px;border-radius:4px}
+.modeBack{font-size:15px;min-height:40px}
+#modeSelect,#practiceSetup{max-width:720px;margin:0 auto;padding:clamp(20px,5dvh,58px) 0 36px}
+.modeMast{margin-bottom:24px}
+.modeMast span{font-size:15px;color:#e9c46a}
+.modeMast h2{font-size:clamp(27px,5.9vw,46px);line-height:1.11;margin:6px 0 7px;letter-spacing:-.4px}
+.modeMast p,.menuBottom,#practiceSetup p{color:#b9c9d9;font-size:16px}
+.modeTiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modeTiles button{display:flex;text-align:left;align-items:flex-start;flex-direction:column;min-height:120px;padding:15px 17px 13px;position:relative;background:#18222d;border-color:#34465a;box-shadow:0 2px 0 #090e13}
+.modeTiles button[data-enter="career"]{background:#1c2a33}
+.modeTiles button[data-enter="nba"]{background:#1b293a}
+.modeTiles button strong{font:400 clamp(16px,4.8vw,23px)/1.22 var(--display);color:#f4ecd8}
+.modeTiles button span{font:400 15px/1.28 var(--face);color:#b3c7d9}
+.modeTiles button i{font:400 14px/1.1 var(--face);font-style:normal;margin-bottom:7px;min-width:28px;text-align:center;color:#f4ecd8;background:#283748;border:1px solid #435976;border-radius:4px;padding:3px 5px}
+.modeTiles button:hover{border-color:var(--mint);background:#233244}
+.menuBottom{margin-top:18px;color:#9fb4c5}
+#practiceSetup h2{margin:17px 0 8px}
+.practiceChoices{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin:17px 0 8px;align-items:end}
+#practiceSetup button.primary{min-height:44px}
+#careerControls{background:transparent;padding:0;margin:0;border:0}
+#careerControls .deck{margin:14px 0}
+#careerControls :is(h3,h4){margin:0 0 7px;font-weight:400}
+#careerControls h4{font-family:var(--display);color:var(--mint);font-size:17px}
+#careerControls :is(#careerEntry,#careerHome){padding:18px 19px;background:#18222d;border:1px solid #34465a;border-radius:8px}
+#careerEntry .primary{margin-top:3px}
+#legacyChooser{display:flex;align-items:center;gap:9px;margin-top:10px;max-width:520px;font-size:15px}
+#legacyChooser select{flex:1;min-width:0}
+body[data-career-view="choose"] #careerHome,body[data-career-view="hub"] #careerEntry{display:none}
+.clubDesk{padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid #34465a;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#careerClub{font-size:14px;color:#a9c2d4}
+#careerTitle{font-size:clamp(21px,5.4vw,31px);margin:.12em 0}
+.careerColumns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.careerColumns article{padding:14px 12px;background:#131b24;border:1px solid #314052;border-radius:7px;min-width:0}
+.careerColumns p{margin:0 0 .38em}
+#careerXP{display:block;width:100%;height:10px;accent-color:#e9c46a;margin:8px 0}
+#careerResults{list-style:none;display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 0;padding:0}
+#careerResults li{padding:2px 6px;border-radius:4px;background:#213143;border:1px solid #314754;font-size:13px}
+#careerNext{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+#negotiations{margin-top:12px}
+#negotiations select{width:auto;max-width:70%}
+#traitsStatus,#fixtureList{font-size:14px;line-height:1.35;color:#a6bdcf}
+#careerHome label{font-size:14px;display:block}
+#careerHome select{margin-top:4px}
+#careerBrief,#seasonPanel{font-family:var(--face);color:#d3e0ed}
+#nextFixture{font-family:var(--face);color:#e9c46a}
+.srOnly{position:absolute!important;width:1px!important;height:1px!important;clip-path:inset(50%);padding:0;margin:0;overflow:hidden;white-space:nowrap}
+.bar{background:#131b24;border-top:1px solid #263747;border-bottom:1px solid #070d14;border-radius:0;color:#cbd9e6}
+.bar button,#liveNav button{background:#233142;border:1px solid #34465a;font-family:var(--face);font-weight:400;box-shadow:none}
+#broadcastScore{display:grid;min-width:126px;height:calc(100% - 6px);max-height:49px;padding:1px 0;margin-right:4px;background:#0f151c;border:1px solid #2c3a48;line-height:1}
+#broadcastScore div{min-height:13px;display:grid;grid-template-columns:9px minmax(31px,1fr) 35px;align-items:center;gap:4px;padding:0 3px 0 6px;border-bottom:1px solid #233142}
+#broadcastScore div:last-child{border-bottom:0}
+#broadcastScore b{padding:.14em 4px;background:#18232d;color:#e9c46a;text-align:center;font-weight:400}
+#broadcastScore i{width:5px;height:5px;border-radius:50%;background:#30465c}
+#broadcastScore[data-pos="0"] div:first-child i,#broadcastScore[data-pos="1"] div:last-child i{background:#4caf7a}
+#clock,#shot{font-family:var(--face);font-weight:400;font-variant-numeric:tabular-nums}
+#clock{letter-spacing:.015em}
+#shot{color:#e9c46a;background:#17232d;border:1px solid #314154}
+#shot[data-urgent="1"]{color:#fff;background:#b23a32;border-color:#bc5147}
+#actions button{font-family:var(--display);font-weight:400;text-shadow:0 1px 2px #050709;border-color:#a3b6cb;background:#1a2838d7;color:#fff}
+#actions #shoot{background:#a83a32eb;color:#fff3e7;border-color:#e7bbaf}
+#actions #pass{background:#274e75e9;border-color:#a0bdd7}
+#actions #drive{background:#24604ae6;border-color:#a1d4b8}
+#actions button:active,#actions button.down{background:#e9c46a;color:#16212c;text-shadow:none;border-color:#fff2d0}
+#stick{border-color:#abc0d7a0;background:radial-gradient(#30475e9e,#152232b0)}
+#thumb{background:#cfe0ee88}
+#meter{background:#162331;border-color:#a4b6c8}
+#window{background:#4caf7a}
+#commentary{color:#9fb6c9}
+@media(max-height:630px) and (orientation:landscape),(pointer:coarse) and (orientation:landscape){
+  #broadcastScore{min-width:69px;max-width:94px;margin-right:0}
+  #broadcastScore div{padding-left:4px;grid-template-columns:6px minmax(22px,1fr) 22px;gap:2px;font-size:12px}
+  #clock{font-size:13px}
+  #modeSelect,#practiceSetup{padding-top:14px}
+}
+@media(max-width:599px){
+ .modeTiles{gap:8px}
+ .modeTiles button{padding:9px 10px;min-height:108px}
+ .modeTiles span{font-size:14px}
+ .careerColumns{grid-template-columns:1fr}
+ .practiceChoices{grid-template-columns:1fr 1fr}.practiceChoices .primary{grid-column:span 2}
+ #broadcastScore{min-width:65px}#broadcastScore div{grid-template-columns:6px minmax(23px,1fr) 23px;gap:2px;font-size:12px;padding-left:4px}
+}
+
+.appearanceSample{display:grid;grid-template-columns:74px 1fr;gap:10px;align-items:center;margin:.6em 0;padding:6px 7px;background:#131b24;border:1px solid #2c3a48}
+.appearanceSample canvas{width:74px;height:74px;display:block}
+.appearanceSample strong{color:#e9c46a}
+.appearanceSample p{font-size:14px;margin:.1em 0!important;line-height:1.26}
+.appearanceSample a{font-size:14px}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f151c">
+<title>Signature Eleven · 매치 센터</title>
+<link rel="stylesheet" href="./match.css?v=r16-df775d010d">
+<link rel="stylesheet" href="./journey.css?v=r16-67e89f8883">
+</head>
+<body>
+<div class="entrance" id="entrance">
+ <section class="pick" aria-labelledby="brandTitle">
+  <div class="clubmark" aria-hidden="true"><svg viewBox="0 0 60 50"><path fill="#e9c46a" d="M1 46L19 5h14L15 46zm19 0L38 5h14L34 46z"/><path fill="#f4ecd8" d="M2 6h12l21 40H23zM41 46l6-13h11l-6 13z"/></svg></div>
+  <div class="wordseal"><h1 id="brandTitle">시그니처 일레븐</h1><small>SIGNATURE ELEVEN <i>26 / 27</i></small></div>
+  <nav class="modebar" aria-label="모드 선택">
+   <button data-mode="friendly">빠른 경기<small>11 대 11 · 24개 팀</small></button>
+   <button data-mode="league" class="cream">프리미어리그<small id="leagueBlurb">20개 팀 · 홈과 원정 38라운드</small></button>
+   <button data-mode="career">선수 키우기<small id="careerBlurb">선수 한 명으로 뛰고 성장시키세요</small></button>
+   <button data-mode="street" class="gray">풋살<small>5 대 5 · 벽 패스</small></button>
+   <button data-mode="challenge" class="gray">훈련<small>다섯 번의 기회</small></button>
+  </nav>
+  <div class="prefBar">
+   <label for="tempoTop">경기 속도</label>
+   <select id="tempoTop"><option value="0.75">여유롭게 · 0.75×</option><option selected value="0.86">보통 · 0.86×</option><option value="1">빠르게 · 1×</option></select>
+  </div>
+  <p class="trustNote">경기 기록은 현재 브라우저에 저장됩니다.</p>
+  <a class="sports-back" href="../">‹ 시그니처 스포츠</a>
+ </section>
+</div>
+<section id="journey" class="journey" hidden></section>
+<div class="shell" id="workspace" hidden>
+ <header>
+  <div class="brand"><button type="button" id="toMenu" title="모드 선택으로 돌아가기" aria-label="처음으로">‹ 처음</button><svg viewBox="0 0 60 50" aria-hidden="true"><path fill="#e9c46a" d="M1 46L19 5h14L15 46zm19 0L38 5h14L34 46z"/><path fill="#fff" d="M2 6h12l21 40H23zM41 46l6-13h11l-6 13z"/></svg><h1>시그니처 <em>일레븐</em></h1></div>
+  <div class="edition"><button id="language" aria-label="선수명 한국어와 원어 전환" aria-pressed="true">선수명 한글</button><span class="dateSeal">26/27</span></div>
+ </header>
+ <main>
+  <aside class="desk">
+    <div class="eyebrow">01 &nbsp; MATCH SETUP</div>
+    <h2>매치 설정</h2>
+    <div class="pair">
+      <label><span>모드</span><select id="mode" aria-label="경기 모드"><option value="friendly">친선 11대11</option><option value="street">풋살 5대5</option><option value="league">프리미어리그 시즌</option><option value="career">실명 선수 육성</option><option value="challenge">훈련 · 다섯 번의 기회</option></select></label>
+      <button type="button" id="career">선수 만들기</button>
+      <select id="careerRole" aria-label="선수 포지션" hidden><option value="9">ST</option><option value="8">LW</option><option value="10">RW</option><option value="6">CM</option><option value="7">CM 2</option><option value="5">DM</option><option value="2">CB</option><option value="3">CB 2</option><option value="1">LB</option><option value="4">RB</option><option value="0">GK</option></select>
+    </div>
+    <small id="modeHint"></small><label id="resumeRow" hidden><span>이전 커리어 계속</span><select id="resumeCareer"></select></label>
+    <div class="club"><i id="homeKit"></i><label><span>내 팀</span><select id="home" aria-label="내 팀"></select></label><strong id="homeOvr"></strong></div>
+    <div class="club"><i id="awayKit"></i><label><span>상대 팀</span><select id="away" aria-label="상대 팀"></select></label><strong id="awayOvr"></strong></div>
+    <label><span>전술</span><select id="plan"><option value="balanced">균형</option><option value="control">짧은 패스</option><option value="counter">빠른 역습</option><option value="pressure">전방 압박</option></select></label>
+    <small id="planHint"></small>
+    <div class="preferences"><label><span>포메이션</span><select id="shape">
+    <option value="433">4-3-3</option><option value="4231">4-2-3-1</option><option value="4141">4-1-4-1</option><option value="343">3-4-3</option>
+    </select></label><label><span>상대 강도</span><select id="level"><option value="easy">입문</option><option selected value="normal">일반</option><option value="hard">도전</option></select></label></div>
+    <label class="tempoRow"><span>경기 속도</span><select id="tempo"><option value="0.75">여유롭게 · 0.75×</option><option selected value="0.86">보통 · 0.86×</option><option value="1">빠르게 · 1×</option></select></label><button class="start" id="start">킥오프 <span>→</span></button><button id="manage" hidden>교체 · 명단</button><button id="reset" hidden>중단하고 새 경기 설정</button>
+  </aside>
+  <section class="panel">
+   <div class="score"><div class="team"><span id="h"></span><b id="hscore">0</b></div><div class="time"><strong id="clock">00:00</strong><small id="period">1H</small></div><div class="team"><b id="ascore">0</b><span id="a"></span></div></div>
+   <div class="court">
+    <canvas id="pitch" width="1000" height="590" tabindex="0" aria-label="실시간 11대11 축구 경기"></canvas>
+    <div class="banner" id="banner" hidden><b></b><small id="goalSub"></small></div>
+    <div id="restartNote" hidden><b id="restartTitle"></b><small id="restartCue"></small></div>
+    <div id="chanceHint" hidden></div><div id="replayTag" hidden>● REPLAY</div>
+   </div>
+   <div class="toolbar">
+    <div class="tools camTools"><button id="view" type="button">중계</button><button id="sound" type="button" aria-label="효과음 끄기 또는 켜기" aria-pressed="false">소리 꺼짐</button></div>
+    <div class="tools navTools">
+     <button id="fullscreen" type="button" aria-label="전체 화면" title="전체 화면" aria-pressed="false" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4m6 0h4v4M3 13v4h4m6 0h4v-4"/></svg></button>
+     <button id="pause" type="button" hidden>정지</button><button id="exitReplay" type="button" hidden>리플레이 닫기</button>
+    </div>
+   </div>
+   <div class="hud">
+    <div class="player"><span id="roleTag"></span><strong id="playerName"></strong><div class="condition"><i id="stamina"></i></div></div>
+    <div class="ticker"><small id="tickLabel">MATCHDAY</small><strong id="log" role="status">오른쪽 골문으로 공격합니다.</strong></div>
+    <div class="link"><small id="linknote"></small><div class="meter" id="linkbar"><i></i><i></i><i></i></div></div>
+   </div>
+   <div class="charge" hidden id="keyboardCharge" aria-label="슛 세기"><div class="chargeText">슛 세기 <b id="keyPower">0%</b></div><div class="chargeRail"><i id="charge"></i><em aria-hidden="true"></em></div></div>
+   <div class="controls" aria-label="터치 조작" id="touchControls">
+    <div class="moveDock">
+     <div class="stick" id="stick" role="img" aria-label="이동 스틱. 바깥까지 밀면 질주"><i></i></div>
+     <small class="fieldDirection">↑ 상대 골문</small><small id="stickNote">바깥까지 밀면 질주</small>
+    </div>
+    <div class="actionDock" id="actionDock">
+     <div class="sideSeal"><i aria-hidden="true"></i><span id="touchPhase">공격</span></div>
+     <div class="act">
+      <div class="touchSlot">
+       <button type="button" data-act="pass" aria-describedby="passCue"><strong>패스</strong><small id="passCue">누르고 떼기</small></button>
+       <div class="touchGauge" id="passMeter" data-power="pass" role="meter" aria-label="패스 세기" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="chargeText">패스 세기 <b>0%</b></div><div class="chargeRail"><i></i></div>
+       </div>
+      </div>
+      <div class="touchSlot">
+       <button type="button" data-act="shot" aria-describedby="shotCue"><strong>슛</strong><small id="shotCue">누르고 떼기</small></button>
+       <div class="touchGauge" id="shotMeter" data-power="shot" role="meter" aria-label="슛 세기" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="chargeText">슛 세기 <b>0%</b></div><div class="chargeRail"><i></i><em aria-hidden="true"></em></div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+   <section id="turnPhone" class="turnPhone" role="region" aria-labelledby="turnTitle" hidden>
+    <div class="turnCard">
+     <svg viewBox="0 0 86 64" aria-hidden="true"><rect x="12" y="4" width="25" height="42" rx="5"/><path d="M22 40h5m19-31a22 22 0 0 1 20 15m-7-4 7 5 4-7"/><rect x="35" y="34" width="43" height="25" rx="5"/><path d="M71 44v5"/></svg>
+     <small>TOUCH MATCH</small>
+     <h2 id="turnTitle">어떤 화면으로 뛸까요?</h2>
+     <p>가로로 돌리면 중계 시점으로,<br>세로로 하면 위쪽 골문을 향해 뜁니다.</p>
+     <button id="portraitPlay" type="button">세로로 플레이</button>
+     <button id="portraitBack" type="button">경기 설정으로</button>
+    </div>
+   </section>
+   <div class="quick"><b>공격 방향 →</b> 방향키 이동 · S 패스 · W 스루 · A 크로스 · D 슛 · E 질주 · Esc 일시정지</div>
+  </section>
+ </main>
+ <section id="fulltime" class="wide" hidden>
+  <div class="sectionHead"><div><div class="eyebrow">POST MATCH</div><h2 id="resultTitle">경기 결과</h2></div><button id="replay" hidden>주요 장면 ▶</button></div>
+  <div class="j-finish" id="storyResult" hidden><div id="storyText"></div><button id="storyNext">선수 일정으로 →</button></div>
+  <p id="careerMomentResult" hidden></p><p id="challengeResult" hidden></p><div id="momentPanel" hidden><div id="moments" aria-label="슈팅 다시 보기"></div><p id="gameXg"></p></div><div class="analysis"><div><div id="stats"></div><p id="mvp"></p></div><div><canvas id="shotMap" width="600" height="280"></canvas><div id="scorers"></div></div></div>
+ </section>
+ <section id="careerPanel" class="wide" hidden><div class="eyebrow">PLAYER CAREER</div><p id="careerline"></p><p id="mission"></p><div id="traits" class="trait-buttons"></div><small id="careerFoot">경기에서 기술 조건을 달성해 특성을 열고 최대 2개까지 장착하세요.</small></section>
+ <section class="wide" id="lineup">
+   <div class="sectionHead"><div><div class="eyebrow">02 &nbsp; TEAM SHEET</div><h2 id="sheetTitle">선발 명단</h2></div><div class="tabs"><button id="boardBtn" aria-pressed="true">배치도</button><button id="squadHome" aria-pressed="true">내 팀</button><button id="squadAway" aria-pressed="false">상대</button></div></div>
+   <p id="scout"></p><div class="lineGrid"><div id="lines" class="board"></div>
+    <section class="card"><div class="eyebrow" id="recordTag"></div><div class="cardTitle"><strong id="cardOvr"></strong><h3 id="cardName"></h3></div><p id="record"></p>
+     <p id="evidence" hidden></p><div id="ratings"></div><label id="swapLabel"><span id="slotLabel">이 자리에 기용할 선수</span><select id="swap"></select></label><small id="playerNote"></small><button id="returnMatch" class="start" hidden>경기 재개 →</button></section></div>
+   <details><summary>시즌 기록과 산정 방식</summary><p id="sourceNote"></p>
+    <p>프리미어리그는 <a href="https://fantasy.premierleague.com/api/bootstrap-static/" target="_blank" rel="noopener">공식 FPL</a> 기준입니다. 도움은 판타지 판정이며, 공격 기여·기회 창출·회수 등으로 주력과 패스 능력을 추정합니다. <a href="https://www.premierleague.com/en/news/4737123/who-are-the-fastest-premier-league-players-of-202627-season-so-far" target="_blank" rel="noopener noreferrer">프리미어리그의 12월 8일 공개 기록</a>과 유럽 대회에서 확인한 최고 속도가 있으면 추가로 반영합니다. 다른 4개 팀은 <a href="https://www.uefa.com/uefachampionsleague/statistics/players/" target="_blank" rel="noopener">UEFA 챔피언스리그</a> 출전 시간, 포지션별 득점·시도·태클·회수·선방, 패스 성공률과 최고 속도 등을 사용합니다.</p>
+    <p>시즌 도중의 기록으로, 출전 시간이 짧으면 포지션 기준치에 가깝게 보정합니다. 주포지션·겸임과 출전 시간을 고려한 배치이며 실제 명단과 다를 수 있습니다. 능력치는 게임 내 추정치이며 실측 신체 능력이나 공식 평점이 아닙니다. 기본 선발은 해당 포지션의 기록 보유 선수 중 게임 평점과 출전 시간으로 편성했습니다.</p>
+    <div id="attribution"></div>
+   </details>
+ </section>
+ <section id="leaguePanel" class="wide" hidden><div class="eyebrow">LEAGUE · 38 ROUNDS</div><h2>리그 순위</h2><p id="leagueHistory"></p><button id="newSeason" hidden>기록을 남기고 새 시즌 시작</button>
+ <table aria-label="게임 내 모의 순위"><thead><tr><th>순위</th><th>구단</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득실</th><th>승점</th></tr></thead><tbody id="standings"></tbody></table>
+ <small>나머지 경기는 두 팀의 선발 전력과 홈 이점을 반영한 가상 결과입니다.</small></section>
+ <section class="wide" id="help"><div class="eyebrow">03 &nbsp; PLAYBOOK</div><h2>조작 가이드</h2>
+ <div class="instructions"><article><h3>PC · 공격</h3>
+ <p>방향키 이동 · E 질주 · C 볼 보호<br>S 패스 · W 스루 · A 크로스<br>D 길게 눌렀다 떼기 · Z+D 감아차기 · Q+D 칩<br>Q+S 원투 · Q+W 로빙 · Z+S 강한 패스</p></article>
+ <article><h3>PC · 수비</h3>
+ <p>S 선수 전환 · D 태클 · F 강한 태클<br>A 슬라이딩 · W 골키퍼 전진 · Q 협력 수비<br>1~4 전술 변경 · Esc 일시정지</p></article>
+ <article><h3>모바일 · 가로와 세로</h3><p>왼쪽 스틱으로 이동합니다. 바깥까지 밀면 질주합니다.<br>공격은 패스·슛을 누르고, 원하는 세기에서 뗍니다. 수비는 선수 전환과 질주·압박으로 바뀝니다.</p></article>
+ <article><h3>세 번째 길</h3><p>청록 화살표는 침투 시작 신호입니다. 스루로 연결하세요. 7초 안에 서로 다른 동료 3명에게 연결하면 U 또는 슛 버튼을 아래로 밀어 뒷공간을 노립니다. 11인제의 붉은 점선은 패스 순간 상대 오프사이드 기준선입니다.</p></article></div>
+ <details><summary>득점 패턴 · 전술과 교체</summary>
+ <p>다섯 번의 기회에서는 서로 다른 문전 상황을 한 번씩 시도합니다. 기회당 10초, 득점이나 볼 아웃, 상대의 공 소유로 종료합니다. 팀과 상대, 난이도가 같은 도전끼리 최고 기록을 비교하세요.</p><p>공간이 열리면 W로 동료의 앞쪽을 겨냥하세요. Q+S 패스를 하면 공을 보낸 동료가 침투해 돌아오는 패스를 받습니다. 측면에서 방향 입력 없이 A를 누르면 문전의 공격수를 찾습니다. 공중볼이 도착하기 직전 0.34초 이내에 D를 떼면 헤더나 원터치 슛에 도전합니다.</p>
+ <p>선수 키우기에서는 동료가 공을 가졌을 때 S로 내 발밑, W로 빈 공간, A로 공중볼을 요청합니다. 골문에서 28m 안에 있는 동료에게 D로 슛을 요청할 수도 있습니다. 방향을 놓으면 자동으로 자리를 찾습니다.</p>
+ <p>모바일 공격: 패스 버튼에서 ← 스루, → 강한 패스, ↑ 크로스, ↓ 원투. 슛 버튼에서 ↑ 칩, 좌우 감아차기, 연결 3칸이 차면 ↓ 침투를 지시합니다.</p>
+ <p>모바일 수비: 전환을 짧게 눌러 선수 변경(선수 키우기는 동료 압박)을 합니다. 전환에서 ↑ 골키퍼 전진, 좌우 협력 수비. 질주·압박을 짧게 누르면 태클, 길게 누르면 압박합니다. 길게 누르기 전에 밀면 슬라이딩합니다. 뒤에서 무리하게 태클하면 프리킥을 내줄 수 있습니다.</p>
+ <p>득점 후 잠깐 결과를 보여줍니다. 킥오프·골킥에서는 상대가 한 걸음 물러서며, 재개 전에 받은 팀은 바로 패스할 수 있습니다.</p>
+ <p>짧게 누른 패스는 부드럽게 가고, 길게 누르면 빠르지만 받기 까다롭습니다. 11인제에서 슛 버튼이나 D를 짧게 누르면 낮은 슛, 게이지의 밝은 구간(49~72%)에서 떼면 정밀 슛입니다. 칩 슛과 헤더는 제외됩니다.</p><p>11인제는 일시정지 후 포메이션을 바꾸거나 교체를 예약할 수 있습니다. 교체는 다음 정지 때 이뤄지며 최대 5명입니다. 커리어에서 내가 조작하는 선수는 교체할 수 없습니다. 누적 피로는 회복할 수 있는 체력의 한도를 낮춥니다.</p>
+ </details>
+ </section>
+ <footer>SIGNATURE ELEVEN &nbsp; / &nbsp; 26–27 &nbsp; · &nbsp; 경기 기록은 사용 중인 브라우저에 저장됩니다.</footer>
+</div>
+<script src="./lineups-remake.js"></script><script src="./hangul.js"></script><script src="./season.js"></script><script src="./looks.js"></script><script src="./ratings.js"></script>
+<script src="./shared/review-field-3d.js"></script><script src="./shared/review-view.js"></script>
+<script src="competition.js"></script><script src="input.js?v=r16-fb7888f9e9"></script><script src="core.js?v=r16-0e8907fd7e"></script><script src="pitch.js?v=r16-de765ed592"></script><script src="./life.js?v=r16-f56d8b0829"></script><script src="./journey.js?v=r16-e589c2b870"></script><script src="view.js?v=r16-26fe3c17c1"></script>
+</body></html>
