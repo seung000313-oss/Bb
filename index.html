@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v10.3</title>
+<title>시그니처 나인 v10.3.1</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -471,7 +471,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v10.3</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v10.3.1</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -1827,6 +1827,7 @@ function pitchPose(arm,u,phase){// phase: 'idle'|'wind'|'follow'
 const READY={ftT:[-.14,0],ftG:[.14,0],knT:[-.13,.22],knG:[.13,.22],hip:[0,.42],neck:[0,.7],head:[0,.81],shT:[-.1,.69],shG:[.1,.69],elT:[-.14,.55],elG:[.14,.55],haT:[-.07,.48],haG:[.07,.48]};
 
 function drawRig(x,y,h,J,u,o){o=o||{};const f=o.facing||1,LK=o.look,SK=LK?LK.skin:'#f0c79c',SKD=LK?LK.skinD:'#e2b48a';
+  const aim=o.defenseFacing, away=aim&&aim.depth>.48;
   const P=q=>[x+q[0]*h*f,y-q[1]*h];
   const seg=(a,b,col,wd)=>{const A=P(a),B=P(b);ctx.strokeStyle=col;ctx.lineWidth=Math.max(1,wd*h);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke()};
   const limbLeg=(kn,ft)=>{seg(J.hip,kn,u.pants,.105);const mid=[lerp(kn[0],ft[0],.45),lerp(kn[1],ft[1],.45)];seg(kn,mid,u.pants,.088);seg(mid,ft,u.sock,.072);
@@ -1850,7 +1851,7 @@ function drawRig(x,y,h,J,u,o){o=o||{};const f=o.facing||1,LK=o.look,SK=LK?LK.ski
   const M=P(m);ctx.arc(M[0],M[1],tw*h,Math.atan2(T[3][1]-M[1],T[3][0]-M[0]),Math.atan2(T[0][1]-M[1],T[0][0]-M[0]),f<0);ctx.closePath();ctx.fill();
   if(u.pin){ctx.save();ctx.clip();ctx.strokeStyle=u.pin;ctx.globalAlpha=.5;ctx.lineWidth=Math.max(.6,h*.005);for(let i=-3;i<=3;i++){const a=P([hp[0]+nx*i*.025,hp[1]+ny*i*.025]),b=P([m[0]+nx*i*.03,m[1]+ny*i*.03+.05]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}ctx.restore()}
   ctx.strokeStyle=u.trim;ctx.lineWidth=Math.max(1,h*.01);ctx.stroke();
-  seg([m[0],m[1]-.02],hp,u.trim,.01);
+  if(!away)seg([m[0],m[1]-.02],hp,u.trim,.01);
   seg([hp[0]+nx*ww,hp[1]+ny*ww+.01],[hp[0]-nx*ww,hp[1]-ny*ww+.01],'#1d1d1d',.028);
   limbLeg(kf,ff);
   // 팔
@@ -1859,8 +1860,11 @@ function drawRig(x,y,h,J,u,o){o=o||{};const f=o.facing||1,LK=o.look,SK=LK?LK.ski
   {const nk=J.neck||[m[0],m[1]+.03],hb=[J.head[0]+(nk[0]-J.head[0])*.35,J.head[1]+(nk[1]-J.head[1])*.35];seg([m[0]-dx*tw*.55,m[1]-dy*tw*.55],nk,SKD,.05);seg(nk,hb,SK,.046)}   // v6.7: 목(머리–몸통 연결)
   const Hd=P(J.head);
   if(LK&&!o.mask){ctx.fillStyle=LK.hair;ctx.beginPath();if(LK.len==='short')ctx.ellipse(Hd[0]-f*h*.04,Hd[1]+h*.008,h*.04,h*.042,0,0,7);else{const lg=LK.len==='long';ctx.ellipse(Hd[0]-f*h*.05,Hd[1]+h*(lg?.07:.035),h*(lg?.05:.046),h*(lg?.1:.06),0,0,7)}ctx.fill()}   // 모자 밖으로 보이는 머리
-  ctx.fillStyle=SK;ctx.beginPath();ctx.arc(Hd[0],Hd[1],h*.072,0,7);ctx.fill();
-  if(LK&&!o.mask&&LK.beard&&LK.beard!=='none'){ctx.fillStyle=LK.beard==='stubble'?LK.beardC:LK.hair;ctx.beginPath();   // 수염
+  ctx.fillStyle=away?(LK?.hair||'#292723'):SK;ctx.beginPath();ctx.arc(Hd[0],Hd[1],h*.072,0,7);ctx.fill();
+  if(aim&&!away&&Math.abs(aim.side)>.2){
+    ctx.fillStyle=SK;ctx.beginPath();ctx.ellipse(Hd[0]+aim.side*h*.074,Hd[1]+h*.016,h*.021,h*.019,0,0,7);ctx.fill();
+  }
+  if(LK&&!away&&!o.mask&&LK.beard&&LK.beard!=='none'){ctx.fillStyle=LK.beard==='stubble'?LK.beardC:LK.hair;ctx.beginPath();   // 수염
     if(LK.beard==='mustache')ctx.ellipse(Hd[0]+f*h*.03,Hd[1]+h*.026,h*.026,h*.008,0,0,7);
     else{const a=LK.beard==='full'?.1:LK.beard==='short'?.2:.24,cx0=Hd[0]+f*h*.012;ctx.arc(cx0,Hd[1],h*.074,Math.PI*a,Math.PI*(1-a));ctx.arc(cx0+f*h*.008,Hd[1]-h*(LK.beard==='full'?.004:.012),h*.058,Math.PI*(1-a),Math.PI*a,true);ctx.closePath()}
     ctx.fill()}
@@ -1871,7 +1875,8 @@ function drawRig(x,y,h,J,u,o){o=o||{};const f=o.facing||1,LK=o.look,SK=LK?LK.ski
     if(o.glow){ctx.strokeStyle='#ffd23f';ctx.lineWidth=2;ctx.beginPath();ctx.arc(Hd[0],Hd[1],h*.1,0,7);ctx.stroke()}return}
   ctx.fillStyle=u.cap;ctx.beginPath();ctx.arc(Hd[0],Hd[1]-h*.005,h*.078,Math.PI,0);ctx.fill();
   if(o.helmet){ctx.beginPath();ctx.ellipse(Hd[0]-f*h*.03,Hd[1]+h*.01,h*.05,h*.045,0,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.4)';ctx.beginPath();ctx.arc(Hd[0]-f*h*.02,Hd[1]-h*.04,h*.022,0,7);ctx.fill();ctx.fillStyle=u.cap}
-  ctx.fillRect(Math.min(Hd[0],Hd[0]+f*h*.11),Hd[1]-h*.012,h*.11,h*.022);
+  const brim=aim?aim.side*h*.11:f*h*.11;
+  ctx.fillRect(Math.min(Hd[0],Hd[0]+brim),Hd[1]-h*.012,Math.abs(brim),h*.022);
   // 배트
   if(J.bat!=null&&o.bat){const H=P(J.ha),dx=Math.cos(J.bat)*f,dy=-Math.sin(J.bat),L=h*.5;
     ctx.strokeStyle='#3b2412';ctx.lineWidth=h*.03;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(H[0]-dx*h*.05,H[1]-dy*h*.05);ctx.lineTo(H[0]+dx*L,H[1]+dy*L);ctx.stroke();
@@ -1892,7 +1897,7 @@ window.n9DrawDefenseRig=function(canvasCtx,x,y,height,opts){
         kind==='pitcher'?pitchPose('over',progress,progress?'follow':'idle'):
         kind==='run'?runJ(step):kind==='cover'?MO.REACHLOW:READY;
   const avatar=own&&look?lookOf({name:look.name,team:look.team}):null;
-  drawRig(x,y,height,J,uni,{facing:opts.facing||1,look:avatar,bat:kind==='batter',helmet:kind==='batter'||kind==='runner'});
+  drawRig(x,y,height,J,uni,{facing:opts.facing||1,defenseFacing:opts.defenseFacing,look:avatar,bat:kind==='batter',helmet:kind==='batter'||kind==='runner'});
   return true;
  }finally{ctx=saved;canvasCtx.restore()}
 };

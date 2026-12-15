@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>시그니처 나인 | 수비 훈련장 · 모바일</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>시그니처 나인 v10.3.1 | 수비 훈련장</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&amp;family=Do+Hyeon&amp;display=swap"><style>
 :root{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -488,7 +488,7 @@ html[data-theme=night]{--n9throw:#78355b}
 }
 </style>
 <div id="app">
-  <header class="top"><div class="logo">시그니처<span>나인</span><small class="ver">v10.2</small></div>
+  <header class="top"><div class="logo">시그니처<span>나인</span><small class="ver">v10.3.1</small></div>
     <nav id="modes" aria-label="수비 포지션"><button data-mode="of">외야</button><button data-mode="if">내야</button><button data-mode="c">포수</button></nav>
     <nav id="eventnav" hidden><button id="event-back">← 돌아가기</button></nav>
   </header>
@@ -832,7 +832,22 @@ function background(){
  if(mode!=='c')poly([P(-.24,.24,.03),P(.24,.24,.03),P(.24,-.03,.03),P(0,-.27,.03),P(-.24,-.03,.03)],'#fff5d2','#3b3028');
  for(const base of [ONE,TWO,THREE])poly([P(base.x-.32,base.z-.32,.04),P(base.x+.32,base.z-.32,.04),P(base.x+.32,base.z+.32,.04),P(base.x-.32,base.z+.32,.04)],neon?'#171320':'#fff',neon?'#bd93fe':null);
 }
-function athlete(p,color,who,animate=false,bat=false,crouch=false,lookType='field'){const spot=project(p);if(!spot)return;
+// Contact and throw rules are unchanged. These bearings are for the visible pose only.
+function defenseFacing(from,to){
+ if(!to)return null;
+ const dx=to.x-from.x,dz=to.z-from.z;
+ // Use the same virtual eye as project(), including the perspective depth offset.
+ const vx=from.x-cam.x+cam.fx*3.6,vz=from.z-cam.z+cam.fz*3.6;
+ const n=Math.hypot(dx,dz)*Math.hypot(vx,vz);
+ return n>.0001?{side:(dx*vz-dz*vx)/n,depth:(dx*vx+dz*vz)/n}:null;
+}
+function defenseTarget(){
+ const choice=S.targetManual?S.targetBase:plannedThrow();
+ return mode==='of'?(choice==='b'?CUT:THREE):(choice==='b'?ONE:TWO);
+}
+function athlete(p,color,who,animate=false,bat=false,crouch=false,lookType='field',faceTo=null){const spot=project(p);if(!spot)return;
+ const aim=defenseFacing(p,faceTo);
+ const facing=aim?(Math.abs(aim.side)>.16?Math.sign(aim.side):aim.depth>0?-1:1):cam.sk===1?-1:1;
  if(careerLink){
   let painter=null;try{painter=window.parent.n9DrawDefenseRig}catch(e){}
   if(painter){
@@ -840,7 +855,7 @@ function athlete(p,color,who,animate=false,bat=false,crouch=false,lookType='fiel
    const kind=batter?(bat?'batter':animate?'run':'ready'):pitcher?'pitcher':usingThrow?'thrower':animate?'run':'ready';
    const height=clamp(spot.s*1.75,4,mode==='c'?145:114),progress=kind==='batter'&&mode!=='c'&&S.phase==='ball'?clamp(S.t/.26,0,1):pitcher&&S.phase==='ball'?clamp(S.t/Math.max(.3,S.length),0,1):usingThrow?clamp(S.pt/.55,0,1):0;
    const kit=careerLook.uniforms?.[batter?'bat':'field']||{cap:color,sock:color,trim:color,cuff:color,sleeve:color};
-   painter(g,spot.x,spot.y,height,{kind,progress,step:elapsed*6.8,kit,own,facing:batter?1:cam.sk===1?-1:1});
+   painter(g,spot.x,spot.y,height,{kind,progress,step:elapsed*6.8,kit,own,facing:batter?1:facing,defenseFacing:aim});
    if(who&&height>12){g.font='bold '+clamp(height*.13,9,12)+'px system-ui';g.textAlign='center';g.fillStyle='#fff1c8';g.fillText(who,spot.x,spot.y-height*.99);g.textAlign='left'}
    return;
   }
@@ -850,7 +865,8 @@ const s=clamp(spot.s,1,mode==='c'?78:64),x=spot.x,y=spot.y;let gait=animate?Math
  seg(-.22-gait,.065,-.29-gait,.02,.13,'#212b36');seg(.21+gait,.065,.27+gait,.02,.13,'#212b36');
  seg(-.26,1.25,-.44,1.0+gait,.17,color);seg(.25,1.24,.43,.99-gait,.16,color);
  g.fillStyle=color;g.beginPath();g.moveTo(x-.30*s,y-1.35*s*(crouch?.50:1));g.lineTo(x+.29*s,y-1.36*s*(crouch?.50:1));g.lineTo(x+.18*s,y-.73*s*(crouch?.50:1));g.lineTo(x-.19*s,y-.73*s*(crouch?.50:1));g.fill();
- seg(-.14,.74,.13,.74,.07,'#172330');oval({x,y:y-1.48*s*(crouch?.55:1)},s*.17,s*.2,'#ca9d78');oval({x:x+.02*s,y:y-1.60*s*(crouch?.55:1)},s*.21,s*.10,color);
+ seg(-.14,.74,.13,.74,.07,'#172330');oval({x,y:y-1.48*s*(crouch?.55:1)},s*.17,s*.2,aim?.depth>.48?'#292723':'#ca9d78');oval({x:x+.02*s,y:y-1.60*s*(crouch?.55:1)},s*.21,s*.10,color);
+ if(aim){g.fillStyle=color;const dx=aim.side*s*.24;g.fillRect(x+Math.min(dx,0),y-1.56*s,Math.abs(dx),Math.max(1,s*.055));}
  if(bat){const swing=mode!=='c'&&S.phase==='ball'?clamp(S.t/.20,0,1):0;seg(-.39,1.08,mix(-.85,.73,swing),mix(1.81,1.30,swing),.065,'#e0b376');}
  if(crouch){seg(-.25,.64,-.59,.25,.16,'#b5bdb5');seg(.25,.64,.59,.25,.16,'#b5bdb5');seg(-.16,1.45,.18,1.45,.08,'#172634');const flex=S.phase==='ball'?clamp(S.t/S.length,0,1):0;seg(.21,1.20,.51,1.19+flex*.24,.17,color);oval({x:x+.51*s,y:y-(1.19+flex*.24)*s*.56},s*.17,s*.13,'#916249','#c89664',1);}
  if(who){g.font='bold '+Math.max(9,Math.min(12,s*.43))+'px system-ui';g.textAlign='center';g.fillStyle='#fff1c8';g.fillText(who,x,y-s*1.89);g.textAlign='left'}
@@ -869,15 +885,20 @@ function render(){
  }
  if(mode==='c'){actors.push({p:P(-1.17,.27),c:batKit,n:'',bat:true,lookType:'bat'});}
 
- if(mode!=='c'&&S.phase!=='throw')actors.push({p:S.h,c:fieldKit,n:mode==='of'?'CF':'SS',a:keys.size+held.size+(drag.id!==null?1:0)>0,lookType:'own'});
+ if(mode!=='c'&&S.phase!=='throw')actors.push({p:S.h,c:fieldKit,n:mode==='of'?'CF':'SS',a:keys.size+held.size+(drag.id!==null?1:0)>0,lookType:'own',faceTo:S.phase==='decision'?defenseTarget():null});
  if(!S.firstOut)actors.push({p:S.r,c:batKit,n:'주자',a:S.t>0,lookType:'bat'});
  if(mode!=='c'&&S.phase==='throw'){
    const mid=mode==='if'&&S.leg==='double',relay=mode==='of'&&S.leg==='three'&&D(S.from,CUT)<.25;
-   if(!mid&&!relay)actors.push({p:P(S.from.x,S.from.z),c:fieldKit,n:mode==='of'?'CF':'SS',lookType:'throw'});
    if(relay||S.leg==='cut')actors.push({p:CUT,c:fieldKit,n:'중계'});
+   // The relay fielder is the sender on the second leg, not a second sprite.
+   const sender=mid?actors.find(a=>a.p===TWO):relay?actors.find(a=>a.p===CUT):{p:P(S.from.x,S.from.z),c:fieldKit,n:mode==='of'?'CF':'SS'};
+   if(!mid&&!relay)actors.push(sender);
+   Object.assign(sender,{lookType:'throw',faceTo:S.to});
+   const receiver=actors.find(a=>a!==sender&&a.lookType!=='bat'&&a.lookType!=='pitcher'&&D(a.p,S.to)<.20);
+   if(receiver)receiver.faceTo=S.from;
    mark(P(S.to.x,S.to.z),'#85e6ff',S.leg==='cut'?'중계':S.leg==='three'?'3루':S.leg==='two'?'2루':'1루');
  }
- actors.sort((a,b)=>(b.p.x-a.p.x)*cam.fx+(b.p.z-a.p.z)*cam.fz).forEach(({p,c,n,a,bat,crouch,lookType})=>athlete(p,c,n,a,bat,crouch,lookType));
+ actors.sort((a,b)=>(b.p.x-a.p.x)*cam.fx+(b.p.z-a.p.z)*cam.fz).forEach(({p,c,n,a,bat,crouch,lookType,faceTo})=>athlete(p,c,n,a,bat,crouch,lookType,faceTo));
  if(S.ball){const at=project(S.ball),shadow=project(P(S.ball.x,S.ball.z));if(shadow&&mode!=='c')oval(shadow,clamp(shadow.s*.16,3,11),clamp(shadow.s*.046,1,3),'#071f21aa');if(at){const r=clamp(at.s*.10,3,10);oval(at,r+2,r+2,'#fad77852');oval(at,r,r,'#fff6db','#53453a',1);g.strokeStyle='#a86253';g.beginPath();g.arc(at.x+r*.12,at.y,r*.63,-1.2,.8);g.stroke()}}
 
  catcherGlove();
