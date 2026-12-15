@@ -22,7 +22,9 @@
 <link rel="stylesheet" href="assets/player-db-editor.css?v=1">
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f3b40">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="시그니처 나인">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=d817a9a87">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png?v=d817a9a87">
+<link rel="icon" type="image/svg+xml" sizes="any" href="icons/icon.svg?v=d817a9a87">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -232,6 +234,12 @@ nav button{min-height:34px;min-width:36px;padding:4px 7px!important;font-size:12
 
 /* ===== v6.0 시작 화면·마이너 모드·튜토리얼 ===== */
 body.minor #btnTactic,body.minor #btnBunt,body.minor nav button[data-m="ars"]{display:none!important}
+.sn-install{display:flex;align-items:center;justify-content:center;gap:4px 8px;flex-wrap:wrap;margin:0 0 14px;font:600 12px/1.4 'Noto Sans KR',system-ui,sans-serif;text-align:center}
+.sn-install a,.sn-install button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:3px 11px;border:1px solid #759d93;border-radius:9px;background:#113f37;color:#fff9e6;text-decoration:none;font:inherit;font-size:13px;cursor:pointer;touch-action:manipulation}
+.sn-install button{border-color:currentColor;background:transparent;color:inherit}
+.sn-install input{width:100%;font:16px system-ui;user-select:text;-webkit-user-select:text}
+.sn-install input[hidden]{display:none}
+.sn-install span{white-space:normal;word-break:keep-all}
 .startm{display:flex;flex-direction:column;gap:12px;margin:22px 0 6px}
 .st-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.st-head h3{margin:0}.st-rf{flex:none;width:36px;height:36px;min-width:0;padding:0;font-size:19px;line-height:1;border-radius:8px;display:flex;align-items:center;justify-content:center}
 .startm .btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px 10px;font-size:24px}
@@ -3411,7 +3419,13 @@ function aiPHMgr(bt){const N=G.innings,late=G.inning>=Math.max(1,N-2),lead=leadO
 function setMinor(v){MINOR=!!v;document.body.classList.toggle('minor',MINOR)}
 function resetStage(){G=null;try{buildStands()}catch(e){}st.mode='idle';st.camMode='pitch';st.ballAnim=null;bgKey='';updateHUD()}
 function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_mode','bat');if(!MODES.some(m=>m[0]===MODE))MODE='bat';updateModeTag();
-  overlay(`<div class="title">시그니처 나인<small>SIGNATURE NINE</small></div>
+  overlay(`<div class="sn-install">
+    <a id="snSafari" href="https://seung000313-oss.github.io/Bb/" target="_blank" rel="noopener noreferrer">Safari로 열기</a>
+    <button type="button" id="snCopy">주소 복사</button>
+    <span id="snHint" role="status">Safari 공유 → 홈 화면에 추가</span>
+    <input id="snAddr" aria-label="시그니처 나인 주소" readonly hidden>
+   </div>
+   <div class="title">시그니처 나인<small>SIGNATURE NINE</small></div>
    <div class="startm">
     <button class="btn" id="stMi">마이너 모드<small>교체·작전·특성 없이 경기만 해요</small></button>
     <button class="btn gold" id="stMa">메이저 모드<small>구장·와일드카드·특성·작전·PvP까지 모든 기능</small></button>
@@ -3425,7 +3439,19 @@ function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_
     el.querySelector('#stCa').onclick=()=>{if(window.CareerReal&&CareerReal.open)CareerReal.open();else modal('<h3>선수키우기 모드</h3><p class="note">불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>')};
     el.querySelector('#stSettings').onclick=showStartSettings;
     el.querySelector('#stInv').onclick=()=>window.SHARE&&SHARE.invite();
-    el.querySelector('#stEx').onclick=exitGame})}
+    el.querySelector('#stEx').onclick=exitGame;
+    const safari=el.querySelector('#snSafari'),copy=el.querySelector('#snCopy');
+    if(!safari||!copy||!safari.href)return;
+    const url=safari.href,ua=navigator.userAgent;
+    if(/AppleWebKit/i.test(ua)&&(/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))){
+      safari.href='x-safari-'+url;safari.removeAttribute('target')}
+    copy.onclick=async()=>{
+      const ok=await copyText(url),field=el.querySelector('#snAddr');
+      field.hidden=ok;
+      el.querySelector('#snHint').textContent=ok?'주소 복사 완료 · Safari 공유 → 홈 화면에 추가':'아래 주소를 복사해 Safari에서 여세요';
+      if(!ok){field.value=url;field.focus();field.select()}
+    }
+  })}
 // v10 설정 새로고침: 나갔다 들어오지 않아도 서비스 워커·저장본을 갱신하고 최신 버전으로 다시 연다
 async function freshReload(btn){if(btn){btn.disabled=true;btn.textContent='…'}
   try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}}catch(e){}
