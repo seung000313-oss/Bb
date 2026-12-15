@@ -712,6 +712,10 @@
       if(ids.indexOf('house')!==-1){shape('rect',{x:78,y:45,width:24,height:13,fill:'#d0a87b'});shape('path',{d:'M74 46 L90 36 106 46 Z',fill:'#d4817d'});}
       if(ids.indexOf('tower')!==-1){var x=park==='oracle'?143:202;shape('rect',{x:x,y:9,width:12,height:26,fill:'#a8d9e5'});shape('path',{d:'M'+(x+3)+' 12 v18 m5 -18 v18',stroke:'#668399'});}
       if(ids.indexOf('yacht')!==-1){shape('path',{d:'M245 40 H272 L267 46 H250 Z M257 17 V38 H269 Z',fill:'#fff3d9'});shape('path',{d:'M244 49 H271',stroke:'#d8f4fd'});}
+      if(ids.indexOf('gt')!==-1){
+        shape('path',{d:'M226 57 L230 51 L237 50 L242 46 H249 L255 51 L262 53 L264 58 Z',fill:'#e5ba70',stroke:'#212836'});
+        shape('circle',{cx:234,cy:57,r:2.1,fill:'#111827'});shape('circle',{cx:257,cy:57,r:2.1,fill:'#111827'});
+      }
       if(park==='gwangju'&&ids.indexOf('car')!==-1){
         shape('rect',{x:209,y:37,width:39,height:16,fill:'#162953',stroke:'#91dcff'});
         shape('path',{d:'M217 36 v-5 l7-3 4-4 h8 l3 4 4 2 v6z',fill:'#dedee5'});
@@ -745,7 +749,9 @@
       P.items.forEach(function(i){
         var card=add(rootEl,el('article',null,'card'));
         var have=w.owned.indexOf(i.id)!==-1, askHere=perkAsk===i.id;
-        var property=P.isProperty(i.id), loc=P.location(state.perks,i.id), legacy=have&&property&&!loc;
+        var property=P.isProperty(i.id), placeable=P.isPlaceable(i.id), loc=P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
+        var allowedParks=i.id==='gt'?parks.filter(function(p){return p.id!=='gwangju';}):parks;
+        var allowedIds=i.id==='gt'?allowedParks.map(function(p){return p.id;}):parkIds;
         var styled=property&&!compactProperty;
         if(styled) propertyListing(card,i,loc,parks);
         else { add(card,el('h3',i.label+' · '+won(i.cost))); add(card,el('p',i.text,'muted small')); }
@@ -755,7 +761,7 @@
           if(!details)return;
           add(card,el('p',i.text,'muted small'));
         }
-        if(have) add(card,el('p','보유 중'+((property||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
+        if(have) add(card,el('p','보유 중'+((placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
         if(have&&i.id==='car'&&P.clean(state.perks).carPrize)add(card,el('p','챔필 홈런존 증정','chip'));
         if(loc){
           button(card,perkPreview===i.id?'배치 미리보기 닫기':'배치 미리보기','perk-preview-'+i.id,function(){perkPreview=perkPreview===i.id?null:i.id;render();},'btn ghost');
@@ -767,33 +773,33 @@
         if(legacy&&!askHere) add(card,el('p','예전 저장에 구장 정보가 없어요. 추가 비용 없이 한 번 설정할 수 있어요.','muted small'));
         if(askHere) {
           var sel=null;
-          if(property){
+          if(placeable){
             var label=add(card,el('label',null,'field'));
             add(label,el('span',styled?'매물 위치 · 구장 선택':'전시할 구장 (구장 ID)','small'));
             sel=add(label,el('select'));
             sel.setAttribute('data-act','perk-park-'+i.id);
             var empty=add(sel,el('option','구장을 선택하세요'));empty.setAttribute('value','');
-            parks.forEach(function(p){var op=add(sel,el('option',perkParkLabel(p.id,parks)));op.setAttribute('value',p.id);});
+            allowedParks.forEach(function(p){var op=add(sel,el('option',perkParkLabel(p.id,parks)));op.setAttribute('value',p.id);});
           }
           var msg=add(card,el('p',legacy?'추가 비용 없이 구장을 지정해요.':won(i.cost)+'을(를) 게임 연봉에서 사용할까요?','small'));
           var confirm=button(card,legacy?'무료 지정 확정':'구매 확정','perk-confirm-'+i.id,function(){
             var before=Object.assign({},state), at=sel?sel.value:null;
             perkAsk=null;perkMessage='';
-            var ok=legacy?P.assign(state,i.id,at,parkIds):P.purchase(state,i.id,at,parkIds);
+            var ok=legacy?P.assign(state,i.id,at,allowedIds):P.purchase(state,i.id,at,allowedIds);
             perkMessage=ok&&savePerkUpdate(before)?i.label+(legacy?' 위치 지정 완료':' 구매 완료')+(at?' · '+perkParkLabel(at,parks):''):(perkMessage||'구장, 잔액 또는 보유 상태를 다시 확인해 주세요.');
             render();
           },'btn primary');
           if(sel){
             confirm.disabled=true;
             sel.addEventListener('change',function(){
-              confirm.disabled=parkIds.indexOf(sel.value)===-1;
+              confirm.disabled=allowedIds.indexOf(sel.value)===-1;
               msg.textContent=(legacy?'무료 지정: ':'게임 연봉 '+won(i.cost)+' 사용 · ')+perkParkLabel(sel.value,parks)+' · 확정 후 변경할 수 없어요.';
             });
           }
           button(card,'취소','perk-cancel',function(){perkAsk=null;render();},'btn ghost');
         } else {
           var b=button(card,legacy?'구장 지정':w.balance<i.cost?'연봉 부족':styled?'구매 조건 확인':'구매하기','perk-buy-'+i.id,function(){perkAsk=i.id;perkMessage='';render();});
-          b.disabled=(!legacy&&w.balance<i.cost)||!store||(property&&!parks.length);
+          b.disabled=(!legacy&&w.balance<i.cost)||!store||(placeable&&!allowedParks.length);
         }
       });
       button(rootEl,'돌아가기','perks-back',function(){perkAsk=null;perkPreview=null;perkMessage='';go(state.stage==='retired'?'career':'home');});
@@ -900,7 +906,7 @@
       add(box, el('h2', L.name + (L.number != null ? ' #' + L.number : '')));
       add(box, el('p', ROLE[L.role] + ' · ' + (L.teams.map(teamName).join(' → ') || '-') + (L.leagues.length ? ' · ' + L.leagues.map(leagueLabel).join('·') : '') + ' · ' + L.seasons + '시즌', 'muted small'));
       add(box, el('p', '통산 WAR ' + cell('war', L.war) + ' · 최고 종합 ' + L.peakOvr, 'small'));
-      if(L.perks && C.perks && L.perks.owned.length) add(card,el('p','보유 자산: '+C.perks.items.filter(function(i){return L.perks.owned.indexOf(i.id)!==-1;}).map(function(i){var id=C.perks.location(L.perks,i.id);return i.label+(id?' ('+perkParkLabel(id,perkParks())+')':C.perks.isProperty(i.id)?' (미지정)':'');}).join(' · '),'muted'));
+      if(L.perks && C.perks && L.perks.owned.length) add(card,el('p','보유 자산: '+C.perks.items.filter(function(i){return L.perks.owned.indexOf(i.id)!==-1;}).map(function(i){var id=C.perks.location(L.perks,i.id);return i.label+(id?' ('+perkParkLabel(id,perkParks())+')':C.perks.isPlaceable(i.id)?' (미지정)':'');}).join(' · '),'muted'));
       if (L.champs) trophies(card, L.champList, L.champs);
       var bd = add(card, el('p', null, 'badges'));
       if (L.hof) add(bd, el('span', '명예의 전당', 'chip gold'));

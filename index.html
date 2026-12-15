@@ -1480,6 +1480,26 @@ function n9CarDraw(){
   ctx.fillText('HOME RUN ZONE',c.x,c.y+clamp(width*.10,7,22),width);ctx.restore();
  }
 }
+// The Grand Tourer is cosmetic and never registers a prize target.
+function n9GrandTourerDraw(){
+ if(!G?.careerBackdrop?.includes('gt')||!PARK||PARK.id==='gwangju')return;
+ const a=PARK.id==='oracle'?13:22, r=Math.max(fence(a-3),fence(a),fence(a+3))+2;
+ const y=Math.max(wallH(a-3),wallH(a),wallH(a+3))+1.35;
+ const v=(x,h,d=0)=>P(r+d,a+x,y+h);
+ poly([v(-3.3,-.16,-1),v(3.3,-.16,-1),v(3.3,-.16,4),v(-3.3,-.16,4)],'#252e3b');
+ poly([v(-3.3,-.80,-1),v(3.3,-.80,-1),v(3.3,-.16,-1),v(-3.3,-.16,-1)],'#786044');
+ poly([v(-2.62,.16),v(-2.78,.55),v(-2.28,.76),v(-1.00,.86),v(-.47,1.45),v(.68,1.45),v(1.51,.88),v(2.48,.69),v(2.65,.27),v(2.48,.15)],'#e5ba70');
+ poly([v(-.82,.92),v(-.37,1.32),v(.63,1.32),v(1.25,.92)],'#26394d');
+ polyS([v(-2.67,.53),v(-2.18,.60)],'#f97862',Math.max(1,W/850));
+ polyS([v(2.08,.52),v(2.55,.52)],'#fff1b1',Math.max(1,W/850));
+ for(const x of [-1.70,1.71]){
+   const w=pt(v(x,.24));if(!w)continue;
+   const s=clamp(w.k*.42,1.6,8);
+   ctx.fillStyle='#171b22';ctx.beginPath();ctx.arc(w.x,w.y,s,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#95a6af';ctx.beginPath();ctx.arc(w.x,w.y,s*.39,0,Math.PI*2);ctx.fill();
+ }
+ n9AssetPin(v(0,1.84),'내 그랜드투어러');
+}
 function n9AssetPin(wp,label){
  const q=pt(wp);if(!q||q.x<8||q.x>W-8||q.y<18||q.y>H-6)return;
  ctx.save();ctx.font='700 '+clamp(W*.021,9,14)+'px "Do Hyeon",system-ui';
@@ -1670,6 +1690,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   if(sp.includes('crawford')){for(let a=-45;a<-28;a+=1.5){poly([P(fence(a)+.3,a,6.4),P(fence(a+1.5)+.3,a+1.5,6.4),P(fence(a+1.5)+4,a+1.5,9),P(fence(a)+4,a,9)],'#8a2b2b')}}
   if(sp.includes('tinwall')){const p=pt(P(fence(30)-0.2,30,10));if(p&&p.k>0.5){ctx.fillStyle='#fff';ctx.font=`${Math.max(6,p.k*1.1)}px "Black Han Sans"`;ctx.textAlign='center';ctx.fillText('18.5M TIN WALL',p.x,p.y)}}
   if(sp.includes('owall')){const p=pt(P(fence(36)-0.2,36,6.5));if(p&&p.k>0.5){ctx.fillStyle='#ff8a1f';ctx.font=`${Math.max(6,p.k*1.1)}px "Black Han Sans"`;ctx.textAlign='center';ctx.fillText('MONSTER WALL',p.x,p.y)}}
+  n9GrandTourerDraw();
   const top=[];for(let a=-45;a<=45;a+=FOOT?0.5:1.5)top.push(P(fence(a),a,wallH(Math.min(44.9,a+0.01))));polyS(top,th.pad,2);
   for(const c of (PARK?PARK.labels:[-45,-22.5,0,22.5,45])){const h=wallH(c),p=pt(P(fence(c)-0.3,c,Math.min(h*0.5,1.7)+(h>5?2:0)));if(!p)continue;const fs=p.k*1.25;if(fs<6)continue;
     ctx.font=`${fs}px "Black Han Sans"`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(1.5,fs/6);ctx.strokeStyle='rgba(0,0,0,.6)';
@@ -6295,6 +6316,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 </script>
 <script src="assets/pixface.js?v=10.3"></script>
 <script src="assets/gacha.js?v=10.3"></script>
-<script src="assets/career.js?v=10.3"></script>
+<script src="assets/career.js?v=10.3&amp;gt=1"></script>
 </body>
 </html>
