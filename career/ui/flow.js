@@ -145,6 +145,16 @@
       return true;
     }
     function ovr(state) { return C.create.overall(state.player, T); }
+    function nativeUnique(state) {
+      return TR&&typeof TR.uniquePool==='function'&&typeof state.nativeUnique==='string'&&TR.uniquePool(state.player).indexOf(state.nativeUnique)!==-1?state.nativeUnique:null;
+    }
+    function playerForSim(state) {
+      var pl=P?P.playerWithGear(state):state.player, name=nativeUnique(state);
+      if(!name||typeof TR.uniqueMods!=='function')return pl;
+      var stats=Object.assign({},pl.stats), m=TR.uniqueMods(name)||{};
+      Object.keys(m).forEach(function(k){if(Number.isFinite(stats[k])&&Number.isFinite(m[k]))stats[k]+=m[k];});
+      return Object.assign({},pl,{stats:stats});
+    }
     function myTeam(state) { var pl = state.player; return fullAbroad(pl) ? pl.abroad.team : pl.teamId; }
     function homeTeam(pl) { return pl.abroad && domIds.indexOf(pl.abroad.from) >= 0 ? pl.abroad.from : pl.teamId; }
 
@@ -364,7 +374,7 @@
       var s = state.season, me = myTeam(state), mine = home === me || away === me;
       var ctx = { rng: rng, sim: null, post: !!post };
       if (mine) {
-        ctx.player = state.player; ctx.playerTeam = me;
+        ctx.player = playerForSim(state); ctx.playerTeam = me;
         ctx.playing = playingToday(state, rng);
         ctx.gameNo = post ? s.psMyGames : s.teamGames;
         ctx.rest = s.rest;
@@ -459,7 +469,7 @@
     }
     function isSpRole(pl) { var r = (T.pitchRoles || []).filter(function (x) { return x.id === pl.prole; })[0]; return !r || r.group === '선발' || pl.prole === 'SWING'; }
     function abroadLine(rng, state) {
-      var pl = state.player, AB = T.abroad, L = AB.leagues[pl.abroad.league], st = state.status;
+      var pl = playerForSim(state), AB = T.abroad, L = AB.leagues[pl.abroad.league], st = state.status;
       var share = C.league.startChance(ovr(state) - L.diff, st.managerTrust, st.chanceMod, T), G = L.games, line = {};
       if (pl.role !== 'P') {
         var B = AB.bat, o = C.create.sideOverall('B', pl.stats, T, true) - L.diff;
@@ -476,12 +486,12 @@
         line.bat = bat;
       }
       if (pl.role !== 'B') {
-        var P = AB.pit, op = C.create.sideOverall('P', pl.stats, T, true) - L.diff, sp = isSpRole(pl), scale = G / 144;
-        var gs = sp ? Math.round(P.spStarts * share * scale) : 0, g = sp ? gs : Math.round(P.rpGames * share * scale);
-        var outs = sp ? Math.round(gs * clamp(P.spIp + P.spIpPerOvr * (op - 60), 3.5, 7.5) * 3) : Math.round(g * (pl.prole === 'LONG' ? 1.6 : 1) * 3);
-        var ip = outs / 3, era = clamp(P.eraBase + P.eraPerOvr * (op - 60) + rng.normal(0, 0.45), 0.8, 9);
+        var PT = AB.pit, op = C.create.sideOverall('P', pl.stats, T, true) - L.diff, sp = isSpRole(pl), scale = G / 144;
+        var gs = sp ? Math.round(PT.spStarts * share * scale) : 0, g = sp ? gs : Math.round(PT.rpGames * share * scale);
+        var outs = sp ? Math.round(gs * clamp(PT.spIp + PT.spIpPerOvr * (op - 60), 3.5, 7.5) * 3) : Math.round(g * (pl.prole === 'LONG' ? 1.6 : 1) * 3);
+        var ip = outs / 3, era = clamp(PT.eraBase + PT.eraPerOvr * (op - 60) + rng.normal(0, 0.45), 0.8, 9);
         var pit = { g: g, gs: gs, outs: outs, er: Math.round(era * ip / 9), h: Math.round(ip * clamp(0.95 - 0.006 * (op - 60), 0.6, 1.3)), hr: Math.round(ip * clamp(1.1 - 0.012 * (op - 60), 0.3, 2) / 9),
-          bb: Math.round(ip * clamp(P.bb9Base + P.bb9PerOvr * (op - 60), 1, 6) / 9), hbp: Math.round(ip * 0.35 / 9), so: Math.round(ip * clamp(P.k9Base + P.k9PerOvr * (op - 60), 4, 14) / 9) };
+          bb: Math.round(ip * clamp(PT.bb9Base + PT.bb9PerOvr * (op - 60), 1, 6) / 9), hbp: Math.round(ip * 0.35 / 9), so: Math.round(ip * clamp(PT.k9Base + PT.k9PerOvr * (op - 60), 4, 14) / 9) };
         pit.r = pit.er + Math.round(pit.er * 0.08); pit.tbf = outs + pit.h + pit.bb + pit.hbp; pit.pc = Math.round(pit.tbf * 3.9);
         var good = clamp(0.5 + (AB.lg.era - era) * 0.08, 0.15, 0.85);
         if (sp) { pit.w = Math.round(gs * good * 0.75); pit.l = Math.round(gs * (1 - good) * 0.6); }
@@ -612,7 +622,7 @@
     function pendingBox(state) { return state.stage === 'hs' ? state.hs : state.season; }
     function momentCtx(state, rng, ev, phase) {
       var hs = state.stage === 'hs';
-      return { rng: rng, player: state.player, playerTeam: hs ? teamIds[0] : myTeam(state), event: ev, phase: phase, hs: hs };
+      return { rng: rng, player: playerForSim(state), playerTeam: hs ? teamIds[0] : myTeam(state), event: ev, phase: phase, hs: hs };
     }
 
     // 직접 플레이 진행 객체(화면용). 엔진이 없으면 null(자동 결과로 해결).
@@ -712,7 +722,18 @@
       if (TR) after.ovrPeak = Math.max(typeof after.ovrPeak === 'number' ? after.ovrPeak : 0, ovrAfter);
       var uniqueCtx = { ovr: ovrAfter, award: champ, traitsOn: !!TR, peak: after.ovrPeak, everChamp: state.records.some(function (r) { return r.champ === true; }) };
       var g = TR && P ? {player:after,granted:null} : C.skills.grantRandom(rng, catalog, after, T, uniqueCtx);
-      if(TR && P) state.skillChoice=P.offer(Object.assign({},state,{player:after}),catalog,C.skills,T,uniqueCtx,rng.fork('unique:'+s.no));
+      if(TR && typeof TR.uniquePool==='function'){
+        state.skillChoice=null;
+        var existing=Object.assign({},state,{player:after});
+        var oldActive=P&&(after.skills||[]).some(function(id){return P.active(P.find(catalog,id),after);});
+        if(!nativeUnique(existing)&&!oldActive&&(state.nativeUnique||C.skills.canGrant(ovrAfter,champ,T,uniqueCtx))){
+          var list=TR.uniquePool(after);
+          if(list.length){
+            var pick=rng.fork('unique:'+s.no).int(0,list.length-1);
+            state.nativeUnique=list[pick];g.granted=state.nativeUnique;
+          }
+        }
+      }else if(TR && P)state.skillChoice=P.offer(Object.assign({},state,{player:after}),catalog,C.skills,T,uniqueCtx,rng.fork('unique:'+s.no));
       state.player = g.player;
       state.player.name = pl.name;
       state.notice = g.granted ? { skill: g.granted, season: s.no } : null;
@@ -1176,7 +1197,14 @@
           return typeof id==='string'&&/^sk[0-9]{2,6}$/.test(id)&&!P.find(catalog,id);
         })[0] || v.obsoleteSkill;
         if(typeof lost==='string'&&/^sk[0-9]{2,6}$/.test(lost)&&!P.find(catalog,lost)) state.obsoleteSkill=lost;
-        if(stage==='pro'&&TR) {
+        if(TR&&typeof TR.uniquePool==='function'){
+          if(typeof v.nativeUnique==='string'&&TR.uniqueNames().indexOf(v.nativeUnique)!==-1)state.nativeUnique=v.nativeUnique;
+          if(stage==='pro'&&!state.nativeUnique&&state.skillChoice&&!state.skillChoice.replace&&!(player.skills||[]).some(function(id){return P.active(P.find(catalog,id),player);})){
+            var pendingNative=TR.uniquePool(player);
+            if(pendingNative.length)state.nativeUnique=pendingNative[rngOf(state).fork('unique-migrate:'+state.seasonNo).int(0,pendingNative.length-1)];
+          }
+          state.skillChoice=null;
+        }else if(stage==='pro'&&TR) {
           var champ=records.some(function(r){return r.champ===true;});
           var curOvr=C.create.overall(player,T);
           state.skillChoice=P.offer(state,catalog,C.skills,T,{ovr:curOvr,peak:player.ovrPeak,everChamp:champ,traitsOn:true},rngOf(state).fork('unique:'+state.seasonNo));
@@ -1347,7 +1375,7 @@
       allTeams: allTeams, myTeam: W(myTeam), leagueOf: leagueOf, leagueOfTeam: leagueOfTeam, hasLeague: full,
       returnPreview: W(returnPreview), returnHome: W(returnHome), tradePreview: W(tradePreview), tradeRequest: W(tradeRequest),
       abroadStartOk: abroadStartOk, startAbroad: W(startAbroad),
-      eventById: eventById, eventOf: W(eventOf), isStarter: W(isStarter), facts: W(facts), ovr: ovr, cleanName: cleanName, schedule: W(schedule), traitInfo: W(traitInfo), pickTrait: W(pickTrait)
+      eventById: eventById, eventOf: W(eventOf), isStarter: W(isStarter), facts: W(facts), ovr: ovr, cleanName: cleanName, schedule: W(schedule), nativeUnique:nativeUnique, traitInfo: W(traitInfo), pickTrait: W(pickTrait)
     };
   }
 

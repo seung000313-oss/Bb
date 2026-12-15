@@ -393,6 +393,19 @@ OPEN = r"""
       });
       return out;
     },
+    uniqueNames: function () {
+      if(typeof TRAIT_DATA==='undefined'||typeof UNIQUE_T==='undefined')return [];
+      return TRAIT_DATA.filter(function(t){return t&&UNIQUE_T.includes(t.name)&&Array.isArray(t.holders)&&t.holders.length&&TRAIT_ENGINE[t.name]&&t.name!=='투타겸업';}).map(function(t){return t.name;});
+    },
+    uniquePool: function (player) {
+      if(!player)return [];
+      var sides=player.role==='TW'?['B','P']:[player.role];
+      var rows=sides.map(function(side){return window.CareerUI.realPlay.rowOf({player:player},side,DATA.tuning);});
+      return this.uniqueNames().filter(function(n){return rows.some(function(r){return roleFit(r,n)&&pitchOK(r,n)&&restrictOK(r,n);});});
+    },
+    uniqueMods: function (name) {
+      return window.CareerCore.skills.traitMods(TDESC(name), P_TRAITS.indexOf(name)>=0?'P':'B');
+    },
     mods: function (name) {
       var C = window.CareerCore;
       return C.skills.traitMods(TDESC(name), P_TRAITS.indexOf(name) >= 0 ? 'P' : 'B');
@@ -436,7 +449,13 @@ OPEN = r"""
     // 직접 플레이 선수 행: 고유 기술 효과(능력치 보정)와 상시 표시용 이름·설명. 특성 보정은 본게임 특성 효과로 따로 들어가므로 여기서 더하지 않는다.
     var skillById = {}; (D.skills.skills || []).forEach(function (k) { if (k && typeof k.id === 'string') skillById[k.id] = k; });
     var extra = {
+      native: function(s,side) {
+        var n=flow.nativeUnique(s);if(!n)return null;
+        var row=UI.realPlay.rowOf({player:s.player},side,D.tuning);
+        return roleFit(row,n)&&pitchOK(row,n)&&restrictOK(row,n)?n:null;
+      },
       backdrop: C.perks.backdrop,
+      withGear: C.perks.playerWithGear,
       stats: function (p) {
         var s = Object.assign({}, p.stats);
         (p.skills || []).forEach(function (id) { var k0=skillById[id]; var m=k0 && k0.effect && k0.effect.mods; if(m && (!k0.unique || C.perks.active(k0,p))) Object.keys(m).forEach(function (k) { if (typeof s[k] === 'number' && typeof m[k] === 'number') s[k] += m[k]; }); });
@@ -450,6 +469,8 @@ OPEN = r"""
     };
     var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra, oppOf: flow.psOpponent });
     app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true,
+      nativeSkillDesc: function(n){return TDESC(n);},
+      nativeSkillIcon: function(size){return TRAITS.icon('슈퍼스타',size);},
       perkHomePark: function (s) {
         var id=flow.myTeam(s), club=clubs.find(function(c){return c.id===id;});
         return UI.realPlay.homePark(club,s.player,D.parkIds,D.usHome.ids);

@@ -614,9 +614,12 @@
         else slot(hexSvg(34, 'empty', String(t)), '종합 ' + t, '종합 ' + t + '을 처음 넘으면 특성 하나를 고를 수 있어요.', 'trait-' + i);
       });
       add(row, el('i', null, 'trait-gap'));
+      var native=typeof F.nativeUnique==='function'?F.nativeUnique(state):null;
+      var nativeIcon=function(){var icon=null;try{if(typeof o.nativeSkillIcon==='function')icon=o.nativeSkillIcon(34);}catch(e){}return icon||hexSvg(34,'unique','★');};
       var uq = uniqueSkill(p);
-      if (uq) slot(hexSvg(34, 'unique', '★'), '고유 기술', A.skillLabel(uq, p.name) + ': ' + (C.perks ? C.perks.modsText(C.perks.find(A.skillCatalog(),uq),p) : A.skillTooltip(uq)), 'trait-unique');
-      else slot(hexSvg(34, 'uq-empty', '★'), '고유 기술', '시즌 결산에서 최고 종합 90 이상, 또는 최고 종합 85 이상과 우승을 모두 달성하면 고유 기술 후보가 열려요.', 'trait-unique');
+      if(native)slot(nativeIcon(),native,'고유 기술 · '+native+': '+(typeof o.nativeSkillDesc==='function'?o.nativeSkillDesc(native):''),'trait-unique');
+      else if (uq&&!state.nativeUnique) slot(nativeIcon(), '고유 기술', A.skillLabel(uq, p.name) + ': ' + (C.perks ? C.perks.modsText(C.perks.find(A.skillCatalog(),uq),p) : A.skillTooltip(uq)), 'trait-unique');
+      else slot(hexSvg(34, 'uq-empty', '★'), '고유 기술', '시즌 결산에서 최고 종합 90 이상, 또는 최고 종합 85 이상과 우승을 모두 달성하면 기존 선수의 고유 기술 하나를 무작위로 얻어요.', 'trait-unique');
       add(parent, tip);
       return info;
     }
@@ -710,6 +713,10 @@
       shape('path',{d:'M160 146 L59 71 Q160 7 261 71 Z',fill:'#397c60',stroke:'#ffe09b','stroke-width':3});
       shape('path',{d:'M160 146 134 128 160 109 186 128 Z',fill:'#bb8e64'});
       if(ids.indexOf('house')!==-1){shape('rect',{x:78,y:45,width:24,height:13,fill:'#d0a87b'});shape('path',{d:'M74 46 L90 36 106 46 Z',fill:'#d4817d'});}
+      if(ids.indexOf('house_villa')!==-1){shape('rect',{x:43,y:52,width:27,height:11,fill:'#d9cab0'});shape('path',{d:'M40 53 L56 43 73 53 Z',fill:'#477c61'});}
+      if(ids.indexOf('house_modern')!==-1){shape('rect',{x:110,y:34,width:23,height:15,fill:'#c9d5d9'});shape('rect',{x:111,y:38,width:21,height:7,fill:'#597786'});}
+      if(ids.indexOf('tower_brick')!==-1){shape('rect',{x:229,y:14,width:11,height:22,fill:'#885d54'});shape('path',{d:'M233 17 v16',stroke:'#d2a58b'});}
+      if(ids.indexOf('tower_glass')!==-1){shape('rect',{x:176,y:4,width:12,height:31,fill:'#345a77'});shape('path',{d:'M180 6 v27 m4 -27 v27',stroke:'#8bd0e4'});}
       if(ids.indexOf('tower')!==-1){var x=park==='oracle'?143:202;shape('rect',{x:x,y:9,width:12,height:26,fill:'#a8d9e5'});shape('path',{d:'M'+(x+3)+' 12 v18 m5 -18 v18',stroke:'#668399'});}
       if(ids.indexOf('yacht')!==-1){shape('path',{d:'M245 40 H272 L267 46 H250 Z M257 17 V38 H269 Z',fill:'#fff3d9'});shape('path',{d:'M244 49 H271',stroke:'#d8f4fd'});}
       if(ids.indexOf('gt')!==-1){
@@ -728,10 +735,10 @@
       var area=parks.filter(function(p){return p.id===loc;})[0];
       card.setAttribute('class','card listing-card');
       var body=add(card,el('div',null,'listing-heading'));
-      var film=add(body,el('div',null,'listing-thumb '+(i.id==='tower'?'listing-tower':'listing-house')));
+      var film=add(body,el('div',null,'listing-thumb '+(C.perks.isHouse(i.id)?'listing-house':'listing-tower')));
       film.setAttribute('aria-hidden','true');
       var content=add(body,el('div',null,'listing-info'));
-      add(content,el('p',i.id==='tower'?'상업용 · 건물':'주거용 · 단독주택','listing-tag'));
+      add(content,el('p',C.perks.isHouse(i.id)?'주거용 · 주택':'상업용 · 건물','listing-tag'));
       add(content,el('h3',i.label));
       add(content,el('p',loc?(area&&area.city?area.city+' · ':'')+perkParkLabel(loc,parks):'구장 인근 · 매물 위치 선택','muted small'));
       add(content,el('strong',won(i.cost),'listing-price'));
@@ -741,16 +748,16 @@
       var P=C.perks;
       var w=P.wallet(state), parks=perkParks(), parkIds=parks.map(function(p){return p.id;});
       add(rootEl,el('h1','내 자산'));
-      add(rootEl,el('p','게임에서 정산된 시즌 연봉만 사용해요. 실제 결제는 없어요.','muted'));
-      add(rootEl,el('p','사용 가능 '+won(w.balance)+' · 누적 연봉 '+won(w.earned)+' · 사용 '+won(w.spent),'chip'));
+      add(rootEl,el('p','게임에서 번 연봉과 광고비만 사용해요. 실제 결제는 없어요.','muted'));
+      add(rootEl,el('p','사용 가능 '+won(w.balance)+' · 누적 연봉 '+won(w.earned)+(w.ads?' · 광고 '+won(w.ads):'')+' · 사용 '+won(w.spent),'chip'));
       var listBtn=button(rootEl,compactProperty?'매물 카드로 보기':'기존 목록으로 보기','perk-view-toggle',function(){compactProperty=!compactProperty;propertyDetails=null;perkAsk=null;render();},'btn ghost listing-toggle');
       if(!compactProperty)add(rootEl,el('h2','구장 주변 매물','listing-title'));
       if(perkMessage) { var msg=add(rootEl,el('p',perkMessage,'notice')); msg.setAttribute('role','status'); }
       P.items.forEach(function(i){
         var card=add(rootEl,el('article',null,'card'));
         var have=w.owned.indexOf(i.id)!==-1, askHere=perkAsk===i.id;
-        var house=i.id==='house', housePark=typeof o.perkHomePark==='function'?o.perkHomePark(state):null;
-        var property=P.isProperty(i.id), placeable=P.isPlaceable(i.id)&&!house, loc=house?housePark:P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
+        var housePark=typeof o.perkHomePark==='function'?o.perkHomePark(state):null;
+        var property=P.isProperty(i.id), placeable=P.isPlaceable(i.id)&&!property, loc=property?housePark:P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
         var allowedParks=i.id==='gt'?parks.filter(function(p){return p.id!=='gwangju';}):parks;
         var allowedIds=i.id==='gt'?allowedParks.map(function(p){return p.id;}):parkIds;
         var styled=property&&!compactProperty;
@@ -762,9 +769,9 @@
           if(!details)return;
           add(card,el('p',i.text,'muted small'));
         }
-        if(have) add(card,el('p','보유 중'+((house||placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
+        if(have) add(card,el('p','보유 중'+((property||placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
         if(have&&i.id==='car'&&P.clean(state.perks).carPrize)add(card,el('p','챔필 홈런존 증정','chip'));
-        if(loc&&(!house||have)){
+        if(loc&&(!property||have)){
           button(card,perkPreview===i.id?'배치 미리보기 닫기':'배치 미리보기','perk-preview-'+i.id,function(){perkPreview=perkPreview===i.id?null:i.id;render();},'btn ghost');
           if(perkPreview===i.id)placementPreview(card,loc,P.backdrop(Object.assign({},state,{stage:'pro'}),loc,housePark));
         }
@@ -784,7 +791,7 @@
           }
           var msg=add(card,el('p',legacy?'추가 비용 없이 구장을 지정해요.':won(i.cost)+'을(를) 게임 연봉에서 사용할까요?','small'));
           var confirm=button(card,legacy?'무료 지정 확정':'구매 확정','perk-confirm-'+i.id,function(){
-            var before=Object.assign({},state), at=house?housePark:sel?sel.value:null;
+            var before=Object.assign({},state), at=property?housePark:sel?sel.value:null;
             perkAsk=null;perkMessage='';
             var ok=legacy?P.assign(state,i.id,at,allowedIds):P.purchase(state,i.id,at,allowedIds);
             perkMessage=ok&&savePerkUpdate(before)?i.label+(legacy?' 위치 지정 완료':' 구매 완료')+(at?' · '+perkParkLabel(at,parks):''):(perkMessage||'구장, 잔액 또는 보유 상태를 다시 확인해 주세요.');
@@ -800,9 +807,53 @@
           button(card,'취소','perk-cancel',function(){perkAsk=null;render();},'btn ghost');
         } else {
           var b=button(card,legacy?'구장 지정':w.balance<i.cost?'연봉 부족':styled?'구매 조건 확인':'구매하기','perk-buy-'+i.id,function(){perkAsk=i.id;perkMessage='';render();});
-          b.disabled=(!legacy&&w.balance<i.cost)||!store||(placeable&&!allowedParks.length)||(house&&allowedIds.indexOf(housePark)<0);
+          b.disabled=(!legacy&&w.balance<i.cost)||!store||(placeable&&!allowedParks.length)||(property&&allowedIds.indexOf(housePark)<0);
         }
       });
+      if(state.stage==='pro'){
+        var storeSection=add(rootEl,el('section',null,'card'));
+        add(storeSection,el('h2','시즌 장비 상점'));
+        add(storeSection,el('p','매 시즌 네 가지 중 하나만 구매할 수 있어요. 효과는 이번 시즌 경기에서만 적용됩니다.','muted small'));
+        P.offers(state).forEach(function(g){
+          var card=add(storeSection,el('article',null,'card'));
+          add(card,el('h3',g.label));add(card,el('p',P.gearLabel(g)+' · '+won(g.cost),'small'));
+          var key='gear-'+g.id;
+          if(w.gearNow){if(w.gearNow===g.id)add(card,el('p','이번 시즌 적용 중','chip'));return;}
+          if(perkAsk!==key){
+            var chooseGear=button(card,w.balance<g.cost?'게임 머니 부족':'구매 확인','gear-buy-'+g.id,function(){perkAsk=key;perkMessage='';render();});
+            chooseGear.disabled=!store||w.balance<g.cost;
+            return;
+          }
+          button(card,'구매 확정','gear-confirm-'+g.id,function(){
+            var before=Object.assign({},state), ok=P.buyGear(state,g.id);
+            perkAsk=null;perkMessage='';
+            if(ok&&savePerkUpdate(before))perkMessage=g.label+' 구매 완료 · '+P.gearLabel(g);
+            else if(!perkMessage)perkMessage='구매할 수 없어요. 이번 시즌 구매 내역과 잔액을 확인해 주세요.';
+            render();
+          },'btn primary');
+          button(card,'취소','gear-cancel',function(){perkAsk=null;render();},'btn ghost');
+        });
+        var adBox=add(rootEl,el('section',null,'card'));
+        add(adBox,el('h2','광고 계약'));
+        var ad=P.sponsorOffer(state);
+        add(adBox,el('p','인기 55 이상이면 신규 제안, 직전 시즌 광고는 여론 62 이상이면 재계약할 수 있어요.','muted small'));
+        if(w.adNow)add(adBox,el('p','이번 시즌 광고비 지급 완료','chip'));
+        else if(!ad)add(adBox,el('p','이번 시즌 받을 수 있는 제안이 없어요.','muted small'));
+        else{
+          add(adBox,el('p',ad.label+' · '+won(ad.pay)+' (게임 머니)'));
+          if(perkAsk!=='sponsor')button(adBox,ad.renew?'재계약 검토':'제안 확인','sponsor-open',function(){perkAsk='sponsor';render();});
+          else{
+            button(adBox,'계약 확정','sponsor-confirm',function(){
+              var before=Object.assign({},state), ok=P.signSponsor(state,ad.id);
+              perkAsk=null;perkMessage='';
+              if(ok&&savePerkUpdate(before))perkMessage=ad.label+' 계약 완료 · '+won(ad.pay)+' 지급';
+              else if(!perkMessage)perkMessage='광고 계약을 갱신할 수 없어요.';
+              render();
+            },'btn primary').disabled=!store;
+            button(adBox,'취소','sponsor-cancel',function(){perkAsk=null;render();},'btn ghost');
+          }
+        }
+      }
       button(rootEl,'돌아가기','perks-back',function(){perkAsk=null;perkPreview=null;perkMessage='';go(state.stage==='retired'?'career':'home');});
     }
     function uniquePick() {
@@ -907,7 +958,7 @@
       add(box, el('h2', L.name + (L.number != null ? ' #' + L.number : '')));
       add(box, el('p', ROLE[L.role] + ' · ' + (L.teams.map(teamName).join(' → ') || '-') + (L.leagues.length ? ' · ' + L.leagues.map(leagueLabel).join('·') : '') + ' · ' + L.seasons + '시즌', 'muted small'));
       add(box, el('p', '통산 WAR ' + cell('war', L.war) + ' · 최고 종합 ' + L.peakOvr, 'small'));
-      if(L.perks && C.perks && L.perks.owned.length) add(card,el('p','보유 자산: '+C.perks.items.filter(function(i){return L.perks.owned.indexOf(i.id)!==-1;}).map(function(i){var id=C.perks.location(L.perks,i.id);return i.label+(id?' ('+perkParkLabel(id,perkParks())+')':C.perks.isPlaceable(i.id)?' (미지정)':'');}).join(' · '),'muted'));
+      if(L.perks && C.perks && L.perks.owned.length) add(card,el('p','보유 자산: '+C.perks.items.filter(function(i){return L.perks.owned.indexOf(i.id)!==-1;}).map(function(i){var id=C.perks.isProperty(i.id)?null:C.perks.location(L.perks,i.id);return i.label+(id?' ('+perkParkLabel(id,perkParks())+')':C.perks.isProperty(i.id)?' (은퇴 전 홈구장 표시)':C.perks.isPlaceable(i.id)?' (미지정)':'');}).join(' · '),'muted'));
       if (L.champs) trophies(card, L.champList, L.champs);
       var bd = add(card, el('p', null, 'badges'));
       if (L.hof) add(bd, el('span', '명예의 전당', 'chip gold'));
@@ -1418,8 +1469,10 @@
       if (r.granted) {
         var card = add(rootEl, el('div', null, 'card notice'));
         add(card, el('p', '고유 기술 획득', 'muted small'));
-        add(card, el('h2', A.skillLabel(r.granted, last.name)));
-        add(card, el('p', A.skillTooltip(r.granted)));
+        var nativeGrant=state.nativeUnique===r.granted;
+        if(nativeGrant&&typeof o.nativeSkillIcon==='function'){try{var icon=o.nativeSkillIcon(40);if(icon)add(card,icon);}catch(e){}}
+        add(card, el('h2', nativeGrant?r.granted:A.skillLabel(r.granted, last.name)));
+        add(card, el('p', nativeGrant&&typeof o.nativeSkillDesc==='function'?o.nativeSkillDesc(r.granted):A.skillTooltip(r.granted)));
       }
       var rc2 = r.retire || {};
       if (!(rc2.forced && state.stage === 'pro')) dealCard(rootEl);

@@ -93,10 +93,13 @@
   //  careerLock: 본게임 자동 채우기·수동 장착이 이 선수 칸을 건드리지 않게(특성은 70/80/85 슬롯에서만 얻는다)
   function rowOf(state, side, tuning, extra) {
     var p = state.player, x = extra || {};
-    var s = (typeof x.stats === 'function' ? x.stats(p) : null) || p.stats || {};
-    var sk = typeof x.skill === 'function' ? x.skill(p) : null;
+    var effective = typeof x.withGear === 'function' ? x.withGear(state) : p;
+    var s = (typeof x.stats === 'function' ? x.stats(effective) : null) || effective.stats || {};
+    var native = typeof x.native === 'function' ? x.native(state,side) : null;
+    var sk = !state.nativeUnique && typeof x.skill === 'function' ? x.skill(p) : null;
     var row = side === 'B' ? batRow(p, s) : pitRow(p, s, tuning);
     row.careerLock = true;
+    if(native)row.careerUnique=native;
     // Main-game n9Body applies these only to the drawing transform.
     if (Number.isInteger(p.heightBand) && p.heightBand >= 0 && p.heightBand < 5) row.heightBand = p.heightBand;
     if (Number.isInteger(p.buildBand) && p.buildBand >= 0 && p.buildBand < 4) row.buildBand = p.buildBand;

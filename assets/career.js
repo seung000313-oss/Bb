@@ -2009,7 +2009,11 @@ if (window.CareerReal) return;
   'use strict';
   var items = [
     ['house','주택',35000,'현재 소속팀 홈구장의 선수키우기 경기에서 외야 배경에 보여요. 이적해도 따라가요.'],
-    ['tower','빌딩',180000,'고른 구장의 선수키우기 경기에서 외야 배경에 빌딩이 보여요.'],
+    ['house_villa','정원형 주택',52000,'넓은 정원과 녹색 지붕. 현재 홈구장 외야 배경에 표시돼요.'],
+    ['house_modern','모던 주택',68000,'넓은 창과 평지붕. 현재 홈구장 외야 배경에 표시돼요.'],
+    ['tower','빌딩',180000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
+    ['tower_brick','벽돌 상가',115000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
+    ['tower_glass','유리 타워',245000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
     ['car','스포츠카',12000,'챔필 우측 외야에서 전시해요. 선수 키우기에서 우측 전시대를 홈런 타구로 직격하면 무료로 받을 수 있어요.'],
     ['gt','그랜드투어러',27000,'선택한 구장의 선수키우기 경기에 전시해요. 챔필은 기존 스포츠카 전용이에요.'],
     ['yacht','요트',80000,'오라클 파크의 선수키우기 경기에서 우측 담장 너머 매코비 코브에 보여요.'],
@@ -2019,7 +2023,79 @@ if (window.CareerReal) return;
   var byId = Object.create(null);
   items.forEach(function (i) { byId[i.id] = i; });
   function natural(x, max) { return Number.isSafeInteger(x) && x > 0 && x <= max; }
-  var propertyIds=['house','tower'];
+  var houseIds=['house','house_villa','house_modern'];
+  var towerIds=['tower','tower_brick','tower_glass'];
+  var propertyIds=houseIds.concat(towerIds);
+  function isHouse(id){return houseIds.indexOf(id)!==-1;}
+  var gear = [
+    ['bat-balance','밸런스 배트',2400,'contact',2],['bat-weight','웨이트 배트',2400,'power',2],
+    ['bat-grip','미끄럼 방지 그립',1200,'contact',1],['bat-bands','타격 훈련 밴드',1200,'power',1],
+    ['bat-gel','충격 흡수 장갑',1800,'contact',1],['bat-core','코어 훈련 도구',1800,'power',1],
+    ['pit-seam','제구 훈련공',2400,'control',2],['pit-grip','피칭 그립 키트',2400,'stuff',2],
+    ['pit-towel','릴리스 훈련 타월',1200,'control',1],['pit-band','피칭 저항 밴드',1200,'stuff',1],
+    ['pit-velo','투구 동작 훈련구',2400,'velo',1],['pit-recovery','휴대용 회복 롤러',1800,'stamina',2]
+  ].map(function(x){return {id:x[0],label:x[1],cost:x[2],stat:x[3],delta:x[4]};});
+  var sponsors=[
+    {id:'sport',label:'스포츠용품 캠페인',pay:3200},
+    {id:'local',label:'지역 생활 캠페인',pay:2600},
+    {id:'base',label:'야구교실 홍보 캠페인',pay:2900}
+  ];
+  var gearById=Object.create(null);
+  gear.forEach(function(g){gearById[g.id]=g;});
+  var statusNames={contact:'컨택',power:'파워',control:'제구',stuff:'구위',velo:'구속',stamina:'체력'};
+  function history(raw,catalog) {
+    var out={};
+    Object.keys(raw||{}).forEach(function(k){
+      var n=Number(k), id=raw[k];
+      if(String(n)===k && natural(n,999) && typeof id==='string' && catalog.some(function(v){return v.id===id;})) out[k]=id;
+    });
+    return out;
+  }
+  function keyHash(key) {
+    var h=2166136261;
+    for(var i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);
+    return h>>>0;
+  }
+  function careerKey(s) {return String(s.cid||s.player.name||'career');}
+  function offers(s) {
+    if(!s || s.stage!=='pro' || !s.player || !natural(s.seasonNo,999))return [];
+    var side=s.player.role==='B'?'bat-':s.player.role==='P'?'pit-':null, key=careerKey(s), p=clean(s.perks);
+    var list=gear.filter(function(x){return !side||x.id.indexOf(side)===0;}).sort(function(a,b){return keyHash(key+a.id)-keyHash(key+b.id)||a.id.localeCompare(b.id);});
+    var featured=list[(keyHash(key+':featured')+s.seasonNo)%2];
+    var rollKey=key+':gear:'+s.seasonNo+':';
+    var rows=[featured].concat(list.slice(2).sort(function(a,b){return keyHash(rollKey+a.id)-keyHash(rollKey+b.id)||a.id.localeCompare(b.id);}).slice(0,3));
+    var bought=gearById[(p.gear||{})[s.seasonNo]];
+    if(bought && !rows.some(function(g){return g.id===bought.id;})) rows[3]=bought;
+    return rows;
+  }
+  function buyGear(s,id) {
+    var item=offers(s).filter(function(g){return g.id===id;})[0], w=item&&wallet(s);
+    if(!item||w.balance<item.cost || w.gearNow)return false;
+    var p=clean(s.perks); p.gear=Object.assign({},p.gear);p.gear[s.seasonNo]=id;s.perks=p;return true;
+  }
+  function gearLabel(x) {return statusNames[x.stat]+' +'+x.delta+(x.stat==='velo'?' km/h':'');}
+  function playerWithGear(s) {
+    var pl=s.player, id=(clean(s.perks).gear||{})[s.seasonNo], g=gearById[id];
+    if(s.stage!=='pro'||!g||!pl||!pl.stats||!Number.isFinite(pl.stats[g.stat]))return pl;
+    var stats=Object.assign({},pl.stats);
+    stats[g.stat]+=g.delta;
+    return Object.assign({},pl,{stats:stats});
+  }
+  function sponsorOffer(s) {
+    if(!s || s.stage!=='pro'||!s.status||!s.player||!natural(s.seasonNo,999))return null;
+    var ads=clean(s.perks).ads||{}, current=ads[s.seasonNo], prior=ads[s.seasonNo-1];
+    if(current)return null;
+    var canRenew=prior&&s.status.opinion>=62;
+    if(!canRenew && (prior || !(s.status.fame>=55)))return null;
+    var found=canRenew?sponsors.filter(function(a){return a.id===prior;})[0]:sponsors[keyHash(careerKey(s)+':ad:'+s.seasonNo)%sponsors.length];
+    return Object.assign({},found,{renew:!!canRenew});
+  }
+  function signSponsor(s,id) {
+    var a=sponsorOffer(s);
+    if(!a||a.id!==id)return false;
+    var p=clean(s.perks);p.ads=Object.assign({},p.ads);p.ads[s.seasonNo]=id;s.perks=p;return true;
+  }
+
   function isProperty(id) { return propertyIds.indexOf(id)!==-1; }
   function isPlaceable(id) { return isProperty(id)||id==='gt'; }
   function parkId(x) { return typeof x==='string' && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(x) ? x : null; }
@@ -2030,7 +2106,11 @@ if (window.CareerReal) return;
     propertyIds.concat('gt').forEach(function(id){
       var p=parkId(src && src[id]); if(p && (id!=='gt'||p!=='gwangju') && owned.indexOf(id)!==-1) locations[id]=p;
     });
-    return {owned:owned,locations:locations,carPrize:owned.indexOf('car')!==-1&&raw&&raw.carPrize===true};
+    var p={owned:owned,locations:locations,carPrize:owned.indexOf('car')!==-1&&raw&&raw.carPrize===true};
+    var g=history(raw&&raw.gear,gear), ads=history(raw&&raw.ads,sponsors);
+    if(Object.keys(g).length)p.gear=g;
+    if(Object.keys(ads).length)p.ads=ads;
+    return p;
   }
   function merge(a,b) {
     a=clean(a);b=clean(b);
@@ -2039,7 +2119,8 @@ if (window.CareerReal) return;
       var x=a.locations[id], y=b.locations[id]; // explicit beats unassigned; stable tie-break for concurrent snapshots.
       if(x || y) locations[id]=x && y ? (x<y?x:y) : x||y;
     });
-    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize});
+    function join(x,y){var out=Object.assign({},x);Object.keys(y||{}).forEach(function(k){if(!out[k]||y[k]<out[k])out[k]=y[k];});return out;}
+    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize,gear:join(a.gear,b.gear),ads:join(a.ads,b.ads)});
   }
   function location(raw,id) {
     var p=clean(raw);
@@ -2061,7 +2142,10 @@ if (window.CareerReal) return;
     });
     var perks=clean(s.perks), owned=perks.owned;
     var spent=owned.reduce(function (n,id) { return n+(id==='car'&&perks.carPrize?0:byId[id].cost); },0);
-    return {earned:earned, spent:spent, balance:Math.max(0,earned-spent), owned:owned};
+    var g=perks.gear||{}, ads=perks.ads||{};
+    var revenue=Object.keys(ads).reduce(function(sum,k){return sum+sponsors.filter(function(a){return a.id===ads[k];})[0].pay;},0);
+    spent+=Object.keys(g).reduce(function(sum,k){return sum+gearById[g[k]].cost;},0);
+    return {earned:earned, ads:revenue, adNow:ads[s.seasonNo]||null, gearNow:g[s.seasonNo]||null, spent:spent, balance:Math.max(0,earned+revenue-spent), owned:owned};
   }
   function purchase(s,id,at,available) {
     if (!s || s.stage !== 'pro' || typeof id !== 'string' || !byId[id]) return false;
@@ -2080,7 +2164,7 @@ if (window.CareerReal) return;
   function backdrop(s,at,homeAt) {
     if(!s || s.stage!=='pro' || !parkId(at)) return [];
     return clean(s.perks).owned.filter(function(id){
-      if(id==='house'&&homeAt!==undefined)return parkId(homeAt)===at;
+      if(isProperty(id)&&homeAt!==undefined)return parkId(homeAt)===at;
       return (isPlaceable(id)||id==='yacht'||id==='car') && location(s.perks,id)===at;
     });
   }
@@ -2134,7 +2218,7 @@ if (window.CareerReal) return;
     return Object.keys(m).filter(function(k){return Number.isFinite(m[k])&&m[k]!==0&&Number.isFinite((p.stats||{})[k]);})
       .map(function(k){return (labels[k]||k)+(m[k]>0?' +':' ')+m[k];}).join(' · ');
   }
-  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,isProperty:isProperty,isPlaceable:isPlaceable,location:location,ageRelief:ageRelief,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
+  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,isProperty:isProperty,isHouse:isHouse,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,signSponsor:signSponsor,location:location,ageRelief:ageRelief,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
 });;
 /* Career earned-salary ledger, cosmetic inventory and unique choices. No network or payments. */
 (function (root, factory) {
@@ -2145,7 +2229,11 @@ if (window.CareerReal) return;
   'use strict';
   var items = [
     ['house','주택',35000,'현재 소속팀 홈구장의 선수키우기 경기에서 외야 배경에 보여요. 이적해도 따라가요.'],
-    ['tower','빌딩',180000,'고른 구장의 선수키우기 경기에서 외야 배경에 빌딩이 보여요.'],
+    ['house_villa','정원형 주택',52000,'넓은 정원과 녹색 지붕. 현재 홈구장 외야 배경에 표시돼요.'],
+    ['house_modern','모던 주택',68000,'넓은 창과 평지붕. 현재 홈구장 외야 배경에 표시돼요.'],
+    ['tower','빌딩',180000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
+    ['tower_brick','벽돌 상가',115000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
+    ['tower_glass','유리 타워',245000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
     ['car','스포츠카',12000,'챔필 우측 외야에서 전시해요. 선수 키우기에서 우측 전시대를 홈런 타구로 직격하면 무료로 받을 수 있어요.'],
     ['gt','그랜드투어러',27000,'선택한 구장의 선수키우기 경기에 전시해요. 챔필은 기존 스포츠카 전용이에요.'],
     ['yacht','요트',80000,'오라클 파크의 선수키우기 경기에서 우측 담장 너머 매코비 코브에 보여요.'],
@@ -2155,7 +2243,79 @@ if (window.CareerReal) return;
   var byId = Object.create(null);
   items.forEach(function (i) { byId[i.id] = i; });
   function natural(x, max) { return Number.isSafeInteger(x) && x > 0 && x <= max; }
-  var propertyIds=['house','tower'];
+  var houseIds=['house','house_villa','house_modern'];
+  var towerIds=['tower','tower_brick','tower_glass'];
+  var propertyIds=houseIds.concat(towerIds);
+  function isHouse(id){return houseIds.indexOf(id)!==-1;}
+  var gear = [
+    ['bat-balance','밸런스 배트',2400,'contact',2],['bat-weight','웨이트 배트',2400,'power',2],
+    ['bat-grip','미끄럼 방지 그립',1200,'contact',1],['bat-bands','타격 훈련 밴드',1200,'power',1],
+    ['bat-gel','충격 흡수 장갑',1800,'contact',1],['bat-core','코어 훈련 도구',1800,'power',1],
+    ['pit-seam','제구 훈련공',2400,'control',2],['pit-grip','피칭 그립 키트',2400,'stuff',2],
+    ['pit-towel','릴리스 훈련 타월',1200,'control',1],['pit-band','피칭 저항 밴드',1200,'stuff',1],
+    ['pit-velo','투구 동작 훈련구',2400,'velo',1],['pit-recovery','휴대용 회복 롤러',1800,'stamina',2]
+  ].map(function(x){return {id:x[0],label:x[1],cost:x[2],stat:x[3],delta:x[4]};});
+  var sponsors=[
+    {id:'sport',label:'스포츠용품 캠페인',pay:3200},
+    {id:'local',label:'지역 생활 캠페인',pay:2600},
+    {id:'base',label:'야구교실 홍보 캠페인',pay:2900}
+  ];
+  var gearById=Object.create(null);
+  gear.forEach(function(g){gearById[g.id]=g;});
+  var statusNames={contact:'컨택',power:'파워',control:'제구',stuff:'구위',velo:'구속',stamina:'체력'};
+  function history(raw,catalog) {
+    var out={};
+    Object.keys(raw||{}).forEach(function(k){
+      var n=Number(k), id=raw[k];
+      if(String(n)===k && natural(n,999) && typeof id==='string' && catalog.some(function(v){return v.id===id;})) out[k]=id;
+    });
+    return out;
+  }
+  function keyHash(key) {
+    var h=2166136261;
+    for(var i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);
+    return h>>>0;
+  }
+  function careerKey(s) {return String(s.cid||s.player.name||'career');}
+  function offers(s) {
+    if(!s || s.stage!=='pro' || !s.player || !natural(s.seasonNo,999))return [];
+    var side=s.player.role==='B'?'bat-':s.player.role==='P'?'pit-':null, key=careerKey(s), p=clean(s.perks);
+    var list=gear.filter(function(x){return !side||x.id.indexOf(side)===0;}).sort(function(a,b){return keyHash(key+a.id)-keyHash(key+b.id)||a.id.localeCompare(b.id);});
+    var featured=list[(keyHash(key+':featured')+s.seasonNo)%2];
+    var rollKey=key+':gear:'+s.seasonNo+':';
+    var rows=[featured].concat(list.slice(2).sort(function(a,b){return keyHash(rollKey+a.id)-keyHash(rollKey+b.id)||a.id.localeCompare(b.id);}).slice(0,3));
+    var bought=gearById[(p.gear||{})[s.seasonNo]];
+    if(bought && !rows.some(function(g){return g.id===bought.id;})) rows[3]=bought;
+    return rows;
+  }
+  function buyGear(s,id) {
+    var item=offers(s).filter(function(g){return g.id===id;})[0], w=item&&wallet(s);
+    if(!item||w.balance<item.cost || w.gearNow)return false;
+    var p=clean(s.perks); p.gear=Object.assign({},p.gear);p.gear[s.seasonNo]=id;s.perks=p;return true;
+  }
+  function gearLabel(x) {return statusNames[x.stat]+' +'+x.delta+(x.stat==='velo'?' km/h':'');}
+  function playerWithGear(s) {
+    var pl=s.player, id=(clean(s.perks).gear||{})[s.seasonNo], g=gearById[id];
+    if(s.stage!=='pro'||!g||!pl||!pl.stats||!Number.isFinite(pl.stats[g.stat]))return pl;
+    var stats=Object.assign({},pl.stats);
+    stats[g.stat]+=g.delta;
+    return Object.assign({},pl,{stats:stats});
+  }
+  function sponsorOffer(s) {
+    if(!s || s.stage!=='pro'||!s.status||!s.player||!natural(s.seasonNo,999))return null;
+    var ads=clean(s.perks).ads||{}, current=ads[s.seasonNo], prior=ads[s.seasonNo-1];
+    if(current)return null;
+    var canRenew=prior&&s.status.opinion>=62;
+    if(!canRenew && (prior || !(s.status.fame>=55)))return null;
+    var found=canRenew?sponsors.filter(function(a){return a.id===prior;})[0]:sponsors[keyHash(careerKey(s)+':ad:'+s.seasonNo)%sponsors.length];
+    return Object.assign({},found,{renew:!!canRenew});
+  }
+  function signSponsor(s,id) {
+    var a=sponsorOffer(s);
+    if(!a||a.id!==id)return false;
+    var p=clean(s.perks);p.ads=Object.assign({},p.ads);p.ads[s.seasonNo]=id;s.perks=p;return true;
+  }
+
   function isProperty(id) { return propertyIds.indexOf(id)!==-1; }
   function isPlaceable(id) { return isProperty(id)||id==='gt'; }
   function parkId(x) { return typeof x==='string' && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(x) ? x : null; }
@@ -2166,7 +2326,11 @@ if (window.CareerReal) return;
     propertyIds.concat('gt').forEach(function(id){
       var p=parkId(src && src[id]); if(p && (id!=='gt'||p!=='gwangju') && owned.indexOf(id)!==-1) locations[id]=p;
     });
-    return {owned:owned,locations:locations,carPrize:owned.indexOf('car')!==-1&&raw&&raw.carPrize===true};
+    var p={owned:owned,locations:locations,carPrize:owned.indexOf('car')!==-1&&raw&&raw.carPrize===true};
+    var g=history(raw&&raw.gear,gear), ads=history(raw&&raw.ads,sponsors);
+    if(Object.keys(g).length)p.gear=g;
+    if(Object.keys(ads).length)p.ads=ads;
+    return p;
   }
   function merge(a,b) {
     a=clean(a);b=clean(b);
@@ -2175,7 +2339,8 @@ if (window.CareerReal) return;
       var x=a.locations[id], y=b.locations[id]; // explicit beats unassigned; stable tie-break for concurrent snapshots.
       if(x || y) locations[id]=x && y ? (x<y?x:y) : x||y;
     });
-    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize});
+    function join(x,y){var out=Object.assign({},x);Object.keys(y||{}).forEach(function(k){if(!out[k]||y[k]<out[k])out[k]=y[k];});return out;}
+    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize,gear:join(a.gear,b.gear),ads:join(a.ads,b.ads)});
   }
   function location(raw,id) {
     var p=clean(raw);
@@ -2197,7 +2362,10 @@ if (window.CareerReal) return;
     });
     var perks=clean(s.perks), owned=perks.owned;
     var spent=owned.reduce(function (n,id) { return n+(id==='car'&&perks.carPrize?0:byId[id].cost); },0);
-    return {earned:earned, spent:spent, balance:Math.max(0,earned-spent), owned:owned};
+    var g=perks.gear||{}, ads=perks.ads||{};
+    var revenue=Object.keys(ads).reduce(function(sum,k){return sum+sponsors.filter(function(a){return a.id===ads[k];})[0].pay;},0);
+    spent+=Object.keys(g).reduce(function(sum,k){return sum+gearById[g[k]].cost;},0);
+    return {earned:earned, ads:revenue, adNow:ads[s.seasonNo]||null, gearNow:g[s.seasonNo]||null, spent:spent, balance:Math.max(0,earned+revenue-spent), owned:owned};
   }
   function purchase(s,id,at,available) {
     if (!s || s.stage !== 'pro' || typeof id !== 'string' || !byId[id]) return false;
@@ -2216,7 +2384,7 @@ if (window.CareerReal) return;
   function backdrop(s,at,homeAt) {
     if(!s || s.stage!=='pro' || !parkId(at)) return [];
     return clean(s.perks).owned.filter(function(id){
-      if(id==='house'&&homeAt!==undefined)return parkId(homeAt)===at;
+      if(isProperty(id)&&homeAt!==undefined)return parkId(homeAt)===at;
       return (isPlaceable(id)||id==='yacht'||id==='car') && location(s.perks,id)===at;
     });
   }
@@ -2270,7 +2438,7 @@ if (window.CareerReal) return;
     return Object.keys(m).filter(function(k){return Number.isFinite(m[k])&&m[k]!==0&&Number.isFinite((p.stats||{})[k]);})
       .map(function(k){return (labels[k]||k)+(m[k]>0?' +':' ')+m[k];}).join(' · ');
   }
-  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,isProperty:isProperty,isPlaceable:isPlaceable,location:location,ageRelief:ageRelief,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
+  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,isProperty:isProperty,isHouse:isHouse,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,signSponsor:signSponsor,location:location,ageRelief:ageRelief,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
 });;
 var ENGINE_REAL = (function(){'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
@@ -3719,6 +3887,16 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       return true;
     }
     function ovr(state) { return C.create.overall(state.player, T); }
+    function nativeUnique(state) {
+      return TR&&typeof TR.uniquePool==='function'&&typeof state.nativeUnique==='string'&&TR.uniquePool(state.player).indexOf(state.nativeUnique)!==-1?state.nativeUnique:null;
+    }
+    function playerForSim(state) {
+      var pl=P?P.playerWithGear(state):state.player, name=nativeUnique(state);
+      if(!name||typeof TR.uniqueMods!=='function')return pl;
+      var stats=Object.assign({},pl.stats), m=TR.uniqueMods(name)||{};
+      Object.keys(m).forEach(function(k){if(Number.isFinite(stats[k])&&Number.isFinite(m[k]))stats[k]+=m[k];});
+      return Object.assign({},pl,{stats:stats});
+    }
     function myTeam(state) { var pl = state.player; return fullAbroad(pl) ? pl.abroad.team : pl.teamId; }
     function homeTeam(pl) { return pl.abroad && domIds.indexOf(pl.abroad.from) >= 0 ? pl.abroad.from : pl.teamId; }
 
@@ -3938,7 +4116,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var s = state.season, me = myTeam(state), mine = home === me || away === me;
       var ctx = { rng: rng, sim: null, post: !!post };
       if (mine) {
-        ctx.player = state.player; ctx.playerTeam = me;
+        ctx.player = playerForSim(state); ctx.playerTeam = me;
         ctx.playing = playingToday(state, rng);
         ctx.gameNo = post ? s.psMyGames : s.teamGames;
         ctx.rest = s.rest;
@@ -4033,7 +4211,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     }
     function isSpRole(pl) { var r = (T.pitchRoles || []).filter(function (x) { return x.id === pl.prole; })[0]; return !r || r.group === '선발' || pl.prole === 'SWING'; }
     function abroadLine(rng, state) {
-      var pl = state.player, AB = T.abroad, L = AB.leagues[pl.abroad.league], st = state.status;
+      var pl = playerForSim(state), AB = T.abroad, L = AB.leagues[pl.abroad.league], st = state.status;
       var share = C.league.startChance(ovr(state) - L.diff, st.managerTrust, st.chanceMod, T), G = L.games, line = {};
       if (pl.role !== 'P') {
         var B = AB.bat, o = C.create.sideOverall('B', pl.stats, T, true) - L.diff;
@@ -4050,12 +4228,12 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         line.bat = bat;
       }
       if (pl.role !== 'B') {
-        var P = AB.pit, op = C.create.sideOverall('P', pl.stats, T, true) - L.diff, sp = isSpRole(pl), scale = G / 144;
-        var gs = sp ? Math.round(P.spStarts * share * scale) : 0, g = sp ? gs : Math.round(P.rpGames * share * scale);
-        var outs = sp ? Math.round(gs * clamp(P.spIp + P.spIpPerOvr * (op - 60), 3.5, 7.5) * 3) : Math.round(g * (pl.prole === 'LONG' ? 1.6 : 1) * 3);
-        var ip = outs / 3, era = clamp(P.eraBase + P.eraPerOvr * (op - 60) + rng.normal(0, 0.45), 0.8, 9);
+        var PT = AB.pit, op = C.create.sideOverall('P', pl.stats, T, true) - L.diff, sp = isSpRole(pl), scale = G / 144;
+        var gs = sp ? Math.round(PT.spStarts * share * scale) : 0, g = sp ? gs : Math.round(PT.rpGames * share * scale);
+        var outs = sp ? Math.round(gs * clamp(PT.spIp + PT.spIpPerOvr * (op - 60), 3.5, 7.5) * 3) : Math.round(g * (pl.prole === 'LONG' ? 1.6 : 1) * 3);
+        var ip = outs / 3, era = clamp(PT.eraBase + PT.eraPerOvr * (op - 60) + rng.normal(0, 0.45), 0.8, 9);
         var pit = { g: g, gs: gs, outs: outs, er: Math.round(era * ip / 9), h: Math.round(ip * clamp(0.95 - 0.006 * (op - 60), 0.6, 1.3)), hr: Math.round(ip * clamp(1.1 - 0.012 * (op - 60), 0.3, 2) / 9),
-          bb: Math.round(ip * clamp(P.bb9Base + P.bb9PerOvr * (op - 60), 1, 6) / 9), hbp: Math.round(ip * 0.35 / 9), so: Math.round(ip * clamp(P.k9Base + P.k9PerOvr * (op - 60), 4, 14) / 9) };
+          bb: Math.round(ip * clamp(PT.bb9Base + PT.bb9PerOvr * (op - 60), 1, 6) / 9), hbp: Math.round(ip * 0.35 / 9), so: Math.round(ip * clamp(PT.k9Base + PT.k9PerOvr * (op - 60), 4, 14) / 9) };
         pit.r = pit.er + Math.round(pit.er * 0.08); pit.tbf = outs + pit.h + pit.bb + pit.hbp; pit.pc = Math.round(pit.tbf * 3.9);
         var good = clamp(0.5 + (AB.lg.era - era) * 0.08, 0.15, 0.85);
         if (sp) { pit.w = Math.round(gs * good * 0.75); pit.l = Math.round(gs * (1 - good) * 0.6); }
@@ -4186,7 +4364,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     function pendingBox(state) { return state.stage === 'hs' ? state.hs : state.season; }
     function momentCtx(state, rng, ev, phase) {
       var hs = state.stage === 'hs';
-      return { rng: rng, player: state.player, playerTeam: hs ? teamIds[0] : myTeam(state), event: ev, phase: phase, hs: hs };
+      return { rng: rng, player: playerForSim(state), playerTeam: hs ? teamIds[0] : myTeam(state), event: ev, phase: phase, hs: hs };
     }
 
     // 직접 플레이 진행 객체(화면용). 엔진이 없으면 null(자동 결과로 해결).
@@ -4286,7 +4464,18 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (TR) after.ovrPeak = Math.max(typeof after.ovrPeak === 'number' ? after.ovrPeak : 0, ovrAfter);
       var uniqueCtx = { ovr: ovrAfter, award: champ, traitsOn: !!TR, peak: after.ovrPeak, everChamp: state.records.some(function (r) { return r.champ === true; }) };
       var g = TR && P ? {player:after,granted:null} : C.skills.grantRandom(rng, catalog, after, T, uniqueCtx);
-      if(TR && P) state.skillChoice=P.offer(Object.assign({},state,{player:after}),catalog,C.skills,T,uniqueCtx,rng.fork('unique:'+s.no));
+      if(TR && typeof TR.uniquePool==='function'){
+        state.skillChoice=null;
+        var existing=Object.assign({},state,{player:after});
+        var oldActive=P&&(after.skills||[]).some(function(id){return P.active(P.find(catalog,id),after);});
+        if(!nativeUnique(existing)&&!oldActive&&(state.nativeUnique||C.skills.canGrant(ovrAfter,champ,T,uniqueCtx))){
+          var list=TR.uniquePool(after);
+          if(list.length){
+            var pick=rng.fork('unique:'+s.no).int(0,list.length-1);
+            state.nativeUnique=list[pick];g.granted=state.nativeUnique;
+          }
+        }
+      }else if(TR && P)state.skillChoice=P.offer(Object.assign({},state,{player:after}),catalog,C.skills,T,uniqueCtx,rng.fork('unique:'+s.no));
       state.player = g.player;
       state.player.name = pl.name;
       state.notice = g.granted ? { skill: g.granted, season: s.no } : null;
@@ -4750,7 +4939,14 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
           return typeof id==='string'&&/^sk[0-9]{2,6}$/.test(id)&&!P.find(catalog,id);
         })[0] || v.obsoleteSkill;
         if(typeof lost==='string'&&/^sk[0-9]{2,6}$/.test(lost)&&!P.find(catalog,lost)) state.obsoleteSkill=lost;
-        if(stage==='pro'&&TR) {
+        if(TR&&typeof TR.uniquePool==='function'){
+          if(typeof v.nativeUnique==='string'&&TR.uniqueNames().indexOf(v.nativeUnique)!==-1)state.nativeUnique=v.nativeUnique;
+          if(stage==='pro'&&!state.nativeUnique&&state.skillChoice&&!state.skillChoice.replace&&!(player.skills||[]).some(function(id){return P.active(P.find(catalog,id),player);})){
+            var pendingNative=TR.uniquePool(player);
+            if(pendingNative.length)state.nativeUnique=pendingNative[rngOf(state).fork('unique-migrate:'+state.seasonNo).int(0,pendingNative.length-1)];
+          }
+          state.skillChoice=null;
+        }else if(stage==='pro'&&TR) {
           var champ=records.some(function(r){return r.champ===true;});
           var curOvr=C.create.overall(player,T);
           state.skillChoice=P.offer(state,catalog,C.skills,T,{ovr:curOvr,peak:player.ovrPeak,everChamp:champ,traitsOn:true},rngOf(state).fork('unique:'+state.seasonNo));
@@ -4921,7 +5117,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       allTeams: allTeams, myTeam: W(myTeam), leagueOf: leagueOf, leagueOfTeam: leagueOfTeam, hasLeague: full,
       returnPreview: W(returnPreview), returnHome: W(returnHome), tradePreview: W(tradePreview), tradeRequest: W(tradeRequest),
       abroadStartOk: abroadStartOk, startAbroad: W(startAbroad),
-      eventById: eventById, eventOf: W(eventOf), isStarter: W(isStarter), facts: W(facts), ovr: ovr, cleanName: cleanName, schedule: W(schedule), traitInfo: W(traitInfo), pickTrait: W(pickTrait)
+      eventById: eventById, eventOf: W(eventOf), isStarter: W(isStarter), facts: W(facts), ovr: ovr, cleanName: cleanName, schedule: W(schedule), nativeUnique:nativeUnique, traitInfo: W(traitInfo), pickTrait: W(pickTrait)
     };
   }
 
@@ -5550,10 +5746,13 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
   //  careerLock: 본게임 자동 채우기·수동 장착이 이 선수 칸을 건드리지 않게(특성은 70/80/85 슬롯에서만 얻는다)
   function rowOf(state, side, tuning, extra) {
     var p = state.player, x = extra || {};
-    var s = (typeof x.stats === 'function' ? x.stats(p) : null) || p.stats || {};
-    var sk = typeof x.skill === 'function' ? x.skill(p) : null;
+    var effective = typeof x.withGear === 'function' ? x.withGear(state) : p;
+    var s = (typeof x.stats === 'function' ? x.stats(effective) : null) || effective.stats || {};
+    var native = typeof x.native === 'function' ? x.native(state,side) : null;
+    var sk = !state.nativeUnique && typeof x.skill === 'function' ? x.skill(p) : null;
     var row = side === 'B' ? batRow(p, s) : pitRow(p, s, tuning);
     row.careerLock = true;
+    if(native)row.careerUnique=native;
     // Main-game n9Body applies these only to the drawing transform.
     if (Number.isInteger(p.heightBand) && p.heightBand >= 0 && p.heightBand < 5) row.heightBand = p.heightBand;
     if (Number.isInteger(p.buildBand) && p.buildBand >= 0 && p.buildBand < 4) row.buildBand = p.buildBand;
@@ -6457,9 +6656,12 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         else slot(hexSvg(34, 'empty', String(t)), '종합 ' + t, '종합 ' + t + '을 처음 넘으면 특성 하나를 고를 수 있어요.', 'trait-' + i);
       });
       add(row, el('i', null, 'trait-gap'));
+      var native=typeof F.nativeUnique==='function'?F.nativeUnique(state):null;
+      var nativeIcon=function(){var icon=null;try{if(typeof o.nativeSkillIcon==='function')icon=o.nativeSkillIcon(34);}catch(e){}return icon||hexSvg(34,'unique','★');};
       var uq = uniqueSkill(p);
-      if (uq) slot(hexSvg(34, 'unique', '★'), '고유 기술', A.skillLabel(uq, p.name) + ': ' + (C.perks ? C.perks.modsText(C.perks.find(A.skillCatalog(),uq),p) : A.skillTooltip(uq)), 'trait-unique');
-      else slot(hexSvg(34, 'uq-empty', '★'), '고유 기술', '시즌 결산에서 최고 종합 90 이상, 또는 최고 종합 85 이상과 우승을 모두 달성하면 고유 기술 후보가 열려요.', 'trait-unique');
+      if(native)slot(nativeIcon(),native,'고유 기술 · '+native+': '+(typeof o.nativeSkillDesc==='function'?o.nativeSkillDesc(native):''),'trait-unique');
+      else if (uq&&!state.nativeUnique) slot(nativeIcon(), '고유 기술', A.skillLabel(uq, p.name) + ': ' + (C.perks ? C.perks.modsText(C.perks.find(A.skillCatalog(),uq),p) : A.skillTooltip(uq)), 'trait-unique');
+      else slot(hexSvg(34, 'uq-empty', '★'), '고유 기술', '시즌 결산에서 최고 종합 90 이상, 또는 최고 종합 85 이상과 우승을 모두 달성하면 기존 선수의 고유 기술 하나를 무작위로 얻어요.', 'trait-unique');
       add(parent, tip);
       return info;
     }
@@ -6553,6 +6755,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       shape('path',{d:'M160 146 L59 71 Q160 7 261 71 Z',fill:'#397c60',stroke:'#ffe09b','stroke-width':3});
       shape('path',{d:'M160 146 134 128 160 109 186 128 Z',fill:'#bb8e64'});
       if(ids.indexOf('house')!==-1){shape('rect',{x:78,y:45,width:24,height:13,fill:'#d0a87b'});shape('path',{d:'M74 46 L90 36 106 46 Z',fill:'#d4817d'});}
+      if(ids.indexOf('house_villa')!==-1){shape('rect',{x:43,y:52,width:27,height:11,fill:'#d9cab0'});shape('path',{d:'M40 53 L56 43 73 53 Z',fill:'#477c61'});}
+      if(ids.indexOf('house_modern')!==-1){shape('rect',{x:110,y:34,width:23,height:15,fill:'#c9d5d9'});shape('rect',{x:111,y:38,width:21,height:7,fill:'#597786'});}
+      if(ids.indexOf('tower_brick')!==-1){shape('rect',{x:229,y:14,width:11,height:22,fill:'#885d54'});shape('path',{d:'M233 17 v16',stroke:'#d2a58b'});}
+      if(ids.indexOf('tower_glass')!==-1){shape('rect',{x:176,y:4,width:12,height:31,fill:'#345a77'});shape('path',{d:'M180 6 v27 m4 -27 v27',stroke:'#8bd0e4'});}
       if(ids.indexOf('tower')!==-1){var x=park==='oracle'?143:202;shape('rect',{x:x,y:9,width:12,height:26,fill:'#a8d9e5'});shape('path',{d:'M'+(x+3)+' 12 v18 m5 -18 v18',stroke:'#668399'});}
       if(ids.indexOf('yacht')!==-1){shape('path',{d:'M245 40 H272 L267 46 H250 Z M257 17 V38 H269 Z',fill:'#fff3d9'});shape('path',{d:'M244 49 H271',stroke:'#d8f4fd'});}
       if(ids.indexOf('gt')!==-1){
@@ -6571,10 +6777,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var area=parks.filter(function(p){return p.id===loc;})[0];
       card.setAttribute('class','card listing-card');
       var body=add(card,el('div',null,'listing-heading'));
-      var film=add(body,el('div',null,'listing-thumb '+(i.id==='tower'?'listing-tower':'listing-house')));
+      var film=add(body,el('div',null,'listing-thumb '+(C.perks.isHouse(i.id)?'listing-house':'listing-tower')));
       film.setAttribute('aria-hidden','true');
       var content=add(body,el('div',null,'listing-info'));
-      add(content,el('p',i.id==='tower'?'상업용 · 건물':'주거용 · 단독주택','listing-tag'));
+      add(content,el('p',C.perks.isHouse(i.id)?'주거용 · 주택':'상업용 · 건물','listing-tag'));
       add(content,el('h3',i.label));
       add(content,el('p',loc?(area&&area.city?area.city+' · ':'')+perkParkLabel(loc,parks):'구장 인근 · 매물 위치 선택','muted small'));
       add(content,el('strong',won(i.cost),'listing-price'));
@@ -6584,16 +6790,16 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var P=C.perks;
       var w=P.wallet(state), parks=perkParks(), parkIds=parks.map(function(p){return p.id;});
       add(rootEl,el('h1','내 자산'));
-      add(rootEl,el('p','게임에서 정산된 시즌 연봉만 사용해요. 실제 결제는 없어요.','muted'));
-      add(rootEl,el('p','사용 가능 '+won(w.balance)+' · 누적 연봉 '+won(w.earned)+' · 사용 '+won(w.spent),'chip'));
+      add(rootEl,el('p','게임에서 번 연봉과 광고비만 사용해요. 실제 결제는 없어요.','muted'));
+      add(rootEl,el('p','사용 가능 '+won(w.balance)+' · 누적 연봉 '+won(w.earned)+(w.ads?' · 광고 '+won(w.ads):'')+' · 사용 '+won(w.spent),'chip'));
       var listBtn=button(rootEl,compactProperty?'매물 카드로 보기':'기존 목록으로 보기','perk-view-toggle',function(){compactProperty=!compactProperty;propertyDetails=null;perkAsk=null;render();},'btn ghost listing-toggle');
       if(!compactProperty)add(rootEl,el('h2','구장 주변 매물','listing-title'));
       if(perkMessage) { var msg=add(rootEl,el('p',perkMessage,'notice')); msg.setAttribute('role','status'); }
       P.items.forEach(function(i){
         var card=add(rootEl,el('article',null,'card'));
         var have=w.owned.indexOf(i.id)!==-1, askHere=perkAsk===i.id;
-        var house=i.id==='house', housePark=typeof o.perkHomePark==='function'?o.perkHomePark(state):null;
-        var property=P.isProperty(i.id), placeable=P.isPlaceable(i.id)&&!house, loc=house?housePark:P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
+        var housePark=typeof o.perkHomePark==='function'?o.perkHomePark(state):null;
+        var property=P.isProperty(i.id), placeable=P.isPlaceable(i.id)&&!property, loc=property?housePark:P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
         var allowedParks=i.id==='gt'?parks.filter(function(p){return p.id!=='gwangju';}):parks;
         var allowedIds=i.id==='gt'?allowedParks.map(function(p){return p.id;}):parkIds;
         var styled=property&&!compactProperty;
@@ -6605,9 +6811,9 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
           if(!details)return;
           add(card,el('p',i.text,'muted small'));
         }
-        if(have) add(card,el('p','보유 중'+((house||placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
+        if(have) add(card,el('p','보유 중'+((property||placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
         if(have&&i.id==='car'&&P.clean(state.perks).carPrize)add(card,el('p','챔필 홈런존 증정','chip'));
-        if(loc&&(!house||have)){
+        if(loc&&(!property||have)){
           button(card,perkPreview===i.id?'배치 미리보기 닫기':'배치 미리보기','perk-preview-'+i.id,function(){perkPreview=perkPreview===i.id?null:i.id;render();},'btn ghost');
           if(perkPreview===i.id)placementPreview(card,loc,P.backdrop(Object.assign({},state,{stage:'pro'}),loc,housePark));
         }
@@ -6627,7 +6833,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
           }
           var msg=add(card,el('p',legacy?'추가 비용 없이 구장을 지정해요.':won(i.cost)+'을(를) 게임 연봉에서 사용할까요?','small'));
           var confirm=button(card,legacy?'무료 지정 확정':'구매 확정','perk-confirm-'+i.id,function(){
-            var before=Object.assign({},state), at=house?housePark:sel?sel.value:null;
+            var before=Object.assign({},state), at=property?housePark:sel?sel.value:null;
             perkAsk=null;perkMessage='';
             var ok=legacy?P.assign(state,i.id,at,allowedIds):P.purchase(state,i.id,at,allowedIds);
             perkMessage=ok&&savePerkUpdate(before)?i.label+(legacy?' 위치 지정 완료':' 구매 완료')+(at?' · '+perkParkLabel(at,parks):''):(perkMessage||'구장, 잔액 또는 보유 상태를 다시 확인해 주세요.');
@@ -6643,9 +6849,53 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
           button(card,'취소','perk-cancel',function(){perkAsk=null;render();},'btn ghost');
         } else {
           var b=button(card,legacy?'구장 지정':w.balance<i.cost?'연봉 부족':styled?'구매 조건 확인':'구매하기','perk-buy-'+i.id,function(){perkAsk=i.id;perkMessage='';render();});
-          b.disabled=(!legacy&&w.balance<i.cost)||!store||(placeable&&!allowedParks.length)||(house&&allowedIds.indexOf(housePark)<0);
+          b.disabled=(!legacy&&w.balance<i.cost)||!store||(placeable&&!allowedParks.length)||(property&&allowedIds.indexOf(housePark)<0);
         }
       });
+      if(state.stage==='pro'){
+        var storeSection=add(rootEl,el('section',null,'card'));
+        add(storeSection,el('h2','시즌 장비 상점'));
+        add(storeSection,el('p','매 시즌 네 가지 중 하나만 구매할 수 있어요. 효과는 이번 시즌 경기에서만 적용됩니다.','muted small'));
+        P.offers(state).forEach(function(g){
+          var card=add(storeSection,el('article',null,'card'));
+          add(card,el('h3',g.label));add(card,el('p',P.gearLabel(g)+' · '+won(g.cost),'small'));
+          var key='gear-'+g.id;
+          if(w.gearNow){if(w.gearNow===g.id)add(card,el('p','이번 시즌 적용 중','chip'));return;}
+          if(perkAsk!==key){
+            var chooseGear=button(card,w.balance<g.cost?'게임 머니 부족':'구매 확인','gear-buy-'+g.id,function(){perkAsk=key;perkMessage='';render();});
+            chooseGear.disabled=!store||w.balance<g.cost;
+            return;
+          }
+          button(card,'구매 확정','gear-confirm-'+g.id,function(){
+            var before=Object.assign({},state), ok=P.buyGear(state,g.id);
+            perkAsk=null;perkMessage='';
+            if(ok&&savePerkUpdate(before))perkMessage=g.label+' 구매 완료 · '+P.gearLabel(g);
+            else if(!perkMessage)perkMessage='구매할 수 없어요. 이번 시즌 구매 내역과 잔액을 확인해 주세요.';
+            render();
+          },'btn primary');
+          button(card,'취소','gear-cancel',function(){perkAsk=null;render();},'btn ghost');
+        });
+        var adBox=add(rootEl,el('section',null,'card'));
+        add(adBox,el('h2','광고 계약'));
+        var ad=P.sponsorOffer(state);
+        add(adBox,el('p','인기 55 이상이면 신규 제안, 직전 시즌 광고는 여론 62 이상이면 재계약할 수 있어요.','muted small'));
+        if(w.adNow)add(adBox,el('p','이번 시즌 광고비 지급 완료','chip'));
+        else if(!ad)add(adBox,el('p','이번 시즌 받을 수 있는 제안이 없어요.','muted small'));
+        else{
+          add(adBox,el('p',ad.label+' · '+won(ad.pay)+' (게임 머니)'));
+          if(perkAsk!=='sponsor')button(adBox,ad.renew?'재계약 검토':'제안 확인','sponsor-open',function(){perkAsk='sponsor';render();});
+          else{
+            button(adBox,'계약 확정','sponsor-confirm',function(){
+              var before=Object.assign({},state), ok=P.signSponsor(state,ad.id);
+              perkAsk=null;perkMessage='';
+              if(ok&&savePerkUpdate(before))perkMessage=ad.label+' 계약 완료 · '+won(ad.pay)+' 지급';
+              else if(!perkMessage)perkMessage='광고 계약을 갱신할 수 없어요.';
+              render();
+            },'btn primary').disabled=!store;
+            button(adBox,'취소','sponsor-cancel',function(){perkAsk=null;render();},'btn ghost');
+          }
+        }
+      }
       button(rootEl,'돌아가기','perks-back',function(){perkAsk=null;perkPreview=null;perkMessage='';go(state.stage==='retired'?'career':'home');});
     }
     function uniquePick() {
@@ -6750,7 +7000,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       add(box, el('h2', L.name + (L.number != null ? ' #' + L.number : '')));
       add(box, el('p', ROLE[L.role] + ' · ' + (L.teams.map(teamName).join(' → ') || '-') + (L.leagues.length ? ' · ' + L.leagues.map(leagueLabel).join('·') : '') + ' · ' + L.seasons + '시즌', 'muted small'));
       add(box, el('p', '통산 WAR ' + cell('war', L.war) + ' · 최고 종합 ' + L.peakOvr, 'small'));
-      if(L.perks && C.perks && L.perks.owned.length) add(card,el('p','보유 자산: '+C.perks.items.filter(function(i){return L.perks.owned.indexOf(i.id)!==-1;}).map(function(i){var id=C.perks.location(L.perks,i.id);return i.label+(id?' ('+perkParkLabel(id,perkParks())+')':C.perks.isPlaceable(i.id)?' (미지정)':'');}).join(' · '),'muted'));
+      if(L.perks && C.perks && L.perks.owned.length) add(card,el('p','보유 자산: '+C.perks.items.filter(function(i){return L.perks.owned.indexOf(i.id)!==-1;}).map(function(i){var id=C.perks.isProperty(i.id)?null:C.perks.location(L.perks,i.id);return i.label+(id?' ('+perkParkLabel(id,perkParks())+')':C.perks.isProperty(i.id)?' (은퇴 전 홈구장 표시)':C.perks.isPlaceable(i.id)?' (미지정)':'');}).join(' · '),'muted'));
       if (L.champs) trophies(card, L.champList, L.champs);
       var bd = add(card, el('p', null, 'badges'));
       if (L.hof) add(bd, el('span', '명예의 전당', 'chip gold'));
@@ -7261,8 +7511,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (r.granted) {
         var card = add(rootEl, el('div', null, 'card notice'));
         add(card, el('p', '고유 기술 획득', 'muted small'));
-        add(card, el('h2', A.skillLabel(r.granted, last.name)));
-        add(card, el('p', A.skillTooltip(r.granted)));
+        var nativeGrant=state.nativeUnique===r.granted;
+        if(nativeGrant&&typeof o.nativeSkillIcon==='function'){try{var icon=o.nativeSkillIcon(40);if(icon)add(card,icon);}catch(e){}}
+        add(card, el('h2', nativeGrant?r.granted:A.skillLabel(r.granted, last.name)));
+        add(card, el('p', nativeGrant&&typeof o.nativeSkillDesc==='function'?o.nativeSkillDesc(r.granted):A.skillTooltip(r.granted)));
       }
       var rc2 = r.retire || {};
       if (!(rc2.forced && state.stage === 'pro')) dealCard(rootEl);
@@ -7524,6 +7776,19 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
       });
       return out;
     },
+    uniqueNames: function () {
+      if(typeof TRAIT_DATA==='undefined'||typeof UNIQUE_T==='undefined')return [];
+      return TRAIT_DATA.filter(function(t){return t&&UNIQUE_T.includes(t.name)&&Array.isArray(t.holders)&&t.holders.length&&TRAIT_ENGINE[t.name]&&t.name!=='투타겸업';}).map(function(t){return t.name;});
+    },
+    uniquePool: function (player) {
+      if(!player)return [];
+      var sides=player.role==='TW'?['B','P']:[player.role];
+      var rows=sides.map(function(side){return window.CareerUI.realPlay.rowOf({player:player},side,DATA.tuning);});
+      return this.uniqueNames().filter(function(n){return rows.some(function(r){return roleFit(r,n)&&pitchOK(r,n)&&restrictOK(r,n);});});
+    },
+    uniqueMods: function (name) {
+      return window.CareerCore.skills.traitMods(TDESC(name), P_TRAITS.indexOf(name)>=0?'P':'B');
+    },
     mods: function (name) {
       var C = window.CareerCore;
       return C.skills.traitMods(TDESC(name), P_TRAITS.indexOf(name) >= 0 ? 'P' : 'B');
@@ -7567,7 +7832,13 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
     // 직접 플레이 선수 행: 고유 기술 효과(능력치 보정)와 상시 표시용 이름·설명. 특성 보정은 본게임 특성 효과로 따로 들어가므로 여기서 더하지 않는다.
     var skillById = {}; (D.skills.skills || []).forEach(function (k) { if (k && typeof k.id === 'string') skillById[k.id] = k; });
     var extra = {
+      native: function(s,side) {
+        var n=flow.nativeUnique(s);if(!n)return null;
+        var row=UI.realPlay.rowOf({player:s.player},side,D.tuning);
+        return roleFit(row,n)&&pitchOK(row,n)&&restrictOK(row,n)?n:null;
+      },
       backdrop: C.perks.backdrop,
+      withGear: C.perks.playerWithGear,
       stats: function (p) {
         var s = Object.assign({}, p.stats);
         (p.skills || []).forEach(function (id) { var k0=skillById[id]; var m=k0 && k0.effect && k0.effect.mods; if(m && (!k0.unique || C.perks.active(k0,p))) Object.keys(m).forEach(function (k) { if (typeof s[k] === 'number' && typeof m[k] === 'number') s[k] += m[k]; }); });
@@ -7581,6 +7852,8 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
     };
     var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra, oppOf: flow.psOpponent });
     app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true,
+      nativeSkillDesc: function(n){return TDESC(n);},
+      nativeSkillIcon: function(size){return TRAITS.icon('슈퍼스타',size);},
       perkHomePark: function (s) {
         var id=flow.myTeam(s), club=clubs.find(function(c){return c.id===id;});
         return UI.realPlay.homePark(club,s.player,D.parkIds,D.usHome.ids);

@@ -657,7 +657,7 @@ function mkP(d){const sp=d.cardDef||(d.blk||d.dbId&&d.sourceKind!=='special'?nul
     arm:sp?(sp.arm||'over'):(d.arm||'over'),veloAvg:sp?!!(sp.ars&&sp.ars.length):!!d.veloAvg,arsenal:sp?(sp.ars&&sp.ars.length?sp.ars.map(x=>({n:x.n,v:+x.v,u:x.u??null})):null):(d.arsenal?.map(x=>({...x}))||null),era:sp?null:d.era,role:sp?(sp.role||''):(d.role||''),cl:!!d.cl,
     special:!!sp,spKey:sp?sp.name:null,twoWay:!!sp?.twoWay,cardTraits:sp?.traits?.slice(),veloModel:!sp&&!!d.veloModel,id:++UID,pc:0,st:{outs:0,h:0,r:0,er:0,k:0,bb:0,hr:0}}}
 // 선수키우기 직접 플레이 선수: 고른 특성 칸(traitSlots)·잠금·고유 기술 표시를 경기 선수에 그대로 옮김(자동 채우기·수동 장착 막기)
-const carryCareer=(d,o)=>{if(d&&d.careerLock&&o&&typeof o==='object'){o.careerLock=true;const cf=d.careerForm;if(cf&&typeof cf==='object'){const f={};for(const t of['p','b']){const x=cf[t];if(x&&(x.sc==='card'||x.sc==='name')&&typeof x.key==='string'&&x.key.length<=120)f[t]={sc:x.sc,key:x.key}}if(f.p||f.b)o.careerForm=f}o.traitSlots=Array.isArray(d.traitSlots)?d.traitSlots.filter(t=>typeof t==='string').slice(0,3):[];if(d.careerSkill&&typeof d.careerSkill.label==='string')o.careerSkill={label:String(d.careerSkill.label).slice(0,40),tip:String(d.careerSkill.tip||'').slice(0,300),icon:d.careerSkill.icon|0}}return o};
+const carryCareer=(d,o)=>{if(d&&d.careerLock&&o&&typeof o==='object'){o.careerLock=true;if(typeof d.careerUnique==='string'&&UNIQUE_T.includes(d.careerUnique))o.careerUnique=d.careerUnique;const cf=d.careerForm;if(cf&&typeof cf==='object'){const f={};for(const t of['p','b']){const x=cf[t];if(x&&(x.sc==='card'||x.sc==='name')&&typeof x.key==='string'&&x.key.length<=120)f[t]={sc:x.sc,key:x.key}}if(f.p||f.b)o.careerForm=f}o.traitSlots=Array.isArray(d.traitSlots)?d.traitSlots.filter(t=>typeof t==='string').slice(0,3):[];if(d.careerSkill&&typeof d.careerSkill.label==='string')o.careerSkill={label:String(d.careerSkill.label).slice(0,40),tip:String(d.careerSkill.tip||'').slice(0,300),icon:d.careerSkill.icon|0}}return o};
 const _mkP0=mkP;mkP=d=>carryCareer(d,PlayerDB.decorate(d,n9Copy(d,applyHand(applyOvr(_mkP0(d)),'p'))));
 const _mkH0=mkH;mkH=d=>{const b=applyHand(_mkH0(d),'b');b.curHand=decideHand(b);n9Copy(d,b);return carryCareer(d,PlayerDB.decorate(d,b))};
 /* ===== 좌/우 직접 설정 ===== */
@@ -1532,17 +1532,25 @@ function careerNeighborhood(){
 function careerPropertyBackdrop(){
   const ids=G&&G.careerBackdrop;if(!Array.isArray(ids))return;
   if(ids.includes('house'))careerNeighborhood();
-  for(const id of ['tower']){
+  const placements=[
+    ['house_villa',-39,55,12,4.1,'#d9cab0','#477c61','내 정원형 주택'],
+    ['house_modern',-8,69,11,3.9,'#c9d5d9','#597786','내 모던 주택'],
+    ['tower',PARK?.id==='oracle'?-9:PARK?.id==='gwangju'?10:18,52,48,2.8,'#668399','#a8d9e5','내 빌딩'],
+    ['tower_brick',31,55,24,4.7,'#885d54','#d2a58b','내 벽돌 상가'],
+    ['tower_glass',8,76,61,3.2,'#345a77','#8bd0e4','내 유리 타워']
+  ];
+  for(const [id,a,depth,h,half,wall,trim,label] of placements){
     if(!ids.includes(id))continue;
-    const tall=id==='tower', a=tall?(PARK?.id==='oracle'?-9:PARK?.id==='gwangju'?10:18):-23, r=bnd(a)+52,h=tall?48:23, half=tall?2.8:3.6;
-    const v=(x,y)=>P(r,a+x,y), L=-half,R=half;
-    poly([v(L,0),v(R,0),v(R,h),v(L,h)],tall?'#668399':'#d0a87b');
-    if(!tall)poly([v(L-.8,h),v(0,h+9),v(R+.8,h)],'#793e48');
-    else polyS([v(L,h+.8),v(R,h+.8)],'#c0deec',Math.max(1,W/640));
-    for(let y=8;y<h-2;y+=tall?4.5:6)for(const x of [-half*.58,half*.12]){
-      poly([v(x,y),v(x+half*.35,y),v(x+half*.35,y+2),v(x,y+2)],tall?'#a8d9e5':'#ffe2a2');
+    const r=bnd(a)+depth, v=(x,y,z=0)=>P(r+z,a+x,y), L=-half,R=half;
+    poly([v(R,0),v(R,0,6),v(R,h,6),v(R,h)],trim);
+    poly([v(L,0),v(R,0),v(R,h),v(L,h)],wall);
+    if(id==='house_villa')poly([v(L-.6,h-1),v(0,h+5),v(R+.6,h-1)],trim);
+    else polyS([v(L,h),v(R,h)],trim,Math.max(1,W/620));
+    const first=id.startsWith('house')?3:6, step=id.startsWith('house')?4:5;
+    for(let y=first;y<h-1;y+=step)for(const x of [-half*.72,half*.12]){
+      poly([v(x,y),v(x+half*.58,y),v(x+half*.58,y+2),v(x,y+2)],trim);
     }
-    n9AssetPin(v(0,h+1.7),'내 빌딩');
+    n9AssetPin(v(0,h+(id==='house_villa'?6:2)),label);
   }
 }
 // The owner's yacht sits in the existing right-field water layer, behind the arcade/fence.
@@ -5328,7 +5336,8 @@ const baseOf=o=>{const n=typeof o==='string'?o:(o&&o.name)||'';const b=typeof o=
 function traitsOf(o){if(MINOR)return[];if(o&&PlayerDB.matches(o)&&Array.isArray(o.dbTraits)&&o.dbTraitsExact)return n9MergedSkills(o.dbTraits).filter(t=>ownerOK(o.name,t)&&roleFit(o,t));const b=baseOf(o);
   const spT=o&&o.special&&(Array.isArray(o.cardTraits??o.cardDef?.traits)||SPECIALS.some(x=>x.name===o.name&&Array.isArray(x.traits)));   // 특성을 직접 정해 둔 스페셜 카드는 빈칸 자동 채우기 없음
   const cs=spT?[]:playerTraitSlots(o).filter((c,k,a)=>a.indexOf(c)===k&&TRAIT_ENGINE[c]&&!NO_PICK.includes(c)&&!b.includes(c)&&pitchOK(o,c)&&restrictOK(o,c));
-  const u=b.filter(t=>UNIQUE_T.includes(t)).slice(0,1),sy=b.filter(t=>SYN_T.includes(t)).slice(0,2);return[...[...nonU(b),...cs].slice(0,MAXT-Math.max(0,sy.length-1)),...u,...sy]}   // 시너지 2개 보유자는 일반 특성 2개까지(최대 5개)
+  const copied=o&&o.careerLock&&UNIQUE_T.includes(o.careerUnique)&&roleFit(o,o.careerUnique)&&pitchOK(o,o.careerUnique)&&restrictOK(o,o.careerUnique)?o.careerUnique:null;
+  const u=copied?[copied]:b.filter(t=>UNIQUE_T.includes(t)).slice(0,1),sy=b.filter(t=>SYN_T.includes(t)).slice(0,2);return[...[...nonU(b),...cs].slice(0,MAXT-Math.max(0,sy.length-1)),...u,...sy]}   // 시너지 2개 보유자는 일반 특성 2개까지(최대 5개)
 const TCAP={B:4,P:7};
 const curatedPitchTraits=['경화수월','배트 브레이커','이퓨스','수비왕'];
 const traitPool=f=>TRAIT_DATA.map(t=>t.name).filter(t=>TRAIT_ENGINE[t]&&!NO_PICK.includes(t)&&tRole(t)===f);
@@ -5623,10 +5632,10 @@ const tIcons=(o,ts=traitsOf(o))=>{if(!ts.length)return'';const i=(T_IDX[o.name]|
 document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.hexs[data-ts]');if(!h)return;const n=h.dataset.tn,ts=JSON.parse(h.dataset.ts);if(ts.length<2)return;e.stopPropagation();e.preventDefault();T_IDX[n]=((T_IDX[n]||0)+1)%ts.length;h.outerHTML=tIcons({name:n},ts)},true);
 // 선수 카드: 특성 1개씩, 선수 이름을 누르면 다음 특성으로
 // 선수키우기 고유 기술: 획득 뒤 직접 플레이 선수 카드에 늘 보임(본게임 고유 특성 아이콘 모양을 빌림, 이름은 '[선수명] 고유 기술')
-const cuHex=o=>{const k=o&&o.careerSkill;if(!k||typeof k.label!=='string')return'';
-  const ic=`<svg class="hexi uq on" width="40" height="44" viewBox="0 0 100 110" aria-label="${esc(k.label)}"><polygon class="bgk" points="50,3 95,28.5 95,81.5 50,107 5,81.5 5,28.5" fill="#0d0d0f" stroke="#e2bd5c" stroke-width="6"/>${HEX_SYM.superstar.replace(/GOLDFILL/g,'#ffd969')}</svg>`;
+const cuHex=o=>{const native=o?.careerLock&&UNIQUE_T.includes(o.careerUnique)&&traitsOf(o).includes(o.careerUnique)?o.careerUnique:null;const k=native?{label:native,tip:TDESC(native)}:o&&o.careerSkill;if(!k||typeof k.label!=='string')return'';
+  const ic=hexIcon('슈퍼스타',40,native?tInd(o,native):true);
   return`<div class="hexw cuq" title="${esc(k.label)}: ${esc(k.tip||'')}"><div class="hexst"><div class="hexf">${ic}</div></div><span style="top:50px">${esc(k.label)}</span></div>`};
-const tHexes=o=>{const ts=traitsOf(o),cu=cuHex(o);if(!ts.length)return cu?`<div class="hexes">${cu}</div>`:'';const dk=ts.includes('닥터K')&&currentPitchRatings(o).dk,i=dk?ts.indexOf('닥터K'):(T_IDX[o.name]||0)%ts.length,t=ts[i];
+const tHexes=o=>{const ts=traitsOf(o).filter(t=>!(o?.careerLock&&t===o.careerUnique)),cu=cuHex(o);if(!ts.length)return cu?`<div class="hexes">${cu}</div>`:'';const dk=ts.includes('닥터K')&&currentPitchRatings(o).dk,i=dk?ts.indexOf('닥터K'):(T_IDX[o.name]||0)%ts.length,t=ts[i];
   const back=ts.length>1?ts.map((_,k)=>ts[(i+ts.length-1-k)%ts.length]).slice(0,ts.length-1).reverse():[];   // 뒤에 겹쳐 놓인 나머지 특성(반투명)
   return`<div class="hexes"><div class="hexw" title="${esc(traitLabel(t))}: ${esc(TDESC(t))}"><div class="hexst">${back.map((b,k)=>`<div class="hexg" style="transform:translate(${-(back.length-k)*6}px,${-(back.length-k)*3}px)">${hexIcon(b,40,false)}</div>`).join('')}<div class="hexf">${hexIcon(t,40,tInd(o,t))}</div></div><span>${esc(traitLabel(t))}${isCustomT(o,t)?'<i style="color:#9fe0ff;font-style:normal">*</i>':''}${ts.length>1?` ${i+1}/${ts.length} ▸`:''}</span></div>${cu}</div>`};
 function traitLabel(t){return t==='득점권의악마'?'득점권의 악마':t}
@@ -6316,6 +6325,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 </script>
 <script src="assets/pixface.js?v=10.3"></script>
 <script src="assets/gacha.js?v=10.3"></script>
-<script src="assets/career.js?v=10.3&amp;career-fixes=2"></script>
+<script src="assets/career.js?v=10.3&amp;career-assets=2"></script>
 </body>
 </html>
