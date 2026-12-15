@@ -188,10 +188,24 @@
 
     // ---- 고교 ----
     function kindTable(kind) { return { events: EV.events.filter(function (e) { return kind === 'play' ? e.kind === 'play' : e.kind !== 'play'; }) }; }
+    function positionEvent(id) { return id==='position_add'||id==='position_change'; }
+    function exitEvent(id) { return id==='abroad_us'||id==='abroad_jp'; }
+    function positionAllowed(state) {
+      var p=state.player, box=state.stage==='hs'?state.hs:state.season;
+      if(box&&seen(box).some(positionEvent))return false;
+      return !Number.isInteger(p.lastPositionAge)||p.age-p.lastPositionAge>=4;
+    }
+    function exitAllowed(state) {
+      var p=state.player;
+      return !p.outboundDecision&&!p.abroad&&!(p.moving&&C.events.LEAGUES.indexOf(p.moving.to)>=0)&&
+        !(p.history||[]).some(function(h){return h&&h.how==='abroad';})&&
+        !(state.season&&seen(state.season).some(exitEvent));
+    }
     function facts(state) {
       var pl = state.player, life = pl.life || {};
       var dom = (state.records || []).filter(function (r) { return !r.league; }).length;
       return {
+        positionAllowed: positionAllowed(state), exitAllowed: exitAllowed(state),
         proSeasons: state.stage === 'pro' ? dom : 0, ovr: ovr(state), married: !!life.married, children: life.children || 0,
         pitches: pl.role === 'B' ? 0 : C.events.activePitches(pl).length, positions: pl.role === 'P' ? 0 : (pl.positions || []).length,
         abroad: !!pl.abroad, abroadSeasons: pl.abroad ? (state.records || []).filter(function (r) { return r.league; }).length - (pl.abroad.startRows || 0) : 0,
@@ -614,7 +628,9 @@
     //  line(선택): 직접 플레이 화면이 넘긴 그 상황의 기록 { bat?, pit? }. 자동 결과면 엔진이 만든 기록을 쓴다.
     function resolvePending(state, given, line) {
       var box = pendingBox(state), p = box && box.pending, ev = p && eventOf(state, p.id);
-      if (!ev || seen(box).indexOf(ev.id) >= 0) { if (box) box.pending = null; return Promise.resolve(null); }
+      if (!ev || seen(box).indexOf(ev.id) >= 0 || (positionEvent(ev.id)&&!positionAllowed(state)) ||
+          (exitEvent(ev.id)&&!exitAllowed(state))) { if (box) box.pending = null; return Promise.resolve(null); }
+      if((positionEvent(ev.id)||exitEvent(ev.id))&&ev.kind==='choice'&&!ev.choices.some(function(c){return c.id===given;}))return Promise.resolve(null);
       if (resolving.has(box)) return resolving.get(box);
       var rng = rngOf(state), auto = null;
       var direct = !!(given && (has(ev.outcomes, given) || given === 'none' || given === 'sub'));
@@ -635,6 +651,8 @@
         var keepName = state.player.name;
         state.player = pr.player; state.player.name = keepName;
         Object.keys(pr.log).forEach(function (k) { r.log[k] = pr.log[k]; });
+        if(positionEvent(ev.id))state.player.lastPositionAge=state.player.age;
+        if(exitEvent(ev.id))state.player.outboundDecision=given==='no'?'stay':ev.id==='abroad_us'?'us':'jp';
         if (pr.log.trade) joined(state, pr.log.trade);
         if (state.stage === 'hs' && ev.kind === 'play') state.hs.boost = (state.hs.boost || 0) + (ev.hsBoost && has(ev.hsBoost, r.outcome) ? ev.hsBoost[r.outcome] : 0);
         seen(box).push(ev.id);
@@ -785,10 +803,10 @@
       var next = state.seasonNo, out, fresh = seasonFresh(state.season), lgBefore = leagueOf(state);
       if (offer.kind === 'abroad' || offer.kind === 'market') {
         var op = offer.options.filter(function (x) { return x.id === choice; })[0];
-        if (!op && choice !== 'stay') op = offer.options[0];
-        if (!op) {   // 제안이 없거나 거절: 국내 구단에 남는다(신인이면 지명 구단 신인 계약)
+        if (!op && (offer.kind!=='abroad'||offer.options.length||choice!=='stay')) throw new Error('제안을 하나 골라 주세요');
+        if (offer.kind==='abroad') pl.outboundDecision=offer.league;
+        if (!op) {   // 실제 제안이 없으면 기존 국내 계약 절차로 이어간다.
           state.offer = null;
-          if (offer.kind === 'market') throw new Error('제안을 하나 골라 주세요');
           delete pl.abroad; use('kbo');
           if (offer.rookie) {
             pl.salary = T.salary.min; pl.contract = { kind: 'rookie', years: 1, start: next, end: next, salary: T.salary.min };
@@ -915,6 +933,7 @@
       enterPro(state, number);
       var rng = rngOf(state), pl = state.player, o = salaryCtx(state, 0.4);
       var list = C.salary.abroadOffers(T, rng, o, { league: lg, teams: idsOf(lg), count: rng.int(1, 3), rookie: true });
+      pl.outboundDecision=lg;
       state.offer = { kind: 'abroad', league: lg, rookie: true, options: list };   // 참가 리그는 계약을 고를 때 정해진다
       keep(state, rng);
       return state.offer;
@@ -1010,6 +1029,8 @@
         skills: Array.isArray(p.skills) ? p.skills.filter(function (id, i, a) { return a.indexOf(id) === i && catalog.some(function (c) { return c.id === id; }); }).slice(0, 10) : []
       };
       if (player.number == null) player.number = 0;
+      if(Number.isInteger(p.lastPositionAge)&&p.lastPositionAge>=14&&p.lastPositionAge<=player.age)player.lastPositionAge=p.lastPositionAge;
+      if(['us','jp','stay'].indexOf(p.outboundDecision)>=0)player.outboundDecision=p.outboundDecision;
       var bTypes = C.create.typeIds('B', T), pTypes = C.create.typeIds('P', T);
       var pickT = function (list, v) { return list.indexOf(v) >= 0 ? v : list[0]; };
       if (role === 'P') { player.recommendedType = pickT(pTypes, p.recommendedType); player.type = pickT(pTypes, p.type); }
@@ -1173,6 +1194,16 @@
       if (stage === 'pro' && player.abroad && full(player.abroad.league) && !player.abroad.team) { delete player.abroad; use('kbo'); }
       if (stage === 'pro') { sync(state); state.season = restoreSeason(v.season, state); }
       if (stage === 'pro') state.offer = restoreOffer(v.offer, state);
+      var box=stage==='hs'?state.hs:state.season;
+      if(box&&seen(box).some(positionEvent)&&!Number.isInteger(player.lastPositionAge))player.lastPositionAge=player.age;
+      if(!player.outboundDecision){
+        if(state.offer?.kind==='abroad')player.outboundDecision=state.offer.league;
+        else if(player.moving&&C.events.LEAGUES.indexOf(player.moving.to)>=0)player.outboundDecision=player.moving.to;
+        else if(player.abroad)player.outboundDecision=player.abroad.league;
+        else if(box&&seen(box).some(exitEvent))player.outboundDecision='stay';
+      }
+      if(box&&box.pending&&((positionEvent(box.pending.id)&&!positionAllowed(state))||
+          (exitEvent(box.pending.id)&&!exitAllowed(state))))box.pending=null;
       sync(state);
       return state;
     }

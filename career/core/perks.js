@@ -6,7 +6,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   var items = [
-    ['house','주택',35000,'고른 구장의 선수키우기 경기에서 외야 배경에 주택이 보여요.'],
+    ['house','주택',35000,'현재 소속팀 홈구장의 선수키우기 경기에서 외야 배경에 보여요. 이적해도 따라가요.'],
     ['tower','빌딩',180000,'고른 구장의 선수키우기 경기에서 외야 배경에 빌딩이 보여요.'],
     ['car','스포츠카',12000,'챔필 우측 외야에서 전시해요. 선수 키우기에서 우측 전시대를 홈런 타구로 직격하면 무료로 받을 수 있어요.'],
     ['gt','그랜드투어러',27000,'선택한 구장의 선수키우기 경기에 전시해요. 챔필은 기존 스포츠카 전용이에요.'],
@@ -75,9 +75,12 @@
     s.perks=merge(p,{owned:['car'],carPrize:true});return true;
   }
   function ageRelief(s) { return clean(s && s.perks).owned.indexOf('kit')!==-1 ? .35 : 0; }
-  function backdrop(s,at) {
+  function backdrop(s,at,homeAt) {
     if(!s || s.stage!=='pro' || !parkId(at)) return [];
-    return clean(s.perks).owned.filter(function(id){return (isPlaceable(id)||id==='yacht'||id==='car') && location(s.perks,id)===at;});
+    return clean(s.perks).owned.filter(function(id){
+      if(id==='house'&&homeAt!==undefined)return parkId(homeAt)===at;
+      return (isPlaceable(id)||id==='yacht'||id==='car') && location(s.perks,id)===at;
+    });
   }
   function find(cat,id) { return (cat||[]).filter(function (x) { return x && x.unique===true && x.id===id; })[0]; }
   function active(skill,p) {

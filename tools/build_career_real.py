@@ -450,6 +450,10 @@ OPEN = r"""
     };
     var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra, oppOf: flow.psOpponent });
     app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true,
+      perkHomePark: function (s) {
+        var id=flow.myTeam(s), club=clubs.find(function(c){return c.id===id;});
+        return UI.realPlay.homePark(club,s.player,D.parkIds,D.usHome.ids);
+      },
       perkParks: function () {
         var ids=Object.keys(D.parkIds).map(function(k){return D.parkIds[k];}).concat(D.usHome.ids);
         return typeof window.nineCareerPropertyParks==='function' ? window.nineCareerPropertyParks(ids) : [];

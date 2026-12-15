@@ -340,7 +340,7 @@
       var g = H.getG();
       if (!ok || !g) { H.looks(look, false); H.setMode(c.prevMode); return false; }
 
-      if (o.extra && typeof o.extra.backdrop === 'function') g.careerBackdrop=o.extra.backdrop(state,parkId);
+      if (o.extra && typeof o.extra.backdrop === 'function') g.careerBackdrop=o.extra.backdrop(state,parkId,parkId);
 
       // 상황 맞추기: 내 팀=홈(A팀). 타자는 말 공격, 투수는 초 수비. 점수판은 접전 안에서 매번 다르게 만든다.
       var sb = board(rand, { side: side, m: m, lead: c.lead, untilLead: untilLeadOf(c.type, c.loaded), pre: c.pre || null });
@@ -356,7 +356,7 @@
       if(side==='B'&&H.carReward&&opts.onCarPrize&&!(ev&&ev.practice))H.carReward(g,function(b){
         if(cur!==c||c.done||b!==c.me)return false;
         if(!opts.onCarPrize())return false;
-        g.careerBackdrop=o.extra.backdrop(state,'gwangju');return true;
+        g.careerBackdrop=o.extra.backdrop(state,'gwangju',parkId);return true;
       });
       c.opp = g.away; c.eo0 = g.eo || 0; c.home0 = H.tot(g.home); c.outs0 = g.outs; c.runs0 = H.tot(g.away); c.last = c.runs0;
       // 기록 출발점: 내 선수 기록·투구 수, 들어설 때 리드(내 팀=홈)·주자 수, 이미 나가 있던 주자의 득점 수

@@ -871,6 +871,9 @@ if (window.CareerReal) return;
   // facts: 선수·커리어 사실값(proSeasons, ovr, married, children, pitches(쓰는 구종 수), positions, abroad, abroadSeasons, moving)
   function eligible(ev, ctx) {
     if (ev.phases && ev.phases.indexOf(ctx.phase) < 0) return false;
+    var f=ctx.facts||{};
+    if((ev.id==='position_add'||ev.id==='position_change')&&f.positionAllowed===false)return false;
+    if((ev.id==='abroad_us'||ev.id==='abroad_jp')&&f.exitAllowed===false)return false;
     var w = ev.when || {};
     if (w.role && w.role !== ctx.role && !(ctx.role === 'TW' && (w.role === 'B' || w.role === 'P'))) return false;
     if (typeof w.minAge === 'number' && ctx.age < w.minAge) return false;
@@ -2005,7 +2008,7 @@ if (window.CareerReal) return;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   var items = [
-    ['house','주택',35000,'고른 구장의 선수키우기 경기에서 외야 배경에 주택이 보여요.'],
+    ['house','주택',35000,'현재 소속팀 홈구장의 선수키우기 경기에서 외야 배경에 보여요. 이적해도 따라가요.'],
     ['tower','빌딩',180000,'고른 구장의 선수키우기 경기에서 외야 배경에 빌딩이 보여요.'],
     ['car','스포츠카',12000,'챔필 우측 외야에서 전시해요. 선수 키우기에서 우측 전시대를 홈런 타구로 직격하면 무료로 받을 수 있어요.'],
     ['gt','그랜드투어러',27000,'선택한 구장의 선수키우기 경기에 전시해요. 챔필은 기존 스포츠카 전용이에요.'],
@@ -2074,9 +2077,12 @@ if (window.CareerReal) return;
     s.perks=merge(p,{owned:['car'],carPrize:true});return true;
   }
   function ageRelief(s) { return clean(s && s.perks).owned.indexOf('kit')!==-1 ? .35 : 0; }
-  function backdrop(s,at) {
+  function backdrop(s,at,homeAt) {
     if(!s || s.stage!=='pro' || !parkId(at)) return [];
-    return clean(s.perks).owned.filter(function(id){return (isPlaceable(id)||id==='yacht'||id==='car') && location(s.perks,id)===at;});
+    return clean(s.perks).owned.filter(function(id){
+      if(id==='house'&&homeAt!==undefined)return parkId(homeAt)===at;
+      return (isPlaceable(id)||id==='yacht'||id==='car') && location(s.perks,id)===at;
+    });
   }
   function find(cat,id) { return (cat||[]).filter(function (x) { return x && x.unique===true && x.id===id; })[0]; }
   function active(skill,p) {
@@ -2138,7 +2144,7 @@ if (window.CareerReal) return;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   var items = [
-    ['house','주택',35000,'고른 구장의 선수키우기 경기에서 외야 배경에 주택이 보여요.'],
+    ['house','주택',35000,'현재 소속팀 홈구장의 선수키우기 경기에서 외야 배경에 보여요. 이적해도 따라가요.'],
     ['tower','빌딩',180000,'고른 구장의 선수키우기 경기에서 외야 배경에 빌딩이 보여요.'],
     ['car','스포츠카',12000,'챔필 우측 외야에서 전시해요. 선수 키우기에서 우측 전시대를 홈런 타구로 직격하면 무료로 받을 수 있어요.'],
     ['gt','그랜드투어러',27000,'선택한 구장의 선수키우기 경기에 전시해요. 챔필은 기존 스포츠카 전용이에요.'],
@@ -2207,9 +2213,12 @@ if (window.CareerReal) return;
     s.perks=merge(p,{owned:['car'],carPrize:true});return true;
   }
   function ageRelief(s) { return clean(s && s.perks).owned.indexOf('kit')!==-1 ? .35 : 0; }
-  function backdrop(s,at) {
+  function backdrop(s,at,homeAt) {
     if(!s || s.stage!=='pro' || !parkId(at)) return [];
-    return clean(s.perks).owned.filter(function(id){return (isPlaceable(id)||id==='yacht'||id==='car') && location(s.perks,id)===at;});
+    return clean(s.perks).owned.filter(function(id){
+      if(id==='house'&&homeAt!==undefined)return parkId(homeAt)===at;
+      return (isPlaceable(id)||id==='yacht'||id==='car') && location(s.perks,id)===at;
+    });
   }
   function find(cat,id) { return (cat||[]).filter(function (x) { return x && x.unique===true && x.id===id; })[0]; }
   function active(skill,p) {
@@ -3753,10 +3762,24 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
 
     // ---- 고교 ----
     function kindTable(kind) { return { events: EV.events.filter(function (e) { return kind === 'play' ? e.kind === 'play' : e.kind !== 'play'; }) }; }
+    function positionEvent(id) { return id==='position_add'||id==='position_change'; }
+    function exitEvent(id) { return id==='abroad_us'||id==='abroad_jp'; }
+    function positionAllowed(state) {
+      var p=state.player, box=state.stage==='hs'?state.hs:state.season;
+      if(box&&seen(box).some(positionEvent))return false;
+      return !Number.isInteger(p.lastPositionAge)||p.age-p.lastPositionAge>=4;
+    }
+    function exitAllowed(state) {
+      var p=state.player;
+      return !p.outboundDecision&&!p.abroad&&!(p.moving&&C.events.LEAGUES.indexOf(p.moving.to)>=0)&&
+        !(p.history||[]).some(function(h){return h&&h.how==='abroad';})&&
+        !(state.season&&seen(state.season).some(exitEvent));
+    }
     function facts(state) {
       var pl = state.player, life = pl.life || {};
       var dom = (state.records || []).filter(function (r) { return !r.league; }).length;
       return {
+        positionAllowed: positionAllowed(state), exitAllowed: exitAllowed(state),
         proSeasons: state.stage === 'pro' ? dom : 0, ovr: ovr(state), married: !!life.married, children: life.children || 0,
         pitches: pl.role === 'B' ? 0 : C.events.activePitches(pl).length, positions: pl.role === 'P' ? 0 : (pl.positions || []).length,
         abroad: !!pl.abroad, abroadSeasons: pl.abroad ? (state.records || []).filter(function (r) { return r.league; }).length - (pl.abroad.startRows || 0) : 0,
@@ -4179,7 +4202,9 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     //  line(선택): 직접 플레이 화면이 넘긴 그 상황의 기록 { bat?, pit? }. 자동 결과면 엔진이 만든 기록을 쓴다.
     function resolvePending(state, given, line) {
       var box = pendingBox(state), p = box && box.pending, ev = p && eventOf(state, p.id);
-      if (!ev || seen(box).indexOf(ev.id) >= 0) { if (box) box.pending = null; return Promise.resolve(null); }
+      if (!ev || seen(box).indexOf(ev.id) >= 0 || (positionEvent(ev.id)&&!positionAllowed(state)) ||
+          (exitEvent(ev.id)&&!exitAllowed(state))) { if (box) box.pending = null; return Promise.resolve(null); }
+      if((positionEvent(ev.id)||exitEvent(ev.id))&&ev.kind==='choice'&&!ev.choices.some(function(c){return c.id===given;}))return Promise.resolve(null);
       if (resolving.has(box)) return resolving.get(box);
       var rng = rngOf(state), auto = null;
       var direct = !!(given && (has(ev.outcomes, given) || given === 'none' || given === 'sub'));
@@ -4200,6 +4225,8 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         var keepName = state.player.name;
         state.player = pr.player; state.player.name = keepName;
         Object.keys(pr.log).forEach(function (k) { r.log[k] = pr.log[k]; });
+        if(positionEvent(ev.id))state.player.lastPositionAge=state.player.age;
+        if(exitEvent(ev.id))state.player.outboundDecision=given==='no'?'stay':ev.id==='abroad_us'?'us':'jp';
         if (pr.log.trade) joined(state, pr.log.trade);
         if (state.stage === 'hs' && ev.kind === 'play') state.hs.boost = (state.hs.boost || 0) + (ev.hsBoost && has(ev.hsBoost, r.outcome) ? ev.hsBoost[r.outcome] : 0);
         seen(box).push(ev.id);
@@ -4350,10 +4377,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var next = state.seasonNo, out, fresh = seasonFresh(state.season), lgBefore = leagueOf(state);
       if (offer.kind === 'abroad' || offer.kind === 'market') {
         var op = offer.options.filter(function (x) { return x.id === choice; })[0];
-        if (!op && choice !== 'stay') op = offer.options[0];
-        if (!op) {   // 제안이 없거나 거절: 국내 구단에 남는다(신인이면 지명 구단 신인 계약)
+        if (!op && (offer.kind!=='abroad'||offer.options.length||choice!=='stay')) throw new Error('제안을 하나 골라 주세요');
+        if (offer.kind==='abroad') pl.outboundDecision=offer.league;
+        if (!op) {   // 실제 제안이 없으면 기존 국내 계약 절차로 이어간다.
           state.offer = null;
-          if (offer.kind === 'market') throw new Error('제안을 하나 골라 주세요');
           delete pl.abroad; use('kbo');
           if (offer.rookie) {
             pl.salary = T.salary.min; pl.contract = { kind: 'rookie', years: 1, start: next, end: next, salary: T.salary.min };
@@ -4480,6 +4507,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       enterPro(state, number);
       var rng = rngOf(state), pl = state.player, o = salaryCtx(state, 0.4);
       var list = C.salary.abroadOffers(T, rng, o, { league: lg, teams: idsOf(lg), count: rng.int(1, 3), rookie: true });
+      pl.outboundDecision=lg;
       state.offer = { kind: 'abroad', league: lg, rookie: true, options: list };   // 참가 리그는 계약을 고를 때 정해진다
       keep(state, rng);
       return state.offer;
@@ -4575,6 +4603,8 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         skills: Array.isArray(p.skills) ? p.skills.filter(function (id, i, a) { return a.indexOf(id) === i && catalog.some(function (c) { return c.id === id; }); }).slice(0, 10) : []
       };
       if (player.number == null) player.number = 0;
+      if(Number.isInteger(p.lastPositionAge)&&p.lastPositionAge>=14&&p.lastPositionAge<=player.age)player.lastPositionAge=p.lastPositionAge;
+      if(['us','jp','stay'].indexOf(p.outboundDecision)>=0)player.outboundDecision=p.outboundDecision;
       var bTypes = C.create.typeIds('B', T), pTypes = C.create.typeIds('P', T);
       var pickT = function (list, v) { return list.indexOf(v) >= 0 ? v : list[0]; };
       if (role === 'P') { player.recommendedType = pickT(pTypes, p.recommendedType); player.type = pickT(pTypes, p.type); }
@@ -4738,6 +4768,16 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (stage === 'pro' && player.abroad && full(player.abroad.league) && !player.abroad.team) { delete player.abroad; use('kbo'); }
       if (stage === 'pro') { sync(state); state.season = restoreSeason(v.season, state); }
       if (stage === 'pro') state.offer = restoreOffer(v.offer, state);
+      var box=stage==='hs'?state.hs:state.season;
+      if(box&&seen(box).some(positionEvent)&&!Number.isInteger(player.lastPositionAge))player.lastPositionAge=player.age;
+      if(!player.outboundDecision){
+        if(state.offer?.kind==='abroad')player.outboundDecision=state.offer.league;
+        else if(player.moving&&C.events.LEAGUES.indexOf(player.moving.to)>=0)player.outboundDecision=player.moving.to;
+        else if(player.abroad)player.outboundDecision=player.abroad.league;
+        else if(box&&seen(box).some(exitEvent))player.outboundDecision='stay';
+      }
+      if(box&&box.pending&&((positionEvent(box.pending.id)&&!positionAllowed(state))||
+          (exitEvent(box.pending.id)&&!exitAllowed(state))))box.pending=null;
       sync(state);
       return state;
     }
@@ -5757,7 +5797,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var g = H.getG();
       if (!ok || !g) { H.looks(look, false); H.setMode(c.prevMode); return false; }
 
-      if (o.extra && typeof o.extra.backdrop === 'function') g.careerBackdrop=o.extra.backdrop(state,parkId);
+      if (o.extra && typeof o.extra.backdrop === 'function') g.careerBackdrop=o.extra.backdrop(state,parkId,parkId);
 
       // 상황 맞추기: 내 팀=홈(A팀). 타자는 말 공격, 투수는 초 수비. 점수판은 접전 안에서 매번 다르게 만든다.
       var sb = board(rand, { side: side, m: m, lead: c.lead, untilLead: untilLeadOf(c.type, c.loaded), pre: c.pre || null });
@@ -5773,7 +5813,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if(side==='B'&&H.carReward&&opts.onCarPrize&&!(ev&&ev.practice))H.carReward(g,function(b){
         if(cur!==c||c.done||b!==c.me)return false;
         if(!opts.onCarPrize())return false;
-        g.careerBackdrop=o.extra.backdrop(state,'gwangju');return true;
+        g.careerBackdrop=o.extra.backdrop(state,'gwangju',parkId);return true;
       });
       c.opp = g.away; c.eo0 = g.eo || 0; c.home0 = H.tot(g.home); c.outs0 = g.outs; c.runs0 = H.tot(g.away); c.last = c.runs0;
       // 기록 출발점: 내 선수 기록·투구 수, 들어설 때 리드(내 팀=홈)·주자 수, 이미 나가 있던 주자의 득점 수
@@ -5902,7 +5942,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       card.setAttribute('data-act', 'deal-card');
       if (ART && ART.scene) add(card, ART.scene(doc, 'contract', state.player.look, T, { color: teams[curTeam()] ? teams[curTeam()].color : null }));
       var pickDeal = function (choice) {
-        if (busy) return;
+        if (busy || state.offer!==o) return;
         try { var r = F.negotiate(state, choice); r.season = state.seasonNo; state.deal = r; persist(); } catch (e) { fail(e); return; }
         render();
       };
@@ -5958,9 +5998,9 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         add(line, el('p', (o.kind === 'market' ? '[' + lgName(x.lg) + '] ' : '') + offerLine(x), 'small'));
         button(line, '계약', 'deal-move-' + x.id, function () { pickDeal(x.id); }, 'btn');
       });
-      if (o.kind === 'abroad') {
+      if (o.kind === 'abroad' && !opts.length) {
         var r2 = add(card, el('div', null, 'row'));
-        button(r2, '국내에 남기', 'deal-stay', function () { pickDeal('stay'); }, opts.length ? 'btn ghost' : 'btn primary');
+        button(r2, '계속', 'deal-stay', function () { pickDeal('stay'); }, 'btn primary');
       }
     }
     function doneMove(c0, d) {
@@ -6552,7 +6592,8 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       P.items.forEach(function(i){
         var card=add(rootEl,el('article',null,'card'));
         var have=w.owned.indexOf(i.id)!==-1, askHere=perkAsk===i.id;
-        var property=P.isProperty(i.id), placeable=P.isPlaceable(i.id), loc=P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
+        var house=i.id==='house', housePark=typeof o.perkHomePark==='function'?o.perkHomePark(state):null;
+        var property=P.isProperty(i.id), placeable=P.isPlaceable(i.id)&&!house, loc=house?housePark:P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
         var allowedParks=i.id==='gt'?parks.filter(function(p){return p.id!=='gwangju';}):parks;
         var allowedIds=i.id==='gt'?allowedParks.map(function(p){return p.id;}):parkIds;
         var styled=property&&!compactProperty;
@@ -6564,11 +6605,11 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
           if(!details)return;
           add(card,el('p',i.text,'muted small'));
         }
-        if(have) add(card,el('p','보유 중'+((placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
+        if(have) add(card,el('p','보유 중'+((house||placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
         if(have&&i.id==='car'&&P.clean(state.perks).carPrize)add(card,el('p','챔필 홈런존 증정','chip'));
-        if(loc){
+        if(loc&&(!house||have)){
           button(card,perkPreview===i.id?'배치 미리보기 닫기':'배치 미리보기','perk-preview-'+i.id,function(){perkPreview=perkPreview===i.id?null:i.id;render();},'btn ghost');
-          if(perkPreview===i.id)placementPreview(card,loc,P.backdrop(Object.assign({},state,{stage:'pro'}),loc));
+          if(perkPreview===i.id)placementPreview(card,loc,P.backdrop(Object.assign({},state,{stage:'pro'}),loc,housePark));
         }
         if(i.id==='car'&&!have) add(card,el('p','전시 위치: '+perkParkLabel(loc||'gwangju',parks)+' 우측 홈런존','muted small'));
         if(i.id==='yacht'&&!have) add(card,el('p','전시 위치: 오라클 파크 (oracle)','muted small'));
@@ -6586,7 +6627,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
           }
           var msg=add(card,el('p',legacy?'추가 비용 없이 구장을 지정해요.':won(i.cost)+'을(를) 게임 연봉에서 사용할까요?','small'));
           var confirm=button(card,legacy?'무료 지정 확정':'구매 확정','perk-confirm-'+i.id,function(){
-            var before=Object.assign({},state), at=sel?sel.value:null;
+            var before=Object.assign({},state), at=house?housePark:sel?sel.value:null;
             perkAsk=null;perkMessage='';
             var ok=legacy?P.assign(state,i.id,at,allowedIds):P.purchase(state,i.id,at,allowedIds);
             perkMessage=ok&&savePerkUpdate(before)?i.label+(legacy?' 위치 지정 완료':' 구매 완료')+(at?' · '+perkParkLabel(at,parks):''):(perkMessage||'구장, 잔액 또는 보유 상태를 다시 확인해 주세요.');
@@ -6602,7 +6643,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
           button(card,'취소','perk-cancel',function(){perkAsk=null;render();},'btn ghost');
         } else {
           var b=button(card,legacy?'구장 지정':w.balance<i.cost?'연봉 부족':styled?'구매 조건 확인':'구매하기','perk-buy-'+i.id,function(){perkAsk=i.id;perkMessage='';render();});
-          b.disabled=(!legacy&&w.balance<i.cost)||!store||(placeable&&!allowedParks.length);
+          b.disabled=(!legacy&&w.balance<i.cost)||!store||(placeable&&!allowedParks.length)||(house&&allowedIds.indexOf(housePark)<0);
         }
       });
       button(rootEl,'돌아가기','perks-back',function(){perkAsk=null;perkPreview=null;perkMessage='';go(state.stage==='retired'?'career':'home');});
@@ -7540,6 +7581,10 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
     };
     var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra, oppOf: flow.psOpponent });
     app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true,
+      perkHomePark: function (s) {
+        var id=flow.myTeam(s), club=clubs.find(function(c){return c.id===id;});
+        return UI.realPlay.homePark(club,s.player,D.parkIds,D.usHome.ids);
+      },
       perkParks: function () {
         var ids=Object.keys(D.parkIds).map(function(k){return D.parkIds[k];}).concat(D.usHome.ids);
         return typeof window.nineCareerPropertyParks==='function' ? window.nineCareerPropertyParks(ids) : [];

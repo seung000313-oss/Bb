@@ -54,6 +54,9 @@
   // facts: 선수·커리어 사실값(proSeasons, ovr, married, children, pitches(쓰는 구종 수), positions, abroad, abroadSeasons, moving)
   function eligible(ev, ctx) {
     if (ev.phases && ev.phases.indexOf(ctx.phase) < 0) return false;
+    var f=ctx.facts||{};
+    if((ev.id==='position_add'||ev.id==='position_change')&&f.positionAllowed===false)return false;
+    if((ev.id==='abroad_us'||ev.id==='abroad_jp')&&f.exitAllowed===false)return false;
     var w = ev.when || {};
     if (w.role && w.role !== ctx.role && !(ctx.role === 'TW' && (w.role === 'B' || w.role === 'P'))) return false;
     if (typeof w.minAge === 'number' && ctx.age < w.minAge) return false;

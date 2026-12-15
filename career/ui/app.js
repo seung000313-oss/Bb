@@ -99,7 +99,7 @@
       card.setAttribute('data-act', 'deal-card');
       if (ART && ART.scene) add(card, ART.scene(doc, 'contract', state.player.look, T, { color: teams[curTeam()] ? teams[curTeam()].color : null }));
       var pickDeal = function (choice) {
-        if (busy) return;
+        if (busy || state.offer!==o) return;
         try { var r = F.negotiate(state, choice); r.season = state.seasonNo; state.deal = r; persist(); } catch (e) { fail(e); return; }
         render();
       };
@@ -155,9 +155,9 @@
         add(line, el('p', (o.kind === 'market' ? '[' + lgName(x.lg) + '] ' : '') + offerLine(x), 'small'));
         button(line, '계약', 'deal-move-' + x.id, function () { pickDeal(x.id); }, 'btn');
       });
-      if (o.kind === 'abroad') {
+      if (o.kind === 'abroad' && !opts.length) {
         var r2 = add(card, el('div', null, 'row'));
-        button(r2, '국내에 남기', 'deal-stay', function () { pickDeal('stay'); }, opts.length ? 'btn ghost' : 'btn primary');
+        button(r2, '계속', 'deal-stay', function () { pickDeal('stay'); }, 'btn primary');
       }
     }
     function doneMove(c0, d) {
@@ -749,7 +749,8 @@
       P.items.forEach(function(i){
         var card=add(rootEl,el('article',null,'card'));
         var have=w.owned.indexOf(i.id)!==-1, askHere=perkAsk===i.id;
-        var property=P.isProperty(i.id), placeable=P.isPlaceable(i.id), loc=P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
+        var house=i.id==='house', housePark=typeof o.perkHomePark==='function'?o.perkHomePark(state):null;
+        var property=P.isProperty(i.id), placeable=P.isPlaceable(i.id)&&!house, loc=house?housePark:P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
         var allowedParks=i.id==='gt'?parks.filter(function(p){return p.id!=='gwangju';}):parks;
         var allowedIds=i.id==='gt'?allowedParks.map(function(p){return p.id;}):parkIds;
         var styled=property&&!compactProperty;
@@ -761,11 +762,11 @@
           if(!details)return;
           add(card,el('p',i.text,'muted small'));
         }
-        if(have) add(card,el('p','보유 중'+((placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
+        if(have) add(card,el('p','보유 중'+((house||placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
         if(have&&i.id==='car'&&P.clean(state.perks).carPrize)add(card,el('p','챔필 홈런존 증정','chip'));
-        if(loc){
+        if(loc&&(!house||have)){
           button(card,perkPreview===i.id?'배치 미리보기 닫기':'배치 미리보기','perk-preview-'+i.id,function(){perkPreview=perkPreview===i.id?null:i.id;render();},'btn ghost');
-          if(perkPreview===i.id)placementPreview(card,loc,P.backdrop(Object.assign({},state,{stage:'pro'}),loc));
+          if(perkPreview===i.id)placementPreview(card,loc,P.backdrop(Object.assign({},state,{stage:'pro'}),loc,housePark));
         }
         if(i.id==='car'&&!have) add(card,el('p','전시 위치: '+perkParkLabel(loc||'gwangju',parks)+' 우측 홈런존','muted small'));
         if(i.id==='yacht'&&!have) add(card,el('p','전시 위치: 오라클 파크 (oracle)','muted small'));
@@ -783,7 +784,7 @@
           }
           var msg=add(card,el('p',legacy?'추가 비용 없이 구장을 지정해요.':won(i.cost)+'을(를) 게임 연봉에서 사용할까요?','small'));
           var confirm=button(card,legacy?'무료 지정 확정':'구매 확정','perk-confirm-'+i.id,function(){
-            var before=Object.assign({},state), at=sel?sel.value:null;
+            var before=Object.assign({},state), at=house?housePark:sel?sel.value:null;
             perkAsk=null;perkMessage='';
             var ok=legacy?P.assign(state,i.id,at,allowedIds):P.purchase(state,i.id,at,allowedIds);
             perkMessage=ok&&savePerkUpdate(before)?i.label+(legacy?' 위치 지정 완료':' 구매 완료')+(at?' · '+perkParkLabel(at,parks):''):(perkMessage||'구장, 잔액 또는 보유 상태를 다시 확인해 주세요.');
@@ -799,7 +800,7 @@
           button(card,'취소','perk-cancel',function(){perkAsk=null;render();},'btn ghost');
         } else {
           var b=button(card,legacy?'구장 지정':w.balance<i.cost?'연봉 부족':styled?'구매 조건 확인':'구매하기','perk-buy-'+i.id,function(){perkAsk=i.id;perkMessage='';render();});
-          b.disabled=(!legacy&&w.balance<i.cost)||!store||(placeable&&!allowedParks.length);
+          b.disabled=(!legacy&&w.balance<i.cost)||!store||(placeable&&!allowedParks.length)||(house&&allowedIds.indexOf(housePark)<0);
         }
       });
       button(rootEl,'돌아가기','perks-back',function(){perkAsk=null;perkPreview=null;perkMessage='';go(state.stage==='retired'?'career':'home');});
