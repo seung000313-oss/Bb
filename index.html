@@ -3998,7 +3998,10 @@ function showMajorHome(){setMinor(false);G=null;try{spApply(0);spApply(1)}catch(
       if(MAJ_KIND==='ps'){if(MODE==='pvp'&&!psActive())return psNetLobby();if(MODE!=='game'&&MODE!=='pvp')setMode('game');return psSetup()}
       showMajorTeams()}})}
 function teamBrief(i){const c=S.club[i],r=S.rosters[i];if(!c||!r)return'<div class="mt-br-r"><span>기본 선수</span></div>';
-  return`<div class="mt-br-r"><span>SP</span><b>${esc((r.pitchers[0]||{}).name||'미정')}</b></div><div class="mt-br-r"><span>4번</span><b>${esc((r.lineup[3]||(r.auto||[])[3]||{}).name||'미정')}</b></div>`}
+  const ordered=r.pitchers.filter(p=>!p.blk),slots=n9Rotation(ordered);
+  const starter=slots.find(p=>n9RotationToken(p)===r.n9Starter)||ordered[0];
+  const cleanup=r.lineup[3]||(r.auto||[])[3];
+  return `<div class="mt-br-r"><span>SP</span><b>${esc(starter?n9LineupName(starter,c)||'미정':'미정')}</b></div><div class="mt-br-r"><span>4번</span><b>${esc(cleanup?n9LineupName(cleanup,c)||'미정':'미정')}</b></div>`}
 function parkModal(){modal(`<h3>🏟️ ${esc(PARK?PARK.name:'구장')}${PARK&&PARK.city?` <small style="font-size:13px;color:#93a8bb">${esc(PARK.city)}</small>`:''}</h3><div class="status">${parkInfo()}</div><div class="row"><button class="btn sm gold" id="cl">닫기</button></div>`,el=>{el.querySelector('#cl').onclick=closeModal})}
 /* PvP: 팀·경기 설정에서 내 팀만 고치고, 참가자는 바꾼 팀·타순을 방장에게 보냄 */
 let MT_REFRESH=null,MT_CFG=null,MT_RDY=null;
