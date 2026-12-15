@@ -160,7 +160,7 @@ canvas{display:block;width:100%;height:100%}
 .mt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr) minmax(0,1fr);gap:6px;align-items:start}.mt-col,.mt-mid{display:flex;flex-direction:column;gap:5px;min-width:0}.mt-mid{padding-top:44px}
 .mt-col select,.mt-mid select{width:100%;min-width:0;font-size:12px;padding:5px 3px}.mt-col .btn,.mt-mid .btn{width:100%;font-size:12px;padding:7px 2px;margin:0}
 .mt-team{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 8px;border-radius:10px;border:2px solid #3c5a5e;background:#16252a;color:#fff;font:17px 'Black Han Sans',sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.mt-team em{font:11px 'Noto Sans KR',sans-serif;font-style:normal;color:#93a8bb}.mt-team.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,210,63,.25)}.mt-team.on em{color:var(--gold);font-weight:700}
-.mt-logo{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:12px;border:1px solid #2c4248;background:rgba(0,0,0,.22);min-height:128px;justify-content:center}.mt-logo-img{width:76px;height:76px;display:grid;place-items:center}.mt-logo-img img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}.mt-ini{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#22343a;border:2px solid var(--gold);font:22px 'Black Han Sans',sans-serif;color:var(--gold)}.mt-logo-nm{font:14px 'Black Han Sans',sans-serif;text-align:center;line-height:1.15;word-break:keep-all}.mt-logo-yr{font-size:11px;color:#93a8bb}
+.mt-logo{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:12px;border:1px solid #2c4248;background:rgba(0,0,0,.22);min-height:128px;justify-content:center}.mt-logo-img{position:relative;flex:none;width:76px;max-width:100%;height:76px;display:grid;place-items:center}.mt-logo-img img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}.mt-ini{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#22343a;border:2px solid var(--gold);font:22px 'Black Han Sans',sans-serif;color:var(--gold)}.mt-logo-nm{font:14px 'Black Han Sans',sans-serif;text-align:center;line-height:1.15;max-width:100%;word-break:keep-all;overflow-wrap:anywhere}.mt-logo-yr{font-size:11px;color:#93a8bb}
 .mt-st{font-size:10.5px;line-height:1.35;max-height:5.6em;overflow:auto}.mt-pk{font-size:10.5px;line-height:1.35;max-height:9em;overflow:auto}#sgI button{font-size:17px;padding:5px 0;line-height:1}#sgI button small{display:block;font-size:10px}
 .modes button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;border-radius:12px;border:2px solid #3c5a5e;background:linear-gradient(#22343a,#16252a);color:#fff;font:17px 'Black Han Sans',sans-serif;cursor:pointer}
 .modes button i{font-style:normal;font-size:20px}.modes button small{font:10px sans-serif;opacity:.75}.modes button.on{border-color:#ffd23f;background:linear-gradient(#5a4a12,#3a2f0a);box-shadow:0 0 8px rgba(255,210,63,.5)}
@@ -523,6 +523,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <style>.lsub .lhand{color:#ffd23f;font-weight:700}.trait-rules{margin-block:14px}.trait-rule{display:flex;gap:8px;align-items:center;margin-block:5px}.trait-rule button{flex:0 0 44px;min-height:44px;background:transparent;border:0;border-radius:6px;cursor:pointer}.trait-rule button:focus-visible{outline:2px solid currentColor}.trait-holders{margin:0 0 10px 52px;color:var(--muted,#8fc3c9);font-size:12px}</style>
 <script src="../assets/inapp.js?v=10.3"></script><script src="../assets/share.js?v=10.3"></script>
 <script src="../assets/player-db-runtime.js?v=10.3"></script>
+<script src="../assets/allstar-pitch-v2.js?v=1"></script>
 <script src="../assets/motion.js?v=10.3"></script>
 <script src="../assets/stadium-2026.js?v=10.3"></script>
 <script src="../assets/stadium-detail.js?v=10.3"></script>
@@ -657,7 +658,7 @@ function mkP(d){const sp=d.cardDef||(d.blk||d.dbId&&d.sourceKind!=='special'?nul
     arm:sp?(sp.arm||'over'):(d.arm||'over'),veloAvg:sp?!!(sp.ars&&sp.ars.length):!!d.veloAvg,arsenal:sp?(sp.ars&&sp.ars.length?sp.ars.map(x=>({n:x.n,v:+x.v,u:x.u??null})):null):(d.arsenal?.map(x=>({...x}))||null),era:sp?null:d.era,role:sp?(sp.role||''):(d.role||''),cl:!!d.cl,
     special:!!sp,spKey:sp?sp.name:null,twoWay:!!sp?.twoWay,cardTraits:sp?.traits?.slice(),veloModel:!sp&&!!d.veloModel,id:++UID,pc:0,st:{outs:0,h:0,r:0,er:0,k:0,bb:0,hr:0}}}
 // 선수키우기 직접 플레이 선수: 고른 특성 칸(traitSlots)·잠금·고유 기술 표시를 경기 선수에 그대로 옮김(자동 채우기·수동 장착 막기)
-const carryCareer=(d,o)=>{if(d&&d.careerLock&&o&&typeof o==='object'){o.careerLock=true;const cf=d.careerForm;if(cf&&typeof cf==='object'){const f={};for(const t of['p','b']){const x=cf[t];if(x&&(x.sc==='card'||x.sc==='name')&&typeof x.key==='string'&&x.key.length<=120)f[t]={sc:x.sc,key:x.key}}if(f.p||f.b)o.careerForm=f}o.traitSlots=Array.isArray(d.traitSlots)?d.traitSlots.filter(t=>typeof t==='string').slice(0,3):[];if(d.careerSkill&&typeof d.careerSkill.label==='string')o.careerSkill={label:String(d.careerSkill.label).slice(0,40),tip:String(d.careerSkill.tip||'').slice(0,300),icon:d.careerSkill.icon|0}}return o};
+const carryCareer=(d,o)=>{if(d&&d.careerLock&&o&&typeof o==='object'){o.careerLock=true;if(d.careerGear&&typeof d.careerGear==='object'){const g=d.careerGear;o.careerGear={catchError:clamp(Number(g.catchError)||0,0,.45),throwError:clamp(Number(g.throwError)||0,0,.45),steal:clamp(Number(g.steal)||0,0,.10)}}if(Number.isFinite(d.careerSpeed))o.careerSpeed=d.careerSpeed;if(Number.isFinite(d.power)&&Number.isFinite(d.contact)&&Number.isFinite(d.careerSpeed))o.power=d.power;if(Number.isFinite(d.careerGearSpeed))o.careerGearSpeed=clamp(d.careerGearSpeed,-5,5);if(typeof d.careerUnique==='string'&&UNIQUE_T.includes(d.careerUnique))o.careerUnique=d.careerUnique;const cf=d.careerForm;if(cf&&typeof cf==='object'){const f={};for(const t of['p','b']){const x=cf[t];if(x&&(x.sc==='card'||x.sc==='name')&&typeof x.key==='string'&&x.key.length<=120)f[t]={sc:x.sc,key:x.key}}if(f.p||f.b)o.careerForm=f}o.traitSlots=Array.isArray(d.traitSlots)?d.traitSlots.filter(t=>typeof t==='string').slice(0,3):[];if(d.careerSkill&&typeof d.careerSkill.label==='string')o.careerSkill={label:String(d.careerSkill.label).slice(0,40),tip:String(d.careerSkill.tip||'').slice(0,300),icon:d.careerSkill.icon|0}}return o};
 const _mkP0=mkP;mkP=d=>carryCareer(d,PlayerDB.decorate(d,n9Copy(d,applyHand(applyOvr(_mkP0(d)),'p'))));
 const _mkH0=mkH;mkH=d=>{const b=applyHand(_mkH0(d),'b');b.curHand=decideHand(b);n9Copy(d,b);return carryCareer(d,PlayerDB.decorate(d,b))};
 /* ===== 좌/우 직접 설정 ===== */
@@ -724,10 +725,10 @@ function n9Draw(p,wp,paint){const b=n9Body(p),a=b&&pt(wp);if(!a)return paint();
 const N9_ROT_KEY='dny_rotation_v102',N9_PEN_KEY='dny_bullpen_v102',N9_STARTER_KEY='dny_starter_v102';
 const N9_PEN_LABEL=['필승조','추격조','스윙맨','셋업맨','마무리'];
 function n9StaffChoices(r){
- const rotations=new Set(n9Rotation(r.pitchers));return r.pitchers.filter(p=>p&&!p.blk&&!rotations.has(p));
+ const rotations=new Set(n9Rotation(r.pitchers));return r.pitchers.filter(p=>p&&!p.blk&&(p.role==='RP'||p.role==='CP')&&!rotations.has(p));
 }
 function n9Staff(r,fill=false){
- const pool=n9StaffChoices(r),out=Array(5).fill(null),used=new Set();
+ const pool=n9StaffChoices(r).filter(p=>!(fill||!Array.isArray(r.n9Pen))||!p.special),out=Array(5).fill(null),used=new Set();
  if(Array.isArray(r.n9Pen)){
    r.n9Pen.slice(0,5).forEach((id,i)=>{const p=pool.find(x=>n9RotationToken(x)===id&&!used.has(x));if(p){out[i]=p;used.add(p)}});
    if(!fill)return out;
@@ -738,7 +739,7 @@ function n9Staff(r,fill=false){
    if(p){out[slot]=p;used.add(p)}
  };
  const stuff=q=>(+q.stuff||60)+(+q.control||60);
- best(4,q=>(q.cl?500:0)+stuff(q));best(2,q=>(q.role==='SP'?50:0)+(+q.stamina||0));best(3,stuff);best(0,stuff);
+ best(4,q=>(q.cl||q.role==='CP'?500:0)+stuff(q));best(2,q=>+q.stamina||0);best(3,stuff);best(0,stuff);
  best(1,q=>(+q.stamina||0)+stuff(q)*.35);
  return out;
 }
@@ -764,12 +765,24 @@ function n9BindLineupView(el,reopen){
 function n9PitchRole(t,p){return t?.n9Staff?.[n9RotationToken(p)]||'예비·패전 처리조'}
 
 const n9RotationToken=p=>p?.dbId||p?.name;
-function n9Rotation(pitchers){return pitchers.filter((p,i)=>p&&!p.blk&&(i===0||p.role==='SP')).slice(0,5)}
+function n9Rotation(pitchers){
+ const eligible=pitchers.filter(p=>p&&!p.blk&&(!p.special||p.n9ManualRotation));
+ return eligible.filter((p,i)=>i===0||p.role==='SP').slice(0,5);
+}
 function n9UseRotation(pitchers,ids){
  if(!Array.isArray(ids))return pitchers;
  const left=pitchers.slice(),head=[];
- for(const id of ids.slice(0,5)){const i=left.findIndex(p=>p&&!p.blk&&n9RotationToken(p)===id);if(i>=0)head.push(left.splice(i,1)[0]);}
+ for(const p of left)if(p?.special)delete p.n9ManualRotation;
+ for(const id of ids.slice(0,5)){const i=left.findIndex(p=>p&&!p.blk&&n9RotationToken(p)===id);if(i>=0){const p=left.splice(i,1)[0];if(p.special)p.n9ManualRotation=true;head.push(p);}}
  return [...head,...left];
+}
+function n9AutoPitchLineup(r){
+ const normal=r.pitchers.filter(p=>p&&!p.blk&&!p.special);
+ const starts=normal.filter(p=>p.role==='SP').slice(0,5);
+ if(!starts.length&&normal.length)starts.push(normal[0]);
+ r.pitchers=n9UseRotation(r.pitchers,starts.map(n9RotationToken));
+ if(!starts.some(p=>n9RotationToken(p)===r.n9Starter))r.n9Starter=null;
+ r.n9Pen=n9Staff(r,true).map(p=>p?n9RotationToken(p):null);
 }
 const N9_F4=['니퍼트','보우덴','장원준','유희관'];
 function n9FantasticName(p){
@@ -976,6 +989,8 @@ function n9AnchoredPitchFallback(r){
 const N9_NPB_GAME_PITCH={"npb-legends-pre2000:masaichi-kaneda":{"arsenal":[{"n":"포심","v":153,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":119,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":137,"u":null,"origin":"simulation-fallback"},{"n":"커터","v":141,"u":null,"origin":"simulation-fallback"}],"velo":153,"veloAvg":false,"veloModel":true},"npb-legends-pre2000:kazuhisa-inao":{"arsenal":[{"n":"슬라이더","v":137,"u":null,"origin":"simulation-fallback"},{"n":"포심","v":153,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":120,"u":null,"origin":"simulation-fallback"},{"n":"커터","v":142,"u":null,"origin":"simulation-fallback"}],"velo":153,"veloAvg":false,"veloModel":true},"npb-legends-pre2000:yutaka-enatsu":{"arsenal":[{"n":"포심","v":145,"u":null,"gameLabel":"직구","origin":"simulation-fallback"},{"n":"커브","v":113,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":128,"u":null,"origin":"simulation-fallback"},{"n":"싱커","v":138,"u":null,"origin":"simulation-fallback"}],"velo":145,"veloAvg":false,"veloModel":true},"npb-legends-pre2000:minoru-murayama":{"arsenal":[{"n":"포크","v":129,"u":null,"origin":"simulation-fallback"},{"n":"포심","v":149,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":116,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":130,"u":null,"origin":"simulation-fallback"}],"velo":149,"veloAvg":false,"veloModel":true},"npb-legends-pre2000:hideo-nomo":{"arsenal":[{"n":"포심","v":155,"u":null,"gameLabel":"직구","origin":"simulation-fallback"},{"n":"커브","v":119,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":134,"u":null,"origin":"simulation-fallback"},{"n":"포크","v":133,"u":null,"origin":"simulation-fallback"}],"velo":155,"veloAvg":false,"veloModel":true},"npb-legends-pre2000:kazuhiro-sasaki":{"arsenal":[{"n":"포심","v":153,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":119,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":136,"u":null,"origin":"simulation-fallback"},{"n":"커터","v":143,"u":null,"origin":"simulation-fallback"}],"velo":153,"veloAvg":false,"veloModel":true},"npb-legends-pre2000:shingo-takatsu":{"arsenal":[{"n":"싱커","v":145,"u":null,"origin":"simulation-fallback"},{"n":"포심","v":149,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":114,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":130,"u":null,"origin":"simulation-fallback"}],"velo":149,"veloAvg":false,"veloModel":true},"npb-legends-pre2000:genji-kaku":{"arsenal":[{"n":"포심","v":155,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":121,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":135,"u":null,"origin":"simulation-fallback"},{"n":"투심","v":149,"u":null,"origin":"simulation-fallback"}],"velo":155,"veloAvg":false,"veloModel":true},"npb-legends-pre2000:yoshitaka-katori":{"arsenal":[{"n":"포심","v":150,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":119,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":130,"u":null,"origin":"simulation-fallback"},{"n":"스플리터","v":137,"u":null,"origin":"simulation-fallback"}],"velo":150,"veloAvg":false,"veloModel":true},"npb-legends-pre2000:mitsuo-sumi":{"arsenal":[{"n":"포심","v":147,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":113,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":127,"u":null,"origin":"simulation-fallback"},{"n":"체인지업","v":126,"u":null,"origin":"simulation-fallback"}],"velo":147,"veloAvg":false,"veloModel":true},"npb-legends-pre2000:kiyooki-nakanishi":{"arsenal":[{"n":"포심","v":146,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":115,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":129,"u":null,"origin":"simulation-fallback"},{"n":"체인지업","v":126,"u":null,"origin":"simulation-fallback"}],"velo":146,"veloAvg":false,"veloModel":true},"npb-legends-pre2000:kazuyuki-yamamoto":{"arsenal":[{"n":"포심","v":151,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":119,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":135,"u":null,"origin":"simulation-fallback"},{"n":"포크","v":129,"u":null,"origin":"simulation-fallback"}],"velo":151,"veloAvg":false,"veloModel":true},"npb-legends-2000s:daisuke-matsuzaka":{"arsenal":[{"n":"포심","v":154,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":119,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":135,"u":null,"origin":"simulation-fallback"},{"n":"포크","v":131,"u":null,"origin":"simulation-fallback"}],"velo":154,"veloAvg":false,"veloModel":true},"npb-legends-2000s:kazumi-saito":{"arsenal":[{"n":"포심","v":149,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":115,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":133,"u":null,"origin":"simulation-fallback"},{"n":"싱커","v":143,"u":null,"origin":"simulation-fallback"}],"velo":149,"veloAvg":false,"veloModel":true},"npb-legends-2000s:hisashi-iwakuma":{"arsenal":[{"n":"포심","v":150,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":116,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":132,"u":null,"origin":"simulation-fallback"},{"n":"포크","v":128,"u":null,"origin":"simulation-fallback"}],"velo":150,"veloAvg":false,"veloModel":true},"npb-legends-2000s:koji-uehara":{"arsenal":[{"n":"포심","v":149,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":117,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":131,"u":null,"origin":"simulation-fallback"},{"n":"포크","v":126,"u":null,"origin":"simulation-fallback"}],"velo":149,"veloAvg":false,"veloModel":true},"npb-legends-2000s:yu-darvish":{"arsenal":[{"n":"포심","v":145,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":112,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":130,"u":null,"origin":"simulation-fallback"},{"n":"체인지업","v":125,"u":null,"origin":"simulation-fallback"}],"velo":145,"veloAvg":false,"veloModel":true},"npb-legends-2000s:hitoki-iwase":{"arsenal":[{"n":"슬라이더","v":126,"u":null,"origin":"simulation-fallback"},{"n":"포심","v":145,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":112,"u":null,"origin":"simulation-fallback"},{"n":"스플리터","v":128,"u":null,"origin":"simulation-fallback"}],"velo":145,"veloAvg":false,"veloModel":true},"npb-legends-2000s:kyuji-fujikawa":{"arsenal":[{"n":"포심","v":150,"u":null,"gameLabel":"직구","origin":"simulation-fallback"},{"n":"커브","v":117,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":134,"u":null,"origin":"simulation-fallback"},{"n":"커터","v":142,"u":null,"origin":"simulation-fallback"}],"velo":150,"veloAvg":false,"veloModel":true},"npb-legends-2000s:tomoyuki-kubota":{"arsenal":[{"n":"포심","v":149,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":114,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":130,"u":null,"origin":"simulation-fallback"},{"n":"싱커","v":145,"u":null,"origin":"simulation-fallback"}],"velo":149,"veloAvg":false,"veloModel":true},"npb-legends-2000s:jeff-williams":{"arsenal":[{"n":"슬라이더","v":137,"u":null,"origin":"simulation-fallback"},{"n":"포심","v":153,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":120,"u":null,"origin":"simulation-fallback"},{"n":"포크","v":131,"u":null,"origin":"simulation-fallback"}],"velo":153,"veloAvg":false,"veloModel":true},"npb-legends-2000s:takuya-asao":{"arsenal":[{"n":"포심","v":149,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":115,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":130,"u":null,"origin":"simulation-fallback"},{"n":"포크","v":128,"u":null,"origin":"simulation-fallback"}],"velo":149,"veloAvg":false,"veloModel":true},"npb-legends-2000s:tetsuya-yamaguchi":{"arsenal":[{"n":"포심","v":154,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":119,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":137,"u":null,"origin":"simulation-fallback"},{"n":"커터","v":141,"u":null,"origin":"simulation-fallback"}],"velo":154,"veloAvg":false,"veloModel":true},"npb-legends-2000s:marc-kroon":{"arsenal":[{"n":"포심","v":145,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":113,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":127,"u":null,"origin":"simulation-fallback"},{"n":"싱커","v":138,"u":null,"origin":"simulation-fallback"}],"velo":145,"veloAvg":false,"veloModel":true},"npb-legends-2010s:masahiro-tanaka":{"arsenal":[{"n":"포심","v":147.7,"u":null,"gameLabel":"직구","origin":"measured","source":"https://www.nikkan-gendai.com/articles/view/sports/368441"},{"n":"스플리터","v":135,"u":null,"origin":"simulation-anchored"},{"n":"슬라이더","v":128,"u":null,"origin":"simulation-anchored"},{"n":"커터","v":138,"u":null,"origin":"simulation-anchored"},{"n":"슈트","v":139,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2013/playerP/700069_4.html"},{"n":"커브","v":117,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2013/playerP/700069_4.html"},{"n":"체인지업","v":128,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2013/playerP/700069_4.html"}],"velo":147.7,"veloAvg":true,"veloModel":false},"npb-legends-2010s:kenta-maeda":{"arsenal":[{"n":"포심","v":147,"u":null,"origin":"simulation-fallback"},{"n":"투심","v":145,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":127,"u":null,"origin":"simulation-fallback"},{"n":"체인지업","v":127,"u":null,"origin":"simulation-fallback","source":"https://baseballdata.jp/2015/playerP/700049_4.html"},{"n":"커브","v":117,"u":null,"origin":"simulation-fallback","source":"https://baseballdata.jp/2015/playerP/700049_4.html"}],"velo":147,"veloAvg":false,"veloModel":true},"npb-legends-2010s:tomoyuki-sugano":{"arsenal":[{"n":"포심","v":148,"u":null,"origin":"measured","source":"https://honsuki.jp/series/omatacom/36331/index.html"},{"n":"슬라이더","v":129,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2018/playerP/1200041_4.html"},{"n":"슈트","v":143,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2018/playerP/1200041_4.html"},{"n":"커터","v":136,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2018/playerP/1200041_4.html"},{"n":"커브","v":116,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2018/playerP/1200041_4.html"},{"n":"포크","v":129,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2018/playerP/1200041_4.html"}],"velo":148,"veloAvg":true,"veloModel":false},"npb-legends-2010s:chihiro-kaneko":{"arsenal":[{"n":"체인지업","v":132,"u":null,"origin":"simulation-fallback"},{"n":"포심","v":153,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":121,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":136,"u":null,"origin":"simulation-fallback"}],"velo":153,"veloAvg":false,"veloModel":true},"npb-legends-2010s:shohei-ohtani":{"arsenal":[{"n":"포심","v":155.5,"u":null,"origin":"measured","source":"https://shueisha.online/articles/-/258939?disp=paging&page=2"},{"n":"포크","v":136,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2016/playerP/1200087_4.html"},{"n":"슬라이더","v":135,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2016/playerP/1200087_4.html"},{"n":"커브","v":119,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2016/playerP/1200087_4.html"}],"velo":155.5,"veloAvg":true,"veloModel":false},"npb-legends-2010s:dennis-sarfate":{"arsenal":[{"n":"포심","v":153.3,"u":null,"gameLabel":"직구","origin":"measured","source":"https://thedigestweb.com/baseball/detail/id=49617"},{"n":"포크","v":131,"u":null,"origin":"simulation-anchored"},{"n":"커브","v":119,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2017/playerP/400228_4.html"},{"n":"슬라이더","v":133,"u":null,"origin":"simulation-anchored"}],"velo":153.3,"veloAvg":true,"veloModel":false},"npb-legends-2010s:takuya-asao":{"arsenal":[{"n":"포심","v":155,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":121,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":135,"u":null,"origin":"simulation-fallback"},{"n":"투심","v":151,"u":null,"origin":"simulation-fallback"}],"velo":155,"veloAvg":false,"veloModel":true},"npb-legends-2010s:tetsuya-yamaguchi":{"arsenal":[{"n":"포심","v":153,"u":null,"origin":"simulation-fallback","source":"https://baseballdata.jp/2012/playerP/600098_4.html"},{"n":"슈트","v":144,"u":null,"origin":"simulation-fallback","source":"https://baseballdata.jp/2012/playerP/600098_4.html"},{"n":"슬라이더","v":133,"u":null,"origin":"simulation-fallback","source":"https://baseballdata.jp/2012/playerP/600098_4.html"},{"n":"체인지업","v":132,"u":null,"origin":"simulation-fallback","source":"https://baseballdata.jp/2012/playerP/600098_4.html"}],"velo":153,"veloAvg":false,"veloModel":true},"npb-legends-2010s:naoki-miyanishi":{"arsenal":[{"n":"포심","v":151,"u":null,"gameLabel":"직구","origin":"simulation-fallback"},{"n":"슬라이더","v":134,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":116,"u":null,"origin":"simulation-fallback"},{"n":"투심","v":146,"u":null,"origin":"simulation-fallback"}],"velo":151,"veloAvg":false,"veloModel":true},"npb-legends-2010s:hirotoshi-masui":{"arsenal":[{"n":"포크","v":135,"u":null,"origin":"simulation-fallback"},{"n":"포심","v":155,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":121,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":134,"u":null,"origin":"simulation-fallback"}],"velo":155,"veloAvg":false,"veloModel":true},"npb-legends-2010s:yasuaki-yamasaki":{"arsenal":[{"n":"투심","v":145,"u":null,"origin":"simulation-fallback"},{"n":"포심","v":147,"u":null,"origin":"simulation-fallback","source":"https://baseballdata.jp/2018/playerP/1400109_4.html"},{"n":"슬라이더","v":131,"u":null,"origin":"simulation-fallback","source":"https://baseballdata.jp/2018/playerP/1400109_4.html"},{"n":"커브","v":115,"u":null,"origin":"simulation-fallback"}],"velo":147,"veloAvg":false,"veloModel":true},"npb-legends-2010s:ryota-igarashi":{"arsenal":[{"n":"포심","v":154,"u":null,"origin":"simulation-fallback","source":"https://baseballdata.jp/2014/playerP/11606_4.html"},{"n":"커터","v":144,"u":null,"origin":"simulation-fallback","source":"https://baseballdata.jp/2014/playerP/11606_4.html"},{"n":"커브","v":120,"u":null,"origin":"simulation-fallback","source":"https://baseballdata.jp/2014/playerP/11606_4.html"},{"n":"포크","v":132,"u":null,"origin":"simulation-fallback","source":"https://baseballdata.jp/2014/playerP/11606_4.html"}],"velo":154,"veloAvg":false,"veloModel":true},"npb-legends-to-mlb:hideo-nomo":{"arsenal":[{"n":"포심","v":155,"u":null,"gameLabel":"직구","origin":"simulation-fallback"},{"n":"커브","v":119,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":134,"u":null,"origin":"simulation-fallback"},{"n":"포크","v":133,"u":null,"origin":"simulation-fallback"}],"velo":155,"veloAvg":false,"veloModel":true},"npb-legends-to-mlb:yu-darvish":{"arsenal":[{"n":"포심","v":145,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":112,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":130,"u":null,"origin":"simulation-fallback"},{"n":"체인지업","v":125,"u":null,"origin":"simulation-fallback"}],"velo":145,"veloAvg":false,"veloModel":true},"npb-legends-to-mlb:masahiro-tanaka":{"arsenal":[{"n":"포심","v":147.7,"u":null,"gameLabel":"직구","origin":"measured","source":"https://www.nikkan-gendai.com/articles/view/sports/368441"},{"n":"스플리터","v":135,"u":null,"origin":"simulation-anchored"},{"n":"슬라이더","v":128,"u":null,"origin":"simulation-anchored"},{"n":"커터","v":138,"u":null,"origin":"simulation-anchored"},{"n":"슈트","v":139,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2013/playerP/700069_4.html"},{"n":"커브","v":117,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2013/playerP/700069_4.html"},{"n":"체인지업","v":128,"u":null,"origin":"simulation-anchored","source":"https://baseballdata.jp/2013/playerP/700069_4.html"}],"velo":147.7,"veloAvg":true,"veloModel":false},"npb-legends-to-mlb:daisuke-matsuzaka":{"arsenal":[{"n":"포심","v":154,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":119,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":135,"u":null,"origin":"simulation-fallback"},{"n":"포크","v":131,"u":null,"origin":"simulation-fallback"}],"velo":154,"veloAvg":false,"veloModel":true},"npb-legends-to-mlb:kazuhiro-sasaki":{"arsenal":[{"n":"포심","v":153,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":119,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":136,"u":null,"origin":"simulation-fallback"},{"n":"커터","v":143,"u":null,"origin":"simulation-fallback"}],"velo":153,"veloAvg":false,"veloModel":true},"npb-legends-to-mlb:shingo-takatsu":{"arsenal":[{"n":"싱커","v":145,"u":null,"origin":"simulation-fallback"},{"n":"포심","v":149,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":114,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":130,"u":null,"origin":"simulation-fallback"}],"velo":149,"veloAvg":false,"veloModel":true},"npb-legends-to-mlb:kyuji-fujikawa":{"arsenal":[{"n":"포심","v":150,"u":null,"gameLabel":"직구","origin":"simulation-fallback"},{"n":"커브","v":117,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":134,"u":null,"origin":"simulation-fallback"},{"n":"커터","v":142,"u":null,"origin":"simulation-fallback"}],"velo":150,"veloAvg":false,"veloModel":true},"npb-legends-to-mlb:ryota-igarashi":{"arsenal":[{"n":"포심","v":153,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":118,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":135,"u":null,"origin":"simulation-fallback"},{"n":"싱커","v":146,"u":null,"origin":"simulation-fallback"}],"velo":153,"veloAvg":false,"veloModel":true},"npb-legends-to-mlb:hideki-okajima":{"arsenal":[{"n":"포심","v":145,"u":null,"origin":"simulation-fallback"},{"n":"커브","v":113,"u":null,"origin":"simulation-fallback"},{"n":"슬라이더","v":127,"u":null,"origin":"simulation-fallback"},{"n":"투심","v":141,"u":null,"origin":"simulation-fallback"}],"velo":145,"veloAvg":false,"veloModel":true}};
 // END reviewed NPB gameplay-only pitch profiles
 function n9MlbPitchFallback(r){
+  const review=r?.isP&&r?.legend&&window.N9_ALLSTAR_PITCH_V2?.[r.dbId];
+  if(review)return {...review,arsenal:review.arsenal.map(a=>({...a}))};
   const npb=N9_NPB_GAME_PITCH[r?.dbId];if(npb)return {...npb,arsenal:npb.arsenal.map(a=>({...a}))};
   const anchored=n9AnchoredPitchFallback(r);if(anchored)return anchored;
   if(!r?.isP||!r.legend||!String(r.dbId||'').startsWith('mlb-era:'))return null;
@@ -1468,6 +1483,26 @@ function n9CarDraw(){
   ctx.fillText('HOME RUN ZONE',c.x,c.y+clamp(width*.10,7,22),width);ctx.restore();
  }
 }
+// The Grand Tourer is cosmetic and never registers a prize target.
+function n9GrandTourerDraw(){
+ if(!G?.careerBackdrop?.includes('gt')||!PARK||PARK.id==='gwangju')return;
+ const a=PARK.id==='oracle'?13:22, r=Math.max(fence(a-3),fence(a),fence(a+3))+2;
+ const y=Math.max(wallH(a-3),wallH(a),wallH(a+3))+1.35;
+ const v=(x,h,d=0)=>P(r+d,a+x,y+h);
+ poly([v(-3.3,-.16,-1),v(3.3,-.16,-1),v(3.3,-.16,4),v(-3.3,-.16,4)],'#252e3b');
+ poly([v(-3.3,-.80,-1),v(3.3,-.80,-1),v(3.3,-.16,-1),v(-3.3,-.16,-1)],'#786044');
+ poly([v(-2.62,.16),v(-2.78,.55),v(-2.28,.76),v(-1.00,.86),v(-.47,1.45),v(.68,1.45),v(1.51,.88),v(2.48,.69),v(2.65,.27),v(2.48,.15)],'#e5ba70');
+ poly([v(-.82,.92),v(-.37,1.32),v(.63,1.32),v(1.25,.92)],'#26394d');
+ polyS([v(-2.67,.53),v(-2.18,.60)],'#f97862',Math.max(1,W/850));
+ polyS([v(2.08,.52),v(2.55,.52)],'#fff1b1',Math.max(1,W/850));
+ for(const x of [-1.70,1.71]){
+   const w=pt(v(x,.24));if(!w)continue;
+   const s=clamp(w.k*.42,1.6,8);
+   ctx.fillStyle='#171b22';ctx.beginPath();ctx.arc(w.x,w.y,s,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#95a6af';ctx.beginPath();ctx.arc(w.x,w.y,s*.39,0,Math.PI*2);ctx.fill();
+ }
+ n9AssetPin(v(0,1.84),'내 그랜드투어러');
+}
 function n9AssetPin(wp,label){
  const q=pt(wp);if(!q||q.x<8||q.x>W-8||q.y<18||q.y>H-6)return;
  ctx.save();ctx.font='700 '+clamp(W*.021,9,14)+'px "Do Hyeon",system-ui';
@@ -1500,17 +1535,25 @@ function careerNeighborhood(){
 function careerPropertyBackdrop(){
   const ids=G&&G.careerBackdrop;if(!Array.isArray(ids))return;
   if(ids.includes('house'))careerNeighborhood();
-  for(const id of ['tower']){
+  const placements=[
+    ['house_villa',-39,55,12,4.1,'#d9cab0','#477c61','내 정원형 주택'],
+    ['house_modern',-8,69,11,3.9,'#c9d5d9','#597786','내 모던 주택'],
+    ['tower',PARK?.id==='oracle'?-9:PARK?.id==='gwangju'?10:18,52,48,2.8,'#668399','#a8d9e5','내 빌딩'],
+    ['tower_brick',31,55,24,4.7,'#885d54','#d2a58b','내 벽돌 상가'],
+    ['tower_glass',8,76,61,3.2,'#345a77','#8bd0e4','내 유리 타워']
+  ];
+  for(const [id,a,depth,h,half,wall,trim,label] of placements){
     if(!ids.includes(id))continue;
-    const tall=id==='tower', a=tall?(PARK?.id==='oracle'?-9:PARK?.id==='gwangju'?10:18):-23, r=bnd(a)+52,h=tall?48:23, half=tall?2.8:3.6;
-    const v=(x,y)=>P(r,a+x,y), L=-half,R=half;
-    poly([v(L,0),v(R,0),v(R,h),v(L,h)],tall?'#668399':'#d0a87b');
-    if(!tall)poly([v(L-.8,h),v(0,h+9),v(R+.8,h)],'#793e48');
-    else polyS([v(L,h+.8),v(R,h+.8)],'#c0deec',Math.max(1,W/640));
-    for(let y=8;y<h-2;y+=tall?4.5:6)for(const x of [-half*.58,half*.12]){
-      poly([v(x,y),v(x+half*.35,y),v(x+half*.35,y+2),v(x,y+2)],tall?'#a8d9e5':'#ffe2a2');
+    const r=bnd(a)+depth, v=(x,y,z=0)=>P(r+z,a+x,y), L=-half,R=half;
+    poly([v(R,0),v(R,0,6),v(R,h,6),v(R,h)],trim);
+    poly([v(L,0),v(R,0),v(R,h),v(L,h)],wall);
+    if(id==='house_villa')poly([v(L-.6,h-1),v(0,h+5),v(R+.6,h-1)],trim);
+    else polyS([v(L,h),v(R,h)],trim,Math.max(1,W/620));
+    const first=id.startsWith('house')?3:6, step=id.startsWith('house')?4:5;
+    for(let y=first;y<h-1;y+=step)for(const x of [-half*.72,half*.12]){
+      poly([v(x,y),v(x+half*.58,y),v(x+half*.58,y+2),v(x,y+2)],trim);
     }
-    n9AssetPin(v(0,h+1.7),'내 빌딩');
+    n9AssetPin(v(0,h+(id==='house_villa'?6:2)),label);
   }
 }
 // The owner's yacht sits in the existing right-field water layer, behind the arcade/fence.
@@ -1658,6 +1701,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   if(sp.includes('crawford')){for(let a=-45;a<-28;a+=1.5){poly([P(fence(a)+.3,a,6.4),P(fence(a+1.5)+.3,a+1.5,6.4),P(fence(a+1.5)+4,a+1.5,9),P(fence(a)+4,a,9)],'#8a2b2b')}}
   if(sp.includes('tinwall')){const p=pt(P(fence(30)-0.2,30,10));if(p&&p.k>0.5){ctx.fillStyle='#fff';ctx.font=`${Math.max(6,p.k*1.1)}px "Black Han Sans"`;ctx.textAlign='center';ctx.fillText('18.5M TIN WALL',p.x,p.y)}}
   if(sp.includes('owall')){const p=pt(P(fence(36)-0.2,36,6.5));if(p&&p.k>0.5){ctx.fillStyle='#ff8a1f';ctx.font=`${Math.max(6,p.k*1.1)}px "Black Han Sans"`;ctx.textAlign='center';ctx.fillText('MONSTER WALL',p.x,p.y)}}
+  n9GrandTourerDraw();
   const top=[];for(let a=-45;a<=45;a+=FOOT?0.5:1.5)top.push(P(fence(a),a,wallH(Math.min(44.9,a+0.01))));polyS(top,th.pad,2);
   for(const c of (PARK?PARK.labels:[-45,-22.5,0,22.5,45])){const h=wallH(c),p=pt(P(fence(c)-0.3,c,Math.min(h*0.5,1.7)+(h>5?2:0)));if(!p)continue;const fs=p.k*1.25;if(fs<6)continue;
     ctx.font=`${fs}px "Black Han Sans"`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(1.5,fs/6);ctx.strokeStyle='rgba(0,0,0,.6)';
@@ -1708,13 +1752,14 @@ function standardKitId(name,key){
  if(exactYear&&exactYear!==2026)return null;
  const season=n.match(/^'?(?:([0-9]{2}|[0-9]{4}))\s+/);
  if(season&&season[1]!=='26'&&season[1]!=='2026')return null;
- const k=n.replace(/^'?(?:26|2026)\s+/,'');
+ const k=n.replace(/^'?(?:26|2026)\s+/,'').replace(/^(?:MLB|NPB)\s+/i,'');
+ if(Object.hasOwn(N9_KITS,k.toLowerCase()))return k.toLowerCase();
  const logo=(typeof CLUB_LOGO==='object')&&CLUB_LOGO[n];
  if(logo&&Object.hasOwn(N9_KITS,logo))return logo;
  return Object.hasOwn(N9_KIT_ALIASES,k)?N9_KIT_ALIASES[k]:null;
 }
 function standardKit(name,key,side,fallback){
- const x=N9_KITS[standardKitId(name,key)]?.[side];
+ const x=N9_KITS[standardKitId(name,key)||standardKitId(name,name)]?.[side];
  return x?{...x}:uniOf(name,fallback);
 }
 function uniOf(name,fallback){for(const [re,u] of UNIS)if(re.test(name||''))return u;
@@ -2137,7 +2182,7 @@ function startGame(draft,{specials=!MINOR}={}){
 const ipTxt=o=>`${Math.floor(o/3)}${o%3?` ${o%3}/3`:''}`;
 const eraTxt=p=>p.st.outs?(p.st.er*27/p.st.outs).toFixed(2):(p.st.er?'∞':'-');
 function pitchTable(t){return`<div style="overflow-x:auto"><table class="pt"><tr><th class="l">투수</th><th>이닝</th><th>피<br>안타</th><th>피<br>홈런</th><th>삼진</th><th>사<br>사구</th><th>실점</th><th>자책</th><th>ERA</th><th>투구<br>수</th><th>결과</th></tr>
-  ${t.pitchLog.map(p=>{const c=loadCareer().pit[p.name];return`<tr class="${p===t.pitcher&&!G.over?'now':''}"><td class="l">${p.special?'★':''}${esc(n9PlayerDisplayName(p))}${c?`<br><small style="color:#8fc3c9">누적 ${c.W}승 ${c.L}패 ${c.HLD}홀 ${c.SV}세</small>`:''}</td><td>${ipTxt(p.st.outs)}</td><td>${p.st.h}</td><td>${p.st.hr}</td><td>${p.st.k}</td><td>${p.st.bb}</td><td>${p.st.r}</td><td>${p.st.er}</td><td>${eraTxt(p)}</td><td>${p.pc}</td><td>${p.dec||''}</td></tr>`}).join('')}</table></div>`}
+  ${t.pitchLog.map(p=>{const c=loadCareer().pit[p.name];return`<tr class="${p===t.pitcher&&!G.over?'now':''}"><td class="l">${p.special?'★':''}${esc(n9LineupName(p,t.club))}${c?`<br><small style="color:#8fc3c9">누적 ${c.W}승 ${c.L}패 ${c.HLD}홀 ${c.SV}세</small>`:''}</td><td>${ipTxt(p.st.outs)}</td><td>${p.st.h}</td><td>${p.st.hr}</td><td>${p.st.k}</td><td>${p.st.bb}</td><td>${p.st.r}</td><td>${p.st.er}</td><td>${eraTxt(p)}</td><td>${p.pc}</td><td>${p.dec||''}</td></tr>`}).join('')}</table></div>`}
 
 function startPitch(opts){opts=opts||{};
   if(st.mode==='ready'&&!G.stealReq&&G.bases.some(Boolean)&&hasTrait(fieldTeam().pitcher,'수비왕')&&
@@ -2225,10 +2270,38 @@ function pitchPos(p,t){const ax=p.tx-p.bx,ay=p.ty-p.by,F=phyPitchProfile(p.name,
   if(p.eephus)y+=4*bend;
   if(p.knuckle){x+=Math.sin(t*17)*0.045*t;y+=Math.cos(t*13)*0.03*t}return[x,y,z]}
 
-// v6.8: 스윙 직후 타이밍 배지(빠름·정타·늦음) — 판정과 같은 입력 시각·도달 시각 차이와 같은 타이밍 창(w)을 씀. 판정 자체는 바꾸지 않음
+// 스트라이크 존, 헛스윙·커트의 창 w와 별도로 정타의 공간·시간 범위만 조절한다.
 function swingWin(){const b=curBatter(),pit=fieldTeam().pitcher;return BAL.win*(0.10+effC(b)*0.0012)*Math.max(0.2,1.1-effS(pit)*0.002)*tkvW(b)}
-function swingBadge(dt){try{const el=$('#swb');if(!el||!G)return;const w=swingWin(),k=Math.abs(dt)<=w*0.5?'g':dt<0?'e':'l';
-  el.textContent={e:'빠름',g:'정타',l:'늦음'}[k];el.className='on '+k;clearTimeout(swingBadge.t);swingBadge.t=setTimeout(()=>{el.className=''},900)}catch(e){}}
+const N9_BARREL=Object.freeze({span:.90,time:.45,powerKnee:.83});
+// 현역 동일 리그: 두 팀의 공식 그룹과 실제 명단이 모두 일치하는 일반 경기에서만 적용.
+// 기록을 강제로 덮어쓰지 않고 CPU 선구안·타이밍과 타구·수비의 물리 계수만 조정한다.
+const N9_CONTEXT=Object.freeze({
+  KBO:Object.freeze({"infield":0.839,"flight":0.9906,"third":0.313,"extra":0.015,"chase":-0.145,"err":-0.03,"steals":0.519,"select":9,"stealThird":0.77,"catchErr":0.78,"throwErr":0.9,"secondHome":0.18,"firstThird":0.21,"firstHome":0.26}),
+  MLB:Object.freeze({"infield":0.944,"flight":1.011,"third":0.335,"extra":0.368,"chase":-0.105,"err":0.022,"steals":0.143,"select":12,"stealThird":0.71,"catchErr":0.73,"throwErr":0.9,"secondHome":0.095,"firstThird":0.12,"firstHome":0.155}),
+  NPB:Object.freeze({"infield":0.928,"flight":0.986,"third":0.22,"extra":0.325,"chase":-0.083,"err":-0.1,"steals":0.258,"select":0.8,"stealThird":0.72,"catchErr":0.6,"throwErr":0.81,"secondHome":-0.01,"firstThird":-0.03,"firstHome":-0.033})
+});
+function n9LeagueContext(){
+  if(!n9Active()||MINOR||!G.teams||G.teams.length!==2)return null;
+  const [a,b]=G.teams,group=t=>/^2026 (KBO|MLB|NPB)(?: |$)/.exec(CLUB_GROUP[t?.club]||'')?.[1];
+  const league=group(a);
+  if(!league||group(b)!==league)return null;
+  const tier=league==='KBO'?1:league==='MLB'?3:2;
+  const official=t=>n9Tier(t)===tier&&[t.pitcher,...t.lineup].every(p=>p&&!p.careerLock&&(p.special||p.dbTeam===t.club));
+  return official(a)&&official(b)?N9_CONTEXT[league]:null;
+}
+function n9Barrel(p,offset){
+  const z=p.sz||n9CurrentZone(),r=.037,m=(z.lo+z.hi)/2;
+  // 공 반지름을 포함한 스트라이크 경계로 정규화해, 키가 달라도 같은 비율을 쓴다.
+  const d=Math.max(Math.abs(p.tx)/(z.w+r),Math.abs(p.ty-m)/((z.hi-z.lo)/2+r));
+  const {span,time}=N9_BARREL,edge=p.zone?clamp((d-span)/(1-span),0,1):1;
+  // 중심에서 1, 정타 시각 한계에서 0.5, 접촉 한계에서 0. 경계에서 장타를 일괄 취소하지 않는다.
+  const t=clamp(offset,0,1),timing=(1-t)*(1-t*(.5-time)/(time*(1-time)));
+  const onTime=t<=time+1e-9;
+  return {lost:1-(timing*(1-.65*edge))**2,solid:!!p.zone&&d<=span+1e-9&&onTime,onTime};
+}
+function swingBadge(dt){try{const el=$('#swb');if(!el||!G||!st.pitch)return;
+  const c=n9Barrel(st.pitch,Math.abs(dt)/swingWin()),k=c.solid?'g':c.onTime?(st.pitch.zone?'r':'b'):dt<0?'e':'l';
+  el.textContent={e:'빠름',g:'정타',l:'늦음',r:'존 가장자리',b:'존 밖'}[k];el.className='on '+k;clearTimeout(swingBadge.t);swingBadge.t=setTimeout(()=>{el.className=''},900)}catch(e){}}
 function doSwing(force,dtO){if(!G||G.halt||(!force&&anyOpen()))return;if(!force&&!humanBat())return;
   if(st.mode!=='windup'&&st.mode!=='flight'){if(st.mode==='ready'&&!force)st.swingAt=NOW;return}
   if(st.mode==='windup')return;
@@ -2238,9 +2311,13 @@ function doSwing(force,dtO){if(!G||G.halt||(!force&&anyOpen()))return;if(!force&
   st.swung=true;st.swingAt=dtO!=null?st.fs+st.pitch.D+dtO:NOW;sfxWhoosh('swing');{const t=batTeam();t.tk=(t.tk??0.55)*0.9}
   const p=st.pitch,b=curBatter(),pit=fieldTeam().pitcher,dt=dtO!=null?dtO:NOW-(st.fs+p.D);
   if(!force)swingBadge(dt);if(dt>0.2||(force&&aiBat()&&p.extraWhiff)){st.whiff=true;return}
-  const w=BAL.win*(0.10+effC(b)*0.0012)*Math.max(0.2,1.1-effS(pit)*0.002)*tkvW(b),wF=w*BAL.wF,ad=Math.abs(dt);
+  const w=swingWin(),wF=w*BAL.wF,ad=Math.abs(dt);
   const near=n9Near(p.tx,p.ty,p.sz||n9CurrentZone());
-  if(ad<w&&(p.zone||(near&&R()<.7))){let q=1-ad/w;if(!p.zone)q*=.7;const o=hitOutcome(q,b,pit,{ball:!p.zone});if(o.foul)return doFoul();startHit(o)}
+  if(ad<w&&(p.zone||(near&&R()<.7))){
+    const t=ad/w,q=(1-t)*(p.zone?1:.7);
+    const o=hitOutcome(q,b,pit,{ball:!p.zone,barrel:n9Barrel(p,t)});
+    if(o.foul)return doFoul();startHit(o)
+  }
   else if(ad<wF&&near){   // 빗맞힘 구간: 타이밍이 어긋날수록·구위가 좋고 변화가 클수록 헛스윙, 컨택이 좋을수록 파울(커트)
     const x=(ad-w)/(wF-w),brk=!isFBF(p.name);
     const pf=clamp(BAL.fcB-BAL.fcX*x+(effC(b)-60)*BAL.fcC-(effS(pit)-60)*BAL.fcS-(brk?BAL.fcBrk:0),0.05,0.95);
@@ -2494,6 +2571,15 @@ function hitOutcome(q,bat,pit,opt){
   if(R()<0.05-q*0.08)return{foul:true};
   const cf=fieldTeam().lineup.find(x=>x.pos==='CF'),lf=fieldTeam().lineup.find(x=>x.pos==='LF'),rf=fieldTeam().lineup.find(x=>x.pos==='RF'),gc=(x,k)=>!x?0:hasTrait(x,'베중정')?0.31:k==='CF'?(hasTrait(x,'센터라인 지배자')?0.30:0):(hasTrait(x,'코너 날개')?0.12:0),K=Object.assign({},BAL,{gcCF:gc(cf,'CF'),gcLF:gc(lf,'LF'),gcRF:gc(rf,'RF'),ifQ:Object.fromEntries(fieldTeam().lineup.filter(x=>x&&ifCmdOn(x)).map(x=>[x.pos,IFQ_T]))});
   K.pv=st.pitch?st.pitch.velo:140;K.carry=PARK&&PARK.carry||1;K.spK=spK(bat);K.evP=BAL.evP*kkSw(bat);ofDepth();
+  // 파워 83 이하는 최대 0.25km/h만 감쇠. 초과 파워의 타구 속도 기여분은 정확히 맞힐수록 유지된다.
+  if(opt?.barrel)K.evB-=opt.barrel.lost*(.25+K.evP*Math.max(0,pw-N9_BARREL.powerKnee));
+  const ctx=opt?.barrel&&!bat.special&&!pit.special?n9LeagueContext():null;
+  if(ctx){
+    K.rangeIF*=ctx.infield;
+    K.phyD*=ctx.flight;
+    K.safe3+=ctx.third;
+    K.safe+=ctx.extra;
+  }
   const h=bipJudge(q,pw,ct,sf,K,R,BN);
   if(h.great&&['CF','LF','RF'].includes(h.fielder)){const x={CF:cf,LF:lf,RF:rf}[h.fielder];if(x)h.trait=hasTrait(x,'베중정')?'베중정':h.fielder==='CF'?'센터라인 지배자':'코너 날개'}
   if(h.res==='1B'&&h.fielder){const fx=fieldTeam().lineup.find(x=>x&&x.pos===h.fielder),g=fx?SBJ_G[sbjN(fx)]:0;if(g&&R()<g){h.res='OUT';h.how=h.type==='gb'?'GO':['1B','2B','SS','3B','P'].includes(h.fielder)?(h.type==='fb'?'IF':'LO'):'FO';h.great=true;h.trait='신바람야구'}}   // 신바람야구 호수비
@@ -2712,9 +2798,18 @@ function applyGroundPlay(h,me){
 }
 // v6.8 인필드 플라이: 0·1사, 1·2루 또는 만루, 내야수가 보통 수비로 잡을 페어 뜬공(번트·직선타·다이빙 제외)
 function iffOK(h){const B=G.bases;return !!(h.res==='OUT'&&h.how==='IF'&&h.type==='fb'&&!h.great&&!h.drag&&h.how!=='BUNT'&&G.outs<2&&B[0]&&B[1]&&['1B','2B','3B','SS','P','C'].includes(h.fielder))}
-function errRoll(h){if(!n9Active())return h.res==='OUT'&&!h.great&&h.how!=='BUNT'&&R()<BAL.pE*(dfsOn(fieldTeam())?.9:1)*(h.fielder==='1B'&&kmg1B()?.5:1)+(posBad(fieldTeam().lineup.find(x=>x&&x.pos===h.fielder))?.5:0);
+const n9GearEffect=(o,key)=>o?.careerLock&&G&&!NET.on&&MODE!=='pvp'?(o.careerGear?.[key]||0):0;
+function n9GearCatchChance(base,p){return base*(1-n9GearEffect(p,'catchError'))}
+function n9GearThrowChance(base,p){return base*(1-n9GearEffect(p,'throwError'))}
+function n9GearStealChance(base,p){const boost=n9GearEffect(p,'steal');return boost?clamp(base+boost,0,.98):base}
+function n9RegularPlay(){
+  return n9Active()&&!curBatter()?.special&&!fieldTeam()?.pitcher?.special?n9LeagueContext():null;
+}
+function errRoll(h){if(!n9Active())return h.res==='OUT'&&!h.great&&h.how!=='BUNT'&&R()<n9GearCatchChance(BAL.pE*(dfsOn(fieldTeam())?.9:1)*(h.fielder==='1B'&&kmg1B()?.5:1)+(posBad(fieldTeam().lineup.find(x=>x&&x.pos===h.fielder))?.5:0),n9Fielder(h.fielder));
   const p=n9Fielder(h.fielder);
-  return h.res==='OUT'&&!h.great&&h.how!=='BUNT'&&R()<clamp(BAL.pE*(dfsOn(fieldTeam())?.9:1)*(h.fielder==='1B'&&kmg1B()?.5:1)+(posBad(p)?.5:0),0,.85)}
+  if(h.res!=='OUT'||h.great||h.how==='BUNT')return false;
+  const fieldScale=n9RegularPlay()?.catchErr??1;
+  return R()<n9GearCatchChance(clamp(BAL.pE*fieldScale*(dfsOn(fieldTeam())?.9:1)*(h.fielder==='1B'&&kmg1B()?.5:1)+(posBad(p)?.5:0),0,.85),p)}
 /* ===== v8.4 송구 실책: 견제 2%·땅볼(번트 포함) 1루 송구 4%·병살 연결 송구 5%·도루저지 송구 6% (CPU 경기 시뮬레이션으로 팀당 경기당 약 0.2개에 맞춤) =====
    수비 중인 야수가 베중정·센터라인 지배자·내야 사령관을 가지면 1명당 ×0.75(철통 보안 포수의 견제·도루저지는 ×0.5), 하한 ×0.5
    그 플레이의 타자·주자가 발 특성(TE_UP)을 가지면 ×1.5 */
@@ -2741,7 +2836,8 @@ function teChance(kind,who,thrower){if(!G||!TE_P[kind])return 0;const ft=fieldTe
   if((kind==='pk'||kind==='cs')&&ft.lineup.some(x=>x?.pos==='C'&&hasTrait(x,'철통 보안')))k*=.5;
   if(kind==='dp'&&(thrower==='2B'||thrower==='SS')&&n9Keystone(ft.lineup))k*=.75;
   k=Math.max(0.5,k);if((kind==='gb'||kind==='dp')&&kmg1B())k*=0.75;   // 국민거포 1루수: 1루 송구 실책 감소(하한 뒤 적용)
-  if((who||[]).some(b=>b&&TE_UP.some(t=>hasTrait(b,t))))k*=1.5;return TE_P[kind]*k}
+  if((who||[]).some(b=>b&&TE_UP.some(t=>hasTrait(b,t))))k*=1.5;const scale=(kind==='gb'||kind==='dp')?(n9RegularPlay()?.throwErr??1):1;
+  return kind==='pk'?TE_P[kind]*k:n9GearThrowChance(TE_P[kind]*k*scale,n9Fielder(kind==='cs'?'C':thrower))}
 function teOver(a,m){const dx=a.to[0]-a.from[0],dz=a.to[2]-a.from[2],L=Math.hypot(dx,dz)||1;a.to=[a.to[0]+dx/L*m,0.25,a.to[2]+dz/L*m];a.dur*=(L+m)/L;a.wild=1}   // 견제·도루저지 악송구: 공이 베이스를 지나 빠짐
 function teAdvance(){const B=G.bases,sc=[],nb=[null,null,null];for(let j=2;j>=0;j--){const x=B[j];if(!x)continue;if(j===2)sc.push(x);else nb[j+1]=x}G.bases=nb;G.eo=(G.eo||0)+1;teamErr();return sc}   // 모든 주자 한 베이스씩
 function applyTE(h,me){const B=G.bases,legs=h.force.legs,k=h.te.i,done=legs.slice(0,k),retired=new Set(done.map(l=>l.base-1)),sc=[],nb=[null,null,null],pos=POSK[h.te.leg.by]||'야수';
@@ -3076,7 +3172,11 @@ function ifhAdv(me,run){const B=G.bases,nb=[me,null,null],sc=[];
     if(to<3&&nb[to])to=i;if(to>=3)sc.push(r);else nb[to]=r}
   G.bases=nb;return sc}
 function advanceHit(n,me,exact){const B=G.bases,nb=[null,null,null],sc=[];let last=99;
-  for(let i=2;i>=0;i--){if(!B[i])continue;let to=i+n;if(!exact){const tk=thiefLate(B[i].b)?1:0;if(n===1&&i===1&&R()<BAL.sc2+0.15*tk)to=3;if(n===1&&i===0&&R()<BAL.f13+0.20*tk)to=2;if(n===2&&i===0&&R()<BAL.d1+0.20*tk)to=3}
+  const ctx=!exact&&n<3&&B.some(Boolean)?n9RegularPlay():null;
+  for(let i=2;i>=0;i--){if(!B[i])continue;let to=i+n;if(!exact){const tk=thiefLate(B[i].b)?1:0;
+    if(n===1&&i===1&&R()<BAL.sc2+0.15*tk+(ctx?.secondHome??0))to=3;
+    if(n===1&&i===0&&R()<BAL.f13+0.20*tk+(ctx?.firstThird??0))to=2;
+    if(n===2&&i===0&&R()<BAL.d1+0.20*tk+(ctx?.firstHome??0))to=3}
     if(to<3&&to>=last)to=last-1;if(to>=3)sc.push(B[i]);else{nb[to]=B[i];last=to}}
   if(n>=4)sc.push(me);else nb[n-1]=me;G.bases=nb;return sc}
 function applyHit(){const h=st.hit;if(h.how==='BUNT')return applyBunt(h);
@@ -3221,10 +3321,10 @@ function paLogPush(txt){if(!G)return;const b=curBatter();if(!b||!b.st)return;con
   (s.log=Array.isArray(s.log)?s.log:[]).push(paWord(d,txt));if(s.log.length>12)s.log.shift();s.lp={pa:s.pa};['k','hr','d3','d2','h','hbp','bb','sf','sh'].forEach(k=>s.lp[k]=s[k]||0)}
 function renderToday(){const P=$('#todayP'),Bx=$('#todayB');if(!P||!Bx)return;const live=!!G&&!G.over,def=live&&humanPitch(),onP=live&&!!(def?VIEW.tpD:VIEW.tpA),onB=live&&!!(def?VIEW.tbD:VIEW.tbA);
   P.classList.toggle('on',onP);Bx.classList.toggle('on',onB);document.body.classList.toggle('spOn',onP);if(!live)return;
-  const p=fieldTeam().pitcher,b=curBatter(),ps=p.st||{};
-  const pk=`${p.name}|${ps.outs}|${ps.k}|${ps.r}|${ps.er}|${p.pc}`;if(P._k!==pk){P._k=pk;P.innerHTML=`<b>오늘 ${esc(n9PlayerDisplayName(p))}</b><br>${ipTxt(ps.outs||0)}이닝 ${ps.k||0}K ${ps.r||0}실점(${ps.er||0}자책) ${p.pc||0}구`}
-  if(!b)return;const s=b.st||{},L=Array.isArray(s.log)?s.log:[];const bk=`${b.name}|${s.ab}|${s.h}|${L.join()}`;
-  if(Bx._k!==bk){Bx._k=bk;Bx.innerHTML=`<b>오늘 ${esc(n9PlayerDisplayName(b))}</b><br>${s.ab||0}타수 ${s.h||0}안타 (${s.h||0}/${s.ab||0})<br>${L.length?esc(L.join(' ')):'첫 타석'}`}}
+  const ft=fieldTeam(),bt=batTeam(),p=ft.pitcher,b=curBatter(),ps=p.st||{},pn=n9LineupName(p,ft.club),bn=b?n9LineupName(b,bt.club):"";
+  const pk=`${pn}|${ps.outs}|${ps.k}|${ps.r}|${ps.er}|${p.pc}`;if(P._k!==pk){P._k=pk;P.innerHTML=`<b>오늘 ${esc(pn)}</b><br>${ipTxt(ps.outs||0)}이닝 ${ps.k||0}K ${ps.r||0}실점(${ps.er||0}자책) ${p.pc||0}구`}
+  if(!b)return;const s=b.st||{},L=Array.isArray(s.log)?s.log:[];const bk=`${bn}|${s.ab}|${s.h}|${L.join()}`;
+  if(Bx._k!==bk){Bx._k=bk;Bx.innerHTML=`<b>오늘 ${esc(bn)}</b><br>${s.ab||0}타수 ${s.h||0}안타 (${s.h||0}/${s.ab||0})<br>${L.length?esc(L.join(' ')):'첫 타석'}`}}
 function nextBatter(){{const bn=$('#banner');if(bn&&/\bhr\b/.test(bn.className)){bn.querySelector('.s').textContent='';bn.className=''}}   // v7.1: 다음 타석이 시작되면 직전 홈런 타구 정보 지움
   if(G){G.pkB=0;const fp=fieldTeam().pitcher;if(fp)fp._bfA=(fp._bfA||0)+1}try{const t0=batTeam();(t0._paLog=t0._paLog||[]).push({i:t0.idx,p:fieldTeam().pitcher,inn:G.inning,half:G.half});if(t0._paLog.length>6)t0._paLog.shift()}catch(e){}
   try{const o=curBatter();o.pinchPA=false;o.moodUp=false;o.ck=false;o.leadUp=false;
@@ -3887,7 +3987,7 @@ function updateHUD(){if(st.hudHold&&NOW<st.hudHold)return;try{renderToday()}catc
   const rating=currentPitchRatings(p),RT=st.cardRt||rating.dk,fat=rating.fat;
   const displayCtl=n9RatingInt(rating.control),displayStuff=n9RatingInt(rating.stuff),displayC=effC(b),displayP=effP(b),displaySpeed=spd(b);
   $('#cardP').innerHTML=`<div class="lb">PITCHER · <span title="${esc(fieldTeam().name)}">${esc(fieldTeam().name)}</span> <span class="tg">${RT?'능력치':'시즌'} ⇄</span></div><div class="nm ${p.special?'sp':''}">${p.special?'★':''}${esc(n9HudName(p))}</div>${tHexes(p)}
-   <div class="sub">${n9CardInline(p,'p',rating,RT?`제구 <b>${displayCtl}</b>${displayCtl>n9RatingInt(p.control)?`<small style="color:#ffd23f">+${displayCtl-n9RatingInt(p.control)}</small>`:''} · 구위 <b>${displayStuff}</b>${displayStuff>n9RatingInt(p.stuff)?`<small style="color:#ffd23f">+${displayStuff-n9RatingInt(p.stuff)}</small>`:''}${fat>0.05?` <small style="color:#ff9a7a">(피로 ↓)</small>`:''}`:`${p.hand==='L'?'좌':'우'} ${p.veloModel&&p.dbId?.includes('era:')?'':(p.veloModel?'게임 ':'')+(Number.isFinite(p.velo)?Math.round(p.velo):'—')+'km'}${p.era!=null?` ERA ${n9Era(p.era)}`:''} ${p.pc}구`,RT)}</div><div class="bar"><b style="width:${sta*100}%"></b></div>`;
+   <div class="sub">${n9CardInline(p,'p',rating,RT?`제구 <b>${displayCtl}</b>${displayCtl>n9RatingInt(p.control)?`<small style="color:#ffd23f">+${displayCtl-n9RatingInt(p.control)}</small>`:''} · 구위 <b>${displayStuff}</b>${displayStuff>n9RatingInt(p.stuff)?`<small style="color:#ffd23f">+${displayStuff-n9RatingInt(p.stuff)}</small>`:''}${fat>0.05?` <small style="color:#ff9a7a">(피로 ↓)</small>`:''}`:`${p.hand==='L'?'좌':'우'} ${(p.veloModel&&!/^(mlb-era:|npb-legends-)/.test(p.dbId||'')?'게임 ':'')+(Number.isFinite(p.velo)?Math.round(p.velo):'—')+'km'}${p.era!=null?` ERA ${n9Era(p.era)}`:''} ${p.pc}구`,RT)}</div><div class="bar"><b style="width:${sta*100}%"></b></div>`;
   $('#cardB').innerHTML=`<div class="lb">BATTER · ${bt.idx+1}번 ${esc(posK(b.pos))} <span class="tg">${RT?'능력치':'시즌'} ⇄</span></div><div class="nm ${b.special?'sp':''}">${b.special?'★':''}${esc(n9HudName(b))}</div>
    ${tHexes(b)}
    <div class="sub">${n9CardInline(b,'b',null,RT||!(b.season&&b.season.avg!=null)?`컨택 <b>${displayC}</b>${displayC>n9RatingInt(b.contact)?`<small style="color:#ffd23f">+${displayC-n9RatingInt(b.contact)}</small>`:''} 파워 <b>${displayP}</b>${displayP>n9RatingInt(b.power)?`<small style="color:#ffd23f">+${displayP-n9RatingInt(b.power)}</small>`:''} 주력 <b>${displaySpeed}</b>`:`시즌 ${String(b.season.avg.toFixed(3)).replace(/^0/,'')} ${b.season.hr}HR`,RT||!(b.season&&b.season.avg!=null))}</div><div class="sub">오늘 ${b.st.ab}타수 ${b.st.h}안타${b.st.hr?` ${b.st.hr}HR`:''}</div>`;
@@ -3962,7 +4062,19 @@ function showSetup(){return MINOR?showMinorSetup():showMajorSetup()}
 /* ===== 메이저 모드 설정: 홈(모드 고르기) → READY! → 팀·경기 설정 → PLAY BALL! ===== */
 let MAJ_KIND='normal',MAJ_PICKED=false;
 const LOGO_KEYS=[['삼성','samsung'],['KIA','kia'],['해태','kia'],['LG','lg'],['MBC','lg'],['두산','doosan'],['OB','doosan'],['SSG','ssg'],['SK','ssg'],['롯데','lotte'],['NC','nc'],['한화','hanwha'],['빙그레','hanwha'],['키움','kiwoom'],['넥센','kiwoom'],['히어로즈','kiwoom'],['우리','kiwoom'],['KT','kt'],['현대','hyundai'],['쌍방울','ssangbangwool']];
-function teamLogoId(c){if(!c)return'';if(CLUB_LOGO[c])return CLUB_LOGO[c];const t=String(c).trim().split(/\s+/).pop();const k=LOGO_KEYS.find(([n])=>n.toLowerCase()===t.toLowerCase());return k?'kbo-'+k[1]:''}
+function n9HistoricLogoId(c){
+ const m=/^(\d{4})\s+(OB|해태|우리|히어로즈|넥센|현대)$/.exec(String(c||'').trim());
+ if(!m)return '';
+ const year=Number(m[1]),team=m[2];
+ if(team==='OB'&&year>=1982&&year<=1998)return 'kbo-retro-ob';
+ if(team==='해태'&&year>=1982&&year<=2001)return year<=1995?'kbo-retro-haitai-classic':'kbo-retro-haitai-1996';
+ if(team==='우리'&&year===2008)return 'kbo-retro-woori';
+ if(team==='히어로즈'&&(year===2008||year===2009))return 'kbo-retro-seoul-heroes';
+ if(team==='넥센'&&year>=2010&&year<=2015)return 'kbo-retro-nexen-classic';
+ if(team==='현대'&&year>=1996&&year<=2007)return 'kbo-hyundai';
+ return '';
+}
+function teamLogoId(c){if(!c)return'';const historic=n9HistoricLogoId(c);if(historic)return historic;if(CLUB_LOGO[c])return CLUB_LOGO[c];const t=String(c).trim().split(/\s+/).pop();const k=LOGO_KEYS.find(([n])=>n.toLowerCase()===t.toLowerCase());return k?'kbo-'+k[1]:''}
 function teamLogoHtml(i){const c=S.club[i],nm=S.names[i]||'AB'[i]+'팀',id=teamLogoId(c),yr=(String(c||'').match(/^(\d{4})\s/)||[])[1];
   const ini=esc(String(nm).replace(/^\d{4}\s*/,'').slice(0,2)||'AB'[i]);
   return`<div class="mt-logo-img">${id?`<img src="studio/logos/${id}.png" alt="" loading="lazy" decoding="async">`:`<span class="mt-ini">${ini}</span>`}</div><div class="mt-logo-nm">${esc(nm)}</div>${yr?`<div class="mt-logo-yr">${yr} 시즌</div>`:''}`}
@@ -3998,7 +4110,10 @@ function showMajorHome(){setMinor(false);G=null;try{spApply(0);spApply(1)}catch(
       if(MAJ_KIND==='ps'){if(MODE==='pvp'&&!psActive())return psNetLobby();if(MODE!=='game'&&MODE!=='pvp')setMode('game');return psSetup()}
       showMajorTeams()}})}
 function teamBrief(i){const c=S.club[i],r=S.rosters[i];if(!c||!r)return'<div class="mt-br-r"><span>기본 선수</span></div>';
-  return`<div class="mt-br-r"><span>SP</span><b>${esc((r.pitchers[0]||{}).name||'미정')}</b></div><div class="mt-br-r"><span>4번</span><b>${esc((r.lineup[3]||(r.auto||[])[3]||{}).name||'미정')}</b></div>`}
+  const ordered=r.pitchers.filter(p=>!p.blk),slots=n9Rotation(ordered);
+  const starter=slots.find(p=>n9RotationToken(p)===r.n9Starter)||ordered[0];
+  const cleanup=r.lineup[3]||(r.auto||[])[3];
+  return `<div class="mt-br-r"><span>SP</span><b>${esc(starter?n9LineupName(starter,c)||'미정':'미정')}</b></div><div class="mt-br-r"><span>4번</span><b>${esc(cleanup?n9LineupName(cleanup,c)||'미정':'미정')}</b></div>`}
 function parkModal(){modal(`<h3>🏟️ ${esc(PARK?PARK.name:'구장')}${PARK&&PARK.city?` <small style="font-size:13px;color:#93a8bb">${esc(PARK.city)}</small>`:''}</h3><div class="status">${parkInfo()}</div><div class="row"><button class="btn sm gold" id="cl">닫기</button></div>`,el=>{el.querySelector('#cl').onclick=closeModal})}
 /* PvP: 팀·경기 설정에서 내 팀만 고치고, 참가자는 바꾼 팀·타순을 방장에게 보냄 */
 let MT_REFRESH=null,MT_CFG=null,MT_RDY=null;
@@ -4117,7 +4232,7 @@ function lineupModal(i){
     <h4>투수 기록</h4>${pitchTable(t)}
     ${n9LivePitchLineup(t)}
     <h4>벤치</h4>${t.bench.length?`<div style="overflow-x:auto"><table class="pt lu"><tr><th class="l">선수</th><th>${statHd('b')}</th><th>포지션</th><th class="l">컨·파</th></tr>${t.bench.map(b=>`<tr><td class="l">${nameCell(b,false)}</td><td class="ovc">${statOf(b,t.club)}</td><td style="font-size:11px">${esc(natK(b)||'-')}</td><td class="l" style="font-size:11px">컨${b.contact} 파${b.power}</td></tr>`).join('')}</table></div>`:'<div class="note">없음</div>'}
-    ${t.used.some(p=>p.pc==null)?`<h4>교체 아웃</h4><div class="list">${t.used.filter(p=>p.pc==null).map(p=>`<div class="it dim"><span>${esc(n9PlayerDisplayName(p))}</span><span class="r">${bs(p)}</span></div>`).join('')}</div>`:''}
+    ${t.used.some(p=>p.pc==null)?`<h4>교체 아웃</h4><div class="list">${t.used.filter(p=>p.pc==null).map(p=>`<div class="it dim"><span>${esc(n9LineupName(p,t.club))}</span><span class="r">${bs(p)}</span></div>`).join('')}</div>`:''}
     <div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>{el.querySelector('#cl').onclick=closeModal;n9BindLineupView(el,()=>lineupModal(i));})}
 
 /* 와일드카드 편집: 특성(일반 3개까지, 고유 기술은 CSV로만), 투수 구종(구속·구사율), 타자 주력 */
@@ -4258,7 +4373,7 @@ const BAT_TH='<th class="l">타자</th><th>타석</th><th>타수</th><th>안타<
 function gameBat(b){const s=b.st;return{PA:s.pa,AB:s.ab,H:s.h,R:s.r||0,RBI:s.rbi,HR:s.hr,SB:s.sb||0,CS:s.cs||0,D2:s.d2,D3:s.d3,BB:s.bb,HBP:s.hbp,SF:s.sf}}
 function batTable(t){const list=[...t.lineup.map((b,i)=>({b,o:i+1})),...t.used.filter(p=>p.pc==null).map(b=>({b,o:'교'})),...t.bench.filter(b=>b.st.pa).map(b=>({b,o:'-'}))].filter(x=>x.b.st.pa||x.b.appeared);
   const sum={PA:0,AB:0,H:0,R:0,RBI:0,HR:0,SB:0,CS:0,D2:0,D3:0,BB:0,HBP:0,SF:0};list.forEach(({b})=>{const g=gameBat(b);for(const k in sum)sum[k]+=g[k]});
-  return`<div style="overflow-x:auto"><table class="pt"><tr>${BAT_TH}</tr>${list.map(({b,o})=>`<tr><td class="l">${o} ${b.special?'★':''}${esc(n9PlayerDisplayName(b))}</td>${batLine(gameBat(b)).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}
+  return`<div style="overflow-x:auto"><table class="pt"><tr>${BAT_TH}</tr>${list.map(({b,o})=>`<tr><td class="l">${o} ${b.special?'★':''}${esc(n9LineupName(b,t.club))}</td>${batLine(gameBat(b)).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}
    <tr class="now"><td class="l">합계</td>${batLine(sum).map(v=>`<td>${v}</td>`).join('')}</tr></table></div>`}
 /* ===== 투수 구종·구속 편집 (덮어쓰기 저장) ===== */
 let ARS_OVR=LS.get('dny_ars',{})||{};
@@ -4492,13 +4607,13 @@ function preLineup(i,sortK){if(!MINOR&&!G)spApply(i);const r=S.rosters[i];sortK=
    el.querySelector('[data-n9-starter]').onchange=e=>{const v=e.target.value;r.n9Starter=v===''?null:n9RotationToken(n9Rotation(r.pitchers)[+v]);re()};
    el.querySelectorAll('[data-n9-rotation]').forEach(sel=>sel.onchange=()=>{
      const slot=+sel.dataset.n9Rotation,p=r.pitchers[+sel.value],slots=n9Rotation(r.pitchers),i=slots.indexOf(p);
-     if(!p||p.blk||slot>slots.length)return;
+     if(!p||p.blk||(p.role!=='SP'&&p!==r.pitchers[0])||slot>slots.length)return;
      if(i>=0&&slots[slot])[slots[i],slots[slot]]=[slots[slot],slots[i]];
      else if(i<0)slots[slot]=p;
      r.pitchers=n9UseRotation(r.pitchers,slots.map(n9RotationToken));re();
    });
    el.querySelector('#bsort').onclick=e=>{const b=e.target.closest('button');if(b)preLineup(i,b.dataset.v)};
-   el.querySelector('#auto').onclick=()=>{luFill(r);const v=r.lineup.map(d=>{const h=hView(d);return Object.assign({},d,{contact:h.c,power:h.p,_o:d})});r.lineup=battingOrder(v).map(x=>x._o);r.n9Pen=n9Staff(r,true).map(p=>p?n9RotationToken(p):null);re()};
+   el.querySelector('#auto').onclick=()=>{luFill(r);const v=r.lineup.map(d=>{const h=hView(d);return Object.assign({},d,{contact:h.c,power:h.p,_o:d})});r.lineup=battingOrder(v).map(x=>x._o);n9AutoPitchLineup(r);re()};
    el.querySelector('#ars').onclick=()=>arsModal(i);
    el.querySelector('#cl').onclick=()=>{closeModal();if(!G&&$('#overlay').classList.contains('on'))showSetup()}})}
 
@@ -4727,7 +4842,7 @@ function n9MergedSkills(list){
  TRAIT_DATA.splice(TRAIT_DATA.indexOf(s),1);
  const desc=(n,v)=>{TRAIT_DATA.find(t=>t.name===n).desc=v};
  desc('대도','1루 주자는 25% 확률로 다음 투구에 자동 스타트하며, 자동 스타트 때만 견제사를 피한다. 3루 도루와 홈스틸도 시도할 수 있다.');
- desc('대주자','대주자로 교체 투입된 이닝에만 2루 도루 성공률 +20%p.');
+ desc('대주자','대주자로 교체 투입된 이닝에만 2루 도루 성공률 +20%p, 3루 도루 시도 가능.');
  desc('통솔력','포수로 출장 시 선발투수 투구 한도 1.8배, 구원투수 1.2배. 직전 수비 이닝에 팀이 삼진 2개 이상을 잡으면 다음 타석 파워 +7.');
  desc('철통 보안','포수로 수비할 때 상대 2·3루 도루 성공률 −10%p, 견제·도루 저지 악송구 확률 절반. 팀 내야 송구에는 적용되지 않는다.');
 }
@@ -5245,7 +5360,8 @@ function pitchOK(o,t){const q=TREQ[t];if(!q||!o||typeof o!=='object')return true
 function superstarRunners(){return G?G.bases.filter(Boolean).length:0}
 const MGT=[[0,0],[2,.01],[4,.02],[6,.03],[20,.10]];
 function mgN(b){if(!G||!b)return 0;const t=G.teams.find(x=>x.lineup.includes(b));if(!t)return 0;return Math.min(4,t.lineup.filter(x=>x&&traitsOf(x).includes('머갈툴순')).length)}                 // 포크·스플리터: 낙차 +35%, 구속 +2km/h               // 슬라이더·스위퍼: 변화 +20%, 구속 +3km/h                      // 대수비 투입: 병살 +5%p, 팀 실책 -10%
-const prOK=b=>!!(b&&((b.pinchRun&&b.entryInning===G?.inning&&hasTrait(b,'대주자'))||hasTrait(b,'원조 대도')));   // 원조 대도: 선발 출장에도 대주자 상시 발동
+const pinchStealNow=b=>!!(b?.pinchRun&&b.entryInning===G?.inning&&hasTrait(b,'대주자'));
+const prOK=b=>pinchStealNow(b)||!!(b&&hasTrait(b,'원조 대도'));   // 원조 대도: 선발 출장에도 대주자 상시 발동
 const dfsOn=t=>t.lineup.some(x=>x&&x.defSub&&hasTrait(x,'지명수비'));                                // 포수 출장: 선발투수 체력 ×1.2
 const psOn=()=>!!G&&(!!G.ps||(typeof PSG!=='undefined'&&!!PSG));   // 가을야구 경기 중이면 가을사나이는 상대 무관 발동
 function oppChamp(t){if(G?.draft)return false;try{const o=G&&G.teams?G.teams.find(x=>x&&x.key!==t.key):null,c=(o&&(o.club||(CLUB_GROUP[o.name]?o.name:null)))||S.club[1-t.key];return/우승팀/.test(CLUB_GROUP[c]||'')}catch(e){return false}}
@@ -5280,7 +5396,8 @@ const baseOf=o=>{const n=typeof o==='string'?o:(o&&o.name)||'';const b=typeof o=
 function traitsOf(o){if(MINOR)return[];if(o&&PlayerDB.matches(o)&&Array.isArray(o.dbTraits)&&o.dbTraitsExact)return n9MergedSkills(o.dbTraits).filter(t=>ownerOK(o.name,t)&&roleFit(o,t));const b=baseOf(o);
   const spT=o&&o.special&&(Array.isArray(o.cardTraits??o.cardDef?.traits)||SPECIALS.some(x=>x.name===o.name&&Array.isArray(x.traits)));   // 특성을 직접 정해 둔 스페셜 카드는 빈칸 자동 채우기 없음
   const cs=spT?[]:playerTraitSlots(o).filter((c,k,a)=>a.indexOf(c)===k&&TRAIT_ENGINE[c]&&!NO_PICK.includes(c)&&!b.includes(c)&&pitchOK(o,c)&&restrictOK(o,c));
-  const u=b.filter(t=>UNIQUE_T.includes(t)).slice(0,1),sy=b.filter(t=>SYN_T.includes(t)).slice(0,2);return[...[...nonU(b),...cs].slice(0,MAXT-Math.max(0,sy.length-1)),...u,...sy]}   // 시너지 2개 보유자는 일반 특성 2개까지(최대 5개)
+  const copied=o&&o.careerLock&&UNIQUE_T.includes(o.careerUnique)&&roleFit(o,o.careerUnique)&&pitchOK(o,o.careerUnique)&&restrictOK(o,o.careerUnique)?o.careerUnique:null;
+  const u=copied?[copied]:b.filter(t=>UNIQUE_T.includes(t)).slice(0,1),sy=b.filter(t=>SYN_T.includes(t)).slice(0,2);return[...[...nonU(b),...cs].slice(0,MAXT-Math.max(0,sy.length-1)),...u,...sy]}   // 시너지 2개 보유자는 일반 특성 2개까지(최대 5개)
 const TCAP={B:4,P:7};
 const curatedPitchTraits=['경화수월','배트 브레이커','이퓨스','수비왕'];
 const traitPool=f=>TRAIT_DATA.map(t=>t.name).filter(t=>TRAIT_ENGINE[t]&&!NO_PICK.includes(t)&&tRole(t)===f);
@@ -5560,9 +5677,9 @@ Object.assign(HEX_SYM,{   // 12/10 '14히어로즈 고유 기술
   kmg:`<path d="M25 70 L63 42 L71 53 L34 80 Z" fill="GOLDFILL"/><circle cx="36" cy="77" r="11" fill="#0d0d0f" stroke="GOLDFILL" stroke-width="5"/><circle cx="36" cy="77" r="3" fill="GOLDFILL"/>
     <circle cx="72" cy="35" r="6" fill="GOLDFILL"/><path d="M56 34 L61 36 M60 26 L64 30 M68 22 L69 27" stroke="GOLDFILL" stroke-width="2.6" stroke-linecap="round"/><rect x="20" y="89" width="44" height="4" rx="2" fill="GOLDFILL"/>`   // 국민거포: 대포
 });
-function hexIcon(t,size,on){
-  const e=TRAIT_ENGINE[t],sym=HEX_SYM[e?e.sym:'_']||HEX_SYM._,id='hg'+(e?e.sym:'x')+(on?'on':'')+size,oc=on==='half'?' on half':on==='full'?' on full':on?' on':'';
-  if(UNIQUE_T.includes(t))return `<svg data-t="${esc(t)}" class="hexi uq${oc}" width="${size}" height="${Math.round(size*1.1)}" viewBox="0 0 100 110" aria-label="${esc(t)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset=".5" stop-color="#e2bd5c"/><stop offset="1" stop-color="#9c7425"/></linearGradient></defs>
+function hexIcon(t,size,on,shape=t){
+  const e=TRAIT_ENGINE[shape],sym=HEX_SYM[e?e.sym:'_']||HEX_SYM._,id='hg'+(e?e.sym:'x')+(on?'on':'')+size,oc=on==='half'?' on half':on==='full'?' on full':on?' on':'';
+  if(UNIQUE_T.includes(shape))return `<svg data-t="${esc(t)}" class="hexi uq${oc}" width="${size}" height="${Math.round(size*1.1)}" viewBox="0 0 100 110" aria-label="${esc(t)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset=".5" stop-color="#e2bd5c"/><stop offset="1" stop-color="#9c7425"/></linearGradient></defs>
     <polygon class="bgk" points="50,3 95,28.5 95,81.5 50,107 5,81.5 5,28.5" fill="#0d0d0f" stroke="url(#${id})" stroke-width="6" stroke-linejoin="round"/>
     <polygon points="50,13 86,33.5 86,76.5 50,97 14,76.5 14,33.5" fill="none" stroke="rgba(226,189,92,.45)" stroke-width="1.6"/>${sym.replace(/GOLDFILL/g,`url(#${id})`)}</svg>`;
   return `<svg data-t="${esc(t)}" class="hexi${oc}" width="${size}" height="${Math.round(size*1.1)}" viewBox="0 0 100 110" aria-label="${esc(t)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset=".45" stop-color="#e2bd5c"/><stop offset="1" stop-color="#9c7425"/></linearGradient></defs>
@@ -5574,13 +5691,26 @@ const tIcons=(o,ts=traitsOf(o))=>{if(!ts.length)return'';const i=(T_IDX[o.name]|
 // 목록의 아이콘을 누르면 다음 특성으로
 document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.hexs[data-ts]');if(!h)return;const n=h.dataset.tn,ts=JSON.parse(h.dataset.ts);if(ts.length<2)return;e.stopPropagation();e.preventDefault();T_IDX[n]=((T_IDX[n]||0)+1)%ts.length;h.outerHTML=tIcons({name:n},ts)},true);
 // 선수 카드: 특성 1개씩, 선수 이름을 누르면 다음 특성으로
-// 선수키우기 고유 기술: 획득 뒤 직접 플레이 선수 카드에 늘 보임(본게임 고유 특성 아이콘 모양을 빌림, 이름은 '[선수명] 고유 기술')
-const cuHex=o=>{const k=o&&o.careerSkill;if(!k||typeof k.label!=='string')return'';
-  const ic=`<svg class="hexi uq on" width="40" height="44" viewBox="0 0 100 110" aria-label="${esc(k.label)}"><polygon class="bgk" points="50,3 95,28.5 95,81.5 50,107 5,81.5 5,28.5" fill="#0d0d0f" stroke="#e2bd5c" stroke-width="6"/>${HEX_SYM.superstar.replace(/GOLDFILL/g,'#ffd969')}</svg>`;
-  return`<div class="hexw cuq" title="${esc(k.label)}: ${esc(k.tip||'')}"><div class="hexst"><div class="hexf">${ic}</div></div><span style="top:50px">${esc(k.label)}</span></div>`};
-const tHexes=o=>{const ts=traitsOf(o),cu=cuHex(o);if(!ts.length)return cu?`<div class="hexes">${cu}</div>`:'';const dk=ts.includes('닥터K')&&currentPitchRatings(o).dk,i=dk?ts.indexOf('닥터K'):(T_IDX[o.name]||0)%ts.length,t=ts[i];
-  const back=ts.length>1?ts.map((_,k)=>ts[(i+ts.length-1-k)%ts.length]).slice(0,ts.length-1).reverse():[];   // 뒤에 겹쳐 놓인 나머지 특성(반투명)
-  return`<div class="hexes"><div class="hexw" title="${esc(traitLabel(t))}: ${esc(TDESC(t))}"><div class="hexst">${back.map((b,k)=>`<div class="hexg" style="transform:translate(${-(back.length-k)*6}px,${-(back.length-k)*3}px)">${hexIcon(b,40,false)}</div>`).join('')}<div class="hexf">${hexIcon(t,40,tInd(o,t))}</div></div><span>${esc(traitLabel(t))}${isCustomT(o,t)?'<i style="color:#9fe0ff;font-style:normal">*</i>':''}${ts.length>1?` ${i+1}/${ts.length} ▸`:''}</span></div>${cu}</div>`};
+// 선수키우기 선택 기술도 같은 카드 특성 묶음에 넣는다. 별 모양과 실제 기술 식별자는 분리한다.
+function cardTraitEntries(o){
+  const ts=traitsOf(o),native=o?.careerLock&&ts.includes(o.careerUnique)?o.careerUnique:null;
+  const entries=ts.map(name=>({name,label:traitLabel(name),tip:TDESC(name),star:name===native}));
+  const legacy=o?.careerLock&&!native?o.careerSkill:null;
+  if(legacy&&typeof legacy.label==='string')entries.push({name:'career-legacy-unique',label:legacy.label,tip:legacy.tip||'',star:true,legacy:true});
+  return entries;
+}
+function cardTraitIcon(item,on){
+  const svg=hexIcon(item.name,40,on,item.star?'슈퍼스타':item.name);
+  return item.legacy?svg.replace(' aria-label=',` data-cu-label="${esc(item.label)}" data-cu-tip="${esc(item.tip)}" aria-label=`).replace('aria-label="career-legacy-unique"',`aria-label="${esc(item.label)}"`):svg;
+}
+const tHexes=o=>{
+  const entries=cardTraitEntries(o);if(!entries.length)return'';
+  const dk=entries.findIndex(t=>t.name==='닥터K');
+  const forceDK=dk!==-1&&currentPitchRatings(o).dk&&(!o.careerLock||T_IDX[o.name]===undefined);
+  const i=forceDK?dk:(T_IDX[o.name]||0)%entries.length,t=entries[i];
+  const back=entries.length>1?entries.map((_,k)=>entries[(i+entries.length-1-k)%entries.length]).slice(0,-1).reverse():[];
+  return`<div class="hexes"><div class="hexw" title="${esc(t.label)}: ${esc(t.tip)}"><div class="hexst">${back.map((b,k)=>`<div class="hexg" style="transform:translate(${-(back.length-k)*6}px,${-(back.length-k)*3}px)">${cardTraitIcon(b,false)}</div>`).join('')}<div class="hexf">${cardTraitIcon(t,t.legacy?true:tInd(o,t.name))}</div></div><span>${esc(t.label)}${!t.legacy&&isCustomT(o,t.name)?'<i style="color:#9fe0ff;font-style:normal">*</i>':''}${entries.length>1?` ${i+1}/${entries.length} ▸`:''}</span></div></div>`;
+};
 function traitLabel(t){return t==='득점권의악마'?'득점권의 악마':t}
 function traitRulesHTML(){
   const sections=[['일반 특성',t=>!SYN_T.includes(t)&&!UNIQUE_T.includes(t)],['시너지 효과',t=>SYN_T.includes(t)],['고유 기술',t=>UNIQUE_T.includes(t)]];
@@ -5606,15 +5736,30 @@ const SPD_POS={CF:68,SS:64,'2B':61,LF:57,RF:55,'3B':50,'1B':40,C:34,DH:42};
 function spdBase(b){if(!b)return 50;let h=7;for(const ch of String(b.name))h=(h*31+ch.charCodeAt(0))>>>0;
   const p0=(b.nat&&b.nat[0])||(typeof posCode==='function'&&posCode(b.pos))||b.pos;let v=(SPD_POS[p0]??50)-((b.power||52)-52)*0.35+((b.contact||58)-58)*0.15+((h%13)-6);
   if(hasTrait(b,'바람의아들'))v+=15;return Math.round(clamp(v,20,99))}
-function spdRaw(b){if(!b)return 50;let o=PlayerDB.matches(b)?b.speed:spLockD(b)?null:SPD_OVR[b.name];if((o==null||o==='')&&b.speed0!=null)o=b.speed0;const v=o!=null&&o!==''?+o:spdBase(b);return b.special?v:b.ratingCurve==='soft-log-v1'?v+10:v>=99?v:Math.min(99,v+10)}   // v9.0 일반 선수 주력 +10(상한 99)   // 경기 중 보너스 없는 기본 주력(오버롤 계산용)
-function spd(b){if(!b)return 50;const v=spdRaw(b)+(hasTrait(b,'청라의 맛')&&cheongnaLate()?10:0);return n9RatingInt((typeof nexT==='function'&&G)?((n9Active()||b.ratingCurve==='soft-log-v1')&&!b.special?Math.max(20,n9Finite(v,50)*n9Boost(b)+NEX_S[nexT(b)]+SBJ_S[sbjN(b)]+uqSpd(b)):Math.min(115,clamp(v+NEX_S[nexT(b)]+SBJ_S[sbjN(b)],20,99)+uqSpd(b))):v)}
+function spdRaw(b){if(!b)return 50;if(b.careerLock&&Number.isFinite(b.careerSpeed))return b.careerSpeed+(hasTrait(b,'바람의아들')?15:0);let o=PlayerDB.matches(b)?b.speed:spLockD(b)?null:SPD_OVR[b.name];if((o==null||o==='')&&b.speed0!=null)o=b.speed0;const v=(o!=null&&o!==''?+o:spdBase(b))+(b.careerLock&&G&&!NET.on&&MODE!=='pvp'?(b.careerGearSpeed||0):0);return b.special?v:b.ratingCurve==='soft-log-v1'?v+10:v>=99?v:Math.min(99,v+10)}   // v9.0 일반 선수 주력 +10(상한 99)   // 경기 중 보너스 없는 기본 주력(오버롤 계산용)
+function spd(b){if(!b)return 50;const v=spdRaw(b)+(hasTrait(b,'청라의 맛')&&cheongnaLate()?10:0);return n9RatingInt((typeof nexT==='function'&&G)?((n9Active()||b.careerLock||b.ratingCurve==='soft-log-v1')&&!b.special?Math.max(20,n9Finite(v,50)*n9Boost(b)+NEX_S[nexT(b)]+SBJ_S[sbjN(b)]+uqSpd(b)):Math.min(115,clamp(v+NEX_S[nexT(b)]+SBJ_S[sbjN(b)],20,99)+uqSpd(b))):v)}
 const NEX_S=[0,0,5,2,2];
 const spK=b=>((n9Active()?Math.min(145,spd(b)):spd(b))-55)/45;   // 55=보통, 100이면 +1
 const csD=()=>(fieldTeam().lineup.some(x=>x&&x.pos==='C'&&hasTrait(x,'철통 보안'))?0.1:0)+(hasTrait(fieldTeam().pitcher,'수비왕')?.10:0);   // 철통 보안 포수
-function stealFrom(){const B=G.bases;
+// Same-league CPU only: preserve manual eligibility, animations, pitcher/runner traits and the actual success rolls.
+function n9CpuStealWeight(ctx,r,third){
+  const b=r.b,p=spK(b),cs=csD(),raw=third ? .78+.12*p+sonicSB(r) : clamp(.60+.2*p,.30,.90)+(hasTrait(b,'바람의아들')?.10:0)+(prOK(b)?.2:0)+sonicSB(r);
+  const safe=Math.min(.97,raw)-cs;
+  return ctx.steals*clamp(1+ctx.select*(safe-.70),.13,2.5)*(third?ctx.stealThird:1);
+}
+function stealFrom(){const B=G.bases,ctx=(B[0]||B[1])&&!B.some(r=>r?.b.special)?n9RegularPlay():null;
+  if(ctx&&ctx.steals!=null){
+    if(B[0]&&!B[1]){
+      const b=B[0].b,s=spd(b),trait=daedo(b)?(hasTrait(b,'바람의아들')?.5:.25):0;
+      const fast=s>=62?clamp((s-58)*.011,0,1):0;
+      if(trait+fast>0&&R()<clamp((trait+(1-trait)*fast)*n9CpuStealWeight(ctx,B[0],false),0,.9))return 1;
+    }
+    if(B[1]&&!B[2]&&canStealThird(B[1].b)&&R()<clamp(.20*n9CpuStealWeight(ctx,B[1],true),0,.9))return 2;
+    return 0;
+  }
   if(B[0]&&!B[1]&&(daedo(B[0].b))&&R()<(hasTrait(B[0].b,'바람의아들')?0.5:0.25))return 1;
   if(B[0]&&!B[1]&&spd(B[0].b)>=62&&R()<(spd(B[0].b)-58)*0.011)return 1;   // 발 빠른 주자는 특성 없이도 시도
-  if(B[1]&&!B[2]&&stlOK(B[1].b)&&R()<0.2)return 2;return 0}
+  if(B[1]&&!B[2]&&canStealThird(B[1].b)&&R()<0.2)return 2;return 0}
 function stealAnim(fi,ti,safe){const bag=BASES[ti],covTo=ti===1?[0.3,0,38.35]:[-19.0,0,19.75],a=BASES[fi],k=safe?1:0.9,
     mid=[lerp(a[0],bag[0],0.6),0,lerp(a[2],bag[2],0.6)],end=[lerp(a[0],bag[0],k),0,lerp(a[2],bag[2],k)],from=[0,1.5,-0.6],d=Math.hypot(covTo[0]-from[0],covTo[2]-from[2]);
   st.tA={t0:NOW,dur:d/33+0.12,from,to:[covTo[0],0.8,covTo[2]],cov:ti===1?'SS':'3B',covTo,hide:safe?ti:-1,run:{a:mid,b:end},safe};st.hit=null;st.camMode='field';st.cp=[covTo[0]*0.45,9,covTo[2]-16];st.cl=[covTo[0],0.4,covTo[2]];st.hudHold=NOW+st.tA.dur}   // 포수 송구 → 커버 야수 태그
@@ -5645,19 +5790,19 @@ function stealRes(){const p=st.pitch;if(!p||!p.steal||p.stealDone||p.hbp)return 
     st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'홈스틸 실패';updateHUD();return false}
   if(p.steal===12){const r=B[1],r1=B[0];if(!r||B[2])return false;   // 더블스틸: 포수는 3루로 송구, 1루 주자는 2루까지
     const wl=R()<teChance('cs',[r.b,r1&&r1.b]);
-    if(wl||R()<Math.min(0.97,0.83+0.12*spK(r.b)+sonicSB(r))-csD()){G.bases=[null,r1||null,r];r.b.st.sb=(r.b.st.sb||0)+1;if(r1)r1.b.st.sb=(r1.b.st.sb||0)+1;log(`${n9PlayerDisplayName(r.b)}${r1?'·'+r1.b.name:''}: 더블스틸 성공 👟👟`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'👟 더블스틸 성공';stealAnim(1,2,true);if(wl)csWild(2);updateHUD();return false}
+    if(wl||R()<n9GearStealChance(Math.min(0.97,0.83+0.12*spK(r.b)+sonicSB(r))-csD(),r.b)){G.bases=[null,r1||null,r];r.b.st.sb=(r.b.st.sb||0)+1;if(r1)r1.b.st.sb=(r1.b.st.sb||0)+1;log(`${n9PlayerDisplayName(r.b)}${r1?'·'+r1.b.name:''}: 더블스틸 성공 👟👟`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'👟 더블스틸 성공';stealAnim(1,2,true);if(wl)csWild(2);updateHUD();return false}
     G.bases=[null,r1||null,null];G.outs++;pit.st.outs++;r.b.st.cs=(r.b.st.cs||0)+1;log(`${n9PlayerDisplayName(r.b)}: 3루 도루사 — ${r1?r1.b.name+' 2루 진루':''}`);stealAnim(1,2,false);
     if(G.outs>=3){if(!p._kFirst)markPitch('S','도루사');finishPitch(p._kFirst?'삼진 · 도루사!':'도루사!','out',!!p._kFirst,'이닝 종료');return true}
     st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'더블스틸 — 선행주자 아웃';updateHUD();return false}
   if(p.steal===2){const r=B[1];if(!r||B[2])return false;
     const wl=R()<teChance('cs',[r.b]);
-    if(wl||R()<Math.min(0.97,0.78+0.12*spK(r.b)+sonicSB(r))-csD()){G.bases=[B[0],null,r];stealAnim(1,2,true);r.b.st.sb=(r.b.st.sb||0)+1;log(`${n9PlayerDisplayName(r.b)}: 3루 도루 성공 👟`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'👟 3루 도루 성공';if(wl)csWild(2);updateHUD();return false}
+    if(wl||R()<n9GearStealChance(Math.min(0.97,0.78+0.12*spK(r.b)+sonicSB(r))-csD(),r.b)){G.bases=[B[0],null,r];stealAnim(1,2,true);r.b.st.sb=(r.b.st.sb||0)+1;log(`${n9PlayerDisplayName(r.b)}: 3루 도루 성공 👟`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'👟 3루 도루 성공';if(wl)csWild(2);updateHUD();return false}
     G.bases=[B[0],null,B[2]];stealAnim(1,2,false);G.outs++;pit.st.outs++;r.b.st.cs=(r.b.st.cs||0)+1;log(`${n9PlayerDisplayName(r.b)}: 3루 도루 실패(도루사)`);
     if(G.outs>=3){if(!p._kFirst)markPitch('S','도루사');finishPitch(p._kFirst?'삼진 · 도루사!':'도루사!','out',!!p._kFirst,'이닝 종료');return true}
     st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'도루사';updateHUD();return false}
   const r=B[0];if(!r||B[1])return false;
   const wl=R()<teChance('cs',[r.b]);   // v8.4 도루저지 악송구: 세이프 + 주자 한 베이스씩 더
-  if(wl||R()<Math.min(0.97,clamp(0.6+0.2*spK(r.b),0.3,0.9)+(hasTrait(r.b,'바람의아들')?0.10:0)+(prOK(r.b)?0.2:0)+sonicSB(r))-csD()){G.bases=[null,r,B[2]];stealAnim(0,1,true);r.b.st.sb=(r.b.st.sb||0)+1;log(`${n9PlayerDisplayName(r.b)}: 2루 도루 성공 👟`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'👟 도루 성공';if(wl)csWild(1);updateHUD();return false}
+  if(wl||R()<n9GearStealChance(Math.min(0.97,clamp(0.6+0.2*spK(r.b),0.3,0.9)+(hasTrait(r.b,'바람의아들')?0.10:0)+(prOK(r.b)?0.2:0)+sonicSB(r))-csD(),r.b)){G.bases=[null,r,B[2]];stealAnim(0,1,true);r.b.st.sb=(r.b.st.sb||0)+1;log(`${n9PlayerDisplayName(r.b)}: 2루 도루 성공 👟`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'👟 도루 성공';if(wl)csWild(1);updateHUD();return false}
   G.bases=[null,B[1],B[2]];stealAnim(0,1,false);G.outs++;pit.st.outs++;r.b.st.cs=(r.b.st.cs||0)+1;log(`${n9PlayerDisplayName(r.b)}: 2루 도루 실패(도루사)`);
   if(G.outs>=3){if(!p._kFirst)markPitch('S','도루사');finishPitch(p._kFirst?'삼진 · 도루사!':'도루사!','out',!!p._kFirst,'이닝 종료');return true}
   st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'도루사';updateHUD();return false}
@@ -5730,11 +5875,11 @@ function subDo(k,a,b){if(!G)return false;const ft=fieldTeam(),bt=batTeam();
   const t=k==='P'||k==='D'?ft:bt;
   const q=k==='P'?t.bullpen[a]:k==='H'?t.bench[a]:k==='R'||k==='D'?t.bench[b]:null;
   if(q&&!spCanEnter(t,q))return false;
-  if(k==='P'){const q=ft.bullpen[a];if(!q)return false;ft.bullpen.splice(a,1);ft.pitcher.exitLead=leadOf(ft);ft.used.push(ft.pitcher);ft.pitchLog.push(q);spEnter(ft,q);enterPitcher(ft,q);log(`투수 교체: ${ft.pitcher.name} → ${q.name}`);ft.pitcher=q;resetPitchSelection();updateHUD();showBanner('투수 교체','strike',q.name);return true}
-  if(k==='H'){const q=bt.bench[a];if(!q)return false;bt.bench.splice(a,1);q.pinchPA=true;q.entryInning=G.inning;const old=bt.lineup[bt.idx];q.pos=old.pos;q.curHand=decideHand(q);bt.used.push(old);bt.lineup[bt.idx]=q;q.appeared=true;spEnter(bt,q);q.offField=true;log(`대타: ${old.name} → ${q.name}`);updateHUD();showBanner('대타!','hit',q.name);return true}
-  if(k==='R'){const r=G.bases[a],q=bt.bench[b];if(!r||!q)return false;const old=r.b;if(!swapInT(bt,old,q,'pinchRun')){showBanner('교체 불가','foul','');return false}bt.bench.splice(b,1);spEnter(bt,q);G.bases[a]=Object.assign({},r,{b:q});log(`대주자: ${old.name} → ${q.name}`);updateHUD();showBanner('대주자!','hit',q.name);return true}
-  if(k==='D'){const old=ft.lineup[a],q=ft.bench[b];if(!old||!q||!swapInT(ft,old,q,'defSub'))return false;ft.bench.splice(b,1);spEnter(ft,q);log(`대수비: ${old.name} → ${q.name} (${posK(q.pos)})`);updateHUD();showBanner('대수비','strike',q.name);return true}
-  if(k==='F'){const q=ft.lineup[a],np=b;if(!q||!POSK[np])return false;const o=ft.lineup.find(x=>x!==q&&x.pos===np);if(o)o.pos=q.pos;log(`수비 위치: ${q.name} ${POSK[q.pos]}→${POSK[np]}${o?` / ${o.name} ${POSK[np]}→${POSK[o.pos]}`:''}`);q.pos=np;updateHUD();return true}
+  if(k==='P'){const q=ft.bullpen[a];if(!q)return false;ft.bullpen.splice(a,1);ft.pitcher.exitLead=leadOf(ft);ft.used.push(ft.pitcher);ft.pitchLog.push(q);spEnter(ft,q);enterPitcher(ft,q);log(`투수 교체: ${n9LineupName(ft.pitcher,ft.club)} → ${n9LineupName(q,t.club)}`);ft.pitcher=q;resetPitchSelection();updateHUD();showBanner('투수 교체','strike',n9LineupName(q,t.club));return true}
+  if(k==='H'){const q=bt.bench[a];if(!q)return false;bt.bench.splice(a,1);q.pinchPA=true;q.entryInning=G.inning;const old=bt.lineup[bt.idx];q.pos=old.pos;q.curHand=decideHand(q);bt.used.push(old);bt.lineup[bt.idx]=q;q.appeared=true;spEnter(bt,q);q.offField=true;log(`대타: ${n9LineupName(old,t.club)} → ${n9LineupName(q,t.club)}`);updateHUD();showBanner('대타!','hit',n9LineupName(q,t.club));return true}
+  if(k==='R'){const r=G.bases[a],q=bt.bench[b];if(!r||!q)return false;const old=r.b;if(!swapInT(bt,old,q,'pinchRun')){showBanner('교체 불가','foul','');return false}bt.bench.splice(b,1);spEnter(bt,q);G.bases[a]=Object.assign({},r,{b:q});log(`대주자: ${n9LineupName(old,t.club)} → ${n9LineupName(q,t.club)}`);updateHUD();showBanner('대주자!','hit',n9LineupName(q,t.club));return true}
+  if(k==='D'){const old=ft.lineup[a],q=ft.bench[b];if(!old||!q||!swapInT(ft,old,q,'defSub'))return false;ft.bench.splice(b,1);spEnter(ft,q);log(`대수비: ${n9LineupName(old,t.club)} → ${n9LineupName(q,t.club)} (${posK(q.pos)})`);updateHUD();showBanner('대수비','strike',n9LineupName(q,t.club));return true}
+  if(k==='F'){const q=ft.lineup[a],np=b;if(!q||!POSK[np])return false;const o=ft.lineup.find(x=>x!==q&&x.pos===np);if(o)o.pos=q.pos;log(`수비 위치: ${n9LineupName(q,t.club)} ${POSK[q.pos]}→${POSK[np]}${o?` / ${n9LineupName(o,t.club)} ${POSK[np]}→${POSK[o.pos]}`:''}`);q.pos=np;updateHUD();return true}
   return false}
 function subReq(k,a,b){if(NET.on&&!NET.host){netSend({t:'sub',k,a,b});closeModal();showBanner('교체 요청','strike','방장 기기에서 반영돼요');return}const ok=subDo(k,a,b);NET.lk='';if(k!=='F')closeModal();return ok}
 /* PvP: 공격 팀이 작전 창을 열고 있는 동안 상대는 투구할 수 없음 */
@@ -5746,36 +5891,36 @@ function tacticModal(){if(MINOR)return;if(!G||G.halt)return;
   setTimeout(()=>tacHold(true),0);   // 창이 실제로 열릴 때만 상대 투구를 막음(투구 중에 눌러 창이 안 열려도 막힘이 남던 문제)
   const ft=fieldTeam(),bt=batTeam(),p=ft.pitcher;
   modal(`<h3>작전 타임</h3>${pvp&&NET.code?`<div class="jrow"><span>PvP 방 번호</span><span class="n" style="font-size:18px;color:#ffd23f;letter-spacing:2px">${esc(NET.code)}</span></div>`:''}   <!-- PvP: 지금 속한 방 코드(4자리) -->
-   <div class="jrow"><span>수비 · ${esc(ft.name)}</span><span class="n">${esc(n9PlayerDisplayName(p))} ${p.pc}구 · 체력 ${Math.round(clamp(1-p.pc/pLimit(p),0,1)*100)}%</span></div>
+   <div class="jrow"><span>수비 · ${esc(ft.name)}</span><span class="n">${esc(n9LineupName(p,ft.club))} ${p.pc}구 · 체력 ${Math.round(clamp(1-p.pc/pLimit(p),0,1)*100)}%</span></div>
    <div class="tacg"><button class="btn red" id="tP" ${ft.bullpen.length&&myF?'':'disabled'}>투수 교체<br>(${ft.bullpen.length})</button><button class="btn" id="tD" ${ft.bench.length&&myF?'':'disabled'}>대수비<br>(${ft.bench.length})</button><button class="btn" id="tF" ${myF?'':'disabled'}>수비 위치</button><button class="btn" id="tI" ${G.balls||G.strikes||pvp||!myF?'disabled':''}>고의사구</button></div>
-   <div class="jrow"><span>공격 · ${esc(bt.name)}</span><span class="n">${bt.idx+1}번 ${esc(n9PlayerDisplayName(curBatter()))}</span></div>
+   <div class="jrow"><span>공격 · ${esc(bt.name)}</span><span class="n">${bt.idx+1}번 ${esc(n9LineupName(curBatter(),bt.club))}</span></div>
    <div class="tacg"><button class="btn" id="tH" ${bt.bench.length&&myB?'':'disabled'}>대타 기용<br>(${bt.bench.length})</button><button class="btn" id="tR" ${bt.bench.length&&G.bases.some(Boolean)&&myB?'':'disabled'}>대주자</button></div>
    <p class="note">번트는 [번트] 버튼으로 해요. 투구 전에 누르면 번트 자세(스윙하면 페이크 번트 앤 슬래시), 공이 오는 중에 누르면 그 타이밍에 번트를 대요. 주자 1·2루(3루 비고 2아웃 전)=희생번트, 3루 주자(2아웃 전)에서 투구 중 탭=스퀴즈, 그 밖=기습번트(땅볼).<br>고의사구는 볼카운트가 0-0일 때 투구 없이 타자를 1루로 보내요(볼넷으로 기록).<br>대주자는 주자 대신 들어가 그 타순·포지션을 이어받고, 대수비는 고른 수비수의 타순·포지션에 들어가요. 교체되어 나간 선수는 이번 경기에 다시 나올 수 없어요. 볼카운트는 유지돼요.</p>
    <div class="row"><button class="btn sm gray" id="cl">닫기</button></div>`,el=>{
    el.querySelector('#cl').onclick=closeModal;
-   el.querySelector('#tI').onclick=()=>{closeModal();const b=curBatter();showBanner('고의사구','ball',b.name+' 자동 출루');setTimeout(()=>walk(false,true),500)};   // 고의사구: 투구 없이 타자 1루로(타석 시작 전만)
-   const benchList=(t,rec,why)=>`<div class="list">${t.bench.map((q,j)=>`<div class="it ${spCanEnter(t,q)?'click':'dim'}${rec&&rec.includes(j)?' rec':''}" data-j="${j}"${spCanEnter(t,q)?'':' aria-disabled="true"'}><span>${q.special?'<span class=star>★</span>':''}${esc(n9PlayerDisplayName(q))} <small>${esc(natK(q))}</small> ${tIcons(q)}</span><span class="r">컨${q.contact} 파${q.power}${q.hand?' · '+(q.hand==='L'?'좌':'우')+'타':''}</span>${!spCanEnter(t,q)?`<small class="why">${spLimitText(t,q)}</small>`:''}${rec&&rec.includes(j)&&why?`<div class="why">${esc(why(q))}</div>`:''}</div>`).join('')}</div>`;
+   el.querySelector('#tI').onclick=()=>{closeModal();const b=curBatter();showBanner('고의사구','ball',n9LineupName(b,bt.club)+' 자동 출루');setTimeout(()=>walk(false,true),500)};   // 고의사구: 투구 없이 타자 1루로(타석 시작 전만)
+   const benchList=(t,rec,why)=>`<div class="list">${t.bench.map((q,j)=>`<div class="it ${spCanEnter(t,q)?'click':'dim'}${rec&&rec.includes(j)?' rec':''}" data-j="${j}"${spCanEnter(t,q)?'':' aria-disabled="true"'}><span>${q.special?'<span class=star>★</span>':''}${esc(n9LineupName(q,t.club))} <small>${esc(natK(q))}</small> ${tIcons(q)}</span><span class="r">컨${q.contact} 파${q.power}${q.hand?' · '+(q.hand==='L'?'좌':'우')+'타':''}</span>${!spCanEnter(t,q)?`<small class="why">${spLimitText(t,q)}</small>`:''}${rec&&rec.includes(j)&&why?`<div class="why">${esc(why(q))}</div>`:''}</div>`).join('')}</div>`;
    el.querySelector('#tR').onclick=()=>{const rs=[0,1,2].filter(i=>G.bases[i]);
-     const step2=bi=>{const old=G.bases[bi].b;modal(`<h3>대주자 — ${esc(bt.name)}</h3><p class="note">${bi+1}루 주자 ${esc(n9PlayerDisplayName(old))} 대신</p>${benchList(bt,recRun(bt,old),q=>whyRun(bt,old,q))}<div class="row"><button class="btn sm gray" id="cl">취소</button></div>`,e2=>{
+     const step2=bi=>{const old=G.bases[bi].b;modal(`<h3>대주자 — ${esc(bt.name)}</h3><p class="note">${bi+1}루 주자 ${esc(n9LineupName(old,bt.club))} 대신</p>${benchList(bt,recRun(bt,old),q=>whyRun(bt,old,q))}<div class="row"><button class="btn sm gray" id="cl">취소</button></div>`,e2=>{
        e2.querySelector('#cl').onclick=closeModal;
        e2.querySelectorAll('.it.click').forEach(it=>it.onclick=()=>subReq('R',bi,+it.dataset.j))})};
      if(rs.length===1)return step2(rs[0]);
-     const rr=recRunBase(bt,rs);modal(`<h3>대주자 — 누구 대신?</h3><div class="list">${rs.map(i=>`<div class="it click${i===rr?' rec':''}" data-b="${i}"><span>${i+1}루 · ${esc(n9PlayerDisplayName(G.bases[i].b))}</span><span class="r">${tIcons(G.bases[i].b)}</span></div>`).join('')}</div><div class="row"><button class="btn sm gray" id="cl">취소</button></div>`,e2=>{
+     const rr=recRunBase(bt,rs);modal(`<h3>대주자 — 누구 대신?</h3><div class="list">${rs.map(i=>`<div class="it click${i===rr?' rec':''}" data-b="${i}"><span>${i+1}루 · ${esc(n9LineupName(G.bases[i].b,bt.club))}</span><span class="r">${tIcons(G.bases[i].b)}</span></div>`).join('')}</div><div class="row"><button class="btn sm gray" id="cl">취소</button></div>`,e2=>{
        e2.querySelector('#cl').onclick=closeModal;e2.querySelectorAll('.it.click').forEach(it=>it.onclick=()=>step2(+it.dataset.b))})};
-   el.querySelector('#tD').onclick=()=>modal(`<h3>대수비 — ${esc(ft.name)}</h3><p class="note">빠질 선수를 고르세요. 들어오는 선수가 그 포지션을 맡아요.</p><div class="list">${ft.lineup.map((q,i)=>`<div class="it click${recDefOut(ft).includes(i)?' rec':''}" data-i="${i}"><span><b class="${posBad(q)?'pbad':''}">${esc(posK(q.pos))}</b> · ${esc(n9PlayerDisplayName(q))} ${tIcons(q)}${posBad(q)?' <small class="pbad">본 포지션 '+esc(natK(q))+'</small>':''}</span><span class="r">${i+1}번</span></div>`).join('')}</div><div class="row"><button class="btn sm gray" id="cl">취소</button></div>`,e2=>{
+   el.querySelector('#tD').onclick=()=>modal(`<h3>대수비 — ${esc(ft.name)}</h3><p class="note">빠질 선수를 고르세요. 들어오는 선수가 그 포지션을 맡아요.</p><div class="list">${ft.lineup.map((q,i)=>`<div class="it click${recDefOut(ft).includes(i)?' rec':''}" data-i="${i}"><span><b class="${posBad(q)?'pbad':''}">${esc(posK(q.pos))}</b> · ${esc(n9LineupName(q,ft.club))} ${tIcons(q)}${posBad(q)?' <small class="pbad">본 포지션 '+esc(natK(q))+'</small>':''}</span><span class="r">${i+1}번</span></div>`).join('')}</div><div class="row"><button class="btn sm gray" id="cl">취소</button></div>`,e2=>{
      e2.querySelector('#cl').onclick=closeModal;
      e2.querySelectorAll('.it.click').forEach(it=>it.onclick=()=>{const old=ft.lineup[+it.dataset.i];
-       modal(`<h3>대수비 — ${esc(posK(old.pos))}</h3><p class="note">${esc(n9PlayerDisplayName(old))} 대신</p>${benchList(ft,recDef(ft,old),q=>whyDef(ft,old,q))}<div class="row"><button class="btn sm gray" id="cl">취소</button></div>`,e3=>{
+       modal(`<h3>대수비 — ${esc(posK(old.pos))}</h3><p class="note">${esc(n9LineupName(old,ft.club))} 대신</p>${benchList(ft,recDef(ft,old),q=>whyDef(ft,old,q))}<div class="row"><button class="btn sm gray" id="cl">취소</button></div>`,e3=>{
          e3.querySelector('#cl').onclick=closeModal;
          e3.querySelectorAll('.it.click').forEach(x=>x.onclick=()=>subReq('D',+it.dataset.i,+x.dataset.j))})})});
    el.querySelector('#tF').onclick=()=>{const POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
-     const draw=()=>modal(`<h3>수비 위치 — ${esc(ft.name)}</h3><p class="note">포지션을 바꾸면 그 자리에 있던 선수와 서로 맞바꿔요. 타순은 그대로예요.</p><div class="list">${ft.lineup.map((q,i)=>`<div class="it"><span>${i+1}번 ${esc(n9PlayerDisplayName(q))} ${tIcons(q)} <small class="${posBad(q)?'pbad':''}">${esc(natK(q))}</small></span><select class="${posBad(q)?'pbad':''}" data-i="${i}" aria-label="${esc(q.name)} 포지션" style="font:inherit;padding:4px 6px;border-radius:8px">${POS.map(p=>`<option value="${p}" ${q.pos===p?'selected':''}>${POSK[p]}</option>`).join('')}</select></div>`).join('')}</div><div class="row"><button class="btn sm" id="cl">완료</button></div>`,e2=>{
+     const draw=()=>modal(`<h3>수비 위치 — ${esc(ft.name)}</h3><p class="note">포지션을 바꾸면 그 자리에 있던 선수와 서로 맞바꿔요. 타순은 그대로예요.</p><div class="list">${ft.lineup.map((q,i)=>`<div class="it"><span>${i+1}번 ${esc(n9LineupName(q,ft.club))} ${tIcons(q)} <small class="${posBad(q)?'pbad':''}">${esc(natK(q))}</small></span><select class="${posBad(q)?'pbad':''}" data-i="${i}" aria-label="${esc(n9LineupName(q,ft.club))} 포지션" style="font:inherit;padding:4px 6px;border-radius:8px">${POS.map(p=>`<option value="${p}" ${q.pos===p?'selected':''}>${POSK[p]}</option>`).join('')}</select></div>`).join('')}</div><div class="row"><button class="btn sm" id="cl">완료</button></div>`,e2=>{
        e2.querySelector('#cl').onclick=()=>{closeModal();updateHUD()};
        e2.querySelectorAll('select').forEach(sel=>sel.onchange=()=>{subReq('F',+sel.dataset.i,sel.value);if(!(NET.on&&!NET.host))draw()})});draw()};
-   el.querySelector('#tP').onclick=()=>{const rp=recPit(ft);modal(`<h3>투수 교체 — ${esc(ft.name)}</h3><div class="list">${ft.bullpen.map((q,j)=>`<div class="it ${spCanEnter(ft,q)?'click':'dim'}${rp.includes(j)?' rec':''}" data-j="${j}"${spCanEnter(ft,q)?'':' aria-disabled="true"'}><span>${q.special?'<span class=star>★</span>':''}${esc(n9PlayerDisplayName(q))} <small>${esc(n9PitchRole(ft,q))}</small> <small>${q.hand==='L'?'좌':'우'}</small></span><span class="r">${q.arsenal?q.arsenal.map(a=>a.n).join('/'):q.velo+'km'}${q.era!=null?` · ERA ${n9Era(q.era)}`:''}<br>${q.role==='SP'?'선발':'구원'} · 제${q.control} 위${q.stuff}</span>${!spCanEnter(ft,q)?`<small class="why">${spLimitText(ft,q)}</small>`:''}${rp.includes(j)?`<div class="why">${esc(whyPit(ft,q))}</div>`:''}</div>`).join('')}</div><div class="row"><button class="btn sm gray" id="cl">취소</button></div>`,e2=>{
+   el.querySelector('#tP').onclick=()=>{const rp=recPit(ft);modal(`<h3>투수 교체 — ${esc(ft.name)}</h3><div class="list">${ft.bullpen.map((q,j)=>`<div class="it ${spCanEnter(ft,q)?'click':'dim'}${rp.includes(j)?' rec':''}" data-j="${j}"${spCanEnter(ft,q)?'':' aria-disabled="true"'}><span>${q.special?'<span class=star>★</span>':''}${esc(n9LineupName(q,ft.club))} <small>${esc(n9PitchRole(ft,q))}</small> <small>${q.hand==='L'?'좌':'우'}</small></span><span class="r">${q.arsenal?q.arsenal.map(a=>a.n).join('/'):q.velo+'km'}${q.era!=null?` · ERA ${n9Era(q.era)}`:''}<br>${q.role==='SP'?'선발':'구원'} · 제${q.control} 위${q.stuff}</span>${!spCanEnter(ft,q)?`<small class="why">${spLimitText(ft,q)}</small>`:''}${rp.includes(j)?`<div class="why">${esc(whyPit(ft,q))}</div>`:''}</div>`).join('')}</div><div class="row"><button class="btn sm gray" id="cl">취소</button></div>`,e2=>{
      e2.querySelector('#cl').onclick=closeModal;
      e2.querySelectorAll('.it.click').forEach(it=>it.onclick=()=>subReq('P',+it.dataset.j))})};
-   el.querySelector('#tH').onclick=()=>{const rh=recPH(bt);modal(`<h3>대타 — ${esc(bt.name)}</h3><p class="note">${bt.idx+1}번 ${esc(n9PlayerDisplayName(curBatter()))} 대신</p><div class="list">${bt.bench.map((q,j)=>`<div class="it ${spCanEnter(bt,q)?'click':'dim'}${rh.includes(j)?' rec':''}" data-j="${j}"${spCanEnter(bt,q)?'':' aria-disabled="true"'}><span>${q.special?'<span class=star>★</span>':''}${esc(n9PlayerDisplayName(q))} <small>${esc(natK(q))}</small> ${tIcons(q)}</span><span class="r">컨${q.contact} 파${q.power}${q.hand?' · '+(q.hand==='L'?'좌':'우')+'타':''}</span>${!spCanEnter(bt,q)?`<small class="why">${spLimitText(bt,q)}</small>`:''}${rh.includes(j)?`<div class="why">${esc(whyPH(bt,q))}</div>`:''}</div>`).join('')}</div><div class="row"><button class="btn sm gray" id="cl">취소</button></div>`,e2=>{
+   el.querySelector('#tH').onclick=()=>{const rh=recPH(bt);modal(`<h3>대타 — ${esc(bt.name)}</h3><p class="note">${bt.idx+1}번 ${esc(n9LineupName(curBatter(),bt.club))} 대신</p><div class="list">${bt.bench.map((q,j)=>`<div class="it ${spCanEnter(bt,q)?'click':'dim'}${rh.includes(j)?' rec':''}" data-j="${j}"${spCanEnter(bt,q)?'':' aria-disabled="true"'}><span>${q.special?'<span class=star>★</span>':''}${esc(n9LineupName(q,bt.club))} <small>${esc(natK(q))}</small> ${tIcons(q)}</span><span class="r">컨${q.contact} 파${q.power}${q.hand?' · '+(q.hand==='L'?'좌':'우')+'타':''}</span>${!spCanEnter(bt,q)?`<small class="why">${spLimitText(bt,q)}</small>`:''}${rh.includes(j)?`<div class="why">${esc(whyPH(bt,q))}</div>`:''}</div>`).join('')}</div><div class="row"><button class="btn sm gray" id="cl">취소</button></div>`,e2=>{
      e2.querySelector('#cl').onclick=closeModal;
      e2.querySelectorAll('.it.click').forEach(it=>it.onclick=()=>subReq('H',+it.dataset.j))})}})}
 function logModal(){modal(`<h3>문자 중계</h3><div class="logl">${G&&G.log.length?G.log.map(l=>`<div><span class="ih">${l.h}</span>${esc(l.t)}</div>`).join(''):'<div>아직 기록이 없어요</div>'}</div><div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>el.querySelector('#cl').onclick=closeModal)}
@@ -5791,7 +5936,7 @@ function rulesModal(){modal(`<h3>규칙</h3><div class="note rules-body" style="
  <b>주루</b> — 안타 때 추가 진루는 주자의 주력으로 정해지고, 송구에 잡히면 주루사예요. 1루 주자가 있고 2아웃 전 땅볼이면 기본 75% 병살(타자가 빠르면 줄고, 내야 사령관 유격수·지명수비 대수비가 있으면 늘어요). 만루에서 2아웃 전 땅볼이면 홈 포스아웃을 먼저 노리고, 되면 포수가 1루로 던져 병살을 노려요. 1·2루에서 3루수가 3루 근처 땅볼을 잡으면 3루를 직접 찍고 2루나 1루로 던져요. 내야 사령관이 수비 중이면 무사 1·2루 이상 병살이 0.33% 확률로 삼중살이 돼요. 3루 주자가 있고 2아웃 전 외야 뜬공이면 약 90% 태그업 득점이고, 얕은 뜬공은 태그업 아웃도 나와요. 1·2루, 2아웃 전 내야 뜬공은 인필드 플라이로 타자만 아웃. 폭투·포일이 나오면 주자가 한 베이스씩 가요.<br>
  <b>수비</b> — 호수비는 특성(센터라인 지배자·코너 날개·베중정 등)을 가진 외야수에게서 나와요. [작전]의 수비 위치(전진·보통·후진)로 야수 위치를 조금씩 옮겨요. 본 포지션이 아닌 수비 위치(라인업 빨간 표시)에서는 컨택·파워 -50%, 실책 +50%p예요(지명타자는 예외).<br>
  <b>실책</b> — <b>포구 실책</b>: 잡을 수 있는 타구의 3.5%에서 공을 놓쳐 타자가 출루해요(지명수비 대수비가 있으면 10% 줄어요). <b>송구 실책</b>: 견제 악송구 2%(모든 주자 한 베이스씩), 땅볼·희생번트 1루 악송구 4%(타자 2루, 주자 두 베이스씩), 병살 연결 악송구 5%(선행 주자만 아웃, 타자 2루), 도루저지 악송구 6%(도루 세이프, 주자 한 베이스씩 더). 베중정·센터라인 지배자·내야 사령관을 가진 야수가 수비 중이면 송구 실책이 줄고, 일부 주루·번트 특성의 타자·주자가 걸린 플레이에서는 1.5배가 돼요. 실책으로 난 점수는 비자책점이에요.<br>
- <b>도루·견제</b> — 공격할 때 주자가 있는 베이스를 누르면 도루를 준비해요. 2루 도루 성공률은 주력에 따라 30~90%이고 특성(대주자·슈퍼소닉 등)이 더해져요. 상대 포수가 철통 보안이면 -10%p. 3루 도루는 대도, 홈스틸(성공 7%)은 바람의아들·대도 주자만 할 수 있어요. 2루 주자 도루를 먼저 지정한 뒤 1루 주자를 누르면 더블스틸이에요. 수비할 때 베이스를 누르면 견제하고, 도루 스타트를 끊은 주자는 견제에 잡힐 수 있어요(대도 자동 도루는 견제사 없음). 견제 횟수 제한은 없지만, 같은 주자에게 계속 던질수록 악송구가 날 확률이 올라가요(수비왕 투수는 그대로).<br>
+ <b>도루·견제</b> — 공격할 때 주자가 있는 베이스를 누르면 도루를 준비해요. 2루 도루 성공률은 주력에 따라 30~90%이고 특성(대주자·슈퍼소닉 등)이 더해져요. 상대 포수가 철통 보안이면 -10%p. 3루 도루는 해당 이닝에 교체 투입된 대주자 또는 대도, 홈스틸(성공 7%)은 바람의아들·대도 주자만 할 수 있어요. 2루 주자 도루를 먼저 지정한 뒤 1루 주자를 누르면 더블스틸이에요. 수비할 때 베이스를 누르면 견제하고, 도루 스타트를 끊은 주자는 견제에 잡힐 수 있어요(대도 자동 도루는 견제사 없음). 견제 횟수 제한은 없지만, 같은 주자에게 계속 던질수록 악송구가 날 확률이 올라가요(수비왕 투수는 그대로).<br>
  <b>번트</b> — [번트] 버튼. <b>기습번트</b>: 주자가 없거나 아래 상황이 아닐 때. 땅볼 판정이며 발이 빠르고 컨택이 좋을수록 내야안타가 잘 나와요. <b>스퀴즈</b>: 3루 주자·2아웃 전, 공이 오는 중에 [번트]. 성공 58%(득점·타자 아웃·다른 주자 진루), 번트 파울 22%, 헛스윙 8%(3루 주자 협살), 홈 승부 아웃 7%, 올 세이프 5%. <b>희생번트</b>: 주자 1루·2루·1,2루(3루 비고 2아웃 전). 투구 전에 누르면 번트 자세(스윙하면 페이크 번트 앤 슬래시), 투구 중에 누르면 그 타이밍에 번트. 성공 55%(주자 한 베이스씩 진루), 번트 파울 39%(2스트라이크면 스리번트 삼진), 병살 3%, 선행 주자 아웃 3%. 번트 타구는 투수·포수·1·3루수가 처리하고 2루수·유격수가 베이스를 커버해요.<br>
  <b>작전·교체</b> — 투구 사이 [작전]: 수비팀은 투수 교체·대수비·수비 위치·고의사구, 공격팀은 대타·대주자·번트. 교체되어 나간 선수는 다시 나올 수 없어요. 라인업 화면에서 ⠿를 끌어 타순을 바꿔요.<br>
  <b>특성</b> — 선수 카드 오른쪽 육각형 아이콘이에요. 선수당 일반 특성 3개, 고유 기술 1개, 시너지 1개까지 가질 수 있고, 효과가 켜지면 아이콘이 빛나요. 특성이 2개 이상이면 선수 이름을 누를 때마다 바뀌어요. 전체 목록과 효과는 ⋯ → <b>🧩 특성 일람</b>에서 봐요.<br>
@@ -5843,7 +5988,9 @@ function aiPitch(){return !!G&&MODE==='cpu'}
 function aiPlan(){const p=st.pitch,b=curBatter(),pit=fieldTeam().pitcher,c=effC(b),S=effS(pit);
   const near=n9Near(p.tx,p.ty,p.sz||n9CurrentZone()),two=G.strikes>=2,three=G.balls>=3&&G.strikes<2;
   let ps=p.hbp?0:p.zone?(0.8+0.08*G.strikes-(three?0.22:0)-(G.balls===0&&G.strikes===0?0.05:0)):near?(0.34+0.16*G.strikes-c*0.001):0.08;
-  const w=BAL.win*(0.10+c*0.0012)*(1.1-S*0.002),sd=w*(AI.sd+(S-c)*AI.sdK)*(1+(p.velo-140)*0.006);
+  const ctx=!b.special&&!pit.special?n9LeagueContext():null;
+  if(ctx&&!p.zone&&near&&!p.hbp)ps+=ctx.chase;
+  const w=BAL.win*(0.10+c*0.0012)*(1.1-S*0.002),sd=w*(AI.sd+(ctx?.err||0)+(S-c)*AI.sdK)*(1+(p.velo-140)*0.006);
   if(p.name==='포심'&&p.ty>=.86&&near&&hasTrait(pit,'히밥')){
     const wF=w*BAL.wF,cut=G.strikes>=2&&hasTrait(b,'용규놀이')?.30:0;
     let miss=0,weight=0;
@@ -5985,7 +6132,7 @@ function hostMsg(m){
   else if(m.t==='hold'){if(+m.v){if(batTeam()===G.teams[1]){G.tacHold=1;G.tacAt=Date.now()}}else G.tacHold=0;NET.lk=''}
   else if(m.t==='swing'){if(st.mode==='flight'&&batTeam()===G.teams[1]&&!st.swung)doSwing(true,+m.dt||0)}
   else if(m.t==='take'){NET.dec=true}
-  else if(m.t==='steal'){if(st.mode==='ready'&&batTeam()===G.teams[1]){const B=G.bases,v=+m.v;if(v===0||v===1&&B[0]&&!B[1]||v===2&&B[1]&&!B[2]&&stlOK(B[1].b)||v===12&&B[0]&&B[1]&&!B[2]&&stlOK(B[1].b)||v===3&&B[2]&&(stlOK(B[2].b)||hasTrait(B[2].b,'바람의아들'))){G.stealReq=v;G.stealAuto=false;G.stealAI=false;}}}
+  else if(m.t==='steal'){if(st.mode==='ready'&&batTeam()===G.teams[1]){const B=G.bases,v=+m.v;if(v===0||v===1&&B[0]&&!B[1]||v===2&&B[1]&&!B[2]&&canStealThird(B[1].b)||v===12&&B[0]&&B[1]&&!B[2]&&canStealThird(B[1].b)||v===3&&B[2]&&(stlOK(B[2].b)||hasTrait(B[2].b,'바람의아들'))){G.stealReq=v;G.stealAuto=false;G.stealAI=false;}}}
   else if(m.t==='sub'){if((st.mode==='ready'||st.mode==='idle')&&!G.halt){const mine=['P','D','F'].includes(m.k)?fieldTeam()===G.teams[1]:batTeam()===G.teams[1];if(mine)subDo(m.k,+m.a,m.k==='F'?String(m.b):+m.b);NET.lk=''}}
   else if(m.t==='pick'){if(fieldTeam()===G.teams[1])pickoff(+m.i)}
   else if(m.t==='ffAsk')ffAsked();
@@ -6058,15 +6205,16 @@ function backstop(){const th=PARK?PARK.th:{seats:['#3e4d70','#34425f','#2b3653']
   polyS([P(18.5,150,1.4),P(18.5,150,9),P(18.5,210,9),P(18.5,210,1.4)],'rgba(220,220,220,.35)',1)}
 function stealVisible(){return MODE==='bat'||humanBat()}
 const stlOK=b=>hasTrait(b,'대도');
+const canStealThird=b=>stlOK(b)||pinchStealNow(b);
 function stealPick(){const v=G.stealReq||0,B=G.bases;G.stealReq=0;G.stealAI=false;G.stealAuto=false;if(v===3&&B[2]&&(hasTrait(B[2].b,'바람의아들')||stlOK(B[2].b)))return 3;
-  if(v===1&&B[0]&&!B[1])return 1;if(v===12&&B[0]&&B[1]&&!B[2]&&stlOK(B[1].b))return 12;if((v===2||v===12)&&B[1]&&!B[2]&&stlOK(B[1].b))return 2;return 0}
+  if(v===1&&B[0]&&!B[1])return 1;if(v===12&&B[0]&&B[1]&&!B[2]&&canStealThird(B[1].b))return 12;if((v===2||v===12)&&B[1]&&!B[2]&&canStealThird(B[1].b))return 2;return 0}
 function baseTap(i){if(MINOR)return;if(!G||G.halt||st.mode!=='ready'||anyOpen())return;const B=G.bases;if(!B[i])return;
   const steal=MODE==='bat'||humanBat(),pick=!steal&&humanPitch();
   if(steal){if(i===2&&!hasTrait(B[2].b,'바람의아들')&&!stlOK(B[2].b))return myBanner('홈 도루 불가','foul','홈스틸은 바람의아들·대도 주자만');
     if(i===2){const v=G.stealReq===3?0:3;if(NET.on&&!NET.host){netSend({t:'steal',v});G.stealReq=v;G.stealAuto=false;updateHUD();if(v)myBanner('홈스틸 준비','strike',`${B[2].b.name} · ${stlOK(B[2].b)?'대도':'바람의아들'}(성공 7%)`);return}G.stealReq=v;G.stealAuto=false;G.stealAI=false;updateHUD();if(v)myBanner('홈스틸 준비','strike',`${B[2].b.name} · ${stlOK(B[2].b)?'대도':'바람의아들'}(성공 7%)`);return}
     const dbl=i===0&&B[1]&&!B[2]&&(G.stealReq===2||G.stealReq===12);   // 2루 주자 도루 대기 중이면 1루 주자도 함께(더블스틸)
     if(B[i+1]&&!dbl)return myBanner('도루 불가','foul',i===0&&B[1]?'2루 주자 도루를 먼저 지정하면 더블스틸이 가능해요':`${i+2}루가 비어 있지 않아요`);
-    if(i===1&&!stlOK(B[1].b))return myBanner('3루 도루 불가','foul','2루→3루 도루는 대도 특성 보유 주자만');
+    if(i===1&&!canStealThird(B[1].b))return myBanner('3루 도루 불가','foul','대도 보유자 또는 해당 이닝에 교체 투입된 대주자만 가능해요.');
     const v=dbl?(G.stealReq===12?2:12):i===1&&G.stealReq===12?0:G.stealReq===i+1?0:i+1;
     if(v===12){
       if(NET.on&&!NET.host){netSend({t:'steal',v});G.stealReq=v;G.stealAuto=false;updateHUD();return myBanner('더블스틸 준비','strike','두 주자 모두 다음 투구에 스타트')}
@@ -6085,7 +6233,7 @@ function pickoff(i,surprise=false){const B=G.bases,r=B[i];if(!r||st.mode!=='read
     back=caught?[lerp(lead[0],bag[0],0.55),0,lerp(lead[2],bag[2],0.55)]:[bag[0]+off[0]*0.3,0,bag[2]+off[1]*0.3],from=[0.3,1.9,18.2],d=Math.hypot(covTo[0]-from[0],covTo[2]-from[2]);
     const dur=d/30+0.1,cov=i===0?'1B':i===1?'SS':'3B',cp=FP[cov]||covTo,pre=i===1?Math.max(0,Math.hypot(covTo[0]-cp[0],covTo[2]-cp[2])/7+0.25-dur):0;   // 2루 견제: 유격수가 먼저 베이스에 들어간 뒤 투수가 돌아서 던짐
     st.tA={t0:NOW+pre,pre,dur,from,to:[covTo[0],0.7,covTo[2]],cov,covTo,hide:i,run:{a:lead,b:back},safe:!caught,pk:1,swim:auto&&!caught};
-    const n=r.pkRep||1,rep=hasTrait(pit,'수비왕')?1:1+0.5*(n-1),wild=!caught&&R()<Math.min(0.3,teChance('pk',[r.b])*rep+(rep>1?0.01*(n-1):0));if(wild)teOver(st.tA,6);   // v8.4 견제 악송구, 12/10 반복 견제 가중
+    const n=r.pkRep||1,rep=hasTrait(pit,'수비왕')?1:1+0.5*(n-1),wild=!caught&&R()<n9GearThrowChance(Math.min(0.3,teChance('pk',[r.b])*rep+(rep>1?0.01*(n-1):0)),pit);if(wild)teOver(st.tA,6);   // v8.4 견제 악송구, 12/10 반복 견제 가중
     st.hit=null;st.mode='pick';st.until=NOW+pre+st.tA.dur+0.55;if(wild)st.until=tAChase(st.tA,null,i+1,BASES[i],i)+0.4;/* v9.0 주워서 다음 베이스로 송구 */st.camMode='field';st.cp=[covTo[0]*0.45,9,covTo[2]-16];st.cl=[covTo[0],0.4,covTo[2]];st.pkRes={i,go,caught,r,wild};return}}
 function pickEnd(){const o=st.pkRes;st.pkRes=null;st.mode='ready';st.camMode='pitch';bgKey='';if(!o||!G)return;const {i,go,caught,r}=o,B=G.bases,pit=fieldTeam().pitcher;
   if(o.wild){r.pk=(r.pk||0)+1;G.stealReq=0;G.stealAI=false;G.stealAuto=false;const sc=teAdvance();log(`${pit.name}: ${i+1}루 견제 악송구 — 주자 한 베이스씩 진루${sc.length?` +${sc.length}점`:''}`);if(sc.length)score(sc,null,false);   // v8.4
@@ -6176,14 +6324,14 @@ let sideT=0;function renderSide(){const el=$('#side');if(!WIDE.matches||!$('#sn-
   const cur=curBatter(),fp=fieldTeam().pitcher;
   el.innerHTML=`<div class="sideH">${esc(G.away.name)} <b>${tot(G.away)}</b> : <b>${tot(G.home)}</b> ${esc(G.home.name)} <small>${halfTxt()} · ${G.outs}아웃</small></div>`+
    [G.away,G.home].map(t=>`<div class="sideT"><h4>${esc(t.name)} ${t===batTeam()?'<small class="sbat">공격</small>':'<small class="sfld">수비</small>'}</h4>
-    <div class="sideL">${t.lineup.map((b,i)=>`<div class="${b===cur?'scur':''}"><span class="sn">${i+1}</span><span class="sp ${posBad(b)?'pbad':''}">${esc(POS1[b.pos]||b.pos||'')}</span><span class="snm">${esc(n9PlayerDisplayName(b))}</span><span class="sst">${b.st.ab||0}-${b.st.h||0}${b.st.hr?` ${b.st.hr}HR`:''}${b.st.r?` ${b.st.r}득점`:''}${b.st.rbi?` ${b.st.rbi}타점`:''}${b.st.sb?` ${b.st.sb}도루`:''}${b.st.cs?` ${b.st.cs}도실`:''}${b.st.bb?` ${b.st.bb}BB`:''}</span></div>`).join('')}</div>
-    <div class="sideP">${(t.pitchLog||[t.pitcher]).map(p=>`<div class="${p===fp?'scur':''}"><span class="snm">⚾ ${esc(n9PlayerDisplayName(p))}</span><span class="sst">${Math.floor((p.st.outs||0)/3)}.${(p.st.outs||0)%3}이닝 ${p.st.h||0}피안타 ${p.st.r||0}실점 ${p.st.k||0}K ${p.st.bb||0}BB · ${p.pc||0}구</span></div>`).join('')}</div></div>`).join('')+
+    <div class="sideL">${t.lineup.map((b,i)=>`<div class="${b===cur?'scur':''}"><span class="sn">${i+1}</span><span class="sp ${posBad(b)?'pbad':''}">${esc(POS1[b.pos]||b.pos||'')}</span><span class="snm">${esc(n9LineupName(b,t.club))}</span><span class="sst">${b.st.ab||0}-${b.st.h||0}${b.st.hr?` ${b.st.hr}HR`:''}${b.st.r?` ${b.st.r}득점`:''}${b.st.rbi?` ${b.st.rbi}타점`:''}${b.st.sb?` ${b.st.sb}도루`:''}${b.st.cs?` ${b.st.cs}도실`:''}${b.st.bb?` ${b.st.bb}BB`:''}</span></div>`).join('')}</div>
+    <div class="sideP">${(t.pitchLog||[t.pitcher]).map(p=>`<div class="${p===fp?'scur':''}"><span class="snm">⚾ ${esc(n9LineupName(p,t.club))}</span><span class="sst">${Math.floor((p.st.outs||0)/3)}.${(p.st.outs||0)%3}이닝 ${p.st.h||0}피안타 ${p.st.r||0}실점 ${p.st.k||0}K ${p.st.bb||0}BB · ${p.pc||0}구</span></div>`).join('')}</div></div>`).join('')+
    `<div class="row"><button class="btn sm" data-sb="bat">타자 상세</button><button class="btn sm" data-sb="pit">투수 상세</button></div>`;
   el.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>boxModal(b.dataset.sb))}
 WIDE.addEventListener&&WIDE.addEventListener('change',()=>{renderSide();try{resize()}catch(e){}});
 /* 특성 설명 팝업: 마우스를 올리거나 터치 → 아무 곳이나 누르면 닫힘 */
-function tipShow(svg,x,y){const t=svg.getAttribute('data-t');if(!t)return;const tp=$('#ttip');const e=TRAIT_ENGINE[t]||{};
-  tp.innerHTML=`<b>${esc(t)}</b>${UNIQUE_T.includes(t)?' <small class="tuq">고유 기술</small>':''}<div>${esc(TDESC(t))}</div>${TRESTRICT[t]&&TRESTRICT[t].pos?`<small class="trs">제한: ${TRESTRICT[t].pos.map(p=>posK(p)).join('·')}</small>`:''}`;
+function tipShow(svg,x,y){const t=svg.getAttribute('data-t');if(!t)return;const tp=$('#ttip'),legacy=t==='career-legacy-unique',label=legacy?svg.getAttribute('data-cu-label'):t,desc=legacy?svg.getAttribute('data-cu-tip'):TDESC(t);
+  tp.innerHTML=`<b>${esc(label||t)}</b>${legacy||UNIQUE_T.includes(t)?' <small class="tuq">고유 기술</small>':''}<div>${esc(desc||'')}</div>${TRESTRICT[t]&&TRESTRICT[t].pos?`<small class="trs">제한: ${TRESTRICT[t].pos.map(p=>posK(p)).join('·')}</small>`:''}`;
   tp.classList.add('on');const w=tp.offsetWidth,h=tp.offsetHeight;tp.style.left=Math.max(6,Math.min(innerWidth-w-6,x-w/2))+'px';tp.style.top=(y-h-14<6?y+18:y-h-14)+'px'}
 function tipHide(){$('#ttip').classList.remove('on')}
 document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const s=e.target.closest&&e.target.closest('svg.hexi[data-t]');if(s){const r=s.getBoundingClientRect();tipShow(s,r.left+r.width/2,r.top)}});
@@ -6246,7 +6394,7 @@ for(const [id,fn] of [['btnPitch',doPitch],['btnSwing',doSwing],['btnBunt',buntT
 }
 window.addEventListener('keydown',e=>{if(e.defaultPrevented||e.repeat||e.altKey||e.ctrlKey||e.metaKey||anyOpen()||document.activeElement.closest('input,textarea,select,button,summary,a,[contenteditable=true]'))return;if(e.code==='Space'){e.preventDefault();doSwing()}else if(e.code==='Enter'||e.code==='KeyP'){e.preventDefault();doPitch()}});
 window.addEventListener('resize',resize);try{new ResizeObserver(()=>{const r=cv.getBoundingClientRect();if(Math.abs(r.width-W)>0.5||Math.abs(r.height-H)>0.5)resize()}).observe(cv)}catch(e){}
-['#cardP','#cardB'].forEach(id=>$(id).addEventListener('click',e=>{const more=e.target.closest('[data-n9-more]');if(more){n9CardDetail(more.dataset.n9More);return}if(G&&e.target.closest('.nm,.hexes')){const o=id==='#cardP'?fieldTeam().pitcher:curBatter(),n=traitsOf(o).length;if(n>1){T_IDX[o.name]=((T_IDX[o.name]||0)+1)%n;updateHUD();return}}st.cardRt=!st.cardRt;updateHUD()}));cv=$('#cv');ctx=cv.getContext('2d');bg=document.createElement('canvas');bgctx=bg.getContext('2d');
+['#cardP','#cardB'].forEach(id=>$(id).addEventListener('click',e=>{const more=e.target.closest('[data-n9-more]');if(more){n9CardDetail(more.dataset.n9More);return}if(G&&e.target.closest('.nm,.hexes')){const o=id==='#cardP'?fieldTeam().pitcher:curBatter(),n=cardTraitEntries(o).length;if(n>1){T_IDX[o.name]=((T_IDX[o.name]||0)+1)%n;updateHUD();if(o.careerLock&&e.target.closest('.hexes')){const svg=$(id).querySelector('.hexf svg.hexi');if(svg){const r=svg.getBoundingClientRect();tipShow(svg,r.left+r.width/2,r.top)}}return}}st.cardRt=!st.cardRt;updateHUD()}));cv=$('#cv');ctx=cv.getContext('2d');bg=document.createElement('canvas');bgctx=bg.getContext('2d');
 resize();updateHUD();loadForms();loadDefaultDB().then(()=>{$('#boot').classList.add('off');if(!PlayerDB.managed){
     overlay('<h3>선수 DB를 열 수 없습니다</h3><p>'+esc(PlayerDB.error)+'</p><button class="btn" id="retryDB">다시 시도</button>',el=>el.querySelector('#retryDB').onclick=()=>location.reload());return
   }updateHUD();showStart();recFromHash();
@@ -6266,8 +6414,8 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{bgKey=''}
 requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
-<script src="../assets/pixface.js?v=10.3"></script>
+<script src="../assets/pixface.js?v=10.3&amp;career-kit=1"></script>
 <script src="../assets/gacha.js?v=10.3"></script>
-<script src="../assets/career.js?v=10.3"></script>
+<script src="../assets/career.js?v=10.3&amp;career-assets=6"></script>
 </body>
 </html>
