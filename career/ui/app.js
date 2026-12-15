@@ -731,7 +731,7 @@
       add(f,el('figcaption','배치 미리보기 · 구장 선택이나 경기 진행을 바꾸지 않아요.','muted small'));
     }
     var compactProperty=false, propertyDetails=null;
-    function propertyListing(card,i,loc,parks) {
+    function propertyListing(card,i,loc,parks,stored) {
       var area=parks.filter(function(p){return p.id===loc;})[0];
       card.setAttribute('class','card listing-card');
       var body=add(card,el('div',null,'listing-heading'));
@@ -740,13 +740,13 @@
       var content=add(body,el('div',null,'listing-info'));
       add(content,el('p',C.perks.isHouse(i.id)?'주거용 · 주택':'상업용 · 건물','listing-tag'));
       add(content,el('h3',i.label));
-      add(content,el('p',loc?(area&&area.city?area.city+' · ':'')+perkParkLabel(loc,parks):'구장 인근 · 매물 위치 선택','muted small'));
+      add(content,el('p',loc?(area&&area.city?area.city+' · ':'')+perkParkLabel(loc,parks):stored?'현재 구장에 표시되지 않아요.':'구장 인근 · 매물 위치 선택','muted small'));
       add(content,el('strong',won(i.cost),'listing-price'));
       return content;
     }
     function perksView() {
       var P=C.perks;
-      var w=P.wallet(state), parks=perkParks(), parkIds=parks.map(function(p){return p.id;});
+      var w=P.wallet(state), hidden=P.clean(state.perks).storedHouses||[], parks=perkParks(), parkIds=parks.map(function(p){return p.id;});
       add(rootEl,el('h1','내 자산'));
       add(rootEl,el('p','게임에서 번 연봉과 광고비만 사용해요. 실제 결제는 없어요.','muted'));
       add(rootEl,el('p','사용 가능 '+won(w.balance)+' · 누적 연봉 '+won(w.earned)+(w.ads?' · 광고 '+won(w.ads):'')+' · 사용 '+won(w.spent),'chip'));
@@ -755,13 +755,13 @@
       if(perkMessage) { var msg=add(rootEl,el('p',perkMessage,'notice')); msg.setAttribute('role','status'); }
       P.items.forEach(function(i){
         var card=add(rootEl,el('article',null,'card'));
-        var have=w.owned.indexOf(i.id)!==-1, askHere=perkAsk===i.id;
+        var have=w.owned.indexOf(i.id)!==-1, stored=hidden.indexOf(i.id)!==-1, askHere=perkAsk===i.id;
         var housePark=typeof o.perkHomePark==='function'?o.perkHomePark(state):null;
         var property=P.isProperty(i.id), placeable=P.isPlaceable(i.id)&&!property, loc=property?housePark:P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
         var allowedParks=i.id==='gt'?parks.filter(function(p){return p.id!=='gwangju';}):parks;
         var allowedIds=i.id==='gt'?allowedParks.map(function(p){return p.id;}):parkIds;
         var styled=property&&!compactProperty;
-        if(styled) propertyListing(card,i,loc,parks);
+        if(styled) propertyListing(card,i,stored?null:loc,parks,stored);
         else { add(card,el('h3',i.label+' · '+won(i.cost))); add(card,el('p',i.text,'muted small')); }
         if(styled&&!askHere&&!have&&state.stage==='pro'){
           var details=propertyDetails===i.id;
@@ -769,9 +769,25 @@
           if(!details)return;
           add(card,el('p',i.text,'muted small'));
         }
-        if(have) add(card,el('p','보유 중'+((property||placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
+        if(have) add(card,el('p','보유 중'+(stored?' · 수납 중':(property||placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
+        if(have&&P.isHouse(i.id)){
+          var action='perk-storage-'+i.id;
+          var toggle=button(card,stored?'구장에 다시 표시':'수납',action,function(){
+            var before=Object.assign({},state);
+            perkMessage='';
+            if(P.storeHouse(state,i.id,!stored)&&savePerkUpdate(before)){
+              perkMessage=i.label+(stored?' · 홈구장에 다시 표시합니다.':' · 수납했어요. 보유 상태는 그대로예요.');
+              if(!stored&&perkPreview===i.id)perkPreview=null;
+            }
+            render();
+            var next=rootEl.querySelector('[data-act="'+action+'"]');
+            if(next)next.focus({preventScroll:true});
+          },'btn ghost');
+          toggle.disabled=!store;
+          toggle.setAttribute('aria-label',i.label+' '+(stored?'구장에 다시 표시':'수납'));
+        }
         if(have&&i.id==='car'&&P.clean(state.perks).carPrize)add(card,el('p','챔필 홈런존 증정','chip'));
-        if(loc&&(!property||have)){
+        if(loc&&!stored&&(!property||have)){
           button(card,perkPreview===i.id?'배치 미리보기 닫기':'배치 미리보기','perk-preview-'+i.id,function(){perkPreview=perkPreview===i.id?null:i.id;render();},'btn ghost');
           if(perkPreview===i.id)placementPreview(card,loc,P.backdrop(Object.assign({},state,{stage:'pro'}),loc,housePark));
         }

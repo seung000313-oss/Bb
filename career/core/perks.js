@@ -241,6 +241,9 @@
       var p=parkId(src && src[id]); if(p && (id!=='gt'||p!=='gwangju') && owned.indexOf(id)!==-1) locations[id]=p;
     });
     var p={owned:owned,locations:locations,carPrize:owned.indexOf('car')!==-1&&raw&&raw.carPrize===true};
+    var hidden=raw&&Array.isArray(raw.storedHouses)?raw.storedHouses:[];
+    var stored=houseIds.filter(function(id){return owned.indexOf(id)!==-1&&hidden.indexOf(id)!==-1;});
+    if(stored.length)p.storedHouses=stored;
     var g=history(raw&&raw.gear,gear), ads=adHistory(raw&&raw.ads);
     if(Object.keys(g).length)p.gear=g;
     if(Object.keys(ads).length)p.ads=ads;
@@ -254,7 +257,7 @@
       if(x || y) locations[id]=x && y ? (x<y?x:y) : x||y;
     });
     function join(x,y){var out=Object.assign({},x);Object.keys(y||{}).forEach(function(k){if(!out[k]||y[k]<out[k])out[k]=y[k];});return out;}
-    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize,gear:join(a.gear,b.gear),ads:joinAds(a.ads,b.ads)});
+    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize,storedHouses:(a.storedHouses||[]).concat(b.storedHouses||[]),gear:join(a.gear,b.gear),ads:joinAds(a.ads,b.ads)});
   }
   function location(raw,id) {
     var p=clean(raw);
@@ -295,9 +298,22 @@
     s.perks=merge(p,{owned:['car'],carPrize:true});return true;
   }
   function ageRelief(s) { return clean(s && s.perks).owned.indexOf('kit')!==-1 ? .35 : 0; }
+  function storeHouse(s,id,stored) {
+    if(!s || ['pro','retired'].indexOf(s.stage)===-1 || !isHouse(id) || typeof stored!=='boolean')return false;
+    var p=clean(s.perks);
+    if(p.owned.indexOf(id)===-1)return false;
+    var hidden=(p.storedHouses||[]).filter(function(x){return x!==id;});
+    if(stored)hidden.push(id);
+    if(hidden.length)p.storedHouses=hidden;
+    else delete p.storedHouses;
+    s.perks=p;
+    return true;
+  }
   function backdrop(s,at,homeAt) {
     if(!s || s.stage!=='pro' || !parkId(at)) return [];
-    return clean(s.perks).owned.filter(function(id){
+    var p=clean(s.perks), hidden=p.storedHouses||[];
+    return p.owned.filter(function(id){
+      if(hidden.indexOf(id)!==-1)return false;
       if(isProperty(id)&&homeAt!==undefined)return parkId(homeAt)===at;
       return (isPlaceable(id)||id==='yacht'||id==='car') && location(s.perks,id)===at;
     });
@@ -352,5 +368,5 @@
     return Object.keys(m).filter(function(k){return Number.isFinite(m[k])&&m[k]!==0&&Number.isFinite((p.stats||{})[k]);})
       .map(function(k){return (labels[k]||k)+(m[k]>0?' +':' ')+m[k];}).join(' · ');
   }
-  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,isProperty:isProperty,isHouse:isHouse,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,gearJudgment:gearJudgment,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,sponsorOffers:sponsorOffers,signSponsor:signSponsor,location:location,ageRelief:ageRelief,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
+  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,isProperty:isProperty,isHouse:isHouse,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,gearJudgment:gearJudgment,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,sponsorOffers:sponsorOffers,signSponsor:signSponsor,location:location,ageRelief:ageRelief,storeHouse:storeHouse,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
 });
