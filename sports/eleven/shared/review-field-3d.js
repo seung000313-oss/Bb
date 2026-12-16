@@ -5,9 +5,15 @@ const pi=Math.PI,TAU=2*pi,sub=(a,b)=>a.map((v,i)=>v-b[i]), add=(a,b)=>a.map((v,i
 const colorCache=new Map(),mix=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f),rgb=c=>{if(Array.isArray(c))return c;if(colorCache.has(c))return colorCache.get(c);const h=String(c).replace('#',''),result=(h.length===3?h.split('').map(a=>a+a).join(''):h).match(/.{2}/g)?.slice(0,3).map(a=>parseInt(a,16)/255)||[.75,.78,.8];colorCache.set(c,result);return result;};
 class Mesh {
  constructor(){this.v=[];}
- tri(a,b,c,t){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const d=.55+.45*Math.max(0,(x*light[0]+y*light[1]+z*light[2])/(Math.hypot(x,y,z)||1));const s=rgb(t),r=s[0]*d,g=s[1]*d,k=s[2]*d;this.v.push(a[0],a[1],a[2],r,g,k,b[0],b[1],b[2],r,g,k,c[0],c[1],c[2],r,g,k);}
+ tri(a,b,c,t){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const d=.675+.345*Math.max(0,(x*light[0]+y*light[1]+z*light[2])/(Math.hypot(x,y,z)||1));const s=rgb(t),r=s[0]*d,g=s[1]*d,k=s[2]*d;this.v.push(a[0],a[1],a[2],r,g,k,b[0],b[1],b[2],r,g,k,c[0],c[1],c[2],r,g,k);}
  quad(a,b,c,d,t){this.tri(a,b,c,t);this.tri(a,c,d,t);}
- plane(x,z,w,l,y,c){this.quad([x,y,z],[x,y,z+l],[x+w,y,z+l],[x+w,y,z],c);}
+ plane(x,z,w,l,y,c){
+  // A rolling camera may straddle the near plane. Keep each turf/line span local so
+  // a hidden end of the pitch cannot discard the whole visible lawn in CPU mode.
+  const steps=Math.max(1,Math.ceil(Math.abs(l)/4)),dz=l/steps;
+  for(let i=0;i<steps;i++){const a=z+dz*i,b=z+dz*(i+1);
+    this.quad([x,y,a],[x,y,b],[x+w,y,b],[x+w,y,a],c);}
+ }
  tube(a,b,r,s,c,n=6){
   const ax=norm(sub(b,a));const u=norm(cross(ax,Math.abs(ax[1])>.85?[0,0,1]:[0,1,0])),v=cross(ax,u);
   const points=Array.from({length:n},(_,i)=>add(mul(u,Math.cos(TAU*i/n)),mul(v,Math.sin(TAU*i/n))));
@@ -31,7 +37,7 @@ const fieldLine=(m,x,z,w,l,c,y=.065,t=.24)=>{
 };
 function environment(five,W,H){
  const m=new Mesh(),w=W*.1,h=H*.1,x=-w/2,z=-h/2;
- const cream=five?'#fff0c7':'#e1efcf',dark=five?'#28354c':'#213645';
+ const cream=five?'#fff0c7':'#f6ffed',dark=five?'#28354c':'#213645';
  m.plane(x-44,z-36,w+88,h+72,-.36,five?'#0c1629':'#10222a');
  const xy=(X,Y)=>[(X-W/2)/10,(Y-H/2)/10];
  let seed=771; const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
@@ -71,8 +77,12 @@ function environment(five,W,H){
     m.quad([x-side*.04,.8,z+.8],[x-side*.04,.8,y-.8],[x-side*.04,1,y-.8],[x-side*.04,1,z+.8],j%2?'#172939':'#89bdd9');
    }
   }
-  for(let i=0;i<18;i++)m.plane(l+(r-l)*i/18,t,(r-l)/18,b-t,.02,i%2?'#347e47':'#398c4b');
-  for(let i=0;i<450;i++)m.plane(l+rand()*(r-l-.5),t+rand()*(b-t-.4),.18+rand()*.4,.08,.032,i%2?'#3f8f52':'#317a44');
+  for(let i=0;i<18;i++)for(let j=0;j<16;j++){
+   const green=i%2?'#348050':'#3d8953';
+   const edge=.96+.06*Math.sin(Math.PI*(j+.5)/16);
+   m.plane(l+(r-l)*i/18,t+(b-t)*j/16,(r-l)/18+.012,(b-t)/16+.012,.02,mul(rgb(green),edge));
+  }
+  for(let i=0;i<450;i++)m.plane(l+rand()*(r-l-.5),t+rand()*(b-t-.4),.18+rand()*.4,.08,.032,i%2?'#3f8858':'#377a49');
   fieldLine(m,l,t,r-l,b-t,cream);m.plane(-.12,t,.24,b-t,.065,cream);m.rim(0,0,7.4,.23,.065,cream);m.disk(0,0,.28,.081,cream);
   for(const sign of [-1,1]){
    const e=sign<0?l:r;
@@ -116,7 +126,77 @@ function environment(five,W,H){
  }
  return new Float32Array(m.v);
 }
+// XI-R18 / two-link lower-body rig. Local axes: +z forward, +y up.
+function footballer(m,p,elapsed){
+ const a=p.appearance||{},h=.565*Math.min(1.08,Math.max(.932,.48+.52*(a.height||181)/181)),w=a.build==='strong'?1.08:a.build==='slim'?.93:1,
+ ang=p.face||0,s=Math.sin(ang),c=Math.cos(ang),spd=Math.min(1,(p.speed||0)/115),
+ phase=TAU*(p.cycle??elapsed*.0018),swing=Math.sin(phase)*spd,bob=.105*Math.abs(Math.cos(phase))*spd,
+ kit=rgb(p.color||'#ae2232'),trim=rgb(p.trim||'#ffffff'),shorts=rgb(p.shorts||'#273344'),skin=rgb(a.skin||'#cf946a'),hair=rgb(a.hair||'#39291c'),
+ sock=mix(kit,[1,1,1],.30),black=[.075,.09,.123],light=[.98,.97,.91],
+ slide=p.slide>0,dive=p.pose==='reach',jump=(p.jump||0),rise=p.head>0,throwT=p.throwAnim||0,
+ tilt=dive?-1.03:slide?.88:0,st=Math.sin(tilt),ct=Math.cos(tilt),
+ pt=([x,y,z])=>{x*=w;const Z=z*ct-y*st;return [p.x+h*(x*c+Z*s),Math.max(.087,h*(z*st+y*ct)+jump),p.z+h*(Z*c-x*s)]},
+ limb=(u,v,r,b,col,n=6)=>m.tube(pt(u),pt(v),r*h,b*h,col,n),
+ oval=(q,X,Y,Z,col,n=6,M=3)=>m.ell(pt(q),[X*h,Y*h,Z*h],col,n,M,ang);
+ const x=p.x,z=p.z,ground=(dx,dz,rx,rz,y,col)=>{for(let j=0;j<12;j++){let q=i=>[x+dx+rx*Math.cos(i*TAU/12),y,z+dz+rz*Math.sin(i*TAU/12)];m.tri([x+dx,y,z+dz],q(j+1),q(j),col)}};
+ ground(.42,-.30,1.06,.47,.082,'#22603f');ground(.14,-.10,.64,.335,.085,'#194b34');
+ if(p.active||p.owner||p.target)m.rim(x,z,.93,.105,.11,p.active?'#dfff59':p.target?'#85e7fc':'#f4ffff',.94,0,TAU,28);
+ const H=2.48+bob-.125*spd, pitch=(dive||slide?0:.11+.23*spd+(p.shield?.12:0)),rot=.235*swing;
+ // Feet follow a grounded sweep and a raised recovery arc. Knees solved in sagittal plane.
+ for(const sign of [-1,1]){
+  const u=sign*Math.sin(phase),recovery=Math.max(0,sign*Math.cos(phase)),kick=sign===1&&p.boot>0?Math.sin(pi*Math.min(1,p.boot/.24)):0,
+   hip=[sign*.295,H,-.035],ankle=[sign*(.39-.125*spd),.19+spd*recovery*(.93-.39*u)+kick*.94+(rise?.5:0),.02+spd*(1.05*u-.22*recovery)+kick*1.37+(slide?.8:0)],
+   dy=H-ankle[1],dz=ankle[2]-hip[2],L=Math.hypot(dy,dz)||1,d=Math.sqrt(Math.max(.008,1.16**2-L*L*.25)),
+   knee=[sign*.33,(H+ankle[1])/2+d*dz/L,(ankle[2]+hip[2])/2+d*dy/L];
+  limb(hip,knee,.254,.155,skin);limb(hip,mix(hip,knee,.56),.327,.273,shorts,7);
+  limb(mix(hip,knee,.49),mix(hip,knee,.56),.279,.277,trim);
+  oval(knee,.165,.175,.172,skin);
+  limb(knee,mix(knee,ankle,.40),.149,.165,sock);limb(mix(knee,ankle,.40),ankle,.165,.096,sock);
+  limb(mix(knee,ankle,.085),mix(knee,ankle,.20),.172,.173,light);
+  let shoe=p.active?'#f8ee51':p.keeper?'#f98148':black;
+  oval(add(ankle,[0,-.012,.125]),.167,.135,.327,shoe);
+  limb(add(ankle,[0,-.085,-.04]),add(ankle,[0,-.074,.35]),.099,.108,black,5);
+ }
+ const torso=(X,Y,Z)=>[X*Math.cos(rot)+Z*Math.sin(rot),H+Y,Z*Math.cos(rot)-X*Math.sin(rot)+pitch*Y];
+ // Tailored shirt: elliptical shoulder yoke, chest, waist and colour panels.
+ const panel=(y0,x0,d0,y1,x1,d1,t,n=12)=>{
+  const at=(j,y,X,D)=>torso(X*Math.cos(TAU*j/n),y,D*Math.sin(TAU*j/n));
+  for(let i=0;i<n;i++)m.quad(pt(at(i,y0,x0,d0)),pt(at(i,y1,x1,d1)),pt(at(i+1,y1,x1,d1)),pt(at(i+1,y0,x0,d0)),typeof t==='function'?t(i):t)
+ };
+ panel(-.11,.51,.265,.24,.49,.29,shorts);
+ panel(.23,.5,.308,.31,.475,.296,trim);
+ panel(.31,.475,.296,1.31,.622,.352,i=>p.pattern==='stripe'&&[1,4,7,10].includes(i)||p.pattern==='center'&&[2,3].includes(i)?trim:kit);
+ panel(1.31,.622,.352,1.47,.597,.295,kit);
+ panel(1.47,.597,.295,1.59,.245,.235,kit);
+ panel(1.59,.245,.235,1.65,.22,.203,trim);
+ limb(torso(0,1.61,0),torso(0,1.84,.035),.161,.16,skin);
+ for(const sign of [-1,1]){
+  const arm=-sign*swing,up=dive||rise||throwT>0,wide=p.shield||p.boot>0||slide,
+   armA=torso(sign*.575,1.33,.01),armB=torso(sign*(up?.94:wide?1.17:.744),up?1.91:.655+.28*spd+.30*(wide?1:0),up?.035:arm*.52-.14*spd),
+   armC=torso(sign*(throwT?.305:up?1.0:wide?1.58:.704),up?2.49:.083+.645*spd+.46*arm+.30*(wide?1:0),up?(throwT?.83-throwT*2.24:.41):.255+.23*spd+arm*.67);
+  const sleeve=p.pattern==='sleeve'?trim:kit;
+  oval(armA,.21,.215,.216,sleeve);limb(armA,armB,.17,.134,skin);
+  limb(armA,mix(armA,armB,.63),.219,.19,sleeve);limb(mix(armA,armB,.57),mix(armA,armB,.68),.195,.198,trim);
+  limb(armB,armC,.14,.085,skin);oval(armC,p.keeper?.162:.105,.154,.11,p.keeper?light:skin);
+ }
+ let head=torso(0,2.04,.063);
+ oval(head,.317,.394,.337,skin,9,5);
+ oval(add(head,[0,-.036,.322]),.061,.075,.06,skin,4,3);
+ for(let i of [-1,1])oval(add(head,[i*.306,-.025,.008]),.052,.079,.044,skin,4,2);
+ if(a.style!=='bald'){
+  const vol=['waves','curls'].includes(a.style)?.262:['fade','crop'].includes(a.style)?.155:.201;
+  oval(add(head,[0,.248,-.046]),a.style==='mohawk'?.151:.345,vol,.359,hair,8,4);
+  oval(add(head,[0,.069,-.202]),.305,.268,.174,hair,7,3);
+  if(a.style==='bun')oval(add(head,[0,.205,-.394]),.158,.15,.177,hair);
+  if(['long','locs'].includes(a.style))for(let j=-1;j<=1;j++)limb(add(head,[.19*j,.16,-.21]),add(head,[.21*j,-.39,-.28-.14*spd]),.134,.062,hair,5)
+ }
+ if(a.beard&&a.beard!=='none')oval(add(head,[0,-.24,.149]),a.beard==='goatee'?.118:.244,a.beard==='full'?.192:.106,.172,a.beard==='stubble'?mix(skin,hair,.49):hair);
+ if(p.active){const yy=jump+h*(H+2.89);m.tri([x-.19,yy+.08,z],[x+.19,yy+.08,z],[x,yy-.18,z],'#f2ff5e')}
+}
+
+
 function avatar(m,p,elapsed,five){
+ if(!five)return footballer(m,p,elapsed);
  const appearance=p.appearance||{},height=appearance.height?Math.min(1.085,Math.max(.917,.42+.58*appearance.height/181)):1,
   girth=appearance.build==='strong'?1.12:appearance.build==='slim'?.91:1;
  const k=five?1.14:.585,h=(p.scale||1)*k*height,zz=p.x,xp=p.z,y=p.jump||0,ang=p.face||0;
@@ -201,19 +281,25 @@ function cameraFor(frame,aspect,five){
  if(!five){
    // A rolling rail: stay parallel to the touchline, and keep the same travel direction throughout.
    const cap=(v,m)=>Math.max(-m,Math.min(m,v)),u=cap(focus.x,45.5-Math.min(close?5.4:10.1,aspect*(close?2.56:4.45))),z=cap(focus.z,close?22:18.5);
-   const lift=close?15.8:24.9, boom=close?18.8:26.9, angle=close?.815:.911;
+   const lift=close?12.1:21.5, boom=close?17.1:25.3, angle=close?.794:.922;
    return perspective([u,lift,z+boom],[u,.5,z],aspect,angle)
  }
  return perspective(close?[t[0],five?46:43,t[2]+(five?30:27)]:[0,five?88:91,five?52:55],t,aspect,close?.93:.77);
 }
 function moving(frame,five){
  const m=new Mesh();
- for(const p of frame.players)avatar(m,p,frame.time||0,five);
+ for(const p of frame.players){
+  if(!five&&frame.focus){
+   let radius=frame.camera==='follow'?37:52;
+   if(Math.abs(frame.focus.x-p.x)>radius||Math.abs(frame.focus.z-p.z)>radius)continue;
+  }
+  avatar(m,p,frame.time||0,five);
+ }
  if(frame.ball){
   const b=frame.ball;
-  m.disk(b.x+.17,b.z-.17,five?.57:.38,.097,'#182523');
+  m.disk(b.x+.17,b.z-.17,five?.57:.276,.097,'#182523');
   const col=five?((i,j)=>(i%5===0||j===2)?'#a04c2b':'#f4803f'):((i,j)=>((i+2*j)%7<2)?'#2e3a44':'#fff3d9');
-  const rad=five?.54:.34;m.ell([b.x,Math.max(rad,b.y),b.z],[rad,rad,rad],col,9,5);
+  const rad=five?.54:.247;m.ell([b.x,Math.max(rad,b.y),b.z],[rad,rad,rad],col,9,5);
  }
  return m.v;
 }
@@ -244,7 +330,14 @@ function soft(canvas,{sport,W,H}){
   }
   // Depth first; ties keep the mesh author's layer order.
   rows.sort((a,b)=>b[9]-a[9]||(a[9]&&b[9]?a[1]-b[1]:b[0]-a[0]||a[1]-b[1]));
-  for(const [d,i,color,a,b,c,e,f,g] of rows){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,e);ctx.lineTo(f,g);ctx.closePath();ctx.fillStyle=color;ctx.fill();}
+  // A subpixel overlap seals AA cracks between adjacent turf triangles.
+  for(const [d,i,color,a,b,c,e,f,g,floorLayer] of rows){
+   ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,e);ctx.lineTo(f,g);ctx.closePath();ctx.fillStyle=color;
+   if(floorLayer&&buf[i+1]>=.015&&buf[i+1]<.025){
+    ctx.lineJoin='round';ctx.lineWidth=1.25;ctx.strokeStyle=color;ctx.stroke();
+   }
+   ctx.fill();
+  }
  }
  return {
   backend:'software',
@@ -268,7 +361,7 @@ function soft(canvas,{sport,W,H}){
 function webgl(canvas,{sport,W,H}){
  const five=sport==='five', gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true,powerPreference:'low-power',preserveDrawingBuffer:true});
  if(!gl)return null;
- const shaders=['attribute vec3 aPosition;attribute vec3 aColor;uniform mat4 uView;varying mediump vec3 vColor;void main(){vColor=aColor;gl_Position=uView*vec4(aPosition,1.);}','precision mediump float;varying mediump vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.);}'];
+ const shaders=['attribute vec3 aPosition;attribute vec3 aColor;uniform mat4 uView;varying mediump vec3 vColor;varying mediump vec3 pitchPos;void main(){pitchPos=aPosition;vColor=aColor;gl_Position=uView*vec4(aPosition,1.);}','precision mediump float;varying mediump vec3 vColor;varying mediump vec3 pitchPos;void main(){vec3 col=vColor; if(pitchPos.y>0.008 && pitchPos.y<0.04){vec2 q=pitchPos.xz; float tone=1.03-0.17*smoothstep(0.35,1.27,length(q*vec2(.022,.041)));float grade=.026*sin(q.y*1.37)+.011*cos(4.*q.x+.23*q.y);vec3 h=fract(vec3(q.xyx)*vec3(5.42,6.73,4.79));h+=dot(h,h.zyx+3.44);float grain=fract((h.x+h.y)*h.z)-.5; col*=tone+grade+.081*grain;col+=vec3(.019,.013,-.02)*exp(-dot(q,q)*.05);}gl_FragColor=vec4(col,1.);}'];
  const prog=gl.createProgram();
  shaders.forEach((src,i)=>{const sh=gl.createShader(i?gl.FRAGMENT_SHADER:gl.VERTEX_SHADER);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(prog,sh);});
  gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);

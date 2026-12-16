@@ -35,7 +35,7 @@ function sound(kind){
   v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(gain,t+.006);v.gain.exponentialRampToValueAtTime(.0001,t+duration);
   osc.connect(v);v.connect(ctx.destination);osc.start(t);osc.stop(t+duration+.015)
  };
- if(['pass','through','driven','cross','lob','goalKick','givego','flairpass','loftedThrough','shot','tackle','save','block','knock'].includes(kind)){
+ if(['pass','through','driven','cross','lob','goalKick','givego','flairpass','loftedThrough','shot','tackle','save','block','knock','setPass','setAir','setHeader','secondBall'].includes(kind)){
   note(kind==='shot'?194:125,47,.12,kind==='shot'?.12:.063);note(302,172,.08,.026,.003,'triangle');
  }else if(kind==='goal'){
    [294,370,440,587].forEach((f,i)=>note(f,f,.56,.065,i*.085,'triangle'))
@@ -363,6 +363,15 @@ function keyEvent(e,edge){
  if(!live||replay||portraitHold)return;
  if(edge==='down'&&/^Digit[1-4]$/.test(e.code)){e.preventDefault();setPlan(+e.code.at(-1)-1,true);return}
  if(!INPUT.active.has(e.code))return;e.preventDefault();
+ const piece=E.setPiece(S);
+ if(piece?.t===0&&S.phase==='live'&&['KeyS','KeyA','KeyD'].includes(e.code)){
+  if(edge==='down'&&!e.repeat)E.command(S,e.code==='KeyS'?'restartShort':'restartLong',aim());
+  return
+ }
+ if(S.ball.setFlight&&e.code==='KeyD'){
+  if(edge==='down'&&!e.repeat)E.command(S,'aerialTap',aim());
+  return
+ }
  const a=INPUT.input(keys,edge,e.code,combat(),performance.now(),aim());
  if(a&&S.phase==='live'&&a.name!=='pause')E.command(S,a.name,a.aim,a.power);
 }
@@ -401,13 +410,12 @@ function dropSprint(cancel=false){
 }
 function refreshTouch(){
  const b=S?.ball,t=b?.owner==null?null:S.p[b.owner]?.t;
+ const special=E.setPiece(S)?.kind??null;
+ if(special!==phaseStamp.special){phaseStamp.special=special;phaseStamp.epoch++;dropGesture();dropSprint(true);keys.charge=null;clearMeters();lastHud=''}
  if(INPUT.observeTouch(phaseStamp,allowed(),t,b?.last)){
   dropGesture();dropSprint(true);keys.charge=null;clearMeters();lastHud='';
   if(S?.held){S.held.press=false;S.held.sprint=!!joy?.boost||INPUT.snapshot(keys).sprint}
- }else if(phaseStamp.ready&&goalKickHere()){
-  if(touchGesture&&touchGesture.slot!=='goalKick'){dropGesture();clearMeters()}
-  if(sprintHold)dropSprint(true)
- }else if(touchGesture?.slot==='goalKick'){dropGesture();clearMeters()}
+ }else if(phaseStamp.ready&&phaseStamp.special&&sprintHold)dropSprint(true)
  return phaseStamp.side
 }
 function cancellableAttack(g){
@@ -418,7 +426,7 @@ function cancellableAttack(g){
 function queueCombo(f){
  const h=sprintHold,id=S.ball.owner,p=S.p[S.selected];
  if(!h||!f||!phaseStamp.ready||phaseStamp.side!=='attack'||h.epoch!==phaseStamp.epoch||f.epoch!==phaseStamp.epoch||
-    touchGesture||id!==p.i||id!==f.owner||f.used||goalKickHere())return;
+    touchGesture||id!==p.i||id!==f.owner||f.used||E.setPiece(S))return;
  const k=INPUT.comboIntent(h.at,f.at);if(!k)return;
  f.used=true;
  if(k==='skillDribble'&&(!E.skillOf(p)||h.actor!==id))return;
@@ -454,7 +462,7 @@ for(const k of ['pointerup','pointercancel','lostpointercapture'])stick.addEvent
  releaseStick(k==='pointerup');syncStick()
 });
 sprintButton.addEventListener('pointerdown',e=>{
- if(refreshTouch()!=='attack'||!phaseStamp.ready||goalKickHere()||sprintHold||e.button!==0)return;
+ if(refreshTouch()!=='attack'||!phaseStamp.ready||E.setPiece(S)||sprintHold||e.button!==0)return;
  e.preventDefault();try{sprintButton.setPointerCapture(e.pointerId)}catch{}
  const now=performance.now();
  sprintHold={id:e.pointerId,at:now,epoch:phaseStamp.epoch,actor:S.ball.owner};
@@ -467,9 +475,9 @@ for(const k of ['pointerup','pointercancel','lostpointercapture'])sprintButton.a
 });
 function pressing(now){
  const a=touchGesture;
- return !!a&&a.side==='defense'&&a.slot==='shot'&&!S.restartGate&&now-a.start>=INPUT.pressDelay&&Math.hypot(a.dx,a.dy)<24;
+ return !!a&&a.side==='defense'&&a.slot==='shot'&&!S.restartGate&&!S.ball.setFlight&&now-a.start>=INPUT.pressDelay&&Math.hypot(a.dx,a.dy)<24;
 }
-const touchTitles={pass:'패스',cross:'크로스',lob:'로빙',mobileLob:'로빙',through:'스루',driven:'강한 패스',shot:'슛',chip:'칩',finesse:'감아차기',link:'침투',goalKick:'골킥',headerTap:'헤더'};
+const touchTitles={pass:'패스',cross:'크로스',lob:'로빙',mobileLob:'로빙',through:'스루',driven:'강한 패스',shot:'슛',chip:'칩',finesse:'감아차기',link:'침투',goalKick:'골킥',headerTap:'헤더',restartShort:'짧은 재개',restartLong:'긴 재개',aerialTap:'헤딩 경합'};
 function steerSwipe(g,e,ts){
  g.dx=e.clientX-g.x;g.dy=e.clientY-g.y;
  if(!g.dir&&g.side==='attack'){
@@ -480,7 +488,8 @@ function steerSwipe(g,e,ts){
 function reflectTouch(g,ts,preview=false){
  const ms=ts-g.start,p=S.ball.owner==null?null:S.p[S.ball.owner],
    choice=INPUT.touchIntent(g.slot,'attack',ms,g.dx,g.dy,S.link.owner===0&&S.link.meter===3,false,g.dir,g.dir?ts-g.swiped:0);
- if(g.slot==='goalKick'&&!goalKickHere())return null;
+ if(g.restart)return E.setPiece(S)?.t===0?(g.slot==='pass'?'restartShort':'restartLong'):null;
+ if(g.aerial)return E.aerialWindow(S)===S.selected?'aerialTap':null;
  if(choice==='mobileLob')return E.loftChoice(S,p);
  if(g.fromCross&&!g.dir&&ms<=INPUT.headerTap){
   if(E.headerWindow(S)===g.receiver)return 'headerTap';
@@ -491,8 +500,8 @@ function reflectTouch(g,ts,preview=false){
 function updatePower(ts){
  const g=touchGesture,pc=keys.charge,zone=!S.field.small;
  const at=allowed()&&g?.side==='attack'?g:null,choice=at?reflectTouch(at,ts,true):null;
- const passLike=at?.slot==='pass'||at?.slot==='goalKick',shotLike=at?.slot==='shot',
-       shotClassic=shotLike&&choice!=='headerTap'&&choice!=='headerWait';
+ const passLike=at?.slot==='pass'&&!at.restart,shotLike=at?.slot==='shot',
+       shotClassic=shotLike&&!at.restart&&!at.aerial&&choice!=='headerTap'&&choice!=='headerWait';
  setGauge(meters.pass,'pass',passLike?INPUT.power(at.slot,ts-at.start):0,passLike);
  setGauge(meters.shot,'shot',shotClassic?INPUT.power('shot',ts-at.start):0,shotClassic,zone&&choice!=='chip');
  setGauge(keyMeter,'key',pc?INPUT.power('shot',ts-pc.now):0,allowed()&&!!pc,zone&&pc?.name!=='chip');
@@ -501,7 +510,7 @@ function updatePower(ts){
     g.slot==='pass'&&g.dir?'잠시 유지':'손을 떼면 취소';
   put(at.slot==='pass'?'passCue':at.slot==='goalKick'?'goalKickCue':'shotCue',note);
  }
- if(g?.side==='defense'&&g.slot==='shot'){
+ if(g?.side==='defense'&&g.slot==='shot'&&!g.aerial){
   const running=pressing(ts);
   if(running)g.wasPressing=true;
   g.el.classList.toggle('pressing',running);
@@ -521,14 +530,15 @@ function attackControl(g,ts){
 for(const button of actionButtons){
  const slot=button.dataset.act;
  button.addEventListener('pointerdown',e=>{
-  const side=refreshTouch();
+  const side=refreshTouch(),restart=E.setPiece(S)?.t===0,aerial=slot==='shot'&&E.aerialWindow(S)===S.selected;
   if(!phaseStamp.ready||touchGesture||e.button!==0||button.hidden||
-     (side==='attack'&&(cancellableAttack()||goalKickHere()!==(slot==='goalKick'))))return;
+     (side==='attack'&&!restart&&!aerial&&cancellableAttack()))return;
+  if(S.ball.setFlight&&!aerial)return;
   e.preventDefault();try{button.setPointerCapture(e.pointerId)}catch{}
   button.classList.add('held');
   touchGesture={id:e.pointerId,slot,el:button,x:e.clientX,y:e.clientY,dx:0,dy:0,start:performance.now(),side,epoch:phaseStamp.epoch,
    receiver:side==='attack'?(S.ball.owner??S.ball.target):null,wasPressing:false,dir:null,swiped:null,
-   fromCross:slot==='shot'&&S.ball.owner==null&&S.ball.tag==='cross'};
+   restart,aerial,fromCross:slot==='shot'&&S.ball.owner==null&&S.ball.tag==='cross'};
   updatePower(performance.now())
  });
  button.addEventListener('pointermove',e=>{
@@ -541,8 +551,9 @@ for(const button of actionButtons){
   if(fire)steerSwipe(g,e,ts);
   dropGesture();syncStick();updatePower(ts);hud(true);
   if(!fire||!phaseStamp.ready||g.epoch!==phaseStamp.epoch||g.side!==phaseStamp.side)return;
+  if(g.restart||g.aerial){attackControl(g,ts);return}
   if(g.side==='attack'){
-   if(!cancellableAttack(g)&&goalKickHere()===(slot==='goalKick'))attackControl(g,ts);
+   if(!cancellableAttack(g))attackControl(g,ts);
    return
   }
   const k=INPUT.touchIntent(slot,'defense',ms,g.dx,g.dy,false,g.wasPressing);if(k)E.command(S,k,aim())
@@ -554,9 +565,10 @@ for(const button of actionButtons){
   if(e.detail!==0||e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents||touchGesture)return;
   const side=refreshTouch();if(!phaseStamp.ready||button.hidden)return;
   const ts=performance.now();
-  if(side==='attack'){
-   if(!cancellableAttack()&&goalKickHere()===(slot==='goalKick'))
-    attackControl({slot,dx:0,dy:0,start:ts,fromCross:slot==='shot'&&S.ball.owner==null&&S.ball.tag==='cross',receiver:S.ball.owner??S.ball.target},ts)
+  const restart=E.setPiece(S)?.t===0,aerial=slot==='shot'&&E.aerialWindow(S)===S.selected;
+  if(S.ball.setFlight&&!aerial)return;
+  if(restart||aerial||side==='attack'&&!cancellableAttack()){
+   attackControl({slot,dx:0,dy:0,start:ts,restart,aerial,fromCross:slot==='shot'&&S.ball.owner==null&&S.ball.tag==='cross',receiver:S.ball.owner??S.ball.target},ts)
   }else E.command(S,INPUT.touchIntent(slot,'defense',0),aim())
  });
 }
@@ -572,7 +584,7 @@ function draw(s,dt,ts){
    players:s.p.map(p=>({x:px(p.x),y:py(p.y),color:p.role==='GK'?(p.t?'#ffc965':'#d8ff44'):kit[p.t].main,
     keeper:p.role==='GK',trim:p.role==='GK'?'#12283e':kit[p.t].accent,shorts:p.role==='GK'?'#142339':kit[p.t].shorts,pattern:p.role==='GK'?'cuff':kit[p.t].pattern,
     active:p.i===s.selected,owner:b.owner===p.i,target:s.link.run?.i===p.i&&s.link.run.until>s.play,label:p.name,look:0,appearance:globalThis.SF11Looks?.[p.uid]||p.appearance,
-    speed:Math.hypot(p.vx,p.vy)*15,face:Math.atan2(p.fx,p.fy),cycle:p.cycle,boot:p.boot,slide:p.sliding,pose:p.dive>0?'reach':null,head:p.head,shield:p.shield,jump:p.dive>0?.14:p.head>0?.43*Math.sin(Math.PI*p.head/.41):p.dMove?.kind==='flickLob'&&p.dMove.until>s.play?.22*Math.sin(Math.PI*clip((s.play-p.dMove.at)/.62,0,1)):0}))
+    speed:Math.hypot(p.vx,p.vy)*15,face:Math.atan2(p.fx,p.fy),cycle:p.cycle,boot:p.boot,throwAnim:p.throwAnim,slide:p.sliding,pose:p.dive>0?'reach':null,head:p.head,shield:p.shield,jump:p.dive>0?.14:p.head>0?.43*Math.sin(Math.PI*p.head/.41):p.dMove?.kind==='flickLob'&&p.dMove.until>s.play?.22*Math.sin(Math.PI*clip((s.play-p.dMove.at)/.62,0,1)):0}))
   },ts);
   if(rendered3D&&(s.phase==='live'||s.phase==='오프사이드')&&!replay){
    // Match the broadcast view's target feedback and offside warning on the 3D pitch.
@@ -581,7 +593,7 @@ function draw(s,dt,ts){
     return a?[a.x*c.width/1000,a.y*c.height/590]:null
    };
    ctx.save();
-   if(s.ball.owner===s.selected&&s.selected<s.N){
+   if(s.ball.owner===s.selected&&s.selected<s.N&&!E.setPiece(s)){
      if(ts-lastAt>58||!preview){preview=E.choose(s,p,aim());lastAt=ts}
      if(preview){
        const u=pos(preview.q.x,preview.q.y);
@@ -590,6 +602,10 @@ function draw(s,dt,ts){
         ctx.beginPath();ctx.ellipse(...u,13.6,6.5,0,0,Math.PI*2);ctx.stroke();
        }
      }
+   }
+   if(b.setFlight){
+    const u=pos(b.setFlight.x,b.setFlight.y);
+    if(u){ctx.strokeStyle='#ffe9a9d9';ctx.lineWidth=1.9;ctx.setLineDash([4,3]);ctx.beginPath();ctx.ellipse(...u,17,9,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
    }
    const off=s.phase==='오프사이드'?s.decision:s.off?.t===0?s.off:null;
    if(s.burst?.t===0&&s.burst.from===s.ball.owner){
@@ -618,16 +634,24 @@ function hud(force=false){
  if(!S||replay)return;
  const sec=Math.min(90*60,Math.floor(S.play/S.duration*90*60)),period=S.half===1?'1H':'2H',event=S.last,bar=S.link.owner===0?S.link.meter:0,stage=combat(),P=S.p[S.selected];
  const m=S.moments,remaining=m?Math.max(0,m.duration-S.play+m.start):null;
- const key=[sec,period,S.phase,event?.id,bar,stage,P.i,S.score.join(':'),Math.ceil(P.stam*100),noticeUntil>S.time,phaseStamp.epoch,S.ball.owner,S.ball.target,S.restartGate?.name,m?.index,m?.waiting,remaining?.toFixed(1),goalKickHere(),E.headerWindow(S)].join('|');
+ const key=[sec,period,S.phase,event?.id,bar,stage,P.i,S.score.join(':'),Math.ceil(P.stam*100),noticeUntil>S.time,phaseStamp.epoch,S.ball.owner,S.ball.target,S.restartGate?.name,m?.index,m?.waiting,remaining?.toFixed(1),phaseStamp.special,E.headerWindow(S),E.aerialWindow(S),!!S.ball.setFlight,!!S.ball.second].join('|');
  if(!force&&key===lastHud)return;lastHud=key;
  put('h',S.drill?'성공':S.team[0].abbr);put('a',S.drill?'실패':S.team[1].abbr);put('hscore',S.score[0]);put('ascore',S.score[1]);
  put('period',period+' · '+({career:'PLAYER',league:'PL',street:'5V5',friendly:'XI'}[mode]));
  put('clock',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
  const restart=live&&!portraitHold&&S.phase==='live'?S.restartGate:null;
- $('restartNote').hidden=!restart;
+ const special=E.setPiece(S),airborne=live&&!portraitHold&&S.phase==='live'?S.ball.setFlight:null;
+ const second=live&&!portraitHold&&S.phase==='live'?S.ball.second:null;
+ $('restartNote').hidden=!(restart||airborne||second);
  if(restart){
   put('restartTitle',restart.name+' · '+S.team[restart.t].abbr);
-  put('restartCue',restart.t===0?(touch()?'지금 패스 가능':'지금 S로 패스 가능'):'상대가 재개할 때까지 대기');
+  put('restartCue',restart.t===0?(special?(touch()?'짧게 또는 길게':'S 짧게 · A 길게'):touch()?'지금 패스 가능':'지금 S로 패스 가능'):'상대가 재개할 때까지 대기');
+ }else if(airborne){
+  put('restartTitle','공중볼 경합');
+  put('restartCue',E.aerialWindow(S)===S.selected?(touch()?'지금 헤딩 탭':'지금 D · 헤딩'):'공이 떨어질 자리를 잡으세요');
+ }else if(second){
+  put('restartTitle','세컨드볼');
+  put('restartCue','흘러나온 공을 먼저 잡으세요');
  }
  $('chanceHint').hidden=!(S.drill||m)||!live||S.phase!=='live';
  if(S.drill){
@@ -650,22 +674,21 @@ function hud(force=false){
  put('linknote',bar===3?'U · 침투 지시 가능':bar+' / 3  ·  서로 다른 동료에게 연결');
  $('linkbar').querySelectorAll('i').forEach((e,i)=>e.classList.toggle('hot',bar>i));
 
-const side=phaseStamp.side,ok=phaseStamp.ready,att=side==='attack',kick=goalKickHere(),head=E.headerWindow(S)!=null;
+const side=phaseStamp.side,ok=phaseStamp.ready,att=side==='attack',piece=special?.t===0?special:null;
+ const head=E.headerWindow(S)!=null,aerial=!!S.ball.setFlight,aerialReady=E.aerialWindow(S)===S.selected;
  const call=!!careerProfile&&S.ball.owner!=null&&S.ball.owner!==S.selected;
- const usable=ok&&(!att||!cancellableAttack());
- const labels=att?[call?'패스 요청':'패스',head?'헤더':call?'슛 요청':'슛']:[careerProfile?'협력':'전환','질주·압박'];
- const dock=$('actionDock');dock.dataset.team=side;dock.dataset.ready=String(usable);dock.dataset.goal=String(kick);dock.dataset.air=String(head);
- dock.dataset.run=String(att&&bar===3);
- put('touchPhase',kick?'골킥':att?'공격':'수비');
- passButton.hidden=kick;shotButton.hidden=kick;sprintButton.hidden=!att||kick;goalKickButton.hidden=!kick;
- if(goalKickButton.firstElementChild.textContent!==(call?'골킥 요청':'골킥'))goalKickButton.firstElementChild.textContent=call?'골킥 요청':'골킥';
+ const usable=ok&&(piece||aerialReady||(!aerial&&(!att||!cancellableAttack())));
+ const labels=piece?['짧게','길게']:aerial?['패스','헤딩 경합']:att?
+  [call?'패스 요청':'패스',head?'헤더':call?'슛 요청':'슛']:[careerProfile?'협력':'전환','질주·압박'];
+ const dock=$('actionDock');dock.dataset.team=side;dock.dataset.ready=String(!!usable);dock.dataset.goal='false';
+ dock.dataset.air=String(head||aerialReady);dock.dataset.flight=String(aerial);dock.dataset.set=String(!!piece);dock.dataset.run=String(att&&bar===3&&!piece&&!aerial);
+ put('touchPhase',piece?(piece.kind==='throwIn'?'스로인':'골킥'):aerial?'공중볼':att?'공격':'수비');
+ passButton.hidden=aerial;shotButton.hidden=false;sprintButton.hidden=!att||!!piece||aerial;goalKickButton.hidden=true;
  [passButton,shotButton].forEach((v,i)=>{if(v.firstElementChild.textContent!==labels[i])v.firstElementChild.textContent=labels[i]});
  for(const v of actionButtons)v.setAttribute('aria-disabled',String(!usable));
- meters.pass.setAttribute('aria-hidden',String(!att));meters.pass.setAttribute('aria-label',kick?'골킥 세기':'패스 세기');
- meters.shot.setAttribute('aria-hidden',String(!att||kick));put('passGaugeLabel',kick?'골킥 세기':'패스 세기');
- if(!touchGesture||touchGesture.slot!=='pass')put('passCue',att?(usable?'↑ 로빙 · ↓ 스루':'공을 받으면 사용'):'탭 · '+(careerProfile?'동료 압박':'선수 바꾸기'));
- if(!touchGesture||touchGesture.slot!=='shot')put('shotCue',att?(usable?(head?'짧게 탭':'↑ 칩 · ↓ 감아차기'):'공을 받으면 사용'):'길게 누르기');
- if(!touchGesture||touchGesture.slot!=='goalKick')put('goalKickCue','누르고 떼기');
+ meters.pass.setAttribute('aria-hidden',String(!att||!!piece||aerial));meters.shot.setAttribute('aria-hidden',String(!att||!!piece||aerial));
+ if(!touchGesture||touchGesture.slot!=='pass')put('passCue',piece?'가까운 동료':att?(usable?'↑ 로빙 · ↓ 스루':'공을 받으면 사용'):'탭 · '+(careerProfile?'동료 압박':'선수 바꾸기'));
+ if(!touchGesture||touchGesture.slot!=='shot')put('shotCue',piece?'공중볼 경합':aerial?(aerialReady?'지금 탭':'낙하지점 접근'):att?(usable?(head?'짧게 탭':'↑ 칩 · ↓ 감아차기'):'공을 받으면 사용'):'길게 누르기');
 }
 
 function report(){
@@ -813,7 +836,7 @@ function frame(ts){
 }
 window.SignatureEleven={
  snapshot:()=>({
-  version:'26.12-XI-R17',moments:S.moments?{index:S.moments.index+1,waiting:S.moments.waiting,results:S.moments.results.slice(),timeLeft:Math.max(0,S.moments.duration-S.play+S.moments.start)}:null,tempo,controls:{touch:touch(),rotate:portraitHold,portrait:portraitMatch,side:phaseStamp.side,held:touchGesture?.slot??null,press:!!S.held.press,sprint:!!S.held.sprint,sprintHeld:!!sprintHold,goalKick:!!goalKickHere(),header:E.headerWindow(S),skill:E.skillOf(S.p[S.selected]),epoch:phaseStamp.epoch},stage:!gates.hidden?'menu':!hub.hidden?'journey':'field',replays:clips.length,challenge:S.drill?{index:S.drill.index+1,title:S.drill.title,results:S.drill.results.slice()}:null,substitutions:S.subs.map(r=>r.map(e=>({minute:e.minute,on:e.on,off:e.off.name}))),pending:S.queueSubs.map(a=>a.map(x=>({...x}))),shapes:S.shapes.slice(),difficulty:S.level,score:[...S.score],restart:S.restartGate?{name:S.restartGate.name,side:S.restartGate.t,secondsLeft:Math.max(0,S.restartGate.until-S.time)}:null,phase:replay?'replay':suspended?'paused':S.phase==='final'?'final':paused?'paused':S.phase,time:S.play,selected:S.selected,
+  version:'26.12-XI-R18',moments:S.moments?{index:S.moments.index+1,waiting:S.moments.waiting,results:S.moments.results.slice(),timeLeft:Math.max(0,S.moments.duration-S.play+S.moments.start)}:null,tempo,controls:{touch:touch(),rotate:portraitHold,portrait:portraitMatch,side:phaseStamp.side,held:touchGesture?.slot??null,press:!!S.held.press,sprint:!!S.held.sprint,sprintHeld:!!sprintHold,goalKick:!!goalKickHere(),header:E.headerWindow(S),skill:E.skillOf(S.p[S.selected]),epoch:phaseStamp.epoch},stage:!gates.hidden?'menu':!hub.hidden?'journey':'field',replays:clips.length,challenge:S.drill?{index:S.drill.index+1,title:S.drill.title,results:S.drill.results.slice()}:null,substitutions:S.subs.map(r=>r.map(e=>({minute:e.minute,on:e.on,off:e.off.name}))),pending:S.queueSubs.map(a=>a.map(x=>({...x}))),shapes:S.shapes.slice(),difficulty:S.level,score:[...S.score],restart:S.restartGate?{name:S.restartGate.name,side:S.restartGate.t,secondsLeft:Math.max(0,S.restartGate.until-S.time)}:null,phase:replay?'replay':suspended?'paused':S.phase==='final'?'final':paused?'paused':S.phase,time:S.play,selected:S.selected,
   players:S.p.map(p=>({x:p.x,y:p.y,n:p.name,t:p.t,role:p.job||p.role,native:p.role,speed:p.speed,shot:p.shot,pass:p.pass,def:p.def,control:p.balance,fitness:p.fitness,ovr:p.ovr,minutes:p.record?.min||0,stamina:p.stam,playerID:p.uid,skill:E.skillOf(p),move:p.dMove??null})),
   ball:{...S.ball},stats:S.stats.map(o=>({...o})),link:{...S.link},matchMode:mode,plans:S.plans.slice(),career:careerProfile?{level:careerProfile.level,xp:careerProfile.xp,games:careerProfile.data.appearances}:null,
   camera:{mode:rendered3D?'3d':camMode,vertical:!!cam.raw?.vertical,x:cam.x,y:cam.y,zoom:cam.raw?.zoom,ball:cam.raw?C.map(cam,S.ball.x,S.ball.y,S.ball.z):null,selectedEdge:cam.raw?C.edge(cam,S.p[S.selected].x,S.p[S.selected].y):null}

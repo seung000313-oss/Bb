@@ -389,3 +389,13 @@ body.playing.portrait-match .touchGauge .chargeText b{font-size:9px}
 
 
 .sports-back{display:inline-block;padding:.4em .5em;color:inherit;font:.83rem system-ui,sans-serif;text-underline-offset:.18em}
+
+/* R18 stopped-ball choices use the existing controls and thumb reach. */
+.actionDock[data-set=true] .act button[data-act=pass],
+.actionDock[data-set=true] .act button[data-act=shot]{background:#346778;border-color:#96d6e5}
+.actionDock[data-set=true] .shotSlot{grid-row:2}
+.actionDock[data-set=true] .passSlot{grid-row:3}
+body.playing.portrait-match .actionDock[data-set=true] .shotSlot{grid-column:2;grid-row:1}
+body.playing.portrait-match .actionDock[data-set=true] .passSlot{grid-column:1;grid-row:1}
+
+.actionDock[data-set=true] .touchGauge,.actionDock[data-flight=true] .touchGauge{display:none}
