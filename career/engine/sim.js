@@ -511,8 +511,11 @@
     // 상황 준비: 직접 플레이와 자동 플레이가 같은 출발점을 쓴다
     function setupMoment(ctx) {
       var rng = ctx.rng, m = (ctx.event && ctx.event.moment) || {}, me = ctx.playerStats || (ctx.player && ctx.player.stats) || {};
-      var opp = opponentOf(ctx);
-      real.enginePark(ctx.playerTeam ? parkOf(ctx.playerTeam, ctx) : null);
+      var opp = ctx.quickOpponent && has(staff, ctx.quickOpponent) ? ctx.quickOpponent : opponentOf(ctx);
+      // 기존 상대 추첨까지의 난수 순서는 유지하고, 실제 경기와 같은 대진·구장을 사용한다.
+      var fixture = ctx.fixture && has(staff, ctx.fixture.opponent) ? ctx.fixture : null;
+      if (fixture) opp = fixture.opponent;
+      real.enginePark(ctx.playerTeam ? parkOf(fixture ? fixture.home : ctx.playerTeam, ctx) : null);
       var scale = ctx.hs ? num(tuning.hs && tuning.hs.oppScale, 0.8) : 1;
       var outs = Array.isArray(m.outs) ? rng.int(m.outs[0], m.outs[1]) : num(m.outs, 0);
       var starter = isStart(m) && momentSide(ctx) === 'P';
@@ -520,7 +523,7 @@
       var dummy = function (sp) { var d = batterOf({ id: 'r', contact: 50, power: 50, speed: sp }); d.inh = !starter; return d; };
       var side = momentSide(ctx), on = basesOf(rng, m.bases);
       var bases = on.map(function (x, i) { return x ? dummy(i === 0 ? 50 : 55) : null; }), loaded = on[0] && on[1] && on[2];
-      var o = { m: m, side: side, loaded: loaded, opp: opp, lead: Math.max(1, num(m.scoreDiff, 1)), on: on.filter(Boolean).length, outs0: outs };
+      var o = { m: m, side: side, isAway: !!fixture && fixture.away === ctx.playerTeam, loaded: loaded, opp: opp, lead: Math.max(1, num(m.scoreDiff, 1)), on: on.filter(Boolean).length, outs0: outs };
       if (starter) {
         o.starter = true;
         o.lead = m.type === 'complete' ? rng.int(1, 4) : rng.int(0, 3);   // 내 팀 리드(완투 도전은 앞선 상황, 6회 위기는 동점~3점 차)
@@ -544,7 +547,7 @@
     //  끝내기: 9회 이후 상황(이벤트 inning ≥ 9, scoreDiff = 내 팀 점수 차)에서 이번 타석 득점으로 앞서면
     function batOutcome(r, adv, o) {
       var m = (o && o.m) || {}, n = adv && adv.runs ? adv.runs.length : 0;
-      var wo = num(m.inning, 0) >= 9 && typeof m.scoreDiff === 'number' && m.scoreDiff + n > 0;
+      var wo = !(o && o.isAway) && num(m.inning, 0) >= 9 && typeof m.scoreDiff === 'number' && m.scoreDiff + n > 0;
       if (r.res === 'HR') return wo ? 'walkoff_hr' : 'hr';
       if (isHit(r.res)) return wo ? 'walkoff_hit' : (r.res === '2B' || r.res === '3B') ? 'xbh' : n > 0 ? 'hit_rbi' : 'hit';
       // v10 안타가 아니어도 경기를 끝낸 타점(끝내기 밀어내기·희생플라이·땅볼 타점)은 적시타와 같은 반응. 병살 타점은 제외
@@ -648,11 +651,21 @@
     function copyLog(log) { var out = {}; Object.keys(log || {}).forEach(function (id) { out[id] = { n: log[id].n, v: log[id].v }; }); return out; }
     function emit(ctx, line) { if (ctx && typeof ctx.onLine === 'function') { try { ctx.onLine(line); } catch (e) { /* 기록 실패가 결과를 막지 않는다 */ } } }
 
+    function titleLine(ctx, o, line, runs) {
+      if (ctx.event && ctx.event.quickTitle) {
+        var other = o.pre ? o.pre.r : 2;
+        line.titleScore = o.side === 'B'
+          ? { us: other + runs, them: other }
+          : { us: other + o.lead, them: other + runs };
+      }
+      return line;
+    }
+
     function playMoment(ctx) {
       var rng = ctx.rng, o = setupMoment(ctx);
       if (o.side === 'B') {
         var r = plateAppearance(rng, o.bat, o.pit), adv = advance(rng, o.st, r, o.bat);
-        emit(ctx, { side: 'B', bat: momentBat(r, adv, o.bat) });
+        emit(ctx, titleLine(ctx, o, { side: 'B', bat: momentBat(r, adv, o.bat) }, adv.runs.length));
         return batOutcome(r, adv, o);
       }
       var g = {
@@ -661,7 +674,7 @@
       };
       var half = halfInning(rng, g, 0, { outs: o.st.outs, bases: o.st.bases, noChange: true });
       var slam = half.events.some(function (e) { return e.res === 'HR' && e.runs === 4; });
-      emit(ctx, { side: 'P', pit: momentPit(o, g.plines[o.pit.id], o.pit, half.runs, half.outs - o.outs0, slam) });
+      emit(ctx, titleLine(ctx, o, { side: 'P', pit: momentPit(o, g.plines[o.pit.id], o.pit, half.runs, half.outs - o.outs0, slam) }, half.runs));
       return pitOutcome(o, half.runs, slam, g.plines[o.pit.id]);
     }
 
@@ -729,8 +742,8 @@
       // 이 상황에서 낸 기록(시즌 기록에 더할 한 줄). 끝나기 전이면 null
       S.line = function () {
         if (!S.done) return null;
-        if (o.side === 'B') { var b = Object.assign({}, mb); b.g = 1; return { side: 'B', bat: b }; }
-        return { side: 'P', pit: momentPit(o, mpl, o.pit, S.runs, S.outs - o.outs0, S.slam) };
+        if (o.side === 'B') { var b = Object.assign({}, mb); b.g = 1; return titleLine(ctx, o, { side: 'B', bat: b }, S.runs); }
+        return titleLine(ctx, o, { side: 'P', pit: momentPit(o, mpl, o.pit, S.runs, S.outs - o.outs0, S.slam) }, S.runs);
       };
       S.auto = function () {
         var guard = 0;

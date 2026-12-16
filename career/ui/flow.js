@@ -8,6 +8,7 @@
      newCareer({ name, role, position, prole, number, look, seed }) → state(stage 'hs', 유형 고르기 전)
      chooseType(state, type)                 type: 'contact' 등, 투타 겸업은 { B, P }
      step(state, maxDays) → { kind: 'event'|'progress'|'hsGrade'|'hsEnd'|'seasonEnd', ... }
+     quickSeason(state) → 퀵 모드에서 다음 학년/시즌까지 정산. 우승 결정전 1회만 중간에 멈춘다.
      resolvePending(state, outcome?, line?) → Promise<{ event, outcome, log }>  플레이 이벤트는 outcome(직접 플레이 결과)을 넘기면 그걸 쓴다.
        line은 그 상황 기록 { bat?, pit? }(자동 결과면 엔진 기록). 프로 시즌이면 시즌·통산 기록에 더한다
      liveMoment(state) → 직접 플레이 진행 객체(엔진 live) 또는 null
@@ -83,11 +84,25 @@
       return out;
     }
     var CHO = ['accept', 'hold', 'arb'];
+    // 일반 이벤트 추첨표에 넣지 않는다. 원래 경기의 보상·판정을 사용하되 별도 ID로 시즌 중복을 막는다.
+    var titleCards = Object.create(null);
+    function titleCard(id, base, text, changes) {
+      var source = EV.events.filter(function (ev) { return ev.id === base; })[0];
+      if (source) titleCards[id] = Object.assign({}, source, {
+        id: id, phases: ['KS'], title: '특별 경기 · 우승 결정전', text: text,
+        quickTitle: true, moment: Object.assign({}, source.moment, changes)
+      });
+    }
+    titleCard('quick_title_bat', 'bases_loaded_at_bat', '9회 동점, 2사 만루. 한 명만 불러들이면 우승이다.',
+      { inning: 9, scoreDiff: 0, outs: 2, side: 'B' });
+    titleCard('quick_title_rp', 'closing_save', '9회 한 점 차 리드, 2사 2루. 아웃 하나면 우승이다.',
+      { outs: 2, bases: 'second', side: 'P' });
+    titleCard('quick_title_sp', 'sp_cg_bid', '8회까지 리드를 지켰다. 마지막 이닝을 막으면 완투승으로 우승이다.', {});
     var resolving = new WeakMap();  // UI의 중복 클릭은 같은 결과 Promise를 받는다.
     function cleanEventSeen(ids) {
       return (Array.isArray(ids) ? ids : []).filter(function (id, i, a) {
         return typeof id === 'string' && a.indexOf(id) === i && !!eventById(id);
-      }).slice(0, EV.events.length);
+      }).slice(0, EV.events.length + Object.keys(titleCards).length);
     }
     function eventMemory(box, legacy) {
       var current = cleanEventSeen(box.eventSeen);
@@ -278,6 +293,7 @@
         hs: { grade: 1, queue: [], idx: 0, pending: null, lines: [] }, draft: null, retired: cleanRetired(o.retired),
         cid: 'c' + rng.int(1, 2147483646).toString(36) + '-' + rng.int(1, 2147483646).toString(36), saved: false
       };
+      if (o.quickMode === true) state.quickMode = true;
       startGrade(state, rng);
       keep(state, rng);
       return state;
@@ -327,8 +343,9 @@
       return { kind: 'hsGrade', line: line, applied: grown.applied };
     }
 
-    function hsStep(state, rng) {
+    function hsStep(state, rng, skipSeasonEvents) {
       var hs = state.hs;
+      if (skipSeasonEvents) { hs.pending = null; return finishGrade(state, rng); }
       if (hs.pending) return { kind: 'event', pending: hs.pending };
       while (hs.idx < hs.queue.length) {
         var id = hs.queue[hs.idx++];
@@ -387,6 +404,29 @@
 
     // ---- 프로 정규시즌·가을야구 ----
     function schedule(state) { return C.league.makeSchedule(C.rng.createRng(state.season.seed), teamIds, GAMES); }
+
+    // 경기 이벤트는 일정의 대진을 그대로 사용한다. 일정이 없는 경우에만
+    // 해당 장면 전용 난수를 사용한다. 다시 열거나 테마를 바꿔도 경기·육성 난수는 변하지 않는다.
+    function eventFixture(state) {
+      var s = state && state.season;
+      if (!s || state.stage !== 'pro' || !s.pending || s.pending.practice) return null;
+      var me = myTeam(state), ev = eventById(s.pending.id);
+      if (!ev || ev.kind !== 'play' || teamIds.indexOf(me) < 0) return null;
+      var g = null;
+      if (s.phase === 'post' && s.ps) g = C.league.postseasonNext(s.ps);
+      else if (s.phase === 'regular' && Number.isInteger(s.day) && s.seed != null) {
+        g = (schedule(state)[s.day] || []).find(function (f) { return f.home === me || f.away === me; });
+      }
+      if (g && (g.home === me || g.away === me))
+        return { home: g.home, away: g.away, opponent: g.home === me ? g.away : g.home, scheduled: true };
+      // 퀵의 결정전은 실제 최종 시리즈에서만 열리며 다른 대진을 만들지 않는다.
+      if (state.quickMode || s.phase !== 'regular') return null;
+      var rivals = teamIds.filter(function (id) { return id !== me; });
+      if (!rivals.length) return null;
+      var rng = C.rng.createRng(['venue', s.seed, s.no, s.day, s.evIdx, me, ev.id].join('|'));
+      var rival = rng.pick(rivals), away = rng.chance(0.5);
+      return { home: away ? rival : me, away: away ? me : rival, opponent: rival, scheduled: false };
+    }
 
     function playingToday(state, rng) {
       var st = state.status;
@@ -543,22 +583,23 @@
       return line;
     }
 
-    function proStep(state, rng, limit) {
+    function proStep(state, rng, limit, skipSeasonEvents) {
       var s = state.season, out = { kind: 'progress' };
       if (s.pending) return { kind: 'event', pending: s.pending };
-      if (!s.playDone && s.phase === 'end' && setPending(state, rng, s.abroad && !s.full ? 'abroad' : 'regular', null, true, true)) return { kind: 'event', pending: s.pending };
+      if (!skipSeasonEvents && !s.playDone && s.phase === 'end' && setPending(state, rng, s.abroad && !s.full ? 'abroad' : 'regular', null, true, true)) return { kind: 'event', pending: s.pending };
       if (s.abroad && !s.full) {   // 구단 자료 없는 해외 시즌(가명판): 이벤트 몇 개 + 간이 기록
-        if (s.phase !== 'end') return abroadStep(state, rng);
+        if (!skipSeasonEvents && s.phase !== 'end') return abroadStep(state, rng);
+        if (skipSeasonEvents) s.phase = 'end';
         return { kind: 'seasonEnd' };
       }
       if (s.phase === 'regular') {
         var days = schedule(state), total = days.length;
         for (var n = 0; n < limit && s.day < total; n++) {
           var guarantee = typeof T.events.guaranteedAt === 'number' ? T.events.guaranteedAt : 0.33;
-          if (!s.playDone && s.day >= Math.floor(total * guarantee) && !C.events.unavailable(state.status) && setPending(state, rng, 'regular', null, true)) return { kind: 'event', pending: s.pending };
+          if (!skipSeasonEvents && !s.playDone && s.day >= Math.floor(total * guarantee) && !C.events.unavailable(state.status) && setPending(state, rng, 'regular', null, true)) return { kind: 'event', pending: s.pending };
           var oldCatcher = state.player.role !== 'P' && state.player.position === 'C' &&
             state.player.age >= (((T.events || {}).positionEvolution || {}).catcherAge || 30);
-          if (oldCatcher && s.day >= Math.floor(total / 2) && seen(s).indexOf('position_change') < 0) {
+          if (!skipSeasonEvents && oldCatcher && s.day >= Math.floor(total / 2) && seen(s).indexOf('position_change') < 0) {
             var moveEvent = eventById('position_change');
             if (moveEvent && C.events.eligible(moveEvent, eventCtx(state, 'regular'))) {
               s.pending = { id: moveEvent.id, phase: 'regular' };
@@ -567,7 +608,7 @@
           }
           if (s.evIdx < s.evPos.length && s.evPos[s.evIdx] * total <= s.day) {
             s.evIdx++;
-            if (setPending(state, rng, 'regular')) return { kind: 'event', pending: s.pending };
+            if (!skipSeasonEvents && setPending(state, rng, 'regular')) return { kind: 'event', pending: s.pending };
           }
           days[s.day].forEach(function (g) {
             var r = playGame(state, rng, g.home, g.away, false);
@@ -576,7 +617,7 @@
           s.day++;
         }
         if (s.day >= total) {
-          if (!s.playDone && (setPending(state, rng, 'regular', null, true) || setPending(state, rng, 'regular', null, true, true))) return { kind: 'event', pending: s.pending };
+          if (!skipSeasonEvents && !s.playDone && (setPending(state, rng, 'regular', null, true) || setPending(state, rng, 'regular', null, true, true))) return { kind: 'event', pending: s.pending };
           startPostseason(state, rng);
         }
         return out;
@@ -592,7 +633,15 @@
           }
           if (mine && s.psEvIdx < s.psEv.length && s.psEv[s.psEvIdx] * C.league.PS_FORMAT[cur.k].need.max <= cur.games.length) {
             s.psEvIdx++;
-            if (setPending(state, rng, C.league.eventStage(cur.k), cur.k)) return { kind: 'event', pending: s.pending };
+            if (!skipSeasonEvents && setPending(state, rng, C.league.eventStage(cur.k), cur.k)) return { kind: 'event', pending: s.pending };
+          }
+          if (skipSeasonEvents && mine) {
+            var id = quickTitleId(state);
+            if (id) {
+              s.pending = { id: id, phase: 'KS' };
+              if (cur.k !== 'KS') s.pending.stage = cur.k;
+              return { kind: 'event', pending: s.pending };
+            }
           }
           recordPs(s, playGame(state, rng, g.home, g.away, true));
         }
@@ -603,24 +652,107 @@
     }
 
     // 진행. 고교는 이벤트 하나 또는 학년 마감, 프로는 maxDays 경기일만큼 돌리거나 이벤트가 생기면 멈춘다.
-    function step(state, maxDays) {
+    function step(state, maxDays, skipSeasonEvents) {
       // 성장 방향을 직접 고르기 전에는 진행하지 않는다(추천이 그대로 적용되던 문제 방지)
       if (!state.player.typeFixed) throw new Error('성장 방향을 먼저 골라 주세요');
-      if (state.stage === 'pro' && state.offer) negotiate(state);   // 협상을 고르지 않고 진행하면 구단 제시액(FA는 표준 기간, 해외 제안은 첫 제안)으로 계약
+      if (state.stage === 'pro' && state.offer) {
+        if (skipSeasonEvents) quickContract(state); else negotiate(state);
+      }   // 협상을 고르지 않고 진행하면 구단 제시액(FA는 표준 기간, 해외 제안은 첫 제안)으로 계약
       sync(state);
       var rng = rngOf(state), limit = typeof maxDays === 'number' ? maxDays : 20;
       try {
-        if (state.stage === 'hs') return hsStep(state, rng);
+        if (state.stage === 'hs') return hsStep(state, rng, skipSeasonEvents);
         if (state.stage === 'draft') return { kind: 'draft' };
         if (state.stage !== 'pro') return { kind: 'retired' };
-        return proStep(state, rng, limit);
+        return proStep(state, rng, limit, skipSeasonEvents);
       } finally {
         if (state.season) state.season.eng = A.seasonState();
         keep(state, rng);
       }
     }
 
+    // 우리 팀이 이기면 이 경기에서 우승하는가? 상대만 3승한 경기나 리그 챔피언십은 제외.
+    function quickTitleId(state) {
+      var s = state.season;
+      if (state.quickMode !== true || s.phase !== 'post' || !psOpponent(state) || C.events.unavailable(state.status) ||
+          seen(s).some(function (id) { return has(titleCards, id); })) return null;
+      var cur = C.league.postseasonCurrent(s.ps);
+      if (!cur || ['KS', 'WS', 'JS'].indexOf(cur.k) < 0) return null;
+      var seed = s.ps.seeds[cur.hi], hi = (s.ps.fmt ? seed.team : seed) === myTeam(state);
+      var need = C.league.PS_FORMAT[cur.k].need;
+      if (cur.w[hi ? 0 : 1] + 1 !== (hi ? need.hi : need.lo)) return null;
+      var pl = state.player;
+      return pl.role !== 'P' ? 'quick_title_bat' : pl.prole === 'SP' ? 'quick_title_sp' : 'quick_title_rp';
+    }
+
+    // 결산 직후 새 시즌 상태를 저장한다. 한국시리즈 등에서 일시 중단하면 성장 기준도 세이브에 남긴다.
+    function quickSeason(state) {
+      if (!state || state.quickMode !== true || !state.player.typeFixed) throw new Error('퀵 모드 선수가 아닙니다.');
+      if (state.stage === 'hs') {
+        var grade = state.hs.grade, h = step(state, 1, true);
+        return { kind: 'settled', grade: grade, growth: h.applied };
+      }
+      if (state.stage !== 'pro' || canRetire(state).forced) throw new Error('진행할 시즌이 없습니다.');
+      if (state.offer) quickContract(state);
+      var s = state.season, before = s.quickBase || Object.assign({}, state.player.stats);
+      s.quickBase = before;
+      if (s.pending && !has(titleCards, s.pending.id)) s.pending = null;
+      while (s.phase !== 'end') {
+        // 일반 경기 진행 버튼과 같은 10일 묶음으로 RNG 경계를 맞춘다.
+        var r = step(state, 10, true);
+        if (r.kind === 'event') return r;
+      }
+      var assets = P ? P.wallet(state).balance : 0;
+      var settled = finishSeason(state);
+      var changes = {};
+      Object.keys(before).forEach(function (k) {
+        var delta = state.player.stats[k] - before[k];
+        if (delta) changes[k] = delta;
+      });
+      var balance = P ? P.wallet(state).balance : assets;
+      return { kind: 'settled', season: s.no, row: settled.row, growth: changes, balance: balance, assetGain: balance - assets,
+        res: settled, before: { stats: before } };
+    }
+
+    function quickContract(state) {
+      var offer = state.offer;
+      if (!offer) return;
+      if (offer.kind === 'abroad' || offer.kind === 'market') {
+        var first = offer.options[0];
+        var same = offer.options.filter(function (v) { return v.team === myTeam(state); })[0];
+        var selected = same || first;
+        if (!selected && offer.kind === 'market') { state.offer = null; return; }
+        negotiate(state, selected ? selected.id : 'stay');
+        if (state.offer && state.offer.kind === 'yearly') negotiate(state, 'accept');
+      } else negotiate(state, 'accept');
+    }
+
+    // 특별 경기의 9회 결과를 그대로 대진표에 넣는다. 경기 전체를 다시 돌려 기록을 두 번 더하지 않는다.
+    function closeTitleGame(state, rng, line, outcome) {
+      var s = state.season, g = C.league.postseasonNext(s.ps), home = myTeam(state) === g.home;
+      var score = line && line.titleScore;
+      var us = int(score && score.us, 0, 99, 2), them = int(score && score.them, 0, 99, 2);
+      if (!score && ['save', 'cg', 'sho', 'perfect', 'nohit', 'walkoff_hit', 'walkoff_hr', 'hit_rbi', 'hr'].indexOf(outcome) >= 0) us++;
+      var r = { hs: home ? us : them, as: home ? them : us, me: line };
+      if (us === them) {
+        // 동점일 때만 남은 승부를 팀 전력으로 계산한다(내 기록 중복 누적 없음).
+        var extra = A.simGame(g.home, g.away, { rng: rng, post: true, sim: { innings: 1 } });
+        r.hs += extra.hs; r.as += extra.as;
+      }
+      s.psMyGames++;
+      if (line && (line.pit || line.bat)) s.starts++;
+      s.rest = line && line.pit ? s.rest + 1 : 0;
+      state.status = C.events.tickGame(state.status);
+      var cur = C.league.postseasonCurrent(s.ps), seed = s.ps.seeds[cur.hi], me = myTeam(state);
+      var hi = (s.ps.fmt ? seed.team : seed) === me;
+      recordPs(s, r);
+      return { stage: g.k, number: g.n, team: me, opponent: home ? g.away : g.home,
+        runs: home ? r.hs : r.as, against: home ? r.as : r.hs, line: line || null,
+        wins: cur.w[hi ? 0 : 1], losses: cur.w[hi ? 1 : 0], champion: s.ps.champ === me, eliminated: cur.done && s.ps.champ !== me };
+    }
+
     function eventById(id) {
+      if (has(titleCards, id)) return titleCards[id];
       for (var i = 0; i < EV.events.length; i++) if (EV.events[i].id === id) return EV.events[i];
       return null;
     }
@@ -649,7 +781,10 @@
     function pendingBox(state) { return state.stage === 'hs' ? state.hs : state.season; }
     function momentCtx(state, rng, ev, phase) {
       var hs = state.stage === 'hs';
-      return { rng: rng, player: playerForSim(state), playerTeam: hs ? teamIds[0] : myTeam(state), event: ev, phase: phase, hs: hs };
+      var ctx = { rng: rng, player: playerForSim(state), playerTeam: hs ? teamIds[0] : myTeam(state), event: ev, phase: phase, hs: hs };
+      if (!hs) ctx.fixture = eventFixture(state);
+      if (ev.quickTitle) ctx.quickOpponent = psOpponent(state);
+      return ctx;
     }
 
     // 직접 플레이 진행 객체(화면용). 엔진이 없으면 null(자동 결과로 해결).
@@ -669,6 +804,7 @@
           (exitEvent(ev.id)&&!exitAllowed(state))) { if (box) box.pending = null; return Promise.resolve(null); }
       if((positionEvent(ev.id)||exitEvent(ev.id))&&ev.kind==='choice'&&!ev.choices.some(function(c){return c.id===given;}))return Promise.resolve(null);
       if (resolving.has(box)) return resolving.get(box);
+      if (ev.quickTitle && quickTitleId(state) !== p.id) return Promise.reject(new Error('우승 결정전 대진을 확인해 주세요.'));
       var rng = rngOf(state), auto = null;
       var direct = !!(given && (has(ev.outcomes, given) || given === 'none' || given === 'sub'));
       var mctx = momentCtx(state, rng, ev, p.phase);
@@ -692,11 +828,14 @@
         if(exitEvent(ev.id))state.player.outboundDecision=given==='no'?'stay':ev.id==='abroad_us'?'us':'jp';
         if (pr.log.trade) joined(state, pr.log.trade);
         if (state.stage === 'hs' && ev.kind === 'play') state.hs.boost = (state.hs.boost || 0) + (ev.hsBoost && has(ev.hsBoost, r.outcome) ? ev.hsBoost[r.outcome] : 0);
+        var game = ev.quickTitle ? closeTitleGame(state, rng, direct ? line : auto, r.outcome) : null;
         seen(box).push(ev.id);
         if (ev.kind === 'play') box.playDone = true;
         box.pending = null;
         keep(state, rng);
-        return { event: ev, outcome: r.outcome, log: r.log, text: r.text, choice: r.choice || null };
+        var result = { event: ev, outcome: r.outcome, log: r.log, text: r.text, choice: r.choice || null };
+        if (game) result.game = game;
+        return result;
       });
       resolving.set(box, task);
       task.then(function () { resolving.delete(box); }, function () { resolving.delete(box); });
@@ -1215,6 +1354,7 @@
         hs: restoreHs(v.hs, stage), draft: null, retired: retired,
         cid: typeof v.cid === 'string' && /^[a-z0-9-]{1,32}$/.test(v.cid) ? v.cid : 'old-' + (rs.s >>> 0).toString(36), saved: v.saved === true
       };
+      if (v.quickMode === true) state.quickMode = true;
       if (P) {
         state.perks=P.clean(v.perks);
         state.skillChoice=P.cleanChoice(v.skillChoice,catalog);
@@ -1262,6 +1402,7 @@
         else if(player.abroad)player.outboundDecision=player.abroad.league;
         else if(box&&seen(box).some(exitEvent))player.outboundDecision='stay';
       }
+      if (state.quickMode === true && box && box.pending && !has(titleCards, box.pending.id)) box.pending = null;
       if(box&&box.pending&&((positionEvent(box.pending.id)&&!positionAllowed(state))||
           (exitEvent(box.pending.id)&&!exitAllowed(state))))box.pending=null;
       sync(state);
@@ -1371,6 +1512,12 @@
         champ: ended && teamIds.indexOf(s.champ) >= 0 ? s.champ : null, eng: null, roleNote: note
       };
       if (lgNow) { out.abroad = lgNow; out.full = true; }
+      if (state.quickMode === true && s.quickBase && typeof s.quickBase === 'object') {
+        out.quickBase = {};
+        Object.keys(state.player.stats).forEach(function (k) {
+          out.quickBase[k] = int(s.quickBase[k], 1, Number.MAX_SAFE_INTEGER, state.player.stats[k]);
+        });
+      }
       out.eventSeen = cleanEventSeen(s.eventSeen);
       eventMemory(out);
       if (out.pending && seen(out).indexOf(out.pending.id) >= 0) out.pending = null;
@@ -1391,6 +1538,11 @@
         if (!C.league.postseasonNext(out.ps)) { out.champ = out.ps.champ; out.phase = 'end'; out.pending = null; }
       }
       A.newSeason();
+      if (out.pending && has(titleCards, out.pending.id)) {
+        var next = out.ps && C.league.postseasonNext(out.ps);
+        if (!next || quickTitleId(state) !== out.pending.id || out.pending.phase !== 'KS' ||
+            (out.pending.stage || 'KS') !== next.k) out.pending = null;
+      }
       A.restoreSeason(s.eng);
       out.eng = A.seasonState();
       return out;
@@ -1399,9 +1551,9 @@
     // 바깥에서 부를 때는 먼저 그 선수가 뛰는 리그(국내·미국·일본)로 맞춘다
     function W(f) { return function (state) { if (state && state.player) sync(state); return f.apply(null, arguments); }; }
     return {
-      newCareer: newCareer, chooseType: chooseType, step: W(step), resolvePending: W(resolvePending), liveMoment: W(liveMoment),
+      newCareer: newCareer, chooseType: chooseType, step: W(function (state, maxDays) { return step(state, maxDays, false); }), quickSeason: W(quickSeason), resolvePending: W(resolvePending), liveMoment: W(liveMoment),
       runDraft: W(runDraft), enterPro: W(enterPro), retiredNumbers: W(retiredNumbers), assignRole: W(assignRole),
-      finishSeason: W(finishSeason), negotiate: W(negotiate), standings: W(rankTable), psOpponent: W(psOpponent), cleanRows: function (list, role) { return (Array.isArray(list) ? list : []).slice(-T.records.maxSeasons).map(function (r) { return restoreRow(r, ['B', 'P', 'TW'].indexOf(role) >= 0 ? role : 'B'); }).filter(Boolean); }, save: W(save), load: load, restore: restore,
+      finishSeason: W(finishSeason), negotiate: W(negotiate), standings: W(rankTable), psOpponent: W(psOpponent), eventFixture: W(eventFixture), cleanRows: function (list, role) { return (Array.isArray(list) ? list : []).slice(-T.records.maxSeasons).map(function (r) { return restoreRow(r, ['B', 'P', 'TW'].indexOf(role) >= 0 ? role : 'B'); }).filter(Boolean); }, save: W(save), load: load, restore: restore,
       canRetire: W(canRetire), retire: W(retire), legacy: W(legacy),
       // v10 해외 리그·계약·복귀·트레이드 요청·슈퍼 유망주 해외 시작
       allTeams: allTeams, myTeam: W(myTeam), leagueOf: leagueOf, leagueOfTeam: leagueOfTeam, hasLeague: full,

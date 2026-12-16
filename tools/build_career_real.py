@@ -347,8 +347,8 @@ OPEN = r"""
     decideHand: function (b) { return decideHand(b); },
     refresh: function () { renderPList(); updateHUD(); syncButtons(); try { updateModeTag(); } catch (e) { } },
     clearLive: function () { try { localStorage.removeItem(LIVE_KEY); } catch (e) { } },
-    looks: function (row, on) {
-      if(on&&row&&typeof standardKit==='function')row.u=standardKit(row.t,row.t,'home');
+    looks: function (row, on, isAway) {
+      if(on&&row&&typeof standardKit==='function')row.u=standardKit(row.t,row.t,isAway?'away':'home');
       if (!row || typeof PF_LOOKS === 'undefined') return;
       var i = PF_LOOKS.indexOf(row);
       if (on && i < 0) PF_LOOKS.unshift(row);
@@ -469,7 +469,7 @@ OPEN = r"""
         return { label: adapter.skillLabel(id, p.name), tip: C.perks.modsText(skillById[id],p), icon: 0 };
       }
     };
-    var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra, oppOf: flow.psOpponent });
+    var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra, oppOf: flow.psOpponent, fixtureOf: flow.eventFixture });
     app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true,
       nativeSkillDesc: function(n){return TDESC(n);},
       nativeSkillIcon: function(size){return TRAITS.icon('슈퍼스타',size);},
@@ -484,13 +484,21 @@ OPEN = r"""
       defenseUniforms: function (st) {
         var mine=clubs.find(function(c){return c.id===flow.myTeam(st);});
         if(!mine)return {field:standardKit('','','home','#1d3557'),bat:{...standardKit('','','away','#a22b39'),jersey:'#ac3644',sleeve:'#ac3644'}};
-        var oppId=flow.psOpponent(st), rival=clubs.find(function(c){return c.id===oppId;});
+        var event=flow.eventFixture(st), road=event?.away===mine.id;
+        var oppId=event?.opponent||flow.psOpponent(st), rival=clubs.find(function(c){return c.id===oppId;});
         var peers=clubs.filter(function(c){return c.id!==mine.id&&c.lg===mine.lg;});
         if(!rival&&peers.length)rival=peers[Math.max(0,(Number(st.season?.evIdx)||0))%peers.length];
-        return {field:standardKit(mine.name,mine.key||mine.short,'home','#1d3557'),
-          bat:standardKit(rival?.name,rival?.key||rival?.short,'away','#a22b39'),away:rival?.name||''};
+        var pl=st.player, own={name:pl.name,team:mine.name,hand:pl.throws,pos:pl.position,
+          heightBand:pl.heightBand,buildBand:pl.buildBand,look:UI.realArt.traitsOf(pl.look)};
+        var models=window.n9DefenseModels?.(mine.key||mine.short,rival?.key||rival?.short,own);
+        return {models:models,field:standardKit(mine.name,mine.key||mine.short,road?'away':'home','#1d3557'),
+          bat:standardKit(rival?.name,rival?.key||rival?.short,road?'home':'away','#a22b39'),
+          fieldAway:road, home:road?rival?.name:mine.name, away:road?mine.name:rival?.name};
       },
-      defenseVenue: function (st) { return UI.realPlay.homePark(clubs.find(function(c){return c.id===flow.myTeam(st);}),st.player,D.parkIds,D.usHome.ids); },
+      defenseVenue: function (st) {
+        var match=flow.eventFixture(st), home=match?.home||flow.myTeam(st);
+        return UI.realPlay.homePark(clubs.find(function(c){return c.id===home;}),st.player,D.parkIds,match?[]:D.usHome.ids);
+      },
       defensePractice: function () { return (/\/versions\//.test(location.pathname)?'../':'./')+(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches?'defense-preview/career/mobile/':'defense-preview/career/'); },
       forms: function () { try { return typeof window.careerFormList === 'function' ? window.careerFormList() : []; } catch (e) { return []; } } });   // 고유 폼 커스터마이징(본게임 data/forms.json)
     window.CareerReal.play = play;

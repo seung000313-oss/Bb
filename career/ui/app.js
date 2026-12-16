@@ -416,6 +416,18 @@
           choiceRow(rootEl, list.filter(function (r) { return r.group === g; }), m.prole, 'prole-', function (id) { m.prole = id; });
         });
       }
+      if (V10 && F.quickSeason) {
+        var choice = add(rootEl, el('label', null, 'card'));
+        choice.style.cssText = 'display:flex;align-items:flex-start;gap:10px;cursor:pointer';
+        var check = add(choice, el('input'));
+        check.setAttribute('type', 'checkbox'); check.setAttribute('data-act', 'quick-mode');
+        check.style.cssText = 'margin:4px 2px 0;inline-size:18px;block-size:18px;flex:none;accent-color:#ffd23f';
+        check.checked = m.quickMode === true;
+        check.addEventListener('change', function () { m.quickMode = check.checked; });
+        var copy = add(choice, el('span'));
+        add(copy, el('b', '퀵 모드'));
+        add(copy, el('div', '한 번에 다음 시즌으로 넘어갑니다. 우승 결정전에서만 멈춥니다.', 'muted small'));
+      }
       viewStyle(m);
       add(rootEl, el('h2', '외모'));
       var looks = add(rootEl, el('div', null, 'looks'));
@@ -439,7 +451,7 @@
         var n = C.create.cleanNumber(Number(String(numberInput).trim()), T);
         if (n == null || String(numberInput).trim() === '') { last = { warn: '등번호는 ' + T.numbers.min + '~' + T.numbers.max + ' 사이 숫자로 적어 주세요.' }; render(); return; }
         m.number = n;
-        state = F.newCareer({ name: m.name, role: m.role, position: m.position, prole: m.prole, number: n, look: m.look, throws: m.throws, bats: m.bats, arm: m.arm, form: m.form, heightBand: m.heightBand, buildBand: m.buildBand, seed: o.seed, retired: C.legacy.retiredMap(loadLegends(), teamIdList) });
+        state = F.newCareer({ name: m.name, quickMode: V10 && m.quickMode === true, role: m.role, position: m.position, prole: m.prole, number: n, look: m.look, throws: m.throws, bats: m.bats, arm: m.arm, form: m.form, heightBand: m.heightBand, buildBand: m.buildBand, seed: o.seed, retired: C.legacy.retiredMap(loadLegends(), teamIdList) });
         pick = { B: null, P: null }; last = null;
         go('type');
       }, 'btn primary');
@@ -624,11 +636,11 @@
       return info;
     }
     // 고를 특성이 있으면 후보 카드(홈 맨 위)
-    function traitPick() {
+    function traitPick(parent) {
       var info = F.traitInfo ? F.traitInfo(state) : null;
       if (!info || !info.on || !info.pending || !info.offer.length) return;
       var t = info.thresholds[info.have.length];
-      var card = add(rootEl, el('div', null, 'card notice trait-pick'));
+      var card = add(parent || rootEl, el('div', null, 'card notice trait-pick'));
       add(card, el('h3', '특성 선택'));
       add(card, el('p', '종합 ' + t + ' 달성! 특성 하나를 골라 주세요.', 'muted small'));
       info.offer.forEach(function (o, i) {
@@ -880,10 +892,10 @@
       }
       button(rootEl,'돌아가기','perks-back',function(){perkAsk=null;perkPreview=null;perkMessage='';go(state.stage==='retired'?'career':'home');});
     }
-    function uniquePick() {
+    function uniquePick(parent) {
       var native=typeof F.nativeChoices==='function'?F.nativeChoices(state):[];
       if(native.length){
-        var pickCard=add(rootEl,el('article',null,'card notice trait-pick'));
+        var pickCard=add(parent || rootEl,el('article',null,'card notice trait-pick'));
         add(pickCard,el('h3','고유 기술 선택'));
         add(pickCard,el('p','기존 선수의 고유 기술 후보 '+native.length+'개 중 하나를 골라요.','muted small'));
         native.forEach(function(name,i){
@@ -904,7 +916,7 @@
       if(!C.perks||!state.skillChoice) return;
       var P=C.perks, cat=A.skillCatalog(), c=P.cleanChoice(state.skillChoice,cat);
       if(!c) return;
-      var card=add(rootEl,el('article',null,'card notice'));
+      var card=add(parent || rootEl,el('article',null,'card notice'));
       add(card,el('h3',c.replace?'고유 기술 다시 선택':'고유 기술 선택'));
       add(card,el('p',c.replace?'기존 기술의 적용 조건을 더 이상 충족하지 않아요.':'후보 중 하나를 골라 선수의 고유 기술로 장착하세요.','muted small'));
       c.ids.forEach(function(id,i){
@@ -920,18 +932,88 @@
       if(perkMessage) add(card,el('p',perkMessage,'warn'));
     }
 
+    var quickAt = -Infinity;
+    function quickScreen(v) {
+      go(v);
+      var tree = rootEl.getRootNode ? rootEl.getRootNode() : null;
+      if (tree && tree.host) tree.host.scrollTop = 0;
+    }
+    function doneQuick(r, game) {
+      quickAt = Date.now();
+      busy = false;
+      last = r.kind === 'settled' ? { quick: r, title: game || null } : null;
+      persist();
+      if (r.kind === 'event') { quickScreen('event'); return; }
+      if (last && r.res) {
+        last.res = r.res;
+        last.before = r.before;
+        last.name = state.player.name;
+        quickScreen('seasonEnd');
+        return;
+      }
+      go('home');
+    }
+    function playQuick(control) {
+      if (view !== 'home' || state.quickMode !== true || Date.now() - quickAt < 500) return;
+      busy = true;
+      control.disabled = true;
+      control.textContent = '시즌 진행 중…';
+      defer(function () {
+        try { doneQuick(F.quickSeason(state)); }
+        catch (e) { fail(e); }
+      });
+    }
+
+    function quickControl(row) {
+      var s = state.season, grade = state.hs.grade, season = state.seasonNo;
+      var next = button(row, '다음 시즌으로', 'quick-season', function () {
+        if (state.season === s && state.seasonNo === season && state.hs.grade === grade) playQuick(next);
+      }, 'btn gold');
+    }
+
+    function quickSummary() {
+      if (!last || !last.quick) return;
+      var box = add(rootEl, el('div', null, 'card quick-season'));
+      box.setAttribute('role', 'status');
+      if (last && last.quick) {
+        var q = last.quick, stats = [];
+        add(box, el('p', (q.grade ? '고교 ' + q.grade + '학년' : '프로 ' + q.season + '번째 시즌') + ' 종료' + (q.row && q.row.champ ? ' · 우승' : ''), 'big'));
+        Object.keys(q.growth || {}).forEach(function (k) {
+          var d = q.growth[k];
+          if (d && STAT[k]) stats.push(STAT[k] + ' ' + (d > 0 ? '+' : '') + d);
+        });
+        add(box, el('p', '스탯 변화: ' + (stats.length ? stats.join(' · ') : '없음'), 'muted'));
+        if (typeof q.balance === 'number') add(box, el('p', '누적 자산 ' + won(q.balance) + ' · 이번 시즌 +' + won(q.assetGain), 'muted'));
+        if (last.title) quickRecap(box, last.title);
+      }
+    }
+
+    function quickRecap(parent, game) {
+      var card = add(parent, el('div', null, 'card quick-result'));
+      card.setAttribute('role', 'status');
+      var stage = STAGE[game.stage] + ' ' + game.number + '차전';
+      var label = game.champion ? '우승' : game.eliminated ? '탈락' : '';
+      stage += ' · ' + game.wins + '승 ' + game.losses + '패';
+      add(card, el('p', stage + (label ? ' · ' + label : ''), 'muted small'));
+      add(card, el('h2', teamName(game.team) + ' ' + game.runs + ' : ' + game.against + ' ' + teamName(game.opponent)));
+      var b = game.line && game.line.bat, p = game.line && game.line.pit, stat = [];
+      if (b) stat.push((b.ab || 0) + '타수 ' + (b.h || 0) + '안타' + (b.hr ? ' ' + b.hr + '홈런' : '') + ' ' + (b.rbi || 0) + '타점' + (b.bb ? ' ' + b.bb + '볼넷' : ''));
+      if (p) stat.push(cell('ip', C.records.pitcherRates(p).ip) + '이닝 ' + (p.so || 0) + '탈삼진 ' + (p.r || 0) + '실점' + (p.sv ? ' 세이브' : p.w ? ' 승리' : ''));
+      add(card, el('div', stat.join(' · ') || '출전 기록 없음'));
+    }
+
     function viewHome() {
       if (state.stage === 'draft') { go('draft'); return; }
-      var p = state.player;
+      var fast = state.quickMode === true, p = state.player;
       profile(p);
-      traitPick();
-      uniquePick();
+      if (!fast) { traitPick(); uniquePick(); }
       statusList();
       if (state.stage === 'hs') {
         var hs = state.hs;
         add(rootEl, el('p', '고교 ' + hs.grade + '학년 · 남은 일정 ' + Math.max(0, hs.queue.length - hs.idx) + '개', 'muted'));
         var r0 = add(rootEl, el('div', null, 'row'));
-        button(r0, '학년 진행', 'play', hsPlay, 'btn primary');
+        if (fast) { quickControl(r0); quickSummary(); }
+        else button(r0, '학년 진행', 'play', hsPlay, 'btn primary');
         button(r0, '새로 시작', 'reset', function () { go('confirmReset'); }, 'btn ghost');
         return;
       }
@@ -943,7 +1025,8 @@
       if (synth) {
         add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + leagueLabel(s.abroad) + (s.phase === 'end' ? ' · 시즌 종료' : ' · 남은 일정 ' + Math.max(0, s.queue.length - s.idx) + '개'), 'muted'));
         var ra = add(rootEl, el('div', null, 'row'));
-        if (s.phase === 'end') button(ra, '시즌 결산', 'finish', finish, 'btn primary');
+        if (fast) { quickControl(ra); quickSummary(); }
+        else if (s.phase === 'end') button(ra, '시즌 결산', 'finish', finish, 'btn primary');
         else button(ra, '시즌 진행', 'play', play, 'btn primary');
         button(ra, '기록실', 'records', function () { go('records'); });
         var rb = add(rootEl, el('div', null, 'row'));
@@ -951,18 +1034,33 @@
         return;
       }
       if (retireRow()) return;
-      if (state.offer || (state.deal && s.day === 0)) dealCard(rootEl);
-      if (s.day === 0 && s.phase === 'regular') moveRow(rootEl);
+      if (!fast) {
+        if (state.offer || (state.deal && s.day === 0)) dealCard(rootEl);
+        if (s.day === 0 && s.phase === 'regular') moveRow(rootEl);
+      }
       if (s.roleNote && s.roleNote.got !== s.roleNote.pref && s.day === 0) add(rootEl, el('p', '이번 시즌은 팀 사정으로 ' + roleLabel(s.roleNote.got) + ' 보직을 맡습니다.', 'warn'));
       if (C.events.unavailable(state.status)) add(rootEl, el('p', state.status.suspend > 0 ? '출전 정지 중' : '부상으로 결장 중', 'warn'));
       var total = F.schedule(state).length, rec = myRecord();
       var phase = s.phase === 'regular' ? '정규시즌 ' + s.day + '/' + total + '일' : s.phase === 'post' ? '가을야구 진행 중' : '시즌 종료';
       add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + (s.full ? leagueLabel(s.abroad) + ' ' + teamName(curTeam()) + ' · ' : '') + phase + (rec ? ' · 팀 ' + rec.w + '승 ' + rec.d + '무 ' + rec.l + '패 (' + (rec.div ? divName(curTeam()) + ' ' : '') + rec.rank + '위)' : '') + ' · 내 출전 ' + s.starts + '경기', 'muted'));
       var row = add(rootEl, el('div', null, 'row'));
-      if (s.phase === 'end') button(row, '시즌 결산', 'finish', finish, 'btn primary');
-      else button(row, s.phase === 'post' ? '가을야구 진행' : '경기 진행', 'play', play, 'btn primary');
+      if (fast) quickControl(row);
+      else if (s.phase === 'end') button(row, '시즌 결산', 'finish', finish, 'btn primary');
+      else {
+        button(row, s.phase === 'post' ? '가을야구 진행' : '경기 진행', 'play', play, 'btn primary');
+      }
       button(row, '순위표', 'standings', function () { go('standings'); });
       button(row, '기록실', 'records', function () { go('records'); });
+      if (fast) {
+        quickSummary();
+        var manage = add(rootEl, el('details', null, 'card'));
+        manage.setAttribute('data-act', 'quick-manage');
+        add(manage, el('summary', '선수 관리 · 특성, 계약, 이적'));
+        traitPick(manage);
+        uniquePick(manage);
+        if (state.offer || (state.deal && s.day === 0)) dealCard(manage);
+        if (s.day === 0 && s.phase === 'regular') moveRow(manage);
+      }
       var row2 = add(rootEl, el('div', null, 'row'));
       button(row2, '새로 시작', 'reset', function () { go('confirmReset'); }, 'btn ghost');
     }
@@ -1245,6 +1343,7 @@
 
     // ---- 프로 경기 진행: 한 번에 며칠씩 돌리고 화면을 쉬게 한다 ----
     function play() {
+      last = null;
       busy = true;
       var guard = 0;
       (function tick() {
@@ -1278,7 +1377,20 @@
       if (!ev) { go('home'); return; }
       var card = add(rootEl, el('div', null, 'card event ev-' + ev.kind));
       card.setAttribute('data-event', ev.id);
-      add(card, el('p', STAGE[pend.stage] || STAGE[pend.phase] || '', 'muted small'));
+      var context = STAGE[pend.stage] || STAGE[pend.phase] || '';
+      if (ev.quickTitle) {
+        var fixture = C.league.postseasonNext(state.season.ps);
+        context += ' ' + fixture.n + '차전 · ' + teamName(curTeam()) + ' vs ' + teamName(F.psOpponent(state));
+      }
+      if (ev.kind === 'play' && F.eventFixture && o.defenseVenue) {
+        var match = F.eventFixture(state);
+        if (match) {
+          var ground = o.defenseVenue(state), park = ground && root.n9DefensePark && root.n9DefensePark(ground);
+          if (!ev.quickTitle) context += ' · ' + teamName(curTeam()) + ' vs ' + teamName(match.opponent);
+          context += (match.home === curTeam() ? ' · 홈' : ' · 원정') + (park && park.name ? ' · ' + park.name : '');
+        }
+      }
+      add(card, el('p', context, 'muted small'));
       if (ART && ART.scene) add(card, ART.scene(doc, ART.eventArt(ev, state.player.role), state.player.look, T, { teamId:curTeam(), color: teamColor(), mood: null }));
       add(card, el('h2', ev.title));
       add(card, el('p', evText(ev.text)));
@@ -1335,7 +1447,7 @@
       var run=Array.from(bytes,function(x){return x.toString(16).padStart(8,'0');}).join('');
       var current=true,source=null,themeObserver=null;
       function close(){if(!current)return;current=false;if(themeObserver)themeObserver.disconnect();win.removeEventListener('message',receive);}
-      function sendTheme(type){if(!current||live!==lv||!source){close();return;}var origin=win.location.origin;source.postMessage({type:type,run:run,mode:lv.defenseMode,theme:doc.documentElement.dataset.theme,look:{park:win.n9DefensePark&&win.n9DefensePark(o.defenseVenue?o.defenseVenue(state):null),player:state.player.name,home:teamName(curTeam())||'소속팀',away:'상대팀',fieldKit:teamColor(),uniforms:o.defenseUniforms?o.defenseUniforms(state):null,gear:C.perks?C.perks.gearJudgment(state,'B'):null}},frame.hasAttribute('srcdoc')||origin==='null'?'*':origin);}
+      function sendTheme(type){if(!current||live!==lv||!source){close();return;}var origin=win.location.origin,park=o.defenseVenue?o.defenseVenue(state):null,uniforms=o.defenseUniforms?o.defenseUniforms(state):null;source.postMessage({type:type,run:run,mode:lv.defenseMode,theme:doc.documentElement.dataset.theme,look:{park:win.n9DefensePark&&win.n9DefensePark(park),backdrop:C.perks?.backdrop?.(state,park,o.perkHomePark?o.perkHomePark(state):park),player:state.player.name,home:uniforms?.home||teamName(curTeam())||'소속팀',away:uniforms?.away||'상대팀',fieldKit:teamColor(),uniforms:uniforms,models:uniforms?.models,gear:C.perks?C.perks.gearJudgment(state,'B'):null}},frame.hasAttribute('srcdoc')||origin==='null'?'*':origin);}
       function receive(e){
         if(!current||live!==lv||e.source!==source||!e.data||e.data.run!==run||!['n9-defense-result','n9-defense-close'].includes(e.data.type))return;
         var origin=win.location.origin;
@@ -1360,8 +1472,9 @@
     function resolve(given, line) {
       busy = true;
       F.resolvePending(state, given, line).then(function (r) {
+        if (state.quickMode === true && r && r.event.quickTitle) { doneQuick(F.quickSeason(state), r.game); return; }
         busy = false; last = r; persist(); go('eventResult');
-      }, fail);
+      }).catch(fail);
     }
     function teamColor() { var id = curTeam(); return teams[id] && (!state.player.abroad || state.player.abroad.team) ? teams[id].color : null; }
     function logLines(log) {
@@ -1394,6 +1507,7 @@
       var card = add(rootEl, el('div', null, 'card event-result'));
       if (ev && ART && ART.scene) add(card, ART.scene(doc, ART.eventArt(ev, state.player.role), state.player.look, T, { teamId:curTeam(), color: teamColor(), mood: resultMood(r) }));
       add(card, el('h2', ev ? ev.title : '이벤트'));
+      if (r.game) quickRecap(card, r.game);
       if (r.choice) add(card, el('p', '선택: ' + r.choice.label, 'muted'));
       if (r.text) add(card, el('p', r.text, 'big-text'));
       else if (r.outcome) add(card, el('p', '결과: ' + (OUTCOME[r.outcome] || r.outcome), 'big'));
@@ -1511,6 +1625,11 @@
       if (!prev) add(rootEl, el('p', '첫 시즌이라 비교할 전년 기록이 없어요.', 'muted small'));
       add(rootEl, el('h3', '능력치 성장'));
       growthCompare(rootEl, r.applied, last.before, p);
+      if (last.quick) {
+        var q = last.quick;
+        add(rootEl, el('p', '누적 자산 ' + C.salary.wonText(q.balance) + ' · 이번 시즌 +' + C.salary.wonText(q.assetGain), 'muted'));
+        if (last.title) quickRecap(rootEl, last.title);
+      }
       if (r.granted) {
         var card = add(rootEl, el('div', null, 'card notice'));
         add(card, el('p', '고유 기술 획득', 'muted small'));
@@ -1520,13 +1639,13 @@
         add(card, el('p', nativeGrant&&typeof o.nativeSkillDesc==='function'?o.nativeSkillDesc(r.granted):A.skillTooltip(r.granted)));
       }
       var rc2 = r.retire || {};
-      if (!(rc2.forced && state.stage === 'pro')) dealCard(rootEl);
+      if (!last.quick && !(rc2.forced && state.stage === 'pro')) dealCard(rootEl);
       var row2 = add(rootEl, el('div', null, 'row'));
       if (rc2.forced && state.stage === 'pro') {
         add(rootEl, el('p', '몸이 더는 따라 주지 않는다. 이번 시즌을 끝으로 은퇴한다.', 'warn'));
         button(row2, '은퇴식', 'retire-yes', doRetire, 'btn gold');
       } else {
-        button(row2, '다음 시즌', 'next-season', function () { go('home'); }, 'btn primary');
+        button(row2, '다음 시즌', 'next-season', function () { if (last.quick) quickScreen('home'); else go('home'); }, 'btn primary');
         if (rc2.can && state.stage === 'pro') button(row2, '은퇴하기', 'retire-ask', function () { go('retireAsk'); }, 'btn ghost');
       }
       button(row2, '기록실', 'records', function () { go('records'); });

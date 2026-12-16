@@ -6,7 +6,7 @@
    대신 그 상황에서 내 선수가 낸 기록(타석 결과, 투수 아웃·실점·세이브·홀드·블론)을 onDone(결과 키, 기록)으로 넘겨
    선수키우기 시즌·통산 기록에 더한다(momentLine).
    CareerUI.realPlay.create({ host, clubs, parkIds, homePool, lookRow, base }) → { mount(box, opts) }
-   홈구장: parkIds[구단 id](국내 구단, 구장이 있는 해외 구단, 일본 구단은 빌드에서 모두 같은 돔 구장)가 있으면 그것,
+   홈구장: parkIds[구단 id](국내 구단, 구장이 있는 해외 구단, 일본 구단별 구장)가 있으면 그것,
    없는 미국 구단은 homePool(게임 속 미국 구장 id 목록) 중 하나를 입단 시즌·이름으로 정해 그 구단에 있는 동안 유지한다(homePark).
    host: 본게임과 잇는 함수 묶음(assets/career.js 묶음이 만든다). 본게임이 없으면 base(가명판 직접 플레이 화면)로 대신한다. */
 (function (root, factory) {
@@ -30,48 +30,51 @@
   // 점수판 만들기. 이벤트에 적힌 점수 차(마무리 1점 차, 대타 1점 뒤짐)는 그대로 지키고,
   // 그 밖에는 접전(-3~+3점) 안에서 이닝·점수 차·이닝별 득점·안타 수를 무작위로 만든다.
   //  o: { side: 'B'|'P', m: 이벤트 moment, lead: 투수 쪽 리드, untilLead: 리드를 넘기면 끝나는 상황인지 }
-  //  → { inning, half, home: [이닝별 득점], away: [...], hits: [원정, 홈] }  (홈=내 팀)
+  //  → { inning, half, home: [이닝별 득점], away: [...], hits: [원정, 홈] }  (isAway이면 내 팀이 선공)
   function board(rand, o) {
-    var m = o.m || {}, side = o.side === 'P' ? 'P' : 'B', half = side === 'B' ? 1 : 0, pre = side === 'P' && o.pre ? o.pre : null;
+    var m = o.m || {}, side = o.side === 'P' ? 'P' : 'B', half = (side === 'B' ? 1 : 0) ^ (o.isAway ? 1 : 0), pre = side === 'P' && o.pre ? o.pre : null;
     var fixed = typeof m.scoreDiff === 'number' || !!pre;   // 선발 상황(6회 위기·9회 완투 도전)은 그 회 그대로
     var inning;
     if (typeof m.inning === 'number') inning = fixed ? m.inning : intIn(rand, m.inning, Math.max(m.inning, 9));   // '7회 이후' 같은 상황은 그 회부터 9회까지
     else inning = intIn(rand, 6, 9);
     inning = Math.max(2, Math.min(9, inning));
-    var diff;   // 홈(내 팀) - 원정
+    var diff;   // 내 팀 - 상대
     if (side === 'B') {
       if (fixed) diff = m.scoreDiff;
       else diff = pickW(rand, [[-3, 1], [-2, 2], [-1, 3], [0, 3], [1, 2], [2, 1]]);
-      if (inning >= 9) diff = Math.min(diff, 0);   // 9회말에 앞서 있으면 경기가 이미 끝났다
-    } else if (pre) diff = Math.max(-(pre.r | 0), o.lead | 0);   // 선발 상황: 엔진이 정한 리드 그대로(원정 점수 = 앞 이닝 내 실점)
+      if (inning >= 9 && half) diff = Math.min(diff, 0);   // 9회말에 앞서 있으면 경기가 이미 끝났다
+    } else if (pre) diff = Math.max(-(pre.r | 0), o.lead | 0);   // 선발 상황: 엔진이 정한 리드 그대로(상대 점수 = 앞 이닝 내 실점)
     else if (o.untilLead) diff = Math.max(1, o.lead || 1);
     else diff = pickW(rand, [[-1, 1], [0, 2], [1, 3], [2, 2], [3, 1]]);
-    // 이미 끝난 이닝: 원정은 말 공격이면 이번 회까지, 홈은 지난 회까지
-    var aSlots = half ? inning : inning - 1, hSlots = inning - 1, i;
-    var away = [], home = [];
-    for (i = 0; i < inning; i++) away.push(i < aSlots && !pre ? pickW(rand, INNING_RUNS) : 0);
-    if (pre && aSlots > 0) for (i = 0; i < (pre.r | 0); i++) away[intIn(rand, 0, aSlots - 1)]++;   // 내가 내준 점수를 앞 이닝에 나눠 둔다
-    for (i = 0; i < inning - 1 + half; i++) home.push(i < hSlots ? pickW(rand, INNING_RUNS) : 0);
+    if (side === 'P' && half && inning >= 9) diff = Math.max(diff, 0);  // 원정 수비: 홈 팀 리드라면 9회말은 없다.
+    // 각 팀이 이미 끝낸 공격 이닝 수. 진행 중인 타격 이닝만 마지막 0점을 덧붙인다.
+    var theirSlots = inning - 1 + (o.isAway ? 0 : half), ourSlots = inning - 1 + (o.isAway ? half : 0), i;
+    var theirs = [], ours = [];
+    for (i = 0; i < theirSlots + (side === 'P' ? 1 : 0); i++) theirs.push(i < theirSlots && !pre ? pickW(rand, INNING_RUNS) : 0);
+    if (pre && theirSlots > 0) for (i = 0; i < (pre.r | 0); i++) theirs[intIn(rand, 0, theirSlots - 1)]++;   // 내가 내준 점수를 앞 이닝에 나눠 둔다
+    for (i = 0; i < ourSlots + (side === 'B' ? 1 : 0); i++) ours.push(i < ourSlots ? pickW(rand, INNING_RUNS) : 0);
     var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
     var nonzero = function (a, n) { var r = []; for (var k = 0; k < n; k++) if (a[k] > 0) r.push(k); return r; };
-    // 선발 상황: 원정 점수(앞 이닝 내 실점)는 그대로 두고 내 팀 점수를 '실점 + 리드'로 맞춘다
+    // 선발 상황: 상대 점수(앞 이닝 내 실점)는 그대로 두고 내 팀 점수를 '실점 + 리드'로 맞춘다
     if (pre) {
-      for (i = 0; i < home.length; i++) home[i] = 0;
-      for (i = 0; i < sum(away) + diff && hSlots > 0; i++) home[intIn(rand, 0, hSlots - 1)]++;
+      for (i = 0; i < ours.length; i++) ours[i] = 0;
+      for (i = 0; i < sum(theirs) + diff && ourSlots > 0; i++) ours[intIn(rand, 0, ourSlots - 1)]++;
     }
     // 점수 차 맞추기: 한 점씩 앞선 쪽을 빼거나 뒤진 쪽에 더한다
     for (var guard = pre ? 80 : 0; guard < 80; guard++) {
-      var delta = diff - (sum(home) - sum(away));
+      var delta = diff - (sum(ours) - sum(theirs));
       if (!delta) break;
-      var up = delta > 0 ? home : away, upN = delta > 0 ? hSlots : aSlots;
-      var dn = delta > 0 ? away : home, dnN = delta > 0 ? aSlots : hSlots;
+      var up = delta > 0 ? ours : theirs, upN = delta > 0 ? ourSlots : theirSlots;
+      var dn = delta > 0 ? theirs : ours, dnN = delta > 0 ? theirSlots : ourSlots;
       var cut = nonzero(dn, dnN), canAdd = upN > 0;
       if (!canAdd && !cut.length) break;
       if (cut.length && (!canAdd || rand() < 0.5)) dn[cut[intIn(rand, 0, cut.length - 1)]]--;
       else up[intIn(rand, 0, upN - 1)]++;
     }
     var hitsOf = function (runs, n) { return Math.max(runs, Math.round(runs * 0.9 + n * 0.5 + rand() * 2.5)); };
-    return { inning: inning, half: half, away: away, home: home, hits: [pre ? Math.max(pre.h | 0, 0) : hitsOf(sum(away), aSlots), hitsOf(sum(home), hSlots)] };
+    var hits = [pre ? Math.max(pre.h | 0, 0) : hitsOf(sum(theirs), theirSlots), hitsOf(sum(ours), ourSlots)];
+    return { inning: inning, half: half, away: o.isAway ? ours : theirs,
+      home: o.isAway ? theirs : ours, hits: o.isAway ? hits.reverse() : hits };
   }
 
   // 리드를 넘기면 끝나는 상황인지(마무리·완투 도전). 만루 구원·한 이닝·6회 선발 위기는 실점 수로 정한다(엔진 untilLead와 같은 규칙)
@@ -221,7 +224,7 @@
       if ((s.bb || 0) + (s.hbp || 0) > 0) return 'walk';
       if (g && g.outs - cur.outs0 >= 2) return 'gidp';
       if ((s.sf || 0) + (s.sh || 0) + (s.rbi || 0) > 0) return 'sac';   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
-      if (g && (g.eo || 0) > cur.eo0 && g.outs === cur.outs0) return H.tot(g.home) > cur.home0 ? 'sac' : 'none';   // v10 실책 출루: 점수 안 나면 변화 없음   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
+      if (g && (g.eo || 0) > cur.eo0 && g.outs === cur.outs0) return H.tot(cur.mine) > cur.our0 ? 'sac' : 'none';   // v10 실책 출루: 점수 안 나면 변화 없음   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
       return 'out';
     }
     function innNow() {
@@ -242,8 +245,8 @@
     // 사용자가(또는 본게임 작전 AI가) 내 선수를 교체했는지: 타자는 타순에서 빠졌는지, 투수는 마운드를 넘겼는지
     function replaced() {
       var g = H.getG();
-      if (!cur || cur.done || !g || !g.home) return false;
-      return cur.side === 'B' ? (g.home.lineup || []).indexOf(cur.me) < 0 : g.home.pitcher !== cur.me;
+      if (!cur || cur.done || !g || !cur.mine) return false;
+      return cur.side === 'B' ? (cur.mine.lineup || []).indexOf(cur.me) < 0 : cur.mine.pitcher !== cur.me;
     }
     // 교체되면 그 자리에서 이벤트를 끝내고 그때까지 낸 결과로 반응한다. 아무 결과도 없으면 'sub'(변화 없음)
     function subOutcome() {
@@ -261,7 +264,12 @@
       if (!cur || cur.done) return;
       cur.done = true; cur.result = k;
       try { cur.line = momentLine(cur, k, H.tot(cur.opp)); } catch (e) { cur.line = null; }   // 기록 계산 실패는 결과 반영을 막지 않는다
-      var g = H.getG(); if (g) g.halt = true;
+      var g = H.getG();
+      if (g && cur.ev && cur.ev.quickTitle) {
+        cur.line = cur.line || {};
+        cur.line.titleScore = { us: H.tot(cur.mine), them: H.tot(cur.opp) };
+      }
+      if (g) g.halt = true;
       H.later(function () { finish(k); }, 1800);   // 결과 장면을 잠깐 보여 준 뒤 돌아간다
     }
     function finish(k) {
@@ -319,13 +327,16 @@
       var side = lv.side === 'P' ? 'P' : 'B', p = state.player, hs = state.stage === 'hs';
       // v10 해외 구단 소속이면 그 구단(본게임 구단 키)으로, 상대는 같은 리그 구단에서 고른다
       var teamId = hs ? null : p.abroad ? (p.abroad.team || null) : p.teamId, mine = clubOf(teamId);
+      var fixture = !hs && typeof o.fixtureOf === 'function' ? o.fixtureOf(state) : null;
+      var isAway = !!fixture && fixture.away === teamId;
       var myShort = keyOf(mine), oppShort = null;
       if (myShort) {
-        var others = clubs.filter(function (c) { return c.id !== teamId && (c.lg || null) === (mine.lg || null) && keyOf(c); });
-        oppShort = others.length ? keyOf(others[Math.floor(rand() * others.length)]) : null;
-        // 가을야구: 상대는 지금 라운드 대진 상대(국내·미국·일본 공통)
-        var fixed = !hs && typeof o.oppOf === 'function' ? o.oppOf(state) : null, fc = fixed ? clubOf(fixed) : null;
-        if (fc && keyOf(fc)) oppShort = keyOf(fc);
+        var fixed = fixture ? fixture.opponent : typeof o.oppOf === 'function' ? o.oppOf(state) : null;
+        oppShort = fixed ? keyOf(clubOf(fixed)) : null;
+        if (!oppShort) {
+          var others = clubs.filter(function (c) { return c.id !== teamId && (c.lg || null) === (mine.lg || null) && keyOf(c); });
+          oppShort = others.length ? keyOf(others[Math.floor(rand() * others.length)]) : null;
+        }
       }
       var myR = myShort ? H.roster(myShort) : null, opR = oppShort ? H.roster(oppShort) : null, names;
       if(!okRoster(myR))myR=H.gen(11+Math.floor(rand()*900));
@@ -335,7 +346,8 @@
       var meRow = rowOf(state, side, T, o.extra), slot = Math.floor(rand() * 9);
       if (side === 'B') myR.lineup[slot] = meRow;
       else myR.pitchers = [meRow].concat(myR.pitchers.filter(function (x) { return x.name !== meRow.name; }));
-      var parkId = myShort ? homePark(mine, p, parkIds, pool) : null;   // v10 해외 구단도 그 리그 구장(일본은 돔, 미국은 자기 구장 또는 미국 구장 중 하나)
+      var myParkId = myShort ? homePark(mine, p, parkIds, pool) : null;
+      var parkId = isAway ? homePark(clubOf(fixture.home), p, parkIds, []) : myParkId;
       var look = o.lookRow ? o.lookRow(p.name, names[0], p.look) : null;
 
       var c = { side: side, type: lv.type || m.type || null, lead: Math.max(1, lv.lead || 1), ev: ev, onDone: opts.onDone, prevMode: H.getMode(), look: look, done: false, slam: false };
@@ -344,35 +356,37 @@
       c.loaded = bases[0] && bases[1] && bases[2];
       hook();
       H.setMode('game');
-      H.looks(look, true);
-      var draft = { names: names, rosters: [myR, opR], game: { first: 1, innings: 9, park: parkId || undefined }, synchronized: true };
+      H.looks(look, true, isAway);
+      var draft = { names: names, rosters: [myR, opR], game: { first: isAway ? 0 : 1, innings: 9, park: parkId || undefined }, synchronized: true };
       var ok = false;
       try { H.closeModal(); ok = H.startGame(draft); } catch (e) { ok = false; }
       var g = H.getG();
       if (!ok || !g) { H.looks(look, false); H.setMode(c.prevMode); return false; }
 
-      if (o.extra && typeof o.extra.backdrop === 'function') g.careerBackdrop=o.extra.backdrop(state,parkId,parkId);
+      if (o.extra && typeof o.extra.backdrop === 'function') g.careerBackdrop=o.extra.backdrop(state,parkId,myParkId);
 
-      // 상황 맞추기: 내 팀=홈(A팀). 타자는 말 공격, 투수는 초 수비. 점수판은 접전 안에서 매번 다르게 만든다.
-      var sb = board(rand, { side: side, m: m, lead: c.lead, untilLead: untilLeadOf(c.type, c.loaded), pre: c.pre || null });
+      // 상황 맞추기: 내 팀은 항상 A팀. 홈·원정에 맞게 초·말과 공격·수비를 맞춘다. 점수판은 접전 안에서 매번 다르게 만든다.
+      var sb = board(rand, { side: side, isAway: isAway, m: m, lead: c.lead, untilLead: untilLeadOf(c.type, c.loaded), pre: c.pre || null });
       var inning = sb.inning, half = sb.half;
       g.inning = inning; g.half = half; g.outs = Math.max(0, Math.min(2, lv.outs || 0)); g.balls = 0; g.strikes = 0;
       g.away.ls = sb.away; g.home.ls = sb.home; g.away.hits = sb.hits[0]; g.home.hits = sb.hits[1];
-      var bt = side === 'B' ? g.home : g.away, ft = side === 'B' ? g.away : g.home;
+      c.mine = isAway ? g.away : g.home;
+      c.opp = isAway ? g.home : g.away;
+      var bt = side === 'B' ? c.mine : c.opp, ft = side === 'B' ? c.opp : c.mine;
       bt.idx = side === 'B' ? slot : Math.floor(rand() * 9);
       var n = bt.lineup.length;
       g.bases = [0, 1, 2].map(function (k) { return bases[k] ? { b: bt.lineup[(bt.idx - 3 + k + n * 2) % n], p: ft.pitcher } : null; });
       var batter = bt.lineup[bt.idx]; try { batter.curHand = H.decideHand(batter); } catch (e) { }
-      c.me = side === 'B' ? batter : g.home.pitcher;
+      c.me = side === 'B' ? batter : c.mine.pitcher;
       if(side==='B'&&H.carReward&&opts.onCarPrize&&!(ev&&ev.practice))H.carReward(g,function(b){
         if(cur!==c||c.done||b!==c.me)return false;
         if(!opts.onCarPrize())return false;
-        g.careerBackdrop=o.extra.backdrop(state,'gwangju',parkId);return true;
+        g.careerBackdrop=o.extra.backdrop(state,'gwangju',myParkId);return true;
       });
-      c.opp = g.away; c.eo0 = g.eo || 0; c.home0 = H.tot(g.home); c.outs0 = g.outs; c.runs0 = H.tot(g.away); c.last = c.runs0;
-      // 기록 출발점: 내 선수 기록·투구 수, 들어설 때 리드(내 팀=홈)·주자 수, 이미 나가 있던 주자의 득점 수
+      c.eo0 = g.eo || 0; c.our0 = H.tot(c.mine); c.outs0 = g.outs; c.runs0 = H.tot(c.opp); c.last = c.runs0;
+      // 기록 출발점: 내 선수 기록·투구 수, 들어설 때 리드·주자 수, 이미 나가 있던 주자의 득점 수
       c.st0 = snap(c.me && c.me.st); c.pc0 = c.me ? c.me.pc : 0; c.inning = inning;
-      c.lead0 = c.home0 - c.runs0; c.on0 = g.bases.filter(Boolean).length;
+      c.lead0 = c.our0 - c.runs0; c.on0 = g.bases.filter(Boolean).length;
       c.inh = side === 'P' && !c.pre ? g.bases.filter(Boolean).map(function (e) { return { b: e.b, r0: n0(e.b && e.b.st && e.b.st.r) }; }) : [];
       H.refresh();
       c.bar = H.bar(ev ? ev.title : '선수키우기', function () { if (cur && !cur.done) { cur.done = true; finish(null); } });
