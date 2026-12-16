@@ -661,7 +661,7 @@ function plannedThrow(){
  return 'a';
 }
 function action(){
- if(S.phase==='done'){reset();return}
+ if(S.phase==='done'){if(!careerLink)reset();return}
  if(S.phase==='ready'){start();return}
  if(S.phase==='decision'){send(S.targetManual?S.targetBase:plannedThrow());return}
  if(S.phase!=='ball')return;
@@ -737,6 +737,7 @@ function step(dt){
 }
 let cam, horizon;
 function camera(){
+ if(careerLink&&S.phase==='done'&&cam&&Number.isFinite(camera.finalHorizon)){horizon=H*camera.finalHorizon;return}
  const sk=mode==='c'?1:-1;
  cam={x:mode==='c'?0:mix(0,S.h.x,.65),z:mode==='of'?S.h.z+9:mode==='if'?S.h.z+10:-1.24,sk,y:mode==='of'?4.6:mode==='if'?4.25:.96};
  const len=Math.hypot(cam.x,cam.z);cam.fx=mode==='c'?0:-cam.x/len;cam.fz=mode==='c'?1:-cam.z/len;horizon=H*(mode==='of'?.40:mode==='if'?.39:.43)
@@ -801,6 +802,7 @@ function camera(){
    horizon=H*.29;
  }
 
+ if(H>0)camera.finalHorizon=horizon/H;
 }
 function project(p){const dx=p.x-cam.x,dz=p.z-cam.z,d=dx*cam.fx+dz*cam.fz;if(d<(mode==='c'?.12:.4))return null;const f=W*(mode==='if'?.92:mode==='of'?.91:1.62)/(d+3.6);return {x:W*.5+(dx*cam.fz-dz*cam.fx)*f,y:horizon+(cam.y-p.y)*f,s:f,d}}
 function poly(points,color,stroke){const depth=p=>(p.x-cam.x)*cam.fx+(p.z-cam.z)*cam.fz;const clipped=[];
@@ -852,10 +854,20 @@ function athlete(p,color,who,animate=false,bat=false,crouch=false,lookType='fiel
   let painter=null;try{painter=window.parent.n9DrawDefenseRig}catch(e){}
   if(painter){
    const batter=lookType==='bat',own=lookType==='own',pitcher=lookType==='pitcher',usingThrow=lookType==='throw';
-   const kind=batter?(bat?'batter':animate?'run':'ready'):pitcher?'pitcher':usingThrow?'thrower':animate?'run':'ready';
-   const height=clamp(spot.s*1.75,4,mode==='c'?145:114),progress=kind==='batter'&&mode!=='c'&&S.phase==='ball'?clamp(S.t/.26,0,1):pitcher&&S.phase==='ball'?clamp(S.t/Math.max(.3,S.length),0,1):usingThrow?clamp(S.pt/.55,0,1):0;
+   let cue=0;
+   if(own&&mode!=='c'){
+    if(S.phase==='ball'&&S.ball&&D(S.h,intercept())<=ringRadius()){
+     cue=mode==='of'?clamp((S.t-(S.length-.46))/.33,0,1):
+       S.ball.z>10?clamp((2.8-D(S.ball,intercept()))/1.6,0,1):0;
+    }else if(S.phase==='decision'&&S.caughtAt!=null)cue=1-clamp(S.pt/.23,0,1);
+   }
+   const releaseSync=usingThrow&&mode!=='c'&&Number.isFinite(S.air?.exchange);
+   const release=releaseSync?S.air.exchange:.25;
+   const armU=releaseSync?(S.pt<release ? .55*clamp(S.pt/Math.max(release,.001),0,1) : .55+.45*clamp((S.pt-release)/.26,0,1)):clamp(S.pt/.55,0,1);
+   const kind=batter?(bat?'batter':animate?'run':'ready'):pitcher?'pitcher':usingThrow?'thrower':cue>0?(mode==='of'?'flyCatch':'groundPick'):animate?'run':'ready';
+   const height=clamp(spot.s*1.75,4,mode==='c'?145:114),progress=kind==='batter'&&mode!=='c'&&S.phase==='ball'?clamp(S.t/.26,0,1):pitcher&&S.phase==='ball'?clamp(S.t/Math.max(.3,S.length),0,1):usingThrow?armU:cue;
    const kit=careerLook.uniforms?.[batter?'bat':'field']||{cap:color,sock:color,trim:color,cuff:color,sleeve:color};
-   painter(g,spot.x,spot.y,height,{kind,progress,step:elapsed*6.8,kit,own,facing:batter?1:facing,defenseFacing:aim});
+   painter(g,spot.x,spot.y,height,{kind,progress,step:elapsed*6.8,kit,own,facing:batter?1:facing,defenseFacing:aim,releaseSync});
    if(who&&height>12){g.font='bold '+clamp(height*.13,9,12)+'px system-ui';g.textAlign='center';g.fillStyle='#fff1c8';g.fillText(who,spot.x,spot.y-height*.99);g.textAlign='left'}
    return;
   }

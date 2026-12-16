@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v10.3.1</title>
+<title>시그니처 나인 v10.4</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -474,7 +474,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v10.3.1</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v10.4</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -1889,6 +1889,10 @@ function drawRig(x,y,h,J,u,o){o=o||{};const f=o.facing||1,LK=o.look,SK=LK?LK.ski
 
 
 // Use the same local canvas rig as normal game fielders; preserve defense inputs and camera.
+const N9_CAREER_FLY={...READY,head:[.02,.85],shG:[.12,.76],elG:[.22,.91],haG:[.25,1.09],haT:[-.04,.60]};
+const N9_CAREER_RELEASE={...MO.THROW,ftG:[.19,0],hip:[.04,.44],neck:[.10,.71],head:[.12,.83],shT:[-.02,.75],elT:[.18,.83],haT:[.35,.90],haG:[.12,.52]};
+const N9_CAREER_FOLLOW={...READY,hip:[.04,.40],neck:[.10,.66],head:[.13,.80],shT:[.02,.68],elT:[.13,.57],haT:[.23,.44]};
+const N9_CAREER_THROW_KEYS=[[0,READY],[.29,MO.THROW],[.55,N9_CAREER_RELEASE],[.78,N9_CAREER_FOLLOW],[1,PB]];
 window.n9DrawDefenseRig=function(canvasCtx,x,y,height,opts){
  if(!canvasCtx||!Number.isFinite(x)||!Number.isFinite(y)||!(height>0))return false;
  const saved=ctx;try{
@@ -1896,7 +1900,9 @@ window.n9DrawDefenseRig=function(canvasCtx,x,y,height,opts){
   const {kind,progress,step,own,look}=opts,kit=opts.kit||{};
   const uni={...uniOf('',own?'#173271':'#9b263c'),...kit};
   let J=kind==='batter'?lerpJ(BAT.stance,BAT.follow,ease(progress)):
-        kind==='thrower'?keyBlend([[0,READY],[.38,MO.THROW],[1,PB]],progress):
+        kind==='groundPick'?lerpJ(READY,MO.REACHLOW,progress):
+        kind==='flyCatch'?lerpJ(READY,N9_CAREER_FLY,progress):
+        kind==='thrower'?keyBlend(opts.releaseSync?N9_CAREER_THROW_KEYS:[[0,READY],[.38,MO.THROW],[1,PB]],progress):
         kind==='pitcher'?pitchPose('over',progress,progress?'follow':'idle'):
         kind==='run'?runJ(step):kind==='cover'?MO.REACHLOW:READY;
   const avatar=own&&look?lookOf({name:look.name,team:look.team}):null;
@@ -3065,8 +3071,10 @@ function playDraw(objs,p,tt,uni){const b=curBatter(),side=curH(b)==='R'?-1:1,las
     let gg=g,SJ=null;if(slide){const x=clamp((g-sS)/3.6,0,1),sty=p.tgt===3?'feet':spK(who)>0.3?'head':'feet';gg=sS+slideD(x);SJ=slideJ(sty,x,g*0.9);if(tt>end+0.45)SJ=lerpJ(SJ,PB,ease(clamp((tt-end-0.45)/0.45,0,1)))}   // 일어나기
     let q=pathAt(gg);if(o.i<0&&g<1.2){const w=g/1.2;q=[lerp(side*0.85,q[0],w),0,lerp(0,q[2],w)]}
     if(g>=4*BL-0.01){const d=Math.min(3,(tt-end)*3);q=[-d*0.3,0,-d*0.9]}
-    let fc=trotFace(g);if(g<g1-0.01)fc=-fc;const moving=Math.abs(g-g1)>0.02,sid=o.i<0?'RB':'R'+o.i,J=SJ||(moving?null:PB),look=lookOf(who);
-    objs.push({z:toC(q)[2],d:()=>fig(q,uni,J?{sid,J,facing:fc,look}:{sid,pose:'run',facing:fc,ph:g*0.9,look})})}}
+    let fc=trotFace(g);if(g<g1-0.01)fc=-fc;const elapsed=Math.max(0,tt-end),pastHome=g>=4*BL-.01&&elapsed>0,
+      v=runV(who),speed=pastHome?(elapsed<.9?3:0):Math.abs(g-g1)/.06,
+      sid=o.i<0?'RB':'R'+o.i,J=SJ||n9RunnerPose(pastHome?4*BL+elapsed*3:g,speed,v),look=lookOf(who);
+    objs.push({z:toC(q)[2],d:()=>fig(q,uni,{sid,J,facing:fc,look})})}}
 function bobble(o){const d=0.45,F=o.force;if(!F||!F.legs.length||o.err||o.bobble||!F.legs.every(l=>!l.tag))return false;   // 한 번 더듬고도 아웃(시간 여유가 있는 타구만)
     if(F.legs.every(l=>l.t1+d<=F.reach[l.base]-0.05)){o.bobble={t:o.T,d};for(const l of F.legs){l.t0+=d;l.t1+=d}for(const k in F.move)for(const m of F.move[k])if(m.start>=o.T-0.05){m.start+=d;m.end+=d;if(m.catchAt!=null)m.catchAt+=d}else if(m.catchAt!=null&&m.catchAt>o.T)m.catchAt+=d;st.until+=d;return true}return false}
 function playInit(o){if(!G)return;if(R()<0.07)bobble(o);
@@ -3105,6 +3113,11 @@ function n9HomeStride(distance,v,effort=1){
    elT:[lean-.025-.129*pump,.603+bob],elG:[lean+.025+.129*pump,.607+bob],
    haT:[lean+.022-.160*pump,.701-.057*pump+bob],haG:[lean+.062+.160*pump,.702+.057*pump+bob]};
 }
+function n9RunnerPose(distance,speed,nominal){
+  const effort=ease(clamp(speed/Math.max(nominal,1),0,1));
+  if(effort<.015)return PB;
+  return lerpJ(PB,n9HomeStride(distance,nominal,.44+.56*effort),effort);
+}
 function n9HomeRunnerFrame(c,r,u){
   const D0=c.d0||13,v=r.v,arrival=D0/v,over=u-arrival,base=4*BL;
   if(u<0||over>(r.down?1.75:1.15))return null;
@@ -3113,7 +3126,7 @@ function n9HomeRunnerFrame(c,r,u){
     const x=clamp((d+3.6)/3.6,0,1),s=ease(clamp(x/.68,0,1));
     const raw=lerp(-3.6+3.6*x,-3.6+slideD(x),s);
     d=raw;
-    J=lerpJ(n9HomeStride(d,v),r.sty==='head'?HEADF:SLIDE,s);
+    J=lerpJ(n9RunnerPose(base+d,v,v),r.sty==='head'?HEADF:SLIDE,s);
     if(!r.down&&over>.42){
       const rise=clamp((over-.42)/.57,0,1);
       J=rise<.42?lerpJ(J,MO.REACHLOW,ease(rise/.42)):lerpJ(MO.REACHLOW,PB,ease((rise-.42)/.58));
@@ -3121,8 +3134,8 @@ function n9HomeRunnerFrame(c,r,u){
   } else if(over>0){
     const q=clamp(over/.93,0,1),e=1-q, runStop=1-e*e*e;
     d=v*.93*runStop/3;
-    J=lerpJ(n9HomeStride(d,v,e),PB,ease(clamp((q-.32)/.68,0,1)));
-  } else J=n9HomeStride(d,v);
+    J=n9RunnerPose(base+d,v*e*e,v);
+  } else J=n9RunnerPose(base+d,v,v);
   // Continue through the plate in the same direction; curve away only after stepping on it.
   const dx=-BASES[2][0],dz=-BASES[2][2],L=Math.hypot(dx,dz)||1,tx=dx/L,tz=dz/L,veer=d>0?.23*d*d/Math.max(d+.6,1):0;
   const q=d<=0?pathAt(base+d):[d*tx+veer*tz,0,d*tz-veer*tx];
