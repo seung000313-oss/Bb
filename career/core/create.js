@@ -246,6 +246,24 @@
     return p;
   }
 
+  // 시작 능력치 다시 굴리기(성장 방향을 고르기 전만). 역할·이름·외모·잠재력·구종은 그대로, 능력치와 추천 방향만 새로 정한다.
+  function rerollStats(player, rng, tuning) {
+    if (!player || player.typeFixed) throw new Error('type already fixed');
+    var role = player.role, tw = tuning.twoWay, stats;
+    if (role === 'P') stats = rollPitcherStats(rng, tuning);
+    else if (role === 'B') stats = rollBatterStats(rng, tuning);
+    else if (role === 'TW') stats = Object.assign(rollBatterStats(rng, tuning, tw.batterSum), rollPitcherStats(rng, tuning, tw.pitcherSum));
+    else throw new TypeError('role must be P, B or TW');
+    if (stats.velo != null && player.age < tuning.start.proAge) stats.velo -= (tuning.start.proAge - player.age) * (tuning.velo.ageOffset || 0);
+    player.stats = stats;
+    if (role !== 'P') { player.recommendedType = recommendType('B', stats, tuning); player.type = player.recommendedType; }
+    if (role !== 'B') {
+      var rec = recommendType('P', stats, tuning);
+      if (role === 'P') { player.recommendedType = rec; player.type = rec; } else { player.recommendedPtype = rec; player.ptype = rec; }
+    }
+    return player;
+  }
+
   // 성장 방향은 시작할 때 한 번만 확정한다. 투타 겸업은 { B: 타격 유형, P: 투구 유형 }
   function chooseType(player, type, tuning) {
     if (player.typeFixed) throw new Error('type already fixed');
@@ -267,7 +285,7 @@
   return {
     veloWeight: veloWeight, veloTable: veloTable, rollVelo: rollVelo,
     rollPitcherStats: rollPitcherStats, rollBatterStats: rollBatterStats,
-    recommendType: recommendType, typeIds: typeIds, overall: overall, sideOverall: sideOverall, ratingStat: ratingStat, matchRatings: matchRatings, veloScore: veloScore,
+    recommendType: recommendType, rerollStats: rerollStats, typeIds: typeIds, overall: overall, sideOverall: sideOverall, ratingStat: ratingStat, matchRatings: matchRatings, veloScore: veloScore,
     createPlayer: createPlayer, chooseType: chooseType, typeOf: typeOf, sides: sides,
     rollPitches: rollPitches, pitchInfo: pitchInfo, positionIds: positionIds, roleIds: roleIds, rollPitchRole: rollPitchRole, positionGroups: positionGroups,
     cleanLook: cleanLook, cleanNumber: cleanNumber, applyBody: applyBody,

@@ -340,6 +340,24 @@ if (window.CareerReal) return;
     return p;
   }
 
+  // 시작 능력치 다시 굴리기(성장 방향을 고르기 전만). 역할·이름·외모·잠재력·구종은 그대로, 능력치와 추천 방향만 새로 정한다.
+  function rerollStats(player, rng, tuning) {
+    if (!player || player.typeFixed) throw new Error('type already fixed');
+    var role = player.role, tw = tuning.twoWay, stats;
+    if (role === 'P') stats = rollPitcherStats(rng, tuning);
+    else if (role === 'B') stats = rollBatterStats(rng, tuning);
+    else if (role === 'TW') stats = Object.assign(rollBatterStats(rng, tuning, tw.batterSum), rollPitcherStats(rng, tuning, tw.pitcherSum));
+    else throw new TypeError('role must be P, B or TW');
+    if (stats.velo != null && player.age < tuning.start.proAge) stats.velo -= (tuning.start.proAge - player.age) * (tuning.velo.ageOffset || 0);
+    player.stats = stats;
+    if (role !== 'P') { player.recommendedType = recommendType('B', stats, tuning); player.type = player.recommendedType; }
+    if (role !== 'B') {
+      var rec = recommendType('P', stats, tuning);
+      if (role === 'P') { player.recommendedType = rec; player.type = rec; } else { player.recommendedPtype = rec; player.ptype = rec; }
+    }
+    return player;
+  }
+
   // 성장 방향은 시작할 때 한 번만 확정한다. 투타 겸업은 { B: 타격 유형, P: 투구 유형 }
   function chooseType(player, type, tuning) {
     if (player.typeFixed) throw new Error('type already fixed');
@@ -361,7 +379,7 @@ if (window.CareerReal) return;
   return {
     veloWeight: veloWeight, veloTable: veloTable, rollVelo: rollVelo,
     rollPitcherStats: rollPitcherStats, rollBatterStats: rollBatterStats,
-    recommendType: recommendType, typeIds: typeIds, overall: overall, sideOverall: sideOverall, ratingStat: ratingStat, matchRatings: matchRatings, veloScore: veloScore,
+    recommendType: recommendType, rerollStats: rerollStats, typeIds: typeIds, overall: overall, sideOverall: sideOverall, ratingStat: ratingStat, matchRatings: matchRatings, veloScore: veloScore,
     createPlayer: createPlayer, chooseType: chooseType, typeOf: typeOf, sides: sides,
     rollPitches: rollPitches, pitchInfo: pitchInfo, positionIds: positionIds, roleIds: roleIds, rollPitchRole: rollPitchRole, positionGroups: positionGroups,
     cleanLook: cleanLook, cleanNumber: cleanNumber, applyBody: applyBody,
@@ -4416,6 +4434,12 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     }
 
     function chooseType(state, type) { C.create.chooseType(state.player, type, T); return state; }
+    // 시작 능력치 주사위: 성장 방향 확정 전에만. 진행용 난수(state.rng)와 따로 굴려 이후 진행을 흔들지 않는다.
+    function rerollStats(state, seed) {
+      var s = typeof seed === 'number' ? seed : (Math.floor(Math.random() * 2147483646) + 1);
+      C.create.rerollStats(state.player, C.rng.createRng(s), T);
+      return state;
+    }
 
     // 고교 한 시즌 성적(공식으로 계산, 직접 플레이 결과는 perfBoost로 더한다)
     function hsLine(rng, state) {
@@ -5668,7 +5692,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     // 바깥에서 부를 때는 먼저 그 선수가 뛰는 리그(국내·미국·일본)로 맞춘다
     function W(f) { return function (state) { if (state && state.player) sync(state); return f.apply(null, arguments); }; }
     return {
-      newCareer: newCareer, chooseType: chooseType, step: W(function (state, maxDays) { return step(state, maxDays, false); }), quickSeason: W(quickSeason), resolvePending: W(resolvePending), liveMoment: W(liveMoment),
+      newCareer: newCareer, chooseType: chooseType, rerollStats: rerollStats, step: W(function (state, maxDays) { return step(state, maxDays, false); }), quickSeason: W(quickSeason), resolvePending: W(resolvePending), liveMoment: W(liveMoment),
       runDraft: W(runDraft), enterPro: W(enterPro), retiredNumbers: W(retiredNumbers), assignRole: W(assignRole),
       finishSeason: W(finishSeason), negotiate: W(negotiate), standings: W(rankTable), psOpponent: W(psOpponent), eventFixture: W(eventFixture), cleanRows: function (list, role) { return (Array.isArray(list) ? list : []).slice(-T.records.maxSeasons).map(function (r) { return restoreRow(r, ['B', 'P', 'TW'].indexOf(role) >= 0 ? role : 'B'); }).filter(Boolean); }, save: W(save), load: load, restore: restore,
       canRetire: W(canRetire), retire: W(retire), legacy: W(legacy),
@@ -7160,6 +7184,15 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       portrait(rootEl, p.look, 80);
       statList(rootEl, p);
       pitchList(rootEl, p);
+      // v10 실명판: 주사위로 시작 능력치를 다시 굴린다(횟수 제한 없음, 확정 전까지). 추천 방향도 새 능력치로 다시 계산된다.
+      if (V10 && typeof F.rerollStats === 'function' && !p.typeFixed) {
+        button(rootEl, '🎲 시작 능력치 다시 굴리기', 'type-dice', function () {
+          if (state.player.typeFixed) return;
+          try { F.rerollStats(state); } catch (e) { fail(e); return; }
+          pick = { B: null, P: null };
+          render();
+        }, 'btn');
+      }
       add(rootEl, el('p', '성장 방향은 한 번 정하면 바꿀 수 없어요. 능력치에 맞는 방향을 추천해 드립니다.', 'muted'));
       // 추천은 표시만 한다. 직접 고르고 '확정'을 눌러야 정해진다(빈 선택으로 추천이 자동 적용되던 문제 수정).
       add(rootEl, el('p', '방향을 고른 뒤 아래 확정 버튼을 눌러 주세요.', 'muted small'));

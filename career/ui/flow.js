@@ -300,6 +300,12 @@
     }
 
     function chooseType(state, type) { C.create.chooseType(state.player, type, T); return state; }
+    // 시작 능력치 주사위: 성장 방향 확정 전에만. 진행용 난수(state.rng)와 따로 굴려 이후 진행을 흔들지 않는다.
+    function rerollStats(state, seed) {
+      var s = typeof seed === 'number' ? seed : (Math.floor(Math.random() * 2147483646) + 1);
+      C.create.rerollStats(state.player, C.rng.createRng(s), T);
+      return state;
+    }
 
     // 고교 한 시즌 성적(공식으로 계산, 직접 플레이 결과는 perfBoost로 더한다)
     function hsLine(rng, state) {
@@ -1552,7 +1558,7 @@
     // 바깥에서 부를 때는 먼저 그 선수가 뛰는 리그(국내·미국·일본)로 맞춘다
     function W(f) { return function (state) { if (state && state.player) sync(state); return f.apply(null, arguments); }; }
     return {
-      newCareer: newCareer, chooseType: chooseType, step: W(function (state, maxDays) { return step(state, maxDays, false); }), quickSeason: W(quickSeason), resolvePending: W(resolvePending), liveMoment: W(liveMoment),
+      newCareer: newCareer, chooseType: chooseType, rerollStats: rerollStats, step: W(function (state, maxDays) { return step(state, maxDays, false); }), quickSeason: W(quickSeason), resolvePending: W(resolvePending), liveMoment: W(liveMoment),
       runDraft: W(runDraft), enterPro: W(enterPro), retiredNumbers: W(retiredNumbers), assignRole: W(assignRole),
       finishSeason: W(finishSeason), negotiate: W(negotiate), standings: W(rankTable), psOpponent: W(psOpponent), eventFixture: W(eventFixture), cleanRows: function (list, role) { return (Array.isArray(list) ? list : []).slice(-T.records.maxSeasons).map(function (r) { return restoreRow(r, ['B', 'P', 'TW'].indexOf(role) >= 0 ? role : 'B'); }).filter(Boolean); }, save: W(save), load: load, restore: restore,
       canRetire: W(canRetire), retire: W(retire), legacy: W(legacy),

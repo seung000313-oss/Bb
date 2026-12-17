@@ -489,6 +489,15 @@
       portrait(rootEl, p.look, 80);
       statList(rootEl, p);
       pitchList(rootEl, p);
+      // v10 실명판: 주사위로 시작 능력치를 다시 굴린다(횟수 제한 없음, 확정 전까지). 추천 방향도 새 능력치로 다시 계산된다.
+      if (V10 && typeof F.rerollStats === 'function' && !p.typeFixed) {
+        button(rootEl, '🎲 시작 능력치 다시 굴리기', 'type-dice', function () {
+          if (state.player.typeFixed) return;
+          try { F.rerollStats(state); } catch (e) { fail(e); return; }
+          pick = { B: null, P: null };
+          render();
+        }, 'btn');
+      }
       add(rootEl, el('p', '성장 방향은 한 번 정하면 바꿀 수 없어요. 능력치에 맞는 방향을 추천해 드립니다.', 'muted'));
       // 추천은 표시만 한다. 직접 고르고 '확정'을 눌러야 정해진다(빈 선택으로 추천이 자동 적용되던 문제 수정).
       add(rootEl, el('p', '방향을 고른 뒤 아래 확정 버튼을 눌러 주세요.', 'muted small'));
