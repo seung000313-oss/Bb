@@ -16,20 +16,21 @@ const KEY = 'n9_engine';
 const S = 1.85;                       // 2D 포즈 단위 1.0 = 선수 키 1.85m (drawRig와 같은 기준)
 const BALL_R = 0.0366;
 
+// 3D는 PC판 입구(pc.html → index.html?pc=1)나 ?engine=three로 들어올 때만 켠다. 기존 주소는 늘 2D로 두려고 설정을 저장하지 않는다
+const PC_EDITION = (() => { try { return new URLSearchParams(location.search).get('pc') === '1' } catch (e) { return false } })();
 function wanted() {
   try {
-    const q = new URLSearchParams(location.search).get('engine');
-    if (q === 'three') localStorage.setItem(KEY, 'three');
-    else if (q === '2d') localStorage.removeItem(KEY);
-    return localStorage.getItem(KEY) === 'three';
+    if (localStorage.getItem(KEY)) localStorage.removeItem(KEY);   // 예전 시험판이 남긴 설정은 지운다
+    return PC_EDITION || new URLSearchParams(location.search).get('engine') === 'three';
   } catch (e) { return false }
 }
+if (PC_EDITION) document.title = document.title.replace(/^시그니처 나인/, '시그니처 나인 PC판');
 
 const E = {
   ready: false, on: false, failed: false,
   enabled() { return this.ready && this.on && !this.failed },
   begin, rig, ball, end, hide,
-  setEnabled(v) { try { v ? localStorage.setItem(KEY, 'three') : localStorage.removeItem(KEY) } catch (e) {} this.on = !!v; if (!v) hide() },
+  setEnabled(v) { this.on = !!v; if (!v) hide() },
 };
 window.N9Engine3D = E;
 
@@ -140,7 +141,7 @@ function init() {
   Players.boot(scene);
 
   badge = document.createElement('div');
-  badge.textContent = '3D 엔진 시험판';
+  badge.textContent = PC_EDITION ? '시그니처 나인 PC판 · 시험판' : '3D 엔진 시험판';
   badge.style.cssText = 'position:absolute;left:50%;top:30px;transform:translateX(-50%);z-index:5;font:600 11px sans-serif;color:#ffe066;background:rgba(0,0,0,.45);padding:3px 7px;border-radius:6px;pointer-events:none;display:none';
   stage.appendChild(badge);
   return true;
