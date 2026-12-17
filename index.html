@@ -2383,7 +2383,7 @@ function figVisual(wp,u,o){const f=pt(wp);if(!f)return;const tp=pt([wp[0],wp[1]+
     },u,1)}
     else if(st.mode==='flight'||(st.mode==='post'&&NOW-st.fs<1.0)||(st.mode==='inplay'&&NOW-st.fs<1.0)){const u=clamp((NOW+LEAD-st.fs)/1.0,0,1);J=chainJ(x=>pitchPose(arm,clamp(x,0,1),'follow'),u,0.5)}
     else{J=N9E3.on?PB3:PB}J=springJ('P',J,1.25,0.7)}
-  else if(o.pose==='run'){const ph=o.ph!=null?o.ph:NOW*3.2;J=runJ(ph);facing=o.facing||1;n9Motion(/^HR/.test(o.sid||'')?'run_jog':'run_sprint','loop',ph/2,false);if(o.sid)J=springJ(o.sid,J,1.8,0.8)}
+  else if(o.pose==='run'){const ph=o.ph!=null?o.ph:NOW*3.2;J=runJ(ph);facing=o.facing||1;if(!N9E3.on)n9Motion(/^HR/.test(o.sid||'')?'run_jog':'run_sprint','loop',ph/2,false);if(o.sid)J=springJ(o.sid,J,1.8,0.8)}
   else if(o.J){J=o.J;facing=o.facing||1;if(o.sid)J=springJ(o.sid,J,1.7,0.75)}
   else if(o.pose==='stand'){J=PB}
   else if(o.catcher){J=catcherJ(f,h);facing=1;

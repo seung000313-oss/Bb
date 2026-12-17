@@ -256,6 +256,7 @@ export function tryRig(ctx) {
   const hip = P(J.hip), A = P(s1), B = P(s2), mid = A.clone().add(B).multiplyScalar(0.5);
   const up = mid.clone().sub(hip).normalize(), side = B.clone().sub(A); side.addScaledVector(up, -side.dot(up)); if (side.lengthSq() < 1e-6) side.copy(ctx.camR); side.normalize();
   if (J.shB && ctx.fwd) { side.crossVectors(up, ctx.fwd); side.addScaledVector(up, -side.dot(up)).normalize() }   // 타자: 가슴이 홈플레이트 쪽
+  else if (ctx.runner && ctx.fwd) side.set(0, 1, 0).cross(ctx.fwd).normalize();   // 주자: 어깨선은 달리는 방향에 직각(누운 슬라이딩에도 같게)
   const fwd = new THREE.Vector3().crossVectors(side, up), want = ctx.fwd || v3.copy(ctx.camD).negate();
   if (fwd.dot(want) < 0) { side.negate(); fwd.negate() }
   const upO = new THREE.Vector3().crossVectors(fwd, side);
@@ -304,7 +305,7 @@ export function tryRig(ctx) {
       const arms = [[J.shG, J.elG, J.haG, 'glove'], [J.shT, J.elT, J.haT]];
       const lsh = (nb('leftUpperArm') || hb).getWorldPosition(new THREE.Vector3());
       let [l, r] = arms; if (P(l[0]).distanceTo(lsh) > P(r[0]).distanceTo(lsh)) [l, r] = [r, l];
-      for (const [arm, sn] of [[l, 'left'], [r, 'right']]) if (arm[1] && arm[2]) { tgt[sn] = [P(arm[2]), P(arm[1])]; if (arm[3] === 'glove') gloveHand = sn }
+      for (const [arm, sn] of [[l, 'left'], [r, 'right']]) if (arm[1] && arm[2]) { tgt[sn] = [P(arm[2]), P(arm[1])]; if (arm[3] === 'glove' && !ctx.runSid) gloveHand = sn }
       if (ctx.o && ctx.o.mitt) gloveHand = 'left';
     }
     for (const sn of ['left', 'right']) if (tgt[sn]) ik2(I, sn, tgt[sn][0], tgt[sn][1], fwd, Rs);

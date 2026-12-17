@@ -457,12 +457,12 @@ function rig(cur, J, u, o) {
   const f = o.facing || 1, body = cur.body || {}, bw = body.w || 1, bh = body.h || 1;
   const wp = cur.wp, base = G(wp[0], wp[1] || 0, wp[2], vA.clone());
   // 선수가 보는 방향(등번호·VRM 몸 방향): 타자는 홈플레이트 쪽, 포수는 외야 쪽, 나머지는 홈 쪽. 달리는 선수는 정하지 않음
-  let fwd = null;
+  let fwd = null; const runner = cur.pose === 'run' || /^(R|HR)/.test(cur.sid || '');
   if (cur.pose === 'bat') fwd = new THREE.Vector3(wp[0] > 0 ? 1 : -1, 0, 0);
   else if (cur.mask || o.mask) fwd = new THREE.Vector3(0, 0, 1);
-  else if (cur.pose !== 'run') { fwd = new THREE.Vector3(wp[0], 0, -wp[2]); if (fwd.lengthSq() < 1e-4) fwd = null; else fwd.normalize() }
+  else if (!runner) { fwd = new THREE.Vector3(wp[0], 0, -wp[2]); if (fwd.lengthSq() < 1e-4) fwd = null; else fwd.normalize() }
   if (cur.motion && cur.motion.face === 'mound') fwd = new THREE.Vector3(0, 0, 1);   // 타격 동작 자료는 투수를 보는 쪽이 앞
-  if (cur.sid && cur.pose === 'run') {   // 달리는 선수: 이전 위치에서 움직인 방향
+  if (cur.sid && runner) {   // 달리는 선수: 이전 위치에서 움직인 방향
     const prev = runPrev.get(cur.sid);
     if (prev && prev.p.distanceToSquared(base) > 1e-5 && prev.p.distanceToSquared(base) < 4) prev.d.lerp(v3t.copy(base).sub(prev.p).setY(0).normalize(), 0.35).normalize();
     if (prev) { prev.p.copy(base); prev.at = performance.now(); if (prev.d.lengthSq() > 0.5) fwd = prev.d.clone() }
@@ -471,8 +471,12 @@ function rig(cur, J, u, o) {
   }
   const backSeen = fwd && fwd.dot(camD) > 0.35 && cur.pose !== 'bat';
   const plateTex = backSeen && cur.who ? numberTex(numberOf(cur.who), u.cap || u.trim || '#1d2a4a') : null;
-  const P = (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(camR, q[0] * S * f * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(camD, depth); return p };
-  if (Players.status() === 'ready' && Players.tryRig({ J, u, o, P, camR, camD, base, fwd, dist: camera.position.distanceTo(base), scale: S * bh, who: cur.who, pose: cur.pose, plate: plateTex, motion: cur.motion })) return;
+  // 달리는 선수(주루·슬라이딩): 게임 관절의 앞뒤(x)를 달리는 방향에, 깊이를 그 옆(카메라 쪽)에 둔다
+  const rAx = runner && fwd ? fwd : null, rSd = rAx ? camD.clone().addScaledVector(rAx, -camD.dot(rAx)).setY(0) : null;
+  if (rSd) { if (rSd.lengthSq() < 1e-4) rSd.set(-rAx.z, 0, rAx.x); rSd.normalize() }
+  const P = rAx ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rAx, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rSd, depth); return p }
+    : (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(camR, q[0] * S * f * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(camD, depth); return p };
+  if (Players.status() === 'ready' && Players.tryRig({ J, u, o, P, camR, camD, base, fwd, dist: camera.position.distanceTo(base), scale: S * bh, who: cur.who, pose: cur.pose, runner: !!rAx, runSid: runner, plate: plateTex, motion: cur.motion })) return;
   let R = rigPool[rigUsed]; if (!R) R = rigPool[rigUsed] = makeRig();
   rigUsed++;
   R.grp.visible = true; R.ci = 0; R.si = 0;
