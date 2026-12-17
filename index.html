@@ -6314,7 +6314,7 @@ function applyBunt(h){
 
 // 비포스 스퀴즈: 3루 주자 뒤에 2루 주자가 없고 홈 커버가 먼저 된 경우. x는 3루에서 홈 방향의 거리(m).
 // 수비·주루·공을 같은 1/120초 시계에서 갱신한다. 주자 조작 전송이 없는 PvP는 기존 홈 태그를 쓴다.
-const N9_CHASE_RUN=1.03,N9_CHASE_RUN_J=.2,N9_CHASE_THROW=29.5,N9_CHASE_THROW_J=.3;
+const N9_CHASE_RUN=1.03,N9_CHASE_RUN_J=.2,N9_CHASE_THROW=29.5,N9_CHASE_THROW_J=.3,N9_CHASE_POS=.6;
 function n9BeginChase(h){
   const F=h.force,L=F?.legs?.[0];
   if(h.type!=='gb'||h.bk!=='sqhome'&&!F?.n9GroundChase||NET.on||G.outs>=2||G.bases[1]||!G.bases[2]||h.te||
@@ -6322,8 +6322,10 @@ function n9BeginChase(h){
   const start=L.t1,top=Number.isFinite(F.reach[3])?BL/(F.reach[3]-.15):0;
   if(!(top>0))return;
   const route=F.result.routes.find(r=>r.from===2);
-  const x=Math.max(0,start-.15)*top;
-  // 런다운 주루·송구 속도는 경기마다 흔들린다. 주력 70 자동 주루 기준 아웃 80%·귀루 15%·홈인 5%(시뮬레이션으로 맞춤).
+  // 협살이 시작되는 지점: 주력 70 주자의 걸음으로 잰 거리에, 빠른 주자일수록 홈 쪽으로 더 나가 있게 한다.
+  const k=spK(G.bases[2].b),top70=BL*(6.5+.7/3)/26.4;
+  const x=clamp(BL-(F.reach[3]-start)*top70*Math.max(.4,1-N9_CHASE_POS*(k-1/3)),0,BL);
+  // 런다운 주루·송구 속도는 경기마다 흔들린다. 주력 70 자동 주루 기준 아웃 80%·귀루 15%·홈인 5%, 주력이 높을수록 홈인이 늘어난다(시뮬레이션으로 맞춤).
   const run=top*N9_CHASE_RUN*(1+N9_CHASE_RUN_J*(R()*2-1)),tv=N9_CHASE_THROW*(1+N9_CHASE_THROW_J*(R()*2-1));
   const rd=F.chase={start,x,top:run,v:run,tv,dir:-1,t:0,at:start,holder:1,flight:null,fields:[0,BL],speeds:[0,0],
     throws:[],turns:0,lock:false,answer:'',controlled:humanBat(),step:0};
