@@ -129,6 +129,34 @@ function crowdTex(colors) {
   });
 }
 
+function fenceTex(base) {
+  const words = ['PLAY BALL', 'SIGNATURE', 'HOME RUN', 'NINE', 'STRIKE', 'DIAMOND'];
+  return canvasTex(1024, 128, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    const cols = ['rgba(255,255,255,.10)', 'rgba(0,0,0,.18)', 'rgba(255,224,102,.14)', 'rgba(120,180,255,.12)'];
+    for (let i = 0; i < 4; i++) {
+      const x = i * w / 4; g.fillStyle = cols[i]; g.fillRect(x + 6, 14, w / 4 - 12, h - 28);
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '700 44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(words[i % words.length], x + w / 8, h / 2 + 2);
+    }
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, w, 6);
+  });
+}
+let board = null;
+function drawBoard(b) {
+  if (!board) return; const key = (b.t || '') + '|' + (b.s || ''); if (key === board.key) return; board.key = key;
+  const g = board.c.getContext('2d'), w = board.c.width, h = board.c.height;
+  g.fillStyle = '#05070b'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,.035)'; for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1);
+  g.strokeStyle = '#ffd34d'; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffd34d'; g.font = '800 64px sans-serif'; g.fillText(b.t || 'SIGNATURE NINE', w / 2, 90, w - 80);
+  g.fillStyle = '#ffffff'; g.font = '800 86px sans-serif'; g.fillText(b.s || '', w / 2, 240, w - 80);
+  const lamp = (x, y, on, c) => { g.fillStyle = on ? c : '#1d222b'; g.beginPath(); g.arc(x, y, 16, 0, 7); g.fill() };
+  ['B', 'S', 'O'].forEach((k, i) => { g.fillStyle = '#9aa4b2'; g.font = '700 40px sans-serif'; g.fillText(k, 250 + i * 220, 370); for (let j = 0; j < (k === 'B' ? 3 : 2); j++) lamp(295 + i * 220 + j * 42, 370, false, '#3ad16b') });
+  if (board.tex) board.tex.needsUpdate = true;
+}
+
 // 반지름 표(0.5도 간격 181개, -45~45도) → 각도의 펜스 거리
 function sampler(arr, def) { return th => { if (!arr || !arr.length) return def; const f = Math.max(0, Math.min(arr.length - 1, (th + 45) * 2)), i = Math.min(arr.length - 2, Math.floor(f)), t = f - i; return arr[i] + (arr[i + 1] - arr[i]) * t } }
 const D2R = Math.PI / 180;
@@ -199,9 +227,10 @@ function buildStadium(park) {
 
   // 펜스
   const fence = new THREE.BufferGeometry(), fp = [], fi = [];
-  let n = 0; for (let a = -45; a <= 45; a += 0.5) { const [x, z] = polar(R(a), a), h = Hh(a); fp.push(-x, 0, z, -x, h, z); if (n) fi.push(2 * n - 2, 2 * n - 1, 2 * n, 2 * n - 1, 2 * n + 1, 2 * n); n++ }
-  fence.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fence.setIndex(fi); fence.computeVertexNormals();
-  const fm = new THREE.Mesh(fence, mat(th.fence || '#1f5f43', { side: THREE.DoubleSide, roughness: 0.8 })); fm.castShadow = true; fm.receiveShadow = true; stadium.add(fm);
+  const fuv = []; let flen = 0, prevF = null;
+  let n = 0; for (let a = -45; a <= 45; a += 0.5) { const [x, z] = polar(R(a), a), h = Hh(a); if (prevF) flen += Math.hypot(x - prevF[0], z - prevF[1]); prevF = [x, z]; fp.push(-x, 0, z, -x, h, z); fuv.push(flen / 40, 0, flen / 40, 1); if (n) fi.push(2 * n - 2, 2 * n - 1, 2 * n, 2 * n - 1, 2 * n + 1, 2 * n); n++ }
+  fence.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fence.setAttribute('uv', new THREE.Float32BufferAttribute(fuv, 2)); fence.setIndex(fi); fence.computeVertexNormals();
+  const fm = new THREE.Mesh(fence, mat('#ffffff', { map: fenceTex(th.fence || '#1f5f43'), side: THREE.DoubleSide, roughness: 0.8 })); fm.castShadow = true; fm.receiveShadow = true; stadium.add(fm);
   const padPts = []; for (let a = -45; a <= 45; a += 0.5) { const [x, z] = polar(R(a), a); padPts.push(new THREE.Vector3(-x, Hh(a) + 0.06, z)) }
   stadium.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(padPts), 180, 0.08, 5, false), mat(th.pad || '#ffe066', { emissive: new THREE.Color(th.pad || '#ffe066'), emissiveIntensity: 0.25 })));
   // 폴
@@ -224,6 +253,32 @@ function buildStadium(park) {
   stadium.add(new THREE.Mesh(netG, new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false })));
   for (let a = 150; a <= 210; a += 20) { const [x, z] = polar(18.6, a), pl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 9, 6), mat('#30343a')); G(x, 4.5, z, pl.position); stadium.add(pl) }
 
+  // 홈 뒤 흙 띠(백네트 앞)
+  const hb = []; for (let a = 128; a <= 232; a += 4) hb.push(polar(18.6, a)); for (let a = 232; a >= 128; a -= 4) hb.push(polar(14.5, a));
+  stadium.add(flatMesh(hb, dirt, 0.004));
+  // 더그아웃(1·3루 파울 지역, 지붕+어두운 안쪽)
+  [-1, 1].forEach(sd => {
+    const L = 22, d0 = 9, off = 13.5, nx = sd * Math.SQRT1_2, nz = -Math.SQRT1_2;
+    const [ax, az] = polar(d0 + L / 2, 45 * sd), cx = ax + nx * off, cz = az + nz * off;
+    const g = new THREE.Group(); G(cx, 0, cz, g.position); g.rotation.y = sd * Math.PI / 4;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(L, 2.6, 3.2), mat('#15181d')); back.position.set(0, 0.2, 0); g.add(back);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(L + 0.4, 0.25, 3.6), mat(th.fence || '#1f5f43', { roughness: 0.6 })); roof.position.set(0, 1.55, 0); roof.castShadow = true; g.add(roof);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(L, 0.08, 0.08), mat('#c9ced6', { metalness: 0.6, roughness: 0.3 })); rail.position.set(0, 1.0, sd > 0 ? 1.7 : 1.7); g.add(rail);
+    stadium.add(g);
+  });
+  // 전광판(중견수 뒤, 구장 이름과 점수를 매 경기 갱신)
+  {
+    const d = R(0) + 26, bw = 34, bh = 15;
+    board = { c: document.createElement('canvas'), key: '' }; board.c.width = 1024; board.c.height = 452;
+    board.tex = new THREE.CanvasTexture(board.c); board.tex.colorSpace = THREE.SRGBColorSpace; board.tex.anisotropy = 8;
+    drawBoard({ t: park.title || '', s: '' });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: board.tex, toneMapped: false }));
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 1.6, bh + 1.6, 1.2), mat('#1b1f27', { roughness: 0.7 }));
+    const legs = new THREE.Mesh(new THREE.BoxGeometry(3, 22, 2), mat('#2a2f38'));
+    const g = new THREE.Group(); G(0, 0, d, g.position); g.rotation.y = Math.PI;
+    frame.position.set(0, 22 + bh / 2, 0); face.position.set(0, 22 + bh / 2, 0.62); legs.position.set(0, 11, 0);
+    g.add(frame, face, legs); stadium.add(g);
+  }
   // 조명탑
   if (sky !== 'dome') for (const a of [-60, -25, 25, 60]) {
     const d = a > 0 ? R(Math.min(45, a)) + 30 : R(Math.max(-45, a)) + 30, [x, z] = polar(d, a);
@@ -261,8 +316,9 @@ function bowl(ring, seatColors, night, wallColor) {
 }
 
 // ---------- 선수 ----------
-const UNIT_CYL = new THREE.CylinderGeometry(1, 1, 1, 10, 1, false);
-const UNIT_SPH = new THREE.SphereGeometry(1, 14, 10);
+const UNIT_CYL = new THREE.CylinderGeometry(0.82, 1, 1, 16, 1, false);   // 위(b쪽)가 조금 가는 팔다리
+const TORSO_GEO = new THREE.CylinderGeometry(1.12, 0.84, 1, 20, 1, false);   // 가슴이 넓고 허리가 좁은 몸통
+const UNIT_SPH = new THREE.SphereGeometry(1, 18, 12);
 const CAP_GEO = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
 const BRIM_GEO = new THREE.CylinderGeometry(1, 1, 0.12, 14, 1, false, -Math.PI / 2, Math.PI);
 const RING_GEO = new THREE.RingGeometry(0.42, 0.55, 32).rotateX(-Math.PI / 2);
@@ -271,12 +327,12 @@ function makeRig() {
   const grp = new THREE.Group(); grp.matrixAutoUpdate = false;
   const parts = [];
   const add = (geo) => { const m = new THREE.Mesh(geo, mat('#cccccc')); m.matrixAutoUpdate = false; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; grp.add(m); parts.push(m); return m };
-  for (let i = 0; i < 26; i++) add(UNIT_CYL);
-  for (let i = 0; i < 18; i++) add(UNIT_SPH);
-  const cap = add(CAP_GEO), brim = add(BRIM_GEO);
+  for (let i = 0; i < 28; i++) add(UNIT_CYL);
+  for (let i = 0; i < 26; i++) add(UNIT_SPH);
+  const cap = add(CAP_GEO), brim = add(BRIM_GEO), torso = add(TORSO_GEO);
   const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85, depthWrite: false })); ring.matrixAutoUpdate = false; grp.add(ring);
   scene.add(grp);
-  return { grp, cyl: parts.slice(0, 26), sph: parts.slice(26, 44), cap, brim, ring, ci: 0, si: 0 };
+  return { grp, cyl: parts.slice(0, 28), sph: parts.slice(28, 54), cap, brim, torso, ring, ci: 0, si: 0 };
 }
 
 function segInto(m, a, b, r, rz, material) {
@@ -286,6 +342,12 @@ function segInto(m, a, b, r, rz, material) {
   vZ.crossVectors(vX, vY);
   tmpM.makeBasis(vX.multiplyScalar(r), vY.multiplyScalar(L), vZ.multiplyScalar(rz == null ? r : rz));
   tmpM.setPosition((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  m.matrix.copy(tmpM); m.material = material; m.visible = true;
+}
+function ellInto(m, a, b, r, ry, material) {   // a→b 방향으로 길쭉한 타원체(신발·글러브)
+  vY.subVectors(b, a); const L = vY.length(); if (L < 1e-4) { m.visible = false; return } vY.divideScalar(L);
+  vX.set(0, 1, 0); vX.addScaledVector(vY, -vX.dot(vY)); if (vX.lengthSq() < 1e-6) vX.set(1, 0, 0); vX.normalize(); vZ.crossVectors(vY, vX);
+  tmpM.makeBasis(vY.multiplyScalar(L / 2), vX.multiplyScalar(ry), vZ.multiplyScalar(r)); tmpM.setPosition((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
   m.matrix.copy(tmpM); m.material = material; m.visible = true;
 }
 function sphInto(m, p, r, material, sy) {
@@ -302,7 +364,7 @@ function rig(cur, J, u, o) {
   const wp = cur.wp, base = G(wp[0], wp[1] || 0, wp[2], vA.clone());
   const LK = o.look || {}, skin = mat(LK.skin || '#f0c79c'), skinD = mat(LK.skinD || LK.skin || '#e2b48a');
   const jersey = mat(u.jersey || '#f2f2f2'), pants = mat(u.pants || '#e6e6e6'), sock = mat(u.sock || u.trim || '#1d1d1d'), sleeve = mat(u.sleeve || u.jersey || '#f2f2f2');
-  const capM = mat(u.cap || u.trim || '#1d1d1d'), shoe = mat('#151515'), mitt = mat('#5a3417'), batM = mat('#c99a5a', { roughness: 0.5 });
+  const belt = mat('#1a1a1a', { roughness: 0.5 }), capM = mat(u.cap || u.trim || '#1d1d1d'), shoe = mat('#151515', { roughness: 0.45 }), mitt = mat('#5a3417'), batM = mat('#c99a5a', { roughness: 0.5 });
   // 2D 포즈 관절 → 카메라와 마주 보는 세로 평면 위 3D 점(앞·뒤 팔다리는 깊이를 조금 나눔)
   const P = (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(camR, q[0] * S * f * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(camD, depth); return p };
   const nextC = () => R.cyl[R.ci++], nextS = () => R.sph[R.si++];
@@ -317,35 +379,44 @@ function rig(cur, J, u, o) {
     const H = P(J.hip, dz * 0.6), K = P(kn, dz), F = P(ft, dz), M = K.clone().lerp(F, 0.45);
     seg(H, K, 0.105, pants); seg(K, M, 0.088, pants); seg(M, F, 0.072, sock);
     ball(K, 0.088 * S * 0.5 * bw, pants);
-    const toe = F.clone().addScaledVector(camR, 0.13 * f * bw); toe.y = F.y; F.y = Math.max(F.y, 0.05);
-    seg(F, toe, 0.06, shoe, 0.06 * S * 0.5);
+    F.y = Math.max(F.y, 0.06);
+    const heel = F.clone().addScaledVector(camR, -0.05 * f * bw), toe = F.clone().addScaledVector(camR, 0.16 * f * bw); heel.y = toe.y = Math.max(0.05, F.y - 0.01);
+    ellInto(nextS(), heel, toe, 0.05 * bw, 0.045, shoe);
   }
   // 몸통
   const s1 = J.shB || J.shT, s2 = J.shF || J.shG;
   if (s1 && s2) {
     const mq = [(s1[0] + s2[0]) / 2, (s1[1] + s2[1]) / 2], M = P(mq);
     const tw = (J.shF ? 0.076 : 0.09) * S * bw;
-    segInto(nextC(), hip, M, tw * 0.95, tw * 0.62, jersey);
-    ball(M, tw * 0.9, jersey, 0.55);
-    ball(hip, tw * 0.85, pants, 0.5);
+    const chest = hip.clone().lerp(M, 1.04);
+    segInto(R.torso, hip.clone().lerp(M, 0.08), chest, tw * 0.92, tw * 0.62, jersey);
+    ball(chest, tw * 1.0, jersey, 0.42);
+    ball(hip, tw * 0.86, pants, 0.55);
+    const bl = hip.clone().lerp(M, 0.06), bh2 = hip.clone().lerp(M, 0.13);
+    segInto(nextC(), bl, bh2, tw * 0.9, tw * 0.6, belt);
     // 목·머리
     const nk = P(J.neck || [mq[0], mq[1] + 0.03]), hd = P(J.head);
-    seg(M, nk, 0.05, skinD);
+    seg(chest, nk, 0.06, skinD);
     const hr = 0.072 * S * bh;
-    ball(hd, hr * 0.95, skin, 1.08);
+    ball(hd, hr * 0.92, skin, 1.12);
+    for (const sd of [-1, 1]) ball(hd.clone().addScaledVector(camR, sd * hr * 0.9).setY(hd.y - hr * 0.05), hr * 0.22, skinD, 1.3);   // 귀
     // 모자·헬멧(카메라 반대쪽으로 챙)
     const hm = (o.helmet ? mat(u.helmet || u.cap || '#1d1d1d', { roughness: 0.35, metalness: 0.1 }) : capM);
     if (!o.mask) {
       tmpM.makeScale(hr * 1.06, hr * 0.95, hr * 1.06); tmpM.setPosition(hd.x, hd.y + hr * 0.12, hd.z); R.cap.matrix.copy(tmpM); R.cap.material = hm; R.cap.visible = true;
       const bf = hd.clone().addScaledVector(camR, hr * 0.9 * f); bf.y = hd.y + hr * 0.18;
       tmpM.makeScale(hr * 0.75, hr * 0.5, hr * 0.75); tmpM.setPosition(bf.x, bf.y, bf.z); R.brim.matrix.copy(tmpM); R.brim.material = hm; R.brim.visible = true;
+      if (o.helmet) ball(hd.clone().addScaledVector(camR, -f * hr * 0.85).setY(hd.y - hr * 0.1), hr * 0.42, hm, 1.2);   // 귀 덮개
     } else { R.cap.visible = false; R.brim.visible = false; ball(hd, hr * 1.05, mat('#2a2a2a', { metalness: 0.4, roughness: 0.4 }), 1.1) }
     // 팔
     const arm = (sh, el, ha, glove, dz) => {
       if (!sh || !el || !ha) return;
       const A = P(sh, dz), B = P(el, dz), C = P(ha, dz);
-      seg(A, B, 0.07, sleeve); seg(B, C, 0.052, skin); ball(A, 0.07 * S * 0.5 * bw, sleeve); ball(B, 0.05 * S * 0.5 * bw, skin);
-      if (glove) ball(C, (o.mitt ? 0.068 : 0.05) * S * bw, mitt, 0.9); else ball(C, 0.03 * S * bw, skin);
+      const SL = A.clone().lerp(B, 0.62);
+      seg(A, SL, 0.078, sleeve); seg(SL, B, 0.06, skin); seg(B, C, 0.052, skin);
+      ball(A, 0.082 * S * 0.5 * bw, sleeve); ball(B, 0.05 * S * 0.5 * bw, skin);
+      if (glove) { const tip = C.clone().addScaledVector(B.clone().sub(C).normalize(), -(o.mitt ? 0.11 : 0.08) * S); ellInto(nextS(), C, tip, (o.mitt ? 0.06 : 0.045) * S * bw, (o.mitt ? 0.07 : 0.05) * S * bw, mitt) }
+      else ball(C, 0.032 * S * bw, skin, 1.15);
     };
     if (J.shB) arm(J.shB, J.elB, J.ha, false, 0.09);
     if (J.shF) arm(J.shF, J.elF, J.ha, false, -0.09);
@@ -361,7 +432,7 @@ function rig(cur, J, u, o) {
   if (o.glow) { tmpM.makeTranslation(base.x, 0.03, base.z); R.ring.matrix.copy(tmpM); R.ring.visible = true } else R.ring.visible = false;
   for (let i = R.ci; i < R.cyl.length; i++) R.cyl[i].visible = false;
   for (let i = R.si; i < R.sph.length; i++) R.sph[i].visible = false;
-  if (!s1 || !s2) { R.cap.visible = false; R.brim.visible = false }
+  if (!s1 || !s2) { R.cap.visible = false; R.brim.visible = false; R.torso.visible = false }
   R.grp.updateMatrixWorld(true);
 }
 
@@ -383,6 +454,7 @@ function begin(s) {
   if (W !== lastW || H !== lastH || DPR !== lastD) { renderer.setPixelRatio(DPR); renderer.setSize(W, H, false); lastW = W; lastH = H; lastD = DPR }
   const pk = s.park || {};
   if (pk.key !== stadiumKey) { stadiumKey = pk.key; buildStadium(pk) }
+  if (s.board) drawBoard(s.board);
   // 카메라: 2D 투영(초점거리 fl 픽셀, 화면 중심 높이 cy)과 똑같이 맞춘다
   G(cam.p[0], cam.p[1], cam.p[2], camera.position);
   camera.up.set(-cam.u[0], cam.u[1], cam.u[2]);
