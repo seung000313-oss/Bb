@@ -757,7 +757,17 @@ function reset(next=mode,variant=S.variant||0){
  paintHud();
 }
 function phase(p){S.phase=p;S.pt=0;paintHud()}
-let careerLink=null,careerResult=null,careerLook={},careerField=null;
+let careerLink=null,careerResult=null,careerLook={},careerField=null,fieldTries=0,fieldFaults=0,fieldShown=false;
+// v10.5: keep the live match stadium on phones. A single failed frame (or a
+// late parent hook) used to drop the drill to the plain training field for good.
+function n9MatchField(){
+ if(careerField||!careerLink||fieldTries>=4)return careerField;
+ fieldTries++;
+ try{
+  careerField=window.parent.n9CreateDefenseField?.({park:careerLook.park?.id,kit:careerLook.uniforms?.fieldAway?careerLook.uniforms.bat:careerLook.uniforms?.field,assets:careerLook.backdrop})||null;
+ }catch(e){careerField=null;console.error('Career stadium setup failed',e);}
+ return careerField;
+}
 // A desktop-requesting iPhone/iPad can report a fine pointer in an iframe.
  // Keep desktop pointer rules out of the career view on an actual touch device.
  function n9DefenseTouchLayout(){
@@ -815,9 +825,7 @@ window.addEventListener('message',e=>{
   careerLook=e.data.look||{};
   n9UseGameUi();
   n9SetDefenseMedia();
-  try{
-   careerField=window.parent.n9CreateDefenseField?.({park:careerLook.park?.id,kit:careerLook.uniforms?.fieldAway?careerLook.uniforms.bat:careerLook.uniforms?.field,assets:careerLook.backdrop});
-  }catch(e){}
+  n9MatchField();
   document.documentElement.classList.add('n9-career-match');
   n9Theme(e.data.theme||document.documentElement.dataset.theme);
   reset(careerLink.mode,0);$('#reset').hidden=true;
@@ -1093,25 +1101,29 @@ function standaloneField(){
  for(const base of [ONE,TWO,THREE])poly([P(base.x-.32,base.z-.32,.04),P(base.x+.32,base.z-.32,.04),P(base.x+.32,base.z+.32,.04),P(base.x-.32,base.z+.32,.04)],neon?'#171320':'#fff',neon?'#bd93fe':null);
 }
 function background(){
+ if(!careerField)n9MatchField();
  if(careerField&&W&&H){
   const d=Math.min(devicePixelRatio||1,2);
   const h=Math.max(1,Math.floor(H*d)),w=Math.max(1,Math.floor(W*d));
-  if(fieldCache.width!==w||fieldCache.height!==h){fieldCache.width=w;fieldCache.height=h;bgKey='';}
+  if(fieldCache.width!==w||fieldCache.height!==h){fieldCache.width=w;fieldCache.height=h;bgKey='';fieldShown=false;}
   const hideHome=mode==='c'&&(['ready','ball','decision'].includes(S.phase)||S.phase==='throw'&&S.pt<S.air.exchange);
   const score=$('#n9ParkScore').textContent, k=[cam.x,cam.y,cam.z,cam.fx,cam.fz,cam.fl,horizon,hideHome,score].join(',');
   if(bgKey!==k){
-   const ft=fieldCache.getContext('2d');
-   ft.setTransform(d,0,0,d,0,0);
    try{
-    if(careerField(ft,W,H,{...cam,horizon,hideHome,score,rear:mode!=='c'})){
-     bgKey=k;document.body.dataset.fieldSource='match';
+    const ft=fieldCache.getContext('2d');
+    if(ft){
+     ft.setTransform(d,0,0,d,0,0);
+     if(careerField(ft,W,H,{...cam,horizon,hideHome,score,rear:mode!=='c'})){
+      bgKey=k;fieldFaults=0;fieldShown=true;document.body.dataset.fieldSource='match';
+     }
     }
    }catch(err){
-    careerField=null;document.body.dataset.fieldFault='true';
+    // Keep the last good stadium frame. Give up only after repeated faults.
+    if(++fieldFaults>=8){careerField=null;document.body.dataset.fieldFault='true';}
     console.error('Career stadium rendering failed',err);
    }
   }
-  if(bgKey===k){g.drawImage(fieldCache,0,0,W,H);return;}
+  if(bgKey===k||fieldShown){g.drawImage(fieldCache,0,0,W,H);document.body.dataset.fieldSource='match';return;}
  }
  document.body.dataset.fieldSource='standalone';
  standaloneField();
