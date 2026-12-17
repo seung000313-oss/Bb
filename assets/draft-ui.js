@@ -176,13 +176,13 @@ function draftScreen(state){
         return '<button type="button" data-choose="'+i+'" data-pos="'+pos+'" '+(reason?'disabled':'')+'>'+DRAFT_POS[pos]+(reason?'<small>'+esc(reason)+'</small>':'')+'</button>';
       }).join('');
       const r=card.row,stat=r.isP?'제구 '+r.control+' · 구위 '+r.stuff:'컨택 '+r.contact+' · 파워 '+r.power;
-      return '<li><div><b><span class="draft-ovr">'+o+'</span>'+esc(r.name)+'</b><small>'+esc(stat)+'</small></div><div class="draft-positions">'+badges+'</div></li>';
+      return '<li><div><b><span class="draft-ovr">'+o+'</span>'+esc(draftName(r,round.team.id))+'</b><small>'+esc(stat)+'</small></div><div class="draft-positions">'+badges+'</div></li>';
     }).join('');
     content='<h4 id="draftPickTitle" tabindex="-1">선수 한 명 선택</h4><ul class="draft-players">'+rows+'</ul>';
   }
   if(ready){
     const text=pvp?(state.opponent?'상대 선발 명단을 준비 중입니다.':'상대가 선수를 선택 중입니다.'):state.opponent?'양쪽 스쿼드가 완성됐습니다.':'COM이 선수를 선택 중입니다.';
-    content='<p class="draft-status" role="status">'+text+'</p><ol class="draft-summary">'+draft.picks.map(p=>'<li>'+esc(p.card.row.name)+' <small>'+DRAFT_POS[p.pos]+' · '+esc(p.team)+'</small></li>').join('')+'</ol>';
+    content='<p class="draft-status" role="status">'+text+'</p><ol class="draft-summary">'+draft.picks.map(p=>'<li>'+esc(draftName(p.card.row,p.team))+' <small>'+DRAFT_POS[p.pos]+' · '+esc(p.team)+'</small></li>').join('')+'</ol>';
   }
   overlay('<section class="draft-ui"><div class="draft-head"><h3>144-0-0 드래프트</h3><button type="button" class="btn sm gray" id="draftCancel">취소</button></div>'+
     '<div class="draft-track"><span>'+ (ready?'스쿼드 완성':'라운드 '+(round?.no||1)+'/'+BaseballDraft.SIZE)+'</span><span>타자 '+draft.bat+'/'+BaseballDraft.BAT.length+'</span><span>투수 '+draft.pit+'/'+BaseballDraft.ARMS.length+'</span></div>'+
@@ -206,12 +206,14 @@ function draftLocalPlay(state){
   const names=draftLabels(state);
   DRAFT=null;startGame({rosters,names});$('#ovp #go')?.click();
 }
+// v10.5.3: 드래프트 화면 이름도 라인업과 같은 'YY 한글 이름
+function draftName(row,team){return typeof n9LineupName==='function'?n9LineupName(row,team||row?.dbTeam||row?.team):String(row?.name||'')}
 function draftIntro(state,roster,name){
-  const clean=roster.lineup.map(x=>'<li><span>'+esc(x.name)+'</span><b>'+esc(DRAFT_POS[x.pos])+'</b></li>');
+  const clean=roster.lineup.map(x=>'<li><span>'+esc(draftName(x))+'</span><b>'+esc(DRAFT_POS[x.pos])+'</b></li>');
   const pitcher=roster.pitchers[0];
   state.phase='intro';
   closeModal();
-  overlay('<section class="draft-intro"><h3>상대 선발 명단</h3><p>'+esc(name)+'</p><ol>'+clean.join('')+'</ol><div class="draft-starter"><span>'+esc(pitcher.name)+'</span><b>선발투수</b></div><p role="status" id="draftCountdown">경기 준비 중</p></section>');
+  overlay('<section class="draft-intro"><h3>상대 선발 명단</h3><p>'+esc(name)+'</p><ol>'+clean.join('')+'</ol><div class="draft-starter"><span>'+esc(draftName(pitcher))+'</span><b>선발투수</b></div><p role="status" id="draftCountdown">경기 준비 중</p></section>');
   $('#ovp').scrollTop=0;
 }
 function draftIntroIfReady(state){
