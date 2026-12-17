@@ -524,7 +524,7 @@ html[data-theme="excel"]{background:#e6e6e6;color-scheme:light}
   #app>.ctrl{grid-area:4/2/5/3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0}
   #app>.ctrl .btn{min-width:0;margin:0;padding:9px 4px}
   #app>.ctrl #btnPitch:not(:disabled),#app>.ctrl #btnSwing:not(:disabled){border-color:#ffda76}
-  .sn-guide{display:flex;align-items:center;gap:5px;grid-column:1/-1;font:13px system-ui,sans-serif;color:#c7d7dd}
+  .sn-guide{display:flex;flex-wrap:wrap;align-items:center;gap:5px;grid-column:1/-1;font:13px system-ui,sans-serif;color:#c7d7dd}
   .sn-guide kbd{border-radius:4px;padding:2px 5px;background:#293945;color:#fff}
   #sn-records{display:block;grid-area:5/2/6/3;min-height:0;min-width:0;overflow:auto;
     align-self:start;max-height:100%;border:1px solid #3e545f;border-radius:10px;background:#1b2b33;color:#eef5f5}
@@ -596,7 +596,7 @@ html[data-theme="excel"]{background:#e6e6e6;color-scheme:light}
     <div class="card" id="cardB"></div>
   </section>
   <footer class="ctrl">
-    <div class="sn-guide"><kbd>Enter</kbd> 투구 · 준비 <kbd>Space</kbd> 스윙</div>
+    <div class="sn-guide"><kbd>Enter</kbd> 투구 · 준비 <kbd>Space</kbd> 스윙 · <kbd>1</kbd>~<kbd>9</kbd> 구종 <kbd>←↑↓→</kbd> 코스 · <kbd>D</kbd><kbd>W</kbd><kbd>A</kbd> 1·2·3루 도루/견제 · <kbd>Esc</kbd> 일시정지</div>
     <button class="btn gray" id="btnTactic">작전</button>
     <button class="btn" id="btnPitch">투구</button>
     <button class="btn" id="btnBunt">번트</button><button class="btn" id="btnSwing">SWING!</button>
@@ -10922,7 +10922,8 @@ function render(){if(!ctx)return;{const pl=document.getElementById('plist');if(p
   if(!G||['ready','windup','idle'].includes(st.mode))dsApply();drawZoom(MC&&!isField&&!!G);try{placeToday(MC&&!isField&&!!G)}catch(e){}
   renderContactFeedback();
   $('#camlabel').textContent=isField?'FIELD CAM':MC?'MOUND CAM':'PITCH CAM'}
-let _rsz=0;function frame(ts){NOW=ts/1000;if(++_rsz%15===0){const r=cv.getBoundingClientRect();if(r.width>0&&(Math.abs(r.width-W)>1||Math.abs(r.height-H)>1))resize()}try{update();render();syncButtons();spd2Sync();syncBunt();n9ChaseUI();n9PlayOutHUD()}catch(e){console.error(e)}try{netTick()}catch(e){console.error(e)}requestAnimationFrame(frame)}
+let _rsz=0,N9_PAUSE=null,N9_POFF=0;   // PC Esc 일시정지: 멈춘 동안 경기 시계(NOW)를 세우고 update만 건너뜀
+function frame(ts){if(N9_PAUSE!=null)N9_POFF=ts/1000-N9_PAUSE;NOW=ts/1000-N9_POFF;if(++_rsz%15===0){const r=cv.getBoundingClientRect();if(r.width>0&&(Math.abs(r.width-W)>1||Math.abs(r.height-H)>1))resize()}try{if(N9_PAUSE==null)update();render();syncButtons();spd2Sync();syncBunt();n9ChaseUI();n9PlayOutHUD()}catch(e){console.error(e)}try{netTick()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 function resize(){const r=cv.getBoundingClientRect();W=Math.max(200,r.width);H=Math.max(200,r.height);DPR=Math.min(2,window.devicePixelRatio||1);
   cv.width=W*DPR;cv.height=H*DPR;bg.width=W*DPR;bg.height=H*DPR;bgKey=''}
 
@@ -13997,6 +13998,29 @@ for(const [id,fn] of [['btnPitch',doPitch],['btnSwing',doSwing],['btnBunt',buntT
   document.getElementById(id).addEventListener('click',e=>{if(e.detail===0)fn()});
 }
 window.addEventListener('keydown',e=>{if(e.defaultPrevented||e.repeat||e.altKey||e.ctrlKey||e.metaKey||anyOpen()||document.activeElement.closest('input,textarea,select,button,summary,a,[contenteditable=true]'))return;if(e.code==='Space'){e.preventDefault();doSwing()}else if(e.code==='Enter'||e.code==='KeyP'){e.preventDefault();doPitch()}});
+/* PC 키보드 조작(넓은 화면·마우스 환경만, 모바일은 그대로): 숫자 구종, 방향키 코스, D·W·A 1·2·3루 주자 도루(공격)·견제(수비), Esc 일시정지 */
+function n9PauseSet(on){const el=document.getElementById('n9Pause');
+  if(on){if(N9_PAUSE!=null)return;N9_PAUSE=NOW;let o=el;
+    if(!o){o=document.createElement('div');o.id='n9Pause';o.style.cssText='position:fixed;inset:0;z-index:10030;display:flex;align-items:center;justify-content:center;background:#02101cb8;color:#fff;font:700 18px/1.6 system-ui,sans-serif;text-align:center';
+      o.innerHTML='<div><div style="font-family:\'Black Han Sans\',system-ui;font-size:44px;letter-spacing:2px">일시정지</div><div style="margin:6px 0 14px;color:#c7d7dd">Esc를 누르거나 아래 버튼으로 계속해요</div><button type="button" class="btn gold" id="n9PauseGo">계속하기</button></div>';
+      o.addEventListener('pointerdown',e=>e.stopPropagation());o.querySelector('#n9PauseGo').addEventListener('click',()=>n9PauseSet(false));document.body.append(o)}
+    o.style.display='flex';return}
+  N9_PAUSE=null;if(el)el.style.display='none'}
+function n9AimKey(k){const j=$('#joy');if(!j)return;{const a=pt([0.3,0.75,0]),b=pt([-0.3,0.75,0]);if(a&&b)SX=a.x<b.x?-1:1}
+  const step=0.25;let dx=st.aim.x/(0.46*SX),dy=(0.75-st.aim.y)/0.52;
+  if(k==='ArrowLeft')dx-=step;else if(k==='ArrowRight')dx+=step;else if(k==='ArrowUp')dy-=step;else dy+=step;
+  dx=clamp(Math.round(dx/step)*step,-1,1);dy=clamp(Math.round(dy/step)*step,-1,1);
+  st.aim={x:dx*0.46*SX,y:0.75-dy*0.52};const r=j.getBoundingClientRect(),R0=r.width/2-14,W0=r.width||116;
+  $('#knob').style.left=(50+dx*(R0/W0)*100)+'%';$('#knob').style.top=(50+dy*(R0/W0)*100)+'%'}
+window.addEventListener('keydown',e=>{if(!WIDE.matches||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(N9_PAUSE!=null){if(e.key!=='Tab'){e.preventDefault();e.stopPropagation()}if(e.key==='Escape'&&!e.repeat)n9PauseSet(false);return}   // 멈춘 동안 다른 조작은 막음
+  if(e.defaultPrevented||anyOpen()||document.activeElement.closest('input,textarea,select,summary,[contenteditable=true]'))return;
+  if(e.key==='Escape'){if(e.repeat||!G||G.over)return;if(MODE==='pvp')return myBanner('일시정지 불가','foul','PvP 대결에서는 멈출 수 없어요');e.preventDefault();e.stopPropagation();n9PauseSet(true);return}
+  if(document.activeElement.closest('button,a'))return;
+  if(/^Digit[1-9]$/.test(e.code)||/^Numpad[1-9]$/.test(e.code)){if(!PAD_ON)return;const b=$('#pbtns').children[+e.code.slice(-1)-1];if(b){e.preventDefault();if(!e.repeat)b.click()}return}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'||e.key==='ArrowUp'||e.key==='ArrowDown'){if(!PAD_ON||!G||st.mode!=='ready')return;e.preventDefault();n9AimKey(e.key);return}
+  const bi={KeyD:0,KeyW:1,KeyA:2}[e.code];if(bi!=null&&!e.repeat&&G){e.preventDefault();baseTap(bi)}},true);
+WIDE.addEventListener&&WIDE.addEventListener('change',()=>{if(!WIDE.matches)n9PauseSet(false)});
 window.addEventListener('resize',resize);try{new ResizeObserver(()=>{const r=cv.getBoundingClientRect();if(Math.abs(r.width-W)>0.5||Math.abs(r.height-H)>0.5)resize()}).observe(cv)}catch(e){}
 ['#cardP','#cardB'].forEach(id=>$(id).addEventListener('click',e=>{const more=e.target.closest('[data-n9-more]');if(more){n9CardDetail(more.dataset.n9More);return}if(G&&e.target.closest('.nm,.hexes')){const o=id==='#cardP'?fieldTeam().pitcher:curBatter(),n=cardTraitEntries(o).length;if(n>1){T_IDX[o.name]=((T_IDX[o.name]||0)+1)%n;updateHUD();if(o.careerLock&&e.target.closest('.hexes')){const svg=$(id).querySelector('.hexf svg.hexi');if(svg){const r=svg.getBoundingClientRect();tipShow(svg,r.left+r.width/2,r.top)}}return}}st.cardRt=!st.cardRt;updateHUD()}));cv=$('#cv');ctx=cv.getContext('2d');bg=document.createElement('canvas');bgctx=bg.getContext('2d');
 resize();updateHUD();loadForms();loadDefaultDB().then(()=>{$('#boot').classList.add('off');if(!PlayerDB.managed){
