@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v10.5.4</title>
+<title>시그니처 나인 v10.6</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -482,7 +482,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v10.5.4</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v10.6</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -546,7 +546,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <script src="assets/motion.js?v=10.3"></script>
 <script src="assets/stadium-2026.js?v=10.3"></script>
 <script src="assets/stadium-detail.js?v=10.3"></script>
-<script src="assets/stadium-architecture.js?v=10.3"></script>
+<script src="assets/stadium-architecture.js?v=10.6"></script>
 <script src="assets/stadium-pilot-parks.js?v=10.3"></script>
 <script src="assets/stadium-full-mlb.js?v=10.3"></script>
 <script src="assets/stadium-architecture-jp.js?v=10.3"></script>
@@ -1691,7 +1691,8 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   paintWiz('front');paintSpecial('front');paintNeon('front');
   if(arch&&(legacyAway||globalThis.NineLegacyKbo?.has(PARK.id)))scoreboard(th); // retain the original live/featured-player scoreboards
   // 그라운드
-  const gp=[];for(let a=-85;a<=85;a+=2.5)gp.push(P(gndR(a),a));gp.push([26,0,-17],[-26,0,-17]);
+  const rearW=globalThis.NineParkArchitecture?.rearRoute?.(bnd);   // v10.6: foul ground runs round behind home to the backstop
+  const gp=[];for(let a=-85;a<=85;a+=2.5)gp.push(P(gndR(a),a));if(rearW)for(let a=87;a<=273;a+=3)gp.push(P(rearW(a)+0.6,a));else gp.push([26,0,-17],[-26,0,-17]);
   const ultra=underground&&globalThis.NINE_STATION_BLACK!==false;
   poly(gp,underground?(ultra?'#000000':'#323942'):th.sky==='dome'?'#2f8f47':'#2b8a3e');
   for(let a=-45,i=0;a<45;a+=7.5,i++){if(i%2)continue;poly([[0,0,0],...[0,1,2,3].map(j=>P(fence(a+j*2.5),a+j*2.5))],underground?(ultra?'rgba(109,147,181,.027)':'rgba(125,162,183,.026)'):'rgba(255,255,255,.06)')}
@@ -1700,6 +1701,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   if(underground)NineNeonHangar.outline(wt,polyS,'rgba(218,138,125,.56)','rgba(224,125,115,.12)',1.15);
   if(sp.includes('bullpen'))for(const s of [-1,1]){const x0=s<0?-279*Math.SQRT1_2:258*Math.SQRT1_2,q=[[x0-s*1,362],[x0-s*30,362],[x0-s*30,404],[x0-s*1,404]].map(v=>{const g=ftG(v[0],v[1]);return[g[0],0.01,g[1]]});   // 좌우중간 구석 불펜(BP)
     poly(q,'#b8824f');const c=ftG(x0-s*16,376),m=[];for(let k=0;k<12;k++){const t=k/12*Math.PI*2;m.push([c[0]+Math.cos(t)*1.4,0.02,c[1]+Math.sin(t)*1.4])}poly(m,'#c99463');const b0=ftG(x0-s*2,370),b1=ftG(x0-s*2,398);poly([[b0[0],0,b0[1]],[b1[0],0,b1[1]],[b1[0],1.1,b1[1]],[b0[0],1.1,b0[1]]],'#3a3f3a')}
+  if(rearW&&!underground){const rw=[];for(let a=84;a<=276;a+=3)rw.push(P(rearW(a)-0.2,a));for(let a=276;a>=84;a-=3)rw.push(P(rearW(a)-3.2,a));poly(rw,'#b07a4a')}   // v10.6: 홈 뒤 파울 지역 흙길(백스톱까지 이어짐)
   for(const sg of [-1,1]){const fw=[];for(let a=45;a<=85;a+=2.5)fw.push(P(bnd(a*sg)-0.2,a*sg));for(let a=85;a>=45;a-=2.5)fw.push(P(bnd(a*sg)-5,a*sg));poly(fw,underground?(ultra?'#0b090d':'#51464a'):'#b07a4a');if(underground)NineNeonHangar.outline(fw,polyS,'rgba(218,138,125,.50)','rgba(224,125,115,.13)',1.04)}   // 파울 지역 워닝트랙: 폴에서 끊기지 않고 관중석을 따라 이어짐
   const infield=homeDirt();
   poly(infield,underground?(ultra?'#100812':'#67545b'):arch?.dirt||'#c58b57');
@@ -1729,6 +1731,11 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   if(!n9FieldView?.hideHome)drawBase([[-0.22,0.01,0.2],[0.22,0.01,0.2],[0.22,0.01,-0.02],[0,0.01,-0.23],[-0.22,0.01,-0.02]],'home','#fafafa');
   paintNeon('coach');
   for(const b of BASES)drawBase([[b[0]-.2,0.02,b[2]-.2],[b[0]+.2,0.02,b[2]-.2],[b[0]+.2,0.02,b[2]+.2],[b[0]-.2,0.02,b[2]+.2]],'bag','#fff');
+  if(rearW){const hw=a=>lerp(2.4,1.4,sstep(clamp((Math.abs(a>180?a-360:a)-84)/34,0,1)));   // v10.6: 홈 뒤 담장·백네트(투수 화면 백스톱과 같은 18.5m 호)
+    for(let a=84;a<276;a+=3){const b=a+3;poly([P(rearW(a),a,0),P(rearW(b),b,0),P(rearW(b),b,hw(b)),P(rearW(a),a,hw(a))],underground?(ultra?'#0b090d':'#51464a'):th.fence)}
+    if(!underground){const net=[];for(let a=150;a<=210;a+=3)net.push(P(18.5,a,9));for(let a=210;a>=150;a-=3)net.push(P(18.5,a,1.4));poly(net,'rgba(225,230,235,.10)');
+      for(let a=150;a<=210;a+=5)polyS([P(18.5,a,1.4),P(18.5,a,9)],'rgba(225,230,235,.28)',1);polyS(net.slice(0,21),'rgba(235,238,240,.55)',Math.max(1,W/420));
+      polyS(Array.from({length:65},(_,i)=>P(rearW(84+i*3),84+i*3,hw(84+i*3))),th.pad,1.5)}}
   for(const s of [-1,1])for(let a=45;a<84;a+=3){const t1=a*s,t2=(a+3)*s,tin=sp.includes('tinwall')&&s>0&&a<56,hh=tin?wallH(44.9):2.4;poly([P(bnd(t1),t1,0),P(bnd(t2),t2,0),P(bnd(t2),t2,hh),P(bnd(t1),t1,hh)],tin?'#8d9599':th.fence)}   // 베이커 볼: 양철 담장이 파울 지역까지 이어져 1루 관중석과 만남
   // 펜스: 구간마다 높이가 다름(그린 몬스터·몬스터월)
   const fst=FOOT?0.5:1.5;for(let a=-45;a<45-0.01;a+=fst){const t2=Math.min(45,a+fst),h=wallH(a+fst/2);
@@ -1790,42 +1797,8 @@ window.n9CreateDefenseField=function(opts){
  try{configureParkGeometry(id);buildStands(opts?.kit||null);park=n9ParkSnapshot();}
  catch(e){park=live;console.error('Career stadium setup fell back to the current park',e);} // v10.5: keep a match stadium instead of the plain training field
  finally{n9UseParkSnapshot(live);}
- // v10.6: the stands behind home, drawn once through the pitcher screen's
- // telephoto lens, so the drill shows the same big crowd instead of a far bowl.
- let rear=null;
- function rearArt(w,h){
-  const key=w+'x'+h;
-  if(rear?.key===key)return rear;
-  rear={key,cv:null};
-  const ow=Math.ceil(w*3),oh=Math.ceil(h),cv=document.createElement('canvas');cv.width=ow;cv.height=oh;
-  const c2=cv.getContext('2d');if(!c2)return rear;
-  const view0=n9FieldView,lens={p:cam.p,f:cam.f,r:cam.r,u:cam.u,fl:cam.fl,cy:cam.cy};
-  try{
-   ctx=c2;W=ow;H=oh;n9FieldView=null;
-   lookAt([-0.9,3.3,28.5],[0,0.95,0],Math.min(w*1.3,h*1.05)*3.1,0.45);
-   backstop();
-   const foot=pt(P(18.5,180,0)),top=pt(P(51,180,22.4));
-   if(foot&&top&&foot.y>top.y){
-    c2.globalCompositeOperation='destination-in';
-    const fade=c2.createLinearGradient(0,0,ow,0);
-    fade.addColorStop(0,'rgba(0,0,0,0)');fade.addColorStop(.16,'#000');fade.addColorStop(.84,'#000');fade.addColorStop(1,'rgba(0,0,0,0)');
-    c2.fillStyle=fade;c2.fillRect(0,0,ow,oh);c2.globalCompositeOperation='source-over';
-    rear={key,cv,ax:foot.x,ay:foot.y,tall:foot.y-top.y};
-   }
-  }finally{
-   n9FieldView=view0;Object.assign(cam,lens);
-  }
-  return rear;
- }
- function rearStands(c,w,h){
-  const foot=pt(P(18.5,180,0)),top=pt(P(51,180,22.4));
-  if(!foot||!top||foot.y<=top.y)return false;
-  const art=rearArt(w,h);if(!art?.cv)return false;
-  ctx=c;W=w;H=h;
-  const s=Math.max((foot.y-top.y)/art.tall,Math.min(9,(foot.y-h*.02)/art.tall));
-  c.drawImage(art.cv,foot.x-art.ax*s,foot.y-art.ay*s,art.cv.width*s,art.cv.height*s);
-  return true;
- }
+ // v10.6: the stands behind home are part of drawScene() itself (the bowl wraps
+ // round to the backstop), so the drill needs no separate crowd layer.
  return function(c,w,h,view){
   if(!c||![w,h,view?.x,view?.y,view?.z,view?.fx,view?.fz,view?.fl,view?.horizon].every(Number.isFinite)||w<=0||h<=0||view.fl<=0)return false;
   const saved=n9ParkSnapshot(),surface=[ctx,W,H,cam.fl,cam.cy,n9FieldView];
@@ -1835,12 +1808,6 @@ window.n9CreateDefenseField=function(opts){
    ctx=c;W=w;H=h;cam.fl=view.fl;cam.cy=view.horizon/h;
    n9FieldView={...view,assets,score:String(view.score||'').slice(0,120)};
    drawScene();
-   if(view.rear){
-    let shown=false;
-    try{shown=rearStands(c,w,h);}catch(e){shown=false;}
-    ctx=c;W=w;H=h;cam.fl=view.fl;cam.cy=view.horizon/h;
-    if(!shown)backstop();
-   }
    return true;
   }finally{
    [ctx,W,H,cam.fl,cam.cy,n9FieldView]=surface;n9UseParkSnapshot(saved);c.restore();
@@ -4237,7 +4204,7 @@ function render(){if(!ctx)return;{const pl=document.getElementById('plist');if(p
     else if(st.tA&&st.tA.wpCam&&NOW-st.tA.t0<Math.max(st.tA.dur+0.7,st.tA.hold||0)){const sd=st.tA.wpCam;tl=[sd*1.5,0,16];tp=[sd*3,20,-32]}   // v9.4 폭투: 홈 뒤에서 내야 전체(빠진 공·포수·주자)
     else if(st.tA&&NOW-st.tA.t0<st.tA.dur+0.7){const c=st.tA.covTo;tl=[c[0],0.4,c[2]];tp=[c[0]*0.45,9,c[2]-16]}   // 견제·도루 장면: 공을 던진 베이스를 중심으로
     for(let i=0;i<3;i++){st.cl[i]=lerp(st.cl[i],tl[i],0.08);st.cp[i]=lerp(st.cp[i],tp[i],0.08)}
-    lookAt(st.cp.slice(),st.cl.slice(),Math.min(W*0.95,H*0.8),0.5);drawScene();if(st.hit&&st.hit.how==='FF')backstop()}   // 파울 플라이: 포수 뒤 관중석·백네트까지 그림
+    lookAt(st.cp.slice(),st.cl.slice(),Math.min(W*0.95,H*0.8),0.5);drawScene()}   // 파울 플라이: v10.6부터 홈 뒤 관중석·백네트가 구장 그림에 들어 있음
   const objs=[];const isField=st.camMode==='field';const hu=st.hit?clamp((NOW-st.hitT0)/st.hit.T,0,1):0;
   const crouch=st.mode==='flight'?1:st.mode==='windup'?ease(clamp(1-(st.until-NOW)/(st.pitch?.wind||WIND),0,1)):0;
   const tt=st.hit?NOW-st.hitT0:0,thr=st.hit&&st.hit.thr,tA=st.tA&&NOW-st.tA.t0+(st.tA.pre||0)>=0&&NOW-st.tA.t0<Math.max(st.tA.dur+0.7,st.tA.hold||0)?st.tA:null,ta=tA?NOW-tA.t0:0;
@@ -7451,6 +7418,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 <script src="assets/pixface.js?v=10.3&amp;career-kit=1"></script>
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=10.5.3"></script>
-<script src="assets/career.js?v=10.5.4&amp;career-assets=11"></script>
+<script src="assets/career.js?v=10.6&amp;career-assets=11"></script>
 </body>
 </html>

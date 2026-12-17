@@ -23,6 +23,16 @@ const PALETTES={
 const packs=new Map(),cache=new Map();
 function add(recipes){for(const [id,data] of Object.entries(recipes)){if(packs.has(id))throw Error('Duplicate stadium architecture: '+id);packs.set(id,data)}cache.clear()}
 const axis=(a0,a1,n)=>seq(n+1,i=>lerp(a0,a1,i/n));
+// v10.6: wall line behind home plate. Up to 84 deg it is the park's own foul
+// wall; from there it bends (matching the wall's slope) onto the 18.5 m
+// backstop arc that the pitcher screen has always drawn.
+function rearRoute(route){
+ const R0=s=>route(84*s),m0=s=>route(84*s)-route(83*s),BACK=18.5;
+ return t=>{const n=((t+180)%360+360)%360-180,A=Math.abs(n),s=n<0?-1:1;
+  if(A<=84)return route(n);if(A>=118)return BACK;
+  const u=(A-84)/34,u2=u*u,u3=u2*u;
+  return (2*u3-3*u2+1)*R0(s)+(u3-2*u2+u)*34*m0(s)+(-2*u3+3*u2)*BACK};
+}
 function build(id,route){
  const a=packs.get(id);if(!a)return null;
  const q=PALETTES[a.material||'steel'];if(!q)throw Error('Unknown palette '+a.material);
@@ -96,6 +106,51 @@ function build(id,route){
    o+=wk+2.9;y=y0+h+2.55;
   }
  }
+ // v10.6: the bowl wraps behind home plate. Each foul-pole end segment keeps
+ // its tiers, seat colour and rails, follows the backstop wall (rearRoute) and
+ // narrows to a steep home-plate stand, so every camera sees one continuous
+ // stadium instead of stands that stop at the foul corners.
+ {
+  const list=(a.bowl||defaultBowl).slice().sort((x,y)=>x[0]-y[0]);
+  const L=list[0],R=list[list.length-1],wall=rearRoute(route);
+  const minT=Math.min(L[2],R[2]),avg=(i)=>(L[i]+R[i])/2;
+  for(const [end,side] of [[R,1],[L,-1]]){
+   const [s0,s1,tiers,w,h,pal]=end,seat=pal||a.seat||'#516977';
+   const aIn=side>0?s1:s0;                       // where the segment's own seats stop
+   for(let k=0;k<tiers;k++){
+    const a0=Math.abs(aIn)-(side>0?.33:.30)*k;   // meet the end segment exactly
+    const N=Math.max(8,Math.ceil((180-a0)/2.4));
+    const A=axis(a0,180,N).map(t=>t*side);
+    const blend=t=>smooth(Math.min(1,Math.max(0,(Math.abs(t)-120)/58)));
+    const depth=t=>lerp(1,.62,smooth(Math.min(1,Math.max(0,(Math.abs(t)-a0)/(132-a0)))));
+    const geo=t=>{const b=blend(t),ww=lerp(w,avg(3),b),hh=lerp(h,avg(4),b),sd=depth(t);
+     let o=1.2,y=2.2,out=null;
+     for(let j=0;j<=k;j++){const fade=j>=minT?1-b:1,wj=ww*(1-.08*j)*sd*fade,y0=y+j*.08;
+      if(j===k){out={o,wk:wj,y0,h:hh};break}
+      o+=wj+2.9*sd;y=y0+hh+2.55}
+     return out};
+    const Bk=(t,u,v,dy=0)=>{const g=geo(t);return P(wall(t)+g.o+g.wk*u,t,g.y0+g.h*v+dy)};
+    const strip=(l,f0,f1,c,level=0,step=3)=>{for(let i=0;i<N;i+=step){const s=A.slice(i,Math.min(N,i+step)+1);emit(l,[...s.map(f0),...s.slice().reverse().map(f1)],c,level)}};
+    strip('bowl',t=>Bk(t,0,0,-.8),t=>Bk(t,0,0,.17),mix(base,'#131f27',.28));
+    strip('bowl',t=>Bk(t,0,0),t=>Bk(t,1,1),mix(seat,'#111921',.08+.14*k));
+    for(let j=1;j<=5;j++){const u=j/6;line('bowl',A.map(t=>Bk(t,u,u,.05)),mix(seat,lit,j%2?.14:.24),.7,j%2?1:0)}
+    // stairs every ~7 m of arc, as in the main bowl
+    let run=0;for(let i=1;i<N;i++){const p=Bk(A[i-1],0,0),q=Bk(A[i],0,0);run+=Math.hypot(q[0]-p[0],q[2]-p[2]);
+     if(run<7)continue;run=0;const t=A[i],s=.18*side;
+     emit('bowl',[Bk(t-s,.02,0,.09),Bk(t+s,.02,0,.09),Bk(t+s,1,1,.10),Bk(t-s,1,1,.10)],mix(lit,seat,.60),i%2)}
+    if(k<2){const colors=[lit,edge,'#e4d7c0','#b35f62','#dce2d9'];
+     for(let i=0;i<N;i++)for(let m=1;m<=3;m++){
+      const d=(Math.sin((i+1)*28.21+m*35.7+k*9.2)+1)/2,h0=(m+.12+d*.68)/4.9,t=lerp(A[i],A[i+1]||A[i],.22+.47*d);
+      C.bowl.push({t:'dot',p:[Bk(t,h0,h0,.34)],c:colors[(i*7+m*3+k)%colors.length],level:m>1?1:0});
+     }}
+    strip('bowl',t=>Bk(t,1,1,.38-.8),t=>Bk(t,1,1,.38),edge);
+    if(k+1<tiers){
+     strip('bowl',t=>{const g=geo(t);return P(wall(t)+g.o+g.wk+depth(t),t,g.y0+g.h+.23)},t=>{const g=geo(t);return P(wall(t)+g.o+g.wk+depth(t),t,g.y0+g.h+2.58)},base);
+     line('bowl',A.map(t=>{const g=geo(t);return P(wall(t)+g.o+g.wk+.75*depth(t),t,g.y0+g.h+.4)}),a.ribbon||glass,1.3);
+    }else line('bowl',A.map(t=>Bk(t,1,1,1.08)),lit,1.0,1);
+   }
+  }
+ }
  // Some stadiums carry a roof only on occupied stands. This ends at the
  // stated angle and deliberately leaves the documented exterior daylight.
  for(const [a0,a1,o,y,d=10,c=base] of a.canopies||[]){
@@ -138,14 +193,14 @@ function build(id,route){
   }else{
    // Fixed/slide/gable canopies share primitives but not silhouettes,
    // pitch, glazing, span or open segments.
-   const span=conf.span||124, z0=conf.z0||-30,z1=conf.z1||169,wall=conf.wall||34,peak=conf.peak||72;
+   const span=conf.span||124, zS=conf.z0||-30, z0=Math.min(zS,-60),z1=conf.z1||169,wall=conf.wall||34,peak=conf.peak||72;
    const r=(x,z)=>{
     const u=x/span, roof=style==='single-span'?1-(u+1)*.38:style==='glass-gable'?1-Math.abs(u):style==='two-panel'?Math.pow(1-Math.abs(u),.45):Math.sqrt(1-Math.min(1,u*u));
-    return [x,wall+(peak-wall)*roof+(conf.slope||0)*(z-z0)/(z1-z0),z]
+    return [x,wall+(peak-wall)*roof+(conf.slope||0)*(Math.max(z,zS)-zS)/(z1-zS),z]   // v10.6: 홈 뒤 관중석까지 지붕 연장
    };
    const x=axis(-span,span,style==='glass-gable'?10:12), z=axis(z0,z1,12);
    for(let i=0;i<x.length-1;i++)for(let j=0;j<z.length-1;j++){
-    if(conf.open&&z[j]/z1>conf.open[0]&&z[j]/z1<conf.open[1]&&Math.abs(x[i]/span)<.64)continue;
+    if(conf.open&&z[j]>=zS&&z[j]/z1>conf.open[0]&&z[j]/z1<conf.open[1]&&Math.abs(x[i]/span)<.64)continue;
     const glassPanel=(conf.lightSlots||[]).some(k=>k===i||k===i-1);
     emit(lroof,[r(x[i],z[j]),r(x[i+1],z[j]),r(x[i+1],z[j+1]),r(x[i],z[j+1])],glassPanel?mix('#c8e7e8',glass,.45):mix(conf.col||'#8e9ea5',conf.underside||'#35505e',.19+(i%3)*.035+(j%2)*.025));
    }
@@ -402,6 +457,6 @@ function draw(scene,layer,io){
  }
  return count;
 }
-root.NineParkArchitecture={add,forPark,draw,get ids(){return [...packs.keys()]},get recipe(){return Object.fromEntries(packs)}};
+root.NineParkArchitecture={add,forPark,draw,rearRoute,get ids(){return [...packs.keys()]},get recipe(){return Object.fromEntries(packs)}};
 if(typeof module!=='undefined')module.exports=root.NineParkArchitecture;
 })(globalThis);
