@@ -81,7 +81,7 @@
     return stats.contact >= stats.power ? 'contact' : 'slugger';
   }
 
-  // 오버롤(최대 99). 투수: 제구·구위·구속 점수, 타자: 컨택·파워·주력. 투타 겸업: 높은 쪽 + 낮은 쪽 일부.
+  // 오버롤(상한 없음, 99 넘는 능력치는 로그 곡선). 투수: 제구·구위·구속 점수, 타자: 컨택·파워·주력. 투타 겸업: 높은 쪽 + 낮은 쪽 일부.
   function veloScore(v, tuning) {
     var V = tuning.overall.veloScore;
     return Math.max(V.min, Math.min(V.max, V.min + (v - V.lo) * (V.max - V.min) / (V.hi - V.lo)));
@@ -95,7 +95,7 @@
   }
   function matchRatings(base, adjusted, tuning) {
     var out=Object.assign({},adjusted);
-    ['power','speed'].forEach(function(k){
+    Object.keys(tuning.statCap.soft||{}).forEach(function(k){
       if(Number.isFinite(base[k])&&Number.isFinite(out[k]))
         out[k]=ratingStat(k,base[k],tuning)+(out[k]-base[k]);
     });
@@ -111,12 +111,12 @@
     return exact ? sum : Math.round(sum);
   }
   function overall(player, tuning, exact) {
-    var s = player.stats, max = tuning.overall.max || 99, v;
+    var s = player.stats, max = tuning.overall.max, v;   // max가 없으면 상한 없음(99 넘는 능력치는 로그 곡선으로 줄어 듦)
     if (player.role === 'TW') {
       var b = sideOverall('B', s, tuning, true), p = sideOverall('P', s, tuning, true);
       v = Math.max(b, p) + Math.min(b, p) * tuning.twoWay.ovrMinorShare;
     } else v = sideOverall(player.role, s, tuning, true);
-    v = Math.min(max, v);
+    if (typeof max === 'number' && max > 0) v = Math.min(max, v);
     return exact ? v : Math.round(v);
   }
 

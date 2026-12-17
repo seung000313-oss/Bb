@@ -60,18 +60,24 @@
     // Do not redistribute points lost to individual stat slowdown into another stat.
     if(points>0&&g.near99){
       var keys=Object.keys(w).filter(function(k){return has(stats,k)&&stats[k]<statMax(k,tuning);});
+      // 컨택·제구·구위(statCap.lateSoft)는 같은 쪽 다른 능력치(구속 제외)가 모두 99가 된 뒤에만 99를 넘긴다.
+      var late=tuning.statCap.lateSoft||[];
+      keys=keys.filter(function(k){
+        if(late.indexOf(k)<0||stats[k]<99)return true;
+        return !keys.some(function(j){return j!==k&&j!=='velo'&&stats[j]<99;});
+      });
       var eff={}, denom=0;
       keys.forEach(function(k){
         eff[k]=w[k]*(k==='velo'?g.veloPerPoint:1);
         denom+=eff[k]*Math.max(.01,ovrSlope(k,side,stats,tuning));
       });
       if(denom>0)keys.forEach(function(k){
-        stats[k]=capExact(k,positiveStat(k,stats[k],points*eff[k]/denom,tuning),tuning);
+        stats[k]=capExact(k,positiveStat(k,stats[k],points*eff[k]/denom,tuning,player),tuning);
       });
       return;
     }
     var target = C.sideOverall(side, stats, tuning, true) + points;
-    var maxOvr = tuning.overall.max || 99;
+    var maxOvr = typeof tuning.overall.max === 'number' && tuning.overall.max > 0 ? tuning.overall.max : Infinity;
     if (target > maxOvr) target = maxOvr;
     for (var it = 0; it < 6; it++) {
       var need = target - C.sideOverall(side, stats, tuning, true);
@@ -95,9 +101,11 @@
   }
 
   // Integrate across the threshold so large event boosts cannot skip the slowdown.
-  function positiveStat(key,base,delta,tuning){
+  function positiveStat(key,base,delta,tuning,player){
     var slow=tuning.growth.near99;
     if(!slow||key==='velo'||delta<=0)return base+delta;
+    // 슈퍼 유망주는 둔화가 덜하다(superMin). 99 도달 대부분이 슈퍼 유망주에서 나오게.
+    if(player&&player.superProspect===true&&Number.isFinite(slow.superMin))slow={from:slow.from,min:slow.superMin};
     var initial=Math.min(delta,Math.max(0,slow.from-base));
     base+=initial;delta-=initial;
     if(!delta)return base;
@@ -139,7 +147,7 @@
     for (var k in delta) {
       if (!has(delta, k) || !(k in stats)) continue;
       var before = stats[k];
-      var target=positiveStat(k,before,delta[k],tuning);
+      var target=positiveStat(k,before,delta[k],tuning,player);
       var intPart=Math.floor(target);
       stats[k]=capStat(k,rng?intPart+(rng.next()<target-intPart?1:0):target,tuning);
       applied[k] = stats[k] - before;

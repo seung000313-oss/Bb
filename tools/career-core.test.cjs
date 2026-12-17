@@ -99,11 +99,16 @@ test('추천 유형 판정과 성장 방향 한 번만 선택', () => {
   assert.equal(p.type, 'speed');
   assert.throws(() => create.chooseType(p, 'contact', tuning));
   assert.throws(() => create.chooseType(create.createPlayer(createRng('x'), tuning, { role: 'P', teamIds: TEAMS }), 'slugger', tuning));
-  // 종합: 투수 제구·구위·구속 점수, 타자 컨택·파워·주력 가중합(tuning.overall), 투타 겸업은 큰 쪽 + 작은 쪽 일부, 최대 99
+  // 종합: 투수 제구·구위·구속 점수, 타자 컨택·파워·주력 가중합(tuning.overall), 투타 겸업은 큰 쪽 + 작은 쪽 일부, 상한 없음(v10.7)
   assert.equal(create.overall({ role: 'P', stats: { control: 60, stuff: 70, velo: 145 } }, tuning), Math.round(0.45 * 60 + 0.45 * 70 + 0.1 * (20 + 15 * 79 / 30)));
   assert.equal(create.overall({ role: 'B', stats: { contact: 50, power: 50, speed: 50 } }, tuning), 50);
   assert.equal(create.overall({ role: 'TW', stats: { contact: 60, power: 60, speed: 60, control: 50, stuff: 50, velo: 130 } }, tuning), Math.round(60 + (45 + 2) * tuning.twoWay.ovrMinorShare));
-  assert.equal(create.overall({ role: 'B', stats: { contact: 120, power: 120, speed: 120 } }, tuning), 99);
+  // v10.7: 오버롤 상한 없음. 99 넘는 능력치는 로그 곡선(statCap.soft)으로 줄여 더한다.
+  const big = create.overall({ role: 'B', stats: { contact: 120, power: 120, speed: 120 } }, tuning, true);
+  assert.ok(big > 99 && big < 120, '99 넘는 능력치는 줄여서 오버롤 99를 넘긴다');
+  assert.equal(create.overall({ role: 'B', stats: { contact: 99, power: 99, speed: 99 } }, tuning), 99);
+  const mr = create.matchRatings({ contact: 120, control: 99 }, { contact: 125, control: 99 }, tuning);
+  assert.equal(mr.contact, create.ratingStat('contact', 120, tuning) + 5);
 });
 
 test('선수 만들기: 주력 시작 상한 70, 투타 겸업·포지션·희망 보직·구종 2~4개·외모·등번호', () => {
@@ -165,7 +170,8 @@ test('성장: 나이 곡선 방향, 상한(능력치 99·구속 165), 시드 동
   const top = { role: 'P', type: 'power', age: 20, stats: { control: 99, stuff: 99, velo: 165 } };
   for (let i = 0; i < 200; i++) {
     const r = growth.seasonEnd(rng, top, tuning, 1);
-    assert.ok(r.player.stats.velo <= 165 && r.player.stats.stuff <= 99 && r.player.stats.control <= 99);
+    // v10.7: 제구·구위가 둘 다 99면 99를 넘겨 자랄 수 있다(statCap.lateSoft). 구속 상한 165는 그대로.
+    assert.ok(r.player.stats.velo <= 165 && r.player.stats.stuff >= 90 && r.player.stats.control >= 90 && r.player.stats.stuff < 140);
   }
   const s1 = growth.seasonEnd(createRng('same'), top, tuning, 0.7), s2 = growth.seasonEnd(createRng('same'), top, tuning, 0.7);
   assert.deepEqual(s1, s2);
@@ -477,11 +483,11 @@ test('성장곡선(추정): 고교부터 은퇴까지 정점 오버롤 99 가능
     while (pl.age < 38) {
       pl = growth.seasonEnd(rng, pl, tuning, 0.8).player;
       const o = create.overall(pl, tuning);
-      assert.ok(o <= 99);
+      assert.ok(o < 130);   // v10.7: 상한 없음(로그 곡선이라 크게 넘지 않음)
       if (o > peak) { peak = o; peakAge = pl.age; }
       if (pl.age === 36) at36 = o;
     }
-    if (peak === 99) reach99++;
+    if (peak >= 99) reach99++;
     if (at36 < peak) drops++;
     peakAges.push(peakAge);
   }
@@ -521,8 +527,8 @@ test('슈퍼 유망주(사용자 지정 5%): 비율, 일찍 크게 올라 25~27�
   assert.ok(s23 / sc > n23 / nc + 8, '23세 오버롤 차이');
   assert.equal(growth.ageBase(18, tuning, { superProspect: true }) > growth.ageBase(18, tuning), true);
   assert.equal(growth.ageBase(35, tuning, { superProspect: true }), growth.ageBase(35, tuning));
-  // v10(사용자 요청): 슈퍼 유망주 중 99 도달 약 5%(성적 0.8 기준, 추정). 일반 상위 선수는 그보다 드물다
-  assert.ok(s99 / sup > 0.005 && s99 / sup < 0.12, '슈퍼 유망주 99 도달 ' + s99 + '/' + sup);
+  // v10.7(사용자 요청 2026-12-17): 전체 99 도달 약 2%, 대부분 슈퍼 유망주(퀵 시뮬 기준 슈퍼의 약 35~45%). 성적 0.8 고정이라 더 높게 나온다
+  assert.ok(s99 / sup > 0.1 && s99 / sup < 0.95, '슈퍼 유망주 99 도달 ' + s99 + '/' + sup);
   assert.ok(n99 / nTop <= s99 / sup, '일반 상위가 더 자주 99에 닿지 않는다');
   assert.equal(growth.topDamp({ stats: {} , role: 'B' }, -1, tuning), 1, '하락 점수는 줄이지 않는다');
 });

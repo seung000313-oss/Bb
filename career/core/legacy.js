@@ -128,7 +128,7 @@
       name: x.name, role: x.role, prole: roles.indexOf(x.prole) >= 0 ? x.prole : null, position: pos.indexOf(x.position) >= 0 ? x.position : null,
       number: number, look: C.cleanLook(x.look, tuning, null), team: teamIds.indexOf(x.team) >= 0 ? x.team : null, teams: teams,
       leagues: Array.isArray(x.leagues) ? x.leagues.filter(function (l, i, a) { return (l === 'us' || l === 'jp') && a.indexOf(l) === i; }) : [],
-      seasons: int(x.seasons, 0, 60, 0), lastAge: int(x.lastAge, 14, 60, 0), peakOvr: int(x.peakOvr, 0, 99, 0),
+      seasons: int(x.seasons, 0, 60, 0), lastAge: int(x.lastAge, 14, 60, 0), peakOvr: int(x.peakOvr, 0, 999, 0),
       champs: int(x.champs, 0, 60, 0), war: fnum(x.war, -100, 500, 0), oneClub: x.oneClub === true, hof: hof, retiredNo: rn,
       perks: M('perks') ? M('perks').clean(x.perks) : {owned:[]},
       champList: cleanChamps(x.champList),

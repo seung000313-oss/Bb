@@ -1432,7 +1432,7 @@
     function restoreRow(r, role) {
       if (!r || typeof r !== 'object') return null;
       var row = {
-        season: int(r.season, 1, 999, null), age: int(r.age, 14, 60, null), ovr: int(r.ovr, 0, 99, 0), role: role,
+        season: int(r.season, 1, 999, null), age: int(r.age, 14, 60, null), ovr: int(r.ovr, 0, 999, 0), role: role,
         team: domIds.indexOf(r.team) >= 0 ? r.team : null, stats: {},
         bat: C.records.batBlock(r.bat), pit: C.records.pitBlock(r.pit), pitches: C.records.pitchBlock(r.pitches, T.pitches.list.map(function (x) { return x.id; })),
         post: { bat: C.records.batBlock(r.post && r.post.bat), pit: C.records.pitBlock(r.post && r.post.pit), pitches: C.records.pitchBlock(r.post && r.post.pitches, T.pitches.list.map(function (x) { return x.id; })) },
