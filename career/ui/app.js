@@ -809,6 +809,7 @@
           toggle.setAttribute('aria-label',i.label+' '+(stored?'구장에 다시 표시':'수납'));
         }
         if(have&&i.id==='car'&&P.clean(state.perks).carPrize)add(card,el('p','챔필 홈런존 증정','chip'));
+        if(have&&i.id==='gt'&&P.clean(state.perks).gtPrize)add(card,el('p','홈런존 증정','chip'));
         if(loc&&!stored&&(!property||have)){
           button(card,perkPreview===i.id?'배치 미리보기 닫기':'배치 미리보기','perk-preview-'+i.id,function(){perkPreview=perkPreview===i.id?null:i.id;render();},'btn ghost');
           if(perkPreview===i.id)placementPreview(card,loc,P.backdrop(Object.assign({},state,{stage:'pro'}),loc,housePark));
@@ -1439,9 +1440,10 @@
       var lv = live;
       PLAY.mount(box, {
         doc: doc, live: lv, tuning: T, now: o.now, raf: o.raf,
-        onCarPrize: function () {
-          if(live!==lv||!C.perks.grantCar(state))return false;
-          persist();return true;
+        onCarPrize: function (at) {
+          var got=live===lv&&(C.perks.grantPrize?C.perks.grantPrize(state,at):C.perks.grantCar(state)&&'car');
+          if(!got)return false;
+          persist();return got;
         },
         // line: 그 상황에서 낸 기록(본게임 경기 화면은 직접 넘기고, 공 하나씩 화면은 진행 객체에서 읽는다) → 시즌·통산 기록에 더함
         onDone: function (outcome, line) {

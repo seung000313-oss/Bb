@@ -303,8 +303,8 @@ PATCHES = {
         "  var LOOK = [['skin', '피부색'], ['hair', '머리 모양'], ['hairColor', '머리색'], ['beard', '수염'], ['eyes', '눈']];",
         "  var LOOK = root.CareerUI && root.CareerUI.realArt ? root.CareerUI.realArt.lookParts() : [['skin', '피부색'], ['hair', '머리 모양'], ['hairColor', '머리색'], ['beard', '수염'], ['eyes', '눈']];",
     ), (
-        "          persist();return true;\n        },",
-        "          persist();return true;\n        }, state: state, event: ev,",
+        "          persist();return got;\n        },",
+        "          persist();return got;\n        }, state: state, event: ev,",
     )],
 }
 

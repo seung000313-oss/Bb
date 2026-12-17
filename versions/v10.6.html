@@ -8020,36 +8020,34 @@ function homeDirt(){if(HOME_DIRT)return HOME_DIRT;const rc=4.6,off=0.3,R0=44,o=[
   for(let k=6;k>=1;k--)o.push(line(1,lerp(t,Math.sqrt(R0*R0-off*off),k/6)));o.push(SR);
   const b0=ang(SR),b1=ang(SL)+360;for(let k=1;k<64;k++){const a=lerp(b0,b1,k/64)*D2R;o.push([rc*Math.sin(a),0,rc*Math.cos(a)])}   // 홈 뒤를 도는 원호(64분할)
   return HOME_DIRT=o}
-// Right-center grass display inspired by the real Champions Field home-run zone.
-const N9_CAR_A=17,N9_CAR_HALF=4.5,N9_CAR_REWARD=new WeakMap();
+// Home-run prize zones. Champions Field right-center (sports car, inspired by the real zone) and a few deep-outfield parks (grand tourer).
+// The hitbox is much wider than the drawn panel: any home run that clears the wall inside the angle band counts, at any height.
+const N9_CAR_ZONES=Object.freeze({
+  gwangju:{a:17,half:4.5,hit:12,prize:'car'},
+  jamsil:{a:0,half:5,hit:12,prize:'gt'},
+  coors:{a:0,half:5,hit:12,prize:'gt'},
+  comerica:{a:0,half:5,hit:12,prize:'gt'},
+  chase:{a:-22,half:5,hit:12,prize:'gt'}
+});
+const N9_CAR_REWARD=new WeakMap();
+function n9CarZoneOf(){return PARK&&Object.hasOwn(N9_CAR_ZONES,PARK.id)?N9_CAR_ZONES[PARK.id]:null}
 function n9CarZone(a){
   const h=wallH(a);
   return {near:fence(a)+7,far:fence(a)+16,bottom:h+.1,deck:h+5.5,top:h+7.35};
 }
 function n9CarHit(h){
-  if(PARK?.id!=='gwangju'||!h||h.res!=='HR'||h.how!=='HR'||h.pole||h.ipr||h.groundPath||h.err||h.iff||!h.land)return false;
-  const [x,,z]=h.land,a=Math.atan2(x,z)/D2R;
-  if(!Number.isFinite(a)||Math.abs(a-N9_CAR_A)>N9_CAR_HALF)return false;
-  const zone=n9CarZone(a),land=Math.hypot(x,z);
-  if(land<zone.near)return false;
-  // The front, roof, and vehicle are finite surfaces; high flyovers never win.
-  const yr=r=>{
-   let lo=0,hi=1;
-   for(let i=0;i<17;i++){const m=(lo+hi)*.5,q=hitPos(h,m);if(Math.hypot(q[0],q[2])<r)lo=m;else hi=m;}
-   return hitPos(h,(lo+hi)*.5)[1];
-  };
-  const y0=yr(zone.near),y1=yr(Math.min(zone.far,land));
-  const car=Math.abs(a-N9_CAR_A)<2.55;
-  const top=car?zone.top:zone.deck;
-  return Number.isFinite(y0)&&Number.isFinite(y1)&&((y0>=zone.bottom&&y0<=zone.deck)||(y0>=top&&y1<=top)||(car&&land<=zone.far&&y1>=zone.deck&&y1<=top));
+  const z=n9CarZoneOf();
+  if(!z||!h||h.res!=='HR'||h.pole||h.ipr||h.groundPath||h.err||h.iff)return false;
+  const a=h.land?Math.atan2(h.land[0],h.land[2])/D2R:h.th;
+  return Number.isFinite(a)&&Math.abs(a-z.a)<=z.hit;
 }
 function n9DrawnAssets(){return n9FieldView?n9FieldView.assets:G?.careerBackdrop}
 function n9CarDraw(){
- if((!G&&!n9FieldView)||PARK?.id!=='gwangju')return;
- const a=N9_CAR_A, h=n9CarZone(a), on=n9DrawnAssets()?.includes('car'), flash=!n9FieldView&&st?.n9CarPrizeUntil>NOW;
+ const z=n9CarZoneOf();if((!G&&!n9FieldView)||!z||(z.prize==='gt'&&!n9DrawnAssets()))return;   // 새 홈런존은 선수키우기 화면에만
+ const a=z.a, h=n9CarZone(a), gt=z.prize==='gt', on=n9DrawnAssets()?.includes(z.prize), flash=!n9FieldView&&st?.n9CarPrizeUntil>NOW;
  const face=(x,y,d=0)=>P(n9CarZone(a+x).near+d,a+x,y);
  const quad=(l,r,b,t,d=0)=>[face(l,b,d),face(r,b,d),face(r,t,d),face(l,t,d)];
- const F=N9_CAR_HALF;
+ const F=z.half;
  poly([face(-F,h.deck),face(F,h.deck),face(F,h.deck,9),face(-F,h.deck,9)],'#283853');
  poly([face(F,h.bottom),face(F,h.bottom,9),face(F,h.deck,9),face(F,h.deck)],'#101b2e');
  poly(quad(-F,F,h.bottom,h.deck),'#101c30');
@@ -8059,7 +8057,7 @@ function n9CarDraw(){
  // A physical car above the LED panel, with a roofline, glass and distinct wheels.
  const d=2.4, y=h.deck+.12, car=(x,j,z=d)=>face(x,y+j,z);
  poly([car(-1.91,.10,d+1.8),car(1.91,.10,d+1.8),car(2.05,.65,d+1.8),car(-2.03,.65,d+1.8)],'#687985');
- poly([car(-1.99,.17),car(-2.13,.45),car(-1.78,.71),car(-.79,.85),car(-.28,1.40),car(.86,1.40),car(1.27,.81),car(1.96,.67),car(2.08,.26),car(1.84,.16)],on?'#cf334b':'#ccd9e2');
+ poly([car(-1.99,.17),car(-2.13,.45),car(-1.78,.71),car(-.79,.85),car(-.28,1.40),car(.86,1.40),car(1.27,.81),car(1.96,.67),car(2.08,.26),car(1.84,.16)],on?(gt?'#e5ba70':'#cf334b'):'#ccd9e2');
  poly([car(-.64,.88),car(-.22,1.33),car(.82,1.33),car(1.10,.88)],'#243f53');
  poly([car(-2.06,.34),car(-1.68,.35),car(-1.72,.51),car(-2,.48)],'#fb4f62');
  poly([car(1.75,.50),car(2.04,.46),car(1.92,.63),car(1.73,.64)],'#fff4b0');
@@ -8072,14 +8070,14 @@ function n9CarDraw(){
  if(c&&l&&r){
   ctx.save();const width=Math.abs(r.x-l.x);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=flash?'#ffe57d':'#edf6ff';
   ctx.font='700 '+clamp(width*.135,8,27)+'px "Do Hyeon", sans-serif';
-  ctx.fillText(on?'내 스포츠카':'홈런존',c.x,c.y-2,width);
+  ctx.fillText(on?(gt?'내 그랜드투어러':'내 스포츠카'):'홈런존',c.x,c.y-2,width);
   ctx.font='700 '+clamp(width*.069,5,15)+'px sans-serif';
   ctx.fillText('HOME RUN ZONE',c.x,c.y+clamp(width*.10,7,22),width);ctx.restore();
  }
 }
-// The Grand Tourer is cosmetic and never registers a prize target.
+// The Grand Tourer stand. In a grand-tourer prize park the car already sits on the zone panel, so the stand is skipped.
 function n9GrandTourerDraw(){
- if(!n9DrawnAssets()?.includes('gt')||!PARK||PARK.id==='gwangju')return;
+ if(!n9DrawnAssets()?.includes('gt')||!PARK||PARK.id==='gwangju'||n9CarZoneOf()?.prize==='gt')return;
  const a=PARK.id==='oracle'?13:22, r=Math.max(fence(a-3),fence(a),fence(a+3))+2;
  const y=Math.max(wallH(a-3),wallH(a),wallH(a+3))+1.35;
  const v=(x,h,d=0)=>P(r+d,a+x,y+h);
@@ -10112,13 +10110,13 @@ function applyHit(){const h=st.hit;if(h.how==='BUNT')return applyBunt(h);
     else{if(h.ipr)n=4;sc=n===1&&h.how==='IFH'?ifhAdv(me,run):n===1&&run.length&&R()<0.97?hrSingle(me,run):advanceHit(n,me,h.how==='GRD');({n,sc}=walkCut(h,n,sc,me,B))}   // v6.8 끝내기 규칙은 walkCut
     b.st.ab++;b.st.h++;bt.hits++;pit.st.h++;if(n===4){b.st.hr++;pit.st.hr++;
       if(!NET.on&&MODE!=='pvp'&&n9CarHit(h)){
-        const award=N9_CAR_REWARD.get(G);
-        if(award&&award(b)){h.n9PrizeCar=true;st.n9CarPrizeUntil=NOW+4.3;log('챔필 홈런존 직격 · 스포츠카 증정!')}
+        const award=N9_CAR_REWARD.get(G),got=award&&award(b,PARK.id);
+        if(got){const car=got==='gt'?'그랜드투어러':'스포츠카';h.n9PrizeCar=car;st.n9CarPrizeUntil=NOW+4.3;log(`${PARK.id==='gwangju'?'챔필':PARK.name} 홈런존 직격 · ${car} 증정!`)}
       }if(hasTrait(b,'넥벤져스'))G.nexHR=G.inning+'|'+G.half}if(n===2)b.st.d2++;if(n===3)b.st.d3++;txt=n===4&&h.ipr?'그라운드 홈런!!':n===4&&h.splash?'스플래시 히트!!':n===4&&h.pole?'폴대 맞는 홈런!!':n===4&&h.outPark?'장외 홈런!!':n===1&&h.how==='IFH'?'내야안타!':h.how==='GRD'?'인정 2루타!':{1:'안타!',2:'2루타!',3:'3루타!',4:'홈런!!'}[n];
     if(h.how==='FENCE'&&!h.mw&&n<4)txt=(h.hop?'원바운드 펜스 직격 ':'펜스 직격 ')+txt;else if(h.line&&n>=2&&n<4)txt='라인선상 '+txt;cls=n===4?'hr':'hit';if(h.mw&&n<4)txt=(PARK&&(PARK.th.special||[]).includes('monster')&&h.th<0?'그린 몬스터 직격 ':PARK&&(PARK.th.special||[]).includes('owall')&&h.th>0?'몬스터월 직격 ':'펜스 직격 ')+txt}
   if(h.great)sub=(POSK[h.fielder]||'야수')+(h.fp?' 펜스 플레이 호수비! ':' 호수비! ');
   const runs=sc.length;if(runs){score(sc,b,rbi,h.force?.legs.at(-1).tag&&G.outs===3?2:G.outs);sub+=`+${runs}점`}
-  if(h.n9PrizeCar)sub+=`${sub?' · ':''}스포츠카 증정!`;
+  if(h.n9PrizeCar)sub+=`${sub?' · ':''}${h.n9PrizeCar===true?'스포츠카':h.n9PrizeCar} 증정!`;
   if(h.trait)sub+=`${sub?' · ':''}⬢${h.trait}`;
   if((h.res==='HR'||(h.ipr&&n4(h)))&&h.ev&&h.la!=null)sub+=`${sub?' · ':''}타구속도 ${Math.round(h.ev)}km/h · 발사각 ${Math.round(h.la)}° · ${Math.round(h.dist)}m`;   // v7.1: 타구 정보는 최종 판정이 홈런일 때만
   if(G.walkoff)txt='끝내기 '+txt.replace('!!','').replace('!','')+'!';
@@ -16662,8 +16660,8 @@ if (window.CareerReal) return;
     ['tower','빌딩',180000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
     ['tower_brick','벽돌 상가',115000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
     ['tower_glass','유리 타워',245000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
-    ['car','스포츠카',12000,'챔필 우측 외야에서 전시해요. 선수 키우기에서 우측 전시대를 홈런 타구로 직격하면 무료로 받을 수 있어요.'],
-    ['gt','그랜드투어러',27000,'선택한 구장의 선수키우기 경기에 전시해요. 챔필은 기존 스포츠카 전용이에요.'],
+    ['car','스포츠카',12000,'챔필 우측 외야에서 전시해요. 선수 키우기에서 챔필 우중간 홈런존 쪽으로 홈런을 치면 무료로 받을 수 있어요.'],
+    ['gt','그랜드투어러',27000,'선택한 구장의 선수키우기 경기에 전시해요. 챔필은 기존 스포츠카 전용이에요. 잠실·쿠어스 필드·코메리카 파크·체이스 필드 홈런존에 홈런을 치면 그 구장에 무료로 받아요(이미 있으면 스포츠카).'],
     ['yacht','요트',80000,'오라클 파크의 선수키우기 경기에서 우측 담장 너머 매코비 코브에 보여요.'],
     ['kit','안티에이징 키트',45000,'노화에 따른 시즌 성장 감점만 35% 줄여요. 한 번 구입하면 은퇴까지 적용돼요.']
   ].map(function (x) { return Object.freeze({id:x[0], label:x[1], cost:x[2], text:x[3]}); });
@@ -16891,6 +16889,7 @@ if (window.CareerReal) return;
       var p=parkId(src && src[id]); if(p && (id!=='gt'||p!=='gwangju') && owned.indexOf(id)!==-1) locations[id]=p;
     });
     var p={owned:owned,locations:locations,carPrize:owned.indexOf('car')!==-1&&raw&&raw.carPrize===true};
+    if(owned.indexOf('gt')!==-1&&raw&&raw.gtPrize===true)p.gtPrize=true;
     var hidden=raw&&Array.isArray(raw.storedHouses)?raw.storedHouses:[];
     var stored=houseIds.filter(function(id){return owned.indexOf(id)!==-1&&hidden.indexOf(id)!==-1;});
     if(stored.length)p.storedHouses=stored;
@@ -16907,7 +16906,7 @@ if (window.CareerReal) return;
       if(x || y) locations[id]=x && y ? (x<y?x:y) : x||y;
     });
     function join(x,y){var out=Object.assign({},x);Object.keys(y||{}).forEach(function(k){if(!out[k]||y[k]<out[k])out[k]=y[k];});return out;}
-    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize,storedHouses:(a.storedHouses||[]).concat(b.storedHouses||[]),gear:join(a.gear,b.gear),ads:joinAds(a.ads,b.ads)});
+    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize,gtPrize:a.gtPrize||b.gtPrize,storedHouses:(a.storedHouses||[]).concat(b.storedHouses||[]),gear:join(a.gear,b.gear),ads:joinAds(a.ads,b.ads)});
   }
   function location(raw,id) {
     var p=clean(raw);
@@ -16928,7 +16927,7 @@ if (window.CareerReal) return;
       earned += r.salary; seen[r.season] = true;
     });
     var perks=clean(s.perks), owned=perks.owned;
-    var spent=owned.reduce(function (n,id) { return n+(id==='car'&&perks.carPrize?0:byId[id].cost); },0);
+    var spent=owned.reduce(function (n,id) { return n+((id==='car'&&perks.carPrize)||(id==='gt'&&perks.gtPrize)?0:byId[id].cost); },0);
     var g=perks.gear||{}, ads=perks.ads||{};
     var revenue=Object.keys(ads).reduce(function(sum,k){return sum+adReceipt(ads[k]).pay;},0);
     spent+=Object.keys(g).reduce(function(sum,k){return sum+gearById[g[k]].cost;},0);
@@ -16946,6 +16945,16 @@ if (window.CareerReal) return;
     if(!s||s.stage!=='pro')return false;
     var p=clean(s.perks);if(p.owned.indexOf('car')!==-1)return false;
     s.perks=merge(p,{owned:['car'],carPrize:true});return true;
+  }
+  // 홈런존 경품. 챔필(gwangju)은 스포츠카, 외야 넓은 구장은 그랜드투어러를 그 구장에 전시(이미 있으면 스포츠카). 받은 차 id 또는 false.
+  var prizeParks=['jamsil','coors','comerica','chase'];
+  function grantPrize(s,at) {
+    if(!s||s.stage!=='pro')return false;
+    if(at==null||at==='gwangju')return grantCar(s)?'car':false;
+    if(prizeParks.indexOf(at)===-1)return false;
+    var p=clean(s.perks);
+    if(p.owned.indexOf('gt')===-1){s.perks=merge(p,{owned:['gt'],locations:{gt:at},gtPrize:true});return 'gt';}
+    return grantCar(s)?'car':false;
   }
   function ageRelief(s) { return clean(s && s.perks).owned.indexOf('kit')!==-1 ? .35 : 0; }
   function storeHouse(s,id,stored) {
@@ -17018,7 +17027,7 @@ if (window.CareerReal) return;
     return Object.keys(m).filter(function(k){return Number.isFinite(m[k])&&m[k]!==0&&Number.isFinite((p.stats||{})[k]);})
       .map(function(k){return (labels[k]||k)+(m[k]>0?' +':' ')+m[k];}).join(' · ');
   }
-  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,isProperty:isProperty,isHouse:isHouse,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,gearJudgment:gearJudgment,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,sponsorOffers:sponsorOffers,signSponsor:signSponsor,location:location,ageRelief:ageRelief,storeHouse:storeHouse,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
+  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,grantPrize:grantPrize,prizeParks:prizeParks.slice(),isProperty:isProperty,isHouse:isHouse,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,gearJudgment:gearJudgment,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,sponsorOffers:sponsorOffers,signSponsor:signSponsor,location:location,ageRelief:ageRelief,storeHouse:storeHouse,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
 });;
 /* Career earned-salary ledger, cosmetic inventory and unique choices. No network or payments. */
 (function (root, factory) {
@@ -17034,8 +17043,8 @@ if (window.CareerReal) return;
     ['tower','빌딩',180000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
     ['tower_brick','벽돌 상가',115000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
     ['tower_glass','유리 타워',245000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
-    ['car','스포츠카',12000,'챔필 우측 외야에서 전시해요. 선수 키우기에서 우측 전시대를 홈런 타구로 직격하면 무료로 받을 수 있어요.'],
-    ['gt','그랜드투어러',27000,'선택한 구장의 선수키우기 경기에 전시해요. 챔필은 기존 스포츠카 전용이에요.'],
+    ['car','스포츠카',12000,'챔필 우측 외야에서 전시해요. 선수 키우기에서 챔필 우중간 홈런존 쪽으로 홈런을 치면 무료로 받을 수 있어요.'],
+    ['gt','그랜드투어러',27000,'선택한 구장의 선수키우기 경기에 전시해요. 챔필은 기존 스포츠카 전용이에요. 잠실·쿠어스 필드·코메리카 파크·체이스 필드 홈런존에 홈런을 치면 그 구장에 무료로 받아요(이미 있으면 스포츠카).'],
     ['yacht','요트',80000,'오라클 파크의 선수키우기 경기에서 우측 담장 너머 매코비 코브에 보여요.'],
     ['kit','안티에이징 키트',45000,'노화에 따른 시즌 성장 감점만 35% 줄여요. 한 번 구입하면 은퇴까지 적용돼요.']
   ].map(function (x) { return Object.freeze({id:x[0], label:x[1], cost:x[2], text:x[3]}); });
@@ -17263,6 +17272,7 @@ if (window.CareerReal) return;
       var p=parkId(src && src[id]); if(p && (id!=='gt'||p!=='gwangju') && owned.indexOf(id)!==-1) locations[id]=p;
     });
     var p={owned:owned,locations:locations,carPrize:owned.indexOf('car')!==-1&&raw&&raw.carPrize===true};
+    if(owned.indexOf('gt')!==-1&&raw&&raw.gtPrize===true)p.gtPrize=true;
     var hidden=raw&&Array.isArray(raw.storedHouses)?raw.storedHouses:[];
     var stored=houseIds.filter(function(id){return owned.indexOf(id)!==-1&&hidden.indexOf(id)!==-1;});
     if(stored.length)p.storedHouses=stored;
@@ -17279,7 +17289,7 @@ if (window.CareerReal) return;
       if(x || y) locations[id]=x && y ? (x<y?x:y) : x||y;
     });
     function join(x,y){var out=Object.assign({},x);Object.keys(y||{}).forEach(function(k){if(!out[k]||y[k]<out[k])out[k]=y[k];});return out;}
-    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize,storedHouses:(a.storedHouses||[]).concat(b.storedHouses||[]),gear:join(a.gear,b.gear),ads:joinAds(a.ads,b.ads)});
+    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize,gtPrize:a.gtPrize||b.gtPrize,storedHouses:(a.storedHouses||[]).concat(b.storedHouses||[]),gear:join(a.gear,b.gear),ads:joinAds(a.ads,b.ads)});
   }
   function location(raw,id) {
     var p=clean(raw);
@@ -17300,7 +17310,7 @@ if (window.CareerReal) return;
       earned += r.salary; seen[r.season] = true;
     });
     var perks=clean(s.perks), owned=perks.owned;
-    var spent=owned.reduce(function (n,id) { return n+(id==='car'&&perks.carPrize?0:byId[id].cost); },0);
+    var spent=owned.reduce(function (n,id) { return n+((id==='car'&&perks.carPrize)||(id==='gt'&&perks.gtPrize)?0:byId[id].cost); },0);
     var g=perks.gear||{}, ads=perks.ads||{};
     var revenue=Object.keys(ads).reduce(function(sum,k){return sum+adReceipt(ads[k]).pay;},0);
     spent+=Object.keys(g).reduce(function(sum,k){return sum+gearById[g[k]].cost;},0);
@@ -17318,6 +17328,16 @@ if (window.CareerReal) return;
     if(!s||s.stage!=='pro')return false;
     var p=clean(s.perks);if(p.owned.indexOf('car')!==-1)return false;
     s.perks=merge(p,{owned:['car'],carPrize:true});return true;
+  }
+  // 홈런존 경품. 챔필(gwangju)은 스포츠카, 외야 넓은 구장은 그랜드투어러를 그 구장에 전시(이미 있으면 스포츠카). 받은 차 id 또는 false.
+  var prizeParks=['jamsil','coors','comerica','chase'];
+  function grantPrize(s,at) {
+    if(!s||s.stage!=='pro')return false;
+    if(at==null||at==='gwangju')return grantCar(s)?'car':false;
+    if(prizeParks.indexOf(at)===-1)return false;
+    var p=clean(s.perks);
+    if(p.owned.indexOf('gt')===-1){s.perks=merge(p,{owned:['gt'],locations:{gt:at},gtPrize:true});return 'gt';}
+    return grantCar(s)?'car':false;
   }
   function ageRelief(s) { return clean(s && s.perks).owned.indexOf('kit')!==-1 ? .35 : 0; }
   function storeHouse(s,id,stored) {
@@ -17390,7 +17410,7 @@ if (window.CareerReal) return;
     return Object.keys(m).filter(function(k){return Number.isFinite(m[k])&&m[k]!==0&&Number.isFinite((p.stats||{})[k]);})
       .map(function(k){return (labels[k]||k)+(m[k]>0?' +':' ')+m[k];}).join(' · ');
   }
-  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,isProperty:isProperty,isHouse:isHouse,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,gearJudgment:gearJudgment,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,sponsorOffers:sponsorOffers,signSponsor:signSponsor,location:location,ageRelief:ageRelief,storeHouse:storeHouse,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
+  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,grantPrize:grantPrize,prizeParks:prizeParks.slice(),isProperty:isProperty,isHouse:isHouse,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,gearJudgment:gearJudgment,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,sponsorOffers:sponsorOffers,signSponsor:signSponsor,location:location,ageRelief:ageRelief,storeHouse:storeHouse,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
 });;
 var ENGINE_REAL = (function(){'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
@@ -21375,10 +21395,12 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       g.bases = [0, 1, 2].map(function (k) { return bases[k] ? { b: bt.lineup[(bt.idx - 3 + k + n * 2) % n], p: ft.pitcher } : null; });
       var batter = bt.lineup[bt.idx]; try { batter.curHand = H.decideHand(batter); } catch (e) { }
       c.me = side === 'B' ? batter : c.mine.pitcher;
-      if(side==='B'&&H.carReward&&opts.onCarPrize&&!(ev&&ev.practice))H.carReward(g,function(b){
+      // 홈런존(챔필 스포츠카, 외야 넓은 구장 그랜드투어러) 홈런: 받은 차 id를 돌려준다
+      if(side==='B'&&H.carReward&&opts.onCarPrize&&!(ev&&ev.practice))H.carReward(g,function(b,at){
         if(cur!==c||c.done||b!==c.me)return false;
-        if(!opts.onCarPrize())return false;
-        g.careerBackdrop=o.extra.backdrop(state,'gwangju',myParkId);return true;
+        var got=opts.onCarPrize(at);
+        if(!got)return false;
+        g.careerBackdrop=o.extra.backdrop(state,at||'gwangju',myParkId);return got;
       });
       c.eo0 = g.eo || 0; c.our0 = H.tot(c.mine); c.outs0 = g.outs; c.runs0 = H.tot(c.opp); c.last = c.runs0;
       // 기록 출발점: 내 선수 기록·투구 수, 들어설 때 리드·주자 수, 이미 나가 있던 주자의 득점 수
@@ -22217,6 +22239,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
           toggle.setAttribute('aria-label',i.label+' '+(stored?'구장에 다시 표시':'수납'));
         }
         if(have&&i.id==='car'&&P.clean(state.perks).carPrize)add(card,el('p','챔필 홈런존 증정','chip'));
+        if(have&&i.id==='gt'&&P.clean(state.perks).gtPrize)add(card,el('p','홈런존 증정','chip'));
         if(loc&&!stored&&(!property||have)){
           button(card,perkPreview===i.id?'배치 미리보기 닫기':'배치 미리보기','perk-preview-'+i.id,function(){perkPreview=perkPreview===i.id?null:i.id;render();},'btn ghost');
           if(perkPreview===i.id)placementPreview(card,loc,P.backdrop(Object.assign({},state,{stage:'pro'}),loc,housePark));
@@ -22847,9 +22870,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var lv = live;
       PLAY.mount(box, {
         doc: doc, live: lv, tuning: T, now: o.now, raf: o.raf,
-        onCarPrize: function () {
-          if(live!==lv||!C.perks.grantCar(state))return false;
-          persist();return true;
+        onCarPrize: function (at) {
+          var got=live===lv&&(C.perks.grantPrize?C.perks.grantPrize(state,at):C.perks.grantCar(state)&&'car');
+          if(!got)return false;
+          persist();return got;
         }, state: state, event: ev,
         // line: 그 상황에서 낸 기록(본게임 경기 화면은 직접 넘기고, 공 하나씩 화면은 진행 객체에서 읽는다) → 시즌·통산 기록에 더함
         onDone: function (outcome, line) {
