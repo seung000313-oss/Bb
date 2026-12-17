@@ -827,3 +827,20 @@ test('수상 일지: 타이틀 판정(규정 타석·이닝), N번째 표기·�
   assert.equal(records.rowNote({ titles: ['w'], pit: { nh: 2, pg: 1 } }, 'reg'), '다승왕 · 노히트노런 · 퍼펙트게임');
   assert.equal(records.rowNote({ titles: ['w'], post: { pit: { nh: 1 } } }, 'post'), '노히트노런');
 });
+
+test('해외 복귀 대형 선수(36세 이하): 모든 국내 제안이 4년 이상·총액 150억 이상, 37세는 예외. 직전 시즌 성적이 오르면 금액도 커진다', () => {
+  const teams = ['a', 'b', 'c', 'd', 'e', 'f'], ST = tuning.salary.fa.ret.star;
+  for (const age of [27, 33, 36]) for (let i = 0; i < 200; i++) {
+    for (const x of salary.faMarket(tuning, createRng('ret' + age + ':' + i), { ovr: 78, perf: 0.2, age }, { home: 'a', others: teams.slice(1), ret: true, star: true })) {
+      assert.ok(x.years >= ST.minYears, 'years ' + x.years);
+      assert.ok(x.total >= ST.minTotal, 'total ' + x.total);
+      assert.ok(x.perYear <= tuning.salary.max);
+      assert.equal(x.total, x.perYear * x.years + x.sign + x.inc);
+    }
+  }
+  const old = salary.faMarket(tuning, createRng('ret37'), { ovr: 78, perf: 0.2, age: 37 }, { home: 'a', others: teams.slice(1), ret: true, star: true });
+  assert.ok(old.every((x) => !x.star));
+  const v = (perf, perfPrev) => salary.faValue(tuning, { ovr: 85, perf, perfPrev, age: 30 });
+  assert.ok(v(0.7, 0.3) > v(0.5, 0.5) && v(0.5, 0.5) > v(0.3, 0.7), [v(0.7, 0.3), v(0.5, 0.5), v(0.3, 0.7)].join(','));
+  assert.equal(salary.faValue(tuning, { ovr: 85, perf: 0.5, age: 30 }), v(0.5, 0.5));
+});

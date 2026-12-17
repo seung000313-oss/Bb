@@ -45,10 +45,48 @@
     return base * (S.perf.base + S.perf.slope * perf);
   }
   // FA·비FA 다년 적정 금액(사용자 요청 2026-12-17 '나이보다 성적 우선'): 오버롤 곡선 × FA 성적 배율(fa.perf, 연봉보다 폭이 넓다) × FA 배율 × 완만한 나이 배율.
-  function faValue(t, o) {
+  function faValue(t, o, noAge) {
     var F = t.salary.fa, P = F.perf || t.salary.perf;
-    var base = interp(t.salary.ovrCurve, num(o.ovr, 50), true), perf = clamp(num(o.perf, 0.4), 0, 1);
-    return base * (P.base + P.slope * perf) * F.mul * interp(F.ageMul, num(o.age, 30), false);
+    var base = interp(t.salary.ovrCurve, num(o.ovr, 50), true);
+    return base * (P.base + P.slope * formPerf(t, o)) * formTrend(t, o) * F.mul * (noAge ? 1 : interp(F.ageMul, num(o.age, 30), false));
+  }
+  // 최근 성적(사용자 요청 2026-12-17 '직전 시즌 성적 등락폭도 고려'): 직전 시즌(perf)과 그 전 시즌(perfPrev)을 섞고,
+  //  오른 만큼 더 주고 떨어진 만큼 덜 준다. perfPrev가 없으면(첫 계약 등) 직전 시즌만 본다. 비율은 tuning salary.fa.form(추정).
+  function formPerf(t, o) {
+    var p = clamp(num(o.perf, 0.4), 0, 1), M = t.salary.fa.form;
+    if (!M || typeof o.perfPrev !== 'number') return p;
+    var w = num(M.lastW, 0.65);
+    return clamp(w * p + (1 - w) * clamp(o.perfPrev, 0, 1), 0, 1);
+  }
+  function formTrend(t, o) {
+    var M = t.salary.fa.form;
+    if (!M || typeof o.perfPrev !== 'number') return 1;
+    var cap = num(M.cap, 0.5), d = clamp(clamp(num(o.perf, 0.4), 0, 1) - clamp(o.perfPrev, 0, 1), -cap, cap);
+    return 1 + num(M.trendK, 0.3) * d;
+  }
+  // 해외 복귀 계약(사용자 요청 2026-12-17): 36세 이하로 돌아오면 나이 배율을 빼고 복귀 전용 기간을 쓴다.
+  //  대형 선수(고유 기술 보유 또는 우승 minChamps회 이상)는 기간 minYears년 이상, 총액 minTotal 이상에서 시작한다. 숫자는 tuning salary.fa.ret.
+  function retInfo(t, o, m) {
+    var R = t.salary.fa.ret;
+    if (!R || !m || !m.ret || num(o.age, 99) > num(R.maxAge, 36)) return null;
+    return { R: R, star: !!m.star && !!R.star };
+  }
+  function termsBy(list, age) {
+    for (var i = 0; i < list.length; i++) if (age <= list[i].maxAge) return list[i].terms.slice(0, 3);
+    return list[list.length - 1].terms.slice(0, 3);
+  }
+  // 총액을 minTotal까지 끌어올린다: 계약금·인센티브 비율은 그대로 두고 한 해 연봉을 억 단위로 올린다(국내 한 해 상한 안에서).
+  function liftTotal(t, x, minTotal) {
+    if (!(minTotal > 0) || x.total >= minTotal) return x;
+    var pay = x.perYear * x.years, rs = pay ? x.sign / pay : 0, ri = pay ? x.inc / pay : 0;
+    var per = Math.min(Math.floor(t.salary.max / 10000) * 10000, Math.ceil(minTotal / (x.years * (1 + rs + ri)) / 10000) * 10000);
+    if (per > x.perYear) {
+      x.perYear = per; pay = per * x.years;
+      x.sign = bigRound(t, pay * rs); x.inc = bigRound(t, pay * ri);
+      x.total = pay + x.sign + x.inc;
+    }
+    if (x.total < minTotal) { x.sign += minTotal - x.total; x.total = minTotal; }
+    return x;
   }
   // 계약금·인센티브(사용자 요청 2026-12-17 '총액이 연도×연봉보다 높아야'): 리그별 비율(연봉 총합 대비, 추정). 1년 계약은 oneYear배.
   //  인센티브는 성적이 낮을수록(보장이 적을수록) 비중이 조금 크다. x.total = 연봉×연수 + 계약금 + 인센티브.
@@ -114,8 +152,9 @@
   //  m = { home(원소속팀 id), others(다른 구단 id 목록), count?(3|4), loyal?(잔류 우선: 원소속팀이 후하게) }
   function eok(t, v) { return clamp(Math.max(1, Math.round(v / 10000)) * 10000, 10000, Math.floor(t.salary.max / 10000) * 10000); }
   function faMarket(t, rng, o, m) {
-    var F = t.salary.fa, K = F.market || {}, fair = faValue(t, o);
-    var terms = faYears(t, num(o.age, 30)), ids = FA_IDS;
+    var F = t.salary.fa, K = F.market || {}, ri = retInfo(t, o, m), fair = faValue(t, o, !!(ri && ri.R.noAgeMul));
+    var terms = ri ? termsBy(ri.star && ri.R.star.years ? ri.R.star.years : ri.R.years, num(o.age, 30)) : faYears(t, num(o.age, 30)), ids = FA_IDS;
+    if (ri && ri.star) terms = terms.map(function (y) { return Math.max(y, num(ri.R.star.minYears, 4)); });
     var others = (m.others || []).slice(), n = m.count === 4 || m.count === 3 ? m.count : (rng.chance(num(K.fourChance, 0.5)) ? 4 : 3);
     var teams = [m.home];
     while (teams.length < n && others.length) teams.push(others.splice(rng.int(0, others.length - 1), 1)[0]);
@@ -132,8 +171,14 @@
     if (tags.every(function (x) { return x === tags[0]; })) tags[tags.length - 1] = tags[0] === 'fair' ? (rng.chance(0.5) ? 'low' : 'over') : 'fair';   // 같은 종류만 나오지 않게
     return teams.map(function (tm, i) {
       var tag = tags[i], ti = rng.int(0, terms.length - 1), years = terms[ti];
-      var per = eok(t, fair * F.termMul[ids[ti]] * (R[tag][0] + rng.next() * (R[tag][1] - R[tag][0])));
-      return addBonus(t, rng, { id: MARKET_IDS[i], team: tm, years: years, perYear: per, tag: tag, home: i === 0 }, 'kbo', o.perf);
+      var r = R[tag][0] + rng.next() * (R[tag][1] - R[tag][0]);
+      var per = eok(t, fair * F.termMul[ids[ti]] * r);
+      var x = addBonus(t, rng, { id: MARKET_IDS[i], team: tm, years: years, perYear: per, tag: tag, home: i === 0 }, 'kbo', o.perf);
+      if (ri && ri.star) {   // 대형 복귀: 헐값 제안도 minTotal, 적정가·오버페이는 그 위로(spread). 원래 금액이 더 크면 그대로.
+        var ST = ri.R.star, floor = num(ST.minTotal, 0) * (1 + num(ST.spread, 0) * Math.max(0, r - R.low[0]));
+        liftTotal(t, x, Math.round(floor / 10000) * 10000); x.star = true;
+      }
+      return x;
     });
   }
   // 비FA 다년계약(사용자 요청 2026-12-17): 정말 뛰어난 선수에게 원소속팀이 계약 기간 중 내미는 연장 계약.
@@ -202,8 +247,8 @@
   //  m = { home, dom: [국내 구단], us: [구단]|null, jp: [구단]|null }
   function marketOffers(t, rng, o, m) {
     var out = [], K = t.abroad.market || {};
-    var dom = faMarket(t, rng, o, { home: m.home, others: (m.dom || []).filter(function (x) { return x !== m.home; }), count: 3, loyal: true }).slice(0, rng.chance(num(K.twoKbo, 0.5)) ? 2 : 1);
-    dom.forEach(function (x) { out.push({ lg: 'kbo', team: x.team, years: x.years, perYear: x.perYear, sign: x.sign, inc: x.inc, total: x.total, optOut: false, home: x.home }); });
+    var dom = faMarket(t, rng, o, { home: m.home, others: (m.dom || []).filter(function (x) { return x !== m.home; }), count: 3, loyal: true, ret: true, star: !!m.star }).slice(0, rng.chance(num(K.twoKbo, 0.5)) ? 2 : 1);
+    dom.forEach(function (x) { out.push({ lg: 'kbo', team: x.team, years: x.years, perYear: x.perYear, sign: x.sign, inc: x.inc, total: x.total, optOut: false, home: x.home, star: !!x.star }); });
     ['us', 'jp'].forEach(function (lg) {
       var n = Math.min(num(K.maxPerLeague, 2), abroadCount(t, rng, lg, o));
       abroadOffers(t, rng, o, { league: lg, teams: m[lg] || null, count: n, ids: ['x1', 'x2'] }).forEach(function (x) { out.push(x); });

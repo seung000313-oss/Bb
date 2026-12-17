@@ -286,7 +286,7 @@
     }
     function extTerms(state) {
       var rng = C.rng.createRng(String(state.cid) + ':ext:' + state.seasonNo);
-      return C.salary.extOffer(T, rng, salaryCtx(state, 0.6));
+      return C.salary.extOffer(T, rng, salaryCtx(state, null));   // 직전 두 시즌 성적(예전 0.6 고정)
     }
     function eventCtx(state, phase) { return { phase: phase, role: state.player.role, age: state.player.age, status: state.status, injuryMax: T.events.injury ? T.events.injury.seasonMax : undefined, facts: facts(state) }; }
 
@@ -1021,9 +1021,18 @@
     // ---- 연봉·계약: 시즌이 끝나면 다음 시즌 연봉을 정한다 ----
     // FA를 선언한 시즌(faAt == 지금까지 국내 시즌 수)이면 FA 계약 제안, FA 계약 중이면 그대로, 해외면 해외 연봉, 그 밖엔 매년 협상.
     function domCount(state) { return (state.records || []).filter(function (r) { return !r.league; }).length; }
+    // 최근 성적(사용자 요청 2026-12-17 '직전 시즌 성적 등락폭'): 기록실 마지막 줄(직전 시즌)과 그 앞줄의 성적. 기록이 없으면 null.
+    function rowPerf(r) { return r && (r.bat || r.pit) ? perfOf(r.role, r) : null; }
     function salaryCtx(state, perf) {
-      var pl = state.player;
-      return { ovr: ovr(state), perf: perf, service: domCount(state), age: pl.age, prev: pl.salary };
+      var pl = state.player, rs = state.records || [], last = rowPerf(rs[rs.length - 1]), before = rowPerf(rs[rs.length - 2]);
+      var o = { ovr: ovr(state), perf: typeof perf === 'number' ? perf : last != null ? last : 0.4, service: domCount(state), age: pl.age, prev: pl.salary };
+      if (before != null) o.perfPrev = before;
+      return o;
+    }
+    // 대형 선수(사용자 정의 2026-12-17): 고유 기술이 있거나 우승 3회 이상(tuning salary.fa.ret.star.minChamps). 해외 복귀 계약에 쓴다.
+    function bigStar(state) {
+      var R = T.salary.fa.ret && T.salary.fa.ret.star, champs = (state.records || []).filter(function (r) { return r.champ === true; }).length;
+      return !!(nativeUnique(state) || C.skills.uniqueCount(state.player, catalog) > 0 || (R && champs >= (R.minChamps || 3)));
     }
     function contractStep(state, perf, moved, rng) {
       var pl = state.player, S = C.salary, o = salaryCtx(state, perf), next = state.seasonNo;
@@ -1048,7 +1057,7 @@
         return;
       }
       if (moved && moved.to === 'home') {   // 국내 복귀: 원소속 구단 포함 국내 구단 제안 중에서 고른다
-        state.offer = { kind: 'fa', team: pl.teamId, moved: true, ret: true, options: S.faMarket(T, rng || rngOf(state), o, { home: pl.teamId, others: domIds.filter(function (t) { return t !== pl.teamId; }) }) };
+        state.offer = { kind: 'fa', team: pl.teamId, moved: true, ret: true, options: S.faMarket(T, rng || rngOf(state), o, { home: pl.teamId, others: domIds.filter(function (t) { return t !== pl.teamId; }), ret: true, star: bigStar(state) }) };
         return;
       }
       if (ex && !moved && ex.season === next - 1) {   // 비FA 다년계약을 받아들인 시즌이 끝났다: 다음 시즌부터 시작(이동했으면 없던 일)
@@ -1070,7 +1079,7 @@
     }
     function marketFor(state, rng, o) {
       var pl = state.player, home = homeTeam(pl);
-      return C.salary.marketOffers(T, rng, o, { home: home, dom: domIds, us: LGS.us ? idsOf('us') : null, jp: LGS.jp ? idsOf('jp') : null })
+      return C.salary.marketOffers(T, rng, o, { home: home, star: bigStar(state), dom: domIds, us: LGS.us ? idsOf('us') : null, jp: LGS.jp ? idsOf('jp') : null })
         .filter(function (x) { return x.lg === 'kbo' || LGS[x.lg]; });
     }
     // 해외 구단 입단(제안 하나 고름). rookie: 슈퍼 유망주가 해외에서 시작
@@ -1208,7 +1217,7 @@
       if (!pv) throw new Error('지금은 국내로 돌아올 수 없어요');
       var rng = rngOf(state), r = goHome(state, state.seasonNo);
       if (r.penalty) state.status = Object.assign({}, state.status, { opinion: clamp(state.status.opinion - 3, T.events.status.min, T.events.status.max) });
-      contractStep(state, 0.4, r, rng);
+      contractStep(state, null, r, rng);   // 성적은 기록실 마지막 두 시즌으로(예전 0.4 고정)
       newSeason(state, rng);
       state.deal = { kind: 'return', team: r.team, penalty: r.penalty, left: r.left };
       keep(state, rng);
