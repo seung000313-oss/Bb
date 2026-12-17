@@ -2361,7 +2361,7 @@ function batterPM(b,u,bun,height){const hand=curH(b),side=hand==='R'?-1:1;let J,
   pmShadow([side*0.95,.01,0.75],.5);
   drawPM(J,p=>[X(p[0]),p[1]*PM_S,0.75+p[2]*PM_S],{closeMesh:typeof CloseMesh!=='undefined'&&height>=CloseMesh.MIN_BAT,batter:true,hand,U:pmUni(u),look:lookOf(b)})}
 
-function fig(wp,u,o){o=o||{};if(N9E3.on){N9E3.cur={wp,body:n9Body(o.pit||o.player)};try{return figVisual(wp,u,o)}finally{N9E3.cur=null}}return n9Draw(o.pit||o.player,wp,()=>figVisual(wp,u,o))}
+function fig(wp,u,o){o=o||{};if(N9E3.on){N9E3.cur={wp,body:n9Body(o.pit||o.player),who:o.pit||o.player,pose:o.pose,mask:o.mask};try{return figVisual(wp,u,o)}finally{N9E3.cur=null}}return n9Draw(o.pit||o.player,wp,()=>figVisual(wp,u,o))}
 function figVisual(wp,u,o){const f=pt(wp);if(!f)return;const tp=pt([wp[0],wp[1]+1.85,wp[2]]);if(!tp)return;
   const h=f.y-tp.y;if(h<9&&!N9E3.on){const H=Math.max(h,5),w=Math.max(2,H*0.3);   // 멀리 있는 선수: 작은 실루엣(유니폼·모자·다리)
     ctx.fillStyle=u.pants||'#ddd';ctx.fillRect(f.x-w*0.5,f.y-H*0.45,w*0.42,H*0.45);ctx.fillRect(f.x+w*0.08,f.y-H*0.45,w*0.42,H*0.45);
@@ -2415,7 +2415,7 @@ function catcherJ(f,h){
 }
 
 
-function batter(b,u){const side=curH(b)==='R'?-1:1;if(N9E3.on){N9E3.cur={wp:[side*.95,0,.75],body:n9Body(b)};try{return batterVisual(b,u)}finally{N9E3.cur=null}}return n9Draw(b,[side*.95,0,.75],()=>batterVisual(b,u))}
+function batter(b,u){const side=curH(b)==='R'?-1:1;if(N9E3.on){N9E3.cur={wp:[side*.95,0,.75],body:n9Body(b),who:b,pose:'bat'};try{return batterVisual(b,u)}finally{N9E3.cur=null}}return n9Draw(b,[side*.95,0,.75],()=>batterVisual(b,u))}
 function batterVisual(b,u){const side=curH(b)==='R'?-1:1;const wp=[side*0.95,0,0.75];const f=pt(wp),tp=pt([wp[0],1.85,wp[2]]);if(!f||!tp)return;
   const h=f.y-tp.y;let J;
   const bnS=st.buntNext&&!(NET.on&&!humanBat()&&st.mode!=='flight');   // PvP: 상대 화면에선 공이 날아올 때 번트 자세
@@ -7512,7 +7512,7 @@ requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
 <script src="assets/pixface.js?v=10.3&amp;career-kit=1"></script>
-<script type="module" src="engine/pc-three.js?v=2"></script>
+<script type="module" src="engine/pc-three.js?v=3"></script>
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=10.5.3"></script>
 <script src="assets/career.js?v=10.7&amp;career-assets=11"></script>

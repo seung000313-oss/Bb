@@ -1,0 +1,5 @@
+{
+  "_설명": "model에 VRM 파일 이름(예: player.vrm)을 적으면 가까운 선수를 그 모델로 그린다. 비워 두면(null) 기본 도형 선수. motions는 Mixamo FBX(Without Skin) 파일 이름과 공 놓는 시점(release)·맞는 시점(contact)을 0~1 비율로 적는다.",
+  "model": null,
+  "motions": {}
+}
