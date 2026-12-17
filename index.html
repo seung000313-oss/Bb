@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v10.5.3</title>
+<title>시그니처 나인 v10.5.4</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -482,7 +482,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v10.5.3</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v10.5.4</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -1790,6 +1790,42 @@ window.n9CreateDefenseField=function(opts){
  try{configureParkGeometry(id);buildStands(opts?.kit||null);park=n9ParkSnapshot();}
  catch(e){park=live;console.error('Career stadium setup fell back to the current park',e);} // v10.5: keep a match stadium instead of the plain training field
  finally{n9UseParkSnapshot(live);}
+ // v10.6: the stands behind home, drawn once through the pitcher screen's
+ // telephoto lens, so the drill shows the same big crowd instead of a far bowl.
+ let rear=null;
+ function rearArt(w,h){
+  const key=w+'x'+h;
+  if(rear?.key===key)return rear;
+  rear={key,cv:null};
+  const ow=Math.ceil(w*3),oh=Math.ceil(h),cv=document.createElement('canvas');cv.width=ow;cv.height=oh;
+  const c2=cv.getContext('2d');if(!c2)return rear;
+  const view0=n9FieldView,lens={p:cam.p,f:cam.f,r:cam.r,u:cam.u,fl:cam.fl,cy:cam.cy};
+  try{
+   ctx=c2;W=ow;H=oh;n9FieldView=null;
+   lookAt([-0.9,3.3,28.5],[0,0.95,0],Math.min(w*1.3,h*1.05)*3.1,0.45);
+   backstop();
+   const foot=pt(P(18.5,180,0)),top=pt(P(51,180,22.4));
+   if(foot&&top&&foot.y>top.y){
+    c2.globalCompositeOperation='destination-in';
+    const fade=c2.createLinearGradient(0,0,ow,0);
+    fade.addColorStop(0,'rgba(0,0,0,0)');fade.addColorStop(.16,'#000');fade.addColorStop(.84,'#000');fade.addColorStop(1,'rgba(0,0,0,0)');
+    c2.fillStyle=fade;c2.fillRect(0,0,ow,oh);c2.globalCompositeOperation='source-over';
+    rear={key,cv,ax:foot.x,ay:foot.y,tall:foot.y-top.y};
+   }
+  }finally{
+   n9FieldView=view0;Object.assign(cam,lens);
+  }
+  return rear;
+ }
+ function rearStands(c,w,h){
+  const foot=pt(P(18.5,180,0)),top=pt(P(51,180,22.4));
+  if(!foot||!top||foot.y<=top.y)return false;
+  const art=rearArt(w,h);if(!art?.cv)return false;
+  ctx=c;W=w;H=h;
+  const s=Math.max((foot.y-top.y)/art.tall,Math.min(9,(foot.y-h*.02)/art.tall));
+  c.drawImage(art.cv,foot.x-art.ax*s,foot.y-art.ay*s,art.cv.width*s,art.cv.height*s);
+  return true;
+ }
  return function(c,w,h,view){
   if(!c||![w,h,view?.x,view?.y,view?.z,view?.fx,view?.fz,view?.fl,view?.horizon].every(Number.isFinite)||w<=0||h<=0||view.fl<=0)return false;
   const saved=n9ParkSnapshot(),surface=[ctx,W,H,cam.fl,cam.cy,n9FieldView];
@@ -1799,7 +1835,12 @@ window.n9CreateDefenseField=function(opts){
    ctx=c;W=w;H=h;cam.fl=view.fl;cam.cy=view.horizon/h;
    n9FieldView={...view,assets,score:String(view.score||'').slice(0,120)};
    drawScene();
-   if(view.rear)backstop();
+   if(view.rear){
+    let shown=false;
+    try{shown=rearStands(c,w,h);}catch(e){shown=false;}
+    ctx=c;W=w;H=h;cam.fl=view.fl;cam.cy=view.horizon/h;
+    if(!shown)backstop();
+   }
    return true;
   }finally{
    [ctx,W,H,cam.fl,cam.cy,n9FieldView]=surface;n9UseParkSnapshot(saved);c.restore();
@@ -7410,6 +7451,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 <script src="assets/pixface.js?v=10.3&amp;career-kit=1"></script>
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=10.5.3"></script>
-<script src="assets/career.js?v=10.5.2&amp;career-assets=11"></script>
+<script src="assets/career.js?v=10.5.4&amp;career-assets=11"></script>
 </body>
 </html>
