@@ -897,8 +897,11 @@ function n9AutoPitchLineup(r){
  r.n9Pen=n9Staff(r,true).map(p=>p?n9RotationToken(p):null);
 }
 const N9_F4=['니퍼트','보우덴','장원준','유희관'];
+function n9CardYearName(p){const m=/^'(\d{2})\s+(.+)$/.exec(p?.name||'');return m?{yy:m[1],name:m[2].trim()}:null}   // 스페셜 카드는 이름 앞 연도('16)로 시즌을 본다
 function n9FantasticName(p){
- if(p?.special||p?.role!=='SP'||!PlayerDB.matches(p)||p.dbTeam!=='2016 두산')return '';
+ if(p?.role!=='SP')return '';
+ if(p.special){const c=n9CardYearName(p);return c&&c.yy==='16'&&N9_F4.includes(c.name)?c.name:''}   // 12/17: 스페셜도 연도·이름이 같으면 판타스틱 4
+ if(!PlayerDB.matches(p)||p.dbTeam!=='2016 두산')return '';
  const n=p.name.replace(/^'16\s+/,'');
  return N9_F4.includes(n)?n:'';
 }
@@ -917,11 +920,20 @@ function n9OneTwoYearNames(names,club){
  return (names||[]).map(n=>Number.isInteger(y)?"'"+String(y).slice(-2)+' '+n:n);
 }
 function n9OneTwoName(p){return p?.name?.replace(/^'\d{2}\s+/,'')||''}
+function n9OneTwoClubs(p){   // 이 카드가 들어갈 수 있는 원투펀치 [구단]
+ if(!p||p.role!=='SP')return [];
+ if(p.special){   // 12/17: 스페셜은 이름 앞 연도와 이름이 같으면 인정
+  const c=n9CardYearName(p);
+  return c?Object.keys(N9_ONE_TWO).filter(k=>String(parseInt(k,10)).slice(-2)===c.yy&&N9_ONE_TWO[k].names.includes(c.name)):[];
+ }
+ const pair=PlayerDB.matches(p)&&Object.hasOwn(N9_ONE_TWO,p.dbTeam)?N9_ONE_TWO[p.dbTeam]:null;
+ return pair&&pair.ids.includes(p.dbId)?[p.dbTeam]:[];
+}
 function n9OneTwo(slots){
  const [a,b]=slots;
- if(!a||!b||a.special||b.special||a.role!=='SP'||b.role!=='SP'||!PlayerDB.matches(a)||!PlayerDB.matches(b)||a.dbTeam!==b.dbTeam)return null;
- const pair=N9_ONE_TWO[a.dbTeam];
- return pair&&pair.ids.includes(a.dbId)&&pair.ids.includes(b.dbId)&&a.dbId!==b.dbId?pair.names:null;
+ if(!a||!b||n9OneTwoName(a)===n9OneTwoName(b))return null;
+ const bc=n9OneTwoClubs(b),club=n9OneTwoClubs(a).find(k=>bc.includes(k));
+ return club?N9_ONE_TWO[club].names:null;
 }
 function n9OneTwoBoost(p){
  if(!G||MINOR||G.inning>2)return 0;
