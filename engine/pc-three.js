@@ -561,7 +561,7 @@ function ball(p, scale) {
   let m = ballPool[ballUsed];
   if (!m) { m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.4 })); m.castShadow = true; scene.add(m); ballPool[ballUsed] = m }
   ballUsed++;
-  const r = BALL_R * Math.max(1, (scale || 2) * 0.7);
+  const r = BALL_R * Math.max(1, (scale || 2) * 0.7) * (cineCam.on && cineCam.k === 'hr' ? 2.2 : 1);   // 홈런 시네마틱에선 먼 공도 보이게
   m.scale.setScalar(r); G(p[0], p[1], p[2], m.position); m.visible = true;
   if (ballUsed === 1) { lastBall.copy(m.position); lastBallAt = 1 }
 }
@@ -575,8 +575,8 @@ function cineCamera(c) {
   const u = Math.min(1, Math.max(0, +c.u || 0)), P = vX, T = vY; let fov = 36;
   if (c.k === 'hr') {
     const b = lastBallAt ? lastBall : G(0, 1, 0, vZ);
-    G((c.side || 1) * 7.5, 1.5, -1.2, P);   // 홈 옆 파울 지역 낮은 자리에서 망원으로 공을 쫓는다(중계 홈런 화면)
-    T.copy(b); const d = Math.max(8, P.distanceTo(b)); fov = Math.min(50, Math.max(13, 2 * Math.atan(13 / d) / D2R));
+    G((c.side || 1) * 16, 2.4, 7, P);   // 파울 지역(베이스 라인 옆) 낮은 자리에서 비스듬히(중견수 뒤 전광판이 공을 가리지 않게) 망원으로 공을 쫓는다(중계 홈런 화면)
+    T.copy(b); T.y *= 0.55; const d = Math.max(8, P.distanceTo(b)); fov = Math.min(55, Math.max(26, 2 * Math.atan(34 / d) / D2R));   // 공과 그 아래 외야·담장이 함께 보이게
   } else if (c.k === 'k') {
     const e = u * u * (3 - 2 * u), a = -0.55 + 0.3 * e, r = 6.2 - 1.5 * e;
     G(Math.sin(a) * r, 1.95, 18.4 - Math.cos(a) * r, P); G(0, 1.72, 18.4, T); fov = 30;
