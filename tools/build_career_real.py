@@ -490,7 +490,7 @@ OPEN = r"""
       }
     };
     var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra, oppOf: flow.psOpponent, fixtureOf: flow.eventFixture });
-    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true,
+    app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true, leagueNames: { kbo: 'KBO', jp: 'NPB', us: 'MLB' },
       nativeSkillDesc: function(n){return TDESC(n);},
       nativeSkillIcon: function(size){return TRAITS.icon('슈퍼스타',size);},
       perkHomePark: function (s) {

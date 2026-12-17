@@ -930,6 +930,44 @@ test('내 자산: 현금 + 보유 주식 현재 평가액을 합산해 보여 �
   assert.deepEqual(errors, []);
 });
 
+test('기록실: 통산 정규시즌을 리그별(KBO·NPB·MLB)로 나눠 보여 준다', async () => {
+  const { ctx, dom, queue, store, errors } = load();
+  ctx.CareerReal.open();
+  const flow = ctx.CareerReal.flow, key = ctx.CareerReal.adapter.storageKey, R = ctx.CareerCore.records;
+  let st = flow.newCareer({ name: '테스트', quickMode: true, role: 'B', position: 'SS', prole: 'SP', number: 7, look: { skin: 0, hair: 0, hairColor: 0, beard: 0, eyes: 0 }, seed: 5 });
+  flow.chooseType(st, st.player.recommendedType);
+  for (let i = 0; i < 40 && st.records.length < 3; i++) {
+    if (st.offer) { try { flow.negotiate(st, st.offer.kind === 'yearly' ? 'accept' : (st.offer.options[0] || {}).id || 'stay'); } catch (e) { st.offer = null; } }
+    if (st.stage === 'draft') { flow.runDraft(st); flow.enterPro(st, 7); continue; }
+    flow.quickSeason(st);
+    for (let k = 0; k < 6; k++) {
+      const bx = st.stage === 'hs' ? st.hs : st.season;
+      if (!bx || !bx.pending) break;
+      const e = flow.eventOf(st, bx.pending.id);
+      await flow.resolvePending(st, e && e.kind === 'choice' ? e.choices[0].id : undefined);
+    }
+  }
+  assert.ok(st.records.length >= 3, '프로 3시즌: ' + st.records.length);
+  st.records[1].league = 'jp'; st.records[2].league = 'us';   // 리그만 바꿔 화면 나누기 확인
+  store.set(key, flow.save(st));
+  const T = JSON.parse(read('career/data/tuning.json'));
+  const box = dom.document.createElement('div');
+  ctx.CareerUI.app.mount(box, { core: ctx.CareerCore, adapter: ctx.CareerReal.adapter, tuning: T, events: { events: [] }, flow, storage: { getItem: (k) => store.get(k) || null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }, v10: true, leagueNames: { kbo: 'KBO', jp: 'NPB', us: 'MLB' } });
+  while (queue.length) queue.shift()();
+  const rec = dom.find(box, (n) => n.tag === 'button' && n.attrs['data-act'] === 'records');
+  assert.ok(rec, '기록실 버튼'); rec.fire('click'); while (queue.length) queue.shift()();
+  const cur = flow.load(store.get(key));
+  assert.equal(cur.records.filter((r) => r.league === 'jp').length, 1, '저장에서도 리그 유지');
+  const txt = box.textContent;
+  assert.ok(/정규시즌 · 전체/.test(txt));
+  const at = (re) => txt.search(re);
+  assert.ok(at(/정규시즌 · KBO \(1시즌\)/) > 0 && at(/정규시즌 · KBO/) < at(/정규시즌 · NPB \(1시즌\)/) && at(/NPB \(1시즌\)/) < at(/정규시즌 · MLB \(1시즌\)/), 'KBO → NPB → MLB 순서');
+  for (const lg of ['kbo', 'jp', 'us']) assert.ok(dom.find(box, (n) => n.attrs && n.attrs['data-act'] === 'totals-reg-' + lg + '-B'), lg);
+  const pa = (lg) => R.totals(cur.records.filter((r) => (r.league || 'kbo') === lg)).bat.pa;
+  assert.equal(pa('kbo') + pa('jp') + pa('us'), R.totals(cur.records).bat.pa, '리그별 합 = 전체');
+  assert.deepEqual(errors, []);
+});
+
 test('v10 끝내기 타점: 안타가 아니어도 경기를 끝낸 타점(밀어내기·희생플라이·땅볼)은 적시타 반응, 병살 타점은 제외', () => {
   const cases = [[{ bb: 1, rbi: 1 }, 0, 'hit_rbi'], [{ sf: 1, rbi: 1 }, 1, 'hit_rbi'], [{ rbi: 1, ab: 1 }, 1, 'hit_rbi'], [{ hbp: 1, rbi: 1 }, 0, 'hit_rbi'], [{ rbi: 1, ab: 1 }, 2, 'gidp'], [{ bb: 1 }, 0, 'walk']];
   for (const [stt, outs, want] of cases) {
