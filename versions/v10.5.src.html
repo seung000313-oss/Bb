@@ -1984,21 +1984,21 @@ function n9DefenseLook(p){
 // Fit the actual fielding keyframes to PM.buildPlayer, preserving the
 // reach, glove timing and release of the existing 2D defense rig.
 function n9DefenseJoints(j,kind,hand){
- const running=kind==='run',throwing=kind==='thrower',low=kind==='groundPick'||kind==='cover';
+ const running=kind==='run',throwing=kind==='thrower',stretch=kind==='firstCatch',low=kind==='groundPick'||kind==='cover',reach=throwing||stretch;
  const z=low?.07:0,mirror=hand==='L'?-1:1;
- const headZ=running||throwing||low?j.head[0]:.035;
+ const headZ=running||reach||low?j.head[0]:.035;
  const out={pel:[0,j.hip[1],0],neck:[0,j.neck[1],headZ*.78],head:[0,j.head[1]+.065,headZ+.03]};
  for(const k of ['T','G']){
   const h=k==='G'?mirror:-mirror,side=h>0?'L':'R',sign=k==='G'?1:-1;
   const ft=j['ft'+k],kn=j['kn'+k],sh=j['sh'+k],el=j['el'+k],ha=j['ha'+k];
-  const dx=running?.063:Math.max(.095,Math.abs(ft[0])),dz=running||throwing?ft[0]:.01*sign;
+  const dx=running?.063:stretch?.1:Math.max(.095,Math.abs(ft[0])),dz=running||reach?ft[0]:.01*sign;
   out['hip'+side]=[h*.065,j.hip[1],0];
   out['kn'+side]=[h*(running?.065:dx*.91),kn[1],running?kn[0]:.06+z+dz*.54];
   out['an'+side]=[h*dx,.035+Math.max(0,ft[1]),dz];
   out['toe'+side]=[h*(dx+.014),.023+Math.max(0,ft[1]),dz+.092];
   out['sh'+side]=[h*.105,sh[1],headZ*.62+(throwing?sign*.04:0)];
-  out['el'+side]=[h*.145,el[1],running||throwing?el[0]:.075+z];
-  out['ha'+side]=[h*(running?.125:throwing?.105:Math.min(.21,Math.abs(ha[0]))),ha[1],running||throwing?ha[0]:.185+z];
+  out['el'+side]=[h*.145,el[1],running||reach?el[0]:.075+z];
+  out['ha'+side]=[h*(running?.125:reach?.105:Math.min(.21,Math.abs(ha[0]))),ha[1],running||reach?ha[0]:.185+z];
  }
  return out;
 }
@@ -2020,6 +2020,12 @@ function n9DefenseMesh(x,y,height,j,uni,opts,look,player){
  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,y,height*.24,Math.max(1,height*.04),0,0,7);ctx.fill();
  drawPM(pose,map,{batter,hand,glove:batter||opts.offense?null:hand==='R'?'L':'R',U:pmUni(uni),look,project,closeMesh});
 }
+// First baseman on the bag: set, stretch toward the throw, glove into the ball. Render-only.
+function n9FirstCatchPose(clock,reachY){
+ const t=Number.isFinite(clock)?Math.min(clock,.03):-1,y=Number.isFinite(reachY)?clamp(reachY,.28,.92):.6;
+ const J=typeof DefensePose!=='undefined'?DefensePose.first(READY,t,-.55,0,[.64,y]):null;
+ return J||(t<-.55?READY:MO.REACHLOW);
+}
 window.n9DrawDefenseRig=function(canvasCtx,x,y,height,opts){
  if(!canvasCtx||!Number.isFinite(x)||!Number.isFinite(y)||!(height>0))return false;
  const saved=ctx;try{
@@ -2031,7 +2037,7 @@ window.n9DrawDefenseRig=function(canvasCtx,x,y,height,opts){
         kind==='flyCatch'?lerpJ(READY,N9_CAREER_FLY,progress):
         kind==='thrower'?keyBlend(opts.releaseSync?N9_CAREER_THROW_KEYS:[[0,READY],[.38,MO.THROW],[1,PB]],progress):
         kind==='pitcher'?pitchPose(player?.arm||'over',progress,progress?'follow':'idle'):
-        kind==='run'?runJ(step):kind==='cover'?MO.REACHLOW:READY;
+        kind==='run'?runJ(step):kind==='firstCatch'?n9FirstCatchPose(opts.catchClock,opts.reachY):kind==='cover'?MO.REACHLOW:READY;
   const avatar=n9DefenseLook(player||opts.look),size=n9Body(player);
   if(size){ctx.translate(x,y);ctx.scale(size.w,size.h);ctx.translate(-x,-y)}
   if(kind==='pitcher'?height>=14:kind==='batter'?height>=36:height>=48&&!opts.offense){

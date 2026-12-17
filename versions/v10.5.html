@@ -8392,21 +8392,21 @@ function n9DefenseLook(p){
 // Fit the actual fielding keyframes to PM.buildPlayer, preserving the
 // reach, glove timing and release of the existing 2D defense rig.
 function n9DefenseJoints(j,kind,hand){
- const running=kind==='run',throwing=kind==='thrower',low=kind==='groundPick'||kind==='cover';
+ const running=kind==='run',throwing=kind==='thrower',stretch=kind==='firstCatch',low=kind==='groundPick'||kind==='cover',reach=throwing||stretch;
  const z=low?.07:0,mirror=hand==='L'?-1:1;
- const headZ=running||throwing||low?j.head[0]:.035;
+ const headZ=running||reach||low?j.head[0]:.035;
  const out={pel:[0,j.hip[1],0],neck:[0,j.neck[1],headZ*.78],head:[0,j.head[1]+.065,headZ+.03]};
  for(const k of ['T','G']){
   const h=k==='G'?mirror:-mirror,side=h>0?'L':'R',sign=k==='G'?1:-1;
   const ft=j['ft'+k],kn=j['kn'+k],sh=j['sh'+k],el=j['el'+k],ha=j['ha'+k];
-  const dx=running?.063:Math.max(.095,Math.abs(ft[0])),dz=running||throwing?ft[0]:.01*sign;
+  const dx=running?.063:stretch?.1:Math.max(.095,Math.abs(ft[0])),dz=running||reach?ft[0]:.01*sign;
   out['hip'+side]=[h*.065,j.hip[1],0];
   out['kn'+side]=[h*(running?.065:dx*.91),kn[1],running?kn[0]:.06+z+dz*.54];
   out['an'+side]=[h*dx,.035+Math.max(0,ft[1]),dz];
   out['toe'+side]=[h*(dx+.014),.023+Math.max(0,ft[1]),dz+.092];
   out['sh'+side]=[h*.105,sh[1],headZ*.62+(throwing?sign*.04:0)];
-  out['el'+side]=[h*.145,el[1],running||throwing?el[0]:.075+z];
-  out['ha'+side]=[h*(running?.125:throwing?.105:Math.min(.21,Math.abs(ha[0]))),ha[1],running||throwing?ha[0]:.185+z];
+  out['el'+side]=[h*.145,el[1],running||reach?el[0]:.075+z];
+  out['ha'+side]=[h*(running?.125:reach?.105:Math.min(.21,Math.abs(ha[0]))),ha[1],running||reach?ha[0]:.185+z];
  }
  return out;
 }
@@ -8428,6 +8428,12 @@ function n9DefenseMesh(x,y,height,j,uni,opts,look,player){
  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,y,height*.24,Math.max(1,height*.04),0,0,7);ctx.fill();
  drawPM(pose,map,{batter,hand,glove:batter||opts.offense?null:hand==='R'?'L':'R',U:pmUni(uni),look,project,closeMesh});
 }
+// First baseman on the bag: set, stretch toward the throw, glove into the ball. Render-only.
+function n9FirstCatchPose(clock,reachY){
+ const t=Number.isFinite(clock)?Math.min(clock,.03):-1,y=Number.isFinite(reachY)?clamp(reachY,.28,.92):.6;
+ const J=typeof DefensePose!=='undefined'?DefensePose.first(READY,t,-.55,0,[.64,y]):null;
+ return J||(t<-.55?READY:MO.REACHLOW);
+}
 window.n9DrawDefenseRig=function(canvasCtx,x,y,height,opts){
  if(!canvasCtx||!Number.isFinite(x)||!Number.isFinite(y)||!(height>0))return false;
  const saved=ctx;try{
@@ -8439,7 +8445,7 @@ window.n9DrawDefenseRig=function(canvasCtx,x,y,height,opts){
         kind==='flyCatch'?lerpJ(READY,N9_CAREER_FLY,progress):
         kind==='thrower'?keyBlend(opts.releaseSync?N9_CAREER_THROW_KEYS:[[0,READY],[.38,MO.THROW],[1,PB]],progress):
         kind==='pitcher'?pitchPose(player?.arm||'over',progress,progress?'follow':'idle'):
-        kind==='run'?runJ(step):kind==='cover'?MO.REACHLOW:READY;
+        kind==='run'?runJ(step):kind==='firstCatch'?n9FirstCatchPose(opts.catchClock,opts.reachY):kind==='cover'?MO.REACHLOW:READY;
   const avatar=n9DefenseLook(player||opts.look),size=n9Body(player);
   if(size){ctx.translate(x,y);ctx.scale(size.w,size.h);ctx.translate(-x,-y)}
   if(kind==='pitcher'?height>=14:kind==='batter'?height>=36:height>=48&&!opts.offense){
@@ -17218,7 +17224,9 @@ function ofGround(K,th,r0,t0,vh,y0,vy0){const fr=fence(th),hw=wallH(th),g=9.81,d
     S.push([t,r,y]);if(roll&&Math.abs(vh)<0.15)break}
   return{S,wall,over,tOver,wallB,wallContact}}
 function ofPick(K,S,th,keys){let best=null;
-  for(const k of keys){const f=FP[k],sp=K.ofV*(k==='CF'?1.06:(K.cornerR||1))*K.rangeOF*(K.pickV||1),re=K.ofReact+(S[0][1]>Math.hypot(f[0],f[2])-3?(K.turnT||0):0);let c=null;
+  for(const k of keys){const f=FP[k],isOF=k==='LF'||k==='CF'||k==='RF';
+
+    const sp=isOF?K.ofV*(k==='CF'?1.06:(K.cornerR||1))*K.rangeOF*(K.pickV||1):K.ifV*K.rangeIF*(k==='C'?.9:1),re=(isOF?K.ofReact:K.ifReact)+(S[0][1]>Math.hypot(f[0],f[2])-3?(K.turnT||0):0);let c=null;
     for(const [t,r,y] of S){const p=P(r,th),d=Math.hypot(f[0]-p[0],f[2]-p[2]);if(y<2.2&&sp*Math.max(0,t-re)>=d){c={k,t,r};break}}
     if(!c){const [t,r]=S[S.length-1],p=P(r,th),d=Math.hypot(f[0]-p[0],f[2]-p[2]);c={k,t:Math.max(t,re+d/sp),r}}
     if(!best||c.t<best.t)best=c}
@@ -17240,7 +17248,10 @@ function bipJudge(q,pw,ct,sf,K,R,N){
   const thr=(from,b)=>{const d=Math.hypot(from[0]-BASE[b][0],from[2]-BASE[b][2]),dir=d/K.thrV*(d>K.relayD?1+(d-K.relayD)/150:1);return Math.min(dir,d>K.relayD?d/(K.thrV*K.relayV)+K.relayT:dir)+0.35};
 
   const extent=(ret,from)=>{let b=1;for(const k of [2,3,4]){if(runT(k)+K.safe+(k>=3?K.safe3:0)+(k===4?(K.safe4??-0.2):0)+N()*0.35<ret+thr(from,k))b=k;else break}return b};
-  const pickUp=(S)=>{const c=ofPick(K,S,th,OFK);return{...c,ret:c.t+K.pickT,from:P(c.r,th)}};
+  const PKK=OFK.concat(['1B','2B','SS','3B','P','C']);
+  const pickUp=(S,keys=OFK)=>{const c=ofPick(K,S,th,keys);return{...c,ret:c.t+K.pickT,from:P(c.r,th)}};
+
+  const capB=(b,r)=>r<49?Math.min(b,1):r<73?Math.min(b,2):b;
   if(la<K.gbLA&&typeof NineGround!=='undefined'){
     const A=physicalGround(th,ev,la,K),p=A.pk;
     if(A.if){
@@ -17312,14 +17323,14 @@ function bipJudge(q,pw,ct,sf,K,R,N){
     ?{stationContacts:NineNeonHangar.contacts(G0.S,true,r=>P(r,th),limit),
       stationWall:blk?[hang,th,Math.max(.3,yAt)]:G0.wallContact?.[0]<=limit?G0.wallContact:null}:{};
   if(G0.over){const pk=pickUp(G0.S.filter(x=>x[0]<=G0.tOver));return{th,dist,type,res:'2B',how:'GRD',fielder:pk.k,T:hang,h:apex,ev,la,post:postPath(G0.S),pick:null,grdT:G0.tOver,...stationMeta(G0.tOver)}}
-  const pk=pickUp(G0.S),wall=blk||(G0.wall&&G0.wallB<=1),hop=!blk&&wall;
-  let b=extent(pk.ret,pk.from);
+  const pk=pickUp(G0.S,PKK),wall=blk||(G0.wall&&G0.wallB<=1),hop=!blk&&wall;
+  let b=capB(extent(pk.ret,pk.from),pk.r);
   const post=postPath(G0.S.filter(x=>x[0]<=pk.t+0.02)),pick={k:pk.k,t:pk.t,r:pk.r};
 
-  let fp=false;if(wall&&!blk&&b>=2&&R()<gcOf(pk.k)){b--;fp=true}
+  const pkOF=OFK.includes(pk.k);let fp=false;if(wall&&!blk&&b>=2&&pkOF&&R()<gcOf(pk.k)){b--;fp=true}
   const ipr=b===4;if(ipr)b=3;const res=['','1B','2B','3B'][b];
 
-  if(!wall&&dist>=50&&bestF.m>-6&&R()<gcOf(pk.k))return{th,dist:Math.min(dist,fr-0.6),type,res:'OUT',how:'FO',fielder:pk.k,great:true,T:hang,h:apex,ev,la};
+  if(!wall&&dist>=50&&bestF.m>-6&&pkOF&&R()<gcOf(pk.k))return{th,dist:Math.min(dist,fr-0.6),type,res:'OUT',how:'FO',fielder:pk.k,great:true,T:hang,h:apex,ev,la};
   return{th,dist:Math.min(dist,fr-0.6),type,res,how:wall?'FENCE':'OFHIT',fielder:pk.k,T:hang,h:apex,ev,la,mw:blk,hop,great:fp,fp,line:line&&b>=2,post,pick,ipr:ipr&&!fp,...stationMeta(pk.t+.02)};
 }
 function wobaOf(s){const d=(s.AB||0)+(s.BB||0)+(s.HBP||0)+(s.SF||0);if(!d)return NaN;const b1=s.H-s.D2-s.D3-s.HR;return(0.69*(s.BB||0)+0.72*(s.HBP||0)+0.89*b1+1.27*s.D2+1.62*s.D3+2.10*s.HR)/d}

@@ -937,7 +937,7 @@ function step(dt){
  if(mode!=='c'&&['ready','ball'].includes(S.phase)){
    const joy=drag.id===null&&kick.to>elapsed?kick:drag;
    let xx=(+keys.has('right')-+keys.has('left'))+joy.x,zz=(+keys.has('up')-+keys.has('down'))-joy.y,m=Math.max(1,Math.hypot(xx,zz));
-   const sp=mode==='of'?10:9;S.h.x=clamp(S.h.x-xx/m*sp*dt,-36,36);S.h.z=clamp(S.h.z-zz/m*sp*dt,mode==='of'?47:19,mode==='of'?88:40);
+   const sp=mode==='of'?10:9,turn=cam?.cast?-1:1;S.h.x=clamp(S.h.x-turn*xx/m*sp*dt,-36,36);S.h.z=clamp(S.h.z-turn*zz/m*sp*dt,mode==='of'?47:19,mode==='of'?88:40);
  }
  if(S.phase==='ball'){
    S.ball=incoming(S.t);
@@ -990,6 +990,7 @@ function presentationBall(){
  }
  return b;
 }
+function broadcastView(){return document.documentElement.dataset.defLayout==='touch'}
 function camera(){
  if(careerLink&&S.phase==='done'&&camera.held?.state===S&&camera.held.w===W&&camera.held.h===H){
   cam=camera.held.view;horizon=camera.held.horizon;return;
@@ -1019,6 +1020,17 @@ function camera(){
     const blend=throwing?1-easeView(elapsedLeg/.36):easeView((S.t/S.length-.84)/.16);
     baseH=mix(baseH,pocket,blend);
    }
+ }else if(broadcastView()){
+   // Phones use the main game's field angle: high behind home, looking out at the play.
+   const dest=out?S.drop:intercept();
+   const focus=carrying?L(src,dst,.35+.65*follow):L(S.h,dest,.5);
+   if(camera.cast?.state!==S)camera.cast={state:S,x:focus.x,z:focus.z};
+   const c=camera.cast;c.x=mix(c.x,focus.x,.14);c.z=mix(c.z,focus.z,.14);
+   const x=c.x*.35,z=c.z*.35-(out?20:16),y=out?17:11,len=Math.hypot(c.x-x,c.z-z)||1;
+   cam={x,y,z,fx:(c.x-x)/len,fz:(c.z-z)/len,fl:W*(out?2:1.6),cast:true};
+   baseH=.24;
+   anchors.push(S.h,dest);
+   if(carrying)anchors.push(src,dst);
  }else{
    const dest=out?S.drop:intercept();
    const extra=clamp(dest.z-S.h.z,0,25);
@@ -1113,7 +1125,7 @@ function background(){
     const ft=fieldCache.getContext('2d');
     if(ft){
      ft.setTransform(d,0,0,d,0,0);
-     if(careerField(ft,W,H,{...cam,horizon,hideHome,score,rear:mode!=='c'})){
+     if(careerField(ft,W,H,{...cam,horizon,hideHome,score,rear:mode!=='c'&&!cam.cast})){
       bgKey=k;fieldFaults=0;fieldShown=true;document.body.dataset.fieldSource='match';
      }
     }
@@ -1158,7 +1170,7 @@ function athlete(p,color,who,animate=false,bat=false,crouch=false,lookType='fiel
    const releaseSync=usingThrow&&mode!=='c'&&Number.isFinite(S.air?.exchange);
    const release=releaseSync?S.air.exchange:.25;
    const armU=releaseSync?(S.pt<release ? .55*clamp(S.pt/Math.max(release,.001),0,1) : .55+.45*clamp((S.pt-release)/.26,0,1)):clamp(S.pt/.55,0,1);
-   const kind=batter?(bat?'batter':animate?'run':'ready'):pitcher?'pitcher':usingThrow?'thrower':cue>0?(mode==='of'?'flyCatch':'groundPick'):lookType==='cover'?'cover':animate?'run':'ready';
+   const kind=batter?(bat?'batter':animate?'run':'ready'):pitcher?'pitcher':usingThrow?'thrower':cue>0?(mode==='of'?'flyCatch':'groundPick'):lookType==='cover'?(slot==='1B'&&S.to&&D(S.to,ONE)<.25?'firstCatch':'cover'):animate?'run':'ready';
    // A batter is close to the catcher's eye, not at the fielders' depth.
    // Keep the side profile in view without changing the pitch/throw lens.
    const nearBatter=mode==='c'&&kind==='batter';
@@ -1168,7 +1180,8 @@ function athlete(p,color,who,animate=false,bat=false,crouch=false,lookType='fiel
    const height=clamp(spot.s*1.75,4,Math.max(12,cap)),progress=kind==='batter'&&mode!=='c'&&S.phase==='ball'?clamp(S.t/.26,0,1):pitcher&&S.phase==='ball'?clamp(S.t/Math.max(.3,S.length),0,1):usingThrow?armU:cue;
    const lookX=nearBatter?clamp(spot.x,8+height*.155,W-8-height*.155):spot.x;
    const kit=careerLook.uniforms?.[batter?'bat':'field']||{cap:color,sock:color,trim:color,cuff:color,sleeve:color};
-   painter(g,lookX,spot.y,height,{kind,progress,step:elapsed*6.8,kit,own,player,lens:cam,offense:batter,facing:batter?1:facing,defenseFacing:aim,releaseSync});
+   const catchClock=kind==='firstCatch'?S.pt-S.air.seconds:0,reachY=kind==='firstCatch'&&S.ball?clamp(S.ball.y/2.05,.28,.92):.6;
+   painter(g,lookX,spot.y,height,{kind,catchClock,reachY,progress,step:elapsed*6.8,kit,own,player,lens:cam,offense:batter,facing:batter?1:facing,defenseFacing:aim,releaseSync});
    if(who&&height>12){g.font='bold '+clamp(height*.13,9,12)+'px system-ui';g.textAlign='center';g.fillStyle='#fff1c8';g.fillText(who,spot.x,spot.y-height*.99);g.textAlign='left'}
    return;
   }
@@ -1195,7 +1208,7 @@ function render(){
  const stopped=S.phase==='done',sending=S.phase==='throw',atBase=stopped&&S.to;
  const mid=mode==='if'&&S.leg==='double';
  const relay=mode==='of'&&S.leg==='three'&&D(S.from,CUT)<.25;
- const receiving=dst=>(sending||atBase)&&D(S.to,dst)<.25&&(atBase||S.pt>S.air.seconds-.16);
+ const receiving=dst=>(sending||atBase)&&D(S.to,dst)<.25&&(atBase||S.pt>S.air.seconds-(dst===ONE?.62:.16));
  const actors=[];
  const add=(p,n='',role='field',slot='SS')=>actors.push({p,c:fieldKit,n,lookType:role,slot});
  if(mode==='of'&&(S.leg==='cut'||relay||S.phase==='decision'&&throwTarget()===CUT)){
