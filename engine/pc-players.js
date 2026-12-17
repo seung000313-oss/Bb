@@ -243,7 +243,8 @@ export function tryRig(ctx) {
   setBulk(I, bulkOf(kind, I.kind));
   const P0 = ctx.P, h = I.vrm.humanoid, nb = n => h.getNormalizedBoneNode(n);
   // 2D 관절 → 3D: 인게임 근접 메시와 같은 깊이(G·F 쪽 팔다리가 카메라 쪽)
-  const P = (q, extra) => { if (!q) return P0(q); let z = 0; for (const k in J) if (J[k] === q) { z = DEPTH[k] || 0; break } return P0(q, -z * ctx.scale + (extra || 0)) };
+  const DT = J.shB ? DEPTH_BAT : DEPTH;   // 타자(B·F 관절)는 옆으로 선 몸: 뒤쪽 어깨·다리가 포수(카메라) 쪽
+  const P = (q, extra) => { if (!q) return P0(q); let z = 0; for (const k in J) if (J[k] === q) { z = DT[k] || 0; break } return P0(q, -z * ctx.scale + (extra || 0)) };
   I.root.visible = true;
   tint(I, ctx.u || {}, (ctx.o && ctx.o.look) || null);
   { const G = I.gear, catcher = !!(ctx.o && ctx.o.mitt), batter = ctx.pose === 'bat', Lb = batter && (ctx.o && ctx.o.facing) < 0;
@@ -254,6 +255,7 @@ export function tryRig(ctx) {
   // 몸통 방향: 위 = 엉덩이→어깨 중간, 옆 = 어깨선, 앞 = 둘의 외적(선수가 보는 쪽으로 맞춤)
   const hip = P(J.hip), A = P(s1), B = P(s2), mid = A.clone().add(B).multiplyScalar(0.5);
   const up = mid.clone().sub(hip).normalize(), side = B.clone().sub(A); side.addScaledVector(up, -side.dot(up)); if (side.lengthSq() < 1e-6) side.copy(ctx.camR); side.normalize();
+  if (J.shB && ctx.fwd) { side.crossVectors(up, ctx.fwd); side.addScaledVector(up, -side.dot(up)).normalize() }   // 타자: 가슴이 홈플레이트 쪽
   const fwd = new THREE.Vector3().crossVectors(side, up), want = ctx.fwd || v3.copy(ctx.camD).negate();
   if (fwd.dot(want) < 0) { side.negate(); fwd.negate() }
   const upO = new THREE.Vector3().crossVectors(fwd, side);
@@ -309,6 +311,7 @@ export function tryRig(ctx) {
     legs.forEach(([kn, ft], i) => { const sn = i === 0 ? 'left' : 'right', K = P(kn), F = P(ft); hinge(I, sn + 'UpperLeg', sn + 'LowerLeg', K.clone().sub(hip), F.clone().sub(K), v1.set(0, 0, -1), v2.copy(fwd).negate(), Rs) });
     for (const sn of ['left', 'right']) { const f = nb(sn + 'Foot'); if (f) setWorldQ(f, q3.setFromAxisAngle(v1.set(0, 1, 0), Math.atan2(fwd.x, fwd.z) + (sn === 'left' ? 0.25 : -0.25)).multiply(I.q0)) }
     if (J.neck) aim(I, 'neck', P(J.head).sub(P(J.neck)));
+    if (J.shB) { const hd = nb('head'); if (hd) { I.root.updateMatrixWorld(true); const yaw = Math.atan2(ctx.camD.x, ctx.camD.z); setWorldQ(hd, q3.setFromAxisAngle(v1.set(0, 1, 0), yaw).multiply(q2.setFromAxisAngle(v2.set(1, 0, 0), 0.12)).multiply(I.q0)) } }   // 타자 고개는 투수 쪽
     // 발이 땅 밑으로 들어가면 들어 올린다
     I.root.updateMatrixWorld(true);
     let low = Infinity; for (const sn of ['leftFoot', 'rightFoot']) { const f = nb(sn); if (f) low = Math.min(low, f.getWorldPosition(v1).y) }
@@ -341,6 +344,7 @@ function ik2(I, sn, T, pole, fwd, Rs) {
 }
 
 // 인게임 근접 메시(assets/close-mesh.js)의 관절 깊이(키 대비). +는 카메라 쪽
+const DEPTH_BAT = { ftB: 0.1, ftF: -0.11, knB: 0.08, knF: -0.09, hip: 0, shB: 0.08, shF: -0.08, elB: 0.12, elF: -0.02, ha: 0.05, neck: 0, head: 0 };
 const DEPTH = { ftT: -0.012, ftB: -0.012, ftG: 0.05, ftF: 0.05, knT: -0.015, knB: -0.015, knG: 0.064, knF: 0.064, hip: 0.024,
   shT: -0.012, shB: -0.012, shG: 0.038, shF: 0.038, elT: 0.005, elB: 0.005, elG: 0.077, elF: 0.077, haT: 0.012, haG: 0.128, ha: 0.07, head: 0.065, neck: 0.043 };
 // 두 마디 팔다리를 사람 관절처럼: 굽는 방향(b)을 위 마디의 비틀림으로 만들고, 반대로 꺾이면(과신전) 굽힘을 뒤집는다.

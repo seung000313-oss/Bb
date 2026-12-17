@@ -1966,6 +1966,9 @@ const BAT={
  bunt:{ftB:[-.15,0],ftF:[.16,0],knB:[-.12,.23],knF:[.14,.23],hip:[0,.44],neck:[.03,.73],head:[.05,.84],shB:[-.03,.72],shF:[.07,.72],elB:[.06,.63],elF:[.15,.64],ha:[.12,.66],bat:.12},
  run:{ftB:[-.16,.08],ftF:[.2,0],knB:[-.18,.3],knF:[.16,.27],hip:[0,.47],neck:[.07,.77],head:[.1,.87],shB:[-.02,.76],shF:[.1,.76],elB:[-.14,.66],elF:[.2,.7],ha:[.24,.62],bat:null},
 };
+const BAT3={...BAT,   // PC 3D 전용 타격 준비: 발을 넓게·무릎을 굽혀 낮게, 두 손은 뒤 어깨 높이, 배트는 머리 뒤로 비스듬히
+ stance:{ftB:[-.13,0],ftF:[.12,0],knB:[-.11,.23],knF:[.1,.23],hip:[-.01,.45],neck:[0,.73],head:[.02,.835],shB:[-.05,.71],shF:[.04,.71],elB:[-.15,.7],elF:[-.02,.6],ha:[-.08,.73],bat:2.25},
+ load:{ftB:[-.14,0],ftF:[.07,.07],knB:[-.12,.24],knF:[.09,.28],hip:[-.04,.45],neck:[-.03,.73],head:[-.01,.835],shB:[-.08,.71],shF:[.01,.71],elB:[-.19,.72],elF:[-.05,.62],ha:[-.12,.75],bat:2.4}};
 // 투수 (우투 기준, 정면에서 볼 때 던지는 팔이 -x)
 const PB={ftT:[-.1,0],ftG:[.1,0],knT:[-.09,.26],knG:[.09,.26],hip:[0,.48],neck:[0,.78],head:[0,.89],shT:[-.1,.76],shG:[.1,.76],elT:[-.13,.62],elG:[.13,.62],haT:[-.03,.66],haG:[.03,.66]};
 const PK={...PB,ftG:[.1,.3],knG:[.06,.52],hip:[-.02,.5],neck:[-.03,.8],head:[-.03,.91],shT:[-.11,.78],shG:[.07,.78],elT:[-.12,.67],elG:[.1,.67],haT:[-.01,.71],haG:[.01,.71]};
@@ -2426,12 +2429,13 @@ function batterVisual(b,u){const side=curH(b)==='R'?-1:1;const wp=[side*0.95,0,0
   if(h>=36&&!N9E3.on){batterPM(b,u,bun,h);return}
   const s=st.swingAt>0?(NOW+LEAD-st.swingAt)/0.3:9;
   {const sw=s<1.7,tg=bun&&!sw?1:0,dt=Math.min(.1,Math.max(0,NOW-(st._bw2T||NOW)));st._bw2T=NOW;st._bw2=st._bw2??tg;st._bw2+=(tg-st._bw2)*(1-Math.exp(-dt*(sw?30:11)))}   // v7.1: 2D 번트 진입·해제 보간
+  const BB=N9E3.on?BAT3:BAT;
   if(false);
-  else if(s<1.3)J=chainJ(x=>keySpline([[0,BAT.load],[.2,MO.STRIDE],[.4,MO.LAUNCH],[.55,BAT.contact],[.9,BAT.follow],[1.3,MO.FINISH]],clamp(x,0,1)),s/1.3,1);
-  else if(s<1.7)J=lerpJ(MO.FINISH,BAT.stance,ease((s-1.3)/.4));
-  else if(st.mode==='windup')J=lerpJ(BAT.stance,BAT.load,ease(clamp(1-(st.until-NOW)/(st.pitch?.wind||WIND),0,1)));
-  else if(st.mode==='flight')J=BAT.load;
-  else{const bob=Math.sin(NOW*2.2)*.008;J={...BAT.stance,ha:[BAT.stance.ha[0],BAT.stance.ha[1]+bob],bat:BAT.stance.bat+Math.sin(NOW*2.2)*.05}}
+  else if(s<1.3)J=chainJ(x=>keySpline([[0,BB.load],[.2,MO.STRIDE],[.4,MO.LAUNCH],[.55,BAT.contact],[.9,BAT.follow],[1.3,MO.FINISH]],clamp(x,0,1)),s/1.3,1);
+  else if(s<1.7)J=lerpJ(MO.FINISH,BB.stance,ease((s-1.3)/.4));
+  else if(st.mode==='windup')J=lerpJ(BB.stance,BB.load,ease(clamp(1-(st.until-NOW)/(st.pitch?.wind||WIND),0,1)));
+  else if(st.mode==='flight')J=BB.load;
+  else{const bob=Math.sin(NOW*2.2)*.008;J={...BB.stance,ha:[BB.stance.ha[0],BB.stance.ha[1]+bob],bat:BB.stance.bat+Math.sin(NOW*2.2)*.05}}
   if(st._bw2>0.002)J=lerpJ(J,BAT.bunt,ease(clamp(st._bw2,0,1)));
   J=springJ('B',J,1.3,0.68);
   const pc=pt([0,0.8,0.2]),fc=pc?(pc.x>f.x?1:-1):-side;   // 화면에서 홈플레이트 쪽을 보게(마운드 카메라에서도 배트 방향이 맞도록)
@@ -3725,7 +3729,7 @@ function walk(hbp,ibb){const b=curBatter(),p=fieldTeam().pitcher,B=G.bases,sc=[]
   if(B[0]){if(B[1]){if(B[2])sc.push(B[2]);B[2]=B[1]}B[1]=B[0]}B[0]={b,p};
   if(sc.length)score(sc,b,true);const nm=hbp?'몸에 맞는 공':ibb?'고의사구':'볼넷';
   log(`${n9LineupName(b)}: ${nm}${sc.length?' (밀어내기 +1점)':''}`);finishPitch(G.walkoff?`끝내기 ${nm}!`:(hbp?nm+'!':nm),hbp?'k':'ball',true,sc.length?'밀어내기 +1점':(hbp?'사구 · 1루 진루':''))}
-function finishPitch(txt,cls,paEnd,sub){if(paEnd)try{paLogPush(txt)}catch(e){console.error(e)}if(st.wpNote){sub=st.wpNote+(sub?' · '+sub:'');st.wpNote=''}st.mode='post';st.paEnd=paEnd;st.until=NOW+(paEnd?1.6:0.95);if(cutOn())st.until=Math.max(st.until,st.cut.t0+st.cut.dur+0.45);
+function finishPitch(txt,cls,paEnd,sub){st.cineK=cls==='k'&&paEnd&&!/출루/.test(txt)?NOW:0;if(paEnd)try{paLogPush(txt)}catch(e){console.error(e)}if(st.wpNote){sub=st.wpNote+(sub?' · '+sub:'');st.wpNote=''}st.mode='post';st.paEnd=paEnd;st.until=NOW+(paEnd?1.6:0.95);if(cutOn())st.until=Math.max(st.until,st.cut.t0+st.cut.dur+0.45);
   if(cutOn()&&st.cut.hs&&NOW-st.cut.t0<0.1){const d=st.cut.call+0.35;st.hudHold=NOW+d;setTimeout(()=>{st.hudHold=0;showBanner(txt,cls,sub);showPinfo();updateHUD()},d*1000);return}   // 홈스틸 컷신: SAFE/OUT 뒤에 판정 표시
   if(st.tA&&NOW-st.tA.t0<0.1&&!st.tA.pk){let d=st.tA2?Math.max(st.tA.dur,st.tA2.t0+st.tA2.dur-NOW):st.tA.dur;if(st.tA.wpCam){if(st.wpRun)d=Math.max(d,st.wpRun.t0+st.wpRun.end-NOW+0.3);if(st.cutNext)d=Math.max(d,st.cutNext.at-NOW+st.cutNext.cut.dur)}   // v9.4 폭투: 주자 진루·홈인 컷씬이 끝난 뒤 판정 표시
     st.until=Math.max(st.until,NOW+d+1.0);st.hudHold=NOW+d;setTimeout(()=>{st.hudHold=0;showBanner(txt,cls,sub);showPinfo();updateHUD()},d*1000);return}   // 도루: 포수 송구가 주자에게 닿은 뒤 판정 표시
@@ -4266,7 +4270,8 @@ function setPitchCam(){lookAt([0,1.35,-2.6],[0,1.02,18.4],Math.min(W*1.3,H*1.05)
 const N9E3={on:false,cur:null,pk:null,pkRef:null};
 function n9E3Frame(){const E=window.N9Engine3D;let on=false;try{on=!!(E&&E.enabled()&&WIDE.matches&&!n9FieldView)}catch(e){on=false}if(!on&&N9E3.on&&E)E.hide();N9E3.on=on;return on}
 function n9E3Park(){if(N9E3.pkRef!==PARK||!N9E3.pk){N9E3.pkRef=PARK;const th=PARK?PARK.th:{};N9E3.pk={key:(PARK&&PARK.id||'none')+':'+PK_R.length+':'+(PK_R[90]||0).toFixed(2),th,r:PK_R.length?PK_R.slice():Array.from({length:181},(_,i)=>fence(-45+i*0.5)),h:PK_H.slice()}}return N9E3.pk}
-function n9E3Begin(){window.N9Engine3D.begin({W,H,DPR,cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()}})}
+function n9E3Begin(){window.N9Engine3D.begin({W,H,DPR,cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()},cine:n9E3Cine()})}
+function n9E3Cine(){const h=st.hit;if(h&&h.res==='HR'&&st.mode==='inplay'&&NOW-st.hitT0<h.T+0.6)return{k:'hr',u:(NOW-st.hitT0)/h.T,side:G&&curH(curBatter())==='L'?-1:1};if(st.cineK&&st.mode==='post'&&NOW-st.cineK<1.6)return{k:'k',u:(NOW-st.cineK)/1.6};return null}   // PC 3D 시네마틱: 홈런은 공을 따라가고 삼진은 투수를 앞에서 잡는다
 function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElementById('plist');if(pl){const o=(st.mode==='windup'||(st.mode==='flight'&&!st.swung))?'0.3':'1';if(pl.style.opacity!==o)pl.style.opacity=o}}ctx.setTransform(DPR,0,0,DPR,0,0);if(E3)ctx.clearRect(0,0,W,H);
   const fieldT=G?fieldTeam():{uni:uniOf('',' #e8483f'.trim())},batT=G?batTeam():{uni:uniOf('','#2f7df6')};
   const MC=moundCam();
@@ -4361,7 +4366,7 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
   if(MC&&!isField&&G){const bb=curBatter();objs.push({z:toC([0,1,0])[2],d:()=>batter(bb,batT.uni)})}
   objs.sort((a,b)=>b.z-a.z).forEach(o=>o.d());
   if(isField&&cutOn()&&st.cut.hs)hsCall();
-  if(!isField){
+  if(!isField&&!(N9E3.on&&n9E3Cine())){   // PC 3D 시네마틱 중엔 스트라이크 존 표시를 숨긴다
     const {w,lo,hi}=st.pitch?.sz&&['windup','flight'].includes(st.mode)?st.pitch.sz:n9CurrentZone();
     const c=[[-w,lo,0],[w,lo,0],[w,hi,0],[-w,hi,0]];
     poly(c,'rgba(255,214,0,.07)');polyS(c,'#ffd400',2,true);

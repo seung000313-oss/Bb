@@ -563,6 +563,28 @@ function ball(p, scale) {
   ballUsed++;
   const r = BALL_R * Math.max(1, (scale || 2) * 0.7);
   m.scale.setScalar(r); G(p[0], p[1], p[2], m.position); m.visible = true;
+  if (ballUsed === 1) { lastBall.copy(m.position); lastBallAt = 1 }
+}
+
+// ---------- 시네마틱(3D 전용) ----------
+// 홈런: 홈 옆 낮은 자리에서 망원으로 날아가는 공을 쫓는다. 삼진: 투수를 앞쪽 비스듬히 잡고 천천히 다가간다.
+const cineCam = { on: false, p: new THREE.Vector3(), t: new THREE.Vector3(), last: 0, k: '' };
+const lastBall = new THREE.Vector3(); let lastBallAt = 0;
+function cineCamera(c) {
+  const now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (cineCam.last || now))); cineCam.last = now;
+  const u = Math.min(1, Math.max(0, +c.u || 0)), P = vX, T = vY; let fov = 36;
+  if (c.k === 'hr') {
+    const b = lastBallAt ? lastBall : G(0, 1, 0, vZ);
+    G((c.side || 1) * 7.5, 1.5, -1.2, P);   // 홈 옆 파울 지역 낮은 자리에서 망원으로 공을 쫓는다(중계 홈런 화면)
+    T.copy(b); const d = Math.max(8, P.distanceTo(b)); fov = Math.min(50, Math.max(13, 2 * Math.atan(13 / d) / D2R));
+  } else if (c.k === 'k') {
+    const e = u * u * (3 - 2 * u), a = -0.55 + 0.3 * e, r = 6.2 - 1.5 * e;
+    G(Math.sin(a) * r, 1.95, 18.4 - Math.cos(a) * r, P); G(0, 1.72, 18.4, T); fov = 30;
+  } else { cineCam.on = false; return }
+  if (!cineCam.on || cineCam.k !== c.k) { cineCam.p.copy(P); cineCam.t.copy(T); cineCam.on = true; cineCam.k = c.k }
+  else { cineCam.p.lerp(P, 1 - Math.exp(-dt * 4)); cineCam.t.lerp(T, 1 - Math.exp(-dt * 9)) }
+  camera.position.copy(cineCam.p); camera.up.set(0, 1, 0); camera.lookAt(cineCam.t);
+  camera.fov = fov; camera.clearViewOffset(); camera.updateProjectionMatrix();
 }
 
 // ---------- 프레임 ----------
@@ -585,6 +607,7 @@ function begin(s) {
   camera.updateProjectionMatrix();
   camR.set(-cam.r[0], 0, cam.r[2]).normalize();
   camD.set(-cam.f[0], 0, cam.f[2]); if (camD.lengthSq() < 1e-6) camD.set(0, 0, 1); camD.normalize();
+  if (s.cine) cineCamera(s.cine); else cineCam.on = false;   // 홈런·삼진: 3D 카메라만 바꾸고 선수 자세 기준(camR·camD)은 게임 카메라를 그대로 쓴다
   skyMesh.position.copy(camera.position);
   frameOpen = true; rigUsed = 0; ballUsed = 0; Players.beginFrame();
 }
@@ -593,6 +616,7 @@ function end() {
   frameOpen = false;
   for (let i = rigUsed; i < rigPool.length; i++) rigPool[i].grp.visible = false;
   for (let i = ballUsed; i < ballPool.length; i++) ballPool[i].visible = false;
+  if (!ballUsed) lastBallAt = 0;   // 이번 프레임에 공이 없으면 시네마틱은 홈을 본다
   Players.endFrame();
   try { composer.render() } catch (e) { console.error('[3D] 렌더 실패, 2D로 돌아갑니다', e); E.failed = true; hide() }
 }
