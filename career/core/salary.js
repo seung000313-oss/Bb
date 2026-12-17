@@ -110,6 +110,15 @@
       return { id: MARKET_IDS[i], team: tm, years: years, perYear: per, total: per * years, tag: tag, home: i === 0 };
     });
   }
+  // 비FA 다년계약(사용자 요청 2026-12-17): 정말 뛰어난 선수에게 원소속팀이 계약 기간 중 내미는 연장 계약.
+  //  기간은 나이대 FA 최장 기간 + extraYears(최대 maxYears), 한 해 금액은 적정 FA 표준 금액 × mul. 통상 FA보다 기간·총액이 크다(추정).
+  function extOffer(t, rng, o) {
+    var F = t.salary.fa, E = F.ext || {}, fair = value(t, o) * F.mul * interp(F.ageMul, num(o.age, 30), false);
+    var terms = faYears(t, num(o.age, 30)), ex = E.extraYears || [1, 2], m = E.mul || [1.1, 1.3];
+    var years = Math.min(num(E.maxYears, 8), terms[terms.length - 1] + rng.int(ex[0], ex[1]));
+    var per = eok(t, Math.max(fair * F.termMul.std * (m[0] + rng.next() * (m[1] - m[0])), num(o.prev, 0) * 1.1));
+    return { years: years, perYear: per, total: per * years };
+  }
   function abroadSalary(t, league, o) {
     var A = t.salary.abroad[league];
     if (!A) return floorMin(t, value(t, o));
@@ -192,7 +201,7 @@
 
   return {
     value: value, yearlyOffer: yearlyOffer, negotiate: negotiate, faOffers: faOffers, faMarket: faMarket, MARKET_IDS: MARKET_IDS, FA_TAGS: FA_TAGS, abroadSalary: abroadSalary,
-    abroadOffers: abroadOffers, marketOffers: marketOffers, abroadCount: abroadCount, penalty: penalty, abroadMax: abroadMax, ABROAD_IDS: ABROAD_IDS, MARKET2_IDS: MARKET2_IDS,
+    extOffer: extOffer, abroadOffers: abroadOffers, marketOffers: marketOffers, abroadCount: abroadCount, penalty: penalty, abroadMax: abroadMax, ABROAD_IDS: ABROAD_IDS, MARKET2_IDS: MARKET2_IDS,
     wonText: wonText, contractLabel: contractLabel, interp: interp, CHOICES: CHOICES, FA_IDS: FA_IDS, KINDS: KINDS
   };
 });

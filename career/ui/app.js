@@ -72,7 +72,7 @@
     function contractNote(p) {
       var c = p.contract;
       if (!c) return '';
-      if (c.kind === 'fa') return ' · FA ' + c.years + '년 계약 ' + (state.seasonNo - c.start + 1) + '년차';
+      if (c.kind === 'fa') return (c.ext ? ' · 비FA 다년 ' : ' · FA ') + c.years + '년 계약 ' + (state.seasonNo - c.start + 1) + '년차';
       if (c.kind === 'abroad') return ' · 해외 계약' + (c.years > 1 ? ' ' + c.years + '년 ' + (state.seasonNo - c.start + 1) + '년차' : '') + (c.optOut ? ' (옵트아웃)' : '');
       if (c.kind === 'rookie') return ' · 신인 계약';
       return '';
@@ -90,7 +90,7 @@
           var c0 = add(parent, el('div', null, 'card deal'));
           c0.setAttribute('data-act', 'deal-done');
           if (d.kind === 'abroad' || d.kind === 'market' || d.kind === 'return' || d.kind === 'trade') { doneMove(c0, d); return; }
-          add(c0, el('p', d.kind === 'fa' ? (d.ret ? '국내 복귀 계약' : d.moved ? 'FA 이적 계약' : 'FA 계약') : '연봉 협상', 'muted small'));
+          add(c0, el('p', d.kind === 'fa' ? (d.ext ? '비FA 다년계약' : d.ret ? '국내 복귀 계약' : d.moved ? 'FA 이적 계약' : 'FA 계약') : '연봉 협상', 'muted small'));
           add(c0, el('h3', d.kind === 'fa' ? teamName(d.team) + ' ' + d.years + '년 총액 ' + won(d.total) + ' (한 해 ' + won(d.salary) + ')' : '다음 시즌 연봉 ' + won(d.salary)));
           if (d.kind !== 'fa') add(c0, el('p', DEAL_TEXT[d.result] || '', 'small'));
         }

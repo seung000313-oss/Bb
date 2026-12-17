@@ -2239,6 +2239,55 @@
       ]
     },
     {
+      "id": "nonfa_ext",
+      "kind": "choice",
+      "phases": [
+        "regular"
+      ],
+      "weight": 4,
+      "when": {
+        "facts": {
+          "extReady": true,
+          "abroad": false,
+          "moving": false
+        }
+      },
+      "title": "비FA 다년계약 제안",
+      "text": "{team} 구단이 FA를 앞두기 전에 붙잡겠다며 비FA 다년계약을 내밀었다. 통상 FA 계약보다 기간도 길고 총액도 크다.",
+      "art": "contract",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "도장 찍는다",
+          "results": [
+            {
+              "w": 1,
+              "text": "구단과 비FA 다년계약에 합의했다. 다음 시즌부터 새 계약이 시작된다.",
+              "effects": {
+                "clubTrust": 6,
+                "opinion": 3,
+                "fame": 3
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "FA까지 기다린다",
+          "results": [
+            {
+              "w": 1,
+              "text": "정중히 거절했다. 지금 계약을 그대로 이어 간다.",
+              "effects": {
+                "clubTrust": -2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "trade",
       "kind": "fixed",
       "phases": [

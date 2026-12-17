@@ -262,10 +262,28 @@
         moving: !!pl.moving, sp: pl.role === 'P' && pl.prole === 'SP', grade: state.stage === 'hs' && state.hs ? state.hs.grade : 0,
         // FA: 첫 자격은 국내 정규시즌 fa.first시즌(리그 규정 공개 자료). 다시 얻는 건 FA 계약기간이 끝나는 시즌(사용자 결정).
         // 마지막 시즌 중에 묻고 시즌 끝나고 계약. 계약기간을 모를 때(해외 복귀 뒤 등)만 fa.again 예비값.
-        faReady: state.stage === 'pro' && !pl.abroad && (pl.contract && pl.contract.kind === 'fa'
-          ? state.seasonNo >= pl.contract.end
-          : dom + 1 - (pl.faAt || 0) >= (pl.faAt ? T.fa.again : T.fa.first))
+        // 해외 진출에 도전했다가 제안 없이(무응찰) 국내에 남으면 이듬해부터 FA 계약을 맺을 때까지 매년 FA 자격(사용자 요청 12-17).
+        faReady: faReady(state, dom),
+        extReady: extReady(state, dom)
       };
+    }
+    function faReady(state, dom) {
+      var pl = state.player;
+      return state.stage === 'pro' && !pl.abroad && (pl.faFree === true || (pl.contract && pl.contract.kind === 'fa'
+          ? state.seasonNo >= pl.contract.end
+          : dom + 1 - (pl.faAt || 0) >= (pl.faAt ? T.fa.again : T.fa.first)));
+    }
+    // 비FA 다년계약 제안(실명판, 사용자 요청 12-17): 정말 뛰어난 국내 선수에게 계약 기간 중 원소속팀이 연장 계약을 내민다.
+    function extReady(state, dom) {
+      var pl = state.player, E = (T.salary.fa || {}).ext;
+      if (!TR || !E || state.stage !== 'pro' || pl.abroad || pl.moving || pl.ext || fullAbroad(pl)) return false;
+      if (pl.contract && pl.contract.ext) return false;
+      if (dom < E.minService || pl.age > E.maxAge || ovr(state) < E.minOvr) return false;
+      return !faReady(state, dom);
+    }
+    function extTerms(state) {
+      var rng = C.rng.createRng(String(state.cid) + ':ext:' + state.seasonNo);
+      return C.salary.extOffer(T, rng, salaryCtx(state, 0.6));
     }
     function eventCtx(state, phase) { return { phase: phase, role: state.player.role, age: state.player.age, status: state.status, injuryMax: T.events.injury ? T.events.injury.seasonMax : undefined, facts: facts(state) }; }
 
@@ -781,6 +799,10 @@
         if (pos === '3B')
           return Object.assign({}, ev, { title: '3루 수비 부담을 덜 기회', text: '지속적인 3루 수비 부담을 줄이기 위해 외야를 새 주 포지션으로 맡자는 제안입니다. 3루 적성은 남습니다.' });
       }
+      if (ev && id === 'nonfa_ext' && state.stage === 'pro') {
+        var et = extTerms(state);
+        return Object.assign({}, ev, { text: ev.text + ' 제시 조건: ' + et.years + '년 총액 ' + C.salary.wonText(et.total) + ' (한 해 ' + C.salary.wonText(et.perYear) + '). 받아들이면 다음 시즌부터 이 계약이 시작되고, 계약이 끝나는 시즌에 FA 자격을 얻어요.' });
+      }
       if (!v || !isStarter(state)) return ev;
       return Object.assign({}, ev, { title: v.title || ev.title, text: v.text || ev.text, moment: Object.assign({}, ev.moment, v.moment || {}), starterView: null, asStarter: true });
     }
@@ -832,6 +854,7 @@
         Object.keys(pr.log).forEach(function (k) { r.log[k] = pr.log[k]; });
         if(positionEvent(ev.id))state.player.lastPositionAge=state.player.age;
         if(exitEvent(ev.id))state.player.outboundDecision=given==='no'?'stay':ev.id==='abroad_us'?'us':'jp';
+        if (ev.id === 'nonfa_ext' && r.choice && r.choice.id === 'yes' && state.stage === 'pro') { var et = extTerms(state); state.player.ext = { years: et.years, perYear: et.perYear, season: state.seasonNo }; }
         if (pr.log.trade) joined(state, pr.log.trade);
         if (state.stage === 'hs' && ev.kind === 'play') state.hs.boost = (state.hs.boost || 0) + (ev.hsBoost && has(ev.hsBoost, r.outcome) ? ev.hsBoost[r.outcome] : 0);
         var game = ev.quickTitle ? closeTitleGame(state, rng, direct ? line : auto, r.outcome) : null;
@@ -927,6 +950,7 @@
     function contractStep(state, perf, moved, rng) {
       var pl = state.player, S = C.salary, o = salaryCtx(state, perf), next = state.seasonNo;
       state.offer = null;
+      var ex = pl.ext; delete pl.ext;   // 비FA 다년계약은 받아들인 시즌 끝에만 쓴다
       if (typeof pl.salary !== 'number') pl.salary = T.salary.min;
       // v10 해외 구단(실명판): 진출하면 그 리그 구단 0~4곳 제안, 계약이 끝나면 한·미·일 구단 제안
       if (moved && moved.offers && full(moved.to)) {
@@ -947,6 +971,12 @@
       }
       if (moved && moved.to === 'home') {   // 국내 복귀: 원소속 구단 포함 국내 구단 제안 중에서 고른다
         state.offer = { kind: 'fa', team: pl.teamId, moved: true, ret: true, options: S.faMarket(T, rng || rngOf(state), o, { home: pl.teamId, others: domIds.filter(function (t) { return t !== pl.teamId; }) }) };
+        return;
+      }
+      if (ex && !moved && ex.season === next - 1) {   // 비FA 다년계약을 받아들인 시즌이 끝났다: 다음 시즌부터 시작(이동했으면 없던 일)
+        pl.salary = ex.perYear;
+        pl.contract = { kind: 'fa', years: ex.years, start: next, end: next + ex.years - 1, salary: ex.perYear, ext: true };
+        state.deal = { kind: 'fa', ext: true, team: pl.teamId, salary: ex.perYear, years: ex.years, total: ex.perYear * ex.years, result: 'fa', season: next };
         return;
       }
       var faNow = (moved && moved.to === 'fa') || (pl.faAt && pl.faAt === o.service);
@@ -1005,12 +1035,14 @@
             out = { kind: 'abroad', result: 'stay', team: pl.teamId, salary: pl.salary, years: 1 };
           } else {
             state.offer = C.salary.yearlyOffer(T, salaryCtx(state, 0.4), pl.salary);
+            pl.faFree = true;   // 무응찰로 남았으면 이듬해부터 FA 계약을 맺을 때까지 매년 FA 자격
             out = { kind: 'abroad', result: 'stay', team: pl.teamId };
           }
           state.deal = out;
           if (fresh && (lgBefore !== leagueOf(state) || (state.season && state.season.full))) newSeason(state, rngOf(state));
           return out;
         }
+        delete pl.faFree;
         if (op.lg === 'kbo') signHome(state, op, 'return');
         else signAbroad(state, op, offer.kind === 'market' && pl.abroad && pl.abroad.league === op.lg ? 'abroad' : 'abroad');
         out = { kind: offer.kind, result: 'signed', lg: op.lg, team: op.team, salary: op.perYear, years: op.years, total: op.total, optOut: !!op.optOut, id: op.id };
@@ -1032,6 +1064,7 @@
         }
         pl.salary = pick.perYear;
         pl.contract = { kind: 'fa', years: pick.years, start: next, end: next + pick.years - 1, salary: pick.perYear };
+        delete pl.faFree;
         out = { kind: 'fa', salary: pick.perYear, years: pick.years, total: pick.total, id: pick.id, team: pl.teamId, tag: pick.tag || null, moved: moveTo, result: 'fa', ret: !!offer.ret };
       } else {
         var rng = rngOf(state), r = C.salary.negotiate(T, rng, offer, choice);
@@ -1263,12 +1296,19 @@
       if (pro && typeof p.penalty === 'number') player.penalty = int(p.penalty, 0, SMAX * 10, 0);
       if (p.moving && typeof p.moving === 'object' && (C.events.LEAGUES.indexOf(p.moving.to) >= 0 || p.moving.to === 'home' || p.moving.to === 'fa')) player.moving = { to: p.moving.to, season: int(p.moving.season, 0, 999, 0) };
       if (typeof p.faAt === 'number') player.faAt = int(p.faAt, 0, 60, 0);
+      if (pro && p.faFree === true) player.faFree = true;
+      if (pro && p.ext && typeof p.ext === 'object') {
+        var ey = int(p.ext.years, 1, 8, null), ep = int(p.ext.perYear, 10000, T.salary.max, null);
+        if (ey && ep) player.ext = { years: ey, perYear: ep, season: int(p.ext.season, 1, 999, 1) };
+      }
       var smax = player.abroad && full(player.abroad.league) ? SMAX : T.salary.max;
       if (pro && typeof p.salary === 'number') player.salary = int(p.salary, T.salary.min, smax, T.salary.min);
       if (pro && p.contract && typeof p.contract === 'object' && C.salary.KINDS.indexOf(p.contract.kind) >= 0) {
-        var cy = int(p.contract.years, 1, p.contract.kind === 'abroad' ? AMAX_YEARS : 6, 1), cs = int(p.contract.start, 1, 999, 1);
+        var cext = p.contract.kind === 'fa' && p.contract.ext === true;
+        var cy = int(p.contract.years, 1, p.contract.kind === 'abroad' ? AMAX_YEARS : cext ? 8 : 6, 1), cs = int(p.contract.start, 1, 999, 1);
         player.contract = { kind: p.contract.kind, years: cy, start: cs, end: cs + cy - 1, salary: int(p.contract.salary, T.salary.min, smax, player.salary || T.salary.min) };
         if (p.contract.kind === 'abroad' && p.contract.optOut === true) player.contract.optOut = true;
+        if (cext) player.contract.ext = true;
       }
       if (p.draft && typeof p.draft === 'object') player.draft = { pick: int(p.draft.pick, 0, 500, 0), round: int(p.draft.round, 0, 60, 0), undrafted: p.draft.undrafted === true };
       if (Array.isArray(p.history)) {
@@ -1409,6 +1449,11 @@
         else if(player.abroad)player.outboundDecision=player.abroad.league;
         else if(box&&seen(box).some(exitEvent))player.outboundDecision='stay';
       }
+      // 예전 저장(12-17 이전): 해외 도전 뒤 제안 없이 국내에 남아 FA를 건너뛴 선수 → 이듬해부터 매년 FA 자격으로 되돌린다.
+      //  해외에 간 적 없고, 진출을 정했고(us·jp), 그 뒤 FA 계약을 맺지 않았으며, 해외 진출 이벤트가 뜰 만큼 국내 시즌을 치른 경우.
+      if (stage === 'pro' && !player.faFree && !player.abroad && (player.outboundDecision === 'us' || player.outboundDecision === 'jp') && !player.moving &&
+          !(player.history || []).some(function (h) { return h && h.how === 'abroad'; }) && !(player.contract && player.contract.kind === 'fa') &&
+          records.filter(function (r) { return !r.league; }).length >= T.fa.first && !(state.offer && state.offer.kind === 'abroad')) player.faFree = true;
       if (state.quickMode === true && box && box.pending && !has(titleCards, box.pending.id)) box.pending = null;
       if(box&&box.pending&&((positionEvent(box.pending.id)&&!positionAllowed(state))||
           (exitEvent(box.pending.id)&&!exitAllowed(state))))box.pending=null;
