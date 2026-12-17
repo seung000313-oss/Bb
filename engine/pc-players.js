@@ -1,6 +1,6 @@
 // 시그니처 나인 PC판 3D 엔진 — 선수 모델(VRM) 불러오기·포즈·동작(Mixamo FBX)
-// 사용: engine/models/players.json의 models에 체형별 VRM 파일 이름(standard·slim·big)을 적으면 켜진다. 비어 있으면 기본 선수(도형 조합)를 그린다.
-// 체형: 선수 자료의 buildBand(0 마름·1 보통·2 건장·3 뚱뚱)와 포지션으로 모델을 고르고(pickKind), 팔·허벅지·몸통 굵기는 뼈 굵기 보정(bulk)으로 더한다.
+// 사용: engine/models/players.json의 models에 체형별 VRM 파일 이름(slim·normal·sturdy·heavy)을 적으면 켜진다. 파일이 하나도 없으면 기본 선수(도형 조합)를 그린다.
+// 체형: 선수키우기와 같은 buildBand(0 마름·1 보통·2 건장·3 뚱뚱)로 모델을 고르고(pickKind), 없는 체형은 가까운 모델에 뼈 굵기 보정(bulk)을 더해 대신 그린다.
 // 키: 게임이 쓰는 heightBand 배율(drawRig와 같은 값)로 모델 전체 크기를 맞춘다.
 // 포즈: 게임이 계산한 2D 관절 점(drawRig의 J)을 3D 점으로 옮긴 뒤, 각 뼈가 다음 관절을 향하도록 돌린다(동작 파일이 없을 때).
 // 동작: players.json motions에 Mixamo FBX를 적으면 three-vrm 예제(MIT)와 같은 방식으로 VRM 뼈대에 옮겨 쓴다. Blender 작업은 필요 없다.
@@ -13,34 +13,30 @@ import { VRMLoaderPlugin, VRMUtils } from './vendor/three-vrm.module.min.js';
 const BASE = new URL('./models/', import.meta.url);
 const MAX_NEAR = 4;       // 가까운 선수 몇 명까지 VRM으로 그릴지(투수·타자·포수 + 1)
 const NEAR_M = 34;        // 카메라에서 이 거리(m) 안의 선수만 VRM
-const KINDS = ['standard', 'slim', 'big'];
+const KINDS = ['normal', 'slim', 'sturdy', 'heavy'];   // buildBand 0 마름=slim, 1 보통=normal, 2 건장=sturdy, 3 뚱뚱=heavy
 let state = 'idle', sceneRef = null, cfg = null, frame = 0, used = 0, last = 0, motionSrc = null;
-const bufs = {}, pools = { standard: [], slim: [], big: [] }, pending = {}, clips = {};
+const bufs = {}, pools = { normal: [], slim: [], sturdy: [], heavy: [] }, pending = {}, clips = {};
 
-// 체형 고르기: buildBand가 1순위, 없으면 포지션. 건장(2)은 포수·1루수·지명타자만 큰 체격형, 나머지는 표준형에 굵기 보정.
-const BIG_POS = /포수|1루수|지명타자|^C$|^1B$|^DH$/;
+// 체형 고르기: 선수키우기와 같은 buildBand 4구간을 그대로 쓴다. 자료가 없으면 포수·지명타자는 건장, 나머지는 보통.
+const BAND_KIND = ['slim', 'normal', 'sturdy', 'heavy'];
 export function pickKind(who) {
-  const b = Number.isInteger(who && who.buildBand) ? who.buildBand : null, pos = String((who && (who.pos || who.regPos)) || '');
-  if (b === 0) return 'slim';
-  if (b === 3) return 'big';
-  if (b === 2) return BIG_POS.test(pos) ? 'big' : 'standard';
-  if (b === 1) return 'standard';
-  return /포수|^C$|지명타자|^DH$/.test(pos) ? 'big' : 'standard';
+  const b = Number.isInteger(who && who.buildBand) && who.buildBand >= 0 && who.buildBand < 4 ? who.buildBand : null;
+  if (b != null) return BAND_KIND[b];
+  const pos = String((who && (who.pos || who.regPos)) || '');
+  return /포수|^C$|지명타자|^DH$/.test(pos) ? 'sturdy' : 'normal';
 }
-// 굵기 보정(뼈 길이는 그대로, 굵기만): 1 = 모델 그대로. 체형 모델이 없어 표준형으로 대신 그릴 때는 SUB를 곱한다.
-const BULK = {
-  0: { upperArm: 0.95, lowerArm: 0.96, upperLeg: 0.96, chest: 0.97 },
-  1: {},
-  2: { upperArm: 1.12, lowerArm: 1.07, upperLeg: 1.07, chest: 1.05, upperChest: 1.05 },
-  3: { upperArm: 1.06, upperLeg: 1.06, spine: 1.06 },
+// 굵기 보정(뼈 길이는 그대로, 굵기만): 1 = 모델 그대로. 체형 파일이 없어 다른 모델로 대신 그릴 때만 SUB[원하는 체형][대신 쓴 체형]을 곱한다.
+// players.json bulk에 체형별 배율({"sturdy": {"upperArm": 1.05}})을 적으면 모든 선수에 더한다.
+const SUB = {
+  slim: { normal: { upperArm: 0.93, lowerArm: 0.94, upperLeg: 0.94, chest: 0.94, upperChest: 0.94 } },
+  sturdy: { normal: { upperArm: 1.12, lowerArm: 1.07, upperLeg: 1.07, chest: 1.05, upperChest: 1.05 } },
+  heavy: { sturdy: { spine: 1.1, chest: 1.05, upperLeg: 1.05 }, normal: { upperArm: 1.12, lowerArm: 1.08, upperLeg: 1.12, lowerLeg: 1.05, spine: 1.14, chest: 1.1, upperChest: 1.08 } },
 };
-const SUB = { slim: { upperArm: 0.93, lowerArm: 0.94, upperLeg: 0.94, chest: 0.94, upperChest: 0.94 },
-  big: { upperArm: 1.12, lowerArm: 1.08, upperLeg: 1.12, lowerLeg: 1.05, spine: 1.14, chest: 1.1, upperChest: 1.08 } };
+const FALLBACK = { slim: ['normal', 'sturdy'], normal: ['sturdy', 'slim'], sturdy: ['normal', 'heavy'], heavy: ['sturdy', 'normal'] };
 const BULK_CHILD = { upperArm: 'LowerArm', lowerArm: 'Hand', upperLeg: 'LowerLeg', lowerLeg: 'Foot', spine: 'chest', chest: 'upperChest', upperChest: 'neck' };
-function bulkOf(who, kind, got) {
-  const b = Number.isInteger(who && who.buildBand) ? who.buildBand : 1, out = {};
-  const add = t => { for (const [k, v] of Object.entries(t || {})) out[k] = (out[k] || 1) * v };
-  add((cfg && cfg.bulk && cfg.bulk[b]) || BULK[b]); if (got !== kind) add(SUB[kind]);
+function bulkOf(kind, got) {
+  const out = {}, add = t => { for (const [k, v] of Object.entries(t || {})) out[k] = (out[k] || 1) * v };
+  add(cfg && cfg.bulk && cfg.bulk[kind]); if (got !== kind) add(SUB[kind] && SUB[kind][got]);
   for (const k of Object.keys(out)) out[k] = Math.max(0.8, Math.min(1.35, +out[k] || 1));
   return out;
 }
@@ -56,7 +52,7 @@ export function boot(scene) {
   if (state !== 'idle') return;
   sceneRef = scene; state = 'loading';
   fetch(new URL('players.json', BASE)).then(r => r.ok ? r.json() : null).then(async c => {
-    const models = c && (c.models || (c.model ? { standard: c.model } : null));
+    const models = c && (c.models || (c.model ? { normal: c.model } : null));
     const list = models ? KINDS.filter(k => models[k] != null) : [];
     if (!list.length) { state = 'none'; return }
     if (list.some(k => !okName(models[k]))) { console.warn('[3D] players.json models 이름이 올바르지 않습니다'); state = 'none'; return }
@@ -68,7 +64,7 @@ export function boot(scene) {
     for (const [name, m] of Object.entries(c.motions || {})) loadMotion(name, m, first.vrm).catch(e => console.warn('[3D] 동작 불러오기 실패', name, e));
   }).catch(e => { console.warn('[3D] 선수 모델 불러오기 실패, 기본 선수로 그립니다', e); state = 'none' });
 }
-const haveKind = k => bufs[k] ? k : bufs.standard ? 'standard' : KINDS.find(x => bufs[x]);
+const haveKind = k => bufs[k] ? k : (FALLBACK[k] || []).find(x => bufs[x]) || KINDS.find(x => bufs[x]);
 
 async function makeInst(kind) {
   const loader = new GLTFLoader(); loader.register(p => new VRMLoaderPlugin(p));
@@ -204,7 +200,7 @@ export function tryRig(ctx) {
   const J = ctx.J, s1 = J.shB || J.shT, s2 = J.shF || J.shG; if (!s1 || !s2 || !J.hip || !J.head) return false;
   const kind = pickKind(ctx.who), I = grab(kind); if (!I) return false;
   used++; I.seen = frame;
-  setBulk(I, bulkOf(ctx.who, kind, I.kind));
+  setBulk(I, bulkOf(kind, I.kind));
   const P = ctx.P, h = I.vrm.humanoid, nb = n => h.getNormalizedBoneNode(n);
   I.root.visible = true;
   tint(I, ctx.u || {});
@@ -220,7 +216,8 @@ export function tryRig(ctx) {
   if (clip) {   // 동작 파일: 발 위치에 세우고 보는 방향만 맞춘 뒤 정해진 시점의 자세를 쓴다
     I.root.position.copy(ctx.base); const yaw = Math.atan2(want.x, want.z); I.root.quaternion.setFromAxisAngle(v1.set(0, 1, 0), yaw);
     if (!I.action || I.action.getClip() !== clip.clip) { I.mixer.stopAllAction(); I.action = I.mixer.clipAction(clip.clip); I.action.play() }
-    I.action.time = Math.max(0, Math.min(1, ctx.motion.t)) * clip.clip.duration; I.mixer.update(0);
+    const t0 = +clip.info.start || 0, t1 = clip.info.end != null ? +clip.info.end : 1;
+    I.action.time = (t0 + Math.max(0, Math.min(1, ctx.motion.t)) * (t1 - t0)) * clip.clip.duration; I.mixer.update(0);
   } else {
     if (I.action) { I.mixer.stopAllAction(); I.action = null; h.resetNormalizedPose() }
     // 엉덩이를 관절 점에 맞춘다

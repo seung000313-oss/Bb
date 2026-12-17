@@ -34,11 +34,9 @@ GitHub Pages는 main만 배포하므로, 브랜치는 내려받아 로컬에서 
 - Mixamo FBX는 `motions`에 `{"pitch": {"file": "pitch.fbx", "release": 0.62}}`처럼 적는다. three-vrm 예제와 같은 방식으로 실행 중에 VRM 뼈대로 옮기므로 Blender 작업은 없다. 게임 타이밍(공 놓는 순간·맞는 순간) 연결은 파일을 받은 뒤 한다.
 - VRM·FBX 경로는 실제 파일로 아직 확인하지 않았다.
 
-### 체형별 모델(12-17 바뀜)
-- 여성 모델은 쓰지 않고 남성 VRM 3개를 쓴다: `standard`(표준형), `slim`(마른형), `big`(큰 체격형). `models/players.json`의 `models`에 파일 이름을 적는다.
-- 고르는 기준(`pc-players.js` pickKind): 선수 자료의 buildBand가 1순위다(DB 11,090명 모두 있음: 마름 125·보통 6,691·건장 3,816·뚱뚱 458).
-  - 마름(0) → 마른형, 보통(1) → 표준형, 뚱뚱(3) → 큰 체격형
-  - 건장(2) → 포수·1루수·지명타자는 큰 체격형, 나머지(투수 포함)는 표준형에 팔·허벅지·가슴 굵기 보정
-  - buildBand가 없으면 포수·지명타자는 큰 체격형, 나머지는 표준형
+### 체형별 모델(12-17 바뀜, 4구간)
+- 남성 VRM 4개를 쓴다. 선수키우기의 buildBand 4구간을 그대로 따른다: 마름 `slim`(125명), 보통 `normal`(6,691명), 건장 `sturdy`(3,816명), 뚱뚱 `heavy`(458명). DB 11,090명 모두 이 값이 있다. 없으면 포수·지명타자는 건장, 나머지는 보통.
+- 받을 파일 이름: body_slim.vrm, body_normal.vrm, body_sturdy.vrm, body_heavy.vrm.
 - 키: 게임 판정과 같은 heightBand 배율(170 미만 0.93 ~ 200 이상 1.13)로 모델 전체 크기를 맞춘다. heightCm·weightKg는 1,007명만 있고 모두 180cm·80kg 기본값이라 쓰지 않는다.
-- 굵기 보정: 스키닝 행렬에만 '뼈 축에 수직인 배율'을 곱해 팔·허벅지·몸통만 굵어지고 뼈 길이·관절 위치는 그대로다. 배율은 `players.json`의 `bulk`로 바꿀 수 있다(0.8~1.35로 제한). 체형 모델 파일이 없으면 표준형에 더 큰 보정을 곱해 대신 그린다.
+- 굵기 보정: 스키닝 행렬에만 '뼈 축에 수직인 배율'을 곱해 팔·허벅지·몸통만 굵어지고 뼈 길이·관절 위치는 그대로다. 체형 파일이 없으면 가까운 모델(FALLBACK)에 SUB 배율을 곱해 대신 그린다. `players.json`의 `bulk`로 체형별 배율을 더할 수 있다(0.8~1.35로 제한).
+- 동작: pitch, bat_idle, swing_contact(단타), swing_power(장타), run_jog, run_sprint, slide, catch, throw. Mixamo 원본 FBX는 공개 저장소에 올리지 않고 게임용 동작 자료로 바꿔 넣는다. catch·throw는 부정확할 수 있어 start·end로 구간을 자르고, 필요하면 팔만 2D 포즈를 따르게 보정한다.
