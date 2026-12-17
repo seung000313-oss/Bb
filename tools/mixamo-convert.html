@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><title>Mixamo FBX → 게임 동작 자료 변환(개발용)</title>
+<!-- 개발용 도구: Mixamo FBX(Without Skin)를 VRM 정규화 뼈 기준 회전 자료(JSON)로 바꾼다. 원본 FBX는 저장소에 넣지 않는다.
+     변환 방식은 three-vrm 예제 loadMixamoAnimation(MIT)과 같다. 결과의 marks는 손 속도가 가장 빠른 시점(공 놓기·맞히기) 비율이다. -->
+<script type="module">
+import * as THREE from '../engine/vendor/three.module.js';
+import { FBXLoader } from '../engine/vendor/addons/loaders/FBXLoader.js';
+const MIX = { Hips: 'hips', Spine: 'spine', Spine1: 'chest', Spine2: 'upperChest', Neck: 'neck', Head: 'head',
+  LeftShoulder: 'leftShoulder', LeftArm: 'leftUpperArm', LeftForeArm: 'leftLowerArm', LeftHand: 'leftHand',
+  RightShoulder: 'rightShoulder', RightArm: 'rightUpperArm', RightForeArm: 'rightLowerArm', RightHand: 'rightHand',
+  LeftUpLeg: 'leftUpperLeg', LeftLeg: 'leftLowerLeg', LeftFoot: 'leftFoot', LeftToeBase: 'leftToes',
+  RightUpLeg: 'rightUpperLeg', RightLeg: 'rightLowerLeg', RightFoot: 'rightFoot', RightToeBase: 'rightToes' };
+for (const s of ['Left', 'Right']) for (const [f, v] of [['Thumb', 'Thumb'], ['Index', 'Index'], ['Middle', 'Middle'], ['Ring', 'Ring'], ['Pinky', 'Little']]) {
+  const L = s.toLowerCase();
+  MIX[s + 'Hand' + f + '1'] = L + v + (f === 'Thumb' ? 'Metacarpal' : 'Proximal');
+  MIX[s + 'Hand' + f + '2'] = L + v + (f === 'Thumb' ? 'Proximal' : 'Intermediate');
+  MIX[s + 'Hand' + f + '3'] = L + v + 'Distal';
+}
+const r4 = v => Math.round(v * 1e4) / 1e4, r3 = v => Math.round(v * 1e3) / 1e3;
+const DETREND = /^(run_|slide)/;
+async function convert(name) {
+  const asset = await new FBXLoader().loadAsync('../_fbx_tmp/' + name + '.fbx');
+  const src = THREE.AnimationClip.findByName(asset.animations, 'mixamo.com') || asset.animations[0];
+  const hips = asset.getObjectByName('mixamorigHips'); if (!src || !hips) throw new Error('mixamo 뼈대 없음: ' + name);
+  asset.updateMatrixWorld(true);
+  const tracks = {}, qa = new THREE.Quaternion(), restInv = new THREE.Quaternion(), parentRest = new THREE.Quaternion();
+  for (const tr of src.tracks) {
+    const [rig, prop] = tr.name.split('.'), bone = MIX[rig.replace(/^mixamorig\d*:?/, '')], mx = asset.getObjectByName(rig);
+    if (!bone || !mx) continue;
+    mx.getWorldQuaternion(restInv).invert(); mx.parent.getWorldQuaternion(parentRest);
+    if (prop === 'quaternion') {
+      const v = tr.values.slice();
+      for (let i = 0; i < v.length; i += 4) { qa.fromArray(v, i).premultiply(parentRest).multiply(restInv); qa.toArray(v, i) }
+      (tracks[bone] ||= {}).t = Array.from(tr.times, r3); tracks[bone].q = Array.from(v, r4);
+    } else if (prop === 'position' && bone === 'hips') {
+      const v = Array.from(tr.values), n = v.length / 3;
+      if (DETREND.test(name) && n > 1) for (const k of [0, 2]) { const a = v[k], b = v[(n - 1) * 3 + k]; for (let i = 0; i < n; i++) v[i * 3 + k] -= a + (b - a) * i / (n - 1) }
+      const p0 = [v[0], v[2]]; for (let i = 0; i < n; i++) { v[i * 3] -= p0[0]; v[i * 3 + 2] -= p0[1] }   // 첫 프레임 발 위치를 원점으로
+      (tracks.hips ||= {}).pt = Array.from(tr.times, r3); tracks.hips.p = v.map(r4);
+    }
+  }
+  // 손 속도가 가장 빠른 시점(공 놓기·맞히기)과 그때 손 위치(엉덩이 기준, 방향 확인용)
+  const mixer = new THREE.AnimationMixer(asset), act = mixer.clipAction(src); act.play();
+  const RH = asset.getObjectByName('mixamorigRightHand'), LH = asset.getObjectByName('mixamorigLeftHand');
+  const fps = 30, N = Math.max(2, Math.round(src.duration * fps)), pr = new THREE.Vector3(), pl = new THREE.Vector3(), hp = new THREE.Vector3();
+  let prevR = null, prevL = null, best = { r: 0, s: -1 }, bestL = { r: 0, s: -1 }, info = {};
+  for (let i = 0; i <= N; i++) {
+    act.time = src.duration * i / N; mixer.update(0); asset.updateMatrixWorld(true);
+    RH.getWorldPosition(pr); LH.getWorldPosition(pl); hips.getWorldPosition(hp);
+    if (prevR) { const s = pr.distanceTo(prevR); if (s > best.s) best = { r: i / N, s, hand: pr.clone().sub(hp).toArray().map(r3), hipY: r3(hp.y) } }
+    if (prevL) { const s = pl.distanceTo(prevL); if (s > bestL.s) bestL = { r: i / N, s, hand: pl.clone().sub(hp).toArray().map(r3) } }
+    prevR = pr.clone(); prevL = pl.clone();
+    if (i === 0) info.start = { rh: pr.clone().sub(hp).toArray().map(r3), lh: pl.clone().sub(hp).toArray().map(r3), hip: hp.toArray().map(r3) };
+    if (i === N) info.end = { hip: hp.toArray().map(r3) };
+  }
+  return { name, duration: r3(src.duration), hipsH: r4(hips.position.y), tracks, marks: { right: r3(best.r), left: r3(bestL.r) }, debug: { right: best, left: bestL, ...info } };
+}
+const names = new URLSearchParams(location.search).get('f').split(',');
+window.out = {};
+for (const n of names) { try { window.out[n] = await convert(n) } catch (e) { window.out[n] = { error: String(e) } } }
+window.done = true;
+</script>

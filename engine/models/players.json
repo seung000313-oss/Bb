@@ -1,0 +1,16 @@
+{
+  "_설명": "models는 체형별 VRM(slim 마름·normal 보통·sturdy 건장·heavy 뚱뚱, 선수키우기 buildBand와 같은 4구간). 파일이 없는 체형은 가까운 모델에 굵기 보정을 더해 대신 그린다. bulk는 체형별 뼈 굵기 배율(예: {\"sturdy\": {\"upperArm\": 1.05}}). motions는 tools/mixamo-convert.html로 Mixamo FBX를 바꾼 자료(motions/*.json)이고, mark는 공 놓기·맞히기 시점, start·end는 쓸 구간(모두 0~1 비율)이다.",
+  "models": { "slim": "body_slim.vrm", "normal": "body_normal.vrm", "sturdy": "body_sturdy.vrm", "heavy": "body_heavy.vrm" },
+  "bulk": {},
+  "motions": {
+    "pitch": { "file": "motions/pitch.json", "mark": 0.395 },
+    "bat_idle": { "file": "motions/bat_idle.json" },
+    "swing_contact": { "file": "motions/swing_contact.json", "mark": 0.5 },
+    "swing_power": { "file": "motions/swing_power.json", "mark": 0.378 },
+    "run_jog": { "file": "motions/run_jog.json" },
+    "run_sprint": { "file": "motions/run_sprint.json" },
+    "slide": { "file": "motions/slide.json" },
+    "catch": { "file": "motions/catch.json" },
+    "throw": { "file": "motions/throw.json", "mark": 0.493 }
+  }
+}
