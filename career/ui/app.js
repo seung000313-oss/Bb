@@ -993,6 +993,8 @@
           if (d && STAT[k]) stats.push(STAT[k] + ' ' + (d > 0 ? '+' : '') + d);
         });
         add(box, el('p', '스탯 변화: ' + (stats.length ? stats.join(' · ') : '없음'), 'muted'));
+        var moods = Object.keys(q.status || {}).filter(function (k) { return STATUS[k] && q.status[k]; }).map(function (k) { return STATUS[k] + ' ' + (q.status[k] > 0 ? '+' : '') + q.status[k]; });
+        if (moods.length) add(box, el('p', '평판 변화: ' + moods.join(' · '), 'muted'));
         if (typeof q.balance === 'number') add(box, el('p', '누적 자산 ' + won(q.balance) + ' · 이번 시즌 +' + won(q.assetGain), 'muted'));
         if (last.title) quickRecap(box, last.title);
       }

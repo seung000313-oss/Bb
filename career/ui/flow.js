@@ -777,7 +777,7 @@
       if (!state || state.quickMode !== true || !state.player.typeFixed) throw new Error('퀵 모드 선수가 아닙니다.');
       if (state.stage === 'hs') {
         var grade = state.hs.grade, h = step(state, 1, true);
-        return { kind: 'settled', grade: grade, growth: h.applied };
+        return { kind: 'settled', grade: grade, growth: h.applied, status: quickStatus(state, 'hs', 'hs' + grade) };
       }
       if (state.stage !== 'pro' || canRetire(state).forced) throw new Error('진행할 시즌이 없습니다.');
       if (state.offer) quickContract(state);
@@ -797,8 +797,20 @@
         if (delta) changes[k] = delta;
       });
       var balance = P ? P.wallet(state).balance : assets;
+      var statusGain = quickStatus(state, 'pro', 'pro' + s.no);
       return { kind: 'settled', season: s.no, row: settled.row, growth: changes, balance: balance, assetGain: balance - assets,
-        res: settled, before: { stats: before } };
+        status: statusGain, res: settled, before: { stats: before } };
+    }
+    // 퀵 모드는 이벤트 화면이 없어 인기·여론이 거의 안 오른다(사용자 요청 12-17). 학년·시즌이 끝날 때마다
+    //  tuning events.quickStatus 범위에서 무작위로 올린다. 별도 흐름(fork)이라 기존 시드 결과는 그대로다.
+    function quickStatus(state, kind, label) {
+      var Q = (T.events.quickStatus || {})[kind];
+      if (!Q || !state.status) return {};
+      var r = C.events.applyEffects(rngOf(state).fork('quickStatus:' + label), state.status, Q, T);
+      state.status = Object.assign({}, state.status, r.status);
+      var log = {};
+      Object.keys(r.log || {}).forEach(function (k) { if (r.log[k]) log[k] = r.log[k]; });
+      return log;
     }
 
     function quickContract(state) {
