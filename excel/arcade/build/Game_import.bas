@@ -24,15 +24,15 @@ Private Const LEAD As Double = 0.07
 Private Const SWING_T As Double = 0.16
 Private Const FRAME As Double = 0.025
 ' chart data ranges (data sheet)
-Private Const R_BASES As String = "K3:L5"
 Private Const R_PITCH As String = "N3:O22"
 Private Const R_HIT As String = "Q3:R26"
 Private Const R_BAT As String = "T3:U4"
 Private Const N_PITCH As Long = 20
 Private Const N_HIT As Long = 24
 Private Const R_PARM As String = "W21:X21"     ' pitcher arm (hand point) in the figure series
-Private Const R_STANDS As String = "AC3:AD59"  ' 19 bars x (base, top, gap)
-Private Const R_LOG As String = "Y5:AD24"      ' at-bat log on the main sheet, newest on top
+Private Const R_STANDS As String = "AC3:AD29"  ' 9 stand bars x (base, top, gap)
+Private Const R_LOG As String = "Y10:AD29"     ' at-bat log on the main sheet, newest on top
+Private Const XK As Double = 1.85             ' x units per y unit on screen (side view)
 
 Private gMode As Integer          ' 1 = vs CPU (I am home), 2 = two players
 Private gInnings As Integer
@@ -63,6 +63,9 @@ Private gPAEnd As Boolean
 Private gEscAt As Double
 Private gEscWas As Boolean
 Private gEscHit As Boolean
+Private gPA(0 To 1) As Integer
+Private gHR(0 To 1) As Integer
+Private gK(0 To 1) As Integer
 
 ' ---------------------------------------------------------------- helpers
 
@@ -333,6 +336,7 @@ Private Sub StartNew(ByVal mode As Integer)
     gOuts = 0: gBalls = 0: gStrikes = 0
     For i = 0 To 1
         gScore(i) = 0: gHits(i) = 0
+        gPA(i) = 0: gHR(i) = 0: gK(i) = 0
         For j = 1 To 12
             gLine(i, j) = 0
         Next j
@@ -397,10 +401,10 @@ Private Sub DrawBat(ByVal p As Double)
     Dim a As Double, v(1 To 2, 1 To 2) As Variant
     If p < 0 Then p = 0
     If p > 1 Then p = 1
-    a = (165 - 195 * p) * PI / 180#
-    v(1, 1) = -9: v(1, 2) = 3
-    v(2, 1) = Round(-9 + Cos(a) * 24, 2)
-    v(2, 2) = Round(3 + Sin(a) * 24, 2)
+    a = (140 - 300 * p) * PI / 180#
+    v(1, 1) = -1: v(1, 2) = 11
+    v(2, 1) = Round(-1 + Cos(a) * 7 * XK, 2)
+    v(2, 2) = Round(11 + Sin(a) * 7, 2)
     Dat.Range(R_BAT).Value = v
 End Sub
 
@@ -408,23 +412,22 @@ End Sub
 Private Sub PitcherPose(ByVal k As Integer)
     Dim v(1 To 1, 1 To 2) As Variant
     Select Case k
-        Case 1: v(1, 1) = 13: v(1, 2) = 80
-        Case 2: v(1, 1) = -1: v(1, 2) = 57
-        Case Else: v(1, 1) = 12: v(1, 2) = 59
+        Case 1: v(1, 1) = 31: v(1, 2) = 19.5
+        Case 2: v(1, 1) = 22.5: v(1, 2) = 13.5
+        Case Else: v(1, 1) = 29: v(1, 2) = 11
     End Select
     Dat.Range(R_PARM).Value = v
 End Sub
 
 ' stands as short thick radial segments beyond the fence (same formula as the builder)
 Private Sub Stands(ByVal boost As Double)
-    Dim v(1 To 57, 1 To 2) As Variant, i As Integer, a As Double, h As Double
-    For i = 0 To 18
-        a = (135 - 5 * i) * PI / 180#
-        h = (6 + ((i * 7) Mod 5) * 3) * boost
-        v(i * 3 + 1, 1) = Round(258 * Cos(a), 2)
-        v(i * 3 + 1, 2) = Round(258 * Sin(a), 2)
-        v(i * 3 + 2, 1) = Round((258 + h) * Cos(a), 2)
-        v(i * 3 + 2, 2) = Round((258 + h) * Sin(a), 2)
+    Dim v(1 To 27, 1 To 2) As Variant, i As Integer, h As Double
+    For i = 0 To 8
+        h = (8 + i * 2.6 + (i Mod 3)) * boost
+        v(i * 3 + 1, 1) = 105 + i * 4
+        v(i * 3 + 1, 2) = 0
+        v(i * 3 + 2, 1) = 105 + i * 4
+        v(i * 3 + 2, 2) = Round(h, 2)
     Next i
     Dat.Range(R_STANDS).Value = v
 End Sub
@@ -438,6 +441,28 @@ Private Sub Cheer()
     Stands 1
 End Sub
 
+' matchup table: each team's line in this game, and who is entering (pitching) / confirming (batting) now
+Private Sub DrawMatchup()
+    Dim t As Integer, r As Long, avg As String
+    For t = 0 To 1
+        r = 5 + t
+        With Main
+            .Cells(r, 26).Value = gPA(t)
+            .Cells(r, 27).Value = gHits(t)
+            .Cells(r, 28).Value = gHR(t)
+            If gPA(t) > 0 Then avg = Format(gHits(t) / gPA(t), "0.000") Else avg = "-"
+            .Cells(r, 29).Value = U("ACBDACE00020B9C8AC100020") & gK(t) & U("002000B70020C2B9C778B9600020") & avg
+            If gOver Then
+                .Cells(r, 30).Value = "-"
+            ElseIf t = gHalf Then
+                .Cells(r, 30).Value = U("D655C815")
+            Else
+                .Cells(r, 30).Value = U("C785B825")
+            End If
+        End With
+    Next t
+End Sub
+
 Private Sub LogAdd(ByVal txt As String)
     Dim v As Variant, p As Long, code As String, body As String
     p = InStr(txt, U("002000B70020"))
@@ -449,14 +474,14 @@ Private Sub LogAdd(ByVal txt As String)
         body = txt
     End If
     With Main
-        v = .Range("Y5:AD23").Value
-        .Range("Y6:AD24").Value = v
-        If gHalf = 0 Then .Range("Y5").Value = gInning & U("CC280020C0C1") Else .Range("Y5").Value = gInning & U("CC280020D558")
-        .Range("Z5").Value = TeamName(gHalf)
-        .Range("AA5").Value = PitchName(gLastPT)
-        .Range("AB5").Value = code
-        .Range("AC5").Value = body
-        If gLastDist > 0 Then .Range("AD5").Value = gLastDist Else .Range("AD5").Value = "-"
+        v = .Range("Y10:AD28").Value
+        .Range("Y11:AD29").Value = v
+        If gHalf = 0 Then .Range("Y10").Value = gInning & U("CC280020C0C1") Else .Range("Y10").Value = gInning & U("CC280020D558")
+        .Range("Z10").Value = TeamName(gHalf)
+        .Range("AA10").Value = PitchName(gLastPT)
+        .Range("AB10").Value = code
+        .Range("AC10").Value = body
+        If gLastDist > 0 Then .Range("AD10").Value = gLastDist Else .Range("AD10").Value = "-"
     End With
 End Sub
 
@@ -478,7 +503,7 @@ End Sub
 
 Private Sub DoPitch(ByVal r As Integer, ByVal c As Integer, ByVal pt As Integer)
     Dim inZone As Boolean, dur As Double, t0 As Double, el As Double, f As Double
-    Dim x As Double, y As Double, xEnd As Double, brk As Double, p As Double
+    Dim x As Double, y As Double, yEnd As Double, arc As Double, p As Double
     Dim swingT As Double, cpuSwing As Double, wasDown As Boolean, kd As Boolean
     Dim lastDraw As Double, d As Double, res As Integer
 
@@ -491,11 +516,11 @@ Private Sub DoPitch(ByVal r As Integer, ByVal c As Integer, ByVal pt As Integer)
     On Error GoTo Fail
     inZone = (r >= 2 And r <= 4 And c >= 2 And c <= 4)
     Select Case pt
-        Case 1: dur = 0.5 + Rnd * 0.06: brk = 0
-        Case 2: dur = 0.76 + Rnd * 0.08: brk = -14
-        Case Else: dur = 0.68 + Rnd * 0.06: brk = 8
+        Case 1: dur = 0.5 + Rnd * 0.06: arc = 1.5
+        Case 2: dur = 0.76 + Rnd * 0.08: arc = 9
+        Case Else: dur = 0.68 + Rnd * 0.06: arc = 5
     End Select
-    xEnd = (c - 3) * 4
+    yEnd = 15 - 2.5 * r      ' row 1 (high) .. row 5 (low) at the batter
     Comment PitchName(pt) & U("0020BC18C6010020C911") & ChrW(&H2026)
     Main.Range("V4").Value = 0
     ReDim gPT(1 To N_PITCH, 1 To 2)
@@ -542,13 +567,13 @@ Private Sub DoPitch(ByVal r As Integer, ByVal c As Integer, ByVal pt As Integer)
         If el - lastDraw >= FRAME Or lastDraw < 0 Then
             lastDraw = el
             If f <= 1 Then
-                x = xEnd * f + brk * f * (1 - f)
-                y = 55 * (1 - f)
+                x = 22.5 * (1 - f)
+                y = 13.5 + (yEnd - 13.5) * f + arc * f * (1 - f)
             Else
                 p = (el - dur) / 0.2
                 If p > 1 Then p = 1
-                x = xEnd
-                y = -14 * p
+                x = -10 * p
+                y = yEnd + (2 - yEnd) * p
             End If
             TrailAdd gPT, gPN, N_PITCH, x, y
             Dat.Range(R_PITCH).Value = gPT
@@ -764,7 +789,13 @@ Private Sub ApplyResult(ByVal res As Integer, ByVal d As Double)
     End Select
     DrawAll
     Comment txt
-    If gPAEnd Then LogAdd txt
+    If gPAEnd Then
+        gPA(bat) = gPA(bat) + 1
+        If res = 10 Then gHR(bat) = gHR(bat) + 1
+        If (res = 1 Or res = 2) And InStr(txt, "R0") = 1 Then gK(bat) = gK(bat) + 1
+        LogAdd txt
+    End If
+    DrawMatchup
     If res = 10 Then Cheer
     If Not gOver And gOuts >= 3 Then
         Pause 1.1
@@ -874,29 +905,24 @@ End Sub
 
 ' batted ball as a chart series: direction from timing, distance from result
 Private Sub FlyBall(ByVal d As Double, ByVal res As Integer)
-    Dim ang As Double, dist As Double, k As Double, t0 As Double, p As Double, lastDraw As Double
-    k = d / 0.12
-    If k < -1 Then k = -1
-    If k > 1 Then k = 1
-    ' early swing (k < 0) pulls the ball to the left side (larger angle)
-    ang = 90 - k * 38 + (Rnd - 0.5) * 16
+    ' side view: distance to the right, height up; direction (pull / push) only in the comment
+    Dim dist As Double, peak As Double, t0 As Double, p As Double, lastDraw As Double
     Select Case res
-        Case 3
-            If k < 0 Then ang = 140 + Rnd * 25 Else ang = 40 - Rnd * 25
-            dist = 100
-        Case 4: dist = 110
-        Case 5: dist = 215
-        Case 6: dist = 75
-        Case 7: dist = 170
-        Case 8: dist = 235
-        Case 9: dist = 245
-        Case Else: dist = 295
+        Case 3: dist = -12: peak = 18 + Rnd * 8
+        Case 4: dist = 32: peak = 1.2
+        Case 5: dist = 82: peak = 30
+        Case 6: dist = 42: peak = 5
+        Case 7: dist = 56: peak = 10
+        Case 8: dist = 80: peak = 16
+        Case 9: dist = 94: peak = 20
+        Case Else: dist = 118: peak = 32
     End Select
     If res <> 3 Then
-        dist = dist * (0.96 + Rnd * 0.08)
-        If res <> 10 And dist > 242 Then dist = 242
+        dist = dist * (0.95 + Rnd * 0.1)
+        peak = peak * (0.9 + Rnd * 0.2)
+        If res <> 10 And dist > 97 Then dist = 97
     End If
-    gLastDist = Round(dist)
+    gLastDist = Abs(Round(dist))
     ReDim gHT(1 To N_HIT, 1 To 2)
     gHN = 0
     lastDraw = -1
@@ -906,7 +932,7 @@ Private Sub FlyBall(ByVal d As Double, ByVal res As Integer)
         If p > 1 Then p = 1
         If p - lastDraw >= 1 / N_HIT Or p >= 1 Then
             lastDraw = p
-            TrailAdd gHT, gHN, N_HIT, Cos(ang * PI / 180#) * dist * p, 3 + Sin(ang * PI / 180#) * dist * p
+            TrailAdd gHT, gHN, N_HIT, 0.5 + dist * p, 10 * (1 - p) + 4 * peak * p * (1 - p)
             Dat.Range(R_HIT).Value = gHT
             EscCheck
             DoEvents
@@ -925,11 +951,11 @@ Private Function Dots(ByVal n As Integer, ByVal total As Integer) As String
 End Function
 
 Private Sub DrawBases()
-    Dim v(1 To 3, 1 To 2) As Variant
-    If gBase(1) Then v(1, 1) = 80: v(1, 2) = 80
-    If gBase(2) Then v(2, 1) = 0: v(2, 2) = 160
-    If gBase(3) Then v(3, 1) = -80: v(3, 2) = 80
-    Dat.Range(R_BASES).Value = v
+    Dim s As String, i As Integer
+    For i = 1 To 3
+        If gBase(i) Then s = s & i & ChrW(&H25C6) & " " Else s = s & i & ChrW(&H25C7) & " "
+    Next i
+    Main.Range("S8").Value = Trim$(s)
 End Sub
 
 Private Sub DrawAll()
@@ -941,6 +967,7 @@ Private Sub DrawAll()
         .Range("S7").Value = Dots(gOuts, 2)
     End With
     DrawBases
+    DrawMatchup
     bat = TeamName(gHalf)
     pit = TeamName(1 - gHalf)
     If gMode = 1 Then
