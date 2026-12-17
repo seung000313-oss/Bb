@@ -277,6 +277,7 @@ export function tryRig(ctx) {
       const top = nb(L ? 'leftHand' : 'rightHand'), bot = nb(L ? 'rightHand' : 'leftHand');
       const pt = top.getWorldPosition(new THREE.Vector3()), pb = bot.getWorldPosition(new THREE.Vector3()), grip = pt.clone().add(pb).multiplyScalar(0.5);
       top.getWorldQuaternion(q1); const dir = v2.set(0, 0, 1).applyQuaternion(q1).normalize();
+      if (ctx.motion.name === 'bat_idle') dir.set(Math.sign(ctx.base.x || 1) * 0.6, 1, -0.1).normalize();   // 대기 자세: 배트를 세우고 끝은 홈플레이트 반대쪽·포수 쪽으로 기울인다(게임 화면의 대기 자세처럼)
       I.bat.position.copy(grip).addScaledVector(dir, -0.07); I.bat.scale.setScalar(ctx.scale / 1.85); I.bat.quaternion.setFromUnitVectors(v1.set(0, 1, 0), dir); I.bat.visible = true;
     }
   } else {
@@ -292,11 +293,13 @@ export function tryRig(ctx) {
     // 팔·다리: 어깨(엉덩이) 점이 가까운 쪽 VRM 팔다리에 붙이고, 팔꿈치는 앞으로·무릎은 뒤로만 꺾는다
     // 팔: VRM 어깨에서 게임이 정한 손 위치로 두 마디 IK(팔꿈치는 게임의 팔꿈치 쪽으로), 꺾임은 hinge가 앞쪽으로만
     const Rs = I.vrm.scene.getWorldQuaternion(new THREE.Quaternion());
-    let gloveHand = null; const tgt = {};
+    let gloveHand = null, grip = null; const tgt = {};
     if (J.ha && !J.haT) {   // 타자: 두 손이 배트를 함께 잡는다(아래 손=오른손잡이의 왼손)
       const Lh = (ctx.o && ctx.o.facing) < 0, bd = new THREE.Vector3().addScaledVector(ctx.camR, Math.cos(J.bat || 0) * ((ctx.o && ctx.o.facing) || 1)); bd.y = Math.sin(J.bat || 0); bd.normalize();
+      if (ctx.pose === 'bat') { bd.z -= 0.55 * Math.max(0, bd.y); bd.normalize() }   // 대기·준비 자세: 배트 끝이 머리 뒤(포수 쪽)로 눕는다
       const g = P(J.ha), lo = Lh ? 'right' : 'left', hi = Lh ? 'left' : 'right';
       tgt[lo] = [g.clone(), P(J.elF || J.elB)]; tgt[hi] = [g.clone().addScaledVector(bd, 0.045 * ctx.scale), P(J.elB || J.elF)];
+      grip = { bd, lo, hi, want: { [lo]: tgt[lo][0].clone(), [hi]: tgt[hi][0].clone() }, L: Lh };
     } else {
       const arms = [[J.shG, J.elG, J.haG, 'glove'], [J.shT, J.elT, J.haT]];
       const lsh = (nb('leftUpperArm') || hb).getWorldPosition(new THREE.Vector3());
@@ -305,6 +308,13 @@ export function tryRig(ctx) {
       if (ctx.o && ctx.o.mitt) gloveHand = 'left';
     }
     for (const sn of ['left', 'right']) if (tgt[sn]) ik2(I, sn, tgt[sn][0], tgt[sn][1], fwd, Rs);
+    if (grip) {   // 두 손: 주먹을 쥐고(bat_idle 손가락) 손바닥이 배트를 감싸게, 쥔 곳이 배트 선 위에 오도록 한 번 더 맞춘다
+      for (let it = 0; it < 2; it++) {
+        for (const sn of [grip.lo, grip.hi]) fist(I, sn, grip.bd, grip.L);
+        if (it) break;
+        for (const sn of [grip.lo, grip.hi]) { const d = grip.want[sn].clone().sub(gripPt(I, sn)); tgt[sn][0].add(d); ik2(I, sn, tgt[sn][0], tgt[sn][1], fwd, Rs) }
+      }
+    } else for (const sn of ['left', 'right']) curl(I, sn, sn === gloveHand ? 0 : 0.35, false);
     // 다리: 무릎이 옆(왼쪽) 방향으로 더 나간 쪽이 왼다리
     const legs = [[J.knB || J.knT, J.ftB || J.ftT], [J.knF || J.knG, J.ftF || J.ftG]].filter(l => l[0] && l[1]);
     if (legs.length === 2 && P(legs[0][0]).dot(side) < P(legs[1][0]).dot(side)) legs.reverse();
@@ -322,8 +332,9 @@ export function tryRig(ctx) {
     I.bat.visible = false;
     if (J.bat != null && J.ha && (ctx.pose === 'bat' || (ctx.o && ctx.o.bat))) {   // 배트: 두 손 사이를 잡고 게임이 정한 각도로
       const dir = new THREE.Vector3().addScaledVector(ctx.camR, Math.cos(J.bat) * (ctx.o.facing || 1)); dir.y = Math.sin(J.bat); dir.normalize();
-      const g = nb('leftHand').getWorldPosition(new THREE.Vector3()).add(nb('rightHand').getWorldPosition(v1)).multiplyScalar(0.5);
-      I.bat.position.copy(g).addScaledVector(dir, -0.07); I.bat.quaternion.setFromUnitVectors(v1.set(0, 1, 0), dir); I.bat.scale.setScalar(ctx.scale / 1.85); I.bat.visible = true;
+      const g = grip ? gripPt(I, grip.lo).add(gripPt(I, grip.hi)).multiplyScalar(0.5) : nb('leftHand').getWorldPosition(new THREE.Vector3()).add(nb('rightHand').getWorldPosition(v1)).multiplyScalar(0.5);
+      if (grip) dir.copy(grip.bd);
+      I.bat.position.copy(g).addScaledVector(dir, grip ? -0.1 : -0.07); I.bat.quaternion.setFromUnitVectors(v1.set(0, 1, 0), dir); I.bat.scale.setScalar(ctx.scale / 1.85); I.bat.visible = true;
     }
   }
   // 등번호
@@ -331,6 +342,44 @@ export function tryRig(ctx) {
   return true;
 }
 
+// 손: 배트를 쥔 주먹. 손가락은 bat_idle 동작 자료의 쥔 모양(없으면 고정 각도), 손등 방향은 아래팔을 따라 배트에 직각, 엄지는 배트 끝 쪽
+const FING = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'], FSEG = { Thumb: ['Metacarpal', 'Proximal', 'Distal'] };
+const segs = f => FSEG[f] || ['Proximal', 'Intermediate', 'Distal'];
+function gripQ(I, sn, L) {   // bat_idle 첫 프레임의 이 손가락 회전(정규화 뼈 기준)
+  const key = 'grip' + (L ? 'L' : ''), c = I[key] || (I[key] = {}); if (c[sn]) return c[sn];
+  const src = data.bat_idle, out = {}, v0 = I.vrm.meta && I.vrm.meta.metaVersion === '0';
+  for (const f of FING) for (const sg of segs(f)) {
+    const bn = sn + f + sg, t = src && src.d.tracks[L ? SWAP(bn) : bn]; if (!t || !t.q) continue;
+    const q = new THREE.Quaternion(t.q[0], t.q[1], t.q[2], t.q[3]); if (L) { q.y = -q.y; q.z = -q.z } if (v0) { q.x = -q.x; q.z = -q.z } out[bn] = q;
+  }
+  return c[sn] = out;
+}
+function curl(I, sn, k, full, L) {
+  const h = I.vrm.humanoid, G = full ? gripQ(I, sn, L) : null, s = sn === 'left' ? -1 : 1;
+  for (const f of FING) segs(f).forEach((sg, i) => {
+    const b = h.getNormalizedBoneNode(sn + f + sg); if (!b) return;
+    if (G && G[sn + f + sg]) b.quaternion.copy(G[sn + f + sg]);
+    else if (f === 'Thumb') b.quaternion.setFromAxisAngle(v1.set(1, 0, 0), -0.35 * k);
+    else b.quaternion.setFromAxisAngle(v1.set(0, 0, 1), s * k * (i === 0 ? 1.1 : i === 1 ? 1.4 : 0.9));
+  });
+  I.root.updateMatrixWorld(true);
+}
+function fist(I, sn, bd, L) {
+  const h = I.vrm.humanoid, Hd = h.getNormalizedBoneNode(sn + 'Hand'), Lw = h.getNormalizedBoneNode(sn + 'LowerArm'), M = h.getNormalizedBoneNode(sn + 'MiddleProximal'), T = h.getNormalizedBoneNode(sn + 'ThumbMetacarpal') || h.getNormalizedBoneNode(sn + 'ThumbProximal');
+  if (!Hd || !Lw || !M || !T) return;
+  const H = Hd.getWorldPosition(new THREE.Vector3()), qi = Hd.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const fl = M.getWorldPosition(new THREE.Vector3()).sub(H).applyQuaternion(qi).normalize(), tl = T.getWorldPosition(new THREE.Vector3()).sub(H).applyQuaternion(qi);
+  tl.addScaledVector(fl, -tl.dot(fl)).normalize();
+  const fa = H.clone().sub(Lw.getWorldPosition(new THREE.Vector3())).normalize(), hw = fa.addScaledVector(bd, -fa.dot(bd)); if (hw.lengthSq() < 1e-6) return; hw.normalize();
+  const tw = bd.clone().addScaledVector(hw, -bd.dot(hw)).normalize();
+  const Bl = new THREE.Matrix4().makeBasis(fl, tl, new THREE.Vector3().crossVectors(fl, tl)), Bw = new THREE.Matrix4().makeBasis(hw, tw, new THREE.Vector3().crossVectors(hw, tw));
+  const Q = new THREE.Quaternion().setFromRotationMatrix(Bw.multiply(Bl.transpose()));
+  setWorldQ(Hd, Q); curl(I, sn, 1, true, L);
+}
+function gripPt(I, sn) {   // 쥔 곳: 가운뎃손가락 첫 마디와 끝 마디 사이(배트가 지나가는 자리)
+  const h = I.vrm.humanoid, a = h.getNormalizedBoneNode(sn + 'MiddleProximal'), b = h.getNormalizedBoneNode(sn + 'MiddleDistal') || a;
+  return a.getWorldPosition(new THREE.Vector3()).add(b.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+}
 // 두 마디 IK: 어깨→손 목표까지 팔 길이를 지키며 팔꿈치를 pole 쪽에 둔다
 function ik2(I, sn, T, pole, fwd, Rs) {
   const h = I.vrm.humanoid, nb = n => h.getNormalizedBoneNode(n), U = nb(sn + 'UpperArm'), Lw = nb(sn + 'LowerArm'), Hd = nb(sn + 'Hand'); if (!U || !Lw || !Hd) return;

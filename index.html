@@ -1967,8 +1967,8 @@ const BAT={
  run:{ftB:[-.16,.08],ftF:[.2,0],knB:[-.18,.3],knF:[.16,.27],hip:[0,.47],neck:[.07,.77],head:[.1,.87],shB:[-.02,.76],shF:[.1,.76],elB:[-.14,.66],elF:[.2,.7],ha:[.24,.62],bat:null},
 };
 const BAT3={...BAT,   // PC 3D 전용 타격 준비: 발을 넓게·무릎을 굽혀 낮게, 두 손은 뒤 어깨 높이, 배트는 머리 뒤로 비스듬히
- stance:{ftB:[-.13,0],ftF:[.12,0],knB:[-.11,.23],knF:[.1,.23],hip:[-.01,.45],neck:[0,.73],head:[.02,.835],shB:[-.05,.71],shF:[.04,.71],elB:[-.15,.7],elF:[-.02,.6],ha:[-.08,.73],bat:2.25},
- load:{ftB:[-.14,0],ftF:[.07,.07],knB:[-.12,.24],knF:[.09,.28],hip:[-.04,.45],neck:[-.03,.73],head:[-.01,.835],shB:[-.08,.71],shF:[.01,.71],elB:[-.19,.72],elF:[-.05,.62],ha:[-.12,.75],bat:2.4}};
+ stance:{ftB:[-.12,0],ftF:[.11,0],knB:[-.1,.235],knF:[.1,.235],hip:[-.01,.45],neck:[.025,.72],head:[.045,.825],shB:[-.04,.69],shF:[.05,.70],elB:[-.16,.62],elF:[0,.57],ha:[-.07,.665],bat:2.0},
+ load:{ftB:[-.13,0],ftF:[.07,.07],knB:[-.11,.24],knF:[.09,.28],hip:[-.04,.45],neck:[0,.72],head:[.02,.825],shB:[-.07,.69],shF:[.03,.70],elB:[-.19,.64],elF:[-.03,.59],ha:[-.1,.68],bat:2.15}};
 // 투수 (우투 기준, 정면에서 볼 때 던지는 팔이 -x)
 const PB={ftT:[-.1,0],ftG:[.1,0],knT:[-.09,.26],knG:[.09,.26],hip:[0,.48],neck:[0,.78],head:[0,.89],shT:[-.1,.76],shG:[.1,.76],elT:[-.13,.62],elG:[.13,.62],haT:[-.03,.66],haG:[.03,.66]};
 const PK={...PB,ftG:[.1,.3],knG:[.06,.52],hip:[-.02,.5],neck:[-.03,.8],head:[-.03,.91],shT:[-.11,.78],shG:[.07,.78],elT:[-.12,.67],elG:[.1,.67],haT:[-.01,.71],haG:[.01,.71]};
@@ -2438,6 +2438,7 @@ function batterVisual(b,u){const side=curH(b)==='R'?-1:1;const wp=[side*0.95,0,0
   else{const bob=Math.sin(NOW*2.2)*.008;J={...BB.stance,ha:[BB.stance.ha[0],BB.stance.ha[1]+bob],bat:BB.stance.bat+Math.sin(NOW*2.2)*.05}}
   if(st._bw2>0.002)J=lerpJ(J,BAT.bunt,ease(clamp(st._bw2,0,1)));
   J=springJ('B',J,1.3,0.68);
+  if(N9E3.on&&s>=1.7&&!(st._bw2>0.002))n9Motion('bat_idle','clock',NOW,curH(b)==='L',{bat:1,face:'mound'});   // PC 3D 대기 자세: Mixamo 타격 대기 동작(두 손으로 쥔 배트)
   const pc=pt([0,0.8,0.2]),fc=pc?(pc.x>f.x?1:-1):-side;   // 화면에서 홈플레이트 쪽을 보게(마운드 카메라에서도 배트 방향이 맞도록)
   drawRig(f.x,f.y,h,J,u,{facing:fc,bat:true,helmet:true,look:lookOf(b)})}
 
