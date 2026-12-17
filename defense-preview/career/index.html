@@ -785,6 +785,20 @@ const PLAYS={
 };
 const RUN_FROM={'1':ONE,'2':TWO,'3':THREE},RUN_TO={'1':TWO,'2':THREE,'3':HOME};
 let defPos='',PL=null;
+// v10.5.4+: every base a throw can go to gets a fielder on it, not only the
+// ones a play lists (e.g. 1B on the bag for 4-6-3, 3B at third for a tag-up).
+function fullCover(play,pos){
+ const cover=Object.assign({},play.cover),busy=new Set(Object.keys(cover));
+ const has=b=>Object.values(cover).some(g=>D(g,b)<.25);
+ const pick=b=>b===ONE?(pos==='1B'?['P','2B']:['1B','P']):b===TWO?(pos==='1B'||pos==='2B'?['SS','2B']:['2B','SS']):b===THREE?(pos==='3B'?['SS','P']:['3B','SS']):b===HOME?['C']:[];
+ for(const o of Object.values(play.opts))for(const leg of o.legs){
+  if(leg.cut||has(leg.to))continue;
+  if(leg.carry&&leg===o.legs[0])continue;
+  const slot=pick(leg.to).find(x=>x!==pos&&!busy.has(x));
+  if(slot){cover[slot]=P(leg.to.x,leg.to.z);busy.add(slot);}
+ }
+ return cover;
+}
 function posFor(m,pos){const list=m==='of'?['LF','CF','RF']:['1B','2B','SS','3B'];return list.includes(pos)?pos:m==='of'?'CF':'SS'}
 let shakeRandom=Math.random;
 const zoneNames=['상단 좌','상단 중앙','상단 우','중단 좌','중단 중앙','중단 우','하단 좌','하단 중앙','하단 우'];
@@ -800,7 +814,7 @@ function reset(next=mode,variant=S.variant||0,pos=defPos){
  S={phase:'ready',variant,t:0,pt:0,h:P(0,0),r:P(0,0),ball:null,metric:'대기',message:'',pitch:0,zone:4,clean:false,course:null,targetBase:'a'};
  if(mode==='c'){S.h=P(0,-.82);S.r=ONE;PL=null}
  else{
-  const list=PLAYS[defPos];PL=list[variant%list.length];
+  const list=PLAYS[defPos],base=list[variant%list.length];PL=Object.assign({},base,{cover:fullCover(base,defPos)});
   S.h=P(PL.h.x,PL.h.z);S.drop=PL.drop?PL.drop(variant):P(hand*(5+variant%3*2),57+variant%4*2);
   S.runners=PL.runners.map(id=>({id,p:P(RUN_FROM[id].x,RUN_FROM[id].z)}));S.out=new Set();S.outs=0;S.legIx=0;S.holder='own';
  }
