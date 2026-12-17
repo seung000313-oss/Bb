@@ -15,6 +15,9 @@ function psClear(){PS=null;try{localStorage.removeItem(PS_KEY)}catch(e){}}
 function psActive(){return!!(PS&&!PS.champ)}
 function psTeam(i){return PS.teams[i]}
 function psName(i){const t=PS.teams[i];return t?t.club:'-'}
+// v10.5.3: 화면 표시만 2026 KBO 팀을 '2026 두산'처럼(저장·매칭 키는 psName 그대로)
+function psTeamLabel(c){return typeof n9TeamName==='function'?n9TeamName(c):String(c??'')}
+function psLabel(i){return psTeamLabel(psName(i))}
 function psCtrlTxt(t){return t.ctrl==='me'||(typeof PSN!=='undefined'&&PSN.on&&t.ctrl===PSN.cid)?'나':t.ctrl==='com'?'COM':(t.nick||'참가자')}
 // 대진: 팀 수에 따라 단계가 줄어듦(5팀: WC부터, 4팀: 준PO부터, 3팀: PO부터, 2팀: KS만)
 function psBuild(teams,mode,opt){const n=teams.length;
@@ -60,7 +63,7 @@ function psPlay(){const g=psNext();if(!g)return psBracket();const ta=psTeam(g.aw
   psRotate(0,psTeam(mine).gp);psRotate(1,psTeam(opp).gp);S.first=mine===g.away?0:1;S.innings=PS.innings||S.innings;
   if(PS.park&&typeof setPark==='function')setPark(PS.park);
   setMode('game');closeModal();if(!startGame(null,{specials:false}))return;G.ps={id:PS.id,k:g.s.k,n:g.n,away:g.away,home:g.home};
-  showBanner(`${PS_FMT[g.s.k].name} ${PS.mode==='final'?'최종전':g.n+'차전'}`,'ball',`${psName(g.away)} @ ${psName(g.home)}`)}
+  showBanner(`${PS_FMT[g.s.k].name} ${PS.mode==='final'?'최종전':g.n+'차전'}`,'ball',`${psLabel(g.away)} @ ${psLabel(g.home)}`)}
 // 경기 끝(endGame에서 호출): 결과 기록
 function psAfterGame(){if(!G)return;if(!G.ps&&PSG)G.ps=Object.assign({},PSG);if(!G.ps||!PS||G.ps.id!==PS.id||G.ps.done)return;G.ps.done=true;
   if(NET.on&&!NET.host)return;   // 1:1 PvP 참가자는 보고하지 않음(방장이 보고)
@@ -71,12 +74,12 @@ function psAfterGame(){if(!G)return;if(!G.ps&&PSG)G.ps=Object.assign({},PSG);if(
   const s=PS.series.find(x=>x.k===r.k&&!x.done);if(!s)return;psTeam(G.ps.away).gp++;psTeam(G.ps.home).gp++;
   psRecord(s,{n:r.n,away:G.ps.away,home:G.ps.home,sa:r.sa,sh:r.sh,inn:r.inn,sim:false,draft:r.draft})}
 /* --- 대진표 화면 --- */
-function psSeriesHtml(s){const f=PS_FMT[s.k],need=psNeed(s),lo=s.lo!=null?psName(s.lo):'(대기)';
-  const st=s.done?`<b style="color:#ffd23f">${esc(psName(s.winner))} 진출</b>`:s.lo==null?'대기':`진행 중`;
+function psSeriesHtml(s){const f=PS_FMT[s.k],need=psNeed(s),lo=s.lo!=null?psLabel(s.lo):'(대기)';
+  const st=s.done?`<b style="color:#ffd23f">${esc(psLabel(s.winner))} 진출</b>`:s.lo==null?'대기':`진행 중`;
   const rule=PS.mode==='final'?'최종전 단판':s.k==='WC'?'4위 1승 안고 시작 · 최대 2경기':`${need.max}판 ${need.hi}선승`;
   return`<div class="pscard ${s.done?'done':''}"><div class="psh"><b>${f.name}</b><small>${rule}</small><span>${st}</span></div>
-   <div class="psm"><span>${s.hi+1}위 ${esc(psName(s.hi))} <small>${psCtrlTxt(psTeam(s.hi))}</small></span><b>${s.w[0]} : ${s.w[1]}</b><span>${s.lo!=null?(s.lo+1)+'위 ':''}${esc(lo)} ${s.lo!=null?`<small>${psCtrlTxt(psTeam(s.lo))}</small>`:''}</span></div>
-   ${s.games.length?`<div class="psg">${s.games.map(g=>`<span>${PS.mode==='final'?'최종전':g.n+'차전'} ${esc(psName(g.away))} ${g.sa}:${g.sh} ${esc(psName(g.home))}${g.inn>(PS.innings||9)?` <small>(${g.inn}회)</small>`:''}${g.sim?' <small>시뮬</small>':''}</span>`).join('')}</div>`:''}</div>`}
+   <div class="psm"><span>${s.hi+1}위 ${esc(psLabel(s.hi))} <small>${psCtrlTxt(psTeam(s.hi))}</small></span><b>${s.w[0]} : ${s.w[1]}</b><span>${s.lo!=null?(s.lo+1)+'위 ':''}${esc(lo)} ${s.lo!=null?`<small>${psCtrlTxt(psTeam(s.lo))}</small>`:''}</span></div>
+   ${s.games.length?`<div class="psg">${s.games.map(g=>`<span>${PS.mode==='final'?'최종전':g.n+'차전'} ${esc(psLabel(g.away))} ${g.sa}:${g.sh} ${esc(psLabel(g.home))}${g.inn>(PS.innings||9)?` <small>(${g.inn}회)</small>`:''}${g.sim?' <small>시뮬</small>':''}</span>`).join('')}</div>`:''}</div>`}
 const PS_SHOWN=new Set();
 function psBracket(){if(!PS)return psSetup();closeModal();if(NET.on&&(!G||G.over))netClose();
   if(PS.champ&&!PS_SHOWN.has(PS.id)){PS_SHOWN.add(PS.id);return psTrophy()}
@@ -84,8 +87,8 @@ function psBracket(){if(!PS)return psSetup();closeModal();if(NET.on&&(!G||G.over
     out=!PS.teams.some((t,i)=>psnMine(t)&&psAlive(i)),wait=PS.net&&g&&!mineNext,whoP=g?[psTeam(g.away),psTeam(g.home)].filter(t=>t.ctrl!=='com').map(t=>t.nick||'참가자'):[];
   overlay(`<div class="title" style="font-size:30px">🍂 가을야구<small>${PS.mode==='final'?'파이널 모드':'풀리그 모드'} · ${PS.innings||9}이닝</small></div>
    <div class="psb">${PS.series.map(psSeriesHtml).join('')}</div>
-   ${PS.champ?`<p class="center" style="font-family:'Black Han Sans';font-size:22px;color:#ffd23f">🏆 ${esc(PS.champ.club)} 우승 (${PS.champ.score})</p>`:
-     g?`<p class="center note">다음: ${PS_FMT[g.s.k].name} ${PS.mode==='final'?'최종전':g.n+'차전'} — ${esc(psName(g.away))} @ ${esc(psName(g.home))}</p>`:''}
+   ${PS.champ?`<p class="center" style="font-family:'Black Han Sans';font-size:22px;color:#ffd23f">🏆 ${esc(psTeamLabel(PS.champ.club))} 우승 (${PS.champ.score})</p>`:
+     g?`<p class="center note">다음: ${PS_FMT[g.s.k].name} ${PS.mode==='final'?'최종전':g.n+'차전'} — ${esc(psLabel(g.away))} @ ${esc(psLabel(g.home))}</p>`:''}
    ${PS.net?`<p class="center note">PvP 방 ${esc(PSN.code)} · ${PSN.members.length}명${wait?` · <b>${esc(whoP.join(' vs '))}</b> 님 경기 중`:''}</p>`:''}
    <div class="row">${PS.champ?'<button class="btn gold" id="psT">🏆 시상식 다시 보기</button>':mineNext?(vs?'<button class="btn gold" id="psV" style="font-size:22px">⚔ PvP 경기 입장</button>':'<button class="btn gold" id="psP" style="font-size:22px">⚾ 경기 시작</button>'):g&&!PS.net?`<button class="btn gold" id="psA">▶ ${out?'끝까지 시뮬레이션':'COM 경기 진행'}</button>`:''}</div>
    <div class="row"><button class="btn sm gray" id="psCar">📊 누적 기록실</button><button class="btn sm red" id="psQ">${PS.champ?'가을야구 종료':'포기하고 나가기'}</button></div>
@@ -97,7 +100,7 @@ function psBracket(){if(!PS)return psSetup();closeModal();if(NET.on&&(!G||G.over
 function psAlive(i){return!PS.series.some(s=>s.done&&(s.hi===i||s.lo===i)&&s.winner!==i)}
 /* --- 설정 화면: 최대 5팀, 내 팀 선택, 풀리그/파이널 --- */
 function psGroups(){return[...new Set(clubs().flatMap(clubGroups))]}
-function psClubOpts(g,sel){return`<option value="">팀 ▾</option>`+clubs().filter(c=>!g||clubGroups(c).includes(g)).map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('')}
+function psClubOpts(g,sel){return`<option value="">팀 ▾</option>`+clubs().filter(c=>!g||clubGroups(c).includes(g)).map(c=>`<option value="${esc(c)}" ${c===sel?'selected':''}>${esc(psTeamLabel(c))}</option>`).join('')}
 const PSD={teams:['','','','',''],grp:['','','','',''],me:0,mode:'full'};
 /* 🎲 주사위: 고른 팀들의 시작 순위를 무작위로 섞음(내 팀 표시·PvP 팀 선택은 팀을 따라감) */
 function psDice(){const idx=[0,1,2,3,4].filter(i=>PSD.teams[i]);if(idx.length<2)return false;
@@ -110,7 +113,7 @@ function psDice(){const idx=[0,1,2,3,4].filter(i=>PSD.teams[i]);if(idx.length<2)
 function psDiceTeams(){const pool=[];clubs().forEach(c=>{const ys=clubGroups(c).filter(g=>/^\d{4} KBO$/.test(g));if(ys.length)pool.push({c,g:ys[Math.floor(Math.random()*ys.length)]})});
   if(pool.length<5)return false;for(let j=pool.length-1;j>0;j--){const r=Math.floor(Math.random()*(j+1));[pool[j],pool[r]]=[pool[r],pool[j]]}
   const pk=pool.slice(0,5);pk.forEach((x,i)=>{PSD.teams[i]=x.c;PSD.grp[i]=x.g});
-  showBanner('🎲 팀 랜덤','ball',pk.map(x=>x.c).join(' · '));return true}
+  showBanner('🎲 팀 랜덤','ball',pk.map(x=>psTeamLabel(x.c)).join(' · '));return true}
 function psSetup(){if(psActive())return psBracket();const gs=psGroups();
   if(!PSD.teams.some(Boolean)){const k=gs.find(g=>/2026 KBO/.test(g))||gs[0];const cs=clubs().filter(c=>clubGroups(c).includes(k)).slice(0,5);PSD.teams=[0,1,2,3,4].map(i=>cs[i]||'');PSD.grp=PSD.teams.map(()=>k)}
   overlay(`<div class="title" style="font-size:30px">🍂 가을야구<small>KBO 포스트시즌</small></div>
@@ -150,7 +153,7 @@ function psTrophy(){const c=PS.champ;if(!c)return psBracket();
     <rect x="53" y="80" width="14" height="22" fill="url(#tg)"/><rect x="36" y="102" width="48" height="10" rx="3" fill="url(#tg)"/><rect x="28" y="112" width="64" height="22" rx="4" fill="#3b2a12" stroke="#7a5a10"/>
     <text x="60" y="127" text-anchor="middle" font-size="9" fill="#ffd23f" font-family="Black Han Sans">KOREAN SERIES</text><circle cx="60" cy="40" r="10" fill="#fff8e4" stroke="#b8321f" stroke-width="1.5"/></svg>
    <div class="big" style="color:#ffd23f">CHAMPION!</div>
-   <p class="center" style="font-family:'Black Han Sans';font-size:28px;margin:4px 0">${esc(c.club)}</p>
+   <p class="center" style="font-family:'Black Han Sans';font-size:28px;margin:4px 0">${esc(psTeamLabel(c.club))}</p>
    <p class="center note">한국시리즈 ${esc(c.score)} · 상대 ${esc(c.opp)} · ${PS.mode==='final'?'파이널 모드':'풀리그 모드'}${c.draft?'<br>드래프트 팀 우승은 우승 기록에 남지 않아요.':''}</p></div>
    <div class="row"><button class="btn gold" id="psB">대진표</button><button class="btn gray" id="psC">🏆 우승 기록</button></div>
    <div class="row"><button class="btn gray" id="psE">가을야구 종료</button></div>`,el=>{
@@ -159,7 +162,7 @@ function psTrophy(){const c=PS.champ;if(!c)return psBracket();
 function psChampTable(C){const L=(C.champs||[]).slice().reverse();if(!L.length)return'<p class="note">아직 가을야구 우승 기록이 없어요. 드래프트 팀으로 거둔 우승은 기록되지 않아요.</p>';
   const cnt={};L.forEach(x=>cnt[x.club]=(cnt[x.club]||0)+1);
   return`<div style="overflow-x:auto"><table class="pt"><tr><th class="l">날짜</th><th class="l">우승팀</th><th>KS</th><th class="l">상대</th><th>방식</th><th>조종</th></tr>
-   ${L.map(x=>`<tr><td class="l">${esc(x.at||'')}</td><td class="l">🏆 ${esc(x.club)}</td><td>${esc(x.score)}</td><td class="l">${esc(x.opp)}</td><td>${x.mode==='final'?'파이널':'풀리그'}</td><td>${esc(x.by||'')}</td></tr>`).join('')}</table></div>
+   ${L.map(x=>`<tr><td class="l">${esc(x.at||'')}</td><td class="l">🏆 ${esc(psTeamLabel(x.club))}</td><td>${esc(x.score)}</td><td class="l">${esc(psTeamLabel(x.opp))}</td><td>${x.mode==='final'?'파이널':'풀리그'}</td><td>${esc(x.by||'')}</td></tr>`).join('')}</table></div>
    <h4>팀별 우승 횟수</h4><p>${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${esc(k)} <b>${v}</b>회`).join(' · ')}</p>`}
 psLoad();
 /* ===== 가을야구 PvP: 최대 5명 로비 (방장이 대진·결과를 관리) =====
@@ -233,14 +236,14 @@ function psnVersus(g){const iHost=psnMine(psTeam(g.s.hi)),code2=`${PSN.code}${g.
   if(iHost){setClub(0,psName(mine),{specials:false});S.names[0]=psName(mine);setClub(1,psName(opp),{specials:false});S.names[1]=psName(opp);psRotate(0,psTeam(mine).gp);psRotate(1,psTeam(opp).gp);
     S.first=mine===g.away?0:1;S.innings=PS.innings||S.innings;if(PS.park)setPark(PS.park);
     pvpHost(code2).catch(e=>showBanner('연결 실패','k',e.message));
-    overlay(`<div class="big" style="font-size:30px">⚔ ${esc(PS_FMT[g.s.k].name)}</div><p class="center">${esc(psName(g.away))} @ ${esc(psName(g.home))}</p><div class="status" id="pvS" style="text-align:center">상대 접속을 기다리는 중…</div>
+    overlay(`<div class="big" style="font-size:30px">⚔ ${esc(PS_FMT[g.s.k].name)}</div><p class="center">${esc(psLabel(g.away))} @ ${esc(psLabel(g.home))}</p><div class="status" id="pvS" style="text-align:center">상대 접속을 기다리는 중…</div>
       <div class="row"><button class="btn gold" id="pgS">경기 시작</button><button class="btn" id="pgD">드래프트로 대결</button></div><div class="row"><button class="btn sm gray" id="pgB">← 대진표</button></div>`,el=>{
       el.querySelector('#pgS').onclick=()=>{if(!NET.on)return showBanner('상대 접속 대기 중','ball','');
         if(NET.oppLU&&S.club[1]&&NET.oppLU[S.club[1]])luInit(1,NET.oppLU[S.club[1]]);   // 상대(참가자) 팀은 상대가 저장한 타순으로
         if(!startGame(null,{specials:false}))return;G.ps=Object.assign({},PSG)};
       el.querySelector('#pgD').onclick=()=>{if(!NET.on)return showBanner('상대 접속 대기 중','ball','');draftBegin('pvp')};
       el.querySelector('#pgB').onclick=()=>{netClose();PSG=null;psBracket()}})}
-  else{overlay(`<div class="big" style="font-size:30px">⚔ ${esc(PS_FMT[g.s.k].name)}</div><p class="center">${esc(psName(g.away))} @ ${esc(psName(g.home))}</p><div class="status" id="pvS" style="text-align:center">상대 방에 연결하는 중…</div>
+  else{overlay(`<div class="big" style="font-size:30px">⚔ ${esc(PS_FMT[g.s.k].name)}</div><p class="center">${esc(psLabel(g.away))} @ ${esc(psLabel(g.home))}</p><div class="status" id="pvS" style="text-align:center">상대 방에 연결하는 중…</div>
       <div class="row"><button class="btn sm gray" id="pgB">← 대진표</button></div>`,el=>{el.querySelector('#pgB').onclick=()=>{netClose();PSG=null;psBracket()}});
     setTimeout(()=>pvpJoin(code2).catch(e=>showBanner('연결 실패','k',e.message)),1500)}}
 // 결과 보고(경기 모드 경기 또는 1:1 PvP의 방장)
