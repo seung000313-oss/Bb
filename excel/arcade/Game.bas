@@ -1,0 +1,826 @@
+' Signature Nine - Excel one-game arcade (no save, separate from the web game).
+' The sheet looks like a sales report. Baseball terms are hidden behind business words:
+'   pitch      = click a cell of the 5x5 matrix (inner 3x3 = strike zone), pitch type = "scenario" button
+'   swing      = press the space bar when the ball reaches the plate ("apply rate" 100%)
+'   field view = the scatter chart; pitch and batted ball are drawn as chart series
+' Korean string literals are turned into U("hex") calls by tools/build_excel_arcade.py,
+' so the stored VBA project stays plain ASCII on any system code page.
+Option Explicit
+
+#If Mac Then
+#ElseIf VBA7 Then
+Private Declare PtrSafe Function GetAsyncKeyState Lib "user32" (ByVal vKey As Long) As Integer
+#Else
+Private Declare Function GetAsyncKeyState Lib "user32" (ByVal vKey As Long) As Integer
+#End If
+
+Private Const PI As Double = 3.14159265358979
+' matrix (main sheet): S11:W15
+Private Const MAT_ROW As Long = 11
+Private Const MAT_COL As Long = 19
+' timing (seconds)
+Private Const LEAD As Double = 0.07
+Private Const SWING_T As Double = 0.16
+Private Const FRAME As Double = 0.025
+' chart data ranges (data sheet)
+Private Const R_BASES As String = "K3:L5"
+Private Const R_PITCH As String = "N3:O22"
+Private Const R_HIT As String = "Q3:R26"
+Private Const R_BAT As String = "T3:U4"
+Private Const N_PITCH As Long = 20
+Private Const N_HIT As Long = 24
+
+Private gMode As Integer          ' 1 = vs CPU (I am home), 2 = two players
+Private gInnings As Integer
+Private gInning As Integer
+Private gHalf As Integer          ' 0 = top (away bats), 1 = bottom (home bats)
+Private gOuts As Integer
+Private gBalls As Integer
+Private gStrikes As Integer
+Private gScore(0 To 1) As Integer
+Private gHits(0 To 1) As Integer
+Private gLine(0 To 1, 1 To 12) As Integer
+Private gBase(1 To 3) As Boolean
+Private gPitch As Integer         ' 1 fastball, 2 curve, 3 changeup
+Private gBusy As Boolean
+Private gOver As Boolean
+Private gStarted As Boolean
+Private gNextCpu As Date
+Private gCpuPending As Boolean
+Private gLastR As Integer
+Private gLastC As Integer
+Private gPT() As Variant
+Private gPN As Long
+Private gHT() As Variant
+Private gHN As Long
+
+' ---------------------------------------------------------------- helpers
+
+Private Function U(ByVal h As String) As String
+    Dim i As Long, s As String
+    For i = 1 To Len(h) Step 4
+        s = s & ChrW(Val("&H" & Mid$(h, i, 4) & "&"))
+    Next i
+    U = s
+End Function
+
+Private Function Main() As Worksheet
+    Set Main = ThisWorkbook.Worksheets(1)
+End Function
+
+Private Function Dat() As Worksheet
+    Set Dat = ThisWorkbook.Worksheets(3)
+End Function
+
+Private Function KeyDown() As Boolean
+#If Mac Then
+    KeyDown = False
+#Else
+    KeyDown = (GetAsyncKeyState(&H20) And &H8000) <> 0
+#End If
+End Function
+
+Private Function Since(ByVal t0 As Double) As Double
+    Dim d As Double
+    d = Timer - t0
+    If d < 0 Then d = d + 86400#
+    Since = d
+End Function
+
+Private Sub Pause(ByVal sec As Double)
+    Dim t0 As Double
+    t0 = Timer
+    Do While Since(t0) < sec
+        DoEvents
+    Loop
+End Sub
+
+Private Sub Comment(ByVal txt As String)
+    Main.Range("R24").Value = txt
+End Sub
+
+Private Sub Hint(ByVal txt As String)
+    Main.Range("R29").Value = txt
+End Sub
+
+Private Sub Park()
+    ' move the selection off the matrix so the same cell can be clicked again
+    Application.EnableEvents = False
+    On Error Resume Next
+    Main.Range("R24").Select
+    On Error GoTo 0
+    Application.EnableEvents = True
+End Sub
+
+Private Sub TrailAdd(ByRef tr() As Variant, ByRef n As Long, ByVal maxN As Long, ByVal x As Double, ByVal y As Double)
+    Dim i As Long
+    If n >= maxN Then
+        For i = 1 To maxN - 1
+            tr(i, 1) = tr(i + 1, 1)
+            tr(i, 2) = tr(i + 1, 2)
+        Next i
+        n = maxN - 1
+    End If
+    n = n + 1
+    tr(n, 1) = Round(x, 2)
+    tr(n, 2) = Round(y, 2)
+End Sub
+
+' ---------------------------------------------------------------- entry points
+
+Public Sub Boot()
+    Randomize
+    KeysOn
+    On Error Resume Next
+    Main.Activate
+    On Error GoTo 0
+    StartNew 1
+    Park
+End Sub
+
+Public Sub KeysOn()
+    Application.OnKey " ", "SpaceKey"
+End Sub
+
+Public Sub KeysOff()
+    Application.OnKey " "
+End Sub
+
+Public Sub Shutdown()
+    CancelCpu
+    KeysOff
+End Sub
+
+Public Sub SpaceKey()
+    ' space bar while no ball is in the air: do nothing (keeps cells from being edited)
+End Sub
+
+Public Sub NewGame1()
+    KeysOn
+    StartNew 1
+    Park
+End Sub
+
+Public Sub NewGame2()
+    KeysOn
+    StartNew 2
+    Park
+End Sub
+
+Public Sub PickPitch1()
+    SetPitch 1
+End Sub
+
+Public Sub PickPitch2()
+    SetPitch 2
+End Sub
+
+Public Sub PickPitch3()
+    SetPitch 3
+End Sub
+
+Private Sub SetPitch(ByVal pt As Integer)
+    If gBusy Then Exit Sub
+    gPitch = pt
+    Main.Range("V5").Value = PitchName(gPitch)
+End Sub
+
+' called from the main sheet's Worksheet_SelectionChange
+Public Sub CellPick(ByVal Target As Range)
+    Dim r As Long, c As Long
+    If Target Is Nothing Then Exit Sub
+    If Target.Cells.Count <> 1 Then Exit Sub
+    If Target.Worksheet.Index <> 1 Then Exit Sub
+    r = Target.Row - MAT_ROW + 1
+    c = Target.Column - MAT_COL + 1
+    If r < 1 Or r > 5 Or c < 1 Or c > 5 Then Exit Sub
+    If gBusy Then Exit Sub
+    If Not gStarted Then
+        KeysOn
+        StartNew 1
+    End If
+    If gOver Then
+        Comment "분석이 끝났어요. '새 분석' 단추를 누르세요."
+    ElseIf CpuPitches() Then
+        Comment "지금은 거래처 자료 수신 차례예요. 반영률 100% 순간에 Space."
+    Else
+        DoPitch CInt(r), CInt(c), gPitch
+    End If
+    Park
+End Sub
+
+Public Sub CpuPitch()
+    Dim r As Integer, c As Integer, pt As Integer, x As Double
+    gCpuPending = False
+    If gBusy Or gOver Then Exit Sub
+    If Not CpuPitches() Then Exit Sub
+    x = Rnd
+    If x < 0.5 Then
+        pt = 1
+    ElseIf x < 0.75 Then
+        pt = 2
+    Else
+        pt = 3
+    End If
+    If Rnd < 0.62 Then
+        r = 2 + Int(Rnd * 3)
+        c = 2 + Int(Rnd * 3)
+    Else
+        Do
+            r = 1 + Int(Rnd * 5)
+            c = 1 + Int(Rnd * 5)
+        Loop Until r = 1 Or r = 5 Or c = 1 Or c = 5
+    End If
+    DoPitch r, c, pt
+End Sub
+
+' ---------------------------------------------------------------- game flow
+
+Private Function CpuBats() As Boolean
+    CpuBats = (gMode = 1 And gHalf = 0)
+End Function
+
+Private Function CpuPitches() As Boolean
+    CpuPitches = (gMode = 1 And gHalf = 1)
+End Function
+
+Private Function TeamName(ByVal t As Integer) As String
+    If t = 0 Then TeamName = "거래처 A" Else TeamName = "당사"
+End Function
+
+Private Function PitchName(ByVal pt As Integer) As String
+    Select Case pt
+        Case 1: PitchName = "기본안"
+        Case 2: PitchName = "변동안"
+        Case Else: PitchName = "보수안"
+    End Select
+End Function
+
+Private Sub StartNew(ByVal mode As Integer)
+    Dim i As Integer, j As Integer, v As Variant
+    If gBusy Then Exit Sub
+    CancelCpu
+    Randomize
+    gMode = mode
+    v = Main.Range("S2").Value
+    If IsNumeric(v) And Not IsEmpty(v) Then gInnings = CInt(v) Else gInnings = 3
+    If gInnings < 1 Then gInnings = 1
+    If gInnings > 9 Then gInnings = 9
+    gInning = 1: gHalf = 0
+    gOuts = 0: gBalls = 0: gStrikes = 0
+    For i = 0 To 1
+        gScore(i) = 0: gHits(i) = 0
+        For j = 1 To 12
+            gLine(i, j) = 0
+        Next j
+    Next i
+    For i = 1 To 3
+        gBase(i) = False
+    Next i
+    If gPitch < 1 Or gPitch > 3 Then gPitch = 1
+    gOver = False
+    gBusy = False
+    gStarted = True
+    Dat.Range(R_PITCH).ClearContents
+    Dat.Range(R_HIT).ClearContents
+    DrawBat 0
+    MarkCell 0, 0
+    Main.Range("V4").Value = 0
+    Main.Range("V5").Value = PitchName(gPitch)
+    If gMode = 1 Then
+        Main.Range("V6").Value = "단독 (당사 = 나)"
+    Else
+        Main.Range("V6").Value = "2인 검토"
+    End If
+    BeginHalf
+End Sub
+
+Private Sub BeginHalf()
+    DrawAll
+    Comment HalfName() & " 시작 · " & TeamName(gHalf) & " 검토"
+    If CpuPitches() Then ScheduleCpu 2
+End Sub
+
+Private Function HalfName() As String
+    If gHalf = 0 Then
+        HalfName = gInning & "차 상반기"
+    Else
+        HalfName = gInning & "차 하반기"
+    End If
+End Function
+
+Private Sub ScheduleCpu(ByVal secs As Long)
+    CancelCpu
+    gNextCpu = Now + TimeSerial(0, 0, secs)
+    gCpuPending = True
+    Application.OnTime gNextCpu, "CpuPitch"
+End Sub
+
+Private Sub CancelCpu()
+    If gCpuPending Then
+        On Error Resume Next
+        Application.OnTime gNextCpu, "CpuPitch", , False
+        On Error GoTo 0
+        gCpuPending = False
+    End If
+End Sub
+
+' ---------------------------------------------------------------- one pitch
+
+Private Sub DrawBat(ByVal p As Double)
+    Dim a As Double, v(1 To 2, 1 To 2) As Variant
+    If p < 0 Then p = 0
+    If p > 1 Then p = 1
+    a = (210 - 240 * p) * PI / 180#
+    v(1, 1) = -9: v(1, 2) = 3
+    v(2, 1) = Round(-9 + Cos(a) * 24, 2)
+    v(2, 2) = Round(3 + Sin(a) * 24, 2)
+    Dat.Range(R_BAT).Value = v
+End Sub
+
+Private Sub MarkCell(ByVal r As Integer, ByVal c As Integer)
+    Dim cell As Range
+    If gLastR >= 1 And gLastC >= 1 Then
+        Set cell = Main.Cells(MAT_ROW + gLastR - 1, MAT_COL + gLastC - 1)
+        If gLastR >= 2 And gLastR <= 4 And gLastC >= 2 And gLastC <= 4 Then
+            cell.Interior.Color = RGB(221, 235, 247)
+        Else
+            cell.Interior.Color = RGB(242, 242, 242)
+        End If
+    End If
+    gLastR = r: gLastC = c
+    If r >= 1 And c >= 1 Then
+        Main.Cells(MAT_ROW + r - 1, MAT_COL + c - 1).Interior.Color = RGB(255, 192, 0)
+    End If
+End Sub
+
+Private Sub DoPitch(ByVal r As Integer, ByVal c As Integer, ByVal pt As Integer)
+    Dim inZone As Boolean, dur As Double, t0 As Double, el As Double, f As Double
+    Dim x As Double, y As Double, xEnd As Double, brk As Double, p As Double
+    Dim swingT As Double, cpuSwing As Double, wasDown As Boolean, kd As Boolean
+    Dim lastDraw As Double, d As Double, res As Integer
+
+    gBusy = True
+    CancelCpu
+    On Error GoTo Fail
+    inZone = (r >= 2 And r <= 4 And c >= 2 And c <= 4)
+    Select Case pt
+        Case 1: dur = 0.5 + Rnd * 0.06: brk = 0
+        Case 2: dur = 0.76 + Rnd * 0.08: brk = -14
+        Case Else: dur = 0.68 + Rnd * 0.06: brk = 8
+    End Select
+    xEnd = (c - 3) * 4
+    Comment PitchName(pt) & " 반영 중" & ChrW(&H2026)
+    Main.Range("V4").Value = 0
+    ReDim gPT(1 To N_PITCH, 1 To 2)
+    gPN = 0
+    ReDim gHT(1 To N_HIT, 1 To 2)
+    gHN = 0
+    Dat.Range(R_PITCH).ClearContents
+    Dat.Range(R_HIT).ClearContents
+    DrawBat 0
+    Pause 0.35
+
+    cpuSwing = -1
+    If CpuBats() Then
+        If inZone Then p = 0.78 Else p = 0.3
+        If Rnd < p Then cpuSwing = dur - LEAD + (Rnd + Rnd + Rnd - 1.5) * 0.11
+    End If
+
+    swingT = -1
+    wasDown = KeyDown()
+    lastDraw = -1
+    t0 = Timer
+    Do
+        el = Since(t0)
+        f = el / dur
+
+        ' input (polled every loop, drawn every FRAME)
+        If swingT < 0 Then
+            If CpuBats() Then
+                If cpuSwing >= 0 And el >= cpuSwing Then swingT = el
+            Else
+                kd = KeyDown()
+                If wasDown Then
+                    If Not kd Then wasDown = False
+                ElseIf kd Then
+                    swingT = el
+                End If
+            End If
+        End If
+
+        If el - lastDraw >= FRAME Or lastDraw < 0 Then
+            lastDraw = el
+            If f <= 1 Then
+                x = xEnd * f + brk * f * (1 - f)
+                y = 55 * (1 - f)
+            Else
+                p = (el - dur) / 0.2
+                If p > 1 Then p = 1
+                x = xEnd
+                y = -14 * p
+            End If
+            TrailAdd gPT, gPN, N_PITCH, x, y
+            Dat.Range(R_PITCH).Value = gPT
+            If f > 1 Then Main.Range("V4").Value = 1 Else Main.Range("V4").Value = Round(f, 2)
+            If swingT >= 0 Then DrawBat (el - swingT) / SWING_T
+            DoEvents
+        End If
+
+        If swingT >= 0 Then
+            If el >= dur - LEAD + 0.02 And Abs((swingT + LEAD) - dur) <= 0.13 Then Exit Do
+        End If
+    Loop Until el > dur + 0.25
+
+    ' finish the swing
+    If swingT >= 0 Then
+        Do
+            p = (Since(t0) - swingT) / SWING_T
+            DrawBat p
+            DoEvents
+        Loop Until p >= 1
+    End If
+
+    MarkCell r, c
+    d = 0
+    If swingT >= 0 Then d = (swingT + LEAD) - dur
+    res = Judge(swingT >= 0, d, r, c, pt)
+    ApplyResult res, d
+    Pause 0.6
+    DrawBat 0
+    gBusy = False
+    If gOver Then
+        ShowGameOver
+    ElseIf CpuPitches() Then
+        ScheduleCpu 2
+    End If
+    Exit Sub
+Fail:
+    gBusy = False
+    Comment "오류: " & Err.Description
+End Sub
+
+' result codes
+' 0 ball, 1 called strike, 2 swinging strike, 3 foul, 4 ground out, 5 fly out, 6 line/pop out
+' 7 single, 8 double, 9 triple, 10 home run
+Private Function Judge(ByVal swung As Boolean, ByVal d As Double, ByVal r As Integer, _
+                       ByVal c As Integer, ByVal pt As Integer) As Integer
+    Dim inZone As Boolean, corner As Boolean, ad As Double, x As Double
+    Dim w1 As Double, w2 As Double, w3 As Double
+    inZone = (r >= 2 And r <= 4 And c >= 2 And c <= 4)
+    If Not swung Then
+        If inZone Then Judge = 1 Else Judge = 0
+        Exit Function
+    End If
+    corner = inZone And r <> 3 And c <> 3
+    w1 = 0.035: w2 = 0.075: w3 = 0.12
+    If Not inZone Then
+        w1 = 0.02: w2 = 0.05: w3 = 0.085
+    End If
+    If pt = 2 Then
+        w1 = w1 * 0.9: w2 = w2 * 0.9: w3 = w3 * 0.9
+    End If
+    ad = Abs(d)
+    x = Rnd
+    If ad <= w1 Then
+        If Not inZone Then
+            If x < 0.35 Then
+                Judge = 7
+            ElseIf x < 0.45 Then
+                Judge = 8
+            ElseIf x < 0.75 Then
+                Judge = 3
+            Else
+                Judge = 5
+            End If
+        ElseIf corner Then
+            If x < 0.14 Then
+                Judge = 10
+            ElseIf x < 0.32 Then
+                Judge = 8
+            ElseIf x < 0.35 Then
+                Judge = 9
+            ElseIf x < 0.7 Then
+                Judge = 7
+            Else
+                Judge = 6
+            End If
+        Else
+            If x < 0.3 Then
+                Judge = 10
+            ElseIf x < 0.52 Then
+                Judge = 8
+            ElseIf x < 0.56 Then
+                Judge = 9
+            ElseIf x < 0.86 Then
+                Judge = 7
+            Else
+                Judge = 6
+            End If
+        End If
+    ElseIf ad <= w2 Then
+        If x < 0.28 Then
+            Judge = 7
+        ElseIf x < 0.36 Then
+            Judge = 8
+        ElseIf x < 0.62 Then
+            Judge = 3
+        ElseIf x < 0.84 Then
+            Judge = 4
+        Else
+            Judge = 5
+        End If
+    ElseIf ad <= w3 Then
+        If x < 0.1 Then
+            Judge = 7
+        ElseIf x < 0.6 Then
+            Judge = 3
+        ElseIf x < 0.8 Then
+            Judge = 4
+        Else
+            Judge = 6
+        End If
+    Else
+        Judge = 2
+    End If
+End Function
+
+Private Function Side(ByVal d As Double) As String
+    If d < -0.03 Then
+        Side = " (좌측)"
+    ElseIf d > 0.03 Then
+        Side = " (우측)"
+    Else
+        Side = " (중앙)"
+    End If
+End Function
+
+Private Sub ApplyResult(ByVal res As Integer, ByVal d As Double)
+    Dim bat As Integer, txt As String
+    bat = gHalf
+    Select Case res
+        Case 0
+            gBalls = gBalls + 1
+            If gBalls >= 4 Then
+                Walk
+                txt = "F1 · 보류 4회, 1단계로 이관"
+                NextBatter
+            Else
+                txt = "H · 보류"
+            End If
+        Case 1, 2
+            gStrikes = gStrikes + 1
+            If gStrikes >= 3 Then
+                If res = 1 Then txt = "R0 · 경고 3회, 마감 (미검토)" Else txt = "R0 · 경고 3회, 마감"
+                AddOut 1
+                NextBatter
+            Else
+                If res = 1 Then txt = "W · 경고 (미검토)" Else txt = "W · 경고"
+            End If
+        Case 3
+            FlyBall d, 3
+            If gStrikes < 2 Then gStrikes = gStrikes + 1
+            txt = "FL · 재검토"
+        Case 4
+            FlyBall d, 4
+            If gBase(1) And gOuts <= 1 And Rnd < 0.35 Then
+                gBase(1) = False
+                AddOut 2
+                txt = "R2 · 일괄 반려 (2건 마감)"
+            Else
+                AddOut 1
+                If gOuts < 3 And (gBase(1) Or gBase(2) Or gBase(3)) Then
+                    AdvanceRunners
+                    txt = "R1 · 반려, 대기 건 한 단계씩 이동"
+                Else
+                    txt = "R1 · 반려"
+                End If
+            End If
+            NextBatter
+        Case 5
+            FlyBall d, 5
+            AddOut 1
+            If gOuts < 3 And gBase(3) And Rnd < 0.55 Then
+                gBase(3) = False
+                AddRuns 1
+                txt = "R1 · 반려, 3단계 대기 건 정산 (+1)"
+            Else
+                txt = "R1 · 반려 (장기 검토)" & Side(d)
+            End If
+            NextBatter
+        Case 6
+            FlyBall d, 6
+            AddOut 1
+            txt = "R1 · 반려 (즉시)"
+            NextBatter
+        Case 7, 8, 9, 10
+            FlyBall d, res
+            gHits(bat) = gHits(bat) + 1
+            Select Case res
+                Case 7: txt = "S1 · 1단계 승인" & Side(d)
+                Case 8: txt = "S2 · 2단계 승인" & Side(d)
+                Case 9: txt = "S3 · 3단계 승인" & Side(d)
+                Case Else: txt = "S4 · 최종 승인, 전량 정산!"
+            End Select
+            AdvanceHit res - 6
+            NextBatter
+    End Select
+    DrawAll
+    Comment txt
+    If Not gOver And gOuts >= 3 Then
+        Pause 1.1
+        EndHalf
+    End If
+End Sub
+
+Private Sub NextBatter()
+    gBalls = 0
+    gStrikes = 0
+End Sub
+
+Private Sub AddOut(ByVal n As Integer)
+    gOuts = gOuts + n
+    If gOuts > 3 Then gOuts = 3
+End Sub
+
+Private Sub AddRuns(ByVal n As Integer)
+    Dim k As Integer
+    If n <= 0 Then Exit Sub
+    k = gInning
+    If k > 12 Then k = 12
+    gScore(gHalf) = gScore(gHalf) + n
+    gLine(gHalf, k) = gLine(gHalf, k) + n
+    If gHalf = 1 And gInning >= gInnings And gScore(1) > gScore(0) Then gOver = True
+End Sub
+
+Private Sub Walk()
+    If gBase(1) Then
+        If gBase(2) Then
+            If gBase(3) Then AddRuns 1
+            gBase(3) = True
+        End If
+        gBase(2) = True
+    End If
+    gBase(1) = True
+End Sub
+
+Private Sub AdvanceRunners()
+    Dim runs As Integer
+    If gBase(3) Then runs = 1
+    gBase(3) = gBase(2)
+    gBase(2) = gBase(1)
+    gBase(1) = False
+    AddRuns runs
+End Sub
+
+Private Sub AdvanceHit(ByVal n As Integer)
+    Dim b As Integer, runs As Integer
+    For b = 3 To 1 Step -1
+        If gBase(b) Then
+            If b + n >= 4 Then
+                runs = runs + 1
+            Else
+                gBase(b + n) = True
+            End If
+            gBase(b) = False
+        End If
+    Next b
+    If n >= 4 Then
+        runs = runs + 1
+    Else
+        gBase(n) = True
+    End If
+    AddRuns runs
+End Sub
+
+Private Sub EndHalf()
+    Dim i As Integer
+    gOuts = 0: gBalls = 0: gStrikes = 0
+    For i = 1 To 3
+        gBase(i) = False
+    Next i
+    If gHalf = 0 Then
+        If gInning >= gInnings And gScore(1) > gScore(0) Then
+            ShowGameOver
+            Exit Sub
+        End If
+        gHalf = 1
+    Else
+        If (gInning >= gInnings And gScore(0) <> gScore(1)) Or gInning >= 12 Then
+            ShowGameOver
+            Exit Sub
+        End If
+        gHalf = 0
+        gInning = gInning + 1
+    End If
+    BeginHalf
+End Sub
+
+Private Sub ShowGameOver()
+    Dim txt As String
+    CancelCpu
+    gOver = True
+    DrawAll
+    If gScore(0) > gScore(1) Then
+        txt = TeamName(0) & " 우위"
+    ElseIf gScore(1) > gScore(0) Then
+        txt = TeamName(1) & " 우위"
+    Else
+        txt = "동률"
+    End If
+    Comment "분석 완료 · " & TeamName(0) & " " & gScore(0) & " : " & gScore(1) & " " & TeamName(1) & " · " & txt
+    Hint "'새 분석' 단추를 누르면 처음부터 다시 시작해요."
+End Sub
+
+' batted ball as a chart series: direction from timing, distance from result
+Private Sub FlyBall(ByVal d As Double, ByVal res As Integer)
+    Dim ang As Double, dist As Double, k As Double, t0 As Double, p As Double, lastDraw As Double
+    k = d / 0.12
+    If k < -1 Then k = -1
+    If k > 1 Then k = 1
+    ' early swing (k < 0) pulls the ball to the left side (larger angle)
+    ang = 90 - k * 38 + (Rnd - 0.5) * 16
+    Select Case res
+        Case 3
+            If k < 0 Then ang = 140 + Rnd * 25 Else ang = 40 - Rnd * 25
+            dist = 100
+        Case 4: dist = 110
+        Case 5: dist = 215
+        Case 6: dist = 75
+        Case 7: dist = 170
+        Case 8: dist = 235
+        Case 9: dist = 245
+        Case Else: dist = 295
+    End Select
+    ReDim gHT(1 To N_HIT, 1 To 2)
+    gHN = 0
+    lastDraw = -1
+    t0 = Timer
+    Do
+        p = Since(t0) / 0.6
+        If p > 1 Then p = 1
+        If p - lastDraw >= 1 / N_HIT Or p >= 1 Then
+            lastDraw = p
+            TrailAdd gHT, gHN, N_HIT, Cos(ang * PI / 180#) * dist * p, 3 + Sin(ang * PI / 180#) * dist * p
+            Dat.Range(R_HIT).Value = gHT
+            DoEvents
+        End If
+    Loop Until p >= 1
+End Sub
+
+' ---------------------------------------------------------------- drawing state
+
+Private Function Dots(ByVal n As Integer, ByVal total As Integer) As String
+    Dim i As Integer, s As String
+    For i = 1 To total
+        If i <= n Then s = s & ChrW(&H25CF) Else s = s & ChrW(&H25CB)
+    Next i
+    Dots = s
+End Function
+
+Private Sub DrawBases()
+    Dim v(1 To 3, 1 To 2) As Variant
+    If gBase(1) Then v(1, 1) = 80: v(1, 2) = 80
+    If gBase(2) Then v(2, 1) = 0: v(2, 2) = 160
+    If gBase(3) Then v(3, 1) = -80: v(3, 2) = 80
+    Dat.Range(R_BASES).Value = v
+End Sub
+
+Private Sub DrawAll()
+    Dim pit As String, bat As String
+    With Main
+        .Range("S4").Value = HalfName()
+        .Range("S5").Value = Dots(gBalls, 3)
+        .Range("S6").Value = Dots(gStrikes, 2)
+        .Range("S7").Value = Dots(gOuts, 2)
+    End With
+    DrawBases
+    bat = TeamName(gHalf)
+    pit = TeamName(1 - gHalf)
+    If gMode = 1 Then
+        If gHalf = 0 Then
+            Hint "당사(나) 입력 차례 · 시나리오를 고르고 매트릭스 셀을 클릭하세요."
+        Else
+            Hint "거래처 자료 수신 중 · 반영률이 100%가 되는 순간 Space로 확정하세요."
+        End If
+    Else
+        Hint "입력: " & pit & " (매트릭스 셀 클릭) / 확정: " & bat & " (Space)"
+    End If
+    DrawLineScore
+End Sub
+
+Private Sub DrawLineScore()
+    Dim i As Integer
+    With Main
+        .Range("C5:N6").ClearContents
+        For i = 1 To 12
+            If i < gInning Or (i = gInning) Then .Cells(5, 2 + i).Value = gLine(0, i)
+            If i < gInning Or (i = gInning And gHalf = 1) Then .Cells(6, 2 + i).Value = gLine(1, i)
+        Next i
+        If gOver And gHalf = 0 And gInning <= 12 Then .Cells(6, 2 + gInning).Value = "X"
+        .Range("O5").Value = gScore(0)
+        .Range("O6").Value = gScore(1)
+        .Range("P5").Value = gHits(0)
+        .Range("P6").Value = gHits(1)
+    End With
+End Sub
