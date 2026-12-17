@@ -1054,6 +1054,7 @@
       var phase = s.phase === 'regular' ? '정규시즌 ' + s.day + '/' + total + '일' : s.phase === 'post' ? '가을야구 진행 중' : '시즌 종료';
       add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + (s.full ? leagueLabel(s.abroad) + ' ' + teamName(curTeam()) + ' · ' : '') + phase + (rec ? ' · 팀 ' + rec.w + '승 ' + rec.d + '무 ' + rec.l + '패 (' + (rec.div ? divName(curTeam()) + ' ' : '') + rec.rank + '위)' : '') + ' · 내 출전 ' + s.starts + '경기', 'muted'));
       var row = add(rootEl, el('div', null, 'row'));
+      if (fast && state.offer && state.offer.kind !== 'yearly') dealCard(rootEl);   // 퀵 모드도 FA·해외 제안은 펼쳐서 고른다
       if (fast) quickControl(row);
       else if (s.phase === 'end') button(row, '시즌 결산', 'finish', finish, 'btn primary');
       else {
@@ -1068,7 +1069,7 @@
         add(manage, el('summary', '선수 관리 · 특성, 계약, 이적'));
         traitPick(manage);
         uniquePick(manage);
-        if (state.offer || (state.deal && s.day === 0)) dealCard(manage);
+        if ((state.offer && state.offer.kind === 'yearly') || (!state.offer && state.deal && s.day === 0)) dealCard(manage);
         if (s.day === 0 && s.phase === 'regular') moveRow(manage);
       }
       var row2 = add(rootEl, el('div', null, 'row'));
@@ -1524,7 +1525,16 @@
       var lines = logLines(r.log);
       var ul = add(card, el('ul', null, 'log'));
       (lines.length ? lines : ['변화 없음']).forEach(function (x) { add(ul, el('li', x)); });
-      button(card, '계속', 'event-next', function () { go('home'); }, 'btn primary');
+      var cont = button(card, '계속', 'event-next', function () {
+        // 퀵 모드의 계약·이적 이벤트는 결과를 본 뒤 남은 시즌을 이어서 정산한다.
+        if (state.quickMode === true && state.stage === 'pro' && ev && !ev.quickTitle && state.season && state.season.phase !== 'end') {
+          if (busy) return;
+          busy = true; cont.disabled = true; cont.textContent = '시즌 진행 중…';
+          defer(function () { try { doneQuick(F.quickSeason(state)); } catch (e) { fail(e); } });
+          return;
+        }
+        go('home');
+      }, 'btn primary');
     }
 
     // ---- 시즌 결산 ----

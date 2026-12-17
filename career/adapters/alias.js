@@ -179,6 +179,12 @@
       // 구단 영구 결번(가상 구단에 정해 둔 번호, 구단 id로 고정). 키우기 선수가 새로 만든 결번은 flow가 더한다.
       retiredNumbers: function (teamId) { needClub(teamId); return presetRetired[teamId].slice(); },
       teamName: function (teamId) { var c = clubs.filter(function (x) { return x.id === teamId; })[0]; return c ? c.name : ''; },
+      // 퀵 모드 자동 처리용: 같은 결과를 바로 돌려준다(Promise 없음).
+      playMomentNow: function (ctx) {
+        if (ctx && ctx.event && ctx.event.defenseMode) return ctx.event.defaultOutcome;
+        if (engine && typeof engine.playMoment === 'function') return engine.playMoment(withStats(ctx));
+        return momentOutcome(ctx);
+      },
       playMoment: function (ctx) {
         if (ctx && ctx.event && ctx.event.defenseMode) return Promise.resolve(ctx.event.defaultOutcome);
         if (engine && typeof engine.playMoment === 'function') return Promise.resolve(engine.playMoment(withStats(ctx)));

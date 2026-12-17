@@ -84,6 +84,9 @@
       return out;
     }
     var CHO = ['accept', 'hold', 'arb'];
+    // 퀵 모드에서도 뜨는 계약·이적 이벤트(사용자 요청 12-17). 일반 모드와 같은 추첨에서 이 이벤트가 뽑힐 때만 멈춘다.
+    var QUICK_DEALS = ['fa_market', 'nonfa_ext', 'abroad_us', 'abroad_jp'];
+    function quickDeal(id) { return QUICK_DEALS.indexOf(id) >= 0; }
     // 일반 이벤트 추첨표에 넣지 않는다. 원래 경기의 보상·판정을 사용하되 별도 ID로 시즌 중복을 막는다.
     var titleCards = Object.create(null);
     function titleCard(id, base, text, changes) {
@@ -488,6 +491,51 @@
       var id=['LF','CF','RF'].indexOf(pos)>=0?'of':['1B','2B','3B','SS'].indexOf(pos)>=0?'if':pos==='C'?'c':null;
       return id&&eventById('career_field_'+id);
     }
+    // 퀵 모드: 일반 이벤트 칸마다 일반 모드와 같은 방식으로 한 장 뽑고, 계약·이적 이벤트일 때만 멈춘다(빈도 동일).
+    function quickDealPending(state, rng) {
+      var s = state.season;
+      if (state.quickMode !== true || s.full) return false;
+      var ctx = eventCtx(state, 'regular'); ctx.used = seen(s);
+      if (C.events.unavailable(state.status)) ctx.noPlay = true;
+      var ev = C.events.pickEvent(rng, EV, ctx);
+      if (!ev || (exitEvent(ev.id) && !exitAllowed(state))) return false;
+      if (!quickDeal(ev.id)) { quickSilent(state, rng, ev); return false; }
+      s.pending = { id: ev.id, phase: 'regular' };
+      return true;
+    }
+    // 퀵 모드의 나머지 일반 이벤트는 화면 없이 자동으로 처리한다(선택은 기본값, 플레이는 엔진 자동 결과).
+    //  일반 모드와 감독 신뢰·출전 기회·성장이 비슷하게 쌓여 우승 확률이 맞도록(사용자 요청 12-17). 이적·해외·FA 효과는 쓰지 않는다.
+    function quickSilentPick(state, rng, phase, onlyPlay) {
+      var ctx = eventCtx(state, phase); ctx.used = seen(state.season);
+      if (onlyPlay) ctx.kind = 'play';
+      if (C.events.unavailable(state.status)) ctx.noPlay = true;
+      var ev = C.events.pickEvent(rng, EV, ctx);
+      if (ev && !quickDeal(ev.id) && !exitEvent(ev.id) && !has(titleCards, ev.id)) quickSilent(state, rng, ev, phase);
+      else if (onlyPlay) state.season.playDone = true;
+    }
+    var QUICK_SKIP = ['abroad', 'returnHome', 'trade', 'fa', 'faMark', 'posChange', 'proleChange', 'life'];
+    function quickSilent(state, rng, ev, phase) {
+      phase = phase || 'regular';
+      var s = state.season;
+      if (ev.kind === 'play' && (C.events.unavailable(state.status) || typeof A.playMomentNow !== 'function')) return;
+      var outcome = null, line = null;
+      if (ev.kind === 'play') {
+        var mctx = momentCtx(state, rng, ev, phase);
+        mctx.onLine = function (l) { line = l; };
+        outcome = A.playMomentNow(mctx);
+        recordMoment(state, line);
+      }
+      var r = C.events.resolveEvent(rng, ev, state.status, T, outcome, eventCtx(state, phase));
+      state.status = r.status;
+      var eff = {};
+      Object.keys(r.effects || {}).forEach(function (k) { if (QUICK_SKIP.indexOf(k) < 0) eff[k] = r.effects[k]; });
+      var dom = (state.records || []).filter(function (x) { return !x.league; }).length;
+      var pr = C.events.applyPlayer(rng, state.player, eff, T, { seasonNo: state.seasonNo, teamIds: teamIds, domSeasons: dom });
+      var keepName = state.player.name;
+      state.player = pr.player; state.player.name = keepName;
+      seen(s).push(ev.id);
+      if (ev.kind === 'play') s.playDone = true;
+    }
     function setPending(state, rng, phase, stage, onlyPlay, practice) {
       var s = state.season, ph = phase;
       if (!onlyPlay && s.full && phase === 'regular') {
@@ -621,6 +669,7 @@
         for (var n = 0; n < limit && s.day < total; n++) {
           var guarantee = typeof T.events.guaranteedAt === 'number' ? T.events.guaranteedAt : 0.33;
           if (!skipSeasonEvents && !s.playDone && s.day >= Math.floor(total * guarantee) && !C.events.unavailable(state.status) && setPending(state, rng, 'regular', null, true)) return { kind: 'event', pending: s.pending };
+          if (skipSeasonEvents && state.quickMode === true && !s.full && !s.playDone && s.day >= Math.floor(total * guarantee) && !C.events.unavailable(state.status)) quickSilentPick(state, rng, 'regular', true);
           var oldCatcher = state.player.role !== 'P' && state.player.position === 'C' &&
             state.player.age >= (((T.events || {}).positionEvolution || {}).catcherAge || 30);
           if (!skipSeasonEvents && oldCatcher && s.day >= Math.floor(total / 2) && seen(s).indexOf('position_change') < 0) {
@@ -633,6 +682,7 @@
           if (s.evIdx < s.evPos.length && s.evPos[s.evIdx] * total <= s.day) {
             s.evIdx++;
             if (!skipSeasonEvents && setPending(state, rng, 'regular')) return { kind: 'event', pending: s.pending };
+            if (skipSeasonEvents && quickDealPending(state, rng)) return { kind: 'event', pending: s.pending };
           }
           days[s.day].forEach(function (g) {
             var r = playGame(state, rng, g.home, g.away, false);
@@ -658,6 +708,19 @@
           if (mine && s.psEvIdx < s.psEv.length && s.psEv[s.psEvIdx] * C.league.PS_FORMAT[cur.k].need.max <= cur.games.length) {
             s.psEvIdx++;
             if (!skipSeasonEvents && setPending(state, rng, C.league.eventStage(cur.k), cur.k)) return { kind: 'event', pending: s.pending };
+          }
+          // 일반 모드도 우승을 결정짓는 경기에서 가끔 우승 직전 장면이 뜬다(사용자 요청 12-17). 매번 오지 않게 경기마다 한 번 굴린다(추정 확률).
+          if (!skipSeasonEvents && mine && s.titleRoll !== s.psLog.length) {
+            var tid = quickTitleId(state);
+            if (tid) {
+              s.titleRoll = s.psLog.length;
+              var tm = (T.events && T.events.titleMoment) || {};
+              if (rng.chance(typeof tm.chance === 'number' ? tm.chance : 0.4)) {
+                s.pending = { id: tid, phase: 'KS' };
+                if (cur.k !== 'KS') s.pending.stage = cur.k;
+                return { kind: 'event', pending: s.pending };
+              }
+            }
           }
           if (skipSeasonEvents && mine) {
             var id = quickTitleId(state);
@@ -698,7 +761,7 @@
     // 우리 팀이 이기면 이 경기에서 우승하는가? 상대만 3승한 경기나 리그 챔피언십은 제외.
     function quickTitleId(state) {
       var s = state.season;
-      if (state.quickMode !== true || s.phase !== 'post' || !psOpponent(state) || C.events.unavailable(state.status) ||
+      if (s.phase !== 'post' || !psOpponent(state) || C.events.unavailable(state.status) ||
           seen(s).some(function (id) { return has(titleCards, id); })) return null;
       var cur = C.league.postseasonCurrent(s.ps);
       if (!cur || ['KS', 'WS', 'JS'].indexOf(cur.k) < 0) return null;
@@ -720,7 +783,7 @@
       if (state.offer) quickContract(state);
       var s = state.season, before = s.quickBase || Object.assign({}, state.player.stats);
       s.quickBase = before;
-      if (s.pending && !has(titleCards, s.pending.id)) s.pending = null;
+      if (s.pending && !has(titleCards, s.pending.id) && !quickDeal(s.pending.id)) s.pending = null;
       while (s.phase !== 'end') {
         // 일반 경기 진행 버튼과 같은 10일 묶음으로 RNG 경계를 맞춘다.
         var r = step(state, 10, true);
@@ -1454,7 +1517,7 @@
       if (stage === 'pro' && !player.faFree && !player.abroad && (player.outboundDecision === 'us' || player.outboundDecision === 'jp') && !player.moving &&
           !(player.history || []).some(function (h) { return h && h.how === 'abroad'; }) && !(player.contract && player.contract.kind === 'fa') &&
           records.filter(function (r) { return !r.league; }).length >= T.fa.first && !(state.offer && state.offer.kind === 'abroad')) player.faFree = true;
-      if (state.quickMode === true && box && box.pending && !has(titleCards, box.pending.id)) box.pending = null;
+      if (state.quickMode === true && box && box.pending && !has(titleCards, box.pending.id) && !quickDeal(box.pending.id)) box.pending = null;
       if(box&&box.pending&&((positionEvent(box.pending.id)&&!positionAllowed(state))||
           (exitEvent(box.pending.id)&&!exitAllowed(state))))box.pending=null;
       sync(state);
@@ -1587,6 +1650,7 @@
         out.psEv = (Array.isArray(s.psEv) ? s.psEv : []).filter(function (x) { return typeof x === 'number' && x >= 0 && x < 1; }).slice(0, 7);
         out.psEvIdx = int(s.psEvIdx, 0, out.psEv.length, 0);
         out.psMyGames = int(s.psMyGames, 0, 40, 0);
+        if (typeof s.titleRoll === 'number') out.titleRoll = int(s.titleRoll, 0, 80, 0);
         if (!C.league.postseasonNext(out.ps)) { out.champ = out.ps.champ; out.phase = 'end'; out.pending = null; }
       }
       A.newSeason();
