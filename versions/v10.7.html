@@ -9727,11 +9727,18 @@ function errRoll(h){if(!n9Active())return h.res==='OUT'&&!h.great&&h.how!=='BUNT
 // Team lineup synergy. It never creates or replaces a personal trait slot.
 function n9Keystone(lineup){
   if(MINOR||!Array.isArray(lineup))return null;
-  const native=(p,pos)=>p&&!p.blk&&!p.special&&!p.careerLock&&!p.offField&&posCode(p.pos)===pos&&Array.isArray(p.nat)&&p.nat.some(x=>posCode(x)===pos);
+  const native=(p,pos)=>p&&!p.blk&&!p.careerLock&&!p.offField&&posCode(p.pos)===pos&&Array.isArray(p.nat)&&p.nat.some(x=>posCode(x)===pos);
   const second=lineup.filter(p=>native(p,'2B')),short=lineup.filter(p=>native(p,'SS'));
   if(second.length!==1||short.length!==1)return null;
-  const [b]=second,[ss]=short,x=PlayerDB.seasonTeam(b),y=PlayerDB.seasonTeam(ss);
-  if(!x||!y||x.club!==y.club||x.year!==y.year||b.dbId===ss.dbId||(b.playerId&&b.playerId===ss.playerId))return null;
+  // 12/17: 스페셜 카드는 이름 앞 연도·이름이 같은 일반 카드의 시즌 팀으로 본다
+  const teams=p=>{
+   if(!p.special){const t=PlayerDB.seasonTeam(p);return t?[t]:[]}
+   if(!n9CardYearName(p)||!Array.isArray(DB))return [];
+   const out=[];for(const r of DB){if(r?.name!==p.name||r.isP)continue;const t=PlayerDB.seasonTeam(r);if(t&&!out.some(o=>o.club===t.club&&o.year===t.year))out.push(t)}
+   return out;
+  };
+  const [b]=second,[ss]=short,ys=teams(ss),x=teams(b).find(t=>ys.some(y=>y.club===t.club&&y.year===t.year));
+  if(!x||n9OneTwoName(b)===n9OneTwoName(ss)||(!b.special&&!ss.special&&b.dbId===ss.dbId)||(b.playerId&&b.playerId===ss.playerId))return null;
   return {b,ss,year:x.year};
 }
 function n9KeystoneBadge(lineup){
