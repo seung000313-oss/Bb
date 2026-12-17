@@ -2610,7 +2610,9 @@ function ofGround(K,th,r0,t0,vh,y0,vy0){const fr=fence(th),hw=wallH(th),g=9.81,d
   return{S,wall,over,tOver,wallB,wallContact}}
 // 가장 먼저 공에 닿는 야수(시간·지점). 공이 손 높이(2.2m) 아래일 때만 잡을 수 있음
 function ofPick(K,S,th,keys){let best=null;
-  for(const k of keys){const f=FP[k],sp=K.ofV*(k==='CF'?1.06:(K.cornerR||1))*K.rangeOF*(K.pickV||1),re=K.ofReact+(S[0][1]>Math.hypot(f[0],f[2])-3?(K.turnT||0):0);let c=null;   // 머리 뒤로 넘어간 공은 돌아서 쫓느라 늦음
+  for(const k of keys){const f=FP[k],isOF=k==='LF'||k==='CF'||k==='RF';
+    // 내야·포수도 떨어진 공을 주우러 감(내야 사각지대에 떨어진 뜬공을 외야수만 쫓던 문제)
+    const sp=isOF?K.ofV*(k==='CF'?1.06:(K.cornerR||1))*K.rangeOF*(K.pickV||1):K.ifV*K.rangeIF*(k==='C'?.9:1),re=(isOF?K.ofReact:K.ifReact)+(S[0][1]>Math.hypot(f[0],f[2])-3?(K.turnT||0):0);let c=null;   // 머리 뒤로 넘어간 공은 돌아서 쫓느라 늦음
     for(const [t,r,y] of S){const p=P(r,th),d=Math.hypot(f[0]-p[0],f[2]-p[2]);if(y<2.2&&sp*Math.max(0,t-re)>=d){c={k,t,r};break}}
     if(!c){const [t,r]=S[S.length-1],p=P(r,th),d=Math.hypot(f[0]-p[0],f[2]-p[2]);c={k,t:Math.max(t,re+d/sp),r}}
     if(!best||c.t<best.t)best=c}
@@ -2671,7 +2673,10 @@ function bipJudge(q,pw,ct,sf,K,R,N){
   const thr=(from,b)=>{const d=Math.hypot(from[0]-BASE[b][0],from[2]-BASE[b][2]),dir=d/K.thrV*(d>K.relayD?1+(d-K.relayD)/150:1);return Math.min(dir,d>K.relayD?d/(K.thrV*K.relayV)+K.relayT:dir)+0.35};
   // 안타 뒤 몇 루까지 가는지: 공을 잡은 시점+송구 시간과 주루 시간 비교
   const extent=(ret,from)=>{let b=1;for(const k of [2,3,4]){if(runT(k)+K.safe+(k>=3?K.safe3:0)+(k===4?(K.safe4??-0.2):0)+N()*0.35<ret+thr(from,k))b=k;else break}return b};   // v8.1: 4 = 그라운드 홈런(넓은 외야·펜스 굴곡에서 공이 늦게 돌아올 때)
-  const pickUp=(S)=>{const c=ofPick(K,S,th,OFK);return{...c,ret:c.t+K.pickT,from:P(c.r,th)}};
+  const PKK=OFK.concat(['1B','2B','SS','3B','P','C']);
+  const pickUp=(S,keys=OFK)=>{const c=ofPick(K,S,th,keys);return{...c,ret:c.t+K.pickT,from:P(c.r,th)}};
+  // 짧은 곳에서 주운 공은 장타가 될 수 없음(땅볼 안타와 같은 기준)
+  const capB=(b,r)=>r<49?Math.min(b,1):r<73?Math.min(b,2):b;
   if(la<K.gbLA&&typeof NineGround!=='undefined'){
     const A=physicalGround(th,ev,la,K),p=A.pk;
     if(A.if){
@@ -2743,14 +2748,14 @@ function bipJudge(q,pw,ct,sf,K,R,N){
     ?{stationContacts:NineNeonHangar.contacts(G0.S,true,r=>P(r,th),limit),
       stationWall:blk?[hang,th,Math.max(.3,yAt)]:G0.wallContact?.[0]<=limit?G0.wallContact:null}:{};
   if(G0.over){const pk=pickUp(G0.S.filter(x=>x[0]<=G0.tOver));return{th,dist,type,res:'2B',how:'GRD',fielder:pk.k,T:hang,h:apex,ev,la,post:postPath(G0.S),pick:null,grdT:G0.tOver,...stationMeta(G0.tOver)}}   // 인정 2루타: 한 번 튄 공이 펜스를 넘어감
-  const pk=pickUp(G0.S),wall=blk||(G0.wall&&G0.wallB<=1),hop=!blk&&wall;   // 펜스 직격 = 직접 또는 원바운드로 맞은 공(굴러가 닿은 공 제외)
-  let b=extent(pk.ret,pk.from);
+  const pk=pickUp(G0.S,PKK),wall=blk||(G0.wall&&G0.wallB<=1),hop=!blk&&wall;   // 펜스 직격 = 직접 또는 원바운드로 맞은 공(굴러가 닿은 공 제외)
+  let b=capB(extent(pk.ret,pk.from),pk.r);
   const post=postPath(G0.S.filter(x=>x[0]<=pk.t+0.02)),pick={k:pk.k,t:pk.t,r:pk.r};
   // 펜스 플레이 호수비: 펜스 맞고 나온 공을 빠르게 처리해 한 베이스 덜 가게(3루타→2루타, 2루타→1루타)
-  let fp=false;if(wall&&!blk&&b>=2&&R()<gcOf(pk.k)){b--;fp=true}
+  const pkOF=OFK.includes(pk.k);let fp=false;if(wall&&!blk&&b>=2&&pkOF&&R()<gcOf(pk.k)){b--;fp=true}
   const ipr=b===4;if(ipr)b=3;const res=['','1B','2B','3B'][b];
   // 호수비: 외야 안타 중 일부를 잡아냄(외야 깊이의 타구만)
-  if(!wall&&dist>=50&&bestF.m>-6&&R()<gcOf(pk.k))return{th,dist:Math.min(dist,fr-0.6),type,res:'OUT',how:'FO',fielder:pk.k,great:true,T:hang,h:apex,ev,la};
+  if(!wall&&dist>=50&&bestF.m>-6&&pkOF&&R()<gcOf(pk.k))return{th,dist:Math.min(dist,fr-0.6),type,res:'OUT',how:'FO',fielder:pk.k,great:true,T:hang,h:apex,ev,la};
   return{th,dist:Math.min(dist,fr-0.6),type,res,how:wall?'FENCE':'OFHIT',fielder:pk.k,T:hang,h:apex,ev,la,mw:blk,hop,great:fp,fp,line:line&&b>=2,post,pick,ipr:ipr&&!fp,...stationMeta(pk.t+.02)};
 }
 
@@ -2820,6 +2825,7 @@ function normalizeFlyOut(h){
 function tracksHit(h,pos){
   if(h.res==='HR'||h.fielder!==pos)return false;
   if(flyOut(h)||!INFIELDERS.includes(pos)||['GO','IF','IFH','BUNT','FF'].includes(h.how))return true;
+  if(h.res!=='OUT'&&h.pick&&h.pick.k===pos)return true;   // 내야 사각지대에 떨어진 공을 내야수가 주우러 감
   return h.res==='OUT'&&h.how==='LO'&&!!h.land;   // v8.1: 멀리 떨어진 직선타·다이빙 캐치도 야수가 달려가 잡음
 }
 // 폴대 맞은 공: 폴대에서 튕겨 필드 쪽으로 떨어짐
@@ -3233,7 +3239,11 @@ function buildPlay(h,pl){if(!pl||!G)return null;const B=G.bases,b=curBatter(),T=
     p.R.forEach((r,i)=>{if(r&&r.d!=null&&r.d>=0)arr.push({d:r.d,t:kfEnd(r.K),i})});if(p.bat&&!p.bat.out)arr.push({d:pl.bat,t:kfEnd(p.bat.K)});
     const leg=(a,b2,t0,v,arc)=>{const d=Math.hypot(a[0]-b2[0],a[2]-b2[2]);return{a:[a[0],1.3,a[2]],b:[b2[0],1.25,b2[2]],t0,t1:t0+d/v,arc:Math.min(arc,d/12)}};
     const route=(tgt,strong)=>{const TB=tgt===3?HOME:BASES[tgt],left=h.th<-12;
-      const cover=tgt===1?(h.th<0?'2B':'SS'):tgt===2?'3B':'C',cut=tgt===1?(h.th<0?'SS':'2B'):tgt===2?'SS':(left?'3B':'1B');
+      let cover=tgt===1?(h.th<0?'2B':'SS'):tgt===2?'3B':'C',cut=tgt===1?(h.th<0?'SS':'2B'):tgt===2?'SS':(left?'3B':'1B');
+      // 공을 주운 내야수는 커버·중계로 빼지 않는다(다른 야수가 맡음)
+      const pkK=h.pick&&!foThr?h.pick.k:null,alt=k=>({SS:'2B','2B':'SS','3B':'SS','1B':'2B',P:'SS',C:'P'})[k]||'SS';
+      if(cover===pkK)cover=tgt===3?'P':alt(cover);
+      if(cut===pkK||cut===cover){cut=alt(cut);if(cut===cover||cut===pkK)cut=['2B','SS','3B','1B'].find(k=>k!==cover&&k!==pkK)}
       const dv=[P0[0]-TB[0],P0[2]-TB[2]],dl=Math.hypot(dv[0],dv[1])||1,ux=dv[0]/dl,uz=dv[1]/dl,cov=tgt===3?[-0.5+ux*0.4,0,0.6+uz*0.4]:[TB[0]+ux*0.7,0,TB[2]+uz*0.7];
       const D=Math.hypot(P0[0]-cov[0],P0[2]-cov[2]),relay=!strong&&D>BAL.relayD,cp=relay?[lerp(P0[0],cov[0],0.4),0,lerp(P0[2],cov[2],0.4)]:[lerp(cov[0],P0[0],0.3),0,lerp(cov[2],P0[2],0.3)];
       let full;if(strong)full=[leg(P0,cov,rel,BAL.ifThr,2.0)];else if(relay){const l1=leg(P0,cp,rel,BAL.thrV,2.4),l2=leg(cp,cov,l1.t1+0.4,BAL.ifThr,2.4);full=[l1,l2]}else full=[leg(P0,cov,rel,BAL.thrV,3.2)];
@@ -3263,13 +3273,13 @@ function buildPlay(h,pl){if(!pl||!G)return null;const B=G.bases,b=curBatter(),T=
     const {tgt,cover,cut,cov,cp,relay}=pick,lastT=p.legs[p.legs.length-1].t1;
     p.mv[cover]={to:cov,start:0.3,v:cover==='C'?5.5:6.8,catchAt:held===cover?lastT:null,tag:true};
     if(!foThr||relay||held===cut)p.mv[cut]={to:cp,start:0.3,v:6.8,catchAt:relay||held===cut?p.legs[0].t1:null,throwAt:relay&&p.legs[1]?p.legs[1].t0:null};   // 뜬공 태그업은 중계할 때만 컷오프맨이 나감
-    if(tgt>=2&&!foThr)p.mv.P={to:tgt===3?[0,0,-7]:[-27,0,13],start:0.5,v:6};                       // 투수: 홈·3루 뒤 백업
-    if(!foThr&&tgt!==1&&arr.some(a=>a.d>=1)){const mi=['SS','2B'].find(k=>k!==cut&&k!==cover);if(mi&&!p.mv[mi])p.mv[mi]={to:[BASES[1][0]+(h.th<0?0.6:-0.6),0,BASES[1][2]-0.6],start:0.3,v:6.8}}   // 남은 키스톤 콤비가 2루 커버
+    if(tgt>=2&&!foThr&&cover!=='P'&&cut!=='P'&&h.pick?.k!=='P')p.mv.P={to:tgt===3?[0,0,-7]:[-27,0,13],start:0.5,v:6};                       // 투수: 홈·3루 뒤 백업
+    if(!foThr&&tgt!==1&&arr.some(a=>a.d>=1)){const mi=['SS','2B'].find(k=>k!==cut&&k!==cover&&k!==h.pick?.k);if(mi&&!p.mv[mi])p.mv[mi]={to:[BASES[1][0]+(h.th<0?0.6:-0.6),0,BASES[1][2]-0.6],start:0.3,v:6.8}}   // 남은 키스톤 콤비가 2루 커버
     if(h.type==='gb'||h.type==='ld'){const tp=h.pick?h.pick.t:T,dd=h.dist||60;   // v9.0 땅볼·직선타 안타: 타구 길목의 내야수는 먼저 포구를 시도하고, 공이 지나간 뒤에 중계·커버로 이동
       for(const k of ['1B','2B','SS','3B']){const m=p.mv[k];if(!m)continue;const f=FP[k],r=Math.hypot(f[0],f[2]),tPass=clamp(tp*r/Math.max(dd,r+1),0.3,1.3),fth=Math.atan2(f[0],f[2])*180/Math.PI;
         if(Math.abs((h.th||0)-fth)<14){const q=P(r,h.th||0),dx=q[0]-f[0],dz=q[2]-f[2],dl=Math.hypot(dx,dz)||1,g=Math.min(1.6,dl);m.lunge={t0:Math.max(0.12,tPass-0.45),dx:dx/dl*g,dz:dz/dl*g};m.from=[f[0]+m.lunge.dx,0,f[2]+m.lunge.dz]}
         m.start=Math.max(m.start,tPass+(m.lunge?0.25:0))}}
-    if(tgt===3&&cut==='3B'&&p.mv['3B'])p.mv.SS={to:[BASES[2][0]+0.7,0,BASES[2][2]-0.4],start:0.3,v:6.8};   // 3루수가 중계로 나가면 유격수가 3루 커버
+    if(tgt===3&&cut==='3B'&&p.mv['3B']&&h.pick?.k!=='SS')p.mv.SS={to:[BASES[2][0]+0.7,0,BASES[2][2]-0.4],start:0.3,v:6.8};   // 3루수가 중계로 나가면 유격수가 3루 커버
     if(held===cut&&!foThr&&pl.kind==='hit'){   // 중계맨이 공을 받은 뒤, 3루를 돌다 멈춘 주자 쪽으로 견제 송구(주자는 먼저 귀루해 세이프)
       const lead=arr.filter(a=>a.d===2).sort((a,b2)=>b2.t-a.t)[0];   // 3루를 돌다 멈춘 주자
       if(lead){const r2=route(lead.d,false),c0=p.legs[p.legs.length-1],from=[c0.b[0],0,c0.b[2]],dd=Math.hypot(from[0]-r2.cov[0],from[2]-r2.cov[2]),t0=Math.max(c0.t1+0.35,lead.t+0.1-dd/BAL.ifThr),t1=t0+dd/BAL.ifThr;
@@ -6454,29 +6464,11 @@ function n9ChaseUI(){
 }
 // 이동 중인 공과 실제 판정 시점을 같은 장면 좌표로 표시한다.
 function n9BuntMarks(h,t,p){
-  const f=h.force||h.n9Retouch,d=f.chase;
   ctx.save();
-  function tag(pos,text,ink,bottom=false){
-    const q=pt(pos);if(!q)return;
-    ctx.font='700 '+(W>560?14:12)+'px system-ui,sans-serif';
-    const w=ctx.measureText(text).width+16,x=clamp(q.x,w/2+4,W-w/2-4),y=clamp(q.y+(bottom?23:-33),15,H-15);
-    ctx.fillStyle='#071728eb';ctx.beginPath();
-    if(ctx.roundRect)ctx.roundRect(x-w/2,y-11,w,22,6);else ctx.rect(x-w/2,y-11,w,22);
-    ctx.fill();ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y);
-  }
   if(t>=h.T){
-    if(h.n9Retouch&&t<h.T+.62)tag(h.land,'직선타 포구','#fff18d');
+    // 본판에서는 판정 설명 문구를 띄우지 않는다(공 위치 표시만 남김).
     const q=p[1]>-50?pt(p):null;
     if(q){ctx.lineWidth=1.6;ctx.strokeStyle='#fff18d';ctx.beginPath();ctx.arc(q.x,q.y,6,0,7);ctx.stroke()}
-    if(d?.active){
-      const txt=d.answer==='tag'?'태그 아웃':d.answer==='home'?'홈인':d.answer==='back'?'귀루 성공':'주자';
-      tag(n9ChasePoint(d.x),txt,d.answer==='tag'?'#ffaea1':'#ffe887',true);
-    }else{
-      for(const l of f.legs){
-        if(l.callAt==null||t<l.callAt||t>l.callAt+1.65)continue;
-        tag(l.to,(l.base===3?'홈':l.base+1+'루')+' '+(l.out?(h.n9Retouch?'귀루 아웃':l.tag?'태그 아웃':'포스 아웃'):h.n9Retouch?'귀루 세이프':'세이프'),l.out?'#ffafa6':'#97ffdb');
-      }
-    }
   }
   ctx.restore();
 }

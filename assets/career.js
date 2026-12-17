@@ -2852,7 +2852,9 @@ function ofGround(K,th,r0,t0,vh,y0,vy0){const fr=fence(th),hw=wallH(th),g=9.81,d
     S.push([t,r,y]);if(roll&&Math.abs(vh)<0.15)break}
   return{S,wall,over,tOver,wallB,wallContact}}
 function ofPick(K,S,th,keys){let best=null;
-  for(const k of keys){const f=FP[k],sp=K.ofV*(k==='CF'?1.06:(K.cornerR||1))*K.rangeOF*(K.pickV||1),re=K.ofReact+(S[0][1]>Math.hypot(f[0],f[2])-3?(K.turnT||0):0);let c=null;
+  for(const k of keys){const f=FP[k],isOF=k==='LF'||k==='CF'||k==='RF';
+
+    const sp=isOF?K.ofV*(k==='CF'?1.06:(K.cornerR||1))*K.rangeOF*(K.pickV||1):K.ifV*K.rangeIF*(k==='C'?.9:1),re=(isOF?K.ofReact:K.ifReact)+(S[0][1]>Math.hypot(f[0],f[2])-3?(K.turnT||0):0);let c=null;
     for(const [t,r,y] of S){const p=P(r,th),d=Math.hypot(f[0]-p[0],f[2]-p[2]);if(y<2.2&&sp*Math.max(0,t-re)>=d){c={k,t,r};break}}
     if(!c){const [t,r]=S[S.length-1],p=P(r,th),d=Math.hypot(f[0]-p[0],f[2]-p[2]);c={k,t:Math.max(t,re+d/sp),r}}
     if(!best||c.t<best.t)best=c}
@@ -2874,7 +2876,10 @@ function bipJudge(q,pw,ct,sf,K,R,N){
   const thr=(from,b)=>{const d=Math.hypot(from[0]-BASE[b][0],from[2]-BASE[b][2]),dir=d/K.thrV*(d>K.relayD?1+(d-K.relayD)/150:1);return Math.min(dir,d>K.relayD?d/(K.thrV*K.relayV)+K.relayT:dir)+0.35};
 
   const extent=(ret,from)=>{let b=1;for(const k of [2,3,4]){if(runT(k)+K.safe+(k>=3?K.safe3:0)+(k===4?(K.safe4??-0.2):0)+N()*0.35<ret+thr(from,k))b=k;else break}return b};
-  const pickUp=(S)=>{const c=ofPick(K,S,th,OFK);return{...c,ret:c.t+K.pickT,from:P(c.r,th)}};
+  const PKK=OFK.concat(['1B','2B','SS','3B','P','C']);
+  const pickUp=(S,keys=OFK)=>{const c=ofPick(K,S,th,keys);return{...c,ret:c.t+K.pickT,from:P(c.r,th)}};
+
+  const capB=(b,r)=>r<49?Math.min(b,1):r<73?Math.min(b,2):b;
   if(la<K.gbLA&&typeof NineGround!=='undefined'){
     const A=physicalGround(th,ev,la,K),p=A.pk;
     if(A.if){
@@ -2946,14 +2951,14 @@ function bipJudge(q,pw,ct,sf,K,R,N){
     ?{stationContacts:NineNeonHangar.contacts(G0.S,true,r=>P(r,th),limit),
       stationWall:blk?[hang,th,Math.max(.3,yAt)]:G0.wallContact?.[0]<=limit?G0.wallContact:null}:{};
   if(G0.over){const pk=pickUp(G0.S.filter(x=>x[0]<=G0.tOver));return{th,dist,type,res:'2B',how:'GRD',fielder:pk.k,T:hang,h:apex,ev,la,post:postPath(G0.S),pick:null,grdT:G0.tOver,...stationMeta(G0.tOver)}}
-  const pk=pickUp(G0.S),wall=blk||(G0.wall&&G0.wallB<=1),hop=!blk&&wall;
-  let b=extent(pk.ret,pk.from);
+  const pk=pickUp(G0.S,PKK),wall=blk||(G0.wall&&G0.wallB<=1),hop=!blk&&wall;
+  let b=capB(extent(pk.ret,pk.from),pk.r);
   const post=postPath(G0.S.filter(x=>x[0]<=pk.t+0.02)),pick={k:pk.k,t:pk.t,r:pk.r};
 
-  let fp=false;if(wall&&!blk&&b>=2&&R()<gcOf(pk.k)){b--;fp=true}
+  const pkOF=OFK.includes(pk.k);let fp=false;if(wall&&!blk&&b>=2&&pkOF&&R()<gcOf(pk.k)){b--;fp=true}
   const ipr=b===4;if(ipr)b=3;const res=['','1B','2B','3B'][b];
 
-  if(!wall&&dist>=50&&bestF.m>-6&&R()<gcOf(pk.k))return{th,dist:Math.min(dist,fr-0.6),type,res:'OUT',how:'FO',fielder:pk.k,great:true,T:hang,h:apex,ev,la};
+  if(!wall&&dist>=50&&bestF.m>-6&&pkOF&&R()<gcOf(pk.k))return{th,dist:Math.min(dist,fr-0.6),type,res:'OUT',how:'FO',fielder:pk.k,great:true,T:hang,h:apex,ev,la};
   return{th,dist:Math.min(dist,fr-0.6),type,res,how:wall?'FENCE':'OFHIT',fielder:pk.k,T:hang,h:apex,ev,la,mw:blk,hop,great:fp,fp,line:line&&b>=2,post,pick,ipr:ipr&&!fp,...stationMeta(pk.t+.02)};
 }
 function wobaOf(s){const d=(s.AB||0)+(s.BB||0)+(s.HBP||0)+(s.SF||0);if(!d)return NaN;const b1=s.H-s.D2-s.D3-s.HR;return(0.69*(s.BB||0)+0.72*(s.HBP||0)+0.89*b1+1.27*s.D2+1.62*s.D3+2.10*s.HR)/d}
