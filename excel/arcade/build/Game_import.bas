@@ -30,6 +30,9 @@ Private Const R_HIT As String = "Q3:R26"
 Private Const R_BAT As String = "T3:U4"
 Private Const N_PITCH As Long = 20
 Private Const N_HIT As Long = 24
+Private Const R_PARM As String = "W21:X21"     ' pitcher arm (hand point) in the figure series
+Private Const R_STANDS As String = "AC3:AD59"  ' 19 bars x (base, top, gap)
+Private Const R_LOG As String = "Y5:AD24"      ' at-bat log on the main sheet, newest on top
 
 Private gMode As Integer          ' 1 = vs CPU (I am home), 2 = two players
 Private gInnings As Integer
@@ -54,6 +57,12 @@ Private gPT() As Variant
 Private gPN As Long
 Private gHT() As Variant
 Private gHN As Long
+Private gLastPT As Integer
+Private gLastDist As Long
+Private gPAEnd As Boolean
+Private gEscAt As Double
+Private gEscWas As Boolean
+Private gEscHit As Boolean
 
 ' ---------------------------------------------------------------- helpers
 
@@ -72,6 +81,37 @@ End Function
 Private Function Dat() As Worksheet
     Set Dat = ThisWorkbook.Worksheets(3)
 End Function
+
+Private Function Summ() As Worksheet
+    Set Summ = ThisWorkbook.Worksheets(4)
+End Function
+
+Private Function OnMain() As Boolean
+    On Error Resume Next
+    OnMain = (ActiveWorkbook Is ThisWorkbook)
+    If OnMain Then OnMain = (ThisWorkbook.ActiveSheet.Index = 1)
+End Function
+
+Private Function EscDown() As Boolean
+#If Mac Then
+    EscDown = False
+#Else
+    EscDown = (GetAsyncKeyState(&H1B) And &H8000) <> 0
+#End If
+End Function
+
+' Esc pressed while a macro loop is running (OnKey cannot fire then)
+Private Sub EscCheck()
+    Dim k As Boolean
+    k = EscDown()
+    If k And Not gEscWas Then
+        If ActiveWorkbook Is ThisWorkbook Then
+            gEscHit = True
+            BossKey
+        End If
+    End If
+    gEscWas = k
+End Sub
 
 Private Function KeyDown() As Boolean
 #If Mac Then
@@ -92,6 +132,7 @@ Private Sub Pause(ByVal sec As Double)
     Dim t0 As Double
     t0 = Timer
     Do While Since(t0) < sec
+        EscCheck
         DoEvents
     Loop
 End Sub
@@ -141,10 +182,27 @@ End Sub
 
 Public Sub KeysOn()
     Application.OnKey " ", "SpaceKey"
+    Application.OnKey "{ESC}", "BossKey"
 End Sub
 
 Public Sub KeysOff()
     Application.OnKey " "
+    Application.OnKey "{ESC}"
+End Sub
+
+' Esc: main sheet -> plain summary sheet, anywhere else -> back to the main sheet
+Public Sub BossKey()
+    If gEscAt > 0 And Since(gEscAt) < 0.4 Then Exit Sub
+    gEscAt = Timer
+    On Error Resume Next
+    If OnMain() Then
+        Summ.Activate
+        Summ.Range("B4").Select
+    Else
+        ThisWorkbook.Activate
+        Main.Activate
+        Park
+    End If
 End Sub
 
 Public Sub Shutdown()
@@ -215,6 +273,10 @@ Public Sub CpuPitch()
     gCpuPending = False
     If gBusy Or gOver Then Exit Sub
     If Not CpuPitches() Then Exit Sub
+    If Not OnMain() Then
+        ScheduleCpu 2
+        Exit Sub
+    End If
     x = Rnd
     If x < 0.5 Then
         pt = 1
@@ -285,7 +347,10 @@ Private Sub StartNew(ByVal mode As Integer)
     Dat.Range(R_PITCH).ClearContents
     Dat.Range(R_HIT).ClearContents
     DrawBat 0
+    PitcherPose 0
+    Stands 1
     MarkCell 0, 0
+    Main.Range(R_LOG).ClearContents
     Main.Range("V4").Value = 0
     Main.Range("V5").Value = PitchName(gPitch)
     If gMode = 1 Then
@@ -332,11 +397,67 @@ Private Sub DrawBat(ByVal p As Double)
     Dim a As Double, v(1 To 2, 1 To 2) As Variant
     If p < 0 Then p = 0
     If p > 1 Then p = 1
-    a = (210 - 240 * p) * PI / 180#
+    a = (165 - 195 * p) * PI / 180#
     v(1, 1) = -9: v(1, 2) = 3
     v(2, 1) = Round(-9 + Cos(a) * 24, 2)
     v(2, 2) = Round(3 + Sin(a) * 24, 2)
     Dat.Range(R_BAT).Value = v
+End Sub
+
+' 0 set, 1 wind-up, 2 release
+Private Sub PitcherPose(ByVal k As Integer)
+    Dim v(1 To 1, 1 To 2) As Variant
+    Select Case k
+        Case 1: v(1, 1) = 13: v(1, 2) = 80
+        Case 2: v(1, 1) = -1: v(1, 2) = 57
+        Case Else: v(1, 1) = 12: v(1, 2) = 59
+    End Select
+    Dat.Range(R_PARM).Value = v
+End Sub
+
+' stands as short thick radial segments beyond the fence (same formula as the builder)
+Private Sub Stands(ByVal boost As Double)
+    Dim v(1 To 57, 1 To 2) As Variant, i As Integer, a As Double, h As Double
+    For i = 0 To 18
+        a = (135 - 5 * i) * PI / 180#
+        h = (6 + ((i * 7) Mod 5) * 3) * boost
+        v(i * 3 + 1, 1) = Round(258 * Cos(a), 2)
+        v(i * 3 + 1, 2) = Round(258 * Sin(a), 2)
+        v(i * 3 + 2, 1) = Round((258 + h) * Cos(a), 2)
+        v(i * 3 + 2, 2) = Round((258 + h) * Sin(a), 2)
+    Next i
+    Dat.Range(R_STANDS).Value = v
+End Sub
+
+Private Sub Cheer()
+    Dim k As Integer
+    For k = 1 To 6
+        If k Mod 2 = 1 Then Stands 1.55 + Rnd * 0.2 Else Stands 1.15
+        Pause 0.13
+    Next k
+    Stands 1
+End Sub
+
+Private Sub LogAdd(ByVal txt As String)
+    Dim v As Variant, p As Long, code As String, body As String
+    p = InStr(txt, U("002000B70020"))
+    If p > 0 Then
+        code = Left$(txt, p - 1)
+        body = Mid$(txt, p + 3)
+    Else
+        code = "-"
+        body = txt
+    End If
+    With Main
+        v = .Range("Y5:AD23").Value
+        .Range("Y6:AD24").Value = v
+        If gHalf = 0 Then .Range("Y5").Value = gInning & U("CC280020C0C1") Else .Range("Y5").Value = gInning & U("CC280020D558")
+        .Range("Z5").Value = TeamName(gHalf)
+        .Range("AA5").Value = PitchName(gLastPT)
+        .Range("AB5").Value = code
+        .Range("AC5").Value = body
+        If gLastDist > 0 Then .Range("AD5").Value = gLastDist Else .Range("AD5").Value = "-"
+    End With
 End Sub
 
 Private Sub MarkCell(ByVal r As Integer, ByVal c As Integer)
@@ -363,6 +484,10 @@ Private Sub DoPitch(ByVal r As Integer, ByVal c As Integer, ByVal pt As Integer)
 
     gBusy = True
     CancelCpu
+    Application.EnableCancelKey = 0   ' Esc must not break into the code; EscCheck handles it
+    gEscWas = EscDown()
+    gEscHit = False
+    gLastPT = pt
     On Error GoTo Fail
     inZone = (r >= 2 And r <= 4 And c >= 2 And c <= 4)
     Select Case pt
@@ -380,7 +505,11 @@ Private Sub DoPitch(ByVal r As Integer, ByVal c As Integer, ByVal pt As Integer)
     Dat.Range(R_PITCH).ClearContents
     Dat.Range(R_HIT).ClearContents
     DrawBat 0
+    PitcherPose 0
     Pause 0.35
+    PitcherPose 1
+    Pause 0.15
+    PitcherPose 2
 
     cpuSwing = -1
     If CpuBats() Then
@@ -425,6 +554,7 @@ Private Sub DoPitch(ByVal r As Integer, ByVal c As Integer, ByVal pt As Integer)
             Dat.Range(R_PITCH).Value = gPT
             If f > 1 Then Main.Range("V4").Value = 1 Else Main.Range("V4").Value = Round(f, 2)
             If swingT >= 0 Then DrawBat (el - swingT) / SWING_T
+            EscCheck
             DoEvents
         End If
 
@@ -438,6 +568,7 @@ Private Sub DoPitch(ByVal r As Integer, ByVal c As Integer, ByVal pt As Integer)
         Do
             p = (Since(t0) - swingT) / SWING_T
             DrawBat p
+            EscCheck
             DoEvents
         Loop Until p >= 1
     End If
@@ -449,12 +580,15 @@ Private Sub DoPitch(ByVal r As Integer, ByVal c As Integer, ByVal pt As Integer)
     ApplyResult res, d
     Pause 0.6
     DrawBat 0
+    PitcherPose 0
     gBusy = False
     If gOver Then
         ShowGameOver
     ElseIf CpuPitches() Then
         ScheduleCpu 2
     End If
+    ' the same Esc press may still reach OnKey once the macro ends: swallow it
+    If gEscHit Then gEscAt = Timer
     Exit Sub
 Fail:
     gBusy = False
@@ -559,6 +693,8 @@ End Function
 Private Sub ApplyResult(ByVal res As Integer, ByVal d As Double)
     Dim bat As Integer, txt As String
     bat = gHalf
+    gLastDist = 0
+    gPAEnd = False
     Select Case res
         Case 0
             gBalls = gBalls + 1
@@ -628,6 +764,8 @@ Private Sub ApplyResult(ByVal res As Integer, ByVal d As Double)
     End Select
     DrawAll
     Comment txt
+    If gPAEnd Then LogAdd txt
+    If res = 10 Then Cheer
     If Not gOver And gOuts >= 3 Then
         Pause 1.1
         EndHalf
@@ -635,6 +773,7 @@ Private Sub ApplyResult(ByVal res As Integer, ByVal d As Double)
 End Sub
 
 Private Sub NextBatter()
+    gPAEnd = True
     gBalls = 0
     gStrikes = 0
 End Sub
@@ -753,6 +892,11 @@ Private Sub FlyBall(ByVal d As Double, ByVal res As Integer)
         Case 9: dist = 245
         Case Else: dist = 295
     End Select
+    If res <> 3 Then
+        dist = dist * (0.96 + Rnd * 0.08)
+        If res <> 10 And dist > 242 Then dist = 242
+    End If
+    gLastDist = Round(dist)
     ReDim gHT(1 To N_HIT, 1 To 2)
     gHN = 0
     lastDraw = -1
@@ -764,6 +908,7 @@ Private Sub FlyBall(ByVal d As Double, ByVal res As Integer)
             lastDraw = p
             TrailAdd gHT, gHN, N_HIT, Cos(ang * PI / 180#) * dist * p, 3 + Sin(ang * PI / 180#) * dist * p
             Dat.Range(R_HIT).Value = gHT
+            EscCheck
             DoEvents
         End If
     Loop Until p >= 1

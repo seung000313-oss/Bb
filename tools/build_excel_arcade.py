@@ -31,6 +31,7 @@ BAS_OUT = os.path.join(SRC, 'build', 'Game_import.bas')
 MAIN_SHEET = '실적분석'
 HELP_SHEET = '작성요령'
 DATA_SHEET = '원자료'
+SUMMARY_SHEET = '요약'
 
 # --------------------------------------------------------------------------- VBA source
 
@@ -90,7 +91,7 @@ def load_modules():
     mods = []
     mods.append(('ThisWorkbook', 'doc', DOC_ATTR.format(name='ThisWorkbook', base=WB_BASE)
                  + to_ascii_vba(read('ThisWorkbook.cls'))))
-    for n in (1, 2, 3):
+    for n in (1, 2, 3, 4):
         body = read('Sheet%d.cls' % n)
         mods.append(('Sheet%d' % n, 'doc', DOC_ATTR.format(name='Sheet%d' % n, base=WS_BASE)
                      + (to_ascii_vba(body) if body.strip() else '')))
@@ -453,17 +454,42 @@ def build_vba_project(mods):
 # --------------------------------------------------------------------------- workbook
 
 def field_data():
-    fence = [(0, 0), (-176.78, 176.78)]
+    # 담장(목표선): 홈에서 250pt 반원 호. 파울선은 기준선 계열에 함께 넣는다.
+    fence = []
     for deg in range(135, 44, -5):
         a = math.radians(deg)
         fence.append((round(250 * math.cos(a), 2), round(250 * math.sin(a), 2)))
-    fence += [(176.78, 176.78), (0, 0)]
-    diamond = [(0, 0), (80, 80), (0, 160), (-80, 80), (0, 0)]
-    fielders = [(0, 55), (0, -12), (75, 105), (35, 145), (-35, 145), (-75, 105),
+    diamond = [(-176.78, 176.78), (0, 0), (176.78, 176.78), None,
+               (0, 0), (80, 80), (0, 160), (-80, 80), (0, 0)]
+    # 투수 자리(0,55)는 막대 사람이 대신한다
+    fielders = [(0, -12), (75, 105), (35, 145), (-35, 145), (-75, 105),
                 (-115, 200), (0, 235), (115, 200)]
-    a = math.radians(210)
+    a = math.radians(165)
     bat = [(-9, 3), (round(-9 + 24 * math.cos(a), 2), round(3 + 24 * math.sin(a), 2))]
     return fence, diamond, fielders, bat
+
+
+def figure_data():
+    """막대 사람(타자 왼쪽, 투수 위쪽). 빈칸(None)으로 선을 끊는다. 마지막 점은 투수 손(VBA가 움직임)."""
+    pts = [(-28, 13), (-28, -2), None,                 # 타자 몸통
+           (-33, -17), (-28, -2), (-23, -17), None,    # 타자 다리
+           (-28, 9), (-9, 3), None,                    # 타자 팔 → 방망이 손잡이
+           (5, 71), (5, 54), None,                     # 투수 몸통
+           (0, 40), (5, 54), (10, 40), None,           # 투수 다리
+           (5, 67), (12, 59)]                          # 투수 팔 (W20:X21)
+    heads = [(-28, 17), (5, 76)]
+    return pts, heads
+
+
+def stands_data(boost=1.0):
+    """담장 밖 관중석: 굵은 짧은 선 19개(밑점, 윗점, 빈칸). VBA Stands와 같은 식."""
+    pts = []
+    for i in range(19):
+        a = math.radians(135 - 5 * i)
+        h = (6 + ((i * 7) % 5) * 3) * boost
+        pts += [(round(258 * math.cos(a), 2), round(258 * math.sin(a), 2)),
+                (round((258 + h) * math.cos(a), 2), round((258 + h) * math.sin(a), 2)), None]
+    return pts
 
 
 def build_workbook(bin_path):
@@ -507,11 +533,17 @@ def build_workbook(bin_path):
     ws.set_column('R:R', 10)
     ws.set_column('S:W', 7.5)
     ws.set_column('X:X', 2)
+    ws.set_column('Y:Y', 7)
+    ws.set_column('Z:Z', 8)
+    ws.set_column('AA:AA', 7)
+    ws.set_column('AB:AB', 5)
+    ws.set_column('AC:AC', 24)
+    ws.set_column('AD:AD', 6)
     ws.set_row(0, 24)
     ws.set_landscape()
     ws.set_paper(9)
     ws.fit_to_pages(1, 1)
-    ws.print_area('A1:X34')
+    ws.print_area('A1:AD34')
 
     ws.write('B1', '2026년 4분기 거래처별 실적 분석', title)
     ws.write('B2', '영업기획팀 · 내부 검토용 · 단위: 건', sub)
@@ -575,7 +607,17 @@ def build_workbook(bin_path):
     ws.write('R28', '진행 안내', label)
     ws.merge_range('R29:W30', '당사(나) 입력 차례 · 시나리오를 고르고 매트릭스 셀을 클릭하세요.', hint)
     ws.merge_range('R32:W34', "※ 매트릭스 셀을 선택하면 선택한 시나리오가 반영됩니다. 반영률이 100%가 되는 "
-                   "시점에 Space 키로 확정합니다. 코드 설명은 '작성요령' 시트를 참고하세요.", note)
+                   "시점에 Space 키로 확정합니다. Esc는 요약 화면 전환. 코드 설명은 '작성요령' 시트를 참고하세요.", note)
+
+    # 처리 이력(타석 기록): 매크로가 맨 위에 새 줄을 넣는다
+    ws.write('Y3', '처리 이력 (최근 20건)', label)
+    for col, h in zip(['Y', 'Z', 'AA', 'AB', 'AC', 'AD'], ['차수', '구분', '시나리오', '코드', '내용', '지수']):
+        ws.write(col + '4', h, head)
+    logc = f(border=1, border_color='#BFBFBF', align='center', font_size=9)
+    logl = f(border=1, border_color='#BFBFBF', align='left', font_size=9)
+    for r in range(4, 24):
+        for c in range(24, 30):
+            ws.write_blank(r, c, None, logl if c == 28 else logc)
 
     # ---- help sheet
     hs = wb.add_worksheet(HELP_SHEET)
@@ -600,7 +642,9 @@ def build_workbook(bin_path):
                         '바깥은 보류(볼)입니다.'),
         ('6. 차수', "'실적분석' 시트 S2 칸에서 이닝 수(1~9)를 정하고 '새 분석'을 누르면 반영됩니다. "
                    '동률이면 12차까지 연장합니다.'),
-        ('7. 참고', '경기 내용은 저장하지 않습니다. Windows용 Excel 전용입니다(Mac Excel은 Space 확정이 안 됩니다).'),
+        ('7. 숨기기', "Esc를 누르면 '요약' 시트로 바뀌고, 다시 Esc를 누르면 돌아옵니다. 숨긴 동안 거래처 자료는 "
+                    '들어오지 않습니다.'),
+        ('8. 참고', '경기 내용은 저장하지 않습니다. Windows용 Excel 전용입니다(Mac Excel은 Space 확정이 안 됩니다).'),
     ]
     hs.write('B3', '항목', headl)
     hs.merge_range('C3:D3', '내용', headl)
@@ -608,7 +652,7 @@ def build_workbook(bin_path):
         hs.set_row(3 + i, 44)
         hs.write(3 + i, 1, k, wrap)
         hs.merge_range(3 + i, 2, 3 + i, 3, v, wrap)
-    r0 = 12
+    r0 = 13
     hs.write(r0, 1, '코드', headl)
     hs.write(r0, 2, '표시', headl)
     hs.write(r0, 3, '뜻', headl)
@@ -619,7 +663,10 @@ def build_workbook(bin_path):
              ('S4', '최종 승인', '홈런'),
              ('N차 상반기/하반기', '진행 차수', 'N회 초/말'), ('마감 ●', '마감', '아웃'),
              ('대기 건', '차트 주황 마름모', '주자'), ('실적 / 건수', '표 합계', '득점 / 안타'),
-             ('입력 추이 / 결과 추이', '차트 파란 선 / 빨간 선', '투구 / 타구'), ('변동폭', '차트 검은 선', '방망이')]
+             ('입력 추이 / 결과 추이', '차트 파란 선 / 빨간 선', '투구 / 타구'), ('변동폭', '차트 검은 선', '방망이'),
+             ('담당 배치', '차트 회색 막대 사람', '타자 / 투수'), ('목표선', '차트 빨간 점선', '홈런 담장'),
+             ('권역 참고', '차트 연한 막대', '관중석 (최종 승인 때 출렁임)'),
+             ('처리 이력', '실적분석 오른쪽 표', '타석 기록 (지수 = 타구 거리)')]
     for i, (a, b, c) in enumerate(codes):
         hs.write(r0 + 1 + i, 1, a, cell)
         hs.write(r0 + 1 + i, 2, b, wrap)
@@ -632,22 +679,28 @@ def build_workbook(bin_path):
     heads = [('B', '목표선 X'), ('C', '목표선 Y'), ('E', '기준선 X'), ('F', '기준선 Y'),
              ('H', '전년 X'), ('I', '전년 Y'), ('K', '대기 X'), ('L', '대기 Y'),
              ('N', '입력 X'), ('O', '입력 Y'), ('Q', '결과 X'), ('R', '결과 Y'),
-             ('T', '변동 X'), ('U', '변동 Y')]
+             ('T', '변동 X'), ('U', '변동 Y'), ('W', '배치 X'), ('X', '배치 Y'),
+             ('Z', '담당 X'), ('AA', '담당 Y'), ('AC', '권역 X'), ('AD', '권역 Y')]
     for col, h in heads:
         ds.write(col + '2', h, head)
     fence, diamond, fielders, bat = field_data()
-    for i, (x, y) in enumerate(fence):
-        ds.write_number(2 + i, 1, x)
-        ds.write_number(2 + i, 2, y)
-    for i, (x, y) in enumerate(diamond):
-        ds.write_number(2 + i, 4, x)
-        ds.write_number(2 + i, 5, y)
-    for i, (x, y) in enumerate(fielders):
-        ds.write_number(2 + i, 7, x)
-        ds.write_number(2 + i, 8, y)
-    for i, (x, y) in enumerate(bat):
-        ds.write_number(2 + i, 19, x)
-        ds.write_number(2 + i, 20, y)
+    figure, heads = figure_data()
+    stands = stands_data()
+
+    def put(points, col):
+        for i, pt in enumerate(points):
+            if pt is not None:
+                ds.write_number(2 + i, col, pt[0])
+                ds.write_number(2 + i, col + 1, pt[1])
+
+    put(fence, 1)
+    put(diamond, 4)
+    put(fielders, 7)
+    put(bat, 19)
+    put(figure, 22)
+    put(heads, 25)
+    put(stands, 28)
+    assert len(figure) == 19 and len(stands) == 57   # W3:X21, AC3:AD59 (VBA 상수와 맞춤)
 
     q = "='%s'!" % DATA_SHEET
 
@@ -663,9 +716,15 @@ def build_workbook(bin_path):
         s['marker'] = marker or {'type': 'none'}
         chart.add_series(s)
 
-    series('목표선', 'B', 'C', 3, 2 + nf, line={'color': '#A6A6A6', 'width': 1.25, 'dash_type': 'dash'})
-    series('기준선', 'E', 'F', 3, 7, line={'color': '#BFBFBF', 'width': 1})
-    series('전년 평균', 'H', 'I', 3, 11, marker={'type': 'circle', 'size': 5,
+    series('권역 참고', 'AC', 'AD', 3, 59, line={'color': '#D6DCE4', 'width': 13})
+    labels = [{'delete': True}] * nf
+    labels[nf // 2] = {'value': '목표 250'}
+    chart.add_series({'name': '목표선', 'categories': rng('B', 3, 2 + nf), 'values': rng('C', 3, 2 + nf),
+                      'line': {'color': '#E04B4B', 'width': 1.5, 'dash_type': 'dash'}, 'marker': {'type': 'none'},
+                      'data_labels': {'value': True, 'custom': labels, 'position': 'above',
+                                      'font': {'size': 8, 'color': '#C00000', 'bold': True}}})
+    series('기준선', 'E', 'F', 3, 11, line={'color': '#BFBFBF', 'width': 1})
+    series('전년 평균', 'H', 'I', 3, 10, marker={'type': 'circle', 'size': 5,
                                                'fill': {'color': '#A5A5A5'}, 'border': {'color': '#7F7F7F'}})
     series('대기 건', 'K', 'L', 3, 5, marker={'type': 'diamond', 'size': 9,
                                             'fill': {'color': '#ED7D31'}, 'border': {'color': '#C55A11'}})
@@ -674,16 +733,50 @@ def build_workbook(bin_path):
     series('결과 추이', 'Q', 'R', 3, 26, line={'color': '#C00000', 'width': 2},
            marker={'type': 'circle', 'size': 4, 'fill': {'color': '#C00000'}, 'border': {'color': '#C00000'}})
     series('변동폭', 'T', 'U', 3, 4, line={'color': '#404040', 'width': 2.75})
+    series('담당 배치', 'W', 'X', 3, 21, line={'color': '#595959', 'width': 2})
+    series('담당', 'Z', 'AA', 3, 4, marker={'type': 'circle', 'size': 9,
+                                         'fill': {'color': '#595959'}, 'border': {'color': '#404040'}})
     chart.set_title({'name': '주간 추이 분석 (권역 통합)', 'name_font': {'size': 12, 'bold': True}})
     grid = {'visible': True, 'line': {'color': '#E7E6E6'}}
-    chart.set_x_axis({'min': -190, 'max': 190, 'major_unit': 50, 'name': '편차(pt)', 'crossing': 'min',
+    chart.set_x_axis({'min': -215, 'max': 215, 'major_unit': 50, 'name': '편차(pt)', 'crossing': 'min',
                       'major_gridlines': grid, 'num_font': {'size': 8}, 'name_font': {'size': 9}})
-    chart.set_y_axis({'min': -20, 'max': 270, 'major_unit': 50, 'name': '누적 지수', 'crossing': 'min',
+    chart.set_y_axis({'min': -20, 'max': 300, 'major_unit': 50, 'name': '누적 지수', 'crossing': 'min',
                       'major_gridlines': grid, 'num_font': {'size': 8}, 'name_font': {'size': 9}})
-    chart.set_legend({'position': 'bottom', 'font': {'size': 8}})
+    # 막대 사람·관중석은 범례에서 뺀다 (계열 순서: 0 권역 참고 … 8 담당 배치, 9 담당)
+    chart.set_legend({'position': 'bottom', 'font': {'size': 8}, 'delete_series': [0, 8, 9]})
     chart.show_blanks_as('gap')
     chart.set_size({'width': 610, 'height': 470})
     ws.insert_chart('B8', chart, {'x_offset': 0, 'y_offset': 6})
+
+    # ---- summary sheet (Esc로 바꾸는 평범한 보고 화면)
+    ss = wb.add_worksheet(SUMMARY_SHEET)
+    ss.set_vba_name('Sheet4')
+    ss.hide_gridlines(2)
+    ss.fit_to_pages(1, 1)
+    ss.set_column('A:A', 2)
+    ss.set_column('B:B', 12)
+    ss.set_column('C:G', 12)
+    num = f(border=1, border_color='#BFBFBF', num_format='#,##0')
+    numt = f(border=1, border_color='#BFBFBF', num_format='#,##0', bold=True, bg_color='#F2F2F2')
+    pc = f(border=1, border_color='#BFBFBF', num_format='0.0%')
+    ss.write('B1', '2026년 4분기 권역별 실적 요약', title)
+    ss.write('B2', '영업기획팀 · 단위: 백만 원 · 10~12월 마감 기준', sub)
+    for i, h in enumerate(['권역', '10월', '11월', '12월', '합계', '전년 대비']):
+        ss.write(3, 1 + i, h, head)
+    rr = random.Random(11)
+    for r, name in enumerate(['수도권', '강원', '충청', '영남', '호남', '제주']):
+        row = 4 + r
+        ss.write(row, 1, name, headl)
+        for c in range(3):
+            ss.write_number(row, 2 + c, rr.randint(180, 940), num)
+        ss.write_formula(row, 5, '=SUM(C%d:E%d)' % (row + 1, row + 1), numt)
+        ss.write_number(row, 6, round(rr.uniform(-0.06, 0.14), 3), pc)
+    ss.write(10, 1, '합계', headl)
+    for c in range(2, 6):
+        col = chr(ord('A') + c)
+        ss.write_formula(10, c, '=SUM(%s5:%s10)' % (col, col), numt)
+    ss.write_blank(10, 6, None, pc)
+    ss.write('B13', '※ 12월은 가마감 수치이며 1월 둘째 주에 확정됩니다.', sub)
 
     ws.activate()
     ws.set_first_sheet()
