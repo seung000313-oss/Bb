@@ -450,6 +450,7 @@ function sphInto(m, p, r, material, sy) {
   tmpM.makeScale(r, r * (sy || 1), r); tmpM.setPosition(p.x, p.y, p.z); m.matrix.copy(tmpM); m.material = material; m.visible = true;
 }
 
+const runPrev = new Map(), v3t = new THREE.Vector3();
 function rig(cur, J, u, o) {
   if (!frameOpen || !J) return;
   o = o || {}; u = u || {};
@@ -460,6 +461,14 @@ function rig(cur, J, u, o) {
   if (cur.pose === 'bat') fwd = new THREE.Vector3(wp[0] > 0 ? 1 : -1, 0, 0);
   else if (cur.mask || o.mask) fwd = new THREE.Vector3(0, 0, 1);
   else if (cur.pose !== 'run') { fwd = new THREE.Vector3(wp[0], 0, -wp[2]); if (fwd.lengthSq() < 1e-4) fwd = null; else fwd.normalize() }
+  if (cur.motion && cur.motion.face === 'mound') fwd = new THREE.Vector3(0, 0, 1);   // 타격 동작 자료는 투수를 보는 쪽이 앞
+  if (cur.sid && cur.pose === 'run') {   // 달리는 선수: 이전 위치에서 움직인 방향
+    const prev = runPrev.get(cur.sid);
+    if (prev && prev.p.distanceToSquared(base) > 1e-5 && prev.p.distanceToSquared(base) < 4) prev.d.lerp(v3t.copy(base).sub(prev.p).setY(0).normalize(), 0.35).normalize();
+    if (prev) { prev.p.copy(base); prev.at = performance.now(); if (prev.d.lengthSq() > 0.5) fwd = prev.d.clone() }
+    else runPrev.set(cur.sid, { p: base.clone(), d: new THREE.Vector3(), at: performance.now() });
+    if (runPrev.size > 40) for (const [k, v] of runPrev) if (performance.now() - v.at > 3000) runPrev.delete(k);
+  }
   const backSeen = fwd && fwd.dot(camD) > 0.35 && cur.pose !== 'bat';
   const plateTex = backSeen && cur.who ? numberTex(numberOf(cur.who), u.cap || u.trim || '#1d2a4a') : null;
   const P = (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(camR, q[0] * S * f * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(camD, depth); return p };
