@@ -44,6 +44,32 @@
     var perf = clamp(num(o.perf, 0.4), 0, 1);
     return base * (S.perf.base + S.perf.slope * perf);
   }
+  // FA·비FA 다년 적정 금액(사용자 요청 2026-12-17 '나이보다 성적 우선'): 오버롤 곡선 × FA 성적 배율(fa.perf, 연봉보다 폭이 넓다) × FA 배율 × 완만한 나이 배율.
+  function faValue(t, o) {
+    var F = t.salary.fa, P = F.perf || t.salary.perf;
+    var base = interp(t.salary.ovrCurve, num(o.ovr, 50), true), perf = clamp(num(o.perf, 0.4), 0, 1);
+    return base * (P.base + P.slope * perf) * F.mul * interp(F.ageMul, num(o.age, 30), false);
+  }
+  // 계약금·인센티브(사용자 요청 2026-12-17 '총액이 연도×연봉보다 높아야'): 리그별 비율(연봉 총합 대비, 추정). 1년 계약은 oneYear배.
+  //  인센티브는 성적이 낮을수록(보장이 적을수록) 비중이 조금 크다. x.total = 연봉×연수 + 계약금 + 인센티브.
+  function bigRound(t, v) { return v >= 10000 ? Math.round(v / 1000) * 1000 : round(t, v); }
+  function addBonus(t, rng, x, lg, perf) {
+    var B = (t.salary.bonus || {})[lg], pay = x.perYear * x.years;
+    if (!B) { x.sign = 0; x.inc = 0; x.total = pay; return x; }
+    var one = x.years <= 1 ? num(B.oneYear, 0.5) : 1, p = clamp(num(perf, 0.4), 0, 1);
+    var u1 = rng ? rng.next() : 0.5, u2 = rng ? rng.next() : 0.5;
+    var sr = (B.sign[0] + u1 * (B.sign[1] - B.sign[0])) * one, ir = (B.inc[0] + (0.5 * u2 + 0.5 * (1 - p)) * (B.inc[1] - B.inc[0])) * one;
+    x.sign = bigRound(t, pay * sr); x.inc = bigRound(t, pay * ir);
+    if (x.sign + x.inc <= 0) x.sign = t.salary.unit || 100;
+    x.total = pay + x.sign + x.inc;
+    return x;
+  }
+  function breakdown(x, wonFn) {
+    var w = wonFn || wonText, out = '연봉 ' + w(x.perYear || x.salary);
+    if (x.sign) out += ', 계약금 ' + w(x.sign);
+    if (x.inc) out += ', 인센티브 ' + w(x.inc);
+    return out;
+  }
   // 매년 협상: FA 전에는 보류권 때문에 시장가의 일부(serviceMul)만 받고, 전년 연봉에서 천천히 따라간다(pull).
   function yearlyOffer(t, o, prev) {
     var S = t.salary, Y = S.yearly;
@@ -78,17 +104,17 @@
   }
   // FA: 시장가에 FA 배율·나이 배율을 곱하고, 짧게 하면 한 해 금액이 크고 길게 하면 작다.
   function faOffers(t, o) {
-    var F = t.salary.fa, base = value(t, o) * F.mul * interp(F.ageMul, num(o.age, 30), false);
+    var F = t.salary.fa, base = faValue(t, o);
     return faYears(t, num(o.age, 30)).map(function (years, i) {
       var id = FA_IDS[i], per = floorMin(t, Math.max(base * F.termMul[id], num(o.prev, 0) * F.keepRatio));
-      return { id: id, years: years, perYear: per, total: per * years };
+      return addBonus(t, null, { id: id, years: years, perYear: per }, 'kbo', o.perf);
     });
   }
   // v10 FA 시장(사용자 요청): 원소속팀 포함 3~4개 구단이 제안, 선수 가치에 따라 헐값·적정가·오버페이가 섞인다. 한 해 금액은 억 단위(최소 1억).
   //  m = { home(원소속팀 id), others(다른 구단 id 목록), count?(3|4), loyal?(잔류 우선: 원소속팀이 후하게) }
   function eok(t, v) { return clamp(Math.max(1, Math.round(v / 10000)) * 10000, 10000, Math.floor(t.salary.max / 10000) * 10000); }
   function faMarket(t, rng, o, m) {
-    var F = t.salary.fa, K = F.market || {}, fair = value(t, o) * F.mul * interp(F.ageMul, num(o.age, 30), false);
+    var F = t.salary.fa, K = F.market || {}, fair = faValue(t, o);
     var terms = faYears(t, num(o.age, 30)), ids = FA_IDS;
     var others = (m.others || []).slice(), n = m.count === 4 || m.count === 3 ? m.count : (rng.chance(num(K.fourChance, 0.5)) ? 4 : 3);
     var teams = [m.home];
@@ -107,17 +133,17 @@
     return teams.map(function (tm, i) {
       var tag = tags[i], ti = rng.int(0, terms.length - 1), years = terms[ti];
       var per = eok(t, fair * F.termMul[ids[ti]] * (R[tag][0] + rng.next() * (R[tag][1] - R[tag][0])));
-      return { id: MARKET_IDS[i], team: tm, years: years, perYear: per, total: per * years, tag: tag, home: i === 0 };
+      return addBonus(t, rng, { id: MARKET_IDS[i], team: tm, years: years, perYear: per, tag: tag, home: i === 0 }, 'kbo', o.perf);
     });
   }
   // 비FA 다년계약(사용자 요청 2026-12-17): 정말 뛰어난 선수에게 원소속팀이 계약 기간 중 내미는 연장 계약.
   //  기간은 나이대 FA 최장 기간 + extraYears(최대 maxYears), 한 해 금액은 적정 FA 표준 금액 × mul. 통상 FA보다 기간·총액이 크다(추정).
   function extOffer(t, rng, o) {
-    var F = t.salary.fa, E = F.ext || {}, fair = value(t, o) * F.mul * interp(F.ageMul, num(o.age, 30), false);
+    var F = t.salary.fa, E = F.ext || {}, fair = faValue(t, o);
     var terms = faYears(t, num(o.age, 30)), ex = E.extraYears || [1, 2], m = E.mul || [1.1, 1.3];
     var years = Math.min(num(E.maxYears, 8), terms[terms.length - 1] + rng.int(ex[0], ex[1]));
     var per = eok(t, Math.max(fair * F.termMul.std * (m[0] + rng.next() * (m[1] - m[0])), num(o.prev, 0) * 1.1));
-    return { years: years, perYear: per, total: per * years };
+    return addBonus(t, rng, { years: years, perYear: per }, 'ext', o.perf);
   }
   function abroadSalary(t, league, o) {
     var A = t.salary.abroad[league];
@@ -166,7 +192,9 @@
       var years = m.rookie ? num(K.rookieYears, 3) : star ? L.terms[rng.int(0, L.terms.length - 1)] : abroadYears(t, rng, num(o.age, 28));
       var per = m.rookie ? (t.salary.abroad[m.league] || {}).min || t.salary.min : abroadPer(t, m.league, o, abroadMul(t, rng, o));
       var opt = !m.rookie && years >= 2 && rng.chance(num(K.optOutChance, 0.35));
-      out.push({ id: ids[i], lg: m.league, team: team, years: years, perYear: per, total: per * years, optOut: opt });
+      var x = { id: ids[i], lg: m.league, team: team, years: years, perYear: per, optOut: opt };
+      if (m.rookie) { x.sign = 0; x.inc = 0; x.total = per * years; } else addBonus(t, rng, x, m.league, o.perf);
+      out.push(x);
     }
     return out.sort(function (a, b) { return b.perYear - a.perYear; }).map(function (x, i) { x.id = ids[i]; return x; });
   }
@@ -175,7 +203,7 @@
   function marketOffers(t, rng, o, m) {
     var out = [], K = t.abroad.market || {};
     var dom = faMarket(t, rng, o, { home: m.home, others: (m.dom || []).filter(function (x) { return x !== m.home; }), count: 3, loyal: true }).slice(0, rng.chance(num(K.twoKbo, 0.5)) ? 2 : 1);
-    dom.forEach(function (x) { out.push({ lg: 'kbo', team: x.team, years: x.years, perYear: x.perYear, total: x.total, optOut: false, home: x.home }); });
+    dom.forEach(function (x) { out.push({ lg: 'kbo', team: x.team, years: x.years, perYear: x.perYear, sign: x.sign, inc: x.inc, total: x.total, optOut: false, home: x.home }); });
     ['us', 'jp'].forEach(function (lg) {
       var n = Math.min(num(K.maxPerLeague, 2), abroadCount(t, rng, lg, o));
       abroadOffers(t, rng, o, { league: lg, teams: m[lg] || null, count: n, ids: ['x1', 'x2'] }).forEach(function (x) { out.push(x); });
@@ -200,7 +228,7 @@
   function contractLabel(kind) { return { rookie: '신인', yearly: '연봉', fa: 'FA', abroad: '해외' }[kind] || '-'; }
 
   return {
-    value: value, yearlyOffer: yearlyOffer, negotiate: negotiate, faOffers: faOffers, faMarket: faMarket, MARKET_IDS: MARKET_IDS, FA_TAGS: FA_TAGS, abroadSalary: abroadSalary,
+    value: value, faValue: faValue, addBonus: addBonus, breakdown: breakdown, yearlyOffer: yearlyOffer, negotiate: negotiate, faOffers: faOffers, faMarket: faMarket, MARKET_IDS: MARKET_IDS, FA_TAGS: FA_TAGS, abroadSalary: abroadSalary,
     extOffer: extOffer, abroadOffers: abroadOffers, marketOffers: marketOffers, abroadCount: abroadCount, penalty: penalty, abroadMax: abroadMax, ABROAD_IDS: ABROAD_IDS, MARKET2_IDS: MARKET2_IDS,
     wonText: wonText, contractLabel: contractLabel, interp: interp, CHOICES: CHOICES, FA_IDS: FA_IDS, KINDS: KINDS
   };

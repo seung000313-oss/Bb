@@ -765,7 +765,9 @@ test('연봉(추정 분포): 최저연봉, 매년 협상(제시액 ≤ 요구액
   const young = salary.faOffers(tuning, { ovr: 88, perf: 0.7, age: 27, prev: 30000 }), old = salary.faOffers(tuning, { ovr: 80, perf: 0.5, age: 36, prev: 30000 });
   assert.deepEqual(young.map((x) => x.id), ['short', 'std', 'long']);
   assert.ok(young[0].perYear > young[2].perYear && young[2].years > young[0].years, '짧으면 한 해 금액이 크고 길면 작다');
-  assert.ok(young.every((x) => x.total === x.perYear * x.years && x.years >= 1 && x.years <= 6));
+  assert.ok(young.every((x) => x.total === x.perYear * x.years + x.sign + x.inc && x.total > x.perYear * x.years && x.years >= 1 && x.years <= 6), '총액 = 연봉×연수 + 계약금 + 인센티브(12-17)');
+  const fv = (perf, age) => salary.faValue(tuning, { ovr: 85, perf, age });
+  assert.ok(fv(0.8, 28) / fv(0.2, 28) > fv(0.8, 28) / fv(0.8, 36), 'FA 금액은 나이보다 성적 영향이 크다(12-17)');
   assert.ok(Math.max(...old.map((x) => x.years)) < Math.max(...young.map((x) => x.years)), '나이가 많을수록 짧은 계약');
   assert.ok(old.every((x) => x.perYear >= 30000 * S.fa.keepRatio - S.unit), '직전 연봉 일정 비율 아래로는 제시 안 함');
   assert.ok(salary.abroadSalary(tuning, 'us', { ovr: 70, perf: 0.4 }) >= S.abroad.us.min);
@@ -777,7 +779,7 @@ test('v10 FA 시장: 원소속팀 포함 3~4개, 억 단위, 가치 높으면 �
     for (let i = 0; i < 300; i++) { const m = salary.faMarket(tuning, rng, o, { home: 'a', others: teams.slice(1) });
       assert.ok(m.length >= 3 && m.length <= 4); assert.equal(m[0].team, 'a'); assert.equal(new Set(m.map((x) => x.team)).size, m.length);
       assert.ok(new Set(m.map((x) => x.tag)).size >= 2);
-      for (const x of m) { assert.equal(x.perYear % 10000, 0); assert.ok(x.perYear >= 10000 && x.perYear <= S.max); assert.equal(x.total, x.perYear * x.years); c[x.tag]++; } }
+      for (const x of m) { assert.equal(x.perYear % 10000, 0); assert.ok(x.perYear >= 10000 && x.perYear <= S.max); assert.equal(x.total, x.perYear * x.years + x.sign + x.inc); assert.ok(x.total > x.perYear * x.years); c[x.tag]++; } }
     return c; };
   const star = cnt({ ovr: 92, perf: 0.8, age: 28, prev: 50000 }), bench = cnt({ ovr: 62, perf: 0.3, age: 31, prev: 5000 });
   assert.ok(star.over / (star.low + 1) > bench.over / (bench.low + 1), '가치에 따라 오버페이·헐값 비율이 다름');

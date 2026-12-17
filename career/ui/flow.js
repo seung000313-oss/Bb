@@ -876,7 +876,7 @@
       }
       if (ev && id === 'nonfa_ext' && state.stage === 'pro') {
         var et = extTerms(state);
-        return Object.assign({}, ev, { text: ev.text + ' 제시 조건: ' + et.years + '년 총액 ' + C.salary.wonText(et.total) + ' (한 해 ' + C.salary.wonText(et.perYear) + '). 받아들이면 다음 시즌부터 이 계약이 시작되고, 계약이 끝나는 시즌에 FA 자격을 얻어요.' });
+        return Object.assign({}, ev, { text: ev.text + ' 제시 조건: ' + et.years + '년 총액 ' + C.salary.wonText(et.total) + ' (' + C.salary.breakdown(et) + '). 받아들이면 다음 시즌부터 이 계약이 시작되고, 계약이 끝나는 시즌에 FA 자격을 얻어요.' });
       }
       if (!v || !isStarter(state)) return ev;
       return Object.assign({}, ev, { title: v.title || ev.title, text: v.text || ev.text, moment: Object.assign({}, ev.moment, v.moment || {}), starterView: null, asStarter: true });
@@ -929,7 +929,7 @@
         Object.keys(pr.log).forEach(function (k) { r.log[k] = pr.log[k]; });
         if(positionEvent(ev.id))state.player.lastPositionAge=state.player.age;
         if(exitEvent(ev.id))state.player.outboundDecision=given==='no'?'stay':ev.id==='abroad_us'?'us':'jp';
-        if (ev.id === 'nonfa_ext' && r.choice && r.choice.id === 'yes' && state.stage === 'pro') { var et = extTerms(state); state.player.ext = { years: et.years, perYear: et.perYear, season: state.seasonNo }; }
+        if (ev.id === 'nonfa_ext' && r.choice && r.choice.id === 'yes' && state.stage === 'pro') { var et = extTerms(state); state.player.ext = { years: et.years, perYear: et.perYear, sign: et.sign || 0, inc: et.inc || 0, season: state.seasonNo }; }
         if (pr.log.trade) joined(state, pr.log.trade);
         if (state.stage === 'hs' && ev.kind === 'play') state.hs.boost = (state.hs.boost || 0) + (ev.hsBoost && has(ev.hsBoost, r.outcome) ? ev.hsBoost[r.outcome] : 0);
         var game = ev.quickTitle ? closeTitleGame(state, rng, direct ? line : auto, r.outcome) : null;
@@ -1051,7 +1051,7 @@
       if (ex && !moved && ex.season === next - 1) {   // 비FA 다년계약을 받아들인 시즌이 끝났다: 다음 시즌부터 시작(이동했으면 없던 일)
         pl.salary = ex.perYear;
         pl.contract = { kind: 'fa', years: ex.years, start: next, end: next + ex.years - 1, salary: ex.perYear, ext: true };
-        state.deal = { kind: 'fa', ext: true, team: pl.teamId, salary: ex.perYear, years: ex.years, total: ex.perYear * ex.years, result: 'fa', season: next };
+        state.deal = { kind: 'fa', ext: true, team: pl.teamId, salary: ex.perYear, years: ex.years, sign: ex.sign || 0, inc: ex.inc || 0, total: ex.perYear * ex.years + (ex.sign || 0) + (ex.inc || 0), result: 'fa', season: next };
         return;
       }
       var faNow = (moved && moved.to === 'fa') || (pl.faAt && pl.faAt === o.service);
@@ -1120,7 +1120,7 @@
         delete pl.faFree;
         if (op.lg === 'kbo') signHome(state, op, 'return');
         else signAbroad(state, op, offer.kind === 'market' && pl.abroad && pl.abroad.league === op.lg ? 'abroad' : 'abroad');
-        out = { kind: offer.kind, result: 'signed', lg: op.lg, team: op.team, salary: op.perYear, years: op.years, total: op.total, optOut: !!op.optOut, id: op.id };
+        out = { kind: offer.kind, result: 'signed', lg: op.lg, team: op.team, salary: op.perYear, years: op.years, sign: op.sign || 0, inc: op.inc || 0, total: op.total, optOut: !!op.optOut, id: op.id };
         state.offer = null; state.deal = out;
         if (fresh) { var rr = rngOf(state); newSeason(state, rr); keep(state, rr); }
         return out;
@@ -1140,7 +1140,7 @@
         pl.salary = pick.perYear;
         pl.contract = { kind: 'fa', years: pick.years, start: next, end: next + pick.years - 1, salary: pick.perYear };
         delete pl.faFree;
-        out = { kind: 'fa', salary: pick.perYear, years: pick.years, total: pick.total, id: pick.id, team: pl.teamId, tag: pick.tag || null, moved: moveTo, result: 'fa', ret: !!offer.ret };
+        out = { kind: 'fa', salary: pick.perYear, years: pick.years, sign: pick.sign || 0, inc: pick.inc || 0, total: pick.total, id: pick.id, team: pl.teamId, tag: pick.tag || null, moved: moveTo, result: 'fa', ret: !!offer.ret };
       } else {
         var rng = rngOf(state), r = C.salary.negotiate(T, rng, offer, choice);
         keep(state, rng);
@@ -1374,7 +1374,7 @@
       if (pro && p.faFree === true) player.faFree = true;
       if (pro && p.ext && typeof p.ext === 'object') {
         var ey = int(p.ext.years, 1, 8, null), ep = int(p.ext.perYear, 10000, T.salary.max, null);
-        if (ey && ep) player.ext = { years: ey, perYear: ep, season: int(p.ext.season, 1, 999, 1) };
+        if (ey && ep) player.ext = { years: ey, perYear: ep, sign: int(p.ext.sign, 0, ey * ep, 0), inc: int(p.ext.inc, 0, ey * ep, 0), season: int(p.ext.season, 1, 999, 1) };
       }
       var smax = player.abroad && full(player.abroad.league) ? SMAX : T.salary.max;
       if (pro && typeof p.salary === 'number') player.salary = int(p.salary, T.salary.min, smax, T.salary.min);
@@ -1552,7 +1552,8 @@
           taken[x.team] = 1;
           var y = int(x.years, 1, lg === 'kbo' ? 6 : AMAX_YEARS, null), per = int(x.perYear, M.min, SMAX, null);
           if (!y || !per) return null;
-          return { id: x.id, lg: lg, team: x.team, years: y, perYear: per, total: per * y, optOut: lg !== 'kbo' && x.optOut === true, home: lg === 'kbo' && x.home === true };
+          var sg = int(x.sign, 0, per * y, 0), ic = int(x.inc, 0, per * y, 0);   // 계약금·인센티브(없던 예전 저장은 0)
+          return { id: x.id, lg: lg, team: x.team, years: y, perYear: per, sign: sg, inc: ic, total: per * y + sg + ic, optOut: lg !== 'kbo' && x.optOut === true, home: lg === 'kbo' && x.home === true };
         });
         if (ls.indexOf(null) >= 0 || (o.kind === 'market' && !ls.length)) return null;
         return o.kind === 'abroad' ? { kind: 'abroad', league: o.league, rookie: o.rookie === true, options: ls } : { kind: 'market', options: ls };
@@ -1564,7 +1565,8 @@
           seen[x.team] = 1;
           var y = int(x.years, 1, 6, null), per = int(x.perYear, 10000, M.max, null);
           if (!y || !per || per % 10000) return null;
-          return { id: x.id, team: x.team, years: y, perYear: per, total: per * y, tag: C.salary.FA_TAGS.indexOf(x.tag) >= 0 ? x.tag : 'fair', home: x.team === home };
+          var sg = int(x.sign, 0, per * y, 0), ic = int(x.inc, 0, per * y, 0);
+          return { id: x.id, team: x.team, years: y, perYear: per, sign: sg, inc: ic, total: per * y + sg + ic, tag: C.salary.FA_TAGS.indexOf(x.tag) >= 0 ? x.tag : 'fair', home: x.team === home };
         });
         if (mk.length < 3 || mk.indexOf(null) >= 0 || mk[0].team !== home) return null;
         return { kind: 'fa', team: home, moved: o.moved === true, ret: o.ret === true, options: mk };
@@ -1573,7 +1575,9 @@
         var opts = o.options.slice(0, 3).map(function (x, i) {
           if (!x || x.id !== C.salary.FA_IDS[i]) return null;
           var y = int(x.years, 1, 6, null), per = int(x.perYear, M.min, M.max, null);
-          return y && per ? { id: x.id, years: y, perYear: per, total: per * y } : null;
+          if (!y || !per) return null;
+          var sg = int(x.sign, 0, per * y, 0), ic = int(x.inc, 0, per * y, 0);
+          return { id: x.id, years: y, perYear: per, sign: sg, inc: ic, total: per * y + sg + ic };
         });
         if (opts.length !== 3 || opts.indexOf(null) >= 0) return null;
         return { kind: 'fa', team: state.player.teamId, moved: o.moved === true, options: opts };
