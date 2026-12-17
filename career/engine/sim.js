@@ -32,7 +32,7 @@
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function num(v, d) { return typeof v === 'number' && Number.isFinite(v) ? v : d; }
 
-  var BAT_KEYS = ['g', 'pa', 'ab', 'h', 'd2', 'd3', 'hr', 'rbi', 'r', 'sb', 'cs', 'bb', 'hbp', 'sf', 'so', 'gidp'];
+  var BAT_KEYS = ['g', 'pa', 'ab', 'h', 'd2', 'd3', 'hr', 'rbi', 'r', 'sb', 'cs', 'bb', 'hbp', 'sf', 'sh', 'so', 'gidp'];
   var PIT_KEYS = ['g', 'gs', 'outs', 'w', 'l', 'sv', 'hld', 'bs', 'svo', 'er', 'r', 'so', 'bb', 'hbp', 'h', 'hr', 'pc', 'tbf', 'cg', 'sho', 'nh', 'pg'];
   function zero(keys) { var o = {}; keys.forEach(function (k) { o[k] = 0; }); return o; }
   function emptyBat() { return zero(BAT_KEYS); }

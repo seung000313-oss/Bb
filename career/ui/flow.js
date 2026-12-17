@@ -806,7 +806,7 @@
       if (resolving.has(box)) return resolving.get(box);
       if (ev.quickTitle && quickTitleId(state) !== p.id) return Promise.reject(new Error('우승 결정전 대진을 확인해 주세요.'));
       var rng = rngOf(state), auto = null;
-      var direct = !!(given && (has(ev.outcomes, given) || given === 'none' || given === 'sub'));
+      var direct = !!(given && (has(ev.outcomes, given) || given === 'none' || given === 'sub' || given === 'runner_out' || given === 'runner_walkoff'));
       var mctx = momentCtx(state, rng, ev, p.phase);
       mctx.onLine = function (l) { auto = l; };
       var go = ev.kind === 'play'
@@ -834,6 +834,7 @@
         box.pending = null;
         keep(state, rng);
         var result = { event: ev, outcome: r.outcome, log: r.log, text: r.text, choice: r.choice || null };
+        if (direct && line && line.batLabel) result.text = '결과: ' + line.batLabel;
         if (game) result.game = game;
         return result;
       });

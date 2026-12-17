@@ -20,7 +20,7 @@ function faceLight(normal,model=false){
  const n=unit(normal), lam=Math.abs(dot(n,light));
  return .68+.35*lam+.065*Math.max(0,n[1]);
 }
-function geometry(J,U,facing=1){
+function geometry(J,U,facing=1,look=null){
  if(!J||!['ftT','ftG','knT','knG','hip','head','shT','shG','elT','elG','haT','haG'].every(k=>Array.isArray(J[k])&&J[k].every(Number.isFinite)))return null;
  const faces=[], detail=[], anchors={};
  const joint=(k,z)=>anchors[k]=[J[k][0]*facing,J[k][1],z], hip=joint('hip',.024);
@@ -60,12 +60,13 @@ function geometry(J,U,facing=1){
  for(const s of [-.65,-.23,.23,.65]){
   const A=add(guard1,[s*.065,0,-Math.abs(s)*.013]);const B=add(guard2,[s*.095,0,-Math.abs(s)*.018]);stitch(A,B,'#547089',.025)
  }
- tube(mid,neck,.044,.040,'#c88d6e');tube(neck,head,.041,.043,'#dca585');
+ const pal=look?.verifiedSkin?look:null;
+ tube(mid,neck,.044,.040,pal?.skinD||'#c88d6e');tube(neck,head,.041,.043,pal?.skin||'#dca585');
  function arm(A,E,H,skin){
   tube(A,E,.037,.029,sleeve,7);tube(E,H,.029,.022,skin,7);
   oval(E,.024,.031,.024,skin,7);oval(H,.029,.035,.025,skin,7);
  }
- arm(shT,eT,haT,'#dba987');arm(shG,eG,haG,'#e5b18e');
+ arm(shT,eT,haT,pal?.skinD||'#dba987');arm(shG,eG,haG,pal?.skin||'#e5b18e');
  oval(head,.079,.103,.073,cap,9);
  const face=add(head,[0,-.014,.076]);oval(face,.062,.076,.018,'#28323a',8,.018);
  for(let i=0;i<3;i++){const y=.04-i*.036;stitch(add(face,[-.055,y,.028]),add(face,[.055,y,.028]),'#9ba7ac',.09)}
@@ -78,8 +79,8 @@ function geometry(J,U,facing=1){
  panel(K,'#452c1e',.157);
  return{faces,detail,anchors,mouth:c};
 }
-function paint(ctx,x,y,h,J,U,face=1){
- const mesh=geometry(J,U,face);if(!mesh)return false;
+function paint(ctx,x,y,h,J,U,face=1,look=null){
+ const mesh=geometry(J,U,face,look);if(!mesh)return false;
  const at=q=>[x+h*q[0],y-h*q[1]];
  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
  const g=mesh.anchors;

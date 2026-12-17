@@ -21,6 +21,7 @@
   var BAT_L = [{ id: 'R', label: '우타' }, { id: 'L', label: '좌타' }, { id: 'S', label: '양타' }];
   var ARM_L = [{ id: 'over', label: '오버핸드' }, { id: 'three', label: '스리쿼터' }, { id: 'side', label: '사이드암' }, { id: 'under', label: '언더핸드' }];
   var OUTCOME = {
+    runner_out: '주자 아웃으로 이닝 종료 · 타석 미기록', runner_walkoff: '주자 득점으로 경기 종료 · 타석 미기록',
     walkoff_hr: '끝내기 홈런', walkoff_hit: '끝내기 안타', hr: '홈런', xbh: '적시 2·3루타', hit_rbi: '적시타', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타', none: '실책 출루(변화 없음)', sub: '교체되어 물러남(변화 없음)',
     defense_success:'수비 성공', defense_partial:'아웃 하나 확보', defense_fail:'수비 실패', defense_hold:'직접 플레이 건너뜀',
     escape: '무실점으로 막았다', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
@@ -1433,7 +1434,7 @@
         // line: 그 상황에서 낸 기록(본게임 경기 화면은 직접 넘기고, 공 하나씩 화면은 진행 객체에서 읽는다) → 시즌·통산 기록에 더함
         onDone: function (outcome, line) {
           live = null; lv.commit();
-          var l = line && typeof line === 'object' ? line : (typeof lv.line === 'function' ? lv.line() : null);
+          var l = line && typeof line === 'object' ? line : (outcome === 'runner_out' || outcome === 'runner_walkoff') ? null : (typeof lv.line === 'function' ? lv.line() : null);
           resolve(outcome, l);
         }
       });

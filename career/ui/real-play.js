@@ -151,9 +151,14 @@
     if (c.side === 'B') {
       var b = { g: 1, pa: delta(st, st0, 'pa'), ab: delta(st, st0, 'ab'), h: delta(st, st0, 'h'), d2: delta(st, st0, 'd2'), d3: delta(st, st0, 'd3'), hr: delta(st, st0, 'hr'),
         rbi: delta(st, st0, 'rbi'), r: delta(st, st0, 'r'), sb: delta(st, st0, 'sb'), cs: delta(st, st0, 'cs'), bb: delta(st, st0, 'bb'), hbp: delta(st, st0, 'hbp'),
-        sf: delta(st, st0, 'sf'), so: delta(st, st0, 'k'), gidp: k === 'gidp' ? 1 : 0 };
+        sf: delta(st, st0, 'sf'), sh: delta(st, st0, 'sh'), so: delta(st, st0, 'k'), gidp: k === 'gidp' ? 1 : 0 };
       if (!b.pa) return null;   // 타석을 마치지 못했으면(건너뛰기) 기록하지 않는다
-      return { side: 'B', bat: b };
+      var line = { side: 'B', bat: b };
+      if (c.retouch) line.batLabel = c.retouch.label;
+      else if (c.ground) line.batLabel = c.ground.label;
+      else if (c.bunt) line.batLabel = c.bunt.label;
+      else if (b.so) line.batLabel = c.dropped ? '낫아웃 출루' : '삼진';
+      return line;
     }
     var inhRuns = (c.inh || []).filter(function (x) { return x.b && x.b.st && n0(x.b.st.r) > x.r0; }).length;   // 이미 나가 있던 주자 득점은 앞 투수 몫
     var outs = delta(st, st0, 'outs'), h = delta(st, st0, 'h'), bb = delta(st, st0, 'bb'), hbp = delta(st, st0, 'hbp');
@@ -205,6 +210,7 @@
     function validOutcome(ev, k) {
       var has = function (x) { return ev && ev.outcomes && Object.prototype.hasOwnProperty.call(ev.outcomes, x); };
       if (k && has(k)) return k;
+      if (k === 'runner_out' || k === 'runner_walkoff') return k;
       if (k === 'none') return 'none';   // v10 실책 출루: 효과 없음
       if (k === 'sub') return 'sub';     // 결과를 내기 전에 교체되어 물러남: 효과 없음
       if ((k === 'gidp' || k === 'sac') && has('out')) return 'out';
@@ -217,14 +223,24 @@
     function outcomeB() {
       var b = cur.me, s = (b && b.st) || {}, g = H.getG();
       var wo = !!(g && g.walkoff);   // v10 안타 반응 단계: 안타 < 적시타 < 적시 2·3루타 < 홈런 < 끝내기 안타 < 끝내기 홈런
+      // 타석이 끝나기 전에 주자만 아웃되거나 끝내기 득점한 경우에는 타격 결과가 없다.
+      if (typeof s.pa === 'number' && !delta(s, cur.st0, 'pa')) return wo ? 'runner_walkoff' : 'runner_out';
+      if (delta(s, cur.st0, 'k')) {
+        cur.dropped = !!(g && g.bases && g.bases[0] && g.bases[0].b === b);
+        return 'out';
+      }
+      if (cur.retouch) return 'out'; // 직선타 포구·귀루사에 GIDP를 적립하지 않는다.
+      if (cur.groundChase && !(wo && s.rbi > 0)) return 'out';
+      var outsAtContact = cur.bipOuts0 == null ? cur.outs0 : cur.bipOuts0;
+      if (cur.bunt && cur.bunt.kind === 'fc') return 'out';
       if (s.hr > 0) return wo ? 'walkoff_hr' : 'hr';
       if (s.h > 0) return wo ? 'walkoff_hit' : (s.d2 || 0) + (s.d3 || 0) > 0 ? 'xbh' : (s.rbi || 0) > 0 ? 'hit_rbi' : 'hit';
       // v10 안타가 아니어도 경기를 끝낸 타점(끝내기 밀어내기·희생플라이·땅볼 타점)은 적시타와 같은 반응. 병살 타점·실책(타점 없음)은 제외
-      if (wo && (s.rbi || 0) > 0 && !(g && g.outs - cur.outs0 >= 2)) return 'hit_rbi';
+      if (wo && (s.rbi || 0) > 0 && !(g && g.outs - outsAtContact >= 2)) return 'hit_rbi';
       if ((s.bb || 0) + (s.hbp || 0) > 0) return 'walk';
-      if (g && g.outs - cur.outs0 >= 2) return 'gidp';
+      if (g && g.outs - outsAtContact >= 2) return 'gidp';
       if ((s.sf || 0) + (s.sh || 0) + (s.rbi || 0) > 0) return 'sac';   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
-      if (g && (g.eo || 0) > cur.eo0 && g.outs === cur.outs0) return H.tot(cur.mine) > cur.our0 ? 'sac' : 'none';   // v10 실책 출루: 점수 안 나면 변화 없음   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
+      if (g && (g.eo || 0) > cur.eo0 && g.outs === outsAtContact) return H.tot(cur.mine) > cur.our0 ? 'sac' : 'none';   // v10 실책 출루: 점수 안 나면 변화 없음   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
       return 'out';
     }
     function innNow() {
@@ -291,6 +307,37 @@
     function hook() {
       if (hooked) return;
       hooked = true;
+      // 도루사 등 타격 이전의 주루 결과는 타자의 병살·타점으로 계산하지 않는다.
+      H.hook('applyHit', function (orig) {
+        return function () {
+          if (cur && !cur.done && cur.side === 'B') {
+            cur.bipOuts0 = H.getG().outs;
+            cur.our0 = H.tot(cur.mine);
+          }
+          return orig.apply(this, arguments);
+        };
+      });
+      H.hook('applyGroundPlay', function (orig) {
+        return function (h) {
+          if (cur && !cur.done && cur.side === 'B' && h && h.force && h.force.result && !h.te) {
+            cur.ground = h.force.result;
+            cur.groundChase = !!h.force.n9GroundChase;
+          }
+          return orig.apply(this, arguments);
+        };
+      });
+      H.hook('applyRetouch', function (orig) {
+        return function (h) {
+          if (cur && !cur.done && cur.side === 'B') cur.retouch = h && h.n9Retouch;
+          return orig.apply(this, arguments);
+        };
+      });
+      H.hook('applyBunt', function (orig) {
+        return function (h) {
+          if (cur && !cur.done && cur.side === 'B') cur.bunt = h && h.force && h.force.result;
+          return orig.apply(this, arguments);
+        };
+      });
       H.hook('nextBatter', function (orig) {
         return function () {
           if (!cur || cur.done) return orig.apply(this, arguments);

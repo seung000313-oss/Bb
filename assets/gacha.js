@@ -242,7 +242,7 @@ const SILH=`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet"><defs
 // 사진 칸 배경만(도트 얼굴 뒤)
 const SILH_BG=SILH.replace(/<path d="M14 100[\s\S]*?<\/svg>/,'</svg>');
 // 스탠다드 카드 사진 칸: 도트 얼굴(assets/pixface.js), 없으면 실루엣
-function cardPhoto(c){const u=typeof pixFace==='function'?pixFace(c.name,c.team||c.club||''):'';
+function cardPhoto(c){const u=n9CardPortrait(c);
   return u?SILH_BG+`<img class="pxf" src="${u}" alt="">`:SILH}
 // 일반 카드: 남색 바탕·사선 빛줄기·은색 테두리, 왼쪽 위 오버롤·포지션, 오른쪽 위 사진 자리, 아래 이름
 function cardMeta(c){if(c.ovr!=null&&c.ovr!=='')return{ovr:c.ovr,pos:c.posc||''};

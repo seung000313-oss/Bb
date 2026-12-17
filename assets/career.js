@@ -1015,7 +1015,7 @@ if (window.CareerReal) return;
       effects = res.effects || {};
       text = res.text;
     } else {
-      if (outcome === 'none' || outcome === 'sub') { key = outcome; effects = {}; }   // v10 직접 플레이 실책 출루·결과 전 교체: 변화 없음
+      if (outcome === 'none' || outcome === 'sub' || outcome === 'runner_out' || outcome === 'runner_walkoff') { key = outcome; effects = {}; }   // v10 직접 플레이 실책 출루·결과 전 교체: 변화 없음
       else { key = outcome && has(ev.outcomes, outcome) ? outcome : ev.defaultOutcome; effects = ev.outcomes[key]; }
     }
     var r = applyEffects(rng, status, effects, tuning);
@@ -1195,7 +1195,7 @@ if (window.CareerReal) return;
 
   var STAT_KEYS = { P: ['control', 'stuff', 'velo'], B: ['contact', 'power', 'speed'] };
   // 저장하는 누적 값(엔진 기록 칸)
-  var BAT_RAW = ['g', 'pa', 'ab', 'h', 'd2', 'd3', 'hr', 'rbi', 'r', 'sb', 'cs', 'bb', 'hbp', 'sf', 'so', 'gidp'];
+  var BAT_RAW = ['g', 'pa', 'ab', 'h', 'd2', 'd3', 'hr', 'rbi', 'r', 'sb', 'cs', 'bb', 'hbp', 'sf', 'sh', 'so', 'gidp'];
   var PIT_RAW = ['g', 'gs', 'outs', 'w', 'l', 'sv', 'hld', 'bs', 'svo', 'er', 'r', 'so', 'bb', 'hbp', 'h', 'hr', 'pc', 'tbf', 'cg', 'sho', 'nh', 'pg'];
   var BAT_ADV = ['wrcPlus', 'war'], PIT_ADV = ['eraPlus', 'war', 'fip'];
   // 화면 기록 칸(순서대로). 앞쪽은 리그 공식 기록실 기본기록 순서(타자: 타율·경기·타석·타수·득점·안타·2루타·3루타·홈런·루타·타점,
@@ -2998,7 +2998,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function num(v, d) { return typeof v === 'number' && Number.isFinite(v) ? v : d; }
 
-  var BAT_KEYS = ['g', 'pa', 'ab', 'h', 'd2', 'd3', 'hr', 'rbi', 'r', 'sb', 'cs', 'bb', 'hbp', 'sf', 'so', 'gidp'];
+  var BAT_KEYS = ['g', 'pa', 'ab', 'h', 'd2', 'd3', 'hr', 'rbi', 'r', 'sb', 'cs', 'bb', 'hbp', 'sf', 'sh', 'so', 'gidp'];
   var PIT_KEYS = ['g', 'gs', 'outs', 'w', 'l', 'sv', 'hld', 'bs', 'svo', 'er', 'r', 'so', 'bb', 'hbp', 'h', 'hr', 'pc', 'tbf', 'cg', 'sho', 'nh', 'pg'];
   function zero(keys) { var o = {}; keys.forEach(function (k) { o[k] = 0; }); return o; }
   function emptyBat() { return zero(BAT_KEYS); }
@@ -4917,7 +4917,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (resolving.has(box)) return resolving.get(box);
       if (ev.quickTitle && quickTitleId(state) !== p.id) return Promise.reject(new Error('우승 결정전 대진을 확인해 주세요.'));
       var rng = rngOf(state), auto = null;
-      var direct = !!(given && (has(ev.outcomes, given) || given === 'none' || given === 'sub'));
+      var direct = !!(given && (has(ev.outcomes, given) || given === 'none' || given === 'sub' || given === 'runner_out' || given === 'runner_walkoff'));
       var mctx = momentCtx(state, rng, ev, p.phase);
       mctx.onLine = function (l) { auto = l; };
       var go = ev.kind === 'play'
@@ -4945,6 +4945,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         box.pending = null;
         keep(state, rng);
         var result = { event: ev, outcome: r.outcome, log: r.log, text: r.text, choice: r.choice || null };
+        if (direct && line && line.batLabel) result.text = '결과: ' + line.batLabel;
         if (game) result.game = game;
         return result;
       });
@@ -6358,9 +6359,14 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     if (c.side === 'B') {
       var b = { g: 1, pa: delta(st, st0, 'pa'), ab: delta(st, st0, 'ab'), h: delta(st, st0, 'h'), d2: delta(st, st0, 'd2'), d3: delta(st, st0, 'd3'), hr: delta(st, st0, 'hr'),
         rbi: delta(st, st0, 'rbi'), r: delta(st, st0, 'r'), sb: delta(st, st0, 'sb'), cs: delta(st, st0, 'cs'), bb: delta(st, st0, 'bb'), hbp: delta(st, st0, 'hbp'),
-        sf: delta(st, st0, 'sf'), so: delta(st, st0, 'k'), gidp: k === 'gidp' ? 1 : 0 };
+        sf: delta(st, st0, 'sf'), sh: delta(st, st0, 'sh'), so: delta(st, st0, 'k'), gidp: k === 'gidp' ? 1 : 0 };
       if (!b.pa) return null;   // 타석을 마치지 못했으면(건너뛰기) 기록하지 않는다
-      return { side: 'B', bat: b };
+      var line = { side: 'B', bat: b };
+      if (c.retouch) line.batLabel = c.retouch.label;
+      else if (c.ground) line.batLabel = c.ground.label;
+      else if (c.bunt) line.batLabel = c.bunt.label;
+      else if (b.so) line.batLabel = c.dropped ? '낫아웃 출루' : '삼진';
+      return line;
     }
     var inhRuns = (c.inh || []).filter(function (x) { return x.b && x.b.st && n0(x.b.st.r) > x.r0; }).length;   // 이미 나가 있던 주자 득점은 앞 투수 몫
     var outs = delta(st, st0, 'outs'), h = delta(st, st0, 'h'), bb = delta(st, st0, 'bb'), hbp = delta(st, st0, 'hbp');
@@ -6412,6 +6418,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     function validOutcome(ev, k) {
       var has = function (x) { return ev && ev.outcomes && Object.prototype.hasOwnProperty.call(ev.outcomes, x); };
       if (k && has(k)) return k;
+      if (k === 'runner_out' || k === 'runner_walkoff') return k;
       if (k === 'none') return 'none';   // v10 실책 출루: 효과 없음
       if (k === 'sub') return 'sub';     // 결과를 내기 전에 교체되어 물러남: 효과 없음
       if ((k === 'gidp' || k === 'sac') && has('out')) return 'out';
@@ -6424,14 +6431,24 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     function outcomeB() {
       var b = cur.me, s = (b && b.st) || {}, g = H.getG();
       var wo = !!(g && g.walkoff);   // v10 안타 반응 단계: 안타 < 적시타 < 적시 2·3루타 < 홈런 < 끝내기 안타 < 끝내기 홈런
+      // 타석이 끝나기 전에 주자만 아웃되거나 끝내기 득점한 경우에는 타격 결과가 없다.
+      if (typeof s.pa === 'number' && !delta(s, cur.st0, 'pa')) return wo ? 'runner_walkoff' : 'runner_out';
+      if (delta(s, cur.st0, 'k')) {
+        cur.dropped = !!(g && g.bases && g.bases[0] && g.bases[0].b === b);
+        return 'out';
+      }
+      if (cur.retouch) return 'out'; // 직선타 포구·귀루사에 GIDP를 적립하지 않는다.
+      if (cur.groundChase && !(wo && s.rbi > 0)) return 'out';
+      var outsAtContact = cur.bipOuts0 == null ? cur.outs0 : cur.bipOuts0;
+      if (cur.bunt && cur.bunt.kind === 'fc') return 'out';
       if (s.hr > 0) return wo ? 'walkoff_hr' : 'hr';
       if (s.h > 0) return wo ? 'walkoff_hit' : (s.d2 || 0) + (s.d3 || 0) > 0 ? 'xbh' : (s.rbi || 0) > 0 ? 'hit_rbi' : 'hit';
       // v10 안타가 아니어도 경기를 끝낸 타점(끝내기 밀어내기·희생플라이·땅볼 타점)은 적시타와 같은 반응. 병살 타점·실책(타점 없음)은 제외
-      if (wo && (s.rbi || 0) > 0 && !(g && g.outs - cur.outs0 >= 2)) return 'hit_rbi';
+      if (wo && (s.rbi || 0) > 0 && !(g && g.outs - outsAtContact >= 2)) return 'hit_rbi';
       if ((s.bb || 0) + (s.hbp || 0) > 0) return 'walk';
-      if (g && g.outs - cur.outs0 >= 2) return 'gidp';
+      if (g && g.outs - outsAtContact >= 2) return 'gidp';
       if ((s.sf || 0) + (s.sh || 0) + (s.rbi || 0) > 0) return 'sac';   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
-      if (g && (g.eo || 0) > cur.eo0 && g.outs === cur.outs0) return H.tot(cur.mine) > cur.our0 ? 'sac' : 'none';   // v10 실책 출루: 점수 안 나면 변화 없음   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
+      if (g && (g.eo || 0) > cur.eo0 && g.outs === outsAtContact) return H.tot(cur.mine) > cur.our0 ? 'sac' : 'none';   // v10 실책 출루: 점수 안 나면 변화 없음   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
       return 'out';
     }
     function innNow() {
@@ -6498,6 +6515,37 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     function hook() {
       if (hooked) return;
       hooked = true;
+      // 도루사 등 타격 이전의 주루 결과는 타자의 병살·타점으로 계산하지 않는다.
+      H.hook('applyHit', function (orig) {
+        return function () {
+          if (cur && !cur.done && cur.side === 'B') {
+            cur.bipOuts0 = H.getG().outs;
+            cur.our0 = H.tot(cur.mine);
+          }
+          return orig.apply(this, arguments);
+        };
+      });
+      H.hook('applyGroundPlay', function (orig) {
+        return function (h) {
+          if (cur && !cur.done && cur.side === 'B' && h && h.force && h.force.result && !h.te) {
+            cur.ground = h.force.result;
+            cur.groundChase = !!h.force.n9GroundChase;
+          }
+          return orig.apply(this, arguments);
+        };
+      });
+      H.hook('applyRetouch', function (orig) {
+        return function (h) {
+          if (cur && !cur.done && cur.side === 'B') cur.retouch = h && h.n9Retouch;
+          return orig.apply(this, arguments);
+        };
+      });
+      H.hook('applyBunt', function (orig) {
+        return function (h) {
+          if (cur && !cur.done && cur.side === 'B') cur.bunt = h && h.force && h.force.result;
+          return orig.apply(this, arguments);
+        };
+      });
       H.hook('nextBatter', function (orig) {
         return function () {
           if (!cur || cur.done) return orig.apply(this, arguments);
@@ -6639,6 +6687,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
   var BAT_L = [{ id: 'R', label: '우타' }, { id: 'L', label: '좌타' }, { id: 'S', label: '양타' }];
   var ARM_L = [{ id: 'over', label: '오버핸드' }, { id: 'three', label: '스리쿼터' }, { id: 'side', label: '사이드암' }, { id: 'under', label: '언더핸드' }];
   var OUTCOME = {
+    runner_out: '주자 아웃으로 이닝 종료 · 타석 미기록', runner_walkoff: '주자 득점으로 경기 종료 · 타석 미기록',
     walkoff_hr: '끝내기 홈런', walkoff_hit: '끝내기 안타', hr: '홈런', xbh: '적시 2·3루타', hit_rbi: '적시타', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타', none: '실책 출루(변화 없음)', sub: '교체되어 물러남(변화 없음)',
     defense_success:'수비 성공', defense_partial:'아웃 하나 확보', defense_fail:'수비 실패', defense_hold:'직접 플레이 건너뜀',
     escape: '무실점으로 막았다', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
@@ -8051,7 +8100,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         // line: 그 상황에서 낸 기록(본게임 경기 화면은 직접 넘기고, 공 하나씩 화면은 진행 객체에서 읽는다) → 시즌·통산 기록에 더함
         onDone: function (outcome, line) {
           live = null; lv.commit();
-          var l = line && typeof line === 'object' ? line : (typeof lv.line === 'function' ? lv.line() : null);
+          var l = line && typeof line === 'object' ? line : (outcome === 'runner_out' || outcome === 'runner_walkoff') ? null : (typeof lv.line === 'function' ? lv.line() : null);
           resolve(outcome, l);
         }
       });
