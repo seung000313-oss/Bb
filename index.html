@@ -1983,6 +1983,7 @@ function pitchPose(arm,u,phase){// phase: 'idle'|'wind'|'follow'
   if(phase==='follow')return keySpline([[0,rel],[.3,PFOL],[.65,MO.PFIN],[1,PB]],u);
   return PB}
 const READY={ftT:[-.14,0],ftG:[.14,0],knT:[-.13,.22],knG:[.13,.22],hip:[0,.42],neck:[0,.7],head:[0,.81],shT:[-.1,.69],shG:[.1,.69],elT:[-.14,.55],elG:[.14,.55],haT:[-.07,.48],haG:[.07,.48]};
+const READY3={ftT:[-.23,0],ftG:[.23,0],knT:[-.17,.2],knG:[.17,.2],hip:[0,.35],neck:[0,.62],head:[0,.73],shT:[-.1,.61],shG:[.1,.61],elT:[-.17,.45],elG:[.17,.45],haT:[-.1,.34],haG:[.1,.34]},PB3={...PB,ftT:[-.065,0],ftG:[.065,0],knT:[-.06,.26],knG:[.06,.26]};   // PC 3D 전용: 야수는 발을 ㅅ자로 벌리고 낮게, 투수 준비는 발을 모은다
 
 function drawRig(x,y,h,J,u,o){o=o||{};if(N9E3.on&&N9E3.cur){window.N9Engine3D.rig(N9E3.cur,J,u,o);return}const f=o.facing||1,LK=o.look,SK=LK?LK.skin:'#f0c79c',SKD=LK?LK.skinD:'#e2b48a';
   const aim=o.defenseFacing, away=aim&&aim.depth>.48;
@@ -2376,14 +2377,15 @@ function figVisual(wp,u,o){const f=pt(wp);if(!f)return;const tp=pt([wp[0],wp[1]+
       if(st.pitch?.rhythm!=='set'||v>=.57)return j;
       const w=.53*clamp((.57-v)/.15,0,1);
       return {...j,ftG:[j.ftG[0],lerp(j.ftG[1],PB.ftG[1],w)],knG:[j.knG[0],lerp(j.knG[1],PB.knG[1],w)]}
-    },u,1);n9Motion('pitch','pre',u,facing<0,{glove:1})}
-    else if(st.mode==='flight'||(st.mode==='post'&&NOW-st.fs<1.0)||(st.mode==='inplay'&&NOW-st.fs<1.0)){const u=clamp((NOW+LEAD-st.fs)/1.0,0,1);J=chainJ(x=>pitchPose(arm,clamp(x,0,1),'follow'),u,0.5);n9Motion('pitch','post',u,facing<0,{glove:1})}
-    else{J=PB;n9Motion('pitch','pre',0,facing<0,{glove:1})}J=springJ('P',J,1.25,0.7)}
+    },u,1)}
+    else if(st.mode==='flight'||(st.mode==='post'&&NOW-st.fs<1.0)||(st.mode==='inplay'&&NOW-st.fs<1.0)){const u=clamp((NOW+LEAD-st.fs)/1.0,0,1);J=chainJ(x=>pitchPose(arm,clamp(x,0,1),'follow'),u,0.5)}
+    else{J=N9E3.on?PB3:PB}J=springJ('P',J,1.25,0.7)}
   else if(o.pose==='run'){const ph=o.ph!=null?o.ph:NOW*3.2;J=runJ(ph);facing=o.facing||1;n9Motion(/^HR/.test(o.sid||'')?'run_jog':'run_sprint','loop',ph/2,false);if(o.sid)J=springJ(o.sid,J,1.8,0.8)}
   else if(o.J){J=o.J;facing=o.facing||1;if(o.sid)J=springJ(o.sid,J,1.7,0.75)}
   else if(o.pose==='stand'){J=PB}
   else if(o.catcher){J=catcherJ(f,h);facing=1;
     if(!N9E3.on&&typeof CloseMesh!=='undefined'&&h>=CloseMesh.MIN_CATCH&&CloseMesh.paint(ctx,f.x,f.y,h,J,u,facing,o.look))return}
+  if(N9E3.on&&J===READY)J=READY3;
   drawRig(f.x,f.y,h,J,u,{facing,glow:o.glow,mask:o.mask,mitt:o.catcher,look:o.look||(o.pit?lookOf(o.pit):null)})}
 /* v7.1 포수: 넓게 벌린 발·깊이 굽힌 무릎의 쪼그려 앉은 자세. 미트는 가슴 앞 → 공이 실제로 도달할 위치(화면 좌표 그대로)로 연속 이동,
    팔이 닿지 않으면 몸통을 옮기고(좌우 체중 이동), 낮은 공엔 상체를 낮추고 높은 공엔 하체는 그대로 상체·팔을 편다. 포구 뒤 짧게 충격 흡수 후 복귀.
@@ -2431,11 +2433,6 @@ function batterVisual(b,u){const side=curH(b)==='R'?-1:1;const wp=[side*0.95,0,0
   else if(st.mode==='flight')J=BAT.load;
   else{const bob=Math.sin(NOW*2.2)*.008;J={...BAT.stance,ha:[BAT.stance.ha[0],BAT.stance.ha[1]+bob],bat:BAT.stance.bat+Math.sin(NOW*2.2)*.05}}
   if(st._bw2>0.002)J=lerpJ(J,BAT.bunt,ease(clamp(st._bw2,0,1)));
-  else if(N9E3.cur){const L=curH(b)==='L',opt={bat:1,face:'mound'},sw=(b?.power??0)>=80||(b?.power??0)>=(b?.contact??0)+8?'swing_power':'swing_contact';   // 3D 동작 자료: 게임의 맞히는 시점(x=.55)을 자료의 맞히기 시점에 맞춘다
-    if(s<1.3){const x=s/1.3;n9Motion(sw,x<=.55?'pre':'post',x<=.55?x/.55:(x-.55)/.45,L,opt)}
-    else if(s<1.7)n9Motion(sw,'post',1,L,opt);
-    else if(st.mode==='windup'||st.mode==='flight')n9Motion(sw,'pre',0,L,opt);
-    else n9Motion('bat_idle','clock',NOW,L,opt)}
   J=springJ('B',J,1.3,0.68);
   const pc=pt([0,0.8,0.2]),fc=pc?(pc.x>f.x?1:-1):-side;   // 화면에서 홈플레이트 쪽을 보게(마운드 카메라에서도 배트 방향이 맞도록)
   drawRig(f.x,f.y,h,J,u,{facing:fc,bat:true,helmet:true,look:lookOf(b)})}
