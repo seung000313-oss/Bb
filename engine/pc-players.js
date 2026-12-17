@@ -1,5 +1,7 @@
 // 시그니처 나인 PC판 3D 엔진 — 선수 모델(VRM) 불러오기·포즈·동작(Mixamo FBX)
-// 사용: engine/models/players.json의 model에 VRM 파일 이름을 적으면 켜진다. 비어 있으면 아무것도 안 하고 기본 선수(도형 조합)를 그린다.
+// 사용: engine/models/players.json의 models에 체형별 VRM 파일 이름(standard·slim·big)을 적으면 켜진다. 비어 있으면 기본 선수(도형 조합)를 그린다.
+// 체형: 선수 자료의 buildBand(0 마름·1 보통·2 건장·3 뚱뚱)와 포지션으로 모델을 고르고(pickKind), 팔·허벅지·몸통 굵기는 뼈 굵기 보정(bulk)으로 더한다.
+// 키: 게임이 쓰는 heightBand 배율(drawRig와 같은 값)로 모델 전체 크기를 맞춘다.
 // 포즈: 게임이 계산한 2D 관절 점(drawRig의 J)을 3D 점으로 옮긴 뒤, 각 뼈가 다음 관절을 향하도록 돌린다(동작 파일이 없을 때).
 // 동작: players.json motions에 Mixamo FBX를 적으면 three-vrm 예제(MIT)와 같은 방식으로 VRM 뼈대에 옮겨 쓴다. Blender 작업은 필요 없다.
 // 주의: VRM 파일을 받기 전이라 이 파일의 VRM 경로는 아직 실제 모델로 확인하지 못했다.
@@ -11,8 +13,37 @@ import { VRMLoaderPlugin, VRMUtils } from './vendor/three-vrm.module.min.js';
 const BASE = new URL('./models/', import.meta.url);
 const MAX_NEAR = 4;       // 가까운 선수 몇 명까지 VRM으로 그릴지(투수·타자·포수 + 1)
 const NEAR_M = 34;        // 카메라에서 이 거리(m) 안의 선수만 VRM
-let state = 'idle', sceneRef = null, buf = null, cfg = null, pending = false, used = 0, last = 0;
-const pool = [], clips = {};
+const KINDS = ['standard', 'slim', 'big'];
+let state = 'idle', sceneRef = null, cfg = null, frame = 0, used = 0, last = 0, motionSrc = null;
+const bufs = {}, pools = { standard: [], slim: [], big: [] }, pending = {}, clips = {};
+
+// 체형 고르기: buildBand가 1순위, 없으면 포지션. 건장(2)은 포수·1루수·지명타자만 큰 체격형, 나머지는 표준형에 굵기 보정.
+const BIG_POS = /포수|1루수|지명타자|^C$|^1B$|^DH$/;
+export function pickKind(who) {
+  const b = Number.isInteger(who && who.buildBand) ? who.buildBand : null, pos = String((who && (who.pos || who.regPos)) || '');
+  if (b === 0) return 'slim';
+  if (b === 3) return 'big';
+  if (b === 2) return BIG_POS.test(pos) ? 'big' : 'standard';
+  if (b === 1) return 'standard';
+  return /포수|^C$|지명타자|^DH$/.test(pos) ? 'big' : 'standard';
+}
+// 굵기 보정(뼈 길이는 그대로, 굵기만): 1 = 모델 그대로. 체형 모델이 없어 표준형으로 대신 그릴 때는 SUB를 곱한다.
+const BULK = {
+  0: { upperArm: 0.95, lowerArm: 0.96, upperLeg: 0.96, chest: 0.97 },
+  1: {},
+  2: { upperArm: 1.12, lowerArm: 1.07, upperLeg: 1.07, chest: 1.05, upperChest: 1.05 },
+  3: { upperArm: 1.06, upperLeg: 1.06, spine: 1.06 },
+};
+const SUB = { slim: { upperArm: 0.93, lowerArm: 0.94, upperLeg: 0.94, chest: 0.94, upperChest: 0.94 },
+  big: { upperArm: 1.12, lowerArm: 1.08, upperLeg: 1.12, lowerLeg: 1.05, spine: 1.14, chest: 1.1, upperChest: 1.08 } };
+const BULK_CHILD = { upperArm: 'LowerArm', lowerArm: 'Hand', upperLeg: 'LowerLeg', lowerLeg: 'Foot', spine: 'chest', chest: 'upperChest', upperChest: 'neck' };
+function bulkOf(who, kind, got) {
+  const b = Number.isInteger(who && who.buildBand) ? who.buildBand : 1, out = {};
+  const add = t => { for (const [k, v] of Object.entries(t || {})) out[k] = (out[k] || 1) * v };
+  add((cfg && cfg.bulk && cfg.bulk[b]) || BULK[b]); if (got !== kind) add(SUB[kind]);
+  for (const k of Object.keys(out)) out[k] = Math.max(0.8, Math.min(1.35, +out[k] || 1));
+  return out;
+}
 
 const CHAIN = [['leftUpperArm', 'leftLowerArm'], ['leftLowerArm', 'leftHand'], ['rightUpperArm', 'rightLowerArm'], ['rightLowerArm', 'rightHand'],
   ['leftUpperLeg', 'leftLowerLeg'], ['leftLowerLeg', 'leftFoot'], ['rightUpperLeg', 'rightLowerLeg'], ['rightLowerLeg', 'rightFoot'], ['neck', 'head']];
@@ -20,24 +51,28 @@ const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Q
 
 export const status = () => state;
 
+const okName = n => typeof n === 'string' && /^[\w.-]+\.vrm$/i.test(n);
 export function boot(scene) {
   if (state !== 'idle') return;
   sceneRef = scene; state = 'loading';
   fetch(new URL('players.json', BASE)).then(r => r.ok ? r.json() : null).then(async c => {
-    if (!c || !c.model) { state = 'none'; return }
-    if (!/^[\w.-]+\.vrm$/i.test(c.model)) { console.warn('[3D] players.json model 이름이 올바르지 않습니다'); state = 'none'; return }
-    cfg = c;
-    const r = await fetch(new URL(c.model, BASE)); if (!r.ok) { state = 'none'; return }
-    buf = await r.arrayBuffer();
-    const first = await makeInst(); if (!first) { state = 'none'; return }
-    pool.push(first); state = 'ready';
+    const models = c && (c.models || (c.model ? { standard: c.model } : null));
+    const list = models ? KINDS.filter(k => models[k] != null) : [];
+    if (!list.length) { state = 'none'; return }
+    if (list.some(k => !okName(models[k]))) { console.warn('[3D] players.json models 이름이 올바르지 않습니다'); state = 'none'; return }
+    cfg = { ...c, models };
+    await Promise.all(list.map(async k => { const r = await fetch(new URL(models[k], BASE)); if (r.ok) bufs[k] = await r.arrayBuffer() }));
+    const firstKind = KINDS.find(k => bufs[k]); if (!firstKind) { state = 'none'; return }
+    const first = await makeInst(firstKind); if (!first) { state = 'none'; return }
+    pools[firstKind].push(first); motionSrc = first.vrm; state = 'ready';
     for (const [name, m] of Object.entries(c.motions || {})) loadMotion(name, m, first.vrm).catch(e => console.warn('[3D] 동작 불러오기 실패', name, e));
   }).catch(e => { console.warn('[3D] 선수 모델 불러오기 실패, 기본 선수로 그립니다', e); state = 'none' });
 }
+const haveKind = k => bufs[k] ? k : bufs.standard ? 'standard' : KINDS.find(x => bufs[x]);
 
-async function makeInst() {
+async function makeInst(kind) {
   const loader = new GLTFLoader(); loader.register(p => new VRMLoaderPlugin(p));
-  const gltf = await loader.parseAsync(buf.slice(0), BASE.href);
+  const gltf = await loader.parseAsync(bufs[kind].slice(0), BASE.href);
   const vrm = gltf.userData.vrm; if (!vrm || !vrm.humanoid) return null;
   VRMUtils.removeUnnecessaryVertices(gltf.scene);
   if (VRMUtils.combineSkeletons) VRMUtils.combineSkeletons(gltf.scene);
@@ -60,7 +95,48 @@ async function makeInst() {
   plate.position.set(0, 0.02, 0.13 * back); if (back < 0) plate.rotation.y = Math.PI; plate.visible = false; if (chest) chest.add(plate);
   const glove = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshStandardMaterial({ color: 0x5a3417, roughness: 0.8 })); glove.visible = false; glove.castShadow = true; root.add(glove);
   const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.018, 0.84, 10), new THREE.MeshStandardMaterial({ color: 0xc99a5a, roughness: 0.5 })); bat.visible = false; bat.castShadow = true; sceneRef.add(bat);
-  return { vrm, root, mats, rest, q0, q0i, headY, mixer: new THREE.AnimationMixer(vrm.scene), action: null, plate, glove, bat, tint: '' };
+  const I = { kind, vrm, root, mats, rest, q0, q0i, headY, mixer: new THREE.AnimationMixer(vrm.scene), action: null, plate, glove, bat, tint: '', seen: -1, bulkKey: '', bulk: [] };
+  hookBulk(I);
+  return I;
+}
+
+// 굵기 보정: 스키닝 행렬에만 '뼈 축에 수직인 방향 배율'을 곱한다. 자식 뼈(팔꿈치 아래 등)는 영향을 받지 않아 길이·관절 위치가 그대로다.
+function hookBulk(I) {
+  const skels = new Set(); I.vrm.scene.traverse(o => { if (o.isSkinnedMesh && o.skeleton) skels.add(o.skeleton) });
+  I.skels = [...skels];
+  for (const sk of I.skels) {
+    const orig = sk.update.bind(sk);
+    sk.update = function () {
+      orig();
+      for (const e of I.bulk) { const i = e.idx.get(sk); if (i == null) continue; m4.multiplyMatrices(sk.bones[i].matrixWorld, e.X).toArray(sk.boneMatrices, i * 16) }
+      if (sk.boneTexture) sk.boneTexture.needsUpdate = true;
+    };
+  }
+}
+function setBulk(I, bulk) {
+  const key = JSON.stringify(bulk); if (key === I.bulkKey) return; I.bulkKey = key; I.bulk = [];
+  const h = I.vrm.humanoid, raw = n => h.getRawBoneNode(n), c = new THREE.Vector3(), d = new THREE.Vector3(), a = new THREE.Vector3(), inv = new THREE.Matrix4();
+  for (const [part, k] of Object.entries(bulk)) {
+    if (Math.abs(k - 1) < 1e-3) continue;
+    const names = /^(upper|lower)(Arm|Leg)$/.test(part) ? ['left' + part[0].toUpperCase() + part.slice(1), 'right' + part[0].toUpperCase() + part.slice(1)] : [part];
+    for (const n of names) {
+      const bone = raw(n), cn = BULK_CHILD[part], child = cn && raw(/^[A-Z]/.test(cn) ? n.replace(/(Upper|Lower)(Arm|Leg)$/, '') + cn : cn) || (cn === 'upperChest' ? raw('neck') : null);
+      if (!bone || !child) continue;
+      const e = { idx: new Map(), X: new THREE.Matrix4() };
+      for (const sk of I.skels) { const i = sk.bones.indexOf(bone), j = sk.bones.indexOf(child); if (i < 0 || j < 0) continue;
+        c.setFromMatrixPosition(inv.copy(sk.boneInverses[i]).invert()); d.setFromMatrixPosition(inv.copy(sk.boneInverses[j]).invert());
+        a.subVectors(d, c); if (a.lengthSq() < 1e-10) continue; a.normalize();
+        // M = T(c)·(I + (k-1)(I - a·aᵀ))·T(-c), X = boneInverse·M
+        const f = k - 1, M = new THREE.Matrix4().set(
+          1 + f * (1 - a.x * a.x), -f * a.x * a.y, -f * a.x * a.z, 0,
+          -f * a.y * a.x, 1 + f * (1 - a.y * a.y), -f * a.y * a.z, 0,
+          -f * a.z * a.x, -f * a.z * a.y, 1 + f * (1 - a.z * a.z), 0, 0, 0, 0, 1);
+        const T = new THREE.Matrix4().makeTranslation(c.x, c.y, c.z), Ti = new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z);
+        e.X.copy(sk.boneInverses[i]).multiply(T).multiply(M).multiply(Ti); e.idx.set(sk, i);
+      }
+      if (e.idx.size) I.bulk.push(e);
+    }
+  }
 }
 
 // Mixamo FBX → VRM 동작(three-vrm 예제 loadMixamoAnimation과 같은 방식, MIT)
@@ -99,10 +175,18 @@ async function loadMotion(name, m, vrm) {
 }
 export const motions = () => Object.keys(clips);
 
-export function beginFrame() { used = 0 }
+export function beginFrame() { used = 0; frame++ }
 export function endFrame() {
   const now = performance.now() / 1000, dt = last ? Math.min(0.1, now - last) : 0; last = now;
-  for (let i = 0; i < pool.length; i++) { const I = pool[i]; if (i >= used) { I.root.visible = false; I.bat.visible = false } else I.vrm.update(dt) }
+  for (const k of KINDS) for (const I of pools[k]) { if (I.seen !== frame) { I.root.visible = false; I.bat.visible = false; I.glove.visible = false } else I.vrm.update(dt) }
+}
+function grab(kind) {
+  const got = haveKind(kind); if (!got) return null;
+  const I = pools[got].find(i => i.seen !== frame);
+  if (I) return I;
+  const total = KINDS.reduce((n, k) => n + pools[k].length, 0);
+  if (!pending[got] && total < MAX_NEAR * 2 && pools[got].length < MAX_NEAR) { pending[got] = true; makeInst(got).then(i => { if (i) pools[got].push(i) }).finally(() => { pending[got] = false }) }
+  return null;
 }
 
 function setWorldQ(bone, qw) { bone.parent.getWorldQuaternion(q1); bone.quaternion.copy(q1.invert().multiply(qw)); bone.updateMatrixWorld(true) }
@@ -114,13 +198,13 @@ function aim(I, name, d) {
   setWorldQ(bone, q3);
 }
 
-// ctx: { J, u, o, P(관절→3D 점), camR, camD, base, fwd(선수가 보는 방향, 없으면 null), dist, scale(키 m), plate(등번호 텍스처 또는 null), motion }
+// ctx: { J, u, o, P(관절→3D 점), camR, camD, base, fwd(선수가 보는 방향, 없으면 null), dist, scale(키 m, heightBand 반영), who(선수 자료), plate(등번호 텍스처 또는 null), motion }
 export function tryRig(ctx) {
   if (state !== 'ready' || ctx.dist > NEAR_M || used >= MAX_NEAR) return false;
   const J = ctx.J, s1 = J.shB || J.shT, s2 = J.shF || J.shG; if (!s1 || !s2 || !J.hip || !J.head) return false;
-  let I = pool[used];
-  if (!I) { if (!pending && pool.length < MAX_NEAR) { pending = true; makeInst().then(i => { if (i) pool.push(i) }).finally(() => { pending = false }) } return false }
-  used++;
+  const kind = pickKind(ctx.who), I = grab(kind); if (!I) return false;
+  used++; I.seen = frame;
+  setBulk(I, bulkOf(ctx.who, kind, I.kind));
   const P = ctx.P, h = I.vrm.humanoid, nb = n => h.getNormalizedBoneNode(n);
   I.root.visible = true;
   tint(I, ctx.u || {});

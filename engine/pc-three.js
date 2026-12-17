@@ -463,7 +463,7 @@ function rig(cur, J, u, o) {
   const backSeen = fwd && fwd.dot(camD) > 0.35 && cur.pose !== 'bat';
   const plateTex = backSeen && cur.who ? numberTex(numberOf(cur.who), u.cap || u.trim || '#1d2a4a') : null;
   const P = (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(camR, q[0] * S * f * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(camD, depth); return p };
-  if (Players.status() === 'ready' && Players.tryRig({ J, u, o, P, camR, camD, base, fwd, dist: camera.position.distanceTo(base), scale: S * bh, plate: plateTex, motion: cur.motion })) return;
+  if (Players.status() === 'ready' && Players.tryRig({ J, u, o, P, camR, camD, base, fwd, dist: camera.position.distanceTo(base), scale: S * bh, who: cur.who, plate: plateTex, motion: cur.motion })) return;
   let R = rigPool[rigUsed]; if (!R) R = rigPool[rigUsed] = makeRig();
   rigUsed++;
   R.grp.visible = true; R.ci = 0; R.si = 0;
