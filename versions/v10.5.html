@@ -407,6 +407,14 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 .draft-track span,.draft-roll>div{border:1px solid #879ba766;padding:7px 4px;text-align:center;border-radius:5px}
 .draft-track span{font-size:clamp(12px,4vw,17px)}
 .draft-needs,.draft-status{font-size:14px;line-height:1.4;margin:8px 0;opacity:.9}
+.draft-pool fieldset{border:1px solid #879ba766;border-radius:6px;margin:6px 0 10px;padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.draft-pool legend{padding:0 4px;font-size:14px}
+.draft-pool fieldset label{display:flex;gap:6px;align-items:center;font-size:14px}
+.draft-pool select{min-height:38px;min-width:84px;font:inherit}
+.draft-check{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:40px;font-size:15px}
+.draft-check input{width:20px;height:20px}
+.draft-check small{opacity:.75;font-size:12px}
+.draft-warn{color:#ff8f8f}
 .draft-roll{display:grid;grid-template-columns:1fr 1.65fr;gap:8px;margin:6px 0 12px}
 .draft-roll small{display:block;opacity:.78}
 .draft-roll b{display:block;color:var(--gold);font-size:clamp(23px,8vw,35px);line-height:1.22}
@@ -6404,9 +6412,33 @@ const DRAFT_POS={SP:'선발',RP:'구원',C:'포수','1B':'1루수','2B':'2루수
 const draftSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 const draftClubName=t=>t.id.replace(/^\d{4}\s+/,'');
 const nameKey=n=>n.replace(/^'?\d{2,4}\s*/,'').replace(/\((투|타)\)$/,'').replace(/[\s\-]/g,'');
-function draftCatalogue(){
-  const canonical=new Map();
-  for(const [team,year] of SEASON_META){
+// 12/17: 드래프트 출현 선수 범위(KBO 연도, MLB·NPB·올스타 포함 여부). 기본값은 예전과 같은 목록(올스타 제외).
+const DRAFT_POOL_KEY='dny_draft_pool';
+function draftKind(id){
+  const g=CLUB_GROUP[id]||'';
+  if(SEASON_META.has(id))return /\bMLB\b/.test(g)?'mlb':/\bNPB\b/.test(g)?'npb':'kbo';
+  return /올스타/.test(g)?'allstar':null;
+}
+function draftKboYears(){return [...new Set([...SEASON_META].filter(([id])=>draftKind(id)==='kbo').map(([,y])=>y))].filter(Number.isInteger).sort((a,b)=>a-b)}
+function draftPoolDefault(){const ys=draftKboYears();return {from:ys[0]??0,to:ys[ys.length-1]??0,mlb:true,npb:true,allstar:false}}
+function draftPoolClean(p){   // 저장값·상대 패킷은 믿지 않는다: 정수 연도는 범위 안으로, 나머지는 불리언만
+  const d=draftPoolDefault();
+  if(!p||typeof p!=='object'||Array.isArray(p))return d;
+  const year=v=>Number.isInteger(v)?Math.min(d.to,Math.max(d.from,v)):null;
+  let from=year(p.from)??d.from,to=year(p.to)??d.to;
+  if(from>to)[from,to]=[to,from];
+  const flag=k=>typeof p[k]==='boolean'?p[k]:d[k];
+  return {from,to,mlb:flag('mlb'),npb:flag('npb'),allstar:flag('allstar')};
+}
+function draftPoolLabel(p){
+  const d=draftPoolDefault(),parts=['KBO '+(p.from===d.from&&p.to===d.to?'전체':p.from===p.to?p.from:p.from+'~'+p.to)];
+  if(p.mlb)parts.push('MLB');if(p.npb)parts.push('NPB');if(p.allstar)parts.push('올스타');
+  return parts.join(' · ');
+}
+function draftCatalogue(pool){
+  pool=draftPoolClean(pool);
+  const canonical=new Map(),allstars=pool.allstar?Object.keys(CLUB_GROUP).filter(id=>draftKind(id)==='allstar').map(id=>[id,'올스타']):[];
+  for(const [team,year] of [...SEASON_META,...allstars]){   // 이름 정리는 예전처럼 전체 시즌 기준(범위에 따라 카드 키가 바뀌지 않게)
     for(const row of CLUB_ROWS.get(team)||[]){
       if(!row.playerId)continue;
       const k=year+'|'+nameKey(row.name)+'|'+row.isP;
@@ -6414,8 +6446,9 @@ function draftCatalogue(){
       canonical.get(k).add(row.playerId);
     }
   }
+  const inPool=([id,year])=>{const kind=draftKind(id);return kind==='kbo'?year>=pool.from&&year<=pool.to:kind==='mlb'?pool.mlb:kind==='npb'?pool.npb:kind==='allstar'};
   const teams=[];
-  for(const [id,year] of SEASON_META){
+  for(const [id,year] of [...SEASON_META,...allstars].filter(inPool)){
     const roster=CLUB_ROWS.get(id)||[],seen=new Set(),cards=[];
     for(const row of roster){
       const k=year+'|'+nameKey(row.name)+'|'+row.isP,aliases=canonical.get(k);
@@ -6431,7 +6464,45 @@ function draftCatalogue(){
     cards.sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
     if(cards.length)teams.push({id,year,cards});
   }
-  return teams.sort((a,b)=>a.year-b.year||(a.id<b.id?-1:a.id>b.id?1:0));
+  const order=t=>typeof t.year==='number'?t.year:1e4;   // 올스타는 맨 뒤
+  return teams.sort((a,b)=>order(a)-order(b)||(a.id<b.id?-1:a.id>b.id?1:0));
+}
+function draftPoolCheck(teams){   // 11개 포지션을 서로 다른 카드로 한 번에 채울 수 있는지(이분 매칭)
+  const positions=[...BaseballDraft.BAT,...BaseballDraft.ARMS],by=Object.fromEntries(positions.map(p=>[p,[]]));
+  let cards=0;
+  for(const t of teams)for(const c of t.cards){cards++;for(const p of c.positions)by[p]?.push(c.key)}
+  const owner=new Map(),seen=new Set();
+  const place=pos=>{for(const key of by[pos]){if(seen.has(key))continue;seen.add(key);const o=owner.get(key);if(o===undefined||place(o)){owner.set(key,pos);return true}}return false};
+  const short=positions.filter(pos=>{seen.clear();return !place(pos)});
+  return {ok:!short.length,short,teams:teams.length,cards};
+}
+function draftPoolModal(mode){
+  const ys=draftKboYears(),saved=draftPoolClean(LS.get(DRAFT_POOL_KEY,null));
+  const opts=v=>ys.map(y=>'<option value="'+y+'"'+(y===v?' selected':'')+'>'+y+'</option>').join('');
+  const kinds=k=>[...SEASON_META.keys()].filter(id=>draftKind(id)===k).length;
+  modal('<h3>드래프트 선수 범위</h3><div class="draft-pool">'+
+    '<fieldset><legend>KBO 연도</legend><label>시작 <select id="dpFrom">'+opts(saved.from)+'</select></label><span>~</span><label>끝 <select id="dpTo">'+opts(saved.to)+'</select></label></fieldset>'+
+    '<label class="draft-check"><input type="checkbox" id="dpMlb"'+(saved.mlb?' checked':'')+'>MLB 포함 <small>2026 · '+kinds('mlb')+'개 구단</small></label>'+
+    '<label class="draft-check"><input type="checkbox" id="dpNpb"'+(saved.npb?' checked':'')+'>NPB 포함 <small>2026 · '+kinds('npb')+'개 구단</small></label>'+
+    '<label class="draft-check"><input type="checkbox" id="dpAll"'+(saved.allstar?' checked':'')+'>올스타 팀 포함 <small>KBO·MLB·NPB 시대별 올스타, 국가대표</small></label>'+
+    '<p class="draft-status" id="dpInfo" role="status"></p></div>'+
+    '<div class="row playbar"><button type="button" class="btn gray" id="dpCancel">취소</button><button type="button" class="btn gold" id="dpGo">드래프트 시작</button></div>',el=>{
+      const read=()=>draftPoolClean({from:+el.querySelector('#dpFrom').value,to:+el.querySelector('#dpTo').value,
+        mlb:el.querySelector('#dpMlb').checked,npb:el.querySelector('#dpNpb').checked,allstar:el.querySelector('#dpAll').checked});
+      const paint=()=>{
+        const pool=read(),check=draftPoolCheck(draftCatalogue(pool)),info=el.querySelector('#dpInfo');
+        info.textContent=check.ok?draftPoolLabel(pool)+' · 시즌 팀 '+check.teams+'개 · 선수 카드 '+check.cards+'장':
+          '선수가 모자라요: '+check.short.map(p=>DRAFT_POS[p]).join(' · ')+' 자리를 채울 카드가 없어요. 범위를 넓혀 주세요.';
+        info.classList.toggle('draft-warn',!check.ok);
+        el.querySelector('#dpGo').disabled=!check.ok;
+      };
+      el.querySelectorAll('select,input').forEach(x=>x.onchange=paint);paint();
+      el.querySelector('#dpCancel').onclick=closeModal;
+      el.querySelector('#dpGo').onclick=()=>{
+        const pool=read();if(!draftPoolCheck(draftCatalogue(pool)).ok)return paint();
+        LS.set(DRAFT_POOL_KEY,pool);draftStart(mode,pool);
+      };
+    });
 }
 function draftMessages(reason){
   if(!reason)return '';
@@ -6448,12 +6519,16 @@ function draftRefreshNotice(){
 }
 function draftBegin(mode){
   if(mode==='pvp'&&NET.draftSize!==BaseballDraft.SIZE){draftRefreshNotice();return}
-  const teams=draftCatalogue();
+  draftPoolModal(mode);
+}
+function draftStart(mode,pool){
+  pool=draftPoolClean(pool);
+  const teams=draftCatalogue(pool);
   const id=String(draftSeed())+'-'+Date.now(),seed=draftSeed(),opponentSeed=draftSeed();
-  const state={id,teams,mode,seed,opponentSeed,game:{first:S.first,innings:S.innings,park:PARK.id},phase:'spin',local:new BaseballDraft.Draft(teams,seed)};
+  const state={id,teams,pool,mode,seed,opponentSeed,game:{first:S.first,innings:S.innings,park:PARK.id},phase:'spin',local:new BaseballDraft.Draft(teams,seed)};
   DRAFT=state;closeModal();
   if(mode==='pvp'){
-    netSend({t:'draft-start',id,size:BaseballDraft.SIZE,seed:opponentSeed,game:state.game});
+    netSend({t:'draft-start',id,size:BaseballDraft.SIZE,seed:opponentSeed,game:state.game,pool});
   }else{
     setTimeout(()=>{if(DRAFT!==state)return;state.opponent=BaseballDraft.auto(teams,opponentSeed);if(!state.opponent){draftError(state);return}if(state.phase==='ready')draftScreen(state)},0);
   }
@@ -6519,7 +6594,7 @@ function draftScreen(state){
   }
   overlay('<section class="draft-ui"><div class="draft-head"><h3>144-0-0 드래프트</h3><button type="button" class="btn sm gray" id="draftCancel">취소</button></div>'+
     '<div class="draft-track"><span>'+ (ready?'스쿼드 완성':'라운드 '+(round?.no||1)+'/'+BaseballDraft.SIZE)+'</span><span>타자 '+draft.bat+'/'+BaseballDraft.BAT.length+'</span><span>투수 '+draft.pit+'/'+BaseballDraft.ARMS.length+'</span></div>'+
-    '<p class="draft-needs">필수 포지션 '+(missing||'충족')+'</p>'+
+    '<p class="draft-needs">필수 포지션 '+(missing||'충족')+(state.pool?' · 범위 '+esc(draftPoolLabel(state.pool)):'')+'</p>'+
     (round?'<div class="draft-roll" role="status"><div><small>연도</small><b id="draftYear">'+(state.phase==='pick'?round.year:'—')+'</b></div><div><small>구단</small><b id="draftClub">'+(state.phase==='pick'?esc(draftClubName(round.team)):'—')+'</b></div></div>':'')+
     content+(ready&&!pvp?'<div class="row playbar"><button type="button" class="btn gold" id="draftPlay" '+(state.opponent?'':'disabled')+'>Play ball</button></div>':'')+
     '</section>',el=>{
@@ -6569,9 +6644,9 @@ function draftPacket(m,host){
     if(m.size!==BaseballDraft.SIZE){
       CLOSED_DRAFTS.add(m.id);netSend({t:'draft-cancel',id:m.id});draftRefreshNotice();return true;
     }
-    const teams=draftCatalogue();
-    DRAFT={id:m.id,teams,mode:'pvp',game:m.game,phase:'spin',local:new BaseballDraft.Draft(teams,m.seed)};
-    closeModal();draftRound(DRAFT);return true;
+    const pool=draftPoolClean(m.pool),teams=draftCatalogue(pool);   // 방장이 고른 범위(없으면 예전 기본 목록)
+    DRAFT={id:m.id,teams,pool,mode:'pvp',game:m.game,phase:'spin',local:new BaseballDraft.Draft(teams,m.seed)};
+    closeModal();if(!draftPoolCheck(teams).ok){draftError(DRAFT);return true}draftRound(DRAFT);return true;
   }
   if(!state||m.id!==state.id)return true;
   if(m.t==='draft-cancel'){CLOSED_DRAFTS.add(state.id);draftAbort(state,false);return true}

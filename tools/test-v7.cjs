@@ -109,6 +109,8 @@ const catalogChecks=()=>{
   const allStars=clubs().filter(c=>/^(2010|2020)년대/.test(c));
   const teams=draftCatalogue();
   if(teams.some(t=>!t.cards.length||!Number.isInteger(t.year)||t.id.endsWith('올스타'))||new Set(teams.map(t=>t.id)).size!==teams.length)errors.push('draft catalogue');
+  const narrow=draftCatalogue({from:2025,to:2025,mlb:false,npb:false}),wide=draftCatalogue({allstar:true});
+  if(narrow.some(t=>t.year!==2025||draftKind(t.id)!=='kbo')||!draftPoolCheck(narrow).ok||!wide.some(t=>t.year==='올스타')||wide.length<=teams.length)errors.push('draft range');
   return {years,runner,errors,allStars,pool:teams.length};
 };
 const draftsCheck=()=>{
@@ -392,6 +394,7 @@ async function selectDraftPlayers(page){
 }
 async function manualDraft(page){
   await page.click('#mdS [data-m="game"]');await page.click('#md2 [data-k="draft"]');await page.click('#bReady');await page.click('#bPlay');
+  await page.wait('!!$("#dpGo:enabled")','draft range');await page.click('#dpGo');
   await selectDraftPlayers(page);
   await page.wait('!!document.querySelector("#draftPlay:enabled")','ready all teams');
   await page.click('#draftPlay');
@@ -430,6 +433,7 @@ async function pvpTest(host,guest,mocked,draft=true){
   }
   await host.click('#bPlay');
   if(draft){
+    await host.wait('!!$("#dpGo:enabled")','draft range');await host.click('#dpGo');
     await Promise.all([selectDraftPlayers(host),selectDraftPlayers(guest)]);
     await Promise.all([host.wait('!!$("#draftCountdown")','host introduction'),guest.wait('!!$("#draftCountdown")','guest introduction')]);
     const started=Date.now();
