@@ -13,7 +13,7 @@
     ['tower_brick','벽돌 상가',115000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
     ['tower_glass','유리 타워',245000,'현재 소속팀 홈구장 외야 배경에 표시돼요. 이적해도 따라가요.'],
     ['car','스포츠카',12000,'챔필 우측 외야에서 전시해요. 선수 키우기에서 챔필 우중간 홈런존 쪽으로 홈런을 치면 무료로 받을 수 있어요.'],
-    ['gt','그랜드투어러',27000,'선택한 구장의 선수키우기 경기에 전시해요. 챔필은 기존 스포츠카 전용이에요. 잠실·쿠어스 필드·코메리카 파크·체이스 필드 홈런존에 홈런을 치면 그 구장에 무료로 받아요(이미 있으면 스포츠카).'],
+    ['gt','그랜드투어러',27000,'현재 소속팀 홈구장의 선수키우기 경기에 전시해요. 이적해도 따라가요. 챔필은 기존 스포츠카 전용이라 보이지 않아요. 잠실·쿠어스 필드·코메리카 파크·체이스 필드 홈런존에 홈런을 치면 무료로 받아요(이미 있으면 스포츠카).'],
     ['yacht','요트',80000,'오라클 파크의 선수키우기 경기에서 우측 담장 너머 매코비 코브에 보여요.'],
     ['kit','안티에이징 키트',45000,'노화에 따른 시즌 성장 감점만 35% 줄여요. 한 번 구입하면 은퇴까지 적용돼요.']
   ].map(function (x) { return Object.freeze({id:x[0], label:x[1], cost:x[2], text:x[3]}); });
@@ -25,6 +25,8 @@
   var towerIds=['tower','tower_brick','tower_glass'];
   var propertyIds=houseIds.concat(towerIds);
   function isHouse(id){return houseIds.indexOf(id)!==-1;}
+  var storableIds=propertyIds.concat('gt');
+  function isStorable(id){return storableIds.indexOf(id)!==-1;}
   var gear = [
     ['bat-balance','밸런스 배트',2400,'contact',2],['bat-weight','웨이트 배트',2400,'power',2],
     ['bat-grip','미끄럼 방지 그립',1200,'contact',1],['bat-bands','타격 훈련 밴드',1200,'power',1],
@@ -243,7 +245,7 @@
     var p={owned:owned,locations:locations,carPrize:owned.indexOf('car')!==-1&&raw&&raw.carPrize===true};
     if(owned.indexOf('gt')!==-1&&raw&&raw.gtPrize===true)p.gtPrize=true;
     var hidden=raw&&Array.isArray(raw.storedHouses)?raw.storedHouses:[];
-    var stored=houseIds.filter(function(id){return owned.indexOf(id)!==-1&&hidden.indexOf(id)!==-1;});
+    var stored=storableIds.filter(function(id){return owned.indexOf(id)!==-1&&hidden.indexOf(id)!==-1;});
     if(stored.length)p.storedHouses=stored;
     var g=history(raw&&raw.gear,gear), ads=adHistory(raw&&raw.ads);
     if(Object.keys(g).length)p.gear=g;
@@ -283,14 +285,17 @@
     var g=perks.gear||{}, ads=perks.ads||{};
     var revenue=Object.keys(ads).reduce(function(sum,k){return sum+adReceipt(ads[k]).pay;},0);
     spent+=Object.keys(g).reduce(function(sum,k){return sum+gearById[g[k]].cost;},0);
-    return {earned:earned, ads:revenue, adNow:adReceipt(ads[s.seasonNo]), gearNow:g[s.seasonNo]||null, spent:spent, balance:Math.max(0,earned+revenue-spent), owned:owned};
+    // 주식 매매 현금 흐름(원 단위, 산 돈은 빼고 판 돈은 더함). 잔액은 만원 단위로 내림.
+    var flow=s.stocks&&Number.isSafeInteger(s.stocks.flow)?s.stocks.flow:0, cashWon=Math.max(0,(earned+revenue-spent)*10000+flow);
+    return {earned:earned, ads:revenue, adNow:adReceipt(ads[s.seasonNo]), gearNow:g[s.seasonNo]||null, spent:spent, stockFlow:flow, cashWon:cashWon, balance:Math.floor(cashWon/10000), owned:owned};
   }
   function purchase(s,id,at,available) {
     if (!s || s.stage !== 'pro' || typeof id !== 'string' || !byId[id]) return false;
-    if (isPlaceable(id) && (!availablePark(at,available)||(id==='gt'&&at==='gwangju'))) return false;
+    if (isPlaceable(id) && id!=='gt' && !availablePark(at,available)) return false;
+    var place=isPlaceable(id) && availablePark(at,available) && !(id==='gt'&&at==='gwangju');
     var w=wallet(s);
     if(w.balance<byId[id].cost || w.owned.indexOf(id)!==-1) return false;
-    s.perks=merge(s.perks,{owned:[id],locations:isPlaceable(id)?{[id]:at}:{}});
+    s.perks=merge(s.perks,{owned:[id],locations:place?{[id]:at}:{}});
     return true;
   }
   function grantCar(s) {
@@ -310,7 +315,7 @@
   }
   function ageRelief(s) { return clean(s && s.perks).owned.indexOf('kit')!==-1 ? .35 : 0; }
   function storeHouse(s,id,stored) {
-    if(!s || ['pro','retired'].indexOf(s.stage)===-1 || !isHouse(id) || typeof stored!=='boolean')return false;
+    if(!s || ['pro','retired'].indexOf(s.stage)===-1 || !isStorable(id) || typeof stored!=='boolean')return false;
     var p=clean(s.perks);
     if(p.owned.indexOf(id)===-1)return false;
     var hidden=(p.storedHouses||[]).filter(function(x){return x!==id;});
@@ -326,6 +331,7 @@
     return p.owned.filter(function(id){
       if(hidden.indexOf(id)!==-1)return false;
       if(isProperty(id)&&homeAt!==undefined)return parkId(homeAt)===at;
+      if(id==='gt'&&homeAt!==undefined)return parkId(homeAt)===at&&at!=='gwangju';
       return (isPlaceable(id)||id==='yacht'||id==='car') && location(s.perks,id)===at;
     });
   }
@@ -379,5 +385,5 @@
     return Object.keys(m).filter(function(k){return Number.isFinite(m[k])&&m[k]!==0&&Number.isFinite((p.stats||{})[k]);})
       .map(function(k){return (labels[k]||k)+(m[k]>0?' +':' ')+m[k];}).join(' · ');
   }
-  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,grantPrize:grantPrize,prizeParks:prizeParks.slice(),isProperty:isProperty,isHouse:isHouse,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,gearJudgment:gearJudgment,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,sponsorOffers:sponsorOffers,signSponsor:signSponsor,location:location,ageRelief:ageRelief,storeHouse:storeHouse,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
+  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,grantPrize:grantPrize,prizeParks:prizeParks.slice(),isProperty:isProperty,isHouse:isHouse,isStorable:isStorable,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,gearJudgment:gearJudgment,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,sponsorOffers:sponsorOffers,signSponsor:signSponsor,location:location,ageRelief:ageRelief,storeHouse:storeHouse,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
 });

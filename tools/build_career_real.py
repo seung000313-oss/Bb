@@ -189,10 +189,10 @@ def abroad():
     return out, park_ids, {'ids': pool, 'dims': {k: pk[k] for k in dict.fromkeys([*pool, *park_ids.values()])}}
 
 
-# 본게임 테마(설정 > 화면 테마: classic·v4·mc·night). 화면에 붙는 Shadow DOM 호스트에 data-theme를 달고
+# 본게임 테마(설정 > 화면 테마: classic·v4·mc·night·excel). 화면에 붙는 Shadow DOM 호스트에 data-theme를 달고
 # 본게임 테마 스타일(thV4·thMC·thNight)에서 공용 부품 규칙만 :host([data-theme=..]) 아래로 옮긴다.
 # classic은 기본 규칙(main_css)과 CAREER_CSS의 --k-* 기본값 그대로.
-THEME_BLOCKS = (('thV4', 'v4'), ('thMC', 'mc'), ('thNight', 'night'))
+THEME_BLOCKS = (('thV4', 'v4'), ('thMC', 'mc'), ('thNight', 'night'), ('thExcel', 'excel'))
 THEME_PARTS = ('.btn', '#btnPitch', '#btnSwing', '.seg', '.card', '.title', 'h3', 'h4', 'input', 'select', 'textarea',
                ':is(input', '.board', '.dot', '.bases', '.big', ':focus-visible')
 # 선수키우기 전용 색(--k-*)과 본게임 테마에 없는 부품. 테마마다 본게임 배경·글자·강조색을 그대로 따른다.
@@ -224,6 +224,22 @@ THEME_CAREER = {
               ':host([data-theme=night]) table,:host([data-theme=night]) .stats li,:host([data-theme=night]) .status li{border:1px solid #364765}'
               ':host([data-theme=night]) .career-bar{border-bottom:1px solid #344665}'
               ':host([data-theme=night]) .btn.primary{background:#1d3a5c}:host([data-theme=night]) .btn.danger{background:#51233e;color:#ffcae2}'),
+    # 엑셀: 흰 셀 격자 위 표처럼. 제목 줄은 초록 리본, 강조는 엑셀 초록.
+    'excel': (':host([data-theme=excel]){--k-bg:#fff;--k-fg:#1f1f1f;'
+              '--k-app:linear-gradient(#e1e1e1 1px,transparent 1px) 0 0/64px 20px,linear-gradient(90deg,#e1e1e1 1px,transparent 1px) 0 0/64px 20px,#fff;'
+              '--k-title:#107c41;--k-stroke:transparent;--k-muted:#5f6368;--k-panel:#fff;--k-tbl:#fff;--k-line:#d4d4d4;--k-th:#444;--k-hi:#107c41;'
+              '--k-input:#fff;--k-bar:#107c41;--k-pick:#e9f3ec;--k-ver:#e6f2ea;--k-same:#777}\n'
+              ':host([data-theme=excel]) *{font-family:"Malgun Gothic","Apple SD Gothic Neo","Segoe UI",Calibri,sans-serif!important;text-shadow:none!important}'
+              ':host([data-theme=excel]) h2{color:#107c41;font-weight:600}'
+              ':host([data-theme=excel]) table,:host([data-theme=excel]) .stats li,:host([data-theme=excel]) .status li{border:1px solid #bfbfbf;border-radius:0}'
+              ':host([data-theme=excel]) th{background:#f3f3f3;color:#444;font-weight:400}:host([data-theme=excel]) td{border-right:1px solid #e1e1e1}'
+              ':host([data-theme=excel]) .career-bar{border-bottom:1px solid #0b5a2f;color:#fff}:host([data-theme=excel]) .career-bar b{color:#fff}'
+              ':host([data-theme=excel]) .portrait,:host([data-theme=excel]) .scene,:host([data-theme=excel]) .live-board{filter:grayscale(.9) contrast(.85) brightness(1.1);border-radius:0}'
+              ':host([data-theme=excel]) .chip{border-radius:0;background:#f3f3f3;color:#1f1f1f;border:1px solid #d4d4d4}'
+              ':host([data-theme=excel]) .btn.primary{background:#107c41;color:#fff;border-color:#0b5a2f}:host([data-theme=excel]) .btn.danger{background:#fff;color:#c42b1c;border-color:#c42b1c}'
+              ':host([data-theme=excel]) .btn.ghost{background:#f3f3f3;color:#444}'
+              ':host([data-theme=excel]) .stk-up{color:#c42b1c}:host([data-theme=excel]) .stk-down{color:#2b579a}'
+              ':host([data-theme=excel]) .btn.stk-buy{background:#fff;color:#c42b1c;border:1px solid #c42b1c}:host([data-theme=excel]) .btn.stk-sell{background:#fff;color:#2b579a;border:1px solid #2b579a}'),
 }
 
 
@@ -259,12 +275,12 @@ def theme_css():
             if sel.startswith('@'):
                 continue
             body = rule[rule.index('{'):]
-            if sel == ':root' or sel == '[data-theme="night"] body':   # 테마 색 변수(--gold 등)
+            if sel == ':root' or sel in ('[data-theme="night"] body', '[data-theme="excel"] body'):   # 테마 색 변수(--gold 등)
                 css.append(host + body)
                 continue
             parts = []
             for one in split_sel(sel):
-                one = re.sub(r'^\[data-theme="night"\]\s+', '', one)
+                one = re.sub(r'^\[data-theme="(?:night|excel)"\]\s+', '', one)
                 if one.startswith('html') or one.startswith('[data-theme'):
                     continue
                 if any(one == t or one.startswith(t + c) for t in THEME_PARTS for c in ('', ' ', '.', ':', '[', ',')) and not one.startswith('.board ') :
@@ -420,6 +436,7 @@ OPEN = r"""
   };
   function build(shell) {
     var C = window.CareerCore, D = DATA, UI = window.CareerUI;
+    if (C.stocks && D.stocks) C.stocks.load(D.stocks);
     D.tuning.look = UI.realArt.lookTuning();
     var errs = C.events.validateTable(D.events);
     if (errs.length) throw new Error('이벤트 표 오류 ' + errs.length);
@@ -559,7 +576,7 @@ OPEN = r"""
     var de = document.documentElement;
     if (!host || !host.setAttribute || !de || !de.getAttribute) return;
     var t = de.getAttribute('data-theme');
-    host.setAttribute('data-theme', /^(classic|v4|mc|night)$/.test(t || '') ? t : 'v4');
+    host.setAttribute('data-theme', /^(classic|v4|mc|night|excel)$/.test(t || '') ? t : 'v4');
     if (!themeWatch && typeof MutationObserver === 'function') {
       themeWatch = new MutationObserver(syncTheme);
       themeWatch.observe(de, { attributes: true, attributeFilter: ['data-theme'] });
@@ -667,7 +684,7 @@ def build_bundle():
     parts = ['/* 시그니처 나인 선수키우기 모드 묶음 — 자동 생성(tools/build_career_real.py). 직접 고치지 말고 career/ 를 고친 뒤 다시 빌드한다. */',
              '(function () {',
              'if (window.CareerReal) return;']
-    for name in (*CORE, 'perks'):
+    for name in (*CORE, 'perks', 'stocks'):
         parts.append(BA.js_for_script(patched('career/core/%s.js' % name), name).rstrip() + ';')
     parts.append('var ENGINE_REAL = ' + BA.js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
     for rel in ('career/engine/sim.js', 'career/adapters/alias.js', 'career/adapters/real.js', 'career/ui/flow.js',
@@ -684,10 +701,12 @@ def build_bundle():
         'abroad': ab,
         'parkIds': park_ids,
         'usHome': us_pool,
+        'stocks': json.loads(read('career/data/stocks.json')),
     }
     parts.append('var DATA = ' + json_js(data) + ';')
     property_css = '.listing-heading{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}.listing-thumb{height:85px;position:relative;overflow:hidden;border-radius:8px;background:linear-gradient(#8fa8aa 0 66%,#748177 66% 100%)}.listing-thumb:before{content:"";position:absolute;width:52px;height:35px;left:23px;bottom:13px;background:#b7a693;border:1px solid #716a61;box-shadow:10px 5px 0 -3px #6e7770}.listing-thumb:after{content:"";position:absolute;width:62px;height:26px;left:18px;bottom:45px;clip-path:polygon(50% 0,100% 100%,0 100%);background:#5f5955}.listing-tower:before{width:37px;height:58px;left:30px;background:repeating-linear-gradient(90deg,#718389 0 6px,#b2bdb9 7px 11px);box-shadow:none}.listing-tower:after{display:none}.listing-info h3,.listing-info p{margin:0 0 3px}.listing-tag{color:#a3bec6;font-size:11px}.listing-price{font-family:system-ui,sans-serif;color:#ffe39a;font-size:17px}.listing-title{margin-top:14px}.listing-details{margin:8px 0 2px}.listing-toggle{font-size:13px}.listing-card select{color:var(--k-fg);background:var(--k-input);min-height:37px;padding:5px 7px;border:1px solid var(--k-line);border-radius:6px}.listing-card select option{color:#f8fafc;background:#192632}'
-    parts.append('var CSS = ' + json_js(shadow_css()+property_css) + ';')
+    stock_css = '.stk-tabs,.stk-seg,.stk-quick{display:flex;gap:6px;margin:6px 0}.stk-tabs .btn,.stk-seg .btn,.stk-quick .btn{flex:1;min-width:0;padding:6px 4px;font-size:13px}.stk-top .stk-big,.stk-head .stk-big{display:block;font-family:system-ui,sans-serif;font-size:26px;font-weight:700;margin:2px 0}.stk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:8px}.stk-grid div{display:flex;flex-direction:column;gap:1px}.stk-grid b{font-family:system-ui,sans-serif;font-size:14px}.stk-up,.stk-chg.stk-up{color:#ff5a5f}.stk-down,.stk-chg.stk-down{color:#4d8dff}.stk-list{padding:4px 8px}.stk-row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px;background:none;border:0;border-bottom:1px solid var(--k-line);color:inherit;text-align:left;font:inherit}.stk-row:last-child{border-bottom:0}.stk-name,.stk-px{display:flex;flex-direction:column;min-width:0}.stk-name small,.stk-px small{font-size:11px;opacity:.85}.stk-px{text-align:right;font-family:system-ui,sans-serif}.stk-name strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stk-chart{width:100%;height:auto;display:block;margin-top:8px}.stk-axis{display:flex;justify-content:space-between;font-size:11px;opacity:.8}.stk-step{display:flex;align-items:center;gap:6px;margin:6px 0}.stk-step input{width:110px;text-align:center;color:var(--k-fg);background:var(--k-input);border:1px solid var(--k-line);border-radius:6px;padding:6px}.btn.stk-buy{background:#e0464b;color:#fff;border-color:#8c1d21}.btn.stk-sell{background:#2f6fe0;color:#fff;border-color:#163d86}.stk-order .btn.stk-buy,.stk-order .btn.stk-sell{width:100%}'
+    parts.append('var CSS = ' + json_js(shadow_css()+property_css+stock_css) + ';')
     parts.append(OPEN.strip('\n'))
     parts.append('})();')
     return '\n'.join(parts) + '\n'

@@ -424,6 +424,7 @@
       state.stage = 'pro';
       state.seasonNo = 1;
       state.status = Object.assign({}, state.status, { clubTrust: T.events.statusInit.clubTrust, managerTrust: T.events.statusInit.managerTrust });
+      state.player.trustAt = team;
       newSeason(state, rng);
       keep(state, rng);
       return state;
@@ -535,6 +536,7 @@
       state.player = pr.player; state.player.name = keepName;
       seen(s).push(ev.id);
       if (ev.kind === 'play') s.playDone = true;
+      if (C.stocks) C.stocks.tick(state);
     }
     function setPending(state, rng, phase, stage, onlyPlay, practice) {
       var s = state.season, ph = phase;
@@ -936,6 +938,7 @@
         seen(box).push(ev.id);
         if (ev.kind === 'play') box.playDone = true;
         box.pending = null;
+        if (C.stocks) C.stocks.tick(state);   // 이벤트를 누를 때마다 가상 주식 시세가 한 칸 움직인다
         keep(state, rng);
         var result = { event: ev, outcome: r.outcome, log: r.log, text: r.text, choice: r.choice || null };
         if (direct && line && line.batLabel) result.text = '결과: ' + line.batLabel;
@@ -1147,6 +1150,7 @@
         pl.salary = r.salary;
         pl.contract = { kind: 'yearly', years: 1, start: next, end: next, salary: r.salary };
         if (r.trust) state.status = Object.assign({}, state.status, { clubTrust: clamp(state.status.clubTrust + r.trust, T.events.status.min, T.events.status.max) });
+        if (r.trust < 0) { var tt = myTeam(state); pl.troubles = Object.assign({}, pl.troubles); pl.troubles[tt] = Math.min(99, (pl.troubles[tt] || 0) + 1); }
         out = { kind: 'yearly', salary: r.salary, prev: offer.prev, club: offer.club, ask: offer.ask, years: 1, result: r.result, choice: CHO.indexOf(choice) >= 0 ? choice : 'accept' };
       }
       state.offer = null;
@@ -1154,11 +1158,26 @@
       return out;
     }
 
-    // 새 팀 합류: 그 팀 영구 결번과 겹치면 번호를 바꾸고, 신뢰는 처음 값으로
+    function trustTeam(id) { return typeof id === 'string' && (domIds.indexOf(id) >= 0 || !!leagueOfTeam(id)); }
+    // 새 팀 합류: 그 팀 영구 결번과 겹치면 번호를 바꾸고, 신뢰는 처음 값으로.
+    // 예전에 뛰던 팀으로 돌아가면 떠날 때의 감독·구단 신뢰를 되살린다(그 팀과 연봉 협상 마찰 2회 이상이면 구단 신뢰만 처음 값).
     function joined(state, team) {
-      var pl = state.player, taken = retiredNumbers(state, team);
+      var pl = state.player, taken = retiredNumbers(state, team), st = state.status || {}, init = T.events.statusInit;
       if (taken.indexOf(pl.number) >= 0) { for (var n = T.numbers.min; n <= T.numbers.max; n++) if (taken.indexOf(n) < 0) { pl.number = n; break; } }
-      state.status = Object.assign({}, state.status, { clubTrust: T.events.statusInit.clubTrust, managerTrust: T.events.statusInit.managerTrust });
+      var prev = trustTeam(pl.trustAt) ? pl.trustAt : null;
+      if (!prev) {   // 예전 저장: 기록에서 직전 팀을 찾는다
+        var h = (pl.history || []).filter(function (x) { return x && trustTeam(x.team); }), last = h[h.length - 1];
+        prev = last && last.team === team ? (h[h.length - 2] || {}).team || null : last ? last.team : null;
+      }
+      var by = Object.assign({}, pl.trustBy);
+      if (prev && prev !== team && Number.isFinite(st.clubTrust) && Number.isFinite(st.managerTrust)) by[prev] = { club: st.clubTrust, manager: st.managerTrust };
+      var back = prev !== team ? by[team] : null, trouble = (pl.troubles && pl.troubles[team]) || 0;
+      state.status = Object.assign({}, state.status, {
+        clubTrust: back && trouble < 2 ? back.club : init.clubTrust,
+        managerTrust: back ? back.manager : init.managerTrust
+      });
+      if (Object.keys(by).length) pl.trustBy = by;
+      pl.trustAt = team;
     }
     // v10 해외 리그 하락 배율: 오버롤이 safeOvr 아래일수록 성장 점수를 깎는다(아주 좋으면 0)
     function abroadDrop(lg, o) {
@@ -1371,6 +1390,17 @@
       if (pro && typeof p.penalty === 'number') player.penalty = int(p.penalty, 0, SMAX * 10, 0);
       if (p.moving && typeof p.moving === 'object' && (C.events.LEAGUES.indexOf(p.moving.to) >= 0 || p.moving.to === 'home' || p.moving.to === 'fa')) player.moving = { to: p.moving.to, season: int(p.moving.season, 0, 999, 0) };
       if (typeof p.faAt === 'number') player.faAt = int(p.faAt, 0, 60, 0);
+      if (pro && trustTeam(p.trustAt)) player.trustAt = p.trustAt;
+      if (pro && p.trustBy && typeof p.trustBy === 'object') {
+        var tb = {}, M = T.events.status;
+        Object.keys(p.trustBy).filter(trustTeam).slice(0, 80).forEach(function (k) { var v = p.trustBy[k]; if (v && typeof v === 'object') tb[k] = { club: int(v.club, M.min, M.max, T.events.statusInit.clubTrust), manager: int(v.manager, M.min, M.max, T.events.statusInit.managerTrust) }; });
+        if (Object.keys(tb).length) player.trustBy = tb;
+      }
+      if (pro && p.troubles && typeof p.troubles === 'object') {
+        var tr = {};
+        Object.keys(p.troubles).filter(trustTeam).slice(0, 80).forEach(function (k) { var c = int(p.troubles[k], 0, 99, 0); if (c) tr[k] = c; });
+        if (Object.keys(tr).length) player.troubles = tr;
+      }
       if (pro && p.faFree === true) player.faFree = true;
       if (pro && p.ext && typeof p.ext === 'object') {
         var ey = int(p.ext.years, 1, 8, null), ep = int(p.ext.perYear, 10000, T.salary.max, null);
@@ -1479,6 +1509,7 @@
       if (v.quickMode === true) state.quickMode = true;
       if (P) {
         state.perks=P.clean(v.perks);
+        if (C.stocks && C.stocks.ready() && v.stocks && typeof v.stocks === 'object') state.stocks = C.stocks.clean(v.stocks);
         state.skillChoice=P.cleanChoice(v.skillChoice,catalog);
         var lost=(Array.isArray(v.player && v.player.skills)?v.player.skills:[]).filter(function(id){
           return typeof id==='string'&&/^sk[0-9]{2,6}$/.test(id)&&!P.find(catalog,id);

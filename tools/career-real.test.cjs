@@ -1067,3 +1067,51 @@ test('역대 선수 계정 저장: 게스트·이 기기·계정 기록을 합�
   assert.match(LG.note(), /이 기기에만/);
   assert.deepEqual(errors, []);
 });
+
+test('자산: 빌딩·그랜드투어러 수납, 그랜드투어러는 새 홈구장으로, 원소속팀 복귀 신뢰, 가상 주식 매수·일부 매도·저장', async () => {
+  const { ctx } = load();
+  ctx.CareerReal.open();
+  const flow = ctx.CareerReal.flow, C = ctx.CareerCore, S = C.stocks, P = C.perks;
+  let st = await proCareer(flow, 6, 'B');
+  flow.enterPro(st, 7);
+  // 수납: 빌딩·그랜드투어러도
+  st.perks = { owned: ['tower', 'gt'], locations: {} };
+  assert.ok(P.storeHouse(st, 'tower', true) && P.storeHouse(st, 'gt', true));
+  assert.equal(JSON.stringify(P.clean(st.perks).storedHouses), '["tower","gt"]');
+  assert.equal(P.backdrop(st, 'jamsil', 'jamsil').length, 0);
+  P.storeHouse(st, 'gt', false); P.storeHouse(st, 'tower', false);
+  assert.equal(P.backdrop(st, 'sajik', 'sajik').sort().join(), 'gt,tower', '홈구장 따라감');
+  assert.equal(P.backdrop(st, 'gwangju', 'gwangju').join(), 'tower', '챔필은 기존 스포츠카 전용');
+  // 원소속팀 복귀: 감독·구단 신뢰 유지
+  const home = st.player.teamId;
+  st.status.clubTrust = 81; st.status.managerTrust = 73;
+  st.offer = { kind: 'abroad', league: 'us', rookie: false, options: [{ id: 'a1', lg: 'us', team: 'u05', years: 1, perYear: 50000, total: 50000, optOut: true }] };
+  flow.negotiate(st, 'a1');
+  assert.equal(st.status.clubTrust, 50); assert.equal(st.player.trustBy[home].club, 81);
+  st = flow.load(flow.save(st));
+  flow.returnHome(st);
+  assert.equal(st.player.teamId, home);
+  assert.equal(st.status.clubTrust, 81); assert.equal(st.status.managerTrust, 73);
+  // 협상 마찰 2회 이상이면 구단 신뢰만 처음 값
+  st.player.troubles = { u05: 2 }; st.player.trustBy.u05 = { club: 90, manager: 88 };
+  st.offer = { kind: 'abroad', league: 'us', rookie: false, options: [{ id: 'a1', lg: 'us', team: 'u05', years: 1, perYear: 50000, total: 50000, optOut: true }] };
+  flow.negotiate(st, 'a1');
+  assert.equal(st.status.clubTrust, 50); assert.equal(st.status.managerTrust, 88);
+  // 주식
+  assert.ok(S.ready() && S.list().length >= 200 && S.etfs().length >= 8);
+  st.stage = 'pro';
+  for (let i = 0; i < 5; i++) S.tick(st);
+  const id = S.offers(st)[0], cash = P.wallet(st).cashWon + 5e8;
+  st.records = (st.records || []).concat([{ season: 90, salary: 2000000 }]);
+  const before = P.wallet(st).cashWon, b = S.buy(st, id, 4, P.wallet(st).cashWon);
+  assert.ok(b && b.q === 4 && P.wallet(st).cashWon === before - b.cost, '매수 금액만큼 현금 감소');
+  const s1 = S.sell(st, id, 1);
+  assert.ok(s1 && S.holding(st, id).q === 3, '일부 매도');
+  assert.equal(S.buy(st, 'k001', 1e9, cash), false, '잔액 초과 거절');
+  const sum = S.summary(st);
+  assert.equal(sum.rows.length, 1); assert.ok(Number.isFinite(sum.rate));
+  const again = flow.load(flow.save(st));
+  assert.equal(JSON.stringify(again.stocks.hold), JSON.stringify(st.stocks.hold)); assert.equal(again.stocks.flow, st.stocks.flow);
+  assert.equal(S.price(again, id), S.price(st, id), '같은 씨앗이면 같은 시세');
+  const t0 = st.stocks.tick; S.tick(st); assert.equal(st.stocks.tick, t0 + 1);
+});

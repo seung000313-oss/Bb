@@ -388,6 +388,67 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
 [data-theme="night"] .modes button small,[data-theme="night"] .note{color:#bfcce3}
 [data-theme="night"] .dot.on,[data-theme="night"] .bases i.on{box-shadow:0 0 6px currentColor}
 </style>
+<style id="thExcel">
+/* 엑셀 테마: 언뜻 보면 업무용 스프레드시트처럼 보이게(흰 셀 격자·리본·수식 입력줄·시트 탭). 경기 화면은 차트처럼 흐리게. */
+#xlChrome,#xlTabs,#xlRows{display:none}
+html[data-theme="excel"]{background:#e6e6e6;color-scheme:light}
+[data-theme="excel"] body{--gold:#107c41;--blue:#2b579a;--red:#c42b1c;--muted:#5f6368;--line:#d4d4d4;background:#e6e6e6;color:#1f1f1f;font-family:"Malgun Gothic","Apple SD Gothic Neo","Segoe UI",Calibri,sans-serif}
+[data-theme="excel"] body *:not(canvas){font-family:"Malgun Gothic","Apple SD Gothic Neo","Segoe UI",Calibri,sans-serif!important;text-shadow:none!important;-webkit-text-stroke:0!important}
+[data-theme="excel"] #app{position:relative;padding-left:26px;padding-bottom:22px;background-color:#fff;background-image:linear-gradient(#e1e1e1 1px,transparent 1px),linear-gradient(90deg,#e1e1e1 1px,transparent 1px);background-size:64px 20px;background-position:26px 0}
+[data-theme="excel"] .top{position:relative;z-index:2;background:#107c41;border-bottom:1px solid #0b5a2f;padding:3px 6px;margin-left:-26px}
+[data-theme="excel"] .logo{color:#fff;font-size:0!important;font-weight:400}
+[data-theme="excel"] .logo::before{content:"2026_분기실적_집계.xlsx  -  Excel";font-size:12px;color:#fff;letter-spacing:0}
+[data-theme="excel"] .logo span,[data-theme="excel"] .logo .ver{display:none}
+[data-theme="excel"] nav button,[data-theme="excel"] #moreMenu button{background:transparent;color:#fff;border:1px solid transparent;border-radius:2px;box-shadow:none;font-size:12px!important}
+[data-theme="excel"] nav button:hover{background:#0b5a2f}
+[data-theme="excel"] #moreMenu{background:#fff;border:1px solid #c8c8c8;border-radius:2px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+[data-theme="excel"] #moreMenu button{color:#1f1f1f;background:#fff}
+[data-theme="excel"] #moreMenu button:hover{background:#e9f3ec}
+[data-theme="excel"] #xlChrome{display:block;position:relative;z-index:2;margin-left:-26px;background:#f3f3f3;border-bottom:1px solid #d4d4d4;color:#1f1f1f;font-size:12px}
+[data-theme="excel"] #xlChrome .rb{display:flex;gap:14px;padding:3px 10px;background:#f3f3f3;color:#444;white-space:nowrap;overflow:hidden}
+[data-theme="excel"] #xlChrome .rb b{color:#107c41;border-bottom:2px solid #107c41;font-weight:400}
+[data-theme="excel"] #xlChrome .fx{display:flex;align-items:center;gap:6px;padding:2px 6px;background:#fff;border-top:1px solid #e1e1e1}
+[data-theme="excel"] #xlChrome .nm{width:52px;border:1px solid #c8c8c8;padding:1px 4px;background:#fff}
+[data-theme="excel"] #xlChrome .fi{color:#777;font-style:italic;padding:0 4px;border-right:1px solid #d4d4d4}
+[data-theme="excel"] #xlChrome .ft{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="excel"] #xlChrome .ch{display:flex;padding-left:26px;background:#f3f3f3;border-top:1px solid #d4d4d4;color:#555;font-size:11px;overflow:hidden;white-space:nowrap}
+[data-theme="excel"] #xlChrome .ch i{flex:0 0 64px;text-align:center;font-style:normal;border-right:1px solid #d4d4d4}
+[data-theme="excel"] #xlRows{display:block;position:absolute;left:0;top:0;bottom:0;width:26px;overflow:hidden;background:#f3f3f3;border-right:1px solid #d4d4d4;color:#555;font-size:11px;text-align:center;line-height:20px;pointer-events:none;z-index:0}
+[data-theme="excel"] #xlTabs{display:flex;position:fixed;left:0;right:0;bottom:0;height:22px;z-index:30;align-items:stretch;background:#f3f3f3;border-top:1px solid #c8c8c8;font-size:12px;color:#444;max-width:520px;margin:0 auto;pointer-events:none}
+[data-theme="excel"] #xlTabs span{padding:3px 12px;border-right:1px solid #d4d4d4}
+[data-theme="excel"] #xlTabs span.on{background:#fff;color:#107c41;border-bottom:2px solid #107c41}
+[data-theme="excel"] #xlTabs em{margin-left:auto;padding:3px 8px;font-style:normal;color:#666}
+[data-theme="excel"] .board,[data-theme="excel"] .matchup{background:#fff;border-color:#d4d4d4}
+[data-theme="excel"] table.ls{background:#fff;border:1px solid #bfbfbf;color:#1f1f1f}
+[data-theme="excel"] .ls td,[data-theme="excel"] .ls th{border-right:1px solid #d4d4d4;border-bottom:1px solid #e1e1e1}
+[data-theme="excel"] .ls th{background:#f3f3f3;color:#555}
+[data-theme="excel"] .ls .tn,[data-theme="excel"] .ls .rk:not(.R){background:#fff}
+[data-theme="excel"] .ls .R{background:#e9f3ec;color:#107c41}
+[data-theme="excel"] .ls .cur,[data-theme="excel"] .ls .bat{color:#107c41}
+[data-theme="excel"] .count,[data-theme="excel"] .count div{color:#1f1f1f}
+[data-theme="excel"] .dot{border-color:#9e9e9e;background:#fff}
+[data-theme="excel"] .dot.on{box-shadow:none}
+[data-theme="excel"] .bases i{background:#fff;border-color:#9e9e9e}
+[data-theme="excel"] .stage{border:1px solid #bfbfbf;margin:4px 6px;background:#fff}
+[data-theme="excel"] #cv{filter:grayscale(.92) contrast(.82) brightness(1.12);opacity:.92}
+[data-theme="excel"] .camlabel,[data-theme="excel"] #inn,[data-theme="excel"] #pinfo,[data-theme="excel"] #modeTag,[data-theme="excel"] #spTag{background:#fff!important;color:#1f1f1f!important;border:1px solid #c8c8c8!important;border-radius:0!important;box-shadow:none!important}
+[data-theme="excel"] #banner .t,[data-theme="excel"] #banner .s{color:#1f1f1f!important;background:#fff;border:1px solid #c8c8c8}
+[data-theme="excel"] #ovp,[data-theme="excel"] #mdp,[data-theme="excel"] .controls,[data-theme="excel"] .card,[data-theme="excel"] .panel{background:#fff;color:#1f1f1f;border:1px solid #c8c8c8;border-radius:2px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+[data-theme="excel"] .card{box-shadow:none}
+[data-theme="excel"] .ov{background:rgba(255,255,255,.55)}
+[data-theme="excel"] .title,[data-theme="excel"] #ovp h4,[data-theme="excel"] #mdp h4,[data-theme="excel"] h3,[data-theme="excel"] h4{color:#107c41;font-weight:600}
+[data-theme="excel"] .vs{color:#888}
+[data-theme="excel"] .btn,[data-theme="excel"] .modes button,[data-theme="excel"] .seg button,[data-theme="excel"] #btnPitch,[data-theme="excel"] #btnSwing{background:#fdfdfd;color:#1f1f1f;border:1px solid #c8c8c8;border-radius:2px;box-shadow:none;font-weight:400}
+[data-theme="excel"] .btn:hover{background:#e9f3ec;border-color:#107c41}
+[data-theme="excel"] .btn.gold,[data-theme="excel"] .seg button.on,[data-theme="excel"] .modes button.on{background:#107c41;color:#fff;border-color:#0b5a2f}
+[data-theme="excel"] .btn.gray{background:#f3f3f3;color:#444}
+[data-theme="excel"] :is(input,select,textarea){background:#fff;color:#1f1f1f;border:1px solid #c8c8c8;border-radius:0}
+[data-theme="excel"] :focus-visible{outline:2px solid #107c41;outline-offset:-1px}
+[data-theme="excel"] .playbar{background:#f3f3f3;border-top:1px solid #c8c8c8}
+[data-theme="excel"] .modes button small,[data-theme="excel"] .note{color:#5f6368}
+[data-theme="excel"] .ctrl{background:#f3f3f3;border-top:1px solid #d4d4d4}
+[data-theme="excel"] #boot{background:#fff;color:#107c41}
+</style>
 <style>
 .draft-check{display:flex;align-items:center;gap:9px;min-height:44px;margin-top:6px;cursor:pointer}
 .draft-check input{accent-color:var(--gold);width:20px;height:20px;flex:none}
@@ -493,6 +554,8 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
     </nav>
     <div id="moreMenu"><button data-m="ff">⏩ 빠른 진행</button><button data-m="lobby" hidden>🚪 대기 화면으로</button><button data-m="rules">📖 규칙</button><button data-m="traits">🧩 특성 일람</button><button data-m="tut">📘 튜토리얼</button><button data-m="snd">🔊 소리 설정</button><button data-m="view">🖥️ 화면 설정</button></div>
   </header>
+  <div id="xlChrome" aria-hidden="true"><div class="rb"><span>파일</span><b>홈</b><span>삽입</span><span>페이지 레이아웃</span><span>수식</span><span>데이터</span><span>검토</span><span>보기</span></div><div class="fx"><span class="nm">D7</span><span class="fi">fx</span><span class="ft">=SUMIFS(실적!$F:$F,실적!$B:$B,$B7,실적!$C:$C,D$4)/1000</span></div><div class="ch"><i>A</i><i>B</i><i>C</i><i>D</i><i>E</i><i>F</i><i>G</i><i>H</i><i>I</i><i>J</i></div></div>
+  <div id="xlRows" aria-hidden="true"></div>
   <section class="board">
     <div class="lsw" id="lsw"><table class="ls" id="ls"></table></div>
     <div class="count">
@@ -534,6 +597,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
     <aside id="side" aria-label="라인업과 경기 기록"></aside>
   </details>
 </div>
+<div id="xlTabs" aria-hidden="true"><span>요약</span><span class="on">실적_2026</span><span>부서별</span><span>+</span><em>준비 · 평균: 3,412 · 개수: 18 · 합계: 61,420</em></div>
 <div id="ttip"></div>
 <div class="ov" id="overlay"><div class="panel" id="ovp"></div></div>
 <div class="ov" id="modal"><div class="panel" id="mdp"></div></div>
@@ -574,9 +638,14 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 function mulberry(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const norm=s=>String(s||'').replace(/[\s·.\-_]/g,'').toLowerCase();
 let THEME='v4';
+// 엑셀 테마: 탭 제목도 업무 파일처럼 바꾸고, 다른 테마로 돌아오면 원래 제목으로.
+let XL_TITLE=null;
+function xlTitle(on){try{if(on){if(XL_TITLE==null)XL_TITLE=document.title;document.title='2026_분기실적_집계.xlsx - Excel'}else if(XL_TITLE!=null){document.title=XL_TITLE;XL_TITLE=null}}catch(e){}}
 
-function setTheme(t){THEME=['classic','v4','mc','night'].includes(t)?t:'v4';document.documentElement.dataset.theme=THEME;try{document.getElementById('thV4').media=THEME==='classic'?'not all':'all';document.getElementById('thMC').media=THEME==='mc'?'all':'not all'}catch(e){}try{localStorage.setItem('dny_theme',JSON.stringify(THEME))}catch(e){}}
+function setTheme(t){THEME=['classic','v4','mc','night','excel'].includes(t)?t:'v4';document.documentElement.dataset.theme=THEME;xlTitle(THEME==='excel');try{document.getElementById('thV4').media=THEME==='classic'||THEME==='excel'?'not all':'all';document.getElementById('thMC').media=THEME==='mc'?'all':'not all'}catch(e){}try{localStorage.setItem('dny_theme',JSON.stringify(THEME))}catch(e){}}
 try{setTheme(JSON.parse(localStorage.getItem('dny_theme')||'"v4"'))}catch(e){setTheme('v4')}
+// 엑셀 테마의 행 번호(1~200). 다른 테마에서는 CSS로 숨겨져요.
+try{const xr=document.getElementById('xlRows');if(xr)xr.textContent=Array.from({length:200},(_,i)=>i+1).join('\n'),xr.style.whiteSpace='pre'}catch(e){}
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let UID=0,NOW=0;
 
@@ -3665,7 +3734,7 @@ function viewSave(){const o={};for(const k of Object.keys(VIEW_DEF))o[k]=VIEW[k]
 function viewApply(){document.body.classList.toggle('vNoPlog',!VIEW.plog);document.body.classList.toggle('vNoPinfo',!VIEW.pinfo);
   try{renderToday()}catch(e){}try{if(G)drawZoom(moundCam())}catch(e){}}
 function viewModal(){VIEW.traj=TRAJ?1:0;const row=(k,l)=>`<div class="row"><span class="lbl" style="width:auto;flex:1">${l}</span><button class="btn sm ${VIEW[k]?'gold':'gray'}" data-k="${k}">${VIEW[k]?'켜짐':'꺼짐'}</button></div>`;
-  modal(`<h3>🖥️ 화면 설정</h3><div class="row"><span class="lbl" style="width:auto">테마</span><div class="seg" id="vTh" style="flex:1">${[['classic','4.0 이전'],['v4','현재'],['mc','마크'],['night','야간 네온']].map(([k,n])=>`<button data-th="${k}" class="${THEME===k?'on':''}">${n}</button>`).join('')}</div></div>${row('traj','투구 궤적')}${row('marks','이전 투구 기록 (스트라이크 존)')}${row('plog','투구 로그 (왼쪽 위)')}${row('pinfo','구종·구속 (오른쪽 위)')}
+  modal(`<h3>🖥️ 화면 설정</h3><div class="row"><span class="lbl" style="width:auto">테마</span><div class="seg" id="vTh" style="flex:1">${[['classic','4.0 이전'],['v4','현재'],['mc','마크'],['night','야간 네온'],['excel','엑셀']].map(([k,n])=>`<button data-th="${k}" class="${THEME===k?'on':''}">${n}</button>`).join('')}</div></div>${row('traj','투구 궤적')}${row('marks','이전 투구 기록 (스트라이크 존)')}${row('plog','투구 로그 (왼쪽 위)')}${row('pinfo','구종·구속 (오른쪽 위)')}
    <div class="row"><span class="lbl" style="width:auto;flex:1;color:var(--gold)">오늘 경기 기록</span></div>
    ${row('tpA','투수 기록 · 공격 시')}${row('tpD','투수 기록 · 수비 시')}${row('tbA','타자 기록 · 공격 시')}${row('tbD','타자 기록 · 수비 시')}
    <div class="row"><button class="btn sm" id="vR">기본값</button><button class="btn sm gold" id="cl">닫기</button></div>
@@ -6695,7 +6764,7 @@ function traitsModal(){modal(`<h3>특성 일람</h3><p class="note">육각형 �
  <div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>el.querySelector('#cl').onclick=closeModal)}
 
 /* ================= 이벤트 ================= */
-function themeModal(){modal(`<h3>화면 테마</h3><p class="note">언제든 바꿀 수 있고 이 기기에 저장돼요.</p><div class="list">${[['classic','4.0 이전 (청록·금색)'],['v4','현재 (스코어북 톤)'],['mc','마인크래프트'],['night','야간 네온']].map(([k,n])=>`<div class="it click" data-th="${k}"><span>${THEME===k?'✔ ':''}${n}</span></div>`).join('')}</div><div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>{el.querySelectorAll('[data-th]').forEach(x=>x.onclick=()=>{setTheme(x.dataset.th);closeModal()});el.querySelector('#cl').onclick=closeModal})}
+function themeModal(){modal(`<h3>화면 테마</h3><p class="note">언제든 바꿀 수 있고 이 기기에 저장돼요.</p><div class="list">${[['classic','4.0 이전 (청록·금색)'],['v4','현재 (스코어북 톤)'],['mc','마인크래프트'],['night','야간 네온'],['excel','엑셀 (업무 화면처럼)']].map(([k,n])=>`<div class="it click" data-th="${k}"><span>${THEME===k?'✔ ':''}${n}</span></div>`).join('')}</div><p class="note"><a href="${location.pathname.includes('/versions/')?'../':''}excel/signature-nine.xlsx" download="2026_분기실적_집계.xlsx">엑셀 파일판 받기</a> · 매크로 없이 Excel에서 열리는 간이판(한 경기·선수키우기)이에요.</p><div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>{el.querySelectorAll('[data-th]').forEach(x=>x.onclick=()=>{setTheme(x.dataset.th);closeModal()});el.querySelector('#cl').onclick=closeModal})}
 const navAct=e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;const mm=$('#moreMenu');
   if(m==='more'){const lb=mm.querySelector('[data-m="lobby"]');if(lb)lb.hidden=!pvLost();mm.classList.toggle('on');return}mm.classList.remove('on');
   if(m==='lobby'){NET.rejoin=0;NET.wait=0;NET.fin=null;netClose();G=null;showSetup();return}

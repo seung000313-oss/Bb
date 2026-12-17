@@ -766,12 +766,147 @@
       add(content,el('strong',won(i.cost),'listing-price'));
       return content;
     }
+    // ---- 가상 주식(자산 탭): 오늘의 5종목·ETF·보유 목록, 종목 상세 차트, 매수·매도(일부 매도 포함) ----
+    var stockTab='today', stockSel=null, stockSide='buy', stockQty=1, stockRange=60, stockMsg='';
+    function comma(n){var s=String(Math.round(Math.abs(n))),out='';while(s.length>3){out=','+s.slice(-3)+out;s=s.slice(0,-3);}return (n<0?'-':'')+s+out;}
+    function wonText(n){return comma(n)+'원';}
+    function bigWon(n){var a=Math.round(Math.abs(n)),sg=n<0?'-':'';if(a>=1e8){var e=Math.floor(a/1e8),m=Math.floor((a%1e8)/1e4);return sg+comma(e)+'억'+(m?' '+comma(m)+'만':'')+'원';}if(a>=1e4){var r=a%1e4;return sg+comma(Math.floor(a/1e4))+'만'+(r?' '+comma(r):'')+'원';}return sg+comma(a)+'원';}
+    function stockPrice(x,p){if(x.cur!=='USD')return wonText(p);var v=Math.round(p*100);return '$'+comma(Math.floor(v/100))+'.'+String(v%100).padStart(2,'0');}
+    function pct(r){return (r>0?'+':'')+(Math.round(r*10000)/100).toFixed(2)+'%';}
+    function tone(r){return r>0?' stk-up':r<0?' stk-down':'';}
+    function stockChart(parent,pts){
+      if(typeof doc.createElementNS!=='function'||pts.length<2){add(parent,el('p','시세가 아직 움직이지 않았어요. 이벤트를 진행하면 차트가 그려져요.','muted small'));return;}
+      var W=320,H=150,lo=Math.min.apply(null,pts),hi=Math.max.apply(null,pts),span=hi-lo||1,ns='http://www.w3.org/2000/svg';
+      var svg=doc.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('class','stk-chart');svg.setAttribute('role','img');
+      svg.setAttribute('aria-label','최근 '+pts.length+'칸 시세 차트');
+      var up=pts[pts.length-1]>=pts[0],col=up?'#ff5a5f':'#4d8dff',d='',area='';
+      pts.forEach(function(v,i){var x=(i/(pts.length-1))*W,y=8+(1-(v-lo)/span)*(H-16);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);});
+      area=d+'L'+W+' '+H+'L0 '+H+'Z';
+      [[area,{fill:col,'fill-opacity':'.12',stroke:'none'}],[d,{fill:'none',stroke:col,'stroke-width':'2','stroke-linejoin':'round'}]].forEach(function(z){var p=doc.createElementNS(ns,'path');p.setAttribute('d',z[0]);Object.keys(z[1]).forEach(function(k){p.setAttribute(k,z[1][k]);});svg.appendChild(p);});
+      var base=doc.createElementNS(ns,'line'),by=8+(1-(pts[0]-lo)/span)*(H-16);base.setAttribute('x1','0');base.setAttribute('x2',String(W));base.setAttribute('y1',by.toFixed(1));base.setAttribute('y2',by.toFixed(1));base.setAttribute('stroke','currentColor');base.setAttribute('stroke-opacity','.25');base.setAttribute('stroke-dasharray','3 4');svg.appendChild(base);
+      add(parent,svg);
+      var lab=add(parent,el('div',null,'stk-axis'));add(lab,el('span','최저 '+stockPrice(C.stocks.info(stockSel),lo)));add(lab,el('span','최고 '+stockPrice(C.stocks.info(stockSel),hi)));
+    }
+    function stockRow(parent,id,h){
+      var S=C.stocks,x=S.info(id),p=S.price(state,id),r=S.change(state,id);
+      var b=add(parent,el('button',null,'stk-row'));b.setAttribute('type','button');b.setAttribute('data-act','stock-'+id);
+      b.addEventListener('click',function(){if(busy)return;stockSel=id;stockSide=h?'sell':'buy';stockQty=1;stockMsg='';render();});
+      var left=add(b,el('span',null,'stk-name'));add(left,el('strong',x.name));
+      add(left,el('small',h?h.q+'주 · 평균 '+stockPrice(x,h.avg):(x.etf?(x.lev>1?'레버리지 '+x.lev+'배':x.lev<0?'인버스'+(x.lev<-1?' '+(-x.lev)+'배':''):'지수 추종')+' · ETF':(x.mk==='us'?'미국':'국내')+' · '+(SECTOR[x.sec]||x.sec))));
+      var right=add(b,el('span',null,'stk-px'));
+      if(h){add(right,el('strong',bigWon(h.value)));add(right,el('small',(h.gain>0?'+':'')+bigWon(h.gain)+' ('+pct(h.rate)+')','stk-chg'+tone(h.gain)));}
+      else{add(right,el('strong',stockPrice(x,p)));add(right,el('small',pct(r),'stk-chg'+tone(r)));}
+    }
+    var SECTOR={semi:'반도체',soft:'소프트웨어',net:'인터넷',it:'IT기기',auto:'자동차',staple:'필수소비재',media:'미디어',tel:'통신',bio:'바이오',med:'의료기기',travel:'여행·항공',ind:'산업재',cons:'소비재',sec:'보안',fin:'금융',util:'전력·가스',energy:'에너지',battery:'2차전지',defense:'방산',power:'전력설비',ship:'조선·해운',steel:'철강·소재',ins:'보험',chem:'화학',game:'게임',food:'식품',build:'건설',etf:'ETF'};
+    function stocksView(){
+      var S=C.stocks,P=C.perks,pro=state.stage==='pro';
+      S.ensure(state);
+      var w=P.wallet(state),sum=S.summary(state);
+      if(stockSel&&!S.info(stockSel))stockSel=null;
+      if(stockSel){stockDetail(w,sum);return;}
+      var tabs0=add(rootEl,el('div',null,'stk-tabs'));
+      button(tabs0,'부동산·차량','perk-tab-assets',function(){go('perks');},'btn ghost');
+      button(tabs0,'주식','perk-tab-stocks',function(){},'btn primary').setAttribute('aria-pressed','true');
+      add(rootEl,el('h1','주식'));
+      var top=add(rootEl,el('section',null,'card stk-top'));
+      add(top,el('p','총 자산 (현금 + 주식 평가)','muted small'));
+      add(top,el('strong',bigWon(w.cashWon+sum.value),'stk-big'));
+      var grid=add(top,el('div',null,'stk-grid'));
+      [['주문 가능',bigWon(w.cashWon),''],['주식 평가',bigWon(sum.value),''],['평가 손익',(sum.unrealized>0?'+':'')+bigWon(sum.unrealized)+' ('+pct(sum.rate)+')',tone(sum.unrealized)],['누적 손익',(sum.total>0?'+':'')+bigWon(sum.total),tone(sum.total)]].forEach(function(c){
+        var d=add(grid,el('div'));add(d,el('small',c[0],'muted'));add(d,el('b',c[1],c[2].trim()||null));
+      });
+      if(stockMsg){var m=add(rootEl,el('p',stockMsg,'notice'));m.setAttribute('role','status');}
+      var tabs=add(rootEl,el('div',null,'stk-seg'));
+      [['today','오늘의 종목'],['etf','ETF'],['hold','보유 '+sum.rows.length]].forEach(function(t){
+        var b=button(tabs,t[1],'stock-tab-'+t[0],function(){stockTab=t[0];stockMsg='';render();},stockTab===t[0]?'btn primary':'btn ghost');b.setAttribute('aria-pressed',String(stockTab===t[0]));
+      });
+      var box=add(rootEl,el('section',null,'card stk-list'));
+      if(stockTab==='today'){
+        add(box,el('p',pro?'이벤트를 누를 때마다 시세가 바뀌고, 매수할 수 있는 5종목도 새로 떠요.':'은퇴 뒤에는 시세가 멈춰요. 보유 종목 매도만 할 수 있어요.','muted small'));
+        if(pro)S.offers(state).forEach(function(id){stockRow(box,id,null);});
+      } else if(stockTab==='etf'){
+        add(box,el('p','지수 추종·레버리지·인버스 ETF는 언제든 살 수 있어요. 레버리지는 하루 수익률을 배수로 따라가요.','muted small'));
+        S.etfs().forEach(function(x){stockRow(box,x.id,null);});
+      } else {
+        if(!sum.rows.length)add(box,el('p','보유한 종목이 없어요.','muted small'));
+        sum.rows.forEach(function(h){stockRow(box,h.id,h);});
+        if(sum.rows.length)add(box,el('p','실현 손익 '+(sum.realized>0?'+':'')+bigWon(sum.realized),'small'+tone(sum.realized)));
+      }
+      var trades=S.clean(state.stocks).trades.slice(-8).reverse();
+      if(trades.length){
+        var hist=add(rootEl,el('section',null,'card'));add(hist,el('h3','최근 거래'));
+        trades.forEach(function(t){add(hist,el('p',(t.side==='b'?'매수 ':'매도 ')+S.info(t.id).name+' '+t.q+'주 · '+bigWon(t.w),'small'+(t.side==='b'?' stk-up':' stk-down')));});
+      }
+      add(rootEl,el('p','가상 종목이에요. 기업명은 가명이고 시작 가격은 '+(S.basis()||'추정 시세')+' 기준이에요. 미국 종목은 1달러=' +comma(S.fx())+'원 고정 환율로 계산해요. 실제 돈이나 실제 시세와 관계없어요.','muted small'));
+      button(rootEl,'돌아가기','stocks-back',function(){stockSel=null;stockMsg='';go(state.stage==='retired'?'career':'home');});
+    }
+    function stockDetail(w,sum){
+      var S=C.stocks,P=C.perks,x=S.info(stockSel),p=S.price(state,stockSel),r=S.change(state,stockSel),pro=state.stage==='pro';
+      var h=sum.rows.filter(function(z){return z.id===stockSel;})[0]||null;
+      button(rootEl,'← 목록','stock-close',function(){stockSel=null;stockMsg='';render();},'btn ghost');
+      var head=add(rootEl,el('section',null,'card stk-head'));
+      add(head,el('p',x.etf?'ETF':(x.mk==='us'?'미국':'국내')+' · '+(SECTOR[x.sec]||x.sec),'muted small'));
+      add(head,el('h1',x.name));
+      add(head,el('strong',stockPrice(x,p),'stk-big'));
+      add(head,el('span',' '+pct(r)+' (직전 이벤트 대비)','stk-chg'+tone(r)));
+      if(x.cur==='USD')add(head,el('p','약 '+bigWon(S.priceWon(state,stockSel))+' (1달러=' +comma(S.fx())+'원)','muted small'));
+      var ranges=add(head,el('div',null,'stk-seg'));
+      [[20,'최근 20'],[60,'최근 60'],[400,'전체']].forEach(function(z){var b=button(ranges,z[1],'stock-range-'+z[0],function(){stockRange=z[0];render();},stockRange===z[0]?'btn primary':'btn ghost');b.setAttribute('aria-pressed',String(stockRange===z[0]));});
+      stockChart(head,S.series(state,stockSel,stockRange));
+      if(h){
+        var mine=add(rootEl,el('section',null,'card'));add(mine,el('h3','내 보유'));
+        var g=add(mine,el('div',null,'stk-grid'));
+        [['보유 수량',h.q+'주',''],['평균 단가',stockPrice(x,h.avg),''],['평가 금액',bigWon(h.value),''],['수익률',pct(h.rate),tone(h.rate)],['평가 손익',(h.gain>0?'+':'')+bigWon(h.gain),tone(h.gain)],['매수 금액',bigWon(h.cost),'']].forEach(function(c){var d=add(g,el('div'));add(d,el('small',c[0],'muted'));add(d,el('b',c[1],c[2].trim()||null));});
+      }
+      if(stockMsg){var m=add(rootEl,el('p',stockMsg,'notice'));m.setAttribute('role','status');}
+      var canBuy=pro&&S.canBuy(state,stockSel), canSell=!!h;
+      if(stockSide==='buy'&&!canBuy)stockSide=canSell?'sell':'buy';
+      var order=add(rootEl,el('section',null,'card stk-order'));
+      var side=add(order,el('div',null,'stk-seg'));
+      var bb=button(side,'매수','stock-side-buy',function(){stockSide='buy';stockQty=1;render();},stockSide==='buy'?'btn stk-buy':'btn ghost');bb.disabled=!canBuy;
+      var sb=button(side,'매도','stock-side-sell',function(){stockSide='sell';stockQty=1;render();},stockSide==='sell'?'btn stk-sell':'btn ghost');sb.disabled=!canSell;
+      if(!canBuy&&!canSell){add(order,el('p',pro?'오늘의 5종목, ETF, 보유 종목만 살 수 있어요. 이벤트를 진행하면 새 종목이 떠요.':'은퇴 뒤에는 새로 살 수 없어요.','muted small'));}
+      else{
+        var max=stockSide==='buy'?S.maxBuy(state,stockSel,w.cashWon):h.q;
+        stockQty=Math.max(1,Math.min(stockQty,Math.max(1,max)));
+        add(order,el('p',stockSide==='buy'?'주문 가능 '+bigWon(w.cashWon)+' · 최대 '+comma(max)+'주':'매도 가능 '+comma(max)+'주','muted small'));
+        var step=add(order,el('div',null,'stk-step'));
+        button(step,'−','stock-minus',function(){stockQty=Math.max(1,stockQty-1);render();},'btn ghost');
+        var inp=add(step,el('input'));inp.setAttribute('type','number');inp.setAttribute('inputmode','numeric');inp.setAttribute('min','1');inp.setAttribute('max',String(Math.max(1,max)));inp.value=String(stockQty);inp.setAttribute('aria-label','주문 수량');inp.setAttribute('data-act','stock-qty');
+        add(step,el('span','주','small'));
+        button(step,'+','stock-plus',function(){stockQty=Math.min(Math.max(1,max),stockQty+1);render();},'btn ghost');
+        var quick=add(order,el('div',null,'stk-quick'));
+        [['10%',.1],['25%',.25],['50%',.5],['최대',1]].forEach(function(z){button(quick,z[0],'stock-q-'+z[0],function(){stockQty=Math.max(1,Math.floor(max*z[1]));render();},'btn ghost');});
+        var est=add(order,el('p','','small'));
+        var show=function(){var q=Math.floor(Number(inp.value));est.textContent=Number.isSafeInteger(q)&&q>0?'예상 '+(stockSide==='buy'?'매수':'매도')+' 금액 '+bigWon(S.priceWon(state,stockSel)*q):'수량을 1 이상으로 입력해 주세요.';};
+        inp.addEventListener('input',show);show();
+        var ok=button(order,stockSide==='buy'?'매수 주문':'매도 주문','stock-confirm',function(){
+          var q=Math.floor(Number(inp.value)),before=Object.assign({},state),res=null;
+          if(!Number.isSafeInteger(q)||q<1){stockMsg='수량을 다시 확인해 주세요.';render();return;}
+          res=stockSide==='buy'?S.buy(state,stockSel,q,P.wallet(state).cashWon):S.sell(state,stockSel,q);
+          perkMessage='';
+          if(res&&savePerkUpdate(before)){
+            stockMsg=stockSide==='buy'?x.name+' '+comma(q)+'주 매수 · '+bigWon(res.cost):x.name+' '+comma(q)+'주 매도 · '+bigWon(res.got)+' (손익 '+(res.gain>0?'+':'')+bigWon(res.gain)+')';
+            if(stockSide==='sell'&&!S.holding(state,stockSel))stockSide='buy';
+            stockQty=1;
+          } else stockMsg=perkMessage||(stockSide==='buy'?'잔액이 부족하거나 지금은 살 수 없는 종목이에요.':'보유 수량을 확인해 주세요.');
+          render();
+        },stockSide==='buy'?'btn stk-buy':'btn stk-sell');
+        ok.disabled=!store||max<1;
+      }
+      button(rootEl,'돌아가기','stocks-back',function(){stockSel=null;stockMsg='';go(state.stage==='retired'?'career':'home');});
+    }
     function perksView() {
       var P=C.perks;
       var w=P.wallet(state), hidden=P.clean(state.perks).storedHouses||[], parks=perkParks(), parkIds=parks.map(function(p){return p.id;});
+      if(C.stocks&&C.stocks.ready()){
+        var ptabs=add(rootEl,el('div',null,'stk-tabs'));
+        button(ptabs,'부동산·차량','perk-tab-assets',function(){},'btn primary').setAttribute('aria-pressed','true');
+        button(ptabs,'주식','perk-tab-stocks',function(){perkAsk=null;perkPreview=null;perkMessage='';stockSel=null;go('stocks');},'btn ghost');
+      }
       add(rootEl,el('h1','내 자산'));
       add(rootEl,el('p','게임에서 번 연봉과 광고비만 사용해요. 실제 결제는 없어요.','muted'));
-      add(rootEl,el('p','사용 가능 '+won(w.balance)+' · 누적 연봉 '+won(w.earned)+(w.ads?' · 광고 '+won(w.ads):'')+' · 사용 '+won(w.spent),'chip'));
+      add(rootEl,el('p','사용 가능 '+won(w.balance)+' · 누적 연봉 '+won(w.earned)+(w.ads?' · 광고 '+won(w.ads):'')+' · 사용 '+won(w.spent)+(w.stockFlow?' · 주식 매매 '+(w.stockFlow>0?'+':'')+won(Math.trunc(w.stockFlow/10000)):''),'chip'));
       var listBtn=button(rootEl,compactProperty?'매물 카드로 보기':'기존 목록으로 보기','perk-view-toggle',function(){compactProperty=!compactProperty;propertyDetails=null;perkAsk=null;render();},'btn ghost listing-toggle');
       if(!compactProperty)add(rootEl,el('h2','구장 주변 매물','listing-title'));
       if(perkMessage) { var msg=add(rootEl,el('p',perkMessage,'notice')); msg.setAttribute('role','status'); }
@@ -779,7 +914,7 @@
         var card=add(rootEl,el('article',null,'card'));
         var have=w.owned.indexOf(i.id)!==-1, stored=hidden.indexOf(i.id)!==-1, askHere=perkAsk===i.id;
         var housePark=typeof o.perkHomePark==='function'?o.perkHomePark(state):null;
-        var property=P.isProperty(i.id), placeable=P.isPlaceable(i.id)&&!property, loc=property?housePark:P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
+        var property=P.isProperty(i.id), follow=property||i.id==='gt', placeable=P.isPlaceable(i.id)&&!follow, loc=property?housePark:i.id==='gt'?(housePark&&housePark!=='gwangju'?housePark:null):P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
         var allowedParks=i.id==='gt'?parks.filter(function(p){return p.id!=='gwangju';}):parks;
         var allowedIds=i.id==='gt'?allowedParks.map(function(p){return p.id;}):parkIds;
         var styled=property&&!compactProperty;
@@ -791,8 +926,9 @@
           if(!details)return;
           add(card,el('p',i.text,'muted small'));
         }
-        if(have) add(card,el('p','보유 중'+(stored?' · 수납 중':(property||placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
-        if(have&&P.isHouse(i.id)){
+        if(have) add(card,el('p','보유 중'+(stored?' · 수납 중':i.id==='gt'&&!loc?' · 챔필에서는 보이지 않아요':(follow||placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
+        if(i.id==='gt'&&!have) add(card,el('p','전시 위치: 현재 홈구장 · 이적하면 새 홈구장으로 옮겨요','muted small'));
+        if(have&&(P.isStorable?P.isStorable(i.id):P.isHouse(i.id))){
           var action='perk-storage-'+i.id;
           var toggle=button(card,stored?'구장에 다시 표시':'수납',action,function(){
             var before=Object.assign({},state);
@@ -830,7 +966,7 @@
           }
           var msg=add(card,el('p',legacy?'추가 비용 없이 구장을 지정해요.':won(i.cost)+'을(를) 게임 연봉에서 사용할까요?','small'));
           var confirm=button(card,legacy?'무료 지정 확정':'구매 확정','perk-confirm-'+i.id,function(){
-            var before=Object.assign({},state), at=property?housePark:sel?sel.value:null;
+            var before=Object.assign({},state), at=follow?housePark:sel?sel.value:null;
             perkAsk=null;perkMessage='';
             var ok=legacy?P.assign(state,i.id,at,allowedIds):P.purchase(state,i.id,at,allowedIds);
             perkMessage=ok&&savePerkUpdate(before)?i.label+(legacy?' 위치 지정 완료':' 구매 완료')+(at?' · '+perkParkLabel(at,parks):''):(perkMessage||'구장, 잔액 또는 보유 상태를 다시 확인해 주세요.');
@@ -1826,7 +1962,7 @@
     var VIEWS = {
       start: viewStart, make: viewMake, type: viewType, home: viewHome, confirmReset: viewConfirmReset, grade: viewGrade, draft: viewDraft,
       event: viewEvent, play: viewPlay, eventResult: viewEventResult, seasonEnd: viewSeasonEnd, standings: viewStandings, records: viewRecords, season: viewSeason, error: viewError,
-      retireAsk: viewRetireAsk, career: viewCareer, perks: perksView, legends: function () { viewLegends(false); }, hall: function () { viewLegends(true); }
+      retireAsk: viewRetireAsk, career: viewCareer, perks: perksView, stocks: function(){ if(C.stocks&&C.stocks.ready())stocksView(); else perksView(); }, legends: function () { viewLegends(false); }, hall: function () { viewLegends(true); }
     };
     function render() {
       clear();
@@ -1836,7 +1972,7 @@
       if (state && view === 'home' && state.stage === 'draft') view = 'draft';
       if (legendSel && view !== 'records' && view !== 'season') legendSel = null;   // 역대 선수 기록은 기록실·시즌 상세에서만
       if (!state && ['start', 'make', 'error', 'legends', 'hall'].concat(legendSel ? ['records', 'season'] : []).indexOf(view) < 0) view = 'start';
-      if (state && state.stage === 'retired' && ['career', 'perks', 'records', 'season', 'legends', 'hall', 'error', 'confirmReset'].indexOf(view) < 0) view = 'career';
+      if (state && state.stage === 'retired' && ['career', 'perks', 'stocks', 'records', 'season', 'legends', 'hall', 'error', 'confirmReset'].indexOf(view) < 0) view = 'career';
       if (rootEl.style) rootEl.style.maxWidth=view==='play'&&live&&live.defenseMode?'1120px':'';
       (VIEWS[view] || viewStart)();
       add(rootEl, el('p', 'v' + (o.version || ''), 'ver'));
