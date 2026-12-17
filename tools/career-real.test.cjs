@@ -27,7 +27,17 @@ function fakeDom() {
       addEventListener(type, fn) { const m = listeners.get(this) || {}; (m[type] = m[type] || []).push(fn); listeners.set(this, m); },
       fire(type) { ((listeners.get(this) || {})[type] || []).forEach((f) => f({ target: this })); },
       attachShadow() { const s = node('#shadow'); s.host = this; s.ownerDocument = document; this.shadowRoot = s; return s; },
-      querySelector(sel) { const cls = sel.replace(/^\./, ''); return find(this, (x) => x !== this && String(x.className).split(' ').includes(cls)); }
+      querySelector(sel) { if (sel[0] === '[' || /^\w+\[/.test(sel)) return this.querySelectorAll(sel)[0] || null; const cls = sel.replace(/^\./, ''); return find(this, (x) => x !== this && String(x.className).split(' ').includes(cls)); },
+      // 'tag', '[attr]', 'tag[attr]'만(키보드 검사용)
+      querySelectorAll(sel) {
+        const m = /^(\w+)?(?:\[([\w-]+)\])?$/.exec(sel), out = [];
+        (function walk(x) { x.children.forEach((c) => { if ((!m[1] || c.tag === m[1]) && (!m[2] || Object.prototype.hasOwnProperty.call(c.attrs, m[2]))) out.push(c); walk(c); }); })(this);
+        return out;
+      },
+      removeAttribute(k) { delete this.attrs[k]; },
+      click() { this.fire('click'); },
+      get tagName() { return String(this.tag).toUpperCase(); },
+      get parentNode() { return this.parent; }
     };
     n.ownerDocument = document;
     return n;
@@ -846,6 +856,77 @@ test('v10 화면: 해외 제안 카드·국내 복귀/트레이드 확인·슈�
   assert.ok(!all().includes('trade-ask'), '한 시즌에 한 번');
   press('return-home'); press('return-yes');
   assert.ok(all().includes('deal-card'), '복귀하면 국내 구단 제안');
+  assert.deepEqual(errors, []);
+});
+
+test('키보드: 선택지는 숫자 1·2·3, 다음 진행은 스페이스바(선택지가 있으면 스페이스바는 건너뛰지 않음)', async () => {
+  const { ctx, dom, queue, store, errors } = load();
+  ctx.CareerReal.open();
+  const flow = ctx.CareerReal.flow, key = ctx.CareerReal.adapter.storageKey;
+  const st = await proCareer(flow, 12, 'B');
+  st.player.superProspect = true;
+  store.set(key, flow.save(st));
+  const T = JSON.parse(read('career/data/tuning.json'));
+  const box = dom.document.createElement('div');
+  const api = ctx.CareerUI.app.mount(box, { core: ctx.CareerCore, adapter: ctx.CareerReal.adapter, tuning: T, events: { events: [] }, flow, storage: { getItem: (k) => store.get(k) || null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }, v10: true });
+  const drain = () => { while (queue.length) queue.shift()(); };
+  drain();
+  const kbd = () => box.querySelectorAll('[data-kbd]').map((b) => b.attrs['data-act'] + '=' + b.attrs['data-kbd']);
+  const ev = (code) => ({ code, key: code === 'Space' ? ' ' : code.slice(-1), preventDefault() { this.pd = true; } });
+  // 드래프트: 입단·미국·일본 세 갈래 → 1·2·3, 스페이스바는 무시
+  assert.equal(api.view(), 'draft');
+  assert.deepEqual(kbd(), ['enter=1', 'start-us=2', 'start-jp=3']);
+  const sp = ev('Space');
+  assert.equal(api.key(sp), false, '선택지가 있으면 스페이스바로 건너뛰지 않음');
+  assert.ok(!sp.pd);
+  assert.equal(api.key(ev('Digit4')), false, '없는 번호');
+  assert.equal(api.key(ev('Digit3')), true); drain();
+  assert.ok(/일본 리그에서 출발/.test(box.textContent));
+  const deals = kbd().filter((x) => /^deal-move-/.test(x));
+  assert.ok(deals.length >= 2 && deals[0].endsWith('=1'), kbd().join(','));
+  assert.equal(api.key(ev('Numpad1')), true); drain();
+  assert.ok(/일본 리그 계약/.test(box.textContent));
+  // 홈: 선택지 없음 → 경기 진행이 스페이스바
+  assert.ok(kbd().includes('play=Space'), kbd().join(','));
+  const day = api.state().season.day;
+  const sp2 = ev('Space');
+  assert.equal(api.key(sp2), true); assert.ok(sp2.pd, '스크롤 막기');
+  drain();
+  assert.ok(api.state().season.day > day || api.view() !== 'home', '진행됨');
+  // 입력칸·반복 입력·조합키는 무시
+  assert.equal(api.key(Object.assign(ev('Space'), { repeat: true })), false);
+  assert.equal(api.key(Object.assign(ev('Digit1'), { ctrlKey: true })), false);
+  assert.equal(api.key(Object.assign(ev('Space'), { target: { tagName: 'INPUT' } })), false);
+  assert.deepEqual(errors, []);
+});
+
+test('내 자산: 현금 + 보유 주식 현재 평가액을 합산해 보여 준다(홈 버튼·자산 창)', async () => {
+  const { ctx, dom, queue, store, errors } = load();
+  ctx.CareerReal.open();
+  const flow = ctx.CareerReal.flow, key = ctx.CareerReal.adapter.storageKey, S = ctx.CareerCore.stocks, P = ctx.CareerCore.perks;
+  assert.ok(S && S.ready(), '주식 자료');
+  const st = await proCareer(flow, 12, 'B');
+  flow.enterPro(st, 7);
+  st.records.push({ season: 1, salary: 50000 });   // 5억 번 셈
+  const id = S.etfs()[0].id;
+  assert.ok(S.buy(st, id, 100, P.wallet(st).cashWon), '주식 매수');
+  store.set(key, flow.save(st));
+  const T = JSON.parse(read('career/data/tuning.json'));
+  const box = dom.document.createElement('div');
+  ctx.CareerUI.app.mount(box, { core: ctx.CareerCore, adapter: ctx.CareerReal.adapter, tuning: T, events: { events: [] }, flow, storage: { getItem: (k) => store.get(k) || null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }, v10: true });
+  while (queue.length) queue.shift()();
+  const cur = flow.load(store.get(key));
+  const w = P.wallet(cur), v = S.summary(cur).value;
+  assert.ok(v > 0);
+  const total = Math.floor((w.cashWon + v) / 10000), wonText = ctx.CareerCore.salary.wonText;
+  const btn = dom.find(box, (n) => n.tag === 'button' && n.attrs['data-act'] === 'perks-open');
+  assert.ok(btn, '내 자산 버튼');
+  assert.equal(btn.textContent, '내 자산 · ' + wonText(total));
+  assert.ok(total > w.balance, '주식만큼 더 큼');
+  btn.fire('click'); while (queue.length) queue.shift()();
+  const chip = dom.find(box, (n) => n.attrs && n.attrs['data-asset'] === 'total');
+  assert.ok(chip, '자산 창 합계');
+  assert.equal(chip.textContent, '총 자산 ' + wonText(total) + ' (현금 ' + wonText(w.balance) + ' + 주식 평가 ' + wonText(Math.floor(v / 10000)) + ')');
   assert.deepEqual(errors, []);
 });
 

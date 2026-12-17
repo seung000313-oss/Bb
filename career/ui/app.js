@@ -69,6 +69,12 @@
     function fmt(v, d) { return typeof v === 'number' && Number.isFinite(v) ? (d != null ? v.toFixed(d) : String(v)) : '-'; }
     function cell(k, v) { return C.records.format(k, v); }
     function won(m) { return C.salary.wonText(m); }
+    // 내 자산 합계(만원): 현금(사용 가능) + 보유 주식 현재 평가액. 주식 자료가 없으면 현금만.
+    function assetSum() {
+      var w = C.perks.wallet(state), v = 0;
+      try { if (C.stocks && C.stocks.ready()) v = C.stocks.summary(state).value || 0; } catch (e) { v = 0; }
+      return { cash: w.balance, stock: Math.floor(v / 10000), total: Math.floor((w.cashWon + v) / 10000) };
+    }
     function contractNote(p) {
       var c = p.contract;
       if (!c) return '';
@@ -906,6 +912,8 @@
       }
       add(rootEl,el('h1','내 자산'));
       add(rootEl,el('p','게임에서 번 연봉과 광고비만 사용해요. 실제 결제는 없어요.','muted'));
+      var sum0=assetSum();
+      add(rootEl,el('p','총 자산 '+won(sum0.total)+' (현금 '+won(sum0.cash)+' + 주식 평가 '+won(sum0.stock)+')','chip asset-total')).setAttribute('data-asset','total');
       add(rootEl,el('p','사용 가능 '+won(w.balance)+' · 누적 연봉 '+won(w.earned)+(w.ads?' · 광고 '+won(w.ads):'')+' · 사용 '+won(w.spent)+(w.stockFlow?' · 주식 매매 '+(w.stockFlow>0?'+':'')+won(Math.trunc(w.stockFlow/10000)):''),'chip'));
       var listBtn=button(rootEl,compactProperty?'매물 카드로 보기':'기존 목록으로 보기','perk-view-toggle',function(){compactProperty=!compactProperty;propertyDetails=null;perkAsk=null;render();},'btn ghost listing-toggle');
       if(!compactProperty)add(rootEl,el('h2','구장 주변 매물','listing-title'));
@@ -1167,7 +1175,7 @@
         return;
       }
       if (state.stage === 'retired') { go('career'); return; }
-      if (C.perks) button(rootEl,'내 자산 · '+won(C.perks.wallet(state).balance),'perks-open',function(){go('perks');});
+      if (C.perks) button(rootEl,'내 자산 · '+won(assetSum().total),'perks-open',function(){go('perks');});
       var s = state.season;
       var synth = !!(s.abroad && !s.full);   // 구단 자료 없는 해외(가명판): 간이 일정
       if (synth && retireRow()) return;
@@ -1977,12 +1985,62 @@
       (VIEWS[view] || viewStart)();
       add(rootEl, el('p', 'v' + (o.version || ''), 'ver'));
       if (rootEl.setAttribute) rootEl.setAttribute('data-view', view);
+      keyHints();
     }
+
+    // ---- 키보드: 스페이스바 = 다음 진행, 숫자 1~9 = 선택지(화면에 선택지가 두 개 이상일 때) ----
+    // 버튼의 data-act로 고른다. 선택지가 있는 화면에서는 스페이스바로 건너뛰지 않는다. 지우기·캐릭터 생성 확정은 키로 누르지 않는다.
+    var KEY_NEXT = { play: 1, finish: 1, 'quick-season': 1, 'grade-next': 1, 'draft-go': 1, 'event-go': 1, 'event-next': 1, 'next-season': 1, enter: 1, 'deal-stay': 1, 'deal-accept': 1, 'retire-yes': 1 };
+    var KEY_PICK = /^(choice-|deal-fa-|deal-move-|deal-(accept|hold|arb)$|return-(yes|no)$|trade-(yes|no)$|retire-(yes|no)$|save-pop-(yes|no)$|event-(play|go)$|enter$|start-(us|jp)$)/;
+    function keyUsable(b) {
+      if (!b || b.disabled) return false;
+      for (var n = b.parentNode; n && n !== rootEl; n = n.parentNode) if (n.tagName && String(n.tagName).toLowerCase() === 'details' && !n.open) return false;
+      return true;
+    }
+    function keyTargets() {
+      var box = rootEl.querySelector ? rootEl.querySelector('[data-pop]') : null;   // 저장 팝업이 떠 있으면 팝업 안 버튼만
+      var all = Array.prototype.slice.call((box || rootEl).querySelectorAll ? (box || rootEl).querySelectorAll('button[data-act]') : []).filter(keyUsable);
+      var picks = all.filter(function (b) { return KEY_PICK.test(b.getAttribute('data-act')); }).slice(0, 9);
+      if (picks.length < 2) picks = [];
+      var next = null;
+      if (!picks.length && !box) for (var i = 0; i < all.length; i++) if (KEY_NEXT[all[i].getAttribute('data-act')]) { next = all[i]; break; }
+      return { picks: picks, next: next };
+    }
+    function keyHints() {
+      if (!rootEl.querySelectorAll) return;
+      Array.prototype.forEach.call(rootEl.querySelectorAll('[data-kbd]'), function (b) { b.removeAttribute('data-kbd'); });
+      if (view === 'play') return;
+      var t = keyTargets();
+      t.picks.forEach(function (b, i) { b.setAttribute('data-kbd', String(i + 1)); });
+      if (t.next) t.next.setAttribute('data-kbd', 'Space');
+    }
+    function keyShown() {
+      if (view === 'play' || rootEl.isConnected === false) return false;
+      if (typeof rootEl.getClientRects === 'function' && !rootEl.getClientRects().length) return false;   // 화면이 닫혀 있음(display:none)
+      return true;
+    }
+    function onKey(e) {
+      if (!e || e.repeat || e.altKey || e.ctrlKey || e.metaKey || busy || !keyShown()) return false;
+      var path = typeof e.composedPath === 'function' ? e.composedPath() : [], tg = path[0] || e.target;
+      var tag = tg && tg.tagName ? String(tg.tagName).toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || (tg && tg.isContentEditable)) return false;
+      var code = e.code || '', t, b = null;
+      if (code === 'Space' || e.key === ' ') { t = keyTargets(); b = t.next; }
+      else if (/^(Digit|Numpad)[1-9]$/.test(code)) { t = keyTargets(); b = t.picks[Number(code.slice(-1)) - 1] || null; }
+      if (!b) return false;
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+      var act = rootEl.getRootNode ? rootEl.getRootNode().activeElement : null;
+      if (act && act.blur) act.blur();   // 포커스된 버튼이 스페이스바로 한 번 더 눌리지 않게
+      b.click();
+      return true;
+    }
+    if (doc && typeof doc.addEventListener === 'function' && o.keys !== false) doc.addEventListener('keydown', onKey);
 
     state = loadSaved();
     if (state) view = state.stage === 'retired' ? 'career' : state.player.typeFixed ? 'home' : 'type';
     render();
-    return { render: render, state: function () { return state; }, view: function () { return view; } };
+    return { render: render, state: function () { return state; }, view: function () { return view; }, key: onKey };
   }
 
   return { mount: mount };

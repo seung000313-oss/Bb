@@ -305,7 +305,10 @@ def shadow_css():
             '.career-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;max-width:520px;margin:0 auto;'
             'padding:8px 10px;background:var(--k-bar);border-bottom:2px solid #000}\n'
             '.career-bar b{font-family:\'Black Han Sans\',sans-serif;font-weight:normal;font-size:18px;color:var(--k-title);flex:1}\n'
-            '.career-bar .btn{font-size:14px;padding:6px 12px}')
+            '.career-bar .btn{font-size:14px;padding:6px 12px}\n'
+            # 키보드 안내(마우스·키보드 기기만): 스페이스바 = 다음, 숫자 = 선택지
+            '@media (hover:hover) and (pointer:fine){.btn[data-kbd]::after{content:attr(data-kbd);margin-left:6px;padding:0 5px;'
+            'border:1px solid currentColor;border-radius:4px;font:600 11px/1.5 system-ui,sans-serif;opacity:.7;vertical-align:middle}}')
     return main + '\n' + career + '\n' + host + '\n' + theme_css()
 
 
