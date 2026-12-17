@@ -960,7 +960,7 @@ function coverOf(base){
  return base===ONE?'1B':base===TWO?'SS':base===THREE?'3B':'SS';
 }
 function action(){
- if(S.phase==='done'){if(!careerLink)reset();return}
+ if(S.phase==='done'){if(careerLink&&S.pt<.4)return;if(!sendCareerResult()&&!careerLink)reset();return}   // 선수키우기: 결과 화면에서 Space로 다음 진행(송구 직후 0.4초는 무시)
  if(S.phase==='ready'){start();return}
  if(S.phase==='decision'){send(selectionForPlay());return}
  if(S.phase!=='ball')return;

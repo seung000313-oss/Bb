@@ -596,7 +596,7 @@ html[data-theme="excel"]{background:#e6e6e6;color-scheme:light}
     <div class="card" id="cardB"></div>
   </section>
   <footer class="ctrl">
-    <div class="sn-guide"><kbd>Enter</kbd> 투구 · 준비 <kbd>Space</kbd> 스윙 · <kbd>1</kbd>~<kbd>9</kbd> 구종 <kbd>←↑↓→</kbd> 코스 · <kbd>D</kbd><kbd>W</kbd><kbd>A</kbd> 1·2·3루 도루/견제 · <kbd>Esc</kbd> 작전</div>
+    <div class="sn-guide"><kbd>Enter</kbd> 투구 · 준비 <kbd>Space</kbd> 스윙 · <kbd>1</kbd>~<kbd>9</kbd> 구종 <kbd>←↑↓→</kbd> 코스 · <kbd>D</kbd><kbd>W</kbd><kbd>A</kbd> 1·2·3루 도루/견제 · <kbd>S</kbd> 번트 · <kbd>Esc</kbd> 작전</div>
     <button class="btn gray" id="btnTactic">작전</button>
     <button class="btn" id="btnPitch">투구</button>
     <button class="btn" id="btnBunt">번트</button><button class="btn" id="btnSwing">SWING!</button>
@@ -14038,7 +14038,8 @@ window.addEventListener('keydown',e=>{if(!WIDE.matches||e.altKey||e.ctrlKey||e.m
   if(e.defaultPrevented||anyOpen()||document.activeElement.closest('input,textarea,select,summary,button,a,[contenteditable=true]'))return;
   if(/^Digit[1-9]$/.test(e.code)||/^Numpad[1-9]$/.test(e.code)){if(!PAD_ON)return;const b=$('#pbtns').children[+e.code.slice(-1)-1];if(b){e.preventDefault();if(!e.repeat)b.click()}return}
   if(N9_ARW[e.key]){if(!PAD_ON||!G||st.mode!=='ready')return;e.preventDefault();if(!e.repeat&&!N9_HELD.has(e.key)){N9_HELD.set(e.key,performance.now()/1000);n9AimMove(N9_ARW[e.key][0]*0.25,N9_ARW[e.key][1]*0.25,true)}return}
-  const bi={KeyD:0,KeyW:1,KeyA:2}[e.code];if(bi!=null&&!e.repeat&&G){e.preventDefault();baseTap(bi)}},true);
+  const bi={KeyD:0,KeyW:1,KeyA:2}[e.code];if(bi!=null&&!e.repeat&&G){e.preventDefault();baseTap(bi);return}
+  if(e.code==='KeyS'&&!e.repeat&&G){e.preventDefault();buntTap()}},true);   // S: 번트(버튼과 같은 동작, 다시 누르면 해제)
 window.addEventListener('keyup',e=>{N9_HELD.delete(e.key)});window.addEventListener('blur',()=>N9_HELD.clear());
 window.addEventListener('resize',resize);try{new ResizeObserver(()=>{const r=cv.getBoundingClientRect();if(Math.abs(r.width-W)>0.5||Math.abs(r.height-H)>0.5)resize()}).observe(cv)}catch(e){}
 ['#cardP','#cardB'].forEach(id=>$(id).addEventListener('click',e=>{const more=e.target.closest('[data-n9-more]');if(more){n9CardDetail(more.dataset.n9More);return}if(G&&e.target.closest('.nm,.hexes')){const o=id==='#cardP'?fieldTeam().pitcher:curBatter(),n=cardTraitEntries(o).length;if(n>1){T_IDX[o.name]=((T_IDX[o.name]||0)+1)%n;updateHUD();if(o.careerLock&&e.target.closest('.hexes')){const svg=$(id).querySelector('.hexf svg.hexi');if(svg){const r=svg.getBoundingClientRect();tipShow(svg,r.left+r.width/2,r.top)}}return}}st.cardRt=!st.cardRt;updateHUD()}));cv=$('#cv');ctx=cv.getContext('2d');bg=document.createElement('canvas');bgctx=bg.getContext('2d');
