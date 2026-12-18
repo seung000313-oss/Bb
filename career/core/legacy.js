@@ -164,8 +164,16 @@
     return out;
   }
 
+  // 명예의 전당 메뉴(카드) 기준: 통산 WAR hall.war 이상 또는 최고 종합 hall.peakOvr 이상(사용자 요청 2026-12-18).
+  // 저장된 war·peakOvr로 매번 계산하므로 예전 저장도 그대로 적용된다. 설정이 없으면 100·99.
+  function inHall(x, tuning) {
+    var H = (tuning && tuning.legacy && tuning.legacy.hall) || {};
+    var w = typeof H.war === 'number' ? H.war : 100, o = typeof H.peakOvr === 'number' ? H.peakOvr : 99;
+    return !!x && (num(x.war) >= w || num(x.peakOvr) >= o);
+  }
+
   return {
-    retireCheck: retireCheck, summary: summary, teamsOf: teamsOf, restoreList: restoreList, parseList: parseList,
+    inHall: inHall, retireCheck: retireCheck, summary: summary, teamsOf: teamsOf, restoreList: restoreList, parseList: parseList,
     serializeList: serializeList, addLegend: addLegend, retiredMap: retiredMap, KEEP: KEEP
   };
 });
