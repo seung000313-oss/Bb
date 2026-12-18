@@ -181,6 +181,37 @@
       return x;
     });
   }
+  // FA 원소속팀 재협상(사용자 요청 2026-12-18): 원소속팀 제안 총액을 시장가(다른 구단 최고 총액)를 보고 한 번 올린다.
+  //  결과는 셋 중 하나를 확률로: small(소폭 상승, 최고 제안 아래) · match(최고 제안과 같게) · beat(최고 제안보다 위). 원소속팀이 이미 최고면 small만.
+  //  options: faMarket 결과(첫 항목이 원소속팀). 원소속팀 항목을 고친 새 배열과 결과를 돌려준다. 비율·확률은 tuning.salary.fa.renego(추정).
+  var RENEGO_KINDS = ['small', 'match', 'beat'];
+  function setTotal(t, x, target) {   // 연봉·계약금·인센티브 비율을 유지한 채 총액을 target(천만원 단위)으로. 연봉은 억 단위로 내리고 남는 몫은 계약금.
+    var pay = x.perYear * x.years, rs = pay ? x.sign / pay : 0, ri = pay ? x.inc / pay : 0, cap = Math.floor(t.salary.max / 10000) * 10000;
+    var per = clamp(Math.floor(target / (x.years * (1 + rs + ri)) / 10000) * 10000, 10000, cap);
+    var y = Object.assign({}, x, { perYear: per }); pay = per * x.years;
+    y.sign = bigRound(t, pay * rs); y.inc = bigRound(t, pay * ri);
+    y.sign = Math.max(0, Math.min(pay, y.sign + target - (pay + y.sign + y.inc)));
+    y.total = pay + y.sign + y.inc;
+    return y;
+  }
+  function faRenego(t, rng, options) {
+    var R = (t.salary.fa || {}).renego || {}, home = options[0];
+    if (!home || !home.home) throw new Error('원소속팀 제안이 없어요');
+    var best = options.slice(1).reduce(function (m, x) { return Math.max(m, num(x.total, 0)); }, 0);
+    var top = home.total >= best, w = R.w || [0.45, 0.35, 0.2];
+    var kind = top ? 'small' : RENEGO_KINDS[rng.weighted(w)];
+    var rr = function (a) { return a[0] + rng.next() * (a[1] - a[0]); }, k = function (v) { return Math.round(v / 1000) * 1000; };
+    var target;
+    if (kind === 'small') {
+      target = k(home.total * (1 + rr(R.small || [0.03, 0.08])));
+      if (!top) target = Math.max(k(home.total) + 1000, Math.min(target, best - 1000));   // 소폭은 최고 제안 아래
+    } else if (kind === 'match') target = best;
+    else target = k(best * (1 + rr(R.beat || [0.03, 0.1])));
+    var nh = setTotal(t, home, Math.max(target, home.total));
+    if (kind === 'match' && nh.total !== best) kind = nh.total > best ? 'beat' : 'small';   // 상한 때문에 못 맞춘 경우
+    nh.reneg = kind;
+    return { kind: kind, before: home.total, after: nh.total, best: best, options: [nh].concat(options.slice(1)) };
+  }
   // 비FA 다년계약(사용자 요청 2026-12-17): 정말 뛰어난 선수에게 원소속팀이 계약 기간 중 내미는 연장 계약.
   //  기간은 나이대 FA 최장 기간 + extraYears(최대 maxYears), 한 해 금액은 적정 FA 표준 금액 × mul. 통상 FA보다 기간·총액이 크다(추정).
   function extOffer(t, rng, o) {
@@ -274,7 +305,7 @@
 
   return {
     value: value, faValue: faValue, addBonus: addBonus, breakdown: breakdown, yearlyOffer: yearlyOffer, negotiate: negotiate, faOffers: faOffers, faMarket: faMarket, MARKET_IDS: MARKET_IDS, FA_TAGS: FA_TAGS, abroadSalary: abroadSalary,
-    extOffer: extOffer, abroadOffers: abroadOffers, marketOffers: marketOffers, abroadCount: abroadCount, penalty: penalty, abroadMax: abroadMax, ABROAD_IDS: ABROAD_IDS, MARKET2_IDS: MARKET2_IDS,
+    faRenego: faRenego, RENEGO_KINDS: RENEGO_KINDS, extOffer: extOffer, abroadOffers: abroadOffers, marketOffers: marketOffers, abroadCount: abroadCount, penalty: penalty, abroadMax: abroadMax, ABROAD_IDS: ABROAD_IDS, MARKET2_IDS: MARKET2_IDS,
     wonText: wonText, contractLabel: contractLabel, interp: interp, CHOICES: CHOICES, FA_IDS: FA_IDS, KINDS: KINDS
   };
 });

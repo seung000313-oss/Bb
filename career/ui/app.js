@@ -97,7 +97,7 @@
           var c0 = add(parent, el('div', null, 'card deal'));
           c0.setAttribute('data-act', 'deal-done');
           if (d.kind === 'abroad' || d.kind === 'market' || d.kind === 'return' || d.kind === 'trade') { doneMove(c0, d); return; }
-          add(c0, el('p', d.kind === 'fa' ? (d.ext ? '비FA 다년계약' : d.ret ? '국내 복귀 계약' : d.moved ? 'FA 이적 계약' : 'FA 계약') : '연봉 협상', 'muted small'));
+          add(c0, el('p', d.kind === 'fa' ? (d.ext ? '비FA 다년계약' : d.ret ? '국내 복귀 계약' : d.moved ? 'FA 이적 계약' : 'FA 계약') + (d.reneg ? ' · 재협상' : '') : '연봉 협상', 'muted small'));
           add(c0, el('h3', d.kind === 'fa' ? teamName(d.team) + ' ' + d.years + '년 총액 ' + won(d.total) + ' (' + C.salary.breakdown(d) + ')' : '다음 시즌 연봉 ' + won(d.salary)));
           if (d.kind !== 'fa') add(c0, el('p', DEAL_TEXT[d.result] || '', 'small'));
         }
@@ -122,9 +122,17 @@
           o.options.forEach(function (x) {
             var line = add(col, el('div', null, 'row fa-offer fa-' + x.tag));
             line.setAttribute('data-deal', x.id);
-            add(line, el('p', (x.home ? '원소속팀 ' : '') + teamName(x.team) + ' · ' + x.years + '년 총액 ' + won(x.total) + ' (' + C.salary.breakdown(x) + ') · ' + (TAG[x.tag] || ''), 'small'));
+            add(line, el('p', (x.home ? '원소속팀 ' : '') + teamName(x.team) + ' · ' + x.years + '년 총액 ' + won(x.total) + ' (' + C.salary.breakdown(x) + ') · ' + (x.reneg ? '재협상' : TAG[x.tag] || ''), 'small'));
             button(line, x.home ? '잔류' : '이적', 'deal-fa-' + x.id, function () { pickDeal(x.id); }, x.home ? 'btn primary' : 'btn');
+            if (x.home && !o.reneg && F.renegotiate) button(line, '재협상', 'deal-reneg', function () {   // 원소속팀과 한 번만(사용자 요청 12-18)
+              if (busy || state.offer !== o) return;
+              try { F.renegotiate(state); persist(); } catch (e) { fail(e); return; }
+              render();
+            }, 'btn');
           });
+          var RG = { small: '소폭 올려 다시 제시했어요', match: '다른 구단 최고 제안에 맞춰 왔어요', beat: '다른 구단 최고 제안보다 더 얹어 왔어요' };
+          if (o.reneg) add(card, el('p', '재협상: 원소속팀이 ' + (RG[o.reneg.kind] || RG.small) + ' (' + won(o.reneg.before) + ' → ' + won(o.reneg.after) + ').', 'small')).setAttribute('data-act', 'reneg-result');
+          else add(card, el('p', '재협상은 원소속팀과 한 번만 할 수 있어요. 시장가를 보고 총액을 올려 주는데, 얼마나 올릴지는 그때그때 달라요.', 'muted small'));
           return;
         }
         add(card, el('h3', (o.moved ? teamName(o.team) + ' 이적 FA 계약' : teamName(o.team) + ' 잔류 FA 계약') + ' · 기간을 고르세요'));

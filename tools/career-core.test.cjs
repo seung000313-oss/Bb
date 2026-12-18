@@ -793,6 +793,21 @@ test('v10 FA 시장: 원소속팀 포함 3~4개, 억 단위, 가치 높으면 �
   assert.equal(loyal.length, 3); assert.ok(['fair', 'over'].includes(loyal[0].tag), '잔류 우선이면 원소속팀이 후하게');
 });
 
+test('FA 원소속팀 재협상(12-18): 소폭·최고 맞춤·그 이상이 확률로 나오고, 원소속팀이 이미 최고면 소폭만', () => {
+  const teams = ['a', 'b', 'c', 'd', 'e'], c = { small: 0, match: 0, beat: 0 }; let topCase = 0;
+  for (let i = 0; i < 400; i++) {
+    const m = salary.faMarket(tuning, createRng('rn' + i), { ovr: 85, perf: 0.6, age: 29, prev: 30000 }, { home: 'a', others: teams.slice(1) });
+    const best = Math.max(...m.slice(1).map((x) => x.total)), r = salary.faRenego(tuning, createRng('rg' + i), m), h = r.options[0];
+    assert.equal(h.team, 'a'); assert.ok(h.home); assert.equal(h.perYear % 10000, 0); assert.equal(h.total, h.perYear * h.years + h.sign + h.inc);
+    assert.ok(h.total > m[0].total, '재협상하면 총액이 오른다'); assert.deepEqual(r.options.slice(1), m.slice(1), '다른 구단 제안은 그대로');
+    if (m[0].total >= best) { topCase++; assert.equal(r.kind, 'small'); continue; }
+    c[r.kind]++;
+    if (r.kind === 'small') assert.ok(h.total < best); else if (r.kind === 'match') assert.equal(h.total, best); else assert.ok(h.total > best);
+  }
+  assert.ok(c.small > c.match && c.match > c.beat && c.beat > 0, JSON.stringify(c));
+  assert.ok(topCase > 0);
+});
+
 test('v10 오버페이(12-14): 성적 좋을수록 국내 오버페이 폭이 크고, 해외 최정상급은 대형 계약 사례 수준 제안이 온다', () => {
   const S = tuning.salary, teams = ['a', 'b', 'c', 'd', 'e'];
   const ratio = (perf) => { const rng = createRng(5); let best = 0; const fair = salary.value(tuning, { ovr: 90, perf });

@@ -281,9 +281,12 @@
       var pl = state.player, E = (T.salary.fa || {}).ext;
       if (!TR || !E || state.stage !== 'pro' || pl.abroad || pl.moving || pl.ext || fullAbroad(pl)) return false;
       if (pl.contract && pl.contract.ext) return false;
-      if (dom < E.minService || pl.age > E.maxAge || ovr(state) < E.minOvr) return false;
+      if (dom < E.minService || pl.age > E.maxAge) return false;
+      // 종합 minOvr 이상, 또는 능력치와 상관없이 지금 팀에서 우승 minChamps회 이상(사용자 요청 12-18). 제안은 원소속팀(지금 팀)만 한다.
+      if (ovr(state) < E.minOvr && teamChamps(state, pl.teamId) < (E.minChamps || 2)) return false;
       return !faReady(state, dom);
     }
+    function teamChamps(state, team) { return (state.records || []).filter(function (r) { return r && r.champ === true && !r.league && r.team === team; }).length; }
     function extTerms(state) {
       var rng = C.rng.createRng(String(state.cid) + ':ext:' + state.seasonNo);
       return C.salary.extOffer(T, rng, salaryCtx(state, null));   // 직전 두 시즌 성적(예전 0.6 고정)
@@ -1105,6 +1108,17 @@
       pl.contract = { kind: 'fa', years: pick.years, start: next, end: next + pick.years - 1, salary: pick.perYear };
       joined(state, to);
     }
+    // FA 원소속팀 재협상 1회(사용자 요청 12-18): 원소속팀 제안 총액을 다른 구단 최고 총액을 보고 올린다(소폭·맞춤·그 이상 중 하나, 확률).
+    function renegotiate(state) {
+      var offer = state.offer;
+      if (!offer || state.stage !== 'pro' || offer.kind !== 'fa' || !offer.options[0] || !offer.options[0].home) throw new Error('재협상할 원소속팀 제안이 없어요');
+      if (offer.reneg) throw new Error('재협상은 한 번만 할 수 있어요');
+      var rng = rngOf(state), r = C.salary.faRenego(T, rng, offer.options);
+      keep(state, rng);
+      offer.options = r.options;
+      offer.reneg = { kind: r.kind, before: r.before, after: r.after, best: r.best };
+      return offer.reneg;
+    }
     // 협상 결과를 연봉·계약에 반영. choice: accept | hold | arb (매년), short | std | long·o1.. (FA), a1.. (해외 제안), m1.. (만료 뒤 제안), stay(해외 제안 거절)
     function negotiate(state, choice) {
       var offer = state.offer, pl = state.player;
@@ -1153,6 +1167,7 @@
         pl.contract = { kind: 'fa', years: pick.years, start: next, end: next + pick.years - 1, salary: pick.perYear };
         delete pl.faFree;
         out = { kind: 'fa', salary: pick.perYear, years: pick.years, sign: pick.sign || 0, inc: pick.inc || 0, total: pick.total, id: pick.id, team: pl.teamId, tag: pick.tag || null, moved: moveTo, result: 'fa', ret: !!offer.ret };
+        if (pick.reneg) out.reneg = pick.reneg;
       } else {
         var rng = rngOf(state), r = C.salary.negotiate(T, rng, offer, choice);
         keep(state, rng);
@@ -1606,10 +1621,15 @@
           var y = int(x.years, 1, 6, null), per = int(x.perYear, 10000, M.max, null);
           if (!y || !per || per % 10000) return null;
           var sg = int(x.sign, 0, per * y, 0), ic = int(x.inc, 0, per * y, 0);
-          return { id: x.id, team: x.team, years: y, perYear: per, sign: sg, inc: ic, total: per * y + sg + ic, tag: C.salary.FA_TAGS.indexOf(x.tag) >= 0 ? x.tag : 'fair', home: x.team === home };
+          var z = { id: x.id, team: x.team, years: y, perYear: per, sign: sg, inc: ic, total: per * y + sg + ic, tag: C.salary.FA_TAGS.indexOf(x.tag) >= 0 ? x.tag : 'fair', home: x.team === home };
+          if (i === 0 && o.reneg && C.salary.RENEGO_KINDS.indexOf(x.reneg) >= 0) z.reneg = x.reneg;
+          return z;
         });
         if (mk.length < 3 || mk.indexOf(null) >= 0 || mk[0].team !== home) return null;
-        return { kind: 'fa', team: home, moved: o.moved === true, ret: o.ret === true, options: mk };
+        var out = { kind: 'fa', team: home, moved: o.moved === true, ret: o.ret === true, options: mk };
+        var rg = o.reneg;   // 재협상을 이미 했으면 다시 못 하게 남긴다
+        if (rg && typeof rg === 'object') out.reneg = { kind: C.salary.RENEGO_KINDS.indexOf(rg.kind) >= 0 ? rg.kind : 'small', before: int(rg.before, 0, SMAX * 10, 0), after: mk[0].total, best: int(rg.best, 0, SMAX * 10, 0) };
+        return out;
       }
       if (o.kind === 'fa' && Array.isArray(o.options)) {
         var opts = o.options.slice(0, 3).map(function (x, i) {
@@ -1725,7 +1745,7 @@
     return {
       newCareer: newCareer, chooseType: chooseType, rerollStats: rerollStats, step: W(function (state, maxDays) { return step(state, maxDays, false); }), quickSeason: W(quickSeason), resolvePending: W(resolvePending), liveMoment: W(liveMoment),
       runDraft: W(runDraft), enterPro: W(enterPro), retiredNumbers: W(retiredNumbers), assignRole: W(assignRole),
-      finishSeason: W(finishSeason), negotiate: W(negotiate), standings: W(rankTable), psOpponent: W(psOpponent), eventFixture: W(eventFixture), cleanRows: function (list, role) { return (Array.isArray(list) ? list : []).slice(-T.records.maxSeasons).map(function (r) { return restoreRow(r, ['B', 'P', 'TW'].indexOf(role) >= 0 ? role : 'B'); }).filter(Boolean); }, save: W(save), load: load, restore: restore,
+      finishSeason: W(finishSeason), negotiate: W(negotiate), renegotiate: W(renegotiate), standings: W(rankTable), psOpponent: W(psOpponent), eventFixture: W(eventFixture), cleanRows: function (list, role) { return (Array.isArray(list) ? list : []).slice(-T.records.maxSeasons).map(function (r) { return restoreRow(r, ['B', 'P', 'TW'].indexOf(role) >= 0 ? role : 'B'); }).filter(Boolean); }, save: W(save), load: load, restore: restore,
       canRetire: W(canRetire), retire: W(retire), legacy: W(legacy),
       // v10 해외 리그·계약·복귀·트레이드 요청·슈퍼 유망주 해외 시작
       allTeams: allTeams, myTeam: W(myTeam), leagueOf: leagueOf, leagueOfTeam: leagueOfTeam, hasLeague: full,

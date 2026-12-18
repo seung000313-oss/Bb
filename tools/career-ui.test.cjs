@@ -956,6 +956,41 @@ test('은퇴: 실명판(retireAny)은 프로 1시즌 뒤 매 시즌 끝마다 �
   assert.equal(any.canRetire(st).can, false, '시즌 중에는 못 고른다');
 });
 
+test('FA 원소속팀 재협상 1회·우승 2회 비FA 다년(12-18): 재협상은 한 번만, 저장해도 유지, 비FA 다년은 지금 팀 우승만 센다', async () => {
+  const POOL = ['가', '나', '다'].map((n) => ({ name: n, desc: n }));
+  const engine = Engine.create({ real: makeReal(), tuning, league });
+  const adapter = aliasAdapter.create({ league, skills: skillDoc, tuning, core, engine, traits: { pool: () => POOL, mods: () => ({}) } });
+  const flow = Flow.create({ core, adapter, tuning, events, traits: { pool: () => POOL, mods: () => ({}) }, retireAny: true });
+  let st = flow.newCareer({ name: '신인', role: 'B', position: 'CF', number: 33, seed: 21 });
+  flow.chooseType(st, st.player.recommendedType);
+  while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await flow.resolvePending(st); }
+  const d = flow.runDraft(st), used = flow.retiredNumbers(st, d.team);
+  flow.enterPro(st, used.includes(33) ? [...Array(100).keys()].find((x) => !used.includes(x)) : 33);
+  for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
+  // 비FA 다년: 종합이 낮아도 지금 팀 우승 2회(국내 3시즌 이상)면 대상, 다른 팀 우승은 안 센다
+  const me = st.player.teamId, other = league.clubs.map((t) => t.id).find((x) => x !== me), base = st.records[st.records.length - 1];
+  assert.ok(core.create.overall(st.player, tuning) < tuning.salary.fa.ext.minOvr, '낮은 종합');
+  st.records = [0, 1, 2].map((i) => Object.assign({}, base, { season: i + 1, team: me, champ: i < 1 }));
+  assert.equal(flow.facts(st).extReady, false, '우승 1회는 아님');
+  st.records[1].champ = true;
+  assert.equal(flow.facts(st).extReady, true, '지금 팀 우승 2회면 제안');
+  st.records[1].team = other;
+  assert.equal(flow.facts(st).extReady, false, '다른 팀 우승은 안 셈');
+  st.records[1].team = me;
+  // FA 재협상
+  st.player.moving = { to: 'fa', season: st.seasonNo };
+  flow.step(st, 1); for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
+  const fr = flow.finishSeason(st);
+  assert.equal(fr.offer.kind, 'fa'); assert.ok(fr.offer.options[0].home);
+  const h0 = fr.offer.options[0].total, rg = flow.renegotiate(st);
+  assert.ok(['small', 'match', 'beat'].includes(rg.kind)); assert.ok(st.offer.options[0].total > h0); assert.equal(rg.after, st.offer.options[0].total);
+  assert.throws(() => flow.renegotiate(st), /한 번만/);
+  st = flow.load(flow.save(st));
+  assert.deepEqual(st.offer.reneg, rg, '재협상 결과 저장·복원'); assert.throws(() => flow.renegotiate(st), /한 번만/);
+  const h = st.offer.options[0], dl = flow.negotiate(st, h.id);
+  assert.equal(dl.total, h.total); assert.equal(dl.reneg, rg.kind); assert.equal(st.player.salary, h.perYear); assert.equal(st.player.teamId, me);
+});
+
 test('v10 주전이면 대타 이벤트를 선발 출장 타석으로(대타 문구 없이), 백업이면 그대로', async () => {
   const { flow } = setup(5);
   const st = await toPro(flow, flow.newCareer({ name: '가', role: 'B', position: 'SS', seed: 5 }));
