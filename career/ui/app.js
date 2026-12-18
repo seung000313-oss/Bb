@@ -1273,12 +1273,38 @@
       add(box, el('p', ROLE[L.role] + ' · ' + (L.teams.map(teamName).join(' → ') || '-') + (L.leagues.length ? ' · ' + L.leagues.map(leagueLabel).join('·') : '') + ' · ' + L.seasons + '시즌', 'muted small'));
       add(box, el('p', '통산 WAR ' + cell('war', L.war) + ' · 최고 종합 ' + L.peakOvr, 'small'));
       if(L.perks && C.perks && L.perks.owned.length) add(card,el('p','보유 자산: '+C.perks.items.filter(function(i){return L.perks.owned.indexOf(i.id)!==-1;}).map(function(i){var id=C.perks.isProperty(i.id)?null:C.perks.location(L.perks,i.id);return i.label+(id?' ('+perkParkLabel(id,perkParks())+')':C.perks.isProperty(i.id)?' (은퇴 전 홈구장 표시)':C.perks.isPlaceable(i.id)?' (미지정)':'');}).join(' · '),'muted'));
+      legendStocks(card, L.stocks);
       if (L.champs) trophies(card, L.champList, L.champs);
       var bd = add(card, el('p', null, 'badges'));
       if (inHall(L)) add(bd, el('span', '명예의 전당', 'chip gold'));
       if (L.retiredNo) add(bd, el('span', teamName(L.retiredNo.team) + ' 영구 결번 #' + L.retiredNo.number, 'chip red'));
       if (L.oneClub) add(bd, el('span', '원클럽맨', 'chip'));
       return card;
+    }
+    // 은퇴 시점 주식 포트폴리오(사용자 요청 2026-12-18). 예전 기록은 스냅샷이 없어 '기록 없음'.
+    function legendStocks(card, P) {
+      var box = add(card, el('div', null, 'legend-stocks'));
+      if (!P) { add(box, el('p', '은퇴 시점 주식: 기록 없음', 'muted small')); return; }
+      var real = P.r ? ' · 실현 손익 ' + (P.r > 0 ? '+' : '') + bigWon(P.r) : '';
+      if (!P.rows.length) { add(box, el('p', '은퇴 시점 주식: 보유 종목 없음' + real, 'muted small')); return; }
+      var gain = P.v - P.c, rate = P.c ? gain / P.c : 0;
+      var dt = add(box, el('details'));
+      var sm = add(dt, el('summary', null, 'small'));
+      sm.setAttribute('data-act', 'legend-stocks');
+      add(sm, el('span', '은퇴 시점 주식 ' + P.k + '종목 · 평가 ' + bigWon(P.v) + ' · '));
+      add(sm, el('b', (gain > 0 ? '+' : '') + bigWon(gain) + ' (' + pct(rate) + ')', tone(gain).trim() || null));
+      var wrap = add(dt, el('div', null, 'scroll'));
+      var tb = add(wrap, el('table', null, 'records legend-stock-table'));
+      var tr = add(add(tb, el('thead')), el('tr'));
+      ['종목', '수량', '평가액', '수익률'].forEach(function (h) { add(tr, el('th', h)); });
+      var body = add(tb, el('tbody'));
+      P.rows.forEach(function (r) {
+        var line = add(body, el('tr')), rr = r.c ? (r.v - r.c) / r.c : 0;
+        add(line, el('td', r.n)); add(line, el('td', comma(r.q))); add(line, el('td', bigWon(r.v)));
+        add(line, el('td', pct(rr), tone(rr).trim() || null));
+      });
+      var note = '매입 ' + bigWon(P.c) + real + (P.k > P.rows.length ? ' · 평가액 큰 ' + P.rows.length + '종목만 보여요' : '');
+      add(dt, el('p', note, 'muted small'));
     }
     var MS_LABEL = { 'bat:h': '통산 안타', 'bat:hr': '통산 홈런', 'pit:w': '통산 승리', 'pit:sv': '통산 세이브', 'pit:hld': '통산 홀드' };
     function viewCareer() {
@@ -1304,6 +1330,11 @@
       }
       // 시즌별 기록을 남기기 전에 저장한 커리어: 이 화면에 들어오면 기록을 채운다
       if (state.saved && L.cid && !hasLegendRows(L) && loadLegends().some(function (x) { return x.cid === L.cid; })) saveLegendRows(L.cid, L.role, state.records);
+      // 주식 스냅샷 전에 저장한 커리어: 아직 은퇴 화면이면 지금 보유 내역으로 채운다
+      if (state.saved && L.cid && L.stocks) {
+        var olds = loadLegends(), hit = olds.filter(function (x) { return x.cid === L.cid && !x.stocks; })[0];
+        if (hit) { hit.stocks = L.stocks; saveLegends(olds); }
+      }
       var removed=!!(L.cid&&store&&typeof store.isLegendDeleted==='function'&&store.isLegendDeleted(L.cid));
       var sv = button(row, removed?'보관 삭제됨':state.saved?'저장됨':'커리어 저장', 'save-career', saveCareer, state.saved||removed?'btn':'btn primary');
       if (state.saved||removed) sv.disabled = true;

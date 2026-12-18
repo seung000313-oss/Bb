@@ -62,6 +62,20 @@
 
   // 커리어 요약. 명예의 전당: 통산 WAR 기준 또는 대기록 하나 이상 + 프로 시즌 수.
   // 영구 결번: 원클럽맨(국내에서 한 팀만, 해외 갔다가 같은 팀 복귀는 인정) + 명예의 전당 + 압도적 성적 + 그 팀 우승 1회 이상.
+  // 은퇴 시점 주식 포트폴리오 스냅샷(사용자 요청 2026-12-18). 종목 자료를 못 읽으면 null.
+  // 평가액 큰 순 20종목까지. { k(보유 종목 수), rows: [{ id, n(이름), q(수량), v(평가액 원), c(매입액 원) }], v(평가 합계), c(매입 합계), r(실현 손익) }
+  function stockSnap(state) {
+    try {
+      var S = M('stocks');
+      if (!S || typeof S.ready !== 'function' || !S.ready() || typeof S.summary !== 'function') return null;
+      var sm = S.summary(state);
+      return {
+        k: sm.rows.length,
+        rows: sm.rows.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, 20).map(function (r) { return { id: r.id, n: r.name, q: r.q, v: Math.round(r.value), c: Math.round(r.cost) }; }),
+        v: Math.round(sm.value), c: Math.round(sm.cost), r: Math.round(num(sm.realized))
+      };
+    } catch (e) { return null; }
+  }
   function summary(state, tuning, teamIds) {
     var R = M('records'), L = tuning.legacy, pl = state.player, recs = state.records || [], P=M('perks');
     var reg = R.totals(recs), post = R.totals(recs, 'post');
@@ -87,6 +101,7 @@
       peakOvr: recs.reduce(function (m, r) { return Math.max(m, num(r.ovr)); }, 0),
       champs: champs, war: war, oneClub: oneClub, hof: hof, retiredNo: retiredNo,
       perks: P ? P.clean(state.perks) : {owned:[]},
+      stocks: stockSnap(state),
       champList: recs.filter(function (r) { return r.champ; }).slice(-60).map(function (r) { return { season: r.season, league: r.league || null, team: r.team || null }; }),
       milestones: ms.map(function (m) { return m.side + ':' + m.key; }),
       reg: { bat: keepBlock('bat', reg.bat), pit: keepBlock('pit', reg.pit) },
@@ -113,6 +128,18 @@
       return { season: season, league: c.league === 'us' || c.league === 'jp' ? c.league : null, team: typeof c.team === 'string' && TEAM_RE.test(c.team) ? c.team : null };
     }).filter(Boolean);
   }
+  // 저장된 주식 스냅샷 검증. 없거나 모양이 어긋나면 null(예전 기록 = '기록 없음')
+  var SID_RE = /^[A-Za-z0-9_-]{1,16}$/, SNAME_RE = /^[\p{L}\p{N} ]{1,24}$/u;
+  function cleanStocks(o) {
+    if (!o || typeof o !== 'object' || !Array.isArray(o.rows)) return null;
+    var seen = {}, rows = o.rows.slice(0, 20).map(function (r) {
+      if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !SID_RE.test(r.id) || seen[r.id]) return null;
+      var q = int(r.q, 0, 1e7, 0); if (!q) return null;
+      seen[r.id] = true;
+      return { id: r.id, n: typeof r.n === 'string' && SNAME_RE.test(r.n) ? r.n : r.id, q: q, v: fnum(r.v, 0, 1e15, 0), c: fnum(r.c, 0, 1e15, 0) };
+    }).filter(Boolean);
+    return { k: Math.max(rows.length, int(o.k, 0, 1000, 0)), rows: rows, v: fnum(o.v, 0, 1e16, 0), c: fnum(o.c, 0, 1e16, 0), r: fnum(o.r, -1e16, 1e16, 0) };
+  }
   function restoreOne(x, tuning, teamIds) {
     var C = M('create');
     if (!x || typeof x !== 'object' || ['B', 'P', 'TW'].indexOf(x.role) < 0) return null;
@@ -131,6 +158,7 @@
       seasons: int(x.seasons, 0, 60, 0), lastAge: int(x.lastAge, 14, 60, 0), peakOvr: int(x.peakOvr, 0, 999, 0),
       champs: int(x.champs, 0, 60, 0), war: fnum(x.war, -100, 500, 0), oneClub: x.oneClub === true, hof: hof, retiredNo: rn,
       perks: M('perks') ? M('perks').clean(x.perks) : {owned:[]},
+      stocks: cleanStocks(x.stocks),
       champList: cleanChamps(x.champList),
       milestones: Array.isArray(x.milestones) ? x.milestones.filter(function (m) { return typeof m === 'string' && /^(bat|pit):[a-z0-9]{1,8}$/.test(m); }).slice(0, 10) : [],
       reg: { bat: cleanBlock('bat', x.reg && x.reg.bat), pit: cleanBlock('pit', x.reg && x.reg.pit) },
@@ -173,7 +201,7 @@
   }
 
   return {
-    inHall: inHall, retireCheck: retireCheck, summary: summary, teamsOf: teamsOf, restoreList: restoreList, parseList: parseList,
+    inHall: inHall, cleanStocks: cleanStocks, retireCheck: retireCheck, summary: summary, teamsOf: teamsOf, restoreList: restoreList, parseList: parseList,
     serializeList: serializeList, addLegend: addLegend, retiredMap: retiredMap, KEEP: KEEP
   };
 });
