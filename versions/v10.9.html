@@ -21986,6 +21986,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (!cur || cur.done) return;
       cur.done = true; cur.result = k;
       try { cur.line = momentLine(cur, k, H.tot(cur.opp)); } catch (e) { cur.line = null; }   // 기록 계산 실패는 결과 반영을 막지 않는다
+      if (cur.pinch && cur.me) cur.me.pinchPA = false;   // 다음 타석 대신 커리어 결과로 돌아가는 경우에도 특성을 해제
       var g = H.getG();
       if (g && cur.ev && cur.ev.quickTitle) {
         cur.line = cur.line || {};
@@ -21997,6 +21998,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     function finish(k) {
       if (!cur) return;
       var c = cur; cur = null;
+      if (c.pinch && c.me) c.me.pinchPA = false;   // 타석 도중 취소
       tearing = true;
       try {
         if (c.bar && c.bar.parentNode) c.bar.parentNode.removeChild(c.bar);
@@ -22104,6 +22106,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var look = o.lookRow ? o.lookRow(p.name, names[0], p.look) : null;
 
       var c = { side: side, type: lv.type || m.type || null, lead: Math.max(1, lv.lead || 1), ev: ev, onDone: opts.onDone, prevMode: H.getMode(), look: look, done: false, slam: false };
+      c.pinch = side === 'B' && m.type === 'pinch_hit' && c.type === 'pinch_hit' && !ev.asStarter;
       if (side === 'P' && lv.pre && typeof lv.pre === 'object') { c.pre = lv.pre; c.lead = typeof lv.lead === 'number' ? lv.lead : c.lead; }   // 선발 상황: 앞 이닝 기록(엔진이 만든 값)
       var bases = typeof lv.bases === 'function' ? lv.bases() : [false, false, false];
       c.loaded = bases[0] && bases[1] && bases[2];
@@ -22131,6 +22134,8 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       g.bases = [0, 1, 2].map(function (k) { return bases[k] ? { b: bt.lineup[(bt.idx - 3 + k + n * 2) % n], p: ft.pitcher } : null; });
       var batter = bt.lineup[bt.idx]; try { batter.curHand = H.decideHand(batter); } catch (e) { }
       c.me = side === 'B' ? batter : c.mine.pitcher;
+      // 선발 명단으로 경기 틀만 만들었으므로, 대타 이벤트의 첫 타석은 실제 대타 교체와 같은 상태로 시작한다.
+      if (c.pinch && batter) { batter.pinchPA = true; batter.entryInning = g.inning; }
       // 홈런존(챔필 스포츠카, 외야 넓은 구장 그랜드투어러) 홈런: 받은 차 id를 돌려준다
       if(side==='B'&&H.carReward&&opts.onCarPrize&&!(ev&&ev.practice))H.carReward(g,function(b,at){
         if(cur!==c||c.done||b!==c.me)return false;

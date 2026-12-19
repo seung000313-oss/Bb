@@ -226,13 +226,13 @@ function fakeHost() {
 const evOf = (id) => EVENTS.find((e) => e.id === id);
 const CLUBS = [{ id: 'c01', short: 'LG' }, { id: 'c02', short: '두산' }];
 
-function playOnce(id, live, player) {
+function playOnce(id, live, player, event = evOf(id)) {
   const f = fakeHost();
   let done = 'none';
   const play = realPlay.create({ host: f.H, clubs: CLUBS, parkIds: { c01: 'jamsil' }, lookRow: realArt.lookRow, random: () => 0.5 });
   const { document } = fakeDom();
   const box = document.createElement('div');
-  play.mount(box, { doc: document, state: { stage: 'pro', player: Object.assign({ name: '테스트', teamId: 'c01', stats: {}, look: {} }, player) }, event: evOf(id), live, tuning: { pitches: { list: [{ id: 'ff', label: '포심' }, { id: 'kn', label: '너클', dv: -30 }] } }, onDone: (k) => { done = k; } });
+  play.mount(box, { doc: document, state: { stage: 'pro', player: Object.assign({ name: '테스트', teamId: 'c01', stats: {}, look: {} }, player) }, event, live, tuning: { pitches: { list: [{ id: 'ff', label: '포심' }, { id: 'kn', label: '너클', dv: -30 }] } }, onDone: (k) => { done = k; } });
   return { f, play, box, done: () => done, G: f.getG() };
 }
 
@@ -1366,4 +1366,38 @@ test('시즌 결산: 빌딩 임대료가 있는 14번째 시즌도 결산 화면
   assert.equal(box.attrs['data-view'], 'home');
   assert.equal(flow.load(store.get(key)).perks.rents[14], rent, '임대료가 중복 입금되지 않음');
   assert.deepEqual(errors, []);
+});
+
+
+test('9회 대타: 본게임 대타 신화가 첫 타석에서만 발동, 선발 변형·다른 이벤트·취소는 제외', () => {
+  const live = { side: 'B', outs: 1, bases: () => [false, false, false] };
+  const player = { role: 'B', position: 'SS', traits: ['대타 신화'], stats: { contact: 60, power: 70 } };
+  const plain = evOf('pinch_hit_9th');
+  const starter = { ...plain, ...plain.starterView, moment: { ...plain.moment, ...plain.starterView.moment }, asStarter: true };
+  const js = read('index.html');
+  const trait = js.split('\n').find((l) => l.startsWith("  '대타 신화':")).split('//')[0].trim().replace(/,$/, '');
+  const myth = require('node:vm').runInNewContext('({' + trait + '})["대타 신화"]');
+  const current = ({ G }) => G.home.lineup[G.home.idx];
+  const pinch = playOnce(plain.id, live, player);
+  const batter = current(pinch);
+  assert.deepEqual(batter.traitSlots, ['대타 신화']);
+  assert.equal(batter.entryInning, 9);
+  assert.equal(myth.act(batter), true);
+  assert.equal(myth.c(batter), 12);
+  assert.equal(myth.p(batter), 14);
+  assert.equal(pinch.G.away.lineup.some((x) => myth.act(x)), false);
+  pinch.f.wraps.nextBatter();
+  assert.equal(myth.act(batter), false, '타석 종료 뒤 바로 해제');
+  pinch.f.log.later.shift()();
+  assert.equal(pinch.play.active(), false);
+
+  const cancelled = playOnce(plain.id, live, player);
+  assert.equal(myth.act(current(cancelled)), true);
+  cancelled.play.finish(null);
+  assert.equal(myth.act(current(cancelled)), false);
+
+  const starting = playOnce(plain.id, { ...live, type: 'at_bat' }, player, starter);
+  assert.equal(myth.act(current(starting)), false);
+  const ordinary = playOnce('pinch_hit_9th', { ...live, type: 'at_bat' }, player);
+  assert.equal(myth.act(current(ordinary)), false);
 });
