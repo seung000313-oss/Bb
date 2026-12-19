@@ -9032,7 +9032,7 @@ const anyOpen=()=>!!pvHold||document.getElementById('player-db-editor')?.open||$
 const halfTxt=()=>`${G.inning}회${G.half?'말':'초'}`;
 function log(t){G.log.unshift({h:(G.half?'▼':'▲')+G.inning,t})}
 
-function startGame(draft,{specials=!MINOR}={}){
+function startGame(draft,{specials=!MINOR,careerPostseason=false}={}){
   let rosters=draft?.rosters;
   if(!draft){
     rosters=S.rosters.map((r,i)=>spRoster(r,specials?spDeckFor(i):[]));
@@ -9060,7 +9060,8 @@ function startGame(draft,{specials=!MINOR}={}){
   if(draft?.game?.park)setPark(draft.game.park);
   [tA,tB].forEach(twoWaySetup);
   [tA,tB].forEach(assignTeamTraits);
-  G={gameId:Date.now(),draft:!!draft,teams:[tA,tB],away,home,inning:1,half:0,outs:0,balls:0,strikes:0,bases:[null,null,null],innings:draft?.game?.innings??S.innings,log:[],over:false,halt:true};
+  // Keep career playoff context separate from G.ps, which drives main-mode series progression.
+  G={gameId:Date.now(),draft:!!draft,careerPostseason:careerPostseason===true,teams:[tA,tB],away,home,inning:1,half:0,outs:0,balls:0,strikes:0,bases:[null,null,null],innings:draft?.game?.innings??S.innings,log:[],over:false,halt:true};
   [tA,tB].forEach(t=>{t.pitchLog=[t.pitcher];t.pitcher.entryLead=0;t.pitcher.blown=false;t.lineup.forEach(b=>b.appeared=true);t.spAppeared=spStarted(t.lineup,t.pitcher)});
   try{G.over=false;const b0=curBatter();b0.curHand=decideHand(b0)}catch(e){}
   away.ls=[0];home.ls=[];G.paP=[];[away,home].forEach(t=>t.startNames=t.lineup.map(x=>x.name));renderPList();buildStands();bgKey='';if(draft?.synchronized){closeOverlay();G.halt=false;st.mode='ready'}else showReveal(!!draft);updateHUD();syncButtons();return true}
@@ -12449,7 +12450,7 @@ function mgN(b){if(!G||!b)return 0;const t=G.teams.find(x=>x.lineup.includes(b))
 const pinchStealNow=b=>!!(b?.pinchRun&&b.entryInning===G?.inning&&hasTrait(b,'대주자'));
 const prOK=b=>pinchStealNow(b)||!!(b&&hasTrait(b,'원조 대도'));   // 원조 대도: 선발 출장에도 대주자 상시 발동
 const dfsOn=t=>t.lineup.some(x=>x&&x.defSub&&hasTrait(x,'지명수비'));                                // 포수 출장: 선발투수 체력 ×1.2
-const psOn=()=>!!G&&(!!G.ps||(typeof PSG!=='undefined'&&!!PSG));   // 가을야구 경기 중이면 가을사나이는 상대 무관 발동
+const psOn=()=>!!G&&(!!G.ps||G.careerPostseason===true||(typeof PSG!=='undefined'&&!!PSG));   // 가을야구 경기 중이면 가을사나이는 상대 무관 발동
 function oppChamp(t){if(G?.draft)return false;try{const o=G&&G.teams?G.teams.find(x=>x&&x.key!==t.key):null,c=(o&&(o.club||(CLUB_GROUP[o.name]?o.name:null)))||S.club[1-t.key];return/우승팀/.test(CLUB_GROUP[c]||'')}catch(e){return false}}
 function capBoost(p){if(!G)return 1;const t=G.teams.find(x=>(x.pitchLog&&x.pitchLog.includes(p))||x.pitcher===p||x.bullpen.includes(p));if(!t||!t.lineup.some(x=>x&&x.pos==='C'&&hasTrait(x,'통솔력')))return 1;return t.pitchLog&&t.pitchLog[0]===p?1.8:1.2}
 const IMY=s=>s<=0?{c:2,p:-2}:s<=4?{c:0,p:10}:{c:0,p:20};
@@ -18926,7 +18927,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     //  끝나면 done=true, outcome에 이벤트 결과 키. auto()는 남은 부분을 자동으로 끝낸다(화면 없을 때·건너뛰기).
     function live(ctx) {
       var rng = ctx.rng, o = setupMoment(ctx), cur = null, mb = emptyBat(), mpl = emptyPit();
-      var S = { side: o.side, balls: 0, strikes: 0, outs: o.st.outs, runs: 0, slam: false, done: false, outcome: null, last: null, log: [], lead: o.lead, type: o.m.type || null };
+      var S = { side: o.side, balls: 0, strikes: 0, outs: o.st.outs, runs: 0, slam: false, done: false, outcome: null, last: null, log: [], lead: o.lead, type: o.m.type || null, post: ctx.post === true };
       if (o.pre) { S.pre = JSON.parse(JSON.stringify(o.pre)); S.bid = o.m.type === 'complete' ? (o.m.bid || 'cg') : null; }
       S.bases = function () { return o.st.bases.map(function (b) { return !!b; }); };
       S.pitches = o.pit.pitches.map(function (x) { return { id: x.id, label: PINFO[x.id].label, dv: num(PINFO[x.id].dv, 0), brk: !!PINFO[x.id].brk }; });
@@ -19248,7 +19249,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     function needClub(id) { if (!has(strengthById, id)) throw new RangeError('unknown team'); }
 
     // 키우기 선수 능력치 + 고른 기술·특성의 평균 환산 보정
-    function effectiveStats(player) {
+    function effectiveStats(player, post) {
       var s = Object.assign(Object.create(null), player && player.stats);
       ((player && player.skills) || []).forEach(function (id) {
         var sk = skillById[id], mods = sk && sk.effect && sk.effect.mods;
@@ -19256,10 +19257,21 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         if (!mods || (P && sk.unique && !P.active(sk,player))) return;
         Object.keys(mods).forEach(function (k) { if (has(s, k)) s[k] = s[k] + mods[k]; });
       });
-      if (traitMods) ((player && player.traits) || []).forEach(function (n) {
+      var traits = (player && player.traits) || [];
+      if (traitMods) traits.forEach(function (n) {
+        // In postseason use the actual trait bonus instead of a second, flat approximation.
+        if (post === true && n === '가을사나이') return;
         var mods = traitMods(n);
         if (mods && typeof mods === 'object') Object.keys(mods).forEach(function (k) { if (has(s, k) && typeof mods[k] === 'number') s[k] = s[k] + mods[k]; });
       });
+      if (post === true && traits.indexOf('가을사나이') !== -1) {
+        var base = player.stats || {}, role = player.role;
+        var keys = (role !== 'P' ? ['contact', 'power'] : []).concat(role !== 'B' ? ['control', 'stuff'] : []);
+        keys.forEach(function (k) {
+          var v = base[k];
+          if (Number.isFinite(v)) s[k] += Math.max(0, Math.min(Math.round(v * 0.3), 84 - v));
+        });
+      }
       return s;
     }
 
@@ -19269,7 +19281,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var base = strengthById[teamId], out = { bat: base.bat, pit: base.pit };
       var pl = ctx && ctx.player;
       if (pl && ctx.playerTeam === teamId && ctx.playing) {
-        var s = effectiveStats(pl);
+        var s = effectiveStats(pl, ctx.post);
         if (pl.role !== 'P') out.bat += (tuning.sim.pivot * batVal(s) / avgBat - base.bat) / A.lineup;
         if (pl.role !== 'B') out.pit += (tuning.sim.pivot * pitVal(s) / avgPit - base.pit) * A.starterWeight / A.rotation;
       }
@@ -19279,7 +19291,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     function momentOutcome(ctx) {
       var ev = ctx && ctx.event, keys = ev && ev.outcomes ? Object.keys(ev.outcomes) : [];
       if (!keys.length) return ev && ev.defaultOutcome;
-      var M = A.moment, s = effectiveStats(ctx.player);
+      var M = A.moment, s = effectiveStats(ctx.player, ctx.post);
       var weights = keys.map(function (k) {
         var o = has(M.outcomes, k) ? M.outcomes[k] : null;
         if (!o) return M.defaultWeight;
@@ -19292,7 +19304,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     // 엔진에는 기술 보정까지 더한 능력치를 넘긴다(기술 이름은 넘기지 않는다)
     function withStats(ctx) {
       if (!ctx || !ctx.player) return ctx;
-      return Object.assign({}, ctx, { playerStats: effectiveStats(ctx.player) });
+      return Object.assign({}, ctx, { playerStats: effectiveStats(ctx.player, ctx.post) });
     }
 
     return {
@@ -20284,6 +20296,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var hs = state.stage === 'hs';
       var ctx = { rng: rng, player: playerForSim(state), playerTeam: hs ? teamIds[0] : myTeam(state), event: ev, phase: phase, hs: hs };
       if (!hs) ctx.fixture = eventFixture(state);
+      ctx.post = !hs && state.stage === 'pro' && !!state.season && state.season.phase === 'post';
       if (ev.quickTitle) ctx.quickOpponent = psOpponent(state);
       return ctx;
     }
@@ -22099,7 +22112,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       H.looks(look, true, isAway);
       var draft = { names: names, rosters: [myR, opR], game: { first: isAway ? 0 : 1, innings: 9, park: parkId || undefined }, synchronized: true };
       var ok = false;
-      try { H.closeModal(); ok = H.startGame(draft); } catch (e) { ok = false; }
+      try { H.closeModal(); ok = H.startGame(draft, lv.post === true && !hs); } catch (e) { ok = false; }
       var g = H.getG();
       if (!ok || !g) { H.looks(look, false); H.setMode(c.prevMode); return false; }
 
@@ -24395,7 +24408,7 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
     tot: function (t) { return tot(t); },
     roster: function (short) { var rows = CLUB_ROWS.get(short); return rows && rows.length ? rosterFromClub(short) : null; },
     gen: function (seed) { return genRoster(seed); },
-    startGame: function (d) { return startGame(d); },
+    startGame: function (d, post) { return startGame(d, { careerPostseason: post === true }); },
     closeModal: function () { closeModal(); },
     decideHand: function (b) { return decideHand(b); },
     refresh: function () { renderPList(); updateHUD(); syncButtons(); try { updateModeTag(); } catch (e) { } },

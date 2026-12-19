@@ -406,7 +406,7 @@
       H.looks(look, true, isAway);
       var draft = { names: names, rosters: [myR, opR], game: { first: isAway ? 0 : 1, innings: 9, park: parkId || undefined }, synchronized: true };
       var ok = false;
-      try { H.closeModal(); ok = H.startGame(draft); } catch (e) { ok = false; }
+      try { H.closeModal(); ok = H.startGame(draft, lv.post === true && !hs); } catch (e) { ok = false; }
       var g = H.getG();
       if (!ok || !g) { H.looks(look, false); H.setMode(c.prevMode); return false; }
 

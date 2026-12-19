@@ -208,8 +208,9 @@ function fakeHost() {
     ready: () => true, getG: () => G, getMode: () => log.mode, setMode: (m) => { log.mode = m; },
     tot: (t) => t.ls.reduce((a, b) => a + b, 0),
     roster: (s) => mkR(s), gen: () => mkR('G'),
-    startGame: (d) => {
+    startGame: (d, post) => {
       log.started = d;
+      log.careerPostseason = post;
       const team = (r) => ({ lineup: r.lineup.map((x) => Object.assign({ st: {} }, x)), pitcher: r.pitchers[0], ls: [], idx: 0 });
       G = { home: team(d.rosters[0]), away: team(d.rosters[1]), outs: 0, inning: 1, half: 0, bases: [null, null, null] };
       return true;
@@ -1274,4 +1275,55 @@ test('홈 화면 위젯: 보유주식 평가손익·최신 선수 상태를 내�
   assert.equal(s.ratings.length,3);assert.equal(store.get(A.storageKey),before);
   assert.deepEqual(Object.keys(s).sort(),['v','name','age','team','season','ovr','rate','role','metrics','ratings','face','at'].sort());
   assert.deepEqual(errors,[]);
+});
+
+test('가을사나이: 실제 경기 연동은 커리어 가을야구 상황만 별도 플래그로 전달', () => {
+  const B = { side: 'B', outs: 0, bases: () => [false, false, false] };
+  const pl = { role: 'B', traits: ['가을사나이'], stats: { contact: 60, power: 70 } };
+  for (const post of [true, false]) {
+    const { f } = playOnce('pinch_hit_9th', { ...B, post }, pl);
+    assert.equal(f.log.careerPostseason, post);
+    assert.equal(f.log.started.game.careerPostseason, undefined, '외부 경기 대진에는 플래그를 넣지 않는다');
+    const row = f.log.started.rosters[0].lineup.find((r) => r.name === '테스트');
+    assert.equal(row.contact, 60, '본게임 특성 엔진에서만 보정');
+    assert.deepEqual(row.traitSlots, ['가을사나이']);
+  }
+});
+
+test('가을사나이: 본게임 특성의 타격·투구·체력 보정과 가을야구 판정', () => {
+  const js = read('index.html');
+  const parts = (pre) => js.split('\n').find((l) => l.startsWith(pre));
+  const ctx = require('node:vm').createContext({
+    G: {}, PSG: false, isPitObj: (p) => p.isP, oppChamp: () => false,
+    fieldTeam: () => ({}), batTeam: () => ({}), teamOfP: () => null,
+    n9Finite: (v, d) => Number.isFinite(v) ? v : d, n9Boost: () => 1,
+    hasTrait: (p) => !!p.trait
+  });
+  const trait = parts("  '가을사나이':").split('//')[0].trim().replace(/,$/, '');
+  const src = [parts('const au84='), parts('const pLimit='), parts('const psOn=')].join('\n') +
+    '\n(' + [
+      'const t=({' + trait + '})["가을사나이"]',
+      'const b={contact:65,power:82},p={isP:true,control:79,stuff:89,stamina:70,trait:true}',
+      'const regular=pLimit(p), activeRegular=t.act(b)',
+      'G={careerPostseason:true}',
+      'return [activeRegular, t.act(b), t.act(p), t.c(b), t.p(b), t.ctl(p), t.s(p), regular,pLimit(p),pLimit({...p,trait:false}),G.ps]'
+    ].map((line,i,a) => i===0 ? '()=>{ '+line : line).join(';') + '})()';
+  const result = require('node:vm').runInContext(src, ctx);
+  assert.deepEqual(Array.from(result), [false,true,true,19,2,5,0,77.5,88,77.5,undefined]);
+});
+
+test('가을사나이: 선수키우기 정규·포스트시즌·퀵 결승에서 실행 컨텍스트를 구분', async () => {
+  const { ctx } = load();
+  ctx.CareerReal.open();
+  const flow = ctx.CareerReal.flow;
+  const st = await proCareer(flow, 31, 'B');
+  flow.enterPro(st, 7);
+  st.season.pending = { id: 'pinch_hit_9th', phase: 'regular' };
+  assert.equal(flow.liveMoment(st).post, false);
+  st.season.phase = 'post';
+  st.season.pending = { id: 'pinch_hit_9th', phase: 'PO' };
+  assert.equal(flow.liveMoment(st).post, true);
+  st.quickMode = true;
+  st.season.pending = { id: 'pinch_hit_9th', phase: 'KS' };
+  assert.equal(flow.liveMoment(st).post, true);
 });

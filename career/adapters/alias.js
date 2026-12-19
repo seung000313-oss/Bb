@@ -111,7 +111,7 @@
     function needClub(id) { if (!has(strengthById, id)) throw new RangeError('unknown team'); }
 
     // 키우기 선수 능력치 + 고른 기술·특성의 평균 환산 보정
-    function effectiveStats(player) {
+    function effectiveStats(player, post) {
       var s = Object.assign(Object.create(null), player && player.stats);
       ((player && player.skills) || []).forEach(function (id) {
         var sk = skillById[id], mods = sk && sk.effect && sk.effect.mods;
@@ -119,10 +119,21 @@
         if (!mods || (P && sk.unique && !P.active(sk,player))) return;
         Object.keys(mods).forEach(function (k) { if (has(s, k)) s[k] = s[k] + mods[k]; });
       });
-      if (traitMods) ((player && player.traits) || []).forEach(function (n) {
+      var traits = (player && player.traits) || [];
+      if (traitMods) traits.forEach(function (n) {
+        // In postseason use the actual trait bonus instead of a second, flat approximation.
+        if (post === true && n === '가을사나이') return;
         var mods = traitMods(n);
         if (mods && typeof mods === 'object') Object.keys(mods).forEach(function (k) { if (has(s, k) && typeof mods[k] === 'number') s[k] = s[k] + mods[k]; });
       });
+      if (post === true && traits.indexOf('가을사나이') !== -1) {
+        var base = player.stats || {}, role = player.role;
+        var keys = (role !== 'P' ? ['contact', 'power'] : []).concat(role !== 'B' ? ['control', 'stuff'] : []);
+        keys.forEach(function (k) {
+          var v = base[k];
+          if (Number.isFinite(v)) s[k] += Math.max(0, Math.min(Math.round(v * 0.3), 84 - v));
+        });
+      }
       return s;
     }
 
@@ -132,7 +143,7 @@
       var base = strengthById[teamId], out = { bat: base.bat, pit: base.pit };
       var pl = ctx && ctx.player;
       if (pl && ctx.playerTeam === teamId && ctx.playing) {
-        var s = effectiveStats(pl);
+        var s = effectiveStats(pl, ctx.post);
         if (pl.role !== 'P') out.bat += (tuning.sim.pivot * batVal(s) / avgBat - base.bat) / A.lineup;
         if (pl.role !== 'B') out.pit += (tuning.sim.pivot * pitVal(s) / avgPit - base.pit) * A.starterWeight / A.rotation;
       }
@@ -142,7 +153,7 @@
     function momentOutcome(ctx) {
       var ev = ctx && ctx.event, keys = ev && ev.outcomes ? Object.keys(ev.outcomes) : [];
       if (!keys.length) return ev && ev.defaultOutcome;
-      var M = A.moment, s = effectiveStats(ctx.player);
+      var M = A.moment, s = effectiveStats(ctx.player, ctx.post);
       var weights = keys.map(function (k) {
         var o = has(M.outcomes, k) ? M.outcomes[k] : null;
         if (!o) return M.defaultWeight;
@@ -155,7 +166,7 @@
     // 엔진에는 기술 보정까지 더한 능력치를 넘긴다(기술 이름은 넘기지 않는다)
     function withStats(ctx) {
       if (!ctx || !ctx.player) return ctx;
-      return Object.assign({}, ctx, { playerStats: effectiveStats(ctx.player) });
+      return Object.assign({}, ctx, { playerStats: effectiveStats(ctx.player, ctx.post) });
     }
 
     return {

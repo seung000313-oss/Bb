@@ -361,7 +361,7 @@ OPEN = r"""
     tot: function (t) { return tot(t); },
     roster: function (short) { var rows = CLUB_ROWS.get(short); return rows && rows.length ? rosterFromClub(short) : null; },
     gen: function (seed) { return genRoster(seed); },
-    startGame: function (d) { return startGame(d); },
+    startGame: function (d, post) { return startGame(d, { careerPostseason: post === true }); },
     closeModal: function () { closeModal(); },
     decideHand: function (b) { return decideHand(b); },
     refresh: function () { renderPList(); updateHUD(); syncButtons(); try { updateModeTag(); } catch (e) { } },

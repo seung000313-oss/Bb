@@ -684,7 +684,7 @@
     //  끝나면 done=true, outcome에 이벤트 결과 키. auto()는 남은 부분을 자동으로 끝낸다(화면 없을 때·건너뛰기).
     function live(ctx) {
       var rng = ctx.rng, o = setupMoment(ctx), cur = null, mb = emptyBat(), mpl = emptyPit();
-      var S = { side: o.side, balls: 0, strikes: 0, outs: o.st.outs, runs: 0, slam: false, done: false, outcome: null, last: null, log: [], lead: o.lead, type: o.m.type || null };
+      var S = { side: o.side, balls: 0, strikes: 0, outs: o.st.outs, runs: 0, slam: false, done: false, outcome: null, last: null, log: [], lead: o.lead, type: o.m.type || null, post: ctx.post === true };
       if (o.pre) { S.pre = JSON.parse(JSON.stringify(o.pre)); S.bid = o.m.type === 'complete' ? (o.m.bid || 'cg') : null; }
       S.bases = function () { return o.st.bases.map(function (b) { return !!b; }); };
       S.pitches = o.pit.pitches.map(function (x) { return { id: x.id, label: PINFO[x.id].label, dv: num(PINFO[x.id].dv, 0), brk: !!PINFO[x.id].brk }; });

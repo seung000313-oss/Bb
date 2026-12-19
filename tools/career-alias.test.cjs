@@ -194,3 +194,26 @@ test('배포판 빌드: 결과 동일, 실명 라벨 키 없음, 캐시·저장�
   assert.ok(!/[가-힣]/.test(html.match(/window\.CareerEngineReal = ([\s\S]*?)\n<\/script>/)[1]), '가져온 엔진 코드에 주석·이름 없음');
   assert.match(html, /<main id="app" data-version="1\.9">/);
 });
+
+test('가을사나이: 자동 경기·이벤트·직접 플레이용 추정치에만 실제 가을 보정, 중복·저장 변경 없음', () => {
+  const autumn = '가을사나이';
+  let observed;
+  const monitor = (ctx) => { observed = { ...ctx.playerStats }; return {}; };
+  const a = makeAdapter({
+    traits: { mods: (n) => n === autumn ? { contact: 2, power: 2 } : null },
+    engine: { simGame: (_h, _a, ctx) => monitor(ctx), playMoment: monitor, live: monitor }
+  });
+  const player = { role: 'B', traits: [autumn], stats: { contact: 61, power: 79, speed: 75, control: 60 } };
+  const ctx = { player, playerTeam: 'c01', playing: true, post: true };
+  a.simGame('c01', 'c02', ctx);
+  assert.deepEqual(observed, { contact: 79, power: 84, speed: 75, control: 60 });
+  a.playMomentNow(ctx);
+  assert.equal(observed.power, 84);
+  a.live(ctx);
+  assert.equal(observed.contact, 79);
+  assert.deepEqual(player.stats, { contact: 61, power: 79, speed: 75, control: 60 });
+  assert.equal(a.effectiveStats(player, false).contact, 63, '정규 시즌의 기존 평균 보정 유지');
+  assert.equal(a.effectiveStats({ ...player, traits: [] }, true).contact, 61);
+  const p = { role: 'P', traits: [autumn, autumn], stats: { control: 58, stuff: 90, contact: 60, velo: 145 } };
+  assert.deepEqual({ ...a.effectiveStats(p, true) }, { control: 75, stuff: 90, contact: 60, velo: 145 });
+});

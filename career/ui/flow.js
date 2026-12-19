@@ -891,6 +891,7 @@
       var hs = state.stage === 'hs';
       var ctx = { rng: rng, player: playerForSim(state), playerTeam: hs ? teamIds[0] : myTeam(state), event: ev, phase: phase, hs: hs };
       if (!hs) ctx.fixture = eventFixture(state);
+      ctx.post = !hs && state.stage === 'pro' && !!state.season && state.season.phase === 'post';
       if (ev.quickTitle) ctx.quickOpponent = psOpponent(state);
       return ctx;
     }

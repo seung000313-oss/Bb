@@ -4174,7 +4174,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     //  끝나면 done=true, outcome에 이벤트 결과 키. auto()는 남은 부분을 자동으로 끝낸다(화면 없을 때·건너뛰기).
     function live(ctx) {
       var rng = ctx.rng, o = setupMoment(ctx), cur = null, mb = emptyBat(), mpl = emptyPit();
-      var S = { side: o.side, balls: 0, strikes: 0, outs: o.st.outs, runs: 0, slam: false, done: false, outcome: null, last: null, log: [], lead: o.lead, type: o.m.type || null };
+      var S = { side: o.side, balls: 0, strikes: 0, outs: o.st.outs, runs: 0, slam: false, done: false, outcome: null, last: null, log: [], lead: o.lead, type: o.m.type || null, post: ctx.post === true };
       if (o.pre) { S.pre = JSON.parse(JSON.stringify(o.pre)); S.bid = o.m.type === 'complete' ? (o.m.bid || 'cg') : null; }
       S.bases = function () { return o.st.bases.map(function (b) { return !!b; }); };
       S.pitches = o.pit.pitches.map(function (x) { return { id: x.id, label: PINFO[x.id].label, dv: num(PINFO[x.id].dv, 0), brk: !!PINFO[x.id].brk }; });
@@ -4496,7 +4496,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     function needClub(id) { if (!has(strengthById, id)) throw new RangeError('unknown team'); }
 
     // 키우기 선수 능력치 + 고른 기술·특성의 평균 환산 보정
-    function effectiveStats(player) {
+    function effectiveStats(player, post) {
       var s = Object.assign(Object.create(null), player && player.stats);
       ((player && player.skills) || []).forEach(function (id) {
         var sk = skillById[id], mods = sk && sk.effect && sk.effect.mods;
@@ -4504,10 +4504,21 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         if (!mods || (P && sk.unique && !P.active(sk,player))) return;
         Object.keys(mods).forEach(function (k) { if (has(s, k)) s[k] = s[k] + mods[k]; });
       });
-      if (traitMods) ((player && player.traits) || []).forEach(function (n) {
+      var traits = (player && player.traits) || [];
+      if (traitMods) traits.forEach(function (n) {
+        // In postseason use the actual trait bonus instead of a second, flat approximation.
+        if (post === true && n === '가을사나이') return;
         var mods = traitMods(n);
         if (mods && typeof mods === 'object') Object.keys(mods).forEach(function (k) { if (has(s, k) && typeof mods[k] === 'number') s[k] = s[k] + mods[k]; });
       });
+      if (post === true && traits.indexOf('가을사나이') !== -1) {
+        var base = player.stats || {}, role = player.role;
+        var keys = (role !== 'P' ? ['contact', 'power'] : []).concat(role !== 'B' ? ['control', 'stuff'] : []);
+        keys.forEach(function (k) {
+          var v = base[k];
+          if (Number.isFinite(v)) s[k] += Math.max(0, Math.min(Math.round(v * 0.3), 84 - v));
+        });
+      }
       return s;
     }
 
@@ -4517,7 +4528,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var base = strengthById[teamId], out = { bat: base.bat, pit: base.pit };
       var pl = ctx && ctx.player;
       if (pl && ctx.playerTeam === teamId && ctx.playing) {
-        var s = effectiveStats(pl);
+        var s = effectiveStats(pl, ctx.post);
         if (pl.role !== 'P') out.bat += (tuning.sim.pivot * batVal(s) / avgBat - base.bat) / A.lineup;
         if (pl.role !== 'B') out.pit += (tuning.sim.pivot * pitVal(s) / avgPit - base.pit) * A.starterWeight / A.rotation;
       }
@@ -4527,7 +4538,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     function momentOutcome(ctx) {
       var ev = ctx && ctx.event, keys = ev && ev.outcomes ? Object.keys(ev.outcomes) : [];
       if (!keys.length) return ev && ev.defaultOutcome;
-      var M = A.moment, s = effectiveStats(ctx.player);
+      var M = A.moment, s = effectiveStats(ctx.player, ctx.post);
       var weights = keys.map(function (k) {
         var o = has(M.outcomes, k) ? M.outcomes[k] : null;
         if (!o) return M.defaultWeight;
@@ -4540,7 +4551,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     // 엔진에는 기술 보정까지 더한 능력치를 넘긴다(기술 이름은 넘기지 않는다)
     function withStats(ctx) {
       if (!ctx || !ctx.player) return ctx;
-      return Object.assign({}, ctx, { playerStats: effectiveStats(ctx.player) });
+      return Object.assign({}, ctx, { playerStats: effectiveStats(ctx.player, ctx.post) });
     }
 
     return {
@@ -5532,6 +5543,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var hs = state.stage === 'hs';
       var ctx = { rng: rng, player: playerForSim(state), playerTeam: hs ? teamIds[0] : myTeam(state), event: ev, phase: phase, hs: hs };
       if (!hs) ctx.fixture = eventFixture(state);
+      ctx.post = !hs && state.stage === 'pro' && !!state.season && state.season.phase === 'post';
       if (ev.quickTitle) ctx.quickOpponent = psOpponent(state);
       return ctx;
     }
@@ -7347,7 +7359,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       H.looks(look, true, isAway);
       var draft = { names: names, rosters: [myR, opR], game: { first: isAway ? 0 : 1, innings: 9, park: parkId || undefined }, synchronized: true };
       var ok = false;
-      try { H.closeModal(); ok = H.startGame(draft); } catch (e) { ok = false; }
+      try { H.closeModal(); ok = H.startGame(draft, lv.post === true && !hs); } catch (e) { ok = false; }
       var g = H.getG();
       if (!ok || !g) { H.looks(look, false); H.setMode(c.prevMode); return false; }
 
@@ -9643,7 +9655,7 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
     tot: function (t) { return tot(t); },
     roster: function (short) { var rows = CLUB_ROWS.get(short); return rows && rows.length ? rosterFromClub(short) : null; },
     gen: function (seed) { return genRoster(seed); },
-    startGame: function (d) { return startGame(d); },
+    startGame: function (d, post) { return startGame(d, { careerPostseason: post === true }); },
     closeModal: function () { closeModal(); },
     decideHand: function (b) { return decideHand(b); },
     refresh: function () { renderPList(); updateHUD(); syncButtons(); try { updateModeTag(); } catch (e) { } },

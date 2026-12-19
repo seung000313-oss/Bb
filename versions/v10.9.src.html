@@ -2497,7 +2497,7 @@ const anyOpen=()=>!!pvHold||document.getElementById('player-db-editor')?.open||$
 const halfTxt=()=>`${G.inning}회${G.half?'말':'초'}`;
 function log(t){G.log.unshift({h:(G.half?'▼':'▲')+G.inning,t})}
 
-function startGame(draft,{specials=!MINOR}={}){
+function startGame(draft,{specials=!MINOR,careerPostseason=false}={}){
   let rosters=draft?.rosters;
   if(!draft){
     rosters=S.rosters.map((r,i)=>spRoster(r,specials?spDeckFor(i):[]));
@@ -2525,7 +2525,8 @@ function startGame(draft,{specials=!MINOR}={}){
   if(draft?.game?.park)setPark(draft.game.park);
   [tA,tB].forEach(twoWaySetup);
   [tA,tB].forEach(assignTeamTraits);
-  G={gameId:Date.now(),draft:!!draft,teams:[tA,tB],away,home,inning:1,half:0,outs:0,balls:0,strikes:0,bases:[null,null,null],innings:draft?.game?.innings??S.innings,log:[],over:false,halt:true};
+  // Keep career playoff context separate from G.ps, which drives main-mode series progression.
+  G={gameId:Date.now(),draft:!!draft,careerPostseason:careerPostseason===true,teams:[tA,tB],away,home,inning:1,half:0,outs:0,balls:0,strikes:0,bases:[null,null,null],innings:draft?.game?.innings??S.innings,log:[],over:false,halt:true};
   [tA,tB].forEach(t=>{t.pitchLog=[t.pitcher];t.pitcher.entryLead=0;t.pitcher.blown=false;t.lineup.forEach(b=>b.appeared=true);t.spAppeared=spStarted(t.lineup,t.pitcher)});
   try{G.over=false;const b0=curBatter();b0.curHand=decideHand(b0)}catch(e){}
   away.ls=[0];home.ls=[];G.paP=[];[away,home].forEach(t=>t.startNames=t.lineup.map(x=>x.name));renderPList();buildStands();bgKey='';if(draft?.synchronized){closeOverlay();G.halt=false;st.mode='ready'}else showReveal(!!draft);updateHUD();syncButtons();return true}
@@ -5914,7 +5915,7 @@ function mgN(b){if(!G||!b)return 0;const t=G.teams.find(x=>x.lineup.includes(b))
 const pinchStealNow=b=>!!(b?.pinchRun&&b.entryInning===G?.inning&&hasTrait(b,'대주자'));
 const prOK=b=>pinchStealNow(b)||!!(b&&hasTrait(b,'원조 대도'));   // 원조 대도: 선발 출장에도 대주자 상시 발동
 const dfsOn=t=>t.lineup.some(x=>x&&x.defSub&&hasTrait(x,'지명수비'));                                // 포수 출장: 선발투수 체력 ×1.2
-const psOn=()=>!!G&&(!!G.ps||(typeof PSG!=='undefined'&&!!PSG));   // 가을야구 경기 중이면 가을사나이는 상대 무관 발동
+const psOn=()=>!!G&&(!!G.ps||G.careerPostseason===true||(typeof PSG!=='undefined'&&!!PSG));   // 가을야구 경기 중이면 가을사나이는 상대 무관 발동
 function oppChamp(t){if(G?.draft)return false;try{const o=G&&G.teams?G.teams.find(x=>x&&x.key!==t.key):null,c=(o&&(o.club||(CLUB_GROUP[o.name]?o.name:null)))||S.club[1-t.key];return/우승팀/.test(CLUB_GROUP[c]||'')}catch(e){return false}}
 function capBoost(p){if(!G)return 1;const t=G.teams.find(x=>(x.pitchLog&&x.pitchLog.includes(p))||x.pitcher===p||x.bullpen.includes(p));if(!t||!t.lineup.some(x=>x&&x.pos==='C'&&hasTrait(x,'통솔력')))return 1;return t.pitchLog&&t.pitchLog[0]===p?1.8:1.2}
 const IMY=s=>s<=0?{c:2,p:-2}:s<=4?{c:0,p:10}:{c:0,p:20};
