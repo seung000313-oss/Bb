@@ -9365,9 +9365,9 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (rank <= POST_CUT) { var fb = add(rootEl, el('p', '가을야구 진출!!', 'fall-banner')); fb.setAttribute('data-act', 'fall-banner'); }
       if (r.champ) add(rootEl, el('p', r.abroad === 'us' ? '🏆 월드시리즈 우승!' : r.abroad === 'jp' ? '🏆 일본시리즈 우승!' : '🏆 한국시리즈 우승!', 'champ-banner'));
       // 이번 시즌 딴 타이틀(수상 일지에 적힘)
-      var won = (row.titles || []).map(C.records.titleLabel).filter(Boolean);
+      var wonTitles = (row.titles || []).map(C.records.titleLabel).filter(Boolean);
       var nhs = C.records.rowNote({ pit: row.pit }, 'reg');
-      if (won.length || nhs) { var tl = add(rootEl, el('p', '🎖 ' + won.concat(nhs ? [nhs] : []).join(' · ') + ' (수상 일지에 기록)', 'title-banner')); tl.setAttribute('data-act', 'title-banner'); }
+      if (wonTitles.length || nhs) { var tl = add(rootEl, el('p', '🎖 ' + wonTitles.concat(nhs ? [nhs] : []).join(' · ') + ' (수상 일지에 기록)', 'title-banner')); tl.setAttribute('data-act', 'title-banner'); }
       if (r.drop < 0) add(rootEl, el('p', leagueLabel(r.abroad) + '의 높은 벽: 성장 점수 ' + r.drop + '(오버롤이 높을수록 줄어듦)', 'muted small'));
       // 시즌 성적(전년 대비)
       C.records.sides(row.role).forEach(function (side) {

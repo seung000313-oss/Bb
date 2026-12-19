@@ -1327,3 +1327,43 @@ test('가을사나이: 선수키우기 정규·포스트시즌·퀵 결승에서
   st.season.pending = { id: 'pinch_hit_9th', phase: 'KS' };
   assert.equal(flow.liveMoment(st).post, true);
 });
+
+test('시즌 결산: 빌딩 임대료가 있는 14번째 시즌도 결산 화면·다음 시즌·저장 정상', async () => {
+  const { ctx, dom, queue, store, errors } = load();
+  ctx.CareerReal.open();
+  const { flow, adapter } = ctx.CareerReal;
+  const key = adapter.storageKey;
+  let st = await proCareer(flow, 12, 'B');
+  flow.enterPro(st, 7);
+  st.seasonNo = st.season.no = 14;
+  st.perks = { owned: ['tower'], locations: {} };
+  st = await playSeason(flow, st);
+  store.set(key, flow.save(st));
+  const box = dom.document.createElement('div');
+  ctx.CareerUI.app.mount(box, {
+    core: ctx.CareerCore, adapter, flow, tuning: JSON.parse(read('career/data/tuning.json')),
+    events: { events: [] }, v10: true,
+    storage: { getItem: (k) => store.get(k) || null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }
+  });
+  const byAct = (act) => dom.find(box, (n) => n.attrs['data-act'] === act);
+  const press = (act) => {
+    const button = byAct(act);
+    assert.ok(button, act + ' / ' + box.textContent.slice(0, 300));
+    button.fire('click');
+    while (queue.length) queue.shift()();
+  };
+  if (byAct('continue')) press('continue');
+  press('finish');
+  assert.match(box.textContent, /14번째 시즌 결산/);
+  const saved = flow.load(store.get(key));
+  assert.equal(saved.seasonNo, 15);
+  assert.equal(saved.records.at(-1).season, 14);
+  const rent = saved.perks.rents[14];
+  assert.ok(rent > 0);
+  assert.ok(box.textContent.includes('빌딩 임대료 입금 ' + ctx.CareerCore.salary.wonText(rent)));
+  assert.match(box.textContent, /능력치 성장/);
+  press('next-season');
+  assert.equal(box.attrs['data-view'], 'home');
+  assert.equal(flow.load(store.get(key)).perks.rents[14], rent, '임대료가 중복 입금되지 않음');
+  assert.deepEqual(errors, []);
+});
