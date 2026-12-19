@@ -8129,7 +8129,7 @@ function homeDirt(){if(HOME_DIRT)return HOME_DIRT;const rc=4.6,off=0.3,R0=44,o=[
 // The hitbox is much wider than the drawn panel: any home run that clears the wall inside the angle band counts, at any height.
 const N9_CAR_ZONES=Object.freeze({
   gwangju:{a:17,half:4.5,hit:12,prize:'car'},
-  jamsil:{a:0,half:5,hit:12,prize:'gt'},
+  jamsil:{a:0,half:5,hit:12,prize:'gt',drawA:9.5,drawHalf:2.5}, // 우중간: 타석에서 투수 릴리스를 읽는 중앙 시야를 비움
   coors:{a:0,half:5,hit:12,prize:'gt'},
   comerica:{a:0,half:5,hit:12,prize:'gt'},
   chase:{a:-22,half:5,hit:12,prize:'gt'}
@@ -8149,10 +8149,10 @@ function n9CarHit(h){
 function n9DrawnAssets(){return n9FieldView?n9FieldView.assets:G?.careerBackdrop}
 function n9CarDraw(){
  const z=n9CarZoneOf();if((!G&&!n9FieldView)||!z||(z.prize==='gt'&&!n9DrawnAssets()))return;   // 새 홈런존은 선수키우기 화면에만
- const a=z.a, h=n9CarZone(a), gt=z.prize==='gt', on=n9DrawnAssets()?.includes(z.prize), flash=!n9FieldView&&st?.n9CarPrizeUntil>NOW;
+ const a=z.drawA??z.a, h=n9CarZone(a), gt=z.prize==='gt', on=n9DrawnAssets()?.includes(z.prize), flash=!n9FieldView&&st?.n9CarPrizeUntil>NOW;
  const face=(x,y,d=0)=>P(n9CarZone(a+x).near+d,a+x,y);
  const quad=(l,r,b,t,d=0)=>[face(l,b,d),face(r,b,d),face(r,t,d),face(l,t,d)];
- const F=z.half;
+ const F=z.drawHalf??z.half;
  poly([face(-F,h.deck),face(F,h.deck),face(F,h.deck,9),face(-F,h.deck,9)],'#283853');
  poly([face(F,h.bottom),face(F,h.bottom,9),face(F,h.deck,9),face(F,h.deck)],'#101b2e');
  poly(quad(-F,F,h.bottom,h.deck),'#101c30');
