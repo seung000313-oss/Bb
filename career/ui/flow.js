@@ -993,7 +993,7 @@
       if (typeof pl.salary === 'number') { row.salary = pl.salary; row.contract = pl.contract ? pl.contract.kind : 'yearly'; }
       state.records = C.records.appendSeason(state.records, row, T);
       var drop = abroad ? abroadDrop(abroad, o) : 0;   // v10 해외 리그 하락 배율(오버롤이 아주 높으면 0)
-      var grown = C.growth.seasonEnd(rng, pl, T, perfOf(pl.role, line), { extra: drop, ageRelief: P ? P.ageRelief(state) : 0 });
+      var grown = C.growth.seasonEnd(rng, pl, T, perfOf(pl.role, line), { extra: drop, ageRelief: P ? P.ageRelief(state) : 0, proSeason: s.no });
       var after = grown.player;
       var ovrAfter = C.create.overall(after, T);
       if (TR) after.ovrPeak = Math.max(typeof after.ovrPeak === 'number' ? after.ovrPeak : 0, ovrAfter);

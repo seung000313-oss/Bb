@@ -3,6 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<script>
+/* This flag is platform-only; the CSS below also requires installed display mode. */
+if (/\bAndroid\b/i.test(navigator.userAgent) || navigator.userAgentData?.platform === 'Android') {
+  document.documentElement.dataset.snAndroid = '';
+}
+</script>
+<style>
+/* Android system navigation can overlap the PWA's last row even when it reports zero inset. */
+@media (display-mode: standalone) {
+  html[data-sn-android] { --sn-android-nav-bottom: max(48px, env(safe-area-inset-bottom, 0px)); }
+  html[data-sn-android] #app { padding-bottom: var(--sn-android-nav-bottom); }
+  html[data-sn-android][data-theme="excel"] #app { padding-bottom: calc(22px + var(--sn-android-nav-bottom)); }
+  html[data-sn-android] #app > .ctrl { padding-bottom: 8px; }
+  html[data-sn-android] .ov, html[data-sn-android] #xlTabs { bottom: var(--sn-android-nav-bottom); }
+  html[data-sn-android] .ov .panel { max-height: 100%; }
+}
+</style>
 <meta name="theme-color" content="#103e43">
 <title>시그니처 나인 v10.8</title>
 <meta name="robots" content="noindex">
@@ -6602,7 +6619,7 @@ function n9ChaseUI(){
   if(!d||!d.controlled||!d.active||d.closed||anyOpen()){if(bar)bar.hidden=true;return}
   if(!bar){
     bar=document.createElement('div');bar.id='n9RunKeys';
-    bar.style.cssText='position:fixed;z-index:10025;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:min(350px,94vw);padding:8px;box-sizing:border-box;background:#061b2bf5;border:1px solid #719897;border-radius:14px;color:white;box-shadow:0 4px 16px #02132366;text-align:center;font:700 14px/1.5 system-ui,sans-serif';
+    bar.style.cssText='position:fixed;z-index:10025;left:50%;transform:translateX(-50%);bottom:calc(var(--sn-android-nav-bottom, env(safe-area-inset-bottom,0px)) + 12px);width:min(350px,94vw);padding:8px;box-sizing:border-box;background:#061b2bf5;border:1px solid #719897;border-radius:14px;color:white;box-shadow:0 4px 16px #02132366;text-align:center;font:700 14px/1.5 system-ui,sans-serif';
     const info=document.createElement('div');info.style.marginBottom='5px';bar.append(info);
     for(const dir of [-1,1]){
       const b=document.createElement('button');b.type='button';b.textContent=dir<0?'← 3루 귀루':'홈 돌진 →';

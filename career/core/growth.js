@@ -173,6 +173,30 @@
     var o = CR().overall(player, tuning);
     return o < d.from ? 1 : Math.max(d.min, 1 - (o - d.from) * d.perPoint);
   }
+  // 기존 시즌 난수 흐름과 저장 형식을 바꾸지 않고 프로 초반에 한 능력치만 급성장시킨다.
+  function applyBreakout(rng, player, res, tuning, opt) {
+    var sp = tuning.growth.superProspect, b = sp && sp.breakout;
+    var season = opt && opt.proSeason;
+    if (player.superProspect !== true || !b || !Number.isInteger(season) ||
+        season < 1 || season > b.maxProSeason || player.age > b.maxAge ||
+        !(res.points > 0)) return;
+    var roll = rng.fork('super-prospect-breakout:' + season);
+    if (!roll.chance(b.chance)) return;
+    var ceiling = Math.min(99, tuning.statCap.max), weights = {}, stats = res.player.stats;
+    CR().sides(player.role).forEach(function (side) {
+      var w = weightsFor(player, side, tuning);
+      Object.keys(w).forEach(function (key) {
+        if (key !== 'velo' && w[key] > 0 && Number.isFinite(player.stats[key]) &&
+            player.stats[key] <= ceiling - b.minGain && res.applied[key] < b.minGain) weights[key] = w[key];
+      });
+    });
+    var keys = Object.keys(weights);
+    if (!keys.length) return;
+    var key = keys[roll.weighted(keys.map(function (k) { return weights[k]; }))];
+    stats[key] = Math.min(ceiling, player.stats[key] + roll.int(b.minGain, b.maxGain));
+    res.applied[key] = stats[key] - player.stats[key];
+  }
+
   // 시즌 끝 결산 성장. perf: 0~1 (시즌 성적 평가, 없으면 0.5). 나이는 1 증가.
   // opt.extra: 더할 오버롤 점수(해외 리그 하락 배율 등, 음수면 깎는다)
   function seasonEnd(rng, player, tuning, perf, opt) {
@@ -182,6 +206,7 @@
     var res = applyPoints(rng, player, points, tuning);
     res.player.age = player.age + 1;
     res.points = points;
+    applyBreakout(rng, player, res, tuning, opt);
     return res;
   }
 

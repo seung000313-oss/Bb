@@ -1386,7 +1386,7 @@
         // 저장 여부 팝업: 저장하면 역대 선수에 남고, 안 하면 화면의 '커리어 저장'으로 나중에 저장할 수 있다
         var pop = add(rootEl, el('div', null, 'save-pop'));
         pop.setAttribute('data-pop', 'save-career');
-        pop.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)');
+        pop.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:var(--sn-android-nav-bottom, 0px);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)');
         var box = add(pop, el('div', null, 'card'));
         box.setAttribute('style', 'max-width:360px;width:100%');
         add(box, el('h2', '커리어를 저장할까요?'));
@@ -1766,7 +1766,7 @@
       var win=doc.defaultView||root;
       var frame=add(box,el('iframe'));
       frame.setAttribute('title','선수 키우기 수비 이벤트');
-      frame.setAttribute('style','position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;display:block;z-index:2147483000;background:#10171f');
+      frame.setAttribute('style','position:fixed;inset:0;width:100%;height:100%;height:calc(100dvh - var(--sn-android-nav-bottom, 0px));border:0;display:block;z-index:2147483000;background:#10171f');
       var bytes=new Uint32Array(4);win.crypto.getRandomValues(bytes);
       var run=Array.from(bytes,function(x){return x.toString(16).padStart(8,'0');}).join('');
       var current=true,source=null,themeObserver=null;

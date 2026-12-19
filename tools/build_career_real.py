@@ -531,7 +531,7 @@ OPEN = r"""
     if (!host) {
       host = document.createElement('div');
       host.id = 'careerHost';
-      host.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9500;overflow-y:auto;-webkit-overflow-scrolling:touch');
+      host.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:var(--sn-android-nav-bottom, 0px);z-index:9500;overflow-y:auto;-webkit-overflow-scrolling:touch');
       var sr = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
       var style = document.createElement('style');
       style.textContent = CSS;

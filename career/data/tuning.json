@@ -96,7 +96,7 @@
     },
     "max": null
   },
-  "growth": {"near99":{"from":85,"min":0.22,"superMin":0.7,"_note":"능력치 from 이상 성장 둔화(99에서 min배). 슈퍼 유망주는 superMin. v10.7(사용자 요청 2026-12-17: 95 도달 5%, 99 도달 2%, 70~90 유지): min 0.28→0.22, superMin 0.7 추가. 퀵 시뮬 기준 추정."},
+  "growth": {"near99":{"from":85,"min":0.22,"superMin":0.78,"_note":"능력치 from 이상 성장 둔화(99에서 min배). 슈퍼 유망주는 superMin. v10.7(사용자 요청 2026-12-17: 95 도달 5%, 99 도달 2%, 70~90 유지): min 0.28→0.22, superMin 0.7 추가 → 0.78 (슈퍼 유망주 조정). 퀵 시뮬 기준 추정."},
     "ageCurve": [
       {
         "maxAge": 16,
@@ -198,6 +198,14 @@
     "superProspect": {
       "_note": "슈퍼 유망주(사용자 지정 2026-12-13: 상위 5%). 잠재력 뽑기 상위 share 구간이 해당. 나이 곡선을 ageCurve 대신 superCurve로 써서 10대 후반~20대 초반에 크게 오르고 25~27세에 정점. maxAge 30 이후는 ageCurve(하락) 그대로. 수치는 추정(시뮬레이션으로 맞춤).",
       "share": 0.05,
+      "breakout": {
+        "_note": "프로 1~3년차, 22세 이하의 플러스 성장 결산에서 능력치 하나의 합산 상승 폭을 10~14로 조정. 구속은 제외하며 급성장만으로 99를 넘지 않는다.",
+        "maxProSeason": 3,
+        "maxAge": 22,
+        "chance": 0.14,
+        "minGain": 10,
+        "maxGain": 14
+      },
       "superCurve": [
         {
           "maxAge": 19,
