@@ -7539,6 +7539,11 @@ window.addEventListener('resize',resize);try{new ResizeObserver(()=>{const r=cv.
 resize();updateHUD();loadForms();loadDefaultDB().then(()=>{$('#boot').classList.add('off');if(!PlayerDB.managed){
     overlay('<h3>선수 DB를 열 수 없습니다</h3><p>'+esc(PlayerDB.error)+'</p><button class="btn" id="retryDB">다시 시도</button>',el=>el.querySelector('#retryDB').onclick=()=>location.reload());return
   }updateHUD();showStart();recFromHash();
+  if(new URLSearchParams(location.search).get('mode')==='career'){
+    const open=()=>document.querySelector('#stCa')?.click();
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});else open();
+    return; // 일반 경기·PvP의 이어하기 팝업만 건너뛴다. 저장 데이터는 지우지 않는다.
+  }
   {let RL=null;try{RL=JSON.parse(sessionStorage.getItem('dny_reload')||'null');sessionStorage.removeItem('dny_reload')}catch(e){}   // 경기 후 새로고침: 고르던 화면과 팀 설정으로 복귀
    if(RL&&!liveInfo()){try{if(RL.S)Object.assign(S,RL.S)}catch(e){}if(RL.to==='setup'){setMinor(!!RL.minor);showSetup()}}
    if(RL&&RL.to==='resume'&&liveInfo()){try{if(MODES.some(m=>m[0]===RL.mode))setMode(RL.mode)}catch(e){}if(resumeLive()){window._clnResumed=true;showBanner('🧹 클리닝 타임 끝','hit','경기를 이어서 해요')}}}
@@ -7554,10 +7559,11 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{bgKey=''}
 requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
-<script src="../assets/pixface.js?v=10.3&amp;career-kit=1"></script>
+<script src="../assets/pixface.js?v=10.3&amp;career-kit=1&amp;widget=1"></script>
 <script type="module" src="engine/pc-three.js?v=4"></script>
 <script src="../assets/card-looks.js?v=10.5"></script>
 <script src="../assets/gacha.js?v=10.5.3"></script>
-<script src="../assets/career.js?v=10.7&amp;career-assets=11"></script>
+<script src="../assets/nine-career-widget.js?v=2"></script>
+<script src="../assets/career.js?v=10.7&amp;career-assets=11&amp;widget=2"></script>
 </body>
 </html>

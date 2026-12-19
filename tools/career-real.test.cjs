@@ -1234,3 +1234,27 @@ test('자산: 빌딩·그랜드투어러 수납, 그랜드투어러는 새 홈�
   assert.equal(S.price(again, id), S.price(st, id), '같은 씨앗이면 같은 시세');
   const t0 = st.stocks.tick; S.tick(st); assert.equal(st.stocks.tick, t0 + 1);
 });
+
+test('홈 화면 위젯: 보유주식 평가손익·최신 선수 상태를 내보내되 저장본은 바꾸지 않는다',async()=>{
+  const {ctx,dom,store,errors}=load();ctx.CareerReal.open();
+  const F=ctx.CareerReal.flow,A=ctx.CareerReal.adapter,C=ctx.CareerCore;
+  const st=await proCareer(F,12,'B');F.enterPro(st,7);
+  st.records.push({season:1,salary:50000});
+  const id=C.stocks.etfs()[0].id;
+  assert.ok(C.stocks.buy(st,id,100,C.perks.wallet(st).cashWon));
+  C.stocks.tick(st);
+  const before=F.save(st);store.set(A.storageKey,before);
+  const snaps=[];
+  ctx.NineCareerWidget={mood:r=>r===null||r===0?'widget-neutral':r>0?'happy':'widget-sad',runs:()=>[],send:snap=>snaps.push(snap),help:'https://signature-nine-widget.seung000313.chatgpt.site/'};
+  const app=dom.document.createElement('div');
+  const UI=ctx.CareerUI.app.mount(app,{core:C,adapter:A,tuning:JSON.parse(read('career/data/tuning.json')),events:{events:[]},flow:F,art:{portrait:()=>dom.document.createElement('svg')},storage:{getItem:key=>store.get(key)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},v10:true});
+  const mountedBefore=F.save(UI.state());
+  const send=dom.find(app,n=>n.tag==='button'&&n.attrs['data-act']==='widget-send');assert.ok(send);
+  send.fire('click');
+  assert.equal(snaps.length,1);
+  const s=snaps[0], live=UI.state(), stock=C.stocks.summary(live);
+  assert.equal(s.name,live.player.name);assert.equal(s.ovr,F.ovr(live));assert.equal(s.rate,stock.rate);assert.equal(s.metrics.length,8);
+  assert.equal(s.ratings.length,3);assert.equal(F.save(live),mountedBefore);assert.equal(store.get(A.storageKey),before);
+  assert.deepEqual(Object.keys(s).sort(),['v','name','age','team','season','ovr','rate','role','metrics','ratings','face','at'].sort());
+  assert.deepEqual(errors,[]);
+});

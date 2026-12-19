@@ -58,6 +58,8 @@
       var t = traitsOf(look);
       if (opts && opts.mood === 'happy') t.mouth = 'smile';
       if (opts && opts.mood === 'sad') t.mouth = 'flat';
+      if (opts && opts.mood === 'widget-sad') t.mouth = 'frown';
+      if (opts && opts.mood === 'widget-neutral') t.mouth = 'flat';
       var club=opts&&clubById[opts.teamId],kit=club&&typeof o.kit==='function'?o.kit(club):null;
       try {return draw('',club?(club.key||club.name):teamOf(opts&&opts.color),t,kit);} catch(e){return null;}
     }

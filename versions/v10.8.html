@@ -14074,6 +14074,11 @@ window.addEventListener('resize',resize);try{new ResizeObserver(()=>{const r=cv.
 resize();updateHUD();loadForms();loadDefaultDB().then(()=>{$('#boot').classList.add('off');if(!PlayerDB.managed){
     overlay('<h3>선수 DB를 열 수 없습니다</h3><p>'+esc(PlayerDB.error)+'</p><button class="btn" id="retryDB">다시 시도</button>',el=>el.querySelector('#retryDB').onclick=()=>location.reload());return
   }updateHUD();showStart();recFromHash();
+  if(new URLSearchParams(location.search).get('mode')==='career'){
+    const open=()=>document.querySelector('#stCa')?.click();
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});else open();
+    return; // 일반 경기·PvP의 이어하기 팝업만 건너뛴다. 저장 데이터는 지우지 않는다.
+  }
   {let RL=null;try{RL=JSON.parse(sessionStorage.getItem('dny_reload')||'null');sessionStorage.removeItem('dny_reload')}catch(e){}   // 경기 후 새로고침: 고르던 화면과 팀 설정으로 복귀
    if(RL&&!liveInfo()){try{if(RL.S)Object.assign(S,RL.S)}catch(e){}if(RL.to==='setup'){setMinor(!!RL.minor);showSetup()}}
    if(RL&&RL.to==='resume'&&liveInfo()){try{if(MODES.some(m=>m[0]===RL.mode))setMode(RL.mode)}catch(e){}if(resumeLive()){window._clnResumed=true;showBanner('🧹 클리닝 타임 끝','hit','경기를 이어서 해요')}}}
@@ -14198,6 +14203,7 @@ function pfDraw(name,team,tr,kit){   // tr: 외형 값을 직접 줄 때(선수�
   // 입
   const lip=t.skin==='b'?'#4a2418':'#8a4b3a';
   if(t.mouth==='flat')row(mouthY,15,16,lip);else if(t.mouth==='wide')row(mouthY,14,17,lip);
+  else if(t.mouth==='frown'){px(14,mouthY+1,lip);px(15,mouthY,lip);px(16,mouthY,lip);px(17,mouthY+1,lip)}
   else{px(14,mouthY-1,lip);px(15,mouthY,lip);px(16,mouthY,lip);px(17,mouthY-1,lip)}
   // 모자
   [[4,13,18],[5,11,20],[6,9,22],[7,8,23],[8,8,23],[9,8,23]].forEach(([y,a,b])=>row(y,a,b,cap));
@@ -14680,6 +14686,41 @@ if(typeof document!=='undefined'){
   refreshBanners();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBanners()});
 }
+
+</script>
+<script>
+(function(root){
+'use strict';
+var prefix='SIG9-WIDGET/1\n';
+function mood(rate){return rate==null||!Number.isFinite(rate)||Math.round(Math.abs(rate)*10000)===0?'widget-neutral':rate>0?'happy':'widget-sad';}
+function runs(face){
+  if(!face||!face.querySelectorAll)return [];
+  return Array.from(face.querySelectorAll('rect[x][y][fill]')).slice(0,640).map(function(r){
+    return [Number(r.getAttribute('x')),Number(r.getAttribute('y')),Number(r.getAttribute('width')),r.getAttribute('fill')];
+  }).filter(function(r){return r.slice(0,3).every(Number.isInteger)&&r[0]>=0&&r[1]>=0&&r[1]<32&&r[2]>0&&r[0]+r[2]<=32&&/^#[0-9a-f]{6}$/i.test(r[3]);});
+}
+function pct(r){
+  if(r==null)return '보유 종목 없음';
+  return (mood(r)==='happy'?'+':mood(r)==='widget-sad'?'−':'')+(mood(r)==='widget-neutral'?0:Math.abs(r)*100).toFixed(2)+'%';
+}
+var alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function link(s,demo){
+  var palette=[], rows='';
+  (s.face||[]).slice(0,640).forEach(function(r){
+    if(!Array.isArray(r)||r.length!==4||!r.slice(0,3).every(Number.isInteger)||r[0]<0||r[1]<0||r[1]>31||r[2]<1||r[0]+r[2]>32||!/^#[0-9a-f]{6}$/i.test(r[3]))return;
+    var c=r[3].slice(1).toLowerCase(), n=palette.indexOf(c);
+    if(n<0){if(palette.length>=64)return;n=palette.push(c)-1;}
+    rows+=alphabet[r[0]]+alphabet[r[1]]+alphabet[r[2]]+alphabet[n];
+  });
+  var v={v:1,name:s.name,age:s.age,team:s.team,season:s.season,ovr:s.ovr,rate:s.rate,
+    role:s.role,metrics:s.metrics,ratings:s.ratings,at:s.at,p:palette.join(''),r:rows};
+  return 'scriptable:///run/'+encodeURIComponent('시그니처 나인')+'?'+(demo?'demo=1&':'')+'snapshot='+encodeURIComponent(JSON.stringify(v));
+}
+var api={prefix:prefix,mood:mood,runs:runs,pct:pct,link:link,
+  help:'https://signature-nine-widget.seung000313.chatgpt.site/',
+  send:function(s){root.location.href=link(s,false);}};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NineCareerWidget=api;
+})(typeof globalThis==='undefined'?this:globalThis);
 
 </script>
 <script>
@@ -20942,6 +20983,11 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       allTeams: allTeams, myTeam: W(myTeam), leagueOf: leagueOf, leagueOfTeam: leagueOfTeam, hasLeague: full,
       returnPreview: W(returnPreview), returnHome: W(returnHome), tradePreview: W(tradePreview), tradeRequest: W(tradeRequest),
       abroadStartOk: abroadStartOk, startAbroad: W(startAbroad),
+      widgetLine: W(function (state) {
+        var s = state.season;
+        if (state.stage === 'retired') return state.records.length ? state.records[state.records.length - 1] : null;
+        return state.stage === 'pro' && s && (!s.abroad || s.full) ? A.seasonLine(state.player.role) : null;
+      }),
       eventById: eventById, eventOf: W(eventOf), isStarter: W(isStarter), facts: W(facts), ovr: ovr, cleanName: cleanName, schedule: W(schedule), nativeUnique:nativeUnique, nativeChoices:nativeChoices, pickNative:W(pickNative), traitInfo: W(traitInfo), pickTrait: W(pickTrait)
     };
   }
@@ -21359,6 +21405,8 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var t = traitsOf(look);
       if (opts && opts.mood === 'happy') t.mouth = 'smile';
       if (opts && opts.mood === 'sad') t.mouth = 'flat';
+      if (opts && opts.mood === 'widget-sad') t.mouth = 'frown';
+      if (opts && opts.mood === 'widget-neutral') t.mouth = 'flat';
       var club=opts&&clubById[opts.teamId],kit=club&&typeof o.kit==='function'?o.kit(club):null;
       try {return draw('',club?(club.key||club.name):teamOf(opts&&opts.color),t,kit);} catch(e){return null;}
     }
@@ -23109,10 +23157,44 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       add(card, el('div', stat.join(' · ') || '출전 기록 없음'));
     }
 
+    // 위젯은 직접 누를 때만 같은 기기 안의 Scriptable로 넘긴다. 세이브·계정·보유 종목은 내보내지 않는다.
+    function widgetRow() {
+      var W = root.NineCareerWidget;
+      if (A.id !== 'real' || !W || !ART) return;
+      var row = add(rootEl, el('div', null, 'row'));
+      button(row, '위젯에 보내기', 'widget-send', function () {
+        var p = state.player, team = curTeam(), side = p.role === 'P', s = state.season;
+        var line = F.widgetLine(state), stats = side ? line && line.pit : line && line.bat;
+        var keys = side ? ['era','w','so','whip','war','sv','g','eraPlus'] : ['avg','hr','rbi','ops','war','sb','g','wrcPlus'];
+        var rates = {avg:'ab',ops:'pa',era:'outs',whip:'outs',war:'g',wrcPlus:'pa',eraPlus:'outs'};
+        var full = C.stocks && C.stocks.ready() ? C.stocks.summary(state) : null;
+        var rate = full && full.cost > 0 ? full.rate : null;
+        var face = ART.portrait(doc, p.look, T, { teamId:team, color:teamColor(), size:96, mood:W.mood(rate) });
+        var ratings = (side ? ['control','stuff','velo'] : ['contact','power','speed']).map(function (k) {
+          return [STAT[k], k === 'velo' ? p.stats[k] : C.create.ratingStat(k,p.stats[k],T), k === 'velo' ? 170 : 99, k === 'velo' ? ' km/h' : ''];
+        });
+        var snap = {
+          v:1, name:p.name, age:p.age, team:teamName(team)||whereOf(p)||'미소속',
+          season:state.stage === 'retired' ? '은퇴 · 최종 시즌' : state.stage === 'hs' ? '고교 '+state.hs.grade+'학년' : state.stage === 'draft' ? '드래프트' : state.seasonNo+'번째 시즌',
+          ovr:F.ovr(state), rate:rate, role:p.role,
+          metrics:keys.map(function(k) {
+            var val = stats && stats[k];
+            if (k === 'g' && !stats && s && state.stage === 'pro') val = s.starts;
+            if (rates[k] && !(stats && (stats[rates[k]] > 0 || (k === 'ops' && stats.ab > 0)))) val=null;
+            return [C.records.label(k,side ? 'P':'B'), Number.isFinite(val) ? cell(k,val) : '–'];
+          }), ratings:ratings, face:W.runs(face), at:Date.now()
+        };
+        W.send(snap);
+      }, 'btn ghost');
+      var help = add(row, el('a', '위젯 설치', 'btn ghost'));
+      help.href = W.help; help.target = '_blank'; help.rel = 'noopener noreferrer';
+    }
+
     function viewHome() {
       if (state.stage === 'draft') { go('draft'); return; }
       var fast = state.quickMode === true, p = state.player;
       profile(p);
+      widgetRow();
       if (!fast) { traitPick(); uniquePick(); }
       statusList();
       if (state.stage === 'hs') {
@@ -23259,6 +23341,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       add(rootEl, el('h1', '은퇴 · 커리어 결산'));
       if(C.perks) button(rootEl,'내 자산 (보유 내역)','perks-open',function(){go('perks');});
       legendCard(rootEl, L);
+      widgetRow();
       if (L.milestones.length) add(rootEl, el('p', '대기록: ' + L.milestones.map(function (m) { return MS_LABEL[m] || m; }).join(', '), 'small'));
       if (inHall(L)) add(rootEl, el('p', '명예의 전당 헌액!', 'champ-banner'));
       if (L.retiredNo) add(rootEl, el('p', teamName(L.retiredNo.team) + '이(가) ' + L.retiredNo.number + '번을 영구 결번했다. 그 팀은 이 번호를 다시 쓰지 않는다.', 'fall-banner'));

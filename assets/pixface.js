@@ -106,6 +106,7 @@ function pfDraw(name,team,tr,kit){   // tr: 외형 값을 직접 줄 때(선수�
   // 입
   const lip=t.skin==='b'?'#4a2418':'#8a4b3a';
   if(t.mouth==='flat')row(mouthY,15,16,lip);else if(t.mouth==='wide')row(mouthY,14,17,lip);
+  else if(t.mouth==='frown'){px(14,mouthY+1,lip);px(15,mouthY,lip);px(16,mouthY,lip);px(17,mouthY+1,lip)}
   else{px(14,mouthY-1,lip);px(15,mouthY,lip);px(16,mouthY,lip);px(17,mouthY-1,lip)}
   // 모자
   [[4,13,18],[5,11,20],[6,9,22],[7,8,23],[8,8,23],[9,8,23]].forEach(([y,a,b])=>row(y,a,b,cap));

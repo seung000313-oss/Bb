@@ -1751,6 +1751,11 @@
       allTeams: allTeams, myTeam: W(myTeam), leagueOf: leagueOf, leagueOfTeam: leagueOfTeam, hasLeague: full,
       returnPreview: W(returnPreview), returnHome: W(returnHome), tradePreview: W(tradePreview), tradeRequest: W(tradeRequest),
       abroadStartOk: abroadStartOk, startAbroad: W(startAbroad),
+      widgetLine: W(function (state) {
+        var s = state.season;
+        if (state.stage === 'retired') return state.records.length ? state.records[state.records.length - 1] : null;
+        return state.stage === 'pro' && s && (!s.abroad || s.full) ? A.seasonLine(state.player.role) : null;
+      }),
       eventById: eventById, eventOf: W(eventOf), isStarter: W(isStarter), facts: W(facts), ovr: ovr, cleanName: cleanName, schedule: W(schedule), nativeUnique:nativeUnique, nativeChoices:nativeChoices, pickNative:W(pickNative), traitInfo: W(traitInfo), pickTrait: W(pickTrait)
     };
   }
