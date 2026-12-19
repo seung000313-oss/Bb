@@ -43,6 +43,18 @@ npx --yes firebase-tools@14.27.0 emulators:exec --only firestore --project demo-
 
 새 규칙을 게시하기 전에는 앱이 `eco` 저장을 거부당하면 `json`만 저장한다. 게시 후 각 계정의 첫 저장에서 장부가 만들어지며, 그 전에 조작으로 늘린 잔액은 선물 외 5000까지만 인정된다.
 
+## 출시 전 보안 점검 5가지
+
+2026-12-19 승현이 보낸 릴스(자바투파트너스 @java2.tech, 2026-11-20, 캡션 기준)의 다섯 항목을 Bb에 맞춰 적용한 기준이다. 새 기능을 내기 전에 하나씩 확인한다.
+
+| 항목 | Bb에서 지킬 것 | 현재 상태 |
+|---|---|---|
+| 1. 입력값은 서버에서 검사(SQL 인젝션) | SQL DB는 없다. 클라우드 저장은 `firestore.rules`가, 선수 DB 편집 서버는 `tools/player-db-server.cjs`(JSON 객체·64KB·Content-Type·Origin)와 `player-db-store.cjs`의 `validatePatch`가 검사한다. 브라우저 검사만 믿지 않는다. | 적용. 서버는 JSON 객체가 아니면 400으로 거부 |
+| 2. 로그인 실패는 5번까지 | 구글 로그인은 Firebase가 처리한다. 선수 DB 편집 키는 같은 접속 주소에서 5번 틀리면 15분 잠근다(`tools/login-guard.cjs`, 429 + Retry-After). | 적용 |
+| 3. 비밀번호는 해시로 저장 | 게임은 비밀번호를 받지 않는다. 편집 키는 서버가 만든 32바이트 무작위 값이고 0600 파일에만 있으며 HTTP로 내보내지 않는다. 비밀번호 로그인을 새로 만들면 `crypto.scrypt`와 사용자별 salt로 해시만 저장하고 원문은 저장·로그·전송하지 않는다. | 해당 없음(기준만 기록) |
+| 4. 올리는 파일 종류·크기 제한 | 기록 불러오기: `.json`, 2MB(`uploadOk`). 선수 JSON 불러오기: `.json`, 64KB. 스튜디오 사진·로고: PNG·JPG·WEBP·GIF, 15MB. 폼 참고 영상: MP4·WEBM·MOV·M4V·GIF, 200MB. 확장자와 파일 형식을 함께 보고, 내용은 원래 검증(`decRec` 등)도 그대로 거친다. | 적용 |
+| 5. npm audit으로 취약점 점검 | `npm run security:audit`: 저장소 패키지(`package-lock.json`)와 브라우저가 쓰는 Firebase SDK·three.js 버전을 함께 검사한다. CI는 `npm audit --audit-level=high`를 돈다. | 저장소 패키지 0건. Firebase 10.12.2는 Node 전용 경로(undici·grpc 등)에서 경고가 나온다. 게임은 gstatic의 app·auth compat만 쓰므로 직접 해당 여부는 미확인. 올리려면 로그인·저장 확인이 필요하다 |
+
 ## 남은 제약
 
 - 재화·뽑기·보상과 기록을 브라우저가 계산한다. 장부 규칙은 무한 증식을 막지만 뽑기 결과 선택, 실제로 하지 않은 PvP 보상(2분에 10개), 장부 생성 전 상한(5000)까지의 조작은 막지 못한다. 유료 결제·거래·검증된 랭킹에 쓰기 전 서버 권한 검증으로 이전해야 한다.

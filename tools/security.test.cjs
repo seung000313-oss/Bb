@@ -98,3 +98,19 @@ test('published HTML scripts compile after release security updates',()=>{
     }
   }
 });
+test('editor key login locks after 5 failures and unlocks later',()=>{
+  const {createLoginGuard}=require('./login-guard.cjs');let t=0;const g=createLoginGuard({now:()=>t});
+  for(let i=1;i<=4;i++){assert.equal(g.fail('ip'),i);assert.equal(g.locked('ip'),0)}
+  g.fail('ip');assert.ok(g.locked('ip')>0);assert.equal(g.locked('other'),0);
+  t+=15*60*1000;assert.equal(g.locked('ip'),0);g.fail('ip');g.success('ip');assert.equal(g.locked('ip'),0);
+});
+test('record file upload accepts only small JSON files',()=>{
+  const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
+  const ok=vm.runInNewContext(html.slice(html.indexOf('function uploadOk('),html.indexOf('/* ===== 기록 링크'))+';uploadOk');
+  const f=(name,type,size)=>({name,type,size}),J=['json'],T=['application/json','text/'];
+  assert.equal(ok(f('rec.json','application/json',100),J,T,2000000),'');
+  assert.equal(ok(f('rec.json','',100),J,T,2000000),'');
+  assert.match(ok(f('rec.html','text/html',100),J,T,2000000),/종류/);
+  assert.match(ok(f('rec.json','image/png',100),J,T,2000000),/종류/);
+  assert.match(ok(f('rec.json','application/json',2000001),J,T,2000000),/너무 커요/);
+});

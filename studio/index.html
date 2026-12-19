@@ -84,7 +84,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
       <div id="pasteBox" class="pastebox" contenteditable="true" inputmode="none" aria-label="사진 붙여넣기 칸">버튼이 안 되면 여기를 길게 눌러 '붙여넣기'</div>
       <p class="hint">아이폰: 사진 앱에서 선수를 길게 눌러 '복사'(배경 없이 복사됨) → 위 버튼. 배경이 투명한 사진은 그대로 씁니다.</p>
       <label>또는 파일에서 고르기</label>
-      <input type="file" id="photo" accept="image/*">
+      <input type="file" id="photo" accept="image/png,image/jpeg,image/webp,image/gif">
       <div class="btns">
         <button class="b p" id="autoCut">자동 누끼(AI)</button>
         <button class="b" id="edgeCut">가장자리 배경색 지우기</button>
@@ -118,7 +118,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
       <input id="logoQ" type="search" placeholder="검색: 다저스, KIA, Giants…" autocomplete="off" autocorrect="off" spellcheck="false">
       <div id="logoGal" class="lgal"></div>
       <details><summary>목록에 없는 로고 직접 올리기</summary>
-        <input type="file" id="logo" accept="image/*" style="margin-top:6px">
+        <input type="file" id="logo" accept="image/png,image/jpeg,image/webp,image/gif" style="margin-top:6px">
         <label style="margin:6px 0"><input type="checkbox" id="logoKey" checked>로고 단색 배경 자동 제거</label>
       </details>
     </section>
@@ -275,7 +275,9 @@ const ed = $('#ed'), ex = ed.getContext('2d');
 function newCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function loadImg(file) { return new Promise((res, rej) => { const u = URL.createObjectURL(file); const i = new Image(); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = rej; i.src = u; }); }
 function hasAlpha(c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] < 250) n++; return n > d.length / 16 * 0.03; }
-$('#photo').onchange = e => { const f = e.target.files[0]; if (f) usePhoto(f); };
+// 올리는 그림 검사: PNG·JPG·WEBP·GIF만, 15MB까지
+const IMG_OK = f => /^image\/(png|jpeg|webp|gif)$/.test(f.type) && /\.(png|jpe?g|webp|gif)$/i.test(f.name) ? (f.size <= 15 * 1048576 ? '' : '그림이 너무 커요 (최대 15MB)') : 'PNG·JPG·WEBP·GIF 그림만 올릴 수 있어요';
+$('#photo').onchange = e => { const f = e.target.files[0]; if (!f) return; const bad = IMG_OK(f); if (bad) { e.target.value = ''; toast(bad); return; } usePhoto(f); };
 async function usePhoto(f) {
   try {
     const im = await loadImg(f); setPhoto(im); markDirty();
@@ -428,7 +430,7 @@ function pickLogo(id, fillTeam) {
   const t = $('#plTeam'), cur = t.value.trim();
   if (fillTeam && (!cur || LOGOS.some(x => x.en === cur))) { t.value = o.en; t.dispatchEvent(new Event('input')); }
 }
-$('#logo').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { logoRaw = await loadImg(f); logoSel = ''; store.set('logoSel', ''); drawLogos(); makeLogo(); } catch (err) { toast('로고를 열 수 없어요'); } };
+$('#logo').onchange = async e => { const f = e.target.files[0]; if (!f) return; const bad = IMG_OK(f); if (bad) { e.target.value = ''; toast(bad); return; } try { logoRaw = await loadImg(f); logoSel = ''; store.set('logoSel', ''); drawLogos(); makeLogo(); } catch (err) { toast('로고를 열 수 없어요'); } };
 $('#logoKey').onchange = makeLogo;
 function makeLogo() {
   if (!logoRaw) return; const k = Math.min(1, 600 / Math.max(logoRaw.width, logoRaw.height));

@@ -2,6 +2,8 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {createStore,StoreError}=require('./player-db-store.cjs');
+const {createLoginGuard}=require('./login-guard.cjs');
+const guard=createLoginGuard();   // 편집 키 5번 틀리면 15분 잠금
 const ROOT=path.resolve(process.env.BB_ROOT||path.join(__dirname,'..'));
 const store=createStore(ROOT),state=path.join(ROOT,'.player-db');
 const keyFile=path.join(state,'editor-key');
@@ -11,7 +13,8 @@ const sign=s=>crypto.createHmac('sha256',key).update(s).digest('base64url');
 const same=(a,b)=>typeof a==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&crypto.timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const authorized=req=>same((req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('bb_editor='))?.slice(10),sign('session'));
 function json(res,status,value){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value))}
-async function body(req){let size=0,parts=[];for await(const part of req){size+=part.length;if(size>65536)throw new StoreError(413,'데이터가 너무 큽니다.');parts.push(part)}try{return JSON.parse(Buffer.concat(parts).toString())}catch{throw new StoreError(400,'올바른 JSON이 필요합니다.')}}
+async function body(req){let size=0,parts=[];for await(const part of req){size+=part.length;if(size>65536)throw new StoreError(413,'데이터가 너무 큽니다.');parts.push(part)}let v;try{v=JSON.parse(Buffer.concat(parts).toString())}catch{throw new StoreError(400,'올바른 JSON이 필요합니다.')}
+  if(!v||typeof v!=='object'||Array.isArray(v))throw new StoreError(400,'JSON 객체가 필요합니다.');return v}   // 서버에서 입력 형식 검사
 function checkOrigin(req){
   const origin=req.headers.origin;
   const codespace=process.env.CODESPACE_NAME;
@@ -27,7 +30,8 @@ const app=http.createServer(async(req,res)=>{
     if(u.pathname.startsWith('/api/')){
       if(req.method!=='GET'){checkOrigin(req);if(req.headers['content-type']?.split(';')[0]!=='application/json')throw new StoreError(415,'JSON 요청이 필요합니다.')}
       if(u.pathname==='/api/editor/session'){
-        if(req.method==='POST') {const b=await body(req);if(!same(b.key,key))throw new StoreError(401,'편집 키가 올바르지 않습니다.');res.setHeader('Set-Cookie','bb_editor='+sign('session')+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'+((req.socket.encrypted||req.headers['x-forwarded-proto']==='https')?'; Secure':''));return json(res,200,{authorized:true,csrf:sign('csrf')})}
+        if(req.method==='POST') {const ip=req.socket.remoteAddress||'?',wait=guard.locked(ip);if(wait){res.setHeader('Retry-After',String(Math.ceil(wait/1000)));throw new StoreError(429,'편집 키를 5번 틀려 잠겼습니다. '+Math.ceil(wait/60000)+'분 뒤에 다시 시도하세요.')}
+          const b=await body(req);if(!same(b.key,key)){const n=guard.fail(ip);throw new StoreError(401,n>=5?'편집 키를 5번 틀려 15분 동안 잠겼습니다.':'편집 키가 올바르지 않습니다. (남은 시도 '+(5-n)+'번)')}guard.success(ip);res.setHeader('Set-Cookie','bb_editor='+sign('session')+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'+((req.socket.encrypted||req.headers['x-forwarded-proto']==='https')?'; Secure':''));return json(res,200,{authorized:true,csrf:sign('csrf')})}
         if(req.method==='GET')return json(res,200,{authorized:authorized(req),csrf:authorized(req)?sign('csrf'):null});
       }
       if(u.pathname==='/api/player-db'&&req.method==='GET'){const {catalog,version}=store.read();

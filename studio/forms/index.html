@@ -89,7 +89,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 <section class="band" style="padding-top:4px"><div class="wrap">
 <h2>참고 영상으로 맞추기</h2>
 <p class="mut" style="margin:0 0 10px;font-size:14.5px">따라 하고 싶은 투구·타격 영상을 넣고 ‘폼 분석’을 누르면, 영상 속 관절을 잡아 위 조정 값을 비슷하게 맞춘다. 그다음 슬라이더로 다듬으면 된다. YouTube 링크는 옆에 띄워 보며 맞추는 것만 되고, 자동 분석은 영상·GIF 파일이나 mp4·gif 직접 링크에서 된다(휴대폰으로 투구 장면만 화면 녹화해 올리면 편하다). 영상은 이 브라우저 안에서만 처리하고 어디에도 올리지 않는다.</p>
-<div class="refin"><input type="url" id="refUrl" placeholder="영상 링크 (YouTube, mp4, gif)" aria-label="참고 영상 링크" autocomplete="off"><button class="btn" id="refLoad">불러오기</button><label class="btn" for="refFile" style="cursor:pointer">파일 선택</label><input type="file" id="refFile" accept="video/*,image/gif" hidden></div>
+<div class="refin"><input type="url" id="refUrl" placeholder="영상 링크 (YouTube, mp4, gif)" aria-label="참고 영상 링크" autocomplete="off"><button class="btn" id="refLoad">불러오기</button><label class="btn" for="refFile" style="cursor:pointer">파일 선택</label><input type="file" id="refFile" accept="video/mp4,video/webm,video/quicktime,image/gif,.mp4,.webm,.mov,.m4v,.gif" hidden></div>
 <div class="refbox" id="refBox" hidden>
 <div><div class="refv" id="refV"></div>
 <div class="bar" id="refBar"><button class="play" id="refPlay" aria-label="참고 영상 재생/일시정지">▶</button><div class="seg" id="refSpd"><button data-v="1">1×</button><button data-v=".5">0.5×</button><button data-v=".25" aria-pressed="true">0.25×</button><button data-v=".1">0.1×</button></div>
@@ -855,7 +855,7 @@ async function refLoadUrl(){const s=$('refUrl').value.trim();if(!s)return;let u;
   catch(e){refClear();const gif=/\.gif(\?|$)/i.test(u.pathname),el=document.createElement(gif?'img':'video');if(gif){el.src=u.href;el.alt='참고 GIF';REF.clip={kind:'img',el,an:false,pause(){}}}else{REF.clip=videoClip(u.href,false,false);el.remove()}
     mount(REF.clip.el,false);refUI();rmsg('<b>보기만 된다.</b> 이 링크는 다른 사이트가 읽기를 막아 자동 분석을 못 한다. 파일로 저장해 ‘파일 선택’으로 올리면 분석된다.')}}
 $('refLoad').addEventListener('click',refLoadUrl);$('refUrl').addEventListener('keydown',e=>{if(e.key==='Enter')refLoadUrl()});
-$('refFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)refFromBlob(f,f.name);e.target.value=''});
+$('refFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;/* 올리는 파일 검사: 영상·GIF만, 200MB까지 */if(!/\.(mp4|webm|mov|m4v|gif)$/i.test(f.name)||(f.type&&!/^(video\/|image\/gif$)/.test(f.type))){rmsg('<b>영상(MP4·WEBM·MOV)이나 GIF만 올릴 수 있다.</b>');return}if(f.size>200e6){rmsg('<b>파일이 너무 크다(최대 200MB).</b> 투구 장면만 잘라서 올려 줘.');return}refFromBlob(f,f.name)});
 function refUI(){const c=REF.clip;$('refPlay').textContent=c&&c.paused===false?'❚❚':'▶';if(c&&c.dur){$('refT').max=c.dur;$('refT').value=c.t}}
 $('refPlay').addEventListener('click',()=>{const c=REF.clip;if(!c||!c.play)return;c.paused?c.play():c.pause();refUI()});
 $('refSpd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $('refSpd').children)x.setAttribute('aria-pressed',x===b);REF.speed=+b.dataset.v;if(REF.clip&&REF.clip.kind==='video')REF.clip.el.playbackRate=REF.speed});

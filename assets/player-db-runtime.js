@@ -163,7 +163,7 @@ window.PlayerDB=(()=>{
       q('#pdb-trait-select').onchange=e=>{q('#pdb-trait-desc').textContent=schema.traits.find(t=>t.name===e.target.value)?.desc||''};
       q('#pdb-add-trait').onclick=()=>{const t=q('#pdb-trait-select').value;if(!t)return;draft.dbTraits.push(t);draft.dbTraitsExact=true;draw();mark()};
       q('#pdb-export').onclick=()=>download('player.json',draft);
-      q('#pdb-import').onchange=async e=>{try{const p=JSON.parse(await e.target.files[0].text());if(p.dbId!==draft.dbId)throw Error('현재 선택한 선수와 JSON의 ID가 다릅니다.');for(const k of keys)if(k in p)draft[k]=clone(p[k]);draw();mark();notice('JSON을 불러왔습니다. 확인 후 저장하세요.')}catch(e){notice(e.message,true)}};
+      q('#pdb-import').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(!/\.json$/i.test(f.name)||(f.type&&f.type!=='application/json'))throw Error('.json 파일만 불러올 수 있습니다.');if(f.size>65536)throw Error('파일이 너무 큽니다 (최대 64KB).');const p=JSON.parse(await f.text());if(p.dbId!==draft.dbId)throw Error('현재 선택한 선수와 JSON의 ID가 다릅니다.');for(const k of keys)if(k in p)draft[k]=clone(p[k]);draw();mark();notice('JSON을 불러왔습니다. 확인 후 저장하세요.')}catch(e){notice(e.message,true)}};
     }
     q('#pdb-cancel').onclick=()=>{if(canLeave())select(selected)};
     q('#pdb-save').onclick=async()=>{

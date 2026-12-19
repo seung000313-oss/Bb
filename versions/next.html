@@ -1731,7 +1731,7 @@ window.PlayerDB=(()=>{
       q('#pdb-trait-select').onchange=e=>{q('#pdb-trait-desc').textContent=schema.traits.find(t=>t.name===e.target.value)?.desc||''};
       q('#pdb-add-trait').onclick=()=>{const t=q('#pdb-trait-select').value;if(!t)return;draft.dbTraits.push(t);draft.dbTraitsExact=true;draw();mark()};
       q('#pdb-export').onclick=()=>download('player.json',draft);
-      q('#pdb-import').onchange=async e=>{try{const p=JSON.parse(await e.target.files[0].text());if(p.dbId!==draft.dbId)throw Error('현재 선택한 선수와 JSON의 ID가 다릅니다.');for(const k of keys)if(k in p)draft[k]=clone(p[k]);draw();mark();notice('JSON을 불러왔습니다. 확인 후 저장하세요.')}catch(e){notice(e.message,true)}};
+      q('#pdb-import').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(!/\.json$/i.test(f.name)||(f.type&&f.type!=='application/json'))throw Error('.json 파일만 불러올 수 있습니다.');if(f.size>65536)throw Error('파일이 너무 큽니다 (최대 64KB).');const p=JSON.parse(await f.text());if(p.dbId!==draft.dbId)throw Error('현재 선택한 선수와 JSON의 ID가 다릅니다.');for(const k of keys)if(k in p)draft[k]=clone(p[k]);draw();mark();notice('JSON을 불러왔습니다. 확인 후 저장하세요.')}catch(e){notice(e.message,true)}};
     }
     q('#pdb-cancel').onclick=()=>{if(canLeave())select(selected)};
     q('#pdb-save').onclick=async()=>{
@@ -11741,11 +11741,15 @@ function careerModal(tab){const C=loadCareer();LG=lgOf(C);if(tab)CS.tab=tab;tab=
        if(dl){await dl.save({filename:fn,data});showBanner('파일 저장','ball','');return}
        const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();a.remove()}catch(e){showBanner('저장 취소','k','')}};
    el.querySelector('#ci').onclick=()=>{el.querySelector('#cio').innerHTML='<textarea id="cit" placeholder="기록 링크(또는 내보낸 기록)를 붙여넣으세요"></textarea><div class="row"><input type="file" id="cif" accept=".json,application/json"><button class="btn sm" id="cig">불러오기</button></div>';
-     el.querySelector('#cif').onchange=async e=>{const fl=e.target.files[0];if(fl)el.querySelector('#cit').value=await fl.text()};
+     el.querySelector('#cif').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;const bad=uploadOk(fl,['json'],['application/json','text/'],2000000);if(bad){e.target.value='';showBanner(bad,'k','');return}el.querySelector('#cit').value=await fl.text()};
      el.querySelector('#cig').onclick=async()=>{const d=await decRec(el.querySelector('#cit').value);if(d){const C=mergeCareer(d);if(C){showBanner('기록 더함','ball','+'+d.games+'경기 → 총 '+C.games+'경기');careerModal(tab)}else showBanner('이미 더한 기록','k','같은 기록은 한 번만')}else showBanner('새 기록실에서 내보낸 파일·링크만 가져올 수 있어요','k','')}};
    const cr=el.querySelector('#cr');cr.onclick=()=>{if(cr.dataset.ok){setCareer({games:0,bat:{},pit:{}});careerModal(tab)}else{cr.dataset.ok=1;cr.textContent='한 번 더 누르면 삭제'}}})}
 
 
+/* ===== 올리는 파일 검사: 종류(확장자·형식)와 크기 제한 ===== */
+function uploadOk(f,exts,types,max){if(!f)return '파일이 없어요';const ext=(f.name.match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase();
+  if(!exts.includes(ext)||(f.type&&!types.some(t=>t.endsWith('/')?f.type.startsWith(t):f.type===t)))return '올릴 수 없는 파일 종류예요 ('+exts.map(e=>'.'+e).join(', ')+'만)';
+  if(f.size>max)return '파일이 너무 커요 (최대 '+(max>=1048576?Math.floor(max/1048576)+'MB':Math.floor(max/1024)+'KB')+')';return ''}
 /* ===== 기록 링크(압축+base64url) ===== */
 const REC_BASE=(/^https?:$/.test(location.protocol)&&!/claude|localhost|127\.0\.0\.1/.test(location.hostname))?location.origin+location.pathname:'https://claude.ai/artifact/4C9RojgQTjxeijB9vQ4MF8';
 const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};

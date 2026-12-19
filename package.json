@@ -7,6 +7,7 @@
     "test:game": "node tools/test-v7.cjs",
     "test:inapp": "node tools/test-inapp.cjs",
     "security:scan": "node tools/security-scan.cjs",
+    "security:audit": "npm audit --audit-level=high && node tools/browser-libs-audit.cjs",
     "test:security": "node --test tools/security.test.cjs",
     "test:rules": "node tools/test-firestore-rules.cjs",
     "test:share": "node tools/test-share.cjs",
