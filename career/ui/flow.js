@@ -794,14 +794,14 @@
         var r = step(state, 10, true);
         if (r.kind === 'event') return r;
       }
-      var assets = P ? P.wallet(state).balance : 0;
+      var assets = P ? P.totalAssets(state,C.stocks) : 0;
       var settled = finishSeason(state);
       var changes = {};
       Object.keys(before).forEach(function (k) {
         var delta = state.player.stats[k] - before[k];
         if (delta) changes[k] = delta;
       });
-      var balance = P ? P.wallet(state).balance : assets;
+      var balance = P ? P.totalAssets(state,C.stocks) : assets;
       var statusGain = quickStatus(state, 'pro', 'pro' + s.no);
       return { kind: 'settled', season: s.no, row: settled.row, growth: changes, balance: balance, assetGain: balance - assets,
         status: statusGain, res: settled, before: { stats: before } };
@@ -992,6 +992,7 @@
       row.titles = C.records.judgeTitles(row, { rng: rng.fork('titles:' + s.no), tuning: T.titles, league: abroad || 'kbo', games: synth ? (T.abroad.leagues[abroad] ? T.abroad.leagues[abroad].games : GAMES) : GAMES, env: synth || typeof A.envTotals !== 'function' ? null : A.envTotals() });
       if (typeof pl.salary === 'number') { row.salary = pl.salary; row.contract = pl.contract ? pl.contract.kind : 'yearly'; }
       state.records = C.records.appendSeason(state.records, row, T);
+      var rent=P?P.settleRent(state,s.no):0;
       var drop = abroad ? abroadDrop(abroad, o) : 0;   // v10 해외 리그 하락 배율(오버롤이 아주 높으면 0)
       var grown = C.growth.seasonEnd(rng, pl, T, perfOf(pl.role, line), { extra: drop, ageRelief: P ? P.ageRelief(state) : 0, proSeason: s.no });
       var after = grown.player;
@@ -1018,7 +1019,7 @@
       contractStep(state, perfOf(pl.role, line), moved, rng);
       newSeason(state, rng);
       keep(state, rng);
-      return { row: row, prev: prev, titles: row.titles.slice(), applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, drop: drop, moved: moved, retire: canRetire(state), offer: state.offer };
+      return { row: row, rent:rent, prev: prev, titles: row.titles.slice(), applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, drop: drop, moved: moved, retire: canRetire(state), offer: state.offer };
     }
 
     // ---- 연봉·계약: 시즌이 끝나면 다음 시즌 연봉을 정한다 ----

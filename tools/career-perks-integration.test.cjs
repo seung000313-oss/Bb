@@ -89,3 +89,34 @@ test('mounted bundle: career purchase confirmation, stale click, reload, unique 
  assert.equal(C.perks.location(flow.load(store.get(key)).perks,'house'),'oracle');
  assert.equal(C.perks.merge({owned:['car']},{owned:['car','house']}).owned.join(','),'house,car');
 });
+
+test('mounted bundle: property valuation and rental are visible on the real career asset screen',()=>{
+ const {ctx,dom,store}=load();
+ ctx.CareerReal.open();
+ const {flow,adapter}=ctx.CareerReal,C=ctx.CareerCore;
+ const st=flow.newCareer({name:'임대 테스트',role:'B',position:'SS',number:7,seed:19,quickMode:true});
+ flow.chooseType(st,st.player.recommendedType);
+ for(let n=0;n<3;n++)flow.quickSeason(st);
+ flow.runDraft(st);flow.enterPro(st,7);
+ assert.equal(flow.quickSeason(st).kind,'settled');st.records[0].salary=300000;
+ st.perks={owned:['tower','house'],rents:{1:5300}};
+ store.set(adapter.storageKey,flow.save(st));
+ const root=dom.document.createElement('main');
+ const app=ctx.CareerUI.app.mount(root,{core:C,adapter,tuning:JSON.parse(bundle.match(/^var DATA = (.+);$/m)[1]).tuning,flow,storage:ctx.localStorage,defer:()=>{},perkParks:()=>[{id:'jamsil',name:'잠실'}],perkHomePark:()=> 'jamsil'});
+ const click=(id)=>{const n=dom.find(root,n=>n.attrs['data-act']===id);assert.ok(n,id);n.fire('click');};
+ click('perks-open');
+ const wallet=C.perks.wallet(app.state()), label=dom.find(root,n=>n.attrs['data-asset']==='total');
+ assert.match(label.textContent,/부동산 평가/);
+ assert.ok(label.textContent.includes(C.salary.wonText(wallet.property)));
+ assert.match(root.textContent,/누적 임대료/);
+ assert.match(root.textContent,/평가손익/);
+ const quote=C.perks.propertyPrice(app.state(),'house_modern');
+ click('perk-view-toggle');click('perk-buy-house_modern');
+ assert.equal(C.perks.wallet(app.state()).cashWon,wallet.cashWon);
+ click('perk-confirm-house_modern');
+ const purchased=C.perks.wallet(app.state());
+ assert.equal(purchased.cashWon,wallet.cashWon-quote*10000);
+ assert.equal(purchased.property,wallet.property+quote);
+ assert.equal(flow.load(store.get(adapter.storageKey)).perks.lots.house_modern.cost,quote);
+ click('perk-tab-stocks');assert.match(root.textContent,/주식·부동산 평가/);
+});

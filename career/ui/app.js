@@ -70,11 +70,11 @@
     function fmt(v, d) { return typeof v === 'number' && Number.isFinite(v) ? (d != null ? v.toFixed(d) : String(v)) : '-'; }
     function cell(k, v) { return C.records.format(k, v); }
     function won(m) { return C.salary.wonText(m); }
-    // 내 자산 합계(만원): 현금(사용 가능) + 보유 주식 현재 평가액. 주식 자료가 없으면 현금만.
+    // 내 자산 합계(만원): 현금(사용 가능) + 주식·부동산 평가액.
     function assetSum() {
       var w = C.perks.wallet(state), v = 0;
       try { if (C.stocks && C.stocks.ready()) v = C.stocks.summary(state).value || 0; } catch (e) { v = 0; }
-      return { cash: w.balance, stock: Math.floor(v / 10000), total: Math.floor((w.cashWon + v) / 10000) };
+      return { cash: w.balance, stock: Math.floor(v / 10000), property:w.property, total: Math.floor((w.cashWon + v) / 10000)+w.property };
     }
     function contractNote(p) {
       var c = p.contract;
@@ -769,7 +769,7 @@
       add(f,el('figcaption','배치 미리보기 · 구장 선택이나 경기 진행을 바꾸지 않아요.','muted small'));
     }
     var compactProperty=false, propertyDetails=null;
-    function propertyListing(card,i,loc,parks,stored) {
+    function propertyListing(card,i,loc,parks,stored,price) {
       var area=parks.filter(function(p){return p.id===loc;})[0];
       card.setAttribute('class','card listing-card');
       var body=add(card,el('div',null,'listing-heading'));
@@ -779,7 +779,7 @@
       add(content,el('p',C.perks.isHouse(i.id)?'주거용 · 주택':'상업용 · 건물','listing-tag'));
       add(content,el('h3',i.label));
       add(content,el('p',loc?(area&&area.city?area.city+' · ':'')+perkParkLabel(loc,parks):stored?'현재 구장에 표시되지 않아요.':'구장 인근 · 매물 위치 선택','muted small'));
-      add(content,el('strong',won(i.cost),'listing-price'));
+      add(content,el('strong',won(price),'listing-price'));
       return content;
     }
     // ---- 가상 주식(자산 탭): 오늘의 5종목·ETF·보유 목록, 종목 상세 차트, 매수·매도(일부 매도 포함) ----
@@ -826,8 +826,8 @@
       button(tabs0,'주식','perk-tab-stocks',function(){},'btn primary').setAttribute('aria-pressed','true');
       add(rootEl,el('h1','주식'));
       var top=add(rootEl,el('section',null,'card stk-top'));
-      add(top,el('p','총 자산 (현금 + 주식 평가)','muted small'));
-      add(top,el('strong',bigWon(w.cashWon+sum.value),'stk-big'));
+      add(top,el('p','총 자산 (현금 + 주식·부동산 평가)','muted small'));
+      add(top,el('strong',bigWon(w.cashWon+sum.value+w.property*10000),'stk-big'));
       var grid=add(top,el('div',null,'stk-grid'));
       [['주문 가능',bigWon(w.cashWon),''],['주식 평가',bigWon(sum.value),''],['평가 손익',(sum.unrealized>0?'+':'')+bigWon(sum.unrealized)+' ('+pct(sum.rate)+')',tone(sum.unrealized)],['누적 손익',(sum.total>0?'+':'')+bigWon(sum.total),tone(sum.total)]].forEach(function(c){
         var d=add(grid,el('div'));add(d,el('small',c[0],'muted'));add(d,el('b',c[1],c[2].trim()||null));
@@ -923,10 +923,11 @@
         button(ptabs,'주식','perk-tab-stocks',function(){perkAsk=null;perkPreview=null;perkMessage='';stockSel=null;go('stocks');},'btn ghost');
       }
       add(rootEl,el('h1','내 자산'));
-      add(rootEl,el('p','게임에서 번 연봉과 광고비만 사용해요. 실제 결제는 없어요.','muted'));
+      add(rootEl,el('p','게임 머니로만 거래하며 실제 결제는 없어요.','muted'));
+      add(rootEl,el('p','부동산 시세는 선수키우기 진행에 따라 변동해요. 빌딩·상가는 매입 다음 시즌부터 시즌 말 평가액의 3%를 임대료로 받아요.','muted small'));
       var sum0=assetSum();
-      add(rootEl,el('p','총 자산 '+won(sum0.total)+' (현금 '+won(sum0.cash)+' + 주식 평가 '+won(sum0.stock)+')','chip asset-total')).setAttribute('data-asset','total');
-      add(rootEl,el('p','사용 가능 '+won(w.balance)+' · 누적 연봉 '+won(w.earned)+(w.ads?' · 광고 '+won(w.ads):'')+' · 사용 '+won(w.spent)+(w.stockFlow?' · 주식 매매 '+(w.stockFlow>0?'+':'')+won(Math.trunc(w.stockFlow/10000)):''),'chip'));
+      add(rootEl,el('p','총 자산 '+won(sum0.total)+' (현금 '+won(sum0.cash)+' + 주식 평가 '+won(sum0.stock)+' + 부동산 평가 '+won(sum0.property)+')','chip asset-total')).setAttribute('data-asset','total');
+      add(rootEl,el('p','사용 가능 '+won(w.balance)+' · 누적 연봉 '+won(w.earned)+(w.rental?' · 누적 임대료 '+won(w.rental):'')+(w.ads?' · 광고 '+won(w.ads):'')+' · 사용 '+won(w.spent)+(w.stockFlow?' · 주식 매매 '+(w.stockFlow>0?'+':'')+won(Math.trunc(w.stockFlow/10000)):''),'chip'));
       var listBtn=button(rootEl,compactProperty?'매물 카드로 보기':'기존 목록으로 보기','perk-view-toggle',function(){compactProperty=!compactProperty;propertyDetails=null;perkAsk=null;render();},'btn ghost listing-toggle');
       if(!compactProperty)add(rootEl,el('h2','구장 주변 매물','listing-title'));
       if(perkMessage) { var msg=add(rootEl,el('p',perkMessage,'notice')); msg.setAttribute('role','status'); }
@@ -937,14 +938,18 @@
         var property=P.isProperty(i.id), follow=property||i.id==='gt', placeable=P.isPlaceable(i.id)&&!follow, loc=property?housePark:i.id==='gt'?(housePark&&housePark!=='gwangju'?housePark:null):P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
         var allowedParks=i.id==='gt'?parks.filter(function(p){return p.id!=='gwangju';}):parks;
         var allowedIds=i.id==='gt'?allowedParks.map(function(p){return p.id;}):parkIds;
-        var styled=property&&!compactProperty;
-        if(styled) propertyListing(card,i,stored?null:loc,parks,stored);
-        else { add(card,el('h3',i.label+' · '+won(i.cost))); add(card,el('p',i.text,'muted small')); }
+        var styled=property&&!compactProperty, price=P.propertyPrice(state,i.id);
+        if(styled) propertyListing(card,i,stored?null:loc,parks,stored,price);
+        else { add(card,el('h3',i.label+' · '+won(price))); add(card,el('p',i.text,'muted small')); }
         if(styled&&!askHere&&!have&&state.stage==='pro'){
           var details=propertyDetails===i.id;
           button(card,details?'매물 상세 닫기':'매물 상세','perk-details-'+i.id,function(){propertyDetails=details?null:i.id;render();},'btn ghost listing-details');
           if(!details)return;
           add(card,el('p',i.text,'muted small'));
+        }
+        if(have&&property){
+          var lot=(P.clean(state.perks).lots||{})[i.id], basis=lot?lot.cost:i.cost, diff=price-basis;
+          add(card,el('p','현재 시세 '+won(price)+' · '+(lot?'매입가 ':'기존 기준가 ')+won(basis)+' · 평가손익 '+(diff<0?'−':'+')+won(Math.abs(diff)),'muted small'));
         }
         if(have) add(card,el('p','보유 중'+(stored?' · 수납 중':i.id==='gt'&&!loc?' · 챔필에서는 보이지 않아요':(follow||placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
         if(i.id==='gt'&&!have) add(card,el('p','전시 위치: 현재 홈구장 · 이적하면 새 홈구장으로 옮겨요','muted small'));
@@ -984,7 +989,7 @@
             var empty=add(sel,el('option','구장을 선택하세요'));empty.setAttribute('value','');
             allowedParks.forEach(function(p){var op=add(sel,el('option',perkParkLabel(p.id,parks)));op.setAttribute('value',p.id);});
           }
-          var msg=add(card,el('p',legacy?'추가 비용 없이 구장을 지정해요.':won(i.cost)+'을(를) 게임 연봉에서 사용할까요?','small'));
+          var msg=add(card,el('p',legacy?'추가 비용 없이 구장을 지정해요.':won(price)+'을(를) 게임 연봉에서 사용할까요?','small'));
           var confirm=button(card,legacy?'무료 지정 확정':'구매 확정','perk-confirm-'+i.id,function(){
             var before=Object.assign({},state), at=follow?housePark:sel?sel.value:null;
             perkAsk=null;perkMessage='';
@@ -996,13 +1001,13 @@
             confirm.disabled=true;
             sel.addEventListener('change',function(){
               confirm.disabled=allowedIds.indexOf(sel.value)===-1;
-              msg.textContent=(legacy?'무료 지정: ':'게임 연봉 '+won(i.cost)+' 사용 · ')+perkParkLabel(sel.value,parks)+' · 확정 후 변경할 수 없어요.';
+              msg.textContent=(legacy?'무료 지정: ':'게임 연봉 '+won(price)+' 사용 · ')+perkParkLabel(sel.value,parks)+' · 확정 후 변경할 수 없어요.';
             });
           }
           button(card,'취소','perk-cancel',function(){perkAsk=null;render();},'btn ghost');
         } else {
-          var b=button(card,legacy?'구장 지정':w.balance<i.cost?'연봉 부족':styled?'구매 조건 확인':'구매하기','perk-buy-'+i.id,function(){perkAsk=i.id;perkMessage='';render();});
-          b.disabled=(!legacy&&w.balance<i.cost)||!store||(placeable&&!allowedParks.length)||(property&&allowedIds.indexOf(housePark)<0);
+          var b=button(card,legacy?'구장 지정':w.balance<price?'연봉 부족':styled?'구매 조건 확인':'구매하기','perk-buy-'+i.id,function(){perkAsk=i.id;perkMessage='';render();});
+          b.disabled=(!legacy&&w.balance<price)||!store||(placeable&&!allowedParks.length)||(property&&allowedIds.indexOf(housePark)<0);
         }
       });
       if(state.stage==='pro'){
@@ -1151,7 +1156,8 @@
         add(box, el('p', '스탯 변화: ' + (stats.length ? stats.join(' · ') : '없음'), 'muted'));
         var moods = Object.keys(q.status || {}).filter(function (k) { return STATUS[k] && q.status[k]; }).map(function (k) { return STATUS[k] + ' ' + (q.status[k] > 0 ? '+' : '') + q.status[k]; });
         if (moods.length) add(box, el('p', '평판 변화: ' + moods.join(' · '), 'muted'));
-        if (typeof q.balance === 'number') add(box, el('p', '누적 자산 ' + won(q.balance) + ' · 이번 시즌 +' + won(q.assetGain), 'muted'));
+        if (typeof q.balance === 'number') add(box, el('p', '누적 자산 ' + won(q.balance) + ' · 결산 시 변화 ' + (q.assetGain>=0?'+':'−') + won(Math.abs(q.assetGain)), 'muted'));
+        if (q.res && q.res.rent) add(box, el('p','빌딩 임대료 입금 '+won(q.res.rent),'notice'));
         if (last.title) quickRecap(box, last.title);
       }
     }
@@ -1925,6 +1931,7 @@
         rank = 99;
       }
       add(rootEl, el('h1', row.season + '번째 시즌 결산'));
+      if(r.rent) add(rootEl,el('p','빌딩 임대료 입금 '+won(r.rent),'notice'));
       // 선수 프로필과 오버롤 크게
       var hero = add(rootEl, el('div', null, 'card hero'));
       portrait(hero, p.look, 128);
@@ -1960,7 +1967,7 @@
       growthCompare(rootEl, r.applied, last.before, p);
       if (last.quick) {
         var q = last.quick;
-        add(rootEl, el('p', '누적 자산 ' + C.salary.wonText(q.balance) + ' · 이번 시즌 +' + C.salary.wonText(q.assetGain), 'muted'));
+        add(rootEl, el('p', '누적 자산 ' + C.salary.wonText(q.balance) + ' · 결산 시 변화 ' + (q.assetGain>=0?'+':'−') + C.salary.wonText(Math.abs(q.assetGain)), 'muted'));
         if (last.title) quickRecap(rootEl, last.title);
       }
       if (r.granted) {

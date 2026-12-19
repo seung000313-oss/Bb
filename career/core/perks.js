@@ -235,6 +235,41 @@
   function isProperty(id) { return propertyIds.indexOf(id)!==-1; }
   function isPlaceable(id) { return isProperty(id)||id==='gt'; }
   function parkId(x) { return typeof x==='string' && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(x) ? x : null; }
+  // Stock-event ticks move the quote; completed seasons also move it in Quick.
+  // Separate deterministic stream: no changes to the stock or match RNG.
+  function propertyPrice(s,id) {
+    var item=byId[id];
+    if(!item)return 0;
+    if(!isProperty(id))return item.cost;
+    var season=natural(s&&s.seasonNo,999)?s.seasonNo:1;
+    var t=s&&s.stocks&&s.stocks.tick, tick=(season-1)*6+(Number.isSafeInteger(t)?Math.max(0,Math.min(4000,t)):0);
+    function anchor(k){
+      if(!k)return 0;
+      var str=String(s&&s.cid||'career')+'|estate|'+id+'|'+k,h=2166136261;
+      for(var j=0;j<str.length;j++)h=Math.imul(h^str.charCodeAt(j),16777619);
+      h=Math.imul(h^(h>>>16),0x45d9f3b);h=Math.imul(h^(h>>>16),0x45d9f3b);
+      return ((h^(h>>>16))>>>0)/4294967295*2-1;
+    }
+    var k=Math.floor(tick/12), f=(tick%12)/12;
+    var x=anchor(k)*(1-f)+anchor(k+1)*f, limit=isHouse(id)?.16:.21;
+    return Math.round(item.cost*(1+x*limit));
+  }
+  function settleRent(s,season) {
+    if(!s||s.stage!=='pro'||season!==s.seasonNo||!natural(season,999))return 0;
+    var p=clean(s.perks), ledger=p.rents||{};
+    if(Object.hasOwn(ledger,season))return 0;
+    var paid=towerIds.reduce(function(total,id){
+      if(p.owned.indexOf(id)===-1)return total;
+      var lot=(p.lots||{})[id];
+      return total+(!lot||lot.season<season?Math.floor(propertyPrice(s,id)*.03):0);
+    },0);
+    if(paid){p.rents=Object.assign({},ledger,{[season]:paid});s.perks=p;}
+    return paid;
+  }
+  function totalAssets(s,stocks) {
+    var w=wallet(s), v=stocks&&stocks.ready()?stocks.summary(s).value:0;
+    return Math.floor((w.cashWon+v)/10000)+w.property;
+  }
   function clean(raw) {
     var a=raw && Array.isArray(raw.owned) ? raw.owned : [];
     var owned=items.filter(function(x){return a.indexOf(x.id)!==-1;}).map(function(x){return x.id;});
@@ -250,6 +285,17 @@
     var g=history(raw&&raw.gear,gear), ads=adHistory(raw&&raw.ads);
     if(Object.keys(g).length)p.gear=g;
     if(Object.keys(ads).length)p.ads=ads;
+    var lots={}, rents={};
+    propertyIds.forEach(function(id){
+      var x=raw&&raw.lots&&raw.lots[id];
+      if(owned.indexOf(id)!==-1&&x&&natural(x.season,999)&&natural(x.cost,Math.ceil(byId[id].cost*1.22))&&x.cost>=Math.floor(byId[id].cost*.78))lots[id]={season:x.season,cost:x.cost};
+    });
+    Object.keys(raw&&raw.rents||{}).forEach(function(k){
+      var n=Number(k), pay=raw.rents[k];
+      if(String(n)===k&&natural(n,999)&&natural(pay,20000)&&towerIds.some(function(id){return owned.indexOf(id)!==-1;}))rents[k]=pay;
+    });
+    if(Object.keys(lots).length)p.lots=lots;
+    if(Object.keys(rents).length)p.rents=rents;
     return p;
   }
   function merge(a,b) {
@@ -260,7 +306,12 @@
       if(x || y) locations[id]=x && y ? (x<y?x:y) : x||y;
     });
     function join(x,y){var out=Object.assign({},x);Object.keys(y||{}).forEach(function(k){if(!out[k]||y[k]<out[k])out[k]=y[k];});return out;}
-    return clean({owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize,gtPrize:a.gtPrize||b.gtPrize,storedHouses:(a.storedHouses||[]).concat(b.storedHouses||[]),gear:join(a.gear,b.gear),ads:joinAds(a.ads,b.ads)});
+    var lots={};
+    propertyIds.forEach(function(id){
+      var x=(a.lots||{})[id], y=(b.lots||{})[id];
+      if(x||y)lots[id]=!y||x&&(x.season<y.season||x.season===y.season&&x.cost<=y.cost)?x:y;
+    });
+    return clean({lots:lots,rents:join(a.rents,b.rents),owned:a.owned.concat(b.owned),locations:locations,carPrize:a.carPrize||b.carPrize,gtPrize:a.gtPrize||b.gtPrize,storedHouses:(a.storedHouses||[]).concat(b.storedHouses||[]),gear:join(a.gear,b.gear),ads:joinAds(a.ads,b.ads)});
   }
   function location(raw,id) {
     var p=clean(raw);
@@ -275,27 +326,31 @@
     p.locations[id]=at;s.perks=p;return true;
   }
   function wallet(s) {
-    var earned = 0, seen = Object.create(null);
+    var earned = 0, seen = Object.create(null), completed = Object.create(null);
     (s.records || []).forEach(function (r) {
+      if(r && natural(r.season,999))completed[r.season]=true;
       if (!r || !natural(r.season,999) || !natural(r.salary,100000000) || seen[r.season]) return;
       earned += r.salary; seen[r.season] = true;
     });
     var perks=clean(s.perks), owned=perks.owned;
-    var spent=owned.reduce(function (n,id) { return n+((id==='car'&&perks.carPrize)||(id==='gt'&&perks.gtPrize)?0:byId[id].cost); },0);
+    var spent=owned.reduce(function (n,id) { return n+((id==='car'&&perks.carPrize)||(id==='gt'&&perks.gtPrize)?0:((perks.lots||{})[id]||byId[id]).cost); },0);
     var g=perks.gear||{}, ads=perks.ads||{};
     var revenue=Object.keys(ads).reduce(function(sum,k){return sum+adReceipt(ads[k]).pay;},0);
     spent+=Object.keys(g).reduce(function(sum,k){return sum+gearById[g[k]].cost;},0);
+    var rents=perks.rents||{}, rental=Object.keys(rents).reduce(function(n,k){return n+(completed[k]?rents[k]:0);},0);
+    var property=owned.reduce(function(n,id){return n+(isProperty(id)?propertyPrice(s,id):0);},0);
     // 주식 매매 현금 흐름(원 단위, 산 돈은 빼고 판 돈은 더함). 잔액은 만원 단위로 내림.
-    var flow=s.stocks&&Number.isSafeInteger(s.stocks.flow)?s.stocks.flow:0, cashWon=Math.max(0,(earned+revenue-spent)*10000+flow);
-    return {earned:earned, ads:revenue, adNow:adReceipt(ads[s.seasonNo]), gearNow:g[s.seasonNo]||null, spent:spent, stockFlow:flow, cashWon:cashWon, balance:Math.floor(cashWon/10000), owned:owned};
+    var flow=s.stocks&&Number.isSafeInteger(s.stocks.flow)?s.stocks.flow:0, cashWon=Math.max(0,(earned+revenue+rental-spent)*10000+flow);
+    return {earned:earned, rental:rental, property:property, ads:revenue, adNow:adReceipt(ads[s.seasonNo]), gearNow:g[s.seasonNo]||null, spent:spent, stockFlow:flow, cashWon:cashWon, balance:Math.floor(cashWon/10000), owned:owned};
   }
   function purchase(s,id,at,available) {
     if (!s || s.stage !== 'pro' || typeof id !== 'string' || !byId[id]) return false;
     if (isPlaceable(id) && id!=='gt' && !availablePark(at,available)) return false;
     var place=isPlaceable(id) && availablePark(at,available) && !(id==='gt'&&at==='gwangju');
     var w=wallet(s);
-    if(w.balance<byId[id].cost || w.owned.indexOf(id)!==-1) return false;
-    s.perks=merge(s.perks,{owned:[id],locations:place?{[id]:at}:{}});
+    var cost=propertyPrice(s,id);
+    if(w.balance<cost || w.owned.indexOf(id)!==-1) return false;
+    s.perks=merge(s.perks,{owned:[id],locations:place?{[id]:at}:{},lots:isProperty(id)?{[id]:{season:natural(s.seasonNo,999)?s.seasonNo:1,cost:cost}}:{}});
     return true;
   }
   function grantCar(s) {
@@ -385,5 +440,5 @@
     return Object.keys(m).filter(function(k){return Number.isFinite(m[k])&&m[k]!==0&&Number.isFinite((p.stats||{})[k]);})
       .map(function(k){return (labels[k]||k)+(m[k]>0?' +':' ')+m[k];}).join(' · ');
   }
-  return {items:items,clean:clean,merge:merge,wallet:wallet,purchase:purchase,assign:assign,grantCar:grantCar,grantPrize:grantPrize,prizeParks:prizeParks.slice(),isProperty:isProperty,isHouse:isHouse,isStorable:isStorable,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,gearJudgment:gearJudgment,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,sponsorOffers:sponsorOffers,signSponsor:signSponsor,location:location,ageRelief:ageRelief,storeHouse:storeHouse,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
+  return {items:items,clean:clean,merge:merge,wallet:wallet,propertyPrice:propertyPrice,settleRent:settleRent,totalAssets:totalAssets,purchase:purchase,assign:assign,grantCar:grantCar,grantPrize:grantPrize,prizeParks:prizeParks.slice(),isProperty:isProperty,isHouse:isHouse,isStorable:isStorable,isPlaceable:isPlaceable,offers:offers,buyGear:buyGear,gearLabel:gearLabel,gearJudgment:gearJudgment,playerWithGear:playerWithGear,sponsorOffer:sponsorOffer,sponsorOffers:sponsorOffers,signSponsor:signSponsor,location:location,ageRelief:ageRelief,storeHouse:storeHouse,backdrop:backdrop,find:find,active:active,cleanChoice:cleanChoice,offer:offer,choose:choose,modsText:modsText};
 });

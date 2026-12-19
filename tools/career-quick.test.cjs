@@ -230,3 +230,15 @@ test('전광판: 홈·원정 타자/투수의 초말과 선발 사전 기록을 
     }
   }
 });
+
+test('퀵: 보유 빌딩 임대료는 공통 결산에서 입금되고 저장 후 한 번만 남는다', async () => {
+  let {f,s}=await career({qualify:false});
+  const P=require('../career/core/perks');
+  s.perks={owned:['tower','house']};
+  const r=f.quickSeason(s);
+  assert.equal(r.kind,'settled');
+  assert.ok(r.res.rent>0);
+  s=f.load(f.save(s));
+  assert.equal(P.wallet(s).rental,r.res.rent);
+  assert.equal(P.totalAssets(s),P.wallet(s).balance+P.wallet(s).property);
+});
