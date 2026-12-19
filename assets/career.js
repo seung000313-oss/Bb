@@ -6258,9 +6258,13 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       returnPreview: W(returnPreview), returnHome: W(returnHome), tradePreview: W(tradePreview), tradeRequest: W(tradeRequest),
       abroadStartOk: abroadStartOk, startAbroad: W(startAbroad),
       widgetLine: W(function (state) {
-        var s = state.season;
-        if (state.stage === 'retired') return state.records.length ? state.records[state.records.length - 1] : null;
-        return state.stage === 'pro' && s && (!s.abroad || s.full) ? A.seasonLine(state.player.role) : null;
+        if (state.stage !== 'pro' && state.stage !== 'retired') return null;
+        var rows = state.records || [];
+        for (var i = rows.length - 1; i >= 0; i--) {
+          var row = rows[i];
+          if (row && Number.isInteger(row.season) && (state.stage === 'retired' || row.season < state.seasonNo)) return row;
+        }
+        return null;
       }),
       eventById: eventById, eventOf: W(eventOf), isStarter: W(isStarter), facts: W(facts), ovr: ovr, cleanName: cleanName, schedule: W(schedule), nativeUnique:nativeUnique, nativeChoices:nativeChoices, pickNative:W(pickNative), traitInfo: W(traitInfo), pickTrait: W(pickTrait)
     };
@@ -8437,7 +8441,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (A.id !== 'real' || !W || !ART) return;
       var row = add(rootEl, el('div', null, 'row'));
       button(row, '위젯에 보내기', 'widget-send', function () {
-        var p = state.player, team = curTeam(), side = p.role === 'P', s = state.season;
+        var p = state.player, team = curTeam(), side = p.role === 'P';
         var line = F.widgetLine(state), stats = side ? line && line.pit : line && line.bat;
         var keys = side ? ['era','w','so','whip','war','sv','g','eraPlus'] : ['avg','hr','rbi','ops','war','sb','g','wrcPlus'];
         var rates = {avg:'ab',ops:'pa',era:'outs',whip:'outs',war:'g',wrcPlus:'pa',eraPlus:'outs'};
@@ -8449,11 +8453,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         });
         var snap = {
           v:1, name:p.name, age:p.age, team:teamName(team)||whereOf(p)||'미소속',
-          season:state.stage === 'retired' ? '은퇴 · 최종 시즌' : state.stage === 'hs' ? '고교 '+state.hs.grade+'학년' : state.stage === 'draft' ? '드래프트' : state.seasonNo+'번째 시즌',
+          season:line ? (state.stage === 'retired' ? '최종 시즌 · ' : '직전 시즌 · ')+line.season+'년차' : '직전 시즌 기록 없음',
           ovr:F.ovr(state), rate:rate, role:p.role,
           metrics:keys.map(function(k) {
             var val = stats && stats[k];
-            if (k === 'g' && !stats && s && state.stage === 'pro') val = s.starts;
             if (rates[k] && !(stats && (stats[rates[k]] > 0 || (k === 'ops' && stats.ab > 0)))) val=null;
             return [C.records.label(k,side ? 'P':'B'), Number.isFinite(val) ? cell(k,val) : '–'];
           }), ratings:ratings, face:W.runs(face), at:Date.now()

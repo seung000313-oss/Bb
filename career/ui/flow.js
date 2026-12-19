@@ -1752,9 +1752,13 @@
       returnPreview: W(returnPreview), returnHome: W(returnHome), tradePreview: W(tradePreview), tradeRequest: W(tradeRequest),
       abroadStartOk: abroadStartOk, startAbroad: W(startAbroad),
       widgetLine: W(function (state) {
-        var s = state.season;
-        if (state.stage === 'retired') return state.records.length ? state.records[state.records.length - 1] : null;
-        return state.stage === 'pro' && s && (!s.abroad || s.full) ? A.seasonLine(state.player.role) : null;
+        if (state.stage !== 'pro' && state.stage !== 'retired') return null;
+        var rows = state.records || [];
+        for (var i = rows.length - 1; i >= 0; i--) {
+          var row = rows[i];
+          if (row && Number.isInteger(row.season) && (state.stage === 'retired' || row.season < state.seasonNo)) return row;
+        }
+        return null;
       }),
       eventById: eventById, eventOf: W(eventOf), isStarter: W(isStarter), facts: W(facts), ovr: ovr, cleanName: cleanName, schedule: W(schedule), nativeUnique:nativeUnique, nativeChoices:nativeChoices, pickNative:W(pickNative), traitInfo: W(traitInfo), pickTrait: W(pickTrait)
     };

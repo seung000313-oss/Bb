@@ -41,10 +41,10 @@ test('시각 검증용 도트 데이터: 스냅샷 안전 범위와 웃는 얼�
   const [smile,frown]=vm.runInContext(`['smile','frown'].map(mouth=>pfDraw('','',{skin:'y',hair:'black',beard:'none',mouth,face:'std',eye:'dot'}))`,pixel);
   assert.equal(smile[19][14],'#8a4b3a');assert.equal(frown[21][14],'#8a4b3a');assert.notEqual(frown[19][14],smile[19][14]);
 });
-test('직접 선수키우기 주소, 위젯 3크기, 최신 기록만 로컬 저장',async()=>{
+test('설치 웹앱 주소, 위젯 3크기, 최신 기록만 로컬 저장',async()=>{
   for(const size of ['small','medium','large']){
     const w=W.render(W.demo(.086),size);
-    assert.equal(new URL(w.url).searchParams.get('mode'),'career');assert.ok(w.flat().includes('예시 선수'));
+    assert.equal(w.url,'webapp://seung000313-oss.github.io/Bb/');assert.ok(w.flat().includes('예시 선수'));
     if(size==='large')assert.ok(w.flat().includes('wRC+'));
   }
   let s=W.demo(.086);s.face=[];s.token='do-not-import';
