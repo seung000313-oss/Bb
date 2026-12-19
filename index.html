@@ -264,6 +264,13 @@ body.minor #btnTactic,body.minor #btnBunt,body.minor nav button[data-m="ars"]{di
 .st-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.st-head h3{margin:0}.st-rf{flex:none;width:36px;height:36px;min-width:0;padding:0;font-size:19px;line-height:1;border-radius:8px;display:flex;align-items:center;justify-content:center}
 .startm .btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px 10px;font-size:24px}
 .startm .btn small{font-size:13px;opacity:.85;font-family:'Noto Sans KR',system-ui,sans-serif}
+/* 12-19 릴스 기준: 보조 버튼은 모드 버튼보다 작게, 강조색은 하나, 손가락 커서·초점 표시·움직임 줄이기 */
+.startm-sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+.startm .startm-sub .btn{justify-content:center;min-height:48px;padding:8px 6px;font-size:16px;line-height:1.2;word-break:keep-all}
+.sn-install a#snSafari{background:transparent;border-color:currentColor;color:inherit}
+button:not(:disabled),summary,select,label[for],a[href]{cursor:pointer}
+:where(button,a,summary,select,input,[tabindex]):focus-visible{outline:2px solid #f4d17b;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#coachR{transition:none}}
 .cblk{position:fixed;z-index:10000;background:rgba(0,0,0,.7)}
 #coachR{position:fixed;z-index:10001;border:3px solid #ffd23f;border-radius:12px;box-shadow:0 0 0 4px rgba(255,210,63,.35),0 0 18px #ffd23f;pointer-events:none;transition:all .2s;display:none}
 #coachT{position:fixed;z-index:10002;left:12px;right:12px;max-width:440px;margin:0 auto;background:#fff8e1;color:#1d1d1d;border-radius:14px;padding:12px 14px;font:15px/1.5 'Noto Sans KR',system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45)}
@@ -567,9 +574,9 @@ html[data-theme="excel"]{background:#e6e6e6;color-scheme:light}
       <button data-m="line1" id="navB">B팀</button>
       <button data-m="log">중계</button>
       <button data-m="career">기록실</button>
-      <button data-m="more">⋯</button>
+      <button data-m="more" aria-label="메뉴 더 보기">⋯</button>
     </nav>
-    <div id="moreMenu"><button data-m="ff">⏩ 빠른 진행</button><button data-m="lobby" hidden>🚪 대기 화면으로</button><button data-m="rules">📖 규칙</button><button data-m="traits">🧩 특성 일람</button><button data-m="tut">📘 튜토리얼</button><button data-m="snd">🔊 소리 설정</button><button data-m="view">🖥️ 화면 설정</button></div>
+    <div id="moreMenu"><button data-m="ff">빠른 진행</button><button data-m="lobby" hidden>대기 화면으로</button><button data-m="rules">규칙</button><button data-m="traits">특성 일람</button><button data-m="tut">튜토리얼</button><button data-m="snd">소리 설정</button><button data-m="view">화면 설정</button></div>
   </header>
   <div id="xlChrome" aria-hidden="true"><div class="rb"><span>파일</span><b>홈</b><span>삽입</span><span>페이지 레이아웃</span><span>수식</span><span>데이터</span><span>검토</span><span>보기</span></div><div class="fx"><span class="nm">D7</span><span class="fi">fx</span><span class="ft">=SUMIFS(실적!$F:$F,실적!$B:$B,$B7,실적!$C:$C,D$4)/1000</span></div><div class="ch"><i>A</i><i>B</i><i>C</i><i>D</i><i>E</i><i>F</i><i>G</i><i>H</i><i>I</i><i>J</i></div></div>
   <div id="xlRows" aria-hidden="true"></div>
@@ -3913,9 +3920,11 @@ function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_
     <button class="btn" id="stMi">마이너 모드<small>교체·작전·특성 없이 경기만 해요</small></button>
     <button class="btn gold" id="stMa">메이저 모드<small>구장·와일드카드·특성·작전·PvP까지 모든 기능</small></button>
     <button class="btn" id="stCa">선수키우기 모드<small>내 선수를 고교부터 은퇴까지 키워요</small></button>
-    <button class="btn gray" id="stSettings">설정</button>
-    <button class="btn kakao" id="stInv">카톡으로 친구 초대</button>
-    <button class="btn gray" id="stEx">게임 종료</button>
+    <div class="startm-sub">
+     <button class="btn gray" id="stSettings">설정</button>
+     <button class="btn kakao" id="stInv">카톡으로 친구 초대</button>
+     <button class="btn gray" id="stEx">게임 종료</button>
+    </div>
    </div>`,el=>{
     el.querySelector('#stMi').onclick=()=>askTut(()=>{setMinor(true);showMinorSetup()});
     el.querySelector('#stMa').onclick=()=>askTut(()=>{setMinor(false);showMajorSetup()});
@@ -3947,7 +3956,7 @@ function showStartSettings(){
     <button class="btn" id="settingsLU">라인업 표시: ${LU_VIEW()==='card'?'카드형':'목록형'}</button>
     <button class="btn" id="settingsStat">인게임 능력치 표시: 타자 ${STATL[STATV().b]} · 투수 ${STATL[STATV().p]}</button>
     <button class="btn" id="settingsMatchCard">경기 선수 카드 항목 설정</button>
-    <button class="btn" id="settingsAcc">👤 계정 ${typeof ACC!=='undefined'&&ACC.uid?'('+esc(ACC.name.slice(0,10))+')':'(게스트)'}</button>
+    <button class="btn" id="settingsAcc">계정 ${typeof ACC!=='undefined'&&ACC.uid?'('+esc(ACC.name.slice(0,10))+')':'(게스트)'}</button>
     <button class="btn" id="settingsCareer">누적 기록실</button>
     <button class="btn" id="bPlayerDB">선수 DB 편집</button>
     <a class="btn" href="data/v102-era-sources.html" target="_blank" rel="noopener">10.3 올스타 기록·구종 출처</a>

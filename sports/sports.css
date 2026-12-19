@@ -15,11 +15,12 @@ h2{font-size:clamp(1.35rem,3.3vw,2rem);line-height:1.15;margin:5px 0}
 .tile{display:flex;flex-direction:column;padding:14px;min-height:178px;background:var(--score-panel);border:1px solid var(--score-line);border-radius:6px}
 .tile p{color:var(--score-muted);margin:0 0 12px}
 .game{display:block;min-height:44px;padding:9px 12px;margin-top:auto;border:1px solid #7f9db9;border-radius:5px;text-decoration:none;text-align:center;color:white;font-size:1.05rem}
-.baseball{background:var(--score-blue)}
-.football{background:var(--score-green)}
-.basketball{background:var(--score-red)}
+.game{background:var(--score-gold);border-color:var(--score-gold);color:#14202b}
 .game:hover{filter:brightness(1.13)}
-a:focus-visible{outline:3px solid var(--score-gold);outline-offset:3px}
+:is(a,button,summary):focus-visible{outline:3px solid var(--score-gold);outline-offset:3px}
+.sport{display:inline-flex;align-items:center;gap:6px}
+.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 footer{margin-top:16px;padding:11px 0;border-top:1px solid var(--score-line);font-size:.9rem}
 footer a{color:var(--score-muted)}
 @media(max-width:630px){.dispatch{grid-template-columns:1fr}.tile{min-height:0}.intro{margin-bottom:14px}.tile p{margin-bottom:8px}}
