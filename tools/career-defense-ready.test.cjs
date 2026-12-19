@@ -1,0 +1,57 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const {test}=require('node:test');
+
+function boot(entry, mobile){
+ const listeners={}, cached=new Map(), el=()=>{
+  const classes=new Set();
+  return {dataset:{},style:{setProperty(){}},classList:{add(k){classes.add(k)},remove(k){classes.delete(k)},toggle(k,on){on?classes.add(k):classes.delete(k)},contains(k){return classes.has(k)}},setAttribute(){},addEventListener(){},append(){},querySelector(){return null},getContext(){return {}},getBoundingClientRect(){return {left:0,top:0,width:100,height:100}},setPointerCapture(){}};
+ };
+ const doc={querySelector(s){if(!cached.has(s))cached.set(s,el());return cached.get(s)},querySelectorAll(){return []},getElementById(){return null},createElement:el,addEventListener(){},head:el(),body:el(),documentElement:el()};
+ doc.head.querySelectorAll=()=>[];
+ const parent={}, window={parent,addEventListener(k,fn){listeners[k]=fn}};
+ const scripts=[...fs.readFileSync(path.join(__dirname,'../defense-preview/career',entry),'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)];
+ assert.equal(scripts.length,2);
+ const ctx=vm.createContext({window,document:doc,ResizeObserver:class{observe(){}},requestAnimationFrame(){},location:{search:'?qa',origin:'https://example.com'},URLSearchParams,addEventListener(){},matchMedia(){return {matches:mobile}},navigator:{},getComputedStyle(){return {}}});
+ vm.runInContext(scripts[0][1],ctx);window.DefenseMath=ctx.DefenseMath;vm.runInContext(scripts[1][1],ctx);
+ return {doc,q:window.labQA,init(mode){listeners.message({source:parent,origin:'https://example.com',data:{type:'n9-defense-init',run:'a'.repeat(32),mode,look:{gear:{catchError:.45}}}})}};
+}
+
+for(const [entry,mobile] of [['index.html',false],['mobile/index.html',true]]){
+ test(entry+' locks the career fielder until the ball, then allows play for all variants',()=>{
+  const {doc,q,init}=boot(entry,mobile);init('if');
+  for(const [mode,positions] of [['if',['1B','2B','SS','3B']],['of',['LF','CF','RF']]])for(const pos of positions)for(let v=0;v<12;v++){
+   q.reset(mode,v,pos);
+   const s=q.state,gap=()=>{const t=q.intercept();return Math.hypot(s.h.x-t.x,s.h.z-t.z)};
+   assert.ok(gap()>q.ringRadius(),pos+' '+v+' starts outside');
+   const xy=JSON.stringify(s.h), joy=doc.querySelector('#joy'), pad=doc.querySelector('#pad');
+   assert.equal(pad.classList.contains('on'),false);
+   if(mobile)joy.onpointerdown({button:0,pointerId:1,clientX:95,clientY:50});
+   else q.setActiveDir('right');
+   for(let n=0;n<100;n++)q.step(.01);
+   assert.equal(JSON.stringify(s.h),xy,pos+' '+v+' cannot preposition');
+   if(mobile)joy.onpointercancel({pointerId:1});else q.setActiveDir();
+   q.action();
+   assert.equal(s.phase,'ball');
+   assert.equal(pad.classList.contains('on'),true);
+   if(mobile)joy.onpointerdown({button:0,pointerId:2,clientX:50,clientY:50});
+   for(let n=0;n<500&&s.phase==='ball';n++){
+    const t=q.intercept(), dx=t.x-s.h.x,dz=t.z-s.h.z;
+    const alongX=Math.abs(dx)>Math.abs(dz);
+    if(mobile){
+     const move=gap()>.23, mx=move&&alongX?-Math.sign(dx)*45:0,my=move&&!alongX?Math.sign(dz)*45:0;
+     joy.onpointermove({pointerId:2,clientX:50+mx,clientY:50+my});
+    }else q.setActiveDir(gap()>.23?(alongX?(dx>0?'left':'right'):(dz>0?'down':'up')):null);
+    q.step(.01);
+   }
+   assert.equal(s.phase,'decision',pos+' '+v+' still catchable');
+  }
+ });
+ test(entry+' preserves standalone practice positioning and catcher startup',()=>{
+  const {q,init}=boot(entry,mobile); const initial=q.state.h.x;
+  q.setActiveDir('left');q.step(.10);assert.notEqual(q.state.h.x,initial);
+  init('c');q.setShakeRandom(()=>.99);q.action();assert.equal(q.state.phase,'ball');
+ });
+}
