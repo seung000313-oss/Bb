@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // icon-color: teal; icon-glyph: baseball-ball;
 // 홈 화면에서 사용할 스크립트. 서버 연결 없이, 게임에서 직접 공유한 기록만 읽는다.
-const URL = 'https://seung000313-oss.github.io/Bb/index.html?mode=career';
+const URL = 'webapp://seung000313-oss.github.io/Bb/';
 const PREFIX = 'SIG9-WIDGET/1\n';
 const db = FileManager.local();
 const path = db.joinPath(db.libraryDirectory(), 'signature-nine-widget-v1.json');
@@ -117,7 +117,7 @@ function render(s, family, example=false){
   w.addSpacer();
   const d=new Date(s.at), pad=n=>String(n).padStart(2,'0');
   const stamp=(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes());
-  text(w,example?'미리보기 · 예시 데이터':small?'갱신 '+stamp:'스냅샷 '+stamp+' · 눌러서 선수키우기',9,muted);
+  text(w,example?'미리보기 · 예시 데이터':small?'갱신 '+stamp:'스냅샷 '+stamp+' · 눌러서 본게임 열기',9,muted);
   return w;
 }
 function demo(rate){return {v:1,name:'예시 선수',age:24,team:'두산',season:'두 번째 시즌',ovr:78,rate,role:'B',at:Date.now(),face:[],metrics:[['타율','.312'],['홈런','18'],['타점','64'],['OPS','.903'],['WAR','4.21'],['도루','12'],['경기','98'],['wRC+','151']],ratings:[['컨택',72,99,''],['파워',81,99,''],['주력',63,99,'']]};}
