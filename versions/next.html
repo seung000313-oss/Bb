@@ -260,15 +260,17 @@ nav button{min-height:34px;min-width:36px;padding:4px 7px!important;font-size:12
 
 /* ===== v6.0 시작 화면·마이너 모드·튜토리얼 ===== */
 body.minor #btnTactic,body.minor #btnBunt,body.minor nav button[data-m="ars"]{display:none!important}
-.sn-install{display:flex;align-items:center;justify-content:center;gap:4px 8px;flex-wrap:wrap;margin:0 0 14px;font:600 12px/1.4 'Noto Sans KR',system-ui,sans-serif;text-align:center}
-.sn-install a,.sn-install button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:3px 11px;border:1px solid #759d93;border-radius:9px;background:#113f37;color:#fff9e6;text-decoration:none;font:inherit;font-size:13px;cursor:pointer;touch-action:manipulation}
-.sn-install a.sports-return-link{min-height:44px;background:#1b313e;border-color:#83a4b0;color:#f5faff;font-size:14px}
-.sn-install a.sports-return-link:hover{background:#294757;color:#fff}
-.sn-install a.sports-return-link:focus-visible{outline:2px solid #f4d17b;outline-offset:2px}
-.sn-install button{border-color:currentColor;background:transparent;color:inherit}
+.sn-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font:600 13px/1.4 'Noto Sans KR',system-ui,sans-serif}
+.sn-ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sn-top a.sports-return-link,.sn-install summary{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:4px 12px;border:1px solid currentColor;border-radius:9px;color:inherit;text-decoration:none;opacity:.9;list-style:none;cursor:pointer;touch-action:manipulation}
+.sn-install summary::-webkit-details-marker{display:none}
+.sn-top a.sports-return-link:hover,.sn-install summary:hover{opacity:1}
+.sn-install{position:relative}
+.sn-install-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(260px,76vw);display:flex;flex-wrap:wrap;gap:6px;padding:10px;border:1px solid #4a5d70;border-radius:10px;background:#16212c;color:#f2f5f8;text-align:left}
+.sn-install-pop a,.sn-install-pop button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:3px 11px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;text-decoration:none;font:inherit;cursor:pointer}
 .sn-install input{width:100%;font:16px system-ui;user-select:text;-webkit-user-select:text}
 .sn-install input[hidden]{display:none}
-.sn-install span{white-space:normal;word-break:keep-all}
+.sn-install span{white-space:normal;word-break:keep-all;font-weight:500;opacity:.85}
 .startm{display:flex;flex-direction:column;gap:12px;margin:22px 0 6px}
 .st-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.st-head h3{margin:0}.st-rf{flex:none;width:36px;height:36px;min-width:0;padding:0;font-size:19px;line-height:1;border-radius:8px;display:flex;align-items:center;justify-content:center}
 .startm .btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px 10px;font-size:24px}
@@ -276,7 +278,14 @@ body.minor #btnTactic,body.minor #btnBunt,body.minor nav button[data-m="ars"]{di
 /* 12-19 릴스 기준: 보조 버튼은 모드 버튼보다 작게, 강조색은 하나, 손가락 커서·초점 표시·움직임 줄이기 */
 .startm-sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
 .startm .startm-sub .btn{justify-content:center;min-height:48px;padding:8px 6px;font-size:16px;line-height:1.2;word-break:keep-all}
-.sn-install a#snSafari{background:transparent;border-color:currentColor;color:inherit}
+.sn-start .sn-main{position:relative;min-height:132px;justify-content:center;font-size:34px;letter-spacing:.01em}
+.sn-start .sn-main small{font-size:14px}
+.sn-kicker{font:700 11px/1 'Noto Sans KR',system-ui,sans-serif;letter-spacing:.08em;padding:4px 8px;border:1px solid currentColor;border-radius:999px;margin-bottom:6px;opacity:.85}
+.sn-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sn-pair .btn{min-height:92px;justify-content:center;font-size:21px!important;padding:12px 8px!important;word-break:keep-all}
+.sn-pair .btn small{font-size:12.5px!important}
+.startm-sub .btn{flex-direction:row!important;gap:6px!important}
+.startm-sub .sn-ic{width:17px;height:17px}
 button:not(:disabled),summary,select,label[for],a[href]{cursor:pointer}
 :where(button,a,summary,select,input,[tabindex]):focus-visible{outline:2px solid #f4d17b;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){#coachR{transition:none}}
@@ -10444,22 +10453,28 @@ function aiPHMgr(bt){const N=G.innings,late=G.inning>=Math.max(1,N-2),lead=leadO
 function setMinor(v){MINOR=!!v;document.body.classList.toggle('minor',MINOR)}
 function resetStage(){G=null;try{buildStands()}catch(e){}st.mode='idle';st.camMode='pitch';st.ballAnim=null;bgKey='';updateHUD()}
 function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_mode','bat');if(!MODES.some(m=>m[0]===MODE))MODE='bat';updateModeTag();
-  overlay(`<div class="sn-install">
-    <a class="sports-return-link" href="/Bb/sports/">스포츠 메인으로</a>
-    <a id="snSafari" href="https://seung000313-oss.github.io/Bb/" target="_blank" rel="noopener noreferrer">Safari로 열기</a>
-    <button type="button" id="snCopy">주소 복사</button>
-    <span id="snHint" role="status">Safari 공유 → 홈 화면에 추가</span>
-    <input id="snAddr" aria-label="시그니처 나인 주소" readonly hidden>
+  overlay(`<div class="sn-top">
+    <a class="sports-return-link" href="/Bb/sports/"><svg class="sn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>스포츠 메인</a>
+    <details class="sn-install"><summary><svg class="sn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>홈 화면에 추가</summary>
+     <div class="sn-install-pop">
+      <a id="snSafari" href="https://seung000313-oss.github.io/Bb/" target="_blank" rel="noopener noreferrer">Safari로 열기</a>
+      <button type="button" id="snCopy">주소 복사</button>
+      <span id="snHint" role="status">Safari 공유 → 홈 화면에 추가</span>
+      <input id="snAddr" aria-label="시그니처 나인 주소" readonly hidden>
+     </div>
+    </details>
    </div>
    <div class="title">시그니처 나인<small>SIGNATURE NINE</small></div>
-   <div class="startm">
-    <button class="btn" id="stMi">마이너 모드<small>교체·작전·특성 없이 경기만 해요</small></button>
-    <button class="btn gold" id="stMa">메이저 모드<small>구장·와일드카드·특성·작전·PvP까지 모든 기능</small></button>
-    <button class="btn" id="stCa">선수키우기 모드<small>내 선수를 고교부터 은퇴까지 키워요</small></button>
+   <div class="startm sn-start">
+    <button class="btn gold sn-main" id="stMa"><span class="sn-kicker">모든 기능</span>메이저 모드<small>구장·와일드카드·특성·작전·PvP·가을야구</small></button>
+    <div class="sn-pair">
+     <button class="btn" id="stMi">마이너 모드<small>교체·작전 없이 경기만</small></button>
+     <button class="btn" id="stCa">선수키우기<small>고교부터 은퇴까지</small></button>
+    </div>
     <div class="startm-sub">
-     <button class="btn gray" id="stSettings">설정</button>
-     <button class="btn kakao" id="stInv">카톡으로 친구 초대</button>
-     <button class="btn gray" id="stEx">게임 종료</button>
+     <button class="btn gray" id="stSettings"><svg class="sn-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>설정</button>
+     <button class="btn kakao" id="stInv"><svg class="sn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.2 6l-.9 3.4 3.9-2.5c.6.1 1.2.1 1.8.1 5 0 9-3.1 9-7s-4-7-9-7z"/></svg>카톡 초대</button>
+     <button class="btn gray" id="stEx"><svg class="sn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg>게임 종료</button>
     </div>
    </div>`,el=>{
     el.querySelector('#stMi').onclick=()=>askTut(()=>{setMinor(true);showMinorSetup()});
