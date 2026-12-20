@@ -485,23 +485,23 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
  #pbtns button small{max-width:95%}
  #trajB{height:22px}
 }
-/* Non-overlapping areas on the base diagram. Visual diamonds remain distinct. */
-#app>.board .bases{width:84px;height:48px;isolation:isolate;touch-action:none}
-#app>.board .bases i{width:14px;height:14px;touch-action:none}
-#app>.board .bases #b2{left:35px!important;top:2px!important}
-#app>.board .bases #b3{left:7px!important;top:26px!important}
-#app>.board .bases #b1{left:63px!important;top:26px!important}
-#app>.board .bases i:after{
+/* Large touch regions are for practice only; career uses the main game board. */
+:root:not(.n9-career-match) #app>.board .bases{width:84px;height:48px;isolation:isolate;touch-action:none}
+:root:not(.n9-career-match) #app>.board .bases i{width:14px;height:14px;touch-action:none}
+:root:not(.n9-career-match) #app>.board .bases #b2{left:35px!important;top:2px!important}
+:root:not(.n9-career-match) #app>.board .bases #b3{left:7px!important;top:26px!important}
+:root:not(.n9-career-match) #app>.board .bases #b1{left:63px!important;top:26px!important}
+:root:not(.n9-career-match) #app>.board .bases i:after{
  inset:auto;left:50%;top:50%;width:84px;height:48px;margin:-24px 0 0 -42px;
  transform:rotate(-45deg) translate(var(--shift));clip-path:polygon(var(--region))
 }
-#app>.board .bases #b3{--shift:28px,-9px;--region:0 0,10px 0,42px 37px,42px 48px,0 48px}
-#app>.board .bases #b2{--shift:0,15px;--region:10px 0,74px 0,42px 37px}
-#app>.board .bases #b1{--shift:-28px,-9px;--region:74px 0,84px 0,84px 48px,42px 48px,42px 37px}
-#app>.board .bases i:focus-visible{outline:2px solid #f7dfab;outline-offset:3px}
-#app>.board .bases i.on.stl:before{content:'';display:block;position:absolute;inset:3px;background:white}
+:root:not(.n9-career-match) #app>.board .bases #b3{--shift:28px,-9px;--region:0 0,10px 0,42px 37px,42px 48px,0 48px}
+:root:not(.n9-career-match) #app>.board .bases #b2{--shift:0,15px;--region:10px 0,74px 0,42px 37px}
+:root:not(.n9-career-match) #app>.board .bases #b1{--shift:-28px,-9px;--region:74px 0,84px 0,84px 48px,42px 48px,42px 37px}
+:root:not(.n9-career-match) #app>.board .bases i:focus-visible{outline:2px solid #f7dfab;outline-offset:3px}
+:root:not(.n9-career-match) #app>.board .bases i.on.stl:before{content:'';display:block;position:absolute;inset:3px;background:white}
 @media (max-height:500px) and (orientation:landscape) and (max-width:899px), (max-height:500px) and (orientation:landscape) and (pointer:coarse){
- #app>.top{padding-block:4px}#app>.board{padding-block:2px}
+ #app>.top{padding-block:4px}:root:not(.n9-career-match) :root:not(.n9-career-match) #app>.board{padding-block:2px}
  #app>.matchup{padding-block:2px}#app>.matchup .card{padding-block:4px}
  #app>.matchup .nm{font-size:14px}
  #app>.matchup .sub{font-size:11px}
@@ -510,7 +510,7 @@ html[data-theme="night"]{background:#080e1c;color-scheme:dark}
  #app>.matchup .card .sub{min-height:0}
  #app>.matchup .today{font-size:11px}
  #app>.matchup .hexes{transform:scale(.76);transform-origin:right top}
- #app>.board .ls td,#app>.board .ls th{line-height:1.15;padding-block:0}
+ :root:not(.n9-career-match) #app>.board .ls :is(td,th){line-height:1.15;padding-block:0}
 }
 /* Only role-specific rules; the integrated view uses the live match chrome. */
 [hidden]{display:none!important}
@@ -553,7 +553,7 @@ body[data-phase=done] #pad,#app #pad:not(.on){display:none}
 @media(max-width:350px),(max-height:500px){
  #app .matchup .card{min-height:55px}
  #app .matchup .sub{font-size:11px;min-height:12px}
- #app .board{padding-block:3px}
+ :root:not(.n9-career-match) #app .board{padding-block:3px}
  #app .ctrl{gap:5px}
 }
 @media(max-height:500px) and (orientation:landscape){
@@ -562,7 +562,7 @@ body[data-phase=done] #pad,#app #pad:not(.on){display:none}
  #app .pbtns button{height:33px}
 }
 @media(max-height:500px) and (orientation:landscape){
- #app .ls td,#app .ls th{padding-block:0;line-height:1.13}
+ :root:not(.n9-career-match) #app .board .ls :is(td,th){padding-block:0;line-height:1.13}
  #app .ctrl #btnSwing,#app .ctrl #btnPitch{font-size:19px;height:auto;line-height:1}
  #app .ctrl #btnTactic,#app .ctrl #btnBunt{font-size:13px;line-height:1}
 }
@@ -613,7 +613,7 @@ body[data-mode=c][data-phase=ready] #app #todayP,body[data-mode=c][data-phase=re
  #app>.matchup .card .lb{display:none}
  #app>.matchup .sub{font-size:11px}
  #app>.matchup .nm{line-height:1.12}
- #app>.board{padding-block:2px}
+ :root:not(.n9-career-match) #app>.board{padding-block:2px}
  #app .pbtns button{height:36px}
 }
 
@@ -622,7 +622,6 @@ body[data-mode=c][data-phase=ready] #app #todayP,body[data-mode=c][data-phase=re
  #app>.ctrl>#btnBunt{font-size:17px}
 }
 .n9-career-match #app>.board .bases{pointer-events:none}
-.n9-career-match #app>.board .tn{z-index:4}
 .n9-career-match #app>.top .logo{overflow:hidden;text-overflow:ellipsis}
 .n9-career-match #app #pad{left:8px;right:8px;bottom:42px}
 .n9-career-match #app #pad .joy{width:var(--aimStick,116px);height:var(--aimStick,116px)}
@@ -1507,8 +1506,11 @@ const n9UI=(()=> {
    board.style.setProperty('--lsbg',getComputedStyle(board).backgroundColor);
    const wrap=board.parentElement, cur=board.querySelector('th.cur'), before=board.querySelector('th.tn');
    if(cur&&before){
-    const left=before.offsetWidth,w=wrap.clientWidth-left-88,x=cur.offsetLeft;
-    if(x-left<wrap.scrollLeft||x+cur.offsetWidth>wrap.scrollLeft+left+w)wrap.scrollLeft=Math.max(0,x-left-Math.max(0,w-cur.offsetWidth*2));
+    // Measure inside the scroll area so a narrow/offset iframe does not skip an extra inning.
+    const box=wrap.getBoundingClientRect(), shown=cur.getBoundingClientRect();
+    const left=before.getBoundingClientRect().width,right=board.querySelector('th.rk1').getBoundingClientRect().left;
+    if(shown.left<box.left+left)wrap.scrollLeft+=shown.left-box.left-left;
+    else if(shown.right>right)wrap.scrollLeft+=shown.right-right;
    }
   }
   $('#n9ParkScore').textContent=names[0]+' '+(mode==='c'&&atk===1?1:0)+' : '+(mode==='c'&&atk===0?1:0)+' '+names[1];
