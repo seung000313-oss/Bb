@@ -23,6 +23,15 @@
 .reinstall-box .install-pop p{margin:0 0 8px;color:#324358}.reinstall-box .install-actions{display:flex;gap:.4em;flex-wrap:wrap}
 .reinstall-box .install-actions :is(a,button){display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:3px 8px;border-radius:6px;border:1px solid #435b76;background:#f5f8fd;color:#112745;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 .reinstall-box .install-copy-value{max-width:100%;margin-top:.5em}.reinstall-box .install-feedback:not(:empty){display:block;margin-top:6px;color:#3b4f5e}
+.scoreboard .portal-tools{display:flex;flex:0 1 auto;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;max-width:100%}
+.scoreboard .portal-refresh[hidden]{display:none}
+.scoreboard .portal-refresh{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:4px 8px;border:1px solid #c5d3df80;border-radius:7px;background:#243444;color:#f5f8ff;font:500 .81rem/1.2 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.scoreboard .portal-refresh .ico{width:15px;height:15px;flex:none}
+.scoreboard .portal-refresh:hover{border-color:currentColor}
+.scoreboard .portal-refresh:focus-visible{outline:2px solid #f0d69f;outline-offset:2px}
+[data-broadcast-desk] .scoreboard .portal-refresh{background:var(--bd-surface);color:var(--bd-paper);border-color:var(--bd-line);border-radius:0}
+[data-broadcast-desk] .scoreboard .portal-refresh:focus-visible{outline-color:var(--bd-lime)}
+@media(max-width:600px){.scoreboard{flex-wrap:wrap;gap:6px}.scoreboard .portal-tools{gap:6px}}
 </style>
 <link rel="stylesheet" href="./shared/broadcast-desk.css?v=3">
 <script src="./shared/broadcast-desk.js?v=1" defer></script>
@@ -30,10 +39,10 @@
 <body data-sports-page="portal">
 <main class="sports">
   <header class="scoreboard">
-    <span class="wordmark">SIGNATURE SPORTS</span><button class="desk-theme" type="button" aria-pressed="false" hidden>중계석 테마</button><details class="reinstall-box"><summary>홈 화면에 추가</summary>
+    <span class="wordmark">SIGNATURE SPORTS</span><div class="portal-tools"><button class="portal-refresh" type="button" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.3 5.7M4 6v6h6"/></svg>새로고침</button><button class="desk-theme" type="button" aria-pressed="false" hidden>중계석 테마</button><details class="reinstall-box"><summary>홈 화면에 추가</summary>
  <div class="install-pop"><p>Safari에서 연 뒤, <strong>공유 → 홈 화면에 추가</strong>를 누르세요.</p>
  <div class="install-actions"><a class="install-launch" href="https://seung000313-oss.github.io/Bb/sports/" target="_blank" rel="noopener noreferrer">Safari 열기</a><button class="install-copy" type="button">주소 복사</button></div>
- <input class="install-copy-value" type="text" readonly hidden aria-label="앱 주소" value="https://seung000313-oss.github.io/Bb/sports/"><span class="install-feedback" role="status"></span></div></details>
+ <input class="install-copy-value" type="text" readonly hidden aria-label="앱 주소" value="https://seung000313-oss.github.io/Bb/sports/"><span class="install-feedback" role="status"></span></div></details></div>
   </header>
   <section class="menu" aria-labelledby="title">
     <div class="intro">
@@ -73,5 +82,6 @@
 </main>
 <script src="./install.js" defer></script>
 <script src="./resume.js" defer></script>
+<script src="./refresh.js" defer></script>
 </body>
 </html>

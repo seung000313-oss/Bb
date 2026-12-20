@@ -1,0 +1,105 @@
+/* Put the controls on the match picture, not in a pair of empty sidebars.
+   Slots do not slide when possession or a restart changes what's available. */
+body.playing.touch-match .actionDock .skillSlot{grid-column:1;grid-row:1;min-width:0}
+body.playing.touch-match .actionDock[data-team=defense] .skillSlot,
+body.playing.touch-match .actionDock[data-set=true] .skillSlot,
+body.playing.touch-match .actionDock[data-flight=true] .skillSlot,
+body.playing.touch-match .actionDock[data-goal=true] .skillSlot{display:none}
+body.playing.touch-match .act button[data-act=skill]{background:#26475e;border-color:#a1bcd3;color:#fff}
+
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .panel{
+ --action-size:clamp(48px,14.5dvh,61px);
+ --action-gap:clamp(6px,1.15vw,10px);
+ --action-width:calc(var(--action-size) * 2 + var(--action-gap));
+ --stick-size:clamp(78px,23dvh,104px);
+ --field-l:var(--outer-l);
+ --field-r:var(--outer-r);
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .court{
+ inset:var(--outer-t) var(--field-r) var(--outer-b) var(--field-l);
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .score{
+ top:calc(var(--outer-t) + 4px);left:calc(var(--field-l) + 5px)
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .toolbar .tools{
+ width:max-content;justify-content:flex-end
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .toolbar .camTools{
+ left:auto;right:calc(var(--outer-r) + 101px)
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .toolbar .navTools{
+ right:calc(var(--outer-r) + 4px)
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .toolbar button{
+ min-width:44px;min-height:44px
+}
+
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .controls{
+ grid-template-columns:var(--stick-size) minmax(0,1fr) var(--action-width);
+ inset:calc(var(--outer-t) + 3px) calc(var(--outer-r) + 9px) calc(var(--outer-b) + 8px) calc(var(--outer-l) + 9px);
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .moveDock{
+ padding:0 0 16px;gap:5px
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) #stick{
+ width:var(--stick-size);height:var(--stick-size)
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) #stickNote{
+ text-shadow:0 1px 2px #040916;color:#f2faf6;font-size:11px
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .actionDock{
+ padding:0;gap:4px;justify-items:stretch
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .actionDock .act{
+ display:grid;grid-template-columns:repeat(2,var(--action-size));
+ grid-template-rows:var(--action-size) calc(var(--action-size) + 20px);gap:6px var(--action-gap)
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .act .touchSlot{
+ justify-items:center;align-content:start;gap:2px;min-width:0;
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .actionDock .act button{
+ position:relative;width:var(--action-size);height:var(--action-size);min-width:44px;min-height:44px;
+ border-radius:50%;padding:0;border-width:1.5px;outline-offset:2px;gap:0
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .act button strong{
+ max-width:calc(100% - 7px);font-size:clamp(13px,2.1vw,17px);line-height:1.12;
+ white-space:normal;word-break:keep-all;overflow-wrap:anywhere
+}
+/* Full gesture copy remains in the button's accessible description. Pass/shot
+   directional choice and power also remain visible in the existing gauge. */
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .act button small{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .actionDock .touchGauge{
+ width:100%;height:18px;padding:1px 2px 2px;pointer-events:none
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .touchGauge .chargeText{
+ font-size:8px;line-height:1;gap:1px
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .touchGauge .chargeText b{font-size:8px}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .touchGauge .chargeText span{
+ min-width:0;overflow:hidden;text-overflow:ellipsis;
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .touchGauge .chargeRail{
+ height:4px;margin-top:2px
+}
+/* Preserve the bottom thumb anchor at restarts and hide only unavailable actions. */
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .actionDock[data-goal=true] .passSlot{
+ grid-column:2;grid-row:2
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .actionDock[data-goal=true] .sideSeal{visibility:hidden}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .hud .ticker{
+ top:calc(var(--outer-t) + 50px);right:calc(var(--field-r) + 5px);max-width:min(230px,35vw)
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .hud .player{
+ left:calc(var(--field-l) + var(--stick-size) + 22px);bottom:calc(var(--outer-b) + 8px);
+ max-width:min(200px,27vw)
+}
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .hud .link{
+ right:calc(var(--field-r) + var(--action-width) + 20px);bottom:calc(var(--outer-b) + 8px);
+}
+body.playing.touch-match .actionDock .act button:focus-visible{outline:2px solid #fff0a6;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){
+ body.playing.touch-match .act button{transition:none}
+ body.playing.touch-match .act button.held{transform:none}
+}
