@@ -99,7 +99,7 @@ function make(canvas){
   if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}
  }
  function text(x,y,str,sz,color='#fff',align='center',width=3){
-  g.font='800 '+sz+'px -apple-system,Segoe UI,sans-serif';g.textAlign=align;g.textBaseline='middle';
+  g.font='800 '+sz+'px system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",Roboto,Arial,sans-serif';g.textAlign=align;g.textBaseline='middle';
   if(width){g.lineWidth=width;g.strokeStyle='#061a25df';g.strokeText(str,x,y)}
   g.fillStyle=color;g.fillText(str,x,y)
  }

@@ -5,7 +5,11 @@ const c=$('pitch'),paint=SF11Pitch.make(c),keys=INPUT.create(),teams=R.teams,fix
 const legendTeams=globalThis.SF11LegendCatalog?.normalize(globalThis.SF11Legends)||[];
 const r3=SignatureReviewView.make({canvas:c,button:$('view'),sport:'eleven',W:1000,H:590}),sx=910/105,sy=506/68,px=x=>45+x*sx,py=y=>42+y*sy;
 const statLabels=['주력','패스','슈팅','수비','컨트롤','체력'];
-const movementLabels=[['accel','순발력'],['physical','피지컬'],['balance','밸런스']];
+const movementLabels=[
+ ['accel','순발력','출발과 가속 · 게임 추정치'],
+ ['physical','피지컬','몸싸움과 접촉 시 버티는 힘 · 게임 추정치'],
+ ['balance','밸런스','방향 전환과 접촉 후 자세 유지 · 게임 추정치']
+];
 const plans=Object.keys(E.plans),planText={
  balanced:'간격을 유지하고 공에 가장 가까운 한 명이 압박합니다.',
  control:'측면을 넓게 쓰고 일찍 연결해 패스 선택지를 늘립니다.',
@@ -13,7 +17,7 @@ const plans=Object.keys(E.plans),planText={
  pressure:'높은 위치에서 첫 터치와 측면을 두 명이 압박합니다. 체력 소모가 큽니다.'
 };
 let localNames=true;
-const showName=a=>localNames&&(a.nameKo||globalThis.SF11Hangul?.[a.id])||a.name;
+const showName=a=>localNames&&(globalThis.SF11PreferredNames?.[a.id]||a.nameKo||globalThis.SF11Hangul?.[a.id])||a.name;
 const localize=a=>({...a,name:showName(a),original:a.name});
 let S,mode='friendly',legendSide=0,paused=true,careerProfile=null,league=null,matchId='',counted=false,live=false,suspended=false;
 let cam,dim={w:1000,h:590},camMode='near',rendered3D=false,kit,playerSlot=9,squadSide=0,planNotice='',noticeUntil=0;
@@ -73,8 +77,9 @@ function legendRoster(){
  for(const [id,players] of [['legendStarts',team.players],['legendBench',team.bench]]){
   const list=$(id);list.replaceChildren();
   for(const p of players){
-   const item=node('li','',p.name),note=[p.jobs[0],p.country,p.club,p.historical?.season,p.historical?.appearances!=null&&p.historical.appearances+'경기',p.legendSkill&&E.skillText[p.legendSkill]].filter(Boolean).join(' · ');
-   if(note)item.append(node('span','',note));
+   const item=node('li'),note=[p.jobs[0],p.country,p.club,p.historical?.season,p.historical?.appearances!=null&&p.historical.appearances+'경기',p.legendSkill&&E.skillText[p.legendSkill]].filter(Boolean).join(' · ');
+   item.append(node('span','legendPlayerName',p.name));
+   if(note)item.append(node('span','legendPlayerNote',note));
    if(p.sources.length)sourceLink(item,'기록',p.sources[0]);
    list.append(item)
   }
@@ -258,7 +263,7 @@ function squad(){
  const subs=S.queueSubs[squadSide];
  const list=$('lines');list.replaceChildren();
  t.players.forEach((p,i)=>{
-  const b=node('button');b.setAttribute('aria-pressed',String(i===playerSlot));b.setAttribute('aria-controls','ratings movementRatings');
+  const b=node('button');b.setAttribute('aria-pressed',String(i===playerSlot));b.setAttribute('aria-controls','ratings');
   b.title=p.name;b.append(node('span','role',(S.p[squadSide*S.N+i].job||S.p[squadSide*S.N+i].role)),node('span','rosterName',p.name),node('b','overall',p.ovr));
   b.style.setProperty('--pitch-x',coords[i][0]+'%');b.style.setProperty('--pitch-y',coords[i][1]+'%');
   b.dataset.sub=String(subs.some(o=>o.slot===i));
@@ -285,13 +290,21 @@ function squad(){
  for(const [label,url] of sources){const a=node('a','',label);a.target='_blank';a.rel='noopener noreferrer';a.href=url;proof.append(a)}
  proof.hidden=!sources.length;
  const rates=$('ratings');rates.replaceChildren();
- R.stats.forEach((k,i)=>{const bar=node('div','rate'),track=node('span'),fill=node('i');fill.style.width=a[k]+'%';if(a[k]>=85)fill.style.background='var(--gold)';track.append(fill);bar.append(statLabels[i],track,node('b','',a[k]));rates.append(bar)});
+ const addRate=(key,label,value,description)=>{
+  const n=Number.isFinite(value)?Math.round(value):null;
+  const row=node('div','rate'),track=node('span'),fill=node('i');
+  row.dataset.stat=key;
+  if(description){row.title=description;row.setAttribute('aria-description',description)}
+  track.setAttribute('aria-hidden','true');
+  fill.style.width=(n==null?0:clip(n,0,100))+'%';
+  if(n>=85)fill.style.background='var(--gold)';
+  track.append(fill);row.append(label,track,node('b','',n??'—'));rates.append(row)
+ };
+ R.stats.forEach((key,i)=>addRate(key,statLabels[i],a[key]));
  const gamePlayer=S.byTeam[squadSide][playerSlot];
  const fallback=E.physicsAttributes?.(a);
- const movement=$('movementRatings');movement.replaceChildren();
- for(const [key,label] of movementLabels){
-   const val=Number.isFinite(gamePlayer?.[key])?gamePlayer[key]:fallback?.[key];
-   const cell=node('div','movementStat');cell.append(node('dt','',label),node('dd','',Number.isFinite(val)?Math.round(val):'—'));movement.append(cell);
+ for(const [key,label,description] of movementLabels){
+  addRate(key,label,Number.isFinite(gamePlayer?.[key])?gamePlayer[key]:fallback?.[key],description)
  }
  const select=$('swap');select.replaceChildren();
  if(suspended||S.phase==='final'){

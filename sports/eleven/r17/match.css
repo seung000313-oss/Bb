@@ -428,16 +428,27 @@ body.playing.portrait-match .moveDock{align-self:center;padding-bottom:0}
 body.playing.portrait-match .panel{--portrait-deck:clamp(168px,24dvh,208px)}
 
 
-/* Separate core movement estimates from the six original overall inputs. */
-#lineup .movementSheet{border-top:1px solid currentColor;padding-top:.55rem;margin:.55rem 0 .7rem}
-.movementHead{display:flex;align-items:baseline;justify-content:space-between;gap:.35rem;flex-wrap:wrap;margin-bottom:.32rem}
-.movementHead h4{margin:0;font:750 .86rem/1.25 system-ui,sans-serif}
-.movementHead small{font:500 .68rem/1.25 system-ui,sans-serif}
-#movementRatings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
-.movementStat{display:grid;justify-items:center;gap:2px;min-width:0;padding:.29rem .15rem;border:1px solid color-mix(in srgb,currentColor 35%,transparent)}
-.movementStat dt{font:650 .72rem/1.2 system-ui,sans-serif;word-break:keep-all}
-.movementStat dd{margin:0;font:750 .94rem/1.2 ui-monospace,monospace;font-variant-numeric:tabular-nums}
-.movementHelp{font:500 .74rem/1.45 system-ui,sans-serif;margin-top:.25rem}
-.movementHelp summary{cursor:pointer;min-height:32px;display:list-item;padding:.38rem 0;width:fit-content}
-.movementHelp summary:focus-visible,#lines button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-.movementHelp p{margin:.1rem 0 .4rem;line-height:1.55}
+/* Keep names readable in both Korean and a player's original spelling. */
+:root{--xi-name-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",Roboto,Arial,sans-serif}
+#lineup #cardName,#lines button .rosterName,.hud .player #playerName,
+#legendRoster .legendPlayerName,#lineup #recordTag,#lineup #swap,#goalSub{
+ font-family:var(--xi-name-font);font-weight:650;letter-spacing:normal;
+}
+#lineup #cardName,#lineup #recordTag,#legendRoster .legendPlayerName{
+ min-width:0;line-height:1.35;overflow-wrap:anywhere;word-break:normal;
+}
+#legendRoster .legendPlayerName{margin:0;color:inherit;font-size:1rem}
+#lines button .rosterName{font-size:clamp(12px,1.35vw,14px);line-height:1.22;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#lineup .cardTitle #cardOvr{flex-shrink:0}
+#lineup #swap{max-width:100%;min-width:0}
+.hud .player #playerName{min-width:0;line-height:1.35}
+#lines button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(min-width:871px){
+ #lines.board button .rosterName{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  font-size:clamp(11px,1.06vw,14px);line-height:1.15;max-height:2.3em;
+ }
+}
+@media(max-width:319px){
+ .card #ratings{grid-template-columns:minmax(0,1fr)}
+}

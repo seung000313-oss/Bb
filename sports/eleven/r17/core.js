@@ -164,10 +164,15 @@ function own(s,p){
  if(p.role==='GK')shieldSpace(s);
 }
 
+function heldFreeKick(s){
+ const r=s.restartGate;
+ return r&&(r.name==='코너킥'||r.name==='프리킥')&&s.ball.owner===r.i?r:null;
+}
 /* Physical restart space is separate from the finite initial-cut protection of a passed ball. */
 function restartSpace(s){
  const b=s.ball,q=b.owner==null?null:s.p[b.owner];
  if(!q)return null;
+ const held=heldFreeKick(s);if(held)return{kind:held.name==='코너킥'?'corner':'freeKick',t:q.t,p:q,spot:held};
  const mode=s.exempt?.id===q.i?s.exempt.name:'';
  if(mode==='킥오프')return{kind:'kickoff',t:q.t,p:q};
  if(q.role==='GK')return{kind:mode==='골킥'?'goalKick':'keeper',t:q.t,p:q};
@@ -189,6 +194,21 @@ function shieldSpace(s,r=restartSpace(s)){
   }
   return
  }
+ if(r.spot){
+  const {x,y}=r.spot,radius=f.small?3.21:9.16;
+  for(const q of s.byTeam[1-r.t]){
+   const dx=q.x-x,dy=q.y-y,dist=len(dx,dy);
+   if(dist>=radius)continue;
+   const inward=norm(f.F*.5-x,f.Y-y);
+   const n=dist<1e-5?(inward.x||inward.y?inward:{x:sg(r.t),y:0}):{x:dx/dist,y:dy/dist};
+   q.x=clip(x+n.x*radius,.7,f.F-.7);q.y=clip(y+n.y*radius,.7,f.H-.7);
+   if(len(q.x-x,q.y-y)<radius-1e-6){
+    q.x=x+inward.x*radius;q.y=y+inward.y*radius;
+   }
+   q.vx=q.vy=0;
+  }
+  return
+ }
  const depth=f.small?7:16.5,half=f.small?5:20.16;
  for(const q of s.byTeam[1-r.t]){
   if(!inKeeperArea(s,r.t,q,.07))continue;
@@ -204,11 +224,12 @@ function shieldSpace(s,r=restartSpace(s)){
 }
 function noRestartTackle(s,q){
  const r=restartSpace(s);if(!r||r.p!==q)return false;
+ if(r.spot)return true;
  return r.kind==='kickoff'?len(q.x-s.field.F*.5,q.y-s.field.Y)<=(s.field.small?4.22:9.16):inKeeperArea(s,r.t,q,.04)
 }
 const PASS_TAGS=new Set(['pass','through','cross','lob','restartAir']);
 function initialCut(s,p,tag){
- const m=restartSpace(s);if(!m||m.p!==p||!PASS_TAGS.has(tag))return null;
+ const m=restartSpace(s);if(!m||m.p!==p||m.spot||!PASS_TAGS.has(tag))return null;
  // Separate deterministic stream. All eligible opponents share one pass roll; per-frame
  // retries cannot turn a denied first-phase cut into a guaranteed interception.
  let n=(s.seed^Math.imul(++s.protectSerial,0x9e3779b9))>>>0;
@@ -946,7 +967,13 @@ function resume(s){
   }
  }
  own(s,p);s.phase='live';s.exempt={id:p.i,name,spot:{x:p.x,y:p.y}};s.queue=[];
- if(name==='골킥'||name==='스로인')armRestart(s,p,name);
+ if(name==='골킥'||name==='스로인'||name==='코너킥'||name==='프리킥')armRestart(s,p,name);
+ if(heldFreeKick(s)){
+  // Align the dead ball with the designated taker's kick origin, not their dribble offset.
+  s.ball.x=p.x;s.ball.y=p.y;
+  p.dMove=null;p.plantFoot=null;p.plantUntil=0;
+  shieldSpace(s);
+ }
 }
 // The receiver can go too early. Initiate one diagonal run only when the carrier
 // can see the forward and somebody else can offer a safe short pass.
@@ -1014,6 +1041,29 @@ function tick(s,dt=STEP){
  else if(m.phase==='pass'&&line.pass>m.before.pass)finishMoment(s,'패스 연결');
  else if(s.play-m.start>=m.duration)finishMoment(s,'시간 종료');
 }
+// Corners and free kicks remain dead indefinitely for a human taker. The CPU takes
+// a normal kick after its setup delay; the kick itself clears the entire restart.
+function waitForFreeKick(s,r){
+ const p=s.p[r.i],b=s.ball,cpu=s.autoHome||p.t===1||s.careerLock!==null&&s.careerLock!==p.i;
+ p.x=b.x=r.x;p.y=b.y=r.y;p.vx=p.vy=b.vx=b.vy=b.vz=0;b.z=BR;
+ if(!cpu){
+  const a=s.queue.shift();
+  if(a&&s.time-a.at<=.34){
+   if(SHOTS.has(a.type))shot(s,p,a.aim,a.power,a.type);
+   else if(PASS.has(a.type))pass(s,p,a.aim,a.type,false,null,a.power);
+  }
+ }else{
+  // Do not let a defensive press buffered before the whistle act on the release frame.
+  s.queue=[];
+  if(s.time>=r.until){
+   const f=s.field,goal=p.t?0:f.F,aim={x:r.name==='코너킥'?0:sg(p.t),y:0};
+   const closer=r.name==='프리킥'&&len(goal-p.x,f.Y-p.y)<(f.small?10:27)&&Math.abs(f.Y-p.y)<(f.small?6:14);
+   if(closer)shot(s,p,aim,.59,'shot');
+   else if(!pass(s,p,aim,r.name==='코너킥'?'cross':'pass',true))shot(s,p,aim,.53,'shot');
+  }
+ }
+ return b.owner===r.i
+}
 function stepMatch(s,dt){
  if(s.phase==='final')return;
  const f=s.field,{F,H,Y,small}=f,mid=F/2;s.time+=dt;
@@ -1022,6 +1072,7 @@ function stepMatch(s,dt){
  }
  if(s.phase!=='live'){s.pause-=dt;if(s.pause<=0)resume(s);return}
  shieldSpace(s);
+ const heldKick=heldFreeKick(s);if(heldKick&&waitForFreeKick(s,heldKick))return;
  const special=setPiece(s);
  if(special){
   apply(s);
