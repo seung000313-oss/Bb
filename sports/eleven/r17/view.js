@@ -2,6 +2,7 @@
 const E=globalThis.SF11Core,INPUT=globalThis.SF11Input,COMP=globalThis.SF11Competition,R=globalThis.SF11Season,C=globalThis.SF11Camera;
 const $=id=>document.getElementById(id),put=(id,value)=>{const el=$(id),str=String(value);if(el&&el.textContent!==str)el.textContent=str};
 const c=$('pitch'),paint=SF11Pitch.make(c),keys=INPUT.create(),teams=R.teams,fixtureState=COMP.load();
+const legendTeams=globalThis.SF11LegendCatalog?.normalize(globalThis.SF11Legends)||[];
 const r3=SignatureReviewView.make({canvas:c,button:$('view'),sport:'eleven',W:1000,H:590}),sx=910/105,sy=506/68,px=x=>45+x*sx,py=y=>42+y*sy;
 const statLabels=['주력','패스','슈팅','수비','컨트롤','체력'];
 const movementLabels=[['accel','순발력'],['physical','피지컬'],['balance','밸런스']];
@@ -12,9 +13,9 @@ const plans=Object.keys(E.plans),planText={
  pressure:'높은 위치에서 첫 터치와 측면을 두 명이 압박합니다. 체력 소모가 큽니다.'
 };
 let localNames=true;
-const showName=a=>localNames&&globalThis.SF11Hangul?.[a.id]||a.name;
+const showName=a=>localNames&&(a.nameKo||globalThis.SF11Hangul?.[a.id])||a.name;
 const localize=a=>({...a,name:showName(a),original:a.name});
-let S,mode='friendly',paused=true,careerProfile=null,league=null,matchId='',counted=false,live=false,suspended=false;
+let S,mode='friendly',legendSide=0,paused=true,careerProfile=null,league=null,matchId='',counted=false,live=false,suspended=false;
 let cam,dim={w:1000,h:590},camMode='near',rendered3D=false,kit,playerSlot=9,squadSide=0,planNotice='',noticeUntil=0;
 let last=0,acc=0,lastHud='',lastEvent=0,dirty=true,joy=null,touchGesture=null,sprintHold=null,recentFlick=null,portraitHold=false,portraitMatch=false,portraitChoice=false;
 let replay=null,tape=[],highlight=null,clipAt=0,tapeTime=0,lastScore=0,renew=false;
@@ -47,6 +48,40 @@ function sound(kind){
 }
 $('sound').onclick=()=>{audible=!audible;readyAudio();$('sound').setAttribute('aria-pressed',String(audible));put('sound',audible?'소리 켜짐':'소리 꺼짐');if(audible)sound('signature');if(live)focus()};
 for(const s of [$('home'),$('away')])teams.forEach((t,i)=>option(s,i,t.name));$('away').value='1';
+const legendReady=legendTeams.length>=2;
+$('legendMenu').hidden=$('legendMode').hidden=$('legendMode').disabled=!legendReady;
+for(const select of [$('legendHome'),$('legendAway')]){
+ const groups=new Map();
+ for(const [index,team] of legendTeams.entries()){
+  if(!groups.has(team.group)){const group=node('optgroup');group.label=team.group;select.append(group);groups.set(team.group,group)}
+  option(groups.get(team.group),index,team.name)
+ }
+}
+if(legendReady)$('legendAway').value='1';
+function sourceLink(list,label,url){
+ const a=node('a','',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';list.append(a)
+}
+function legendRoster(){
+ const visible=mode==='legends';$('legendRoster').hidden=!visible;
+ if(!visible||!S)return;
+ const team=S.team[legendSide];
+ put('legendTitle',team.name+' · 30명');
+ put('legendMethod',[team.method||'대회·리그 출전 기록과 포지션을 기준으로 선발과 후보를 나눴습니다.',team.through&&'기록 범위 '+team.through,team.evidenceLicense&&'자료 '+team.evidenceLicense].filter(Boolean).join(' · '));
+ for(const [id,on] of [['legendRosterHome',!legendSide],['legendRosterAway',!!legendSide]])$(id).setAttribute('aria-pressed',String(on));
+ const links=$('legendSources');links.replaceChildren();
+ team.sources.forEach((url,i)=>sourceLink(links,'팀 출처 '+(i+1),url));
+ for(const [id,players] of [['legendStarts',team.players],['legendBench',team.bench]]){
+  const list=$(id);list.replaceChildren();
+  for(const p of players){
+   const item=node('li','',p.name),note=[p.jobs[0],p.country,p.club,p.historical?.season,p.historical?.appearances!=null&&p.historical.appearances+'경기',p.legendSkill&&E.skillText[p.legendSkill]].filter(Boolean).join(' · ');
+   if(note)item.append(node('span','',note));
+   if(p.sources.length)sourceLink(item,'기록',p.sources[0]);
+   list.append(item)
+  }
+ }
+}
+$('legendRosterHome').onclick=()=>{legendSide=0;legendRoster()};
+$('legendRosterAway').onclick=()=>{legendSide=1;legendRoster()};
 function renderKit(el,o){
  const pattern={stripe:'repeating-linear-gradient(90deg,'+o.main+' 0 6px,'+o.accent+' 6px 10px)',center:'linear-gradient(90deg,'+o.main+' 0 39%,'+o.accent+' 39% 61%,'+o.main+' 61%)',sleeve:'linear-gradient(90deg,'+o.accent+' 0 21%,'+o.main+' 21% 79%,'+o.accent+' 79%)',sash:'linear-gradient(45deg,'+o.main+' 40%,'+o.accent+' 41% 54%,'+o.main+' 55%)'};
  el.style.background=pattern[o.pattern]||'linear-gradient(180deg,'+o.accent+' 0 5%,'+o.main+' 6% 90%,'+o.accent+' 91%)';
@@ -77,26 +112,32 @@ function readTeam(t,careerSlot){
 }
 function begin(run=false){
  const homeSelect=$('home');mode=$('mode').value;
+ if(mode==='legends'&&!legendReady)mode=$('mode').value='friendly';
+ const legend=mode==='legends';
+ $('legendPair').hidden=!legend;
+ homeSelect.closest('.club').hidden=$('away').closest('.club').hidden=legend;
  for(const opt of homeSelect.options){const excluded=mode==='league'&&!COMP.isPL(teams[+opt.value]);opt.disabled=opt.hidden=excluded}
  if(mode==='league'&&!COMP.isPL(teams[+homeSelect.value]))homeSelect.value=String(teams.findIndex(COMP.isPL));
- const home=+homeSelect.value,club=teams[home],slot=mode==='career'?+$('careerRole').value:null;
+ const home=legend?+$('legendHome').value:+homeSelect.value,pool=legend?legendTeams:teams,club=pool[home],slot=mode==='career'?+$('careerRole').value:null;
  $('careerRole').hidden=slot==null||!!story;
+ $('career').hidden=legend;
  $('mode').querySelector('[value="career"]').textContent=story?'선수 키우기':'실명 선수 육성';$('career').setAttribute('aria-pressed',String(mode==='career'));
  $('view').hidden=mode==='street';$('pitch').setAttribute('aria-label',mode==='street'?'실시간 5대5 벽 반사 풋볼':'실시간 11대11 축구 경기');
  careerProfile=league=null;
- R.arrange(club,mode==='street'||mode==='career'?'433':$('shape').value);let away=+$('away').value,ht=readTeam(club,slot);
- if(away===home)away=(home+1)%teams.length;
+ if(!legend)R.arrange(club,mode==='street'||mode==='career'?'433':$('shape').value);
+ const awaySelect=$(legend?'legendAway':'away');let away=+awaySelect.value,ht=readTeam(club,slot);
+ if(away===home)away=(home+1)%pool.length;
  if(careerProfile&&!story)away=(home+1+careerProfile.data.appearances%(teams.length-1))%teams.length;
  if(mode==='league'){
    const season=fixtureState.settings.seasons?.[club.id]||1;
    league=COMP.openLeague(fixtureState,club.id,teams,'2026/27 개인 시즌 '+season);const upcoming=COMP.leagueFixture(league);
    if(upcoming){let idx=teams.findIndex(t=>t.id===upcoming.foe);if(idx>=0)away=idx}else run=false
  }
- $('away').value=String(away);
- const rival=teams[away],at=readTeam(R.arrange({...rival,manualShape:false},mode==='street'?'433':rival.shape),null);
+ awaySelect.value=String(away);
+ const rival=pool[away],at=readTeam(legend?rival:R.arrange({...rival,manualShape:false},mode==='street'?'433':rival.shape),null);
  matchId=globalThis.crypto?.randomUUID?.()??(Date.now().toString(36)+Math.random().toString(36).slice(2));
  const seed=(Date.now()&0xffffff)||17;
- S=E.create({home:ht,away:at,mode,duration:story?(story.p.year?80:64):undefined,careerLock:slot,seed,momentMode:!!story?.moments,plan:$('plan').value,shape:$('shape').value,level:$('level').value});
+ S=E.create({home:ht,away:at,mode,duration:story?(story.p.year?80:64):undefined,careerLock:slot,seed,momentMode:!!story?.moments,plan:$('plan').value,shape:legend?'433':$('shape').value,level:$('level').value});
  kit=R.kits(ht,at);document.documentElement.style.setProperty('--home',kit[0].main);document.documentElement.style.setProperty('--away',kit[1].main);
  renderKit($('homeKit'),kit[0]);renderKit($('awayKit'),kit[1]);put('homeOvr',ht.overall);put('awayOvr',at.overall);
  cam=C.create({fieldW:S.field.F,fieldH:S.field.H});
@@ -104,17 +145,17 @@ function begin(run=false){
  tape=[];clips=[];nextFrame=null;recorded=0;activeClip=-1;highlight=null;replay=null;clipAt=tapeTime=lastScore=0;renew=false;
  $('storyResult').hidden=true;$('careerMomentResult').hidden=true;$('fulltime').hidden=true;$('replay').hidden=true;put('log',mode==='career'?S.p[slot].name+' · 한 선수만 조작':'오른쪽 골문으로 공격합니다.');
  if(run)put('log',S.moments?S.moments.hint:S.drill?S.drill.hint:'오른쪽 골문으로 공격합니다.');
- matchState(run,false);renderModes();squad();hud(true);if(run){readyAudio();sound('start')}
+ matchState(run,false);renderModes();squad();legendRoster();hud(true);if(run){readyAudio();sound('start')}
 }
 function matchState(playing,onHold){
  live=playing;paused=!playing;suspended=onHold;acc=0;dirty=true;clearInput();
  document.body.classList.toggle('playing',playing||!!replay);document.body.classList.toggle('replaying',!!replay);
- for(const k of ['home','away','career','careerRole','mode','swap'])$(k).disabled=onHold||!!story;
+ for(const k of ['home','away','legendHome','legendAway','career','careerRole','mode','swap'])$(k).disabled=onHold||!!story;
  put('toMenu',story?'‹ 일정':'‹ 처음');
  $('toMenu').setAttribute('aria-label',story?'선수 일정으로':'처음으로');
  put('reset',story?'경기 중단 · 일정으로':'중단하고 새 경기 설정');
  $('away').disabled=onHold||!!league||!!careerProfile;
- $('level').disabled=$('language').disabled=onHold||!!story;$('shape').disabled=mode==='street'||!!story;
+ $('level').disabled=$('language').disabled=onHold||!!story;$('shape').disabled=mode==='street'||mode==='legends'||!!story;
  $('manage').hidden=$('returnMatch').hidden=!onHold||mode==='street'||!!S.drill||!!S.moments;
  $('pause').hidden=!playing;$('reset').hidden=!onHold;$('exitReplay').hidden=!replay;
  const complete=league&&!COMP.leagueFixture(league);
@@ -154,7 +195,7 @@ $('resumeCareer').onchange=()=>{
 };
 function renderModes(){
  const fx=COMP.leagueFixture(league);
- put('modeHint',S.drill?'기회당 10초 · 최고 '+(fixtureState.settings.challenges?.[challengeID()]||0)+' / 5':league?fx?fx.round+' / 38 R · '+(fx.home===league.club?'홈':'원정'):'시즌 완료':mode==='street'?'벽 반사 · 오프사이드 없음':careerProfile?'조작 선수를 골라 경기를 마치면 XP 획득':'11 대 11');syncTempo(tempo);
+ put('modeHint',S.drill?'기회당 10초 · 최고 '+(fixtureState.settings.challenges?.[challengeID()]||0)+' / 5':league?fx?fx.round+' / 38 R · '+(fx.home===league.club?'홈':'원정'):'시즌 완료':mode==='street'?'벽 반사 · 오프사이드 없음':careerProfile?'조작 선수를 골라 경기를 마치면 XP 획득':mode==='legends'?'역사 기록으로 편성한 11대11 · 팀당 30명':'11 대 11');syncTempo(tempo);
  put('planHint',planText[S.plans[0]]);
  $('leaguePanel').hidden=!league;$('careerPanel').hidden=!careerProfile;
  const t=$('standings');t.replaceChildren();
@@ -206,7 +247,7 @@ const coordinates={
 };
 function squad(){
  if(!S)return;
- const t=S.team[squadSide],actual=teams.find(q=>q.id===t.id),rawIdx=mode==='street'?[0,2,6,8,9][playerSlot]:playerSlot;
+ const t=S.team[squadSide],actual=(mode==='legends'?legendTeams:teams).find(q=>q.id===t.id),rawIdx=mode==='street'?[0,2,6,8,9][playerSlot]:playerSlot;
  const a=t.players[playerSlot];if(!a)return;
  $('squadHome').setAttribute('aria-pressed',String(!squadSide));$('squadAway').setAttribute('aria-pressed',String(!!squadSide));
  put('sheetTitle',t.name+' · '+(S.field.small?'5인제':S.shapes[squadSide].split('').join('-'))+(suspended&&!squadSide?' · 교체 '+S.subs[0].length+' / 5':''));
@@ -232,12 +273,12 @@ function squad(){
   };list.append(b)
  });
  put('cardName',a.name);put('cardOvr',a.ovr);
- const r=a.record;
- put('recordTag',a.recordState==='custom'?a.jobs[0]+' · 내 선수 · #'+a.number:(a.jobs?.length?a.jobs.join('/')+' · ':'')+(a.name!==a.original?a.original+' · ':'')+(r?'26/27 '+r.comp+' · #'+a.number:'포지션 기준치 · #'+a.number));
- put('record',a.recordState==='custom'&&story?story.p.ledger.length+'경기  ·  '+story.p.m.data.goals+'골  ·  '+story.p.m.data.assists+'도움  ·  컨디션 '+story.p.energy:r?r.min+'분  ·  '+(a.pos==='GK'?r.sv+'선방  ·  '+r.ga+'실점':r.g+'골'+(r.a!=null?'  ·  '+r.a+(r.comp==='PL'?' FPL 도움':'도움'):'')+(r.tk!=null?'  ·  태클 '+r.tk:'')+(a.peak?'  ·  '+a.peak.event+' 최고 '+a.peak.value+' km/h':'')):(a.recordState==='zero'?'FPL 0분 · 포지션 기준치 사용':(t.league==='ENG-PL'?'FPL':'UEFA')+' 출전 기록 미연결 · 포지션 기준치 사용'));
+ const r=a.record,historical=a.historical;
+ put('recordTag',t.legend?a.jobs.join('/')+' · 레전드 명단 · 게임 추정 능력치':a.recordState==='custom'?a.jobs[0]+' · 내 선수 · #'+a.number:(a.jobs?.length?a.jobs.join('/')+' · ':'')+(a.name!==a.original?a.original+' · ':'')+(r?'26/27 '+r.comp+' · #'+a.number:'포지션 기준치 · #'+a.number));
+ put('record',t.legend?[a.country,a.club,t.era,historical?.appearances!=null&&'출전 '+historical.appearances+'경기',historical?.goals!=null&&historical.goals+'골',...(historical?.awards??[]),E.skillText[a.legendSkill]].filter(Boolean).join(' · '):a.recordState==='custom'&&story?story.p.ledger.length+'경기  ·  '+story.p.m.data.goals+'골  ·  '+story.p.m.data.assists+'도움  ·  컨디션 '+story.p.energy:r?r.min+'분  ·  '+(a.pos==='GK'?r.sv+'선방  ·  '+r.ga+'실점':r.g+'골'+(r.a!=null?'  ·  '+r.a+(r.comp==='PL'?' FPL 도움':'도움'):'')+(r.tk!=null?'  ·  태클 '+r.tk:'')+(a.peak?'  ·  '+a.peak.event+' 최고 '+a.peak.value+' km/h':'')):(a.recordState==='zero'?'FPL 0분 · 포지션 기준치 사용':(t.league==='ENG-PL'?'FPL':'UEFA')+' 출전 기록 미연결 · 포지션 기준치 사용'));
  const proof=$('evidence'),profile=globalThis.SF11Looks?.[a.id],sources=[
    [a.peak?.event+' 속도',a.peak?.url],
-   ['선수 사진',profile?.url],[profile?.height+' cm',profile?.heightUrl],
+   ['선수 기록',a.sources?.[0]],['선수 사진',profile?.url],[profile?.height+' cm',profile?.heightUrl],
    [profile?.weight+' kg',profile?.buildUrl]
  ].filter(([title,url])=>url&&/^https:\/\//i.test(url));
  proof.replaceChildren();
@@ -270,6 +311,7 @@ function squad(){
   };
   return;
  }
+ if(t.legend){$('swapLabel').hidden=true;put('playerNote','레전드 선발 명단 · 경기 중 후보와 교체할 수 있습니다.');return}
  select.disabled=false;put('slotLabel','이 자리에 기용할 선수');
  actual.players.forEach((p,i)=>{if(p.pos===a.pos||R.fit(p,S.byTeam[0][playerSlot].job||R.slots[rawIdx])>=2)option(select,i,showName(p)+' · '+p.ovr+(i<11?'  선발':'')+(p.record?'':'  기준치'))});select.value=String(rawIdx);
  $('swapLabel').hidden=!!squadSide||suspended||live;
@@ -304,7 +346,7 @@ $('start').onclick=()=>{if(suspended)pause();else if(story)clubhouse();else begi
 $('career').onclick=()=>clubhouse();
 $('pause').onclick=pause;
 $('reset').onclick=()=>story?clubhouse():begin(false);
-$('mode').onchange=$('home').onchange=$('away').onchange=$('careerRole').onchange=()=>begin(false);
+$('mode').onchange=$('home').onchange=$('away').onchange=$('legendHome').onchange=$('legendAway').onchange=$('careerRole').onchange=()=>begin(false);
 $('plan').onchange=()=>setPlan($('plan').selectedIndex);
 const camToggle=node('button','','근접');camToggle.type='button';camToggle.setAttribute('aria-label','근접 중계와 전술 시점 전환');
 camToggle.setAttribute('aria-pressed','true');$('view').after(camToggle);
@@ -612,7 +654,7 @@ function draw(s,dt,ts){
    players:s.p.map(p=>({x:px(p.x),y:py(p.y),color:p.role==='GK'?(p.t?'#ffc965':'#d8ff44'):kit[p.t].main,
     keeper:p.role==='GK',trim:p.role==='GK'?'#12283e':kit[p.t].accent,shorts:p.role==='GK'?'#142339':kit[p.t].shorts,pattern:p.role==='GK'?'cuff':kit[p.t].pattern,
     active:p.i===s.selected,owner:b.owner===p.i,target:s.link.run?.i===p.i&&s.link.run.until>s.play,label:p.name,look:0,appearance:globalThis.SF11Looks?.[p.uid]||p.appearance,
-    speed:Math.hypot(p.vx,p.vy)*15,face:Math.atan2(p.fx,p.fy),cycle:p.cycle,boot:p.boot,throwAnim:p.throwAnim,plant:p.plantUntil>s.play&&p.plantFoot?{
+    speed:Math.hypot(p.vx,p.vy)*15,face:Math.atan2(p.fx,p.fy),trick:E.turnPose(p,s.play),cycle:p.cycle,boot:p.boot,throwAnim:p.throwAnim,plant:p.plantUntil>s.play&&p.plantFoot?{
       k:p.plantFoot.k,x:(p.plantFoot.x-p.x)*sx*.1,z:(p.plantFoot.y-p.y)*sy*.1,weight:clip((p.plantUntil-s.play)/.07,0,1)
     }:null,trap:clip(((p.settleUntil||0)-s.play)/.08,0,1),slide:p.sliding,stumble:p.stumble,fall:p.fall,contactSide:p.contactSide,pose:p.dive>0?'reach':null,head:p.head,shield:p.shield,jump:p.dive>0?.14:p.head>0?.43*Math.sin(Math.PI*p.head/.41):p.dMove?.kind==='flickLob'&&p.dMove.until>s.play?.22*Math.sin(Math.PI*clip((s.play-p.dMove.at)/.62,0,1)):0}))
   },ts);
@@ -667,7 +709,7 @@ function hud(force=false){
  const key=[sec,period,S.phase,event?.id,bar,stage,P.i,S.score.join(':'),Math.ceil(P.stam*100),noticeUntil>S.time,phaseStamp.epoch,S.ball.owner,S.ball.target,S.exempt?.name,S.restartGate?.name,m?.index,m?.waiting,remaining?.toFixed(1),phaseStamp.special,E.headerWindow(S),E.aerialWindow(S),!!S.ball.setFlight,!!S.ball.second,S.play>=(P.dMove?.ready??0),P.stam>=.24].join('|');
  if(!force&&key===lastHud)return;lastHud=key;
  put('h',S.drill?'성공':S.team[0].abbr);put('a',S.drill?'실패':S.team[1].abbr);put('hscore',S.score[0]);put('ascore',S.score[1]);
- put('period',period+' · '+({career:'PLAYER',league:'PL',street:'5V5',friendly:'XI'}[mode]));
+ put('period',period+' · '+({career:'PLAYER',league:'PL',street:'5V5',friendly:'XI',legends:'LEGENDS',challenge:'훈련'}[mode]));
  put('clock',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
  const restart=live&&!portraitHold&&S.phase==='live'?S.restartGate:null;
  const special=E.setPiece(S),airborne=live&&!portraitHold&&S.phase==='live'?S.ball.setFlight:null;
@@ -836,7 +878,7 @@ function replayDraw(ts,dt){
  if(time>highlight.at(-1).time+.28){finishReplay();return}
  while(replay.i<highlight.length-1&&highlight[replay.i+1].time<time)replay.i++;
  const a=highlight[replay.i],b=highlight[Math.min(replay.i+1,highlight.length-1)],frac=clip((time-a.time)/Math.max(.0001,b.time-a.time),0,1),lerp=(x,y)=>x+(y-x)*frac;
- const temp={...S,...a,ball:{...a.ball},link:{run:a.run},p:[],off:null};
+ const temp={...S,...a,play:lerp(a.play,b.play),ball:{...a.ball},link:{run:a.run},p:[],off:null};
  for(const k of ['x','y','z'])temp.ball[k]=lerp(a.ball[k],b.ball[k]);
  temp.p=a.p.map((vals,j)=>{
   const q={...S.p[j],name:vals[11],no:vals[12],head:vals[13],uid:vals[14],dMove:vals[15],plantFoot:vals[16],plantUntil:vals[17],settleUntil:vals[18],stumble:vals[19],fall:vals[20],contactSide:vals[21]};['x','y','vx','vy','fx','fy','cycle','boot','sliding','dive','diveDir'].forEach((k,l)=>{

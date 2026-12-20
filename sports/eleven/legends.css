@@ -1,0 +1,19 @@
+#legendMenu{background:#245257;color:#f4fbf5}
+#legendMenu small{color:#d7efdf}
+#legendMenu:focus-visible,#legendPair a:focus-visible,#legendPair select:focus-visible,#legendRoster button:focus-visible,#legendRoster a:focus-visible{outline:2px solid #f1da89;outline-offset:2px}
+.legendPair{display:grid;gap:12px;margin:7px 0 16px;min-width:0}
+.legendPair select{width:100%;min-width:0;min-height:44px}
+.legendPair a,.legendSources a{color:#e9d8a7;text-underline-offset:.25em;width:fit-content}
+#legendRoster .sectionHead{align-items:center;flex-wrap:wrap}
+#legendRoster .tabs button{min-height:44px}
+#legendNote,#legendMethod{margin-top:8px;line-height:1.5}
+#legendMethod:empty{display:none}
+.legendSources{display:flex;gap:8px 18px;flex-wrap:wrap;margin:10px 0 18px}
+.legendSources a{display:inline-flex;align-items:center;min-height:44px}
+.legendLists{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,52px)}
+.legendLists h3{font-size:1rem}
+.legendLists ol{padding-left:2.15em;margin-top:8px}
+.legendLists li{padding:6px 0;border-top:1px solid var(--edge,#5d7180);overflow-wrap:anywhere}
+.legendLists li span{color:var(--muted,#c4d1d8);margin-left:.45em;font-size:.88rem}
+.legendLists li a{color:#e9d8a7;margin-left:.45em}
+@media(max-width:600px){.legendLists{grid-template-columns:1fr;gap:12px}}

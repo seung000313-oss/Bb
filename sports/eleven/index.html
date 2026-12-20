@@ -22,6 +22,7 @@
 </style>
 <link rel="stylesheet" href="../shared/broadcast-desk.css?v=3">
 <link rel="stylesheet" href="./touch-layout.css?v=r18-ab5dccfc46">
+<link rel="stylesheet" href="./legends.css?v=r18-56c537e95a">
 <script src="../shared/broadcast-desk.js?v=1" defer></script>
 </head>
 <body data-sports-page="eleven">
@@ -35,6 +36,7 @@
    <button data-mode="career">선수 키우기<small id="careerBlurb">선수 한 명으로 뛰고 성장시키세요</small></button>
    <button data-mode="street" class="gray">풋살<small>5 대 5 · 벽 패스</small></button>
    <button data-mode="challenge" class="gray">훈련<small>다섯 번의 기회</small></button>
+   <button type="button" id="legendMenu" data-mode="legends" hidden>레전드 매치<small>월드컵과 리그 시대별 올스타</small></button>
   </nav>
   <div class="prefBar">
    <label for="tempoTop">경기 속도</label>
@@ -54,13 +56,18 @@
     <div class="eyebrow">01 &nbsp; MATCH SETUP</div>
     <h2>매치 설정</h2>
     <div class="pair">
-      <label><span>모드</span><select id="mode" aria-label="경기 모드"><option value="friendly">친선 11대11</option><option value="street">풋살 5대5</option><option value="league">프리미어리그 시즌</option><option value="career">실명 선수 육성</option><option value="challenge">훈련 · 다섯 번의 기회</option></select></label>
+      <label><span>모드</span><select id="mode" aria-label="경기 모드"><option value="friendly">친선 11대11</option><option value="street">풋살 5대5</option><option value="league">프리미어리그 시즌</option><option value="career">실명 선수 육성</option><option value="challenge">훈련 · 다섯 번의 기회</option><option value="legends" id="legendMode" disabled hidden>레전드 매치</option></select></label>
       <button type="button" id="career">선수 만들기</button>
       <select id="careerRole" aria-label="선수 포지션" hidden><option value="9">ST</option><option value="8">LW</option><option value="10">RW</option><option value="6">CM</option><option value="7">CM 2</option><option value="5">DM</option><option value="2">CB</option><option value="3">CB 2</option><option value="1">LB</option><option value="4">RB</option><option value="0">GK</option></select>
     </div>
     <small id="modeHint"></small><label id="resumeRow" hidden><span>이전 커리어 계속</span><select id="resumeCareer"></select></label>
     <div class="club"><i id="homeKit"></i><label><span>내 팀</span><select id="home" aria-label="내 팀"></select></label><strong id="homeOvr"></strong></div>
     <div class="club"><i id="awayKit"></i><label><span>상대 팀</span><select id="away" aria-label="상대 팀"></select></label><strong id="awayOvr"></strong></div>
+    <div id="legendPair" class="legendPair" hidden>
+      <label><span>내 레전드 팀</span><select id="legendHome"></select></label>
+      <label><span>상대 레전드 팀</span><select id="legendAway"></select></label>
+      <a href="#legendRoster">팀 명단과 근거 보기</a>
+    </div>
     <label><span>전술</span><select id="plan"><option value="balanced">균형</option><option value="control">짧은 패스</option><option value="counter">빠른 역습</option><option value="pressure">전방 압박</option></select></label>
     <small id="planHint"></small>
     <div class="preferences"><label><span>포메이션</span><select id="shape">
@@ -138,6 +145,12 @@
   <p id="careerMomentResult" hidden></p><p id="challengeResult" hidden></p><div id="momentPanel" hidden><div id="moments" aria-label="슈팅 다시 보기"></div><p id="gameXg"></p></div><div class="analysis"><div><div id="stats"></div><p id="mvp"></p></div><div><canvas id="shotMap" width="600" height="280"></canvas><div id="scorers"></div></div></div>
  </section>
  <section id="careerPanel" class="wide" hidden><div class="eyebrow">PLAYER CAREER</div><p id="careerline"></p><p id="mission"></p><div id="traits" class="trait-buttons"></div><small id="careerFoot">경기에서 기술 조건을 달성해 특성을 열고 최대 2개까지 장착하세요.</small></section>
+ <section class="wide" id="legendRoster" hidden aria-labelledby="legendTitle">
+   <div class="sectionHead"><h2 id="legendTitle">레전드 명단</h2><div class="tabs"><button type="button" id="legendRosterHome" aria-pressed="true">내 팀</button><button type="button" id="legendRosterAway" aria-pressed="false">상대</button></div></div>
+   <p id="legendNote">역사 기록을 참고해 편성한 게임 명단입니다. 공식 베스트 일레븐이나 공식 선수 평점이 아닙니다.</p>
+   <p id="legendMethod"></p><div id="legendSources" class="legendSources"></div><p><a href="./legend-data.md" target="_blank" rel="noopener noreferrer">선발 방법과 원본 자료</a></p>
+   <div class="legendLists"><div><h3>선발 11명</h3><ol id="legendStarts"></ol></div><div><h3>후보 19명</h3><ol id="legendBench" start="12"></ol></div></div>
+ </section>
  <section class="wide" id="lineup">
    <div class="sectionHead"><div><div class="eyebrow">02 &nbsp; TEAM SHEET</div><h2 id="sheetTitle">선발 명단</h2></div><div class="tabs"><button id="boardBtn" aria-pressed="true">배치도</button><button id="squadHome" aria-pressed="true">내 팀</button><button id="squadAway" aria-pressed="false">상대</button></div></div>
    <p id="scout"></p><div class="lineGrid"><div id="lines" class="board"></div>
@@ -171,7 +184,7 @@
  </section>
  <footer>SIGNATURE ELEVEN &nbsp; / &nbsp; 26–27 &nbsp; · &nbsp; 경기 기록은 사용 중인 브라우저에 저장됩니다.</footer>
 </div>
-<script src="./lineups-remake.js"></script><script src="./hangul.js"></script><script src="./season.js"></script><script src="./looks.js"></script><script src="./ratings.js"></script>
-<script src="./shared/review-field-3d.js?v=r18-43a29eb204"></script><script src="./shared/review-view.js"></script>
-<script src="competition.js"></script><script src="./r17/input.js?v=r17-f52bfc4efd"></script><script src="./r17/core.js?v=r18-a3ec9f0ac6"></script><script src="./r17/pitch.js?v=r18-1e9912ec48"></script><script src="./life.js?v=r17-f56d8b0829"></script><script src="./journey.js?v=r17-e589c2b870"></script><script src="./r17/view.js?v=r18-273a59ee13"></script>
+<script src="./lineups-remake.js"></script><script src="./hangul.js"></script><script src="./season.js"></script><script src="./looks.js"></script><script src="./ratings.js"></script><script src="./legends-rosters.js?v=r18-3f068c7a28"></script><script src="./legends.js?v=r18-09e64328b1"></script>
+<script src="./shared/review-field-3d.js?v=r18-408ded7c94"></script><script src="./shared/review-view.js"></script>
+<script src="competition.js"></script><script src="./r17/input.js?v=r17-f52bfc4efd"></script><script src="./r17/core.js?v=r18-6ff85d3b6e"></script><script src="./r17/pitch.js?v=r18-1471183d12"></script><script src="./life.js?v=r17-f56d8b0829"></script><script src="./journey.js?v=r17-e589c2b870"></script><script src="./r17/view.js?v=r18-cc3f964340"></script>
 </body></html>

@@ -129,7 +129,7 @@ function environment(five,W,H){
 // XI-R18 / two-link lower-body rig. Local axes: +z forward, +y up.
 function footballer(m,p,elapsed){
  const a=p.appearance||{},h=.565*Math.min(1.08,Math.max(.932,.48+.52*(a.height||181)/181)),w=a.build==='strong'?1.08:a.build==='slim'?.93:1,
- ang=p.face||0,s=Math.sin(ang),c=Math.cos(ang),spd=Math.min(1,(p.speed||0)/115),
+ trick=p.trick,ang=trick?Math.PI/2-trick.angle:p.face||0,s=Math.sin(ang),c=Math.cos(ang),spd=Math.min(1,(p.speed||0)/115),
  phase=TAU*(p.cycle??elapsed*.0018),swing=Math.sin(phase)*spd,bob=.105*Math.abs(Math.cos(phase))*spd,
  kit=rgb(p.color||'#ae2232'),trim=rgb(p.trim||'#ffffff'),shorts=rgb(p.shorts||'#273344'),skin=rgb(a.skin||'#cf946a'),hair=rgb(a.hair||'#39291c'),
  sock=mix(kit,[1,1,1],.30),black=[.075,.09,.123],light=[.98,.97,.91],
@@ -145,13 +145,13 @@ function footballer(m,p,elapsed){
  ground(.42,-.30,1.06,.47,.082,'#22603f');ground(.14,-.10,.64,.335,.085,'#194b34');
  if(p.active||p.owner||p.target)m.rim(x,z,.93,.105,.11,p.active?'#dfff59':p.target?'#85e7fc':'#f4ffff',.94,0,TAU,28);
  const plant=!dive&&!slide&&!rise?p.plant:null,brace=plant?.weight||0,trap=!dive&&!slide?p.trap||0:0,
- H=2.48+bob-.125*spd-.32*brace-.15*trap,
- pitch=(dive||slide?0:.11+.23*spd+(p.shield?.12:0)-.32*brace),rot=.235*swing;
+ H=2.48+bob-.125*spd-.32*brace-.15*trap-.43*(trick?.crouch||0),
+ pitch=(dive||slide?0:.11+.23*spd+(p.shield?.12:0)-.32*brace),rot=.235*swing+(trick?.side||0)*.22*(trick?.spread||0);
  // Feet follow a grounded sweep and a raised recovery arc. Knees solved in sagittal plane.
  for(const sign of [-1,1]){
   const u=sign*Math.sin(phase),recovery=Math.max(0,sign*Math.cos(phase)),kick=sign===1&&p.boot>0?Math.sin(pi*Math.min(1,p.boot/.24)):0,
-   hip=[sign*.295,H,-.035],
-   standard=[sign*(.39-.125*spd),.19+spd*recovery*(.93-.39*u)+kick*.94+(rise?.5:0),.02+spd*(1.05*u-.22*recovery)+kick*1.37+(slide?.8:0)+(sign===1?.46*trap:0)],
+   hip=[sign*.295,H,-.035],reach=trick?.foot===sign?trick.reach:0,pull=trick?.pull||0,
+   standard=[sign*(.39-.125*spd)-reach*.40*sign,.19+reach*.42+spd*recovery*(.93-.39*u)+kick*.94+(rise?.5:0),.02+reach*pull*1.38+spd*(1.05*u-.22*recovery)+kick*1.37+(slide?.8:0)+(sign===1?.46*trap:0)],
    ankle=plant?.k===sign?mix(standard,[(plant.x*c-plant.z*s)/(h*w),.19,(plant.x*s+plant.z*c)/h],brace):standard,
    dy=H-ankle[1],dz=ankle[2]-hip[2],L=Math.hypot(dy,dz)||1,d=Math.sqrt(Math.max(.008,1.16**2-L*L*.25)),
    knee=[sign*.33,(H+ankle[1])/2+d*dz/L,(ankle[2]+hip[2])/2+d*dy/L];
@@ -178,7 +178,7 @@ function footballer(m,p,elapsed){
  panel(1.59,.245,.235,1.65,.22,.203,trim);
  limb(torso(0,1.61,0),torso(0,1.84,.035),.161,.16,skin);
  for(const sign of [-1,1]){
-  const arm=-sign*swing,up=dive||rise||throwT>0,wide=p.shield||p.boot>0||slide,
+  const arm=-sign*swing,up=dive||rise||throwT>0,wide=p.shield||p.boot>0||slide||(trick?.spread||0)>.28,
    armA=torso(sign*.575,1.33,.01),armB=torso(sign*(up?.94:wide?1.17:.744),up?1.91:.655+.28*spd+.30*(wide?1:0),up?.035:arm*.52-.14*spd),
    armC=torso(sign*(throwT?.305:up?1.0:wide?1.58:.704),up?2.49:.083+.645*spd+.46*arm+.30*(wide?1:0),up?(throwT?.83-throwT*2.24:.41):.255+.23*spd+arm*.67);
   const sleeve=p.pattern==='sleeve'?trim:kit;

@@ -262,8 +262,10 @@ function make(canvas){
   const [x,y]=point(p.x,p.y),small=S.field.small;
   if(x< -95||x>W+95||y< -34||y>H+115)return;
   const w=clip(cam.scale*C.factor(cam,p.y,p.x)*.051*(small?.78:1),.54,1.74);
+  const trick=globalThis.SF11Core?.turnPose(p,S.play),
+        facingX=trick?Math.cos(trick.angle):p.fx,facingY=trick?Math.sin(trick.angle):p.fy;
   const speed=Math.hypot(p.vx,p.vy),sp=clip(speed/7.1,0,1),stride=smooth(speed/4.65),cycle=p.cycle*TAU,
-        vertical=cam.raw.vertical,dx=vertical?p.fy:p.fx,dy=vertical?-p.fx:p.fy,
+        vertical=cam.raw.vertical,dx=vertical?facingY:facingX,dy=vertical?-facingX:facingY,
         rx=speed>.05?(vertical?p.vy:p.vx)/speed:dx,ry=speed>.05?(vertical?-p.vx:p.vy)/speed:dy,
         keeper=p.role==='GK',selected=p.i===S.selected,owner=S.ball.owner===p.i,diving=p.dive>0,
         slide=p.sliding>0,
@@ -282,7 +284,7 @@ function make(canvas){
         jump=Math.sin(Math.PI*clip((p.head||0)/.41,0,1)),
         block=p.shield?.98:selected&&S.held.jockey?.73:keeper?.43:0,
         swing=Math.cos(cycle+.46)*stride,turn=(ry*dx-rx*dy)*sp,
-        crouch=block*1.85+sp*.85+kick*.72+brace*2.8+trap*1.25,
+        crouch=(trick?.crouch??0)*3.9+block*1.85+sp*.85+kick*.72+brace*2.8+trap*1.25,
         bob=stride*(.46-.83*Math.cos(cycle*2-1.8)),hx=-dx*(block*1.1+kick*1.75),
         hip=-21.8-bob+crouch,tx=hx+rx*(sp*3.75-4.1*brace)+dx*(.6+block*2.15+jump*2.6-kick*2.12)+turn*1.4,
         top=hip-15.22+.82*sp+Math.abs(dy)*.6+.6*block+dy*sp*1.15,
@@ -313,6 +315,7 @@ function make(canvas){
    ellipse(0,2,17+u*15,7+u*5,null,trail+Math.round(160*f).toString(16).padStart(2,'0'),1.7);
    if(move.kind==='phantom'||move.kind==='scissors')g.rotate(Math.sin(u*(move.kind==='phantom'?2:3)*Math.PI)*.19*(1-u*.45));
    if(move.kind==='flickLob')g.translate(0,-4*f);
+   if(trick)g.rotate(trick.side*.10*trick.spread);
   }
   if(jump)g.translate(dx*1.25*jump,-8.3*jump);
   if(diving){const f=smooth(p.dive/.14);g.translate(0,-5*f);g.rotate((p.diveDir||1)*1.11*f)}
@@ -327,11 +330,12 @@ function make(canvas){
   function leg(k){
    const t=(p.cycle+(k<0?.5:0))%1,u=clip((t-.33)/.67,0,1),
          support=.155-t+smooth(u),lift=Math.sin(u*Math.PI)**2,
-         drive=k<0?kick:0,run=stride*(1-kick)*(1-jump*.52),
+         drive=k<0?kick:0,reach=trick?.foot===k?trick.reach:0,
+         pull=trick?.pull??0,run=stride*(1-kick)*(1-jump*.52)*(1-(trick?.crouch??0)*.76),
          ground=support*(1-.66*brace)*Math.min(66,cam.scale*C.factor(cam,p.y,p.x)/(.333*w))*run,
          off=k*(3.85+block*1.4-stride*.78),
-         freeX=off*depthX+rx*ground/build+dx*(drive*15.7-jump*2.7+1.5*k*(1-stride)+trap*(k<0?4.8:0)),
-         freeY=-1.62+k*dx*1.28+ry*ground*cam.raw.sy/height+dy*(drive*6.6+1.1*k*(1-stride)+trap*(k<0?3.1:0))
+         freeX=off*depthX+reach*(dx*pull*8.5-dy*k*2.85)+rx*ground/build+dx*(drive*15.7-jump*2.7+1.5*k*(1-stride)+trap*(k<0?4.8:0)),
+         freeY=-1.62+k*dx*1.28+reach*(dy*pull*4+dx*k*1.55-3.2)+ry*ground*cam.raw.sy/height+dy*(drive*6.6+1.1*k*(1-stride)+trap*(k<0?3.1:0))
             -lift*(5.65+sp*4.62)*run-9.3*drive-jump*(k<0?4:1),
          pin=plant?.k===k?brace:0,
          ankleX=pin?mix(freeX,clip((footPin[0]-x)/(w*build),-22,22),pin):freeX,
@@ -357,7 +361,7 @@ function make(canvas){
   leg(-near);leg(near);
   function arm(k){
    const far=k!==near&&side>.22,pump=-swing*k*(1-kick),
-    balance=kick*(k<0?-.4:1)+jump*.68+block*.82,spread=balance*4,
+    balance=(trick?.spread??0)*.62+kick*(k<0?-.4:1)+jump*.68+block*.82,spread=balance*4,
     shoulder=[tx+k*(halfChest-.65)-dx*k*swing*.78,top+2.42+k*dx*1.09-k*turn*.8],
     upper=pump*5.98-sp*1.62,reach=Math.max(0,pump),
     elbow=[shoulder[0]+k*(1.51+spread)+dx*upper,shoulder[1]+6.9+dy*upper*.55-1.86*Math.abs(pump)-balance*2.85],
