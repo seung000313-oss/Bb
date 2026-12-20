@@ -74,7 +74,7 @@ test('late career migration cannot consume guest records after account switch',a
   assert.equal(JSON.parse(a.saved.get('guest_career')).games,3);assert.equal(a.saved.has('guest_career_bak'),false);
 });
 test('service worker bypasses authenticated and no-store responses',()=>{
-  let handler;const c=vm.createContext({URL,location:{origin:'https://example.test'},self:{addEventListener:(name,fn)=>{if(name==='fetch')handler=fn}}});
+  let handler;const c=vm.createContext({URL,location:{origin:'https://example.test'},self:{registration:{scope:'https://example.test/'},addEventListener:(name,fn)=>{if(name==='fetch')handler=fn}}});
   vm.runInContext(fs.readFileSync(path.join(ROOT,'sw.js'),'utf8'),c);
   for(const request of [new Request('https://example.test/private',{headers:{Authorization:'Bearer fixture'}}),new Request('https://example.test/private',{cache:'no-store'}),new Request('https://firestore.googleapis.com/v1/fixture')]){
     let cached=false;handler({request,respondWith(){cached=true}});assert.equal(cached,false);

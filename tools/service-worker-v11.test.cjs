@@ -1,0 +1,63 @@
+'use strict';
+const test=require('node:test'), assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../sw.js'),'utf8');
+const base='https://example.test/Bb/';
+function load(){
+  let network=async r=>new Response('live:'+r.url), writes=[], manifest, removed=[];
+  const cachesByKey=new Map([['dny-v10.9',new Map()],['sig-alias-v1.9',new Map()],['other-game',new Map()]]);
+  const norm=k=>new URL(typeof k==='string'?k:k.url,base).href;
+  const handlers={};
+  vm.runInNewContext(source,{URL,location:new URL(base),fetch:r=>network(r),self:{registration:{scope:base},addEventListener:(n,f)=>handlers[n]=f,skipWaiting:()=>{},clients:{claim:()=>{}}},caches:{
+    keys:async()=>[...cachesByKey.keys()],
+    delete:async k=>{removed.push(k);return cachesByKey.delete(k);},
+    open:async k=>{
+      if(!cachesByKey.has(k))cachesByKey.set(k,new Map());
+      const map=cachesByKey.get(k);
+      return {
+        addAll:async paths=>{manifest=[...paths];for(const path of paths)map.set(norm(path),new Response('installed:'+path));},
+        match:async path=>map.get(norm(path))?.clone(),
+        put:async(path,res)=>{writes.push(norm(path));map.set(norm(path),res.clone());}
+      };
+    }
+  }});
+  async function trigger(name,request){
+    let response;const jobs=[];
+    handlers[name]({request,waitUntil:p=>jobs.push(p),respondWith:p=>{response=p;}});
+    const r=await response;
+    await Promise.all(jobs);
+    return r;
+  }
+  const req=(path,options={})=>({url:norm(path),method:'GET',mode:'navigate',cache:'default',headers:new Headers(),...options});
+  return {trigger,req,writes,removed,manifest:()=>manifest,network:f=>{network=f;}};
+}
+test('offline main and both defense URLs use one cache entry per canonical page',async()=>{
+  const x=load();await x.trigger('install');
+  assert.equal(new Set(x.manifest()).size,x.manifest().length);
+  assert(x.manifest().includes('assets/career.js?v=11.0'));
+  assert(!x.manifest().some(s=>['./','defense-preview/career/','defense-preview/career/mobile/'].includes(s)));
+  x.network(async()=>{throw Error('offline');});
+  for(const [alias,canonical] of [
+    ['./?pc=1','index.html'],['index.html','index.html'],
+    ['defense-preview/career/?scene=1','defense-preview/career/index.html'],
+    ['defense-preview/career/mobile/','defense-preview/career/mobile/index.html']
+  ])assert.equal(await (await x.trigger('fetch',x.req(alias))).text(),'installed:'+canonical);
+});
+test('update removes only old Nine caches; unsuccessful HTTP cannot replace cached game',async()=>{
+  const x=load();await x.trigger('install');await x.trigger('activate');
+  assert.deepEqual(x.removed,['dny-v10.9']);
+  assert.equal((await x.trigger('fetch',x.req('./?pc=1'))).status,200);
+  assert.deepEqual(x.writes,[base+'index.html']);
+  x.network(async()=>new Response('try later',{status:503}));
+  assert.equal((await x.trigger('fetch',x.req('./'))).status,503);
+  assert.equal(x.writes.length,1);
+  x.network(async()=>{throw Error('offline');});
+  assert.equal(await (await x.trigger('fetch',x.req('./'))).text(),'live:'+base+'?pc=1');
+});
+test('existing account and editor requests stay outside the game cache',async()=>{
+  const x=load();await x.trigger('install');
+  assert.equal(await x.trigger('fetch',x.req('api/player-db')),undefined);
+  assert.equal(await x.trigger('fetch',x.req('index.html',{headers:new Headers({Authorization:'synthetic'})})),undefined);
+  assert.equal(await x.trigger('fetch',x.req('index.html',{cache:'no-store'})),undefined);
+  assert.equal(await x.trigger('fetch',x.req('https://example.org/account')),undefined);
+  assert.equal(x.writes.length,0);
+});

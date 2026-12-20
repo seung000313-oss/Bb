@@ -272,7 +272,14 @@ body.minor #btnTactic,body.minor #btnBunt,body.minor nav button[data-m="ars"]{di
 .sn-install input[hidden]{display:none}
 .sn-install span{white-space:normal;word-break:keep-all;font-weight:500;opacity:.85}
 .startm{display:flex;flex-direction:column;gap:12px;margin:22px 0 6px}
-.st-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.st-head h3{margin:0}.st-rf{flex:none;width:36px;height:36px;min-width:0;padding:0;font-size:19px;line-height:1;border-radius:8px;display:flex;align-items:center;justify-content:center}
+#startSettings{margin:0;text-align:left}
+.st-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 16px}.st-head h3{margin:0}
+#startSettings .st-rf{min-width:44px;min-height:44px;padding:8px 12px;font-size:13px;white-space:normal}
+.st-group{display:grid;gap:8px;margin:0 0 16px}.st-group h4{margin:0;padding:0 2px;font-size:13px;font-family:'Noto Sans KR',system-ui,sans-serif}
+#startSettings .st-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;min-width:0;padding:8px 12px;box-sizing:border-box;text-align:left;font-size:16px;white-space:normal;line-height:1.4;overflow-wrap:anywhere;word-break:keep-all}
+#startSettings .st-item small{text-align:right;font-size:12px;font-family:'Noto Sans KR',system-ui,sans-serif;max-width:54%;line-height:1.45}
+#startSettings .st-back{justify-content:center}
+#startSettings button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .startm .btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px 10px;font-size:24px}
 .startm .btn small{font-size:13px;opacity:.85;font-family:'Noto Sans KR',system-ui,sans-serif}
 /* 12-19 릴스 기준: 보조 버튼은 모드 버튼보다 작게, 강조색은 하나, 손가락 커서·초점 표시·움직임 줄이기 */
@@ -619,7 +626,7 @@ html[data-theme="excel"]{background:#e6e6e6;color-scheme:light}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v10.9</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v11.0</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -10582,27 +10589,35 @@ async function freshReload(btn){if(btn){btn.disabled=true;btn.textContent='…'}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.filter(k=>/^dny-/.test(k)).map(k=>caches.delete(k)))}}catch(e){}
   location.reload()}
 function showStartSettings(){
-  overlay(`<div class="st-head"><h3>설정</h3><button type="button" class="btn gray st-rf" id="settingsRefresh" title="최신 버전 받기" aria-label="새로고침: 최신 버전 받기">⟳</button></div><div class="startm" id="startSettings">
-    <button class="btn" id="settingsTheme">테마 설정</button>
-    <button class="btn" id="settingsSound">음향 설정</button>
-    <button class="btn" id="settingsLU">라인업 표시: ${LU_VIEW()==='card'?'카드형':'목록형'}</button>
-    <button class="btn" id="settingsStat">인게임 능력치 표시: 타자 ${STATL[STATV().b]} · 투수 ${STATL[STATV().p]}</button>
-    <button class="btn" id="settingsMatchCard">경기 선수 카드 항목 설정</button>
-    <button class="btn" id="settingsAcc">계정 ${typeof ACC!=='undefined'&&ACC.uid?'('+esc(ACC.name.slice(0,10))+')':'(게스트)'}</button>
-    <button class="btn" id="settingsCareer">누적 기록실</button>
-    <button class="btn" id="bPlayerDB">선수 DB 편집</button>
-    <a class="btn" href="data/v102-era-sources.html" target="_blank" rel="noopener">10.3 올스타 기록·구종 출처</a>
-    <button class="btn gray" id="settingsBack">시작 화면으로</button></div>`,el=>{
+  overlay(`<section id="startSettings" aria-labelledby="settingsTitle">
+    <div class="st-head"><h3 id="settingsTitle" tabindex="-1">설정</h3><button type="button" class="btn gray st-rf" id="settingsRefresh">최신 버전 받기</button></div>
+    <section class="st-group" aria-labelledby="settingsScreenTitle"><h4 id="settingsScreenTitle">화면·음향</h4>
+      <button type="button" class="btn st-item" id="settingsTheme">테마 설정</button>
+      <button type="button" class="btn st-item" id="settingsSound">음향 설정</button>
+      <button type="button" class="btn st-item" id="settingsLU"><span>라인업 표시</span><small aria-live="polite">${LU_VIEW()==='card'?'카드형':'목록형'}</small></button>
+      <button type="button" class="btn st-item" id="settingsStat"><span>인게임 능력치 표시</span><small>타자 ${STATL[STATV().b]} · 투수 ${STATL[STATV().p]}</small></button>
+      <button type="button" class="btn st-item" id="settingsMatchCard">경기 선수 카드 항목 설정</button>
+    </section>
+    <section class="st-group" aria-labelledby="settingsDataTitle"><h4 id="settingsDataTitle">계정·기록</h4>
+      <button type="button" class="btn st-item" id="settingsAcc"><span>계정</span><small>${typeof ACC!=='undefined'&&ACC.uid?esc(ACC.name.slice(0,10)):'게스트'}</small></button>
+      <button type="button" class="btn st-item" id="settingsCareer">누적 기록실</button>
+      <button type="button" class="btn st-item" id="bPlayerDB">선수 DB 편집</button>
+    </section>
+    <button type="button" class="btn gray st-item st-back" id="settingsBack">시작 화면으로</button>
+  </section>`,el=>{
+    const back=()=>{showStart();$('#stSettings')?.focus({preventScroll:true})};
+    el.querySelector('#settingsTitle').focus({preventScroll:true});
+    el.querySelector('#startSettings').addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.repeat&&!$('#modal').classList.contains('on')){e.preventDefault();back()}});
     el.querySelector('#settingsTheme').onclick=themeModal;
     el.querySelector('#settingsRefresh').onclick=e=>freshReload(e.currentTarget);
     el.querySelector('#settingsSound').onclick=sndModal;
-    el.querySelector('#settingsStat').onclick=()=>{statViewModal();const mo=new MutationObserver(()=>{if(!$('#modal').classList.contains('on')){mo.disconnect();showStartSettings()}});mo.observe($('#modal'),{attributes:true})};
+    el.querySelector('#settingsStat').onclick=()=>{statViewModal();const mo=new MutationObserver(()=>{if(!$('#modal').classList.contains('on')){mo.disconnect();showStartSettings();$('#settingsStat')?.focus({preventScroll:true})}});mo.observe($('#modal'),{attributes:true})};
     el.querySelector('#settingsMatchCard').onclick=n9MatchCardSettings;
-    el.querySelector('#settingsLU').onclick=()=>{LS.set('dny_luview',LU_VIEW()==='card'?'list':'card');showStartSettings()};
+    el.querySelector('#settingsLU').onclick=e=>{LS.set('dny_luview',LU_VIEW()==='card'?'list':'card');e.currentTarget.querySelector('small').textContent=LU_VIEW()==='card'?'카드형':'목록형'};
     el.querySelector('#settingsAcc').onclick=()=>typeof accModal==='function'&&accModal();
     el.querySelector('#settingsCareer').onclick=()=>careerModal('bat');
     el.querySelector('#bPlayerDB').onclick=PlayerDB.open;
-    el.querySelector('#settingsBack').onclick=showStart;
+    el.querySelector('#settingsBack').onclick=back;
   });
 }
 function askTut(next){if(LS.get('dny_tut_done',0))return next();
@@ -23763,7 +23778,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var row = add(rootEl, el('div', null, 'row'));
       function saveCareer() {
         var old = loadLegends(), list = C.legacy.addLegend(old, L, T);
-        saveLegendRows(L.cid, L.role, state.records);
+        if (L.cid && !saveLegendRows(L.cid, L.role, state.records)) { last = { warn: '시즌별 기록을 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.' }; render(); return; }
         if (!saveLegends(list)) { last = { warn: '저장하지 못했어요. 저장 공간을 확인해 주세요.' }; render(); return; }
         // 50명을 넘어 빠진 선수의 시즌별 기록도 지운다
         old.forEach(function (x) { if (x.cid && !list.some(function (y) { return y.cid === x.cid; })) { try { store.removeItem(recKey(x.cid)); } catch (e) { /* 무시 */ } } });

@@ -8896,7 +8896,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var row = add(rootEl, el('div', null, 'row'));
       function saveCareer() {
         var old = loadLegends(), list = C.legacy.addLegend(old, L, T);
-        saveLegendRows(L.cid, L.role, state.records);
+        if (L.cid && !saveLegendRows(L.cid, L.role, state.records)) { last = { warn: '시즌별 기록을 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.' }; render(); return; }
         if (!saveLegends(list)) { last = { warn: '저장하지 못했어요. 저장 공간을 확인해 주세요.' }; render(); return; }
         // 50명을 넘어 빠진 선수의 시즌별 기록도 지운다
         old.forEach(function (x) { if (x.cid && !list.some(function (y) { return y.cid === x.cid; })) { try { store.removeItem(recKey(x.cid)); } catch (e) { /* 무시 */ } } });
