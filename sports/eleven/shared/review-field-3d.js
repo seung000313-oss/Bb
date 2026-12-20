@@ -135,7 +135,10 @@ function footballer(m,p,elapsed){
  sock=mix(kit,[1,1,1],.30),black=[.075,.09,.123],light=[.98,.97,.91],
  slide=p.slide>0,dive=p.pose==='reach',jump=(p.jump||0),rise=p.head>0,throwT=p.throwAnim||0,
  tilt=dive?-1.03:slide?.88:0,st=Math.sin(tilt),ct=Math.cos(tilt),
- pt=([x,y,z])=>{x*=w;const Z=z*ct-y*st;return [p.x+h*(x*c+Z*s),Math.max(.087,h*(z*st+y*ct)+jump),p.z+h*(Z*c-x*s)]},
+ lean=!dive&&!slide&&!rise?(p.contactSide||1)*(p.fall>0?1.08*Math.min(1,p.fall/.16):.24*Math.min(1,(p.stumble||0)/.20)):0,
+ sl=Math.sin(lean),cl=Math.cos(lean),
+ pt=([x,y,z])=>{x*=w;const Z=z*ct-y*st,Y=z*st+y*ct,X=x*cl-Y*sl;
+ return [p.x+h*(X*c+Z*s),Math.max(.087,h*(x*sl+Y*cl)+jump),p.z+h*(Z*c-X*s)]},
  limb=(u,v,r,b,col,n=6)=>m.tube(pt(u),pt(v),r*h,b*h,col,n),
  oval=(q,X,Y,Z,col,n=6,M=3)=>m.ell(pt(q),[X*h,Y*h,Z*h],col,n,M,ang);
  const x=p.x,z=p.z,ground=(dx,dz,rx,rz,y,col)=>{for(let j=0;j<12;j++){let q=i=>[x+dx+rx*Math.cos(i*TAU/12),y,z+dz+rz*Math.sin(i*TAU/12)];m.tri([x+dx,y,z+dz],q(j+1),q(j),col)}};

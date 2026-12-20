@@ -65,6 +65,9 @@ body.playing.touch-match:not(.portrait-match):not(.rotate-match) .act button str
  max-width:calc(100% - 7px);font-size:clamp(13px,2.1vw,17px);line-height:1.12;
  white-space:normal;word-break:keep-all;overflow-wrap:anywhere
 }
+body.playing.touch-match:not(.portrait-match):not(.rotate-match) .act [data-act=skill] strong{
+ max-width:none;white-space:nowrap;font-size:clamp(12px,1.8vw,15px)
+}
 /* Full gesture copy remains in the button's accessible description. Pass/shot
    directional choice and power also remain visible in the existing gauge. */
 body.playing.touch-match:not(.portrait-match):not(.rotate-match) .act button small{

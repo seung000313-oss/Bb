@@ -3,7 +3,9 @@ const E=globalThis.SF11Core,INPUT=globalThis.SF11Input,COMP=globalThis.SF11Compe
 const $=id=>document.getElementById(id),put=(id,value)=>{const el=$(id),str=String(value);if(el&&el.textContent!==str)el.textContent=str};
 const c=$('pitch'),paint=SF11Pitch.make(c),keys=INPUT.create(),teams=R.teams,fixtureState=COMP.load();
 const r3=SignatureReviewView.make({canvas:c,button:$('view'),sport:'eleven',W:1000,H:590}),sx=910/105,sy=506/68,px=x=>45+x*sx,py=y=>42+y*sy;
-const statLabels=['주력','패스','슈팅','수비','컨트롤','체력'],plans=Object.keys(E.plans),planText={
+const statLabels=['주력','패스','슈팅','수비','컨트롤','체력'];
+const movementLabels=[['accel','순발력'],['physical','피지컬'],['balance','밸런스']];
+const plans=Object.keys(E.plans),planText={
  balanced:'간격을 유지하고 공에 가장 가까운 한 명이 압박합니다.',
  control:'측면을 넓게 쓰고 일찍 연결해 패스 선택지를 늘립니다.',
  counter:'수비선을 내리고 공을 따내면 전방으로 길게 움직입니다.',
@@ -215,7 +217,7 @@ function squad(){
  const subs=S.queueSubs[squadSide];
  const list=$('lines');list.replaceChildren();
  t.players.forEach((p,i)=>{
-  const b=node('button');b.setAttribute('aria-pressed',String(i===playerSlot));
+  const b=node('button');b.setAttribute('aria-pressed',String(i===playerSlot));b.setAttribute('aria-controls','ratings movementRatings');
   b.title=p.name;b.append(node('span','role',(S.p[squadSide*S.N+i].job||S.p[squadSide*S.N+i].role)),node('span','rosterName',p.name),node('b','overall',p.ovr));
   b.style.setProperty('--pitch-x',coords[i][0]+'%');b.style.setProperty('--pitch-y',coords[i][1]+'%');
   b.dataset.sub=String(subs.some(o=>o.slot===i));
@@ -223,7 +225,11 @@ function squad(){
     const bar=node('span','condition'),fill=node('i');fill.style.width=Math.round(S.p[squadSide*S.N+i].stam*100)+'%';bar.append(fill);b.append(bar);
     if(b.dataset.sub==='true')b.firstChild.textContent='교체'
   }
-  b.onclick=()=>{playerSlot=i;squad();if(matchMedia('(max-width:620px)').matches)$('cardName').scrollIntoView({block:'center'})};list.append(b)
+  b.onclick=e=>{
+    playerSlot=i;squad();
+    if(e.detail===0)list.children[i]?.focus({preventScroll:true});
+    else if(matchMedia('(max-width:620px)').matches)$('cardName').scrollIntoView({block:'center'});
+  };list.append(b)
  });
  put('cardName',a.name);put('cardOvr',a.ovr);
  const r=a.record;
@@ -239,6 +245,13 @@ function squad(){
  proof.hidden=!sources.length;
  const rates=$('ratings');rates.replaceChildren();
  R.stats.forEach((k,i)=>{const bar=node('div','rate'),track=node('span'),fill=node('i');fill.style.width=a[k]+'%';if(a[k]>=85)fill.style.background='var(--gold)';track.append(fill);bar.append(statLabels[i],track,node('b','',a[k]));rates.append(bar)});
+ const gamePlayer=S.byTeam[squadSide][playerSlot];
+ const fallback=E.physicsAttributes?.(a);
+ const movement=$('movementRatings');movement.replaceChildren();
+ for(const [key,label] of movementLabels){
+   const val=Number.isFinite(gamePlayer?.[key])?gamePlayer[key]:fallback?.[key];
+   const cell=node('div','movementStat');cell.append(node('dt','',label),node('dd','',Number.isFinite(val)?Math.round(val):'—'));movement.append(cell);
+ }
  const select=$('swap');select.replaceChildren();
  if(suspended||S.phase==='final'){
   const request=subs.find(a=>a.slot===playerSlot),current=S.p[squadSide*S.N+playerSlot];
@@ -601,7 +614,7 @@ function draw(s,dt,ts){
     active:p.i===s.selected,owner:b.owner===p.i,target:s.link.run?.i===p.i&&s.link.run.until>s.play,label:p.name,look:0,appearance:globalThis.SF11Looks?.[p.uid]||p.appearance,
     speed:Math.hypot(p.vx,p.vy)*15,face:Math.atan2(p.fx,p.fy),cycle:p.cycle,boot:p.boot,throwAnim:p.throwAnim,plant:p.plantUntil>s.play&&p.plantFoot?{
       k:p.plantFoot.k,x:(p.plantFoot.x-p.x)*sx*.1,z:(p.plantFoot.y-p.y)*sy*.1,weight:clip((p.plantUntil-s.play)/.07,0,1)
-    }:null,trap:clip(((p.settleUntil||0)-s.play)/.08,0,1),slide:p.sliding,pose:p.dive>0?'reach':null,head:p.head,shield:p.shield,jump:p.dive>0?.14:p.head>0?.43*Math.sin(Math.PI*p.head/.41):p.dMove?.kind==='flickLob'&&p.dMove.until>s.play?.22*Math.sin(Math.PI*clip((s.play-p.dMove.at)/.62,0,1)):0}))
+    }:null,trap:clip(((p.settleUntil||0)-s.play)/.08,0,1),slide:p.sliding,stumble:p.stumble,fall:p.fall,contactSide:p.contactSide,pose:p.dive>0?'reach':null,head:p.head,shield:p.shield,jump:p.dive>0?.14:p.head>0?.43*Math.sin(Math.PI*p.head/.41):p.dMove?.kind==='flickLob'&&p.dMove.until>s.play?.22*Math.sin(Math.PI*clip((s.play-p.dMove.at)/.62,0,1)):0}))
   },ts);
   if(rendered3D&&(s.phase==='live'||s.phase==='오프사이드')&&!replay){
    // Match the broadcast view's target feedback and offside warning on the 3D pitch.
@@ -804,7 +817,7 @@ function remember(){
  if(S.time-tapeTime<1/24&&!goal&&S.phase!=='final'&&recorded===S.shotMap.length)return;
  tapeTime=S.time;const b=S.ball;
  tape.push({time:S.time,play:S.play,phase:S.phase,pause:S.pause,selected:S.selected,ball:{x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,owner:b.owner,last:b.last,tag:b.tag,target:b.target},
- p:S.p.map(p=>[p.x,p.y,p.vx,p.vy,p.fx,p.fy,p.cycle,p.boot,p.sliding,p.dive,p.diveDir,p.name,p.no,p.head,p.uid,p.dMove?{...p.dMove}:null,p.plantFoot,p.plantUntil,p.settleUntil]),run:S.link.run?{...S.link.run}:null,held:{...S.held}});
+ p:S.p.map(p=>[p.x,p.y,p.vx,p.vy,p.fx,p.fy,p.cycle,p.boot,p.sliding,p.dive,p.diveDir,p.name,p.no,p.head,p.uid,p.dMove?{...p.dMove}:null,p.plantFoot,p.plantUntil,p.settleUntil,p.stumble,p.fall,p.contactSide]),run:S.link.run?{...S.link.run}:null,held:{...S.held}});
  while(tape.length>1&&S.time-tape[0].time>3.5)tape.shift();
  if(S.shotMap.length>recorded){
    if(nextFrame)archiveReplay();nextFrame=S.shotMap.at(-1);recorded=S.shotMap.length;nextFrame.captureAfter=null
@@ -826,7 +839,7 @@ function replayDraw(ts,dt){
  const temp={...S,...a,ball:{...a.ball},link:{run:a.run},p:[],off:null};
  for(const k of ['x','y','z'])temp.ball[k]=lerp(a.ball[k],b.ball[k]);
  temp.p=a.p.map((vals,j)=>{
-  const q={...S.p[j],name:vals[11],no:vals[12],head:vals[13],uid:vals[14],dMove:vals[15],plantFoot:vals[16],plantUntil:vals[17],settleUntil:vals[18]};['x','y','vx','vy','fx','fy','cycle','boot','sliding','dive','diveDir'].forEach((k,l)=>{
+  const q={...S.p[j],name:vals[11],no:vals[12],head:vals[13],uid:vals[14],dMove:vals[15],plantFoot:vals[16],plantUntil:vals[17],settleUntil:vals[18],stumble:vals[19],fall:vals[20],contactSide:vals[21]};['x','y','vx','vy','fx','fy','cycle','boot','sliding','dive','diveDir'].forEach((k,l)=>{
    const u=vals[l],v=b.p[j][l];q[k]=k==='diveDir'?u:k==='cycle'&&u>v?lerp(u,v+1)%1:lerp(u,v)
   });return q
  });
@@ -861,7 +874,7 @@ function frame(ts){
 window.SignatureEleven={
  snapshot:()=>({
   version:'26.12-XI-R18',moments:S.moments?{index:S.moments.index+1,waiting:S.moments.waiting,results:S.moments.results.slice(),timeLeft:Math.max(0,S.moments.duration-S.play+S.moments.start)}:null,tempo,controls:{touch:touch(),rotate:portraitHold,portrait:portraitMatch,side:phaseStamp.side,held:touchGesture?.slot??null,press:!!S.held.press,sprint:!!S.held.sprint,sprintHeld:!!sprintHold,goalKick:!!goalKickHere(),header:E.headerWindow(S),skill:E.skillOf(S.p[S.selected]),epoch:phaseStamp.epoch},stage:!gates.hidden?'menu':!hub.hidden?'journey':'field',replays:clips.length,challenge:S.drill?{index:S.drill.index+1,title:S.drill.title,results:S.drill.results.slice()}:null,substitutions:S.subs.map(r=>r.map(e=>({minute:e.minute,on:e.on,off:e.off.name}))),pending:S.queueSubs.map(a=>a.map(x=>({...x}))),shapes:S.shapes.slice(),difficulty:S.level,score:[...S.score],restart:S.restartGate?{name:S.restartGate.name,side:S.restartGate.t,secondsLeft:Math.max(0,S.restartGate.until-S.time)}:null,phase:replay?'replay':suspended?'paused':S.phase==='final'?'final':paused?'paused':S.phase,time:S.play,selected:S.selected,
-  players:S.p.map(p=>({x:p.x,y:p.y,n:p.name,t:p.t,role:p.job||p.role,native:p.role,speed:p.speed,shot:p.shot,pass:p.pass,def:p.def,control:p.balance,fitness:p.fitness,ovr:p.ovr,minutes:p.record?.min||0,stamina:p.stam,playerID:p.uid,skill:E.skillOf(p),move:p.dMove??null})),
+  players:S.p.map(p=>({x:p.x,y:p.y,n:p.name,t:p.t,role:p.job||p.role,native:p.role,speed:p.speed,shot:p.shot,pass:p.pass,def:p.def,control:p.control??p.balance,accel:p.accel,physical:p.physical,balance:p.balance,fitness:p.fitness,ovr:p.ovr,minutes:p.record?.min||0,stamina:p.stam,playerID:p.uid,skill:E.skillOf(p),move:p.dMove??null})),
   ball:{...S.ball},stats:S.stats.map(o=>({...o})),link:{...S.link},matchMode:mode,plans:S.plans.slice(),career:careerProfile?{level:careerProfile.level,xp:careerProfile.xp,games:careerProfile.data.appearances}:null,
   camera:{mode:rendered3D?'3d':camMode,vertical:!!cam.raw?.vertical,x:cam.x,y:cam.y,zoom:cam.raw?.zoom,ball:cam.raw?C.map(cam,S.ball.x,S.ball.y,S.ball.z):null,selectedEdge:cam.raw?C.edge(cam,S.p[S.selected].x,S.p[S.selected].y):null}
  })

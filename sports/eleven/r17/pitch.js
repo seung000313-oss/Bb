@@ -316,6 +316,11 @@ function make(canvas){
   }
   if(jump)g.translate(dx*1.25*jump,-8.3*jump);
   if(diving){const f=smooth(p.dive/.14);g.translate(0,-5*f);g.rotate((p.diveDir||1)*1.11*f)}
+  if(!slide&&!diving&&jump<.05){
+   const tip=p.contactSide??1;
+   if(p.fall>0){const settle=smooth(p.fall/.16);g.translate(-tip*2*settle,0);g.rotate(tip*.97*settle)}
+   else if(p.stumble>0){const wobble=smooth(p.stumble/.21);g.rotate(tip*wobble*(.20+.052*Math.sin(p.stumble*37)))}
+  }
   if(slide){const f=smooth(p.sliding/.13);g.translate(-left*3*f,0);g.rotate(-left*1.08*f)}
   // One gait cycle covers 3 m in core.js. During stance, the supporting sole
   // travels backwards by the same ground distance as the player's centre.
