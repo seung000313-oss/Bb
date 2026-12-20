@@ -3577,10 +3577,18 @@ function playDraw(objs,p,tt,uni){const b=curBatter(),side=curH(b)==='R'?-1:1,las
     const sS=gF-3.6,slide=p.tgt>=1&&last!=null&&!!p.held&&toT&&Math.abs(last-end)<1.0&&g>sS&&tt<end+0.95,who=o.i>=0?G.bases[o.i].b:b;
     let gg=g,SJ=null;if(slide){const x=clamp((g-sS)/3.6,0,1),sty=p.tgt===3?'feet':spK(who)>0.3?'head':'feet';gg=sS+slideD(x);SJ=slideJ(sty,x,g*0.9);if(tt>end+0.45)SJ=lerpJ(SJ,PB,ease(clamp((tt-end-0.45)/0.45,0,1)))}   // 일어나기
     let q=pathAt(gg);if(o.i<0&&g<1.2){const w=g/1.2;q=[lerp(side*0.85,q[0],w),0,lerp(0,q[2],w)]}
-    if(g>=4*BL-0.01){const d=Math.min(3,(tt-end)*3);q=[-d*0.3,0,-d*0.9]}
-    let fc=trotFace(g);if(g<g1-0.01)fc=-fc;const elapsed=Math.max(0,tt-end),pastHome=g>=4*BL-.01&&elapsed>0,
-      v=runV(who),speed=pastHome?(elapsed<.9?3:0):Math.abs(g-g1)/.06,
-      sid=o.i<0?'RB':'R'+o.i,J=SJ||n9RunnerPose(pastHome?4*BL+elapsed*3:g,speed,v),look=lookOf(who);
+    const elapsed=Math.max(0,tt-end),pastHome=g>=4*BL-.01&&elapsed>0,
+      v=runV(who),activeHome=!slide&&!r.out&&!r.trot&&(o.i<0||r.scores)&&gF>=4*BL-.01&&g>=g1-.01;
+    let poseDist=g,speed=Math.abs(g-g1)/.06;
+    if(activeHome){
+      if(pastHome){const z=n9HomeRunout(elapsed,v);q=n9HomeRunoutPoint(z.d);poseDist=4*BL+z.d;speed=z.speed}
+      else q=n9RoundThirdPoint(gg);
+    }else if(g>=4*BL-.01){
+      const d=Math.min(3,elapsed*3);q=[-d*.3,0,-d*.9];
+      if(pastHome){poseDist=4*BL+elapsed*3;speed=elapsed<.9?3:0}
+    }
+    let fc=trotFace(g);if(g<g1-.01)fc=-fc;
+    const sid=o.i<0?'RB':'R'+o.i,J=SJ||(activeHome?n9HomeApproachPose(poseDist,speed,v):n9RunnerPose(poseDist,speed,v)),look=lookOf(who);
     objs.push({z:toC(q)[2],d:()=>fig(q,uni,{sid,J,facing:fc,look})})}}
 function bobble(o){const d=0.45,F=o.force;if(!F||!F.legs.length||o.err||o.bobble||!F.legs.every(l=>!l.tag))return false;   // 한 번 더듬고도 아웃(시간 여유가 있는 타구만)
     if(F.legs.every(l=>l.t1+d<=F.reach[l.base]-0.05)){o.bobble={t:o.T,d};for(const l of F.legs){l.t0+=d;l.t1+=d}for(const k in F.move)for(const m of F.move[k])if(m.start>=o.T-0.05){m.start+=d;m.end+=d;if(m.catchAt!=null)m.catchAt+=d}else if(m.catchAt!=null&&m.catchAt>o.T)m.catchAt+=d;st.until+=d;return true}return false}
@@ -3651,6 +3659,30 @@ function n9RunnerPose(distance,speed,nominal){
   if(effort<.015)return PB;
   return lerpJ(PB,n9HomeStride(distance,nominal,.44+.56*effort),effort);
 }
+// Visual only: turn through the bag with a shared tangent and return to the original lanes.
+function n9RoundThirdPoint(g){
+  const base=3*BL,span=3.4,d=g-base;
+  if(Math.abs(d)>=span)return pathAt(g);
+  const bag=RPATH[3],prev=RPATH[2],next=RPATH[4];
+  const inX=(bag[0]-prev[0])/BL,inZ=(bag[2]-prev[2])/BL,outX=(next[0]-bag[0])/BL,outZ=(next[2]-bag[2])/BL;
+  const u=Math.abs(d)/span,w=d*(1-u)*(1-u)*.5,q=pathAt(g);
+  return d<0?[q[0]+w*(outX-inX),0,q[2]+w*(outZ-inZ)]:[q[0]+w*(inX-outX),0,q[2]+w*(inZ-outZ)];
+}
+function n9HomeApproachPose(distance,speed,nominal){
+  const bag=distance<3.5*BL?3*BL:4*BL,step=clamp(nominal/4.7,1.05,1.86);
+  const delta=.43*step-(bag+.27),correction=delta-step*Math.round(delta/step);
+  const weight=ease(clamp(1-Math.abs(distance-bag)/5,0,1));
+  return n9RunnerPose(distance+correction*weight,speed,nominal);
+}
+function n9HomeRunout(elapsed,v){
+  const e=1-clamp(elapsed/.93,0,1);
+  return {d:v*.93*(1-e*e*e)/3,speed:v*e*e};
+}
+function n9HomeRunoutPoint(d){
+  const dx=-BASES[2][0],dz=-BASES[2][2],len=Math.hypot(dx,dz)||1,tx=dx/len,tz=dz/len;
+  const veer=.23*d*d/Math.max(d+.6,1);
+  return [d*tx+veer*tz,0,d*tz-veer*tx];
+}
 function n9HomeRunnerFrame(c,r,u){
   const D0=c.d0||13,v=r.v,arrival=D0/v,over=u-arrival,base=4*BL;
   if(u<0||over>(r.down?1.75:1.15))return null;
@@ -3665,14 +3697,14 @@ function n9HomeRunnerFrame(c,r,u){
       J=rise<.42?lerpJ(J,MO.REACHLOW,ease(rise/.42)):lerpJ(MO.REACHLOW,PB,ease((rise-.42)/.58));
     }
   } else if(over>0){
-    const q=clamp(over/.93,0,1),e=1-q, runStop=1-e*e*e;
-    d=v*.93*runStop/3;
-    J=n9RunnerPose(base+d,v*e*e,v);
-  } else J=n9RunnerPose(base+d,v,v);
-  // Continue through the plate in the same direction; curve away only after stepping on it.
-  const dx=-BASES[2][0],dz=-BASES[2][2],L=Math.hypot(dx,dz)||1,tx=dx/L,tz=dz/L,veer=d>0?.23*d*d/Math.max(d+.6,1):0;
-  const q=d<=0?pathAt(base+d):[d*tx+veer*tz,0,d*tz-veer*tx];
-  const a=toC(q),b=toC([q[0]+tx,0,q[2]+tz]),facing=b&&a&&b[0]<a[0]?-1:1;
+    const stop=n9HomeRunout(over,v);
+    d=stop.d;
+    J=n9HomeApproachPose(base+d,stop.speed,v);
+  } else J=r.slide?n9RunnerPose(base+d,v,v):n9HomeApproachPose(base+d,v,v);
+  // Do not turn away until after touching home.
+  const q=d<=0?pathAt(base+d):n9HomeRunoutPoint(d);
+  const dx=-BASES[2][0],dz=-BASES[2][2],len=Math.hypot(dx,dz)||1;
+  const a=toC(q),b=toC([q[0]+dx/len,0,q[2]+dz/len]),facing=b&&a&&b[0]<a[0]?-1:1;
   const finish=r.down?1.75:1.15;
   alpha=1-ease(clamp((over-finish+.13)/.13,0,1));
   return {J,q,facing,alpha};
