@@ -621,7 +621,6 @@ body[data-mode=c][data-phase=ready] #app #todayP,body[data-mode=c][data-phase=re
  #app>.ctrl{grid-template-columns:clamp(46px,14vw,60px) clamp(69px,20vw,84px) clamp(56px,16vw,70px) minmax(0,1fr)}
  #app>.ctrl>#btnBunt{font-size:17px}
 }
-.n9-career-match #app>.board{padding-inline:8px}
 .n9-career-match #app>.board .bases{pointer-events:none}
 .n9-career-match #app>.board .tn{z-index:4}
 .n9-career-match #app>.top .logo{overflow:hidden;text-overflow:ellipsis}
@@ -652,9 +651,11 @@ body[data-mode=c][data-phase=ready] #app #todayP,body[data-mode=c][data-phase=re
   <section class="board" aria-label="경기 상황">
     <output id="n9ParkScore" hidden></output>
     <div class="lsw" id="lsw"><table class="ls" id="ls"></table></div>
-    <div class="count"><div>B<span class="dot b"></span><span class="dot b"></span><span class="dot b"></span></div>
+    <div class="count">
+    <div>B<span class="dot b"></span><span class="dot b"></span><span class="dot b"></span></div>
     <div>S<span class="dot s"></span><span class="dot s"></span></div>
-    <div>O<span class="dot o"></span><span class="dot o"></span></div></div>
+    <div>O<span class="dot o"></span><span class="dot o"></span></div>
+    </div>
     <div class="bases" aria-label="주자"><i id="b2" style="left:14px;top:2px"></i><i id="b3" style="left:3px;top:13px"></i><i id="b1" style="left:25px;top:13px"></i></div>
   </section>
   <div class="stage" id="stage">
@@ -822,7 +823,7 @@ function reset(next=mode,variant=S.variant||0,pos=defPos){
  paintHud();
 }
 function phase(p){S.phase=p;S.pt=0;paintHud()}
-let careerLink=null,careerResult=null,careerLook={},careerField=null,fieldTries=0,fieldFaults=0,fieldShown=false;
+let careerLink=null,careerResult=null,careerResultTimer=null,careerLook={},careerField=null,fieldTries=0,fieldFaults=0,fieldShown=false;
 // v10.5: keep the live match stadium on phones. A single failed frame (or a
 // late parent hook) used to drop the drill to the plain training field for good.
 function n9MatchField(){
@@ -898,6 +899,7 @@ window.addEventListener('message',e=>{
 });
 function sendCareerResult(){
  if(!careerLink||!careerResult||S.phase!=='done')return false;
+ if(careerResultTimer!==null){clearTimeout(careerResultTimer);careerResultTimer=null;}
  const msg={type:'n9-defense-result',run:careerLink.run,result:careerResult};
  careerResult=null;
  window.parent.postMessage(msg,careerLink.origin==='null'?'*':careerLink.origin);
@@ -910,6 +912,10 @@ function finish(title,detail,result){
    if(mode==='if'&&/1루에서 타자 아웃/.test(title))careerResult='defense_partial';
  }
  S.message=title+' · '+detail;phase('done');
+ if(careerLink&&careerResult&&careerResultTimer===null){
+   const completed=S;
+   careerResultTimer=setTimeout(()=>{careerResultTimer=null;if(S===completed)sendCareerResult()},650);
+ }
 }
 function start(){
  if(S.phase!=='ready')return;
@@ -961,7 +967,7 @@ function coverOf(base){
  return base===ONE?'1B':base===TWO?'SS':base===THREE?'3B':'SS';
 }
 function action(){
- if(S.phase==='done'){if(careerLink&&S.pt<.4)return;if(!sendCareerResult()&&!careerLink)reset();return}   // 선수키우기: 결과 화면에서 Space로 다음 진행(송구 직후 0.4초는 무시)
+ if(S.phase==='done'){if(!careerLink)reset();return}  // 선수 키우기는 연출 직후 자동 진행
  if(S.phase==='ready'){start();return}
  if(S.phase==='decision'){send(selectionForPlay());return}
  if(S.phase!=='ball')return;
@@ -1517,11 +1523,17 @@ const n9UI=(()=> {
    if(done&&mode==='if'&&!S.batterRetired)on.add(ONE);
    $('#b1').classList.toggle('on',on.has(ONE));$('#b2').classList.toggle('on',on.has(TWO));$('#b3').classList.toggle('on',on.has(THREE));
   }
-  document.querySelectorAll('.dot.o').forEach((el,i)=>el.classList.toggle('on',i<count));
+  // Match the main batting/pitching HUD contract: B/S/O and b1/b2/b3.
+  const dots=(sel,n)=>document.querySelectorAll(sel).forEach((el,i)=>el.classList.toggle('on',i<n));
+  dots('.dot.b',0);dots('.dot.s',0);dots('.dot.o',count);
   $('#score').textContent=(atk===0?'▲':'▼')+inning+'회 '+count+'아웃';
  };
  home.onclick=()=>{
-  if(careerLink)window.parent.postMessage({type:'n9-defense-close',run:careerLink.run},careerLink.origin==='null'?'*':careerLink.origin);
+  if(careerLink){
+   if(careerResultTimer!==null){clearTimeout(careerResultTimer);careerResultTimer=null;}
+   careerResult=null;
+   window.parent.postMessage({type:'n9-defense-close',run:careerLink.run},careerLink.origin==='null'?'*':careerLink.origin);
+  }
  };
  tactics.onclick=()=>{pop.hidden=!pop.hidden;tactics.setAttribute('aria-expanded',String(!pop.hidden));};
  n9BindPress(target,'aim',()=>{
@@ -1573,8 +1585,8 @@ function paintHud(){
  document.body.dataset.mode=mode;document.body.dataset.phase=S.phase;document.body.dataset.pos=defPos;const [view,name]=PL?[POS_NAME[defPos]+' 어깨 뒤',PL.name]:modes[mode];$('#badge').textContent=mode==='c'?(S.phase==='throw'?'포수 시점 · 2루 송구':'포수 시점 · 투수 정면'):S.phase==='throw'?(S.leg?.cut?'중계 송구':S.leg?.carry?targetName(S.to)+' 터치':targetName(S.to)+' 송구'):view+' · '+name;$('#score').textContent=PL?PL.score:'1회 말 · 0–1 · 1루';
  const texts={ready:mode==='c'?'구종과 코스를 골라 사인':careerLink?'타구가 나온 뒤 이동할 수 있어요':mode==='if'?'땅볼 원으로 이동 · 자동 포구':'낙구 원으로 이동 · 자동 포구',ball:mode==='of'?'공을 따라 낙구점으로':mode==='if'?'땅볼 포구 원으로 이동하세요':'미트로 접근 중 · 자동 포구',decision:'송구',relay:'송구',throw:'송구 중',done:'훈련 결과'};
  $('#status').textContent=texts[S.phase];$('#result').textContent=S.message||(S.metric==='대기'?'':S.metric);
- $('#btnPitch').textContent=S.phase==='done'?(careerLink?'결과 확인':'새 상황'):mode==='c'?(S.phase==='ball'?'투구 중':'사인'):'시작';
- $('#btnPitch').disabled=!['ready','done'].includes(S.phase)||(mode==='c'&&S.phase==='ready'&&(S.pitch==null||S.zone==null));
+ $('#btnPitch').textContent=S.phase==='done'?(careerLink?'판정으로 이동 중':'새 상황'):mode==='c'?(S.phase==='ball'?'투구 중':'사인'):'시작';
+ $('#btnPitch').disabled=(!['ready','done'].includes(S.phase)||S.phase==='done'&&!!careerLink)||(mode==='c'&&S.phase==='ready'&&(S.pitch==null||S.zone==null));
  const selecting=S.phase==='decision'||S.phase==='relay';
  $('#btnSwing').textContent='송구';$('#btnSwing').disabled=!selecting;
  $('#help').textContent=mode==='c'?'구종을 고르고 화면 속 스트라이크 존을 눌러 사인을 보냅니다.':'오른쪽 스틱으로 원 안에 들어가면 자동 포구. 포구 후 오른쪽 송구 버튼을 한 번 누르세요.';
@@ -1607,7 +1619,7 @@ $('#calls').onclick=e=>{const {pitch,zone}=e.target.dataset;if(pitch!=null)S.pit
 
 n9BindPress($('#btnSwing'),'throw',()=>{if(S.phase==='decision')action()});
 n9BindPress($('#btnPitch'),'start',()=>{
- if(S.phase==='done'){if(!sendCareerResult()&&!careerLink)reset(mode,S.variant+1)}
+ if(S.phase==='done'){if(!careerLink)reset(mode,S.variant+1)}
  else if(S.phase==='ready')action();
 });
 $('#reset').onclick=()=>{if(!careerLink)reset()};

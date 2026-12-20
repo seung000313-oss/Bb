@@ -999,6 +999,27 @@ test('투타 방향·투구 폼·고유 폼: 만들기 화면에서 고르고, �
   const app = dom.find(host, (n) => n.className === 'career-app');
   const btn = (act) => dom.find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
   const press = async (act) => { const b = btn(act); assert.ok(b, '버튼 없음: ' + act); b.fire('click'); for (let i = 0; i < 5; i++) await null; while (queue.length) queue.shift()(); };
+  const nameInput = dom.find(app, (n) => n.attrs['data-act'] === 'name');
+  for (const value of ['', '   ', '　', '!?']) {
+    nameInput.value = value;
+    for (const role of ['B', 'P', 'TW']) {
+      await press('role-' + role);
+      assert.equal(app.attrs['data-view'], 'start', role + ' / ' + JSON.stringify(value));
+      assert.equal(nameInput.attrs['aria-invalid'], 'true');
+      assert.match(app.textContent, /선수 이름을 입력해 주세요/);
+      assert.equal(ctx.CareerReal.app.state(), null);
+    }
+  }
+  nameInput.value = '  새싹  ';
+  nameInput.fire('input');
+  assert.equal(nameInput.attrs['aria-invalid'], 'false');
+  for (const role of ['B', 'P']) {
+    dom.find(app, (n) => n.attrs['data-act'] === 'name').value = '  새싹  ';
+    await press('role-' + role);
+    assert.equal(app.attrs['data-view'], 'make');
+    await press('back');
+  }
+  dom.find(app, (n) => n.attrs['data-act'] === 'name').value = '  새싹  ';
   await press('role-TW');
   assert.ok(btn('throws-L') && btn('bats-S') && btn('arm-side') && btn('form-custom'));
   assert.ok(!btn('form-p-0'), '커스터마이징을 누르기 전엔 목록을 숨김');
@@ -1015,6 +1036,7 @@ test('투타 방향·투구 폼·고유 폼: 만들기 화면에서 고르고, �
   dom.find(app, (n) => n.attrs['data-act'] === 'number').value = '11';
   await press('make-go');
   const p = ctx.CareerReal.app.state().player;
+  assert.equal(p.name, '새싹');
   assert.equal(p.throws, 'L'); assert.equal(p.bats, 'S'); assert.equal(p.arm, 'under', '고유 투구폼의 팔 각도');
   assert.equal(p.form.p.key, '가나'); assert.equal(p.form.b.key, '사아');
   assert.ok(/좌투 언더핸드 · 양타 · 투구폼: 가나 고유 폼 · 타격폼: 사아 고유 폼/.test(app.textContent), app.textContent);

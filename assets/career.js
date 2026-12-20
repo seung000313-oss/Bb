@@ -7718,11 +7718,37 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       input.setAttribute('maxlength', String(F && F.NAME_MAX || 12));
       input.setAttribute('data-act', 'name');
       input.value = make ? make.name : '';
-      input.addEventListener('input', function () { if (make) make.name = input.value; });
+      var nameHint;
+      if (V10) {
+        input.setAttribute('aria-required', 'true');
+        input.setAttribute('aria-describedby', 'career-name-hint');
+        nameHint = add(rootEl, el('p', '', 'warn'));
+        nameHint.setAttribute('id', 'career-name-hint');
+        nameHint.setAttribute('aria-live', 'polite');
+        nameHint.hidden = true;
+      }
+      input.addEventListener('input', function () {
+        if (make) make.name = input.value;
+        if (nameHint && !nameHint.hidden && F.cleanName(input.value)) {
+          nameHint.hidden = true; nameHint.textContent = '';
+          input.setAttribute('aria-invalid', 'false');
+        }
+      });
       add(rootEl, el('p', '어떤 선수로 시작할까요?', 'muted'));
       var row = add(rootEl, el('div', null, 'row'));
       [['B', '타자'], ['P', '투수'], ['TW', '투타 겸업']].forEach(function (r) {
-        button(row, r[1], 'role-' + r[0], function () { startMake(r[0], input.value); });
+        button(row, r[1], 'role-' + r[0], function () {
+          if (!nameHint) return startMake(r[0], input.value);
+          var name = F.cleanName(input.value);
+          if (!name) {
+            nameHint.hidden = false;
+            nameHint.textContent = '선수 이름을 입력해 주세요.';
+            input.setAttribute('aria-invalid', 'true');
+            if (typeof input.focus === 'function') input.focus();
+            return;
+          }
+          startMake(r[0], name);
+        });
       });
       var lg = loadLegends();
       if (lg.length) {
