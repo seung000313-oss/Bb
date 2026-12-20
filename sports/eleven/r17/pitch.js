@@ -266,7 +266,11 @@ function make(canvas){
         vertical=cam.raw.vertical,dx=vertical?p.fy:p.fx,dy=vertical?-p.fx:p.fy,
         rx=speed>.05?(vertical?p.vy:p.vx)/speed:dx,ry=speed>.05?(vertical?-p.vx:p.vy)/speed:dy,
         keeper=p.role==='GK',selected=p.i===S.selected,owner=S.ball.owner===p.i,diving=p.dive>0,
-        slide=p.sliding>0,celebrate=S.phase==='골'&&S.scores.at(-1)?.t===p.t;
+        slide=p.sliding>0,
+        plant=p.plantUntil>S.play&&!slide&&!diving?p.plantFoot:null,
+        brace=plant?smooth((p.plantUntil-S.play)/.07):0,
+        trap=p.settleUntil>S.play&&!slide?smooth((p.settleUntil-S.play)/.08):0,
+        footPin=plant?point(plant.x,plant.y):null,celebrate=S.phase==='골'&&S.scores.at(-1)?.t===p.t;
   const visual=globalThis.SF11Looks?.[p.uid]||p.appearance||{},build=visual.build==='strong'?1.11:visual.build==='slim'?.91:1;
   const height=visual.height?clip(.42+.58*visual.height/181,.917,1.085):1;
   const kit1=kit[p.t],main=keeper?(p.t?'#ffb83f':'#d8ff45'):kit1.main,accent=keeper?'#152744':kit1.accent,
@@ -278,9 +282,9 @@ function make(canvas){
         jump=Math.sin(Math.PI*clip((p.head||0)/.41,0,1)),
         block=p.shield?.98:selected&&S.held.jockey?.73:keeper?.43:0,
         swing=Math.cos(cycle+.46)*stride,turn=(ry*dx-rx*dy)*sp,
-        crouch=block*1.85+sp*.85+kick*.72,
+        crouch=block*1.85+sp*.85+kick*.72+brace*2.8+trap*1.25,
         bob=stride*(.46-.83*Math.cos(cycle*2-1.8)),hx=-dx*(block*1.1+kick*1.75),
-        hip=-21.8-bob+crouch,tx=hx+rx*sp*3.75+dx*(.6+block*2.15+jump*2.6-kick*2.12)+turn*1.4,
+        hip=-21.8-bob+crouch,tx=hx+rx*(sp*3.75-4.1*brace)+dx*(.6+block*2.15+jump*2.6-kick*2.12)+turn*1.4,
         top=hip-15.22+.82*sp+Math.abs(dy)*.6+.6*block+dy*sp*1.15,
         halfChest=6.05-1.29*side+.45*Math.abs(swing),depthX=1-.55*side,
         near=dx>=0?1:-1;
@@ -319,15 +323,18 @@ function make(canvas){
    const t=(p.cycle+(k<0?.5:0))%1,u=clip((t-.33)/.67,0,1),
          support=.155-t+smooth(u),lift=Math.sin(u*Math.PI)**2,
          drive=k<0?kick:0,run=stride*(1-kick)*(1-jump*.52),
-         ground=support*Math.min(66,cam.scale*C.factor(cam,p.y,p.x)/(.333*w))*run,
+         ground=support*(1-.66*brace)*Math.min(66,cam.scale*C.factor(cam,p.y,p.x)/(.333*w))*run,
          off=k*(3.85+block*1.4-stride*.78),
-         ankleX=off*depthX+rx*ground/build+dx*(drive*15.7-jump*2.7+1.5*k*(1-stride)),
-         ankleY=-1.62+k*dx*1.28+ry*ground*cam.raw.sy/height+dy*(drive*6.6+1.1*k*(1-stride))
+         freeX=off*depthX+rx*ground/build+dx*(drive*15.7-jump*2.7+1.5*k*(1-stride)+trap*(k<0?4.8:0)),
+         freeY=-1.62+k*dx*1.28+ry*ground*cam.raw.sy/height+dy*(drive*6.6+1.1*k*(1-stride)+trap*(k<0?3.1:0))
             -lift*(5.65+sp*4.62)*run-9.3*drive-jump*(k<0?4:1),
+         pin=plant?.k===k?brace:0,
+         ankleX=pin?mix(freeX,clip((footPin[0]-x)/(w*build),-22,22),pin):freeX,
+         ankleY=pin?mix(freeY,clip((footPin[1]-y)/(w*height)-1.62,-12,12),pin):freeY,
          pelvis=[hx+k*2.55*depthX,hip+.21+k*dx*.86],
          // Flex the swing knee before the boot comes through; preserve a
          // slight natural bend on the support leg instead of locking straight.
-         kneeLift=lift*run,thrust=1.46+block*1.4+drive*2.35+kneeLift*(5.8+1.5*Math.sin((u-.5)*Math.PI)),
+         kneeLift=lift*run*(1-pin),thrust=1.46+block*1.4+drive*2.35+kneeLift*(5.8+1.5*Math.sin((u-.5)*Math.PI)),
          knee=[mix(pelvis[0],ankleX,.52)+dx*thrust+k*(block*.85+.38),
                mix(pelvis[1],ankleY,.52)+dy*thrust*.48-kneeLift*1.5-drive*1.45],
          cuff=[mix(pelvis[0],knee[0],.56),mix(pelvis[1],knee[1],.56)],ankle=[ankleX,ankleY],

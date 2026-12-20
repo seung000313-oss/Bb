@@ -86,9 +86,9 @@ body[data-career-view="choose"] #careerHome,body[data-career-view="hub"] #career
 #shot[data-urgent="1"]{color:#fff;background:#b23a32;border-color:#bc5147}
 #actions button{font-family:var(--display);font-weight:400;text-shadow:0 1px 2px #050709;border-color:#a3b6cb;background:#1a2838d7;color:#fff}
 #actions #shoot{background:#a83a32eb;color:#fff3e7;border-color:#e7bbaf}
-#actions #pass{background:#274e75e9;border-color:#a0bdd7}
+#actions #pass{background:#274e75e9;color:#f7fbff;border-color:#a0bdd7}
 #actions #drive{background:#24604ae6;border-color:#a1d4b8}
-#actions button:active,#actions button.down{background:#e9c46a;color:#16212c;text-shadow:none;border-color:#fff2d0}
+#actions button:active,#actions button.down,#actions :is(#pass,#shoot,#drive):is(.down,:active){background:#e9c46a;color:#16212c;text-shadow:none;border-color:#fff2d0}
 #stick{border-color:#abc0d7a0;background:radial-gradient(#30475e9e,#152232b0)}
 #thumb{background:#cfe0ee88}
 #meter{background:#162331;border-color:#a4b6c8}

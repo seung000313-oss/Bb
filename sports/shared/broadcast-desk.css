@@ -1,0 +1,237 @@
+/* One optional editorial skin. Keep pitch controls, player colors, and routing untouched. */
+.desk-theme:not([hidden]){
+ display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+ padding:4px 11px;background:#202630;color:#f4f0e6;border:1px solid #72808e;
+ border-radius:4px;font:650 .79rem/1.2 system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:none
+}
+.desk-theme:focus-visible{outline:2px solid #dcef73;outline-offset:3px}
+.desk-theme[aria-pressed=true]{background:#dcef73;color:#101319;border-color:#dcef73;border-radius:0}
+html[data-broadcast-desk]{
+ --bd-bg:#101319;--bd-paper:#f4f0e6;--bd-lime:#dcef73;--bd-sub:#bcc1c7;
+ --bd-line:#454a53;--bd-surface:#1b1f27;--bd-font:system-ui,-apple-system,"Malgun Gothic",sans-serif;
+ --bd-mono:ui-monospace,"SFMono-Regular",Consolas,monospace
+}
+[data-broadcast-desk] body{background:var(--bd-bg);color:var(--bd-paper)}
+[data-broadcast-desk] :is(.wordmark,.eyebrow,.sport,.sideSeal,.score,.bar,#edition,.tile-head,.prefBar,.modeTiles i){
+ font-family:var(--bd-mono);font-variant-numeric:tabular-nums
+}
+[data-broadcast-desk] :is(h1,h2,#modeSelect strong,.modebar button){font-family:var(--bd-font);font-weight:750;text-shadow:none}
+[data-broadcast-desk] :is(.scoreboard,.resume,.sports .game,.resume-go,.sports-return-link){
+ border-radius:0;box-shadow:none
+}
+[data-broadcast-desk] :is(.scoreboard,.resume){background:var(--bd-surface);border-color:var(--bd-line)}
+[data-broadcast-desk] .scoreboard{border-bottom:2px solid var(--bd-lime);justify-content:flex-start;flex-wrap:wrap}
+[data-broadcast-desk] .scoreboard .wordmark{margin-right:auto;color:var(--bd-paper)}
+[data-broadcast-desk] .sports .intro{max-width:none;text-align:left;margin:clamp(24px,6vh,60px) 0 24px;color:var(--bd-paper)}
+[data-broadcast-desk] .sports .eyebrow{color:var(--bd-lime)}
+[data-broadcast-desk] .sports h1{font-size:clamp(2rem,5vw,4rem);line-height:1.12;letter-spacing:-.046em;color:var(--bd-paper)}
+[data-broadcast-desk] .sports .dispatch{grid-template-columns:1fr;gap:0}
+[data-broadcast-desk] .sports .tile{
+ display:grid;align-items:center;grid-template-columns:minmax(68px,.46fr) minmax(0,1fr) minmax(0,1.25fr) auto;
+ gap:6px 16px;padding:16px 8px;min-height:0;border:0;border-top:1px solid var(--bd-line);
+ border-radius:0;background:transparent;box-shadow:none
+}
+[data-broadcast-desk] .sports .tile:last-child{border-bottom:1px solid var(--bd-line)}
+[data-broadcast-desk] .sports :is(.tile-head,.tile h2,.tile p,.tile .tags,.tile .game){margin:0}
+[data-broadcast-desk] .sports .tile h2{color:var(--bd-paper)}
+[data-broadcast-desk] .sports :is(.tile p,.intro>p:last-child){color:var(--bd-sub)}
+[data-broadcast-desk] .sports .tile-head .ico{display:none}
+[data-broadcast-desk] .sports .tile .sport{color:var(--bd-lime);background:transparent;border:0;padding:0}
+[data-broadcast-desk] .sports .tile .tags{grid-column:2/4;grid-row:2}
+[data-broadcast-desk] .sports .tile .tags li{background:none;color:var(--bd-sub);border:0;padding-left:0}
+[data-broadcast-desk] .sports .tile .game{grid-column:4;grid-row:1/3}
+[data-broadcast-desk] .sports :is(.game,.resume-go){
+ min-height:44px;background:var(--bd-lime);color:var(--bd-bg);border:1px solid var(--bd-lime);font:750 .92rem/1.2 var(--bd-font)
+}
+[data-broadcast-desk] :is(#modeSelect .modeMast,.entrance .wordseal){text-align:left}
+[data-broadcast-desk] .entrance{background:var(--bd-bg)}
+[data-broadcast-desk] .entrance::before,[data-broadcast-desk] .entrance::after{display:none}
+[data-broadcast-desk] .entrance .pick{
+ width:min(100%,850px);max-width:none;display:grid;align-items:start;gap:12px 24px;
+ grid-template-columns:minmax(0,.8fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;
+ background:var(--bd-bg);border:0;border-top:2px solid var(--bd-lime);border-radius:0;box-shadow:none;
+ padding:clamp(16px,3.5vw,34px) 0
+}
+[data-broadcast-desk] .entrance .clubmark{display:none}
+[data-broadcast-desk] .entrance .wordseal{grid-area:1/1}
+[data-broadcast-desk] .entrance .wordseal h1{font-size:clamp(1.75rem,4.5vw,3.4rem);color:var(--bd-paper)}
+[data-broadcast-desk] .entrance .wordseal small{font-family:var(--bd-mono);color:var(--bd-sub)}
+[data-broadcast-desk] .entrance .wordseal small i{background:transparent;color:var(--bd-lime);padding:0}
+[data-broadcast-desk] .entrance .sports-entry-row{display:flex;flex-wrap:wrap;gap:7px}
+[data-broadcast-desk] .entrance .prefBar{grid-area:2/1;text-align:left;margin:0;justify-content:flex-start}
+[data-broadcast-desk] .entrance .trustNote{grid-area:3/1;text-align:left;margin:0}
+[data-broadcast-desk] .entrance .modebar,[data-broadcast-desk] #modeSelect .modeTiles{
+ grid-area:1/2/4/3;grid-template-columns:1fr;gap:0;margin:0;border-bottom:1px solid var(--bd-line)
+}
+[data-broadcast-desk] #modeSelect{width:min(100%,850px);max-width:none}
+[data-broadcast-desk] #modeSelect .modeMast{border-top:2px solid var(--bd-lime);padding-top:12px}
+[data-broadcast-desk] #modeSelect .modeMast .sports-entry-row{justify-content:flex-start}
+[data-broadcast-desk] #modeSelect .modeMast .sports-entry-row>span{color:var(--bd-lime);margin-right:auto}
+[data-broadcast-desk] :is(.entrance .modebar button,#modeSelect .modeTiles button){
+ background:transparent;color:var(--bd-paper);border:0;border-top:1px solid var(--bd-line);
+ border-radius:0;padding:10px 8px;min-height:55px;box-shadow:none;display:grid;
+ gap:4px 12px;text-align:left;align-items:center;justify-items:start
+}
+[data-broadcast-desk] .entrance .modebar button{grid-column:1;font-size:clamp(1rem,2vw,1.22rem);grid-template-columns:1fr auto}
+[data-broadcast-desk] #modeSelect .modeTiles button{grid-template-columns:60px minmax(0,.65fr) minmax(0,1fr)}
+[data-broadcast-desk] :is(.entrance .modebar button:hover,#modeSelect .modeTiles button:hover){background:var(--bd-surface);outline:none}
+[data-broadcast-desk] :is(.entrance .modebar button:focus-visible,#modeSelect .modeTiles button:focus-visible,.sports a:focus-visible){
+ outline:2px solid var(--bd-lime);outline-offset:-2px
+}
+[data-broadcast-desk] :is(.entrance .modebar small,#modeSelect .modeTiles span){font:500 .83rem/1.26 var(--bd-font);color:var(--bd-sub)}
+[data-broadcast-desk] #modeSelect .modeTiles i{border:0;background:none;color:var(--bd-lime);margin:0;padding:0;min-width:0}
+[data-broadcast-desk] body.playing :is(.score,.score .team,.score .time,.hud .player,.hud .ticker,.hud .link),
+[data-broadcast-desk] body[data-live="1"] :is(.bar,#broadcastScore>div,#clock,#shot){
+ border-radius:0;box-shadow:none
+}
+[data-broadcast-desk] body.playing :is(.score .time,.hud .ticker),
+[data-broadcast-desk] body[data-live="1"] :is(#clock,#shot){
+ background:var(--bd-bg);color:var(--bd-paper);font-family:var(--bd-mono);font-variant-numeric:tabular-nums
+}
+[data-broadcast-desk] body.playing :is(.score .time small,.score .time strong),
+[data-broadcast-desk] body[data-live="1"] #shot{color:var(--bd-lime)}
+@media(max-width:650px){
+ [data-broadcast-desk] .sports .tile{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px 2px}
+ [data-broadcast-desk] .sports .tile-head{grid-area:1/1}
+ [data-broadcast-desk] .sports .tile h2{grid-area:2/1}
+ [data-broadcast-desk] .sports .tile p{grid-area:3/1}
+ [data-broadcast-desk] .sports .tile .tags{grid-area:4/1/5/3}
+ [data-broadcast-desk] .sports .tile .game{grid-area:1/2/4/3;padding-inline:8px}
+ [data-broadcast-desk] .entrance .pick{grid-template-columns:1fr;grid-template-rows:auto;gap:14px}
+ [data-broadcast-desk] .entrance :is(.wordseal,.prefBar,.trustNote,.modebar){grid-area:auto}
+ [data-broadcast-desk] #modeSelect .modeTiles button{grid-template-columns:48px minmax(0,1fr)}
+ [data-broadcast-desk] #modeSelect .modeTiles span{grid-column:2}
+}
+
+/* Broadcast slate: a different reading order in setup, a brighter signal during play. */
+[data-broadcast-desk] body[data-sports-page=five]{--bd-sport:#8bd5c8}
+[data-broadcast-desk] body[data-sports-page=eleven]{--bd-sport:#bbd7fc}
+[data-broadcast-desk] :is(#setup,.shell:not([hidden])){
+ --bd-quiet:#252b35
+}
+[data-broadcast-desk] :is(#setup,.desk,.wide) :is(select,input){
+ background:var(--bd-bg);color:var(--bd-paper);border:1px solid var(--bd-line);border-radius:0;
+ font-family:var(--bd-font)
+}
+[data-broadcast-desk] :is(#setup,.desk,.wide) :is(button,select,input):focus-visible{
+ outline:2px solid var(--bd-lime);outline-offset:2px
+}
+
+/* Five: horizontal match slate, team comparison, starters in flat readable rows. */
+[data-broadcast-desk] #setupNav{border-bottom:1px solid var(--bd-line);margin-bottom:12px;padding-bottom:7px}
+[data-broadcast-desk] #setupNav span{background:none;border:0;color:var(--bd-sport);font-family:var(--bd-mono)}
+[data-broadcast-desk] #setup .lead{
+ display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:14px;
+ margin-bottom:10px;padding:12px 0;border-bottom:1px solid var(--bd-line)
+}
+[data-broadcast-desk] #setup .lead :is(.eyebrow,.settings label,#playbook label){color:var(--bd-sport)}
+[data-broadcast-desk] #setup .lead h2{margin:4px 0 0;font-size:clamp(1.6rem,4vw,2.75rem);line-height:1.16}
+[data-broadcast-desk] #setup :is(#start,#careerConfirm,#careerGame){
+ color:var(--bd-bg);background:var(--bd-lime);border-color:var(--bd-lime);
+ border-radius:0;text-shadow:none;box-shadow:none
+}
+[data-broadcast-desk] #setup #playbook{
+ flex-wrap:wrap;margin:0 0 16px;padding:8px 0;border-bottom:1px solid var(--bd-line);gap:8px 12px
+}
+[data-broadcast-desk] #setup #playbook select{min-height:44px}
+[data-broadcast-desk] #setup #matchups{gap:12px}
+[data-broadcast-desk] #setup #matchups article{background:none;border-color:var(--bd-line);border-radius:0}
+[data-broadcast-desk] #setup .clubBand{
+ height:clamp(68px,11vw,100px);border-bottom:1px solid var(--bd-line);background:var(--bd-surface)
+}
+[data-broadcast-desk] #setup .clubBand:after{display:none}
+[data-broadcast-desk] #setup .clubBand:before{height:2px}
+[data-broadcast-desk] #setup .clubBand b{font:750 clamp(1.35rem,4vw,2.35rem)/1.15 var(--bd-mono);letter-spacing:-.05em}
+[data-broadcast-desk] #setup .clubBand small{font:550 .68rem/1.25 var(--bd-mono);color:var(--bd-sport)}
+[data-broadcast-desk] #setup .clubBand .jersey{width:clamp(36px,7vw,74px);height:auto}
+[data-broadcast-desk] #setup .pRow{background:none;border-radius:0;border-color:var(--bd-line)}
+[data-broadcast-desk] #setup .rows{padding-bottom:0}
+[data-broadcast-desk] #setup .rulebar{border-top:1px solid var(--bd-line);background:none;box-shadow:none;border-radius:0}
+[data-broadcast-desk] #setup .versus{background:var(--bd-bg);color:var(--bd-lime);border-color:var(--bd-line);border-radius:0}
+
+/* Eleven: editorial run-of-show on the left, score preview and pitch on the right. */
+[data-broadcast-desk] body[data-sports-page=eleven]:not(.playing) .desk{
+ background:none;border:0;border-top:2px solid var(--bd-sport);border-radius:0;box-shadow:none;padding-top:12px
+}
+[data-broadcast-desk] .desk .eyebrow{color:var(--bd-sport)}
+[data-broadcast-desk] .desk h2{font:750 clamp(1.35rem,3vw,2rem)/1.14 var(--bd-font)}
+[data-broadcast-desk] .desk .club{
+ border-top:1px solid var(--bd-line);margin:0;padding-block:6px
+}
+[data-broadcast-desk] .desk .club label>span,
+[data-broadcast-desk] .desk :is(#modeHint,#planHint){color:var(--bd-sub)}
+[data-broadcast-desk] .desk .club select{border:0;padding-left:0}
+[data-broadcast-desk] .desk .club strong{font:700 1.10rem/1 var(--bd-mono);color:var(--bd-paper)}
+[data-broadcast-desk] .desk .club+.club{border-bottom:1px solid var(--bd-line);margin-bottom:8px}
+[data-broadcast-desk] .desk .start{
+ margin-top:8px;border-radius:0;background:var(--bd-lime);color:var(--bd-bg);box-shadow:none
+}
+[data-broadcast-desk] .wide :is(#lines button,.card){border-color:var(--bd-line);background:var(--bd-surface);border-radius:0;box-shadow:none}
+[data-broadcast-desk] :is(.score,#scene .bar){border-bottom:2px solid var(--bd-lime);background:var(--bd-bg)}
+[data-broadcast-desk] .score .team span{font-family:var(--bd-mono);font-weight:650;color:var(--bd-paper)}
+[data-broadcast-desk] .score .team b,[data-broadcast-desk] #broadcastScore b{
+ color:var(--bd-lime);background:var(--bd-surface);font-family:var(--bd-mono);font-weight:800;font-variant-numeric:tabular-nums
+}
+[data-broadcast-desk] #broadcastScore>div{background:var(--bd-bg);color:var(--bd-paper);border-color:var(--bd-line)}
+[data-broadcast-desk] #broadcastScore>div span{font-family:var(--bd-mono);color:var(--bd-paper)}
+[data-broadcast-desk] :is(.touchGauge,.charge){background:var(--bd-bg);border-color:var(--bd-line);border-radius:0}
+
+/* Touch affordances only: no changes to anchors, hitboxes, hit testing or scorebar placement. */
+[data-broadcast-desk] body[data-sports-page=five][data-live="1"] #actions button{
+ background:#19242e;color:var(--bd-paper);border-color:#a2b2bc;
+ text-shadow:none;box-shadow:none;font-family:var(--bd-font);font-weight:760;border-radius:28%
+}
+[data-broadcast-desk] body[data-sports-page=five] #actions #pass{
+ background:#214950;color:#f4f0e6;border-color:#a8d9d2
+}
+[data-broadcast-desk] body[data-sports-page=five] #actions #shoot{
+ background:#dcef73;color:#101319;border-color:#dcef73
+}
+[data-broadcast-desk] body[data-sports-page=five][data-live="1"] #actions :is(button,#pass,#shoot):is(.down,:active),
+[data-broadcast-desk] body[data-sports-page=eleven].playing .actionDock .act button:is(.held,.pressing,:active){
+ background:#f4f0e6;color:#101319;border-color:#f4f0e6;
+ box-shadow:0 0 0 2px #101319,inset 0 0 0 2px #454a53;filter:none
+}
+[data-broadcast-desk] body[data-sports-page=eleven].playing .act button{
+ background:#19242e;color:var(--bd-paper);border-color:#a2b2bc;
+ text-shadow:none;box-shadow:none;border-radius:4px
+}
+[data-broadcast-desk] body[data-sports-page=eleven].playing .act button strong{font-family:var(--bd-font);font-weight:780}
+[data-broadcast-desk] body[data-sports-page=eleven].playing .act button small{color:inherit}
+[data-broadcast-desk] body[data-sports-page=eleven].playing .actionDock[data-team=attack]:not([data-set=true]) .act button[data-act=shot]:not(.held):not(:active){
+ background:#dcef73;color:#101319;border-color:#dcef73
+}
+[data-broadcast-desk] body[data-sports-page=eleven].playing .actionDock[data-team=defense] .act button:not(.held):not(.pressing):not(:active),
+[data-broadcast-desk] body[data-sports-page=eleven].playing .actionDock[data-set=true] .act button:not(.held):not(.pressing):not(:active){
+ background:#263c53;color:#f4f0e6;border-color:#bbd7fc
+}
+[data-broadcast-desk] body[data-sports-page=eleven].playing .actionDock .act button:is(.held,.pressing,:active){
+ background:#f4f0e6;color:#101319;border-color:#f4f0e6
+}
+@media(max-width:850px){
+ [data-broadcast-desk] #setup .lead{grid-template-columns:minmax(0,1fr);align-items:start}
+ [data-broadcast-desk] #setup #playbook p{width:100%;text-align:left;margin:0}
+ [data-broadcast-desk] #setup .settings{flex-wrap:wrap}
+ [data-broadcast-desk] body[data-sports-page=eleven]:not(.playing) .desk .eyebrow,
+ [data-broadcast-desk] body[data-sports-page=eleven]:not(.playing) .desk h2{
+  display:block;grid-column:1/-1;margin:0
+ }
+ [data-broadcast-desk] body[data-sports-page=eleven]:not(.playing) .desk>label{grid-row:auto;grid-column:auto}
+ [data-broadcast-desk] body[data-sports-page=eleven]:not(.playing) .desk .start{grid-column:1/-1}
+}
+@media(max-width:425px){
+ [data-broadcast-desk] #setup #matchups{gap:6px}
+ [data-broadcast-desk] #setup .settings{gap:6px}
+ [data-broadcast-desk] #setup #playbook select{min-width:0}
+ [data-broadcast-desk] #setup .clubBand{height:69px}
+}
+
+/* Legacy cream/gray variants are still active routes, not disabled choices. */
+[data-broadcast-desk] #entrance .modebar button:is(.cream,.gray):not(:disabled){
+ background:var(--bd-bg);color:var(--bd-paper);opacity:1;border-top-color:var(--bd-line)
+}
+[data-broadcast-desk] #entrance .modebar button:is(.cream,.gray):not(:disabled) small{color:var(--bd-sub)}
+[data-broadcast-desk] #entrance .modebar button:is(.cream,.gray):not(:disabled):hover,
+[data-broadcast-desk] #entrance .modebar button:is(.cream,.gray):not(:disabled):focus-visible{
+ background:var(--bd-surface);color:var(--bd-lime)
+}

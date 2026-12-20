@@ -98,3 +98,49 @@ export function defendOffBall(g,p,m,h,aim,speed,coverage,dt){
  if(target<.03&&p.helpBlend>.03)speed*=1.10;
  return [aim,speed];
 }
+
+// Rebound roles begin at rim/contact, never from the hidden shot result.
+// One player each side attacks the ball. The nearest defender takes the inside
+// lane against the offensive chaser; others keep outlet or safety spacing.
+export function planBoards(g,f){
+ const rank=(p,q)=>distance(p,f.b)-distance(q,f.b)-(p.rating.rebound-q.rating.rebound)*.19||stable(p,q);
+ const offense=g.team(f.t).slice().sort(rank),defense=g.team(1-f.t).slice().sort(rank);
+ const [crash]=offense,[board]=defense;
+ const box=defense.find(p=>p!==board&&distance(p,crash)<104&&distance(p,f.b)<145);
+ return {crash,board,box};
+}
+export function boardGoal(g,p,f){
+ const {crash,board,box}=f.board;
+ const airborne=!f.loose&&f.at<.12;
+ if(airborne&&p!==box)return [{x:p.x,y:p.y},0];
+ if(f.loose){
+   const q=g.nearest(g.players,f.b);
+   const own=g.nearest(g.team(p.t),f.b);
+   // A human-controlled player must not prevent the AI from pursuing a loose ball.
+   const next=!g.autoplay&&q===g.sel()?g.nearest(g.players.filter(v=>v!==q),f.b):q;
+   if(p===next||p===own&&p!==q)return [f.b,155];
+ }
+ if(p===crash||p===board)return [f.b,154+(p.rating.rebound-70)*.31];
+ const incoming=1-f.t,s=g.dir(incoming),d=p.y<f.a.y?-1:1;
+ if(p===box&&!f.loose&&distance(crash,f.b)>28&&distance(board,f.b)<132){
+   const k=29/(distance(crash,f.b)||1);
+   return [g.targetInBounds({x:crash.x+(f.b.x-crash.x)*k,y:crash.y+(f.b.y-crash.y)*k}),119];
+ }
+ const x=f.a.x+s*(p.t===incoming?124+(p.i%3)*31:151+(p.i%3)*38);
+ const y=f.a.y+d*(p.t===incoming?106+(p.i%3)*24:76+(p.i%3)*20);
+ return [g.targetInBounds({x,y}),p.t===incoming?119:110];
+}
+
+export function outletChoice(g,h){
+ const defenders=g.team(1-h.t),s=g.dir(h.t);
+ let best=null,value=-Infinity;
+ for(const q of g.team(h.t)){
+   const length=distance(h,q),advance=(q.x-h.x)*s;
+   if(q===h||length<48||length>315||advance<32)continue;
+   const clear=distance(q,g.nearest(defenders,q));
+   if(clear<28||defenders.some(d=>{const [along,gap]=g.lane(h,q,d);return along>.08&&along<.94&&gap<24;}))continue;
+   const v=Math.min(150,advance)*.2+Math.min(clear,105)*.35-(length-100)*.1+(q.rating.handle-70)*.3;
+   if(v>value){best=q;value=v;}
+ }
+ return best;
+}

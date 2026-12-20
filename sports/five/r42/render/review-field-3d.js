@@ -231,9 +231,12 @@ function avatar(m,p,elapsed,five,ball,defense){
  const skin=rgb(app?.skin||'#ae8874'),kit=rgb(p.color||'#369bb1'),shorts=mix(kit,[.04,.07,.1],.46),dark=[.09,.085,.095],socks=five?[.87,.9,.94]:mix(kit,[1,1,1],.22),trim=five&&p.trim?rgb(p.trim):mix(kit,[1,1,1],.52);
  const pose=p.pose||'idle',carry=p.owner,up=pose==='reach'||pose==='shoot',jump=y>.12;
  const sp=Math.min(1,(p.speed||0)/118),phase=(p.cycle??0)*TAU;
- const stride=Math.sin(phase)*sp,lo=defense?.31:carry?.22:.075;
+ const action=five?p.poseWeight||0:0,boxing=pose==='boxout'?action:0;
+ const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+ const receiving=pose==='secure'||pose==='receive'||pose==='boardReach';
+ const stride=Math.sin(phase)*sp,lo=(defense?.31:carry?.22:.075)+boxing*.36;
  const bob=-lo-.12*sp+.12*sp*Math.abs(Math.cos(phase))-(pose==='protect'?.18:0);
- const lean=up?.07:.09+.21*sp+(carry?.16:defense?.13:0);
+ const lean=up?.07:.09+.21*sp+(carry?.16:defense?.13:0)+.15*boxing;
  const motion=(a,b,r,q,t,n=7)=>m.tube(at(a),at(b),r*h,q*h,t,n);
  const orb=(a,w,v,d,t,n=7,k=4)=>m.ell(at(a),[w*h,v*h,d*h],t,n,k,ang);
  if(p.target&&!p.active)m.rim(zz,xp,1.29,.11,.114,'#ffdd70',.87,0,TAU,25);
@@ -244,8 +247,8 @@ function avatar(m,p,elapsed,five,ball,defense){
  for(const sign of [-1,1]){
    // Contact and recovery legs move independently; the back foot folds under the shorts.
    const swing=sign*stride, recovery=Math.max(0,-sign*Math.cos(phase))*sp;
-   const a=[sign*.318,2.39+bob,-.11],knee=[sign*(.42+lo*.49),1.28+bob*.5+recovery*.35,.16+lo+.49*swing];
-   const ankle=[sign*(.43+lo*.85),.215+recovery*.56+(jump?.13:0),.93*swing-.05-recovery*.36];
+   const a=[sign*.318,2.39+bob,-.11],knee=[sign*(.42+lo*.49+boxing*.13),1.28+bob*.5+recovery*.35,.16+lo+.49*swing];
+   const ankle=[sign*(.43+lo*.85+boxing*.16),.215+recovery*.56+(jump?.13:0),.93*swing-.05-recovery*.36];
    const foot=at(ankle);
    m.disk(foot[0]+.14,foot[2]-.06,.39-.1*recovery,.092,'#493731');
    motion(a,knee,.306,.177,skin);motion(a,mix(a,knee,.66),.385,.307,shorts);
@@ -288,6 +291,17 @@ function avatar(m,p,elapsed,five,ball,defense){
   }else if(carry){elbow=[sign*1.02,3.12+bob,lean+.04];wrist=[sign*1.29,3.05+bob,lean+.72];}
   if(pose==='steal'&&sign===(p.hand||1)){elbow=[sign*.71,3.08+bob,.99];wrist=[sign*.57,2.8+bob,1.67];}
   if(pose==='gather'&&ball){elbow=[sign*.78,3.1+bob,lean+.54];wrist=[sign*.414,ball.y/h,lean+.574];}
+  if(boxing){
+   elbow=mix(elbow,[sign*1.14,3.10+bob,lean+.49],boxing);
+   wrist=mix(wrist,[sign*1.51,2.79+bob,lean+.91],boxing);
+  }else if(action&&(receiving||pose==='outlet')){
+   const pass=pose==='outlet',dx=ball?(ball.x-zz)/h:0,dz=ball?(ball.z-xp)/h:0;
+   const side=pass?0:clamp((dx*c-dz*s)/bw,-1.45,1.45);
+   const depth=pass?1.58:clamp(dx*s+dz*c,-.20,1.66);
+   const level=pass?3.37+bob:clamp((ball?.y||3*h)/h-y/h,2.15+bob,4.59+bob);
+   elbow=mix(elbow,[side*.46+sign*.66,3.47+bob+(level-3.57-bob)*.58,lean+depth*.38],action);
+   wrist=mix(wrist,[side+sign*.30,level,depth],action);
+  }
   if(up){elbow=[sign*.89,4.24+bob,.48];wrist=[sign*(pose==='shoot'?.42:1.09),4.98+bob,.746];}
   orb(shoulder,.228,.242,.235,skin,6,4);
   motion(shoulder,elbow,.219,.141,skin);

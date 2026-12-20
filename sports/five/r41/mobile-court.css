@@ -65,3 +65,18 @@ body[data-vertical="1"] #careerOut{max-width:56%;overflow:hidden;text-overflow:e
 body[data-vertical="1"] #transitionFrame{height:calc(100% - var(--controls))}
 #meter,.touch{z-index:2}
 
+
+/* Suppress native match-surface gestures only while playing. Menus, dialogs
+   and the rotation prompt remain ordinary zoomable, scrollable web content. */
+body[data-handheld="1"][data-live="1"][data-rotate="0"]
+ :is(#scene .bar,#scene .arena,#scene #commentary,#liveNav){touch-action:none}
+body[data-handheld="1"][data-live="1"][data-rotate="0"] #scene{overscroll-behavior:contain}
+
+
+/* Keep a separate control dock under the live court in the portrait view.
+   The gap includes the border, so buttons cannot overlap a playable pixel. */
+body[data-vertical="1"] #court,
+body[data-vertical="1"] #transitionFrame{height:calc(100% - var(--controls) - 5px)}
+body[data-handheld="1"][data-live="1"][data-vertical="1"] .touch{box-sizing:border-box}
+body[data-vertical="1"] #meter,
+body[data-vertical="1"] #timeoutTools,body[data-vertical="1"] #stopTape{bottom:calc(var(--controls) + 15px)}

@@ -9,6 +9,11 @@ export function freezeFrame(g){
  copy.score=[...g.score];copy.periodFouls=[...g.periodFouls];copy.flow=[...g.flow];
  copy.teams=g.teams.map(team=>team.map(p=>({...p,line:{...p.line}})));
  copy.players=copy.teams.flat();copy.over=false;
+ if(g.gather)copy.gather={...g.gather,ball:{...g.gather.ball}};
+ if(f?.board){
+   const ref=p=>p?copy.teams[p.t][p.i]:null;
+   copy.flight.board={board:ref(f.board.board),crash:ref(f.board.crash),box:ref(f.board.box)};
+ }
  return copy;
 }
 export class GameTape{

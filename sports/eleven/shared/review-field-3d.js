@@ -141,11 +141,15 @@ function footballer(m,p,elapsed){
  const x=p.x,z=p.z,ground=(dx,dz,rx,rz,y,col)=>{for(let j=0;j<12;j++){let q=i=>[x+dx+rx*Math.cos(i*TAU/12),y,z+dz+rz*Math.sin(i*TAU/12)];m.tri([x+dx,y,z+dz],q(j+1),q(j),col)}};
  ground(.42,-.30,1.06,.47,.082,'#22603f');ground(.14,-.10,.64,.335,.085,'#194b34');
  if(p.active||p.owner||p.target)m.rim(x,z,.93,.105,.11,p.active?'#dfff59':p.target?'#85e7fc':'#f4ffff',.94,0,TAU,28);
- const H=2.48+bob-.125*spd, pitch=(dive||slide?0:.11+.23*spd+(p.shield?.12:0)),rot=.235*swing;
+ const plant=!dive&&!slide&&!rise?p.plant:null,brace=plant?.weight||0,trap=!dive&&!slide?p.trap||0:0,
+ H=2.48+bob-.125*spd-.32*brace-.15*trap,
+ pitch=(dive||slide?0:.11+.23*spd+(p.shield?.12:0)-.32*brace),rot=.235*swing;
  // Feet follow a grounded sweep and a raised recovery arc. Knees solved in sagittal plane.
  for(const sign of [-1,1]){
   const u=sign*Math.sin(phase),recovery=Math.max(0,sign*Math.cos(phase)),kick=sign===1&&p.boot>0?Math.sin(pi*Math.min(1,p.boot/.24)):0,
-   hip=[sign*.295,H,-.035],ankle=[sign*(.39-.125*spd),.19+spd*recovery*(.93-.39*u)+kick*.94+(rise?.5:0),.02+spd*(1.05*u-.22*recovery)+kick*1.37+(slide?.8:0)],
+   hip=[sign*.295,H,-.035],
+   standard=[sign*(.39-.125*spd),.19+spd*recovery*(.93-.39*u)+kick*.94+(rise?.5:0),.02+spd*(1.05*u-.22*recovery)+kick*1.37+(slide?.8:0)+(sign===1?.46*trap:0)],
+   ankle=plant?.k===sign?mix(standard,[(plant.x*c-plant.z*s)/(h*w),.19,(plant.x*s+plant.z*c)/h],brace):standard,
    dy=H-ankle[1],dz=ankle[2]-hip[2],L=Math.hypot(dy,dz)||1,d=Math.sqrt(Math.max(.008,1.16**2-L*L*.25)),
    knee=[sign*.33,(H+ankle[1])/2+d*dz/L,(ankle[2]+hip[2])/2+d*dy/L];
   limb(hip,knee,.254,.155,skin);limb(hip,mix(hip,knee,.56),.327,.273,shorts,7);

@@ -621,6 +621,104 @@ html[data-theme="excel"]{background:#e6e6e6;color-scheme:light}
 }
 @media(min-width:641px){.n9-lu-shell .n9-lu-starters .ovc small{display:none}}
 </style>
+<style id="thBroadcast">
+/* 중계석: 경기 상태와 조작은 바꾸지 않고 중계판·라인업·메뉴만 스타일링한다. */
+html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
+[data-theme="broadcast"] body{
+ --bc-bg:#101319;--bc-panel:#191e25;--bc-paper:#f4f0e6;--bc-mark:#dcef73;--bc-rule:#56616b;--bc-dim:#b9c0c7;
+ --bc-mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+ --gold:var(--bc-mark);--blue:var(--bc-mark);--red:#ff9d99;--muted:var(--bc-dim);--line:var(--bc-rule);
+ background:var(--bc-bg);color:var(--bc-paper);font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+[data-theme="broadcast"] :where(#app,.top,.board,.matchup,.ctrl,#ovp,#mdp,#moreMenu,.card,.panel,#side){background:var(--bc-panel);color:var(--bc-paper);border-color:var(--bc-rule);border-radius:0;box-shadow:none}
+[data-theme="broadcast"] :where(#app,#ovp,#mdp){background:var(--bc-bg)}
+[data-theme="broadcast"] :where(.logo,.title,#ovp h4,#mdp h3,#mdp h4){color:var(--bc-paper);text-shadow:none;-webkit-text-stroke:0;font-family:inherit}
+[data-theme="broadcast"] .logo span{background:var(--bc-mark);color:#111509;border-color:var(--bc-mark);border-radius:0}
+[data-theme="broadcast"] #ovp:has(.sn-start) .title{text-align:left;border-left:4px solid var(--bc-mark);padding:6px 0 6px 12px;margin-block:16px}
+[data-theme="broadcast"] #ovp:has(.sn-start) .title small{color:var(--bc-dim);font:600 11px/1.5 var(--bc-mono);letter-spacing:.16em;text-shadow:none}
+[data-theme="broadcast"] :where(.btn,nav button,.modes button,.seg button,#moreMenu button,#btnPitch,#btnSwing,#btnBunt,.it.click,.sn-top a,.sn-top summary){
+ background:var(--bc-panel);color:var(--bc-paper);border:1px solid var(--bc-rule);border-radius:0;box-shadow:none;text-shadow:none;-webkit-text-stroke:0;font-family:inherit
+}
+[data-theme="broadcast"] .btn.gold,[data-theme="broadcast"] .modes button.on,[data-theme="broadcast"] .seg button.on{background:var(--bc-mark);color:#111509;border-color:var(--bc-mark)}
+[data-theme="broadcast"] :where(.btn,nav button,.seg button,.it.click):not(:disabled):hover{border-color:var(--bc-mark)}
+[data-theme="broadcast"] .sn-start :where(.sn-main,.sn-pair .btn){align-items:flex-start;text-align:left;padding-inline:14px!important}
+[data-theme="broadcast"] .sn-start .sn-main{font-size:clamp(25px,5.8vw,34px);letter-spacing:-.045em}
+[data-theme="broadcast"] .sn-start .sn-pair .btn{font-size:clamp(15px,4.2vw,21px)!important}
+[data-theme="broadcast"] .sn-start .sn-kicker{border-radius:0;font-family:inherit}
+[data-theme="broadcast"] .sn-start small{color:var(--bc-dim);opacity:1}
+[data-theme="broadcast"] .sn-start .sn-main small{color:#303b13}
+[data-theme="broadcast"] :where(input,select,textarea){background:var(--bc-bg);color:var(--bc-paper);border-color:var(--bc-rule)}
+[data-theme="broadcast"] :where(.n9-lu-shell,.ls,.count,.bases,.today){font-variant-numeric:tabular-nums}
+[data-theme="broadcast"] .n9-lu-shell{--lu-line:var(--bc-rule)}
+[data-theme="broadcast"] .n9-lu-shell :where(h3,h4){border-left:3px solid var(--bc-mark);padding-left:9px}
+[data-theme="broadcast"] .n9-lu-shell :where(.pt th,.pt td){border-color:var(--bc-rule);color:var(--bc-paper)}
+[data-theme="broadcast"] .n9-lu-shell .pt th{background:#252d35;font-weight:700}
+[data-theme="broadcast"] .n9-lu-shell .pt tr:nth-child(even):has(td){background:#161b22}
+[data-theme="broadcast"] .n9-lu-shell :where(.ovc,.pt td:first-child){font-family:var(--bc-mono)}
+[data-theme="broadcast"] .board{border-block:1px solid var(--bc-rule);border-left:3px solid var(--bc-mark)}
+[data-theme="broadcast"] .ls{color:var(--bc-paper);background:var(--bc-bg);font-family:var(--bc-mono),system-ui;border:1px solid var(--bc-rule)}
+[data-theme="broadcast"] .ls :where(td,th){border-color:var(--bc-rule)}
+[data-theme="broadcast"] .ls :where(.tn,.rk){background:#242b34;color:var(--bc-paper)}
+[data-theme="broadcast"] .ls :where(.R,.cur,.bat){color:var(--bc-mark);text-shadow:none}
+[data-theme="broadcast"] .count,[data-theme="broadcast"] .count div{font-family:var(--bc-mono);color:var(--bc-paper)}
+[data-theme="broadcast"] :where(.dot,.bases i){background:var(--bc-bg);border-color:var(--bc-rule);box-shadow:none}
+[data-theme="broadcast"] .dot.on,[data-theme="broadcast"] .bases i.on{background:var(--bc-mark);border-color:var(--bc-mark);box-shadow:none}
+[data-theme="broadcast"] :where(.camlabel,#inn,#pinfo,#modeTag,.today){background:var(--bc-bg);color:var(--bc-paper);border:1px solid var(--bc-rule);border-radius:0;box-shadow:none;text-shadow:none}
+[data-theme="broadcast"] :where(.camlabel,#inn,#pinfo,#modeTag,.today){font-family:var(--bc-mono)}
+[data-theme="broadcast"] :focus-visible{outline:2px solid var(--bc-mark);outline-offset:2px}
+[data-theme="broadcast"] #app{background:var(--bc-bg)}
+[data-theme="broadcast"] #ovp,[data-theme="broadcast"] #mdp,[data-theme="broadcast"] #moreMenu{background:var(--bc-bg);border-color:var(--bc-rule);border-radius:0;box-shadow:none}
+[data-theme="broadcast"] .sn-top :where(a,summary){border-radius:0;border-color:var(--bc-rule)}
+[data-theme="broadcast"] .sn-start .startm-sub .btn{background:var(--bc-panel);color:var(--bc-paper);border-color:var(--bc-rule)}
+[data-theme="broadcast"] #btnPitch,[data-theme="broadcast"] #btnBunt{background:var(--bc-panel);color:var(--bc-paper);border:1px solid var(--bc-rule);text-shadow:none;-webkit-text-stroke:0;border-radius:0}
+[data-theme="broadcast"] #btnSwing{background:var(--bc-mark);color:#111509;border:1px solid var(--bc-mark);text-shadow:none;-webkit-text-stroke:0;border-radius:0}
+[data-theme="broadcast"] #vTh{flex-wrap:wrap}
+
+/* 중계석 신호 배치: 계기판 톤을 점수·라인업·터치 액션별로 구분한다. */
+[data-theme="broadcast"] .board{
+ display:grid;grid-template-columns:minmax(0,1fr) 37px 44px;grid-template-areas:"line bases count";
+ gap:4px;padding:5px 6px;background:#141920;isolation:isolate
+}
+[data-theme="broadcast"] .board .lsw{grid-area:line}
+[data-theme="broadcast"] .board .bases{grid-area:bases;width:37px;height:33px;border:1px solid var(--bc-rule);background:#101319}
+[data-theme="broadcast"] .board .count{grid-area:count;gap:1px;font-size:9px;line-height:10px}
+[data-theme="broadcast"] .board .count div{display:flex;align-items:center;min-height:9px;gap:3px}
+[data-theme="broadcast"] .board .dot{height:5px;width:6px;margin:0;border-radius:1px;vertical-align:0}
+[data-theme="broadcast"] .board .ls th{font-size:9px;letter-spacing:.04em;color:#b8c3c8;background:#1b232b}
+[data-theme="broadcast"] .board .ls .tn{font-weight:650}
+[data-theme="broadcast"] .board .ls .R{padding-inline:7px;background:#27351d;color:var(--bc-mark);font-weight:850;font-size:13px}
+[data-theme="broadcast"] .board .ls th.R{font-size:9px;letter-spacing:.08em;background:#3d4928}
+[data-theme="broadcast"] .board .ls .bat{box-shadow:inset 2px 0 var(--bc-mark)}
+[data-theme="broadcast"] #inn{
+ color:var(--bc-mark);border-color:#83924e;background:#11180f;font-weight:750;
+ font-variant-numeric:tabular-nums;letter-spacing:.035em;padding:3px 7px;
+}
+[data-theme="broadcast"] #camlabel{border-left:3px solid var(--bc-mark);letter-spacing:.08em}
+[data-theme="broadcast"] .matchup{border-top:1px solid #657185;border-bottom:1px solid #657185}
+[data-theme="broadcast"] .matchup .card{background:#171f26;border-left:2px solid #6e7d8d}
+[data-theme="broadcast"] .matchup #cardB{border-left-color:var(--bc-mark)}
+[data-theme="broadcast"] .n9-lu-shell>h3{background:#202c31;padding:10px 44px 9px 10px;margin-top:0}
+[data-theme="broadcast"] .n9-lu-shell>h4{font:750 12px/1.25 system-ui,sans-serif;letter-spacing:.06em;padding:6px 0 6px 9px;background:#1d262b}
+[data-theme="broadcast"] .n9-lu-shell .n9-lu-starters .pt tr:has(td){border-bottom:1px solid #36434d}
+[data-theme="broadcast"] .n9-lu-shell .n9-lu-starters .pt tr.now{background:#2c3824;box-shadow:inset 3px 0 var(--bc-mark)}
+[data-theme="broadcast"] .n9-lu-shell .n9-lu-starters .pt tr.now td{color:var(--bc-mark)}
+[data-theme="broadcast"] .n9-lu-shell .n9-lu-starters .pt td:nth-child(2){color:#f4f0e6;font-weight:750}
+[data-theme="broadcast"] .n9-lu-shell .n9-lu-starters .pt td:first-child{color:var(--bc-mark)}
+[data-theme="broadcast"] .n9-lu-shell .n9-lu-bench-edit{font-variant-numeric:tabular-nums}
+[data-theme="broadcast"] .n9-lu-shell .lcell{border-radius:0;border:1px solid #4d5b67;background:#181f25}
+[data-theme="broadcast"] .n9-lu-shell .lcell .lsub{border-top:1px solid #4d5b67}
+[data-theme="broadcast"] #btnPitch{border-left:3px solid #a3aeb7;font-weight:750}
+[data-theme="broadcast"] #btnSwing{border-bottom:4px solid #8f9a4d;font-weight:850;letter-spacing:.03em}
+[data-theme="broadcast"] #btnBunt{border-style:dashed}
+[data-theme="broadcast"] #btnBunt.on{color:var(--bc-mark);border-color:var(--bc-mark);background:#263215}
+[data-theme="broadcast"] #btnTactic{border-top:3px solid #70808f;font-weight:650}
+[data-theme="broadcast"] .ctrl button:active:not(:disabled){transform:translateY(1px)}
+@media(min-width:600px){
+ [data-theme="broadcast"] .board{grid-template-columns:minmax(0,1fr) 44px 54px;gap:8px;padding-inline:8px}
+ [data-theme="broadcast"] .board .bases{width:44px}
+ [data-theme="broadcast"] .board .dot{width:7px}
+}
+</style>
 </head>
 <body>
 <div id="boot">로딩 중..</div>
@@ -7264,7 +7362,7 @@ let THEME='v4';
 let XL_TITLE=null;
 function xlTitle(on){try{if(on){if(XL_TITLE==null)XL_TITLE=document.title;document.title='2026_분기실적_집계.xlsx - Excel'}else if(XL_TITLE!=null){document.title=XL_TITLE;XL_TITLE=null}}catch(e){}}
 
-function setTheme(t){THEME=['classic','v4','mc','night','excel'].includes(t)?t:'v4';document.documentElement.dataset.theme=THEME;xlTitle(THEME==='excel');try{document.getElementById('thV4').media=THEME==='classic'||THEME==='excel'?'not all':'all';document.getElementById('thMC').media=THEME==='mc'?'all':'not all'}catch(e){}try{localStorage.setItem('dny_theme',JSON.stringify(THEME))}catch(e){}}
+function setTheme(t){THEME=['classic','v4','mc','night','excel','broadcast'].includes(t)?t:'v4';document.documentElement.dataset.theme=THEME;xlTitle(THEME==='excel');try{document.getElementById('thV4').media=THEME==='classic'||THEME==='excel'?'not all':'all';document.getElementById('thMC').media=THEME==='mc'?'all':'not all'}catch(e){}try{localStorage.setItem('dny_theme',JSON.stringify(THEME))}catch(e){}}
 try{setTheme(JSON.parse(localStorage.getItem('dny_theme')||'"v4"'))}catch(e){setTheme('v4')}
 // 엑셀 테마의 행 번호(1~200). 다른 테마에서는 CSS로 숨겨져요.
 try{const xr=document.getElementById('xlRows');if(xr)xr.textContent=Array.from({length:200},(_,i)=>i+1).join('\n'),xr.style.whiteSpace='pre'}catch(e){}
@@ -10450,7 +10548,7 @@ function viewSave(){const o={};for(const k of Object.keys(VIEW_DEF))o[k]=VIEW[k]
 function viewApply(){document.body.classList.toggle('vNoPlog',!VIEW.plog);document.body.classList.toggle('vNoPinfo',!VIEW.pinfo);
   try{renderToday()}catch(e){}try{if(G)drawZoom(moundCam())}catch(e){}}
 function viewModal(){VIEW.traj=TRAJ?1:0;const row=(k,l)=>`<div class="row"><span class="lbl" style="width:auto;flex:1">${l}</span><button class="btn sm ${VIEW[k]?'gold':'gray'}" data-k="${k}">${VIEW[k]?'켜짐':'꺼짐'}</button></div>`;
-  modal(`<h3>🖥️ 화면 설정</h3><div class="row"><span class="lbl" style="width:auto">테마</span><div class="seg" id="vTh" style="flex:1">${[['classic','4.0 이전'],['v4','현재'],['mc','마크'],['night','야간 네온'],['excel','엑셀']].map(([k,n])=>`<button data-th="${k}" class="${THEME===k?'on':''}">${n}</button>`).join('')}</div></div>${row('traj','투구 궤적')}${row('marks','이전 투구 기록 (스트라이크 존)')}${row('plog','투구 로그 (왼쪽 위)')}${row('pinfo','구종·구속 (오른쪽 위)')}
+  modal(`<h3>🖥️ 화면 설정</h3><div class="row"><span class="lbl" style="width:auto">테마</span><div class="seg" id="vTh" style="flex:1">${[['classic','4.0 이전'],['v4','현재'],['mc','마크'],['night','야간 네온'],['excel','엑셀'],['broadcast','중계석']].map(([k,n])=>`<button data-th="${k}" class="${THEME===k?'on':''}">${n}</button>`).join('')}</div></div>${row('traj','투구 궤적')}${row('marks','이전 투구 기록 (스트라이크 존)')}${row('plog','투구 로그 (왼쪽 위)')}${row('pinfo','구종·구속 (오른쪽 위)')}
    <div class="row"><span class="lbl" style="width:auto;flex:1;color:var(--gold)">오늘 경기 기록</span></div>
    ${row('tpA','투수 기록 · 공격 시')}${row('tpD','투수 기록 · 수비 시')}${row('tbA','타자 기록 · 공격 시')}${row('tbD','타자 기록 · 수비 시')}
    <div class="row"><button class="btn sm" id="vR">기본값</button><button class="btn sm gold" id="cl">닫기</button></div>
@@ -13517,7 +13615,7 @@ function traitsModal(){modal(`<h3>특성 일람</h3><p class="note">육각형 �
  <div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>el.querySelector('#cl').onclick=closeModal)}
 
 /* ================= 이벤트 ================= */
-function themeModal(){modal(`<h3>화면 테마</h3><p class="note">언제든 바꿀 수 있고 이 기기에 저장돼요.</p><div class="list">${[['classic','4.0 이전 (청록·금색)'],['v4','현재 (스코어북 톤)'],['mc','마인크래프트'],['night','야간 네온'],['excel','엑셀 (업무 화면처럼)']].map(([k,n])=>`<div class="it click" data-th="${k}"><span>${THEME===k?'✔ ':''}${n}</span></div>`).join('')}</div><p class="note"><a href="${location.pathname.includes('/versions/')?'../':''}excel/signature-nine.xlsx" download="2026_분기실적_집계.xlsx">엑셀 파일판 받기</a> · 매크로 없이 Excel에서 열리는 간이판(한 경기·선수키우기)이에요.</p><div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>{el.querySelectorAll('[data-th]').forEach(x=>x.onclick=()=>{setTheme(x.dataset.th);closeModal()});el.querySelector('#cl').onclick=closeModal})}
+function themeModal(){modal(`<h3>화면 테마</h3><p class="note">언제든 바꿀 수 있고 이 기기에 저장돼요.</p><div class="list">${[['classic','4.0 이전 (청록·금색)'],['v4','현재 (스코어북 톤)'],['mc','마인크래프트'],['night','야간 네온'],['excel','엑셀 (업무 화면처럼)'],['broadcast','중계석 (그래파이트·라임)']].map(([k,n])=>`<div class="it click" data-th="${k}"><span>${THEME===k?'✔ ':''}${n}</span></div>`).join('')}</div><p class="note"><a href="${location.pathname.includes('/versions/')?'../':''}excel/signature-nine.xlsx" download="2026_분기실적_집계.xlsx">엑셀 파일판 받기</a> · 매크로 없이 Excel에서 열리는 간이판(한 경기·선수키우기)이에요.</p><div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>{el.querySelectorAll('[data-th]').forEach(x=>x.onclick=()=>{setTheme(x.dataset.th);closeModal()});el.querySelector('#cl').onclick=closeModal})}
 const navAct=e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;const mm=$('#moreMenu');
   if(m==='more'){const lb=mm.querySelector('[data-m="lobby"]');if(lb)lb.hidden=!pvLost();mm.classList.toggle('on');return}mm.classList.remove('on');
   if(m==='lobby'){NET.rejoin=0;NET.wait=0;NET.fin=null;netClose();G=null;showSetup();return}

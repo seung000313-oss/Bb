@@ -1,3 +1,4 @@
+import {ballAction} from './ball-action.mjs';
 import {look as appearance} from '../r41/appearance.mjs';
 import {sidelineMatrix,edgeMarker,endlineMatrix} from '../r41/camera.mjs';
 import {clamp,dist,ARC,CORNER,RIM_Z,RIM_X,STRIPE} from './engine.mjs';
@@ -404,7 +405,7 @@ function muscle(c,x,y,X,Y,a,b,s,far){
    c.strokeStyle=s.rim;c.lineWidth=a*.45;c.stroke();
  }
 }
-function avatar(c,p,k,g,z,at,on,heldBall,vertical=false,flat=false){
+function avatar(c,p,k,g,z,at,on,heldBall,action,vertical=false,flat=false){
  const app=appearance(p),str=app.modelWidth,tall=app.modelHeight;
  const s=skinSwatch(app.skin),cloth=fabric(c,k);
  const key=Number(p.id)||p.i*17+p.t*7+5;
@@ -415,14 +416,16 @@ function avatar(c,p,k,g,z,at,on,heldBall,vertical=false,flat=false){
  const face=fx<0?-1:1, near=-face;
  const shooting=p.actionEnd>g.tx&&p.action!=='board',boarding=p.actionEnd>g.tx&&p.action==='board';
  const def=p.t!==g.t,block=p.guard>0,reach=p.reach>0;
+ const boxing=action.kind==='boxout'?action.weight:0,legBend=3.9*boxing;
+ const catching=action.kind==='secure'||action.kind==='receive'||action.kind==='boardReach';
  const pass=sat(1-(g.tx-p.passedAt)/.23);
  const charging=on&&g.charge!==null,charge=charging?sat(g.charge*3):0;
  const flight=shooting?Math.sin(PI*sat((g.tx-p.shotAt+.08)/.64)):
-   boarding?Math.sin(PI*sat((p.actionEnd-g.tx)/.25)):block?Math.sin(PI*sat(p.guard/.53)):0;
- const jump=flight*(shooting?(p.action==='dunk'?14:7.8):boarding?6:9.5);
+   boarding?(action.kind==='secure'?0:Math.sin(PI*sat((p.actionEnd-g.tx)/.25))):block?Math.sin(PI*sat(p.guard/.53)):0;
+ const jump=action.lift*11+flight*(shooting?(p.action==='dunk'?14:7.8):boarding?6:9.5);
  const guard=def&&!block?(1-.77*run):0;
  const protect=on&&p.protect>0,carry=on&&!charging;
- const depth=guard*3.9+(protect?3.3:carry?1.5:0)+(charging?3.7*(1-charge):0);
+ const depth=guard*3.9+legBend+(protect?3.3:carry?1.5:0)+(charging?3.7*(1-charge):0);
  const effort=run*(1-flight),step=p.phase,drive=Math.sin(.27*PI-step)*effort;
  const sway=(1-effort)*Math.sin(g.tx*2.7+key%7)*.40;
  const lean=dx*effort*4.25+fx*(1.0+depth*.59+(reach?2.2:0))+sway;
@@ -431,8 +434,8 @@ function avatar(c,p,k,g,z,at,on,heldBall,vertical=false,flat=false){
  const shoulderY=hipY+depth*.25-16.3+run*.8,shoulderX=hipX+lean;
  const spread=(fy+.25*drive)*str,shoulderSpread=(fy-.25*drive)*str;
  const lateral=fy*.78+fx*.45;
- const groundWidth=(1.4+3.1*Math.abs(fy)+guard*3.5+(carry?1:0))*(1-.68*plant);
- const baseWidth=fy*groundWidth+fx*(2.5+guard*4.8+(carry?1.5:0))*(1-.74*plant);
+ const groundWidth=(1.4+3.1*Math.abs(fy)+guard*3.5+boxing*5.0+(carry?1:0))*(1-.68*plant);
+ const baseWidth=fy*groundWidth+fx*(2.5+guard*4.8+boxing*3.4+(carry?1.5:0))*(1-.74*plant);
  const swing=plant*(1-flight);
  const arcA=stride(step,effort),arcB=stride(step+PI,effort);
  const foot=(side,arc)=>{
@@ -517,7 +520,7 @@ function avatar(c,p,k,g,z,at,on,heldBall,vertical=false,flat=false){
      wx=bx+side*3.3;wy=by+2.42;
      ex=ax+fx*(3.3+charge*4.1)+side*2;ey=ay+7.2-charge*6.6;
    }
-   if(shooting||boarding||block){
+   if(shooting||boarding&&!catching||block){
      const weight=shooting?smooth((p.actionEnd-g.tx)/.225):smooth(flight*2.35);
      const oneHand=shooting&&(p.action==='layup'||p.action==='dunk');
      const extend=oneHand&&side!==p.hand;
@@ -525,6 +528,18 @@ function avatar(c,p,k,g,z,at,on,heldBall,vertical=false,flat=false){
      ey+=(ay+(extend?5:-6.4)-ey)*weight;
      wx+=(shoulderX+side*(block?10:boarding?6:extend?12:2.4)+fx*(shooting?7:0)-wx)*weight;
      wy+=(ay+(extend?9:shooting?-13.6:-15.3)-wy)*weight;
+   }
+   if(boxing){
+     const sideOut=handSide*.77+side*.38;
+     ex+=(ax+sideOut*4.6-ex)*boxing;ey+=(ay+5.2-ey)*boxing;
+     wx+=(ax+sideOut*7.1+fx*2.1-wx)*boxing;wy+=(ay+10.2-wy)*boxing;
+   }else if(catching||action.kind==='outlet'){
+     const push=action.kind==='outlet',k=action.weight;
+     const bx=push?fx*13:clamp((heldBall.x-at.x)/z,-21,21);
+     const by=push?shoulderY+3:clamp((heldBall.y-at.y)/(z*tall)+jump,shoulderY-17,shoulderY+19);
+     const x=bx+side*2.75,y=by+1.9;
+     wx+=(x-wx)*k;wy+=(y-wy)*k;
+     ex+=(ax+(x-ax)*.52+side*2.1-ex)*k;ey+=(ay+(y-ay)*.52+4.5-ey)*k;
    }
    // Cap the reach even if an extremely foreshortened hand target sits
    // on the other side of the player in the endline projection.
@@ -542,7 +557,7 @@ function avatar(c,p,k,g,z,at,on,heldBall,vertical=false,flat=false){
    oval(c,ex,ey,1.37*str,1.17,far?s.shadow:s.color);
    if((key+side)%3===0)
      line(c,[[ex*.41+wx*.59,ey*.41+wy*.59],[ex*.26+wx*.74,ey*.26+wy*.74]],k.edge,2.8);
-   const palm=reach||block||shooting||boarding||pass>.2||(carry&&side===p.hand);
+   const palm=reach||block||shooting||boarding||catching||pass>.2||(carry&&side===p.hand);
    const turn=palm?(carry&&side===p.hand?1.44:Math.atan2(ex-wx,wy-ey)):fx*.55;
    oval(c,wx,wy,palm?1.36:1.6,palm?2.35:1.8,far?s.shadow:s.color,s.ink,.51,turn);
  };
@@ -605,6 +620,7 @@ export class Arena {
    const sorted=[...g.players].sort((a,b)=>vertical?b.x-a.x||a.y-b.y:a.y-b.y||a.x-b.x);
    const bp=g.fpos(),ballAt=point(bp),floor=point({...bp,z:0});
    const pins=[],areas=[];
+   const actionFor=p=>ballAction(g,p,bp);
    this.canvas.dataset.zoom=z.toFixed(3);
    this.canvas.dataset.actors=String(sorted.filter(p=>{const q=point(p);return q.x>=-bleed&&q.x<=960+bleed&&q.y>0&&q.y<540;}).length);
    const risk=p=>p&&p!==owner&&!g.flight&&owner.t===p.t&&g.passRisk?.(owner,p)>.052;
@@ -642,11 +658,10 @@ export class Arena {
      oval(c,target.x,target.y,12*z,7*z,'#2eab895e',MINT,2);
    }
    if(flight?.kind==='rebound'&&!g.lab){
-     const {x,y}=point(flight.b),u=clamp(1-flight.at/flight.d,0,1);
-     oval(c,x,y,19*z,10*z,'#f9c04036','#593916',2.5);
-     oval(c,x,y,(12+u*11)*z,(7+u*6)*z,null,'#ffe384',2.1);
-     line(c,[[x-7*z,y],[x+7*z,y]],'#fff3a9',1.5);
-     line(c,[[x,y-4*z],[x,y+4*z]],'#fff3a9',1.5);
+     const floorSpot=flight.loose?{...bp,z:0}:flight.b,{x,y}=point(floorSpot);
+     const radius=flight.loose?8:11,ink=flight.loose?'#ffdfacb9':'#fff1c6a1';
+     oval(c,x,y,radius*z,radius*.53*z,'#2416122e','#312f2c80',2.0);
+     oval(c,x,y,radius*z,radius*.53*z,null,ink,1.15);
    }
    oval(c,floor.x,floor.y,6.4*z,3.1*z,'#0f173356');
    const rims=g.rules.street?[1]:[-1,1];
@@ -655,15 +670,15 @@ export class Arena {
    if(vertical){
      endHoop(c,1,point,z,g);
      for(const p of bodyList){
-       avatar(c,p,this.strip[p.t],g,z,point(p),p===owner&&!flight,ballAt,true);
+       avatar(c,p,this.strip[p.t],g,z,point(p),p===owner&&!flight,ballAt,actionFor(p),true);
      }
      if(!g.rules.street)endHoop(c,-1,point,z,g);
    }else{
-     for(const p of bodyList)if(p.y<270)avatar(c,p,this.strip[p.t],g,z,point(p),p===owner&&!flight,ballAt,false,flat);
+     for(const p of bodyList)if(p.y<270)avatar(c,p,this.strip[p.t],g,z,point(p),p===owner&&!flight,ballAt,actionFor(p),false,flat);
      for(const side of rims)hoop(c,side,point,z,g);
-     for(const p of bodyList)if(p.y>=270)avatar(c,p,this.strip[p.t],g,z,point(p),p===owner&&!flight,ballAt,false,flat);
+     for(const p of bodyList)if(p.y>=270)avatar(c,p,this.strip[p.t],g,z,point(p),p===owner&&!flight,ballAt,actionFor(p),false,flat);
    }
-   if(flight?.kind==='shot'||flight?.kind==='pass'){
+   if(!overlay?.reduced&&(flight?.kind==='shot'||flight?.kind==='pass')){
      for(let j=5;j>0;j--){
        if(flight.at<j*.021)continue;
        const q=point(g.fpos(-j*.021));

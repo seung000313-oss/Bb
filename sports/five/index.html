@@ -23,8 +23,10 @@
 #modeSelect .sports-return-link:focus-visible{outline:2px solid #f4d17b;outline-offset:2px}
 #modeSelect .sports-entry-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
 </style>
+<link rel="stylesheet" href="../shared/broadcast-desk.css?v=3">
+<script src="../shared/broadcast-desk.js?v=1" defer></script>
 </head>
-<body data-live="0" data-screen="menu" data-career-view="choose">
+<body data-sports-page="five" data-live="0" data-screen="menu" data-career-view="choose">
 <header>
  <div class="lockup">
   <svg width="41" height="40" viewBox="0 0 48 46" aria-hidden="true"><path fill="#54edc2" d="M6 3h39l-4 8H13l-2 5h26l-11 25H8l3-8h9l4-10H0z"/><path fill="#fff" d="M0 33h7l-3 8h-4zm32 0h7l-4 8h-6z"/></svg>
@@ -36,7 +38,7 @@
 <main>
  <section id="modeSelect" aria-labelledby="modeTitle">
   <div class="modeMast">
-   <div class="sports-entry-row"><span>시그니처 스포츠 · 농구</span><a class="sports-return-link" href="../">스포츠 메인으로</a></div>
+   <div class="sports-entry-row"><span>시그니처 스포츠 · 농구</span><button class="desk-theme" type="button" aria-pressed="false" hidden>중계석 테마</button><a class="sports-return-link" href="../">스포츠 메인으로</a></div>
    <h2 id="modeTitle">어떤 경기를 할까요?</h2>
    <p>선수의 시즌 기록이 슛과 패스, 수비에 반영됩니다.</p>
   </div>

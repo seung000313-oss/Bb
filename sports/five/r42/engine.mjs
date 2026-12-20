@@ -1,6 +1,6 @@
 import {RULES,CLOSEOUT,stealChance} from '../r41/basketball.mjs';
 import {neutral,lastName} from '../r41/selection.mjs';
-import {INBOUND_READY,inboundFormation,inletChoice,inboundGoal,pickHelpers,defendOffBall} from './transition.mjs';
+import {INBOUND_READY,inboundFormation,inletChoice,inboundGoal,pickHelpers,defendOffBall,planBoards,boardGoal,outletChoice} from './transition.mjs';
 export const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export const norm=(x,y)=>{const d=Math.hypot(x,y)||1;return [x/d,y/d];};
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -88,6 +88,7 @@ export class Five {
    if(!p.t&&p.i===this.career&&k in this.careerStats)this.careerStats[k]+=n;
  }
  resetClock(orb=false){
+   this.outlet=null;this.gather=null;
    this.timer=orb?this.rules.orb:this.rules.clock;
    this.pending=0;this.screen=null;this.cut=null;this.defend=false;this.since=0;this.possessionAge=0;
    this.lastAssist=null;this.marks=null;this.helpers=null;this.markTimer=0;this.passCount=0;
@@ -120,7 +121,7 @@ export class Five {
    this.selected=0;this.own().caughtAt=this.tx;
  }
  setOwner(t,i,{reset=false,orb=false}={}){
-   const prior=this.t;this.t=t;this.idx=i;this.flight=null;this.charge=null;this.inbound=null;
+   const prior=this.t;this.t=t;this.idx=i;this.flight=null;this.charge=null;this.inbound=null;this.outlet=null;this.gather=null;
    if(prior!==t||reset){
      this.resetClock(orb);
      if(this.rules.street)this.streetCleared=prior===t;
@@ -275,7 +276,7 @@ export class Five {
      return;
    }
    if(this.career!==null&&p!==this.sel()){if(dist(p,this.sel())<560)this.pass(p,this.sel());return;}
-   this.pass(p,this.receiver(p,x,y));
+   this.pass(p,Math.hypot(x,y)<.2&&this.outlet?outletChoice(this,p)||this.receiver(p):this.receiver(p,x,y));
  }
  pass(p,q){
    if(!q||p.t!==q.t||this.flight||this.done||this.freeze||p!==this.own()||p===q)return;
@@ -283,9 +284,11 @@ export class Five {
    if(inbound&&inbound.time<INBOUND_READY)return;
    const a=this.fpos(),d=clamp(dist(p,q)/(837+(p.rating.pass-67)*5.6+(this.has(p,'thread')?120:0)),.13,.74);
    const b=this.targetInBounds({x:q.x+q.vx*d*.62,y:q.y+q.vy*d*.62});
-   this.flight={kind:'pass',t:p.t,i:p.i,to:q.i,a,b,at:0,d,seen:new Set(),z0:a.z,z1:28,arc:8+dist(p,q)*.028};
+   const outlet=!!this.outlet;this.outlet=null;this.gather=null;
+   this.flight={kind:'pass',t:p.t,i:p.i,to:q.i,a,b,at:0,d,seen:new Set(),z0:a.z,z1:28,arc:8+dist(p,q)*.028,outlet};
    p.passedAt=this.tx;p.heading=Math.atan2(b.x-p.x,b.y-p.y);
    this.charge=null;this.msg=lastName(p)+' → '+lastName(q);this.analytics.passes[p.t]++;
+   if(outlet)this.msg='아웃렛 패스 · '+lastName(q);
    if(inbound){
      this.flight.inbound=dist(a,b)>=168?'long':'short';
      this.flight.arc+=this.flight.inbound==='long'?7:1;
@@ -430,6 +433,10 @@ export class Five {
      const t=this.tx*(p.boost>0?16:10)+p.i;
      const bounce=6+23*Math.abs(Math.sin(t));
      const z=held?29+up*18:p.protect>0||this.ft||this.inbound?28:bounce;
+     if(this.gather){
+       const u=clamp((this.tx+advance-this.gather.at)/.16,0,1),k=u*u*(3-2*u),b=this.gather.ball;
+       return {x:b.x+(p.x+x-b.x)*k,y:b.y+(p.y+y-b.y)*k,z:b.z+(z-b.z)*k};
+     }
      return {x:p.x+x,y:p.y+y,z};
    }
    const u=clamp((f.at+advance)/f.d,0,1);
@@ -443,21 +450,37 @@ export class Five {
    const b=this.targetInBounds({x:p.x+radius*Math.cos(angle),y:p.y+radius*Math.sin(angle)});
    this.flight={kind:'rebound',t:f.t,i:f.i,a:p,b,at:0,d:f.blocked?.20:.36+radius*.0021,
       z0:f.z1??RIM_Z,z1:27,arc:f.blocked?6:10+this.rng()*9};
+   if(!this.lab)this.flight.board=planBoards(this,this.flight);
    this.msg=f.blocked?'루즈 볼':'림 아웃 · 리바운드';
  }
  claimBoard(f){
+   const ball=this.fpos(),ground=f.loose&&f.at>=f.d;
+   if(ball.z>43||(!f.loose&&f.at<f.d*.57))return false;
    let best=-Infinity,q=null;
    for(const p of this.players){
-     const away=dist(p,f.b),inside=dist(p,f.a)<dist(f.a,f.b)+10;
-     const approach=((f.b.x-p.x)*p.vx+(f.b.y-p.y)*p.vy)/(away||1);
-     const score=-away+(p.boardUntil>this.tx?(p.boardPower||0):0)+this.rng()*22+(p.rating.rebound-70)*.42+(p.rating.inches-77)*.55
-        +(inside?4:0)+(p.t!==f.t?13:0)+approach*.028-(p.landing>0?5:0)-(1-p.stamina)*9;
+     const away=dist(p,ball),jump=p.boardUntil>this.tx&&(p.boardPower||0)>0;
+     const reach=(ground?21:17)+clamp((p.rating.inches-77)*.37,-2,4)+(jump?3:0);
+     if(away>reach||(!ground&&p.landing>.22))continue;
+     const inside=dist(p,f.a)<dist(f.a,f.b)+10;
+     const score=-away+(jump?4:0)+(p.rating.rebound-70)*.065+(inside?2:0)+
+       (p.t!==f.t?2:0)-(1-p.stamina)*4;
      if(score>best){best=score;q=p;}
    }
+   if(!q)return false;
    this.credit(q,'reb');if(q.t===f.t)this.credit(q,'orb');
    q.action='board';q.shotAt=this.tx;q.actionEnd=this.tx+.25;
-   this.setOwner(q.t,q.i,{reset:true,orb:q.t===f.t});
+   this.setOwner(q.t,q.i,{reset:true,orb:q.t===f.t});this.gather={ball,at:this.tx,kind:'board'};
+   if(q.t!==f.t&&!this.rules.street&&!this.moments)this.outlet={at:this.tx};
    this.msg=(q.t===f.t?'공격':'수비')+' 리바운드 · '+lastName(q);
+   return true;
+ }
+ looseBoard(f){
+   if(this.claimBoard(f)||f.at<f.d||f.loose)return;
+   const at=this.fpos(),[x,y]=norm(f.b.x-f.a.x,f.b.y-f.a.y);
+   f.a=at;f.b=this.targetInBounds({x:at.x+x*33,y:at.y+y*33});
+   f.at=0;f.d=.39;f.arc=.9;f.z0=at.z;f.z1=6;f.loose=true;
+   // A ball that escaped both jumpers bounces then rolls to a stop.
+   this.msg='루즈 볼';
  }
  passRisk(sender,q,length=dist(sender,q)){
    // A fast short pass in clear space never fails the catch check.
@@ -487,10 +510,11 @@ export class Five {
    const open=dist(this.nearest(this.teams[1-f.t],q),q)>40;
    if(play&&open)this.flow[q.t]=Math.min(2,this.flow[q.t]+1);
    this.setOwner(f.t,f.to);this.passCount++;
+   if(f.outlet)this.gather={ball:{x:f.b.x,y:f.b.y,z:f.z1},at:this.tx,kind:'outlet'};
    this.lastAssist=f.inbound?null:{t:f.t,i:f.i,to:f.to,until:this.tx+3};this.cut=null;
    if(f.inbound){this.msg='인바운드 캐치 · '+lastName(q);return;}
    if(play)this.screen=null;
-   this.msg=play&&open?'노마크 연결 '+this.flow[q.t]+'/2':lastName(q)+' · 캐치';
+   this.msg=f.outlet?'아웃렛 캐치 · '+lastName(q):play&&open?'노마크 연결 '+this.flow[q.t]+'/2':lastName(q)+' · 캐치';
  }
  finishShot(f){
    if(!f.made){this.rebound(f);return;}
@@ -532,12 +556,15 @@ export class Five {
        }
      }
    }
+   if(f.kind==='rebound')return this.looseBoard(f);
    if(f.at<f.d)return;
    if(f.kind==='pass')return this.finishPass(f);
    if(f.kind==='shot')return this.finishShot(f);
-   if(f.kind==='rebound')return this.claimBoard(f);
    if(f.kind==='loose')return this.setOwner(1-f.t,f.recover);
-   if(f.kind==='net')this.restart(1-f.t,{inbound:true});
+   if(f.kind==='net'){
+     const ball=this.fpos();this.restart(1-f.t,{inbound:true});
+     if(this.inbound)this.gather={ball,at:this.tx};
+   }
  }
  newPlan(h){
    const n=this.rng(),r=h.rating;
@@ -548,6 +575,14 @@ export class Five {
    this.analytics.trace.push(plan[0]);
  }
  think(h){
+   if(this.outlet){
+     const since=this.tx-this.outlet.at;
+     const q=outletChoice(this,h);
+     if(since<.24)return;
+     if(q){this.pass(h,q);return;}
+     if(since<.53)return;
+     this.outlet=null;
+   }
    if(!this.plan)this.newPlan(h);
    const attack=this.plan;
    const rim=this.hoop(h.t),r=dist(h,rim),nearest=this.nearest(this.teams[1-h.t],h),room=dist(h,nearest);
@@ -625,7 +660,7 @@ export class Five {
    if(this.inbound)return inboundGoal(this,p);
    const rim=this.hoop(this.t);
    if(f?.kind==='pass'&&p.t===f.t&&p.i===f.to)return [f.b,251];
-   if(f?.kind==='rebound')return [f.b,(p.t===f.t?171:184)+(p.rating.rebound-70)*.46];
+   if(f?.kind==='rebound')return boardGoal(this,p,f);
    if(p===h)return [f?xy(h):this.cpuAim||this.project(p.t,730,270),166];
    if(p.t===this.t){
      if(this.cut?.i===p.i&&this.cut.t===p.t)return [this.cut,225];
@@ -641,7 +676,6 @@ export class Five {
      if(fixed==='auto'&&p.i===4&&p.rating.arc>.38){x=668;y=396;}
      if(fixed==='drive'&&p.i===4)y=h.y<270?367:172;
      if(this.plan?.side<0)y=540-y;
-     if(f?.kind==='shot'&&p.rating.rebound>73){x=834;y=270+(p.i%2?-32:32);}
      const wing=p.i===1||p.i===2;
      if(Math.abs(y-h.y)<59&&Math.abs(x-adv)<153){y+=y<270?74:-74;x-=wing?118:66;}
      if(!this.rules.street)x=clamp(x-Math.max(0,702-adv)*.67,200,880);
@@ -716,6 +750,10 @@ export class Five {
        if(!p.reach&&!(this.defend&&p===ctrl&&this.t)&&p.actionEnd<this.tx&&p.passedAt<this.tx-.19)
          p.heading+=Math.atan2(Math.sin(target-p.heading),Math.cos(target-p.heading))*Math.min(1,dt*16);
      }
+     if(f?.board?.box===p&&dist(p,f.board.crash)<45){
+       const other=f.board.crash,face=Math.atan2(other.x-p.x,other.y-p.y);
+       p.heading+=Math.atan2(Math.sin(face-p.heading),Math.cos(face-p.heading))*Math.min(1,dt*11);
+     }
      if(this.defend&&p===ctrl&&this.t)p.heading=Math.atan2(h.x-p.x,h.y-p.y);
      p.x+=p.vx*dt;p.y+=p.vy*dt;
      this.targetInBounds(p);
@@ -763,6 +801,7 @@ export class Five {
  tick(dt,input={}){
    if(this.over||!Number.isFinite(dt)||dt<=0)return;
    dt=Math.min(dt,1/30);this.tx+=dt;
+   if(this.gather&&this.tx-this.gather.at>=.16)this.gather=null;
    if(this.freeze>0){this.freeze=Math.max(0,this.freeze-dt);this.advance(dt);return;}
    if(this.ft){
      this.ft.wait=Math.max(0,this.ft.wait-dt);

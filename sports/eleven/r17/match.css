@@ -399,3 +399,30 @@ body.playing.portrait-match .actionDock[data-set=true] .shotSlot{grid-column:2;g
 body.playing.portrait-match .actionDock[data-set=true] .passSlot{grid-column:1;grid-row:1}
 
 .actionDock[data-set=true] .touchGauge,.actionDock[data-flight=true] .touchGauge{display:none}
+
+/* Phone: left-thumb stick, compact right-thumb action cluster in either orientation. */
+body.playing.touch-match:not(.portrait-match) .panel{
+ --actions:clamp(128px,20vw,166px);
+ --field-r:calc(var(--outer-r) + var(--actions) + 7px)
+}
+body.playing.touch-match:not(.portrait-match) .controls{
+ grid-template-columns:var(--dock) minmax(0,1fr) var(--actions)
+}
+body.playing.touch-match .actionDock{gap:5px}
+body.playing.touch-match .actionDock .act{
+ grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto;
+ gap:4px 6px;align-items:start
+}
+body.playing.touch-match .actionDock .passSlot{grid-column:1;grid-row:2}
+body.playing.touch-match .actionDock .shotSlot{grid-column:2;grid-row:2}
+body.playing.touch-match .actionDock .sprintSlot{grid-column:2;grid-row:1;min-height:0}
+body.playing.touch-match .actionDock[data-team=defense] .sprintSlot,
+body.playing.touch-match .actionDock[data-set=true] .sprintSlot,
+body.playing.touch-match .actionDock[data-flight=true] .sprintSlot{display:none}
+body.playing.touch-match .actionDock[data-goal=true] .passSlot{grid-column:1/-1}
+body.playing.touch-match .moveDock{align-self:end;padding-bottom:clamp(16px,7dvh,44px)}
+body.playing.touch-match .act button{min-height:clamp(46px,13dvh,58px)}
+body.playing.touch-match .sprintSlot button{min-height:44px}
+body.playing.portrait-match .controls{grid-template-columns:minmax(90px,.85fr) minmax(0,1.55fr)}
+body.playing.portrait-match .moveDock{align-self:center;padding-bottom:0}
+body.playing.portrait-match .panel{--portrait-deck:clamp(168px,24dvh,208px)}

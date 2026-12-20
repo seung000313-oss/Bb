@@ -298,7 +298,8 @@ camToggle.setAttribute('aria-pressed','true');$('view').after(camToggle);
 camToggle.onclick=()=>{camMode=camMode==='near'?'overview':'near';camToggle.textContent=camMode==='near'?'근접':'전술';camToggle.setAttribute('aria-pressed',String(camMode==='near'));cam.initialized=false;dirty=true;if(live)focus()};
 $('view').addEventListener('click',()=>{dirty=true;resize();if(live)focus()});
 
-const touch=()=>matchMedia('(any-pointer:coarse),(max-height:530px),(max-width:680px)').matches;
+const touchQuery=matchMedia('(any-pointer:coarse),(max-height:530px),(max-width:680px)');
+const touch=()=>touchQuery.matches;
 const allowed=()=>live&&!replay&&!portraitHold&&S?.phase==='live';
 const phoneGate=$('turnPhone'),fullButton=$('fullscreen');
 function syncViewport(){
@@ -328,7 +329,7 @@ function resize(){
  const box=c.parentElement.getBoundingClientRect(),full=live||!!replay,ar=full?clip(box.width/Math.max(1,box.height),portraitMatch?.39:.59,3.25):1000/590;
  const three=!S.field.small&&r3.is3D&&!replay&&!portraitMatch;
  dim={w:Math.round(ar*590),h:590};
- const density=three?1:clip((devicePixelRatio||1)*box.width/dim.w,.74,1.57);
+ const density=three?1:clip((devicePixelRatio||1)*box.width/dim.w,.74,full&&touch()?1.25:1.57);
  const bw=Math.round(dim.w*density),bh=Math.round(dim.h*density);
  if(c.width!==bw||c.height!==bh){c.width=bw;c.height=bh;cam.initialized=false}
  dirty=true;
@@ -355,7 +356,7 @@ function aim(){
 function syncStick(){
  const a=aim(),k=INPUT.snapshot(keys),held=allowed()&&pressing(performance.now());
  if(held&&touchGesture)touchGesture.wasPressing=true;
- E.setStick(S,a.x,a.y,held||!!sprintHold||!!joy?.boost||k.sprint,k.jockey,k.help,held)
+ E.setStick(S,a.x,a.y,held||!!sprintHold||!!joy?.boost||k.sprint,k.jockey,k.help,held,!!joy)
 }
 function keyEvent(e,edge){
  if(e.altKey||e.ctrlKey||e.metaKey)return;
@@ -584,7 +585,9 @@ function draw(s,dt,ts){
    players:s.p.map(p=>({x:px(p.x),y:py(p.y),color:p.role==='GK'?(p.t?'#ffc965':'#d8ff44'):kit[p.t].main,
     keeper:p.role==='GK',trim:p.role==='GK'?'#12283e':kit[p.t].accent,shorts:p.role==='GK'?'#142339':kit[p.t].shorts,pattern:p.role==='GK'?'cuff':kit[p.t].pattern,
     active:p.i===s.selected,owner:b.owner===p.i,target:s.link.run?.i===p.i&&s.link.run.until>s.play,label:p.name,look:0,appearance:globalThis.SF11Looks?.[p.uid]||p.appearance,
-    speed:Math.hypot(p.vx,p.vy)*15,face:Math.atan2(p.fx,p.fy),cycle:p.cycle,boot:p.boot,throwAnim:p.throwAnim,slide:p.sliding,pose:p.dive>0?'reach':null,head:p.head,shield:p.shield,jump:p.dive>0?.14:p.head>0?.43*Math.sin(Math.PI*p.head/.41):p.dMove?.kind==='flickLob'&&p.dMove.until>s.play?.22*Math.sin(Math.PI*clip((s.play-p.dMove.at)/.62,0,1)):0}))
+    speed:Math.hypot(p.vx,p.vy)*15,face:Math.atan2(p.fx,p.fy),cycle:p.cycle,boot:p.boot,throwAnim:p.throwAnim,plant:p.plantUntil>s.play&&p.plantFoot?{
+      k:p.plantFoot.k,x:(p.plantFoot.x-p.x)*sx*.1,z:(p.plantFoot.y-p.y)*sy*.1,weight:clip((p.plantUntil-s.play)/.07,0,1)
+    }:null,trap:clip(((p.settleUntil||0)-s.play)/.08,0,1),slide:p.sliding,pose:p.dive>0?'reach':null,head:p.head,shield:p.shield,jump:p.dive>0?.14:p.head>0?.43*Math.sin(Math.PI*p.head/.41):p.dMove?.kind==='flickLob'&&p.dMove.until>s.play?.22*Math.sin(Math.PI*clip((s.play-p.dMove.at)/.62,0,1)):0}))
   },ts);
   if(rendered3D&&(s.phase==='live'||s.phase==='오프사이드')&&!replay){
    // Match the broadcast view's target feedback and offside warning on the 3D pitch.
@@ -780,7 +783,7 @@ function remember(){
  if(S.time-tapeTime<1/24&&!goal&&S.phase!=='final'&&recorded===S.shotMap.length)return;
  tapeTime=S.time;const b=S.ball;
  tape.push({time:S.time,play:S.play,phase:S.phase,pause:S.pause,selected:S.selected,ball:{x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,owner:b.owner,last:b.last,tag:b.tag,target:b.target},
- p:S.p.map(p=>[p.x,p.y,p.vx,p.vy,p.fx,p.fy,p.cycle,p.boot,p.sliding,p.dive,p.diveDir,p.name,p.no,p.head,p.uid,p.dMove?{...p.dMove}:null]),run:S.link.run?{...S.link.run}:null,held:{...S.held}});
+ p:S.p.map(p=>[p.x,p.y,p.vx,p.vy,p.fx,p.fy,p.cycle,p.boot,p.sliding,p.dive,p.diveDir,p.name,p.no,p.head,p.uid,p.dMove?{...p.dMove}:null,p.plantFoot,p.plantUntil,p.settleUntil]),run:S.link.run?{...S.link.run}:null,held:{...S.held}});
  while(tape.length>1&&S.time-tape[0].time>3.5)tape.shift();
  if(S.shotMap.length>recorded){
    if(nextFrame)archiveReplay();nextFrame=S.shotMap.at(-1);recorded=S.shotMap.length;nextFrame.captureAfter=null
@@ -802,7 +805,7 @@ function replayDraw(ts,dt){
  const temp={...S,...a,ball:{...a.ball},link:{run:a.run},p:[],off:null};
  for(const k of ['x','y','z'])temp.ball[k]=lerp(a.ball[k],b.ball[k]);
  temp.p=a.p.map((vals,j)=>{
-  const q={...S.p[j],name:vals[11],no:vals[12],head:vals[13],uid:vals[14],dMove:vals[15]};['x','y','vx','vy','fx','fy','cycle','boot','sliding','dive','diveDir'].forEach((k,l)=>{
+  const q={...S.p[j],name:vals[11],no:vals[12],head:vals[13],uid:vals[14],dMove:vals[15],plantFoot:vals[16],plantUntil:vals[17],settleUntil:vals[18]};['x','y','vx','vy','fx','fy','cycle','boot','sliding','dive','diveDir'].forEach((k,l)=>{
    const u=vals[l],v=b.p[j][l];q[k]=k==='diveDir'?u:k==='cycle'&&u>v?lerp(u,v+1)%1:lerp(u,v)
   });return q
  });
