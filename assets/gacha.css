@@ -76,6 +76,19 @@
 .pcard.nm .pcp{position:absolute;top:28%;left:8%;color:#fff;font:400 11cqw/1 'Black Han Sans',sans-serif}
 .pcard.nm .pcn{position:absolute;left:4%;right:4%;bottom:17%;color:#fff;font:700 9.5cqw/1.15 'Noto Sans KR',sans-serif;text-align:center;word-break:keep-all;text-shadow:0 2px 3px #000}
 .cgrid.sm .pcard.nm .pcn{font-size:10.5cqw}
+/* 노멀 카드 전용: 단색 바탕, 구단색 띠, 선수 얼굴과 시즌을 고정 위치에 배치. */
+.pcard.nm.n9-normal{display:block;--n9-caption:0px;border:1px solid #516981;border-top:3px solid var(--n9-card-accent,#7899ac);border-radius:8px;background:#152233;box-shadow:none;padding:0;isolation:isolate}
+.pcard.nm.n9-normal .pcph{position:absolute;inset:0 0 auto auto;width:78%;height:calc(76% - var(--n9-caption));aspect-ratio:auto;display:grid;align-items:end;justify-items:center;overflow:hidden}
+.pcard.nm.n9-normal .pcph svg,.pcard.nm.n9-normal .pcph img.pxf{position:static;width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.pcard.nm.n9-normal .n9-normal-rating{position:absolute;z-index:1;inset-block-start:8%;inset-inline-start:7%;display:grid;gap:2px;text-align:left;border-radius:3px;background:#152233dd}
+.pcard.nm.n9-normal .pco,.pcard.nm.n9-normal .pcp{position:static;font-family:'Noto Sans KR',system-ui,sans-serif;color:#f2f7fb;text-shadow:none;letter-spacing:-.025em;line-height:1.05}
+.pcard.nm.n9-normal .pco{font-weight:800;font-size:clamp(12px,21cqw,34px)}
+.pcard.nm.n9-normal .pcp{font-weight:700;font-size:clamp(8px,10cqw,14px);color:#c8d9e7}
+.pcard.nm.n9-normal .n9-normal-id{position:absolute;inset-inline:0;bottom:var(--n9-caption);display:grid;gap:2px;align-content:center;min-width:0;min-height:31cqw;padding:4px 7%;background:#0d1826;border-top:1px solid #40566c}
+.pcard.nm.n9-normal .n9-normal-year{color:#bfcedb;font:700 clamp(8px,9cqw,13px)/1 'Noto Sans KR',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.pcard.nm.n9-normal .pcn{position:static;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.18;font-size:clamp(9px,12cqw,18px);text-align:left;text-shadow:none;letter-spacing:-.05em}
+.gxstage .pcard.nm.n9-normal{--n9-caption:14px}
+.gxstage.grid .pcard.nm.n9-normal{--n9-caption:12px}
 .spn{background:linear-gradient(180deg,#fff1b0,#f3c24a 55%,#c98a18);-webkit-background-clip:text;background-clip:text;color:transparent!important;font-weight:800}
 .nm2{display:flex;flex-direction:column;line-height:1.25;min-width:92px}.nm2 b{white-space:nowrap}.nm2 span{font-size:11px;color:#8fc3c9;display:flex;align-items:center;gap:2px;white-space:nowrap}
 .nm2 span svg,.nm2 span img{width:15px!important;height:15px!important}

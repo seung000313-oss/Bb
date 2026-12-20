@@ -109,7 +109,14 @@ test('mounted bundle: property valuation and rental are visible on the real care
  assert.match(label.textContent,/부동산 평가/);
  assert.ok(label.textContent.includes(C.salary.wonText(wallet.property)));
  assert.match(root.textContent,/누적 임대료/);
+ assert.doesNotMatch(label.textContent,/평가손익/);
+ click('perk-owned-properties');
+ assert.match(root.textContent,/보유 부동산/);
  assert.match(root.textContent,/평가손익/);
+ assert.match(root.textContent,/3%/);
+ assert.ok(!dom.find(root,n=>n.attrs['data-act']==='perk-buy-house_modern'));
+ click('perk-all-assets');
+ assert.match(root.textContent,/총 자산/);
  const quote=C.perks.propertyPrice(app.state(),'house_modern');
  click('perk-view-toggle');click('perk-buy-house_modern');
  assert.equal(C.perks.wallet(app.state()).cashWon,wallet.cashWon);

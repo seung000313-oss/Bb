@@ -764,37 +764,18 @@
       return n ? n.name+' ('+n.id+')' : id||'미지정';
     }
     var perkPreview=null;
-    function placementPreview(parent, park, ids) {
-      var f=add(parent,el('figure',null,'card')), svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
-      add(f,svg);svg.setAttribute('viewBox','0 0 320 170');svg.setAttribute('width','100%');
-      svg.setAttribute('role','img');svg.setAttribute('aria-label',park+' 자산 배치 개념도');
-      function shape(tag, attrs) {
-        var v=add(svg,doc.createElementNS('http://www.w3.org/2000/svg',tag));
-        Object.keys(attrs).forEach(function(k){v.setAttribute(k,attrs[k]);});return v;
-      }
-      shape('rect',{x:0,y:0,width:320,height:170,fill:'#132c38',rx:8});
-      if(park==='oracle')shape('path',{d:'M180 0 H320 V100 L238 55 180 40 Z',fill:'#35657f'});
-      shape('path',{d:'M160 146 L59 71 Q160 7 261 71 Z',fill:'#397c60',stroke:'#ffe09b','stroke-width':3});
-      shape('path',{d:'M160 146 134 128 160 109 186 128 Z',fill:'#bb8e64'});
-      if(ids.indexOf('house')!==-1){shape('rect',{x:78,y:45,width:24,height:13,fill:'#d0a87b'});shape('path',{d:'M74 46 L90 36 106 46 Z',fill:'#d4817d'});}
-      if(ids.indexOf('house_villa')!==-1){shape('rect',{x:43,y:52,width:27,height:11,fill:'#d9cab0'});shape('path',{d:'M40 53 L56 43 73 53 Z',fill:'#477c61'});}
-      if(ids.indexOf('house_modern')!==-1){shape('rect',{x:110,y:34,width:23,height:15,fill:'#c9d5d9'});shape('rect',{x:111,y:38,width:21,height:7,fill:'#597786'});}
-      if(ids.indexOf('tower_brick')!==-1){shape('rect',{x:229,y:14,width:11,height:22,fill:'#885d54'});shape('path',{d:'M233 17 v16',stroke:'#d2a58b'});}
-      if(ids.indexOf('tower_glass')!==-1){shape('rect',{x:176,y:4,width:12,height:31,fill:'#345a77'});shape('path',{d:'M180 6 v27 m4 -27 v27',stroke:'#8bd0e4'});}
-      if(ids.indexOf('tower')!==-1){var x=park==='oracle'?143:202;shape('rect',{x:x,y:9,width:12,height:26,fill:'#a8d9e5'});shape('path',{d:'M'+(x+3)+' 12 v18 m5 -18 v18',stroke:'#668399'});}
-      if(ids.indexOf('yacht')!==-1){shape('path',{d:'M245 40 H272 L267 46 H250 Z M257 17 V38 H269 Z',fill:'#fff3d9'});shape('path',{d:'M244 49 H271',stroke:'#d8f4fd'});}
-      if(ids.indexOf('gt')!==-1){
-        shape('path',{d:'M226 57 L230 51 L237 50 L242 46 H249 L255 51 L262 53 L264 58 Z',fill:'#e5ba70',stroke:'#212836'});
-        shape('circle',{cx:234,cy:57,r:2.1,fill:'#111827'});shape('circle',{cx:257,cy:57,r:2.1,fill:'#111827'});
-      }
-      if(park==='gwangju'&&ids.indexOf('car')!==-1){
-        shape('rect',{x:209,y:37,width:39,height:16,fill:'#162953',stroke:'#91dcff'});
-        shape('path',{d:'M217 36 v-5 l7-3 4-4 h8 l3 4 4 2 v6z',fill:'#dedee5'});
-        shape('circle',{cx:222,cy:35,r:2.4,fill:'#111827'});shape('circle',{cx:238,cy:35,r:2.4,fill:'#111827'});
-      }
-      add(f,el('figcaption','배치 미리보기 · 구장 선택이나 경기 진행을 바꾸지 않아요.','muted small'));
+    function placementPreview(parent, park, ids, item, parks, example) {
+      var f=add(parent,el('figure',null,'card')), host=doc.defaultView;
+      var photo=host&&typeof host.n9CareerAssetSnapshot==='function'?host.n9CareerAssetSnapshot(park,item.id,ids,example):'';
+      if(!photo){add(f,el('p','이 구장의 배치 사진을 불러오지 못했어요.','muted small'));return;}
+      var img=add(f,el('img')), label=perkParkLabel(park,parks);
+      img.setAttribute('src',photo);
+      img.setAttribute('alt',label+' · '+item.label+(example?' 배치 예시':' 배치 사진'));
+      img.setAttribute('width','672');img.setAttribute('height','384');
+      img.style.cssText='display:block;width:100%;height:auto;border-radius:6px';
+      add(f,el('figcaption',label+(example?' · 배치 예시':''),'muted small'));
     }
-    var compactProperty=false, propertyDetails=null;
+    var compactProperty=false, propertyDetails=null, ownedPropertyOnly=false;
     function propertyListing(card,i,loc,parks,stored,price) {
       var area=parks.filter(function(p){return p.id===loc;})[0];
       card.setAttribute('class','card listing-card');
@@ -880,7 +861,7 @@
         var hist=add(rootEl,el('section',null,'card'));add(hist,el('h3','최근 거래'));
         trades.forEach(function(t){add(hist,el('p',(t.side==='b'?'매수 ':'매도 ')+S.info(t.id).name+' '+t.q+'주 · '+bigWon(t.w),'small'+(t.side==='b'?' stk-up':' stk-down')));});
       }
-      add(rootEl,el('p','가상 종목이에요. 기업명은 가명이고 시작 가격은 '+(S.basis()||'추정 시세')+' 기준이에요. 미국 종목은 1달러=' +comma(S.fx())+'원 고정 환율로 계산해요. 실제 돈이나 실제 시세와 관계없어요.','muted small'));
+      add(rootEl,el('p','가상 종목 · 시작 가격: '+(S.basis()||'추정 시세')+' 기준. 미국 종목 환율: $1 = ' +comma(S.fx())+'원 고정.','muted small'));
     }
     function stockDetail(w,sum){
       var S=C.stocks,P=C.perks,x=S.info(stockSel),p=S.price(state,stockSel),r=S.change(state,stockSel),pro=state.stage==='pro';
@@ -942,22 +923,46 @@
       var P=C.perks;
       var w=P.wallet(state), hidden=P.clean(state.perks).storedHouses||[], parks=perkParks(), parkIds=parks.map(function(p){return p.id;});
       // 돌아가기는 맨 위(목록이 길어 맨 아래까지 내려야 했음, 사용자 요청 2026-12-18)
-      button(rootEl,'← 돌아가기','perks-back',function(){perkAsk=null;perkPreview=null;perkMessage='';go(state.stage==='retired'?'career':'home');},'btn ghost asset-back');
+      button(rootEl,'← 돌아가기','perks-back',function(){perkAsk=null;perkPreview=null;perkMessage='';ownedPropertyOnly=false;go(state.stage==='retired'?'career':'home');},'btn ghost asset-back');
       if(C.stocks&&C.stocks.ready()){
         var ptabs=add(rootEl,el('div',null,'stk-tabs'));
         button(ptabs,'부동산·차량','perk-tab-assets',function(){},'btn primary').setAttribute('aria-pressed','true');
-        button(ptabs,'주식','perk-tab-stocks',function(){perkAsk=null;perkPreview=null;perkMessage='';stockSel=null;go('stocks');},'btn ghost');
+        button(ptabs,'주식','perk-tab-stocks',function(){perkAsk=null;perkPreview=null;perkMessage='';stockSel=null;ownedPropertyOnly=false;go('stocks');},'btn ghost');
       }
-      add(rootEl,el('h1','내 자산'));
-      add(rootEl,el('p','게임 머니로만 거래하며 실제 결제는 없어요.','muted'));
-      add(rootEl,el('p','부동산 시세는 선수키우기 진행에 따라 변동해요. 빌딩·상가는 매입 다음 시즌부터 시즌 말 평가액의 3%를 임대료로 받아요.','muted small'));
+      add(rootEl,el('h1',ownedPropertyOnly?'보유 부동산':'내 자산'));
       var sum0=assetSum();
-      add(rootEl,el('p','총 자산 '+won(sum0.total)+' (현금 '+won(sum0.cash)+' + 주식 평가 '+won(sum0.stock)+' + 부동산 평가 '+won(sum0.property)+')','chip asset-total')).setAttribute('data-asset','total');
-      add(rootEl,el('p','사용 가능 '+won(w.balance)+' · 누적 연봉 '+won(w.earned)+(w.rental?' · 누적 임대료 '+won(w.rental):'')+(w.ads?' · 광고 '+won(w.ads):'')+' · 사용 '+won(w.spent)+(w.stockFlow?' · 주식 매매 '+(w.stockFlow>0?'+':'')+won(Math.trunc(w.stockFlow/10000)):''),'chip'));
-      var listBtn=button(rootEl,compactProperty?'매물 카드로 보기':'기존 목록으로 보기','perk-view-toggle',function(){compactProperty=!compactProperty;propertyDetails=null;perkAsk=null;render();},'btn ghost listing-toggle');
-      if(!compactProperty)add(rootEl,el('h2','구장 주변 매물','listing-title'));
+      var displayStyle=add(rootEl,el('style'));
+      displayStyle.textContent='.career-app .asset-overview{word-break:keep-all}.career-app .asset-overview h2{margin:.35rem 0 .6rem}.career-app .asset-overview .asset-hero-title{background:rgba(80,139,179,.18);padding:.65rem .75rem;border-radius:8px}.career-app .asset-readout{display:flex;justify-content:space-between;gap:.5rem;padding:.45rem .1rem;border-bottom:1px solid rgba(129,158,183,.42)}.career-app .asset-readout b{white-space:nowrap;font-variant-numeric:tabular-nums}.career-app .asset-balance-bar{display:flex;gap:3px;margin:.65rem 0 .4rem}.career-app .asset-balance-bar span{height:7px;border-radius:3px}';
+      function assetRow(parent,label,value){
+        var row=add(parent,el('div',null,'asset-readout'));
+        add(row,el('span',label));add(row,el('b',value));
+      }
+      function showOwned(owned){
+        ownedPropertyOnly=owned;perkAsk=null;perkPreview=null;propertyDetails=null;perkMessage='';render();
+        var next=rootEl.querySelector('[data-act="'+(owned?'perk-all-assets':'perk-owned-properties')+'"]');
+        if(next)next.focus();
+      }
+      var ownedRealty=P.items.filter(function(i){return P.isProperty(i.id)&&w.owned.indexOf(i.id)!==-1;});
+      var hero=add(rootEl,el('section',null,'card asset-overview'));
+      hero.setAttribute('data-asset','total');
+      add(hero,el('h2',(ownedPropertyOnly?'부동산 평가액 ':'총 자산 ')+won(ownedPropertyOnly?sum0.property:sum0.total),'asset-hero-title'));
+      if(!ownedPropertyOnly){
+        var bars=add(hero,el('div',null,'asset-balance-bar'));bars.setAttribute('aria-hidden','true');
+        [sum0.cash,sum0.stock,sum0.property].forEach(function(n,j){if(n>0){var bar=add(bars,el('span'));bar.style.flex=String(n);bar.style.background=['#a8ebee','#85a9cb','#e0b692'][j];}});
+        assetRow(hero,'사용 가능 현금',won(w.balance));
+        assetRow(hero,'주식 평가액',won(sum0.stock));
+        assetRow(hero,'부동산 평가액',won(sum0.property));
+        if(w.rental)assetRow(hero,'누적 임대료',won(w.rental));
+        button(hero,'보유 부동산 보기','perk-owned-properties',function(){showOwned(true);},'btn primary');
+      }else{
+        add(hero,el('p',ownedRealty.length?'보유 '+ownedRealty.length+'건':'보유 부동산 없음','muted small'));
+        if(w.rental)assetRow(hero,'누적 임대료',won(w.rental));
+        button(hero,'자산 요약으로','perk-all-assets',function(){showOwned(false);},'btn ghost');
+      }
+      if(!ownedPropertyOnly)button(rootEl,compactProperty?'매물 카드로 보기':'기존 목록으로 보기','perk-view-toggle',function(){compactProperty=!compactProperty;propertyDetails=null;perkAsk=null;render();},'btn ghost listing-toggle');
+      if(!ownedPropertyOnly&&!compactProperty)add(rootEl,el('h2','구장 주변 매물','listing-title'));
       if(perkMessage) { var msg=add(rootEl,el('p',perkMessage,'notice')); msg.setAttribute('role','status'); }
-      P.items.forEach(function(i){
+      (ownedPropertyOnly?ownedRealty:P.items).forEach(function(i){
         var card=add(rootEl,el('article',null,'card'));
         var have=w.owned.indexOf(i.id)!==-1, stored=hidden.indexOf(i.id)!==-1, askHere=perkAsk===i.id;
         var housePark=typeof o.perkHomePark==='function'?o.perkHomePark(state):null;
@@ -973,9 +978,13 @@
           if(!details)return;
           add(card,el('p',i.text,'muted small'));
         }
+        if(property&&!P.isHouse(i.id))add(card,el('p','다음 시즌부터 시즌 말 시세의 3%를 임대료로 받습니다.','muted small'));
         if(have&&property){
           var lot=(P.clean(state.perks).lots||{})[i.id], basis=lot?lot.cost:i.cost, diff=price-basis;
-          add(card,el('p','현재 시세 '+won(price)+' · '+(lot?'매입가 ':'기존 기준가 ')+won(basis)+' · 평가손익 '+(diff<0?'−':'+')+won(Math.abs(diff)),'muted small'));
+          if(ownedPropertyOnly){
+            assetRow(card,'현재 시세',won(price));assetRow(card,lot?'매입가':'기존 기준가',won(basis));
+            assetRow(card,'평가손익',(diff<0?'−':diff>0?'+':'')+won(Math.abs(diff)));
+          }
         }
         if(have) add(card,el('p','보유 중'+(stored?' · 수납 중':i.id==='gt'&&!loc?' · 챔필에서는 보이지 않아요':(follow||placeable||i.id==='yacht'||i.id==='car')?' · '+perkParkLabel(loc,parks):''),'chip'));
         if(i.id==='gt'&&!have) add(card,el('p','전시 위치: 현재 홈구장 · 이적하면 새 홈구장으로 옮겨요','muted small'));
@@ -997,9 +1006,12 @@
         }
         if(have&&i.id==='car'&&P.clean(state.perks).carPrize)add(card,el('p','챔필 홈런존 증정','chip'));
         if(have&&i.id==='gt'&&P.clean(state.perks).gtPrize)add(card,el('p','홈런존 증정','chip'));
-        if(loc&&!stored&&(!property||have)){
-          button(card,perkPreview===i.id?'배치 미리보기 닫기':'배치 미리보기','perk-preview-'+i.id,function(){perkPreview=perkPreview===i.id?null:i.id;render();},'btn ghost');
-          if(perkPreview===i.id)placementPreview(card,loc,P.backdrop(Object.assign({},state,{stage:'pro'}),loc,housePark));
+        var previewPark=loc||(!have?(i.id==='car'?'gwangju':i.id==='yacht'?'oracle':null):null);
+        var showAsset=!!previewPark&&!stored&&(have||state.stage==='pro');
+        var placed=showAsset?P.backdrop(Object.assign({},state,{stage:'pro'}),previewPark,housePark):[];
+        if(showAsset&&(!have||placed.indexOf(i.id)>=0)){
+          button(card,perkPreview===i.id?'배치 미리보기 닫기':have?'배치 미리보기':'배치 예시','perk-preview-'+i.id,function(){perkPreview=perkPreview===i.id?null:i.id;render();},'btn ghost');
+          if(perkPreview===i.id)placementPreview(card,previewPark,have?placed:[i.id],i,parks,!have);
         }
         if(i.id==='car'&&!have) add(card,el('p','전시 위치: '+perkParkLabel(loc||'gwangju',parks)+' 우측 홈런존','muted small'));
         if(i.id==='yacht'&&!have) add(card,el('p','전시 위치: 오라클 파크 (oracle)','muted small'));
@@ -1036,7 +1048,7 @@
           b.disabled=(!legacy&&w.balance<price)||!store||(placeable&&!allowedParks.length)||(property&&allowedIds.indexOf(housePark)<0);
         }
       });
-      if(state.stage==='pro'){
+      if(!ownedPropertyOnly&&state.stage==='pro'){
         var storeSection=add(rootEl,el('section',null,'card'));
         add(storeSection,el('h2','시즌 장비 상점'));
         add(storeSection,el('p','매 시즌 네 가지 중 하나만 구매할 수 있어요. 효과는 이번 시즌 경기에서만 적용됩니다.','muted small'));

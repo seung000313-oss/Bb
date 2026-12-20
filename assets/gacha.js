@@ -249,10 +249,28 @@ function cardMeta(c){if(c.ovr!=null&&c.ovr!=='')return{ovr:c.ovr,pos:c.posc||''}
   try{const club=clubKeyOf(c.team),r=club&&(CLUB_ROWS.get(club)||[]).find(x=>x.name===c.name);
     if(r){const d=Object.assign({},r,r.isP?{}:{nat:r.nat&&r.nat.length?r.nat:natOf(r.name,r.pos,r.regPos)});return{ovr:ovrOf(d,club),pos:posAbbr(d)}}}catch(e){}
   return{ovr:'',pos:''}}
-function cardHtml(c,opt){opt=opt||{};const img=c.img||(c.special?cardImg(c.name):'');   // 12/11: 노멀 카드(special 아님)는 이름+연도가 같은 스페셜 이미지를 쓰지 않음
-  if(img)return`<div class="pcard sp ${opt.cls||''}"><img src="${esc(gUrl(img))}" alt="${esc(typeof n9LineupName==='function'?(c.displayName||n9LineupName(c,c.team)):c.name)}" loading="lazy"></div>`;
+function cardHtml(c,opt){opt=opt||{};const img=c.img||(c.special?cardImg(c.name):'');   // 노멀 카드는 이름·연도가 같은 스페셜 이미지와 분리.
+  const label=String(typeof n9LineupName==='function'?(c.displayName||n9LineupName(c,c.team)):c.name||'');
+  if(img)return`<div class="pcard sp ${opt.cls||''}"><img src="${esc(gUrl(img))}" alt="${esc(label)}" loading="lazy"></div>`;
   const m=cardMeta(c);
-  return`<div class="pcard nm ${opt.cls||''}"><div class="pcph">${cardPhoto(c)}</div><div class="pco">${esc(m.ovr)}</div><div class="pcp">${esc(m.pos)}</div><div class="pcn">${esc(typeof n9LineupName==='function'?(c.displayName||n9LineupName(c,c.team)):c.name)}</div></div>`}
+  // 이미지가 없는 스페셜도 종전의 대체 틀을 유지한다.
+  if(c.special)return`<div class="pcard nm ${opt.cls||''}"><div class="pcph">${cardPhoto(c)}</div><div class="pco">${esc(m.ovr)}</div><div class="pcp">${esc(m.pos)}</div><div class="pcn">${esc(label)}</div></div>`;
+  const seasonLabel=/^(['’]\d{2}|\d{4})\s+(.+)$/.exec(label);
+  const name=seasonLabel?seasonLabel[2]:label;
+  const year=seasonLabel?seasonLabel[1]:(Number.isInteger(c.cardSeason)?String(c.cardSeason):'');
+  let accent='#7899ac';
+  try {
+    const team=c.team||c.dbTeam||c.club;
+    if(team&&typeof standardKit==='function'){
+      const trim=standardKit(team,c.dbTeam||team,'home',accent)?.trim;
+      if(typeof trim==='string'&&/^#[0-9a-f]{6}$/i.test(trim))accent=trim;
+    }
+  }catch(_){/* kit data is optional */}
+  const portrait=n9CardPortrait(c);
+  const silhouette=SILH.replace(/<defs>[\s\S]*?<\/defs>/,'').replace(/<rect width="100"[\s\S]*?(?=<path d="M14)/,'');
+  const portraitMarkup=portrait?`<img class="pxf" src="${esc(portrait)}" alt="" decoding="async">`:silhouette;
+  return`<div class="pcard nm n9-normal ${opt.cls||''}" style="--n9-card-accent:${accent}" aria-label="${esc([label,m.pos,m.ovr!==''?'OVR '+m.ovr:''].filter(Boolean).join(' '))}"><div class="pcph" aria-hidden="true">${portraitMarkup}</div><div class="n9-normal-rating">${m.ovr!==''?`<b class="pco">${esc(m.ovr)}</b>`:''}${m.pos?`<span class="pcp">${esc(m.pos)}</span>`:''}</div><div class="n9-normal-id">${year?`<span class="n9-normal-year">${esc(year)}</span>`:''}<b class="pcn" title="${esc(label)}">${esc(name)}</b></div></div>`;}
+
 function cardImg(name){try{const s=SPECIALS.find(x=>x.name===name);if(s&&s.img)return s.img}catch(e){}for(const b of ALL_BANNERS){const c=b.cards.find(x=>x.name===name&&x.img);if(c)return c.img}return''}
 
 /* ---------- 설정 화면 상단 띠·배너 ---------- */

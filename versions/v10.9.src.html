@@ -571,7 +571,41 @@ html[data-theme="excel"]{background:#e6e6e6;color-scheme:light}
 <style>
 .n9-keystone{display:flex;align-items:center;gap:10px;margin:8px 0 12px;padding:8px 10px;border:1px solid #347964;border-radius:10px;background:#132e2a;color:#dcfff1;text-align:left}
 .n9-rotation{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px}.n9-rotation label{display:grid;gap:4px}.n9-rotation select{width:100%;min-width:0}.n9-starter{display:flex;gap:8px;align-items:center;margin:8px 0}.n9-keystone svg{flex:none}.n9-keystone strong,.n9-keystone small{display:block}.n9-keystone strong{font-size:13px;color:#9ff8d5}.n9-keystone small{font-size:11px;line-height:1.4}
-</style></head>
+</style>
+<style>
+/* 라인업 전용: PC는 기록 표, 좁은 화면은 타순별 두 줄 */
+.n9-lu-shell{--lu-line:color-mix(in srgb,currentColor 22%,transparent);text-align:left}
+.n9-lu-shell h3{padding-right:44px;margin-bottom:12px}
+.n9-lu-shell h4{margin:22px 0 9px;padding-bottom:7px;border-bottom:1px solid var(--lu-line)}
+.n9-lu-shell .n9-lu-help{font-size:.83rem;margin:8px 0}
+.n9-lu-shell .n9-lu-help summary{width:max-content;padding:8px 0;cursor:pointer}
+.n9-lu-shell .n9-lu-action{margin-top:12px}
+.n9-lu-shell .n9-lu-note{margin:4px 0;font-size:.83rem}
+.n9-lu-shell .n9-lu-starters .now{box-shadow:inset 3px 0 var(--gold)}
+.n9-lu-shell .n9-lu-starters :is(button,select):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:640px){
+ .n9-lu-shell .n9-lu-starters>table,.n9-lu-shell .n9-lu-starters tbody{display:block;width:100%}
+ .n9-lu-shell .n9-lu-starters tr:first-child:has(th){position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+ .n9-lu-shell .n9-lu-starters tr:has(td){display:grid;grid-template-columns:25px minmax(0,1fr) minmax(40px,auto) minmax(50px,auto);align-items:center;gap:4px 6px;text-align:left;padding:8px 6px;border-bottom:1px solid var(--lu-line);min-width:0}
+ .n9-lu-shell .n9-lu-starters tr>td{min-width:0;padding:2px 0;border:0;text-align:left}
+ .n9-lu-shell .n9-lu-starters td:nth-child(1){grid-column:1;grid-row:1}
+ .n9-lu-shell .n9-lu-starters td:nth-child(2){grid-column:2;grid-row:1;white-space:normal;overflow-wrap:anywhere}
+ .n9-lu-shell .n9-lu-starters td:nth-child(3){grid-column:4;grid-row:1;text-align:center;font-weight:700}
+ .n9-lu-shell .n9-lu-starters td:nth-child(4){grid-column:3;grid-row:1;text-align:center}
+ .n9-lu-shell .n9-lu-starters .nm2{white-space:normal}
+ .n9-lu-shell .n9-lu-starters .ovc small{display:block;font-size:9px;font-weight:400;line-height:1.15}
+ .n9-lu-shell .n9-lu-starters .n9-lu-edit td:nth-child(n+5):nth-child(-n+8){display:none}
+ .n9-lu-shell .n9-lu-starters .n9-lu-edit td:nth-child(9){grid-column:2/4;grid-row:2}
+ .n9-lu-shell .n9-lu-starters .n9-lu-edit td:nth-child(10){grid-column:4;grid-row:2;text-align:right}
+ .n9-lu-shell .n9-lu-starters .n9-lu-read td:nth-child(5){grid-column:2/-1;grid-row:2}
+ .n9-lu-shell .n9-lu-bench-edit :is(th,td):nth-child(n+4):nth-child(-n+7){display:none}
+ .n9-lu-shell .n9-lu-bench-edit td.l{min-width:110px;overflow-wrap:anywhere;white-space:normal}
+ .n9-lu-shell .n9-lu-starters .dgh{display:none}
+ .n9-lu-shell .n9-lu-starters :is(button,select){min-height:34px;min-width:34px;margin-right:3px}
+}
+@media(min-width:641px){.n9-lu-shell .n9-lu-starters .ovc small{display:none}}
+</style>
+</head>
 <body>
 <div id="boot">로딩 중..</div>
 <div id="app">
@@ -1405,7 +1439,7 @@ function lookAt(p,t,fl,cy){const f=[t[0]-p[0],t[1]-p[1],t[2]-p[2]];const fl2=Mat
   const u=[f[1]*r[2]-f[2]*r[1],f[2]*r[0]-f[0]*r[2],f[0]*r[1]-f[1]*r[0]];
   cam.p=p;cam.f=f;cam.r=r;cam.u=u;cam.fl=fl;cam.cy=cy||.5}
 function toC(q){
-  if(n9FieldView){
+  if(n9FieldView&&!n9FieldView.standardCamera){
     // Project the normal stadium into the drill's established camera coordinates.
     // Display registration only: keep its authored runner and throw clocks intact.
     const v=n9FieldView, z=q[2];
@@ -1649,7 +1683,7 @@ function n9CarDraw(){
  if(c&&l&&r){
   ctx.save();const width=Math.abs(r.x-l.x);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=flash?'#ffe57d':'#edf6ff';
   ctx.font='700 '+clamp(width*.135,8,27)+'px "Do Hyeon", sans-serif';
-  ctx.fillText(on?(gt?'내 그랜드투어러':'내 스포츠카'):'홈런존',c.x,c.y-2,width);
+  ctx.fillText(on?(gt?(n9FieldView?.example?'그랜드투어러':'내 그랜드투어러'):(n9FieldView?.example?'스포츠카':'내 스포츠카')):'홈런존',c.x,c.y-2,width);
   ctx.font='700 '+clamp(width*.069,5,15)+'px sans-serif';
   ctx.fillText('HOME RUN ZONE',c.x,c.y+clamp(width*.10,7,22),width);ctx.restore();
  }
@@ -1675,6 +1709,7 @@ function n9GrandTourerDraw(){
  n9AssetPin(v(0,1.84),'내 그랜드투어러');
 }
 function n9AssetPin(wp,label){
+ if(n9FieldView?.example)label=label.replace(/^내 /,'');
  const q=pt(wp);if(!q||q.x<8||q.x>W-8||q.y<18||q.y>H-6)return;
  ctx.save();ctx.font='700 '+clamp(W*.021,9,14)+'px "Do Hyeon",system-ui';
  const w=ctx.measureText(label).width+11,x=clamp(q.x,4+w/2,W-4-w/2),y=q.y-9;
@@ -1925,6 +1960,39 @@ window.n9CreateDefenseField=function(opts){
    [ctx,W,H,cam.fl,cam.cy,n9FieldView]=surface;n9UseParkSnapshot(saved);c.restore();
   }
  };
+};
+// Photograph the same stadium layer as the match, without moving the live match camera.
+window.n9CareerAssetSnapshot=function(parkId,assetId,ids,example){
+ const p=PARKS.find(p=>p.id===parkId);
+ const safe=['house','house_villa','house_modern','tower','tower_brick','tower_glass','car','gt','yacht'];
+ if(!p||!safe.includes(assetId)||!Array.isArray(ids)||!ids.includes(assetId)||
+    (assetId==='car'&&parkId!=='gwangju')||(assetId==='gt'&&parkId==='gwangju')||
+    (assetId==='yacht'&&parkId!=='oracle'))return '';
+ const live=n9ParkSnapshot(), camera={...cam}, surface=[ctx,W,H,n9FieldView];
+ const canvas=document.createElement('canvas');
+ canvas.width=672;canvas.height=384;
+ const c=canvas.getContext('2d');if(!c)return '';
+ try{
+  configureParkGeometry(parkId);buildStands(null);
+  ctx=c;W=canvas.width;H=canvas.height;
+  n9FieldView={standardCamera:true,assets:safe.filter(id=>ids.includes(id)),score:'',example:!!example};
+  const anchors={house:[-20,62,14],house_villa:[-39,55,9],house_modern:[-8,69,6],
+    tower:[parkId==='oracle'?-9:parkId==='gwangju'?10:18,52,25],tower_brick:[31,55,14],
+    tower_glass:[8,76,31],yacht:[30,130,6]};
+  let a,r,y;
+  if(assetId==='car'||assetId==='gt'){
+   const z=n9CarZoneOf();
+   a=z?.prize===assetId?(z.drawA??z.a):parkId==='oracle'?13:22;
+   const g=n9CarZone(a);r=z?.prize===assetId?g.near+2.4:fence(a)+3;y=z?.prize===assetId?g.deck+2:wallH(a)+3;
+  }else{const [az,depth,aim]=anchors[assetId];a=az;r=bnd(a)+depth;y=aim;}
+  const target=P(r,a,y), small=['gt','car','yacht'].includes(assetId);
+  const distance=assetId==='yacht'?185:small?57:assetId.startsWith('tower')?117:87;
+  const pos=P(Math.max(20,r-distance),a+(assetId==='yacht'?-8:a>0?-4:4),y+(assetId==='yacht'?39:small?14:27));
+  lookAt(pos,target,W*(small?.92:.76),.44);
+  drawScene();
+  return canvas.toDataURL('image/png');
+ }catch(e){return '';}
+ finally{[ctx,W,H,n9FieldView]=surface;Object.assign(cam,camera);n9UseParkSnapshot(live);}
 };
 setPark(LS.get('dny_park','jamsil'));
 
@@ -4786,15 +4854,15 @@ function lineupModal(i){
   if(!G)return preLineup(i);
   const t=G.teams[i];const bs=b=>`${b.st.ab}타수 ${b.st.h}안타${b.st.hr?` ${b.st.hr}HR`:''}${b.st.r?` ${b.st.r}득점`:''}${b.st.rbi?` ${b.st.rbi}타점`:''}${b.st.sb?` ${b.st.sb}도루`:''}${b.st.cs?` ${b.st.cs}도루실패`:''}${b.st.bb?` ${b.st.bb}볼넷`:''}${b.st.hbp?` ${b.st.hbp}사구`:''}`;
   const ps=p=>`${p.pc}구 ${Math.floor(p.st.outs/3)}.${p.st.outs%3}이닝 ${p.st.k}K ${p.st.r}실점`;
-  modal(`<h3>${esc(n9TeamName(t.name))} 라인업</h3>${n9KeystoneBadge(t.lineup)}${n9FantasticBadge(t.n9Fantastic)}${n9OneTwoBadge(t.n9OneTwo)}${n9LineupViewControl()}${t.joined.length?`<p class="note star">★ 오늘 합류: ${t.joined.map(esc).join(', ')}</p>`:''}
+  modal(`<section class="n9-lu-shell"><h3>${esc(n9TeamName(t.name))} 라인업</h3>${n9KeystoneBadge(t.lineup)}${n9FantasticBadge(t.n9Fantastic)}${n9OneTwoBadge(t.n9OneTwo)}${n9LineupViewControl()}${t.joined.length?`<p class="note star">★ 오늘 합류: ${t.joined.map(esc).join(', ')}</p>`:''}
     ${LU_VIEW()==='card'&&typeof cardHtml==='function'?`<div class="cgrid lu">${t.lineup.map((b,j)=>`<div class="lcell ${G.half===(t===G.home?1:0)&&t.idx===j?'now':''}"><div class="lhd"><b>${j+1}</b><small>${esc(posK(b.pos))}</small></div>${n9LineupCard(b,t.club)}<div class="lsub"><b class="lhand">${handK(b,false)}</b> ${bs(b)}</div></div>`).join('')}</div>`:''}
-    ${LU_VIEW()==='card'&&typeof cardHtml==='function'?'':`<div style="overflow-x:auto"><table class="pt lu"><tr><th>#</th><th class="l">선수</th><th>${statHd('b')}</th><th>포지션</th><th class="l">오늘</th></tr>${t.lineup.map((b,j)=>`<tr ${G.half===(t===G.home?1:0)&&t.idx===j?'class="now"':''}><td><b style="color:var(--gold)">${j+1}</b></td><td class="l">${nameCell(b,false)}</td><td class="ovc">${statOf(b,t.club)}</td><td>${esc(POSS[posCode(b.pos)]||posK(b.pos))}</td><td class="l" style="font-size:11px">${bs(b)}</td></tr>`).join('')}</table></div>`}
+    ${LU_VIEW()==='card'&&typeof cardHtml==='function'?'':`<div class="n9-lu-starters"><table class="pt lu n9-lu-read" aria-label="선발 타순"><tr><th>#</th><th class="l">선수</th><th>${statHd('b')}</th><th>포지션</th><th class="l">오늘</th></tr>${t.lineup.map((b,j)=>`<tr ${G.half===(t===G.home?1:0)&&t.idx===j?'class="now"':''}><td><b style="color:var(--gold)">${j+1}</b></td><td class="l">${nameCell(b,false)}</td><td class="ovc"><small>${STATL[STATV().b]}</small>${statOf(b,t.club)}</td><td>${esc(POSS[posCode(b.pos)]||posK(b.pos))}</td><td class="l" style="font-size:11px">${bs(b)}</td></tr>`).join('')}</table></div>`}
     <h4>타자 기록</h4>${batTable(t)}
     <h4>투수 기록</h4>${pitchTable(t)}
     ${n9LivePitchLineup(t)}
     <h4>벤치</h4>${t.bench.length?`<div style="overflow-x:auto"><table class="pt lu"><tr><th class="l">선수</th><th>${statHd('b')}</th><th>포지션</th><th class="l">컨·파</th></tr>${t.bench.map(b=>`<tr><td class="l">${nameCell(b,false)}</td><td class="ovc">${statOf(b,t.club)}</td><td style="font-size:11px">${esc(natK(b)||'-')}</td><td class="l" style="font-size:11px">컨${b.contact} 파${b.power}</td></tr>`).join('')}</table></div>`:'<div class="note">없음</div>'}
     ${t.used.some(p=>p.pc==null)?`<h4>교체 아웃</h4><div class="list">${t.used.filter(p=>p.pc==null).map(p=>`<div class="it dim"><span>${esc(n9LineupName(p,t.club))}</span><span class="r">${bs(p)}</span></div>`).join('')}</div>`:''}
-    <div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>{el.querySelector('#cl').onclick=closeModal;n9BindLineupView(el,()=>lineupModal(i));})}
+    <div class="row"><button class="btn sm" id="cl">닫기</button></div></section>`,el=>{el.querySelector('#cl').onclick=closeModal;n9BindLineupView(el,()=>lineupModal(i));})}
 
 /* 와일드카드 편집: 특성(일반 3개까지, 고유 기술은 CSV로만), 투수 구종(구속·구사율), 타자 주력 */
 function regExtra(s){const isP=s.type==='P',cur=Array.isArray(s.traits)?s.traits:nonU(baseTraits(s.name)),uq=(TRAIT_BY_PLAYER[s.name]||[]).filter(t=>UNIQUE_T.includes(t));
@@ -5112,33 +5180,33 @@ function preLineup(i,sortK){if(!MINOR&&!G)spApply(i);const r=S.rosters[i];sortK=
   const inOpts=d=>r.lineup.map((x,q)=>!d.blk||spPair(d,x)?`<option value="${q}">${q+1}번${x?' 대신':' (빈칸)'}</option>`:'').join('');
   const CL=S.club[i];
   const lrow=(d,j)=>{if(!d)return`<tr data-lj="${j}"><td><b style="color:var(--gold)">${j+1}</b></td><td class="l" style="color:#8fc3c9">— 비어 있음 —</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>
-    <td style="white-space:nowrap"><button class="mbtn" data-up="${j}" ${j?'':'disabled'}>▲</button><button class="mbtn" data-dn="${j}" ${j<8?'':'disabled'}>▼</button></td>
-    <td><select data-sw="${j}" class="mini" style="max-width:52px"><option value="">선택</option>${swapOptsFor(j)}</select></td></tr>`;const v=hView(d);return`<tr data-lj="${j}"><td style="white-space:nowrap"><span class="dgh" data-dg="${j}" title="끌어서 타순 바꾸기">⠿</span><b style="color:var(--gold)">${j+1}</b></td>
-    <td class="l">${nameCell(d,false)}</td><td class="ovc">${statOf(d,CL)}</td>
-    <td><select data-pos="${j}" class="mini" style="max-width:54px;${posBad(Object.assign({},d,{pos:posCode(d.pos)}))?'color:#ff4d4d;font-weight:700;border-color:#ff4d4d':''}" title="본 포지션: ${esc(natK(d))}">${FIELD_POS.map(p=>`<option value="${p}" ${posCode(d.pos)===p?'selected':''}>${POSS[p]}</option>`).join('')}</select></td>
+    <td style="white-space:nowrap"><button class="mbtn" aria-label="${j+1}번 타순 위로" data-up="${j}" ${j?'':'disabled'}>▲</button><button class="mbtn" aria-label="${j+1}번 타순 아래로" data-dn="${j}" ${j<8?'':'disabled'}>▼</button></td>
+    <td><select aria-label="${j+1}번 타자 교체" data-sw="${j}" class="mini" style="max-width:52px"><option value="">선택</option>${swapOptsFor(j)}</select></td></tr>`;const v=hView(d);return`<tr data-lj="${j}"><td style="white-space:nowrap"><span class="dgh" data-dg="${j}" title="끌어서 타순 바꾸기">⠿</span><b style="color:var(--gold)">${j+1}</b></td>
+    <td class="l">${nameCell(d,false)}</td><td class="ovc"><small>${STATL[STATV().b]}</small>${statOf(d,CL)}</td>
+    <td><select aria-label="${j+1}번 타자 포지션" data-pos="${j}" class="mini" style="max-width:54px;${posBad(Object.assign({},d,{pos:posCode(d.pos)}))?'color:#ff4d4d;font-weight:700;border-color:#ff4d4d':''}" title="본 포지션: ${esc(natK(d))}">${FIELD_POS.map(p=>`<option value="${p}" ${posCode(d.pos)===p?'selected':''}>${POSS[p]}</option>`).join('')}</select></td>
     <td>${v.avg}</td><td>${v.hr}</td><td><b>${v.c}</b></td><td><b>${v.p}</b></td>
-    <td style="white-space:nowrap"><button class="mbtn" data-up="${j}" ${j?'':'disabled'}>▲</button><button class="mbtn" data-dn="${j}" ${j<8?'':'disabled'}>▼</button><button class="mbtn" data-out="${j}" title="벤치로">✕</button></td>
-    <td><select data-sw="${j}" class="mini" style="max-width:52px"><option value="">교체</option>${swapOptsFor(j)}</select></td></tr>`};
+    <td style="white-space:nowrap"><button class="mbtn" aria-label="${j+1}번 타순 위로" data-up="${j}" ${j?'':'disabled'}>▲</button><button class="mbtn" aria-label="${j+1}번 타순 아래로" data-dn="${j}" ${j<8?'':'disabled'}>▼</button><button class="mbtn" aria-label="${j+1}번 타자 벤치로" data-out="${j}" title="벤치로">✕</button></td>
+    <td><select aria-label="${j+1}번 타자 교체" data-sw="${j}" class="mini" style="max-width:52px"><option value="">교체</option>${swapOptsFor(j)}</select></td></tr>`};
   const brow=({d,j})=>{const v=hView(d);return`<tr ${d.blk?'class="blk" title="같은 선수의 다른 카드가 선발로 나서 쓸 수 없어요(그 칸과 맞바꾸기만 가능)"':''}><td class="l">${nameCell(d,false)}${recTag(j)}</td><td class="ovc">${statOf(d,CL)}</td><td style="white-space:nowrap;font-size:11px">${esc(natK(d)||'-')}</td><td>${v.avg}</td><td>${v.hr}</td><td>${v.c}</td><td>${v.p}</td>
     <td>${d.blk&&!inOpts(d)?'<small>사용 불가</small>':`<select data-in="${j}" class="mini" style="max-width:70px"><option value="">${d.blk?'맞바꾸기':'투입'}</option>${inOpts(d)}</select>`}</td></tr>`};
   const CARD=LU_VIEW()==='card',pc=d=>n9LineupCard(d,S.club[i]);
-  const posSel=(d,j)=>`<select data-pos="${j}" class="mini" style="max-width:58px;${posBad(Object.assign({},d,{pos:posCode(d.pos)}))?'color:#ff4d4d;font-weight:700;border-color:#ff4d4d':''}" title="본 포지션: ${esc(natK(d))}">${FIELD_POS.map(p=>`<option value="${p}" ${posCode(d.pos)===p?'selected':''}>${POSS[p]}</option>`).join('')}</select>`;
+  const posSel=(d,j)=>`<select aria-label="${j+1}번 타자 포지션" data-pos="${j}" class="mini" style="max-width:58px;${posBad(Object.assign({},d,{pos:posCode(d.pos)}))?'color:#ff4d4d;font-weight:700;border-color:#ff4d4d':''}" title="본 포지션: ${esc(natK(d))}">${FIELD_POS.map(p=>`<option value="${p}" ${posCode(d.pos)===p?'selected':''}>${POSS[p]}</option>`).join('')}</select>`;
   const lcard=(d,j)=>`<div class="lcell" data-lj="${j}"><div class="lhd">${d?`<span class="dgh" data-dg="${j}" title="끌어서 타순 바꾸기">⠿</span>`:''}<b>${j+1}</b>${d?posSel(d,j):'<small>빈칸</small>'}</div>${d?pc(d):'<div class="pcard empty"><div class="pcn">— 비어 있음 —</div></div>'}
-    ${d?`<div class="lsub"><b class="lhand">${handK(d,false)}</b> 컨${hView(d).c} 파${hView(d).p} ${tIcons(d)}</div>`:''}<div class="lctl"><button class="mbtn" data-up="${j}" ${j?'':'disabled'}>◀</button><button class="mbtn" data-dn="${j}" ${j<8?'':'disabled'}>▶</button>${d?`<button class="mbtn" data-out="${j}" title="벤치로">✕</button>`:''}</div>
-    <select data-sw="${j}" class="mini lsw"><option value="">${d?'교체':'선택'}</option>${swapOptsFor(j)}</select></div>`;
+    ${d?`<div class="lsub"><b class="lhand">${handK(d,false)}</b> 컨${hView(d).c} 파${hView(d).p} ${tIcons(d)}</div>`:''}<div class="lctl"><button class="mbtn" aria-label="${j+1}번 타순 위로" data-up="${j}" ${j?'':'disabled'}>◀</button><button class="mbtn" aria-label="${j+1}번 타순 아래로" data-dn="${j}" ${j<8?'':'disabled'}>▶</button>${d?`<button class="mbtn" aria-label="${j+1}번 타자 벤치로" data-out="${j}" title="벤치로">✕</button>`:''}</div>
+    <select aria-label="${j+1}번 타자 교체" data-sw="${j}" class="mini lsw"><option value="">${d?'교체':'선택'}</option>${swapOptsFor(j)}</select></div>`;
   const bcard=({d,j})=>`<div class="lcell ${d.blk?'blk':''}${recB.has(j)?' rec':''}"><div class="lhd"><small>${esc(natK(d)||'-')}</small>${recTag(j)}</div>${pc(d)}<div class="lsub"><b class="lhand">${handK(d,false)}</b> 컨${hView(d).c} 파${hView(d).p}</div>
     ${d.blk&&!inOpts(d)?'<small>같은 선수 출전 — 사용 불가</small>':`<select data-in="${j}" class="mini lsw"><option value="">${d.blk?'맞바꾸기':'투입'}</option>${inOpts(d)}</select>`}</div>`;
-  modal(`<h3>${esc(n9TeamName(S.names[i]))} 라인업·타순</h3>${n9KeystoneBadge(r.lineup)}${n9LineupViewControl()}
-   <p class="note">순서는 ⠿를 끌어 다른 타순에 놓거나 ▲▼로 바꾸고, 포지션은 칸에서 고르고, <b style="color:#ff4d4d">빨간 포지션</b>은 본 포지션이 아니에요(컨택·파워 -50%, 실책 +50%p, 지명타자는 예외). [교체]로 벤치 선수와 바꿔요. 벤치 표의 [투입]으로도 바꿀 수 있어요. 컨=컨택, 파=파워.</p>
-   ${dup.length?`<p class="note" style="color:#ff8a7a">⚠ 포지션 확인: ${dup.map(posK).join(', ')} — 포지션마다 한 명씩 있어야 해요</p>`:''}
-   ${missP.length?`<p class="note" style="color:#ffd23f">빈 포지션: ${missP.map(p=>POSS[p]||p).join(', ')}${recB.size?' — 벤치의 <b>추천</b> 선수를 넣으면 그 포지션에 들어가요':''}</p>`:''}
-   <p class="note" ${spInitial(r).length>SP_MAX?'role="alert" style="color:#ff9d89"':''}>스페셜 선발 ${spInitial(r).length}/${SP_MAX}${spInitial(r).length>SP_MAX?' · 선발을 줄여야 저장하고 경기할 수 있어요.':''}</p>
-   <h4>선발 타순</h4>${CARD?`<div class="cgrid lu">${r.lineup.map(lcard).join('')}</div>`:`<div style="overflow-x:auto"><table class="pt lu"><tr><th>#</th><th class="l">선수</th><th>${statHd('b')}</th><th>포지션</th><th>타율</th><th>홈런</th><th>컨</th><th>파</th><th>순서</th><th>교체</th></tr>${r.lineup.map(lrow).join('')}</table></div>`}
-   <div class="row"><button class="btn sm gray" id="auto">라인업 자동채우기</button><button class="btn sm gold" id="svlu" ${S.club[i]&&spInitial(r).length<=SP_MAX?'':'disabled'}>라인업 저장</button></div>${S.club[i]&&(LS.get(LU_KEY,{})||{})[S.club[i]]?'<p class="note">저장된 라인업이 있어요. 다음에 이 팀을 고르면 타순과 투수 보직을 불러와요.</p>':''}
+  modal(`<section class="n9-lu-shell"><h3>${esc(n9TeamName(S.names[i]))} 라인업·타순</h3>${n9KeystoneBadge(r.lineup)}${n9LineupViewControl()}
+   <details class="n9-lu-help"><summary>타순 편집 도움말</summary><p class="n9-lu-note">화살표로 타순을 옮기고, 교체에서 벤치 선수를 고릅니다. PC에서는 타순을 끌어서 옮길 수 있습니다.</p><p class="n9-lu-note">본 포지션이 아니면 컨택·파워 -50%, 실책 +50%p. 지명타자는 제외합니다.</p></details>
+   ${dup.length?`<p class="n9-lu-note" style="color:#ff8a7a">중복 포지션: ${dup.map(posK).join(', ')}</p>`:''}
+   ${missP.length?`<p class="n9-lu-note" style="color:#ffd23f">빈 포지션: ${missP.map(p=>POSS[p]||p).join(', ')}${recB.size?' · 벤치 추천 확인':''}</p>`:''}
+   <p class="n9-lu-note" ${spInitial(r).length>SP_MAX?'role="alert" style="color:#ff9d89"':''}>스페셜 선발 ${spInitial(r).length}/${SP_MAX}${spInitial(r).length>SP_MAX?' · 초과 인원을 빼야 저장할 수 있습니다.':''}</p>
+   <h4>선발 타순</h4>${CARD?`<div class="cgrid lu">${r.lineup.map(lcard).join('')}</div>`:`<div class="n9-lu-starters"><table class="pt lu n9-lu-edit" aria-label="선발 타순"><tr><th>#</th><th class="l">선수</th><th>${statHd('b')}</th><th>포지션</th><th>타율</th><th>홈런</th><th>컨</th><th>파</th><th>순서</th><th>교체</th></tr>${r.lineup.map(lrow).join('')}</table></div>`}
+   <div class="row n9-lu-action"><button class="btn sm gray" id="auto">자동 채우기</button><button class="btn sm gold" id="svlu" ${S.club[i]&&spInitial(r).length<=SP_MAX?'':'disabled'}>라인업 저장</button></div>${S.club[i]&&(LS.get(LU_KEY,{})||{})[S.club[i]]?'<p class="note">저장된 라인업 있음</p>':''}
    <h4>벤치</h4><div class="seg" id="bsort">${[['cp','종합'],['c','컨택'],['p','파워'],['avg','타율'],['hr','홈런']].map(([k,l])=>`<button data-v="${k}" class="${sortK===k?'on':''}">${l}</button>`).join('')}</div>
-   ${CARD?`<div class="cgrid lu">${benchSorted.map(bcard).join('')||'<p class="note">없음</p>'}</div>`:`<div style="overflow-x:auto"><table class="pt lu"><tr><th class="l">선수</th><th>${statHd('b')}</th><th>포지션</th><th>타율</th><th>홈런</th><th>컨</th><th>파</th><th>투입</th></tr>${benchSorted.map(brow).join('')||'<tr><td colspan="8">없음</td></tr>'}</table></div>`}
+   ${CARD?`<div class="cgrid lu">${benchSorted.map(bcard).join('')||'<p class="note">없음</p>'}</div>`:`<div style="overflow-x:auto"><table class="pt lu n9-lu-bench-edit" aria-label="벤치 타자"><tr><th class="l">선수</th><th>${statHd('b')}</th><th>포지션</th><th>타율</th><th>홈런</th><th>컨</th><th>파</th><th>투입</th></tr>${benchSorted.map(brow).join('')||'<tr><td colspan="8">없음</td></tr>'}</table></div>`}
    ${n9PregamePitchLineup(r,S.club[i],CARD)}
-   <div class="row"><button class="btn sm gray" id="ars">⚾ 좌우·구종 편집</button><button class="btn sm gold" id="cl">완료</button></div>`,el=>{
+   <div class="row"><button class="btn sm gray" id="ars">좌우·구종 편집</button><button class="btn sm gold" id="cl">완료</button></div></section>`,el=>{
    const re=()=>preLineup(i,sortK);n9BindLineupView(el,re);
    el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const j=+b.dataset.up;[r.lineup[j-1],r.lineup[j]]=[r.lineup[j],r.lineup[j-1]];re()});
    el.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{const j=+b.dataset.dn;[r.lineup[j+1],r.lineup[j]]=[r.lineup[j],r.lineup[j+1]];re()});
