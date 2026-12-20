@@ -376,7 +376,9 @@ const engineChecks=()=>{
   bt.lineup[bt.idx]={...b,name:"'24 김도영"};
   const sp=fieldTeam().pitcher,original=sp.name;sp.name="'85 김시진";sp.pc=0;
   check('venue title independent of special pitcher and batter',parkBoardTitle()===PARK.name);
-  check('board score contains both team names, not player intros',parkBoardScore()===G.away.name+' '+tot(G.away)+' : '+tot(G.home)+' '+G.home.name);
+  // The display prefixes current-season KBO clubs, but the roster keeps their original keys.
+  const boardClub=t=>CLUB_GROUP[t.name]==='2026 KBO'&&!/^\d{4}\s/.test(t.name)?'2026 '+t.name:t.name;
+  check('board score uses display team names, not player intros',parkBoardScore()===boardClub(G.away)+' '+tot(G.away)+' : '+tot(G.home)+' '+boardClub(G.home));
   sp.name=original;
   NOW+=1;G.paP=[{}];check('scoreboard venue unchanged',parkBoardTitle()===PARK.name);
   setMinor(true);check('minor scoreboard',parkBoardTitle()===PARK.name);setMinor(false);

@@ -197,6 +197,23 @@
     res.applied[key] = stats[key] - player.stats[key];
   }
 
+  // 고1의 직접 플레이 성공 보상. 프로 결산의 별도 확률과 성장 난수는 건드리지 않는다.
+  function highSchoolBreakout(rng, player, tuning, side) {
+    var sp = tuning.growth.superProspect, b = sp && sp.breakout;
+    if (player.superProspect !== true || !b || CR().sides(player.role).indexOf(side) < 0) return null;
+    var weights = weightsFor(player, side, tuning), ceiling = Math.min(99, tuning.statCap.max);
+    var keys = Object.keys(weights).filter(function (k) {
+      return k !== 'velo' && weights[k] > 0 && Number.isFinite(player.stats[k]) && player.stats[k] <= ceiling - b.minGain;
+    });
+    if (!keys.length) return null;
+    var roll = rng.fork('super-prospect-hs-breakout:' + side);
+    var key = keys[roll.weighted(keys.map(function (k) { return weights[k]; }))];
+    var gain = Math.min(ceiling - player.stats[key], roll.int(b.minGain, b.maxGain));
+    var next = Object.assign({}, player, { stats: Object.assign({}, player.stats) });
+    next.stats[key] += gain;
+    return { player: next, stat: key, gain: gain };
+  }
+
   // 시즌 끝 결산 성장. perf: 0~1 (시즌 성적 평가, 없으면 0.5). 나이는 1 증가.
   // opt.extra: 더할 오버롤 점수(해외 리그 하락 배율 등, 음수면 깎는다)
   function seasonEnd(rng, player, tuning, perf, opt) {
@@ -234,6 +251,6 @@
 
   return {
     ageBase: ageBase, topDamp: topDamp, capStat: capStat, distribute: distribute, applyDelta: applyDelta, applyPoints: applyPoints,
-    seasonPoints: seasonPoints, seasonEnd: seasonEnd, trainingTick: trainingTick, effectiveStats: effectiveStats
+    seasonPoints: seasonPoints, seasonEnd: seasonEnd, highSchoolBreakout: highSchoolBreakout, trainingTick: trainingTick, effectiveStats: effectiveStats
   };
 });

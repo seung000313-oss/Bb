@@ -1122,3 +1122,42 @@ test('선발 이벤트: 6회 위기·완투 도전은 선발(SP)에게만, 결�
   assert.ok(adapter.addMoment({ pit: { outs: 20, tbf: 22, gs: 1, cg: 1, nh: 1, h: 0, r: 0 } }, { team }));
   assert.equal(adapter.seasonLine().pit.nh, after.nh, '9이닝 미만은 완투·노히트 아님');
 });
+
+test('고1 슈퍼 유망주: 첫 실전의 성공만 +10~14, 세이브와 중복 클릭 보존', async () => {
+  for (const role of ['B','P','TW']) {
+    const {flow}=setup(401);
+    const player = quickMode => {
+      const st=flow.newCareer({name:'새싹',role,seed:42,number:7,position:'SS',prole:'SP',quickMode});
+      flow.chooseType(st,role==='TW'?{B:st.player.recommendedType,P:st.player.recommendedPtype}:st.player.recommendedType);
+      st.player.superProspect=true;
+      return st;
+    };
+    const id=role==='P'?'hs_breakout_p':'hs_breakout_b', good=role==='P'?'escape':'hit', fail=role==='P'?'run':'out';
+    let st=player(false), ordinary=player(false), q=player(true);
+    ordinary.player.superProspect=false;
+    assert.notEqual(flow.step(ordinary).pending?.id,id);
+    assert.notEqual(flow.step(q).pending?.id,id);
+    assert.equal(flow.step(st).pending.id,id);
+    assert.equal(flow.eventOf(st,id).moment.side,role==='P'?'P':'B');
+    st=flow.load(flow.save(st));
+    assert.equal(st.hs.pending.id,id);
+    const before={...st.player.stats}, ovr=flow.ovr(st);
+    const first=flow.resolvePending(st,good);
+    assert.equal(first,flow.resolvePending(st,good));
+    const {log}=await first;
+    assert.ok(log.breakout.gain>=10&&log.breakout.gain<=14);
+    const changed=Object.keys(before).filter(k=>before[k]!==st.player.stats[k]);
+    assert.deepEqual(changed,[log.breakout.stat]);
+    assert.notEqual(changed[0],'velo');
+    assert.equal(log.grow,flow.ovr(st)-ovr);
+    assert.equal(await flow.resolvePending(st,good),null);
+    st=flow.load(flow.save(st));
+    assert.notEqual(flow.step(st).pending?.id,id);
+    const failed=player(false);
+    assert.equal(flow.step(failed).pending.id,id);
+    const badBefore={...failed.player.stats};
+    const bad=await flow.resolvePending(failed,fail);
+    assert.equal(bad.log.breakout,undefined);
+    assert.deepEqual(failed.player.stats,badBefore);
+  }
+});

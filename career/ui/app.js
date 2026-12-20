@@ -493,12 +493,16 @@
         var n = C.create.cleanNumber(Number(String(numberInput).trim()), T);
         if (n == null || String(numberInput).trim() === '') { last = { warn: '등번호는 ' + T.numbers.min + '~' + T.numbers.max + ' 사이 숫자로 적어 주세요.' }; render(); return; }
         m.number = n;
-        state = F.newCareer({ name: m.name, quickMode: V10 && m.quickMode === true, role: m.role, position: m.position, prole: m.prole, number: n, look: m.look, throws: m.throws, bats: m.bats, arm: m.arm, form: m.form, heightBand: m.heightBand, buildBand: m.buildBand, seed: o.seed, retired: C.legacy.retiredMap(loadLegends(), teamIdList) });
+        state = createDraft(m, o.seed);
         pick = { B: null, P: null }; last = null;
         go('type');
       }, 'btn primary');
       button(row, '처음으로', 'back', function () { make = null; last = null; go('start'); });
       if (last && last.warn) add(rootEl, el('p', last.warn, 'warn'));
+    }
+
+    function createDraft(m, seed) {
+      return F.newCareer({ name: m.name, quickMode: V10 && m.quickMode === true, role: m.role, position: m.position, prole: m.prole, number: m.number, look: m.look, throws: m.throws, bats: m.bats, arm: m.arm, form: m.form, heightBand: m.heightBand, buildBand: m.buildBand, seed: seed, retired: C.legacy.retiredMap(loadLegends(), teamIdList) });
     }
 
     // ---- 성장 방향 고르기 ----
@@ -526,13 +530,34 @@
       var p = state.player;
       add(rootEl, el('h1', p.name));
       add(rootEl, el('p', ROLE[p.role] + ' · 종합 ' + F.ovr(state), 'muted'));
+      if (V10 && !p.typeFixed) {
+        var retry = add(rootEl, el('div', null, 'card'));
+        retry.setAttribute('data-act', 'prospect-draw');
+        var prospect = add(retry, el('b', p.superProspect === true ? '슈퍼 유망주' : '일반 유망주'));
+        prospect.setAttribute('data-act', 'prospect-grade');
+        if (p.superProspect === true && state.quickMode !== true) {
+          add(retry, el('p', '고교 1학년 첫 일정에서 급성장에 도전할 수 있어요.', 'muted small'));
+        }
+        if (make) button(retry, '같은 설정으로 다시 뽑기', 'type-new-draw', function () {
+          if (state.player.typeFixed) return;
+          // 육성 확정 전 후보만 다시 생성. 저장에는 손대지 않고 기존 확률을 그대로 사용한다.
+          try { state = createDraft(make, Math.floor(Math.random() * 2147483646) + 1); }
+          catch (e) { fail(e); return; }
+          pick = { B: null, P: null };
+          render();
+          if (rootEl.querySelector) {
+            var next = rootEl.querySelector('[data-act="type-new-draw"]');
+            if (next && typeof next.focus === 'function') next.focus({ preventScroll: true });
+          }
+        }, 'btn ghost');
+      }
       add(rootEl, el('p', styleLine(p), 'muted small style-line'));
       portrait(rootEl, p.look, 80);
       statList(rootEl, p);
       pitchList(rootEl, p);
       // v10 실명판: 주사위로 시작 능력치를 다시 굴린다(횟수 제한 없음, 확정 전까지). 추천 방향도 새 능력치로 다시 계산된다.
       if (V10 && typeof F.rerollStats === 'function' && !p.typeFixed) {
-        button(rootEl, '🎲 시작 능력치 다시 굴리기', 'type-dice', function () {
+        button(rootEl, '시작 능력치만 다시 굴리기', 'type-dice', function () {
           if (state.player.typeFixed) return;
           try { F.rerollStats(state); } catch (e) { fail(e); return; }
           pick = { B: null, P: null };
@@ -1847,6 +1872,8 @@
     function teamColor() { var id = curTeam(); return teams[id] && (!state.player.abroad || state.player.abroad.team) ? teams[id].color : null; }
     function logLines(log) {
       var out = [];
+      if (log && log.breakout && STAT[log.breakout.stat] && Number.isFinite(log.breakout.gain))
+        out.push(STAT[log.breakout.stat] + ' +' + log.breakout.gain + (log.breakout.stat === 'velo' ? 'km/h' : ''));
       if (log && typeof log.grow === 'number' && log.grow) out.push('종합 ' + (log.grow > 0 ? '+' : '') + log.grow);
       if (log && log.life === 'marry') out.push('결혼');
       if (log && log.life === 'child') out.push('자녀 탄생');

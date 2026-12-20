@@ -377,6 +377,12 @@
       var hs = state.hs;
       if (skipSeasonEvents) { hs.pending = null; return finishGrade(state, rng); }
       if (hs.pending) return { kind: 'event', pending: hs.pending };
+      var breakout = state.player.role === 'P' ? 'hs_breakout_p' : 'hs_breakout_b';
+      if (state.player.superProspect === true && state.quickMode !== true && hs.grade === 1 &&
+          hs.idx === 0 && seen(hs).indexOf(breakout) < 0 && eventById(breakout)) {
+        // Replace this grade's scheduled play, rather than adding two games.
+        hs.queue = [breakout].concat(hs.queue.filter(function (id) { var e = eventById(id); return e && e.kind !== 'play'; })).slice(0, 6);
+      }
       while (hs.idx < hs.queue.length) {
         var id = hs.queue[hs.idx++];
         if (seen(hs).indexOf(id) < 0) { hs.pending = { id: id, phase: 'hs' }; return { kind: 'event', pending: hs.pending }; }
@@ -857,7 +863,16 @@
 
     function eventById(id) {
       if (has(titleCards, id)) return titleCards[id];
-      for (var i = 0; i < EV.events.length; i++) if (EV.events[i].id === id) return EV.events[i];
+      var side = id === 'hs_breakout_b' ? 'B' : id === 'hs_breakout_p' ? 'P' : '';
+      var baseId = side === 'B' ? 'hs_big_at_bat' : 'hs_big_inning';
+      for (var i = 0; i < EV.events.length; i++) {
+        var e = EV.events[i];
+        if (e.id === id) return e;
+        if (side && e.id === baseId) return Object.assign({}, e, {
+          id: id, title: '슈퍼 유망주 · 고교 급성장',
+          text: side === 'B' ? '안타를 치면 타격 능력치 하나가 오릅니다.' : '실점 없이 이닝을 마치면 투구 능력치 하나가 오릅니다.'
+        });
+      }
       return null;
     }
     // v10 주전이면(선발 출장 확률 playing.starterLine 이상) 대타 이벤트를 선발 출장 타석으로 보여 준다(starterView: 제목·글·상황만 바뀌고 결과 효과는 같음)
@@ -869,6 +884,9 @@
     function eventOf(state, id) {
       var ev = eventById(id), v = ev && ev.starterView;
       var box = pendingBox(state), pending = box && box.pending;
+      if ((id === 'hs_breakout_b' || id === 'hs_breakout_p') &&
+          (!state || state.stage !== 'hs' || state.quickMode === true || !state.player.superProspect ||
+           !state.hs || state.hs.grade !== 1 || id !== (state.player.role === 'P' ? 'hs_breakout_p' : 'hs_breakout_b'))) return null;
       if (ev && pending && pending.id === id && pending.practice) {
         return Object.assign({}, ev, { title: '가상 훈련 · ' + ev.title, text: '경기 출전이 아닌 가상 상황 훈련입니다. 결과는 시즌 기록이나 상태에 반영되지 않습니다.', starterView: null, practice: true });
       }
@@ -932,6 +950,16 @@
         var pr = C.events.applyPlayer(rng, state.player, r.effects, T, { seasonNo: state.seasonNo, teamIds: teamIds, domSeasons: dom });
         var keepName = state.player.name;
         state.player = pr.player; state.player.name = keepName;
+        var breakoutB = ev.id === 'hs_breakout_b', breakoutP = ev.id === 'hs_breakout_p';
+        if (direct && !p.practice && (breakoutB && ['hit', 'hit_rbi', 'xbh', 'hr', 'walkoff_hit', 'walkoff_hr'].indexOf(r.outcome) >= 0 ||
+            breakoutP && r.outcome === 'escape')) {
+          var before = ovr(state), boost = C.growth.highSchoolBreakout(rng, state.player, T, breakoutB ? 'B' : 'P');
+          if (boost) {
+            state.player = boost.player;
+            r.log.breakout = { stat: boost.stat, gain: boost.gain };
+            r.log.grow = ovr(state) - before;
+          }
+        }
         Object.keys(pr.log).forEach(function (k) { r.log[k] = pr.log[k]; });
         if(positionEvent(ev.id))state.player.lastPositionAge=state.player.age;
         if(exitEvent(ev.id))state.player.outboundDecision=given==='no'?'stay':ev.id==='abroad_us'?'us':'jp';

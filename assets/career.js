@@ -585,6 +585,23 @@ if (window.CareerReal) return;
     res.applied[key] = stats[key] - player.stats[key];
   }
 
+  // 고1의 직접 플레이 성공 보상. 프로 결산의 별도 확률과 성장 난수는 건드리지 않는다.
+  function highSchoolBreakout(rng, player, tuning, side) {
+    var sp = tuning.growth.superProspect, b = sp && sp.breakout;
+    if (player.superProspect !== true || !b || CR().sides(player.role).indexOf(side) < 0) return null;
+    var weights = weightsFor(player, side, tuning), ceiling = Math.min(99, tuning.statCap.max);
+    var keys = Object.keys(weights).filter(function (k) {
+      return k !== 'velo' && weights[k] > 0 && Number.isFinite(player.stats[k]) && player.stats[k] <= ceiling - b.minGain;
+    });
+    if (!keys.length) return null;
+    var roll = rng.fork('super-prospect-hs-breakout:' + side);
+    var key = keys[roll.weighted(keys.map(function (k) { return weights[k]; }))];
+    var gain = Math.min(ceiling - player.stats[key], roll.int(b.minGain, b.maxGain));
+    var next = Object.assign({}, player, { stats: Object.assign({}, player.stats) });
+    next.stats[key] += gain;
+    return { player: next, stat: key, gain: gain };
+  }
+
   // 시즌 끝 결산 성장. perf: 0~1 (시즌 성적 평가, 없으면 0.5). 나이는 1 증가.
   // opt.extra: 더할 오버롤 점수(해외 리그 하락 배율 등, 음수면 깎는다)
   function seasonEnd(rng, player, tuning, perf, opt) {
@@ -622,7 +639,7 @@ if (window.CareerReal) return;
 
   return {
     ageBase: ageBase, topDamp: topDamp, capStat: capStat, distribute: distribute, applyDelta: applyDelta, applyPoints: applyPoints,
-    seasonPoints: seasonPoints, seasonEnd: seasonEnd, trainingTick: trainingTick, effectiveStats: effectiveStats
+    seasonPoints: seasonPoints, seasonEnd: seasonEnd, highSchoolBreakout: highSchoolBreakout, trainingTick: trainingTick, effectiveStats: effectiveStats
   };
 });;
 /* 선수 키우기 core — 리그 일정·순위표·빠른 시뮬·가을야구 (DOM·실명 참조 없음)
@@ -5029,6 +5046,12 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var hs = state.hs;
       if (skipSeasonEvents) { hs.pending = null; return finishGrade(state, rng); }
       if (hs.pending) return { kind: 'event', pending: hs.pending };
+      var breakout = state.player.role === 'P' ? 'hs_breakout_p' : 'hs_breakout_b';
+      if (state.player.superProspect === true && state.quickMode !== true && hs.grade === 1 &&
+          hs.idx === 0 && seen(hs).indexOf(breakout) < 0 && eventById(breakout)) {
+        // Replace this grade's scheduled play, rather than adding two games.
+        hs.queue = [breakout].concat(hs.queue.filter(function (id) { var e = eventById(id); return e && e.kind !== 'play'; })).slice(0, 6);
+      }
       while (hs.idx < hs.queue.length) {
         var id = hs.queue[hs.idx++];
         if (seen(hs).indexOf(id) < 0) { hs.pending = { id: id, phase: 'hs' }; return { kind: 'event', pending: hs.pending }; }
@@ -5509,7 +5532,16 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
 
     function eventById(id) {
       if (has(titleCards, id)) return titleCards[id];
-      for (var i = 0; i < EV.events.length; i++) if (EV.events[i].id === id) return EV.events[i];
+      var side = id === 'hs_breakout_b' ? 'B' : id === 'hs_breakout_p' ? 'P' : '';
+      var baseId = side === 'B' ? 'hs_big_at_bat' : 'hs_big_inning';
+      for (var i = 0; i < EV.events.length; i++) {
+        var e = EV.events[i];
+        if (e.id === id) return e;
+        if (side && e.id === baseId) return Object.assign({}, e, {
+          id: id, title: '슈퍼 유망주 · 고교 급성장',
+          text: side === 'B' ? '안타를 치면 타격 능력치 하나가 오릅니다.' : '실점 없이 이닝을 마치면 투구 능력치 하나가 오릅니다.'
+        });
+      }
       return null;
     }
     // v10 주전이면(선발 출장 확률 playing.starterLine 이상) 대타 이벤트를 선발 출장 타석으로 보여 준다(starterView: 제목·글·상황만 바뀌고 결과 효과는 같음)
@@ -5521,6 +5553,9 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     function eventOf(state, id) {
       var ev = eventById(id), v = ev && ev.starterView;
       var box = pendingBox(state), pending = box && box.pending;
+      if ((id === 'hs_breakout_b' || id === 'hs_breakout_p') &&
+          (!state || state.stage !== 'hs' || state.quickMode === true || !state.player.superProspect ||
+           !state.hs || state.hs.grade !== 1 || id !== (state.player.role === 'P' ? 'hs_breakout_p' : 'hs_breakout_b'))) return null;
       if (ev && pending && pending.id === id && pending.practice) {
         return Object.assign({}, ev, { title: '가상 훈련 · ' + ev.title, text: '경기 출전이 아닌 가상 상황 훈련입니다. 결과는 시즌 기록이나 상태에 반영되지 않습니다.', starterView: null, practice: true });
       }
@@ -5584,6 +5619,16 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         var pr = C.events.applyPlayer(rng, state.player, r.effects, T, { seasonNo: state.seasonNo, teamIds: teamIds, domSeasons: dom });
         var keepName = state.player.name;
         state.player = pr.player; state.player.name = keepName;
+        var breakoutB = ev.id === 'hs_breakout_b', breakoutP = ev.id === 'hs_breakout_p';
+        if (direct && !p.practice && (breakoutB && ['hit', 'hit_rbi', 'xbh', 'hr', 'walkoff_hit', 'walkoff_hr'].indexOf(r.outcome) >= 0 ||
+            breakoutP && r.outcome === 'escape')) {
+          var before = ovr(state), boost = C.growth.highSchoolBreakout(rng, state.player, T, breakoutB ? 'B' : 'P');
+          if (boost) {
+            state.player = boost.player;
+            r.log.breakout = { stat: boost.stat, gain: boost.gain };
+            r.log.grow = ovr(state) - before;
+          }
+        }
         Object.keys(pr.log).forEach(function (k) { r.log[k] = pr.log[k]; });
         if(positionEvent(ev.id))state.player.lastPositionAge=state.player.age;
         if(exitEvent(ev.id))state.player.outboundDecision=given==='no'?'stay':ev.id==='abroad_us'?'us':'jp';
@@ -7911,12 +7956,16 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         var n = C.create.cleanNumber(Number(String(numberInput).trim()), T);
         if (n == null || String(numberInput).trim() === '') { last = { warn: '등번호는 ' + T.numbers.min + '~' + T.numbers.max + ' 사이 숫자로 적어 주세요.' }; render(); return; }
         m.number = n;
-        state = F.newCareer({ name: m.name, quickMode: V10 && m.quickMode === true, role: m.role, position: m.position, prole: m.prole, number: n, look: m.look, throws: m.throws, bats: m.bats, arm: m.arm, form: m.form, heightBand: m.heightBand, buildBand: m.buildBand, seed: o.seed, retired: C.legacy.retiredMap(loadLegends(), teamIdList) });
+        state = createDraft(m, o.seed);
         pick = { B: null, P: null }; last = null;
         go('type');
       }, 'btn primary');
       button(row, '처음으로', 'back', function () { make = null; last = null; go('start'); });
       if (last && last.warn) add(rootEl, el('p', last.warn, 'warn'));
+    }
+
+    function createDraft(m, seed) {
+      return F.newCareer({ name: m.name, quickMode: V10 && m.quickMode === true, role: m.role, position: m.position, prole: m.prole, number: m.number, look: m.look, throws: m.throws, bats: m.bats, arm: m.arm, form: m.form, heightBand: m.heightBand, buildBand: m.buildBand, seed: seed, retired: C.legacy.retiredMap(loadLegends(), teamIdList) });
     }
 
     // ---- 성장 방향 고르기 ----
@@ -7944,13 +7993,34 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var p = state.player;
       add(rootEl, el('h1', p.name));
       add(rootEl, el('p', ROLE[p.role] + ' · 종합 ' + F.ovr(state), 'muted'));
+      if (V10 && !p.typeFixed) {
+        var retry = add(rootEl, el('div', null, 'card'));
+        retry.setAttribute('data-act', 'prospect-draw');
+        var prospect = add(retry, el('b', p.superProspect === true ? '슈퍼 유망주' : '일반 유망주'));
+        prospect.setAttribute('data-act', 'prospect-grade');
+        if (p.superProspect === true && state.quickMode !== true) {
+          add(retry, el('p', '고교 1학년 첫 일정에서 급성장에 도전할 수 있어요.', 'muted small'));
+        }
+        if (make) button(retry, '같은 설정으로 다시 뽑기', 'type-new-draw', function () {
+          if (state.player.typeFixed) return;
+          // 육성 확정 전 후보만 다시 생성. 저장에는 손대지 않고 기존 확률을 그대로 사용한다.
+          try { state = createDraft(make, Math.floor(Math.random() * 2147483646) + 1); }
+          catch (e) { fail(e); return; }
+          pick = { B: null, P: null };
+          render();
+          if (rootEl.querySelector) {
+            var next = rootEl.querySelector('[data-act="type-new-draw"]');
+            if (next && typeof next.focus === 'function') next.focus({ preventScroll: true });
+          }
+        }, 'btn ghost');
+      }
       add(rootEl, el('p', styleLine(p), 'muted small style-line'));
       portrait(rootEl, p.look, 80);
       statList(rootEl, p);
       pitchList(rootEl, p);
       // v10 실명판: 주사위로 시작 능력치를 다시 굴린다(횟수 제한 없음, 확정 전까지). 추천 방향도 새 능력치로 다시 계산된다.
       if (V10 && typeof F.rerollStats === 'function' && !p.typeFixed) {
-        button(rootEl, '🎲 시작 능력치 다시 굴리기', 'type-dice', function () {
+        button(rootEl, '시작 능력치만 다시 굴리기', 'type-dice', function () {
           if (state.player.typeFixed) return;
           try { F.rerollStats(state); } catch (e) { fail(e); return; }
           pick = { B: null, P: null };
@@ -9265,6 +9335,8 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     function teamColor() { var id = curTeam(); return teams[id] && (!state.player.abroad || state.player.abroad.team) ? teams[id].color : null; }
     function logLines(log) {
       var out = [];
+      if (log && log.breakout && STAT[log.breakout.stat] && Number.isFinite(log.breakout.gain))
+        out.push(STAT[log.breakout.stat] + ' +' + log.breakout.gain + (log.breakout.stat === 'velo' ? 'km/h' : ''));
       if (log && typeof log.grow === 'number' && log.grow) out.push('종합 ' + (log.grow > 0 ? '+' : '') + log.grow);
       if (log && log.life === 'marry') out.push('결혼');
       if (log && log.life === 'child') out.push('자녀 탄생');
