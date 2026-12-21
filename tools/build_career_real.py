@@ -378,7 +378,7 @@ OPEN = r"""
     hook: function (name, make) { if (typeof window[name] === 'function') window[name] = make(window[name]); },
     showStart: function () { showStart(); },
     later: function (fn, ms) { setTimeout(fn, ms); },
-    runnerDelay: function () { return Math.max(1800, Math.min(8000, ((Number.isFinite(st.until) ? st.until : NOW) - NOW + 0.25) * 1000)); },
+    runnerDelay: function () { return Math.max(1800, Math.min(n9RunnerViewScenes.get(G)?.extra ? 14000 : 8000, ((Number.isFinite(st.until) ? st.until : NOW) - NOW + 0.25) * 1000)); },
     showCareer: function (on) { if (host) host.style.display = on ? 'block' : 'none'; },
     bar: function (title, onAuto) {
       var b = document.createElement('div');

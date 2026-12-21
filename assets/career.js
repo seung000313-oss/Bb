@@ -8060,6 +8060,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     var st = (c.me && c.me.st) || {}, st0 = c.st0 || {};
     if (c.type === 'baserun') {
       var labels = { steal_safe: '2루 도루 성공', steal_out: '주루 아웃', runner_advance: '도루 기록 없이 진루', runner_hold: '1루 유지' };
+      if (c.runnerBase === 2) { labels.steal_safe += ' · 3루까지 진루'; labels.runner_advance = '도루 기록 없이 3루까지 진루'; }
       return { side: 'B', runner: true, bat: { sb: delta(st, st0, 'sb'), cs: delta(st, st0, 'cs'), r: delta(st, st0, 'r') }, batLabel: labels[k] || '주루 종료' };
     }
     if (c.side === 'B') {
@@ -8206,9 +8207,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var b = cur.me, s = (b && b.st) || {}, g = H.getG();
       if (cur.type === 'cycle') return cycleProgress().outcome;
       if (cur.type === 'baserun') {
+        var to = (g && g.bases || []).findIndex(function (r) { return r && r.b === b; });
+        cur.runnerBase = to;
         if (delta(s, cur.st0, 'sb')) return 'steal_safe';
         if (delta(s, cur.st0, 'cs')) return 'steal_out';
-        var to = (g && g.bases || []).findIndex(function (r) { return r && r.b === b; });
         if (to > 0 || delta(s, cur.st0, 'r')) return 'runner_advance';
         return to === 0 ? 'runner_hold' : 'steal_out';
       }
@@ -11219,7 +11221,7 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
     hook: function (name, make) { if (typeof window[name] === 'function') window[name] = make(window[name]); },
     showStart: function () { showStart(); },
     later: function (fn, ms) { setTimeout(fn, ms); },
-    runnerDelay: function () { return Math.max(1800, Math.min(8000, ((Number.isFinite(st.until) ? st.until : NOW) - NOW + 0.25) * 1000)); },
+    runnerDelay: function () { return Math.max(1800, Math.min(n9RunnerViewScenes.get(G)?.extra ? 14000 : 8000, ((Number.isFinite(st.until) ? st.until : NOW) - NOW + 0.25) * 1000)); },
     showCareer: function (on) { if (host) host.style.display = on ? 'block' : 'none'; },
     bar: function (title, onAuto) {
       var b = document.createElement('div');

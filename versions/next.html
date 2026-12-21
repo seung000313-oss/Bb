@@ -10659,12 +10659,15 @@ function wpAdv(){const p=st.pitch;if(!p||!p.wp||p.wpDone)return;p.wpDone=true;co
 /* v9.4 폭투 장면: FIELD CAM 전환 → 공이 포수 뒤로 빠짐 → 포수가 일어나 쫓아가 줍고 앞 주자 베이스로 송구(홈이면 투수가 홈 커버) · 주자는 실제 주력으로 진루 · 홈인은 홈인 컷씬으로 이어짐 */
 function wpScene(old,nb,stl){const side=R()<.5?-1:1,rest=[side*4.5,0,-13],T0=NOW;
   const runs=[];old.forEach((r,i)=>{if(!r)return;const j=nb.indexOf(r),v=runV(r.b),g1=j>=0?(j+1)*BL:4*BL,g0=Math.min(g1,(i+1)*BL+1.8+(stl.has(i)?Math.min(BL*0.35,v*0.65):0)),s=stl.has(i)?0:0.25;runs.push({b:r.b,i,j,g0,g1,v,s,T:s+(g1-g0)/v})});
-  st.wpRun={t0:T0,list:runs,end:Math.max(...runs.map(w=>w.T))};n9RunnerViewOwn({wp:st.wpRun,player:old[0]?.b});
+  // Only the local career POV gets the continuous 1st-to-3rd chase.
+  const main=runs.find(w=>w.i===0),extra=main?.j===2?n9RunnerExtraPlan('wildPitch',main.b):null;
+  if(extra){main.g0=extra.g0;main.T=main.s+extra.duration;extra.t0+=main.s;}
+  st.wpRun={t0:T0,list:runs,end:Math.max(...runs.map(w=>w.T))};n9RunnerViewOwn({wp:st.wpRun,player:old[0]?.b,extra});
   const a={t0:T0,dur:1.3,from:[0,0.5,-0.9],to:[rest[0],0.15,rest[2]],cov:'',covTo:[side*4,0,-12],hide:-1,wp:runs,safe:true,wpCam:side};
   if(old[1]||old[2])a.pcov={t0:T0+0.3,from:[FP.P[0],FP.P[1],FP.P[2]],to:[-0.55,0,0.65],v:7,catchAt:null};   // 2·3루 주자가 있으면 투수가 홈 커버
   const scs=runs.filter(w=>w.j<0).sort((x,y)=>x.T-y.T),ld=scs.length?scs[scs.length-1]:runs.filter(w=>w.j>=0).sort((x,y)=>y.j-x.j||x.T-y.T)[0],bi=ld.j<0?3:ld.j;
-  const bag=bi>=3?[0,0,0]:BASES[bi],covTo=bi>=3?[-0.55,0,0.65]:[bag[0]+0.3,0,bag[2]+0.35],thrD=Math.hypot(rest[0]-covTo[0],rest[2]-covTo[2])/30+0.1;
-  st.tA=a;st.tA2=null;tAChase(a,'C',bi,null,-1,ld.T+0.2-0.3-thrD);const t2=st.tA2;if(t2){t2.wpCam=side;t2.hold=t2.dur+1.2;if(a.pcov){t2.pcov=a.pcov;if(bi>=3)a.pcov.catchAt=t2.t0+t2.dur}}
+  const bag=bi>=3?[0,0,0]:BASES[bi],cover=extra&&bi===2?n9RunnerCover3():null,covTo=bi>=3?[-0.55,0,0.65]:cover||[bag[0]+0.3,0,bag[2]+0.35],thrD=Math.hypot(rest[0]-covTo[0],rest[2]-covTo[2])/30+0.1;
+  st.tA=a;st.tA2=null;tAChase(a,'C',bi,null,-1,ld.T+0.2-0.3-thrD,cover);const t2=st.tA2;if(t2){t2.wpCam=side;t2.hold=t2.dur+1.2;if(a.pcov){t2.pcov=a.pcov;if(bi>=3)a.pcov.catchAt=t2.t0+t2.dur}}
   st.hit=null;st.camMode='field';st.cp=[side*3,20,-32];st.cl=[side*1.5,0,16];st.hudHold=NOW+1.3;
   if(scs.length&&t2){const t13=w=>w.s+Math.max(0,4*BL-13-w.g0)/w.v,tc0=Math.min(...scs.map(t13)),rc=scs.map(w=>({t:t13(w)-tc0,v:w.v,slide:w===ld,n:w.b.name,tm:w.b.team||'',appearance:n9CutLookIdentity(w.b)})),L=rc[rc.length-1],tArr=L.t+13/L.v,tThr=t2.t0+t2.dur-T0-tc0;
     st.cutNext={at:T0+tc0,cut:{k:'home',wp:{rest,thr:t2.t0-T0-tc0,pc:a.pcov},runs:rc,thr:true,bd:tThr-tArr+0.15,bf:t2.dur,dur:Math.max(tArr,tThr)+1.4}}}}   // 득점 주자가 홈 13m 앞에 오면 홈인 컷씬
@@ -11335,10 +11338,48 @@ function n9BattedBallCamera(h,b,age){
 const n9RunnerViewScenes=new WeakMap();
 function n9RunnerViewOwn(scene){if(G?.careerBaseRunning&&!NET.on&&MODE!=='pvp')n9RunnerViewScenes.set(G,scene)}
 function n9StealTravel(t){const x=clamp((t-.45)/.55,0,1);return t<.45?t:.45+.55*(1-(1-x)*(1-x))}
+function n9RunnerLeadFraction(){
+ const b=st.pitch,d=BL,lead=1.8/d;
+ if(b?.steal!==1||!['windup','flight'].includes(st.mode))return lead;
+ const wind=b.wind||WIND,fly=b.D*1.12;
+ const age=st.mode==='windup'?wind-(st.until-NOW):wind+NOW-st.fs;
+ const t=clamp((age-.32*wind)/Math.max(.01,.68*wind+fly),0,1);
+ return lerp(lead,.6,t*t*(2-t));
+}
+// The receiving fielder stays to the infield side, off the runner's slide lane.
+function n9RunnerCover3(){const b=BASES[2];return [b[0]+.87,0,b[2]-.85]}
+function n9RunnerExtraPlan(cause,player){
+ if(!player||!G?.careerBaseRunning||NET.on||MODE==='pvp'||G.bases[2]?.b!==player)return null;
+ const g0=(1+n9RunnerLeadFraction())*BL,g1=3*BL,v=clamp(runV(player),5.5,9.8);
+ return {cause,player,t0:NOW,g0,g1,v,duration:(g1-g0+1.7)/v};
+}
+// Both sides of the second-base turn share a tangent at the bag itself.
+function n9RunnerExtraPoint(g){
+ const p=pathAt(g),d=Math.abs(g-2*BL),r=4.8;
+ if(d<r){const y=d/r,w=(1-y)*(1-y);p[2]+=w*d*Math.SQRT1_2}
+ return p;
+}
+function n9RunnerExtraView(a){
+ const age=Math.max(0,NOW-a.t0),travel=Math.min(age*a.v,a.g1-a.g0+1.7),remaining=a.g1-a.g0+1.7-travel;
+ const g=remaining>=3.4?a.g0+travel:a.g1-remaining*remaining/6.8;
+ const q=n9RunnerExtraPoint(g),b0=n9RunnerExtraPoint(g-.12),b1=n9RunnerExtraPoint(Math.min(a.g1,g+.12));
+ const hx=b1[0]-b0[0],hz=b1[2]-b0[2],len=Math.hypot(hx,hz)||1,fx=hx/len,fz=hz/len;
+ const turn=ease(clamp((g-2*BL+4.8)/11,0,1)),shift=ease(clamp((g-BL)/BL,0,1));
+ const slide=ease(clamp(1-(a.g1-g)/3.2,0,1))*(1-ease(clamp((age-a.duration-.20)/.30,0,1)));
+ // The actor turns on the bag, while the camera arcs over a wider interval.
+ const heading=Math.PI*.25*(1-2*ease(clamp((g-2*BL+8)/16,0,1))),cx=-Math.cos(heading),cz=Math.sin(heading);
+ const before=[5.05,2.68,lerp(-3.6,2.55,shift)],after=[-cx*5.5+cz*2.3,2.95,-cz*5.5-cx*2.3];
+ const eye=q.map((x,i)=>x+lerp(before[i],after[i],turn));eye[1]-=slide*.20;
+ const anchor=FP.P.map((x,i)=>lerp(x,i===1?.55:BASES[2][i]+(i===0?fx:fz)*2.2,turn));anchor[1]+=1.18*(1-turn);
+ const ray=(v)=>{const d=v.map((x,i)=>x-eye[i]),n=Math.hypot(...d)||1;return d.map(x=>x/n)};
+ const near=ray([q[0],.83-slide*.41,q[2]]),far=ray(anchor),focus=lerp(.41,.28,turn);
+ return {p:eye,t:eye.map((x,i)=>x+lerp(near[i],far[i],focus)*8),move:age<a.duration+.51,runner:q,
+   runDist:Math.max(0,g-BL-1.8),running:age<a.duration,slide,stealFacing:[fx,fz],player:a.player,extra:a.cause};
+}
 function n9RunnerView(){
  if(!G?.careerBaseRunning||NET.on||MODE==='pvp'||n9FieldView)return null;
  const a=BASES[0],b=BASES[1],d=Math.hypot(b[0]-a[0],b[2]-a[2]);
- const scene=n9RunnerViewScenes.get(G);let u=1.8/d,slide=0,move=false,point=null,w=null,appearance=null;
+ const scene=n9RunnerViewScenes.get(G);if(scene?.extra)return n9RunnerExtraView(scene.extra);let u=1.8/d,slide=0,move=false,point=null,w=null,appearance=null;
  if(scene?.wp){
   w=scene.wp.list.find(v=>v.i===0);
   if(w){const elapsed=Math.max(0,NOW-scene.wp.t0-w.s),start=st.pitch?.wpSteal===1?Math.min(w.g1,Math.max(w.g0,1.6*BL)):w.g0;
@@ -11349,10 +11390,7 @@ function n9RunnerView(){
   u=lerp(.6,q.safe?1:.9,f);move=t<1;appearance=q.run.appearance;
   slide=ease(clamp((t-.45)/.275,0,1))*(1-ease(clamp((age-q.dur-.3)/.35,0,1)));
  }else if(st.pitch?.steal===1&&['windup','flight'].includes(st.mode)){
-  const wind=st.pitch.wind||WIND,fly=st.pitch.D*1.12;
-  const age=st.mode==='windup'?wind-(st.until-NOW):wind+NOW-st.fs;
-  const t=clamp((age-.32*wind)/Math.max(.01,.68*wind+fly),0,1);
-  u=lerp(u,.6,t*t*(2-t));move=t>0;
+  u=n9RunnerLeadFraction();move=u>1.8/d;
  }
  const q=point||[lerp(a[0],b[0],u),0,lerp(a[2],b[2],u)],shift=ease(u);
  const eye=[q[0]+5.05,2.68-slide*.23,q[2]+lerp(-3.6,2.55,shift)];
@@ -11403,7 +11441,7 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
     lookAt(POV.p,POV.t,Math.min(W*.86,H*.83),.48);
     if(E3)n9E3Begin(true);
     else if(POV.move)drawScene();
-    else{const key='runner|'+W+'x'+H+'|'+parkBoardTitle()+'|'+parkBoardScore()+'|'+(G.careerBackdrop||[]).join(',');
+    else{const key='runner|'+(POV.extra||'normal')+'|'+W+'x'+H+'|'+parkBoardTitle()+'|'+parkBoardScore()+'|'+(G.careerBackdrop||[]).join(',');
       if(bgKey!==key){bgKey=key;const o=ctx;ctx=bgctx;ctx.setTransform(DPR,0,0,DPR,0,0);drawScene();ctx=o}ctx.drawImage(bg,0,0,W,H)}
   }
   else if(st.camMode==='pitch'){if(MC)setMoundCam();else setPitchCam();const key=W+'x'+H+(MC?'M':'')+parkBoardTitle()+'|'+parkBoardScore()+'|'+(G&&Array.isArray(G.careerBackdrop)?G.careerBackdrop.join(','):'');   // 구장명이나 점수가 바뀌면 배경을 다시 그림
@@ -11478,12 +11516,12 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
   if(!pFld&&!pCut&&(!HR_SIDE||n9HrActorVisible(FP.P))){const pp=FP.P;objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{pose:'pitch',pit:G?fieldTeam().pitcher:null})})}
   const ground=isField&&st.hit?.force;
   const PLY=isField&&st.hit&&st.hit.play;if(PLY)playDraw(objs,PLY,tt,batT.uni,HR_SIDE);   // 주자·타자 주루
-  const WR=isField&&st.wpRun&&NOW-st.wpRun.t0<st.wpRun.end+1.2?st.wpRun:null;if(WR){const tw=NOW-WR.t0;WR.list.forEach(w=>{if(POV&&w.i===0)return;const g=Math.min(w.g1,w.g0+w.v*Math.max(0,tw-w.s));if(w.j<0&&(g>=w.g1||(cutOn()&&st.cut.wp)))return;const q=pathAt(g),run=g<w.g1;objs.push({z:toC(q)[2],d:()=>fig(q,batT.uni,{sid:'RW'+w.i,look:lookOf(w.b),pose:run?'run':'stand',facing:trotFace(run?g:g-0.01),ph:g*0.9})})})}   // v9.4 폭투 진루: 실제 주력으로 다음 베이스까지(홈인은 컷씬)
+  const WR=isField&&st.wpRun&&NOW-st.wpRun.t0<st.wpRun.end+1.2?st.wpRun:null;if(WR){const tw=NOW-WR.t0;WR.list.forEach(w=>{if(POV&&w.b===POV.player)return;const g=Math.min(w.g1,w.g0+w.v*Math.max(0,tw-w.s));if(w.j<0&&(g>=w.g1||(cutOn()&&st.cut.wp)))return;const q=pathAt(g),run=g<w.g1;objs.push({z:toC(q)[2],d:()=>fig(q,batT.uni,{sid:'RW'+w.i,look:lookOf(w.b),pose:run?'run':'stand',facing:trotFace(run?g:g-0.01),ph:g*0.9})})})}   // v9.4 폭투 진루: 실제 주력으로 다음 베이스까지(홈인은 컷씬)
   const buntScene=ground&&ground.result,retouch=isField&&st.hit?.n9Retouch;
   if(retouch)n9RetouchRunners(objs,retouch,tt,batT);
   if(buntScene)drawBuntRunners(objs,buntScene,tt,batT,ground.chase);
-  if(G&&!POV&&!PLY&&!buntScene&&!retouch)G.bases.forEach((r,i)=>{
-    if(!r||tA?.hide===i||(WR&&WR.list.some(w=>w.j===i)))return;
+  if(G&&(!POV||POV.extra==='throwError')&&!PLY&&!buntScene&&!retouch)G.bases.forEach((r,i)=>{
+    if(!r||r.b===POV?.player||tA?.hide===i||(WR&&WR.list.some(w=>w.j===i)))return;
     const start=BASES[i],target=BASES[i+1]||[0,0,0],leg=ground&&ground.legs.find(x=>x.base===i+1);
     const moving=ground&&(leg||G.bases.slice(0,i).every(Boolean)||(ground.adv&&ground.adv.includes(i)));
     const time=moving?Math.min(tt,leg?.t1??tt):0;
@@ -11496,8 +11534,9 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
     const step=n9BaseRunStep(POV.runDist);
     const J=POV.slide>0?lerpJ(runJ(step),HEADF,POV.slide):POV.running?runJ(step):MO.READY;
     const b=POV.player||null;
-    const face=toC([POV.runner[0]-POV.face,.0,POV.runner[2]+POV.face])[0]<toC(POV.runner)[0]?-1:1;
-    objs.push({z:toC(POV.runner)[2],d:()=>fig(POV.runner,batT.uni,{sid:'RB',player:b,J,pose:POV.running&&!POV.slide?'run':null,ph:step,facing:face,look:POV.appearance||lookOf(b),stealFacing:[-1,POV.face],stealMesh:POV.slide>0?'slide':POV.running?'run':'lead'})});
+    const heading=POV.stealFacing||[-1,POV.face];
+    const face=toC([POV.runner[0]+heading[0],0,POV.runner[2]+heading[1]])[0]<toC(POV.runner)[0]?-1:1;
+    objs.push({z:toC(POV.runner)[2],d:()=>fig(POV.runner,batT.uni,{sid:'RB',player:b,J,pose:POV.running&&!POV.slide?'run':null,ph:step,facing:face,look:POV.appearance||lookOf(b),stealFacing:heading,stealMesh:POV.slide>0?'slide':POV.running?'run':'lead'})});
   }
   if(!POV&&tA&&tA.run){const ur=clamp(ta/tA.dur,0,1),x=clamp((ur-0.45)/0.55,0,1),u=n9StealTravel(ur),a=tA.run.a,b=tA.run.b,D=Math.hypot(b[0]-a[0],b[2]-a[2]),p=[lerp(a[0],b[0],u),0,lerp(a[2],b[2],u)],sa=toC(a),sb=toC(b),f=sa&&sb&&sb[0]<sa[0]?-1:1;   // 도루·견제 귀루: 헤드퍼스트 슬라이딩
     let J=lerpJ(runJ(u*D/0.9),HEADF,ease(clamp(x/0.5,0,1)));if(tA.swim)J=lerpJ(J,SWIM,ease(clamp((x-0.5)/0.4,0,1)));if(ta>tA.dur+0.3)J=lerpJ(tA.swim?SWIM:HEADF,PB,ease(clamp((ta-tA.dur-0.3)/0.35,0,1)));if(tA.home&&ta>tA.dur+0.3)J=PB;objs.push({z:toC(p)[2],d:()=>fig(p,batT.uni,{sid:'RA',J,facing:f,look:lookOf(tA.run.appearance)})})}
@@ -13437,12 +13476,21 @@ function uqSpd(b){if(!G||!b)return 0;let v=0;
   if(hasTrait(b,'슈퍼소닉')){const r=rnOf(b);if(r)v+=3*(1+Math.min(2,r.pk||0))}   // 견제 0/1/2+번 → +3/6/9
   if(thiefLate(b))v+=5;if(hasTrait(b,'서교수'))v+=5;return v}
 /* v9.0 견제·도루저지 악송구·폭투: 공이 멈춘 곳으로 야수가 달려가 줍고(tA.chase), 그 주자가 가는 베이스로 송구(st.tA2). 반환: 장면이 끝나는 시각 */
-function tAChase(a,k,bi,runFrom,hide,minPick){const rest=[a.to[0],0,a.to[2]];if(!k){let bd=1e9;for(const q of ['1B','2B','SS','3B','LF','CF','RF']){if(q===a.cov)continue;const f=FP[q],dd=Math.hypot(rest[0]-f[0],rest[2]-f[2]);if(dd<bd){bd=dd;k=q}}}
+function tAChase(a,k,bi,runFrom,hide,minPick,cover){const rest=[a.to[0],0,a.to[2]];if(!k){let bd=1e9;for(const q of ['1B','2B','SS','3B','LF','CF','RF']){if(q===a.cov)continue;const f=FP[q],dd=Math.hypot(rest[0]-f[0],rest[2]-f[2]);if(dd<bd){bd=dd;k=q}}}
   const f=FP[k]||rest,tS=a.t0+(a.pre||0)+0.15,tPick=Math.max(a.t0+(a.pre||0)+a.dur+0.2,tS+Math.hypot(rest[0]-f[0],rest[2]-f[2])/7,minPick?a.t0+minPick:0);a.chase={k,from:f,to:rest,t0:tS,t1:tPick};a.hold=tPick+0.35-a.t0;
-  const bag=bi>=3?[0,0,0]:BASES[bi],cov=bi===0?'1B':bi===1?(k==='SS'?'2B':'SS'):bi===2?(k==='3B'?'SS':'3B'):(k==='C'?'P':'C'),covTo=bi>=3?(k==='C'?[-0.55,0,0.65]:[0.2,0,-0.6]):[bag[0]+0.3,0,bag[2]+0.35],q=Math.hypot(rest[0]-covTo[0],rest[2]-covTo[2]),t0=tPick+0.3,dur=q/30+0.1;
+  const bag=bi>=3?[0,0,0]:BASES[bi],cov=bi===0?'1B':bi===1?(k==='SS'?'2B':'SS'):bi===2?(k==='3B'?'SS':'3B'):(k==='C'?'P':'C'),covTo=cover||(bi>=3?(k==='C'?[-0.55,0,0.65]:[0.2,0,-0.6]):[bag[0]+0.3,0,bag[2]+0.35]),q=Math.hypot(rest[0]-covTo[0],rest[2]-covTo[2]),t0=tPick+0.3,dur=q/30+0.1;
   st.tA2={t0,dur,from:[rest[0],1.3,rest[2]],to:[covTo[0],0.8,covTo[2]],cov,covTo,hide:hide??-1,run:runFrom?{a:runFrom,b:bi>=3?[0.6,0,0.4]:[bag[0],0,bag[2]]}:null,safe:true,home:bi>=3?1:0,chase:{k,from:rest,to:rest,thr:t0}};
   st.hudHold=t0+dur;return t0+dur}
-function csWild(ti){const sc=teAdvance();if(st.tA&&!st.tA.wp){teOver(st.tA,7);if(ti){const to=ti+1<3?ti+1:-1;st.tA.hide=to;tAChase(st.tA,null,ti+1,BASES[ti],to)}}log(`포수 도루저지 송구 실책 — 공이 빠져 주자 한 베이스씩 더${sc.length?` +${sc.length}점`:''}`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'도루저지 송구 실책'+(sc.length?` +${sc.length}점`:'');if(sc.length)score(sc,null,false)}   // v8.4
+function csWild(ti){const sc=teAdvance();if(st.tA&&!st.tA.wp){teOver(st.tA,7);if(ti){
+  const to=ti+1<3?ti+1:-1,scene=n9RunnerViewScenes.get(G);
+  const extra=ti===1&&scene?.run===st.tA?n9RunnerExtraPlan('throwError',scene.player):null;
+  st.tA.hide=to;
+  if(extra){
+    // The recorded result has already placed this runner on third. The same
+    // actor runs both legs; the covering throw reaches third just after him.
+    scene.extra=extra;tAChase(st.tA,null,2,null,to,extra.duration-.27,n9RunnerCover3());
+  }else tAChase(st.tA,null,ti+1,BASES[ti],to);
+ }}log(`포수 도루저지 송구 실책 — 공이 빠져 주자 한 베이스씩 더${sc.length?` +${sc.length}점`:''}`);st.wpNote=(st.wpNote?st.wpNote+' · ':'')+'도루저지 송구 실책'+(sc.length?` +${sc.length}점`:'');if(sc.length)score(sc,null,false)}   // v8.4
 function sonicSB(r){return r&&hasTrait(r.b,'슈퍼소닉')?0.03*Math.min(2,r.pk||0):0}   // 견제 1번당 도루 성공 +3%p(2번까지)
 const daedo=b=>hasTrait(b,'대도')||hasTrait(b,'바람의아들');   // 바람의아들: 대도 효과를 2배 확률로
 function stealThirdOut(p,home=false){
@@ -23439,6 +23487,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     var st = (c.me && c.me.st) || {}, st0 = c.st0 || {};
     if (c.type === 'baserun') {
       var labels = { steal_safe: '2루 도루 성공', steal_out: '주루 아웃', runner_advance: '도루 기록 없이 진루', runner_hold: '1루 유지' };
+      if (c.runnerBase === 2) { labels.steal_safe += ' · 3루까지 진루'; labels.runner_advance = '도루 기록 없이 3루까지 진루'; }
       return { side: 'B', runner: true, bat: { sb: delta(st, st0, 'sb'), cs: delta(st, st0, 'cs'), r: delta(st, st0, 'r') }, batLabel: labels[k] || '주루 종료' };
     }
     if (c.side === 'B') {
@@ -23585,9 +23634,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var b = cur.me, s = (b && b.st) || {}, g = H.getG();
       if (cur.type === 'cycle') return cycleProgress().outcome;
       if (cur.type === 'baserun') {
+        var to = (g && g.bases || []).findIndex(function (r) { return r && r.b === b; });
+        cur.runnerBase = to;
         if (delta(s, cur.st0, 'sb')) return 'steal_safe';
         if (delta(s, cur.st0, 'cs')) return 'steal_out';
-        var to = (g && g.bases || []).findIndex(function (r) { return r && r.b === b; });
         if (to > 0 || delta(s, cur.st0, 'r')) return 'runner_advance';
         return to === 0 ? 'runner_hold' : 'steal_out';
       }
@@ -26598,7 +26648,7 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
     hook: function (name, make) { if (typeof window[name] === 'function') window[name] = make(window[name]); },
     showStart: function () { showStart(); },
     later: function (fn, ms) { setTimeout(fn, ms); },
-    runnerDelay: function () { return Math.max(1800, Math.min(8000, ((Number.isFinite(st.until) ? st.until : NOW) - NOW + 0.25) * 1000)); },
+    runnerDelay: function () { return Math.max(1800, Math.min(n9RunnerViewScenes.get(G)?.extra ? 14000 : 8000, ((Number.isFinite(st.until) ? st.until : NOW) - NOW + 0.25) * 1000)); },
     showCareer: function (on) { if (host) host.style.display = on ? 'block' : 'none'; },
     bar: function (title, onAuto) {
       var b = document.createElement('div');

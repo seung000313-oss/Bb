@@ -84,3 +84,34 @@ test('mobile steal mesh shares the fielding joints and leaves PC or distant rigs
  const f=call("N9E3.on=false;n9StealMesh([0,0,0],{},null,120,{stealMesh:'groundPick',stealFacing:[0,-1]})&&call");
  assert.equal(f.opt.closeMesh,true);assert.equal(f.opt.helmet,false);assert.equal(f.opt.glove,'L');
 });
+test('wild throw and wild pitch use the same physical second-base turn and slide only at third',()=>{
+ const js=scene();
+ for(const [cause,age] of [['wildPitch',5],['throwError',6]]){
+   js(`const ${cause}= {cause:'${cause}',player:G.bases[0]?.b||{id:1},t0:${age},g0:1.6*BL,g1:3*BL,v:7,duration:(1.4*BL+1.7)/7}`);
+   const sample=offset=>js(`(()=>{NOW=${age}+(.4*BL${offset<0?'-':'+'}${Math.abs(offset)})/7;return n9RunnerExtraView(${cause})})()`);
+   const left=sample(-.05), at=sample(0), right=sample(.05);
+   assert.equal(at.extra,cause);assert.equal(at.slide,0);
+   assert(Math.hypot(at.runner[0],at.runner[2]-38.8)<1e-8);
+   assert(left.runner[0]>0&&right.runner[0]<0);
+   assert(Math.abs(left.stealFacing[1]-right.stealFacing[1])<.10, 'runner heading rotates across the actual bag');
+   assert(Math.hypot(...left.p.map((x,i)=>x-right.p[i]))<.2,'camera is continuous across the turn');
+   assert.equal(js(`NOW=${age}+${cause}.duration-.18;n9RunnerExtraView(${cause}).slide > 0`),true);
+   const end=js(`NOW=${age}+${cause}.duration+1;n9RunnerExtraView(${cause})`);
+   assert.deepEqual(Array.from(end.runner),[-19.4,0,19.4]);assert.equal(end.running,false);assert.equal(end.slide,0);
+ }
+});
+test('extra path requires the same recorded third-base runner and never leaks to PvP or noncareer',()=>{
+ const js=scene();
+ js("const original=G.bases[0].b; const runV=()=>7;");
+ assert.equal(js("n9RunnerExtraPlan('throwError',original)"),null);
+ js("G.bases=[null,{b:original},{b:{id:2}}]");
+ assert.equal(js("n9RunnerExtraPlan('throwError',original)"),null);
+ js("G.bases=[null,null,{b:original}];MODE='pvp'");
+ assert.equal(js("n9RunnerExtraPlan('wildPitch',original)"),null);
+ js("MODE='game';NET.on=true");
+ assert.equal(js("n9RunnerExtraPlan('wildPitch',original)"),null);
+ js("NET.on=false;G.careerBaseRunning=false");
+ assert.equal(js("n9RunnerExtraPlan('wildPitch',original)"),null);
+ js("G.careerBaseRunning=true");
+ assert.equal(js("n9RunnerExtraPlan('wildPitch',original).player===original"),true);
+});
