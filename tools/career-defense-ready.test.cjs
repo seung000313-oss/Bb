@@ -16,7 +16,7 @@ function boot(entry, mobile){
  assert.equal(scripts.length,2);
  const ctx=vm.createContext({window,document:doc,ResizeObserver:class{observe(){}},requestAnimationFrame(){},location:{search:'?qa',origin:'https://example.com'},URLSearchParams,addEventListener(){},matchMedia(){return {matches:mobile}},navigator:{},getComputedStyle(){return {}}});
  vm.runInContext(scripts[0][1],ctx);window.DefenseMath=ctx.DefenseMath;vm.runInContext(scripts[1][1],ctx);
- return {doc,q:window.labQA,init(mode){listeners.message({source:parent,origin:'https://example.com',data:{type:'n9-defense-init',run:'a'.repeat(32),mode,look:{gear:{catchError:.45}}}})}};
+ return {doc,q:window.labQA,receive(data){listeners.message({source:parent,origin:'https://example.com',data})},init(mode){listeners.message({source:parent,origin:'https://example.com',data:{type:'n9-defense-init',run:'a'.repeat(32),mode,look:{gear:{catchError:.45}}}})},inspect:expr=>vm.runInContext(expr,ctx)};
 }
 
 for(const [entry,mobile] of [['index.html',false],['mobile/index.html',true]]){
@@ -53,5 +53,50 @@ for(const [entry,mobile] of [['index.html',false],['mobile/index.html',true]]){
   const {q,init}=boot(entry,mobile); const initial=q.state.h.x;
   q.setActiveDir('left');q.step(.10);assert.notEqual(q.state.h.x,initial);
   init('c');q.setShakeRandom(()=>.99);q.action();assert.equal(q.state.phase,'ball');
+ });
+}
+
+// Execute the actual career controller and frame handlers together. Forcing a
+// leaf reset with q.reset(..., pos) would hide a broken parent-to-frame link.
+const career=fs.readFileSync(path.join(__dirname,'../assets/career.js'),'utf8');
+const startPlay=career.slice(career.indexOf('    function startPlay()'),career.indexOf('    function viewPlay()'));
+const mount=career.slice(career.indexOf('    function mountDefenseEvent('),career.indexOf('    function resolve(given, line)'));
+function parentPayload(pos,mode){
+ const msgs=[], listeners={},origin='https://example.com';
+ const frame={contentWindow:{postMessage(data,expectedOrigin){assert.equal(expectedOrigin,origin);msgs.push(data);}},setAttribute(){},hasAttribute(){return false},addEventListener(k,cb){listeners[k]=cb}};
+ const win={crypto:{getRandomValues(bytes){bytes.fill(0xaaaaaaaa)}},location:{origin},addEventListener(){},removeEventListener(){}};
+ const ctx=vm.createContext({state:{player:{name:'테스트 선수',position:pos}},F:{eventOf(){return {defenseMode:mode,id:'event'}}},pendingOf(){return {id:'event'}},o:{defensePractice(){return '/defense-preview/career/'}},go(screen){assert.equal(screen,'play')},C:{},root:{},doc:{defaultView:win,documentElement:{dataset:{theme:'v4'}}},teamName(){return '테스트팀'},teamColor(){return '#fff'},curTeam(){return 'test'},add(){return frame},el(){}});
+ vm.runInContext(startPlay+mount+'\nvar live;startPlay();mountDefenseEvent(null,live);',ctx);
+ listeners.load();
+ assert.equal(msgs.length,1);
+ return msgs[0];
+}
+
+const POS_DRILLS={
+ '1B':['if','1b_dp','1b_load'],'2B':['if','2b_dp','2b_load'],
+ 'SS':['if','ss_dp','ss_load'],'3B':['if','3b_dp','3b_load'],
+ 'LF':['of','lf_home','lf_three'],'CF':['of','cf_three','cf_home'],'RF':['of','rf_three','rf_home'],'C':['c',null,null]
+};
+for(const [entry,mobile] of [['index.html',false],['mobile/index.html',true]]){
+ test(entry+' uses both native drills for every actual career position via iframe handshake',()=>{
+  for(const [pos,[mode,a,b]] of Object.entries(POS_DRILLS)){
+   const msg=parentPayload(pos,mode);
+   assert.equal(msg.pos,pos, 'parent sent precise career position');
+   for(const [random,play] of [[0,a],[.10,b]]){
+    const {doc,receive,inspect}=boot(entry,mobile);
+    inspect('Math.random=()=>'+random);
+    receive(msg);
+    assert.equal(doc.body.dataset.mode,mode);
+    assert.equal(doc.body.dataset.pos,pos);
+    assert.equal(inspect('PL?.id||null'),play);
+    if(pos==='1B'&&play==='1b_dp'){
+     assert.equal(inspect('PL.cover.P===ONE'),true);
+     assert.equal(inspect('PL.opts.a.win'),'3-6-1 병살 성공');
+    }
+    if(pos==='3B'&&play==='3b_load'){
+     assert.equal(inspect('PL.opts.a.legs[0].to===THREE&&PL.opts.a.legs[0].carry&&PL.opts.a.legs[1].to===ONE'),true);
+    }
+   }
+  }
  });
 }

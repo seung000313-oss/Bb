@@ -23,7 +23,9 @@ for(const file of ['career/index.html','career/mobile/index.html']){
  });
  test(file+' scoreboard uses the same board, B/S/O and base IDs as the game',()=>{
   const main=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
-  const hud=x=>x.match(/<section class="board"[^>]*>([\s\S]*?)<\/section>/)[1].replace(/<output[^>]*><\/output>/,'').replace(' aria-label="주자"','').replace(/\s+/g,'');
+  const hud=x=>x.match(/<section class="board"[^>]*>([\s\S]*?)<\/section>/)[1].replace(/<output[^>]*><\/output>/,'')// Action buttons exist only in a live match; compare the shared status display.
+    .replace(/<div id="n9RunnerActions"[^>]*>[\s\S]*?<\/div>/,'')
+    .replace(/<div class="bases"[^>]*>/,'<div class="bases">').replace(/\s+/g,'');
   assert.equal(hud(main),hud(html));
  });
 }

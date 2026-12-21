@@ -748,10 +748,10 @@ const CUT_LF=P(-9,15),CUT_CFH=P(2,23),CUT_RF=P(-5,35),CUT_RFH=P(8,22);
 const dp=(base,out)=>[{to:base,out},{to:ONE,out:'0'}];
 const PLAYS={
  '1B':[
-  {id:'1b_dp',name:'1루 땅볼 · 3-6-3 병살',score:'5회 초 · 무사 1루',h:P(17,24),drop:v=>P(15+v%2*1.5,23+v%3),len:1.55,runners:['1'],cover:{SS:TWO,P:ONE},
-   opts:{a:{legs:dp(TWO,'1'),win:'3-6-3 병살 성공'},b:{legs:[{to:ONE,out:'0',carry:true}],win:'1루 직접 터치 · 타자 아웃'}}},
+  {id:'1b_dp',name:'1루 땅볼 · 3-6-1 병살',score:'5회 초 · 무사 1루',h:P(17,24),drop:v=>P(15+v%2*1.5,23+v%3),len:1.55,runners:['1'],cover:{SS:TWO,P:ONE},
+   opts:{a:{legs:dp(TWO,'1'),win:'3-6-1 병살 성공'},b:{legs:[{to:ONE,out:'0',carry:true}],win:'1루 직접 터치 · 타자 아웃'}}},
   {id:'1b_load',name:'만루 · 1루 찍고 홈 송구',score:'8회 초 · 1사 만루',h:P(17,24),drop:v=>P(16+v%2,22+v%3),len:1.5,runners:['1','2','3'],cover:{P:ONE},
-   opts:{a:{legs:[{to:ONE,out:'0',carry:true},{to:HOME,out:'3',tag:true,late:.62}],win:'1루 찍고 홈 태그 아웃 · 병살'},b:{legs:[{to:HOME,out:'3'},{to:ONE,out:'0',late:-.2}],win:'3-2-3 병살 성공'}}}],
+   opts:{a:{legs:[{to:ONE,out:'0',carry:true},{to:HOME,out:'3',tag:true,late:.62}],win:'1루 찍고 홈 태그 아웃 · 병살'},b:{legs:[{to:HOME,out:'3'},{to:ONE,out:'0',late:-.2}],win:'3-2-1 병살 성공'}}}],
  '2B':[
   {id:'2b_dp',name:'2루 땅볼 · 4-6-3 병살',score:'4회 초 · 무사 1루',h:P(10,32),drop:v=>P(8+v%3*1.5,30+v%2*2),len:1.8,runners:['1'],cover:{SS:TWO},
    opts:{a:{legs:dp(TWO,'1'),win:'4-6-3 병살 성공'},b:{legs:[{to:ONE,out:'0'}],win:'1루에서 타자 아웃'}}},
@@ -799,7 +799,7 @@ function fullCover(play,pos){
  }
  return cover;
 }
-function posFor(m,pos){const list=m==='of'?['LF','CF','RF']:['1B','2B','SS','3B'];return list.includes(pos)?pos:m==='of'?'CF':'SS'}
+function posFor(m,pos){if(m==='c')return 'C';const list=m==='of'?['LF','CF','RF']:['1B','2B','SS','3B'];return list.includes(pos)?pos:m==='of'?'CF':'SS'}
 let shakeRandom=Math.random;
 const zoneNames=['상단 좌','상단 중앙','상단 우','중단 좌','중단 중앙','중단 우','하단 좌','하단 중앙','하단 우'];
 function callMarkup(){
@@ -991,7 +991,7 @@ function autoCatch(){
  if(mode==='of'?!(S.ball.y<3.75&&delta<.28):!(D(S.ball,ring)<=1.05&&S.ball.z>12))return false;
  S.clean=mode==='of'?error<1.60+gearCatch()*.55&&S.ball.y<2.30:error<1.65+gearCatch()*.55;S.caughtAt=S.t; S.ball=P(S.h.x,S.h.z,1.3);
  if(mode==='of'){S.batterRetired=true;S.outs=1;}
- S.metric=mode==='of'?'자동 포구 · 태그업 시작':S.clean?'자동 포구 · 2루 수비 준비':'자동 포구 · 자세 불안';
+ S.metric=mode==='of'?'자동 포구 · 태그업 시작':S.clean?'자동 포구 · 송구 준비':'자동 포구 · 자세 불안';
  phase('decision');return true
 }
 function pass(a,b,speed,exchange,arc){

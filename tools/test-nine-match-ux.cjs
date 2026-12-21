@@ -1,0 +1,45 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {browser}=require('./browser-harness.cjs');
+const url=process.env.TEST_URL||'http://127.0.0.1:39461/index.html?3d=0';
+const snaps=process.env.OUTPUT;
+async function snap(p,name){if(!snaps)return;const shot=await p.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(snaps+'/'+name+'.png',Buffer.from(shot.data,'base64'))}
+async function key(p,k,shift=false){const kc=k==='Tab'?9:k==='Enter'?13:27;await p.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:k,code:k,windowsVirtualKeyCode:kc,modifiers:shift?8:0});await p.send('Input.dispatchKeyEvent',{type:'keyUp',key:k,code:k,windowsVirtualKeyCode:kc})}
+async function touch(p,sel){const [x,y]=await p.eval(`(()=>{const r=$('${sel}').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()`);await p.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await p.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
+(async()=>{let c;try{c=await browser();const p=await c.newPage();await p.open(url,375,812);await p.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+ await p.click('#mdS [data-m="game"]');await p.click('#bReady');await p.click('#bPlay');await p.click('#ovp #go');
+ await p.wait("G&&!G.halt&&st.mode==='ready'",'play ball');
+ assert.equal(await p.eval("$('#btnPitch').textContent"),'상대 투구 시작');
+ assert.equal(await p.eval("$('#btnSwing').textContent"),'스윙');
+ assert(await p.eval("[...document.querySelectorAll('nav button')].filter(b=>b.getClientRects().length).every(b=>b.offsetHeight>=44&&b.offsetWidth>=44)"));
+ assert(await p.eval('document.querySelector("nav").scrollWidth<=document.querySelector("nav").clientWidth'), 'mobile navigation fits');
+ await p.eval("G.bases[0]={b:batTeam().lineup[1]};updateHUD()");
+ await p.wait("!$('[data-run=\"0\"]').disabled&&!$('#n9RunnerActions').hidden",'runner action ready');
+ assert.deepEqual(await p.eval("[$('[data-run=\"0\"]').textContent,$('[data-run=\"0\"]').offsetHeight,$('.bases').getAttribute('aria-label')]"),['2루 도루',44,'주자 1루']);
+ await touch(p,'#b1');assert.equal(await p.eval('G.stealReq||0'),0);
+ await touch(p,'[data-run="0"]');assert.equal(await p.eval('G.stealReq'),1);
+ await snap(p,'nine-ux-mobile-runner');
+ await touch(p,'[data-run="0"]');assert.equal(await p.eval('G.stealReq'),0);
+ await touch(p,'nav [data-m="more"]');await touch(p,'#moreMenu [data-m="ff"]');await touch(p,'#ffE');
+ assert.equal(await p.eval("$('#mdp h3').textContent"),'남은 경기 자동 진행');assert.equal(await p.eval("document.activeElement.id"),'no');
+ await snap(p,'nine-ux-mobile-quick');
+ await touch(p,'#no');assert.equal(await p.eval('G.inning'),1);
+ await p.click('#mdp .xbtn');
+ await p.eval("window.n9FieldTest=0;window.n9SavedSwing=doSwing;doSwing=()=>window.n9FieldTest++");await touch(p,'#cv');assert.equal(await p.eval('window.n9FieldTest'),0);
+ await touch(p,'nav [data-m="more"]');await touch(p,'#moreMenu [data-m="swing"]');await touch(p,'#n9FieldTap');await touch(p,'#cl');
+ await touch(p,'#cv');assert.equal(await p.eval('window.n9FieldTest'),1);assert.equal(await p.eval("LS.get('dny_field_tap_swing',false)"),true);
+ await p.eval("doSwing=window.n9SavedSwing;G.bases[0]=null;st.cut={t0:NOW,dur:4,k:'hr'};updateHUD()");
+ await p.wait("$('#btnSwing').textContent==='장면 건너뛰기'&&!$('#btnSwing').disabled",'dedicated cut skip');
+ await touch(p,'#btnSwing');await p.wait("!cutOn()",'cut skipped');
+ await p.eval("setMode('pitch');st.mode='ready';G.bases[0]={b:batTeam().lineup[1]};updateHUD()");await p.wait("$('[data-run=\"0\"]').textContent==='1루 견제'",'pickoff label');
+ await touch(p,'[data-run="0"]');assert.equal(await p.eval('st.mode'),'pick');
+ const d=await c.newPage();await d.open(url,1440,900);await d.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});await d.click('#mdS [data-m="game"]');await d.click('#bReady');await d.click('#bPlay');await d.click('#ovp #go');
+ await d.click('#btnTactic');assert.equal(await d.eval("document.activeElement.className"),'xbtn');
+ await key(d,'Tab',true);assert.equal(await d.eval('document.activeElement.id'),'cl');await key(d,'Tab');assert.equal(await d.eval('document.activeElement.className'),'xbtn');
+ await d.click('#tH');await key(d,'Tab');assert.equal(await d.eval('document.activeElement.getAttribute("role")'),'button');
+ await snap(d,'nine-ux-desktop-tactics');
+ await key(d,'Enter');assert.equal(await d.eval('document.activeElement.id'),'btnTactic');assert.equal(await d.eval("$('#modal').classList.contains('on')"),false);
+ assert.deepEqual(p.errors,[]);assert.deepEqual(d.errors,[]);
+ console.log('PASS: mobile targets/steal/pickoff, quick confirm & cancel, persisted opt-in, dedicated skip, desktop focus wrap/keyboard substitution/restore; no uncaught runtime exceptions');
+}catch(e){console.error(e);process.exitCode=1}finally{if(c)c.close();setTimeout(()=>process.exit(process.exitCode||0),200)}})();
