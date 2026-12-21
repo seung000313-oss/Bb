@@ -131,3 +131,20 @@ for(const [entry,mobile] of [['index.html',false],['mobile/index.html',true]]){
   }
  });
 }
+
+for(const [entry,mobile] of [['index.html',false],['mobile/index.html',true]]){
+ test(entry+' runner distance follows the actual base path, including the turn back on a liner',()=>{
+  const {receive,inspect}=boot(entry,mobile);
+  receive({type:'n9-defense-init',run:'a'.repeat(32),mode:'if',scenario:'liner_dp',pos:'SS'});
+  const points=inspect(`(()=>{
+   const rn=S.runners[0],from=RUN_FROM[rn.id],to=RUN_TO[rn.id];
+   S.length=1;const turn=1.24,peak=.10+turn*.24;
+   return [[turn-.01,peak-.0024],[turn,peak],[turn+.01,peak-.0024],[turn+.2,peak-.05]].map(([t,u])=>{
+    S.t=t;rn.p=L(from,to,u);
+    const v=defenseRunnerView(rn);return [v.runnerDistance,v.faceTo===from];
+   });
+  })()`);
+  for(let i=1;i<points.length;i++)assert.ok(points[i][0]>points[i-1][0],JSON.stringify(points));
+  assert.equal(points[0][1],false);assert.equal(points[2][1],true);
+ });
+}

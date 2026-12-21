@@ -194,6 +194,21 @@ h2{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:20px;mar
 .career-rank-filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .career-rank-filters .btn{min-height:44px;margin:0;padding:4px 9px;font-size:14px}
 .career-rank-filters .btn[aria-pressed="true"]{border-color:var(--k-hi);color:var(--k-hi)}
+.career-leader-side{margin:8px 0}
+.career-leader-side button{min-height:44px;cursor:pointer}
+.career-leader-scroll{overflow-x:auto;overscroll-behavior-x:contain;margin:6px 0 12px;scroll-margin-top:54px}
+.career-leader-ledger.pt{min-width:100%;width:auto;margin:0}
+.career-leader-ledger.pt td,.career-leader-ledger.pt th{padding:4px;vertical-align:middle}
+.career-leader-ledger.pt .l{min-width:108px;max-width:142px}
+.career-leader-ledger .career-leader-rank{min-width:2.4em;color:var(--k-hi);font-variant-numeric:tabular-nums}
+.career-leader-ledger tr.me td{color:var(--k-hi);background:var(--k-pick)}
+.career-leader-sort{color:inherit;background:none;border:0;box-shadow:none;font:inherit;cursor:pointer;min-width:36px;min-height:34px;padding:3px 2px;word-break:keep-all}
+.career-leader-side button:focus-visible,.career-leader-sort:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.career-leader-team{display:block;color:var(--k-muted);font-size:10px;line-height:1.25;margin-top:2px}
+.career-leader-pages{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;margin-bottom:8px}
+.career-leader-pages .row{gap:4px;margin:0}
+.career-leader-pages button{min-height:40px;margin:0}
+
 .career-rank-table{margin-bottom:12px}
 .career-rank-table table{margin:0;table-layout:auto}
 .career-rank-table td:nth-child(2){text-align:left;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}

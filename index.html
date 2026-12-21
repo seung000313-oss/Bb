@@ -2272,8 +2272,8 @@ function springJ(id,T,wk,z){wk=wk||1;z=z||0.72;let s=SPR[id];const now=NOW;
   return o}
 const LEAD=0.045; // 스프링 지연만큼 목표 자세를 앞당겨 샘플(컨택·릴리스 타이밍 유지)
 // Travel phase is measured in steps, not time. One complete stride has two steps.
-function runJ(ph,jog=false){
- if(typeof N9E3!=='undefined'&&N9E3.on)return lerpJ(MO.RUNA,MO.RUNB,.5-.5*Math.cos(ph*Math.PI));
+function runJ(ph,jog=false,native2D=false){
+ if(!native2D&&typeof N9E3!=='undefined'&&N9E3.on)return lerpJ(MO.RUNA,MO.RUNB,.5-.5*Math.cos(ph*Math.PI));
  const f=Number.isFinite(ph)?ph:0,cycle=x=>x-Math.floor(x),
  stride=jog?.375:.48,front=stride*.49,stance=jog?.57:.53,lift=jog?.085:.16,
  advance=x=>x*x*(3-2*x),wave=x=>Math.sin(2*Math.PI*x),
@@ -2478,7 +2478,7 @@ function n9DefenseMesh(x,y,height,j,uni,opts,look,player){
  const project=p=>({x:x+height*p[0],y:y-height*(p[1]+p[2]*.045),z:p[2]*PM_S});
  const closeMesh=typeof CloseMesh!=='undefined'&&height>=(batter?CloseMesh.MIN_BAT:CloseMesh.MIN_PITCH);
  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,y,height*.24,Math.max(1,height*.04),0,0,7);ctx.fill();
- drawPM(pose,map,{batter,hand,glove:batter||opts.offense?null:hand==='R'?'L':'R',U:pmUni(uni),look,project,closeMesh});
+ drawPM(pose,map,{batter,hand,helmet:!!opts.baseRunner,glove:batter||opts.offense?null:hand==='R'?'L':'R',U:pmUni(uni),look,project,closeMesh});
 }
 // First baseman on the bag: set, stretch toward the throw, glove into the ball. Render-only.
 function n9FirstCatchPose(clock,reachY){
@@ -2491,17 +2491,19 @@ window.n9DrawDefenseRig=function(canvasCtx,x,y,height,opts){
  const saved=ctx;try{
   canvasCtx.save();ctx=canvasCtx;
   const {kind,progress,step,own,player}=opts,kit=opts.kit||{};
+  const baseRunner=opts.offense&&Number.isFinite(opts.runnerDistance);
+  const runnerStep=baseRunner?n9BaseRunStep(opts.runnerDistance):step;
   const uni={...uniOf('',own?'#173271':'#9b263c'),...kit};
   const J=kind==='batter'?lerpJ(BAT.stance,BAT.follow,ease(progress)):
         kind==='groundPick'?lerpJ(READY,MO.REACHLOW,progress):
         kind==='flyCatch'?lerpJ(READY,N9_CAREER_FLY,progress):
         kind==='thrower'?keyBlend(opts.releaseSync?N9_CAREER_THROW_KEYS:[[0,READY],[.38,MO.THROW],[1,PB]],progress):
         kind==='pitcher'?pitchPose(player?.arm||'over',progress,progress?'follow':'idle'):
-        kind==='run'?runJ(step):kind==='firstCatch'?n9FirstCatchPose(opts.catchClock,opts.reachY):kind==='cover'?MO.REACHLOW:READY;
+        kind==='run'?runJ(runnerStep,false,!!baseRunner):kind==='firstCatch'?n9FirstCatchPose(opts.catchClock,opts.reachY):kind==='cover'?MO.REACHLOW:baseRunner?MO.READY:READY;
   const avatar=n9DefenseLook(player||opts.look),size=n9Body(player);
   if(size){ctx.translate(x,y);ctx.scale(size.w,size.h);ctx.translate(-x,-y)}
-  if(kind==='pitcher'?height>=14:kind==='batter'?height>=36:height>=48&&!opts.offense){
-   n9DefenseMesh(x,y,height,J,uni,opts,avatar,player);
+  if(kind==='pitcher'?height>=14:kind==='batter'?height>=36:height>=48&&(!opts.offense||baseRunner)){
+   n9DefenseMesh(x,y,height,J,uni,baseRunner?{...opts,baseRunner:true}:opts,avatar,player);
   }else{
    drawRig(x,y,height,J,uni,{facing:opts.facing||1,defenseFacing:opts.defenseFacing,look:avatar,bat:kind==='batter',helmet:!!opts.offense});
   }
@@ -2723,6 +2725,7 @@ function batterPM(b,u,bun,height){const hand=curH(b),side=hand==='R'?-1:1;let J,
   drawPM(J,p=>[X(p[0]),p[1]*PM_S,0.75+p[2]*PM_S],{closeMesh:typeof CloseMesh!=='undefined'&&height>=CloseMesh.MIN_BAT,batter:true,hand,U:pmUni(u),look:lookOf(b)})}
 
 function n9Motion(name,seg,t,mirror,opt){if(N9E3.cur)N9E3.cur.motion={name,seg,t,mirror:!!mirror,...(opt||{})}}   // PC 3D: VRM 동작 자료 시점(엔진에 자료가 없으면 무시)
+function n9BaseRunStep(distance){return Math.max(0,distance)/.9}
 // Steal POV: the runner and nearby fielders use the fielding scene's
 // polygon player. Mound, catcher and distant silhouettes keep their existing paths.
 function n9StealMesh(wp,u,J,h,o){
@@ -4920,10 +4923,11 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
     if(!HR_SIDE||n9HrActorVisible(p))objs.push({z:toC(p)[2],d:()=>fig(p,batT.uni,{sid:'R'+i,player:r.b,look:lookOf(r.b),pose:running?'run':'stand',facing:target[0]<start[0]?-1:1,ph:fraction*27})});
   });
   if(POV){
-    const J=POV.slide>0?lerpJ(runJ(POV.runDist/.9),HEADF,POV.slide):POV.running?runJ(POV.runDist/.9):MO.READY;
+    const step=n9BaseRunStep(POV.runDist);
+    const J=POV.slide>0?lerpJ(runJ(step),HEADF,POV.slide):POV.running?runJ(step):MO.READY;
     const b=POV.player||null;
     const face=toC([POV.runner[0]-POV.face,.0,POV.runner[2]+POV.face])[0]<toC(POV.runner)[0]?-1:1;
-    objs.push({z:toC(POV.runner)[2],d:()=>fig(POV.runner,batT.uni,{sid:'RB',player:b,J,pose:POV.running&&!POV.slide?'run':null,ph:POV.runDist/.9,facing:face,look:POV.appearance||lookOf(b),stealFacing:[-1,POV.face],stealMesh:POV.slide>0?'slide':POV.running?'run':'lead'})});
+    objs.push({z:toC(POV.runner)[2],d:()=>fig(POV.runner,batT.uni,{sid:'RB',player:b,J,pose:POV.running&&!POV.slide?'run':null,ph:step,facing:face,look:POV.appearance||lookOf(b),stealFacing:[-1,POV.face],stealMesh:POV.slide>0?'slide':POV.running?'run':'lead'})});
   }
   if(!POV&&tA&&tA.run){const ur=clamp(ta/tA.dur,0,1),x=clamp((ur-0.45)/0.55,0,1),u=n9StealTravel(ur),a=tA.run.a,b=tA.run.b,D=Math.hypot(b[0]-a[0],b[2]-a[2]),p=[lerp(a[0],b[0],u),0,lerp(a[2],b[2],u)],sa=toC(a),sb=toC(b),f=sa&&sb&&sb[0]<sa[0]?-1:1;   // 도루·견제 귀루: 헤드퍼스트 슬라이딩
     let J=lerpJ(runJ(u*D/0.9),HEADF,ease(clamp(x/0.5,0,1)));if(tA.swim)J=lerpJ(J,SWIM,ease(clamp((x-0.5)/0.4,0,1)));if(ta>tA.dur+0.3)J=lerpJ(tA.swim?SWIM:HEADF,PB,ease(clamp((ta-tA.dur-0.3)/0.35,0,1)));if(tA.home&&ta>tA.dur+0.3)J=PB;objs.push({z:toC(p)[2],d:()=>fig(p,batT.uni,{sid:'RA',J,facing:f,look:lookOf(tA.run.appearance)})})}
@@ -8160,6 +8164,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=10.5.3"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>
-<script src="assets/career.js?v=11.0&career=records-restore1"></script>
+<script src="assets/career.js?v=11.0&career=league-table1"></script>
 </body>
 </html>

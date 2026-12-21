@@ -292,9 +292,27 @@
     // This has its own RNG, ledger, and score-constrained inning transitions;
     // nothing here can reroll a winner or add to a career save.
     var rankLineup = Object.create(null), rankReplay = null;
+    // Replayed NPC lines only. League baselines reflect the 2024–26 official stat tables,
+    // not the current season score generator or stored real-game records.
+    var RANK_ENV = {
+      dom: { contact:.136, hr:.041, power:.00130, powerElite:.0017, walk:.060, k:.183, stuff:75, control:72, steal:1.55 },
+      jp:  { contact:.105, hr:.028, power:.00072, powerElite:.00090, walk:.050, k:.198, stuff:85, control:82, steal:1.31 },
+      us:  { contact:.106, hr:.046, power:.00126, powerElite:.00155, walk:.055, k:.222, stuff:85, control:82, steal:1.20 }
+    };
+    function rankEnv(id) { return id.charAt(0)==='j'?RANK_ENV.jp:id.charAt(0)==='u'?RANK_ENV.us:RANK_ENV.dom; }
+    var rankBatters=Object.create(null);
+    function rankRunner(p) {
+      if(Number.isFinite(p.speed))return batterOf(p);
+      // Legacy domestic cards omit run speed. Estimate only inside replay, using role,
+      // body of known player ratings and stable spread, not inventing roster attributes.
+      var pos=p.pos||'', spread=(hashStr('run:'+p.id)%25)-12;
+      var score=/^(CF|SS|2B)$/.test(pos)?70:/^(LF|RF|OF|3B)$/.test(pos)?60:48;
+      return batterOf(Object.assign({},p,{speed:clamp(score+spread+(score>=70&&p.power<48?4:0),34,90)}));
+    }
     league.clubs.forEach(function (c) {
       rankLineup[c.id] = rosterById[c.id].filter(function (p) { return !p.isP; }).sort(byDesc(batVal)).slice(0, 16);
     });
+    league.players.forEach(function(p) { if(!p.isP)rankBatters[p.id]=rankRunner(p); });
     function rankRng(seed) {
       var n = hashStr(seed);
       function next() {
@@ -310,7 +328,7 @@
       if (ranked.length < 9 || !box || !box.sp.length) return null;
       var lineup=ranked.slice(0,9), bench=ranked.slice(9), vac=[];
       for (var i=0;i<lineup.length;i++) {
-        if (bench.length && rng.chance(i<5 ? .10 : .18)) vac.push(i);
+        if (bench.length && rng.chance(i<5 ? .025 + (hashStr('rest:'+lineup[i].id)%8)*.011 : .12 + (hashStr('rest:'+lineup[i].id)%10)*.013)) vac.push(i);
       }
       if (vac.length>2) vac.length=2;
       var shelf=bench.slice();
@@ -326,34 +344,56 @@
         var drift=(games+rng.int(0,1))%pen.length;
         pen=pen.slice(drift).concat(pen.slice(0,drift));
       }
-      return { lineup:lineup.map(function (p) { return batterOf(p); }), idx:0, start:start, current:start, pen:pen,
-        startLimit: clamp(Math.round(14+(pitVal(start)-45)*.11+rng.int(-2,5)),11,23), reliefLimit:rng.int(3,6),
+      var env=rankEnv(id);
+      return { lineup:lineup.map(function(p){return rankBatters[p.id];}), idx:0, start:start, current:start, pen:pen, env:env,
+        startLimit: clamp(Math.round(16+(pitVal(start)-env.stuff)*.22+(num(start.stamina,66)-66)*.10+rng.int(-5,4)),10,23), reliefLimit:rng.int(3,5),
         nPitch:0, nOuts:0, nRuns:0 };
     }
-    function splitRankRuns(rng, runs, frames) {
-      var a=zero(Array.from({length:frames},function (_,i) { return i; })), last=-1;
+    function splitRankRuns(rng, runs, frames, def) {
+      var a=Array(frames).fill(0), last=-1, weights=[], total=0;
+      // The scoreboard remains fixed. Choose which pitching workloads contain those runs:
+      // top starters sustain scoreless innings more often; weaker staffs absorb more rallies.
+      var bend=clamp((pitVal(def.start)-def.env.stuff)*.052,-.47,.53);
+      var predicted=Math.round(def.startLimit/3);
+      for(var j=0;j<frames;j++) {
+        var w=j<predicted ? 1-bend+Math.max(0,j-3)*.08 : 1+bend*1.6;
+        total+=w;weights.push(total);
+      }
       for (var i=0;i<runs;i++) {
-        var slot = last >= 0 && a[last]<5 && rng.chance(.28) ? last : rng.int(0,frames-1);
+        var slot=last;
+        if(!(last>=0&&a[last]<5&&rng.chance(.47))) {
+          var x=rng.next()*total;slot=0;while(slot+1<frames&&x>=weights[slot])slot++;
+        }
         a[slot]++; last=slot;
       }
       return a;
     }
-    function rankPA(rng, b, p, wear) {
-      var x=rng.next(), c=b.contact-60, pow=b.power-60, ctl=num(p.control,55)-60, stuff=num(p.stuff,55)-60;
-      var bb=clamp(.081+c*.0003-ctl*.001+wear*.001, .038,.14);
-      var one=clamp(.156+c*.0017-stuff*.00055+wear*.0014,.085,.27);
-      var two=clamp(.050+pow*.00075-ctl*.0002,.017,.10);
-      var three=clamp(.004+(b.speed-50)*.00018,.001,.013);
-      var hr=clamp(.027+pow*.00105-stuff*.00038+wear*.001,.006,.085);
-      var k=clamp(.202-c*.00165+stuff*.0015-wear*.00105,.093,.33);
+    function rankPA(rng, b, p, wear, env, room, occupied) {
+      var x=rng.next(), c=b.contact-66, pow=b.power-65, ctl=num(p.control,env.control)-env.control, stuff=num(p.stuff,env.stuff)-env.stuff;
+      var bb=clamp(env.walk+c*.00035-ctl*.001+wear*.001, .033,.135);
+      var one=clamp(env.contact+c*.00181-stuff*.00070+wear*.0012,.065,.266);
+      var two=clamp(.047+pow*.00056+c*.00032,.018,.096);
+      var three=clamp(.003+(b.speed-52)*.00013,.001,.011);
+      var hr=clamp(env.hr+pow*env.power+Math.max(0,b.power-82)*env.powerElite-stuff*.00040+wear*.0008,.003,.163);
+      if(room>occupied)hr*=occupied?1.42:1.87;
+      var k=clamp(env.k-c*.00145+stuff*.0045+Math.max(0,stuff-7)*.0013-wear*.0011,.080,.365);
       if((x-=bb)<0)return {res:'BB'};
-      if((x-=.009)<0)return {res:'HBP'};
+      if((x-=.008)<0)return {res:'HBP'};
       if((x-=one)<0)return {res:'1B'};
       if((x-=two)<0)return {res:'2B'};
       if((x-=three)<0)return {res:'3B'};
       if((x-=hr)<0)return {res:'HR'};
       if((x-=k)<0)return {res:'K'};
-      return rng.chance(.61)?{res:'OUT',how:'GO',type:'gb'}:{res:'OUT',how:'FO',type:'fb'};
+      return rng.chance(.59)?{res:'OUT',how:'GO',type:'gb'}:{res:'OUT',how:'FO',type:'fb'};
+    }
+    function rankFallback(rng, st, b, remaining) {
+      // Only used when bounded random sampling cannot enter a legal score state.
+      // A baseball sequence, not manufactured walk/strikeout totals.
+      if(remaining<=0)return rng.chance(.23)?{res:'K'}:{res:'OUT',how:'IF',type:'fb'};
+      if(st.bases[2])return {res:remaining===1&&st.bases[1]?'BB':'1B'};
+      if(st.bases[1]&&!st.bases[0])return rng.chance(.68)?{res:'2B'}:{res:'BB'};
+      if(!st.bases.some(Boolean)&&b.power>=72&&rng.chance(.60))return {res:'HR'};
+      return {res:'BB'};
     }
     function rankHalf(rng, g, side, target, walkoff) {
       var off=g.teams[side], def=g.teams[1-side];
@@ -368,22 +408,18 @@
         took++;
         // Follow rating-weighted PAs where legal. Never exceed the published team total,
         // and never permit the third out to erase an already-recorded run.
-        for(;tries<5 && took<=22;tries++) {
-          ev=rankPA(rng,b,p,Math.max(0,(def.nPitch-65)/5));
+        var occupied=Number(!!st.bases[0])+Number(!!st.bases[1])+Number(!!st.bases[2]);
+        for(;tries<8 && took<=22;tries++) {
+          ev=rankPA(rng,b,p,Math.max(0,(def.nPitch-65)/5),off.env,remaining,occupied);
           trial={outs:st.outs,bases:st.bases.slice()};a=advance(rng,trial,ev,b);
-          if(a.runs.length<=remaining && (st.outs+a.outs<3 || a.runs.length===remaining)) break;
+          if(a.runs.length>remaining || st.outs+a.outs>=3 && a.runs.length!==remaining)continue;
+          if(remaining>0 && st.outs===2 && !a.runs.length && st.bases.some(Boolean) &&
+             rng.chance(ev.res==='BB'||ev.res==='HBP'?.72:.40))continue;
+          break;
         }
-        if(tries===5||took>22) {
-          // A legal forced-count fallback guarantees even unusually high saved scores:
-          // fill open bases, then only forced runners score; otherwise record an out.
-          ev={res:remaining>0?'BB':'K'};
+        if(tries===8||took>22) {
+          ev=rankFallback(rng,st,b,remaining);
           trial={outs:st.outs,bases:st.bases.slice()};a=advance(rng,trial,ev,b);
-        }
-        if(remaining>0 && took<=22 && st.outs>=2 && a.outs===0 && !a.runs.length && rng.chance(.14)) {
-          // Avoid an inflated walk rate under difficult score conditions when a hit can end the rally.
-          var tryHit={res:st.bases.some(Boolean)?'1B':'HR'}, hitState={outs:st.outs,bases:st.bases.slice()};
-          var adv=advance(rng,hitState,tryHit,b);
-          if(adv.runs.length>0 && adv.runs.length<=remaining) {ev=tryHit;trial=hitState;a=adv;}
         }
         off.idx++;st.bases=trial.bases;st.outs+=a.outs;
         var bl=g.lines[b.id]||(g.lines[b.id]=emptyBat()), pl=g.plines[p.id]||(g.plines[p.id]=emptyPit());
@@ -396,11 +432,13 @@
           }
         });
         if(st.bases.indexOf(b)>=0) { if(!st.onCharge)st.onCharge=Object.create(null); st.onCharge[b.id]=p.id; }
-        if(!a.outs && st.bases[0] && !st.bases[1] && st.outs<2 && st.bases[0].speed>=60 &&
-           rng.chance(clamp((st.bases[0].speed-60)*.003,.015,.16))) {
+        if(!a.outs && st.bases[0] && !st.bases[1] && st.outs<2 &&
+           rng.chance(clamp(.014+Math.pow(Math.max(0,st.bases[0].speed-49)/42,2.10)*.51,.011,.57)*off.env.steal)) {
           var r0=st.bases[0], line=g.lines[r0.id];
-          if(rng.chance(clamp(.67+(r0.speed-60)*.006,.64,.91))) {
+          if(rng.chance(clamp(.68+(r0.speed-55)*.005,.63,.89))) {
             line.sb++; st.bases[1]=r0;st.bases[0]=null;
+          } else if(st.outs<2) {
+            line.cs++;st.bases[0]=null;st.outs++;pl.outs++;def.nOuts++;
           }
         }
         runs+=a.runs.length;def.nRuns+=a.runs.length;def.nOuts+=a.outs;
@@ -414,7 +452,7 @@
       if(!at||!ht) return null;
       var g={teams:[at,ht],lines:Object.create(null),plines:Object.create(null)};
       var frames=hs>as ? 8 : 9;
-      var road=splitRankRuns(rng,as,9), host=splitRankRuns(rng,hs,frames);
+      var road=splitRankRuns(rng,as,9,ht), host=splitRankRuns(rng,hs,frames,at);
       var walkoff=hs===as+1 && rng.chance(.20);
       if(walkoff) {
         var last=7;while(last>0&&!host[last])last--;

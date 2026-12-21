@@ -2179,7 +2179,7 @@
       return tb;
     }
     // 정렬 화면만 바꾼다. 팀 순위는 이미 진행된 모든 일정의 실제 결과에서 계산한다.
-    var leagueTabs={standings:null,leaders:null}, leaderSide=null, leaderMetric=null;
+    var leagueTabs={standings:null,leaders:null};
     var leagueNames={AL:'아메리칸 리그',NL:'내셔널 리그',CL:'센트럴 리그',PL:'퍼시픽 리그'};
     function teamLeague(id){return (teams[id]||{}).league||'';}
     function leagueOptions(mode, parent){
@@ -2189,7 +2189,7 @@
       if(keys.indexOf(key)<0) key=keys.indexOf(own)>=0?own:keys[0];
       var bar=add(parent,el('div',null,'career-rank-filters'));
       keys.forEach(function(k){
-        var b=button(bar,leagueNames[k],'career-'+mode+'-league-'+k,function(){leagueTabs[mode]=k;render();},'btn ghost');
+        var b=button(bar,leagueNames[k],'career-'+mode+'-league-'+k,function(){leagueTabs[mode]=k;if(mode==='leaders')leaderPage=0;render();},'btn ghost');
         b.setAttribute('aria-pressed',String(k===key));
       });
       return key;
@@ -2235,17 +2235,179 @@
       }
       if (s.champ) add(rootEl, el('p', '우승: ' + teamName(s.champ), 'big'));
     }
-    var RANK_FIELDS = { B:['avg','hr','rbi','sb','ops'], P:['era','so','ip','whip'] };
+    var leaderSide=null, leaderPage=0, leaderOwner=null, leaderSeason=0, LEADER_PAGE_SIZE=40;
+    function defaultLeaderSort(){return {B:['pa',-1],P:['ip',-1]};}
+    var leaderSort=defaultLeaderSort();
+    var LEADER_RATES={avg:1,obp:1,slg:1,ops:1,babip:1,wrcPlus:1,era:1,whip:1,k9:1,kbb:1,fip:1,eraPlus:1,wpct:1};
+    var LEADER_LOW={era:1,whip:1,fip:1};
+    // 누적 기록실의 타자·투수 열 순서. 상세 집계가 없는 열은 제외한다.
+    var LEADER_COLS={
+      B:[['g','경기'],['pa','타석'],['ab','타수'],['h','안타'],['r','득점'],['rbi','타점'],['hr','홈런'],['sb','도루'],['cs','도루 실패'],['d2','2루타'],['d3','3루타'],['bbhbp','사사구'],['avg','타율'],['obp','출루율'],['slg','장타율'],['ops','OPS'],['babip','BABIP'],['wrcPlus','wRC+'],['war','WAR']],
+      P:[['g','경기'],['w','승'],['l','패'],['hld','홀드'],['sv','세이브'],['ip','이닝'],['era','ERA'],['so','삼진'],['bbhbp','사사구'],['h','피안타'],['hr','피홈런'],['pc','투구 수'],['k9','K/9'],['kbb','K/BB'],['fip','FIP'],['eraPlus','ERA+'],['war','WAR']]
+    };
+    function leaderSideTabs(parent,side){
+      var seg=add(parent,el('div',null,'seg career-leader-side'));
+      seg.setAttribute('role','group');
+      seg.setAttribute('aria-label','투타 구분');
+      ['B','P'].forEach(function(k){
+        var id='career-leaders-side-'+k;
+        var b=button(seg,k==='B'?'타자':'투수',id,function(){
+          leaderSide=k;leaderPage=0;go('leaders');
+          var next=rootEl.querySelector('[data-act="'+id+'"]');
+          if(next&&typeof next.focus==='function')next.focus({preventScroll:true});
+        },k===side?'on':'');
+        b.className=k===side?'on':'';
+        b.setAttribute('aria-pressed',String(k===side));
+      });
+    }
+    function leaderNumbers(stats,side){
+      var b=stats||{}, values={};
+      function has(k){return Object.prototype.hasOwnProperty.call(b,k)&&Number.isFinite(b[k])&&b[k]>=0;}
+      function all(keys){return keys.every(has);}
+      function div(k,n,d){if(d>0)values[k]=n/d;}
+      function known(k){return Number.isFinite(values[k]);}
+      // 빈 원자료는 0으로 채우지 않는다. 새 칸은 원자료가 모두 필요한 경우에만 계산한다.
+      (side==='B'?C.records.BAT_RAW:C.records.PIT_RAW).forEach(function(k){if(has(k))values[k]=b[k];});
+      (side==='B'?['wrcPlus','war']:['eraPlus','war','fip']).forEach(function(k){if(Number.isFinite(b[k]))values[k]=b[k];});
+      if(all(['bb','hbp']))values.bbhbp=b.bb+b.hbp;
+      if(side==='B'){
+        if(all(['ab','h']))div('avg',b.h,b.ab);
+        if(all(['ab','h','bb','hbp','sf']))div('obp',b.h+b.bb+b.hbp,b.ab+b.bb+b.hbp+b.sf);
+        if(all(['ab','h','d2','d3','hr']))div('slg',b.h+b.d2+2*b.d3+3*b.hr,b.ab);
+        if(known('obp')&&known('slg'))values.ops=values.obp+values.slg;
+        if(all(['ab','h','so','hr','sf']))div('babip',b.h-b.hr,b.ab-b.so-b.hr+b.sf);
+      }else{
+        if(has('outs'))values.ip=Math.floor(b.outs/3)+(b.outs%3)/10;
+        if(all(['er','outs']))div('era',27*b.er,b.outs);
+        if(all(['bb','h','outs']))div('whip',3*(b.bb+b.h),b.outs);
+        if(all(['so','outs']))div('k9',27*b.so,b.outs);
+        if(all(['so','bb']))div('kbb',b.so,b.bb);
+        if(all(['w','l']))div('wpct',b.w,b.w+b.l);
+      }
+      return values;
+    }
+    function leadersFrom(board,games,side,lg,own,season){
+      return (side==='P'?board.pit:board.bat).reduce(function(all,row){
+        var me=row.id==='me', team=me?own:row.team, raw=row.stats;
+        if(!raw||!me&&!row.name||!(board.teams[team]>0)||(lg&&teamLeague(team)!==lg))return all;
+        var min=C.records.rankMinimum(games[team],side,season.abroad);
+        var eligible=min!=null&&(side==='B'?raw.pa>=min:raw.outs>=min);
+        all.push({id:row.id,me:me,team:team,name:me?state.player.name:row.name,eligible:eligible,values:leaderNumbers(raw,side)});
+        return all;
+      },[]);
+    }
+    function leaderCols(rows,side){
+      // 네이티브 누적 기록실 순서, 해당 시즌 집계에 있는 추가 항목만 뒤에 이어 표시.
+      var extra=side==='B'?[['bb','볼넷'],['hbp','몸에 맞는 공'],['sf','희생플라이'],['sh','희생번트'],['so','삼진'],['gidp','병살타']]:
+        [['er','자책점'],['bb','볼넷'],['hbp','몸에 맞는 공'],['whip','WHIP'],['gs','선발'],['wpct','승률']];
+      return LEADER_COLS[side].concat(extra).filter(function(c){return rows.some(function(r){return Number.isFinite(r.values[c[0]]);});});
+    }
+    function sortedLeaders(rows,k,dir){
+      var rate=Object.prototype.hasOwnProperty.call(LEADER_RATES,k);
+      var out=rows.filter(function(r){return !rate||(r.eligible&&Number.isFinite(r.values[k]));});
+      out.sort(function(a,b){
+        var x=a.values[k],y=b.values[k],h=Number.isFinite(x),j=Number.isFinite(y);
+        if(h!==j)return h?-1:1;
+        return (h?dir*(x-y):0)||a.name.localeCompare(b.name,'ko')||String(a.team).localeCompare(String(b.team))||String(a.id).localeCompare(String(b.id));
+      });
+      out.forEach(function(r,i){
+        var v=r.values[k];r.rank=!Number.isFinite(v)?null:i&&v===out[i-1].values[k]?out[i-1].rank:i+1;
+      });
+      return out;
+    }
+    function leaderLedger(page,side,cols,rows,key,dir){
+      var total=rows.length, last=Math.max(0,Math.ceil(total/LEADER_PAGE_SIZE)-1);
+      leaderPage=Math.max(0,Math.min(last,leaderPage));
+      var at=leaderPage*LEADER_PAGE_SIZE, canMine=rows.findIndex(function(r){return r.me;});
+      var pageNav=add(page,el('div',null,'career-leader-pages'));
+      var frame=add(page,el('div',null,'scroll career-leader-scroll'));
+      frame.setAttribute('tabindex','0');
+      frame.setAttribute('role','region');
+      frame.setAttribute('aria-label',(side==='P'?'투수':'타자')+' 순위표 (가로로 스크롤)');
+      var tableEl=add(frame,el('table',null,'pt srt career-leader-ledger'));
+      tableEl.setAttribute('data-act','player-ranks');
+      function redraw(id,top){
+        var left=frame.scrollLeft||0;
+        render();
+        var next=rootEl.querySelector('[data-act="'+id+'"]');
+        var wrap=rootEl.querySelector('.career-leader-scroll');
+        if(wrap){wrap.scrollLeft=left;if(top&&wrap.scrollIntoView)wrap.scrollIntoView({block:'start',inline:'nearest'});}
+        if(next&&typeof next.focus==='function'&&!next.disabled)next.focus({preventScroll:true});
+      }
+      var head=add(add(tableEl,el('thead')),el('tr'));
+      add(head,el('th','순위')).setAttribute('scope','col');
+      add(head,el('th',side==='P'?'투수':'타자','l')).setAttribute('scope','col');
+      cols.forEach(function(c){
+        var k=c[0], selected=k===key, id='career-leaders-metric-'+k;
+        var th=add(head,el('th',null,selected?'on':null));
+        th.setAttribute('scope','col');
+        if(selected)th.setAttribute('aria-sort',dir>0?'ascending':'descending');
+        var b=button(th,c[1]+(selected?(dir>0?' ▲':' ▼'):''),id,function(){
+          leaderSort[side]=[k,selected?-dir:LEADER_LOW[k]?1:-1];
+          leaderPage=0;redraw(id);
+        },'career-leader-sort');
+        b.setAttribute('aria-label',c[1]+(selected?(dir>0?' 오름차순, 누르면 내림차순':' 내림차순, 누르면 오름차순'):' 정렬'));
+      });
+      var tbody=add(tableEl,el('tbody'));
+      if(!total){
+        var empty=add(add(tbody,el('tr')),el('td','정렬 기준을 충족하는 선수가 없어요.'));
+        empty.setAttribute('colspan',cols.length+2);
+      }
+      rows.slice(at,at+LEADER_PAGE_SIZE).forEach(function(r){
+        var tr=add(tbody,el('tr',null,r.me?'now me':null));
+        tr.setAttribute('data-player',r.id);
+        add(tr,el('td',r.rank==null?'–':r.rank,'career-leader-rank'));
+        var first=add(tr,el('td',r.name,r.me?'l career-leader-own':'l'));
+        add(first,el('small',teamName(r.team)+(r.me?' · 내 선수':''),'career-leader-team'));
+        cols.forEach(function(c){
+          var k=c[0], v=r.values[k], show=Number.isFinite(v)&&(!LEADER_RATES[k]||r.eligible);
+          var td=add(tr,el('td',show?cell(k,v):'–'));
+          td.setAttribute('data-stat',k);
+          if(!show&&LEADER_RATES[k]&&!r.eligible)td.setAttribute('aria-label',c[1]+': '+(side==='B'?'규정타석':'규정이닝')+' 미달');
+        });
+      });
+      var countText=total?(at+1)+'–'+Math.min(total,at+LEADER_PAGE_SIZE)+' / '+total+'명':'0명';
+      var count=add(pageNav,el('span',countText,'muted small'));
+      count.setAttribute('role','status');
+      function paging(node,bottom){
+        var suffix=bottom?'-bottom':'', controls=add(node,el('div',null,'row'));
+        var prev=button(controls,'이전','career-leaders-prev'+suffix,function(){if(leaderPage>0){leaderPage--;redraw('career-leaders-prev',bottom);}},'btn sm ghost');
+        var next=button(controls,'다음','career-leaders-next'+suffix,function(){if(leaderPage<last){leaderPage++;redraw('career-leaders-next',bottom);}},'btn sm ghost');
+        prev.disabled=leaderPage===0;next.disabled=leaderPage===last;
+        return controls;
+      }
+      var controls=paging(pageNav,false);
+      if(last>0){
+        var footNav=add(page,el('div',null,'career-leader-pages'));
+        add(footNav,el('span',countText,'muted small'));
+        paging(footNav,true);
+      }
+      if(canMine>=0)button(controls,'내 선수 찾기','career-leaders-mine',function(){
+        leaderPage=Math.floor(canMine/LEADER_PAGE_SIZE);
+        redraw('career-leaders-mine');
+        var ownRow=rootEl.querySelector('tr[data-player="me"]');
+        if(ownRow&&typeof ownRow.scrollIntoView==='function')ownRow.scrollIntoView({block:'nearest',inline:'nearest'});
+      },'btn sm ghost');
+      var resetId='career-leaders-reset';
+      button(controls,'정렬 초기화',resetId,function(){leaderSort[side]=defaultLeaderSort()[side];leaderPage=0;redraw(resetId);},'btn sm ghost');
+    }
     function viewLeaderboards(){
       var board=F.seasonRanks&&F.seasonRanks(state), s=state.season, own=curTeam(), isUs=s.full&&s.abroad==='us';
-      add(rootEl,el('h1','개인 순위표'));
-      add(rootEl,el('p',state.seasonNo+'번째 시즌 · '+(s.full?leagueLabel(s.abroad):'국내 리그'),'muted'));
-      button(rootEl,'내 시즌 기록실','records',function(){go('records');},'career-quiet');
+      if(leaderOwner!==state||leaderSeason!==state.seasonNo){
+        leaderOwner=state;leaderSeason=state.seasonNo;leaderSide=state.player.role==='P'?'P':'B';
+        leaderPage=0;leaderSort=defaultLeaderSort();leagueTabs.leaders=null;
+      }
+      var side=leaderSide, page=add(rootEl,el('section',null,'career-leader-room'));
+      add(page,el('h1','개인 순위표'));
+      add(page,el('p',state.seasonNo+'번째 시즌 · '+(s.full?leagueLabel(s.abroad):'국내 리그'),'muted'));
+      button(page,'내 시즌 기록실','records',function(){go('records');},'career-quiet');
+      leaderSideTabs(page,side);
+      var lg=leagueOptions('leaders',page);
       if(!board||!board.games){
-        add(rootEl,el('p',s.teamGames?'이 저장에서 개인 순위에 집계할 수 있는 경기가 없어요.':'아직 집계한 정규시즌 경기가 없어요.','muted'));
+        add(page,el('p',s.teamGames?'이 저장에서 개인 순위에 집계할 수 있는 경기가 없어요.':'아직 집계한 정규시즌 경기가 없어요.','muted'));
         return;
       }
-      var lg=leagueOptions('leaders',rootEl), calendar=F.standings(state), games=Object.create(null), played=0, covered=0;
+      var calendar=F.standings(state), games=Object.create(null), played=0, covered=0;
       calendar.forEach(function (r) {
         games[r.team]=r.g;
         played+=r.g;
@@ -2253,49 +2415,19 @@
       });
       played=Math.floor(played/2);covered=Math.floor(covered/2);
       var replay=board.source==='score-replay';
-      if(played>0&&covered===played)add(rootEl,el('p','리그 정규시즌 '+played+'경기 · 전 구단 집계'+(replay?'':' · 이벤트 기록 제외'),'muted small'));
-      else add(rootEl,el('p','부분 집계: '+covered+'/'+played+'경기 · 선수별 기록이 없는 경기'+(replay?' 제외':'와 이벤트 제외'),'muted small'));
-      if(replay&&board.reconstructed)add(rootEl,el('p','선수별 기록이 없던 '+board.reconstructed+'경기는 팀 경기 결과를 바탕으로 재현했어요. 내 선수는 저장된 시즌 기록을 사용해요.','muted small'));
-      if(isUs&&lg) add(rootEl,el('p','인터리그 경기는 각 선수 소속 리그에 표시해요.','muted small'));
-      var side=leaderSide||(state.player.role==='P'?'P':'B'), divided=add(rootEl,el('div',null,'career-rank-filters'));
-      ['B','P'].forEach(function(key){
-        var b=button(divided,key==='B'?'타자':'투수','career-leaders-side-'+key,function(){leaderSide=key;leaderMetric=null;render();},'btn ghost');
-        b.setAttribute('aria-pressed',String(side===key));
-      });
-      var menu=add(rootEl,el('div',null,'career-rank-filters'));
-      var fields=RANK_FIELDS[side], metric=fields.indexOf(leaderMetric)>=0?leaderMetric:fields[0];
-      fields.forEach(function(key){
-        var b=button(menu,C.records.label(key,side),'career-leaders-metric-'+key,function(){leaderMetric=key;render();},'btn ghost');
-        b.setAttribute('aria-pressed',String(metric===key));
-      });
-      var rate=metric==='avg'||metric==='ops'||metric==='era'||metric==='whip';
-      if(rate){
-        var ownMin=C.records.rankMinimum(games[own],side,s.abroad);
-        add(rootEl,el('p',(side==='B'?'규정타석: 소속팀 전체 경기 수 × 3.1('+ (s.full?'반올림':'버림') +')':'규정이닝: 소속팀 전체 경기 수 × 1이닝')+
-          (ownMin==null?'':' · 내 팀 기준 '+(side==='B'?ownMin+'타석':ownMin/3+'이닝')),'muted small'));
-      }
-      var rows=(side==='P'?board.pit:board.bat).reduce(function(all,row){
-        var me=row.id==='me', team=me?own:row.team, raw=row.stats, sample=board.teams[team]||0;
-        if(lg&&teamLeague(team)!==lg)return all;
-        if(!sample)return all;
-        if(rate){
-          var min=C.records.rankMinimum(games[team],side,s.abroad);
-          if(min==null||(side==='B'?raw.pa<min||!(raw.ab>0):raw.outs<min))return all;
-        }
-        var rates=side==='B'?C.records.batterRates(raw):C.records.pitcherRates(raw);
-        var value=Object.prototype.hasOwnProperty.call(rates,metric)?rates[metric]:raw[metric];
-        if(Number.isFinite(value))all.push({me:me,name:me?state.player.name:row.name,team:team,g:raw.g,value:value});
-        return all;
-      },[]);
-      if(!rows.length){add(rootEl,el('p','조건을 충족하는 집계 기록이 아직 없어요.','muted'));return;}
-      var lower=metric==='era'||metric==='whip';
-      rows.sort(function(a,b){return (lower?a.value-b.value:b.value-a.value)||a.name.localeCompare(b.name,'ko')||String(a.team).localeCompare(String(b.team));});
-      rows.forEach(function(row,i){row.rank=i&&row.value===rows[i-1].value?rows[i-1].rank:i+1;});
-      var visible=rows.slice(0,25), mine=rows.find(function(r){return r.me;});
-      if(mine&&visible.indexOf(mine)<0)visible.push(mine);
-      rankingTable(rootEl,['순위','선수','구단','경기',C.records.label(metric,side)],visible.map(function(r){
-        return [r.rank,r.name,teamName(r.team),r.g,cell(metric,r.value)];
-      }),function(i){return visible[i].me;},'player-ranks');
+      if(played>0&&covered===played)add(page,el('p','리그 정규시즌 '+played+'경기 · 전 구단 집계'+(replay?'':' · 이벤트 기록 제외'),'muted small'));
+      else add(page,el('p','부분 집계: '+covered+'/'+played+'경기 · 선수별 기록이 없는 경기'+(replay?' 제외':'와 이벤트 제외'),'muted small'));
+      if(replay&&board.reconstructed)add(page,el('p','선수별 기록이 없던 '+board.reconstructed+'경기는 팀 경기 결과를 바탕으로 재현했어요. 내 선수는 저장된 시즌 기록을 사용해요.','muted small'));
+      if(isUs&&lg)add(page,el('p','인터리그 경기는 각 선수 소속 리그에 표시해요.','muted small'));
+      var myMin=C.records.rankMinimum(games[own],side,s.abroad);
+      add(page,el('p',(side==='B'?'규정타석: 소속팀 전체 경기 수 × 3.1('+(s.full?'반올림':'버림')+')':'규정이닝: 소속팀 전체 경기 수 × 1이닝')+
+        (myMin==null?'':' · 내 팀 기준 '+(side==='B'?myMin+'타석':myMin/3+'이닝')),'muted small'));
+      add(page,el('p','항목을 누르면 정렬할 수 있어요. 비율 기록은 규정 미달 시 –로 표시하고, 해당 항목 순위에서도 제외해요.','muted small'));
+      var rows=leadersFrom(board,games,side,lg,own,s), cols=leaderCols(rows,side);
+      if(!cols.length){add(page,el('p','표시할 선수 기록이 아직 없어요.','muted'));return;}
+      var sort=leaderSort[side], key=sort[0], dir=sort[1];
+      if(!cols.some(function(c){return c[0]===key;})){key=cols[0][0];dir=-1;}
+      leaderLedger(page,side,cols,sortedLeaders(rows,key,dir),key,dir);
     }
 
     // ---- 기록실 ----

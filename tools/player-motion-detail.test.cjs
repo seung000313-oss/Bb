@@ -23,3 +23,18 @@ test('default swing style separates power, contact and neutral without mutating 
  const result=evalIn('(()=>{const b={power:95,contact:62};return [n9SwingStyle(b),b,n9SwingStyle({power:50,contact:95}),n9SwingStyle({power:65,contact:65})]})()');
  a.deepEqual(JSON.parse(JSON.stringify(result)),[1,{power:95,contact:62},-1,3/28]);
 });
+
+test('career defense uses the same distance-based sprint as the runner POV',()=>{
+ const c=vm.createContext({});
+ const run=x=>vm.runInContext(x,c);
+ run('const N9E3={on:false}; const READY={}; const MO={READY}; let ctx; let last; const canvas={save(){},restore(){},translate(){},scale(){}}; function n9DefenseLook(){} function n9Body(){} function uniOf(){return {}} function drawRig(x,y,height,j){last={j,mesh:false}} function n9DefenseMesh(x,y,height,j,uni,opts){last={j,mesh:true,helmet:opts.baseRunner}} const window={};'+
+  read('function runJ(ph','const lerpJ=')+
+  read('function n9BaseRunStep(', '// Steal POV:')+
+  read('window.n9DrawDefenseRig=function','/* ===== v3.0'));
+ for(const d of [0,.3,.9,3.7,8.5]){
+  a.equal(run(`window.n9DrawDefenseRig(canvas,100,100,80,{kind:'run',offense:true,step:128,runnerDistance:${d}});last.mesh&&last.helmet`),true);
+  a.equal(run(`JSON.stringify(last.j)===JSON.stringify(runJ(n9BaseRunStep(${d})))`),true);
+  a.equal(run(`N9E3.on=true;window.n9DrawDefenseRig(canvas,100,100,40,{kind:'run',offense:true,step:0,runnerDistance:${d}});N9E3.on=false;JSON.stringify(last.j)===JSON.stringify(runJ(n9BaseRunStep(${d})))`),true);
+ }
+ a.equal(run("window.n9DrawDefenseRig(canvas,100,100,80,{kind:'run',offense:false,step:1});JSON.stringify(last.j)===JSON.stringify(runJ(1))"),true);
+});

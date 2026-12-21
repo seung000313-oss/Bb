@@ -1771,12 +1771,12 @@ test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 
   const {ctx,dom,store}=load();ctx.CareerReal.open();
   const F=ctx.CareerReal.flow,A=ctx.CareerReal.adapter,C=ctx.CareerCore;
   const st=rankingCareer(F,56,'B'), team=F.myTeam(st), rival=A.teams().find(t=>t.id!==team).id;
-  let full=false,replay=false;
+  let full=false,replay=false,big=false;
   const saved=F.save(st);store.set(A.storageKey,saved);
   const bat=(id,name,pa,ab,h,hr)=>({id,name,team,stats:{g:2,pa,ab,h,hr,bb:0,hbp:0,sf:0}});
   const pit=(id,name,outs)=>({id,name,team,stats:{g:2,outs,er:0,so:8,bb:0,h:4}});
   const module=Object.assign({},F,{standings:()=>[{team,g:15,w:8,l:7,d:0,rank:1},{team:rival,g:15,w:7,l:8,d:0,rank:2}],seasonRanks:()=>({
-    games:full?15:2,source:replay?'score-replay':null,reconstructed:replay?12:0,teams:{[team]:full?15:2,[rival]:full?15:2},bat:[bat('short','미달 타자',45,42,20,7),bat('pass','규정 타자',46,40,13,2),bat('walk','타수 없는 타자',46,0,0,0)],
+    games:full?15:2,source:replay?'score-replay':null,reconstructed:replay?12:0,teams:{[team]:full?15:2,[rival]:full?15:2},bat:[bat('short','미달 타자',45,42,20,7),bat('pass','규정 타자',46,40,13,2),bat('walk','타수 없는 타자',46,0,0,0),bat('me',null,6,5,2,0)].concat(big?Array.from({length:45},(_,i)=>bat('bench'+i,'후보 '+String(i).padStart(2,'0'),31,28,9,3)):[]),
     pit:[pit('outshort','미달 투수',44),pit('outpass','규정 투수',45)]
   })});
   const app=dom.document.createElement('div');
@@ -1785,13 +1785,40 @@ test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 
   const click=id=>{const b=one(id);assert.ok(b,id);b.fire('click');};
   click('career-tab-leaders');
   const mentions=(expected,excluded)=>{const txt=one('player-ranks').textContent;assert.match(txt,new RegExp(expected));assert.doesNotMatch(txt,new RegExp(excluded));};
+  const table=()=>one('player-ranks'), body=()=>table().children.find(n=>n.tag==='tbody');
+  const row=id=>body().children.find(n=>n.attrs['data-player']===id);
+  const stat=(id,k)=>row(id).children.find(n=>n.attrs['data-stat']===k);
+  assert.match(table().className,/^pt srt/);
+  assert.match(table().children[0].textContent,/순위.*타석.*타수.*안타.*홈런.*타율.*출루율/);
+  assert.equal(one('career-leaders-metric-hr').parent.tag,'th','정렬은 항목 버튼 줄이 아닌 표 머리글에서');
+  assert.equal(one('career-leaders-metric-slg'),null,'2·3루타 자료 없으므로 장타율을 추정하지 않는다');
   assert.match(app.textContent,/46타석/);
   assert.match(app.textContent,/부분 집계: 2\/15경기/);
+  assert.equal(stat('short','avg').textContent,'–','누적 정렬에서 미달 선수는 보이고 비율만 숨긴다');
+  assert.equal(stat('pass','avg').textContent,'0.325');
+  assert.equal(stat('walk','avg').textContent,'–');
+  assert.match(row('me').className,/\bme\b/);
+  click('career-leaders-metric-avg');
   mentions('규정 타자','미달 타자|타수 없는 타자');
   click('career-leaders-metric-hr');
-  assert.match(one('player-ranks').textContent,/미달 타자/);
+  assert.equal(body().children[0].attrs['data-player'],'short');
+  click('career-leaders-metric-hr');
+  assert.equal(body().children[0].attrs['data-player'],'me','같은 항목을 다시 누르면 순서 전환');
+  click('career-leaders-reset');
+  big=true;
+  click('career-leaders-metric-hr');
+  assert.equal(body().children.length,40);
+  click('career-leaders-next');
+  assert.equal(body().children.length,9);
+  click('career-leaders-prev');
+  click('career-leaders-mine');
+  assert.match(row('me').className,/\bme\b/);
   click('career-leaders-side-P');
+  assert.match(table().children[0].textContent,/순위.*이닝.*ERA.*삼진.*WHIP/);
+  assert.equal(one('career-leaders-metric-w'),null,'없는 승수는 표시하지 않는다');
   assert.match(app.textContent,/15이닝/);
+  assert.equal(stat('outshort','era').textContent,'–');
+  click('career-leaders-metric-era');
   mentions('규정 투수','미달 투수');
   full=true;
   click('career-leaders-metric-so');

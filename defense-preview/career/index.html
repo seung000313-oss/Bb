@@ -1269,7 +1269,7 @@ function defenseFacing(from,to){
  return n>.0001?{side:(dx*vz-dz*vx)/n,depth:(dx*vx+dz*vz)/n}:null;
 }
 function defenseTarget(){return throwTarget()}
-function athlete(p,color,who,animate=false,bat=false,crouch=false,lookType='field',faceTo=null,slot=''){const spot=project(p);if(!spot)return;
+function athlete(p,color,who,animate=false,bat=false,crouch=false,lookType='field',faceTo=null,slot='',runnerDistance){const spot=project(p);if(!spot)return;
  const aim=defenseFacing(p,faceTo);
  const facing=aim?(Math.abs(aim.side)>.16?Math.sign(aim.side):aim.depth>0?-1:1):cam.sk===1?-1:1;
  if(careerLink){
@@ -1297,7 +1297,7 @@ function athlete(p,color,who,animate=false,bat=false,crouch=false,lookType='fiel
    const lookX=nearBatter?clamp(spot.x,8+height*.155,W-8-height*.155):spot.x;
    const kit=careerLook.uniforms?.[batter?'bat':'field']||{cap:color,sock:color,trim:color,cuff:color,sleeve:color};
    const catchClock=kind==='firstCatch'?S.pt-S.air.seconds:0,reachY=kind==='firstCatch'&&S.ball?clamp(S.ball.y/2.05,.28,.92):.6;
-   painter(g,lookX,spot.y,height,{kind,catchClock,reachY,progress,step:elapsed*6.8,kit,own,player,lens:cam,offense:batter,facing:batter?1:facing,defenseFacing:aim,releaseSync});
+   painter(g,lookX,spot.y,height,{kind,catchClock,reachY,progress,step:elapsed*6.8,runnerDistance,kit,own,player,lens:cam,offense:batter,facing:kind==='batter'?1:facing,defenseFacing:aim,releaseSync});
    if(who&&height>12){g.font='bold '+clamp(height*.13,9,12)+'px system-ui';g.textAlign='center';g.fillStyle='#fff1c8';g.fillText(who,spot.x,spot.y-height*.99);g.textAlign='left'}
    return;
   }
@@ -1315,6 +1315,16 @@ const s=clamp(spot.s,1,Math.max(4,Math.min((spot.y-13)/1.89,mode==='c'?78:64))),
 }
 function mark(p,color,label){const q=project(p);if(!q)return;const r=clamp(q.s*.96,8,40);oval(q,r,r*.34,'#14242b44',color,2);if(label){g.font='bold 11px system-ui';g.textAlign='center';g.fillStyle=color;g.fillText(label,q.x,q.y+r*.49+12);g.textAlign='left'}}
 function ringMark(p,label){const pts=Array.from({length:33},(_,i)=>{const a=i*Math.PI/16;return P(p.x+Math.cos(a)*ringRadius(),p.z+Math.sin(a)*ringRadius(),.035)});const near=D(S.h,p)<=ringRadius();poly(pts,near?'#b3e0a14a':'#e2c47039');ln(pts,near?'#cfffa6':'#f2d093',2.15);const q=project(p);if(q){g.font='bold 11px system-ui';g.textAlign='center';g.fillStyle='#ffedb4';g.fillText(label,q.x,q.y+12);g.textAlign='left'}}
+// Pose sampling only: a runner's stride follows metres travelled, even while returning.
+function defenseRunnerView(rn){
+ const start=RUN_FROM[rn.id],end=RUN_TO[rn.id],outward=D(start,rn.p);
+ if(PL.kind==='liner'){
+  const turn=(S.caughtAt??S.length)+.24, retreat=S.t>turn;
+  const peak=(.10+turn*.24)*D(start,end);
+  return {faceTo:retreat?start:end,runnerDistance:retreat?Math.max(0,2*peak-outward-.10*D(start,end)):Math.max(0,outward-.10*D(start,end))};
+ }
+ return {faceTo:end,runnerDistance:outward};
+}
 function render(){
  camera();background();
  if(mode==='of'&&canMoveFielder())ringMark(S.drop,'낙구');
@@ -1337,7 +1347,7 @@ function render(){
   if(!sending&&!atBase)actors.push({p:P(boxSide*1.17,.27),c:batKit,n:'',bat:true,lookType:'bat',slot:'batter'});
   if(!S.firstOut&&!S.runnerRetired){
    const runner=S.t>0;
-   actors.push({p:S.r,c:batKit,n:runner&&atBase?'':'주자',a:!stopped&&runner&&!atBase,lookType:'bat',slot:'runner'});
+   actors.push({p:S.r,c:batKit,n:runner&&atBase?'':'주자',a:!stopped&&runner&&S.t<2.83&&!atBase,lookType:'bat',slot:'runner',faceTo:TWO,runnerDistance:D(ONE,S.r)});
   }
  }else{
   // Fielders move to the bag the play needs; the one holding the ball throws from it.
@@ -1352,9 +1362,9 @@ function render(){
    add(p,throwing?slot:'',role,slot);
    if(goal&&S.t>0&&u<1&&!stopped){actors.at(-1).a=true;actors.at(-1).faceTo=goal;}
   }
-  const run=clamp((S.t-.23)/4.56,0,1),bp=run?L(P(-.78,.18),ONE,run):P(-.78,.18);
-  if(!S.batterRetired)actors.push({p:bp,c:batKit,n:'타자',a:!stopped&&run>0&&run<1,bat:run===0,lookType:'bat',slot:'batter'});
-  for(const rn of S.runners)if(!S.out.has(rn.id))actors.push({p:rn.p,c:batKit,n:S.runners.length===1&&!atBase?'주자':'',a:!stopped&&rn.moving,lookType:'bat',slot:'runner',faceTo:PL.kind==='liner'?(S.t>(S.caughtAt??S.length)+.24?RUN_FROM[rn.id]:RUN_TO[rn.id]):null});
+  const batStart=P(-.78,.18),run=clamp((S.t-.23)/4.56,0,1),bp=run?L(batStart,ONE,run):batStart;
+  if(!S.batterRetired)actors.push({p:bp,c:batKit,n:'타자',a:!stopped&&run>0&&run<1,bat:run===0,lookType:'bat',slot:'batter',faceTo:run>0?ONE:null,runnerDistance:run>0?D(batStart,bp):undefined});
+  for(const rn of S.runners)if(!S.out.has(rn.id))actors.push({p:rn.p,c:batKit,n:S.runners.length===1&&!atBase?'주자':'',a:!stopped&&rn.moving,lookType:'bat',slot:'runner',...defenseRunnerView(rn)});
   const holding=S.legIx===0||S.holder==='own';
   if(sending&&S.leg?.carry)actors.push({p:P(S.ball.x,S.ball.z),c:fieldKit,n:defPos,a:true,lookType:'own',slot:'own',faceTo:S.to});
   else if(sending&&holding)add(P(S.from.x,S.from.z),defPos,'throw','own');
@@ -1372,9 +1382,9 @@ function render(){
  }
  // During setup the fielders watch the batter instead of the camera.
  const batterAtPlate=mode==='c'?P(boxSide*1.17,.27):P(-.78,.18);
- actors.sort((a,b)=>(b.p.x-a.p.x)*cam.fx+(b.p.z-a.p.z)*cam.fz).forEach(({p,c,n,a,bat,crouch,lookType,faceTo,slot})=>{
+ actors.sort((a,b)=>(b.p.x-a.p.x)*cam.fx+(b.p.z-a.p.z)*cam.fz).forEach(({p,c,n,a,bat,crouch,lookType,faceTo,slot,runnerDistance})=>{
   const setFacing=S.phase==='ready'&&lookType!=='bat'&&lookType!=='pitcher';
-  athlete(p,c,n,a,bat,crouch,lookType,faceTo||(setFacing||lookType==='own'?batterAtPlate:null),slot);
+  athlete(p,c,n,a,bat,crouch,lookType,faceTo||(setFacing||lookType==='own'?batterAtPlate:null),slot,runnerDistance);
  });
  if(S.ball){const shown=presentationBall(),at=project(shown),shadow=project(P(shown.x,shown.z));if(shadow&&mode!=='c')oval(shadow,clamp(shadow.s*.16,3,11),clamp(shadow.s*.046,1,3),'#071f21aa');if(at){const r=clamp(at.s*.10,3,10);oval(at,r+2,r+2,'#fad77852');oval(at,r,r,'#fff6db','#53453a',1);g.strokeStyle='#a86253';g.beginPath();g.arc(at.x+r*.12,at.y,r*.63,-1.2,.8);g.stroke()}}
 
