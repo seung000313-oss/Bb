@@ -26,9 +26,11 @@ async function touch(p,sel){const [x,y]=await p.eval(`(()=>{const r=$('${sel}').
  await snap(p,'nine-ux-mobile-quick');
  await touch(p,'#no');assert.equal(await p.eval('G.inning'),1);
  await p.click('#mdp .xbtn');
- await p.eval("window.n9FieldTest=0;window.n9SavedSwing=doSwing;doSwing=()=>window.n9FieldTest++");await touch(p,'#cv');assert.equal(await p.eval('window.n9FieldTest'),0);
- await touch(p,'nav [data-m="more"]');await touch(p,'#moreMenu [data-m="swing"]');await touch(p,'#n9FieldTap');await touch(p,'#cl');
- await touch(p,'#cv');assert.equal(await p.eval('window.n9FieldTest'),1);assert.equal(await p.eval("LS.get('dny_field_tap_swing',false)"),true);
+ await p.eval("window.n9FieldTest=0;window.n9SavedSwing=doSwing;doSwing=()=>window.n9FieldTest++");await touch(p,'#cv');assert.equal(await p.eval('window.n9FieldTest'),1,'fresh profile taps swing by default');
+ await touch(p,'nav [data-m="more"]');await touch(p,'#moreMenu [data-m="swing"]');assert(await p.eval("$('#n9FieldTap').checked"));await touch(p,'#n9FieldTap');await touch(p,'#cl');
+ await touch(p,'#cv');assert.equal(await p.eval('window.n9FieldTest'),1);assert.equal(await p.eval("LS.get('dny_field_tap_swing',true)"),false);
+ const off=await c.newPage();await off.open(url,375,812);assert.equal(await off.eval('n9FieldTapSwing'),false,'explicit off survives reload');
+ await touch(p,'nav [data-m="more"]');await touch(p,'#moreMenu [data-m="swing"]');await touch(p,'#n9FieldTap');await touch(p,'#cl');await touch(p,'#cv');assert.equal(await p.eval('window.n9FieldTest'),2);
  await p.eval("doSwing=window.n9SavedSwing;G.bases[0]=null;st.cut={t0:NOW,dur:4,k:'hr'};updateHUD()");
  await p.wait("$('#btnSwing').textContent==='장면 건너뛰기'&&!$('#btnSwing').disabled",'dedicated cut skip');
  await touch(p,'#btnSwing');await p.wait("!cutOn()",'cut skipped');
@@ -41,5 +43,5 @@ async function touch(p,sel){const [x,y]=await p.eval(`(()=>{const r=$('${sel}').
  await snap(d,'nine-ux-desktop-tactics');
  await key(d,'Enter');assert.equal(await d.eval('document.activeElement.id'),'btnTactic');assert.equal(await d.eval("$('#modal').classList.contains('on')"),false);
  assert.deepEqual(p.errors,[]);assert.deepEqual(d.errors,[]);
- console.log('PASS: mobile targets/steal/pickoff, quick confirm & cancel, persisted opt-in, dedicated skip, desktop focus wrap/keyboard substitution/restore; no uncaught runtime exceptions');
+ console.log('PASS: mobile targets/steal/pickoff, quick confirm & cancel, tap-to-swing default and persisted opt-out, dedicated skip, desktop focus wrap/keyboard substitution/restore; no uncaught runtime exceptions');
 }catch(e){console.error(e);process.exitCode=1}finally{if(c)c.close();setTimeout(()=>process.exit(process.exitCode||0),200)}})();
