@@ -194,21 +194,26 @@ const PM=(()=>{
 const V={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
  cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len:a=>Math.hypot(a[0],a[1],a[2]),norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]},lerp:(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
 function basis(ax,hint){ax=V.norm(ax);let h=hint||[0,1,0];if(Math.abs(V.dot(ax,h))>.9)h=[1,0,0];const u=V.norm(V.cross(ax,h)),w=V.cross(u,ax);return[u,w]}
-function ring(c,ax,rx,ry,n,hint,rot=0){const[u,w]=basis(ax,hint),o=[];for(let i=0;i<n;i++){const a=rot+i/n*Math.PI*2;o.push(V.add(c,V.add(V.mul(u,Math.cos(a)*rx),V.mul(w,Math.sin(a)*ry))))}return o}
+const TRIG={};function trig(n){let t=TRIG[n];if(!t){t=TRIG[n]=[];for(let i=0;i<n;i++)t.push([Math.cos(i/n*Math.PI*2),Math.sin(i/n*Math.PI*2)])}return t}
+function ring(c,ax,rx,ry,n,hint,uw){const[u,w]=uw||basis(ax,hint),o=[],T=trig(n);for(let i=0;i<n;i++){const p=T[i][0]*rx,q=T[i][1]*ry;o.push([c[0]+u[0]*p+w[0]*q,c[1]+u[1]*p+w[1]*q,c[2]+u[2]*p+w[2]*q])}return o}
 function loft(F,rings,col,capA,capB){for(let r=0;r<rings.length-1;r++){const A=rings[r],B=rings[r+1],n=A.length;for(let i=0;i<n;i++){const j=(i+1)%n;F.push({v:[A[i],A[j],B[j],B[i]],c:col})}}
  if(capA)F.push({v:rings[0].slice().reverse(),c:col});if(capB)F.push({v:rings[rings.length-1].slice(),c:col})}
-function limb(F,a,b,ra,rb,col,n=14,hint,k=3,bulge=0,bpos=.35){n=Math.min(n,14);k=Math.min(k,3);const ax=V.sub(b,a),R=[];for(let i=0;i<=k;i++){const t=i/k,r=(ra+(rb-ra)*t)*(1+bulge*Math.exp(-Math.pow((t-bpos)/.28,2)));R.push(ring(V.lerp(a,b,t),ax,r,r,n,hint))}loft(F,R,col,true,true)}
+// 화면에 작게 보이는 선수는 면을 줄인다: 0 가까움, 1 중간, 2 멀리
+let LOD=0;const LIMB_N=[12,8,6],LIMB_K=[3,2,1],TORSO_N=[18,12,8],DOME_N=[16,10,8];
+function limb(F,a,b,ra,rb,col,n=14,hint,k=3,bulge=0,bpos=.35){n=Math.min(n,LIMB_N[LOD]);k=Math.min(k,LIMB_K[LOD]);const ax=V.sub(b,a),uw=basis(ax,hint),R=[];for(let i=0;i<=k;i++){const t=i/k,r=(ra+(rb-ra)*t)*(1+bulge*Math.exp(-Math.pow((t-bpos)/.28,2)));R.push(ring(V.lerp(a,b,t),ax,r,r,n,hint,uw))}loft(F,R,col,true,true)}
 const ICOS={};function ico(lv=2){if(ICOS[lv])return ICOS[lv];const t=(1+Math.sqrt(5))/2;let v=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(V.norm);
  let f=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
  const mid={},m=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a;if(mid[k]!=null)return mid[k];v.push(V.norm(V.lerp(v[a],v[b],.5)));return mid[k]=v.length-1};
  for(let L=0;L<lv;L++){for(const k in mid)delete mid[k];f=f.flatMap(([a,b,c])=>{const ab=m(a,b),bc=m(b,c),ca=m(c,a);return[[a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]]})}return ICOS[lv]={v,f}}
-function sphere(F,c,r,col,sx=1,sy=1,sz=1,frame,clip,lv=1){lv=lv>=2?2:1;const{v,f}=ico(lv);const P=v.map(p=>{const q=[p[0]*r*sx,p[1]*r*sy,p[2]*r*sz];return frame?V.add(c,V.add(V.add(V.mul(frame[0],q[0]),V.mul(frame[1],q[1])),V.mul(frame[2],q[2]))):V.add(c,q)});
+function sphere(F,c,r,col,sx=1,sy=1,sz=1,frame,clip,lv=1){lv=Math.max(0,(lv>=2?2:1)-(LOD?1:0));const{v,f}=ico(lv);const P=v.map(p=>{const q=[p[0]*r*sx,p[1]*r*sy,p[2]*r*sz];return frame?V.add(c,V.add(V.add(V.mul(frame[0],q[0]),V.mul(frame[1],q[1])),V.mul(frame[2],q[2]))):V.add(c,q)});
  for(const t of f){if(clip&&clip(v[t[0]],v[t[1]],v[t[2]]))continue;F.push({v:[P[t[0]],P[t[2]],P[t[1]]],c:col})}}
+// 관절 구체에서 팔다리 속에 묻히는 면을 뺀다(to: 이어지는 관절)
+function buried(c,...to){const ds=to.map(t=>V.norm(V.sub(t,c)));return(a,b,e)=>ds.some(d=>V.dot(a,d)>.12&&V.dot(b,d)>.12&&V.dot(e,d)>.12)}
 const UNIS={home:{jersey:'#f4f1ea',trim:'#1d3557',pants:'#eceae4',sock:'#1d3557',cap:'#1d3557',skin:'#e7b48f',shoe:'#1b1b1b',glove:'#8a5a2b',belt:'#1b1b1b'},
  away:{jersey:'#8f9aa6',trim:'#b3202a',pants:'#8f9aa6',sock:'#b3202a',cap:'#b3202a',skin:'#d9a079',shoe:'#1b1b1b',glove:'#5b3a1e',belt:'#1b1b1b'},
  navy:{jersey:'#1d3557',trim:'#e9c46a',pants:'#eceae4',sock:'#1d3557',cap:'#1d3557',skin:'#e7b48f',shoe:'#f2f2f2',glove:'#a8742f',belt:'#e9c46a'}};
 const BAT_LEN=.47; // 신장 185cm 기준 약 87cm
-function buildPlayer(J,opt){const LK=opt.look,U0=opt.U||UNIS[opt.uni||'home'],U=LK?Object.assign({},U0,{skin:LK.skin}):U0,F=[],up=[0,1,0];
+function buildPlayer(J,opt){LOD=opt.lod===1||opt.lod===2?opt.lod:0;const LK=opt.look,U0=opt.U||UNIS[opt.uni||'home'],U=LK?Object.assign({},U0,{skin:LK.skin}):U0,F=[],up=[0,1,0];
  if(J.batK&&J.batT){
   const K=J.batK,d=V.norm(V.sub(J.batT,K));J=Object.assign({},J,{batT:V.add(K,V.mul(d,BAT_LEN))});
   for(const k of['haL','haR'])if(J[k]){const t=Math.max(.012,Math.min(BAT_LEN*.6,V.dot(V.sub(J[k],K),d)));J[k]=V.add(K,V.mul(d,t))}}
@@ -216,14 +221,17 @@ function buildPlayer(J,opt){const LK=opt.look,U0=opt.U||UNIS[opt.uni||'home'],U=
  const spine=V.norm(V.sub(shC,hipC));
  // 몸통: 골반→허리→가슴→어깨 4단 링(8각)
  const fwdH=V.norm(V.cross(lat,spine)),fwdS=V.norm(V.cross(slat,spine));
- const R=(c,l,f,rx,rz)=>{const o=[],N=20;for(let i=0;i<N;i++){const a=i/N*Math.PI*2;o.push(V.add(c,V.add(V.mul(l,Math.cos(a)*rx),V.mul(f,Math.sin(a)*rz))))}return o};
+ const R=(c,l,f,rx,rz)=>{const o=[],N=TORSO_N[LOD];for(let i=0;i<N;i++){const a=i/N*Math.PI*2;o.push(V.add(c,V.add(V.mul(l,Math.cos(a)*rx),V.mul(f,Math.sin(a)*rz))))}return o};
  const waist=V.lerp(hipC,shC,.38),chest=V.lerp(hipC,shC,.78);const midL=V.norm(V.lerp(lat,slat,.5)),midF=V.norm(V.lerp(fwdH,fwdS,.5));
  const rings=[R(V.add(hipC,V.mul(spine,-.035)),lat,fwdH,.094,.071),R(hipC,lat,fwdH,.103,.08),R(waist,midL,midF,.098,.075),R(chest,slat,fwdS,.13,.09),R(V.add(shC,V.mul(spine,.015)),slat,fwdS,.11,.07)];
  loft(F,rings.slice(0,2),U.pants,true,false);loft(F,[rings[1],R(V.lerp(hipC,waist,.25),lat,fwdH,.101,.079)],U.belt,false,false);
- {const tr=[];for(let i=0;i<=6;i++){const t=i/6,c=V.lerp(V.lerp(hipC,waist,.25),V.add(shC,V.mul(spine,.015)),t),l=V.norm(V.lerp(lat,slat,t)),f=V.norm(V.lerp(fwdH,fwdS,t));
-  const rx=t<.35?.11-.03*t:t<.8?.0995+.075*(t-.35):.133-.1*(t-.8),rz=t<.4?.082-.02*t:t<.75?.074+.05*(t-.4):.0915-.1*(t-.75);tr.push(R(c,l,f,rx,rz))}loft(F,tr,U.jersey,false,true);
-  if(U.pin){for(let j=0;j<tr.length-1;j++)for(let i=1;i<20;i+=2){
-    const k=(i+1)%20,Q=(a,b,t)=>V.lerp(a,b,t),L=tr[j],H=tr[j+1];
+ {const tr=[],TN=LOD?3:6;for(let i=0;i<=TN;i++){const t=i/TN,c=V.lerp(V.lerp(hipC,waist,.25),V.add(shC,V.mul(spine,.015)),t),l=V.norm(V.lerp(lat,slat,t)),f=V.norm(V.lerp(fwdH,fwdS,t));
+  const rx=t<.35?.11-.03*t:t<.8?.0995+.075*(t-.35):.133-.1*(t-.8),rz=t<.4?.082-.02*t:t<.75?.074+.05*(t-.4):.0915-.1*(t-.75);tr.push(R(c,l,f,rx,rz))}const f0=F.length;loft(F,tr,U.jersey,false,true);
+  // 위아래로 이웃한 면의 방향을 섞어 상의에 가로 띠가 생기지 않게 한다
+  {const N=TORSO_N[LOD],raw=[];for(let i=0;i<N*TN;i++){const v=F[f0+i].v;raw.push(V.norm(V.cross(V.sub(v[1],v[0]),V.sub(v[2],v[0]))))}
+   for(let i=0;i<N*TN;i++){const m=[0,0,0],q=F[f0+i];for(let j=-2;j<=2;j++){const a=raw[i+j*N];if(a)for(let k=0;k<3;k++)m[k]+=a[k]*(3-Math.abs(j))}q.shirt=true;q.n=V.norm(m)}}
+  if(U.pin&&LOD<2){const TW=TORSO_N[LOD];for(let j=0;j<tr.length-1;j++)for(let i=1;i<TW;i+=2){
+    const k=(i+1)%TW,Q=(a,b,t)=>V.lerp(a,b,t),L=tr[j],H=tr[j+1];
     const q=[L[i],H[i],Q(H[i],H[k],.11),Q(L[i],L[k],.11)];
     F.push({v:q,c:U.pin,b:.012},{v:q.slice().reverse(),c:U.pin,b:.012});}}}
 
@@ -232,24 +240,24 @@ function buildPlayer(J,opt){const LK=opt.look,U0=opt.U||UNIS[opt.uni||'home'],U=
  limb(F,V.add(shC,V.mul(spine,.005)),V.add(shC,V.mul(spine,.032)),.058,.046,U.jersey,16,null,2);   // 칼라(목 밑동을 덮음)
  // 다리: 허벅지(바지) / 정강이 위(바지) / 양말 / 신발
  for(const s of['L','R']){const hp=J['hip'+s],kn=J['kn'+s],an=J['an'+s],toe=J['toe'+s];
-  {const top=V.add(V.lerp(hipC,hp,.45),V.mul(spine,-.01)),th=V.lerp(hp,kn,.2);limb(F,top,th,.066,.058,U.pants,16,null,4,.08,.45);limb(F,V.lerp(hipC,hp,.35),hp,.07,.054,U.pants,16,null,3);sphere(F,hp,.047,U.pants,1,1.0,1,null,null,1)}   // v6.7: 골반 관절 축소 + 몸통과 이어지는 다리 뿌리   // v4.3: 하체 볼륨 축소(허리→엉덩이 라인 매끈하게)
-  limb(F,V.lerp(hp,kn,.1),kn,.058,.047,U.pants,24,null,10,.12,.3);sphere(F,kn,.05,U.pants);const sm=V.lerp(kn,an,.45);limb(F,kn,sm,.048,.044,U.pants,24,null,6,.12,.6);
+  {const top=V.add(V.lerp(hipC,hp,.45),V.mul(spine,-.01)),th=V.lerp(hp,kn,.2);limb(F,top,th,.066,.058,U.pants,16,null,4,.08,.45);limb(F,V.lerp(hipC,hp,.35),hp,.07,.054,U.pants,16,null,3);sphere(F,hp,.047,U.pants,1,1,1,null,buried(hp,kn))}   // v6.7: 골반 관절 축소 + 몸통과 이어지는 다리 뿌리   // v4.3: 하체 볼륨 축소(허리→엉덩이 라인 매끈하게)
+  limb(F,V.lerp(hp,kn,.1),kn,.058,.047,U.pants,24,null,10,.12,.3);sphere(F,kn,.0475,U.pants,1,1,1,null,buried(kn,hp,an));const sm=V.lerp(kn,an,.45);limb(F,kn,sm,.048,.044,U.pants,24,null,6,.12,.6);
   if(U.sideStripe){const edge=(v,r)=>V.add(v,V.mul(lat,(s==='L'?1:-1)*r));
     limb(F,edge(V.lerp(hp,kn,.14),.057),edge(kn,.048),.004,.004,U.sideStripe,4);
     limb(F,edge(kn,.048),edge(sm,.044),.004,.004,U.sideStripe,4);}limb(F,sm,an,.044,.029,U.sock,24,null,6,.06,.1);
   const heel=V.add(an,V.mul(V.norm(V.sub(an,toe)),.035));limb(F,V.add(heel,[0,-.012,0]),V.add(toe,[0,.0,0]),.032,.026,U.shoe,16,null,6,.15,.3)}
  // 팔: 소매(저지) / 팔뚝(피부) / 손 / 글러브
- const glv=opt.glove;for(const s of['L','R']){const sh=J['sh'+s],el=J['el'+s],ha=J['ha'+s];limb(F,V.add(V.lerp(shC,sh,.45),V.mul(spine,-.025)),sh,.06,.046,U.jersey,16,null,3);sphere(F,sh,.044,U.jersey);   // v6.7: 어깨 관절 축소 + 가슴→어깨 연결
+ const glv=opt.glove;for(const s of['L','R']){const sh=J['sh'+s],el=J['el'+s],ha=J['ha'+s];limb(F,V.add(V.lerp(shC,sh,.45),V.mul(spine,-.025)),sh,.06,.046,U.jersey,16,null,3);sphere(F,sh,.044,U.jersey,1,1,1,null,buried(sh,el));   // v6.7: 어깨 관절 축소 + 가슴→어깨 연결
   const sl=V.lerp(sh,el,.55);limb(F,sh,sl,.048,.043,U.jersey,24,null,6,.05,.5);
-  if(U.cuff)limb(F,V.lerp(sh,sl,.87),V.lerp(sh,sl,.98),.045,.044,U.cuff,16,null,4);limb(F,sl,el,.037,.031,opt.batter?U.trim:U.skin,24,null,6,.1,.4);sphere(F,el,.032,opt.batter?U.trim:U.skin);
+  if(U.cuff)limb(F,V.lerp(sh,sl,.87),V.lerp(sh,sl,.98),.045,.044,U.cuff,16,null,4);limb(F,sl,el,.037,.031,opt.batter?U.trim:U.skin,24,null,6,.1,.4);sphere(F,el,.032,opt.batter?U.trim:U.skin,1,1,1,null,buried(el,sh,ha));
   limb(F,el,ha,.032,.024,U.skin,24,null,8,.14,.3);
   if(glv===s){const d=V.norm(V.sub(ha,el)),[u,w]=basis(d,up);sphere(F,V.add(ha,V.mul(d,.03)),.07,U.glove,1,1,.45,[u,w,d].map((x,i)=>i==2?V.cross(u,w):x));}
   else sphere(F,ha,.03,opt.batter?'#f2f2f2':U.skin)}
  // 목·머리·모자/헬멧
  const hd=V.lerp(J.neck,J.head,.62),hr=.072;limb(F,shC,J.neck,.043,.04,U.skin,24,null,4);limb(F,J.neck,V.lerp(J.neck,hd,.6),.04,.038,U.skin,16,null,3);const fz=opt.batter?[0,0,1]:V.norm(V.lerp(fwdS,[0,0,1],0.4)),hx=V.norm(V.cross(up,fz)),fs=opt.hand==='L'?-1:1;
- sphere(F,hd,hr,U.skin,.95,1.08,1,null,null,2);
- for(const e of[-1,1])sphere(F,V.add(V.add(hd,V.mul(fz,hr*.9)),V.add(V.mul(hx,e*.026),[0,.008,0])),.011,'#2a2420',1,1,1,null,null,1);
- if(LK&&LK.beard&&LK.beard!=='none'){const hf=(la,az)=>{const R=hr*1.035,w=V.add([0,R*Math.sin(la),0],V.mul(V.add(V.mul(fz,Math.cos(az)),V.mul(hx,Math.sin(az))),R*Math.cos(la)));return V.add(hd,[w[0]*.95,w[1]*1.08,w[2]])},D=Math.PI/180;   // 머리통과 같은 타원체 위로 살짝 띄움   // 수염: 얼굴 앞쪽 아래(턱·콧수염)
+ sphere(F,hd,hr,U.skin,.95,1.08,1,null,(a,b,c)=>Math.min(a[1],b[1],c[1])>.42,2);   // 모자·헬멧에 덮이는 정수리는 만들지 않는다
+ if(LOD<2)for(const e of[-1,1])sphere(F,V.add(V.add(hd,V.mul(fz,hr*.9)),V.add(V.mul(hx,e*.026),[0,.008,0])),.011,'#2a2420',1,1,1,null,null,1);
+ if(LOD<2&&LK&&LK.beard&&LK.beard!=='none'){const hf=(la,az)=>{const R=hr*1.035,w=V.add([0,R*Math.sin(la),0],V.mul(V.add(V.mul(fz,Math.cos(az)),V.mul(hx,Math.sin(az))),R*Math.cos(la)));return V.add(hd,[w[0]*.95,w[1]*1.08,w[2]])},D=Math.PI/180;   // 머리통과 같은 타원체 위로 살짝 띄움   // 수염: 얼굴 앞쪽 아래(턱·콧수염)
   const shapes={mustache:[[-26,-15],[-32,32]],stubble:[[-66,-24],[-80,80]],short:[[-68,-24],[-82,82]],full:[[-70,-16],[-98,98]]};
   const spans=LK.beard==='goatee'?[shapes.mustache,[[-73,-43],[-29,29]]]:[shapes[LK.beard]||shapes.stubble],col=LK.beard==='stubble'?LK.beardC:(LK.chin||LK.hair),nl=3,na=8;
   for(const sp of spans){
@@ -269,7 +277,7 @@ function buildPlayer(J,opt){const LK=opt.look,U0=opt.U||UNIS[opt.uni||'home'],U=
    }
   }
  }
- if(LK?.glasses){
+ if(LOD<2&&LK?.glasses){
    const loc=(x,y)=>V.add(hd,V.add(V.mul(hx,x),V.add([0,y,0],V.mul(fz,.081-.30*Math.abs(x)))));
    const panel=(a,b,c,d)=>{const v=[loc(...a),loc(...b),loc(...c),loc(...d)];F.push({v,c:LK.glasses,b:.03},{v:v.slice().reverse(),c:LK.glasses,b:.03})};
    for(const s of [-1,1]){
@@ -282,12 +290,12 @@ function buildPlayer(J,opt){const LK=opt.look,U0=opt.U||UNIS[opt.uni||'home'],U=
    panel([-.010,.013],[.010,.013],[.010,.007],[-.010,.007]);
  }
  // v7.1: 모자·헬멧을 위도 링으로 쌓아(loft) 아래 테두리를 매끈한 곡선으로 — 잘린 구(계단 모양 테두리)·챙과 머리통 사이 단차 제거
- const dome=(c,R,lat0,col,hx2)=>{const L=[lat0,lat0+12,lat0+26,lat0+40,lat0+54,lat0+67,lat0+78,88].filter(x=>x<=88).map(d=>d*Math.PI/180);loft(F,L.map(a=>ring(V.add(c,[0,R*Math.sin(a),0]),up,R*Math.cos(a)*(hx2||1),R*Math.cos(a),18,fz)),col,true,true)};
+ const dome=(c,R,lat0,col,hx2)=>{const L=(LOD?[lat0,lat0+26,lat0+54,88]:[lat0,lat0+12,lat0+26,lat0+40,lat0+54,lat0+67,lat0+78,88]).filter(x=>x<=88).map(d=>d*Math.PI/180);loft(F,L.map(a=>ring(V.add(c,[0,R*Math.sin(a),0]),up,R*Math.cos(a)*(hx2||1),R*Math.cos(a),DOME_N[LOD],fz)),col,true,true)};
  if(opt.batter||opt.helmet){const c0=V.add(hd,[0,.012,0]),RH=hr*1.16;dome(c0,RH,-14,U.cap);
   {const e0=V.add(c0,V.add(V.mul(hx,fs*RH*.9),[0,-.012,0])),e1=V.add(c0,V.add(V.mul(hx,fs*RH*.97),[0,-.058,0]));loft(F,[ring(e0,V.sub(e1,e0),.032,.04,12,fz),ring(V.lerp(e0,e1,.55),V.sub(e1,e0),.036,.044,12,fz),ring(e1,V.sub(e1,e0),.026,.034,12,fz)],U.cap,true,true)}   // 귀덮개: 헬멧 테두리에서 이어지는 납작한 덮개
   {const a=-12*Math.PI/180,b0=V.add(c0,V.add(V.mul(fz,RH*Math.cos(a)*.93),[0,RH*Math.sin(a),0])),b1=V.add(b0,V.add(V.mul(fz,.04),[0,-.006,0]));loft(F,[ring(b0,up,.06,.03,14,fz),ring(b1,up,.052,.022,14,fz)],U.brim||U.cap,true,true)}}   // 챙: 헬멧 아래 테두리 높이에서 그대로 앞으로
  else{const c0=V.add(hd,[0,.022,0]),RC=hr*1.05;dome(c0,RC,-6,U.cap);
-  if(LK?.style!=='shaved'){const rows=[-50,-42,-34,-26,-18,-10,-2,6,14].map(d=>d*Math.PI/180),cols=[];for(let i=0;i<=15;i++)cols.push((102+i*10.4)*Math.PI/180);   // 뒷머리: 모자 아래 뒤쪽 반구(부채꼴 격자, 매끈한 테두리)
+  if(LK?.style!=='shaved'){const rows=(LOD?[-50,-18,14]:[-50,-42,-34,-26,-18,-10,-2,6,14]).map(d=>d*Math.PI/180),cols=[],CN=LOD?6:15;for(let i=0;i<=CN;i++)cols.push((102+i*156/CN)*Math.PI/180);   // 뒷머리: 모자 아래 뒤쪽 반구(부채꼴 격자, 매끈한 테두리)
    const Rh=hr*1.07,hp=(la,az)=>V.add(V.add(hd,V.mul(fz,-.006)),V.add([0,Rh*Math.sin(la),0],V.mul(V.add(V.mul(fz,Math.cos(az)),V.mul(hx,Math.sin(az))),Rh*Math.cos(la))));
    for(let r=0;r<rows.length-1;r++)for(let i=0;i<cols.length-1;i++)F.push({v:[hp(rows[r],cols[i]),hp(rows[r+1],cols[i]),hp(rows[r+1],cols[i+1]),hp(rows[r],cols[i+1])],c:LK?LK.hair:'#211b17'})
    if(LK&&LK.len!=='short'){const L2=LK.len==='long'?.17:LK.style==='curly'?.055:.08,o=(t,i)=>V.add([0,-L2*t*(LK.style==='curly'?(i%2?.7:1):1),0],V.mul(fz,-.025*t));   // 중간·긴 머리: 모자 아래 뒤로 늘어뜨림
@@ -302,7 +310,7 @@ function buildPlayer(J,opt){const LK=opt.look,U0=opt.U||UNIS[opt.uni||'home'],U=
    }
  }
  // 배트
- if(J.batK){sphere(F,J.batK,.018,'#c08a4b',1,1,1,null,null,2);limb(F,J.batK,V.lerp(J.batK,J.batT,.45),.012,.016,'#c08a4b',20,null,6);limb(F,V.lerp(J.batK,J.batT,.45),J.batT,.016,.03,'#c99a5a',24,null,10,.0);sphere(F,J.batT,.03,'#c99a5a',1,1,.5,null,null,2)}
+ if(J.batK){sphere(F,J.batK,.0135,'#c08a4b');limb(F,J.batK,V.lerp(J.batK,J.batT,.45),.0085,.0115,'#c08a4b',20,null,6);limb(F,V.lerp(J.batK,J.batT,.45),V.lerp(J.batK,J.batT,.72),.0115,.018,'#c99a5a',24,null,10,.0);limb(F,V.lerp(J.batK,J.batT,.72),J.batT,.018,.018,'#c99a5a',24,null,1);sphere(F,J.batT,.018,'#c99a5a',1,1,.5)}
  return F}
 
 return{buildPlayer,V,UNIS}})();
@@ -406,13 +414,27 @@ root.CloseMesh=Object.freeze({MIN_CATCH,MIN_PITCH,MIN_BAT,geometry,paint,faceLig
 const PM_L=PM.V.norm([-.4,.85,.55]),PM_C={};
 function pmShade(hex,k){const c=PM_C[hex]||(PM_C[hex]=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)]),m=.74+.3*k;return`rgb(${Math.min(255,c[0]*m)|0},${Math.min(255,c[1]*m)|0},${Math.min(255,c[2]*m)|0})`}
 function pmUni(u){return{jersey:u.jersey||'#f4f1ea',trim:u.trim||'#1d3557',pants:u.pants||'#eceae4',sock:u.sock||u.trim||'#1d3557',cap:u.cap||u.trim||'#1d3557',pin:u.kit2026?u.pin:null,brim:u.brim||u.cap,cuff:u.cuff||null,sideStripe:u.sideStripe||null,skin:'#e2ae88',shoe:'#1b1b1b',glove:'#8a5a2b',belt:'#1b1b1b'}}
+// 선수 키(CSS px)로 상세도를 고른다. 경계에서는 8% 여유를 두어 모양이 번갈아 바뀌지 않게 한다.
+const PM_LOD=[150,72],PM_LODS={};
+function pmLod(id,h){const was=PM_LODS[id],over=(i)=>h>=PM_LOD[i]*(was==null?1:was<=i?.92:1.08);
+  return PM_LODS[id]=over(0)?0:over(1)?1:2}
 // 모델 좌표(신장=1) → 월드 좌표(m) → 화면. 면을 카메라 깊이로 정렬해 칠함
-function drawPM(J,map,opt){const project=opt.project||pt,V=PM.V,F=PM.buildPlayer(J,opt),T=[],close=!!opt.closeMesh&&typeof CloseMesh!=='undefined';
-  for(const f of F){const q=[];let zs=0,ok=true;for(const p of f.v){const r=project(map(p));if(!r){ok=false;break}q.push(r);zs+=r.z}if(!ok)continue;
-    {let ar=0;for(let i=0;i<q.length;i++){const a=q[i],c=q[(i+1)%q.length];ar+=a.x*c.y-c.x*a.y}if(ar*PM_CULL<0)continue}
-    const v=f.v,n=V.norm(V.cross(V.sub(v[1],v[0]),V.sub(v[2],v[0])));T.push({q,z:zs/q.length-(f.b||0),col:close?CloseMesh.tone(f.c,CloseMesh.faceLight(n,true)):pmShade(f.c,Math.abs(V.dot(n,PM_L))*.8+.2)})}
-  T.sort((a,b)=>b.z-a.z);ctx.lineJoin='round';ctx.lineWidth=.7;
-  for(const t of T){ctx.beginPath();t.q.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=t.col;ctx.fill();ctx.strokeStyle=t.col;ctx.stroke()}}
+// 이웃한 면이 함께 쓰는 꼭짓점은 한 번만 투영하고(v[3..5]에 보관), 색이 같은 이웃 면은 한 번에 칠한다.
+function drawPM(J,map,opt){const project=opt.project||pt,F=PM.buildPlayer(J,opt),T=[],close=!!opt.closeMesh&&typeof CloseMesh!=='undefined',tones=PM_TONE[close?1:0];
+  for(const f of F){const v=f.v,n=v.length;let zs=0,ar=0;
+    for(let i=0;i<n;i++){const p=v[i];if(p.length===3){const r=project(map(p));if(r)p.push(r.x,r.y,r.z);else p.push(0,0,NaN)}zs+=p[5]}
+    if(!(zs===zs))continue;
+    for(let i=0;i<n;i++){const a=v[i],c=v[i+1===n?0:i+1];ar+=a[3]*c[4]-c[3]*a[4]}
+    if(ar*PM_CULL<0)continue;
+    const a=v[0],b=v[1],c=v[2],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],wx=c[0]-a[0],wy=c[1]-a[1],wz=c[2]-a[2];
+    const x=uy*wz-uz*wy,y=uz*wx-ux*wz,z=ux*wy-uy*wx,l=Math.sqrt(x*x+y*y+z*z)||1,m=f.n||[x/l,y/l,z/l];
+    const k=close?CloseMesh.faceLight(m,true):Math.abs(m[0]*PM_L[0]+m[1]*PM_L[1]+m[2]*PM_L[2])*.8+.2,q=Math.round(k*PM_TONES),row=tones[f.c]||(tones[f.c]=[]);
+    T.push({v,z:zs/n-(f.b||0),col:row[q]||(row[q]=close?CloseMesh.tone(f.c,q/PM_TONES):pmShade(f.c,q/PM_TONES))})}
+  T.sort((a,b)=>b.z-a.z);ctx.lineJoin='bevel';ctx.lineWidth=.7;
+  for(let i=0;i<T.length;){const col=T[i].col;ctx.beginPath();
+    for(;i<T.length&&T[i].col===col;i++){const v=T[i].v;ctx.moveTo(v[0][3],v[0][4]);for(let j=1;j<v.length;j++)ctx.lineTo(v[j][3],v[j][4]);ctx.closePath()}
+    ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=col;ctx.stroke()}}
+const PM_TONES=28,PM_TONE=[{},{}];   // [일반, 가까운 화면] → 색 → 밝기 단계별 색 문자열
 function pmShadow(w,r){const c=pt(w);if(!c)return;ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(c.x,c.y,c.k*r,c.k*r*.3,0,0,7);ctx.fill()}
 
 const N9_BUILD_LABEL=['마름','보통','건장','뚱뚱'];
