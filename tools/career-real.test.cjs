@@ -1423,3 +1423,43 @@ test('9회 대타: 본게임 대타 신화가 첫 타석에서만 발동, 선발
   const ordinary = playOnce('pinch_hit_9th', { ...live, type: 'at_bat' }, player);
   assert.equal(myth.act(current(ordinary)), false);
 });
+
+test('슈퍼 유망주는 실제 44세 시즌을 뛰고 다음 시즌 직전에 은퇴한다', async () => {
+  const { ctx } = load();
+  ctx.CareerReal.open();
+  const { flow } = ctx.CareerReal;
+  const st = await proCareer(flow, 9, 'B');
+  flow.enterPro(st, 7);
+  const quick = async (state) => {
+    state.quickMode = true;
+    for (let i = 0; i < 8; i++) {
+      const r = flow.quickSeason(state);
+      if (r.kind === 'settled') return r;
+      assert.equal(r.kind, 'event');
+      await flow.resolvePending(state);
+    }
+    assert.fail('퀵 시즌 종료 실패');
+  };
+  await quick(st);
+  const seed = flow.save(st);
+  const at = (age, superProspect, ovr = 95) => {
+    const state = flow.load(seed);
+    Object.assign(state.player, { age, superProspect });
+    for (const k of Object.keys(state.player.stats)) state.player.stats[k] = ovr;
+    return flow.load(flow.save(state));
+  };
+  assert.equal(flow.canRetire(at(41, false)).forced, false);
+  assert.equal(flow.canRetire(at(42, false)).forced, true);
+  assert.equal(flow.canRetire(at(44, true, 40)).forced, true, '저오버롤 은퇴 규칙 유지');
+  assert.equal(flow.canRetire(at(43, true)).forced, false);
+  const veteran = at(44, true);
+  assert.equal(flow.canRetire(veteran).forced, false);
+  assert.equal(flow.canRetire(veteran).can, true, '자발적 은퇴 유지');
+  const end = (await quick(veteran)).res;
+  assert.equal(end.row.age, 44);
+  assert.equal(veteran.player.age, 45);
+  assert.equal(end.retire.forced, true);
+  const restored = flow.load(flow.save(veteran));
+  assert.equal(flow.canRetire(restored).forced, true);
+  assert.throws(() => flow.quickSeason(restored), /진행할 시즌이 없습니다/);
+});

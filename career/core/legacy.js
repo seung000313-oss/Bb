@@ -37,7 +37,10 @@
   function retireCheck(player, records, tuning) {
     var R = tuning.legacy.retire, age = num(player.age), o = M('create').overall(player, tuning);
     var pro = (records || []).length;
-    var forced = age >= R.forcedAge || (age >= R.forcedOvrAge && o < R.forcedOvr);
+    // age는 다음 시즌 시작 나이. 마지막 허용 시즌이 끝나 한 살 오른 뒤 강제 은퇴한다.
+    var lastAge = R.superProspectLastAge;
+    var forcedAge = player.superProspect === true && Number.isInteger(lastAge) ? lastAge + 1 : R.forcedAge;
+    var forced = age >= forcedAge || (age >= R.forcedOvrAge && o < R.forcedOvr);
     var can = pro >= 1 && (forced || age >= R.minAge || (age >= R.earlyAge && o < R.earlyOvr));
     return { can: can, forced: pro >= 1 && forced, age: age, ovr: o };
   }

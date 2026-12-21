@@ -372,6 +372,7 @@
       "earlyAge": 30,
       "earlyOvr": 55,
       "forcedAge": 42,
+      "superProspectLastAge": 44,
       "forcedOvrAge": 36,
       "forcedOvr": 58
     },
