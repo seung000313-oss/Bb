@@ -1802,7 +1802,7 @@
     // ---- 직접 플레이(본게임 화면 구성) ----
     function startPlay() {
       var p=pendingOf(),ev=p&&F.eventOf(state,p.id);
-      if(ev&&ev.defenseMode&&o.defensePractice){live={defenseMode:ev.defenseMode,id:ev.id};go('play');return;}
+      if(ev&&ev.defenseMode&&o.defensePractice){live={defenseMode:ev.defenseMode,defensePosition:state.player.position,id:ev.id};go('play');return;}
       var lv = null;
       try { lv = F.liveMoment(state); } catch (e) { fail(e); return; }
       if (!lv) { resolve(); return; }
@@ -1840,7 +1840,7 @@
       var run=Array.from(bytes,function(x){return x.toString(16).padStart(8,'0');}).join('');
       var current=true,source=null,themeObserver=null;
       function close(){if(!current)return;current=false;if(themeObserver)themeObserver.disconnect();win.removeEventListener('message',receive);}
-      function sendTheme(type){if(!current||live!==lv||!source){close();return;}var origin=win.location.origin,park=o.defenseVenue?o.defenseVenue(state):null,uniforms=o.defenseUniforms?o.defenseUniforms(state):null;source.postMessage({type:type,run:run,mode:lv.defenseMode,theme:doc.documentElement.dataset.theme,look:{park:win.n9DefensePark&&win.n9DefensePark(park),backdrop:C.perks?.backdrop?.(state,park,o.perkHomePark?o.perkHomePark(state):park),player:state.player.name,home:uniforms?.home||teamName(curTeam())||'소속팀',away:uniforms?.away||'상대팀',fieldKit:teamColor(),uniforms:uniforms,models:uniforms?.models,gear:C.perks?C.perks.gearJudgment(state,'B'):null}},frame.hasAttribute('srcdoc')||origin==='null'?'*':origin);}
+      function sendTheme(type){if(!current||live!==lv||!source){close();return;}var origin=win.location.origin,park=o.defenseVenue?o.defenseVenue(state):null,uniforms=o.defenseUniforms?o.defenseUniforms(state):null;source.postMessage({type:type,run:run,mode:lv.defenseMode,pos:lv.defensePosition,theme:doc.documentElement.dataset.theme,look:{park:win.n9DefensePark&&win.n9DefensePark(park),backdrop:C.perks?.backdrop?.(state,park,o.perkHomePark?o.perkHomePark(state):park),player:state.player.name,home:uniforms?.home||teamName(curTeam())||'소속팀',away:uniforms?.away||'상대팀',fieldKit:teamColor(),uniforms:uniforms,models:uniforms?.models,gear:C.perks?C.perks.gearJudgment(state,'B'):null}},frame.hasAttribute('srcdoc')||origin==='null'?'*':origin);}
       function receive(e){
         if(!current||live!==lv||e.source!==source||!e.data||e.data.run!==run||!['n9-defense-result','n9-defense-close'].includes(e.data.type))return;
         var origin=win.location.origin;
