@@ -3993,6 +3993,12 @@ function trotFace(g){const k=Math.min(3,Math.floor(clamp(g,0,4*BL-0.01)/BL)),a=t
 
 /* ===== 타구 2배속: 물리 계산은 그대로, 타구 장면(inplay)의 화면 시계만 두 배로 ===== */
 let SPD2=!!LS.get('dny_spd2',false),_wN=0;
+function n9SetHitSpeed(on){SPD2=!!on;LS.set('dny_spd2',SPD2);spd2Sync();document.querySelectorAll('[data-n9-hit-speed]').forEach(n9SyncHitSpeed)}
+function n9SyncHitSpeed(btn){btn.setAttribute('aria-checked',String(SPD2));btn.querySelector('small').textContent=SPD2?'켜짐':'꺼짐'}
+function n9HitSpeedItem(id,classes){
+  return `<button type="button" class="${classes}" id="${id}" data-n9-hit-speed role="switch" aria-label="타격 후 2배속" aria-checked="${SPD2}"><span>타격 후 2배속</span><small aria-live="polite">${SPD2?'켜짐':'꺼짐'}</small></button>`;
+}
+function n9BindHitSpeed(btn){if(!btn)return;n9SyncHitSpeed(btn);btn.onclick=()=>n9SetHitSpeed(!SPD2)}
 function warpInplay(){const dt=_wN?Math.min(0.1,Math.max(0,NOW-_wN)):0;_wN=NOW;if(!SPD2||NET.on||st.mode!=='inplay'||!st.hit)return;st.hitT0-=dt;st.until-=dt}
 function spd2Sync(){const e=document.getElementById('spd2');if(!e)return;const on=!!G&&!NET.on&&!st.hit?.force?.chase&&(st.mode==='inplay'||st.camMode==='field');if(e.hidden===on)e.hidden=!on;if(on){const t=document.getElementById('spTag'),bt=t&&t.style.display==='block'?(parseInt(getComputedStyle(t).bottom)||8)+t.offsetHeight+6+'px':'';if(e.style.bottom!==bt)e.style.bottom=bt}const c=SPD2?'on':'';if(e.className!==c){e.className=c;e.textContent=SPD2?'▶▶ 2배속 켜짐':'▶▶ 2배속'}}
 
@@ -4173,13 +4179,15 @@ function viewModal(){VIEW.traj=TRAJ?1:0;const row=(k,l)=>`<div class="row"><span
    ${row('tpA','투수 기록 · 공격 시')}${row('tpD','투수 기록 · 수비 시')}${row('tbA','타자 기록 · 공격 시')}${row('tbD','타자 기록 · 수비 시')}
    <div class="row">${n9LandscapeToggle('viewLandscape','btn gray')}</div>
    <div class="row">${n9RenderToggle('viewRender3D','btn gray')}</div>
+   <div class="row">${n9HitSpeedItem('viewHitSpeed','btn gray')}</div>
    <div class="row"><button class="btn sm" id="vR">기본값</button><button class="btn sm gold" id="cl">닫기</button></div>
    <p class="note">공격 시는 내가 칠 때, 수비 시는 내가 던질 때예요. 투구 궤적은 투구 버튼 위 '궤적' 버튼과 같은 설정이에요.</p>`,el=>{
    n9BindLandscapeToggle(el.querySelector('#viewLandscape'));
    n9BindRenderToggle(el.querySelector('#viewRender3D'));
+   n9BindHitSpeed(el.querySelector('#viewHitSpeed'));
    el.querySelector('#vTh').onclick=e=>{const b=e.target.closest('button');if(!b)return;setTheme(b.dataset.th);el.querySelectorAll('#vTh button').forEach(x=>x.classList.toggle('on',x.dataset.th===THEME))};
    el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;VIEW[k]=VIEW[k]?0:1;if(k==='traj'){TRAJ=!!VIEW.traj;LS.set('dny_traj',TRAJ);syncTrajBtn()}viewSave();viewApply();viewModal()});
-   el.querySelector('#vR').onclick=()=>{Object.assign(VIEW,VIEW_DEF);TRAJ=true;LS.set('dny_traj',TRAJ);syncTrajBtn();viewSave();viewApply();viewModal()};
+   el.querySelector('#vR').onclick=()=>{Object.assign(VIEW,VIEW_DEF);n9SetHitSpeed(false);TRAJ=true;LS.set('dny_traj',TRAJ);syncTrajBtn();viewSave();viewApply();viewModal()};
    el.querySelector('#cl').onclick=()=>{closeModal();if(!G&&!$('#startSettings')&&$('#overlay').classList.contains('on'))showSetup()}})}
 // 투구 화면(MOUND CAM)에서는 투수 기록을 투수 머리 위(홈플레이트 스트라이크 존과 겹치면 그 위), 타자 기록을 스트라이크 존 칸 아래에 붙임. 그 밖에는 CSS 자리
 function placeToday(mc){const P=$('#todayP'),B=$('#todayB');if(!P||!B)return;
@@ -4386,6 +4394,7 @@ function showStartSettings(){
       <a class="btn st-item" id="settingsFormStudio" href="${/\/versions\//.test(location.pathname)?'../':'./'}studio/forms/">고유 폼 스튜디오</a>
       ${n9LandscapeToggle('settingsLandscape','btn st-item')}
       ${n9RenderToggle('settingsRender3D','btn st-item')}
+      ${n9HitSpeedItem('settingsHitSpeed','btn st-item')}
     </section>
     <section class="st-group" aria-labelledby="settingsDataTitle"><h4 id="settingsDataTitle">계정·기록</h4>
       <button type="button" class="btn st-item" id="settingsAcc"><span>계정</span><small>${typeof ACC!=='undefined'&&ACC.uid?esc(ACC.name.slice(0,10)):'게스트'}</small></button>
@@ -4404,6 +4413,7 @@ function showStartSettings(){
     el.querySelector('#settingsMatchCard').onclick=n9MatchCardSettings;
     n9BindLandscapeToggle(el.querySelector('#settingsLandscape'));
     n9BindRenderToggle(el.querySelector('#settingsRender3D'));
+    n9BindHitSpeed(el.querySelector('#settingsHitSpeed'));
     el.querySelector('#settingsLU').onclick=e=>{LS.set('dny_luview',LU_VIEW()==='card'?'list':'card');e.currentTarget.querySelector('small').textContent=LU_VIEW()==='card'?'카드형':'목록형'};
     el.querySelector('#settingsAcc').onclick=()=>typeof accModal==='function'&&accModal();
     el.querySelector('#settingsCareer').onclick=()=>careerModal('bat');
@@ -8169,7 +8179,7 @@ let n9FieldTapSwing=LS.get('dny_field_tap_swing',true)===true;
 function n9SwingAction(){if(anyOpen())return;if(G&&cutOn()){cutSkip();return}doSwing()}
 $('#btnSwing').addEventListener('pointerdown',e=>{e.preventDefault();if(e.button===0)n9SwingAction()});
 $('#stage').addEventListener('pointerdown',e=>{if(e.button!==0||!n9FieldTapSwing||!e.target.closest('#cv')||cutOn())return;e.preventDefault();doSwing()});
-$('#spd2').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();SPD2=!SPD2;LS.set('dny_spd2',SPD2);spd2Sync()});
+$('#spd2').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();n9SetHitSpeed(!SPD2)});
 $('#btnTactic').onclick=()=>{$('#btnTactic').focus({preventScroll:true});tacticModal()};
 $('#btnPitch').addEventListener('pointerdown',e=>{e.preventDefault();doPitch()});
 for(const [id,fn] of [['btnPitch',doPitch],['btnSwing',n9SwingAction],['btnBunt',buntTap]]){
@@ -8230,6 +8240,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=10.5.3"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>
-<script src="assets/career.js?v=11.0&career=runner-third1"></script>
+<script src="assets/career.js?v=11.0&career=hit-speed-note1"></script>
 </body>
 </html>

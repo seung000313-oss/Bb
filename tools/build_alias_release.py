@@ -242,7 +242,7 @@ tr.me td{color:var(--k-hi)}.ver{color:var(--k-ver);font-size:12px;margin-top:24p
 .fall-banner{color:#fff;background:linear-gradient(#ff8a3d,#d9480f);text-shadow:0 2px 0 #5a2a00}.champ-banner{color:#5a2a00;background:linear-gradient(#ffe066,#f2b705)}
 .stats.grow{grid-template-columns:repeat(3,1fr)}
 .title-banner{text-align:center;font-family:'Black Han Sans',sans-serif;font-size:22px;margin:10px 0;padding:8px 6px;border:3px solid #000;border-radius:12px;color:#fff;background:linear-gradient(#7c4dff,#4527a0);text-shadow:0 2px 0 #1a0a4a;animation:bannerIn .6s ease-out both}
-table.records td.note{white-space:nowrap;text-align:left;font-size:.75rem;font-weight:500;line-height:1.35}"""
+table.records td.note{white-space:nowrap;text-align:left;font-size:.6875rem;font-weight:500;line-height:1.35;-webkit-text-size-adjust:100%;text-size-adjust:100%}"""
 
 
 def build_files():
