@@ -738,42 +738,69 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 }
 </style>
 <style id="n9MobileLandscape">
-/* Opt-in layout only; desktop, portrait and the spreadsheet presentation keep their existing layouts. */
-@media (orientation:landscape) and (pointer:coarse) and (min-width:560px) and (min-height:344px){
+/* Optional touch landscape. Keep the field size steady when runner buttons appear. */
+@media (orientation:landscape) and (pointer:coarse) and (min-width:560px) and (min-height:300px){
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]{
-  display:grid;grid-template-columns:minmax(0,1fr) clamp(154px,26vw,242px);
-  grid-template-rows:auto auto minmax(0,1fr) auto;gap:4px;max-width:none;min-height:0;
+  --n9-land-rail:clamp(148px,23vw,225px);--n9-land-gap:4px;
+  display:grid;grid-template-columns:minmax(0,1fr) var(--n9-land-rail);
+  grid-template-rows:44px minmax(50px,auto) minmax(0,1fr) auto;gap:var(--n9-land-gap);max-width:none;min-height:0;
   padding:env(safe-area-inset-top,0px) max(4px,env(safe-area-inset-right,0px))
-    max(var(--sn-android-nav-bottom,0px),env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));
+    max(4px,var(--sn-android-nav-bottom,0px),env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));
  }
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.top{
-  grid-area:1/1/2/-1;position:relative;min-width:0;padding:0 4px;
+  grid-area:1/1/2/-1;position:relative;min-width:0;padding:0 4px;z-index:8;
  }
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] nav button{min-height:44px;min-width:44px}
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.board{
-  grid-area:2/1/3/2;min-width:0;padding:2px 5px;gap:4px;
+  grid-area:2/1/3/2;min-width:0;position:relative;flex-wrap:nowrap;padding:2px 5px;gap:4px;border-radius:6px;
  }
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.board .ls :is(td,th){padding-block:1px}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #n9RunnerActions{
+  position:absolute;inset:auto auto auto calc(100% + var(--n9-land-gap));width:var(--n9-land-rail);
+  top:50%;transform:translateY(-50%);gap:3px;z-index:1;
+ }
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #n9RunnerActions button{min-width:44px;min-height:44px;font-size:12px;margin:0}
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.stage{
-  grid-area:3/1/5/2;min-width:0;
+  grid-area:3/1/5/2;min-width:0;border-radius:7px;
  }
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.matchup{
   grid-area:2/2/4/3;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0;min-height:0;
-  overflow:auto;padding:3px;gap:4px;
+  overflow:auto;overscroll-behavior:contain;padding:3px;gap:4px;border-radius:6px;
  }
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]:has(#n9RunnerActions:not([hidden]))>.matchup{grid-row-start:3}
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.matchup .vs{display:none}
- html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.matchup .card .bar{margin-top:6px}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.matchup .card{padding:4px 5px}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.matchup .card .bar{margin-top:3px}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.matchup .card .nm{font-size:15px}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.matchup .card .sub{margin:0;min-height:1lh;font-size:11px}
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.ctrl{
-  grid-area:4/2/5/3;display:flex;flex-wrap:wrap;justify-content:stretch;gap:4px;padding:0 2px 2px;min-width:0;
+  grid-area:4/2/5/3;display:grid;grid-template-columns:repeat(2,minmax(44px,1fr)) minmax(44px,1.3fr);
+  gap:4px;padding:0 1px 2px;min-width:0;
  }
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.ctrl .btn{
-  flex:1 1 44%;min-width:44px;min-height:44px;padding:3px 2px;margin:0;font-size:16px;
+  min-width:44px;min-height:44px;padding:3px 2px;margin:0;font-size:14px;
  }
- html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.ctrl #btnSwing{flex-basis:100%;font-size:20px;letter-spacing:.05em}
- html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #pad .joy{width:100px;height:100px}
- html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #zoomZ{top:73px;width:88px;height:110px}
- html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #dsB{top:32px;width:88px;min-height:36px}
- html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #pad.on~:is(#dsB,#zoomZ){right:112px}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.ctrl #btnPitch{
+  grid-column:1/-1;grid-row:1;font-size:17px;
+ }
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.ctrl #btnTactic{grid-column:1;grid-row:2}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.ctrl #btnBunt{grid-column:2;grid-row:2}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.ctrl #btnSwing{
+  grid-column:3;grid-row:2;font-size:18px;letter-spacing:0;overflow-wrap:anywhere;
+ }
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.ctrl #btnBunt:not(.show)+#btnSwing{grid-column:2/4}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live]>.ctrl #btnPitch.ready{animation:none}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #pad{
+  --n9-land-joy:clamp(78px,25dvh,100px);inset:auto 7px 6px;
+ }
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #pad .joy{width:var(--n9-land-joy);height:var(--n9-land-joy)}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #pad .pbtns{grid-template-columns:repeat(5,44px);gap:3px}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #pad .pbtns button{width:44px;height:44px}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #trajB{min-width:44px;min-height:44px;font-size:12px}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #spd2{top:30px;bottom:auto;min-height:44px}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #zoomZ{top:80px;width:76px;height:clamp(70px,25dvh,104px)}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #dsB{top:30px;width:88px;min-height:44px}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #pad.on~#zoomZ{top:auto;bottom:6px;right:calc(clamp(78px,25dvh,100px) + 13px)}
 }
 </style>
 </head>
