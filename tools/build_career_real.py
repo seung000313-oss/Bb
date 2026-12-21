@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import alias_engine  # noqa: E402
+import build_career_kbo  # noqa: E402
 import build_alias_release as BA  # noqa: E402
 from make_alias_db import interp, strip_name  # noqa: E402
 
@@ -463,7 +464,50 @@ OPEN = r"""
         L.clubs.forEach(function (c) { clubs.push(Object.assign({}, c, { lg: lg })); });
       } catch (e) { delete abroad[lg]; }
     });
-    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, defenseEvents: true, traits: TRAITS, retireAny: true, abroad: abroad });
+    // Keep one immutable roster snapshot per save/year. The associated engine owns
+    // season state; the player is injected by the existing career flow, never by the DB.
+    var seasonCache = new Map();
+    function calendarBundle(year, seed) {
+      if (!Number.isInteger(year) || year < 2008 || year > 2051) return null;
+      var k = year + '|' + seed;
+      if (seasonCache.has(k)) return seasonCache.get(k);
+      var league = year <= 2026 ? D.kbo.years[year] : C.timeline.future(D.kbo.years[2026],year,seed,D.kbo.rookies,D.kbo.future);
+      if (!league) throw new Error('KBO season unavailable: ' + year);
+      var e = window.CareerEngine.create({ real: ENGINE_REAL, tuning: D.tuning, league: league });
+      var a = window.CareerAdapters.real.create({ league: league, skills: D.skills, tuning: D.tuning, core: C, engine: e, traits: TRAITS, teamCount: league.clubs.length });
+      var item = { engine:e, adapter:a, league:league, native:new Map() };
+      seasonCache.set(k,item);
+      // The oldest entries belong to closed seasons; all active state is compactly saved by flow.
+      if(seasonCache.size>6)seasonCache.delete(seasonCache.keys().next().value);
+      return item;
+    }
+    var timeline = {
+      adapterFor:function(y,seed){return calendarBundle(y,seed)?.adapter||null;},
+      gamesFor:function(y){return y===2008?126:y<=2012?133:y<=2014?128:144;}
+    };
+    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, defenseEvents: true, traits: TRAITS, retireAny: true, abroad: abroad, timeline:timeline });
+    function seasonBundle(st) {
+      var y=flow.yearOf(st);
+      return y&&!st.player.abroad ? calendarBundle(y,st.timelineSeed||st.cid) : null;
+    }
+    function seasonClubs(st) { return seasonBundle(st)?.league.clubs||null; }
+    function seasonRoster(st, id) {
+      var s=seasonBundle(st);
+      if(!s||!s.league.clubs.some(function(c){return c.id===id;}))return null;
+      if(s.native.has(id))return s.native.get(id);
+      var rows=s.league.players.filter(function(p){return p.club===id;}).map(function(p){
+        var historical=s.league.season<=2026;
+        return Object.assign({},p,{name:p.displayName||("'"+String(s.league.season).slice(2)+' '+p.name),
+          dbId:p.dbId||'career-season:'+p.id,dbTeam:p.sourceTeam,
+          // Historical ranks use recorded appearances. Future roles use the seeded
+          // depth chart when no per-season appearances are assigned yet.
+          games:historical ? p.games||0 : Number.isFinite(p.games) ? p.games : 100-Math.min(90,p.order||0)});
+      });
+      if(rows.filter(function(p){return !p.isP;}).length<10||rows.filter(function(p){return p.isP;}).length<5)return null;
+      var r = rosterFromRows(rows,true,function(pool){return pool.slice().sort(function(a,b){return b.games-a.games||b.stuff+b.control-a.stuff-a.control;})[0];});
+      s.native.set(id,r);
+      return r;
+    }
     var storage = null;
     try { storage = LEGENDS.store(window.localStorage); } catch (e) { storage = null; }
     var root = shell.querySelector('.career-app');
@@ -495,11 +539,11 @@ OPEN = r"""
       return C.rng.createRng(['event-history',part||'scene',s.seed,s.no,s.day,s.idx,p.teamId,ev&&ev.id].join('|'));
     }
     var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra, oppOf: flow.psOpponent, fixtureOf: flow.eventFixture,
-      historyRng: historyRng, history: function (x) {
+      seasonClubs:seasonClubs, seasonRoster:seasonRoster, historyRng: historyRng, history: function (x) {
         var park = typeof PARK !== 'undefined' && PARK && typeof parkRealAt === 'function' ? PARK : null;
         if (park) { var at = [-45,-22.5,0,22.5,45].map(function (th) { return parkRealAt(park,th); });
           ENGINE_REAL.enginePark({ dims: { lf:at[0].d,lcf:at[1].d,cf:at[2].d,rcf:at[3].d,rf:at[4].d }, wall: Math.max.apply(null,at.map(function (v) { return v.h; })) }); }
-        return engine.eventHistory(historyRng(x.state,x.event,'play'), x.teams, x);
+        return (seasonBundle(x.state)?.engine||engine).eventHistory(historyRng(x.state,x.event,'play'), x.teams, x);
       } });
     app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true, leagueNames: { kbo: 'KBO', jp: 'NPB', us: 'MLB' },
       nativeSkillDesc: function(n){return TDESC(n);},
@@ -513,24 +557,26 @@ OPEN = r"""
         return typeof window.nineCareerPropertyParks==='function' ? window.nineCareerPropertyParks(ids) : [];
       },
       defenseUniforms: function (st) {
-        var mine=clubs.find(function(c){return c.id===flow.myTeam(st);});
+        var sc=seasonClubs(st), poolClubs=sc||clubs;
+        var mine=poolClubs.find(function(c){return c.id===flow.myTeam(st);});
         if(!mine)return {field:standardKit('','','home','#1d3557'),bat:{...standardKit('','','away','#a22b39'),jersey:'#ac3644',sleeve:'#ac3644'}};
         var event=flow.eventFixture(st), road=event?.away===mine.id;
-        var oppId=event?.opponent||flow.psOpponent(st), rival=clubs.find(function(c){return c.id===oppId;});
-        var peers=clubs.filter(function(c){return c.id!==mine.id&&c.lg===mine.lg;});
+        var oppId=event?.opponent||flow.psOpponent(st), rival=poolClubs.find(function(c){return c.id===oppId;});
+        var peers=poolClubs.filter(function(c){return c.id!==mine.id&&c.lg===mine.lg;});
         if(!rival&&peers.length)rival=peers[Math.max(0,(Number(st.season?.evIdx)||0))%peers.length];
         var pl=st.player, own={name:pl.name,team:mine.name,hand:pl.throws,pos:pl.position,
           heightBand:pl.heightBand,buildBand:pl.buildBand,look:UI.realArt.traitsOf(pl.look)};
-        var models=window.n9DefenseModels?.(mine.key||mine.short,rival?.key||rival?.short,own);
+        function native(club) { return club && (sc ? seasonRoster(st,club.id) : HOST.roster(club.key || club.short)); }
+        var fieldR=native(mine), batR=native(rival);
+        var models=sc&&(!fieldR||!batR) ? null : window.n9DefenseModels?.(mine.key||mine.short,rival?.key||rival?.short,own,sc?{field:fieldR,bat:batR}:null);
         var history = null;
-        var simulTeams = [road ? mine : rival, road ? rival : mine].map(function (club, i) {
-          var raw = club && HOST.roster(club.key || club.short);
+        var simulTeams = (road ? [fieldR,batR] : [batR,fieldR]).map(function (raw, i) {
           if (!raw || raw.lineup.length !== 9 || !raw.pitchers.length) return null;
           var pitchers=raw.pitchers.map(function (p,j) { return Object.assign({},p,{id:i+'p'+j}); });
           return { lineup:raw.lineup.map(function (b,j) { return Object.assign({},b,{id:i+'b'+j}); }),pitcher:pitchers[0],bullpen:pitchers.slice(1) };
         });
         if (simulTeams.every(Boolean)) {
-          var h0=engine.eventHistory(historyRng(st,null,'defense'),simulTeams,{ inning:9, half:road?1:0,mine:road?0:1,side:'D',outs:0,bases:[false,false,false] });
+          var h0=(seasonBundle(st)?.engine||engine).eventHistory(historyRng(st,null,'defense'),simulTeams,{ inning:9, half:road?1:0,mine:road?0:1,side:'D',outs:0,bases:[false,false,false] });
           history=h0&&h0.frames;
         }
         return {models:models,history:history,field:standardKit(mine.name,mine.key||mine.short,road?'away':'home','#1d3557'),
@@ -539,7 +585,7 @@ OPEN = r"""
       },
       defenseVenue: function (st) {
         var match=flow.eventFixture(st), home=match?.home||flow.myTeam(st);
-        return UI.realPlay.homePark(clubs.find(function(c){return c.id===home;}),st.player,D.parkIds,match?[]:D.usHome.ids);
+        return UI.realPlay.homePark((seasonClubs(st)||clubs).find(function(c){return c.id===home;}),st.player,D.parkIds,match?[]:D.usHome.ids);
       },
       defensePractice: function () { return (/\/versions\//.test(location.pathname)?'../':'./')+(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches?'defense-preview/career/mobile/':'defense-preview/career/'); },
       forms: function () { try { return typeof window.careerFormList === 'function' ? window.careerFormList() : []; } catch (e) { return []; } } });   // 고유 폼 커스터마이징(본게임 data/forms.json)
@@ -709,7 +755,7 @@ def build_bundle():
     parts = ['/* 시그니처 나인 선수키우기 모드 묶음 — 자동 생성(tools/build_career_real.py). 직접 고치지 말고 career/ 를 고친 뒤 다시 빌드한다. */',
              '(function () {',
              'if (window.CareerReal) return;']
-    for name in (*CORE, 'perks', 'stocks'):
+    for name in (*CORE, 'perks', 'stocks', 'timeline'):
         parts.append(BA.js_for_script(patched('career/core/%s.js' % name), name).rstrip() + ';')
     parts.append('var ENGINE_REAL = ' + BA.js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
     for rel in ('career/engine/sim.js', 'career/adapters/alias.js', 'career/adapters/real.js', 'career/ui/flow.js',
@@ -718,11 +764,14 @@ def build_bundle():
     ab, ab_parks, us_pool = abroad()
     park_ids = {'c%02d' % (i + 1): CLUBS[t][3] for i, t in enumerate(CLUBS)}
     park_ids.update(ab_parks)
+    base = league()
+    kbo = build_career_kbo.make(json.loads(read('data/player-db.json')),base,parks(),park_ids,strip_name,player_row,json.loads(read('career/data/kbo-draft-2027.json')))
     data = {
+        'kbo': kbo,
         'tuning': json.loads(read('career/data/tuning.json')),
         'events': json.loads(read('career/data/events.json')),
         'skills': BA.alias_skills(),
-        'league': league(),
+        'league': base,
         'abroad': ab,
         'parkIds': park_ids,
         'usHome': us_pool,

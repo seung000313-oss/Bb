@@ -290,7 +290,8 @@
     var k = key.split(':'), a = HONORS[k[0]];
     return a[0] + (k[2] ? ' (' + AWARD_POS[k[2]] + ')' : '') + ' · ' + SCOPES[k[1]];
   }
-  function honorLabels(row) { return cleanHonors(row.honors, row.league, awardYear(row.season)).map(honorLabel); }
+  function rowYear(row) { return Number.isInteger(row.year) && row.year >= 2008 && row.year <= 2051 ? row.year : awardYear(row.season); }
+  function honorLabels(row) { return cleanHonors(row.honors, row.league, rowYear(row)).map(honorLabel); }
   function awardFields(src) {
     var out = {};
     FIELD_POS.forEach(function (k) {
@@ -391,7 +392,7 @@
       if ((fb.pa >= 10 || fp.outs >= 12 || fp.sv >= 2) && batValue + pitValue >= 7.8)
         put(lg === 'us' ? 'ws' : lg === 'jp' ? 'js' : 'ks', lg === 'us' ? 'MLB' : lg === 'jp' ? 'NPB' : 'kbo');
     }
-    return cleanHonors(out, lg, awardYear(row.season));
+    return cleanHonors(out, lg, rowYear(row));
   }
 
   // 그 시즌 줄의 마일스톤(비고에 붙는 대기록). 타이틀 id별로 돌려준다.
@@ -428,7 +429,7 @@
         if (r.titlesEst) notes.push('지난 기록으로 판정');
         push(TITLE_BY[id].label, notes);
       });
-      cleanHonors(r.honors, r.league, awardYear(r.season)).forEach(function (h) {
+      cleanHonors(r.honors, r.league, rowYear(r)).forEach(function (h) {
         var k = h.split(':'), name = HONORS[k[0]][0];
         push(honorLabel(h), [nth(bump('h:' + k[0]), name)]);
       });
@@ -446,7 +447,7 @@
     var parts = [];
     var p = which === 'post' ? (row.post && row.post.pit) || {} : row.pit || {};
     if (which !== 'post' && Array.isArray(row.titles)) row.titles.forEach(function (id) { if (TITLE_BY[id]) parts.push(TITLE_BY[id].label); });
-    cleanHonors(row.honors, row.league, awardYear(row.season)).forEach(function (h) {
+    cleanHonors(row.honors, row.league, rowYear(row)).forEach(function (h) {
       if (['ks','js','ws'].includes(h.split(':')[0]) === (which === 'post')) parts.push(honorLabel(h));
     });
     var pg = Math.min(num(p.pg), num(p.nh)), nh = num(p.nh) - pg;

@@ -2417,7 +2417,7 @@ const N9_CAREER_THROW_KEYS=[[0,READY],[.29,MO.THROW],[.55,N9_CAREER_RELEASE],[.7
 // Only send render fields into the defense frame. No changes to live rosters,
 // player DB, save data or gameplay RNG. Use the same batting order, forms,
 // body bands and face profiles as the current game.
-window.n9DefenseModels=function(fieldKey,batKey,own){
+window.n9DefenseModels=function(fieldKey,batKey,own,season){
  function roster(key){
   const rows=CLUB_ROWS.get(key);
   if(!rows?.length)return {lineup:[],pitchers:[]};
@@ -2429,7 +2429,7 @@ window.n9DefenseModels=function(fieldKey,batKey,own){
   const r=PlayerDB.decorate(p,{name:p.name,hand:p.hand,arm:p.arm});
   return n9Copy(r,{name:r.name,team,dbId:r.dbId,pos:p.pos,hand:r.hand,arm:r.arm});
  }
- const home=roster(fieldKey),op=roster(batKey),field={};
+ const home=season?.field||roster(fieldKey),op=season?.bat||roster(batKey),field={};
  for(const p of home.lineup)field[p.pos]=actor(p,fieldKey);
  field.P=actor(home.pitchers[0],fieldKey);
  const batter=actor(op.lineup[1],batKey),runner=actor(op.lineup[0],batKey);
@@ -8241,6 +8241,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 <script src="../assets/card-looks.js?v=10.5"></script>
 <script src="../assets/gacha.js?v=10.5.3"></script>
 <script src="../assets/nine-career-widget.js?v=2"></script>
-<script src="../assets/career.js?v=11.0&career=hit-speed-note1"></script>
+<script src="../assets/career.js?v=11.0&career=career-era1"></script>
 </body>
 </html>

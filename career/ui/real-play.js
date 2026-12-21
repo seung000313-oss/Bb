@@ -257,7 +257,8 @@
   }
   function homePark(club, player, parkIds, pool) {
     if (!club) return null;
-    var own = parkIds && Object.prototype.hasOwnProperty.call(parkIds, club.id) ? parkIds[club.id] : null;
+    var own = typeof club.parkId === 'string' && /^[a-z][a-z0-9_-]{0,31}$/.test(club.parkId) ? club.parkId :
+      parkIds && Object.prototype.hasOwnProperty.call(parkIds, club.id) ? parkIds[club.id] : null;
     if (own) return own;
     if (club.lg !== 'us' || !Array.isArray(pool) || !pool.length) return null;
     var key = club.id + '|' + joinSeason(player, club.id) + '|' + String((player && player.name) || '');
@@ -268,15 +269,19 @@
 
   function create(o) {
     var H = o.host, clubs = o.clubs || [], parkIds = o.parkIds || {}, pool = o.homePool || [], defaultRand = o.random || Math.random;
-    var cur = null, tearing = false, hooked = false;
+    var cur = null, tearing = false, hooked = false, seasonRosterUnavailable = false;
 
-    function clubOf(id) { for (var i = 0; i < clubs.length; i++) if (clubs[i].id === id) return clubs[i]; return null; }
-    function clubOfKey(key){var c=clubs.find(function(x){return keyOf(x)===key;});return c&&c.name;}
+    function clubOf(id, list) { return list.find(function (c) { return c && c.id === id; }) || null; }
     function keyOf(c) { return c ? (typeof c.key === 'string' && c.key ? c.key : c.short) : null; }   // 본게임 CLUB_ROWS 키(해외 구단은 key)
     function copyRoster(r) {
       return { lineup: r.lineup.slice(0, 9).map(function (x) { return Object.assign({}, x); }), bench: (r.bench || []).map(function (x) { return Object.assign({}, x); }), pitchers: (r.pitchers || []).map(function (x) { return Object.assign({}, x); }) };
     }
     function okRoster(r) { return r && Array.isArray(r.lineup) && r.lineup.filter(Boolean).length >= 9 && Array.isArray(r.pitchers) && r.pitchers.length >= 1; }
+    function okSeasonRoster(r) {
+      var valid = function (p) { return p && typeof p.name === 'string' && p.name.trim() && !p.blk; };
+      return !!(okRoster(r) && r.lineup.length === 9 && Array.isArray(r.bench) && Array.from(r.lineup).every(valid) && Array.from(r.bench).every(valid) && Array.from(r.pitchers).every(valid));
+    }
+    function noSeasonRoster() { seasonRosterUnavailable = true; return false; }
     function validOutcome(ev, k) {
       var has = function (x) { return ev && ev.outcomes && Object.prototype.hasOwnProperty.call(ev.outcomes, x); };
       if (k && has(k)) return k;
@@ -487,23 +492,42 @@
       var state = opts.state, ev = opts.event, lv = opts.live, T = opts.tuning, m = (ev && ev.moment) || {};
       var rand = typeof o.historyRng === 'function' ? o.historyRng(state,ev).next : defaultRand;
       var side = lv.side === 'P' ? 'P' : 'B', p = state.player, hs = state.stage === 'hs';
-      // v10 해외 구단 소속이면 그 구단(본게임 구단 키)으로, 상대는 같은 리그 구단에서 고른다
-      var teamId = hs ? null : p.abroad ? (p.abroad.team || null) : p.teamId, mine = clubOf(teamId);
+      // New domestic careers get the same immutable season selection as their simulation.
+      // High school, overseas and saves without a calendar retain their existing entry point.
+      var seasonClubs = null;
+      try { if (!hs && !p.abroad && typeof o.seasonClubs === 'function') seasonClubs = o.seasonClubs(state); }
+      catch (e) { return noSeasonRoster(); }
+      var calendar = seasonClubs != null, selected = calendar ? seasonClubs : clubs;
+      if (!Array.isArray(selected)) return noSeasonRoster();
+      var teamId = hs ? null : p.abroad ? (p.abroad.team || null) : p.teamId, mine = clubOf(teamId, selected);
       var fixture = !hs && typeof o.fixtureOf === 'function' ? o.fixtureOf(state) : null;
       var isAway = !!fixture && fixture.away === teamId;
-      var myShort = keyOf(mine), oppShort = null;
+      var myShort = keyOf(mine), rival = null;
       if (myShort) {
         var fixed = fixture ? fixture.opponent : typeof o.oppOf === 'function' ? o.oppOf(state) : null;
-        oppShort = fixed ? keyOf(clubOf(fixed)) : null;
-        if (!oppShort) {
-          var others = clubs.filter(function (c) { return c.id !== teamId && (c.lg || null) === (mine.lg || null) && keyOf(c); });
-          oppShort = others.length ? keyOf(others[Math.floor(rand() * others.length)]) : null;
+        rival = fixed ? clubOf(fixed, selected) : null;
+        if (rival && calendar && (rival.id === teamId || (rival.lg || null) !== (mine.lg || null))) return noSeasonRoster();
+        if (!keyOf(rival)) {
+          if (fixed && calendar) return noSeasonRoster();
+          var others = selected.filter(function (c) { return c && c.id !== teamId && (c.lg || null) === (mine.lg || null) && keyOf(c); });
+          rival = others.length ? others[Math.floor(rand() * others.length)] : null;
         }
       }
-      var myR = myShort ? H.roster(myShort) : null, opR = oppShort ? H.roster(oppShort) : null, names;
-      if(!okRoster(myR))myR=H.gen(11+Math.floor(rand()*900));
-      if(!okRoster(opR))opR=H.gen(13+Math.floor(rand()*900));
-      names=hs?['내 학교','상대 학교']:[mine&&mine.name||myShort||'소속 구단',clubOfKey(oppShort)||oppShort||'상대 구단'];
+      var oppShort = keyOf(rival), myR, opR, names;
+      if (calendar) {
+        if (!myShort || !oppShort || typeof o.seasonRoster !== 'function') return noSeasonRoster();
+        try {
+          myR = o.seasonRoster(state, mine.id);
+          opR = o.seasonRoster(state, rival.id);
+        } catch (e) { return noSeasonRoster(); }
+        if (!okSeasonRoster(myR) || !okSeasonRoster(opR)) return noSeasonRoster();
+      } else {
+        myR = myShort ? H.roster(myShort) : null;
+        opR = oppShort ? H.roster(oppShort) : null;
+        if (!okRoster(myR)) myR = H.gen(11 + Math.floor(rand() * 900));
+        if (!okRoster(opR)) opR = H.gen(13 + Math.floor(rand() * 900));
+      }
+      names = hs ? ['내 학교','상대 학교'] : [mine && mine.name || myShort || '소속 구단', rival && rival.name || oppShort || '상대 구단'];
       myR = copyRoster(myR); opR = copyRoster(opR);
       var meRow = rowOf(state, side, T, o.extra), slot = Math.floor(rand() * 9);
       var wantsHistory = typeof o.history === 'function';
@@ -511,12 +535,18 @@
       var relief = side === 'P' && !lv.pre;
       if (side === 'B') {
         if (wantsHistory && pinch) myR.bench.unshift(meRow);
-        else myR.lineup[slot] = meRow;
+        else {
+          if (calendar) {
+            var positionSlot = myR.lineup.findIndex(function (row) { return row.pos === meRow.pos; });
+            if (positionSlot >= 0) slot = positionSlot;
+          }
+          myR.lineup[slot] = meRow;
+        }
       } else if (wantsHistory && relief) {
         myR.pitchers = myR.pitchers.filter(function (x) { return x.name !== meRow.name; }).concat([meRow]);
       } else myR.pitchers = [meRow].concat(myR.pitchers.filter(function (x) { return x.name !== meRow.name; }));
       var myParkId = myShort ? homePark(mine, p, parkIds, pool) : null;
-      var parkId = isAway ? homePark(clubOf(fixture.home), p, parkIds, []) : myParkId;
+      var parkId = isAway ? homePark(clubOf(fixture.home, selected), p, parkIds, []) : myParkId;
       var look = o.lookRow ? o.lookRow(p.name, names[0], p.look) : null;
 
       var c = { side: side, type: lv.type || m.type || null, lead: Math.max(1, lv.lead || 1), ev: ev, onDone: opts.onDone, prevMode: H.getMode(), look: look, done: false, slam: false };
@@ -631,7 +661,16 @@
       if (!H || !H.ready() || !opts.state || !opts.live) return fallback();
       var card = doc.createElement('p'); card.className = 'muted'; card.textContent = '본게임 경기 화면에서 진행 중이에요.';
       box.appendChild(card);
-      if (!launch(opts)) { while (box.firstChild) box.removeChild(box.firstChild); fallback(); }
+      seasonRosterUnavailable = false;
+      if (!launch(opts)) {
+        while (box.firstChild) box.removeChild(box.firstChild);
+        if (seasonRosterUnavailable) {
+          var notice = doc.createElement('p'); notice.className = 'muted';
+          notice.textContent = '이 시즌 명단을 불러올 수 없어 직접 경기를 열지 못했어요.';
+          box.appendChild(notice);
+        }
+        fallback();
+      }
     }
 
     return { mount: mount, active: function () { return !!cur; }, finish: finish };

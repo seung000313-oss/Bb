@@ -1,0 +1,908 @@
+{
+  "players": [
+    {
+      "name": "하현승",
+      "team": "키움",
+      "position": "P",
+      "round": 1,
+      "pick": 1,
+      "school": "부산고"
+    },
+    {
+      "name": "김지우",
+      "team": "두산",
+      "position": "IF",
+      "round": 1,
+      "pick": 2,
+      "school": "서울고"
+    },
+    {
+      "name": "이호민",
+      "team": "KIA",
+      "position": "IF",
+      "round": 1,
+      "pick": 3,
+      "school": "경남고"
+    },
+    {
+      "name": "박근서",
+      "team": "롯데",
+      "position": "P",
+      "round": 1,
+      "pick": 4,
+      "school": "서울디자인고"
+    },
+    {
+      "name": "이승원",
+      "team": "KT",
+      "position": "P",
+      "round": 1,
+      "pick": 5,
+      "school": "유신고"
+    },
+    {
+      "name": "박보승",
+      "team": "NC",
+      "position": "OF",
+      "round": 1,
+      "pick": 6,
+      "school": "경남고"
+    },
+    {
+      "name": "김민훈",
+      "team": "삼성",
+      "position": "P",
+      "round": 1,
+      "pick": 7,
+      "school": "광주진흥고"
+    },
+    {
+      "name": "이윤성",
+      "team": "SSG",
+      "position": "P",
+      "round": 1,
+      "pick": 8,
+      "school": "마산고"
+    },
+    {
+      "name": "민주홍",
+      "team": "한화",
+      "position": "P",
+      "round": 1,
+      "pick": 9,
+      "school": "설악고"
+    },
+    {
+      "name": "윤예성",
+      "team": "LG",
+      "position": "P",
+      "round": 1,
+      "pick": 10,
+      "school": "인창고"
+    },
+    {
+      "name": "최우준",
+      "team": "키움",
+      "position": "IF",
+      "round": 2,
+      "pick": 11,
+      "school": "경북고"
+    },
+    {
+      "name": "설재민",
+      "team": "두산",
+      "position": "C",
+      "round": 2,
+      "pick": 12,
+      "school": "덕수고"
+    },
+    {
+      "name": "곽병진",
+      "team": "KIA",
+      "position": "P",
+      "round": 2,
+      "pick": 13,
+      "school": "부산과학기술대"
+    },
+    {
+      "name": "배종윤",
+      "team": "롯데",
+      "position": "OF",
+      "round": 2,
+      "pick": 14,
+      "school": "광주제일고"
+    },
+    {
+      "name": "최지만",
+      "team": "KT",
+      "position": "1B",
+      "round": 2,
+      "pick": 15,
+      "school": "울산 웨일즈",
+      "age": 35,
+      "returningPro": true
+    },
+    {
+      "name": "우주로",
+      "team": "NC",
+      "position": "IF",
+      "round": 2,
+      "pick": 16,
+      "school": "대전고"
+    },
+    {
+      "name": "임영주",
+      "team": "삼성",
+      "position": "P",
+      "round": 2,
+      "pick": 17,
+      "school": "부산과학기술대"
+    },
+    {
+      "name": "곽도현",
+      "team": "SSG",
+      "position": "P",
+      "round": 2,
+      "pick": 18,
+      "school": "부산공업고"
+    },
+    {
+      "name": "이준우",
+      "team": "한화",
+      "position": "P",
+      "round": 2,
+      "pick": 19,
+      "school": "유신고"
+    },
+    {
+      "name": "임호윤",
+      "team": "LG",
+      "position": "P",
+      "round": 2,
+      "pick": 20,
+      "school": "휘문고"
+    },
+    {
+      "name": "김민준",
+      "team": "키움",
+      "position": "P",
+      "round": 3,
+      "pick": 21,
+      "school": "경동고"
+    },
+    {
+      "name": "정현우",
+      "team": "두산",
+      "position": "P",
+      "round": 3,
+      "pick": 22,
+      "school": "동의과학대"
+    },
+    {
+      "name": "노민혁",
+      "team": "KIA",
+      "position": "IF",
+      "round": 3,
+      "pick": 23,
+      "school": "마산용마고"
+    },
+    {
+      "name": "이현민",
+      "team": "롯데",
+      "position": "P",
+      "round": 3,
+      "pick": 24,
+      "school": "대구고"
+    },
+    {
+      "name": "김지율",
+      "team": "KT",
+      "position": "P",
+      "round": 3,
+      "pick": 25,
+      "school": "충암고"
+    },
+    {
+      "name": "임준원",
+      "team": "NC",
+      "position": "P",
+      "round": 3,
+      "pick": 26,
+      "school": "강릉고"
+    },
+    {
+      "name": "황성현",
+      "team": "NC",
+      "position": "OF",
+      "round": 3,
+      "pick": 27,
+      "school": "덕수고"
+    },
+    {
+      "name": "용석민",
+      "team": "SSG",
+      "position": "P",
+      "round": 3,
+      "pick": 28,
+      "school": "경동고"
+    },
+    {
+      "name": "박찬희",
+      "team": "한화",
+      "position": "P",
+      "round": 3,
+      "pick": 29,
+      "school": "유신고"
+    },
+    {
+      "name": "김동주",
+      "team": "LG",
+      "position": "C",
+      "round": 3,
+      "pick": 30,
+      "school": "연세대"
+    },
+    {
+      "name": "김정현",
+      "team": "키움",
+      "position": "P",
+      "round": 4,
+      "pick": 31,
+      "school": "휘문고"
+    },
+    {
+      "name": "이석영",
+      "team": "두산",
+      "position": "P",
+      "round": 4,
+      "pick": 32,
+      "school": "동의과학대"
+    },
+    {
+      "name": "이종걸",
+      "team": "KIA",
+      "position": "P",
+      "round": 4,
+      "pick": 33,
+      "school": "동원과학기술대"
+    },
+    {
+      "name": "원지우",
+      "team": "롯데",
+      "position": "C",
+      "round": 4,
+      "pick": 34,
+      "school": "강릉고"
+    },
+    {
+      "name": "최민상",
+      "team": "KT",
+      "position": "IF",
+      "round": 4,
+      "pick": 35,
+      "school": "마산용마고"
+    },
+    {
+      "name": "강인규",
+      "team": "NC",
+      "position": "IF",
+      "round": 4,
+      "pick": 36,
+      "school": "청주고"
+    },
+    {
+      "name": "김용휘",
+      "team": "삼성",
+      "position": "IF",
+      "round": 4,
+      "pick": 37,
+      "school": "휘문고"
+    },
+    {
+      "name": "신형승",
+      "team": "SSG",
+      "position": "P",
+      "round": 4,
+      "pick": 38,
+      "school": "청원고"
+    },
+    {
+      "name": "최수홍",
+      "team": "한화",
+      "position": "P",
+      "round": 4,
+      "pick": 39,
+      "school": "경남고"
+    },
+    {
+      "name": "김서준",
+      "team": "LG",
+      "position": "IF",
+      "round": 4,
+      "pick": 40,
+      "school": "상동고"
+    },
+    {
+      "name": "박세준",
+      "team": "키움",
+      "position": "P",
+      "round": 5,
+      "pick": 41,
+      "school": "동의과학대"
+    },
+    {
+      "name": "조한결",
+      "team": "두산",
+      "position": "P",
+      "round": 5,
+      "pick": 42,
+      "school": "선린인터넷고"
+    },
+    {
+      "name": "김선빈",
+      "team": "KIA",
+      "position": "C",
+      "round": 5,
+      "pick": 43,
+      "school": "광주제일고"
+    },
+    {
+      "name": "임성준",
+      "team": "롯데",
+      "position": "IF",
+      "round": 5,
+      "pick": 44,
+      "school": "야로고BC"
+    },
+    {
+      "name": "김동영",
+      "team": "KT",
+      "position": "IF",
+      "round": 5,
+      "pick": 45,
+      "school": "공주고"
+    },
+    {
+      "name": "이정찬",
+      "team": "NC",
+      "position": "P",
+      "round": 5,
+      "pick": 46,
+      "school": "우신고"
+    },
+    {
+      "name": "차유주",
+      "team": "삼성",
+      "position": "P",
+      "round": 5,
+      "pick": 47,
+      "school": "경남고"
+    },
+    {
+      "name": "장민제",
+      "team": "SSG",
+      "position": "OF",
+      "round": 5,
+      "pick": 48,
+      "school": "충암고"
+    },
+    {
+      "name": "성재우",
+      "team": "한화",
+      "position": "P",
+      "round": 5,
+      "pick": 49,
+      "school": "전주고"
+    },
+    {
+      "name": "김건",
+      "team": "LG",
+      "position": "IF",
+      "round": 5,
+      "pick": 50,
+      "school": "진영고"
+    },
+    {
+      "name": "배정호",
+      "team": "키움",
+      "position": "IF",
+      "round": 6,
+      "pick": 51,
+      "school": "충암고"
+    },
+    {
+      "name": "김도윤",
+      "team": "두산",
+      "position": "P",
+      "round": 6,
+      "pick": 52,
+      "school": "광주동성고"
+    },
+    {
+      "name": "김영준",
+      "team": "KIA",
+      "position": "P",
+      "round": 6,
+      "pick": 53,
+      "school": "공주고"
+    },
+    {
+      "name": "김진호",
+      "team": "롯데",
+      "position": "P",
+      "round": 6,
+      "pick": 54,
+      "school": "성남고"
+    },
+    {
+      "name": "김지민",
+      "team": "KT",
+      "position": "P",
+      "round": 6,
+      "pick": 55,
+      "school": "성남고"
+    },
+    {
+      "name": "김민찬",
+      "team": "NC",
+      "position": "P",
+      "round": 6,
+      "pick": 56,
+      "school": "강릉고"
+    },
+    {
+      "name": "김우경",
+      "team": "삼성",
+      "position": "IF",
+      "round": 6,
+      "pick": 57,
+      "school": "청원고"
+    },
+    {
+      "name": "유은종",
+      "team": "SSG",
+      "position": "IF",
+      "round": 6,
+      "pick": 58,
+      "school": "부산과학기술대"
+    },
+    {
+      "name": "김우성",
+      "team": "한화",
+      "position": "C",
+      "round": 6,
+      "pick": 59,
+      "school": "동원과학기술대"
+    },
+    {
+      "name": "이하람",
+      "team": "LG",
+      "position": "P",
+      "round": 6,
+      "pick": 60,
+      "school": "서울컨벤션고"
+    },
+    {
+      "name": "김대승",
+      "team": "키움",
+      "position": "P",
+      "round": 7,
+      "pick": 61,
+      "school": "덕수고"
+    },
+    {
+      "name": "박준서",
+      "team": "두산",
+      "position": "IF",
+      "round": 7,
+      "pick": 62,
+      "school": "서울컨벤션고"
+    },
+    {
+      "name": "이세민",
+      "team": "KIA",
+      "position": "P",
+      "round": 7,
+      "pick": 63,
+      "school": "배명고"
+    },
+    {
+      "name": "최수완",
+      "team": "롯데",
+      "position": "IF",
+      "round": 7,
+      "pick": 64,
+      "school": "덕수고"
+    },
+    {
+      "name": "최민영",
+      "team": "KT",
+      "position": "C",
+      "round": 7,
+      "pick": 65,
+      "school": "야탑고"
+    },
+    {
+      "name": "서찬혁",
+      "team": "NC",
+      "position": "P",
+      "round": 7,
+      "pick": 66,
+      "school": "대구상원고"
+    },
+    {
+      "name": "황우영",
+      "team": "삼성",
+      "position": "P",
+      "round": 7,
+      "pick": 67,
+      "school": "건국대"
+    },
+    {
+      "name": "조용준",
+      "team": "SSG",
+      "position": "P",
+      "round": 7,
+      "pick": 68,
+      "school": "대구고"
+    },
+    {
+      "name": "양진후",
+      "team": "한화",
+      "position": "P",
+      "round": 7,
+      "pick": 69,
+      "school": "서울컨벤션고"
+    },
+    {
+      "name": "조범규",
+      "team": "LG",
+      "position": "P",
+      "round": 7,
+      "pick": 70,
+      "school": "단국대"
+    },
+    {
+      "name": "조희성",
+      "team": "키움",
+      "position": "OF",
+      "round": 8,
+      "pick": 71,
+      "school": "유신고"
+    },
+    {
+      "name": "김동환",
+      "team": "두산",
+      "position": "P",
+      "round": 8,
+      "pick": 72,
+      "school": "서울동산고"
+    },
+    {
+      "name": "소재휘",
+      "team": "KIA",
+      "position": "IF",
+      "round": 8,
+      "pick": 73,
+      "school": "유신고"
+    },
+    {
+      "name": "김규민",
+      "team": "롯데",
+      "position": "P",
+      "round": 8,
+      "pick": 74,
+      "school": "덕수고"
+    },
+    {
+      "name": "조영우",
+      "team": "KT",
+      "position": "P",
+      "round": 8,
+      "pick": 75,
+      "school": "연세대"
+    },
+    {
+      "name": "마진혁",
+      "team": "NC",
+      "position": "P",
+      "round": 8,
+      "pick": 76,
+      "school": "대구고"
+    },
+    {
+      "name": "원상윤",
+      "team": "삼성",
+      "position": "IF",
+      "round": 8,
+      "pick": 77,
+      "school": "강릉영동대"
+    },
+    {
+      "name": "신동현",
+      "team": "SSG",
+      "position": "P",
+      "round": 8,
+      "pick": 78,
+      "school": "서울컨벤션고"
+    },
+    {
+      "name": "이준호",
+      "team": "한화",
+      "position": "P",
+      "round": 8,
+      "pick": 79,
+      "school": "세광고"
+    },
+    {
+      "name": "이정호",
+      "team": "LG",
+      "position": "IF",
+      "round": 8,
+      "pick": 80,
+      "school": "동국대"
+    },
+    {
+      "name": "김경록",
+      "team": "키움",
+      "position": "P",
+      "round": 9,
+      "pick": 81,
+      "school": "마산고"
+    },
+    {
+      "name": "이민준",
+      "team": "두산",
+      "position": "OF",
+      "round": 9,
+      "pick": 82,
+      "school": "인하대"
+    },
+    {
+      "name": "지민혁",
+      "team": "KIA",
+      "position": "P",
+      "round": 9,
+      "pick": 83,
+      "school": "인상고"
+    },
+    {
+      "name": "박서진",
+      "team": "롯데",
+      "position": "P",
+      "round": 9,
+      "pick": 84,
+      "school": "김포대"
+    },
+    {
+      "name": "김단",
+      "team": "KT",
+      "position": "P",
+      "round": 9,
+      "pick": 85,
+      "school": "휘문고"
+    },
+    {
+      "name": "권희재",
+      "team": "NC",
+      "position": "C",
+      "round": 9,
+      "pick": 86,
+      "school": "부산과학기술대"
+    },
+    {
+      "name": "김다운",
+      "team": "삼성",
+      "position": "P",
+      "round": 9,
+      "pick": 87,
+      "school": "건국대"
+    },
+    {
+      "name": "이시언",
+      "team": "SSG",
+      "position": "OF",
+      "round": 9,
+      "pick": 88,
+      "school": "동국대"
+    },
+    {
+      "name": "이우재",
+      "team": "한화",
+      "position": "P",
+      "round": 9,
+      "pick": 89,
+      "school": "인창고"
+    },
+    {
+      "name": "박현민",
+      "team": "LG",
+      "position": "P",
+      "round": 9,
+      "pick": 90,
+      "school": "덕수고"
+    },
+    {
+      "name": "이원영",
+      "team": "키움",
+      "position": "P",
+      "round": 10,
+      "pick": 91,
+      "school": "야탑고"
+    },
+    {
+      "name": "김준우",
+      "team": "두산",
+      "position": "OF",
+      "round": 10,
+      "pick": 92,
+      "school": "성균관대"
+    },
+    {
+      "name": "이진관",
+      "team": "KIA",
+      "position": "P",
+      "round": 10,
+      "pick": 93,
+      "school": "광주동성고"
+    },
+    {
+      "name": "윤승민",
+      "team": "롯데",
+      "position": "IF",
+      "round": 10,
+      "pick": 94,
+      "school": "동국대"
+    },
+    {
+      "name": "안우석",
+      "team": "KT",
+      "position": "IF",
+      "round": 10,
+      "pick": 95,
+      "school": "경남고"
+    },
+    {
+      "name": "박시후",
+      "team": "NC",
+      "position": "P",
+      "round": 10,
+      "pick": 96,
+      "school": "야탑고"
+    },
+    {
+      "name": "조승우",
+      "team": "삼성",
+      "position": "C",
+      "round": 10,
+      "pick": 97,
+      "school": "라온고"
+    },
+    {
+      "name": "왕지훈",
+      "team": "SSG",
+      "position": "C",
+      "round": 10,
+      "pick": 98,
+      "school": "중앙대"
+    },
+    {
+      "name": "전현동",
+      "team": "한화",
+      "position": "IF",
+      "round": 10,
+      "pick": 99,
+      "school": "김해고"
+    },
+    {
+      "name": "이동욱",
+      "team": "LG",
+      "position": "IF",
+      "round": 10,
+      "pick": 100,
+      "school": "성남고"
+    },
+    {
+      "name": "김민서",
+      "team": "키움",
+      "position": "P",
+      "round": 11,
+      "pick": 101,
+      "school": "부산고"
+    },
+    {
+      "name": "이승민",
+      "team": "두산",
+      "position": "P",
+      "round": 11,
+      "pick": 102,
+      "school": "부산고"
+    },
+    {
+      "name": "유제민",
+      "team": "KIA",
+      "position": "C",
+      "round": 11,
+      "pick": 103,
+      "school": "휘문고"
+    },
+    {
+      "name": "김시후",
+      "team": "롯데",
+      "position": "P",
+      "round": 11,
+      "pick": 104,
+      "school": "배재고"
+    },
+    {
+      "name": "이지효",
+      "team": "KT",
+      "position": "IF",
+      "round": 11,
+      "pick": 105,
+      "school": "장안고"
+    },
+    {
+      "name": "김호승",
+      "team": "NC",
+      "position": "IF",
+      "round": 11,
+      "pick": 106,
+      "school": "북일고"
+    },
+    {
+      "name": "서승환",
+      "team": "삼성",
+      "position": "OF",
+      "round": 11,
+      "pick": 107,
+      "school": "대구상원고"
+    },
+    {
+      "name": "방재상",
+      "team": "SSG",
+      "position": "P",
+      "round": 11,
+      "pick": 108,
+      "school": "군산상일고"
+    },
+    {
+      "name": "서승운",
+      "team": "한화",
+      "position": "IF",
+      "round": 11,
+      "pick": 109,
+      "school": "청주고"
+    },
+    {
+      "name": "전율빈",
+      "team": "LG",
+      "position": "C",
+      "round": 11,
+      "pick": 110,
+      "school": "광주동성고"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=12137",
+      "note": "KBO 개최 공지와 삼성 3라운드 지명권의 NC 양도."
+    },
+    {
+      "url": "https://www.etoday.co.kr/news/view/2628143",
+      "note": "전체 11라운드 실제 지명 순번과 등록 포지션."
+    },
+    {
+      "url": "https://www.yna.co.kr/view/AKR20260921128251007",
+      "note": "110명과 포지션 합계, NC 3라운드 황성현 교차 대조."
+    },
+    {
+      "url": "https://www.samsunglions.com/intro/intro02.asp?act=view&idx=1017364",
+      "note": "삼성 구단 신인 입단 계약 발표."
+    },
+    {
+      "url": "https://www.ktwiz.co.kr/media/wizpress/204334",
+      "note": "KT 구단 신인 계약 발표와 최지만 선수 복귀."
+    }
+  ]
+}

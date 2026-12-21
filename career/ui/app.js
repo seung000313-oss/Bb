@@ -42,6 +42,7 @@
     var store = o.storage || null, key = A.storageKey;
     var defer = o.defer || function (fn) { setTimeout(fn, 0); };
     var teams = {}; (typeof F.allTeams === 'function' ? F.allTeams() : A.teams()).forEach(function (t) { teams[t.id] = t; });   // v10 실명판은 해외 구단까지
+    var baselineTeams = Object.assign({}, teams), displayedYear = null, displayedState = null;
     var V10 = o.v10 === true;   // v10 실명판: 국내 복귀·트레이드 요청·해외 출발 버튼
     var ask = null;   // 확인을 기다리는 버튼(return | trade)
     // 고유 폼 목록(실명판만): [{ sc, key, label, type: 'p'|'b', arm? }]. 없으면 커스터마이징 버튼을 숨긴다.
@@ -235,12 +236,27 @@
       list.forEach(function (r) {
         sum += r.salary;
         var line = add(body, el('tr'));
-        [r.season, r.age, rowTeam(r), won(r.salary), C.salary.contractLabel(r.contract)].forEach(function (c) { add(line, el('td', c)); });
+        [r.year || r.season, r.age, rowTeam(r), won(r.salary), C.salary.contractLabel(r.contract)].forEach(function (c) { add(line, el('td', c)); });
       });
       add(parent, el('p', '통산 연봉 ' + won(sum), 'small'));
       return tb;
     }
     function teamName(id) { return teams[id] ? teams[id].name : ''; }
+    function calendarYear() { return state && typeof F.yearOf === 'function' ? F.yearOf(state) : null; }
+    function seasonCaption(no, year) { return year != null ? year + '시즌' : no + '번째 시즌'; }
+    function calendarStatus() {
+      var year = calendarYear();
+      if (year == null) return '';
+      if (F.leagueOf(state) !== 'kbo' || state.season && state.season.abroad) return '해외 로스터 · 기존 명단 사용';
+      return year >= 2027 ? '가상 시즌' : '해당 연도 본게임 명단';
+    }
+    function syncTeamLabels() {
+      var year = calendarYear();
+      if (year === displayedYear && state === displayedState) return;
+      displayedYear = year; displayedState = state;
+      teams = Object.assign({}, baselineTeams);
+      if (year != null && typeof F.allTeams === 'function') F.allTeams(state).forEach(function (t) { teams[t.id] = t; });
+    }
     function labelOf(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].label; return id || ''; }
     function posLabel(id) { return labelOf(T.positions, id); }
     function roleLabel(id) { return labelOf(T.pitchRoles, id); }
@@ -349,7 +365,8 @@
         name: name || '', role: role, look: look,
         position: role === 'P' ? null : 'SS', prole: role === 'B' ? null : 'SP',
         number: role === 'B' ? 7 : role === 'P' ? 18 : 17,
-        throws: 'R', bats: 'R', arm: 'over', form: {}, custom: false, heightBand: 2, buildBand: 1
+        throws: 'R', bats: 'R', arm: 'over', form: {}, custom: false, heightBand: 2, buildBand: 1,
+        debutYear: F.debutYears ? F.debutYears.initial : null
       };
       numberInput = String(make.number);
       go('make');
@@ -444,6 +461,21 @@
       var top = add(rootEl, el('div', null, 'head'));
       portrait(top, m.look, 96);
       bodyPreview(top, m);
+      if (F.debutYears) {
+        var yearLabel = add(rootEl, el('label', '드래프트 참가 연도', 'field'));
+        var yearControl = add(yearLabel, el('select'));
+        yearControl.setAttribute('data-act', 'debut-year');
+        for (var y = F.debutYears.min; y <= F.debutYears.max; y++) {
+          var opt = add(yearControl, el('option', y + '년' + (y >= 2027 ? ' · 가상 시즌' : '')));
+          opt.value = String(y);
+        }
+        yearControl.value = String(m.debutYear);
+        yearControl.addEventListener('change', function () {
+          var y0 = Number(yearControl.value);
+          if (Number.isInteger(y0) && y0 >= F.debutYears.min && y0 <= F.debutYears.max) m.debutYear = y0;
+        });
+        add(rootEl, el('p', '고교 과정을 마친 뒤 선택한 연도에 프로 시즌을 시작해요.', 'muted small'));
+      }
       viewBody(m);
       if (m.role !== 'P') {
         add(rootEl, el('h2', '포지션'));
@@ -504,7 +536,7 @@
     }
 
     function createDraft(m, seed) {
-      return F.newCareer({ name: m.name, quickMode: V10 && m.quickMode === true, role: m.role, position: m.position, prole: m.prole, number: m.number, look: m.look, throws: m.throws, bats: m.bats, arm: m.arm, form: m.form, heightBand: m.heightBand, buildBand: m.buildBand, seed: seed, retired: C.legacy.retiredMap(loadLegends(), teamIdList) });
+      return F.newCareer({ name: m.name, debutYear: m.debutYear, quickMode: V10 && m.quickMode === true, role: m.role, position: m.position, prole: m.prole, number: m.number, look: m.look, throws: m.throws, bats: m.bats, arm: m.arm, form: m.form, heightBand: m.heightBand, buildBand: m.buildBand, seed: seed, retired: C.legacy.retiredMap(loadLegends(), teamIdList) });
     }
 
     // ---- 성장 방향 고르기 ----
@@ -600,9 +632,13 @@
     function whereOf(p) { return p.abroad ? leagueLabel(p.abroad.league) + (p.abroad.team && teams[p.abroad.team] ? ' ' + teamName(p.abroad.team) : '') : teamName(p.teamId); }
     // 시즌 중 이적이면 'A→B (토탈)'
     function rowTeam(r) {
-      if (r.league) return r.team && teams[r.team] ? teamName(r.team) : leagueLabel(r.league);
+      if (r.league) return r.teamLabel || (r.team && teams[r.team] ? teamName(r.team) : leagueLabel(r.league));
       var ts = C.records.rowTeams(r);
-      return ts.length > 1 ? ts.map(teamName).join('→') + ' (토탈)' : teamName(ts[0] || r.team);
+      var forRow = function (id) {
+        var part = (r.parts || []).find(function (q) { return q.team === id && q.teamLabel; });
+        return part ? part.teamLabel : id === r.team && r.teamLabel ? r.teamLabel : baselineTeams[id] ? baselineTeams[id].name : '';
+      };
+      return ts.length > 1 ? ts.map(forRow).join('→') + ' (토탈)' : forRow(ts[0] || r.team);
     }
     function groupOf(prole) { for (var i = 0; i < T.pitchRoles.length; i++) if (T.pitchRoles[i].id === prole) return T.pitchRoles[i].group; return ''; }
     function roleLine(p) {
@@ -615,7 +651,7 @@
     //  list: [{ season, league, team }] (기록실 줄 또는 역대 선수 champList). 목록이 없는 예전 저장은 횟수만 '기록 없음'으로.
     var CUPS = [['kr', '🏆', '국내'], ['jp', '🏅', '일본'], ['us', '💍', '미국']];
     function champsOf(records) {
-      return (records || []).filter(function (r) { return r.champ; }).map(function (r) { return { season: r.season, league: r.league || null, team: r.team || null }; });
+      return (records || []).filter(function (r) { return r.champ; }).map(function (r) { return { season: r.season, year: r.year, teamLabel: r.teamLabel, league: r.league || null, team: r.team || null }; });
     }
     function trophyRow(t, lg, cup, label, yrs) {
       var row = add(t, el('div', null, 'trophy-row'));
@@ -633,7 +669,7 @@
         var mine = known.filter(function (x) { return (x.league || 'kr') === c[0]; });
         if (!mine.length) return;
         trophyRow(t, c[0], c[1], c[2] + ' 우승 ' + mine.length + '회', mine.map(function (x) {
-          return x.season + '번째 시즌 ' + (teamName(x.team) || (x.league ? leagueLabel(x.league) : '') || '-');
+          return seasonCaption(x.season, x.year) + ' ' + (x.teamLabel || teamName(x.team) || (x.league ? leagueLabel(x.league) : '') || '-');
         }).join(' · '));
       });
       if (n > known.length) trophyRow(t, 'old', '🏆', (known.length ? '그 밖의 우승 ' : '우승 ') + (n - known.length) + '회', '기록 없음');
@@ -1283,7 +1319,7 @@
       box.setAttribute('role', 'status');
       if (last && last.quick) {
         var q = last.quick, stats = [];
-        add(box, el('p', (q.grade ? '고교 ' + q.grade + '학년' : '프로 ' + q.season + '번째 시즌') + ' 종료' + (q.row && q.row.champ ? ' · 우승' : ''), 'big'));
+        add(box, el('p', (q.grade ? '고교 ' + q.grade + '학년' : '프로 ' + seasonCaption(q.season, q.row && q.row.year)) + ' 종료' + (q.row && q.row.champ ? ' · 우승' : ''), 'big'));
         Object.keys(q.growth || {}).forEach(function (k) {
           var d = q.growth[k];
           if (d && STAT[k]) stats.push(STAT[k] + ' ' + (d > 0 ? '+' : '') + d);
@@ -1392,6 +1428,7 @@
       if (state.stage === 'hs') {
         var hs = state.hs;
         add(rootEl, el('p', '고교 ' + hs.grade + '학년 · 남은 일정 ' + Math.max(0, hs.queue.length - hs.idx) + '개', 'muted'));
+        if (calendarYear() != null) add(rootEl, el('p', calendarYear() + '년 드래프트 참가 예정', 'muted small'));
         var r0 = add(rootEl, el('div', null, 'row'));
         if (fast) { quickControl(r0); quickSummary(); }
         else button(r0, '학년 진행', 'play', hsPlay, 'btn primary');
@@ -1408,7 +1445,8 @@
       }
       var total = synth ? 0 : F.schedule(state).length, rec = synth ? null : myRecord();
       var phase = s.phase === 'end' ? '시즌 종료' : synth ? '남은 일정 ' + Math.max(0,s.queue.length-s.idx) + '개' : s.phase === 'post' ? '가을야구 진행 중' : '정규시즌 ' + s.day + '/' + total + '일';
-      var caption=state.seasonNo+'번째 시즌 · '+phase+(rec?' · 팀 '+rec.w+'승 '+rec.d+'무 '+rec.l+'패':'');
+      var eraStatus=calendarStatus();
+      var caption=seasonCaption(state.seasonNo,calendarYear())+' · '+(eraStatus?eraStatus+' · ':'')+phase+(rec?' · 팀 '+rec.w+'승 '+rec.d+'무 '+rec.l+'패':'');
       seasonActionRow(s, fast, synth);
       if(C.perks)seasonExtras(rootEl,synth?s.idx===0:s.phase==='regular'&&s.day===0,caption);
       else seasonSnapshot(add(rootEl,el('section',null,'card career-season-panel')),caption);
@@ -1449,7 +1487,7 @@
       var c = F.canRetire(state);
       if (!c.can) return false;
       if (c.forced) {
-        add(rootEl, el('p', '몸이 더는 따라 주지 않는다. 이제 유니폼을 벗을 때다.', 'warn'));
+        add(rootEl, el('p', c.calendar ? '2051년 마지막 시즌을 마쳤어요. 다음 시즌은 열리지 않아요.' : '몸이 더는 따라 주지 않는다. 이제 유니폼을 벗을 때다.', 'warn'));
         var rf = add(rootEl, el('div', null, 'row'));
         button(rf, '은퇴식', 'retire-yes', doRetire, 'btn gold');
         button(rf, '기록실', 'records', function () { go('records'); });
@@ -1778,7 +1816,7 @@
     // ---- 드래프트 ----
     function viewDraft() {
       var p = state.player;
-      add(rootEl, el('h1', '신인 드래프트'));
+      add(rootEl, el('h1', (calendarYear() != null ? calendarYear() + '년 ' : '') + '신인 드래프트'));
       portrait(rootEl, p.look, 80);
       var lines = state.hs.lines;
       if (lines.length) add(rootEl, el('p', '고교 3년 ' + lines.map(function (l) { return l.bat ? '타율 ' + cell('avg', l.bat.avg) : '평균자책 ' + cell('era', l.pit.era); }).join(' / '), 'muted'));
@@ -2093,7 +2131,7 @@
         if (row.team && row.rank) rc.line = teamName(row.team) + ' ' + (row.league === 'us' && divName(row.team) ? divName(row.team) + ' ' : '') + row.rank + '위로 시즌을 마쳤다. ' + rc.line;
         rank = 99;
       }
-      add(rootEl, el('h1', row.season + '번째 시즌 결산'));
+      add(rootEl, el('h1', seasonCaption(row.season, row.year) + ' 결산'));
       if(r.rent) add(rootEl,el('p','빌딩 임대료 입금 '+won(r.rent),'notice'));
       // 선수 프로필과 오버롤 크게
       var hero = add(rootEl, el('div', null, 'card hero'));
@@ -2157,7 +2195,7 @@
       }
       var row2 = add(rootEl, el('div', null, 'row'));
       if (rc2.forced && state.stage === 'pro') {
-        add(rootEl, el('p', '몸이 더는 따라 주지 않는다. 이번 시즌을 끝으로 은퇴한다.', 'warn'));
+        add(rootEl, el('p', rc2.calendar ? '2051년 마지막 시즌을 마쳤어요.' : '몸이 더는 따라 주지 않는다. 이번 시즌을 끝으로 은퇴한다.', 'warn'));
         button(row2, '은퇴식', 'retire-yes', doRetire, 'btn gold');
       } else {
         button(row2, '다음 시즌', 'next-season', function () { if (last.quick) quickScreen('home'); else go('home'); }, 'btn primary');
@@ -2206,7 +2244,7 @@
     function viewStandings() {
       add(rootEl, el('h1','팀 순위표'));
       var s0=state.season, self=curTeam();
-      add(rootEl,el('p',state.seasonNo+'번째 시즌 · '+(s0.full?leagueLabel(s0.abroad):'국내 리그'),'muted'));
+      add(rootEl,el('p',seasonCaption(state.seasonNo,calendarYear())+' · '+(s0.full?leagueLabel(s0.abroad):'국내 리그')+(calendarStatus()?' · '+calendarStatus():''),'muted'));
       if (s0.abroad&&!s0.full){add(rootEl,el('p','간이 해외 시즌에는 팀 순위 기록이 없어요.','muted'));return;}
       var group=leagueOptions('standings',rootEl), rows=F.standings(state);
       if(group) rows=rows.filter(function(r){return teamLeague(r.team)===group;});
@@ -2400,7 +2438,7 @@
       }
       var side=leaderSide, page=add(rootEl,el('section',null,'career-leader-room'));
       add(page,el('h1','개인 순위표'));
-      add(page,el('p',state.seasonNo+'번째 시즌 · '+(s.full?leagueLabel(s.abroad):'국내 리그'),'muted'));
+      add(page,el('p',seasonCaption(state.seasonNo,calendarYear())+' · '+(s.full?leagueLabel(s.abroad):'국내 리그')+(calendarStatus()?' · '+calendarStatus():''),'muted'));
       button(page,'내 시즌 기록실','records',function(){go('records');},'career-quiet');
       leaderSideTabs(page,side);
       var lg=leagueOptions('leaders',page);
@@ -2451,7 +2489,7 @@
         line.setAttribute('data-act', 'season-' + r.season);
         line.addEventListener('click', function () { if (busy) return; recSeason = r.season; go('season'); });
         if (side === 'P') { keys = {}; C.records.roleKeys(groupOf(r.prole)).forEach(function (k) { keys[k] = true; }); }
-        [r.season, r.age, rowTeam(r), side === 'P' ? (r.prole ? roleLabel(r.prole) : '-') : r.ovr].forEach(function (c) { add(line, el('td', c)); });
+        [r.year || r.season, r.age, rowTeam(r), side === 'P' ? (r.prole ? roleLabel(r.prole) : '-') : r.ovr].forEach(function (c) { add(line, el('td', c)); });
         cols.forEach(function (k) { add(line, el('td', cell(k, b[k]), keys && keys[k] ? 'key' : null)); });
         // 비고: 그 시즌 타이틀(정규시즌 표만)과 노히트노런·퍼펙트게임
         add(line, el('td', C.records.rowNote(r, which) || '-', 'note'));
@@ -2465,7 +2503,7 @@
       if (!log.length) { var e = add(parent, el('p', '아직 수상 기록이 없어요. 프로 시즌 시상과 기록 타이틀이 여기에 쌓여요.', 'muted')); e.setAttribute('data-act', 'award-empty'); return null; }
       var tb = table(add(parent, el('div', null, 'scroll')), ['시즌', '나이', '소속', '수상·기록', '비고'], log.map(function (x) {
         var rec = records.filter(function (r) { return r.season === x.season; })[0] || x;   // 시즌 중 이적이면 'A→B (토탈)'
-        return [x.season + '번째 시즌', x.age + '세', rowTeam(rec), x.title, x.note || '-'];
+        return [seasonCaption(x.season, rec && rec.year), x.age + '세', rowTeam(rec), x.title, x.note || '-'];
       }));
       tb.setAttribute('data-act', 'award-log');
       if (records.some(function (r) { return C.records.honorLabels(r).length; }))
@@ -2517,13 +2555,13 @@
       var r = null;
       recSrc().records.forEach(function (x) { if (x.season === recSeason) r = x; });
       if (!r) { go('records'); return; }
-      add(rootEl, el('h1', r.season + '번째 시즌 상세'));
+      add(rootEl, el('h1', seasonCaption(r.season, r.year) + ' 상세'));
       add(rootEl, el('p', rowTeam(r) + ' · ' + r.age + '세 · 종합 ' + r.ovr + (r.prole ? ' · ' + roleLabel(r.prole) : '') + (r.position && r.role !== 'P' ? ' · ' + posLabel(r.position) : ''), 'muted'));
       C.records.sides(r.role).forEach(function (side) {
         var blk = side === 'P' ? 'pit' : 'bat', tag = r.role === 'TW' ? (side === 'P' ? ' · 투구' : ' · 타격') : '';
         var parts = (r.parts || []).filter(function (pt) { return pt.team && C.records.used(pt[blk], side); });
         add(rootEl, el('h3', '정규시즌 팀별' + tag));
-        var rows = (parts.length > 1 ? parts : []).map(function (pt) { return { head: [teamName(pt.team)], b: pt[blk] }; });
+        var rows = (parts.length > 1 ? parts : []).map(function (pt) { return { head: [pt.teamLabel || teamName(pt.team)], b: pt[blk] }; });
         rows.push({ head: [parts.length > 1 ? '토탈' : rowTeam(r)], b: r[blk] });
         simpleTable(add(rootEl, el('div', null, 'scroll')), side, ['소속'], rows, 'season-parts-' + side);
         if (C.records.used(r.post && r.post[blk], side)) {
@@ -2573,6 +2611,7 @@
       retireAsk: viewRetireAsk, career: viewCareer, perks: perksView, stocks: function(){ if(C.stocks&&C.stocks.ready())stocksView(); else perksView(); }, legends: function () { viewLegends(false); }, hall: viewHall
     };
     function render() {
+      syncTeamLabels();
       clear();
       if (state && view === 'home' && pendingOf()) view = 'event';
       if (view === 'play' && !live) view = state && pendingOf() ? 'event' : 'home';

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Refresh v7 trait data and build the self-contained release pages."""
+import base64
 import csv
+import gzip
 import io
 import json
 import pathlib
@@ -55,9 +57,26 @@ def compile_traits():
     payload = json.dumps(compiled, ensure_ascii=False, separators=(",", ":"))
     write("assets/traits.js", pattern.sub(lambda _: payload, existing))
 
+def compact_career_script(data, getter):
+    """Keep the expanded historical roster offline without bloating standalone pages."""
+    module = getter("engine/vendor/addons/libs/fflate.module.js")
+    decoder = re.sub(r"^export \{[^\n]+\n", "", module, flags=re.M)
+    decoder = re.sub(r"^export\s+", "", decoder, flags=re.M)
+    decoder = re.sub(r"</script", r"<\\/script", decoder, flags=re.I)
+    payload = base64.b64encode(gzip.compress(data.encode("utf-8"), compresslevel=9, mtime=0)).decode("ascii")
+    return ("<script>\n(()=>{\n" + decoder + "\n"
+            "const el=document.createElement('script');"
+            "el.textContent=strFromU8(gunzipSync(Uint8Array.from(atob(" + json.dumps(payload) +
+            "),ch=>ch.charCodeAt(0))));document.currentScript.after(el);"
+            "\n})();\n</script>")
+
+
 def standalone(html, getter):
     def inline_asset(match):
-        data = getter(match.group(1))
+        path = match.group(1)
+        data = getter(path)
+        if path == "assets/career.js" and len(data.encode("utf-8")) > 3*1024*1024:
+            return compact_career_script(data, getter)
         return "<script>\n" + re.sub(r"</script", r"<\\/script", data, flags=re.I) + "\n</script>"
     html = re.sub(r'<link rel="stylesheet" href="(assets/[^"?]+\.css)\?v=[^"]+">',
                   lambda m: "<style>\n" + getter(m.group(1)) + "\n</style>", html)

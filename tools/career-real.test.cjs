@@ -82,17 +82,19 @@ test('묶음 빌드가 career/ 소스와 같다(다시 빌드해도 동일)', ()
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
 
-test('본게임 연결: 시작 화면 세 번째 버튼, 스크립트 태그, 서비스 워커 목록, 버전 v10.3 일치', () => {
+test('본게임 연결: 메이저·마이너·선수키우기, 스크립트 태그와 서비스 워커 일치', () => {
   const html = read('index.html'), sw = read('sw.js');
   const start = html.slice(html.indexOf('function showStart('), html.indexOf('function showStartSettings('));
-  const order = ['id="stMi"', 'id="stMa"', 'id="stCa"'].map((x) => start.indexOf(x));
-  assert.ok(order.every((x) => x > 0) && order[0] < order[1] && order[1] < order[2], '마이너 → 메이저 → 선수키우기 순서');
+  const order = ['id="stMa"', 'id="stMi"', 'id="stCa"'].map((x) => start.indexOf(x));
+  assert.ok(order.every((x) => x > 0) && order[0] < order[1] && order[1] < order[2], '메이저 → 마이너 → 선수키우기 순서');
   assert.match(start, /#stCa'\)\.onclick=\(\)=>\{if\(window\.CareerReal&&CareerReal\.open\)CareerReal\.open\(\)/);
-  const careerAssets = [...html.matchAll(/<script src="(assets\/career\.js\?v=10\.3)"><\/script>/g)];
+  const careerAssets = [...html.matchAll(/<script src="(assets\/career\.js\?[^"]+)"><\/script>/g)];
   assert.equal(careerAssets.length, 1);
   assert.ok(sw.includes(JSON.stringify(careerAssets[0][1])), 'SW precaches the exact loaded career build');
-  assert.match(html, /class="ver">v10\.3</);
-  assert.match(sw, /const CACHE='dny-v10\.3';/);
+  const version = html.match(/class="ver">(v[0-9.]+)</)?.[1];
+  assert.ok(version);
+  const cache = sw.match(/const CACHE='([^']+)'/)?.[1];
+  assert.ok(cache === 'dny-'+version || cache?.startsWith('dny-'+version+'-'), 'SW cache namespace matches the game version');
 
 });
 
@@ -267,6 +269,42 @@ test('직접 플레이(타자): 본게임 경기 화면에 상황을 맞추고 �
   assert.deepEqual(f.log.shown, [false, true]);
   assert.equal(r.play.active(), false);
   assert.equal(f.wraps.nextBatter(), 'orig:nextBatter', '끝나면 본게임 원래 동작');
+});
+
+test('연도 커리어 직접 플레이: 해당 연도 팀명·양쪽 명단·원정 구장을 같이 쓴다', () => {
+  const f = fakeHost(), { document } = fakeDom();
+  const state = { stage: 'pro', debutYear: 2008, player: { name: '테스트', teamId: 'c01', position: 'SS', stats: {}, look: {} } };
+  const clubs = [{ id: 'c01', short: 'LG', name: '2008 LG', parkId: 'jamsil' }, { id: 'c02', short: '우리', name: '2008 우리', parkId: 'mokdong' }];
+  const positions = ['C', 'SS', '2B', 'CF', '3B', '1B', 'LF', 'RF', 'DH'];
+  const calls = [], roster = (id) => ({ lineup: positions.map(pos => ({ pos, name: "'08 " + id + ' ' + pos })), bench: [], pitchers: [{ name: "'08 " + id + ' P' }] });
+  const data = { c01: roster('LG'), c02: roster('우리') };
+  f.H.roster = f.H.gen = () => assert.fail('calendar game cannot use generic team rows');
+  const play = realPlay.create({ host: f.H, clubs: CLUBS, parkIds: { c02: 'gocheok' }, random: () => .5,
+    seasonClubs(v) { assert.equal(v, state); return clubs; }, seasonRoster(v, id) { assert.equal(v, state); calls.push(id); return data[id]; },
+    fixtureOf() { return { opponent: 'c02', home: 'c02', away: 'c01' }; } });
+  play.mount(document.createElement('div'), { doc: document, state, event: evOf('bases_loaded_at_bat'), live: { side: 'B', outs: 0 }, tuning: {}, onDone() {} });
+  assert.deepEqual(calls, ['c01', 'c02']);
+  assert.deepEqual(f.log.started.names, ['2008 LG', '2008 우리']);
+  assert.equal(f.log.started.game.park, 'mokdong');
+  assert.equal(f.log.started.game.first, 0);
+  assert.equal(f.log.started.rosters[0].lineup.find(p => p.pos === 'SS').name, '테스트');
+  assert.equal(data.c01.lineup.find(p => p.pos === 'SS').name, "'08 LG SS");
+  assert.equal(f.log.started.rosters[1].lineup[0].name, "'08 우리 C");
+});
+
+test('연도 커리어 직접 플레이: 명단이 없으면 안내 후 처리하고 일반 명단으로 바꾸지 않는다', () => {
+  const f = fakeHost(), { document } = fakeDom(), box = document.createElement('div');
+  const clubs = [{ id: 'c01', short: 'LG' }, { id: 'c02', short: '우리' }];
+  f.H.roster = f.H.gen = () => assert.fail('missing seasonal data must not trigger generic roster');
+  let fallback = false;
+  const play = realPlay.create({ host: f.H, clubs: CLUBS, random: () => .5,
+    seasonClubs: () => clubs, seasonRoster: () => ({ lineup: Array(9), bench: [], pitchers: [{name:'P'}] }),
+    base: { mount() { fallback = true; } } });
+  play.mount(box, { doc: document, state: {stage:'pro', player: {teamId:'c01'}}, event: evOf('bases_loaded_at_bat'), live: { side: 'B' }, tuning: {}, onDone() {} });
+  assert.equal(f.log.started, null);
+  assert.equal(play.active(), false);
+  assert.equal(fallback, true);
+  assert.match(box.children[0].textContent, /명단을 불러올 수 없어/);
 });
 
 test('직접 플레이(투수): 마무리는 리드를 넘기면 blown, 이닝을 막으면 save, 만루 구원 만루포는 grand_slam', () => {
