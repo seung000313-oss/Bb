@@ -63,3 +63,24 @@ test('during the follow shot both subjects remain visible across phone widths',(
    }
  }
 });
+test('mobile steal mesh shares the fielding joints and leaves PC or distant rigs untouched',()=>{
+ const c=vm.createContext({});
+ vm.runInContext(`
+  const N9E3={on:false}; const PM_S=1.85, CloseMesh={MIN_PITCH:95};
+  let call;
+  function n9DefenseJoints(j,kind,hand){return {j,kind,hand}}
+  function pmShadow(){}
+  function drawPM(p,project,opt){call={p,opt,front:project([0,.8,.4]),left:project([.1,.6,0])}}
+  function pmUni(u){return u}
+ `+section('function n9StealMesh(', 'function fig('),c);
+ const call=(selector)=>vm.runInContext(selector,c);
+ const p=call(`n9StealMesh([2,0,4],{jersey:'x'},'test',90,{player:{hand:'L'},stealMesh:'slide',stealFacing:[-1,1],look:'real'})&&call`);
+ assert.equal(p.p.kind,'slide');assert.equal(p.p.hand,'L');
+ assert.equal(p.opt.helmet,true);assert.equal(p.opt.glove,null);assert.equal(p.opt.look,'real');
+ assert(p.front[0]<2&&p.front[2]>4&&p.front[1]>1);
+ assert.equal(call("n9StealMesh([0,0,0],{},null,45,{stealMesh:'run',stealFacing:[-1,1]})"),false);
+ assert.equal(call("n9StealMesh([0,0,0],{},null,130,{})"),false);
+ assert.equal(call("N9E3.on=true;n9StealMesh([0,0,0],{},null,130,{stealMesh:'run',stealFacing:[-1,1]})"),false);
+ const f=call("N9E3.on=false;n9StealMesh([0,0,0],{},null,120,{stealMesh:'groundPick',stealFacing:[0,-1]})&&call");
+ assert.equal(f.opt.closeMesh,true);assert.equal(f.opt.helmet,false);assert.equal(f.opt.glove,'L');
+});

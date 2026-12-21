@@ -71,6 +71,8 @@
       if (cut.length && (!canAdd || rand() < 0.5)) dn[cut[intIn(rand, 0, cut.length - 1)]]--;
       else up[intIn(rand, 0, upN - 1)]++;
     }
+    // 앞 타석에 홈런을 친 도전은 0–0에서 시작할 수 없다. 정해진 동점 상황은 유지한다.
+    if (o.cycleHomeRun && sum(ours) === 0 && sum(theirs) === 0) { ours[0] = 1; theirs[0] = 1; }
     var hitsOf = function (runs, n) { return Math.max(runs, Math.round(runs * 0.9 + n * 0.5 + rand() * 2.5)); };
     var hits = [pre ? Math.max(pre.h | 0, 0) : hitsOf(sum(theirs), theirSlots), hitsOf(sum(ours), ourSlots)];
     return { inning: inning, half: half, away: o.isAway ? ours : theirs,
@@ -146,9 +148,20 @@
     return line;
   }
   //  c: 진행 정보 { side, me, st0, pc0, outs0, runs0, lead0, on0, inh: [{ b, r0 }], inning }, k: 결과 키, runsNow: 지금 상대 득점
-  function cycleTypes(st, st0) {
+  var CYCLE_CODES = ['1B', '2B', '3B', 'HR'], CYCLE_LABELS = ['단타', '2루타', '3루타', '홈런'];
+  function cycleInitial(m) {
+    var provided = m && Array.isArray(m.cyclePre) ? m.cyclePre : [];
+    var valid = CYCLE_CODES.filter(function (hit) { return provided.indexOf(hit) >= 0; });
+    return valid.length === 2 || valid.length === 3 ? valid : CYCLE_CODES.slice(0, 2);
+  }
+  function cycleTypes(st, st0, pre) {
     var d2 = delta(st, st0, 'd2'), d3 = delta(st, st0, 'd3'), hr = delta(st, st0, 'hr');
-    return [delta(st, st0, 'h') > d2 + d3 + hr ? '단타' : '', d2 ? '2루타' : '', d3 ? '3루타' : '', hr ? '홈런' : ''].filter(Boolean);
+    var have = [delta(st, st0, 'h') > d2 + d3 + hr, d2, d3, hr];
+    return CYCLE_LABELS.filter(function (_, i) { return have[i] || (pre || []).indexOf(CYCLE_CODES[i]) >= 0; });
+  }
+  function cycleHeader(pa, found) {
+    var missing = CYCLE_LABELS.filter(function (label) { return found.indexOf(label) < 0; });
+    return '사이클링 도전 · ' + pa + '/4타석 · 남은 안타: ' + (missing.join(' · ') || '없음');
   }
   function momentLine(c, k, runsNow) {
     var st = (c.me && c.me.st) || {}, st0 = c.st0 || {};
@@ -162,7 +175,7 @@
         sf: delta(st, st0, 'sf'), sh: delta(st, st0, 'sh'), so: delta(st, st0, 'k'), gidp: k === 'gidp' ? 1 : 0 };
       if (!b.pa) return null;   // 타석을 마치지 못했으면(건너뛰기) 기록하지 않는다
       var line = { side: 'B', bat: b };
-      if (c.type === 'cycle') line.batLabel = (k === 'cycle_complete' ? '사이클링 히트 달성' : '사이클링 히트 미달성') + ' · ' + (cycleTypes(st, st0).join(' · ') || '안타 없음');
+      if (c.type === 'cycle') line.batLabel = (k === 'cycle_complete' ? '사이클링 히트 달성' : '사이클링 히트 미달성') + ' · ' + cycleTypes(st, st0, c.cyclePre).join(' · ');
       else if (b.h && c.hitLabel) line.batLabel = c.hitLabel;
       else if (c.retouch) line.batLabel = c.retouch.label;
       else if (c.ground) line.batLabel = c.ground.label;
@@ -231,8 +244,8 @@
     }
 
     function cycleProgress() {
-      var st = cur.me.st || {}, found = cycleTypes(st, cur.st0);
-      return { pa: delta(st, cur.st0, 'pa'), found: found, outcome: found.length === 4 ? 'cycle_complete' : 'cycle_missed' };
+      var st = cur.me.st || {}, found = cycleTypes(st, cur.st0, cur.cyclePre), played = delta(st, cur.st0, 'pa');
+      return { pa: cur.cyclePre.length + played, played: played, found: found, outcome: found.length === 4 ? 'cycle_complete' : 'cycle_missed' };
     }
 
     function cycleNext(orig, args, self) {
@@ -246,7 +259,7 @@
       g.outs = 0; g.eo = 0; g.bases = [null, null, null]; g.stealReq = 0;
       [g.away, g.home].forEach(function (t) { while (t.ls.length < g.inning) t.ls.push(0); });
       cur.outs0 = 0; cur.eo0 = 0;
-      if (cur.bar && cur.bar.firstChild) cur.bar.firstChild.textContent = '사이클링 ' + track.pa + '/4타석 · ' + (track.found.join(' · ') || '안타 없음');
+      if (cur.bar && cur.bar.firstChild) cur.bar.firstChild.textContent = cycleHeader(track.pa, track.found);
       return r;
     }
 
@@ -451,6 +464,10 @@
       var look = o.lookRow ? o.lookRow(p.name, names[0], p.look) : null;
 
       var c = { side: side, type: lv.type || m.type || null, lead: Math.max(1, lv.lead || 1), ev: ev, onDone: opts.onDone, prevMode: H.getMode(), look: look, done: false, slam: false };
+      if (c.type === 'cycle') {
+        c.cyclePre = cycleInitial(m);
+        m = Object.assign({}, m, { inning: 2 + c.cyclePre.length * 2 });
+      }
       c.pinch = side === 'B' && m.type === 'pinch_hit' && c.type === 'pinch_hit' && !ev.asStarter;
       if (side === 'P' && lv.pre && typeof lv.pre === 'object') { c.pre = lv.pre; c.lead = typeof lv.lead === 'number' ? lv.lead : c.lead; }   // 선발 상황: 앞 이닝 기록(엔진이 만든 값)
       var bases = typeof lv.bases === 'function' ? lv.bases() : [false, false, false];
@@ -467,12 +484,13 @@
       if (o.extra && typeof o.extra.backdrop === 'function') g.careerBackdrop=o.extra.backdrop(state,parkId,myParkId);
 
       // 상황 맞추기: 내 팀은 항상 A팀. 홈·원정에 맞게 초·말과 공격·수비를 맞춘다. 점수판은 접전 안에서 매번 다르게 만든다.
-      var sb = board(rand, { side: side, isAway: isAway, m: m, lead: c.lead, untilLead: untilLeadOf(c.type, c.loaded), pre: c.pre || null });
+      var sb = board(rand, { side: side, isAway: isAway, m: m, lead: c.lead, untilLead: untilLeadOf(c.type, c.loaded), pre: c.pre || null, cycleHomeRun: !!(c.cyclePre && c.cyclePre.indexOf('HR') >= 0) });
       var inning = sb.inning, half = sb.half;
       g.inning = inning; g.half = half; g.outs = Math.max(0, Math.min(2, lv.outs || 0)); g.balls = 0; g.strikes = 0;
       g.away.ls = sb.away; g.home.ls = sb.home; g.away.hits = sb.hits[0]; g.home.hits = sb.hits[1];
       c.mine = isAway ? g.away : g.home;
       c.opp = isAway ? g.home : g.away;
+      if (c.cyclePre) c.mine.hits = Math.max(c.mine.hits || 0, c.cyclePre.length);
       var bt = side === 'B' ? c.mine : c.opp, ft = side === 'B' ? c.opp : c.mine;
       var running = c.type === 'baserun' && side === 'B';
       bt.idx = side === 'B' ? (running ? (slot + 1) % bt.lineup.length : slot) : Math.floor(rand() * 9);
@@ -499,9 +517,9 @@
       c.lead0 = c.our0 - c.runs0; c.on0 = g.bases.filter(Boolean).length;
       c.inh = side === 'P' && !c.pre ? g.bases.filter(Boolean).map(function (e) { return { b: e.b, r0: n0(e.b && e.b.st && e.b.st.r) }; }) : [];
       H.refresh();
-      c.bar = H.bar(ev ? ev.title : '선수키우기', function () {
+      c.bar = H.bar(c.cyclePre ? cycleHeader(c.cyclePre.length, cycleTypes({}, {}, c.cyclePre)) : ev ? ev.title : '선수키우기', function () {
         if (!cur || cur.done) return;
-        if (cur.type === 'cycle' && cycleProgress().pa) { conclude(outcomeB()); return; }
+        if (cur.type === 'cycle' && cycleProgress().played) { conclude(outcomeB()); return; }
         cur.done = true; finish(null);
       });
       cur = c;

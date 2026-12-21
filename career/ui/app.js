@@ -1298,43 +1298,23 @@
       add(card, el('div', stat.join(' · ') || '출전 기록 없음'));
     }
 
-    // 위젯은 직접 누를 때만 같은 기기 안의 Scriptable로 넘긴다. 세이브·계정·보유 종목은 내보내지 않는다.
-    function widgetRow() {
-      var W = root.NineCareerWidget;
-      if (A.id !== 'real' || !W || !ART) return;
-      var row = add(rootEl, el('div', null, 'row'));
-      button(row, '위젯에 보내기', 'widget-send', function () {
-        var p = state.player, team = curTeam(), side = p.role === 'P';
-        var line = F.widgetLine(state), stats = side ? line && line.pit : line && line.bat;
-        var keys = side ? ['era','w','so','whip','war','sv','g','eraPlus'] : ['avg','hr','rbi','ops','war','sb','g','wrcPlus'];
-        var rates = {avg:'ab',ops:'pa',era:'outs',whip:'outs',war:'g',wrcPlus:'pa',eraPlus:'outs'};
-        var full = C.stocks && C.stocks.ready() ? C.stocks.summary(state) : null;
-        var rate = full && full.cost > 0 ? full.rate : null;
-        var face = ART.portrait(doc, p.look, T, { teamId:team, color:teamColor(), size:96, mood:W.mood(rate) });
-        var ratings = (side ? ['control','stuff','velo'] : ['contact','power','speed']).map(function (k) {
-          return [STAT[k], k === 'velo' ? p.stats[k] : C.create.ratingStat(k,p.stats[k],T), k === 'velo' ? 170 : 99, k === 'velo' ? ' km/h' : ''];
-        });
-        var snap = {
-          v:1, name:p.name, age:p.age, team:teamName(team)||whereOf(p)||'미소속',
-          season:line ? (state.stage === 'retired' ? '최종 시즌 · ' : '직전 시즌 · ')+line.season+'년차' : '직전 시즌 기록 없음',
-          ovr:F.ovr(state), rate:rate, role:p.role,
-          metrics:keys.map(function(k) {
-            var val = stats && stats[k];
-            if (rates[k] && !(stats && (stats[rates[k]] > 0 || (k === 'ops' && stats.ab > 0)))) val=null;
-            return [C.records.label(k,side ? 'P':'B'), Number.isFinite(val) ? cell(k,val) : '–'];
-          }), ratings:ratings, face:W.runs(face), at:Date.now()
-        };
-        W.send(snap);
-      }, 'btn ghost');
-      var help = add(row, el('a', '위젯 설치', 'btn ghost'));
-      help.href = W.help; help.target = '_blank'; help.rel = 'noopener noreferrer';
+    function assetButton(row) {
+      if (C.perks) button(row, '내 자산 · ' + won(assetSum().total), 'perks-open', function () { go('perks'); }, 'btn ghost');
+    }
+
+    function seasonActionRow(s, fast, synth) {
+      var actions = add(rootEl, el('div', null, 'row career-actions'));
+      actions.setAttribute('data-menu', 'season-actions');
+      assetButton(actions);
+      if (fast) quickControl(actions);
+      else if (s.phase === 'end') button(actions, '시즌 결산', 'finish', finish, 'btn primary');
+      else button(actions, synth ? '시즌 진행' : s.phase === 'post' ? '가을야구 진행' : '경기 진행', 'play', play, 'btn primary');
     }
 
     function viewHome() {
       if (state.stage === 'draft') { go('draft'); return; }
       var fast = state.quickMode === true, p = state.player;
       profile(p);
-      widgetRow();
       if (!fast) { traitPick(); uniquePick(); }
       statusList();
       if (state.stage === 'hs') {
@@ -1348,24 +1328,24 @@
         return;
       }
       if (state.stage === 'retired') { go('career'); return; }
-      if (C.perks) button(rootEl,'내 자산 · '+won(assetSum().total),'perks-open',function(){go('perks');});
       var s = state.season;
       var synth = !!(s.abroad && !s.full);   // 구단 자료 없는 해외(가명판): 간이 일정
-      if (synth && retireRow()) return;
+      if (retireRow()) {
+        if (C.perks) assetButton(add(rootEl, el('div', null, 'row')));
+        return;
+      }
       if (synth) {
         add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + leagueLabel(s.abroad) + (s.phase === 'end' ? ' · 시즌 종료' : ' · 남은 일정 ' + Math.max(0, s.queue.length - s.idx) + '개'), 'muted'));
-        var ra = add(rootEl, el('div', null, 'row'));
         if (s.phase !== 'end') seasonExtras(rootEl, s.idx === 0);
-        if (fast) { quickControl(ra); quickSummary(); }
-        else if (s.phase === 'end') button(ra, '시즌 결산', 'finish', finish, 'btn primary');
-        else button(ra, '시즌 진행', 'play', play, 'btn primary');
+        seasonActionRow(s, fast, true);
+        if (fast) quickSummary();
+        var ra = add(rootEl, el('div', null, 'row'));
         button(ra, '기록실', 'records', function () { go('records'); });
         legacyRow();
         var rb = add(rootEl, el('div', null, 'row'));
         button(rb, '새로 시작', 'reset', function () { go('confirmReset'); }, 'btn ghost');
         return;
       }
-      if (retireRow()) return;
       if (!fast) {
         if (state.offer || (state.deal && s.day === 0)) dealCard(rootEl);
         if (s.day === 0 && s.phase === 'regular') moveRow(rootEl);
@@ -1378,12 +1358,8 @@
       var total = F.schedule(state).length, rec = myRecord();
       var phase = s.phase === 'regular' ? '정규시즌 ' + s.day + '/' + total + '일' : s.phase === 'post' ? '가을야구 진행 중' : '시즌 종료';
       add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + (s.full ? leagueLabel(s.abroad) + ' ' + teamName(curTeam()) + ' · ' : '') + phase + (rec ? ' · 팀 ' + rec.w + '승 ' + rec.d + '무 ' + rec.l + '패 (' + (rec.div ? divName(curTeam()) + ' ' : '') + rec.rank + '위)' : '') + ' · 내 출전 ' + s.starts + '경기', 'muted'));
+      seasonActionRow(s, fast, false);
       var row = add(rootEl, el('div', null, 'row'));
-      if (fast) quickControl(row);
-      else if (s.phase === 'end') button(row, '시즌 결산', 'finish', finish, 'btn primary');
-      else {
-        button(row, s.phase === 'post' ? '가을야구 진행' : '경기 진행', 'play', play, 'btn primary');
-      }
       button(row, '순위표', 'standings', function () { go('standings'); });
       button(row, '기록실', 'records', function () { go('records'); });
       if (fast) {
@@ -1484,7 +1460,6 @@
       add(rootEl, el('h1', '은퇴 · 커리어 결산'));
       if(C.perks) button(rootEl,'내 자산 (보유 내역)','perks-open',function(){go('perks');});
       legendCard(rootEl, L);
-      widgetRow();
       if (L.milestones.length) add(rootEl, el('p', '대기록: ' + L.milestones.map(function (m) { return MS_LABEL[m] || m; }).join(', '), 'small'));
       if (inHall(L)) add(rootEl, el('p', '명예의 전당 헌액!', 'champ-banner'));
       if (L.retiredNo) add(rootEl, el('p', teamName(L.retiredNo.team) + '이(가) ' + L.retiredNo.number + '번을 영구 결번했다. 그 팀은 이 번호를 다시 쓰지 않는다.', 'fall-banner'));

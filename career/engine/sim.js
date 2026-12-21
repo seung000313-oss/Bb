@@ -694,7 +694,12 @@
       }
       if (o.m.type === 'cycle' && o.side === 'B') {
         var line = emptyBat(), hits = Object.create(null);
-        for (var i = 0; i < 4; i++) {
+        var kinds = ['1B', '2B', '3B', 'HR'], provided = Array.isArray(o.m.cyclePre) ? o.m.cyclePre : [];
+        var pre = kinds.filter(function (hit) { return provided.indexOf(hit) >= 0; });
+        if (pre.length !== 2 && pre.length !== 3) pre = kinds.slice(0, 2);
+        pre.forEach(function (hit) { hits[hit] = true; });
+        // 이전 안타는 이벤트 시작 조건이며 시즌 기록에는 이번에 진행한 타석만 적립한다.
+        for (var i = pre.length; i < 4; i++) {
           var pa = plateAppearance(rng, o.bat, o.pit), a = advance(rng, { outs: 0, bases: [null, null, null] }, pa, o.bat);
           recBat(line, pa, a);
           if (a.runs.indexOf(o.bat) >= 0) line.r++;

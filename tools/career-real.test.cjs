@@ -1258,44 +1258,45 @@ test('자산: 빌딩·그랜드투어러 수납, 그랜드투어러는 새 홈�
   const t0 = st.stocks.tick; S.tick(st); assert.equal(st.stocks.tick, t0 + 1);
 });
 
-test('홈 화면 위젯: 보유주식 평가손익·최신 선수 상태를 내보내되 저장본은 바꾸지 않는다',async()=>{
+test('선수키우기 홈: 위젯 버튼 없이 자산과 현재 단계 진행을 나란히 표시한다',async()=>{
   const {ctx,dom,store,errors}=load();ctx.CareerReal.open();
   const F=ctx.CareerReal.flow,A=ctx.CareerReal.adapter,C=ctx.CareerCore;
   const st=await proCareer(F,12,'B');F.enterPro(st,7);
-  assert.equal(F.widgetLine(st),null, '첫 시즌에는 직전 기록을 만들지 않는다');
+  assert.equal(F.widgetLine(st),null, '첫 시즌에는 직전 기록 없음');
   st.seasonNo=2;st.season.no=2;st.season.starts=7;
   const archived=C.records.seasonRow(1,st.player,F.ovr(st),{bat:{g:4,ab:10,pa:10,h:3,hr:2,rbi:5,sb:1}});
   archived.salary=50000;
   st.records.push(archived);
-  assert.equal(F.widgetLine(st),archived);
+  assert.equal(F.widgetLine(st),archived, '직전 시즌 위젯 데이터 유지');
   const now={...archived,season:2};
   assert.equal(F.widgetLine({...st,records:[archived,now]}),archived);
   assert.equal(F.widgetLine({...st,stage:'retired',records:[archived,now]}),now);
-  const id=C.stocks.etfs()[0].id;
-  assert.ok(C.stocks.buy(st,id,100,C.perks.wallet(st).cashWon));
-  C.stocks.tick(st);
-  const before=F.save(st);store.set(A.storageKey,before);
-  const snaps=[];
-  ctx.NineCareerWidget={mood:r=>r===null||r===0?'widget-neutral':r>0?'happy':'widget-sad',runs:()=>[],send:snap=>snaps.push(snap),help:'https://signature-nine-widget.seung000313.chatgpt.site/'};
-  const app=dom.document.createElement('div');
-  const UI=ctx.CareerUI.app.mount(app,{core:C,adapter:A,tuning:JSON.parse(read('career/data/tuning.json')),events:{events:[]},flow:F,art:{portrait:()=>dom.document.createElement('svg')},storage:{getItem:key=>store.get(key)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},v10:true});
-  const mountedBefore=F.save(UI.state());
-  const send=dom.find(app,n=>n.tag==='button'&&n.attrs['data-act']==='widget-send');assert.ok(send);
-  send.fire('click');
-  assert.equal(snaps.length,1);
-  const s=snaps[0], live=UI.state(), stock=C.stocks.summary(live);
-  assert.equal(s.name,live.player.name);assert.equal(s.ovr,F.ovr(live));assert.equal(s.rate,stock.rate);assert.equal(s.metrics.length,8);
-  assert.equal(s.season,'직전 시즌 · 1년차');
-  assert.equal(s.metrics[0][1],C.records.format('avg',archived.bat.avg));
-  assert.equal(s.metrics[1][1],'2');
-  assert.equal(s.metrics[6][1],'4','진행 중 시즌 출전 경기 수를 넣지 않는다');
-  assert.equal(F.save(live),mountedBefore);
-  live.records=[];
-  send.fire('click');
-  assert.equal(snaps[1].season,'직전 시즌 기록 없음');
-  assert.ok(snaps[1].metrics.every(row=>row[1]==='–'));
-  assert.equal(s.ratings.length,3);assert.equal(store.get(A.storageKey),before);
-  assert.deepEqual(Object.keys(s).sort(),['v','name','age','team','season','ovr','rate','role','metrics','ratings','face','at'].sort());
+  ctx.NineCareerWidget={send:()=>assert.fail('위젯을 자동으로 보내면 안 됨')};
+  for (const [phase,quick,act,label] of [
+    ['regular',false,'play','경기 진행'],['post',false,'play','가을야구 진행'],
+    ['end',false,'finish','시즌 결산'],['regular',true,'quick-season','다음 시즌으로']
+  ]) {
+    st.season.phase=phase;st.season.day=phase==='regular'?0:F.schedule(st).length;st.quickMode=quick;
+    const before=F.save(st);store.set(A.storageKey,before);
+    const app=dom.document.createElement('div');
+    const UI=ctx.CareerUI.app.mount(app,{core:C,adapter:A,tuning:JSON.parse(read('career/data/tuning.json')),events:{events:[]},flow:F,storage:{getItem:key=>store.get(key)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},v10:true});
+    const actEl=(id)=>dom.find(app,n=>n.attrs['data-act']===id);
+    assert.equal(actEl('widget-send'),null);
+    assert.doesNotMatch(app.textContent,/위젯 설치/);
+    const assets=actEl('perks-open'), next=actEl(act);
+    assert.ok(assets && next);
+    assert.equal(next.textContent,label);
+    assert.equal(assets.parent,next.parent);
+    assert.equal(assets.parent.attrs['data-menu'],'season-actions');
+    assert.deepEqual(assets.parent.children.map(n=>n.attrs['data-act']),['perks-open',act]);
+    const check=F.save(UI.state());
+    assets.fire('click');
+    assert.ok(actEl('perks-back'));
+    actEl('perks-back').fire('click');
+    assert.ok(actEl(act));
+    assert.equal(F.save(UI.state()),check);
+    assert.equal(store.get(A.storageKey),before);
+  }
   assert.deepEqual(errors,[]);
 });
 
@@ -1546,28 +1547,35 @@ test('선수키우기 홈: 기존 선수 이미지를 종합 점수 바로 옆�
   assert.match(css,/\.profile-rating>\.portrait\{[^}]*width:clamp\(72px,23vw,96px\);height:clamp\(72px,23vw,96px\);flex:none/);
 });
 
-test('사이클링 이벤트는 같은 경기 네 타석의 실제 단타·2루타·3루타·홈런을 모두 요구한다', () => {
-  for (const [results, expected] of [
-    [['h','d2','d3','hr'],'cycle_complete'],
-    [['h','d2','d2','hr'],'cycle_missed'],
-    [['k','d2','d3','hr'],'cycle_missed'],
+test('사이클링 도전: 이전 2~3종을 표시하고 남은 실제 타석만 판정·기록한다', () => {
+  for (const [pre, results, expected, missing] of [
+    [['1B','2B'],['d3','hr'],'cycle_complete','3루타 · 홈런'],
+    [['1B','2B'],['d2','hr'],'cycle_missed','3루타 · 홈런'],
+    [['1B','2B','3B'],['hr'],'cycle_complete','홈런'],
+    [['1B','2B','3B'],['k'],'cycle_missed','홈런'],
   ]) {
-    const f=fakeHost(), received=[];
+    const f=fakeHost(), received=[], firstChild={textContent:''};
+    f.H.bar=title=>{ firstChild.textContent=title; return {parentNode:null,firstChild}; };
     const play=realPlay.create({ host:f.H, clubs:CLUBS, random:()=>.5 }), {document}=fakeDom();
+    const base=evOf('cycle_challenge');
+    const event={...base,moment:{...base.moment,cyclePre:pre}};
     play.mount(document.createElement('div'),{doc:document,
       state:{stage:'pro',player:{name:'사이클링 도전',teamId:'c01',role:'B',position:'SS',stats:{},look:{}}},
-      event:evOf('cycle_challenge'), live:{side:'B',type:'cycle',outs:0,bases:()=>[false,false,false]},
+      event, live:{side:'B',type:'cycle',outs:0,bases:()=>[false,false,false]},
       tuning:{pitches:{list:[]}}, onDone:(...x)=>received.push(x)});
     const g=f.getG(), me=g.home.lineup[g.home.idx];
-    assert.equal(g.inning,2);
+    assert.equal(g.inning,2+2*pre.length);
+    assert.match(firstChild.textContent,new RegExp(pre.length+'/4타석 · 남은 안타: '+missing));
+    assert.deepEqual(me.st,{},'상황으로 주어진 안타를 실제 선수 기록에 먼저 더하지 않는다');
     results.forEach((hit,i)=>{
       me.st.pa=i+1; me.st.ab=i+1;
       if(hit!=='k')me.st.h=(me.st.h||0)+1;
       if(hit!=='h')me.st[hit]=(me.st[hit]||0)+1;
       f.wraps.nextBatter();
-      if(i<3){
-        assert.equal(g.inning,4+i*2);
+      if(i<results.length-1){
+        assert.equal(g.inning,8);
         assert.equal(g.home.lineup[g.home.idx],me);
+        assert.match(firstChild.textContent,/3\/4타석/);
         assert.equal(f.log.later.length,0);
       }
     });
@@ -1576,8 +1584,40 @@ test('사이클링 이벤트는 같은 경기 네 타석의 실제 단타·2루�
     assert.equal(received.length,1);
     assert.equal(received[0][0],expected);
     const b=received[0][1].bat;
-    assert.equal(b.g,1);assert.equal(b.pa,4);assert.equal(b.h,results.includes('k')?3:4);
+    assert.equal(b.g,1); assert.equal(b.pa,results.length);
+    assert.equal(b.h,results.filter(x=>x!=='k').length);
+    if(expected==='cycle_complete')assert.match(received[0][1].batLabel,/단타 · 2루타 · 3루타 · 홈런/);
   }
+});
+
+test('사이클링 자동 결과도 남은 1~2타석만 기록하고 새로고침 후 같은 출발 상황을 유지한다', async () => {
+  const {ctx}=load();ctx.CareerReal.open();
+  const {flow,adapter}=ctx.CareerReal;
+  let st=flow.newCareer({name:'안타 테스트',seed:70,quickMode:true,role:'B',position:'SS',number:7});
+  flow.chooseType(st,st.player.recommendedType);
+  for(let i=0;i<3;i++)flow.quickSeason(st);
+  assert.equal(st.stage,'draft');
+  flow.runDraft(st);flow.enterPro(st,7);st.quickMode=false;
+  const counts=new Set();
+  for(let seed=1;seed<=20;seed++){
+    st.season.seed=seed;
+    st.season.pending={id:'cycle_challenge',phase:'regular'};
+    const so=flow.eventOf(st,'cycle_challenge'), pre=Array.from(so.moment.cyclePre);
+    const reload=flow.load(flow.save(st)), again=flow.eventOf(reload,'cycle_challenge');
+    assert.equal(new Set(pre).size,pre.length);
+    assert.equal(so.moment.inning,2+2*pre.length);
+    assert.deepEqual(Array.from(again.moment.cyclePre),pre);
+    assert.equal(so.text,again.text);
+    assert.match(so.text,new RegExp('남은 '+(4-pre.length)+'타석'));
+    if(counts.has(pre.length))continue;
+    counts.add(pre.length);
+    let line;
+    const outcome=await adapter.playMoment({rng:ctx.CareerCore.rng.createRng('cycle-auto-'+seed),player:st.player,playerTeam:st.player.teamId,event:again,phase:'regular',onLine:x=>line=x});
+    assert.match(outcome,/^cycle_(complete|missed)$/);
+    assert.equal(line.bat.pa,4-pre.length);
+    assert.ok(line.bat.h<=line.bat.pa);
+  }
+  assert.deepEqual([...counts].sort(),[2,3]);
 });
 test('시즌 시상 연결: 실명판 선수키우기의 수비 통계를 기록하고 한·미·일 수상일지를 그린다', async () => {
   const { ctx, dom, queue, store, errors } = load();

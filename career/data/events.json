@@ -169,8 +169,8 @@
       "weight": 4,
       "when": { "role": "B", "notInjured": true },
       "title": "사이클링 히트 도전",
-      "text": "한 경기 네 타석에서 단타, 2루타, 3루타, 홈런을 하나씩 기록하세요. 내 타석 사이 경기는 건너뜁니다.",
-      "moment": { "type": "cycle", "side": "B", "inning": 2, "scoreDiff": 0, "outs": 0, "bases": "none" },
+      "text": "한 경기에서 2~3종류의 안타를 이미 쳤어요. 남은 타석에서 빠진 안타를 채우세요.",
+      "moment": { "type": "cycle", "side": "B", "inning": 6, "scoreDiff": 0, "outs": 0, "bases": "none" },
       "defaultOutcome": "cycle_missed",
       "outcomes": { "cycle_complete": { "fame": 18, "managerTrust": 8, "opinion": 7 }, "cycle_missed": {} }
     },

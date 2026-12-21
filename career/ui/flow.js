@@ -913,6 +913,20 @@
       if (ev && pending && pending.id === id && pending.practice) {
         return Object.assign({}, ev, { title: '가상 훈련 · ' + ev.title, text: '경기 출전이 아닌 가상 상황 훈련입니다. 결과는 시즌 기록이나 상태에 반영되지 않습니다.', starterView: null, practice: true });
       }
+      if (ev && id === 'cycle_challenge' && box) {
+        // 경기 상황은 시즌·일자·이벤트 번호에 고정한다. 재접속/미리보기로 추첨 결과가 바뀌지 않는다.
+        var crng = C.rng.createRng(['cycle', box.seed, box.no, box.day, box.evIdx].join('|'));
+        var labels = ['단타', '2루타', '3루타', '홈런'], available = ['1B', '2B', '3B', 'HR'];
+        var count = crng.int(2, 3), picked = [];
+        while (picked.length < count) picked.push(available.splice(crng.int(0, available.length - 1), 1)[0]);
+        var order = ['1B', '2B', '3B', 'HR'];
+        var complete = order.filter(function (hit) { return picked.indexOf(hit) >= 0; }).map(function (hit) { return labels[order.indexOf(hit)]; });
+        var need = order.filter(function (hit) { return picked.indexOf(hit) < 0; }).map(function (hit) { return labels[order.indexOf(hit)]; });
+        return Object.assign({}, ev, {
+          text: '기록한 안타: ' + complete.join(' · ') + '. 남은 ' + (4 - count) + '타석에서 ' + need.join(' · ') + ' 기록이 필요해요.',
+          moment: Object.assign({}, ev.moment, { cyclePre: picked, inning: 2 + count * 2 })
+        });
+      }
       if (ev && id === 'position_change') {
         var player = state.player, pos = player.position;
         if (pos === 'C' && player.age >= (((T.events || {}).positionEvolution || {}).catcherAge || 30))

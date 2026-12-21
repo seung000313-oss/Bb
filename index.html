@@ -889,6 +889,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <script src="assets/draft.js?v=10.3&amp;draft=11"></script>
 <script src="assets/draft-ui.js?v=10.5.3&amp;draft=11"></script>
 <script src="assets/postseason.js?v=10.3"></script>
+<script src="assets/umpire-voice.js?v=1"></script>
 <link rel="stylesheet" href="assets/gacha.css?v=10.1">
 <script>
 /* ================= 유틸 ================= */
@@ -2431,7 +2432,7 @@ function n9DefenseLook(p){
 // Fit the actual fielding keyframes to PM.buildPlayer, preserving the
 // reach, glove timing and release of the existing 2D defense rig.
 function n9DefenseJoints(j,kind,hand){
- const running=kind==='run',throwing=kind==='thrower',stretch=kind==='firstCatch',low=kind==='groundPick'||kind==='cover',reach=throwing||stretch;
+ const running=kind==='run'||kind==='slide',throwing=kind==='thrower',stretch=kind==='firstCatch',low=kind==='groundPick'||kind==='cover',reach=throwing||stretch;
  const z=low?.07:0,mirror=hand==='L'?-1:1;
  const headZ=running||reach||low?j.head[0]:.035;
  const out={pel:[0,j.hip[1],0],neck:[0,j.neck[1],headZ*.78],head:[0,j.head[1]+.065,headZ+.03]};
@@ -2591,7 +2592,7 @@ function buildPlayer(J,opt){const LK=opt.look,U0=opt.U||UNIS[opt.uni||'home'],U=
  }
  // v7.1: 모자·헬멧을 위도 링으로 쌓아(loft) 아래 테두리를 매끈한 곡선으로 — 잘린 구(계단 모양 테두리)·챙과 머리통 사이 단차 제거
  const dome=(c,R,lat0,col,hx2)=>{const L=[lat0,lat0+12,lat0+26,lat0+40,lat0+54,lat0+67,lat0+78,88].filter(x=>x<=88).map(d=>d*Math.PI/180);loft(F,L.map(a=>ring(V.add(c,[0,R*Math.sin(a),0]),up,R*Math.cos(a)*(hx2||1),R*Math.cos(a),18,fz)),col,true,true)};
- if(opt.batter){const c0=V.add(hd,[0,.012,0]),RH=hr*1.16;dome(c0,RH,-14,U.cap);
+ if(opt.batter||opt.helmet){const c0=V.add(hd,[0,.012,0]),RH=hr*1.16;dome(c0,RH,-14,U.cap);
   {const e0=V.add(c0,V.add(V.mul(hx,fs*RH*.9),[0,-.012,0])),e1=V.add(c0,V.add(V.mul(hx,fs*RH*.97),[0,-.058,0]));loft(F,[ring(e0,V.sub(e1,e0),.032,.04,12,fz),ring(V.lerp(e0,e1,.55),V.sub(e1,e0),.036,.044,12,fz),ring(e1,V.sub(e1,e0),.026,.034,12,fz)],U.cap,true,true)}   // 귀덮개: 헬멧 테두리에서 이어지는 납작한 덮개
   {const a=-12*Math.PI/180,b0=V.add(c0,V.add(V.mul(fz,RH*Math.cos(a)*.93),[0,RH*Math.sin(a),0])),b1=V.add(b0,V.add(V.mul(fz,.04),[0,-.006,0]));loft(F,[ring(b0,up,.06,.03,14,fz),ring(b1,up,.052,.022,14,fz)],U.brim||U.cap,true,true)}}   // 챙: 헬멧 아래 테두리 높이에서 그대로 앞으로
  else{const c0=V.add(hd,[0,.022,0]),RC=hr*1.05;dome(c0,RC,-6,U.cap);
@@ -2602,7 +2603,7 @@ function buildPlayer(J,opt){const LK=opt.look,U0=opt.U||UNIS[opt.uni||'home'],U=
     for(let i=0;i<cols.length-1;i++){const a0=hp(rows[0],cols[i]),a1=hp(rows[0],cols[i+1]);for(const[t0,t1]of[[0,.5],[.5,1]])F.push({v:[V.add(a0,o(t0,i)),V.add(a0,o(t1,i)),V.add(a1,o(t1,i+1)),V.add(a1,o(t0,i+1))],c:LK.hair})}}}
   {const a=-4*Math.PI/180,b0=V.add(c0,V.add(V.mul(fz,RC*Math.cos(a)*.9),[0,RC*Math.sin(a),0])),b1=V.add(b0,V.add(V.mul(fz,.07),[0,-.008,0]));loft(F,[ring(b0,up,.055,.05,14,fz),ring(b1,up,.048,.03,14,fz)],U.brim||U.cap,true,true)}}   // 챙: 머리통 아래 테두리와 같은 높이에서 시작
  // A confirmed longer fringe can show below the batting helmet, without exposing helmet-covered areas.
- if(opt.batter&&LK?.style&&LK.style!=='shaved'&&LK.len!=='short'){
+ if((opt.batter||opt.helmet)&&LK?.style&&LK.style!=='shaved'&&LK.len!=='short'){
    const lg=LK.len==='long';
    for(const e of [-1,1])for(let i=0;i<(LK.style==='curly'?3:1);i++){
      const c=V.add(hd,V.add(V.mul(fz,-.041-i*.007),V.add(V.mul(hx,e*(.052-i*.007)),[0,lg?-.046:-.032,0])));
@@ -2706,6 +2707,21 @@ function batterPM(b,u,bun,height){const hand=curH(b),side=hand==='R'?-1:1;let J,
   drawPM(J,p=>[X(p[0]),p[1]*PM_S,0.75+p[2]*PM_S],{closeMesh:typeof CloseMesh!=='undefined'&&height>=CloseMesh.MIN_BAT,batter:true,hand,U:pmUni(u),look:lookOf(b)})}
 
 function n9Motion(name,seg,t,mirror,opt){if(N9E3.cur)N9E3.cur.motion={name,seg,t,mirror:!!mirror,...(opt||{})}}   // PC 3D: VRM 동작 자료 시점(엔진에 자료가 없으면 무시)
+// Steal POV: the runner and nearby fielders use the fielding scene's
+// polygon player. Mound, catcher and distant silhouettes keep their existing paths.
+function n9StealMesh(wp,u,J,h,o){
+  if(!o.stealMesh||h<48||N9E3.on||!o.stealFacing)return false;
+  const kind=o.stealMesh,hand=o.player?.hand==='L'?'L':'R',forward=o.stealFacing;
+  const len=Math.hypot(forward[0],forward[1])||1,fx=forward[0]/len,fz=forward[1]/len;
+  const runner=kind==='lead'||kind==='run'||kind==='slide';
+  const pose=n9DefenseJoints(J,kind,hand);
+  pmShadow([wp[0],wp[1]+.01,wp[2]],runner?.28:.25);
+  drawPM(pose,p=>[wp[0]+(fx*p[2]-fz*p[0])*PM_S,wp[1]+p[1]*PM_S,wp[2]+(fz*p[2]+fx*p[0])*PM_S],{
+    closeMesh:typeof CloseMesh!=='undefined'&&h>=CloseMesh.MIN_PITCH,
+    helmet:runner,hand,glove:runner?null:hand==='R'?'L':'R',U:pmUni(u),look:o.look
+  });
+  return true;
+}
 function fig(wp,u,o){o=o||{};if(N9E3.on){N9E3.cur={wp,body:n9Body(o.pit||o.player),who:o.pit||o.player,pose:o.pose,mask:o.mask,sid:o.sid};try{return figVisual(wp,u,o)}finally{N9E3.cur=null}}return n9Draw(o.pit||o.player,wp,()=>figVisual(wp,u,o))}
 function figVisual(wp,u,o){const f=pt(wp);if(!f)return;const tp=pt([wp[0],wp[1]+1.85,wp[2]]);if(!tp)return;
   const h=f.y-tp.y;if(h<9&&!N9E3.on){const H=Math.max(h,5),w=Math.max(2,H*0.3);   // 멀리 있는 선수: 작은 실루엣(유니폼·모자·다리)
@@ -2728,6 +2744,7 @@ function figVisual(wp,u,o){const f=pt(wp);if(!f)return;const tp=pt([wp[0],wp[1]+
   else if(o.pose==='stand'){J=PB}
   else if(o.catcher){J=catcherJ(f,h);facing=1;
     if(!N9E3.on&&typeof CloseMesh!=='undefined'&&h>=CloseMesh.MIN_CATCH&&CloseMesh.paint(ctx,f.x,f.y,h,J,u,facing,o.look))return}
+  if(n9StealMesh(wp,u,J,h,o))return;
   if(N9E3.on&&J===READY)J=READY3;
   drawRig(f.x,f.y,h,J,u,{facing,glow:o.glow,mask:o.mask,mitt:o.catcher,look:o.look||(o.pit?lookOf(o.pit):null)})}
 /* v7.1 포수: 넓게 벌린 발·깊이 굽힌 무릎의 쪼그려 앉은 자세. 미트는 가슴 앞 → 공이 실제로 도달할 위치(화면 좌표 그대로)로 연속 이동,
@@ -4444,22 +4461,23 @@ function bodyHit(tx,ty,hand,r,sz=N9_ZONE[2]){r=r??0.037;if(n9IsStrike(tx,ty,sz))
     if(inn)return true}return false}
 function bodySpot(hand,sz=N9_ZONE[2]){const P=bodySil(hand).filter(p=>p.y0>0.25&&p.y1<1.75);for(let k=0;k<40;k++){const p=P[Math.floor(R()*P.length)],c=p.q.reduce((a,[x,y])=>[a[0]+x/p.q.length,a[1]+y/p.q.length],[0,0]);if(bodyHit(c[0],c[1],hand,0,sz))return c}
   const s=hand==='L'?1:-1;return[s*0.6,1.0]}
-/* ===== v6.1 사운드: 외부 음원 없이 Web Audio로 직접 합성(BGM·타격음·미트·관중), 심판 콜은 기기 음성(TTS) ===== */
-const SND={ctx:null,on:{all:1,bgm:1,band:1,sfx:1,ump:1,crowd:1},vol:0.8,bus:{},seq:null,bed:null,pend:0,lastChant:0,duckT:0};
+/* ===== v6.1 사운드: 외부 음원 없이 Web Audio로 직접 합성(BGM·타격음·미트·관중), 심판 콜은 내장 남성 음원 ===== */
+const SND={ctx:null,on:{all:1,bgm:1,band:1,sfx:1,ump:1,crowd:1},vol:0.8,bus:{},seq:null,bed:null,pend:0,lastChant:0,duckT:0,umpBuffers:{},umpLoading:{},umpSrc:null,umpSeq:0};
 try{Object.assign(SND.on,JSON.parse(localStorage.getItem('dny_snd')||'{}'));const v=localStorage.getItem('dny_vol');if(v!=null)SND.vol=+v}catch(e){}
 function sndSave(){try{localStorage.setItem('dny_snd',JSON.stringify(SND.on));localStorage.setItem('dny_vol',String(SND.vol))}catch(e){}}
 function sndInit(){if(SND.ctx){if(SND.ctx.state==='suspended'&&!document.hidden)SND.ctx.resume();return}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const c=new AC();SND.ctx=c;
   const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(c.destination);
-  SND.master=c.createGain();SND.master.connect(comp);['bgm','sfx','crowd'].forEach(k=>{const g=c.createGain();g.connect(SND.master);SND.bus[k]=g});
+  SND.master=c.createGain();SND.master.connect(comp);['bgm','sfx','crowd','ump'].forEach(k=>{const g=c.createGain();g.connect(SND.master);SND.bus[k]=g});
   const mk=pink=>{const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);let b0=0,b1=0,b2=0;
     for(let i=0;i<d.length;i++){const w=Math.random()*2-1;if(!pink){d[i]=w;continue}b0=0.99765*b0+w*0.099046;b1=0.963*b1+w*0.2965164;b2=0.57*b2+w*1.0526913;d[i]=(b0+b1+b2+w*0.1848)*0.2}return b};
   SND.white=mk(false);SND.pink=mk(true);sndApply();try{staInit()}catch(e){}
-  try{if('speechSynthesis' in window){speechSynthesis.getVoices();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}}   // iOS: 첫 터치에서 음성 잠금 해제
+  if(oUmpEnabled()) umpPreload()}
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,sndInit,{capture:true}));
-document.addEventListener('visibilitychange',()=>{if(!SND.ctx)return;if(document.hidden){SND.ctx.suspend();try{speechSynthesis.cancel()}catch(e){}}else SND.ctx.resume()});
+document.addEventListener('visibilitychange',()=>{if(!SND.ctx)return;if(document.hidden){umpStop();SND.ctx.suspend()}else SND.ctx.resume()});
 function sndApply(){if(!SND.ctx)return;const t=SND.ctx.currentTime,o=SND.on;SND.master.gain.setTargetAtTime(o.all?SND.vol:0,t,0.05);
-  SND.bus.bgm.gain.setTargetAtTime(o.bgm?0.30:0,t,0.1);SND.bus.sfx.gain.setTargetAtTime(o.sfx?1:0,t,0.05);SND.bus.crowd.gain.setTargetAtTime(o.crowd?0.6:0,t,0.1)}
+  SND.bus.bgm.gain.setTargetAtTime(o.bgm?0.30:0,t,0.1);SND.bus.sfx.gain.setTargetAtTime(o.sfx?1:0,t,0.05);SND.bus.crowd.gain.setTargetAtTime(o.crowd?0.6:0,t,0.1);SND.bus.ump.gain.setTargetAtTime(o.ump?1.2:0,t,0.015);
+  if(!oUmpEnabled())umpStop()}
 function sndOK(k){return !!(SND.ctx&&SND.on.all&&(!k||SND.on[k])&&MODE!=='cpu'&&!document.hidden)}
 // 끝난 음원 노드를 그래프에서 떼어 냄(iOS WebKit은 연결된 노드를 회수하지 못해 긴 경기에서 메모리가 쌓이고 탭이 새로고침됨)
 function sndFree(src,...ns){src.onended=()=>{try{src.disconnect();ns.forEach(n=>n.disconnect())}catch(e){}}}
@@ -4566,9 +4584,40 @@ function crowdMurmur(){if(!sndOK('crowd'))return;if(staPlay('ooh',0.6))return;co
 function crowdChant(hot){if(!sndOK('crowd'))return;const t=SND.ctx.currentTime,clap=d=>{for(let k=0;k<7;k++)sNoise('crowd',t+d+Math.random()*0.03,0.06,{f:1300+Math.random()*900,Q:1.1,g:0.07*(hot?1.5:1)})},drum=d=>sTone('crowd',t+d,70,0.25,{f2:48,g:0.25*(hot?1.4:1)});
   [0,0.3].forEach(d=>{clap(d);drum(d)});[0.75,0.98,1.21].forEach(d=>{clap(d);drum(d)});   // 짝짝 짝짝짝 + 북
   if(hot){const m=n=>440*Math.pow(2,(n-69)/12);[[69,1.6],[69,1.85],[72,2.1],[74,2.35]].forEach(([n,d])=>{for(let k=0;k<5;k++)sTone('crowd',t+d,m(n-12)*(1+(Math.random()-.5)*0.02),0.22,{type:'sawtooth',g:0.03,lp:1100,a:0.03})})}}   // 득점권: 응원 구호
-/* --- 심판 콜(기기 음성) --- */
-function umpCall(w){if(!sndOK('ump')||!('speechSynthesis' in window))return;try{const u=new SpeechSynthesisUtterance(w);u.lang='ko-KR';u.rate=1.15;u.pitch=0.75;u.volume=Math.min(1,SND.vol+0.2);
-  const v=speechSynthesis.getVoices().find(x=>/^ko/i.test(x.lang)&&/male|남|Minsu|Injoon/i.test(x.name))||speechSynthesis.getVoices().find(x=>/^ko/i.test(x.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+/* --- 심판 콜: 기기 음성 대신 번들에 포함된 남성 음원 --- */
+const UMP_KEYS=Object.freeze({'스트라이크!':'strike','볼!':'ball','파울!':'foul','아웃!':'out','스트라이크! 아웃!':'strikeout','홈런!':'homeRun'});
+function oUmpEnabled(){return SND.on.all&&SND.on.ump&&SND.vol>0}
+function umpStop(){
+  SND.umpSeq++;
+  const src=SND.umpSrc;SND.umpSrc=null;
+  if(src){try{src.stop()}catch(e){}try{src.disconnect()}catch(e){}}
+}
+function umpLoad(key){
+  const pack=window.NINE_UMP_VOICE;
+  if(!pack||!Object.hasOwn(pack,key))return Promise.resolve(null);
+  if(SND.umpBuffers[key])return Promise.resolve(SND.umpBuffers[key]);
+  if(SND.umpLoading[key])return SND.umpLoading[key];
+  SND.umpLoading[key]=Promise.resolve().then(()=>{
+    const bytes=Uint8Array.from(atob(pack[key]),char=>char.charCodeAt(0));
+    return new Promise((resolve,reject)=>SND.ctx.decodeAudioData(bytes.buffer,resolve,reject));
+  }).then(buffer=>(SND.umpBuffers[key]=buffer),()=>null).finally(()=>{delete SND.umpLoading[key]});
+  return SND.umpLoading[key];
+}
+function umpPreload(){Object.values(UMP_KEYS).forEach(umpLoad)}
+function umpCall(w){
+  if(!sndOK('ump')||!oUmpEnabled()||!Object.hasOwn(UMP_KEYS,w))return;
+  const key=UMP_KEYS[w],c=SND.ctx;
+  umpStop();
+  const seq=SND.umpSeq,until=performance.now()+500;
+  const play=buffer=>{
+    if(!buffer||seq!==SND.umpSeq||performance.now()>until||!sndOK('ump')||!oUmpEnabled()||c.state!=='running')return;
+    const src=c.createBufferSource();src.buffer=buffer;src.connect(SND.bus.ump);
+    src.onended=()=>{if(SND.umpSrc===src)SND.umpSrc=null;src.disconnect()};
+    try{src.start();SND.umpSrc=src}catch(e){src.disconnect()}
+  };
+  if(SND.umpBuffers[key]&&c.state==='running')play(SND.umpBuffers[key]);
+  else Promise.resolve(c.state==='suspended'?c.resume():null).then(()=>umpLoad(key)).then(play).catch(()=>{});
+}
 /* --- BGM: 아케이드 야구 게임풍 칩튠(직접 작곡) --- */
 const BGM={menu:{bpm:150,lead:[72,0,76,79,81,79,76,72, 74,0,77,81,79,0,77,74, 72,76,79,84,83,81,79,76, 77,0,0,79,76,0,0,0, 72,0,76,79,81,79,76,72, 74,0,77,81,83,0,81,79, 84,83,81,79,77,76,74,72, 74,0,79,0,72,0,0,0],root:[48,50,45,53,48,50,53,48]},
   game:{bpm:160,lead:[69,0,69,0,72,0,74,0, 76,0,74,72,74,0,0,0, 69,0,69,0,72,0,74,0, 76,79,76,74,72,0,0,0, 81,0,79,0,76,0,74,0, 76,0,72,0,74,0,0,0, 69,72,76,79,81,79,76,74, 72,0,69,0,69,0,0,0],root:[45,41,45,40,45,41,43,45]}};
@@ -4632,7 +4681,7 @@ function sndModal(){const o=SND.on,row=(k,l)=>`<div class="row"><span class="lbl
   modal(`<h3>🔊 소리 설정</h3>${row('all','전체 소리')}${row('bgm','배경 음악 (BGM)')}<div class="row"><span class="lbl" style="width:auto;flex:1">BGM 스타일</span><button class="btn sm ${o.band?'gold':'gray'}" data-st="1">밴드 세션</button><button class="btn sm ${o.band?'gray':'gold'}" data-st="0">8비트 칩튠</button></div>${row('sfx','효과음 (타격·미트·스윙)')}${row('ump','심판 콜 (스트라이크·볼·파울·아웃·홈런)')}${row('crowd','관중 (응원·함성·야유)')}
    <div class="row"><span class="lbl" style="width:auto">음량</span><input type="range" id="sv" min="0" max="1" step="0.05" value="${SND.vol}" style="flex:1"></div>
    <div class="row"><button class="btn sm" id="sT">🔈 들어보기</button><button class="btn sm gold" id="cl">닫기</button></div>
-   <p class="note">아이폰은 무음 모드(옆 스위치)일 때 소리가 나지 않을 수 있어요. 심판 콜은 기기의 한국어 음성을 써요.</p>`,el=>{sndInit();
+   <p class="note">아이폰은 무음 모드(옆 스위치)일 때 소리가 나지 않을 수 있어요. 심판 콜은 기기 음성 설정과 관계없이 같은 목소리로 나와요.</p>`,el=>{sndInit();
    el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{o[b.dataset.k]=o[b.dataset.k]?0:1;sndSave();sndApply();sndModal()});
    el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{o.band=+b.dataset.st;sndSave();SND.seq=null;sndModal()});
    el.querySelector('#sv').oninput=e=>{SND.vol=+e.target.value;sndSave();sndApply()};
@@ -4803,8 +4852,12 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
     else if(tA&&tA.chase&&tA.chase.k===k){const c=tA.chase;if(c.thr!=null){p=c.to;J=NOW<c.thr+0.35?MO.THROW:MO.READY}else{const u=clamp((NOW-c.t0)/Math.max(0.01,c.t1-c.t0),0,1);p=[lerp(c.from[0],c.to[0],u),0,lerp(c.from[2],c.to[2],u)];J=u<1?runJ(u*Math.hypot(c.to[0]-c.from[0],c.to[2]-c.from[2])/0.9):MO.REACHLOW;if(k==='C'&&tA.wpCam)J=lerpJ(CJ,J,ease(clamp((NOW-c.t0+0.15)/0.5,0,1)))}const a2=toC(c.from),b2=toC(c.to);fc=a2&&b2&&b2[0]<a2[0]?-1:1}   // v9.0 빠진 공 줍기
     else if(tA&&tA.cov===k){const p0=p,D=Math.hypot(tA.covTo[0]-p0[0],tA.covTo[2]-p0[2]),u=clamp((ta+(tA.pre||0))*7/Math.max(D,0.01),0,1);p=[lerp(p0[0],tA.covTo[0],u),0,lerp(p0[2],tA.covTo[2],u)];
       J=u<1?runJ(D*u/0.9):ta>=tA.dur-0.12?MO.REACHLOW:MO.READY}   // 견제·도루: 베이스 커버 후 태그
-    const pp=p,JJ=J,ff=fc;if(k==='C'&&(!isField||(POV&&!tA))){objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{catcher:true,mask:true,look:FLK.C})});continue}
-    objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{sid:'F'+k,player:n9Fielder(k),J:JJ,facing:ff,mask:k==='C',look:FLK[k],glow:isField&&st.hit&&tracksHit(st.hit,k)&&st.hit.great})})}
+    const pp=p,JJ=J,ff=fc;
+    const stealCover=!!(POV&&k!=='C'&&tA?.cov===k);
+    const stealFacing=stealCover?(JJ===MO.REACHLOW?[-pp[0],-pp[2]]:[tA.covTo[0]-FP[k][0],tA.covTo[2]-FP[k][2]]):null;
+    const stealMesh=stealCover?(JJ===MO.REACHLOW?'groundPick':JJ===MO.READY?'ready':'run'):null;
+    if(k==='C'&&(!isField||(POV&&!tA))){objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{catcher:true,mask:true,look:FLK.C})});continue}
+    objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{sid:'F'+k,player:n9Fielder(k),J:JJ,facing:ff,mask:k==='C',look:FLK[k],stealFacing,stealMesh,glow:isField&&st.hit&&tracksHit(st.hit,k)&&st.hit.great})})}
   if(!pFld&&!pCut){const pp=FP.P;objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{pose:'pitch',pit:G?fieldTeam().pitcher:null})})}
   const ground=isField&&st.hit?.force;
   const PLY=isField&&st.hit&&st.hit.play;if(PLY)playDraw(objs,PLY,tt,batT.uni);   // 주자·타자 주루
@@ -4826,7 +4879,7 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
     const J=POV.slide>0?lerpJ(runJ(POV.runDist/.9),HEADF,POV.slide):POV.running?runJ(POV.runDist/.9):MO.READY;
     const b=POV.player||null;
     const face=toC([POV.runner[0]-POV.face,.0,POV.runner[2]+POV.face])[0]<toC(POV.runner)[0]?-1:1;
-    objs.push({z:toC(POV.runner)[2],d:()=>fig(POV.runner,batT.uni,{sid:'RB',player:b,J,pose:POV.running&&!POV.slide?'run':null,ph:POV.runDist/.9,facing:face,look:POV.appearance||lookOf(b)})});
+    objs.push({z:toC(POV.runner)[2],d:()=>fig(POV.runner,batT.uni,{sid:'RB',player:b,J,pose:POV.running&&!POV.slide?'run':null,ph:POV.runDist/.9,facing:face,look:POV.appearance||lookOf(b),stealFacing:[-1,POV.face],stealMesh:POV.slide>0?'slide':POV.running?'run':'lead'})});
   }
   if(!POV&&tA&&tA.run){const ur=clamp(ta/tA.dur,0,1),x=clamp((ur-0.45)/0.55,0,1),u=n9StealTravel(ur),a=tA.run.a,b=tA.run.b,D=Math.hypot(b[0]-a[0],b[2]-a[2]),p=[lerp(a[0],b[0],u),0,lerp(a[2],b[2],u)],sa=toC(a),sb=toC(b),f=sa&&sb&&sb[0]<sa[0]?-1:1;   // 도루·견제 귀루: 헤드퍼스트 슬라이딩
     let J=lerpJ(runJ(u*D/0.9),HEADF,ease(clamp(x/0.5,0,1)));if(tA.swim)J=lerpJ(J,SWIM,ease(clamp((x-0.5)/0.4,0,1)));if(ta>tA.dur+0.3)J=lerpJ(tA.swim?SWIM:HEADF,PB,ease(clamp((ta-tA.dur-0.3)/0.35,0,1)));if(tA.home&&ta>tA.dur+0.3)J=PB;objs.push({z:toC(p)[2],d:()=>fig(p,batT.uni,{sid:'RA',J,facing:f,look:lookOf(tA.run.appearance)})})}
@@ -8063,6 +8116,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=10.5.3"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>
-<script src="assets/career.js?v=11.0&career=season-menu1"></script>
+<script src="assets/career.js?v=11.0&career=season-actions1"></script>
 </body>
 </html>

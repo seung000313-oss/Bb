@@ -160,6 +160,9 @@ h2{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:20px;mar
 .profile-rating>.portrait{box-sizing:border-box;width:clamp(72px,23vw,96px);height:clamp(72px,23vw,96px);flex:none}
 .profile-rating>.big{margin:0;min-width:0;font-size:clamp(26px,8vw,40px);white-space:nowrap;font-family:'Black Han Sans',system-ui,sans-serif;font-weight:800;-webkit-text-stroke:0;text-shadow:0 2px 0 #000}
 .head{display:flex;gap:10px;align-items:center}.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.row.col{flex-direction:column}
+.row.career-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.row.career-actions .btn{width:100%;min-width:0;min-height:44px;margin:0;padding:8px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.row.career-actions .btn:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field input{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:2px solid #000;background:var(--k-input);color:var(--k-fg)}
 .stats,.status,.log{list-style:none;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .stats li,.status li{background:var(--k-panel);border:2px solid #000;border-radius:9px;padding:6px 8px;display:flex;flex-direction:column}.stats b,.status b{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:18px}
