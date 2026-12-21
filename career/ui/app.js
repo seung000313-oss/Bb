@@ -24,6 +24,7 @@
     runner_out: '주자 아웃으로 이닝 종료 · 타석 미기록', runner_walkoff: '주자 득점으로 경기 종료 · 타석 미기록',
     walkoff_hr: '끝내기 홈런', walkoff_hit: '끝내기 안타', hr: '홈런', xbh: '적시 2·3루타', hit_rbi: '적시타', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타', none: '실책 출루(변화 없음)', sub: '교체되어 물러남(변화 없음)',
     steal_safe:'2루 도루 성공', steal_out:'주루 아웃', runner_advance:'도루 기록 없이 진루', runner_hold:'1루 유지',
+    cycle_complete:'사이클링 히트 달성', cycle_missed:'사이클링 히트 미달성',
     defense_success:'수비 성공', defense_partial:'아웃 하나 확보', defense_fail:'수비 실패', defense_hold:'직접 플레이 건너뜀',
     escape: '무실점으로 막았다', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
     save: '세이브 성공', blown: '동점·역전 허용',
@@ -1804,7 +1805,7 @@
     // ---- 직접 플레이(본게임 화면 구성) ----
     function startPlay() {
       var p=pendingOf(),ev=p&&F.eventOf(state,p.id);
-      if(ev&&ev.defenseMode&&o.defensePractice){live={defenseMode:ev.defenseMode,defensePosition:state.player.position,id:ev.id};go('play');return;}
+      if(ev&&ev.defenseMode&&o.defensePractice){live={defenseMode:ev.defenseMode,defenseScenario:ev.defenseScenario,defensePosition:state.player.position,id:ev.id};go('play');return;}
       var lv = null;
       try { lv = F.liveMoment(state); } catch (e) { fail(e); return; }
       if (!lv) { resolve(); return; }
@@ -1842,7 +1843,7 @@
       var run=Array.from(bytes,function(x){return x.toString(16).padStart(8,'0');}).join('');
       var current=true,source=null,themeObserver=null;
       function close(){if(!current)return;current=false;if(themeObserver)themeObserver.disconnect();win.removeEventListener('message',receive);}
-      function sendTheme(type){if(!current||live!==lv||!source){close();return;}var origin=win.location.origin,park=o.defenseVenue?o.defenseVenue(state):null,uniforms=o.defenseUniforms?o.defenseUniforms(state):null;source.postMessage({type:type,run:run,mode:lv.defenseMode,pos:lv.defensePosition,theme:doc.documentElement.dataset.theme,look:{park:win.n9DefensePark&&win.n9DefensePark(park),backdrop:C.perks?.backdrop?.(state,park,o.perkHomePark?o.perkHomePark(state):park),player:state.player.name,home:uniforms?.home||teamName(curTeam())||'소속팀',away:uniforms?.away||'상대팀',fieldKit:teamColor(),uniforms:uniforms,models:uniforms?.models,gear:C.perks?C.perks.gearJudgment(state,'B'):null}},frame.hasAttribute('srcdoc')||origin==='null'?'*':origin);}
+      function sendTheme(type){if(!current||live!==lv||!source){close();return;}var origin=win.location.origin,park=o.defenseVenue?o.defenseVenue(state):null,uniforms=o.defenseUniforms?o.defenseUniforms(state):null;source.postMessage({type:type,run:run,mode:lv.defenseMode,scenario:lv.defenseScenario,pos:lv.defensePosition,theme:doc.documentElement.dataset.theme,look:{park:win.n9DefensePark&&win.n9DefensePark(park),backdrop:C.perks?.backdrop?.(state,park,o.perkHomePark?o.perkHomePark(state):park),player:state.player.name,home:uniforms?.home||teamName(curTeam())||'소속팀',away:uniforms?.away||'상대팀',fieldKit:teamColor(),uniforms:uniforms,models:uniforms?.models,gear:C.perks?C.perks.gearJudgment(state,'B'):null}},frame.hasAttribute('srcdoc')||origin==='null'?'*':origin);}
       function receive(e){
         if(!current||live!==lv||e.source!==source||!e.data||e.data.run!==run||!['n9-defense-result','n9-defense-close'].includes(e.data.type))return;
         var origin=win.location.origin;
@@ -2022,6 +2023,15 @@
       var wonTitles = (row.titles || []).map(C.records.titleLabel).filter(Boolean);
       var nhs = C.records.rowNote({ pit: row.pit }, 'reg');
       if (wonTitles.length || nhs) { var tl = add(rootEl, el('p', '🎖 ' + wonTitles.concat(nhs ? [nhs] : []).join(' · ') + ' (수상 일지에 기록)', 'title-banner')); tl.setAttribute('data-act', 'title-banner'); }
+      var honors = C.records.honorLabels(row);
+      if (honors.length) {
+        var ap = add(rootEl, el('section', null, 'card notice'));
+        ap.setAttribute('data-act', 'season-awards');
+        add(ap, el('h2', '시즌 시상'));
+        var al = add(ap, el('ul'));
+        honors.forEach(function (x) { add(al, el('li', x)); });
+        add(ap, el('p', '게임 내 시즌 기록으로 산정한 결과입니다.', 'muted small'));
+      }
       if (r.drop < 0) add(rootEl, el('p', leagueLabel(r.abroad) + '의 높은 벽: 성장 점수 ' + r.drop + '(오버롤이 높을수록 줄어듦)', 'muted small'));
       // 시즌 성적(전년 대비)
       C.records.sides(row.role).forEach(function (side) {
@@ -2124,12 +2134,14 @@
     function awardTable(parent, records) {
       add(parent, el('h2', '수상 일지'));
       var log = C.records.awardLog(records);
-      if (!log.length) { var e = add(parent, el('p', '아직 딴 타이틀이 없어요. 리그 1위 기록을 내거나 노히트노런·퍼펙트게임을 하면 적혀요.', 'muted')); e.setAttribute('data-act', 'award-empty'); return null; }
-      var tb = table(add(parent, el('div', null, 'scroll')), ['시즌', '나이', '소속', '타이틀', '비고'], log.map(function (x) {
+      if (!log.length) { var e = add(parent, el('p', '아직 수상 기록이 없어요. 프로 시즌 시상과 기록 타이틀이 여기에 쌓여요.', 'muted')); e.setAttribute('data-act', 'award-empty'); return null; }
+      var tb = table(add(parent, el('div', null, 'scroll')), ['시즌', '나이', '소속', '수상·기록', '비고'], log.map(function (x) {
         var rec = records.filter(function (r) { return r.season === x.season; })[0] || x;   // 시즌 중 이적이면 'A→B (토탈)'
         return [x.season + '번째 시즌', x.age + '세', rowTeam(rec), x.title, x.note || '-'];
       }));
       tb.setAttribute('data-act', 'award-log');
+      if (records.some(function (r) { return C.records.honorLabels(r).length; }))
+        add(parent, el('p', '시즌 시상은 게임 내 성적과 비교 기준으로 산정해요. 수비 전용 골든글러브는 실제 시뮬레이션의 수비 이닝·아웃 전환을, 시리즈 MVP는 최종 시리즈 성적만 봅니다.', 'muted small'));
       if (log.some(function (x) { return x.est; })) add(parent, el('p', '‘지난 기록으로 판정’은 수상 일지가 생기기 전 시즌을 남은 기록으로 다시 판정한 줄이에요.', 'muted small'));
       return tb;
     }

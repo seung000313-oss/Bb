@@ -8,7 +8,7 @@ const table = require('../career/data/events.json');
 const T = require('../career/data/tuning.json');
 const F = require('../career/ui/flow');
 const clubs = require('../career/data/alias-league.json').clubs;
-const baselineTable = {...table, events: table.events.filter(e => !e.variantOf && e.id !== 'baserun_steal')};
+const baselineTable = {...table, events: table.events.filter(e => !e.variantOf && !e.standardOnly)};
 const baseT = {...T, events: {...T.events, regular: {...T.events.regular, playWeight: 1}}};
 
 function options(extra={}) {
@@ -57,6 +57,13 @@ test('regular gameplay weighting retains administration, normal family weight an
     assert.ok(Object.hasOwn(odds(table,ctx),steal.id),'일반 시즌 추첨에서 주루 활성');
     assert.ok(!Object.hasOwn(odds(table,{...ctx,role:'P'}),steal.id),'투수 전용 커리어는 주루 제외');
   }
+  for(const id of ['cycle_challenge','career_field_liner_dp']){
+    const e=table.events.find(x=>x.id===id);
+    assert.equal(e.standardOnly,true);
+    assert.ok(!Object.hasOwn(odds(table,options()),id));
+  }
+  assert.ok(Object.hasOwn(odds(table,ctx),'cycle_challenge'));
+  assert.ok(!Object.hasOwn(odds(table,{...ctx,role:'P'}),'cycle_challenge'));
   assert.deepEqual(C.events.validateTable(table),[]);
 });
 

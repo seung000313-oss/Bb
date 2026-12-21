@@ -247,6 +247,147 @@
     return won;
   }
 
+  // 투표 결과를 재현하는 대신, 선수키우기에서 기록한 시즌 성적을 시상 기준과 비교한다.
+  var AWARD_POS = { P: '투수', C: '포수', '1B': '1루수', '2B': '2루수', '3B': '3루수', SS: '유격수', LF: '좌익수', CF: '중견수', RF: '우익수', OF: '외야수', DH: '지명타자', UT: '유틸리티' };
+  var FIELD_POS = Object.keys(AWARD_POS).filter(function (k) { return k !== 'DH' && k !== 'OF' && k !== 'UT'; });
+  var SCOPES = { kbo: 'KBO', AL: '아메리칸리그', NL: '내셔널리그', CL: '센트럴리그', PL: '퍼시픽리그', NPB: 'NPB 통합', MLB: 'MLB 통합' };
+  var splitScope = { kbo: ['kbo'], jp: ['CL', 'PL'], us: ['AL', 'NL'] };
+  var allPos = ['P', 'C', '1B', '2B', '3B', 'SS', 'OF', 'DH'];
+  var singlePos = ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF'];
+  var J = ['CL', 'PL'], U = ['AL', 'NL'];
+  var HONORS = {
+    choi: ['최동원상', ['kbo']], kbo_glove: ['골든글러브', ['kbo'], allPos],
+    sawamura: ['사와무라상', ['NPB']], best_nine: ['베스트나인', J, allPos],
+    mitsui: ['미쓰이 골든글러브', J, allPos.slice(0, -1)],
+    cy: ['사이영상', U], slugger: ['실버슬러거', U, allPos.slice(1).concat('UT')],
+    mlb_glove: ['골든글러브', U, singlePos.concat('UT')], aaron: ['행크애런상', U],
+    rookie: ['신인왕', ['kbo'].concat(J, U)], mvp: ['정규시즌 MVP', ['kbo'].concat(J, U)],
+    ks: ['한국시리즈 MVP', ['kbo']], js: ['재팬시리즈 MVP', ['NPB']], ws: ['월드시리즈 MVP', ['MLB']]
+  };
+  // 2026 로스터를 사용하는 선수키우기의 1번째 프로 시즌을 2026년으로 놓는다.
+  function awardYear(season) { return 2025 + Math.max(1, Math.min(999, Math.floor(num(season)))); }
+  function cleanHonors(src, league, year) {
+    var allowed = league === 'jp' ? J.concat('NPB') : league === 'us' ? U.concat('MLB') : ['kbo'];
+    var out = [], seen = new Set();
+    (Array.isArray(src) ? src.slice(0, 20) : []).forEach(function (x) {
+      if (typeof x !== 'string' || x.length > 40 || seen.has(x)) return;
+      var k = x.split(':'), a = Object.prototype.hasOwnProperty.call(HONORS, k[0]) ? HONORS[k[0]] : null;
+      if (!a || a[1].indexOf(k[1]) < 0 || allowed.indexOf(k[1]) < 0) return;
+      if (a[2] ? k.length !== 3 || a[2].indexOf(k[2]) < 0 : k.length !== 2) return;
+      // 2027 센트럴리그 DH 제도에 맞춘 게임 규칙. 실제 2027 베스트나인 투표 결과를 뜻하지 않는다.
+      if (k[0] === 'best_nine' && k[1] === 'CL' && k[2] === 'DH' && !(year >= 2027)) return;
+      seen.add(x); out.push(x);
+    });
+    return out;
+  }
+  function honorLabel(key) {
+    var k = key.split(':'), a = HONORS[k[0]];
+    return a[0] + (k[2] ? ' (' + AWARD_POS[k[2]] + ')' : '') + ' · ' + SCOPES[k[1]];
+  }
+  function honorLabels(row) { return cleanHonors(row.honors, row.league, awardYear(row.season)).map(honorLabel); }
+  function awardFields(src) {
+    var out = {};
+    FIELD_POS.forEach(function (k) {
+      var row = src && Object.prototype.hasOwnProperty.call(src, k) ? src[k] : null;
+      if (!row || typeof row !== 'object') return;
+      var inn = Math.min(2400, Math.floor(num(row.inn))), n = Math.min(3000, Math.floor(num(row.n)));
+      if (inn <= 0 || n < 0) return;
+      out[k] = { inn: inn, n: n, out: Math.max(0, Math.min(n, Math.floor(num(row.out)))) };
+    });
+    return out;
+  }
+  function awardFinal(src) {
+    var games = Math.max(0, Math.min(7, Math.floor(num(src && src.games))));
+    var out = { games: games, bat: {}, pit: {} };
+    var keys = { bat: ['pa', 'h', 'd2', 'd3', 'hr', 'bb', 'rbi'], pit: ['outs', 'r', 'so', 'sv'] };
+    Object.keys(keys).forEach(function (side) {
+      keys[side].forEach(function (k) { out[side][k] = Math.max(0, Math.min(230, Math.floor(num(src && src[side] && src[side][k])))); });
+    });
+    return out;
+  }
+  function addAwardFinal(src, line) {
+    var f = awardFinal(src);
+    if (!line || !(num(line.bat && line.bat.pa) || num(line.pit && line.pit.outs))) return f;
+    f.games++;
+    ['bat','pit'].forEach(function (side) {
+      Object.keys(f[side]).forEach(function (k) { f[side][k] += Math.floor(num(line[side] && line[side][k])); });
+    });
+    return awardFinal(f);
+  }
+  function judgeHonors(row, opt) {
+    var b = row.bat || {}, p = row.pit || {}, g = Math.max(1, num(opt.games) || 144);
+    var lg = row.league || 'kbo', stages = splitScope[lg] || [], scope = lg === 'kbo' ? 'kbo' : opt.scope;
+    var field = awardFields(opt.field);
+    var dPos = Object.keys(field).filter(function (k) { return k !== 'P'; }).sort(function (a,b) { return field[b].inn-field[a].inn; });
+    var pos = dPos[0] || row.position, of = ['LF','CF','RF'].indexOf(pos) >= 0;
+    var out = [], aggPos = of ? 'OF' : pos, hasScope = stages.indexOf(scope) >= 0;
+    var multi = dPos.filter(function(k) { return field[k].inn >= g * 1.05; }).length >= 2;
+    var bq = num(b.pa) >= g * 3.1, pq = num(p.outs) >= g * 3, rq = num(p.outs) >= g * 1.1 && num(p.g) >= g * .26;
+    var sb = bq ? Math.max(0, num(b.war)) : 0, sp = pq || rq ? Math.max(0, num(p.war)) : 0;
+    var offense = bq && (num(b.wrcPlus) >= 136 || (num(b.wrcPlus) >= 125 && num(b.hr) >= g * .22));
+    var pitch = (pq && num(p.eraPlus) >= 136 && num(p.war) >= 3.4) ||
+      (rq && num(p.eraPlus) >= 160 && num(p.sv) + num(p.hld) >= g * .21);
+    var ace = pq && num(p.gs) >= g * .15 && num(p.eraPlus) >= 158 && num(p.war) >= 4.3;
+    function put(id, k, x) { if (k) out.push(id + ':' + k + (x ? ':' + x : '')); }
+    if (hasScope) {
+      if (sb + sp >= (lg === 'us' ? 7 : 6) && (offense || pitch)) put('mvp', scope);
+      var past = (opt.history || []).filter(function (r) { return (r.league || 'kbo') === lg; });
+      var prior = past.reduce(function (a, r) {
+        a.ab += num(r.bat && r.bat.ab); a.pa += num(r.bat && r.bat.pa); a.outs += num(r.pit && r.pit.outs);
+        if (Array.isArray(r.honors) && r.honors.some(function(k) { return typeof k === 'string' && k.indexOf('rookie:') === 0; })) a.won = true;
+        return a;
+      }, { ab:0, pa:0, outs:0, won:false });
+      var firstAge = !past.length || row.season - past[0].season <= 5;
+      // MLB 등록 45일은 모델에 없으므로 타수·투구 아웃과 수상 이력으로만 판정한다.
+      var eligible = !prior.won && (lg === 'us' ? prior.ab <= 130 && prior.outs <= 150
+        : firstAge && prior.outs <= 90 && (lg === 'kbo' ? prior.pa <= 60 : prior.ab <= 60));
+      if (eligible && ((num(b.pa) >= g * 2 && num(b.war) >= 2.1 && num(b.wrcPlus) >= 108) ||
+          ((num(p.outs) >= g * 1.15 && num(p.war) >= 1.5 && num(p.eraPlus) >= 115) ||
+           (rq && pitch)))) put('rookie', scope);
+      if (lg === 'kbo') {
+        if (ace) put('choi', scope);
+        var pu = pitch && (pq || p.w >= 10 || p.sv >= 30 || p.hld >= 30);
+        var bu = offense && aggPos && (pos === 'DH' || (field[pos] && field[pos].inn >= g * 5) ||
+          (row.titles || []).some(function(id) { return TITLE_BY[id] && TITLE_BY[id].side === 'B'; }));
+        if (pu && (!bu || sp > sb)) put('kbo_glove', scope, 'P');
+        else if (bu) put('kbo_glove', scope, aggPos);
+      } else if (lg === 'jp') {
+        if (pitch) put('best_nine', scope, 'P');
+        if (offense && aggPos) put('best_nine', scope, aggPos);
+      } else if (lg === 'us') {
+        if (ace || (rq && pitch && num(p.sv) >= g * .25 && num(p.war) >= 3.4)) put('cy', scope);
+        if (offense && aggPos) put('slugger', scope, multi && field[pos].inn < g * 4.5 ? 'UT' : aggPos);
+        if (bq && num(b.wrcPlus) >= 158 && num(b.tb) >= g * 1.85) put('aaron', scope);
+      }
+      // 수비 전용 상: 실제 시뮬레이션에서 수비수가 맞이한 타구의 아웃 전환만 읽는다.
+      if ((lg === 'jp' || lg === 'us') && opt.field) {
+        var candidates = Object.keys(field).filter(function (k) {
+          var f = field[k], fly = ['LF', 'CF', 'RF'].indexOf(k) >= 0;
+          var min = { P: [g, 11, .78], C: [g * 4.5, 12, .77] }[k] || [g * 4.5, fly ? 35 : 30, fly ? .82 : .80];
+          return f.inn >= min[0] && f.n >= min[1] && (f.out + 2) / (f.n + 4) >= min[2];
+        }).sort(function (a,b) { return field[b].inn-field[a].inn; });
+        if (lg === 'us' && !candidates.length && multi) {
+          var utility = dPos.reduce(function(a,k) { var f = field[k]; a.inn += f.inn; a.n += f.n; a.out += f.out; return a; }, {inn:0,n:0,out:0});
+          if (utility.inn >= g * 4.5 && utility.n >= 42 && (utility.out + 2) / (utility.n + 4) >= .80) candidates.push('UT');
+        }
+        if (candidates.length) {
+          var pf = candidates[0];
+          put(lg === 'jp' ? 'mitsui' : 'mlb_glove', scope, lg === 'jp' && ['LF','CF','RF'].indexOf(pf) >= 0 ? 'OF' : pf);
+        }
+      }
+    }
+    // 양 리그 공동 시상과 최종 시리즈 단일 MVP는 소속 리그별 상과 분리한다.
+    if (lg === 'jp' && ace && num(p.outs) >= g * 3.55 && num(p.so) >= g * 1.06) put('sawamura', 'NPB');
+    if (row.champ && opt.finals && opt.finals.games >= 2) {
+      var f = awardFinal(opt.finals), fb = f.bat, fp = f.pit;
+      var batValue = fb.h + fb.d2 + 2*fb.d3 + 3*fb.hr + fb.bb*.6 + fb.rbi*.65 - fb.pa*.24;
+      var pitValue = fp.outs*.28 + fp.so*.12 - fp.r*1.15 + fp.sv*1.1;
+      if ((fb.pa >= 10 || fp.outs >= 12 || fp.sv >= 2) && batValue + pitValue >= 7.8)
+        put(lg === 'us' ? 'ws' : lg === 'jp' ? 'js' : 'ks', lg === 'us' ? 'MLB' : lg === 'jp' ? 'NPB' : 'kbo');
+    }
+    return cleanHonors(out, lg, awardYear(row.season));
+  }
+
   // 그 시즌 줄의 마일스톤(비고에 붙는 대기록). 타이틀 id별로 돌려준다.
   function seasonMarks(row, ids) {
     var b = row.bat || {}, p = row.pit || {}, m = {};
@@ -281,6 +422,10 @@
         if (r.titlesEst) notes.push('지난 기록으로 판정');
         push(TITLE_BY[id].label, notes);
       });
+      cleanHonors(r.honors, r.league, awardYear(r.season)).forEach(function (h) {
+        var k = h.split(':'), name = HONORS[k[0]][0];
+        push(honorLabel(h), [nth(bump('h:' + k[0]), name)]);
+      });
       [['pit', ''], ['post', ' (가을야구)']].forEach(function (src) {
         var p = src[0] === 'post' ? (r.post && r.post.pit) || {} : r.pit || {};
         var pg = Math.min(num(p.pg), num(p.nh)), nh = num(p.nh) - pg;
@@ -295,6 +440,9 @@
     var parts = [];
     var p = which === 'post' ? (row.post && row.post.pit) || {} : row.pit || {};
     if (which !== 'post' && Array.isArray(row.titles)) row.titles.forEach(function (id) { if (TITLE_BY[id]) parts.push(TITLE_BY[id].label); });
+    cleanHonors(row.honors, row.league, awardYear(row.season)).forEach(function (h) {
+      if (['ks','js','ws'].includes(h.split(':')[0]) === (which === 'post')) parts.push(honorLabel(h));
+    });
     var pg = Math.min(num(p.pg), num(p.nh)), nh = num(p.nh) - pg;
     if (nh) parts.push('노히트노런' + (nh > 1 ? ' ' + nh + '회' : ''));
     if (pg) parts.push('퍼펙트게임' + (pg > 1 ? ' ' + pg + '회' : ''));
@@ -307,6 +455,7 @@
     rowTeams: rowTeams, seasonRow: seasonRow, appendSeason: appendSeason, totals: totals, used: used,
     batBlock: batBlock, pitBlock: pitBlock, pitchBlock: pitchBlock,
     BAT_RAW: BAT_RAW, PIT_RAW: PIT_RAW, STAT_KEYS: STAT_KEYS,
+    awardYear: awardYear, cleanHonors: cleanHonors, honorLabels: honorLabels, awardFields: awardFields, awardFinal: awardFinal, addAwardFinal: addAwardFinal, judgeHonors: judgeHonors,
     TITLES: TITLES, titleLabel: titleLabel, titleIds: titleIds, titleLeaders: titleLeaders, judgeTitles: judgeTitles, awardLog: awardLog, rowNote: rowNote, envRates: envRates
   };
 });

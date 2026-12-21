@@ -4,7 +4,7 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'../sw.js'),'ut
 const base='https://example.test/Bb/';
 function load(){
   let network=async r=>new Response('live:'+r.url), writes=[], manifest, removed=[];
-  const cachesByKey=new Map([['dny-v10.9',new Map()],['sig-alias-v1.9',new Map()],['other-game',new Map()]]);
+  const cachesByKey=new Map([['dny-v10.9',new Map()],['dny-v11.1',new Map()],['sig-alias-v1.9',new Map()],['other-game',new Map()]]);
   const norm=k=>new URL(typeof k==='string'?k:k.url,base).href;
   const handlers={};
   vm.runInNewContext(source,{URL,location:new URL(base),fetch:r=>network(r),self:{registration:{scope:base},addEventListener:(n,f)=>handlers[n]=f,skipWaiting:()=>{},clients:{claim:()=>{}}},caches:{
@@ -33,7 +33,7 @@ function load(){
 test('offline main and both defense URLs use one cache entry per canonical page',async()=>{
   const x=load();await x.trigger('install');
   assert.equal(new Set(x.manifest()).size,x.manifest().length);
-  assert(x.manifest().includes('assets/career.js?v=11.0'));
+  assert(x.manifest().includes('assets/career.js?v=11.0&career=play2'));
   assert(!x.manifest().some(s=>['./','defense-preview/career/','defense-preview/career/mobile/'].includes(s)));
   x.network(async()=>{throw Error('offline');});
   for(const [alias,canonical] of [
@@ -44,7 +44,7 @@ test('offline main and both defense URLs use one cache entry per canonical page'
 });
 test('update removes only old Nine caches; unsuccessful HTTP cannot replace cached game',async()=>{
   const x=load();await x.trigger('install');await x.trigger('activate');
-  assert.deepEqual(x.removed,['dny-v10.9']);
+  assert.deepEqual(x.removed,['dny-v10.9','dny-v11.1']);
   assert.equal((await x.trigger('fetch',x.req('./?pc=1'))).status,200);
   assert.deepEqual(x.writes,[base+'index.html']);
   x.network(async()=>new Response('try later',{status:503}));

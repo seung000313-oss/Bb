@@ -100,3 +100,34 @@ for(const [entry,mobile] of [['index.html',false],['mobile/index.html',true]]){
   }
  });
 }
+
+for(const [entry,mobile] of [['index.html',false],['mobile/index.html',true]]){
+ test(entry+' catches the liner first, races the runner back to first, and never calls a force out at second',()=>{
+  for(const pos of ['1B','2B','SS','3B'])for(const kind of ['early','late','wrong','miss']){
+   const {q,receive,inspect}=boot(entry,mobile);
+   inspect('setTimeout=()=>1;Math.random=()=>0');
+   receive({type:'n9-defense-init',run:'a'.repeat(32),mode:'if',scenario:'liner_dp',pos});
+   assert.equal(inspect('PL.id'),'liner_dp');
+   assert.ok(inspect('D(S.h,intercept())>ringRadius()'));
+   q.action();
+   const s=q.state;
+   if(kind!=='miss'){
+    for(let n=0;n<120&&s.phase==='ball';n++){
+     const t=q.intercept(),dx=t.x-s.h.x,dz=t.z-s.h.z;
+     q.setActiveDir(Math.hypot(dx,dz)<.3?null:Math.abs(dx)>Math.abs(dz)?(dx>0?'left':'right'):(dz>0?'down':'up'));
+     q.step(.01);
+    }
+    assert.equal(s.phase,'decision',pos);
+    assert.equal(s.outs,1);
+    if(kind==='late')q.step(2.31);
+    if(kind==='wrong')inspect("S.targetManual=true;S.targetBase='b'");
+    q.action();
+   }
+   for(let n=0;n<450&&s.phase!=='done';n++)q.step(.01);
+   assert.equal(s.phase,'done');
+   assert.equal(s.outs,kind==='early'?2:kind==='miss'?0:1);
+   assert.equal(inspect('careerResult'),kind==='early'?'defense_success':kind==='miss'?'defense_fail':'defense_partial');
+   assert.equal(s.out.has('1'),kind==='early');
+  }
+ });
+}

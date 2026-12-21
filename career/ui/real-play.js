@@ -146,6 +146,10 @@
     return line;
   }
   //  c: 진행 정보 { side, me, st0, pc0, outs0, runs0, lead0, on0, inh: [{ b, r0 }], inning }, k: 결과 키, runsNow: 지금 상대 득점
+  function cycleTypes(st, st0) {
+    var d2 = delta(st, st0, 'd2'), d3 = delta(st, st0, 'd3'), hr = delta(st, st0, 'hr');
+    return [delta(st, st0, 'h') > d2 + d3 + hr ? '단타' : '', d2 ? '2루타' : '', d3 ? '3루타' : '', hr ? '홈런' : ''].filter(Boolean);
+  }
   function momentLine(c, k, runsNow) {
     var st = (c.me && c.me.st) || {}, st0 = c.st0 || {};
     if (c.type === 'baserun') {
@@ -158,7 +162,9 @@
         sf: delta(st, st0, 'sf'), sh: delta(st, st0, 'sh'), so: delta(st, st0, 'k'), gidp: k === 'gidp' ? 1 : 0 };
       if (!b.pa) return null;   // 타석을 마치지 못했으면(건너뛰기) 기록하지 않는다
       var line = { side: 'B', bat: b };
-      if (c.retouch) line.batLabel = c.retouch.label;
+      if (c.type === 'cycle') line.batLabel = (k === 'cycle_complete' ? '사이클링 히트 달성' : '사이클링 히트 미달성') + ' · ' + (cycleTypes(st, st0).join(' · ') || '안타 없음');
+      else if (b.h && c.hitLabel) line.batLabel = c.hitLabel;
+      else if (c.retouch) line.batLabel = c.retouch.label;
       else if (c.ground) line.batLabel = c.ground.label;
       else if (c.bunt) line.batLabel = c.bunt.label;
       else if (b.so) line.batLabel = c.dropped ? '낫아웃 출루' : '삼진';
@@ -224,8 +230,29 @@
       return undefined;   // 없으면 자동 결과
     }
 
+    function cycleProgress() {
+      var st = cur.me.st || {}, found = cycleTypes(st, cur.st0);
+      return { pa: delta(st, cur.st0, 'pa'), found: found, outcome: found.length === 4 ? 'cycle_complete' : 'cycle_missed' };
+    }
+
+    function cycleNext(orig, args, self) {
+      var track = cycleProgress(), g = H.getG();
+      if (track.pa >= 4) { conclude(track.outcome); return; }
+      var slot = cur.mine.idx;
+      var r = orig.apply(self, args);
+      cur.mine.idx = slot;
+      cur.me.curHand = H.decideHand(cur.me);
+      g.inning = Math.min(8, 2 + track.pa * 2);
+      g.outs = 0; g.eo = 0; g.bases = [null, null, null]; g.stealReq = 0;
+      [g.away, g.home].forEach(function (t) { while (t.ls.length < g.inning) t.ls.push(0); });
+      cur.outs0 = 0; cur.eo0 = 0;
+      if (cur.bar && cur.bar.firstChild) cur.bar.firstChild.textContent = '사이클링 ' + track.pa + '/4타석 · ' + (track.found.join(' · ') || '안타 없음');
+      return r;
+    }
+
     function outcomeB() {
       var b = cur.me, s = (b && b.st) || {}, g = H.getG();
+      if (cur.type === 'cycle') return cycleProgress().outcome;
       if (cur.type === 'baserun') {
         if (delta(s, cur.st0, 'sb')) return 'steal_safe';
         if (delta(s, cur.st0, 'cs')) return 'steal_out';
@@ -309,7 +336,7 @@
       try {
         if (c.bar && c.bar.parentNode) c.bar.parentNode.removeChild(c.bar);
         var g = H.getG(); if (g) { delete g.careerBackdrop; delete g.careerBaseRunning; if(H.carReward)H.carReward(g,null); g.over = true; g.halt = true; }
-        H.clearLive();
+        if (c.type !== 'cycle') H.clearLive();
         H.looks(c.look, false);
         H.setMode(c.prevMode);
         H.showStart();
@@ -353,7 +380,11 @@
         };
       });
       H.hook('finishPitch', function (orig) {
-        return function () {
+        return function (txt, cls, paEnd) {
+          if (cur && !cur.done && cur.side === 'B' && paEnd) {
+            var label = String(txt || '').replace(/!+$/, '');
+            cur.hitLabel = /^(?:끝내기 )?(?:안타|내야안타|번트 안타|스퀴즈 번트 안타|2루타|3루타|솔로 홈런|투런 홈런|쓰리런 홈런|그랜드슬램|그라운드 홈런)$/.test(label) ? label : null;
+          }
           var result = orig.apply(this, arguments);
           if (cur && !cur.done && cur.type === 'baserun') conclude(outcomeB());
           return result;
@@ -362,6 +393,7 @@
       H.hook('nextBatter', function (orig) {
         return function () {
           if (!cur || cur.done) return orig.apply(this, arguments);
+          if (cur.type === 'cycle' && cur.side === 'B') return cycleNext(orig, arguments, this);
           if (cur.side === 'B') { conclude(outcomeB()); return; }
           var r = orig.apply(this, arguments), now = H.tot(cur.opp);
           if (now - cur.last >= 4) cur.slam = true;
@@ -428,7 +460,7 @@
       H.looks(look, true, isAway);
       var draft = { names: names, rosters: [myR, opR], game: { first: isAway ? 0 : 1, innings: 9, park: parkId || undefined }, synchronized: true };
       var ok = false;
-      try { H.closeModal(); ok = H.startGame(draft, lv.post === true && !hs); } catch (e) { ok = false; }
+      try { H.closeModal(); ok = H.startGame(draft, lv.post === true && !hs, c.type === 'cycle'); } catch (e) { ok = false; }
       var g = H.getG();
       if (!ok || !g) { H.looks(look, false); H.setMode(c.prevMode); return false; }
 
@@ -467,7 +499,11 @@
       c.lead0 = c.our0 - c.runs0; c.on0 = g.bases.filter(Boolean).length;
       c.inh = side === 'P' && !c.pre ? g.bases.filter(Boolean).map(function (e) { return { b: e.b, r0: n0(e.b && e.b.st && e.b.st.r) }; }) : [];
       H.refresh();
-      c.bar = H.bar(ev ? ev.title : '선수키우기', function () { if (cur && !cur.done) { cur.done = true; finish(null); } });
+      c.bar = H.bar(ev ? ev.title : '선수키우기', function () {
+        if (!cur || cur.done) return;
+        if (cur.type === 'cycle' && cycleProgress().pa) { conclude(outcomeB()); return; }
+        cur.done = true; finish(null);
+      });
       cur = c;
       H.showCareer(false);
       return true;
@@ -475,7 +511,7 @@
 
     function mount(box, opts) {
       var doc = opts.doc;
-      var fallback = function () { if (opts.event && opts.event.moment && opts.event.moment.type === 'baserun') return opts.onDone(undefined); if (o.base) o.base.mount(box, opts); else opts.onDone(undefined); };
+      var fallback = function () { if (opts.event && opts.event.moment && ['baserun', 'cycle'].indexOf(opts.event.moment.type) >= 0) return opts.onDone(undefined); if (o.base) o.base.mount(box, opts); else opts.onDone(undefined); };
       if (!H || !H.ready() || !opts.state || !opts.live) return fallback();
       var card = doc.createElement('p'); card.className = 'muted'; card.textContent = '본게임 경기 화면에서 진행 중이에요.';
       box.appendChild(card);

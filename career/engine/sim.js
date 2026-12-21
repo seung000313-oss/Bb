@@ -171,7 +171,7 @@
         if (rng.chance(0.05 - q * 0.08)) return { kind: 'foul', q: q };
         var K = Object.assign({}, BAL, { pv: p.velo, carry: 1, spK: (bat.speed - 55) / 45, ifQ: {}, gcCF: 0, gcLF: 0, gcRF: 0 });
         var h = real.bipJudge(q, num(bat.power, 40) / 100, c / 100, p.S / 100, K, function () { return rng.next(); }, function () { return gauss(rng); });
-        return { kind: 'inplay', res: h.res, how: h.how, type: h.type, q: q };
+        return { kind: 'inplay', res: h.res, how: h.how, type: h.type, fielder: h.fielder, q: q };
       }
       if (dt <= 0.2 && ad < wF && p.near) {
         var x = (ad - w) / (wF - w);
@@ -194,7 +194,7 @@
           continue;
         }
         var r = swingAt(rng, bat, p, aiTiming(rng, bat, p));
-        if (r.kind === 'inplay') return { res: r.res, how: r.how, type: r.type };
+        if (r.kind === 'inplay') return { res: r.res, how: r.how, type: r.type, fielder: r.fielder };
         if (r.kind === 'foul') { if (strikes < 2) strikes++; continue; }
         strikes++;
         if (strikes >= 3) return { res: 'K' };
@@ -347,15 +347,27 @@
       if (mi && mi.side === 1 - offSide && g.teams[1 - offSide].pitcher.me && mi.lead > 0 && g.score[mi.side] <= g.score[offSide]) mi.blown = true;
     }
 
+    // 기록 전용: 기존 타구/주루 결과와 난수 흐름에는 영향을 주지 않는다.
+    var AWARD_FIELDERS = ['P','C','1B','2B','3B','SS','LF','CF','RF'];
+    function ownField(g, def, k) {
+      if (!g.field || !AWARD_FIELDERS.includes(k)) return null;
+      if (k === 'P' ? !def.pitcher.me : def.myPosition !== k) return null;
+      return g.field[k] || (g.field[k] = { inn: 0, n: 0, out: 0 });
+    }
     // ---- 한 이닝 절반 ----
     function halfInning(rng, g, side, opts) {
       opts = opts || {};
       var off = g.teams[side], def = g.teams[1 - side];
       var st = { outs: opts.outs || 0, bases: (opts.bases || [null, null, null]).slice() };
-      var runs = 0, guard = 0, events = [];
+      var runs = 0, guard = 0, events = [], entered = [];
       while (st.outs < 3 && guard++ < 40) {
         if (opts.walkoffNeed != null && runs >= opts.walkoffNeed) break;
         maybeChangePitcher(rng, g, def, 1 - side, st, opts);
+        if (g.field && def.myPosition && !entered.includes(def.myPosition)) {
+          var fPos = ownField(g, def, def.myPosition);
+          if (fPos) { fPos.inn++; entered.push(def.myPosition); }
+        }
+        if (g.field && !entered.includes('P') && def.pitcher.me) { ownField(g, def, 'P').inn++; entered.push('P'); }
         var pit = def.pitcher, bat = off.lineup[off.idx % off.lineup.length];
         off.idx++;
         stealTry(rng, st, def, g);
@@ -363,6 +375,10 @@
         var before = g.score ? leader(g) : 0;
         var ev = plateAppearance(rng, bat, pit);
         var adv = advance(rng, st, ev, bat);
+        if (g.field && ['GO','IF','FO','LO','IFH','OFHIT'].includes(ev.how)) {
+          var field = ownField(g, def, ev.fielder);
+          if (field) { field.n++; if (adv.outs > 0 && ev.res === 'OUT') field.out++; }
+        }
         st.outs += adv.outs; pit.outs += adv.outs;
         runs += adv.runs.length;
         events.push({ res: ev.res, dp: adv.dp, runs: adv.runs.length });
@@ -383,8 +399,11 @@
       if (!r || B[1] || st.outs >= 2 || r.speed < E.steal.minSpeed) return;
       if (!rng.chance((r.speed - E.steal.minSpeed) * E.steal.tryPer)) return;
       var rl = g.lines[r.id] || (g.lines[r.id] = emptyBat());
+      var catcher = ownField(g, def, 'C');
+      if (catcher) catcher.n++;
       if (rng.chance(clamp(E.steal.base + (r.speed - E.steal.minSpeed) * E.steal.per+(r.gearSteal||0), 0.3, r.gearSteal ? .98 : .95))) { rl.sb++; B[1] = r; B[0] = null; }
       else {
+        if (catcher) catcher.out++;
         rl.cs++; B[0] = null; st.outs++; def.pitcher.outs++;
         var pl = g.plines[def.pitcher.id] || (g.plines[def.pitcher.id] = emptyPit()); pl.outs++;
       }
@@ -418,6 +437,7 @@
       var starter = job.start ? mePitcher(mine, ctx.player) : pitcherOf(s.sp[(gameNo || 0) % s.sp.length]);
       if (job.start && job.spec && job.spec.outs) starter.limit = { outs: job.spec.outs, pc: job.spec.pc || 99 };
       var t = { id: id, lineup: lineup, idx: 0, starter: starter, pitcher: starter, pen: s.rp.map(function (p) { return pitcherOf(p); }), allowed: 0, starterRuns: 0, used: [starter], meRelief: null };
+      if (job.bat && ctx.player.position !== 'P' && AWARD_FIELDERS.includes(ctx.player.position)) t.myPosition = ctx.player.position;
       if (job.relief) {
         var mp = mePitcher(mine, ctx.player);
         mp.limit = { outs: job.relief.outs || 3, pc: job.relief.pc || 35 };
@@ -432,7 +452,7 @@
       var gameNo = num(ctx && ctx.gameNo, 0);
       var g = {
         teams: [teamFor(away, ctx, gameNo), teamFor(home, ctx, gameNo + 2)], lines: Object.create(null), plines: Object.create(null),
-        score: [0, 0], inning: 1, winCand: [null, null], lossCand: [null, null], meIn: null
+        score: [0, 0], inning: 1, winCand: [null, null], lossCand: [null, null], meIn: null, field: ctx && ctx.playing && !ctx.post ? Object.create(null) : null
       };
       g.winCand = [g.teams[0].starter, g.teams[1].starter];
       var maxInn = E.innings + E.extraInnings, inning = 1;
@@ -455,6 +475,7 @@
       var won = score[mySide] > score[1 - mySide], lost = score[mySide] < score[1 - mySide];
       var dst = ctx.post ? season.post : partFor(ctx.playerTeam);
       res.me = { pitched: false };
+      if (g.field && Object.keys(g.field).length) res.me.field = g.field;
       if (g.lines.me) { var bl = g.lines.me; bl.g = 1; addInto(dst.bat, bl); res.me.bat = bl; }
       if (g.plines.me) {
         var pl = g.plines.me, mp = myTeam.used.filter(function (p) { return p.me; })[0];
@@ -670,6 +691,18 @@
         var safe = rng.next() < chance;
         emit(ctx, { side: 'B', runner: true, bat: { sb: safe ? 1 : 0, cs: safe ? 0 : 1 } });
         return safe ? 'steal_safe' : 'steal_out';
+      }
+      if (o.m.type === 'cycle' && o.side === 'B') {
+        var line = emptyBat(), hits = Object.create(null);
+        for (var i = 0; i < 4; i++) {
+          var pa = plateAppearance(rng, o.bat, o.pit), a = advance(rng, { outs: 0, bases: [null, null, null] }, pa, o.bat);
+          recBat(line, pa, a);
+          if (a.runs.indexOf(o.bat) >= 0) line.r++;
+          if (isHit(pa.res)) hits[pa.res] = true;
+        }
+        line.g = 1;
+        emit(ctx, { side: 'B', bat: line });
+        return Object.keys(hits).length === 4 ? 'cycle_complete' : 'cycle_missed';
       }
       if (o.side === 'B') {
         var r = plateAppearance(rng, o.bat, o.pit), adv = advance(rng, o.st, r, o.bat);

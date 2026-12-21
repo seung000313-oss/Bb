@@ -1545,3 +1545,77 @@ test('선수키우기 홈: 기존 선수 이미지를 종합 점수 바로 옆�
   const css=dom.find(initial.shadowRoot,n=>n.tag==='style').textContent;
   assert.match(css,/\.profile-rating>\.portrait\{[^}]*width:clamp\(72px,23vw,96px\);height:clamp\(72px,23vw,96px\);flex:none/);
 });
+
+test('사이클링 이벤트는 같은 경기 네 타석의 실제 단타·2루타·3루타·홈런을 모두 요구한다', () => {
+  for (const [results, expected] of [
+    [['h','d2','d3','hr'],'cycle_complete'],
+    [['h','d2','d2','hr'],'cycle_missed'],
+    [['k','d2','d3','hr'],'cycle_missed'],
+  ]) {
+    const f=fakeHost(), received=[];
+    const play=realPlay.create({ host:f.H, clubs:CLUBS, random:()=>.5 }), {document}=fakeDom();
+    play.mount(document.createElement('div'),{doc:document,
+      state:{stage:'pro',player:{name:'사이클링 도전',teamId:'c01',role:'B',position:'SS',stats:{},look:{}}},
+      event:evOf('cycle_challenge'), live:{side:'B',type:'cycle',outs:0,bases:()=>[false,false,false]},
+      tuning:{pitches:{list:[]}}, onDone:(...x)=>received.push(x)});
+    const g=f.getG(), me=g.home.lineup[g.home.idx];
+    assert.equal(g.inning,2);
+    results.forEach((hit,i)=>{
+      me.st.pa=i+1; me.st.ab=i+1;
+      if(hit!=='k')me.st.h=(me.st.h||0)+1;
+      if(hit!=='h')me.st[hit]=(me.st[hit]||0)+1;
+      f.wraps.nextBatter();
+      if(i<3){
+        assert.equal(g.inning,4+i*2);
+        assert.equal(g.home.lineup[g.home.idx],me);
+        assert.equal(f.log.later.length,0);
+      }
+    });
+    assert.equal(f.log.later.length,1);
+    f.log.later.shift()();
+    assert.equal(received.length,1);
+    assert.equal(received[0][0],expected);
+    const b=received[0][1].bat;
+    assert.equal(b.g,1);assert.equal(b.pa,4);assert.equal(b.h,results.includes('k')?3:4);
+  }
+});
+test('시즌 시상 연결: 실명판 선수키우기의 수비 통계를 기록하고 한·미·일 수상일지를 그린다', async () => {
+  const { ctx, dom, queue, store, errors } = load();
+  ctx.CareerReal.open();
+  const {flow, adapter} = ctx.CareerReal;
+  let st=flow.newCareer({name:'수상 테스트', seed:70, quickMode:true, role:'B', position:'SS', number:7});
+  flow.chooseType(st,st.player.recommendedType);
+  for(let i=0;i<3;i++) flow.quickSeason(st);
+  assert.equal(st.stage,'draft');
+  flow.runDraft(st); flow.enterPro(st,7);
+  st.quickMode=false;
+  // 정상 경기 시드에서 엔진이 포지션과 담당 타구를 추적해야 한다. 이전 저장에 필드가 없어도 다음 경기부터 쌓인다.
+  for (let i=0; i<18 && !st.season.awardField?.SS?.n; i++) {
+    const tick=flow.step(st, 10);
+    if(tick.kind==='event') await flow.resolvePending(st);
+  }
+  assert.ok(st.season.awardField && st.season.awardField.SS && st.season.awardField.SS.inn > 0);
+  assert.ok(st.season.awardField.SS.n > 0);
+  const before=JSON.stringify(st.season.awardField);
+  st=flow.load(flow.save(st));
+  assert.equal(JSON.stringify(st.season.awardField),before);
+  st.records = [
+    {season:1,age:20,team:st.player.teamId, titles:['hr'], honors:['mvp:kbo','kbo_glove:kbo:SS']},
+    {season:2,age:21,league:'us', team:flow.allTeams().find(t=>t.lg==='us' && t.league==='NL').id, honors:['mvp:NL','mlb_glove:NL:SS','ws:MLB','mvp:kbo']},
+    {season:3,age:22,league:'jp', team:flow.allTeams().find(t=>t.lg==='jp' && t.league==='CL').id, honors:['mitsui:CL:SS','sawamura:NPB','js:NPB']}
+  ];
+  store.set(adapter.storageKey,flow.save(st));
+  const restored=flow.load(store.get(adapter.storageKey));
+  assert.equal(restored.records.length,3);
+  assert.equal(restored.records[1].honors.includes('mvp:kbo'),false,'다른 리그 상 제거');
+  const box=dom.document.createElement('div'), T=JSON.parse(read('career/data/tuning.json'));
+  ctx.CareerUI.app.mount(box,{core:ctx.CareerCore, adapter, tuning:T, events:{events:[]},flow,storage:{getItem:(k)=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},v10:true});
+  while(queue.length) queue.shift()();
+  const rec=dom.find(box,n=>n.tag==='button' && n.attrs['data-act']==='records');
+  assert.ok(rec);
+  rec.fire('click'); while(queue.length) queue.shift()();
+  const table=dom.find(box,n=>n.attrs['data-act']==='award-log');
+  for(const rx of [/골든글러브 \(유격수\) · KBO/,/골든글러브 \(유격수\) · 내셔널리그/,/미쓰이 골든글러브 \(유격수\) · 센트럴리그/,/사와무라상 · NPB 통합/,/월드시리즈 MVP · MLB 통합/])
+    assert.match(table.textContent,rx);
+  assert.deepEqual(errors,[]);
+});

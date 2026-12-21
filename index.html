@@ -2801,7 +2801,8 @@ const anyOpen=()=>!!pvHold||document.getElementById('player-db-editor')?.open||$
 const halfTxt=()=>`${G.inning}회${G.half?'말':'초'}`;
 function log(t){G.log.unshift({h:(G.half?'▼':'▲')+G.inning,t})}
 
-function startGame(draft,{specials=!MINOR,careerPostseason=false}={}){
+let n9KeepCycleResume=false;
+function startGame(draft,{specials=!MINOR,careerPostseason=false,careerCycle=false}={}){
   let rosters=draft?.rosters;
   if(!draft){
     rosters=S.rosters.map((r,i)=>spRoster(r,specials?spDeckFor(i):[]));
@@ -2817,7 +2818,8 @@ function startGame(draft,{specials=!MINOR,careerPostseason=false}={}){
     }
   }
   NET.lk='';NET.over=false;NET.meReady=NET.oppReady=false;UID=0;
-  try{localStorage.removeItem(LIVE_KEY)}catch(e){}
+  n9KeepCycleResume=careerCycle===true;
+  if(!careerCycle)try{localStorage.removeItem(LIVE_KEY)}catch(e){}
   const tA=buildTeam(0,draft,rosters[0]),tB=buildTeam(1,draft,rosters[1]);
   resetPitchSelection();st.hit=null;st.ballAnim=null;st.camMode='pitch';st.mode='idle';
   const first=draft?.game?.first??S.first;
@@ -2830,7 +2832,7 @@ function startGame(draft,{specials=!MINOR,careerPostseason=false}={}){
   [tA,tB].forEach(twoWaySetup);
   [tA,tB].forEach(assignTeamTraits);
   // Keep career playoff context separate from G.ps, which drives main-mode series progression.
-  G={gameId:Date.now(),draft:!!draft,careerPostseason:careerPostseason===true,teams:[tA,tB],away,home,inning:1,half:0,outs:0,balls:0,strikes:0,bases:[null,null,null],innings:draft?.game?.innings??S.innings,log:[],over:false,halt:true};
+  G={gameId:Date.now(),draft:!!draft,careerPostseason:careerPostseason===true,careerCycle:careerCycle===true,teams:[tA,tB],away,home,inning:1,half:0,outs:0,balls:0,strikes:0,bases:[null,null,null],innings:draft?.game?.innings??S.innings,log:[],over:false,halt:true};
   [tA,tB].forEach(t=>{t.pitchLog=[t.pitcher];t.pitcher.entryLead=0;t.pitcher.blown=false;t.lineup.forEach(b=>b.appeared=true);t.spAppeared=spStarted(t.lineup,t.pitcher)});
   try{G.over=false;const b0=curBatter();b0.curHand=decideHand(b0)}catch(e){}
   away.ls=[0];home.ls=[];G.paP=[];[away,home].forEach(t=>t.startNames=t.lineup.map(x=>x.name));renderPList();buildStands();bgKey='';if(draft?.synchronized){closeOverlay();G.halt=false;st.mode='ready'}else showReveal(!!draft);updateHUD();syncButtons();return true}
@@ -3993,6 +3995,11 @@ function advanceHit(n,me,exact){const B=G.bases,nb=[null,null,null],sc=[];let la
     if(n===2&&i===0&&R()<BAL.d1+0.20*tk+(ctx?.firstHome??0))to=3}
     if(to<3&&to>=last)to=last-1;if(to>=3)sc.push(B[i]);else{nb[to]=B[i];last=to}}
   if(n>=4)sc.push(me);else nb[n-1]=me;G.bases=nb;return sc}
+// Presentation follows the official bases credited and the runs actually scored.
+function n9HitLabel(bases,hit,runs){
+  if(bases===4)return hit.ipr?'그라운드 홈런':(['','솔로 홈런','투런 홈런','쓰리런 홈런','그랜드슬램'][runs]||'홈런');
+  return bases===3?'3루타':bases===2?'2루타':hit.how==='IFH'?'내야안타':'안타';
+}
 function applyHit(){const h=st.hit;if(h.how==='BUNT')return applyBunt(h);
   if(h.n9Retouch)return applyRetouch(h);
   if(h.force?.applied||h.force?.chase&&!h.force.chase.closed)return;
@@ -4034,8 +4041,7 @@ function applyHit(){const h=st.hit;if(h.how==='BUNT')return applyBunt(h);
       if(!NET.on&&MODE!=='pvp'&&n9CarHit(h)){
         const award=N9_CAR_REWARD.get(G),got=award&&award(b,PARK.id);
         if(got){const car=got==='gt'?'그랜드투어러':'스포츠카';h.n9PrizeCar=car;st.n9CarPrizeUntil=NOW+4.3;log(`${PARK.id==='gwangju'?'챔필':PARK.name} 홈런존 직격 · ${car} 증정!`)}
-      }if(hasTrait(b,'넥벤져스'))G.nexHR=G.inning+'|'+G.half}if(n===2)b.st.d2++;if(n===3)b.st.d3++;txt=n===4&&h.ipr?'그라운드 홈런!!':n===4&&h.splash?'스플래시 히트!!':n===4&&h.pole?'폴대 맞는 홈런!!':n===4&&h.outPark?'장외 홈런!!':n===1&&h.how==='IFH'?'내야안타!':h.how==='GRD'?'인정 2루타!':{1:'안타!',2:'2루타!',3:'3루타!',4:'홈런!!'}[n];
-    if(h.how==='FENCE'&&!h.mw&&n<4)txt=(h.hop?'원바운드 펜스 직격 ':'펜스 직격 ')+txt;else if(h.line&&n>=2&&n<4)txt='라인선상 '+txt;cls=n===4?'hr':'hit';if(h.mw&&n<4)txt=(PARK&&(PARK.th.special||[]).includes('monster')&&h.th<0?'그린 몬스터 직격 ':PARK&&(PARK.th.special||[]).includes('owall')&&h.th>0?'몬스터월 직격 ':'펜스 직격 ')+txt}
+      }if(hasTrait(b,'넥벤져스'))G.nexHR=G.inning+'|'+G.half}if(n===2)b.st.d2++;if(n===3)b.st.d3++;txt=n9HitLabel(n,h,sc.length)+(n===4?'!!':'!');cls=n===4?'hr':'hit'}
   if(h.great)sub=(POSK[h.fielder]||'야수')+(h.fp?' 펜스 플레이 호수비! ':' 호수비! ');
   const runs=sc.length;if(runs){score(sc,b,rbi,h.force?.legs.at(-1).tag&&G.outs===3?2:G.outs);sub+=`+${runs}점`}
   if(h.n9PrizeCar)sub+=`${sub?' · ':''}${h.n9PrizeCar===true?'스포츠카':h.n9PrizeCar} 증정!`;
@@ -4064,7 +4070,7 @@ function wpAdv(){const p=st.pitch;if(!p||!p.wp||p.wpDone)return;p.wpDone=true;co
 /* v9.4 폭투 장면: FIELD CAM 전환 → 공이 포수 뒤로 빠짐 → 포수가 일어나 쫓아가 줍고 앞 주자 베이스로 송구(홈이면 투수가 홈 커버) · 주자는 실제 주력으로 진루 · 홈인은 홈인 컷씬으로 이어짐 */
 function wpScene(old,nb,stl){const side=R()<.5?-1:1,rest=[side*4.5,0,-13],T0=NOW;
   const runs=[];old.forEach((r,i)=>{if(!r)return;const j=nb.indexOf(r),v=runV(r.b),g1=j>=0?(j+1)*BL:4*BL,g0=Math.min(g1,(i+1)*BL+1.8+(stl.has(i)?Math.min(BL*0.35,v*0.65):0)),s=stl.has(i)?0:0.25;runs.push({b:r.b,i,j,g0,g1,v,s,T:s+(g1-g0)/v})});
-  st.wpRun={t0:T0,list:runs,end:Math.max(...runs.map(w=>w.T))};
+  st.wpRun={t0:T0,list:runs,end:Math.max(...runs.map(w=>w.T))};n9RunnerViewOwn({wp:st.wpRun,player:old[0]?.b});
   const a={t0:T0,dur:1.3,from:[0,0.5,-0.9],to:[rest[0],0.15,rest[2]],cov:'',covTo:[side*4,0,-12],hide:-1,wp:runs,safe:true,wpCam:side};
   if(old[1]||old[2])a.pcov={t0:T0+0.3,from:[FP.P[0],FP.P[1],FP.P[2]],to:[-0.55,0,0.65],v:7,catchAt:null};   // 2·3루 주자가 있으면 투수가 홈 커버
   const scs=runs.filter(w=>w.j<0).sort((x,y)=>x.T-y.T),ld=scs.length?scs[scs.length-1]:runs.filter(w=>w.j>=0).sort((x,y)=>y.j-x.j||x.T-y.T)[0],bi=ld.j<0?3:ld.j;
@@ -4149,7 +4155,11 @@ function lsScroll(){const w=$('#lsw');if(!w)return;const ls=$('#ls');if(ls&&!ls.
   const L=(tn?tn.offsetWidth:0),Rw=88,x=c.offsetLeft,vw=w.clientWidth-L-Rw;
   if(x-L<w.scrollLeft||x+c.offsetWidth>w.scrollLeft+L+vw)w.scrollLeft=Math.max(0,x-L-Math.max(0,vw-c.offsetWidth*2))}
 /* 오늘 기록 칸(경기 화면 아래 좌우): 왼쪽 투수, 오른쪽 타자. 타석 결과는 타석이 끝날 때 b.st.log에 한 단어씩 쌓음 */
-function paWord(d,txt){if(d.k)return'삼진';if(d.hr)return'홈런';if(d.d3)return'3루타';if(d.d2)return'2루타';if(d.h)return'안타';
+function paWord(d,txt){if(d.k)return'삼진';
+  const hit=String(txt||'').replace(/!+$/,'');
+  const prefix=hit.startsWith('끝내기 ')?'끝내기 ':'';
+  if(d.hr)return /^(?:끝내기 )?(?:그라운드 홈런|솔로 홈런|투런 홈런|쓰리런 홈런|그랜드슬램)$/.test(hit)?hit:prefix+'홈런';
+  if(d.d3)return prefix+'3루타';if(d.d2)return prefix+'2루타';if(d.h)return prefix+'안타';
   if(d.hbp)return'사구';if(d.bb)return/고의/.test(txt)?'고의4구':'볼넷';if(d.sf)return'희생플라이';if(d.sh)return'희생번트';
   const t=String(txt||'');return /삼중살/.test(t)?'삼중살':/병살/.test(t)?'병살':/인필드 플라이|내야 플라이/.test(t)?'내야뜬공':/파울 플라이/.test(t)?'파울뜬공':/플라이/.test(t)?'뜬공':/직선/.test(t)?'직선타':/실책/.test(t)?'실책':/선행주자|야수 ?선택/.test(t)?'야수선택':/땅볼/.test(t)?'땅볼':/번트|스퀴즈|홈 승부/.test(t)?'번트':'아웃'}
 function paLogPush(txt){if(!G)return;const b=curBatter();if(!b||!b.st)return;const s=b.st,o=s.lp||{};if(s.pa===(o.pa||0))return;
@@ -4612,7 +4622,7 @@ setInterval(()=>{try{if(!SND.ctx)return;bgmTick();const live=!!(G&&!G.over&&MODE
     if(st.mode==='ready'&&!G.halt&&performance.now()-SND.lastChant>(sp?3600:6500)){SND.lastChant=performance.now();crowdChant(sp)}}}catch(e){}},60);
 /* --- 게임 이벤트 → 소리 --- */
 function sndBanner(t,cls){if(!SND.ctx)return;t=String(t||'');
-  const hr=/홈런|스플래시/.test(t),err=/실책/.test(t);
+  const hr=cls==='hr'||/홈런|스플래시/.test(t),err=/실책/.test(t);
   if(hr){umpCall('홈런!');crowdCheer(1,5);sfxFanfare();SND.pend=0}
   else{if(t==='STRIKE'||t==='헛스윙!')umpCall('스트라이크!');else if(t==='BALL'||/볼넷|고의사구/.test(t))umpCall('볼!');else if(t==='파울'){umpCall('파울!');if(sndOK('crowd'))staPlay('ooh',0.35)}
     else if(/삼진/.test(t)){umpCall('스트라이크! 아웃!');crowdCheer(0.3,1.2)}else if(cls==='out'||/아웃|병살|삼중살/.test(t))umpCall('아웃!');
@@ -4680,17 +4690,57 @@ function n9BattedBallCamera(h,b,age){
  const aim=b[1]<-10&&h.land?[h.land[0],0,h.land[2]]:b;
  return {target:[aim[0]*.6,0,30+aim[2]*.55],camera:[aim[0]*.35,30+aim[1]*.25,-34+aim[2]*.35]};
 }
+// Career steal: follow the same runner in a behind-the-shoulder camera.
+// Scene ownership is local to the match object, never persisted or sent to PvP.
+const n9RunnerViewScenes=new WeakMap();
+function n9RunnerViewOwn(scene){if(G?.careerBaseRunning&&!NET.on&&MODE!=='pvp')n9RunnerViewScenes.set(G,scene)}
+function n9StealTravel(t){const x=clamp((t-.45)/.55,0,1);return t<.45?t:.45+.55*(1-(1-x)*(1-x))}
+function n9RunnerView(){
+ if(!G?.careerBaseRunning||NET.on||MODE==='pvp'||n9FieldView)return null;
+ const a=BASES[0],b=BASES[1],d=Math.hypot(b[0]-a[0],b[2]-a[2]);
+ const scene=n9RunnerViewScenes.get(G);let u=1.8/d,slide=0,move=false,point=null,w=null,appearance=null;
+ if(scene?.wp){
+  w=scene.wp.list.find(v=>v.i===0);
+  if(w){const elapsed=Math.max(0,NOW-scene.wp.t0-w.s),start=st.pitch?.wpSteal===1?Math.min(w.g1,Math.max(w.g0,1.6*BL)):w.g0;
+   const k=clamp(elapsed/Math.max(.01,w.T-w.s),0,1),g=lerp(start,w.g1,k);
+   point=pathAt(g);u=clamp((g-BL)/BL,0,1);move=k<1;}
+ }else if(scene?.run){
+  const q=scene.run,age=Math.max(0,NOW-q.t0),t=clamp(age/q.dur,0,1),f=n9StealTravel(t);
+  u=lerp(.6,q.safe?1:.9,f);move=t<1;appearance=q.run.appearance;
+  slide=ease(clamp((t-.45)/.275,0,1))*(1-ease(clamp((age-q.dur-.3)/.35,0,1)));
+ }else if(st.pitch?.steal===1&&['windup','flight'].includes(st.mode)){
+  const wind=st.pitch.wind||WIND,fly=st.pitch.D*1.12;
+  const age=st.mode==='windup'?wind-(st.until-NOW):wind+NOW-st.fs;
+  const t=clamp((age-.32*wind)/Math.max(.01,.68*wind+fly),0,1);
+  u=lerp(u,.6,t*t*(2-t));move=t>0;
+ }
+ const q=point||[lerp(a[0],b[0],u),0,lerp(a[2],b[2],u)],shift=ease(u);
+ const eye=[q[0]+5.05,2.68-slide*.23,q[2]+lerp(-3.6,2.55,shift)];
+ // Aim between the two subjects (normalized rays avoid favoring the distant pitcher).
+ const ray=(v)=>{const d=v.map((x,i)=>x-eye[i]),n=Math.hypot(...d);return d.map(x=>x/n)};
+ const front=ray([q[0],.83-slide*.41,q[2]]),mound=ray([FP.P[0],1.18,FP.P[2]]);
+ const look=eye.map((x,i)=>x+lerp(front[i],mound[i],.41)*8),db=(w?.j||0)>=2?-1:1;
+ return{p:eye,t:look,move:move||!!scene,runner:q,runDist:w?Math.max(0,bagDistance(q,a)):Math.max(0,u*d-1.8),
+   running:move,slide,appearance,face:db,player:scene?.player||G.bases[0]?.b};
+}
 function setPitchCam(){lookAt([0,1.35,-2.6],[0,1.02,18.4],Math.min(W*1.3,H*1.05),0.47)}
 /* PC 3D 엔진(시험, engine/pc-three.js) 연결부: 판정·스탯·카메라 계산은 그대로 두고 그리기만 Three.js로 넘긴다. 모바일·수비 연습 화면은 2D 그대로 */
 const N9E3={on:false,cur:null,pk:null,pkRef:null};
 function n9E3Frame(){const E=window.N9Engine3D;let on=false;try{on=!!(E&&E.enabled()&&WIDE.matches&&!n9FieldView)}catch(e){on=false}if(!on&&N9E3.on&&E)E.hide();N9E3.on=on;return on}
 function n9E3Park(){if(N9E3.pkRef!==PARK||!N9E3.pk){N9E3.pkRef=PARK;const th=PARK?PARK.th:{};N9E3.pk={key:(PARK&&PARK.id||'none')+':'+PK_R.length+':'+(PK_R[90]||0).toFixed(2),th,r:PK_R.length?PK_R.slice():Array.from({length:181},(_,i)=>fence(-45+i*0.5)),h:PK_H.slice()}}return N9E3.pk}
-function n9E3Begin(){window.N9Engine3D.begin({W,H,DPR,cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()},cine:n9E3Cine(),fieldCamera:st.camMode==='field'})}
+function n9E3Begin(runnerView=false){window.N9Engine3D.begin({W,H,DPR,cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()},cine:n9E3Cine(),fieldCamera:runnerView||st.camMode==='field'})}
 function n9E3Cine(){const h=st.hit;if(h&&h.res==='HR'&&st.mode==='inplay'&&NOW-st.hitT0<h.T+0.6)return{k:'hr',u:(NOW-st.hitT0)/h.T,side:G&&curH(curBatter())==='L'?-1:1};if(st.cineK&&st.mode==='post'&&NOW-st.cineK<1.6)return{k:'k',u:(NOW-st.cineK)/1.6};return null}   // PC 3D 시네마틱: 홈런은 공을 따라가고 삼진은 투수를 앞에서 잡는다
 function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElementById('plist');if(pl){const o=(st.mode==='windup'||(st.mode==='flight'&&!st.swung))?'0.3':'1';if(pl.style.opacity!==o)pl.style.opacity=o}}ctx.setTransform(DPR,0,0,DPR,0,0);if(E3)ctx.clearRect(0,0,W,H);
   const fieldT=G?fieldTeam():{uni:uniOf('',' #e8483f'.trim())},batT=G?batTeam():{uni:uniOf('','#2f7df6')};
-  const MC=moundCam();
-  if(st.camMode==='pitch'){if(MC)setMoundCam();else setPitchCam();const key=W+'x'+H+(MC?'M':'')+parkBoardTitle()+'|'+parkBoardScore()+'|'+(G&&Array.isArray(G.careerBackdrop)?G.careerBackdrop.join(','):'');   // 구장명이나 점수가 바뀌면 배경을 다시 그림
+  const POV=n9RunnerView(),MC=!POV&&moundCam();
+  if(POV){
+    lookAt(POV.p,POV.t,Math.min(W*.86,H*.83),.48);
+    if(E3)n9E3Begin(true);
+    else if(POV.move)drawScene();
+    else{const key='runner|'+W+'x'+H+'|'+parkBoardTitle()+'|'+parkBoardScore()+'|'+(G.careerBackdrop||[]).join(',');
+      if(bgKey!==key){bgKey=key;const o=ctx;ctx=bgctx;ctx.setTransform(DPR,0,0,DPR,0,0);drawScene();ctx=o}ctx.drawImage(bg,0,0,W,H)}
+  }
+  else if(st.camMode==='pitch'){if(MC)setMoundCam();else setPitchCam();const key=W+'x'+H+(MC?'M':'')+parkBoardTitle()+'|'+parkBoardScore()+'|'+(G&&Array.isArray(G.careerBackdrop)?G.careerBackdrop.join(','):'');   // 구장명이나 점수가 바뀌면 배경을 다시 그림
     if(E3)n9E3Begin();else{if(bgKey!==key){bgKey=key;const o=ctx;ctx=bgctx;ctx.setTransform(DPR,0,0,DPR,0,0);drawScene();if(MC)backstop();ctx=o}
     ctx.drawImage(bg,0,0,W,H)}}
   else{let tl=[0,0,52],tp=[0,32,-34];
@@ -4700,7 +4750,7 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
     else if(st.tA&&NOW-st.tA.t0<st.tA.dur+0.7){const c=st.tA.covTo;tl=[c[0],0.4,c[2]];tp=[c[0]*0.45,9,c[2]-16]}   // 견제·도루 장면: 공을 던진 베이스를 중심으로
     for(let i=0;i<3;i++){st.cl[i]=lerp(st.cl[i],tl[i],0.08);st.cp[i]=lerp(st.cp[i],tp[i],0.08)}
     lookAt(st.cp.slice(),st.cl.slice(),Math.min(W*0.95,H*0.8),0.5);if(E3)n9E3Begin();else drawScene()}   // 파울 플라이: v10.6부터 홈 뒤 관중석·백네트가 구장 그림에 들어 있음
-  const objs=[];const isField=st.camMode==='field';const hu=st.hit?clamp((NOW-st.hitT0)/st.hit.T,0,1):0;
+  const objs=[];const isField=!!POV||st.camMode==='field';const hu=st.hit?clamp((NOW-st.hitT0)/st.hit.T,0,1):0;
   const crouch=st.mode==='flight'?1:st.mode==='windup'?ease(clamp(1-(st.until-NOW)/(st.pitch?.wind||WIND),0,1)):0;
   const tt=st.hit?NOW-st.hitT0:0,thr=st.hit&&st.hit.thr,tA=st.tA&&NOW-st.tA.t0+(st.tA.pre||0)>=0&&NOW-st.tA.t0<Math.max(st.tA.dur+0.7,st.tA.hold||0)?st.tA:null,ta=tA?NOW-tA.t0:0;
   const pFld=isField&&!!tA?.pcov||isField&&st.hit&&(tracksHit(st.hit,'P')||st.hit.force?.move.P||thr?.cov==='P'||st.hit.thr2?.cov==='P'||st.hit.thr3?.cov==='P'||!!st.hit.play?.mv?.P);
@@ -4753,16 +4803,16 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
     else if(tA&&tA.chase&&tA.chase.k===k){const c=tA.chase;if(c.thr!=null){p=c.to;J=NOW<c.thr+0.35?MO.THROW:MO.READY}else{const u=clamp((NOW-c.t0)/Math.max(0.01,c.t1-c.t0),0,1);p=[lerp(c.from[0],c.to[0],u),0,lerp(c.from[2],c.to[2],u)];J=u<1?runJ(u*Math.hypot(c.to[0]-c.from[0],c.to[2]-c.from[2])/0.9):MO.REACHLOW;if(k==='C'&&tA.wpCam)J=lerpJ(CJ,J,ease(clamp((NOW-c.t0+0.15)/0.5,0,1)))}const a2=toC(c.from),b2=toC(c.to);fc=a2&&b2&&b2[0]<a2[0]?-1:1}   // v9.0 빠진 공 줍기
     else if(tA&&tA.cov===k){const p0=p,D=Math.hypot(tA.covTo[0]-p0[0],tA.covTo[2]-p0[2]),u=clamp((ta+(tA.pre||0))*7/Math.max(D,0.01),0,1);p=[lerp(p0[0],tA.covTo[0],u),0,lerp(p0[2],tA.covTo[2],u)];
       J=u<1?runJ(D*u/0.9):ta>=tA.dur-0.12?MO.REACHLOW:MO.READY}   // 견제·도루: 베이스 커버 후 태그
-    const pp=p,JJ=J,ff=fc;if(k==='C'&&!isField){objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{catcher:true,mask:true,look:FLK.C})});continue}
+    const pp=p,JJ=J,ff=fc;if(k==='C'&&(!isField||(POV&&!tA))){objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{catcher:true,mask:true,look:FLK.C})});continue}
     objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{sid:'F'+k,player:n9Fielder(k),J:JJ,facing:ff,mask:k==='C',look:FLK[k],glow:isField&&st.hit&&tracksHit(st.hit,k)&&st.hit.great})})}
   if(!pFld&&!pCut){const pp=FP.P;objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{pose:'pitch',pit:G?fieldTeam().pitcher:null})})}
   const ground=isField&&st.hit?.force;
   const PLY=isField&&st.hit&&st.hit.play;if(PLY)playDraw(objs,PLY,tt,batT.uni);   // 주자·타자 주루
-  const WR=isField&&st.wpRun&&NOW-st.wpRun.t0<st.wpRun.end+1.2?st.wpRun:null;if(WR){const tw=NOW-WR.t0;WR.list.forEach(w=>{const g=Math.min(w.g1,w.g0+w.v*Math.max(0,tw-w.s));if(w.j<0&&(g>=w.g1||(cutOn()&&st.cut.wp)))return;const q=pathAt(g),run=g<w.g1;objs.push({z:toC(q)[2],d:()=>fig(q,batT.uni,{sid:'RW'+w.i,look:lookOf(w.b),pose:run?'run':'stand',facing:trotFace(run?g:g-0.01),ph:g*0.9})})})}   // v9.4 폭투 진루: 실제 주력으로 다음 베이스까지(홈인은 컷씬)
+  const WR=isField&&st.wpRun&&NOW-st.wpRun.t0<st.wpRun.end+1.2?st.wpRun:null;if(WR){const tw=NOW-WR.t0;WR.list.forEach(w=>{if(POV&&w.i===0)return;const g=Math.min(w.g1,w.g0+w.v*Math.max(0,tw-w.s));if(w.j<0&&(g>=w.g1||(cutOn()&&st.cut.wp)))return;const q=pathAt(g),run=g<w.g1;objs.push({z:toC(q)[2],d:()=>fig(q,batT.uni,{sid:'RW'+w.i,look:lookOf(w.b),pose:run?'run':'stand',facing:trotFace(run?g:g-0.01),ph:g*0.9})})})}   // v9.4 폭투 진루: 실제 주력으로 다음 베이스까지(홈인은 컷씬)
   const buntScene=ground&&ground.result,retouch=isField&&st.hit?.n9Retouch;
   if(retouch)n9RetouchRunners(objs,retouch,tt,batT);
   if(buntScene)drawBuntRunners(objs,buntScene,tt,batT,ground.chase);
-  if(G&&!PLY&&!buntScene&&!retouch)G.bases.forEach((r,i)=>{
+  if(G&&!POV&&!PLY&&!buntScene&&!retouch)G.bases.forEach((r,i)=>{
     if(!r||tA?.hide===i||(WR&&WR.list.some(w=>w.j===i)))return;
     const start=BASES[i],target=BASES[i+1]||[0,0,0],leg=ground&&ground.legs.find(x=>x.base===i+1);
     const moving=ground&&(leg||G.bases.slice(0,i).every(Boolean)||(ground.adv&&ground.adv.includes(i)));
@@ -4772,13 +4822,19 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
     const running=moving&&fraction<1&&(!leg||tt<leg.t1);
     objs.push({z:toC(p)[2],d:()=>fig(p,batT.uni,{sid:'R'+i,player:r.b,look:lookOf(r.b),pose:running?'run':'stand',facing:target[0]<start[0]?-1:1,ph:fraction*27})});
   });
-  if(tA&&tA.run){const ur=clamp(ta/tA.dur,0,1),x=clamp((ur-0.45)/0.55,0,1),u=ur<0.45?ur:0.45+0.55*(1-(1-x)*(1-x)),a=tA.run.a,b=tA.run.b,D=Math.hypot(b[0]-a[0],b[2]-a[2]),p=[lerp(a[0],b[0],u),0,lerp(a[2],b[2],u)],sa=toC(a),sb=toC(b),f=sa&&sb&&sb[0]<sa[0]?-1:1;   // 도루·견제 귀루: 헤드퍼스트 슬라이딩
+  if(POV){
+    const J=POV.slide>0?lerpJ(runJ(POV.runDist/.9),HEADF,POV.slide):POV.running?runJ(POV.runDist/.9):MO.READY;
+    const b=POV.player||null;
+    const face=toC([POV.runner[0]-POV.face,.0,POV.runner[2]+POV.face])[0]<toC(POV.runner)[0]?-1:1;
+    objs.push({z:toC(POV.runner)[2],d:()=>fig(POV.runner,batT.uni,{sid:'RB',player:b,J,pose:POV.running&&!POV.slide?'run':null,ph:POV.runDist/.9,facing:face,look:POV.appearance||lookOf(b)})});
+  }
+  if(!POV&&tA&&tA.run){const ur=clamp(ta/tA.dur,0,1),x=clamp((ur-0.45)/0.55,0,1),u=n9StealTravel(ur),a=tA.run.a,b=tA.run.b,D=Math.hypot(b[0]-a[0],b[2]-a[2]),p=[lerp(a[0],b[0],u),0,lerp(a[2],b[2],u)],sa=toC(a),sb=toC(b),f=sa&&sb&&sb[0]<sa[0]?-1:1;   // 도루·견제 귀루: 헤드퍼스트 슬라이딩
     let J=lerpJ(runJ(u*D/0.9),HEADF,ease(clamp(x/0.5,0,1)));if(tA.swim)J=lerpJ(J,SWIM,ease(clamp((x-0.5)/0.4,0,1)));if(ta>tA.dur+0.3)J=lerpJ(tA.swim?SWIM:HEADF,PB,ease(clamp((ta-tA.dur-0.3)/0.35,0,1)));if(tA.home&&ta>tA.dur+0.3)J=PB;objs.push({z:toC(p)[2],d:()=>fig(p,batT.uni,{sid:'RA',J,facing:f,look:lookOf(tA.run.appearance)})})}
   if(isField&&G&&st.hit&&!PLY&&!buntScene&&!retouch&&!cutOn()){const b=curBatter(),side=curH(b)==='R'?-1:1,h=st.hit,n=h&&h.how!=='FF'?({'2B':2,'3B':3}[h.res]||1):1,tot=27.4*n,v=ground?27.4/(ground.reach[0]-.2):n>1?Math.max(6.8,tot/(h.T+0.6)):6.8,tag=ground?.legs.find(x=>x.base===0),d=clamp((Math.min(tt,tag?.t1??tt)-.2)*v,0,ground||n>1?tot:27.4*.97);   // 장타는 타자 주자가 2루·3루까지 달려감
     const path=[[side*0.85,0,0],BASES[0],BASES[1],BASES[2]],k=Math.min(2,Math.floor(d/27.4)),f=(d-k*27.4)/27.4,A=path[k],Bq=path[k+1],p=[lerp(A[0],Bq[0],f),0,lerp(A[2],Bq[2],f)],sa=toC(A),sb=toC(Bq),fc=sa&&sb&&sb[0]<sa[0]?-1:1;
     objs.push({z:toC(p)[2],d:()=>fig(p,batT.uni,{sid:'RB',pose:'run',facing:fc,ph:d,look:lookOf(b)})})}
   if(isField&&cutOn()){if(st.cut.k==='home')cutHomeObjs(objs,batT.uni,fieldT.uni);else cutHRObjs(objs,batT.uni)}
-  if(MC&&!isField&&G){const bb=curBatter();objs.push({z:toC([0,1,0])[2],d:()=>batter(bb,batT.uni)})}
+  if((POV||MC&&!isField)&&G){const bb=curBatter();objs.push({z:toC([0,1,0])[2],d:()=>batter(bb,batT.uni)})}
   objs.sort((a,b)=>b.z-a.z).forEach(o=>o.d());
   if(isField&&cutOn()&&st.cut.hs)hsCall();
   if(!isField&&!(N9E3.on&&n9E3Cine())){   // PC 3D 시네마틱 중엔 스트라이크 존 표시를 숨긴다
@@ -4814,7 +4870,7 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
   if(!isField&&G&&!MC)batter(curBatter(),batT.uni);
   if(!G||['ready','windup','idle'].includes(st.mode))dsApply();drawZoom(MC&&!isField&&!!G);try{placeToday(MC&&!isField&&!!G)}catch(e){}
   renderContactFeedback();
-  $('#camlabel').textContent=isField?'FIELD CAM':MC?'MOUND CAM':'PITCH CAM'}
+  $('#camlabel').textContent=POV?'주자 시점':isField?'FIELD CAM':MC?'MOUND CAM':'PITCH CAM'}
 let _rsz=0,N9_PAUSE=null,N9_POFF=0,N9_TAC=false;   // PC Esc 작전 창: 열린 동안 경기 시계(NOW)를 세우고 update만 건너뜀, 창이 닫히면 이어서
 function frame(ts){if(N9_TAC&&!anyOpen()){N9_TAC=false;N9_PAUSE=null}if(N9_PAUSE!=null)N9_POFF=ts/1000-N9_PAUSE;NOW=ts/1000-N9_POFF;if(++_rsz%15===0){const r=cv.getBoundingClientRect();if(r.width>0&&(Math.abs(r.width-W)>1||Math.abs(r.height-H)>1))resize()}try{if(N9_PAUSE==null){n9AimHold();update()}render();if(N9E3.on)window.N9Engine3D.end();syncButtons();spd2Sync();syncBunt();n9ChaseUI();n9PlayOutHUD()}catch(e){console.error(e)}try{netTick()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 function resize(){const r=cv.getBoundingClientRect();W=Math.max(200,r.width);H=Math.max(200,r.height);DPR=Math.min(2,window.devicePixelRatio||1);
@@ -4958,7 +5014,7 @@ function renderContactFeedback(){
  if(x&&x.game===G&&NOW-x.at>=0&&NOW-x.at<Math.max(1.55,(x.o.T||0)+1)&&['inplay','post'].includes(st.mode)){
   const ms=x.ms;
   line=hitDescription(x.o,x.hand,x.practice)+(ms===null||!x.practice?'':' | '+(ms>0?'+':'')+ms+' ms');
-  const event=fenceDescription(x.o);
+  const event=['2B','3B'].includes(x.o.res)||[2,3].includes(x.o.plan?.n)?'':fenceDescription(x.o);
   if(event&&NOW-st.hitT0>=x.o.T){line+=' | '+event;type='fence'}
  }
  if(line!==lastEventText){box.textContent=line;lastEventText=line}if(box.hidden===!!line)box.hidden=!line;
@@ -5742,10 +5798,10 @@ function graphDec(root){const tab={};
     const o={};tab[v.$i]=o;for(const k in v.$o)o[k]=dec(v.$o[k]);return o};
   return dec(root)}
 let _liveT=0;
-function saveLive(){try{if(MODE==='pvp'){if(G&&!G.over){pvCheckpoint();rsSave()}return}if(NET.on&&!NET.host)return;if(!G||G.over){localStorage.removeItem(LIVE_KEY);return}
+function saveLive(){try{if(n9KeepCycleResume||G?.careerCycle)return;if(MODE==='pvp'){if(G&&!G.over){pvCheckpoint();rsSave()}return}if(NET.on&&!NET.host)return;if(!G||G.over){localStorage.removeItem(LIVE_KEY);return}
   localStorage.setItem(LIVE_KEY,JSON.stringify({at:Date.now(),uid:UID,innings:S.innings,park:PARK&&PARK.id,g:graphEnc(G)}))}catch(e){}}
 function liveInfo(){try{const d=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(!d)return null;const g=graphDec(d.g);if(!g||g.over)return null;return{d,g}}catch(e){return null}}
-function resumeLive(){const L=liveInfo();if(!L)return false;G=L.g;G.teams.forEach(spAppearances);setMinor(!!G.minor);G.teams.forEach(t=>{if(!t.pitcher.traitSlots)assignTeamTraits(t)});UID=Math.max(UID,L.d.uid||0);if(L.d.innings)S.innings=L.d.innings;if(L.d.park)setPark(L.d.park);else buildStands();
+function resumeLive(){const L=liveInfo();if(!L)return false;n9KeepCycleResume=false;G=L.g;G.teams.forEach(spAppearances);setMinor(!!G.minor);G.teams.forEach(t=>{if(!t.pitcher.traitSlots)assignTeamTraits(t)});UID=Math.max(UID,L.d.uid||0);if(L.d.innings)S.innings=L.d.innings;if(L.d.park)setPark(L.d.park);else buildStands();
   PlayerDB.refresh();
   st.mode='ready';st.camMode='pitch';st.ballAnim=null;st.hit=null;st.pitch=null;st.buntNext=false;G.halt=false;bgKey='';
   closeOverlay();closeModal&&closeModal();updateHUD();renderPList();if(typeof renderLog==='function')renderLog();
@@ -6700,7 +6756,7 @@ function stealFrom(){const B=G.bases,ctx=(B[0]||B[1])&&!B.some(r=>r?.b.special)?
   if(B[1]&&!B[2]&&canStealThird(B[1].b)&&R()<0.2)return 2;return 0}
 function stealAnim(fi,ti,safe,runner){const bag=BASES[ti],covTo=ti===1?[0.3,0,38.35]:[-19.0,0,19.75],a=BASES[fi],k=safe?1:0.9,
     mid=[lerp(a[0],bag[0],0.6),0,lerp(a[2],bag[2],0.6)],end=[lerp(a[0],bag[0],k),0,lerp(a[2],bag[2],k)],from=[0,1.5,-0.6],d=Math.hypot(covTo[0]-from[0],covTo[2]-from[2]);
-  st.tA={t0:NOW,dur:d/33+0.12,from,to:[covTo[0],0.8,covTo[2]],cov:ti===1?'SS':'3B',covTo,hide:safe?ti:-1,run:{a:mid,b:end,appearance:n9CutLookIdentity(runner)},safe};st.hit=null;st.camMode='field';st.cp=[covTo[0]*0.45,9,covTo[2]-16];st.cl=[covTo[0],0.4,covTo[2]];st.hudHold=NOW+st.tA.dur}   // 포수 송구 → 커버 야수 태그
+  st.tA={t0:NOW,dur:d/33+0.12,from,to:[covTo[0],0.8,covTo[2]],cov:ti===1?'SS':'3B',covTo,hide:safe?ti:-1,run:{a:mid,b:end,appearance:n9CutLookIdentity(runner)},safe};if(fi===0&&ti===1)n9RunnerViewOwn({run:st.tA,player:runner});st.hit=null;st.camMode='field';st.cp=[covTo[0]*0.45,9,covTo[2]-16];st.cl=[covTo[0],0.4,covTo[2]];st.hudHold=NOW+st.tA.dur}   // 포수 송구 → 커버 야수 태그
 // 고유 기술: 전문대주자(강명구)·슈퍼소닉(이대형)·원조 대도(전준호)
 function prSpec(b){return!!(b&&b.pinchRun&&(b.entryInning||0)>=7&&hasTrait(b,'전문대주자'))}   // 7회 이후 대주자로 출전
 function thiefLate(b){return!!(b&&G&&G.inning>=7&&hasTrait(b,'원조 대도'))}
@@ -6899,8 +6955,9 @@ function applyBunt(h){
   const sc=res.sc.map(i=>slots[i+1]);
   if(sc.length)score(sc,b,!h.te&&res.kind!=='dp',Math.min(2,G.outs));
   const runs=sc.length?`+${sc.length}점`:'';
-  st.buntNext=false;log(`${n9LineupName(b)}: ${res.label}${runs?' '+runs:''}`);
-  finishPitch(res.label,res.kind==='sac'||res.kind==='hit'?'hit':'out',true,runs);
+  const label=G.walkoff&&res.kind==='hit'?'끝내기 '+res.label+'!':res.label;
+  st.buntNext=false;log(`${n9LineupName(b)}: ${label}${runs?' '+runs:''}`);
+  finishPitch(label,res.kind==='sac'||res.kind==='hit'?'hit':'out',true,runs);
 }
 
 // 비포스 스퀴즈: 3루 주자 뒤에 2루 주자가 없고 홈 커버가 먼저 된 경우. x는 3루에서 홈 방향의 거리(m).
@@ -8006,6 +8063,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=10.5.3"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>
-<script src="assets/career.js?v=11.0"></script>
+<script src="assets/career.js?v=11.0&career=play2"></script>
 </body>
 </html>
