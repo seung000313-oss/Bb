@@ -17,6 +17,14 @@ function run(lg,seed){
  let now=performance.now();
  const q=C.create({real:native,tuning:T,league}).seasonRanks({seed,teams,results:rows,own,stableOwn:false});
  const ms=Math.round(performance.now()-now);
+ const decisions=rows.filter(r=>r[2]!==r[3]).length;
+ assert.equal(q.pit.reduce((sum,x)=>sum+x.stats.w,0),decisions);
+ assert.equal(q.pit.reduce((sum,x)=>sum+x.stats.l,0),decisions);
+ for(const stat of ['sv','hld'])assert(q.pit.some(r=>r.stats[stat]>0),stat);
+ assert(q.bat.filter(x=>x.stats.pa>=Math.floor(games*3.1)).every(({stats:x})=>
+   Number.isFinite(x.wrcPlus)&&Number.isFinite(x.war)&&x.ab-x.so-x.hr+x.sf>0));
+ assert(q.pit.filter(x=>x.stats.outs>=games*3).every(x=>Number.isFinite(x.stats.war)&&Number.isFinite(x.stats.eraPlus)));
+ assert(!q.pit.some(({stats:x})=>x.w+x.l+x.hld+x.sv>x.g));
  const bs=q.bat.map(x=>x.stats),ps=q.pit.map(x=>x.stats),qb=bs.filter(x=>x.pa>=Math.floor(q.teams[own]*3.1)),qp=ps.filter(x=>x.outs>=q.teams[own]*3);
  const top=(aa,f)=>aa.map(f).sort((a,b)=>b-a);
  const sum=(aa,k)=>aa.reduce((a,x)=>a+x[k],0),rat=(a,b)=>Math.round(a/b*1000)/1000;

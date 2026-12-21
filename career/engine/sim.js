@@ -268,8 +268,51 @@
     var rankRoster = hashStr(JSON.stringify(Object.keys(playerById).sort().map(function (id) {
       var p = playerById[id]; return [id, p.club, p.name, p.isP];
     })));
-    var RANK_BAT = ['g','pa','ab','h','d2','d3','hr','rbi','sb','bb','hbp','sf'];
-    var RANK_PIT = ['g','outs','er','h','bb','so'];
+    var RANK_BAT_V1 = ['g','pa','ab','h','d2','d3','hr','rbi','sb','bb','hbp','sf'];
+    var RANK_PIT_V1 = ['g','outs','er','h','bb','so'];
+    var RANK_BAT = RANK_BAT_V1.concat('so');
+    var RANK_PIT = RANK_PIT_V1.concat('r','w','l','hld','sv');
+    // 순위표 전용 등판 기록. 승패와 세이브 판정에만 쓰고 경기·내 선수 기록은 바꾸지 않는다.
+    function rankTrack(g, side, pitcher, bases) {
+      var m=g.rankMeta||(g.rankMeta={stints:[[],[]],win:[null,null],loss:[null,null]});
+      var list=m.stints[side], last=list[list.length-1], lead=g.score[side]-g.score[1-side];
+      if(last&&last.id===pitcher.id)return;
+      if(last)last.exit=lead;
+      var occupied=(bases[0]?1:0)+(bases[1]?1:0)+(bases[2]?1:0);
+      list.push({id:pitcher.id,save:!!last&&lead>0&&(lead<=3||lead<=occupied+2),lost:false,exit:null});
+    }
+    function rankSwing(g,before,off,charge) {
+      var m=g.rankMeta;
+      if(!m)return;
+      var def=1-off, seen=m.stints[def], cur=seen[seen.length-1];
+      if(cur&&g.score[off]>=g.score[def])cur.lost=true;
+      if(before===off||leader(g)!==off)return;
+      var can=m.stints[off], last=can[can.length-1], tm=g.teams[off];
+      m.win[off]=last?last.id:(tm.starter||tm.start).id;
+      m.loss[def]=charge||(cur&&cur.id);
+    }
+    function rankDecisions(g) {
+      var out=Object.create(null), side=leader(g), m=g.rankMeta;
+      if(side<0||!m)return out;
+      function give(id,k) { if(id&&g.plines[id])(out[id]||(out[id]={}))[k]=1; }
+      var pen=m.stints[side], first=pen[0], last=pen[pen.length-1], win=m.win[side];
+      if(first&&first.id===win&&g.plines[win].outs<E.winOuts&&pen.length>1) {
+        var best=pen.slice(1).filter(function(x){return g.plines[x.id]&&g.plines[x.id].outs>0;});
+        best.sort(function(a,b){
+          var A=g.plines[a.id], B=g.plines[b.id];
+          return (B.outs-3*B.er)-(A.outs-3*A.er);
+        });
+        win=(best[0]||pen[1]).id;
+      }
+      give(win,'w');give(m.loss[1-side],'l');
+      pen.slice(1).forEach(function(x) {
+        var line=g.plines[x.id];
+        if(!line||!line.outs||x.id===win||x.lost)return;
+        if(x===last&&(x.save||line.outs>=9))give(x.id,'sv');
+        else if(x!==last&&x.save&&x.exit>0)give(x.id,'hld');
+      });
+      return out;
+    }
     function emptyRanking() { return { games: 0, teams: Object.create(null), bat: Object.create(null), pit: Object.create(null) }; }
     var ranking = null;
     function newSeason() { season = { env: { bat: emptyBat(), pit: emptyPit() }, parts: [], post: emptyPart(null) }; ranking = emptyRanking(); }
@@ -278,15 +321,16 @@
     function collectRankBox(dst,home,away,g) {
       dst.games++;
       [home,away].forEach(function (k) { dst.teams[k]=(dst.teams[k]||0)+1; });
-      function take(lines, dst, keys) {
+      var decisions=rankDecisions(g);
+      function take(lines, dst, keys, pitch) {
         Object.keys(lines).forEach(function (id) {
           if (id !== 'me' && !has(playerById, id)) return;
           var raw = lines[id], row = dst[id] || (dst[id] = zero(keys));
-          keys.forEach(function (k) { row[k] += k === 'g' ? 1 : num(raw[k], 0); });
+          keys.forEach(function (k) { if(dst===ranking&&ranking.legacy&&!(pitch?RANK_PIT_V1:RANK_BAT_V1).includes(k))return; row[k] += k === 'g' ? 1 : pitch&&['w','l','hld','sv'].includes(k) ? num(decisions[id]&&decisions[id][k],0) : num(raw[k], 0); });
         });
       }
       take(g.lines,dst.bat,RANK_BAT);
-      take(g.plines,dst.pit,RANK_PIT);
+      take(g.plines,dst.pit,RANK_PIT,true);
     }
     // Reconstruct box scores for the *recorded* regular-season scoreboards only.
     // This has its own RNG, ledger, and score-constrained inning transitions;
@@ -404,6 +448,7 @@
         if(def.pen.length && (first ? def.nOuts>=def.startLimit || def.nPitch>=101 || def.nRuns>=6 : def.nOuts>=def.reliefLimit || def.nPitch>=32)) {
           p=def.current=def.pen.shift();def.nPitch=0;def.nOuts=0;def.nRuns=0;def.reliefLimit=rng.int(3,7);
         }
+        rankTrack(g,1-side,p,st.bases);
         var remaining=target-runs, b=off.lineup[off.idx%9], ev, a, trial, tries=0;
         took++;
         // Follow rating-weighted PAs where legal. Never exceed the published team total,
@@ -426,7 +471,7 @@
         recBat(bl,ev,a);recPit(pl,ev,a);
         a.runs.forEach(function(r) {
           var owner=g.lines[r.id]||(g.lines[r.id]=emptyBat());owner.r++;
-          var pitcher=st.onCharge && st.onCharge[r.id];
+          var pitcher=r.id!==b.id && st.onCharge && st.onCharge[r.id];
           if(pitcher&&pitcher!==p.id) {
             var inherited=g.plines[pitcher];if(inherited){inherited.r++;inherited.er++;pl.r--;pl.er--;}
           }
@@ -441,6 +486,11 @@
             line.cs++;st.bases[0]=null;st.outs++;pl.outs++;def.nOuts++;
           }
         }
+        a.runs.forEach(function(r) {
+          var before=leader(g);g.score[side]++;
+          var charge=(r.id!==b.id&&st.onCharge&&st.onCharge[r.id])||p.id;
+          rankSwing(g,before,side,charge);
+        });
         runs+=a.runs.length;def.nRuns+=a.runs.length;def.nOuts+=a.outs;
         def.nPitch+=ev.res==='BB'||ev.res==='K' ? rng.int(4,6) : rng.int(1,5);
       }
@@ -450,7 +500,7 @@
       var rng=rankRng(seed+'|'+seq+'|'+home+'|'+away+'|'+hs+'|'+as);
       var at=rankTeam(away,counts[away]||0,rng), ht=rankTeam(home,counts[home]||0,rng);
       if(!at||!ht) return null;
-      var g={teams:[at,ht],lines:Object.create(null),plines:Object.create(null)};
+      var g={teams:[at,ht],lines:Object.create(null),plines:Object.create(null),score:[0,0]};
       var frames=hs>as ? 8 : 9;
       var road=splitRankRuns(rng,as,9,ht), host=splitRankRuns(rng,hs,frames,at);
       var walkoff=hs===as+1 && rng.chance(.20);
@@ -471,7 +521,7 @@
         row[2]>=0&&row[2]<=99&&row[3]>=0&&row[3]<=99&&has(staff,teams[row[0]])&&has(staff,teams[row[1]]);
     }
     function detailedOwn(o) {
-      if(!o.stableOwn||!ranking.games||!has(staff,o.own))return null;
+      if(!o.stableOwn||!ranking.games||ranking.legacy||!has(staff,o.own))return null;
       var want=Object.create(null), played=0, teams=o.teams, own=o.own;
       o.results.forEach(function(row) {
         if(!validRankResult(row,teams))return;
@@ -542,6 +592,29 @@
       var out={ games:from.games, teams:Object.assign({},from.teams),
         bat:rows(from.bat,RANK_BAT,'bat'), pit:rows(from.pit,RANK_PIT,'pit') };
       if(reconstruct){out.source='score-replay';out.reconstructed=replay.games;out.detailed=detailOwn?ranking.games:0;}
+      var bat=emptyBat(),pit=emptyPit();
+      out.bat.forEach(function(row){if(row.id!=='me')addInto(bat,row.stats);});
+      out.pit.forEach(function(row){if(row.id!=='me')addInto(pit,row.stats);});
+      var ab=upperBat(bat),ap=Object.assign(upperPit(pit),{K:pit.so});
+      var env=real.lgOf({bat:{all:ab},pit:{all:ap}});
+      // 내 선수의 기존 시즌 기록과 같은 기준을 유지한다. 나머지는 순위표에 집계된 리그 환경을 사용한다.
+      var mine=real.lgOf({bat:{all:upperBat(season.env.bat)},pit:{all:upperPit(season.env.pit)}});
+      out.bat.forEach(function(row) {
+        var b=row.stats,w=real.wobaOf(upperBat(b)),ref=row.id==='me'?mine:env;
+        if(b.pa>0&&Number.isFinite(w)) {
+          var raa=(w-ref.woba)/1.2;
+          row.stats.wrcPlus=finite((raa/ref.rpa+1)*100,0);
+          row.stats.war=finite((raa*b.pa+20*b.pa/600)/10,2);
+        }
+      });
+      out.pit.forEach(function(row) {
+        var p=row.stats,ref=row.id==='me'?mine:env;
+        if(p.outs>0) {
+          var era=p.er*27/p.outs;
+          p.eraPlus=finite(era>0?Math.min(999,ref.era/era*100):999,0);
+          p.war=finite((ref.era*1.25-era)*p.outs/270,2);
+        }
+      });
       return out;
     }
     newSeason();
@@ -649,6 +722,7 @@
         if (g.field && !entered.includes('P') && def.pitcher.me) { ownField(g, def, 'P').inn++; entered.push('P'); }
         var pit = def.pitcher, bat = off.lineup[off.idx % off.lineup.length];
         off.idx++;
+        if(g.trackRanks)rankTrack(g,1-side,pit,st.bases);
         stealTry(rng, st, def, g);
         if (st.outs >= 3) break;
         var before = g.score ? leader(g) : 0;
@@ -668,7 +742,7 @@
         recPit(pl, ev, adv);
         def.allowed += adv.runs.length;
         if (pit === def.starter) def.starterRuns += adv.runs.length;
-        if (g.score) { g.score[side] += adv.runs.length; checkLead(g, before, side); }
+        if (g.score) { g.score[side] += adv.runs.length; checkLead(g, before, side); if(g.trackRanks)rankSwing(g,before,side,pit.id); }
       }
       return { runs: runs, events: events, outs: st.outs };
     }
@@ -731,7 +805,7 @@
       var gameNo = num(ctx && ctx.gameNo, 0);
       var g = {
         teams: [teamFor(away, ctx, gameNo), teamFor(home, ctx, gameNo + 2)], lines: Object.create(null), plines: Object.create(null),
-        score: [0, 0], inning: 1, winCand: [null, null], lossCand: [null, null], meIn: null, field: ctx && ctx.playing && !ctx.post ? Object.create(null) : null
+        trackRanks: !(ctx && ctx.post), score: [0, 0], inning: 1, winCand: [null, null], lossCand: [null, null], meIn: null, field: ctx && ctx.playing && !ctx.post ? Object.create(null) : null
       };
       g.winCand = [g.teams[0].starter, g.teams[1].starter];
       var maxInn = E.innings + E.extraInnings, inning = 1;
@@ -1401,14 +1475,15 @@
         function packed(src, keys) {
           return Object.keys(src).map(function (id) { return [id].concat(keys.map(function (k) { return src[id][k]; })); });
         }
-        snapshot.ranks = { v: 1, roster: rankRoster, games: ranking.games, teams: Object.assign({}, ranking.teams), bat: packed(ranking.bat, RANK_BAT), pit: packed(ranking.pit, RANK_PIT) };
+        snapshot.ranks = { v: ranking.legacy?1:2, roster: rankRoster, games: ranking.games, teams: Object.assign({}, ranking.teams),
+          bat: packed(ranking.bat,ranking.legacy?RANK_BAT_V1:RANK_BAT), pit: packed(ranking.pit,ranking.legacy?RANK_PIT_V1:RANK_PIT) };
       }
       return snapshot;
     }
     function importRanks(snapshot) {
       ranking = emptyRanking();
-      if (!snapshot || snapshot.v !== 1 || snapshot.roster !== rankRoster || !Number.isInteger(snapshot.games) || snapshot.games < 1 || snapshot.games > 1000) return;
-      ranking.games = snapshot.games;
+      if (!snapshot || (snapshot.v !== 1 && snapshot.v !== 2) || snapshot.roster !== rankRoster || !Number.isInteger(snapshot.games) || snapshot.games < 1 || snapshot.games > 1000) return;
+      ranking.games = snapshot.games;ranking.legacy=snapshot.v===1;
       Object.keys(staff).forEach(function (id) {
         var n = snapshot.teams && snapshot.teams[id];
         if (Number.isInteger(n) && n >= 1 && n <= ranking.games) ranking.teams[id] = n;
@@ -1426,8 +1501,8 @@
           target[id] = b;
         });
       }
-      unpack(snapshot.bat, ranking.bat, RANK_BAT, false);
-      unpack(snapshot.pit, ranking.pit, RANK_PIT, true);
+      unpack(snapshot.bat, ranking.bat, ranking.legacy?RANK_BAT_V1:RANK_BAT, false);
+      unpack(snapshot.pit, ranking.pit, ranking.legacy?RANK_PIT_V1:RANK_PIT, true);
     }
     function pickNums(src, tmpl) {
       var out = {};

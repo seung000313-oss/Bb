@@ -2240,6 +2240,7 @@
     var leaderSort=defaultLeaderSort();
     var LEADER_RATES={avg:1,obp:1,slg:1,ops:1,babip:1,wrcPlus:1,era:1,whip:1,k9:1,kbb:1,fip:1,eraPlus:1,wpct:1};
     var LEADER_LOW={era:1,whip:1,fip:1};
+    var LEADER_REQUIRED={B:{war:1,wrcPlus:1,babip:1},P:{eraPlus:1,war:1,w:1,l:1,hld:1,sv:1}};
     // 누적 기록실의 타자·투수 열 순서. 상세 집계가 없는 열은 제외한다.
     var LEADER_COLS={
       B:[['g','경기'],['pa','타석'],['ab','타수'],['h','안타'],['r','득점'],['rbi','타점'],['hr','홈런'],['sb','도루'],['cs','도루 실패'],['d2','2루타'],['d3','3루타'],['bbhbp','사사구'],['avg','타율'],['obp','출루율'],['slg','장타율'],['ops','OPS'],['babip','BABIP'],['wrcPlus','wRC+'],['war','WAR']],
@@ -2300,7 +2301,7 @@
       // 네이티브 누적 기록실 순서, 해당 시즌 집계에 있는 추가 항목만 뒤에 이어 표시.
       var extra=side==='B'?[['bb','볼넷'],['hbp','몸에 맞는 공'],['sf','희생플라이'],['sh','희생번트'],['so','삼진'],['gidp','병살타']]:
         [['er','자책점'],['bb','볼넷'],['hbp','몸에 맞는 공'],['whip','WHIP'],['gs','선발'],['wpct','승률']];
-      return LEADER_COLS[side].concat(extra).filter(function(c){return rows.some(function(r){return Number.isFinite(r.values[c[0]]);});});
+      return LEADER_COLS[side].concat(extra).filter(function(c){return LEADER_REQUIRED[side][c[0]]||rows.some(function(r){return Number.isFinite(r.values[c[0]]);});});
     }
     function sortedLeaders(rows,k,dir){
       var rate=Object.prototype.hasOwnProperty.call(LEADER_RATES,k);
@@ -2423,6 +2424,7 @@
       add(page,el('p',(side==='B'?'규정타석: 소속팀 전체 경기 수 × 3.1('+(s.full?'반올림':'버림')+')':'규정이닝: 소속팀 전체 경기 수 × 1이닝')+
         (myMin==null?'':' · 내 팀 기준 '+(side==='B'?myMin+'타석':myMin/3+'이닝')),'muted small'));
       add(page,el('p','항목을 누르면 정렬할 수 있어요. 비율 기록은 규정 미달 시 –로 표시하고, 해당 항목 순위에서도 제외해요.','muted small'));
+      add(page,el('p','WAR·wRC+·ERA+는 게임 내 추정치예요.','muted small'));
       var rows=leadersFrom(board,games,side,lg,own,s), cols=leaderCols(rows,side);
       if(!cols.length){add(page,el('p','표시할 선수 기록이 아직 없어요.','muted'));return;}
       var sort=leaderSort[side], key=sort[0], dir=sort[1];

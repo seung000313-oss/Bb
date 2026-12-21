@@ -1773,8 +1773,8 @@ test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 
   const st=rankingCareer(F,56,'B'), team=F.myTeam(st), rival=A.teams().find(t=>t.id!==team).id;
   let full=false,replay=false,big=false;
   const saved=F.save(st);store.set(A.storageKey,saved);
-  const bat=(id,name,pa,ab,h,hr)=>({id,name,team,stats:{g:2,pa,ab,h,hr,bb:0,hbp:0,sf:0}});
-  const pit=(id,name,outs)=>({id,name,team,stats:{g:2,outs,er:0,so:8,bb:0,h:4}});
+  const bat=(id,name,pa,ab,h,hr)=>({id,name,team,stats:{g:2,pa,ab,h,hr,bb:0,hbp:0,sf:0,so:ab?5:0,war:ab?1.29:0,wrcPlus:ab?114:null}});
+  const pit=(id,name,outs)=>({id,name,team,stats:{g:2,outs,er:0,so:8,bb:0,h:4,w:id==='outpass'?2:undefined,l:0,hld:0,sv:0,war:1.2,eraPlus:999}});
   const module=Object.assign({},F,{standings:()=>[{team,g:15,w:8,l:7,d:0,rank:1},{team:rival,g:15,w:7,l:8,d:0,rank:2}],seasonRanks:()=>({
     games:full?15:2,source:replay?'score-replay':null,reconstructed:replay?12:0,teams:{[team]:full?15:2,[rival]:full?15:2},bat:[bat('short','미달 타자',45,42,20,7),bat('pass','규정 타자',46,40,13,2),bat('walk','타수 없는 타자',46,0,0,0),bat('me',null,6,5,2,0)].concat(big?Array.from({length:45},(_,i)=>bat('bench'+i,'후보 '+String(i).padStart(2,'0'),31,28,9,3)):[]),
     pit:[pit('outshort','미달 투수',44),pit('outpass','규정 투수',45)]
@@ -1796,8 +1796,15 @@ test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 
   assert.match(app.textContent,/부분 집계: 2\/15경기/);
   assert.equal(stat('short','avg').textContent,'–','누적 정렬에서 미달 선수는 보이고 비율만 숨긴다');
   assert.equal(stat('pass','avg').textContent,'0.325');
+  assert.equal(stat('pass','babip').textContent,'0.333');
+  assert.equal(stat('pass','wrcPlus').textContent,'114');
+  assert.equal(stat('pass','war').textContent,'1.29');
+  assert.equal(stat('short','babip').textContent,'–');
+  assert.equal(stat('short','wrcPlus').textContent,'–');
   assert.equal(stat('walk','avg').textContent,'–');
   assert.match(row('me').className,/\bme\b/);
+  click('career-leaders-metric-wrcPlus');
+  mentions('규정 타자','미달 타자|타수 없는 타자');
   click('career-leaders-metric-avg');
   mentions('규정 타자','미달 타자|타수 없는 타자');
   click('career-leaders-metric-hr');
@@ -1815,7 +1822,13 @@ test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 
   assert.match(row('me').className,/\bme\b/);
   click('career-leaders-side-P');
   assert.match(table().children[0].textContent,/순위.*이닝.*ERA.*삼진.*WHIP/);
-  assert.equal(one('career-leaders-metric-w'),null,'없는 승수는 표시하지 않는다');
+  for(const k of ['w','l','hld','sv','war','eraPlus'])assert.ok(one('career-leaders-metric-'+k),k);
+  assert.equal(stat('outshort','w').textContent,'–','미집계와 0을 구분한다');
+  assert.equal(stat('outpass','w').textContent,'2');
+  assert.equal(stat('outpass','l').textContent,'0');
+  assert.equal(stat('outpass','eraPlus').textContent,'999');
+  assert.equal(stat('outshort','eraPlus').textContent,'–');
+  assert.equal(stat('outshort','war').textContent,'1.20');
   assert.match(app.textContent,/15이닝/);
   assert.equal(stat('outshort','era').textContent,'–');
   click('career-leaders-metric-era');

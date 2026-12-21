@@ -44,14 +44,19 @@ test('all 720 real KBO standings fixtures produce 144 player-result games per te
   const recordedMs=performance.now()-start;
   assert.equal(rows.length,720);
   const saved=engine.exportSeason(), ownBefore=engine.seasonLine();
-  assert.equal(saved.ranks.games,144,'this is the partial legacy snapshot being migrated');
+  assert.equal(saved.ranks.games,144,'detailed games are the own-schedule subset');
+  assert.equal(saved.ranks.v,2);
   assert.equal(Math.max(...Object.entries(saved.ranks.teams).filter(([id])=>id!==own).map(([,g])=>g)),16);
   const copy=JSON.stringify(rows);
   const t=performance.now(), q=query(engine,rows), rebuiltMs=performance.now()-t;
   assertCounts(q,144);
   const existing=engine.seasonRanks();
-  assert.deepEqual(q.bat.filter(x=>x.team===own&&x.id!=='me'),existing.bat.filter(x=>x.team===own));
-  assert.deepEqual(q.pit.filter(x=>x.team===own&&x.id!=='me'),existing.pit.filter(x=>x.team===own));
+  // Counting stats stay identical. Context-adjusted rates use the whole league on the full table.
+  const raw=(rows)=>rows.filter(x=>x.team===own&&x.id!=='me').map(({stats,...row})=>{
+    const {war,wrcPlus,eraPlus,...counting}=stats;return {...row,stats:counting};
+  });
+  assert.deepEqual(raw(q.bat),raw(existing.bat));
+  assert.deepEqual(raw(q.pit),raw(existing.pit));
   assert.equal(JSON.stringify(rows),copy);
   assert.deepEqual(engine.exportSeason(),saved);
   assert.deepEqual(engine.seasonLine(),ownBefore);
@@ -63,6 +68,15 @@ test('all 720 real KBO standings fixtures produce 144 player-result games per te
   const again=performance.now();assert.deepEqual(query(engine,rows),q);const cacheMs=performance.now()-again;
   const loaded=newEngine();loaded.importSeason(saved);
   assert.deepEqual(query(loaded,JSON.parse(copy)),q,'fully covered old detailed snapshot stays exact after load');
+  const legacy=newEngine(), v1=JSON.parse(JSON.stringify(saved));
+  v1.ranks.v=1;v1.ranks.bat=v1.ranks.bat.map(x=>x.slice(0,13));v1.ranks.pit=v1.ranks.pit.map(x=>x.slice(0,7));
+  legacy.importSeason(v1);
+  assert.equal(legacy.exportSeason().ranks.v,1);
+  assert(legacy.seasonRanks().pit.every(x=>x.stats.w===undefined),'do not show unknown decisions as zero');
+  const legacyRebuild=query(legacy,rows);
+  assertCounts(legacyRebuild);
+  assert(legacyRebuild.pit.some(x=>x.stats.w>0));
+  assert.deepEqual(legacy.seasonLine(),ownBefore);
   const old=newEngine();delete saved.ranks;old.importSeason(saved);
   const rebuilt=query(old,JSON.parse(copy));assertCounts(rebuilt);
   assert.deepEqual(rebuilt.bat.find(x=>x.id==='me'),q.bat.find(x=>x.id==='me'));
