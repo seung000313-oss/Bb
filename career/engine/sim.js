@@ -57,7 +57,7 @@
     var PINFO = Object.create(null);
     PT.list.forEach(function (x) { PINFO[x.id] = x; });
 
-    var parkById = Object.create(null), rosterById = Object.create(null);
+    var parkById = Object.create(null), rosterById = Object.create(null), playerById = Object.create(null);
     league.clubs.forEach(function (c) { parkById[c.id] = c.park || null; rosterById[c.id] = []; });
     // v10 구장이 없는 구단의 홈구장(실명판 해외 구단): opts.parkFor(구단 id, 내 선수) → 구장 자료 또는 null
     function parkOf(id, ctx) {
@@ -65,7 +65,7 @@
       if (typeof opts.parkFor !== 'function' || !ctx || !ctx.player) return null;
       try { return opts.parkFor(id, ctx.player) || null; } catch (e) { return null; }
     }
-    league.players.forEach(function (p) { if (has(rosterById, p.club)) rosterById[p.club].push(p); });
+    league.players.forEach(function (p) { if (has(rosterById, p.club)) { rosterById[p.club].push(p); playerById[p.id] = p; } });
 
     function batVal(p) { return num(p.contact, 40) * 0.45 + num(p.power, 40) * 0.4 + num(p.speed, defSpeed) * 0.15; }
     function pitVal(p) { return num(p.control, 40) * 0.5 + num(p.stuff, 40) * 0.5; }
@@ -264,7 +264,38 @@
     // ---- 기록 ----
     var season = null;
     function emptyPart(team) { return { team: team || null, bat: emptyBat(), pit: emptyPit(), pitches: {} }; }
-    function newSeason() { season = { env: { bat: emptyBat(), pit: emptyPit() }, parts: [], post: emptyPart(null) }; }
+    // 몇몇 로스터 ID는 버전마다 재사용될 수 있으므로 다른 선수에게 예전 기록을 붙이지 않는다.
+    var rankRoster = hashStr(JSON.stringify(Object.keys(playerById).sort().map(function (id) {
+      var p = playerById[id]; return [id, p.club, p.name, p.isP];
+    })));
+    var RANK_BAT = ['g','pa','ab','h','d2','d3','hr','rbi','sb','bb','hbp','sf'];
+    var RANK_PIT = ['g','outs','er','h','bb','so'];
+    function emptyRanking() { return { games: 0, teams: Object.create(null), bat: Object.create(null), pit: Object.create(null) }; }
+    var ranking = null;
+    function newSeason() { season = { env: { bat: emptyBat(), pit: emptyPit() }, parts: [], post: emptyPart(null) }; ranking = emptyRanking(); }
+    // 분해된 플레이가 있는 정규시즌 경기만 모은다. 점수 전용 시뮬·이벤트는 가상의 박스 스코어를 만들지 않는다.
+    function rankCollect(home, away, g) {
+      ranking.games++;
+      [home, away].forEach(function (k) { ranking.teams[k] = (ranking.teams[k] || 0) + 1; });
+      function take(lines, dst, keys) {
+        Object.keys(lines).forEach(function (id) {
+          if (id !== 'me' && !has(playerById, id)) return;
+          var raw = lines[id], row = dst[id] || (dst[id] = zero(keys));
+          keys.forEach(function (k) { row[k] += k === 'g' ? 1 : num(raw[k], 0); });
+        });
+      }
+      take(g.lines, ranking.bat, RANK_BAT);
+      take(g.plines, ranking.pit, RANK_PIT);
+    }
+    function seasonRanks() {
+      function rows(src) {
+        return Object.keys(src).map(function (id) {
+          var p = playerById[id];
+          return { id: id, name: p ? p.name : null, team: p ? p.club : null, stats: Object.assign({}, src[id]) };
+        });
+      }
+      return { games: ranking.games, teams: Object.assign({}, ranking.teams), bat: rows(ranking.bat), pit: rows(ranking.pit) };
+    }
     newSeason();
     function partFor(team) {
       var last = season.parts[season.parts.length - 1];
@@ -466,6 +497,7 @@
       }
       var score = g.score, res = { hs: score[1], as: score[0], innings: Math.min(inning, maxInn) };
       if (!(ctx && ctx.post)) {
+        rankCollect(home, away, g);
         // 리그 환경 누적(두 팀 모두 같은 엔진으로 뛴 정규시즌 경기)
         Object.keys(g.lines).forEach(function (k) { addInto(season.env.bat, g.lines[k]); });
         Object.keys(g.plines).forEach(function (k) { addInto(season.env.pit, g.plines[k]); });
@@ -511,6 +543,216 @@
     }
 
     // ---- 이벤트 상황 ----
+    // Event prelude. Replay a bounded number of real plate appearances using the same
+    // pitch/advance rules as the season sim, but never touch its season accumulator.
+    // Teams supplied by the caller are the actual native-game lineup and pitching staff.
+    function eventHistory(rng, source, o) {
+      var innings = clamp(o.inning | 0, 2, 9), half = o.half ? 1 : 0;
+      var mine = o.mine === 1 ? 1 : 0, batting = o.side === 'B', actor = o.actorId;
+      var preKinds = Array.isArray(o.cyclePre) ? o.cyclePre.slice(0, 3) : [];
+      var pByName = Object.create(null);
+      PT.list.forEach(function (p) { pByName[p.label === '너클' ? '너클볼' : p.label] = p.id; });
+      if (!rng || !Array.isArray(source) || source.length !== 2 || source.some(function (t) { return !t || t.lineup.length !== 9 || !t.pitcher; })) return null;
+      var frameCount = (innings - 1) * 2 + half;
+      var endBoards = (o.targetBoard || []);
+      var exactDiff = Number.isFinite(o.scoreDiff);
+      var want = o.bases.map(Boolean).map(Number).join('');
+      var partial = { '000': [], '100': ['1B'], '010': ['2B'], '001': ['3B'], '110': ['1B','BB'], '101': ['3B','BB'], '011': ['1B','2B'], '111': ['1B','BB','BB'] }[want];
+      var toPlay = Array.from({ length: clamp(o.outs | 0, 0, 2) }, function () { return 'K'; }).concat(partial);
+      function startData() {
+        var teams = source.map(function (t) {
+          var all = [t.pitcher].concat(t.bullpen || []);
+          var arms = all.filter(function (p) { return !o.incomingId || p.id !== o.incomingId; }).map(function (p) {
+            var ars = (p.arsenal || []).map(function (q) { return { id: pByName[q.n], lv: q.u || 60 }; });
+            var data = pitcherOf(p, false, ars);
+            data.role = p.role; data.stamina = num(p.stamina, 60);
+            return data;
+          });
+          if (!arms.length) return null;
+          // Use bullpen arms before another rotation starter.
+          var pen = arms.slice(1).sort(function (a, b) { return (a.role === 'SP') - (b.role === 'SP'); });
+          return { lineup: t.lineup.map(function (b) { return batterOf(Object.assign({}, b, { speed: num(b.careerSpeed, num(b.speed0, 50)) })); }),
+            starter: arms[0], pitcher: arms[0], pen: pen, used: [arms[0]], idx: 0, ls: [], hits: 0, starterRuns: 0 };
+        });
+        if (teams.some(function (t) { return !t; })) return null;
+        return { teams: teams, score: [0, 0], bats: Object.create(null), pits: Object.create(null), paLog: Object.create(null), frames:[] };
+      }
+      var LABELS = { 'K':'삼진', 'BB':'볼넷', 'HBP':'사구', '1B':'안타', '2B':'2루타', '3B':'3루타', 'HR':'홈런' };
+      function one(g, off, state, forced, guardPerfect, wantedBases, noExtras) {
+        var t = g.teams[off], d = g.teams[1 - off];
+        var p = d.pitcher, b = t.lineup[t.idx % 9], code = forced;
+        // In a no-hit attempt, no prior PA may turn into a hit. Perfect bids may not allow a runner either.
+        var ev, before = p.pc;
+        if (code) {
+          // These preconditioned PAs model the set piece (e.g. inherited loaded bases).
+          // Simulate their pitch workload without repeatedly running batted-ball physics.
+          var low = code==='K' ? 3 : code==='BB' ? 4 : 1;
+          var count = low + rng.int(0,code==='K'||code==='BB' ? 3 : 5);
+          for (var pn=0;pn<count;pn++) {
+            var strikes=Math.min(2,pn), balls=Math.min(3,Math.max(0,pn-2));
+            throwPitch(rng,p,selectPitch(rng,p,strikes),aiAim(rng,balls,strikes));
+          }
+          ev={res:code,how:code==='OUT' ? (noExtras ? 'IF' : 'FO') : null,type:code==='OUT' ? 'fb' : null};
+        } else {
+          for (var tries = 0; tries < (guardPerfect ? 3 : 1); tries++) {
+            p.pc = before;
+            ev = plateAppearance(rng,b,p);
+            if (!guardPerfect || !isHit(ev.res) && (guardPerfect!=='perfect' || ev.res==='OUT' || ev.res==='K')) break;
+          }
+        }
+        if (guardPerfect && (isHit(ev.res) || guardPerfect === 'perfect' && ev.res !== 'K' && ev.res !== 'OUT'))
+          ev = { res: 'OUT', how: 'FO', type: 'fb' };
+        var b0 = state.bases.slice(), adv = advance(rng, state, ev, b), tries2;
+        if (noExtras && adv.runs.length && ev.res === 'OUT') {
+          state.bases = b0.slice();
+          ev = {res:'OUT',how:'IF',type:'fb'};
+          adv = advance(rng,state,ev,b);
+        }
+        if (wantedBases) {
+          for (tries2 = 0; tries2 < 5 && state.bases.map(Boolean).map(Number).join('') !== wantedBases; tries2++) {
+            state.bases = b0.slice(); adv = advance(rng, state, ev, b);
+          }
+          // Double into the alley: a first-base runner stops at third for this set piece.
+          if (state.bases.map(Boolean).map(Number).join('') !== wantedBases && wantedBases === '011' && b0[0]) {
+            state.bases = [null,b,b0[0]]; adv = { runs: [], outs: 0, dp:false, tp:false,sf:false };
+          }
+        }
+        t.idx++;
+        state.outs += adv.outs; p.outs += adv.outs;
+        var bl = g.bats[b.id] || (g.bats[b.id] = emptyBat());
+        var pl = g.pits[p.id] || (g.pits[p.id] = emptyPit());
+        bl.g = 1;
+        recBat(bl, ev, adv); recPit(pl, ev, adv);
+        // Keep responsibility for inherited runners when a pitcher changes mid-frame.
+        pl.r -= adv.runs.length; pl.er -= adv.runs.length;
+        adv.runs.forEach(function (r) {
+          var own = state.origins[r.id] || p, prev = g.pits[own.id] || (g.pits[own.id] = emptyPit());
+          prev.r++; prev.er++;
+          var rr = g.bats[r.id] || (g.bats[r.id] = emptyBat()); rr.r++;
+          delete state.origins[r.id];
+        });
+        if (state.bases.indexOf(b) >= 0) state.origins[b.id] = p;
+        if (isHit(ev.res)) t.hits++;
+        g.score[off] += adv.runs.length;
+        t.ls[t.ls.length - 1] += adv.runs.length;
+        if (p === d.starter) d.starterRuns += adv.runs.length;
+        var lang = LABELS[ev.res] || (adv.dp ? '병살' : adv.sf ? '희생플라이' : ev.how === 'GO' ? '땅볼' : '뜬공');
+        (g.paLog[b.id] || (g.paLog[b.id] = [])).push(lang);
+      }
+      function pitching(g, defense, state) {
+        var d = g.teams[defense], p = d.pitcher, start = p === d.starter;
+        if (!d.pen.length || o.keepStarter && defense === mine) return;
+        var threshold = start ? clamp(Math.round(E.starterPitches * (0.74 + p.stamina / 220)), 68, 125) : E.relieverPitches;
+        // Permit a stranding-the-runners swap in the middle of an inning; prefer a fresh inning.
+        if (p.pc >= threshold && (state.outs === 0 && !state.bases.some(Boolean) || p.pc >= threshold + 9) || start && d.starterRuns >= E.starterHook) {
+          d.pitcher = d.pen.shift(); d.used.push(d.pitcher);
+        }
+      }
+      function cyclePlan(slot) {
+        // Conditioning the lineup through 6/8 is easier and faster than searching for
+        // an exact tie, batting-order position and 2/3 unique hits all at once.
+        var total = preKinds.length * 9 + slot, frames = innings - 1;
+        var extra = total - frames * 3, at = 0, done = 0, result = [];
+        for (var j=0;j<frames;j++) {
+          var reach = Math.ceil(extra / (frames-j)), len = 3+reach;
+          var own = Array.from({length:len}, function (_,i) { return (at+i)%9===slot ? i : -1; }).filter(function (i) { return i>=0; });
+          if (!reach && own.length) { reach=1; len++; }
+          var tags = Array.from({length:len}, function () { return null; });
+          if (own.length) { tags[own[0]]=preKinds[done++]; reach--; }
+          var filled=0;
+          for(var i=0;i<len&&filled<reach;i++)if(tags[i]===null){tags[i]='BB';filled++;}
+          at+=len; extra-=len-3;
+          result.push(tags.map(function (x) { return x || (rng.chance(.42)?'K':'OUT'); }));
+        }
+        return at===total && done===preKinds.length ? result : null;
+      }
+      function play(scripted, cycleScript) {
+        var g = startData(); if (!g) return null;
+        var ownLine = g.teams[mine].lineup, pinchSide = batting && !o.pinch && !!actor;
+        var actorSlot = ownLine.findIndex(function (b) { return b.id === actor; });
+        var plan = cycleScript && cyclePlan(actorSlot);
+        if (cycleScript && !plan) return null;
+        var priorKinds = preKinds.slice(), state;
+        for (var frame = 0; frame <= frameCount; frame++) {
+          var side = frame % 2, defense = 1 - side, t = g.teams[side], last = frame === frameCount;
+          state = { outs: 0, bases: [null, null, null], origins: Object.create(null) };
+          t.ls.push(0);
+          if (last) {
+            toPlay.forEach(function (res, i) {
+              one(g, side, state, res, null, i === toPlay.length - 1 ? want : null);
+            });
+            break;
+          }
+          if (plan && side === mine) {
+            plan[t.ls.length-1].forEach(function (res) {
+              pitching(g, defense, state);
+              if (t.lineup[t.idx%9].id===actor && isHit(res)) priorKinds.shift();
+              one(g,side,state,res,null,null);
+            });
+          }
+          var cap = 0, protect = defense === mine && o.keepStarter ? o.bid : null;
+          var finishScript = scripted;
+          var need = finishScript && typeof endBoards[side]?.[t.ls.length - 1] === 'number' ? endBoards[side][t.ls.length - 1] : null;
+          if (plan && side !== mine) need = frame===frameCount-1 ? Math.max(0,g.score[mine]-g.score[side]-(o.scoreDiff||0)) : 0;
+          while (state.outs < 3 && cap++ < 33) {
+            pitching(g, defense, state);
+            var b = t.lineup[t.idx % 9];
+            var wanted = null;
+            if (need !== null) {
+              // Fallback maintains exact inning scores only by recording scoring PAs.
+              if (t.ls[t.ls.length - 1] < need) wanted = 'HR';
+              else if (state.outs === 0 && !state.bases.some(Boolean) && rng.chance(.63)) wanted = 'BB';
+              else wanted = rng.chance(.35) ? 'K' : 'OUT';
+            }
+            if (side === mine && b.id === actor && priorKinds.length) {
+              // In a constrained score replay, a possible prior HR needs one scoring run.
+              if (need === null || priorKinds[0] !== 'HR' || t.ls[t.ls.length - 1] < need) wanted = priorKinds.shift();
+            } else if (side === mine && b.id === actor && preKinds.length) {
+              wanted = rng.chance(.45) ? 'K' : 'OUT';
+            }
+            if (protect === 'nohit' && !g.score[side] && frame === (defense === 1 ? 0 : 1) && cap === 1) wanted = 'BB';
+            if (protect === 'cg' && (need===null || need===0) && frame === (defense === 1 ? 0 : 1) && cap === 1) wanted = '1B';
+            one(g, side, state, wanted, protect === 'nohit' || protect === 'perfect' ? protect : null, null, need!==null && t.ls[t.ls.length-1]>=need);
+          }
+          g.frames.push({ n:1+Math.floor(frame/2),side:side,r:t.ls[t.ls.length-1],h:t.hits,
+            bb:t.lineup.reduce(function (v,b) { var line=g.bats[b.id];return v+(line ? line.bb+line.hbp : 0); },0) });
+        }
+        var cur = g.teams[half].idx % 9, meUp = pinchSide && !o.running ? cur === actorSlot : !pinchSide || state.bases[0]?.id === actor;
+        g.match = meUp && !priorKinds.length;
+        g.actorSlot = actorSlot;
+        g.cur = cur; g.state = state;
+        return g;
+      }
+      // Two histories at most: one natural replay and a conditioned replay only
+      // when the score needs to match a scripted situation. Cycle is conditioned once.
+      var best = preKinds.length ? play(true,true) : play(false,false);
+      if (!best) return null;
+      if (!preKinds.length && (exactDiff && best.score[mine] - best.score[1 - mine] !== o.scoreDiff ||
+          half && innings===9 && best.score[1]>best.score[0])) {
+        var scriptedBest = play(true,false);
+        if (scriptedBest && (!exactDiff || scriptedBest.score[mine] - scriptedBest.score[1-mine]===o.scoreDiff)) best=scriptedBest;
+      }
+      var matchTeam = best.teams[half];
+      function exchange(idA, idB) {
+        if (idA === idB || idA == null || idB == null) return;
+        [best.bats,best.paLog,best.state.origins].forEach(function (x) { var v=x[idA]; x[idA]=x[idB]; x[idB]=v; });
+        best.state.bases = best.state.bases.map(function (b) {
+          return !b ? null : b.id===idA ? matchTeam.lineup.find(function (p) { return p.id===idB; }) : b.id===idB ? matchTeam.lineup.find(function (p) { return p.id===idA; }) : b;
+        });
+      }
+      if (batting && !o.pinch && !best.match && !preKinds.length && matchTeam.lineup.some(function (b) { return b.id === actor; })) {
+        var target = o.running ? best.state.bases[0] : matchTeam.lineup[best.cur];
+        if (target) { exchange(target.id, actor); best.swap = [target.id, actor]; }
+      }
+      var who = best.teams.map(function (t) {
+        return { ls: t.ls, hits:t.hits, idx:t.idx % 9, pitcher:t.pitcher.id,
+          used:t.used.map(function (p) { var st=best.pits[p.id] || emptyPit(); return { id:p.id, pc:p.pc, stats:st }; }) };
+      });
+      return { teams:who, batting:best.bats, log:best.paLog, frames:best.frames, outs:best.state.outs,
+        bases:best.state.bases.map(function (b) { return b ? { id:b.id, pitcher:best.state.origins[b.id]?.id || best.teams[1 - half].pitcher.id } : null; }),
+        cycleReady: !preKinds.length || best.match, swap:best.swap||null };
+    }
+
     function opponentOf(ctx) {
       var ids = Object.keys(staff).filter(function (id) { return id !== ctx.playerTeam; });
       return ids[ctx.rng.int(0, ids.length - 1)];
@@ -905,7 +1147,40 @@
     }
 
     // 시즌 중간 저장·복원. 복원 값은 저장소에서 온 것이므로 숫자 칸만 골라 범위를 확인한다.
-    function exportSeason() { return JSON.parse(JSON.stringify(season)); }
+    function exportSeason() {
+      var snapshot = JSON.parse(JSON.stringify(season));
+      if (ranking.games) {
+        function packed(src, keys) {
+          return Object.keys(src).map(function (id) { return [id].concat(keys.map(function (k) { return src[id][k]; })); });
+        }
+        snapshot.ranks = { v: 1, roster: rankRoster, games: ranking.games, teams: Object.assign({}, ranking.teams), bat: packed(ranking.bat, RANK_BAT), pit: packed(ranking.pit, RANK_PIT) };
+      }
+      return snapshot;
+    }
+    function importRanks(snapshot) {
+      ranking = emptyRanking();
+      if (!snapshot || snapshot.v !== 1 || snapshot.roster !== rankRoster || !Number.isInteger(snapshot.games) || snapshot.games < 1 || snapshot.games > 1000) return;
+      ranking.games = snapshot.games;
+      Object.keys(staff).forEach(function (id) {
+        var n = snapshot.teams && snapshot.teams[id];
+        if (Number.isInteger(n) && n >= 1 && n <= ranking.games) ranking.teams[id] = n;
+      });
+      function unpack(rows, target, keys, pitcher) {
+        if (!Array.isArray(rows)) return;
+        rows.slice(0, league.players.length + 1).forEach(function (row) {
+          if (!Array.isArray(row) || row.length !== keys.length + 1) return;
+          var id = row[0], p = playerById[id];
+          if (typeof id !== 'string' || !(id === 'me' || p && p.isP === pitcher) || has(target, id)) return;
+          if (!Number.isInteger(row[1]) || row[1] < 1 || row[1] > (id === 'me' ? ranking.games : ranking.teams[p.club] || 0)) return;
+          if (row.slice(2).some(function (v) { return !Number.isInteger(v) || v < 0 || v > row[1] * 180; })) return;
+          var b = {};
+          keys.forEach(function (k, i) { b[k] = row[i + 1]; });
+          target[id] = b;
+        });
+      }
+      unpack(snapshot.bat, ranking.bat, RANK_BAT, false);
+      unpack(snapshot.pit, ranking.pit, RANK_PIT, true);
+    }
     function pickNums(src, tmpl) {
       var out = {};
       Object.keys(tmpl).forEach(function (k) {
@@ -932,10 +1207,11 @@
         .filter(function (p) { return p && typeof p.team === 'string' && has(staff, p.team); })
         .map(function (p) { return pickPart(p, p.team); });
       season = { env: { bat: pickNums(env.bat, emptyBat()), pit: pickNums(env.pit, emptyPit()) }, parts: parts, post: pickPart(o.post, null) };
+      importRanks(o.ranks);
     }
 
     return {
-      simGame: simGame, playMoment: playMoment, live: live, today: today, newSeason: newSeason, seasonLine: seasonLine, envTotals: envTotals, addMoment: addMoment,
+      simGame: simGame, eventHistory: eventHistory, playMoment: playMoment, live: live, today: today, newSeason: newSeason, seasonLine: seasonLine, seasonRanks: seasonRanks, envTotals: envTotals, addMoment: addMoment,
       exportSeason: exportSeason, importSeason: importSeason, plateAppearance: plateAppearance
     };
   }

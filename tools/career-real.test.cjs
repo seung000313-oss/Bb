@@ -28,10 +28,16 @@ function fakeDom() {
       fire(type) { ((listeners.get(this) || {})[type] || []).forEach((f) => f({ target: this })); },
       attachShadow() { const s = node('#shadow'); s.host = this; s.ownerDocument = document; this.shadowRoot = s; return s; },
       querySelector(sel) { if (sel[0] === '[' || /^\w+\[/.test(sel)) return this.querySelectorAll(sel)[0] || null; const cls = sel.replace(/^\./, ''); return find(this, (x) => x !== this && String(x.className).split(' ').includes(cls)); },
-      // 'tag', '[attr]', 'tag[attr]'만(키보드 검사용)
+      // 'tag', '[attr]', 'tag[attr]', '[attr="값"]'만(키보드·탭 초점 검사용)
       querySelectorAll(sel) {
-        const m = /^(\w+)?(?:\[([\w-]+)\])?$/.exec(sel), out = [];
-        (function walk(x) { x.children.forEach((c) => { if ((!m[1] || c.tag === m[1]) && (!m[2] || Object.prototype.hasOwnProperty.call(c.attrs, m[2]))) out.push(c); walk(c); }); })(this);
+        const m = /^(\w+)?(?:\[([\w-]+)(?:="([^"]*)")?\])?$/.exec(sel), out = [];
+        if (!m) return out;
+        (function walk(x) {
+          x.children.forEach((c) => {
+            if ((!m[1] || c.tag === m[1]) && (!m[2] || Object.prototype.hasOwnProperty.call(c.attrs, m[2])) && (m[3] === undefined || c.attrs[m[2]] === m[3])) out.push(c);
+            walk(c);
+          });
+        })(this);
         return out;
       },
       removeAttribute(k) { delete this.attrs[k]; },
@@ -1658,4 +1664,97 @@ test('시즌 시상 연결: 실명판 선수키우기의 수비 통계를 기록
   for(const rx of [/골든글러브 \(유격수\) · KBO/,/골든글러브 \(유격수\) · 내셔널리그/,/미쓰이 골든글러브 \(유격수\) · 센트럴리그/,/사와무라상 · NPB 통합/,/월드시리즈 MVP · MLB 통합/])
     assert.match(table.textContent,rx);
   assert.deepEqual(errors,[]);
+});
+
+function rankingCareer(F,seed,role) {
+  const st=F.newCareer({name:'순위 검사',role,position:'SS',prole:'SP',seed,quickMode:true});
+  F.chooseType(st,role==='TW'?{B:st.player.recommendedType,P:st.player.recommendedPtype}:st.player.recommendedType);
+  for(let i=0;i<3&&st.stage==='hs';i++)F.quickSeason(st);
+  F.runDraft(st);F.enterPro(st,7);st.quickMode=false;
+  return st;
+}
+
+test('시즌 순위: 실제 상세 경기 기록만 저장하고 이전 저장은 팀·개인 기존 기록만 복원한다', async () => {
+  const {ctx,errors}=load();ctx.CareerReal.open();
+  const F=ctx.CareerReal.flow;
+  let st=rankingCareer(F,71,'B');
+  const noRank=()=>F.seasonRanks(st);
+  assert.equal(noRank().games,0);
+  for(let i=0;st.season.day<16&&i<80;i++){
+    const r=F.step(st,5);
+    if(r.kind==='event')await F.resolvePending(st);
+  }
+  const board=noRank();
+  assert.equal(board.games,st.season.teamGames);
+  assert.ok(board.games>=10&&st.season.results.length>board.games);
+  assert.equal(Object.values(board.teams).reduce((a,b)=>a+b,0),board.games*2);
+  assert.ok(board.bat.some(r=>r.name&&r.team&&r.stats.pa>0));
+  assert.ok(board.pit.some(r=>r.name&&r.team&&r.stats.outs>0));
+  const score=JSON.stringify(st.season.results), save=F.save(st);
+  st=F.load(save);
+  assert.deepEqual(JSON.parse(JSON.stringify(noRank())),JSON.parse(JSON.stringify(board)));
+  const old=JSON.parse(save);delete old.season.eng.ranks;
+  st=F.load(JSON.stringify(old));
+  assert.equal(noRank().games,0);
+  assert.equal(JSON.stringify(st.season.results),score);
+  assert.deepEqual(errors,[]);
+});
+
+test('선수키우기 홈 새 메뉴: 진행 자산 통계, 장비 광고 상세, 팀·개인 순위, 리셋 확인', async()=>{
+  const {ctx,dom,store,errors}=load();ctx.CareerReal.open();
+  const {flow:F,adapter:A}=ctx.CareerReal,C=ctx.CareerCore;
+  const st=await proCareer(F,72,'B');F.enterPro(st,7);
+  const clean=F.save(st);store.set(A.storageKey,clean);
+  const app=dom.document.createElement('div');
+  ctx.CareerUI.app.mount(app,{core:C,adapter:A,tuning:JSON.parse(read('career/data/tuning.json')),events:{events:[]},flow:F,storage:{getItem:key=>store.get(key)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},v10:true});
+  const el=id=>dom.find(app,n=>n.attrs['data-act']===id);
+  assert.equal(el('perks-open').parent,el('play').parent);
+  assert.match(el('perks-open').textContent,/원$/);
+  assert.ok(el('career-season-snapshot'));
+  assert.equal(el('season-extra-gear').attrs['aria-expanded'],'false');
+  assert.match(el('season-extra-gear').textContent,/장비×/);
+  el('season-extra-gear').fire('click');
+  assert.equal(el('season-extra-gear').attrs['aria-expanded'],'true');
+  assert.ok(el('season-gear-panel'));
+  el('season-extra-ad').fire('click');
+  assert.ok(el('season-ad-panel'));
+  assert.equal(el('season-gear-panel'),null);
+  el('career-tab-standings').fire('click');
+  assert.ok(el('team-ranks'));
+  assert.equal(el('career-tab-standings').attrs['aria-current'],'page');
+  el('career-tab-leaders').fire('click');
+  assert.match(app.textContent,/아직 없어요/);
+  el('career-tab-home').fire('click');
+  el('reset').fire('click');
+  assert.ok(el('reset-yes'));
+  el('reset-no').fire('click');
+  assert.ok(el('career-season-snapshot'));
+  assert.equal(store.get(A.storageKey),clean);
+  assert.deepEqual(errors,[]);
+});
+
+test('미국 시즌 순위: MLB 162경기와 40시즌 이력을 함께 보관해도 세이브 한도를 넘지 않는다', async()=>{
+  const {ctx}=load();ctx.CareerReal.open();
+  const F=ctx.CareerReal.flow, tuning=JSON.parse(read('career/data/tuning.json'));
+  let st=rankingCareer(F,74,'TW');
+  st.offer={kind:'abroad',league:'us',options:[{id:'a1',lg:'us',team:'u05',years:5,perYear:50000,total:250000,optOut:false}]};
+  F.negotiate(st,'a1');
+  assert.equal(st.season.abroad,'us');
+  for(let i=0;st.season.phase==='regular'&&i<400;i++){
+    const r=F.step(st,10);
+    if(r.kind==='event')await F.resolvePending(st);
+  }
+  assert.ok(st.season.phase!=='regular');
+  const board=F.seasonRanks(st);
+  assert.equal(board.games,st.season.teamGames);
+  assert.ok(board.games>=160&&Object.keys(board.teams).length>=25);
+  const snapshot=JSON.parse(JSON.stringify(board)), before=F.save(st);
+  assert.ok(Buffer.byteLength(before)<tuning.save.maxBytes);
+  const data=JSON.parse(before), l=Object.values(data.season.eng.parts)[0], rec=ctx.CareerCore.records.seasonRow(1,st.player,F.ovr(st),{...l,parts:[l],post:data.season.eng.post});
+  data.seasonNo=tuning.records.maxSeasons+1;data.records=Array.from({length:tuning.records.maxSeasons},(_,i)=>({...rec,season:i+1,league:'us',team:'u05'}));
+  const bounded=ctx.CareerCore.save.serialize(data,tuning);
+  const restored=F.load(bounded);
+  assert.ok(restored);
+  assert.deepEqual(JSON.parse(JSON.stringify(F.seasonRanks(restored))),snapshot);
+  console.log('MLB 전체 경기 + 40시즌 이력 저장:',Buffer.byteLength(bounded)+' bytes / '+tuning.save.maxBytes);
 });

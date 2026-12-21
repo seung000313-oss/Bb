@@ -163,6 +163,42 @@ h2{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:20px;mar
 .row.career-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .row.career-actions .btn{width:100%;min-width:0;min-height:44px;margin:0;padding:8px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 .row.career-actions .btn:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.row.career-actions .btn{min-height:62px}
+.row.career-actions .career-asset-action{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.career-asset-amount{display:block;max-width:100%;font-family:system-ui,sans-serif;font-size:clamp(11px,3.55vw,16px);line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
+.career-asset-amount.compact{font-size:clamp(9px,2.85vw,13px)}
+.career-season-panel{padding:10px 12px}
+.career-season-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px}
+.career-season-head h3,.career-season-snapshot h4,.career-season-snapshot h5{margin:0;color:inherit}
+.career-season-toggles{display:flex;gap:6px;align-items:center}
+.career-season-toggle.btn{display:inline-flex;justify-content:center;align-items:center;gap:6px;padding:3px 8px;margin:0;font-size:14px;min-height:44px;min-width:56px}
+.career-check{font-family:system-ui,sans-serif;line-height:1;color:var(--k-muted)}
+.career-check.yes{color:var(--k-hi)}
+.career-season-snapshot{margin-top:10px;border-top:1px solid var(--k-line);padding-top:10px}
+.career-season-snapshot p{margin:3px 0 7px}
+.career-season-snapshot h5{margin:7px 0 3px}
+.career-season-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin:7px 0 0}
+.career-season-metrics div{min-width:0;display:grid;gap:1px;border-top:1px solid var(--k-line);padding:4px 0}
+.career-season-metrics dt{font-size:12px;color:var(--k-muted)}
+.career-season-metrics dd{margin:0;font:650 15px/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.career-home-links{display:flex;flex-wrap:wrap;gap:0 16px;margin:8px 0}
+.career-quiet,.career-bottom-tab{margin:0;border:0;background:none;box-shadow:none;color:var(--k-muted);font:inherit;cursor:pointer}
+.career-quiet{font-size:13px;min-height:36px;padding:3px 0;text-align:left}
+.career-quiet:hover{text-decoration:underline}
+.career-bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--sn-android-nav-bottom,0px);width:min(100%,520px);z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--k-bar);border-top:1px solid var(--k-line);padding:0 0 env(safe-area-inset-bottom,0px)}
+.career-bottom-tab{position:relative;min-width:0;min-height:48px;line-height:1.2;font-size:15px;word-break:keep-all}
+.career-bottom-tab+.career-bottom-tab{border-left:1px solid var(--k-line)}
+.career-bottom-tab[aria-current="page"]{color:var(--k-hi);box-shadow:inset 0 2px 0 var(--k-hi)}
+.career-quiet:focus-visible,.career-bottom-tab:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+[data-career-nav="on"]{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+.career-rank-filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.career-rank-filters .btn{min-height:44px;margin:0;padding:4px 9px;font-size:14px}
+.career-rank-filters .btn[aria-pressed="true"]{border-color:var(--k-hi);color:var(--k-hi)}
+.career-rank-table{margin-bottom:12px}
+.career-rank-table table{margin:0;table-layout:auto}
+.career-rank-table td:nth-child(2){text-align:left;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.career-rank-table th:first-child,.career-rank-table td:first-child{min-width:2.25em}
+
 .field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field input{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:2px solid #000;background:var(--k-input);color:var(--k-fg)}
 .stats,.status,.log{list-style:none;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .stats li,.status li{background:var(--k-panel);border:2px solid #000;border-radius:9px;padding:6px 8px;display:flex;flex-direction:column}.stats b,.status b{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:18px}

@@ -1507,10 +1507,17 @@ const n9UI=(()=> {
   const atk=careerLook.uniforms?.fieldAway?1:0;
   const names=[careerLook.uniforms?.away||careerLook.away||'원정',careerLook.home||'홈'];
   const h=x=>String(x).replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[v]));
+  const frameNumber=2*(inning-1)+atk;
+  const nn=v=>Number.isInteger(v)&&v>=0&&v<=99?v:0;
+  const frames=Array.isArray(careerLook.uniforms?.history)?careerLook.uniforms.history.slice(0,18).filter(x=>x&&Number.isInteger(x.n)&&x.n>=1&&x.n<=9&&(x.side===0||x.side===1)&&2*(x.n-1)+x.side<frameNumber):[];
+  const totals=names.map((_,j)=>{
+    const records=frames.filter(x=>x.side===j), last=records.at(-1), r=records.reduce((a,x)=>a+nn(x.r),0);
+    return {records,r,h:last?nn(last.h):0,bb:last?nn(last.bb):0};
+  });
   const rows=names.map((s,j)=>{
-    const score=mode==='c'&&j!==atk?1:0;
-    const cells=innings.map(i=>'<td class="in'+(i===inning&&atk===j?' cur':'')+'">'+(i<inning||j<=atk&&i===inning?(i===1?score:0):'-')+'</td>').join('');
-    return '<tr><td class="tn'+(atk===j?' bat':'')+'">'+(atk===j?'▶':'')+h(s)+'</td>'+cells+'<td class="R rk rk1">'+score+'</td><td class="rk rk2">–</td><td class="rk rk3">–</td><td class="rk rk4">–</td></tr>';
+    const t=totals[j];
+    const cells=innings.map(i=>{const prev=t.records.find(x=>x.n===i);return '<td class="in'+(i===inning&&atk===j?' cur':'')+'">'+(prev?nn(prev.r):i===inning&&j===atk?0:'-')+'</td>'}).join('');
+    return '<tr><td class="tn'+(atk===j?' bat':'')+'">'+(atk===j?'▶':'')+h(s)+'</td>'+cells+'<td class="R rk rk1">'+t.r+'</td><td class="rk rk2">'+t.h+'</td><td class="rk rk3">0</td><td class="rk rk4">'+t.bb+'</td></tr>';
   }).join('');
   const board=$('#ls');
   const cols='<th class="rk rk1">R</th><th class="rk rk2">H</th><th class="rk rk3">E</th><th class="rk rk4">B</th>';
@@ -1527,7 +1534,7 @@ const n9UI=(()=> {
     else if(shown.right>right)wrap.scrollLeft+=shown.right-right;
    }
   }
-  $('#n9ParkScore').textContent=names[0]+' '+(mode==='c'&&atk===1?1:0)+' : '+(mode==='c'&&atk===0?1:0)+' '+names[1];
+  $('#n9ParkScore').textContent=names[0]+' '+totals[0].r+' : '+totals[1].r+' '+names[1];
   let count;
   if(mode==='c'){
    count=done?(/병살 성공|태그 아웃/.test(S.message)?1:0):0;

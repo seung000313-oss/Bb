@@ -173,7 +173,8 @@ test('preseason gear and sponsor sit with salary negotiations, transact once and
   const get=(m)=>dom.find(root,n=>typeof n.attrs['data-act']==='string'&&(typeof m==='string'?n.attrs['data-act']===m:m.test(n.attrs['data-act'])));
   const click=(m)=>{const e=get(m);assert.ok(e,String(m));assert.ok(!e.disabled,String(m));e.fire('click');return e};
   assert.ok(get('deal-card'));
-  assert.match(get('season-extras').textContent,/새 시즌 준비/);
+  assert.match(get('season-extras').textContent,/시즌 관리/);
+  assert.ok(get('career-season-snapshot'), '홈에 현재 시즌 성적 표시');
   assert.ok(!get('season-gear-panel')&&!get('season-ad-panel'));
   click('perks-open');
   assert.ok(!get('season-extra-gear')&&!get(/^gear-buy-/)&&!get(/^sponsor-open-/),'assets has no equipment/ads cards');

@@ -33,7 +33,9 @@ function load(){
 test('offline main and both defense URLs use one cache entry per canonical page',async()=>{
   const x=load();await x.trigger('install');
   assert.equal(new Set(x.manifest()).size,x.manifest().length);
-  assert(x.manifest().includes('assets/career.js?v=11.0&career=season-actions1'));
+  const page=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+  const career=page.match(/<script src="(assets\/career\.js\?[^"]+)"><\/script>/);
+  assert(career && x.manifest().includes(career[1]),'offline cache must include the exact Career box the main page loads');
   assert(!x.manifest().some(s=>['./','defense-preview/career/','defense-preview/career/mobile/'].includes(s)));
   x.network(async()=>{throw Error('offline');});
   for(const [alias,canonical] of [

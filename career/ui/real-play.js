@@ -201,6 +201,52 @@
     return { side: 'P', pit: p };
   }
 
+  // Copy only the replayed, game-local fields. Season totals are updated later by momentLine's delta.
+  function applyHistory(g, h, half) {
+    var teams = [g.away, g.home], balls = new Map(), arms = new Map();
+    if (h.swap) {
+      var lineup=teams[half].lineup, a=lineup.findIndex(function (b) { return b.id===h.swap[0]; });
+      var b=lineup.findIndex(function (p) { return p.id===h.swap[1]; });
+      if(a>=0&&b>=0) { var x=lineup[a];lineup[a]=lineup[b];lineup[b]=x;teams[half].startNames=lineup.map(function (q) { return q.name; }); }
+    }
+    teams.forEach(function (t, i) {
+      t.lineup.forEach(function (b) {
+        balls.set(b.id, b);
+        var s = h.batting[b.id];
+        if (!s) return;
+        b.st = b.st || {};
+        ['pa','ab','h','hr','rbi','bb','hbp','d2','d3','sf','sh','sb','cs','r'].forEach(function (k) { b.st[k] = n0(s[k]); });
+        b.st.k = s.so;
+        b.st.log = (h.log[b.id] || []).slice();
+        b.st.lp = snap(b.st);
+      });
+      var staff = [t.pitcher].concat(t.bullpen || []);
+      staff.forEach(function (p) { arms.set(p.id, p); });
+      var data = h.teams[i], used = new Set(), usedPitchers = [];
+      data.used.forEach(function (q) {
+        var p = arms.get(q.id), s = q.stats;
+        if (!p || !s) return;
+        used.add(p); usedPitchers.push(p);
+        p.pc = q.pc;
+        ['outs','h','r','er','hr','hbp'].forEach(function (k) { p.st[k] = s[k] || 0; });
+        p.st.k = s.so;
+        p.st.bb = s.bb + s.hbp;
+        p.entryLead = 0;
+        p.blown = false;
+      });
+      t.pitcher = arms.get(data.pitcher) || t.pitcher;
+      t.pitchLog = usedPitchers.length ? usedPitchers : [t.pitcher];
+      t.used = usedPitchers.filter(function (p) { return p !== t.pitcher; }).concat((t.used || []).filter(function (p) { return !used.has(p); }));
+      t.bullpen = staff.filter(function (p) { return !used.has(p) && p !== t.pitcher; });
+      t.ls = data.ls.slice(); t.hits = data.hits; t.idx = data.idx;
+    });
+    g.outs = h.outs;
+    g.bases = h.bases.map(function (r) {
+      var b = r && balls.get(r.id);
+      return b ? { b:b, p:arms.get(r.pitcher) || teams[1 - half].pitcher } : null;
+    });
+  }
+
   // v10 해외 구단 홈구장: 구장이 있으면 그것, 미국 구단인데 없으면 homePool 중 하나.
   // 무작위지만 같은 구단에 있는 동안은 같은 구장(입단 시즌·선수 이름·구단 id로 정한다). 저장값은 늘리지 않는다.
   function joinSeason(player, teamId) {
@@ -220,7 +266,7 @@
   }
 
   function create(o) {
-    var H = o.host, clubs = o.clubs || [], parkIds = o.parkIds || {}, pool = o.homePool || [], rand = o.random || Math.random;
+    var H = o.host, clubs = o.clubs || [], parkIds = o.parkIds || {}, pool = o.homePool || [], defaultRand = o.random || Math.random;
     var cur = null, tearing = false, hooked = false;
 
     function clubOf(id) { for (var i = 0; i < clubs.length; i++) if (clubs[i].id === id) return clubs[i]; return null; }
@@ -281,16 +327,16 @@
         return 'out';
       }
       if (cur.retouch) return 'out'; // 직선타 포구·귀루사에 GIDP를 적립하지 않는다.
-      if (cur.groundChase && !(wo && s.rbi > 0)) return 'out';
+      if (cur.groundChase && !(wo && delta(s, cur.st0, 'rbi'))) return 'out';
       var outsAtContact = cur.bipOuts0 == null ? cur.outs0 : cur.bipOuts0;
       if (cur.bunt && cur.bunt.kind === 'fc') return 'out';
-      if (s.hr > 0) return wo ? 'walkoff_hr' : 'hr';
-      if (s.h > 0) return wo ? 'walkoff_hit' : (s.d2 || 0) + (s.d3 || 0) > 0 ? 'xbh' : (s.rbi || 0) > 0 ? 'hit_rbi' : 'hit';
+      if (delta(s, cur.st0, 'hr')) return wo ? 'walkoff_hr' : 'hr';
+      if (delta(s, cur.st0, 'h')) return wo ? 'walkoff_hit' : delta(s, cur.st0, 'd2') + delta(s, cur.st0, 'd3') > 0 ? 'xbh' : delta(s, cur.st0, 'rbi') > 0 ? 'hit_rbi' : 'hit';
       // v10 안타가 아니어도 경기를 끝낸 타점(끝내기 밀어내기·희생플라이·땅볼 타점)은 적시타와 같은 반응. 병살 타점·실책(타점 없음)은 제외
-      if (wo && (s.rbi || 0) > 0 && !(g && g.outs - outsAtContact >= 2)) return 'hit_rbi';
-      if ((s.bb || 0) + (s.hbp || 0) > 0) return 'walk';
+      if (wo && delta(s, cur.st0, 'rbi') > 0 && !(g && g.outs - outsAtContact >= 2)) return 'hit_rbi';
+      if (delta(s, cur.st0, 'bb') + delta(s, cur.st0, 'hbp') > 0) return 'walk';
       if (g && g.outs - outsAtContact >= 2) return 'gidp';
-      if ((s.sf || 0) + (s.sh || 0) + (s.rbi || 0) > 0) return 'sac';   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
+      if (delta(s, cur.st0, 'sf') + delta(s, cur.st0, 'sh') + delta(s, cur.st0, 'rbi') > 0) return 'sac';   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
       if (g && (g.eo || 0) > cur.eo0 && g.outs === outsAtContact) return H.tot(cur.mine) > cur.our0 ? 'sac' : 'none';   // v10 실책 출루: 점수 안 나면 변화 없음   // 희생플라이·희생번트·스퀴즈, 타점 난 범타는 희생타(병살 타점만 제외)
       return 'out';
     }
@@ -437,6 +483,7 @@
 
     function launch(opts) {
       var state = opts.state, ev = opts.event, lv = opts.live, T = opts.tuning, m = (ev && ev.moment) || {};
+      var rand = typeof o.historyRng === 'function' ? o.historyRng(state,ev).next : defaultRand;
       var side = lv.side === 'P' ? 'P' : 'B', p = state.player, hs = state.stage === 'hs';
       // v10 해외 구단 소속이면 그 구단(본게임 구단 키)으로, 상대는 같은 리그 구단에서 고른다
       var teamId = hs ? null : p.abroad ? (p.abroad.team || null) : p.teamId, mine = clubOf(teamId);
@@ -457,8 +504,15 @@
       names=hs?['내 학교','상대 학교']:[mine&&mine.name||myShort||'소속 구단',clubOfKey(oppShort)||oppShort||'상대 구단'];
       myR = copyRoster(myR); opR = copyRoster(opR);
       var meRow = rowOf(state, side, T, o.extra), slot = Math.floor(rand() * 9);
-      if (side === 'B') myR.lineup[slot] = meRow;
-      else myR.pitchers = [meRow].concat(myR.pitchers.filter(function (x) { return x.name !== meRow.name; }));
+      var wantsHistory = typeof o.history === 'function';
+      var pinch = side === 'B' && m.type === 'pinch_hit' && !ev.asStarter;
+      var relief = side === 'P' && !lv.pre;
+      if (side === 'B') {
+        if (wantsHistory && pinch) myR.bench.unshift(meRow);
+        else myR.lineup[slot] = meRow;
+      } else if (wantsHistory && relief) {
+        myR.pitchers = myR.pitchers.filter(function (x) { return x.name !== meRow.name; }).concat([meRow]);
+      } else myR.pitchers = [meRow].concat(myR.pitchers.filter(function (x) { return x.name !== meRow.name; }));
       var myParkId = myShort ? homePark(mine, p, parkIds, pool) : null;
       var parkId = isAway ? homePark(clubOf(fixture.home), p, parkIds, []) : myParkId;
       var look = o.lookRow ? o.lookRow(p.name, names[0], p.look) : null;
@@ -487,23 +541,63 @@
       var sb = board(rand, { side: side, isAway: isAway, m: m, lead: c.lead, untilLead: untilLeadOf(c.type, c.loaded), pre: c.pre || null, cycleHomeRun: !!(c.cyclePre && c.cyclePre.indexOf('HR') >= 0) });
       var inning = sb.inning, half = sb.half;
       g.inning = inning; g.half = half; g.outs = Math.max(0, Math.min(2, lv.outs || 0)); g.balls = 0; g.strikes = 0;
-      g.away.ls = sb.away; g.home.ls = sb.home; g.away.hits = sb.hits[0]; g.home.hits = sb.hits[1];
       c.mine = isAway ? g.away : g.home;
       c.opp = isAway ? g.home : g.away;
-      if (c.cyclePre) c.mine.hits = Math.max(c.mine.hits || 0, c.cyclePre.length);
       var bt = side === 'B' ? c.mine : c.opp, ft = side === 'B' ? c.opp : c.mine;
       var running = c.type === 'baserun' && side === 'B';
-      bt.idx = side === 'B' ? (running ? (slot + 1) % bt.lineup.length : slot) : Math.floor(rand() * 9);
-      var n = bt.lineup.length;
-      g.bases = [0, 1, 2].map(function (k) { return bases[k] ? { b: bt.lineup[(bt.idx - 3 + k + n * 2) % n], p: ft.pitcher } : null; });
-      var batter = bt.lineup[bt.idx]; try { batter.curHand = H.decideHand(batter); } catch (e) { }
-      c.me = running ? bt.lineup[slot] : side === 'B' ? batter : c.mine.pitcher;
-      if (running) {
-        g.careerBaseRunning = true;
-        g.bases = [{ b: c.me, p: ft.pitcher, lead: 0 }, null, null];
+      var incoming = wantsHistory && relief && c.mine.bullpen.find(function (p) { return p.careerLock; });
+      var history = wantsHistory && o.history({
+        state: state, event: ev, park: parkId, teams: [g.away,g.home], inning: inning, half: half, mine: isAway ? 0 : 1,
+        side: side, pinch: pinch, running: running, outs: g.outs, bases: bases,
+        actorId: !pinch && side === 'B' ? bt.lineup[slot].id : null,
+        incomingId: incoming ? incoming.id : null, keepStarter: !!c.pre,
+        bid: m.bid || null, cyclePre: c.cyclePre || [],
+        targetBoard: [sb.away,sb.home],
+        scoreDiff: typeof m.scoreDiff === 'number' ? m.scoreDiff : side === 'P' && (c.pre || untilLeadOf(c.type,c.loaded)) ? H.tot(isAway ? {ls:sb.away} : {ls:sb.home}) - H.tot(isAway ? {ls:sb.home} : {ls:sb.away}) : null
+      });
+      if (history && c.cyclePre && !history.cycleReady) history = null;
+      if (history) applyHistory(g, history, half);
+      else {
+        g.away.ls = sb.away; g.home.ls = sb.home; g.away.hits = sb.hits[0]; g.home.hits = sb.hits[1];
+        if (c.cyclePre) c.mine.hits = Math.max(c.mine.hits || 0, c.cyclePre.length);
+        bt.idx = side === 'B' ? (running ? (slot + 1) % bt.lineup.length : slot) : Math.floor(rand() * 9);
+        var n = bt.lineup.length;
+        g.bases = [0,1,2].map(function (k) { return bases[k] ? { b:bt.lineup[(bt.idx-3+k+n*2)%n], p:ft.pitcher } : null; });
       }
-      // 선발 명단으로 경기 틀만 만들었으므로, 대타 이벤트의 첫 타석은 실제 대타 교체와 같은 상태로 시작한다.
+      if (pinch && wantsHistory) {
+        var atBench = bt.bench.findIndex(function (b) { return b.careerLock; });
+        if (atBench >= 0) {
+          var hitter = bt.lineup[bt.idx];
+          bt.used = (bt.used || []).concat(hitter);
+          bt.lineup[bt.idx] = bt.bench.splice(atBench,1)[0];
+          bt.lineup[bt.idx].appeared = true;
+        }
+      }
+      if (incoming) {
+        var previous = c.mine.pitcher;
+        c.mine.pitcher = incoming;
+        c.mine.bullpen = c.mine.bullpen.filter(function (p) { return p !== incoming; });
+        c.mine.pitchLog.push(incoming);
+        c.mine.used.push(previous);
+        incoming.entryLead = H.tot(c.mine) - H.tot(c.opp);
+        incoming.blown = false;
+      }
+      var batter = bt.lineup[bt.idx];
+      if (running) {
+        c.me = bt.lineup.find(function (b) { return b.careerLock; }) || bt.lineup[slot];
+        g.careerBaseRunning = true;
+        var preP = g.bases[0] && g.bases[0].p || ft.pitcher;
+        g.bases = [{ b:c.me, p:preP, lead:0 }, null, null];
+      } else c.me = side === 'B' ? batter : c.mine.pitcher;
+      try { batter.curHand = H.decideHand(batter); } catch (e) { }
       if (c.pinch && batter) { batter.pinchPA = true; batter.entryInning = g.inning; }
+      if (history && c.pre && c.me && c.me.st) {
+        var ps = c.me.st;
+        c.pre = { outs:n0(ps.outs), h:n0(ps.h), hr:n0(ps.hr), so:n0(ps.k), bb:Math.max(0,n0(ps.bb)-n0(ps.hbp)), hbp:n0(ps.hbp),
+          r:n0(ps.r), er:n0(ps.er), pc:n0(c.me.pc), tbf:n0(ps.outs)+n0(ps.h)+n0(ps.bb) };
+        c.lead = H.tot(c.mine) - H.tot(c.opp);
+        if(c.type==='complete')c.lead=Math.max(1,c.lead);
+      }
       // 홈런존(챔필 스포츠카, 외야 넓은 구장 그랜드투어러) 홈런: 받은 차 id를 돌려준다
       if(side==='B'&&!running&&H.carReward&&opts.onCarPrize&&!(ev&&ev.practice))H.carReward(g,function(b,at){
         if(cur!==c||c.done||b!==c.me)return false;
@@ -515,7 +609,9 @@
       // 기록 출발점: 내 선수 기록·투구 수, 들어설 때 리드·주자 수, 이미 나가 있던 주자의 득점 수
       c.st0 = snap(c.me && c.me.st); c.pc0 = c.me ? c.me.pc : 0; c.inning = inning;
       c.lead0 = c.our0 - c.runs0; c.on0 = g.bases.filter(Boolean).length;
-      c.inh = side === 'P' && !c.pre ? g.bases.filter(Boolean).map(function (e) { return { b: e.b, r0: n0(e.b && e.b.st && e.b.st.r) }; }) : [];
+      // Native score() already charges restored runners to their original pitcher.
+      // Only subtract a fallback placeholder if the current pitcher can be charged.
+      c.inh = side === 'P' && !c.pre ? g.bases.filter(function (e) { return e && (!history || e.p === c.me); }).map(function (e) { return { b: e.b, r0: n0(e.b && e.b.st && e.b.st.r) }; }) : [];
       H.refresh();
       c.bar = H.bar(c.cyclePre ? cycleHeader(c.cyclePre.length, cycleTypes({}, {}, c.cyclePre)) : ev ? ev.title : '선수키우기', function () {
         if (!cur || cur.done) return;

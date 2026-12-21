@@ -364,7 +364,7 @@ OPEN = r"""
     startGame: function (d, post, cycle) { return startGame(d, { careerPostseason: post === true, careerCycle: cycle === true }); },
     closeModal: function () { closeModal(); },
     decideHand: function (b) { return decideHand(b); },
-    refresh: function () { renderPList(); updateHUD(); syncButtons(); try { updateModeTag(); } catch (e) { } },
+    refresh: function () { resetPitchSelection(); renderPList(); updateHUD(); syncButtons(); try { updateModeTag(); } catch (e) { } },
     clearLive: function () { try { localStorage.removeItem(LIVE_KEY); } catch (e) { } },
     looks: function (row, on, isAway) {
       if(on&&row&&typeof standardKit==='function')row.u=standardKit(row.t,row.t,isAway?'away':'home');
@@ -490,7 +490,17 @@ OPEN = r"""
         return { label: adapter.skillLabel(id, p.name), tip: C.perks.modsText(skillById[id],p), icon: 0 };
       }
     };
-    var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra, oppOf: flow.psOpponent, fixtureOf: flow.eventFixture });
+    function historyRng(st, ev, part) {
+      var s = st.season || st.hs || {}, p = st.player;
+      return C.rng.createRng(['event-history',part||'scene',s.seed,s.no,s.day,s.idx,p.teamId,ev&&ev.id].join('|'));
+    }
+    var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra, oppOf: flow.psOpponent, fixtureOf: flow.eventFixture,
+      historyRng: historyRng, history: function (x) {
+        var park = typeof PARK !== 'undefined' && PARK && typeof parkRealAt === 'function' ? PARK : null;
+        if (park) { var at = [-45,-22.5,0,22.5,45].map(function (th) { return parkRealAt(park,th); });
+          ENGINE_REAL.enginePark({ dims: { lf:at[0].d,lcf:at[1].d,cf:at[2].d,rcf:at[3].d,rf:at[4].d }, wall: Math.max.apply(null,at.map(function (v) { return v.h; })) }); }
+        return engine.eventHistory(historyRng(x.state,x.event,'play'), x.teams, x);
+      } });
     app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true, leagueNames: { kbo: 'KBO', jp: 'NPB', us: 'MLB' },
       nativeSkillDesc: function(n){return TDESC(n);},
       nativeSkillIcon: function(size){return TRAITS.icon('슈퍼스타',size);},
@@ -512,7 +522,18 @@ OPEN = r"""
         var pl=st.player, own={name:pl.name,team:mine.name,hand:pl.throws,pos:pl.position,
           heightBand:pl.heightBand,buildBand:pl.buildBand,look:UI.realArt.traitsOf(pl.look)};
         var models=window.n9DefenseModels?.(mine.key||mine.short,rival?.key||rival?.short,own);
-        return {models:models,field:standardKit(mine.name,mine.key||mine.short,road?'away':'home','#1d3557'),
+        var history = null;
+        var simulTeams = [road ? mine : rival, road ? rival : mine].map(function (club, i) {
+          var raw = club && HOST.roster(club.key || club.short);
+          if (!raw || raw.lineup.length !== 9 || !raw.pitchers.length) return null;
+          var pitchers=raw.pitchers.map(function (p,j) { return Object.assign({},p,{id:i+'p'+j}); });
+          return { lineup:raw.lineup.map(function (b,j) { return Object.assign({},b,{id:i+'b'+j}); }),pitcher:pitchers[0],bullpen:pitchers.slice(1) };
+        });
+        if (simulTeams.every(Boolean)) {
+          var h0=engine.eventHistory(historyRng(st,null,'defense'),simulTeams,{ inning:9, half:road?1:0,mine:road?0:1,side:'D',outs:0,bases:[false,false,false] });
+          history=h0&&h0.frames;
+        }
+        return {models:models,history:history,field:standardKit(mine.name,mine.key||mine.short,road?'away':'home','#1d3557'),
           bat:standardKit(rival?.name,rival?.key||rival?.short,road?'home':'away','#a22b39'),
           fieldAway:road, home:road?rival?.name:mine.name, away:road?mine.name:rival?.name};
       },

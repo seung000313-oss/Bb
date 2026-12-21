@@ -1417,7 +1417,16 @@
       return s && s.full && s.abroad === 'us' && LGS.us && LGS.us.meta ? C.league.divisionStandings(rows, LGS.us.meta) : rows;
     }
 
-    function save(state) { return C.save.serialize(state, T); }
+    function save(state) {
+      try { return C.save.serialize(state, T); }
+      catch (e) {
+        var eng=state&&state.season&&state.season.eng;
+        if (!eng||!eng.ranks||!e||e.message!=='too large') throw e;
+        // 기존 기록이 저장 한계에 가까우면 새로 추가한 순위 캐시보다 원래 기록을 우선한다.
+        var lite=Object.assign({},eng);delete lite.ranks;
+        return C.save.serialize(Object.assign({},state,{season:Object.assign({},state.season,{eng:lite})}),T);
+      }
+    }
 
     // 저장 문자열 → state. 모양·범위가 어긋나면 null(새로 시작).
     function load(str) {
@@ -1825,6 +1834,9 @@
       allTeams: allTeams, myTeam: W(myTeam), leagueOf: leagueOf, leagueOfTeam: leagueOfTeam, hasLeague: full,
       returnPreview: W(returnPreview), returnHome: W(returnHome), tradePreview: W(tradePreview), tradeRequest: W(tradeRequest),
       abroadStartOk: abroadStartOk, startAbroad: W(startAbroad),
+      seasonRanks: W(function (state) {
+        return state.stage === 'pro' && state.season && !(state.season.abroad && !state.season.full) && A.seasonRanks ? A.seasonRanks() : null;
+      }),
       widgetLine: W(function (state) {
         if (state.stage !== 'pro' && state.stage !== 'retired') return null;
         var rows = state.records || [];
