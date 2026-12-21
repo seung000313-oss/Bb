@@ -9379,7 +9379,7 @@ function ball(p,scale,spin){if(N9E3.on){window.N9Engine3D.ball(p,scale);return}c
 
 /* ================= 게임 상태 ================= */
 let G=null;
-const st={mode:'idle',until:0,pitch:null,fs:0,swung:false,whiff:false,swingAt:-9,hit:null,hitT0:0,camMode:'pitch',ballAnim:null,foulT0:0,foulDir:1,paEnd:false,cp:[0,32,-34],cl:[0,0,52]};
+const st={mode:'idle',until:0,pitch:null,fs:0,swung:false,whiff:false,swingAt:-9,hit:null,hitT0:0,hitVisualT0:null,camMode:'pitch',ballAnim:null,foulT0:0,foulDir:1,paEnd:false,cp:[0,32,-34],cl:[0,0,52]};
 const tot=t=>t.ls.reduce((a,b)=>a+(b||0),0);
 const batTeam=()=>G.half?G.home:G.away, fieldTeam=()=>G.half?G.away:G.home, curBatter=()=>batTeam().lineup[batTeam().idx];
 const au84=v=>Math.max(0,Math.min(Math.round((+v||0)*0.3),84-(+v||0)));   // 가을사나이: 1.3배, 단 84까지만
@@ -10566,7 +10566,7 @@ function startHit(o){if(!o.land&&o.dist!=null)o.land=P(o.dist,o.th||0);if(NineNe
   const physicalPlay=!!o.groundPath&&o.how==='GO'&&G,physicalEx=physicalPlay?mkThrow(o):0;
   if(o.err==null&&G)o.err=errRoll(o);if(o.err&&physicalPlay){o.force=null;o.thr=o.thr2=o.thr3=null;o.te=null;}    // 인필드 플라이 선언은 포구 실패 판정보다 먼저
   let ex=o.how==='BUNT'&&o.force&&o.thr?Math.max(0,(o.thr2||o.thr).t1+0.5-o.T)+(o.te?1.3:0):0;if(o.err){const a=R()*Math.PI*2;o.fum={dx:Math.sin(a),dz:Math.abs(Math.cos(a))*0.6+0.4};ex=1.2}else if(o.how!=='BUNT')ex=physicalPlay?physicalEx:mkThrow(o);   // 파울 플라이 등 착지점 없는 타구(화면 정지 원인) 보정
-try{if(o.how==='BUNT'||o.how==='FF'||o.drag)sfxBat('foul');else sfxBat(o.res==='HR'?'hr':'hit',o.ev)}catch(e){}if(o.how!=='BUNT'&&!o.drag)markPitch('X','타격');else markPitch('X','번트');if(o.res==='2B'||o.res==='3B')ex=Math.max(ex,1.0);if(o.post&&o.res!=='OUT'&&o.res!=='HR')ex=Math.max(ex,(o.pick?o.pick.t+1.0:o.post[o.post.length-1][0]+0.4)-o.T);st.hit=o;st.hitT0=NOW;st.mode='inplay';st.until=NOW+o.T+Math.max(0.45,ex);st.camMode='field';st.ballAnim='hit';st.cp=[0,32,-34];st.cl=[0,0,52];recordContact(o,st.hitT0);showPinfo();playInit(o)}
+try{if(o.how==='BUNT'||o.how==='FF'||o.drag)sfxBat('foul');else sfxBat(o.res==='HR'?'hr':'hit',o.ev)}catch(e){}if(o.how!=='BUNT'&&!o.drag)markPitch('X','타격');else markPitch('X','번트');if(o.res==='2B'||o.res==='3B')ex=Math.max(ex,1.0);if(o.post&&o.res!=='OUT'&&o.res!=='HR')ex=Math.max(ex,(o.pick?o.pick.t+1.0:o.post[o.post.length-1][0]+0.4)-o.T);st.hit=o;st.hitT0=NOW;st.hitVisualT0=NOW;st.mode='inplay';st.until=NOW+o.T+Math.max(0.45,ex);st.camMode='field';st.ballAnim='hit';st.cp=[0,32,-34];st.cl=[0,0,52];recordContact(o,st.hitT0);showPinfo();playInit(o)}
 
 // list = 득점한 주자들 {b:타자, p:출루 당시 투수} → 실점/자책점은 그 주자를 내보낸 투수에게
 function score(list,b,rbi,outsAtRun=G.outs){SND.pend+=list.length;const bt=batTeam(),ft=fieldTeam();if(rbi&&b)b.st.rbi+=list.length;
@@ -11417,8 +11417,9 @@ function n9HrBatCamAt(h,age){
  return !!(h&&h.res==='HR'&&!h.ipr&&!h.err&&!h.iff&&age>=0&&age<N9_HR_BAT_CAM_SECS);
 }
 function n9HrBatCam(){
- if(!G||NET.on||MODE==='pvp'||MODE==='cpu'||SPD2||n9FieldView||!st.swung||st.mode!=='inplay'||st.ballAnim!=='hit')return false;
- return n9HrBatCamAt(st.hit,NOW-st.hitT0)&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!G||NET.on||MODE==='pvp'||MODE==='cpu'||n9FieldView||!st.swung||st.mode!=='inplay'||st.ballAnim!=='hit')return false;
+ // Use the unwarped contact timestamp so the cut holds equally at 1× and 2×.
+ return st.hitVisualT0!=null&&n9HrBatCamAt(st.hit,NOW-st.hitVisualT0)&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 // Keep players whose body can intersect the viewport, not just those whose feet are inside it.
 function n9HrActorVisible(q){
@@ -14713,7 +14714,7 @@ function fastForward(n){if(!G||G.over||pvHold)return;const game=G,sid=NETX.sid;s
     while(!G.over&&it++<600000){t+=1/60;NOW=t;if(G.halt&&st.mode==='idle'&&!G.over){closeOverlay();G.halt=false;st.mode='ready';if(hIdx()>=tgt)break}
       if(st.mode==='ready'&&!G.halt&&hIdx()>=tgt)break;update()}}catch(e){console.error(e)}
   MODE=keep;const sh=real-t;NOW=real;   // 빠른 진행은 가상 시계로 돌므로, 그 시계로 찍힌 연출 시각을 실제 시계로 되돌림(미래 시각이 남아 견제구가 투수 머리 위에 멈춰 보이던 문제)
-  ['until','fs','swingAt','hitT0','foulT0','buntAt','hudHold','_aiT'].forEach(k=>{if(typeof st[k]==='number'&&st[k])st[k]+=sh});st.tA=null;st.tA2=null;st.cut=null;st.wpRun=null;st.cutNext=null;
+  ['until','fs','swingAt','hitT0','hitVisualT0','foulT0','buntAt','hudHold','_aiT'].forEach(k=>{if(typeof st[k]==='number'&&st[k])st[k]+=sh});st.tA=null;st.tA2=null;st.cut=null;st.wpRun=null;st.cutNext=null;
   closeOverlay();if(!G.over){G.halt=false;st.mode='ready';st.until=0;st.ballAnim=null;st.camMode='pitch';st._aiT=0;bgKey=''}
   if(MODE==='pvp'&&NET.on&&NET.host)pvPushAfterFF();
   updateHUD();renderPList&&renderPList();if(!G.over)showBanner('빠른 진행 완료',  'hit',`${halfTxt()} · ${esc(n9TeamName(G.away.name))} ${tot(G.away)} : ${tot(G.home)} ${esc(n9TeamName(G.home.name))}`);else if(!$('#overlay').classList.contains('on'))endGame()},40)}

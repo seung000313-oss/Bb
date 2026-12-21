@@ -5,7 +5,7 @@ const from=src.indexOf('const N9_HR_BAT_CAM_SECS='),to=src.indexOf('function n9H
 assert(from>=0&&to>from);
 function fixture(){
   const c=vm.createContext({G:{},NET:{on:false},MODE:'game',SPD2:false,n9FieldView:false,NOW:30.25,
-    st:{swung:true,mode:'inplay',ballAnim:'hit',hitT0:30,hit:{res:'HR'}},reduced:false});
+    st:{swung:true,mode:'inplay',ballAnim:'hit',hitT0:30,hitVisualT0:30,hit:{res:'HR'}},reduced:false});
   vm.runInContext('window={matchMedia:()=>({matches:reduced})};'+src.slice(from,to),c);
   return s=>vm.runInContext(s,c);
 }
@@ -21,12 +21,26 @@ test('only confirmed over-fence results take the brief angle, including poles an
   assert.equal(e('n9HrBatCamAt({res:"HR"},-.001)'),false);
 });
 test('the local mobile visual has no effect on simulation, PvP, fast-forward or reduced motion',()=>{
-  for(const s of ['NET.on=true','MODE="pvp"','MODE="cpu"','SPD2=true','n9FieldView=true','reduced=true','st.mode="post"','st.swung=false','st.ballAnim="foul"','G=null']){
+  for(const s of ['NET.on=true','MODE="pvp"','MODE="cpu"','n9FieldView=true','reduced=true','st.mode="post"','st.swung=false','st.ballAnim="foul"','G=null']){
     const e=fixture();
     assert.equal(e('n9HrBatCam()'),true);
     assert.equal(e(s+';n9HrBatCam()'),false,s);
   }
   assert.equal(fixture()('n9HrBatCam();st.hitT0'),30);
+});
+test('the same camera window holds at 1×, 2× and when switching mid-play',()=>{
+  const w=src.slice(src.indexOf('function warpInplay(){'),src.indexOf('\n',src.indexOf('function warpInplay(){')));
+  assert.match(src,/st\.hit=o;st\.hitT0=NOW;st\.hitVisualT0=NOW/);
+  for(const modes of [[false,false,false],[true,true,true],[false,true,false]]){
+    const e=fixture();e('let _wN=30;st.until=33;'+w);
+    for(let i=0;i<30;i++){
+      const now=30.001+(i+1)*.02;
+      assert.equal(e(`NOW=${now};SPD2=${modes[Math.floor(i/10)]};warpInplay();n9HrBatCam()`), (i+1)*.02<.54);
+    }
+    assert.equal(e('st.hitVisualT0'),30);
+    if(modes.includes(true))assert.ok(e('st.hitT0<30&&st.until<33'));
+    else assert.equal(e('st.hitT0'),30);
+  }
 });
 test('shot visibility allows a body crossing a frame edge but not outside or behind it',()=>{
   const cut=src.indexOf('function n9HrActorVisible'),end=src.indexOf('function n9HrBatCamera',cut);
