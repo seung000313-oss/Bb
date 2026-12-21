@@ -3809,8 +3809,9 @@ function playMover(m,k,tt){const f=m.from||FP[k],to=m.to,D=Math.hypot(to[0]-f[0]
   return{p:[lerp(f[0],to[0],u),0,lerp(f[2],to[2],u)],moving:u<0.999&&tt>m.start,dist:s}}
 
 // 화면: 주자·타자(득점한 주자는 홈을 밟고 잠시 뒤 퇴장, 송구가 오는 베이스엔 슬라이딩)
-function playDraw(objs,p,tt,uni){const b=curBatter(),side=curH(b)==='R'?-1:1,last=p.legs.length?p.legs[p.legs.length-1].t1:null;
+function playDraw(objs,p,tt,uni,hrSide=false){const b=curBatter(),side=curH(b)==='R'?-1:1,last=p.legs.length?p.legs[p.legs.length-1].t1:null;
   for(const o of playRunners(p,tt)){const r=o.r,end=kfEnd(r.K),g=o.g,g1=kfAt(r.K,tt-0.06),gF=kfAt(r.K,999);
+    if(hrSide&&o.i<0)continue; // Side shot draws the actual batter performing the swing, not a duplicate runner.
     if(o.i>=0&&!G.bases[o.i])continue;if(g>=4*BL-0.01&&tt>end+0.9&&!r.out)continue;if(r.out&&tt>end+1.1)continue;   // 태그 아웃된 주자는 잠시 뒤 퇴장
     const toT=o.i>=0?r.d===p.tgt:(!r.out&&!r.trot&&p.tgt<3&&gF>=BL*(p.tgt+1)-0.1);
     const sS=gF-3.6,slide=p.tgt>=1&&last!=null&&!!p.held&&toT&&Math.abs(last-end)<1.0&&g>sS&&tt<end+0.95,who=o.i>=0?G.bases[o.i].b:b;
@@ -3828,7 +3829,7 @@ function playDraw(objs,p,tt,uni){const b=curBatter(),side=curH(b)==='R'?-1:1,las
     }
     let fc=trotFace(g);if(g<g1-.01)fc=-fc;
     const sid=o.i<0?'RB':'R'+o.i,J=SJ||(activeHome?n9HomeApproachPose(poseDist,speed,v):n9RunnerPose(poseDist,speed,v)),look=lookOf(who);
-    objs.push({z:toC(q)[2],d:()=>fig(q,uni,{sid,J,facing:fc,look})})}}
+    if(!hrSide||n9HrActorVisible(q))objs.push({z:toC(q)[2],d:()=>fig(q,uni,{sid,J,facing:fc,look})})}}
 function bobble(o){const d=0.45,F=o.force;if(!F||!F.legs.length||o.err||o.bobble||!F.legs.every(l=>!l.tag))return false;   // 한 번 더듬고도 아웃(시간 여유가 있는 타구만)
     if(F.legs.every(l=>l.t1+d<=F.reach[l.base]-0.05)){o.bobble={t:o.T,d};for(const l of F.legs){l.t0+=d;l.t1+=d}for(const k in F.move)for(const m of F.move[k])if(m.start>=o.T-0.05){m.start+=d;m.end+=d;if(m.catchAt!=null)m.catchAt+=d}else if(m.catchAt!=null&&m.catchAt>o.T)m.catchAt+=d;st.until+=d;return true}return false}
 function n9PlanThird(o){
@@ -4772,6 +4773,31 @@ function n9RunnerView(){
  return{p:eye,t:look,move:move||!!scene,runner:q,runDist:w?Math.max(0,bagDistance(q,a)):Math.max(0,u*d-1.8),
    running:move,slide,appearance,face:db,player:scene?.player||G.bases[0]?.b};
 }
+// For a locally resolved fence HR, show the live follow-through while the ball clock keeps running.
+const N9_HR_BAT_CAM_SECS=.54;
+function n9HrBatCamAt(h,age){
+ return !!(h&&h.res==='HR'&&!h.ipr&&!h.err&&!h.iff&&age>=0&&age<N9_HR_BAT_CAM_SECS);
+}
+function n9HrBatCam(){
+ if(!G||NET.on||MODE==='pvp'||MODE==='cpu'||SPD2||n9FieldView||!st.swung||st.mode!=='inplay'||st.ballAnim!=='hit')return false;
+ return n9HrBatCamAt(st.hit,NOW-st.hitT0)&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+// Keep players whose body can intersect the viewport, not just those whose feet are inside it.
+function n9HrActorVisible(q){
+ const f=pt(q),head=pt([q[0],q[1]+1.85,q[2]]);
+ if(!f||!head)return false;
+ const pad=Math.max(4,Math.abs(head.y-f.y)*.42);
+ return Math.max(f.x,head.x)+pad>=0&&Math.min(f.x,head.x)-pad<=W
+   &&Math.max(f.y,head.y)+pad>=0&&Math.min(f.y,head.y)-pad<=H;
+}
+function n9HrBatCamera(b){
+ // Mirrored version of the comparison's side-batting composition; the draw path and form remain native.
+ const side=curH(b)==='L'?-1:1;
+ lookAt([1.40*side,1.65,-3],[-.48*side,1,.82],Math.min(W*.66,H*.89),.5);
+ const key='hr-bat|'+side+'|'+W+'x'+H+'|'+parkBoardTitle()+'|'+parkBoardScore();
+ if(bgKey!==key){bgKey=key;const saved=ctx;ctx=bgctx;try{ctx.setTransform(DPR,0,0,DPR,0,0);drawScene()}finally{ctx=saved}}
+ ctx.drawImage(bg,0,0,W,H);
+}
 function setPitchCam(){lookAt([0,1.35,-2.6],[0,1.02,18.4],Math.min(W*1.3,H*1.05),0.47)}
 /* PC 3D 엔진(시험, engine/pc-three.js) 연결부: 판정·스탯·카메라 계산은 그대로 두고 그리기만 Three.js로 넘긴다. 모바일·수비 연습 화면은 2D 그대로 */
 const N9E3={on:false,cur:null,pk:null,pkRef:null};
@@ -4781,8 +4807,9 @@ function n9E3Begin(runnerView=false){window.N9Engine3D.begin({W,H,DPR,cam:{p:cam
 function n9E3Cine(){const h=st.hit;if(h&&h.res==='HR'&&st.mode==='inplay'&&NOW-st.hitT0<h.T+0.6)return{k:'hr',u:(NOW-st.hitT0)/h.T,side:G&&curH(curBatter())==='L'?-1:1};if(st.cineK&&st.mode==='post'&&NOW-st.cineK<1.6)return{k:'k',u:(NOW-st.cineK)/1.6};return null}   // PC 3D 시네마틱: 홈런은 공을 따라가고 삼진은 투수를 앞에서 잡는다
 function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElementById('plist');if(pl){const o=(st.mode==='windup'||(st.mode==='flight'&&!st.swung))?'0.3':'1';if(pl.style.opacity!==o)pl.style.opacity=o}}ctx.setTransform(DPR,0,0,DPR,0,0);if(E3)ctx.clearRect(0,0,W,H);
   const fieldT=G?fieldTeam():{uni:uniOf('',' #e8483f'.trim())},batT=G?batTeam():{uni:uniOf('','#2f7df6')};
-  const POV=n9RunnerView(),MC=!POV&&moundCam();
-  if(POV){
+  const HR_SIDE=!E3&&n9HrBatCam(),POV=n9RunnerView(),MC=!POV&&!HR_SIDE&&moundCam();
+  if(HR_SIDE)n9HrBatCamera(curBatter());
+  else if(POV){
     lookAt(POV.p,POV.t,Math.min(W*.86,H*.83),.48);
     if(E3)n9E3Begin(true);
     else if(POV.move)drawScene();
@@ -4852,15 +4879,15 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
     else if(tA&&tA.chase&&tA.chase.k===k){const c=tA.chase;if(c.thr!=null){p=c.to;J=NOW<c.thr+0.35?MO.THROW:MO.READY}else{const u=clamp((NOW-c.t0)/Math.max(0.01,c.t1-c.t0),0,1);p=[lerp(c.from[0],c.to[0],u),0,lerp(c.from[2],c.to[2],u)];J=u<1?runJ(u*Math.hypot(c.to[0]-c.from[0],c.to[2]-c.from[2])/0.9):MO.REACHLOW;if(k==='C'&&tA.wpCam)J=lerpJ(CJ,J,ease(clamp((NOW-c.t0+0.15)/0.5,0,1)))}const a2=toC(c.from),b2=toC(c.to);fc=a2&&b2&&b2[0]<a2[0]?-1:1}   // v9.0 빠진 공 줍기
     else if(tA&&tA.cov===k){const p0=p,D=Math.hypot(tA.covTo[0]-p0[0],tA.covTo[2]-p0[2]),u=clamp((ta+(tA.pre||0))*7/Math.max(D,0.01),0,1);p=[lerp(p0[0],tA.covTo[0],u),0,lerp(p0[2],tA.covTo[2],u)];
       J=u<1?runJ(D*u/0.9):ta>=tA.dur-0.12?MO.REACHLOW:MO.READY}   // 견제·도루: 베이스 커버 후 태그
-    const pp=p,JJ=J,ff=fc;
+    const pp=p,JJ=J,ff=fc;if(HR_SIDE&&!n9HrActorVisible(pp))continue;
     const stealCover=!!(POV&&k!=='C'&&tA?.cov===k);
     const stealFacing=stealCover?(JJ===MO.REACHLOW?[-pp[0],-pp[2]]:[tA.covTo[0]-FP[k][0],tA.covTo[2]-FP[k][2]]):null;
     const stealMesh=stealCover?(JJ===MO.REACHLOW?'groundPick':JJ===MO.READY?'ready':'run'):null;
-    if(k==='C'&&(!isField||(POV&&!tA))){objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{catcher:true,mask:true,look:FLK.C})});continue}
+    if(k==='C'&&(HR_SIDE||!isField||(POV&&!tA))){objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{catcher:true,mask:true,look:FLK.C})});continue}
     objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{sid:'F'+k,player:n9Fielder(k),J:JJ,facing:ff,mask:k==='C',look:FLK[k],stealFacing,stealMesh,glow:isField&&st.hit&&tracksHit(st.hit,k)&&st.hit.great})})}
-  if(!pFld&&!pCut){const pp=FP.P;objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{pose:'pitch',pit:G?fieldTeam().pitcher:null})})}
+  if(!pFld&&!pCut&&(!HR_SIDE||n9HrActorVisible(FP.P))){const pp=FP.P;objs.push({z:toC(pp)[2],d:()=>fig(pp,fieldT.uni,{pose:'pitch',pit:G?fieldTeam().pitcher:null})})}
   const ground=isField&&st.hit?.force;
-  const PLY=isField&&st.hit&&st.hit.play;if(PLY)playDraw(objs,PLY,tt,batT.uni);   // 주자·타자 주루
+  const PLY=isField&&st.hit&&st.hit.play;if(PLY)playDraw(objs,PLY,tt,batT.uni,HR_SIDE);   // 주자·타자 주루
   const WR=isField&&st.wpRun&&NOW-st.wpRun.t0<st.wpRun.end+1.2?st.wpRun:null;if(WR){const tw=NOW-WR.t0;WR.list.forEach(w=>{if(POV&&w.i===0)return;const g=Math.min(w.g1,w.g0+w.v*Math.max(0,tw-w.s));if(w.j<0&&(g>=w.g1||(cutOn()&&st.cut.wp)))return;const q=pathAt(g),run=g<w.g1;objs.push({z:toC(q)[2],d:()=>fig(q,batT.uni,{sid:'RW'+w.i,look:lookOf(w.b),pose:run?'run':'stand',facing:trotFace(run?g:g-0.01),ph:g*0.9})})})}   // v9.4 폭투 진루: 실제 주력으로 다음 베이스까지(홈인은 컷씬)
   const buntScene=ground&&ground.result,retouch=isField&&st.hit?.n9Retouch;
   if(retouch)n9RetouchRunners(objs,retouch,tt,batT);
@@ -4873,7 +4900,7 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
     const fraction=moving?clamp((time-.15)/((i===2?ground.reach[3]:ground.reach[i+1])-.15),0,1):0;
     const p=moving?[lerp(start[0],target[0],fraction),0,lerp(start[2],target[2],fraction)]:(()=>{const dl=Math.hypot(target[0]-start[0],target[2]-start[2]),f=i===2?-0.5:0;return[start[0]+(target[0]-start[0])/dl*1.8+f,0,start[2]+(target[2]-start[2])/dl*1.8+f]})();   // 리드: 다음 루 방향 주로(3루는 파울 쪽)
     const running=moving&&fraction<1&&(!leg||tt<leg.t1);
-    objs.push({z:toC(p)[2],d:()=>fig(p,batT.uni,{sid:'R'+i,player:r.b,look:lookOf(r.b),pose:running?'run':'stand',facing:target[0]<start[0]?-1:1,ph:fraction*27})});
+    if(!HR_SIDE||n9HrActorVisible(p))objs.push({z:toC(p)[2],d:()=>fig(p,batT.uni,{sid:'R'+i,player:r.b,look:lookOf(r.b),pose:running?'run':'stand',facing:target[0]<start[0]?-1:1,ph:fraction*27})});
   });
   if(POV){
     const J=POV.slide>0?lerpJ(runJ(POV.runDist/.9),HEADF,POV.slide):POV.running?runJ(POV.runDist/.9):MO.READY;
@@ -4883,11 +4910,11 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
   }
   if(!POV&&tA&&tA.run){const ur=clamp(ta/tA.dur,0,1),x=clamp((ur-0.45)/0.55,0,1),u=n9StealTravel(ur),a=tA.run.a,b=tA.run.b,D=Math.hypot(b[0]-a[0],b[2]-a[2]),p=[lerp(a[0],b[0],u),0,lerp(a[2],b[2],u)],sa=toC(a),sb=toC(b),f=sa&&sb&&sb[0]<sa[0]?-1:1;   // 도루·견제 귀루: 헤드퍼스트 슬라이딩
     let J=lerpJ(runJ(u*D/0.9),HEADF,ease(clamp(x/0.5,0,1)));if(tA.swim)J=lerpJ(J,SWIM,ease(clamp((x-0.5)/0.4,0,1)));if(ta>tA.dur+0.3)J=lerpJ(tA.swim?SWIM:HEADF,PB,ease(clamp((ta-tA.dur-0.3)/0.35,0,1)));if(tA.home&&ta>tA.dur+0.3)J=PB;objs.push({z:toC(p)[2],d:()=>fig(p,batT.uni,{sid:'RA',J,facing:f,look:lookOf(tA.run.appearance)})})}
-  if(isField&&G&&st.hit&&!PLY&&!buntScene&&!retouch&&!cutOn()){const b=curBatter(),side=curH(b)==='R'?-1:1,h=st.hit,n=h&&h.how!=='FF'?({'2B':2,'3B':3}[h.res]||1):1,tot=27.4*n,v=ground?27.4/(ground.reach[0]-.2):n>1?Math.max(6.8,tot/(h.T+0.6)):6.8,tag=ground?.legs.find(x=>x.base===0),d=clamp((Math.min(tt,tag?.t1??tt)-.2)*v,0,ground||n>1?tot:27.4*.97);   // 장타는 타자 주자가 2루·3루까지 달려감
+  if(isField&&!HR_SIDE&&G&&st.hit&&!PLY&&!buntScene&&!retouch&&!cutOn()){const b=curBatter(),side=curH(b)==='R'?-1:1,h=st.hit,n=h&&h.how!=='FF'?({'2B':2,'3B':3}[h.res]||1):1,tot=27.4*n,v=ground?27.4/(ground.reach[0]-.2):n>1?Math.max(6.8,tot/(h.T+0.6)):6.8,tag=ground?.legs.find(x=>x.base===0),d=clamp((Math.min(tt,tag?.t1??tt)-.2)*v,0,ground||n>1?tot:27.4*.97);   // 장타는 타자 주자가 2루·3루까지 달려감
     const path=[[side*0.85,0,0],BASES[0],BASES[1],BASES[2]],k=Math.min(2,Math.floor(d/27.4)),f=(d-k*27.4)/27.4,A=path[k],Bq=path[k+1],p=[lerp(A[0],Bq[0],f),0,lerp(A[2],Bq[2],f)],sa=toC(A),sb=toC(Bq),fc=sa&&sb&&sb[0]<sa[0]?-1:1;
     objs.push({z:toC(p)[2],d:()=>fig(p,batT.uni,{sid:'RB',pose:'run',facing:fc,ph:d,look:lookOf(b)})})}
   if(isField&&cutOn()){if(st.cut.k==='home')cutHomeObjs(objs,batT.uni,fieldT.uni);else cutHRObjs(objs,batT.uni)}
-  if((POV||MC&&!isField)&&G){const bb=curBatter();objs.push({z:toC([0,1,0])[2],d:()=>batter(bb,batT.uni)})}
+  if((HR_SIDE||POV||MC&&!isField)&&G){const bb=curBatter(),side=curH(bb)==='R'?-1:1;objs.push({z:toC(HR_SIDE?[side*.95,0,.75]:[0,1,0])[2],d:()=>batter(bb,batT.uni)})}
   objs.sort((a,b)=>b.z-a.z).forEach(o=>o.d());
   if(isField&&cutOn()&&st.cut.hs)hsCall();
   if(!isField&&!(N9E3.on&&n9E3Cine())){   // PC 3D 시네마틱 중엔 스트라이크 존 표시를 숨긴다
@@ -4923,7 +4950,7 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
   if(!isField&&G&&!MC)batter(curBatter(),batT.uni);
   if(!G||['ready','windup','idle'].includes(st.mode))dsApply();drawZoom(MC&&!isField&&!!G);try{placeToday(MC&&!isField&&!!G)}catch(e){}
   renderContactFeedback();
-  $('#camlabel').textContent=POV?'주자 시점':isField?'FIELD CAM':MC?'MOUND CAM':'PITCH CAM'}
+  $('#camlabel').textContent=HR_SIDE?'타격 앵글':POV?'주자 시점':isField?'FIELD CAM':MC?'MOUND CAM':'PITCH CAM'}
 let _rsz=0,N9_PAUSE=null,N9_POFF=0,N9_TAC=false;   // PC Esc 작전 창: 열린 동안 경기 시계(NOW)를 세우고 update만 건너뜀, 창이 닫히면 이어서
 function frame(ts){if(N9_TAC&&!anyOpen()){N9_TAC=false;N9_PAUSE=null}if(N9_PAUSE!=null)N9_POFF=ts/1000-N9_PAUSE;NOW=ts/1000-N9_POFF;if(++_rsz%15===0){const r=cv.getBoundingClientRect();if(r.width>0&&(Math.abs(r.width-W)>1||Math.abs(r.height-H)>1))resize()}try{if(N9_PAUSE==null){n9AimHold();update()}render();if(N9E3.on)window.N9Engine3D.end();syncButtons();spd2Sync();syncBunt();n9ChaseUI();n9PlayOutHUD()}catch(e){console.error(e)}try{netTick()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 function resize(){const r=cv.getBoundingClientRect();W=Math.max(200,r.width);H=Math.max(200,r.height);DPR=Math.min(2,window.devicePixelRatio||1);
