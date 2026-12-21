@@ -38,3 +38,22 @@ test('career defense uses the same distance-based sprint as the runner POV',()=>
  }
  a.equal(run("window.n9DrawDefenseRig(canvas,100,100,80,{kind:'run',offense:false,step:1});JSON.stringify(last.j)===JSON.stringify(runJ(1))"),true);
 });
+const mesh=()=>{
+ const m=vm.createContext({atob});
+ vm.runInContext('const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;'+fs.readFileSync('assets/motion.js','utf8')+';'+read('const PM=(()=>{','// 모델 좌표(신장=1)'),m);
+ return x=>vm.runInContext(x,m);
+};
+test('player mesh detail follows screen height: a small pitcher stays under 700 faces and a close batter keeps its outline',()=>{
+ const run=mesh();
+ const n=(kind,opt)=>run(`PM.buildPlayer(motJ('${kind}',-.3,'R'),${opt}).length`);
+ const full=n('over','{glove:"L"}'),mid=n('over','{glove:"L",lod:1}'),low=n('over','{glove:"L",lod:2}');
+ a.ok(low<=700,'far pitcher '+low);a.ok(low<mid&&mid<full,[low,mid,full].join());
+ const box=lod=>run(`(()=>{const p=PM.buildPlayer(motJ('bat',-.3,'R'),{batter:true,lod:${lod}}).flatMap(f=>f.v);return [0,1,2].flatMap(k=>[Math.min(...p.map(v=>v[k])),Math.max(...p.map(v=>v[k]))])})()`);
+ const near=box(0);for(const lod of [1,2])box(lod).forEach((v,i)=>a.ok(Math.abs(v-near[i])<.02,'silhouette '+lod+':'+i));
+});
+test('detail level does not flicker when a player hovers at a threshold',()=>{
+ const run=mesh();
+ a.equal(run('pmLod("a",300)'),0);a.equal(run('pmLod("b",45)'),2);
+ const seen=run('Array.from({length:40},(_,i)=>pmLod("c",PM_LOD[0]+(i%2?2:-2)))');
+ a.equal(new Set(seen).size,1);
+});

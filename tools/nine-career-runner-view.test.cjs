@@ -66,7 +66,7 @@ test('during the follow shot both subjects remain visible across phone widths',(
 test('mobile steal mesh shares the fielding joints and leaves PC or distant rigs untouched',()=>{
  const c=vm.createContext({});
  vm.runInContext(`
-  const N9E3={on:false}; const PM_S=1.85, CloseMesh={MIN_PITCH:95};
+  const N9E3={on:false}; const PM_S=1.85, pmLod=()=>1, CloseMesh={MIN_PITCH:95};
   let call;
   function n9DefenseJoints(j,kind,hand){return {j,kind,hand}}
   function pmShadow(){}

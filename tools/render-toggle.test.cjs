@@ -40,3 +40,12 @@ test('both settings screens register the rendering switch, including the hosted 
  }
  assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=6"/);
 });
+test('the 3D engine is requested only when the desktop condition matches, once',()=>{
+ const tag=html.match(/<template id="n9Engine"><script type="module" src="engine\/pc-three\.js\?v=\d+"><\/script><\/template>/);
+ assert.ok(tag,'inert until needed');assert.equal(html.split('src="engine/pc-three.js').length,2);
+ const code=html.slice(html.indexOf('function n9LoadEngine'),html.indexOf('/* n9LoadEngine end */'));
+ let added=0;const media={matches:false,addEventListener(_e,fn){this.change=fn}},tpl={content:{},remove(){tpl.gone=true}};
+ const c={WIDE:media,document:{getElementById:()=>tpl.gone?null:tpl,importNode:()=>({}),body:{appendChild(){added++}}}};
+ vm.runInNewContext(code,c);assert.equal(added,0);
+ media.matches=true;media.change();media.change();assert.equal(added,1);
+});
