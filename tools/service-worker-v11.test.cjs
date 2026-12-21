@@ -33,7 +33,7 @@ function load(){
 test('offline main and both defense URLs use one cache entry per canonical page',async()=>{
   const x=load();await x.trigger('install');
   assert.equal(new Set(x.manifest()).size,x.manifest().length);
-  assert(x.manifest().includes('assets/career.js?v=11.0&career=play2'));
+  assert(x.manifest().includes('assets/career.js?v=11.0&career=season-menu1'));
   assert(!x.manifest().some(s=>['./','defense-preview/career/','defense-preview/career/mobile/'].includes(s)));
   x.network(async()=>{throw Error('offline');});
   for(const [alias,canonical] of [

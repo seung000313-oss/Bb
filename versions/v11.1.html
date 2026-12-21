@@ -23834,7 +23834,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       img.style.cssText='display:block;width:100%;height:auto;border-radius:6px';
       add(f,el('figcaption',label+(example?' · 배치 예시':''),'muted small'));
     }
-    var compactProperty=false, propertyDetails=null, ownedPropertyOnly=false;
+    var compactProperty=false, propertyDetails=null, ownedPropertyOnly=false, assetCategory='house';
     function propertyListing(card,i,loc,parks,stored,price) {
       var area=parks.filter(function(p){return p.id===loc;})[0];
       card.setAttribute('class','card listing-card');
@@ -23982,22 +23982,22 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var P=C.perks;
       var w=P.wallet(state), hidden=P.clean(state.perks).storedHouses||[], parks=perkParks(), parkIds=parks.map(function(p){return p.id;});
       // 돌아가기는 맨 위(목록이 길어 맨 아래까지 내려야 했음, 사용자 요청 2026-12-18)
-      button(rootEl,'← 돌아가기','perks-back',function(){perkAsk=null;perkPreview=null;perkMessage='';ownedPropertyOnly=false;go(state.stage==='retired'?'career':'home');},'btn ghost asset-back');
+      button(rootEl,'← 돌아가기','perks-back',function(){perkAsk=null;perkPreview=null;perkMessage='';ownedPropertyOnly=false;assetCategory='house';propertyDetails=null;go(state.stage==='retired'?'career':'home');},'btn ghost asset-back');
       if(C.stocks&&C.stocks.ready()){
         var ptabs=add(rootEl,el('div',null,'stk-tabs'));
         button(ptabs,'부동산·차량','perk-tab-assets',function(){},'btn primary').setAttribute('aria-pressed','true');
-        button(ptabs,'주식','perk-tab-stocks',function(){perkAsk=null;perkPreview=null;perkMessage='';stockSel=null;ownedPropertyOnly=false;go('stocks');},'btn ghost');
+        button(ptabs,'주식','perk-tab-stocks',function(){perkAsk=null;perkPreview=null;perkMessage='';stockSel=null;ownedPropertyOnly=false;assetCategory='house';propertyDetails=null;go('stocks');},'btn ghost');
       }
       add(rootEl,el('h1',ownedPropertyOnly?'보유 부동산':'내 자산'));
       var sum0=assetSum();
       var displayStyle=add(rootEl,el('style'));
-      displayStyle.textContent='.career-app .asset-overview{word-break:keep-all}.career-app .asset-overview h2{margin:.35rem 0 .6rem}.career-app .asset-overview .asset-hero-title{background:rgba(80,139,179,.18);padding:.65rem .75rem;border-radius:8px}.career-app .asset-readout{display:flex;justify-content:space-between;gap:.5rem;padding:.45rem .1rem;border-bottom:1px solid rgba(129,158,183,.42)}.career-app .asset-readout b{white-space:nowrap;font-variant-numeric:tabular-nums}.career-app .asset-balance-bar{display:flex;gap:3px;margin:.65rem 0 .4rem}.career-app .asset-balance-bar span{height:7px;border-radius:3px}';
+      displayStyle.textContent='.career-app .asset-overview{word-break:keep-all}.career-app .asset-overview h2{margin:.35rem 0 .6rem}.career-app .asset-overview .asset-hero-title{background:rgba(80,139,179,.18);padding:.65rem .75rem;border-radius:8px}.career-app .asset-readout{display:flex;justify-content:space-between;gap:.5rem;padding:.45rem .1rem;border-bottom:1px solid rgba(129,158,183,.42)}.career-app .asset-readout b{white-space:nowrap;font-variant-numeric:tabular-nums}.career-app .asset-balance-bar{display:flex;gap:3px;margin:.65rem 0 .4rem}.career-app .asset-balance-bar span{height:7px;border-radius:3px}.career-app .asset-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.25rem,1fr));gap:.45rem;margin:.65rem 0}.career-app .asset-categories button{min-height:44px;margin:0}.career-app .asset-categories button:focus-visible{outline:2px solid currentColor;outline-offset:2px}';
       function assetRow(parent,label,value){
         var row=add(parent,el('div',null,'asset-readout'));
         add(row,el('span',label));add(row,el('b',value));
       }
       function showOwned(owned){
-        ownedPropertyOnly=owned;perkAsk=null;perkPreview=null;propertyDetails=null;perkMessage='';render();
+        ownedPropertyOnly=owned;if(owned&&assetCategory==='other')assetCategory='house';perkAsk=null;perkPreview=null;propertyDetails=null;perkMessage='';render();
         var next=rootEl.querySelector('[data-act="'+(owned?'perk-all-assets':'perk-owned-properties')+'"]');
         if(next)next.focus();
       }
@@ -24018,11 +24018,33 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         if(w.rental)assetRow(hero,'누적 임대료',won(w.rental));
         button(hero,'자산 요약으로','perk-all-assets',function(){showOwned(false);},'btn ghost');
       }
-      if(!ownedPropertyOnly)button(rootEl,compactProperty?'매물 카드로 보기':'기존 목록으로 보기','perk-view-toggle',function(){compactProperty=!compactProperty;propertyDetails=null;perkAsk=null;render();},'btn ghost listing-toggle');
-      if(!ownedPropertyOnly&&!compactProperty)add(rootEl,el('h2','구장 주변 매물','listing-title'));
+      var categories=[['house','주택'],['building','빌딩']];
+      if(!ownedPropertyOnly)categories.push(['other','차량·기타']);
+      var categoryBar=add(rootEl,el('div',null,'asset-categories'));
+      categoryBar.setAttribute('role','group');
+      categoryBar.setAttribute('aria-label','자산 분류');
+      categories.forEach(function(cat){
+        var action='perk-category-'+cat[0], selected=assetCategory===cat[0];
+        var tab=button(categoryBar,cat[1],action,function(){
+          if(selected)return;
+          assetCategory=cat[0];perkAsk=null;perkPreview=null;propertyDetails=null;perkMessage='';render();
+          var next=rootEl.querySelector('[data-act="'+action+'"]');
+          if(next)next.focus({preventScroll:true});
+        },selected?'btn primary':'btn ghost');
+        tab.setAttribute('aria-pressed',String(selected));
+      });
+      var building=assetCategory==='building', other=assetCategory==='other';
+      var listed=(ownedPropertyOnly?ownedRealty:P.items).filter(function(i){
+        return other?!P.isProperty(i.id):P.isProperty(i.id)&&(building!==P.isHouse(i.id));
+      });
+      if(!ownedPropertyOnly&&!other)button(rootEl,compactProperty?'매물 카드로 보기':'기존 목록으로 보기','perk-view-toggle',function(){compactProperty=!compactProperty;propertyDetails=null;perkAsk=null;render();},'btn ghost listing-toggle');
+      if(!ownedPropertyOnly&&!compactProperty&&!other)add(rootEl,el('h2',building?'구장 주변 빌딩':'구장 주변 주택','listing-title'));
       if(perkMessage) { var msg=add(rootEl,el('p',perkMessage,'notice')); msg.setAttribute('role','status'); }
-      (ownedPropertyOnly?ownedRealty:P.items).forEach(function(i){
-        var card=add(rootEl,el('article',null,'card'));
+      var listings=add(rootEl,el('section'));
+      listings.setAttribute('aria-label',other?'차량 및 기타 자산':building?'빌딩 목록':'주택 목록');
+      if(!listed.length)add(listings,el('p',building?'보유한 빌딩이 없어요.':'보유한 주택이 없어요.','muted small'));
+      listed.forEach(function(i){
+        var card=add(listings,el('article',null,'card'));
         var have=w.owned.indexOf(i.id)!==-1, stored=hidden.indexOf(i.id)!==-1, askHere=perkAsk===i.id;
         var housePark=typeof o.perkHomePark==='function'?o.perkHomePark(state):null;
         var property=P.isProperty(i.id), follow=property||i.id==='gt', placeable=P.isPlaceable(i.id)&&!follow, loc=property?housePark:i.id==='gt'?(housePark&&housePark!=='gwangju'?housePark:null):P.location(state.perks,i.id), legacy=have&&placeable&&!loc;
@@ -24107,33 +24129,67 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
           b.disabled=(!legacy&&w.balance<price)||!store||(placeable&&!allowedParks.length)||(property&&allowedIds.indexOf(housePark)<0);
         }
       });
-      if(!ownedPropertyOnly&&state.stage==='pro'){
-        var storeSection=add(rootEl,el('section',null,'card'));
-        add(storeSection,el('h2','시즌 장비 상점'));
+    }
+    var seasonExtraTab=null, seasonExtraAsk=null, seasonExtraState=null, seasonExtraNo=null;
+    // 선택창은 경기 시작 전에 보이되, 시즌을 진행했다고 해서 기존 계약·장비 기능을 막지 않는다.
+    function seasonExtras(parent, early) {
+      if(!C.perks||!state||state.stage!=='pro'||!state.season)return;
+      var owner=state, scheduled=state.season, no=state.seasonNo;
+      function isCurrent(){return !busy&&(view==='home'||view==='seasonEnd')&&state===owner&&state.season===scheduled&&state.seasonNo===no;}
+      if(seasonExtraState!==owner||seasonExtraNo!==no){
+        seasonExtraState=owner;seasonExtraNo=no;seasonExtraTab=null;seasonExtraAsk=null;
+      }
+      var P=C.perks,w=P.wallet(state),section=add(parent,el('section',null,'card'));
+      section.setAttribute('data-act','season-extras');
+      add(section,el('h3',early?'새 시즌 준비':'시즌 관리'));
+      var waitLeague=state.offer&&(state.offer.kind==='abroad'||state.offer.kind==='market');
+      var sponsors=waitLeague&&!w.adNow?[]:P.sponsorOffers(state);
+      var actions=add(section,el('div',null,'row'));
+      function toggleAction(id,label){
+        var b=button(actions,label,'season-extra-'+id,function(){
+          if(!isCurrent())return;
+          seasonExtraTab=seasonExtraTab===id?null:id;
+          seasonExtraAsk=null;perkMessage='';render();
+          var next=rootEl.querySelector('[data-act="season-extra-'+id+'"]');
+          if(next&&typeof next.focus==='function')next.focus({preventScroll:true});
+        },'btn ghost');
+        b.setAttribute('aria-expanded',seasonExtraTab===id?'true':'false');
+        b.style.minHeight='44px';
+      }
+      toggleAction('gear','시즌 장비 상점'+(w.gearNow?' · 장착 완료':''));
+      toggleAction('ad','광고 계약'+(w.adNow?' · 계약 완료':waitLeague?' · 구단 계약 후':sponsors.length?' · 제안 '+sponsors.length+'건':' · 제안 없음'));
+      if(perkMessage&&seasonExtraTab){var msg=add(section,el('p',perkMessage,'notice'));msg.setAttribute('role','status');}
+      if(!seasonExtraTab)return;
+      var panel=add(section,el('div'));
+      panel.setAttribute('data-act','season-'+seasonExtraTab+'-panel');
+      if(seasonExtraTab==='gear'){
+        var storeSection=panel;
         add(storeSection,el('p','매 시즌 네 가지 중 하나만 구매할 수 있어요. 효과는 이번 시즌 경기에서만 적용됩니다.','muted small'));
         P.offers(state).forEach(function(g){
           var card=add(storeSection,el('article',null,'card'));
           add(card,el('h3',g.label));add(card,el('p',({basic:'능력치',judgment:'판정 보정',trade:'장단점'})[g.kind]+' · '+won(g.cost),'chip'));add(card,el('p',P.gearLabel(g),'small'));
           var key='gear-'+g.id;
           if(w.gearNow){if(w.gearNow===g.id)add(card,el('p','이번 시즌 적용 중','chip'));return;}
-          if(perkAsk!==key){
-            var chooseGear=button(card,w.balance<g.cost?'게임 머니 부족':'구매 확인','gear-buy-'+g.id,function(){perkAsk=key;perkMessage='';render();});
+          if(seasonExtraAsk!==key){
+            var chooseGear=button(card,w.balance<g.cost?'게임 머니 부족':'구매 확인','gear-buy-'+g.id,function(){seasonExtraAsk=key;perkMessage='';render();});
             chooseGear.disabled=!store||w.balance<g.cost;
             return;
           }
           button(card,'구매 확정','gear-confirm-'+g.id,function(){
+            if(!isCurrent()||seasonExtraAsk!==key)return;
             var before=Object.assign({},state), ok=P.buyGear(state,g.id);
-            perkAsk=null;perkMessage='';
+            seasonExtraAsk=null;perkMessage='';
             if(ok&&savePerkUpdate(before))perkMessage=g.label+' 구매 완료 · '+P.gearLabel(g);
             else if(!perkMessage)perkMessage='구매할 수 없어요. 이번 시즌 구매 내역과 잔액을 확인해 주세요.';
-            render();
+            seasonExtraState=state;render();
           },'btn primary');
-          button(card,'취소','gear-cancel',function(){perkAsk=null;render();},'btn ghost');
+          button(card,'취소','gear-cancel',function(){seasonExtraAsk=null;render();},'btn ghost');
         });
-        var adBox=add(rootEl,el('section',null,'card'));
-        add(adBox,el('h2','광고 계약'));
+      }else{
+        var adBox=panel;
         var ads=P.sponsorOffers(state);
         add(adBox,el('p','인기 55·70·85·95부터 지역·중견·전국 대형·최상위 광고가 열려요. 여론 62 이상이면 같은 스폰서가 재계약을 제안할 수 있어요.','muted small'));
+        if(waitLeague&&!w.adNow){add(adBox,el('p','소속 리그에 따라 제안이 달라져요. 구단 계약 후 광고를 고를 수 있어요.','muted small'));return;}
         if(w.adNow){
           var signed=w.adNow;
           add(adBox,el('p',signed.label+' · '+won(signed.pay)+' 지급 완료','chip'));
@@ -24145,17 +24201,18 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
           add(card,el('p',ad.sponsor+' · '+ad.size+' · '+ad.market,'small'));
           add(card,el('p','이번 시즌 1회 '+won(ad.pay)+' (게임 머니)','muted small'));
           var ask='sponsor:'+ad.id;
-          if(perkAsk!==ask)button(card,ad.renew?'재계약 검토':'제안 확인','sponsor-open-'+ad.id,function(){perkAsk=ask;render();});
+          if(seasonExtraAsk!==ask)button(card,ad.renew?'재계약 검토':'제안 확인','sponsor-open-'+ad.id,function(){seasonExtraAsk=ask;render();});
           else{
             add(card,el('p','확정하면 이번 시즌 다른 광고는 계약할 수 없어요.','muted small'));
             button(card,'계약 확정','sponsor-confirm-'+ad.id,function(){
+              if(!isCurrent()||seasonExtraAsk!==ask||state.offer&&(state.offer.kind==='abroad'||state.offer.kind==='market'))return;
               var before=Object.assign({},state), ok=P.signSponsor(state,ad.id);
-              perkAsk=null;perkMessage='';
+              seasonExtraAsk=null;perkMessage='';
               if(ok&&savePerkUpdate(before))perkMessage=ad.label+' 계약 완료 · '+won(ad.pay)+' 지급';
               else if(!perkMessage)perkMessage='광고 계약을 갱신할 수 없어요.';
-              render();
+              seasonExtraState=state;render();
             },'btn primary').disabled=!store;
-            button(card,'취소','sponsor-cancel-'+ad.id,function(){perkAsk=null;render();},'btn ghost');
+            button(card,'취소','sponsor-cancel-'+ad.id,function(){seasonExtraAsk=null;render();},'btn ghost');
           }
         });
       }
@@ -24330,6 +24387,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       if (synth) {
         add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + leagueLabel(s.abroad) + (s.phase === 'end' ? ' · 시즌 종료' : ' · 남은 일정 ' + Math.max(0, s.queue.length - s.idx) + '개'), 'muted'));
         var ra = add(rootEl, el('div', null, 'row'));
+        if (s.phase !== 'end') seasonExtras(rootEl, s.idx === 0);
         if (fast) { quickControl(ra); quickSummary(); }
         else if (s.phase === 'end') button(ra, '시즌 결산', 'finish', finish, 'btn primary');
         else button(ra, '시즌 진행', 'play', play, 'btn primary');
@@ -24344,13 +24402,15 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         if (state.offer || (state.deal && s.day === 0)) dealCard(rootEl);
         if (s.day === 0 && s.phase === 'regular') moveRow(rootEl);
       }
+      if (fast && state.offer && (state.offer.kind !== 'yearly' || s.day === 0)) dealCard(rootEl);
+      else if (fast && state.deal && s.day === 0) dealCard(rootEl);
+      if (s.phase !== 'end') seasonExtras(rootEl, s.phase === 'regular' && s.day === 0);
       if (s.roleNote && s.roleNote.got !== s.roleNote.pref && s.day === 0) add(rootEl, el('p', '이번 시즌은 팀 사정으로 ' + roleLabel(s.roleNote.got) + ' 보직을 맡습니다.', 'warn'));
       if (C.events.unavailable(state.status)) add(rootEl, el('p', state.status.suspend > 0 ? '출전 정지 중' : '부상으로 결장 중', 'warn'));
       var total = F.schedule(state).length, rec = myRecord();
       var phase = s.phase === 'regular' ? '정규시즌 ' + s.day + '/' + total + '일' : s.phase === 'post' ? '가을야구 진행 중' : '시즌 종료';
       add(rootEl, el('p', state.seasonNo + '번째 시즌 · ' + (s.full ? leagueLabel(s.abroad) + ' ' + teamName(curTeam()) + ' · ' : '') + phase + (rec ? ' · 팀 ' + rec.w + '승 ' + rec.d + '무 ' + rec.l + '패 (' + (rec.div ? divName(curTeam()) + ' ' : '') + rec.rank + '위)' : '') + ' · 내 출전 ' + s.starts + '경기', 'muted'));
       var row = add(rootEl, el('div', null, 'row'));
-      if (fast && state.offer && state.offer.kind !== 'yearly') dealCard(rootEl);   // 퀵 모드도 FA·해외 제안은 펼쳐서 고른다
       if (fast) quickControl(row);
       else if (s.phase === 'end') button(row, '시즌 결산', 'finish', finish, 'btn primary');
       else {
@@ -24365,7 +24425,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         add(manage, el('summary', '선수 관리 · 특성, 계약, 이적'));
         traitPick(manage);
         uniquePick(manage);
-        if ((state.offer && state.offer.kind === 'yearly') || (!state.offer && state.deal && s.day === 0)) dealCard(manage);
+        if (state.offer && state.offer.kind === 'yearly' && s.day !== 0) dealCard(manage);
         if (s.day === 0 && s.phase === 'regular') moveRow(manage);
       }
       legacyRow();
@@ -25088,7 +25148,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         add(card, el('p', nativeGrant&&typeof o.nativeSkillDesc==='function'?o.nativeSkillDesc(r.granted):A.skillTooltip(r.granted)));
       }
       var rc2 = r.retire || {};
-      if (!last.quick && !(rc2.forced && state.stage === 'pro')) dealCard(rootEl);
+      if (!(rc2.forced && state.stage === 'pro')) {
+        dealCard(rootEl);
+        seasonExtras(rootEl, true);
+      }
       var row2 = add(rootEl, el('div', null, 'row'));
       if (rc2.forced && state.stage === 'pro') {
         add(rootEl, el('p', '몸이 더는 따라 주지 않는다. 이번 시즌을 끝으로 은퇴한다.', 'warn'));
