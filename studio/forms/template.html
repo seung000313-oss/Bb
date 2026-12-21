@@ -33,7 +33,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 </style>
 <header class="band hd"><div class="wrap">
 <h1>선수마다 <span class="pp">자기 폼</span>으로 던지고 친다</h1>
-<p>카드를 고르면 게임과 같은 관절 데이터로 기본 폼과 조정안을 나란히 재생한다. 슬라이더마다 실제 야구에서 기대되는 변화와 게임에서 달라지는 점을 함께 적었다. 마음에 들면 아래 ‘게임에 보내기’로 GitHub에 한 번 커밋하면 게임에 들어간다.</p>
+<p>선수 카드를 골라 기본 폼과 조정안을 비교하세요. 마음에 들면 변경 URL을 복사해 닷 채팅에 붙여넣으세요.</p>
 <div class="pick"><input type="search" id="q" placeholder="선수 검색 (예: 19 배영수, 2014 넥센)" aria-label="선수 검색" autocomplete="off">
 <label class="yr"><input type="checkbox" id="yr" checked>해당 연도만</label></div>
 <ul class="res" id="res" hidden></ul>
@@ -43,8 +43,8 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 
 <style>
 .stage{display:grid;gap:10px}
-.fig{position:relative;height:clamp(330px,56vh,540px);background:radial-gradient(120% 90% at 50% 105%,#1d3b2c 0 34%,transparent 35%),linear-gradient(#18234a,#0d1428 70%);border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none}
-@media(max-width:600px){.fig{height:min(140vw,620px)}}
+.fig{position:relative;height:clamp(330px,57vh,540px);background:#10192c;border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none}
+@media(max-width:600px){.fig{height:clamp(425px,135vw,610px)}}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:4px}
@@ -56,7 +56,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 .now{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--mut)}.now b{font-variant-numeric:tabular-nums}
 </style>
 <section class="band" style="padding-top:4px"><div class="wrap stage">
-<div class="fig" id="fig"><canvas id="cv" aria-label="기본 폼과 조정안 3D 비교 화면"></canvas></div>
+<div class="fig" id="fig"><canvas id="cv" aria-label="인게임 선수 모델로 기본 폼과 조정안을 비교하는 화면"></canvas></div>
 <div class="bar">
 <button class="play" id="play" aria-label="재생/일시정지">❚❚</button>
 <div class="seg" id="spd"><button data-v="1">1×</button><button data-v=".5">0.5×</button><button data-v=".25" aria-pressed="true">0.25×</button><button data-v=".1">0.1×</button></div>
@@ -163,34 +163,36 @@ pre{background:var(--bg2);border:1px solid var(--line);border-radius:10px;paddin
 .log{font-size:14px;color:var(--mut)}.log li{margin:2px 0}
 </style>
 <section class="band" style="background:var(--bg2)"><div class="wrap send">
-<h2>게임에 보내기</h2>
-<div class="acts" style="margin:0"><a class="btn gh" id="go" href="#" rel="noopener">게임에 보내기</a><a class="btn" id="del" href="#" rel="noopener">이 폼 지우기</a><button class="btn" id="copy">값 복사</button><span id="msg" role="status" class="mut"></span></div>
+<h2>폼 변경 URL</h2>
+<div class="acts" style="margin:0"><button type="button" class="btn gh" id="copy" disabled>변경 URL 복사</button><span id="msg" role="status" class="mut"></span></div>
 <div class="scope" id="scope2"></div>
-<ol><li><b>게임에 보내기</b>를 누르면 GitHub 새 파일 화면이 내용이 채워진 채로 열린다.</li><li>화면 아래 <b>Commit changes</b>(변경 사항 커밋)를 누른다. 로그인만 되어 있으면 된다.</li><li>Actions ‘고유 폼 반영’이 자동으로 합치고, 게임은 몇 분 뒤 새로 접속할 때부터 바뀐 폼을 쓴다.</li></ol>
-<pre id="json"></pre>
-<div><b>보낸 기록</b> <span class="mut" style="font-size:13px">(이 브라우저에만 남는다. 커밋을 안 했으면 반영되지 않는다)</span><ul class="log" id="log"></ul></div>
-<p class="note">스튜디오에 들어 있는 게임 폼 값은 @COMMIT@ 커밋 기준이다. 그 뒤에 보낸 값은 보낸 기록으로 보여 준다. ‘해당 연도만’을 끄면 같은 이름의 모든 카드(노멀·스페셜, 모든 연도)에 적용되고, 투구폼은 투수 카드에만, 타격폼은 타자 카드에만 들어간다. 같은 카드에 연도 설정과 이름 설정이 함께 있으면 연도 설정이 이긴다. 장발에이스('08 린스컴)는 고유 기술에 묶인 폼을 그대로 쓴다.</p>
+<p class="note">복사한 URL을 닷 채팅에 붙여넣으세요. 복사만으로는 본게임에 반영되지 않아요.</p>
+<input id="formUrlFallback" type="url" readonly hidden aria-label="복사할 변경 URL">
+<details><summary>복사한 초안</summary><ul class="log" id="log"></ul></details>
+<p class="note">‘해당 연도만’을 끄면 같은 이름의 카드가 대상입니다. 기존 카드별 설정이 이름별 설정보다 우선해요. 장발에이스('08 린스컴)의 고유 기술 폼은 그대로입니다.</p>
 </div></section>
 
+<script src="form-link.js?v=1"></script>
 <script>
 /*@GAME@*/
 </script>
 <script>
 {
-const S=1.85,D=180/Math.PI,REPO='seung000313-oss/Bb';
+const S=1.85,D=180/Math.PI;
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
-const LSK='forms_studio_sent_v1';
-const ls={get(){try{return JSON.parse(localStorage.getItem(LSK)||'[]')}catch(e){return[]}},set(v){try{localStorage.setItem(LSK,JSON.stringify(v.slice(-40)))}catch(e){}}};
+const LSK='forms_studio_copied_v1';
+const ls={get(){try{const a=JSON.parse(localStorage.getItem(LSK)||'[]');return Array.isArray(a)?a.filter(e=>e&&typeof e==='object'):[]}catch(e){return[]}},set(v){try{localStorage.setItem(LSK,JSON.stringify(v.slice(-40)))}catch(e){}}};
 let CARDS=[],SNAP={card:Object.create(null),name:Object.create(null)};
-let card=null,type='p',P=clone(FM_DEF.p),HIST=[],swHand='R';
+let card=null,type='p',P=clone(FM_DEF.p),HIST=[],swHand='R',baseForm=null,drawForm=null,uniform=null,bodySize=null;
 const st={T:-0.9,play:true,spd:.25,mode:'side',yaw:0,pitch:.1,trail:true,hold:0};
 /* ---------- 카드 ---------- */
-function mkCard(r){const[team,name,t,hand,arm,id]=r,sp=typeof id==='string'&&id.startsWith('sp:');
+function mkCard(r){const[team,name,t,hand,arm,id,a=[]]=r,sp=typeof id==='string'&&id.startsWith('sp:');
   return{team,name,t,hand:hand==='L'?'L':hand==='S'?'S':'R',arm:['over','three','side','under'].includes(arm)?arm:'over',special:sp,spKey:sp?id.slice(3):null,
-    dbId:sp?null:(id||JSON.stringify([team,name,t==='P'?'P':'B']))}}
+    dbId:sp?null:(id||JSON.stringify([team,name,t==='P'?'P':'B'])),
+    power:a[0],contact:a[1],heightBand:a[2],buildBand:a[3],fixedPitch:a[4]===true}}
 const norm=s=>String(s).toLowerCase().replace(/['‘’\s]/g,'');
 const ARM={over:'오버핸드',three:'스리쿼터',side:'사이드암',under:'언더핸드'};
 function search(q){const n=norm(q);if(!n)return[];const out=[];for(const c of CARDS){const hay=norm(c.name+c.team+(c.special?'스페셜':''));if(hay.includes(n)){out.push(c);if(out.length>400)break}}
@@ -201,10 +203,11 @@ $('q').addEventListener('input',e=>showRes(search(e.target.value)));
 $('res').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick($('res')._list[+b.dataset.i]);$('res').hidden=true;$('q').value=''});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const l=$('res')._list;if(l&&l.length){pick(l[0]);$('res').hidden=true;$('q').value=''}}});
 $('yr').addEventListener('change',()=>{scopeText();sendUI()});
-/* ---------- 저장값: 스튜디오에 든 forms.json + 보낸 기록 ---------- */
+/* ---------- 저장값: 본게임 forms.json + 복사한 초안 ---------- */
 function sentFor(scope,key,t){const L=ls.get();for(let i=L.length-1;i>=0;i--){const e=L[i];if(e.scope===scope&&e.key===key&&e.type===t)return e}return null}
-function savedFor(c,t,scope){const key=scope==='card'?fmKey(c):fmName(c),s=sentFor(scope,key,t);if(s)return{form:s.form?fmClean(s.form,t):null,src:'보냄(커밋 확인 필요)'};
-  const e=SNAP[scope][key];return e&&e[t]?{form:e[t],src:'게임 반영값'}:null}
+function savedFor(c,t,scope){const key=scope==='card'?fmKey(c):fmName(c),s=sentFor(scope,key,t);const e=SNAP[scope][key],published=e&&e[t],draft=s&&fmClean(s.form,t);
+  if(draft&&!sameForm(draft,published,t))return{form:draft,src:'복사한 초안'};
+  return published?{form:published,src:'게임 반영값'}:null}
 function effective(c,t){return savedFor(c,t,'card')||savedFor(c,t,'name')}
 function scopeText(){if(!card)return;const yr=$('yr').checked,key=yr?fmKey(card):fmName(card),sc=yr?'card':'name',s=savedFor(card,type,sc),o=savedFor(card,type,yr?'name':'card');
   let t=yr?`이 카드(<b>${esc(card.name)}</b> · ${esc(card.team)})에만 적용`:`이름이 <b>${esc(fmName(card))}</b>인 모든 ${type==='p'?'투수':'타자'} 카드에 적용`;
@@ -212,6 +215,10 @@ function scopeText(){if(!card)return;const yr=$('yr').checked,key=yr?fmKey(card)
   if(!yr&&o&&o.form)t+=` <span class="warn">· 이 카드에는 연도 설정이 있어 그 값이 우선한다</span>`;
   $('scope').innerHTML=t;$('scope2').innerHTML=t}
 function pick(c){hidePeek();card=c;type=c.t==='P'?'p':'b';swHand=c.hand==='L'?'L':'R';const e=effective(c,type);P=e&&e.form?Object.assign(clone(FM_DEF[type]),clone(e.form)):clone(FM_DEF[type]);HIST=[];
+  const snapCard=SNAP.card[fmKey(c)]?.[type],snapName=SNAP.name[fmName(c)]?.[type];
+  const defaultForm=type==='b'?n9DefaultBatForm(c):null;
+  baseForm=type==='p'&&c.fixedPitch?{...FM_DEF.p,...JB_P}:(snapCard||snapName||defaultForm);
+  uniform=pmUni(standardKit(c.team,c.team,'home'));bodySize=n9Body(c);
   $('chip').innerHTML=`<b>${esc(c.name)}</b><span class="tag">${esc(c.team)}</span><span class="tag">${type==='p'?'투구폼 · '+ARM[c.arm]:'타격폼'}</span><span class="tag">${c.hand==='L'?'좌':c.hand==='S'?'양':'우'}${type==='p'?'투':'타'}</span>${c.special?'<span class="tag on">스페셜</span>':''}${e&&e.form?`<span class="tag on">${e.src}</span>`:''}`;
   $('sw').hidden=!(type==='b'&&c.hand==='S');for(const b of $('sw').children)b.setAttribute('aria-pressed',b.dataset.v===swHand);
   $('ex').hidden=type!=='p';$('tuneH').textContent=type==='p'?'투구폼 조정':'타격폼 조정';
@@ -220,8 +227,9 @@ function pick(c){hidePeek();card=c;type=c.t==='P'?'p':'b';swHand=c.hand==='L'?'L
 const hand=()=>type==='p'?(card&&card.hand==='L'?'L':'R'):(card&&card.hand==='S'?swHand:card&&card.hand==='L'?'L':'R');
 const kind=()=>card?card.arm:'over';
 const RANGE={p:[-0.9,1.2],b:[-0.8,0.9]};
-function base(T){return fmFrame(type==='p'?kind():'bat',T,hand())}
-function adj(T,Q){return fmFrame(type==='p'?kind():'bat',T,hand(),Q||P)}
+function base(T){return fmFrame(type==='p'?kind():'bat',T,hand(),baseForm)}
+function studioForm(Q){return fmClean(Q,type)||(type==='b'?n9DefaultBatForm(card):Q)}
+function adj(T,Q){return fmFrame(type==='p'?kind():'bat',T,hand(),Q||drawForm||P)}
 const pose=(T,k)=>k==='a'?adj(T):base(T);
 const B=()=>hand()==='L'?'L':'R',F=()=>hand()==='L'?'R':'L';
 const tilt=J=>Math.atan2(J.neck[2]-J.pel[2],J.neck[1]-J.pel[1])*D;
@@ -332,7 +340,8 @@ function showPeek(e){
   // 같은 시간의 두 폼을 비교해 해당 부위가 가장 많이 이동한 표본을 보여 준다.
   if(!e.frames){
     e.frames=[];
-    for(let i=Math.round(start*40);i<=Math.round(last*40);i++)e.frames.push([i/40,adj(i/40,before)])
+    const priorForm=studioForm(before);
+    for(let i=Math.round(start*40);i<=Math.round(last*40);i++)e.frames.push([i/40,adj(i/40,priorForm)])
   }
   let best=null;
   for(const [t,old] of e.frames){
@@ -401,18 +410,59 @@ function buildTune(){$('tune').innerHTML=KN[type].map(([g,rows],gi)=>`<fieldset>
   KN[type].forEach(([,rows],gi)=>rows.forEach((row,ri)=>bindKnob($('k'+gi+'_'+ri),row)))}
 function syncKnobs(){KN[type].forEach(([,rows],gi)=>rows.forEach(([k,i,,fm,m],ri)=>{$('k'+gi+'_'+ri).value=get(k,i);$('o'+gi+'_'+ri).textContent=fm(get(k,i));
   const u=MDEF[type].find(x=>x[0]===m),d=MA&&MB?MA[m]-MB[m]:0;$('f'+gi+'_'+ri).textContent=u?'→ '+u[1].replace(/\(.*\)/,'')+' '+dlt(d,u[2]):''}))}
-/* ---------- 보내기 ---------- */
-function payload(del){const yr=$('yr').checked;return{v:1,scope:yr?'card':'name',key:yr?fmKey(card):fmName(card),label:card.name,type,form:del?null:fmClean(P,type)}}
-function hash(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)}
-function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`}
-function ghUrl(pl){const f=`${pl.type}-${hash(pl.scope+pl.key)}-${stamp()}.json`;return`https://github.com/${REPO}/new/main/data/forms-inbox?filename=${encodeURIComponent(f)}&value=${encodeURIComponent(JSON.stringify(pl,null,1)+'\n')}`}
-function sendUI(){if(!card)return;const pl=payload(false);$('json').textContent=JSON.stringify(pl,null,1);$('go').href=ghUrl(pl);$('go').setAttribute('aria-disabled',!pl.form);$('del').href=ghUrl(payload(true));
-  $('msg').textContent=pl.form?'':'바뀐 값이 없어 보낼 것이 없다(지우려면 ‘이 폼 지우기’).';scopeText();logUI()}
-function remember(del){const pl=payload(del);const L=ls.get();L.push({scope:pl.scope,key:pl.key,label:pl.label,type:pl.type,form:pl.form,at:Date.now()});ls.set(L);
-  $('msg').textContent='GitHub에서 Commit changes를 누르면 반영된다.';setTimeout(sendUI,600)}
-$('go').addEventListener('click',()=>remember(false));$('del').addEventListener('click',()=>remember(true));
-$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('json').textContent);$('msg').textContent='복사했다.'}catch(e){$('msg').textContent='복사가 막혔다. 아래 값을 직접 복사해 줘.'}});
-function logUI(){const L=ls.get().slice(-8).reverse();$('log').innerHTML=L.length?L.map(e=>{const d=new Date(e.at);return`<li>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${esc(e.label)} ${e.type==='p'?'투구':'타격'}폼 ${e.form?'보냄':'지움'} (${e.scope==='card'?'해당 연도만':'같은 이름 전체'})</li>`}).join(''):'<li>아직 없음</li>'}
+/* ---------- 변경 URL ---------- */
+const linkCard={key:fmKey,name:fmName,type:c=>c.t==='P'?'p':'b'};
+function sameForm(a,b,t){if(!a||!b)return false;return Object.keys(FM_SPEC[t]).every(k=>JSON.stringify(a[k])===JSON.stringify(b[k]))}
+function payload(){
+ const yr=$('yr').checked;
+ return{v:1,scope:yr?'card':'name',key:yr?fmKey(card):fmName(card),card:fmKey(card),label:card.name,type,form:fmClean(P,type)}
+}
+function sendUI(){
+ if(!card)return;
+ $('formUrlFallback').hidden=true;
+ const p=payload();$('copy').disabled=!p.form;
+ $('msg').textContent=p.form?'':'슬라이더로 폼을 조정하면 복사할 수 있어요.';
+ scopeText();logUI()
+}
+async function copyLink(text){
+ try{if(navigator.clipboard){await navigator.clipboard.writeText(text);return true}}catch(e){}
+ // Some iOS in-app browsers deny the async clipboard API.
+ const input=$('formUrlFallback');input.hidden=false;input.value=text;input.focus();input.select();input.setSelectionRange(0,text.length);
+ try{if(document.execCommand('copy')){input.hidden=true;$('copy').focus();return true}}catch(e){}
+ return false;
+}
+$('copy').addEventListener('click',async()=>{
+ if(!card)return;
+ const p=payload();if(!p.form)return;
+ try{
+   const url=NineFormLink.encode(p,FM_SPEC);
+   const ok=await copyLink(url);
+   const log=ls.get().filter(e=>!(e.scope===p.scope&&e.key===p.key&&e.type===p.type));
+   log.push({...p,at:Date.now()});ls.set(log);scopeText();logUI();
+   $('msg').textContent=ok?'복사했어요. 닷 채팅에 붙여넣으세요.':'자동 복사가 안 됐어요. 선택된 URL을 직접 복사하세요.';
+ }catch(e){$('msg').textContent='변경 URL을 만들지 못했어요. 선수와 값을 확인해 주세요.'}
+});
+function readLink(){
+ if(!location.hash.startsWith('#form='))return false;
+ try{const p=NineFormLink.decode(NineFormLink.URL_BASE+location.hash,FM_SPEC);
+   const c=NineFormLink.match(p,CARDS,linkCard);$('yr').checked=p.scope==='card';pick(c);
+   P=Object.assign(clone(FM_DEF[type]),clone(p.form));HIST=[];changed(true);
+   $('msg').textContent='URL에서 폼을 열었어요. 본게임에는 적용되지 않았어요.';
+   return true;
+ }catch(e){return false}
+}
+addEventListener('hashchange',()=>{if(!readLink()&&location.hash.startsWith('#form='))$('msg').textContent='열 수 없는 변경 URL이에요.'});
+function logUI(){
+ const view=$('log'),L=ls.get().slice(-8).reverse();view.replaceChildren();
+ if(!L.length){const li=document.createElement('li');li.textContent='아직 없어요.';view.append(li)}
+ for(const e of L){
+   const li=document.createElement('li'),a=document.createElement('a');
+   try{const url=NineFormLink.encode(Object.fromEntries(Object.entries(e).filter(([k])=>k!=='at')),FM_SPEC);
+     a.href=new URL(url).hash;a.textContent=e.label+' · '+(e.type==='p'?'투구폼':'타격폼')+' · '+(e.scope==='card'?'이 카드만':'같은 이름');
+     li.append(a);view.append(li)
+   }catch(err){}
+ }
+}
 /* ---------- 버튼 ---------- */
 $('reset').addEventListener('click',()=>{hidePeek();HIST.push(clone(P));P=clone(FM_DEF[type]);changed()});
 $('saved').addEventListener('click',()=>{const e=card&&effective(card,type);hidePeek();HIST.push(clone(P));P=e&&e.form?Object.assign(clone(FM_DEF[type]),clone(e.form)):clone(FM_DEF[type]);changed()});
@@ -420,30 +470,57 @@ $('ex').addEventListener('click',()=>{if(type!=='p')return;hidePeek();HIST.push(
 $('undo').addEventListener('click',()=>{if(HIST.length){hidePeek();P=HIST.pop();changed()}});
 /* ---------- 무대 ---------- */
 const COL={b:'#93a3c7',a:'#ff4f8b'},NAME={b:'기본',a:'조정안'};
-const UB={pants:'#ece6da',sock:'#1b1b1b',cap:'#1b1b1b',skin:'#e2ae88',shoe:'#1b1b1b',glove:'#8a5a2b',belt:'#1b1b1b'};
-const U={b:{...UB,jersey:'#d9dde6',trim:'#3a4a6b',pants:'#d2d6df',sock:'#3a4a6b',cap:'#3a4a6b'},a:{...UB,jersey:'#f4efe6',trim:'#d6336c',cap:'#d6336c'}};
-const LT=PM.V.norm([-.4,.85,.55]),SH={};
-function shade(hex,k){const c=SH[hex]||(SH[hex]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))),m=.74+.3*k;return`rgb(${c.map(v=>Math.min(255,v*m)|0).join()})`}
 const TR={b:null,a:null};function trails(){const[t0]=RANGE[type],t1=type==='p'?0.65:0.4,j=type==='p'?'ha'+B():'batT';for(const k of['b','a']){const o={head:[],x:[]};for(let T=t0;T<=t1+1e-9;T+=0.01){const J=pose(T,k);o.head.push(J.head);o.x.push(J[j])}TR[k]=o}}
 const cv=$('cv'),cx=cv.getContext('2d'),fig=$('fig');let W=0,H=0;
 function cam(vx,vw,vy,vh){const p=st.pitch,y=st.yaw,Dv=[Math.cos(p)*Math.cos(y),-Math.sin(p),Math.cos(p)*Math.sin(y)],l=Math.hypot(Dv[2],Dv[0]),R=[-Dv[2]/l,0,Dv[0]/l],
  Up=[R[1]*Dv[2]-R[2]*Dv[1],R[2]*Dv[0]-R[0]*Dv[2],R[0]*Dv[1]-R[1]*Dv[0]],tg=type==='p'?[0,.55,.4]:[hand()==='L'?-.75:.75,.55,.05],dist=4.2,C=tg.map((v,i)=>v-Dv[i]*dist),f=Math.min(vw/2.5,vh/1.25)*dist;
- return p3=>{const v=[p3[0]-C[0],p3[1]-C[1],p3[2]-C[2]],z=v[0]*Dv[0]+v[1]*Dv[1]+v[2]*Dv[2];return{x:vx+vw/2+f*(v[0]*R[0]+v[1]*R[1]+v[2]*R[2])/z,y:vy+vh*.54-f*(v[0]*Up[0]+v[1]*Up[1]+v[2]*Up[2])/z,z}}}
-function ground(Pj){cx.strokeStyle='rgba(255,255,255,.13)';cx.lineWidth=1;const c=type==='p'?[0,0]:[hand()==='L'?-.75:.75,0];cx.beginPath();for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,q=Pj([c[0]+Math.cos(a)*.7,0,c[1]+Math.sin(a)*.7]);i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y)}cx.stroke();
- let a,b;if(type==='p'){cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=3;a=Pj([-.1,0,0]);b=Pj([.1,0,0]);cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();a=Pj([0,0,1.5]);b=Pj([0,0,1.8])}
- else{cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=2;const hp=[[0.23,0,-.1],[0.23,0,.1],[0.33,0,.2],[0.43,0,.1],[0.43,0,-.1]].map(p=>Pj([hand()==='L'?-p[0]:p[0],0,p[2]]));cx.beginPath();hp.forEach((q,i)=>i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y));cx.closePath();cx.stroke();a=Pj([c[0],0,.6]);b=Pj([c[0],0,.9])}
- cx.strokeStyle='rgba(232,184,74,.45)';cx.lineWidth=2;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();cx.fillStyle='rgba(232,184,74,.8)';cx.font='12px "Noto Sans KR"';cx.fillText(type==='p'?'홈 방향':'투수 방향',b.x+4,b.y-4)}
-function body(Pj,J,u){const opt=type==='p'?{glove:hand()==='R'?'L':'R',U:u}:{batter:true,hand:hand(),U:u};const Fc=PM.buildPlayer(J,opt),L=[];for(const f of Fc){const q=f.v.map(Pj);if(q.some(r=>r.z<=0))continue;const v=f.v,n=PM.V.norm(PM.V.cross(PM.V.sub(v[1],v[0]),PM.V.sub(v[2],v[0])));L.push({q,z:q.reduce((s,r)=>s+r.z,0)/q.length,c:shade(f.c,Math.abs(PM.V.dot(n,LT))*.8+.2)})}
- L.sort((a,b)=>b.z-a.z);cx.lineJoin='round';cx.lineWidth=.7;for(const t of L){cx.beginPath();t.q.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));cx.closePath();cx.fillStyle=t.c;cx.fill();cx.strokeStyle=t.c;cx.stroke()}}
+ return p3=>{const v=[p3[0]-C[0],p3[1]-C[1],p3[2]-C[2]],z=v[0]*Dv[0]+v[1]*Dv[1]+v[2]*Dv[2];if(z<=.2)return null;return{k:f/z,x:vx+vw/2+f*(v[0]*R[0]+v[1]*R[1]+v[2]*R[2])/z,y:vy+vh*.54-f*(v[0]*Up[0]+v[1]*Up[1]+v[2]*Up[2])/z,z}}}
+function fieldPanel(x,y,w,h,Pj){
+  cx.beginPath();cx.rect(x,y,w,h);cx.clip();
+  const sky=cx.createLinearGradient(0,y,0,y+h);
+  sky.addColorStop(0,'#121c31');sky.addColorStop(.64,'#33455a');sky.addColorStop(.65,'#1e432e');sky.addColorStop(1,'#2d563b');
+  cx.fillStyle=sky;cx.fillRect(x,y,w,h);
+  cx.fillStyle='#c7d3dc16';for(let i=0;i<3;i++)cx.fillRect(x,y+h*(.55+i*.03),w,Math.max(1,h*.012));
+  const center=type==='p'?[0,0.23]:[hand()==='L'?-.30:.30,.04];
+  const ellipse=(rx,rz)=>Array.from({length:48},(_,i)=>{const a=i/48*Math.PI*2;return [center[0]+Math.cos(a)*rx,0,center[1]+Math.sin(a)*rz]});
+  const path=(verts,fill,stroke,width=1)=>{
+    const pts=verts.map(Pj);if(pts.some(p=>!p))return;
+    cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));
+    if(fill){cx.closePath();cx.fillStyle=fill;cx.fill()}if(stroke){cx.strokeStyle=stroke;cx.lineWidth=width;cx.stroke()}
+  };
+  path(ellipse(type==='p'?1.06:1.51,type==='p'?1.29:1.41),'#795745');
+  path(ellipse(type==='p'?1.06:1.51,type==='p'?1.29:1.41),'','#dbae8c65');
+  if(type==='p'){
+    path([[-.16,.005,-.03],[.16,.005,-.03],[.16,.005,.03],[-.16,.005,.03]],'#eceaeb');
+    path([[0,0,.89],[0,0,1.25]],'','#ffe17a88',2);
+  }else{
+    const sign=hand()==='L'?-1:1,line='#ede4d599';
+    path([[0,.003,-.15],[-.115,.003,-.035],[-.115,.003,.075],[.115,.003,.075],[.115,.003,-.035]],'#eee9df');
+    path([[sign*.24,0,-.31],[sign*.64,0,-.31],[sign*.64,0,.35],[sign*.24,0,.35],[sign*.24,0,-.31]],'',line,1.15);
+  }
+}
+function body(Pj,J){
+  const opt=type==='p'?{glove:hand()==='R'?'L':'R'}:{batter:true,hand:hand()};
+  ctx=cx;cx.save();
+  try{
+    const feet=Pj([J.pel[0],.003,J.pel[2]]);
+    if(feet){
+      cx.fillStyle='#141a1066';cx.beginPath();cx.ellipse(feet.x,feet.y,feet.k*.19,feet.k*.055,0,0,Math.PI*2);cx.fill();
+      if(bodySize){cx.translate(feet.x,feet.y);cx.scale(bodySize.w,bodySize.h);cx.translate(-feet.x,-feet.y)}
+    }
+    drawPM(J,p=>p,{...opt,project:Pj,closeMesh:true,U:uniform});
+  }finally{cx.restore()}
+}
 const BONES=[['pel','neck'],['neck','head'],['shL','shR'],['shR','elR'],['elR','haR'],['shL','elL'],['elL','haL'],['hipL','hipR'],['hipL','knL'],['knL','anL'],['anL','toeL'],['hipR','knR'],['knR','anR'],['anR','toeR'],['pel','hipL'],['pel','hipR'],['batK','batT']];
 function bones(Pj,J,col){cx.strokeStyle=col;cx.lineWidth=4;cx.lineCap='round';cx.beginPath();for(const[a,b]of BONES){if(!J[a]||!J[b])continue;const p=Pj(J[a]),q=Pj(J[b]);cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y)}cx.stroke();const h=Pj(J.head);cx.fillStyle=col;cx.beginPath();cx.arc(h.x,h.y,9,0,7);cx.fill()}
 function trail(Pj,k,al,dash){if(!st.trail||!TR[k])return;cx.save();cx.globalAlpha=al;cx.setLineDash(dash?[5,5]:[]);cx.strokeStyle=COL[k];cx.lineWidth=2;for(const j of['head','x']){cx.beginPath();TR[k][j].forEach((p,i)=>{const q=Pj(p);i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y)});cx.stroke()}cx.restore()}
 function tag(x,y,t,c){cx.font='700 14px "Noto Sans KR",sans-serif';const w=cx.measureText(t).width+20;cx.fillStyle='rgba(13,20,40,.75)';cx.beginPath();cx.roundRect(x,y,w,26,13);cx.fill();cx.fillStyle=c;cx.fillText(t,x+10,y+18)}
 function draw(){if(!card||!W)return;cx.clearRect(0,0,W,H);const JB=pose(st.T,'b'),JA=pose(st.T,'a');
  if(st.mode==='side'){const v=W<600,w=v?W:W/2,h=v?H/2:H,P1=cam(0,w,0,h),P2=v?cam(0,w,h,h):cam(w,w,0,h);
-  ground(P1);trail(P1,'a',.25,true);trail(P1,'b',.8,false);body(P1,JB,U.b);ground(P2);trail(P2,'b',.3,true);trail(P2,'a',.85,false);body(P2,JA,U.a);
+  cx.save();fieldPanel(0,0,w,h,P1);trail(P1,'a',.25,true);trail(P1,'b',.8,false);body(P1,JB);cx.restore();
+  cx.save();fieldPanel(v?0:w,v?h:0,w,h,P2);trail(P2,'b',.3,true);trail(P2,'a',.85,false);body(P2,JA);cx.restore();
   cx.strokeStyle='rgba(255,255,255,.1)';cx.beginPath();v?(cx.moveTo(0,h),cx.lineTo(W,h)):(cx.moveTo(w,0),cx.lineTo(w,H));cx.stroke();tag(10,10,NAME.b,COL.b);tag(v?10:w+10,v?h+10:10,NAME.a,COL.a)}
- else{const Pj=cam(0,W,0,H);ground(Pj);trail(Pj,'b',.7,true);trail(Pj,'a',.85,false);bones(Pj,JB,COL.b);bones(Pj,JA,COL.a);tag(10,10,'━ 기본',COL.b);tag(90,10,'━ 조정안',COL.a)}}
+ else{const Pj=cam(0,W,0,H);cx.save();fieldPanel(0,0,W,H,Pj);trail(Pj,'b',.7,true);trail(Pj,'a',.85,false);bones(Pj,JB,COL.b);bones(Pj,JA,COL.a);cx.restore();tag(10,10,'━ 기본',COL.b);tag(90,10,'━ 조정안',COL.a)}}
 function size(){const r=fig.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);draw()}
 const roF=new ResizeObserver(size);roF.observe(fig);
 const sl=$('t');
@@ -457,7 +534,7 @@ function bend(j,a,b,c,s){
  const x=vsub(j[b+s],j[a+s]),y=vsub(j[c+s],j[b+s]);
  return Math.acos(clamp(vdot(x,y)/vlen(x)/vlen(y),-1,1))*D
 }
-let rt=0;function changed(now){syncKnobs();draw();out();sendUI();clearTimeout(rt);const go=()=>{showMatch();MB=measures('b');MA=measures('a');trails();table();syncKnobs();draw()};if(now)go();else rt=setTimeout(go,90)}
+let rt=0;function changed(now){drawForm=studioForm(P);syncKnobs();draw();out();sendUI();clearTimeout(rt);const go=()=>{showMatch();MB=measures('b');MA=measures('a');trails();table();syncKnobs();draw()};if(now)go();else rt=setTimeout(go,90)}
 function seg(id,fn){const g=$(id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(id==='trail'){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');fn(b.getAttribute('aria-pressed')==='true')}else{for(const x of g.children)x.setAttribute('aria-pressed',x===b);fn(b.dataset.v)}draw()})}
 seg('spd',v=>st.spd=+v);seg('mode',v=>st.mode=v);seg('view',v=>{st.yaw=+v;st.pitch=.1});seg('trail',v=>st.trail=v);seg('sw',v=>{hidePeek();swHand=v;changed(true)});
 function setPlay(p){st.play=p;$('play').textContent=p?'❚❚':'▶'}
@@ -468,15 +545,15 @@ cv.addEventListener('pointermove',e=>{if(!drag)return;st.yaw=drag.yaw-(e.clientX
 cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();$('play').click()}});
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)setPlay(false);
-let last=performance.now();function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(st.play&&card){const[a,b]=RANGE[type];if(st.hold>0){st.hold-=dt;if(st.hold<=0){st.hold=0;st.T=a}}else{st.T+=dt*st.spd;if(st.T>=b){st.T=b;st.hold=.6}}out();draw()}requestAnimationFrame(tick)}
+let last=performance.now(),paintAt=last;function tick(now){if(now-paintAt<30){requestAnimationFrame(tick);return}paintAt=now;const dt=Math.min(.05,(now-last)/1000);last=now;if(st.play&&card){const[a,b]=RANGE[type];if(st.hold>0){st.hold-=dt;if(st.hold<=0){st.hold=0;st.T=a}}else{st.T+=dt*st.spd;if(st.T>=b){st.T=b;st.hold=.6}}out();draw()}requestAnimationFrame(tick)}
 /* ---------- 시작 ---------- */
 async function getJ(urls){for(const u of urls){try{const r=await fetch(u,{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}}return null}
 (async()=>{$('chip').textContent='카드 목록을 불러오는 중…';
  const [rows,forms]=await Promise.all([getJ(['cards.json']),getJ(['../../data/forms.json','forms.json'])]);
- SNAP=fmLoad(forms);CARDS=(Array.isArray(rows)?rows:[]).filter(r=>Array.isArray(r)&&r.length===6).map(mkCard);
+ SNAP=fmLoad(forms);CARDS=(Array.isArray(rows)?rows:[]).filter(r=>Array.isArray(r)&&r.length>=6).map(mkCard);
  if(!CARDS.length){$('chip').textContent='카드 목록을 불러오지 못했다. 새로고침해 줘.';return}
  const first=CARDS.find(c=>c.name==="'19 배영수"&&c.t==='P')||CARDS.find(c=>c.t==='P');pick(first);
- if(!effective(first,'p')){P=Object.assign(clone(FM_DEF.p),clone(JB_P));HIST=[];changed(true);$('msg').textContent='예시로 장발에이스 값을 넣어 두었다. ‘기본값’으로 지울 수 있다.'}
+ if(location.hash.startsWith('#form=')&&!readLink())$('msg').textContent='열 수 없는 변경 URL이에요.';
  requestAnimationFrame(tick)})();
 /* ---------- 참고 영상: 불러오기 · 재생 · 자세 추정(MediaPipe Pose) · 조정값 맞추기 ---------- */
 // 기본은 CDN. 외부 요청이 막힌 곳(Claude 아티팩트)은 페이지 앞에서 FORM_MP_* 로 같은 파일의 자체 사본을 가리킨다
@@ -561,7 +638,7 @@ async function refDetect(){const c=REF.clip;if(!c||!c.an||REF.busy)return;if(REF
   finally{REF.busy=false;$('refGo').setAttribute('aria-disabled','false')}}
 $('refGo').addEventListener('click',refDetect);
 $('refMark').addEventListener('click',()=>{const c=REF.clip;if(!REF.raw){rmsg('먼저 ‘폼 분석’을 누른다.');return}c.pause();REF.manual=c.t;refFit()});
-$('refApply').addEventListener('click',()=>{if(!REF.fitQ||REF.fitType!==type)return;hidePeek();HIST.push(clone(P));const keep=type==='b'?P.batAng:null;P=Object.assign(clone(FM_DEF[type]),clone(REF.fitQ));if(type==='b')P.batAng=keep;changed();rmsg('조정 값에 넣었다. 아래 슬라이더로 다듬고 ‘게임에 보내기’로 보낸다. ‘되돌리기’로 이전 값으로 돌아간다.')});
+$('refApply').addEventListener('click',()=>{if(!REF.fitQ||REF.fitType!==type)return;hidePeek();HIST.push(clone(P));const keep=type==='b'?P.batAng:null;P=Object.assign(clone(FM_DEF[type]),clone(REF.fitQ));if(type==='b')P.batAng=keep;changed();rmsg('조정값을 넣었어요. 슬라이더로 다듬고 ‘변경 URL 복사’를 누르세요. ‘되돌리기’로 이전 값으로 돌아갈 수 있어요.')});
 /* 공통 골격: 모형(J)과 영상(MediaPipe) 모두 같은 키로 맞춘다. A = 던지는 팔(타자는 뒷발) 쪽, O = 반대쪽(앞발) */
 const vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vlen=a=>Math.hypot(a[0],a[1],a[2]),vmid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],vdot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const vnorm=a=>{const l=vlen(a)||1;return[a[0]/l,a[1]/l,a[2]/l]},vcross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];

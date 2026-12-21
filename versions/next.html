@@ -9233,6 +9233,11 @@ function n9SwingStyle(b){
   const p=Number.isFinite(b?.power)?b.power:65,c=Number.isFinite(b?.contact)?b.contact:65;
   return clamp((p-c+3)/28,-1,1)
 }
+function n9DefaultBatForm(b){
+  const style=n9SwingStyle(b);
+  return {...FM_DEF.b,width:.05*style,hands:-.02*style,
+    kick:[.075*Math.max(0,style),-.45,.11],batAng:.12*style,follow:.53*style}
+}
 function batterPM(b,u,bun,height){const hand=curH(b),side=hand==='R'?-1:1;let J,fT=-.8;
   // v4.3: 스윙은 지금 자세(_bt)에서 바로 이어지고, 버튼을 누른 순간(=판정 시점) 뒤 SW초 안에 컨택 자세에 닿도록 압축 → 판정과 화면의 컨택 타이밍 일치
   const SW=0.07;
@@ -9250,8 +9255,7 @@ function batterPM(b,u,bun,height){const hand=curH(b),side=hand==='R'?-1:1;let J,
     fT=-.15-.65*ease(clamp((NOW-st.fs-st.pitch.D)/.6,0,1))
   }else st._bt=-.8;
   // Owned/custom forms take precedence over the default stat-driven batting profile.
-  const style=n9SwingStyle(b),form=fmPick(b,'b')||{...FM_DEF.b,width:.05*style,hands:-.02*style,
-    kick:[.075*Math.max(0,style),-.45,.11],batAng:.12*style,follow:.53*style};
+  const form=fmPick(b,'b')||n9DefaultBatForm(b);
   J=fmFrame('bat',fT,hand,form);
   if(st._bw>0.002)J=lerpPJ(J,buntPJ(hand),ease(clamp(st._bw,0,1)));
   const X=p=>side*0.95-(p+side*0.93)*PM_S;   // v4.0: 스탠스를 홈플레이트 쪽으로 0.15(신장 비) 당김
@@ -10897,6 +10901,7 @@ function showStartSettings(){
       <button type="button" class="btn st-item" id="settingsLU"><span>라인업 표시</span><small aria-live="polite">${LU_VIEW()==='card'?'카드형':'목록형'}</small></button>
       <button type="button" class="btn st-item" id="settingsStat"><span>인게임 능력치 표시</span><small>타자 ${STATL[STATV().b]} · 투수 ${STATL[STATV().p]}</small></button>
       <button type="button" class="btn st-item" id="settingsMatchCard">경기 선수 카드 항목 설정</button>
+      <a class="btn st-item" id="settingsFormStudio" href="${/\/versions\//.test(location.pathname)?'../':'./'}studio/forms/">고유 폼 스튜디오</a>
       ${n9LandscapeToggle('settingsLandscape','btn st-item')}
     </section>
     <section class="st-group" aria-labelledby="settingsDataTitle"><h4 id="settingsDataTitle">계정·기록</h4>
