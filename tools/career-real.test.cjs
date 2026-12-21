@@ -1767,51 +1767,6 @@ test('미국 시즌 순위: MLB 162경기와 40시즌 이력을 함께 보관해
   console.log('MLB 전체 경기 + 40시즌 이력 저장:',Buffer.byteLength(bounded)+' bytes / '+tuning.save.maxBytes);
 });
 
-test('개인 기록실: 본판 타자·투수 순서, 정렬·시즌 상세·비고·통산과 팀별·우승 탭', () => {
-  const {ctx,dom,store,errors}=load();ctx.CareerReal.open();
-  const F=ctx.CareerReal.flow,A=ctx.CareerReal.adapter,C=ctx.CareerCore;
-  const st=rankingCareer(F,55,'TW');
-  const team=F.myTeam(st);
-  const row=(season,pa,hr)=>C.records.seasonRow(season,st.player,70,{bat:{g:80,pa,ab:pa-20,h:100,hr},pit:{g:25,outs:270,er:35,nh:1},post:{bat:{g:3,pa:12,ab:11,h:5,hr:1}}},{team,champ:true});
-  st.records=[row(1,465,9),row(2,455,21)];
-  st.seasonNo=3;
-  const saved=F.save(st);store.set(A.storageKey,saved);
-  const app=dom.document.createElement('div');
-  ctx.CareerUI.app.mount(app,{core:C,adapter:A,tuning:JSON.parse(read('career/data/tuning.json')),events:{events:[]},flow:F,storage:{getItem:key=>store.get(key)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},v10:true});
-  const one=id=>dom.find(app,n=>n.attrs['data-act']===id);
-  const click=id=>{const b=one(id);assert.ok(b,id);b.fire('click');};
-  click('records');
-  assert.ok(one('personal-record-room'));
-  let tb=one('records-table');
-  assert.match(tb.className,/pt srt/);
-  const body=()=>one('records-table').children.find(n=>n.tag==='tbody');
-  assert.equal(body().children[0].attrs['data-act'],'season-1','기본 타석 내림차순');
-  assert.match(body().children[0].children.at(-1).textContent,/노히트노런/);
-  assert.equal(body().children[0].children.at(-1).className,'note');
-  assert.match(tb.children.find(n=>n.tag==='tfoot').textContent,/통산 합계/);
-  click('records-sort-hr');
-  assert.equal(body().children[0].attrs['data-act'],'season-2','홈런 내림차순');
-  click('records-sort-hr');
-  assert.equal(body().children[0].attrs['data-act'],'season-1','같은 열 두 번째 클릭은 오름차순');
-  click('records-open-season-2');
-  assert.equal(app.attrs['data-view'],'season');
-  assert.ok(one('season-parts-B'));
-  click('back');
-  click('records-pit');
-  tb=one('records-table');
-  assert.match(tb.children.find(n=>n.tag==='thead').textContent,/경기.*승.*패.*홀드.*세이브.*이닝.*ERA/);
-  click('records-bat');
-  click('records-post');
-  assert.ok(one('records-post-table'));
-  click('records-team-tab');
-  assert.ok(one('records-teams-table'));
-  click('records-champ');
-  assert.match(app.textContent,/우승 기록/);
-  assert.ok(one('award-log'));
-  assert.equal(store.get(A.storageKey),saved);
-  assert.deepEqual(errors,[]);
-});
-
 test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 채운 줄만, 누적은 미달도 유지', () => {
   const {ctx,dom,store}=load();ctx.CareerReal.open();
   const F=ctx.CareerReal.flow,A=ctx.CareerReal.adapter,C=ctx.CareerCore;
