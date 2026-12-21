@@ -1674,7 +1674,7 @@ function rankingCareer(F,seed,role) {
   return st;
 }
 
-test('시즌 순위: 실제 상세 경기 기록만 저장하고 이전 저장은 팀·개인 기존 기록만 복원한다', async () => {
+test('시즌 순위: 전체 정규시즌 결과를 빠짐없이 비교하고 구버전 저장도 동일하게 복원한다', async () => {
   const {ctx,errors}=load();ctx.CareerReal.open();
   const F=ctx.CareerReal.flow;
   let st=rankingCareer(F,71,'B');
@@ -1685,8 +1685,9 @@ test('시즌 순위: 실제 상세 경기 기록만 저장하고 이전 저장�
     if(r.kind==='event')await F.resolvePending(st);
   }
   const board=noRank();
-  assert.equal(board.games,st.season.teamGames);
-  assert.ok(board.games>=10&&st.season.results.length>board.games);
+  assert.equal(board.games,st.season.results.length);
+  assert.ok(board.games>st.season.teamGames);
+  assert.equal(board.source,'score-replay');
   assert.equal(Object.values(board.teams).reduce((a,b)=>a+b,0),board.games*2);
   assert.ok(board.bat.some(r=>r.name&&r.team&&r.stats.pa>0));
   assert.ok(board.pit.some(r=>r.name&&r.team&&r.stats.outs>0));
@@ -1695,7 +1696,10 @@ test('시즌 순위: 실제 상세 경기 기록만 저장하고 이전 저장�
   assert.deepEqual(JSON.parse(JSON.stringify(noRank())),JSON.parse(JSON.stringify(board)));
   const old=JSON.parse(save);delete old.season.eng.ranks;
   st=F.load(JSON.stringify(old));
-  assert.equal(noRank().games,0);
+  const rebuilt=noRank();
+  assert.equal(rebuilt.games,board.games);
+  assert.deepEqual(JSON.parse(JSON.stringify(rebuilt.teams)),JSON.parse(JSON.stringify(board.teams)));
+  assert.deepEqual(JSON.parse(JSON.stringify(rebuilt.bat.find(r=>r.id==='me')||null)),JSON.parse(JSON.stringify(board.bat.find(r=>r.id==='me')||null)));
   assert.equal(JSON.stringify(st.season.results),score);
   assert.deepEqual(errors,[]);
 });
@@ -1723,7 +1727,7 @@ test('선수키우기 홈 새 메뉴: 진행 자산 통계, 장비 광고 상세
   assert.ok(el('team-ranks'));
   assert.equal(el('career-tab-standings').attrs['aria-current'],'page');
   el('career-tab-leaders').fire('click');
-  assert.match(app.textContent,/아직 없어요/);
+  assert.match(app.textContent,/아직 집계한 정규시즌 경기가 없어요/);
   el('career-tab-home').fire('click');
   el('reset').fire('click');
   assert.ok(el('reset-yes'));
@@ -1746,15 +1750,109 @@ test('미국 시즌 순위: MLB 162경기와 40시즌 이력을 함께 보관해
   }
   assert.ok(st.season.phase!=='regular');
   const board=F.seasonRanks(st);
-  assert.equal(board.games,st.season.teamGames);
-  assert.ok(board.games>=160&&Object.keys(board.teams).length>=25);
+  assert.equal(board.games,st.season.results.length);
+  assert.equal(board.games,2430);
+  assert.equal(Object.keys(board.teams).length,30);
   const snapshot=JSON.parse(JSON.stringify(board)), before=F.save(st);
   assert.ok(Buffer.byteLength(before)<tuning.save.maxBytes);
   const data=JSON.parse(before), l=Object.values(data.season.eng.parts)[0], rec=ctx.CareerCore.records.seasonRow(1,st.player,F.ovr(st),{...l,parts:[l],post:data.season.eng.post});
-  data.seasonNo=tuning.records.maxSeasons+1;data.records=Array.from({length:tuning.records.maxSeasons},(_,i)=>({...rec,season:i+1,league:'us',team:'u05'}));
+  const originalSeason=data.seasonNo;
+  data.seasonNo=data.season.no=tuning.records.maxSeasons+1;
+  (data.player.history||[]).forEach(h=>{if(h.season===originalSeason)h.season=data.seasonNo;});
+  data.records=Array.from({length:tuning.records.maxSeasons},(_,i)=>({...rec,season:i+1,league:'us',team:'u05'}));
   const bounded=ctx.CareerCore.save.serialize(data,tuning);
   const restored=F.load(bounded);
   assert.ok(restored);
   assert.deepEqual(JSON.parse(JSON.stringify(F.seasonRanks(restored))),snapshot);
   console.log('MLB 전체 경기 + 40시즌 이력 저장:',Buffer.byteLength(bounded)+' bytes / '+tuning.save.maxBytes);
+});
+
+test('개인 기록실: 본판 타자·투수 순서, 정렬·시즌 상세·비고·통산과 팀별·우승 탭', () => {
+  const {ctx,dom,store,errors}=load();ctx.CareerReal.open();
+  const F=ctx.CareerReal.flow,A=ctx.CareerReal.adapter,C=ctx.CareerCore;
+  const st=rankingCareer(F,55,'TW');
+  const team=F.myTeam(st);
+  const row=(season,pa,hr)=>C.records.seasonRow(season,st.player,70,{bat:{g:80,pa,ab:pa-20,h:100,hr},pit:{g:25,outs:270,er:35,nh:1},post:{bat:{g:3,pa:12,ab:11,h:5,hr:1}}},{team,champ:true});
+  st.records=[row(1,465,9),row(2,455,21)];
+  st.seasonNo=3;
+  const saved=F.save(st);store.set(A.storageKey,saved);
+  const app=dom.document.createElement('div');
+  ctx.CareerUI.app.mount(app,{core:C,adapter:A,tuning:JSON.parse(read('career/data/tuning.json')),events:{events:[]},flow:F,storage:{getItem:key=>store.get(key)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},v10:true});
+  const one=id=>dom.find(app,n=>n.attrs['data-act']===id);
+  const click=id=>{const b=one(id);assert.ok(b,id);b.fire('click');};
+  click('records');
+  assert.ok(one('personal-record-room'));
+  let tb=one('records-table');
+  assert.match(tb.className,/pt srt/);
+  const body=()=>one('records-table').children.find(n=>n.tag==='tbody');
+  assert.equal(body().children[0].attrs['data-act'],'season-1','기본 타석 내림차순');
+  assert.match(body().children[0].children.at(-1).textContent,/노히트노런/);
+  assert.equal(body().children[0].children.at(-1).className,'note');
+  assert.match(tb.children.find(n=>n.tag==='tfoot').textContent,/통산 합계/);
+  click('records-sort-hr');
+  assert.equal(body().children[0].attrs['data-act'],'season-2','홈런 내림차순');
+  click('records-sort-hr');
+  assert.equal(body().children[0].attrs['data-act'],'season-1','같은 열 두 번째 클릭은 오름차순');
+  click('records-open-season-2');
+  assert.equal(app.attrs['data-view'],'season');
+  assert.ok(one('season-parts-B'));
+  click('back');
+  click('records-pit');
+  tb=one('records-table');
+  assert.match(tb.children.find(n=>n.tag==='thead').textContent,/경기.*승.*패.*홀드.*세이브.*이닝.*ERA/);
+  click('records-bat');
+  click('records-post');
+  assert.ok(one('records-post-table'));
+  click('records-team-tab');
+  assert.ok(one('records-teams-table'));
+  click('records-champ');
+  assert.match(app.textContent,/우승 기록/);
+  assert.ok(one('award-log'));
+  assert.equal(store.get(A.storageKey),saved);
+  assert.deepEqual(errors,[]);
+});
+
+test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 채운 줄만, 누적은 미달도 유지', () => {
+  const {ctx,dom,store}=load();ctx.CareerReal.open();
+  const F=ctx.CareerReal.flow,A=ctx.CareerReal.adapter,C=ctx.CareerCore;
+  const st=rankingCareer(F,56,'B'), team=F.myTeam(st), rival=A.teams().find(t=>t.id!==team).id;
+  let full=false,replay=false;
+  const saved=F.save(st);store.set(A.storageKey,saved);
+  const bat=(id,name,pa,ab,h,hr)=>({id,name,team,stats:{g:2,pa,ab,h,hr,bb:0,hbp:0,sf:0}});
+  const pit=(id,name,outs)=>({id,name,team,stats:{g:2,outs,er:0,so:8,bb:0,h:4}});
+  const module=Object.assign({},F,{standings:()=>[{team,g:15,w:8,l:7,d:0,rank:1},{team:rival,g:15,w:7,l:8,d:0,rank:2}],seasonRanks:()=>({
+    games:full?15:2,source:replay?'score-replay':null,reconstructed:replay?12:0,teams:{[team]:full?15:2,[rival]:full?15:2},bat:[bat('short','미달 타자',45,42,20,7),bat('pass','규정 타자',46,40,13,2),bat('walk','타수 없는 타자',46,0,0,0)],
+    pit:[pit('outshort','미달 투수',44),pit('outpass','규정 투수',45)]
+  })});
+  const app=dom.document.createElement('div');
+  ctx.CareerUI.app.mount(app,{core:C,adapter:A,tuning:JSON.parse(read('career/data/tuning.json')),events:{events:[]},flow:module,storage:{getItem:key=>store.get(key)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},v10:true});
+  const one=id=>dom.find(app,n=>n.attrs['data-act']===id);
+  const click=id=>{const b=one(id);assert.ok(b,id);b.fire('click');};
+  click('career-tab-leaders');
+  const mentions=(expected,excluded)=>{const txt=one('player-ranks').textContent;assert.match(txt,new RegExp(expected));assert.doesNotMatch(txt,new RegExp(excluded));};
+  assert.match(app.textContent,/46타석/);
+  assert.match(app.textContent,/부분 집계: 2\/15경기/);
+  mentions('규정 타자','미달 타자|타수 없는 타자');
+  click('career-leaders-metric-hr');
+  assert.match(one('player-ranks').textContent,/미달 타자/);
+  click('career-leaders-side-P');
+  assert.match(app.textContent,/15이닝/);
+  mentions('규정 투수','미달 투수');
+  full=true;
+  click('career-leaders-metric-so');
+  assert.match(one('player-ranks').textContent,/미달 투수/);
+  assert.match(app.textContent,/정규시즌 15경기 · 전 구단 집계/);
+  assert.doesNotMatch(app.textContent,/부분 집계/);
+  replay=true;
+  click('career-leaders-metric-era');
+  assert.match(app.textContent,/선수별 기록이 없던 12경기는 팀 경기 결과를 바탕으로 재현/);
+  assert.doesNotMatch(app.textContent,/이벤트 기록 제외/);
+  assert.equal(C.records.rankMinimum(5,'B','kbo'),15);
+  assert.equal(C.records.rankMinimum(5,'B','us'),16);
+  assert.equal(C.records.rankMinimum(5,'B','jp'),16);
+  assert.equal(C.records.rankMinimum(144,'B','kbo'),446);
+  assert.equal(C.records.rankMinimum(143,'B','jp'),443);
+  assert.equal(C.records.rankMinimum(162,'B','us'),502);
+  assert.equal(C.records.rankMinimum(162,'P','us'),486);
+  assert.equal(C.records.rankMinimum(0,'P','us'),null);
 });

@@ -1835,7 +1835,12 @@
       returnPreview: W(returnPreview), returnHome: W(returnHome), tradePreview: W(tradePreview), tradeRequest: W(tradeRequest),
       abroadStartOk: abroadStartOk, startAbroad: W(startAbroad),
       seasonRanks: W(function (state) {
-        return state.stage === 'pro' && state.season && !(state.season.abroad && !state.season.full) && A.seasonRanks ? A.seasonRanks() : null;
+        var s=state.season;
+        if(state.stage!=='pro'||!s||s.abroad&&!s.full||!A.seasonRanks)return null;
+        var own=myTeam(state), stableOwn=!(state.player.history||[]).some(function(h){
+          return h && h.season===state.seasonNo && (h.how==='trade'||h.team && h.team!==own);
+        });
+        return A.seasonRanks({seed:s.seed,teams:teamIds,results:s.results,own:own,stableOwn:stableOwn});
       }),
       widgetLine: W(function (state) {
         if (state.stage !== 'pro' && state.stage !== 'retired') return null;

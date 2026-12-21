@@ -227,7 +227,27 @@ tr.me td{color:var(--k-hi)}.ver{color:var(--k-ver);font-size:12px;margin-top:24p
 .fall-banner{color:#fff;background:linear-gradient(#ff8a3d,#d9480f);text-shadow:0 2px 0 #5a2a00}.champ-banner{color:#5a2a00;background:linear-gradient(#ffe066,#f2b705)}
 .stats.grow{grid-template-columns:repeat(3,1fr)}
 .title-banner{text-align:center;font-family:'Black Han Sans',sans-serif;font-size:22px;margin:10px 0;padding:8px 6px;border:3px solid #000;border-radius:12px;color:#fff;background:linear-gradient(#7c4dff,#4527a0);text-shadow:0 2px 0 #1a0a4a;animation:bannerIn .6s ease-out both}
-table.records td.note{white-space:nowrap;text-align:left}"""
+table.records td.note{white-space:nowrap;text-align:left}
+
+.career-record-room .career-record-tabs{margin:8px 0;gap:0}
+.career-record-room .career-record-tabs button{min-height:42px;padding:6px 3px;white-space:nowrap;cursor:pointer}
+.career-record-room .career-record-tabs button:focus-visible,.career-ledger button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.career-record-filters{display:grid;gap:6px;margin:8px 0}
+.career-record-filter{display:flex;align-items:center;gap:8px;margin:0;min-width:0}
+.career-record-filter select,.career-record-filter input{flex:1;min-width:0;min-height:40px;padding:6px 8px;color:var(--k-fg);background:var(--k-input);border:1px solid var(--k-line);border-radius:6px;font:inherit;font-size:16px}
+.career-record-filter .btn{margin:0}
+.career-record-scroll{overflow-x:auto;margin:6px 0 12px}
+.career-record-room .career-ledger{min-width:100%;width:auto;margin:0}
+.career-record-room .career-ledger td,.career-record-room .career-ledger th{padding:4px;vertical-align:middle}
+.career-record-room .career-ledger .l{min-width:108px;max-width:142px}
+.career-ledger-sort,.career-record-season{color:inherit;background:none;border:0;box-shadow:none;font:inherit;cursor:pointer}
+.career-ledger-sort{min-width:36px;min-height:34px;padding:3px 2px;word-break:keep-all}
+.career-record-season{padding:2px 0;text-align:left;min-height:36px}
+.career-ledger-number{margin-right:5px;color:var(--k-hi);font:inherit}
+.career-ledger-team{color:var(--k-muted);display:block;font-size:10px;line-height:1.25;margin-top:2px}
+.career-record-room .career-ledger .note,.career-record-room [data-act="award-log"] td:last-child{min-width:88px;max-width:124px;text-align:left;font:10px/1.35 system-ui,sans-serif;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;color:var(--k-muted)}
+.career-record-room .career-ledger-total th,.career-record-room .career-ledger-total td{border-top:1px solid var(--k-hi)}
+"""
 
 
 def build_files():

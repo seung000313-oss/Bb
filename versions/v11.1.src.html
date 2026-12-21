@@ -728,6 +728,18 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
  #app #btnPitch,#app #btnSwing{font-size:16px}
 }
 </style>
+<style id="n9CareerResultControl">
+/* Career-only action, in the controls' own flow rather than on top of navigation. */
+#app>.ctrl:has(>#careerPlayBar){flex-wrap:wrap}
+#careerPlayBar{flex:0 0 100%;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;font:600 12px/1.25 system-ui,sans-serif;color:inherit}
+#careerPlayBar>span{flex:1;min-width:0;overflow-wrap:anywhere}
+#app #careerPlayBar>.btn{flex:0 0 auto;min-height:44px;min-width:44px;margin:0;padding:4px 9px;font:700 12px/1.2 system-ui,sans-serif;white-space:nowrap}
+@media(orientation:landscape) and (pointer:coarse) and (max-height:500px){
+ html[data-n9-landscape]:not([data-theme="excel"]) #app>.ctrl>#careerPlayBar{grid-row:3;gap:3px}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app #careerPlayBar>.btn{padding-inline:5px;font-size:11px}
+ html[data-n9-landscape]:not([data-theme="excel"]) #app #careerPlayBar>span{font-size:10px}
+}
+</style>
 <style id="n9MobileLandscape">
 /* Optional touch landscape. Keep the field size steady when runner buttons appear. */
 @media (orientation:landscape) and (pointer:coarse) and (min-width:560px) and (min-height:300px){
@@ -8148,6 +8160,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 <script src="../assets/card-looks.js?v=10.5"></script>
 <script src="../assets/gacha.js?v=10.5.3"></script>
 <script src="../assets/nine-career-widget.js?v=2"></script>
-<script src="../assets/career.js?v=11.0&career=season-board1"></script>
+<script src="../assets/career.js?v=11.0&career=records-ui1"></script>
 </body>
 </html>

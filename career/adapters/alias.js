@@ -204,7 +204,7 @@
       // 시즌 누적(엔진 연결 때만): 시즌 시작에 newSeason, 결산에 seasonLine() → { bat, pit, pitches, post, parts }
       newSeason: function () { if (engine && typeof engine.newSeason === 'function') engine.newSeason(); },
       seasonLine: function () { return engine && typeof engine.seasonLine === 'function' ? engine.seasonLine() : null; },
-      seasonRanks: function () { return engine && typeof engine.seasonRanks === 'function' ? engine.seasonRanks() : null; },
+      seasonRanks: function (saved) { return engine && typeof engine.seasonRanks === 'function' ? engine.seasonRanks(saved) : null; },
       // 그 시즌 내 팀 경기 전체(양 팀) 누적 — 타이틀 판정의 리그 환경값으로 쓴다
       envTotals: function () { return engine && typeof engine.envTotals === 'function' ? engine.envTotals() : null; },
       seasonState: function () { return engine && typeof engine.exportSeason === 'function' ? engine.exportSeason() : null; },

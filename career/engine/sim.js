@@ -273,10 +273,11 @@
     function emptyRanking() { return { games: 0, teams: Object.create(null), bat: Object.create(null), pit: Object.create(null) }; }
     var ranking = null;
     function newSeason() { season = { env: { bat: emptyBat(), pit: emptyPit() }, parts: [], post: emptyPart(null) }; ranking = emptyRanking(); }
-    // 분해된 플레이가 있는 정규시즌 경기만 모은다. 점수 전용 시뮬·이벤트는 가상의 박스 스코어를 만들지 않는다.
-    function rankCollect(home, away, g) {
-      ranking.games++;
-      [home, away].forEach(function (k) { ranking.teams[k] = (ranking.teams[k] || 0) + 1; });
+    // 상세 시뮬의 통계와 점수 전용 경기 재현은 서로 다른 저장소에 기록한다.
+    function rankCollect(home, away, g) { collectRankBox(ranking,home,away,g); }
+    function collectRankBox(dst,home,away,g) {
+      dst.games++;
+      [home,away].forEach(function (k) { dst.teams[k]=(dst.teams[k]||0)+1; });
       function take(lines, dst, keys) {
         Object.keys(lines).forEach(function (id) {
           if (id !== 'me' && !has(playerById, id)) return;
@@ -284,17 +285,226 @@
           keys.forEach(function (k) { row[k] += k === 'g' ? 1 : num(raw[k], 0); });
         });
       }
-      take(g.lines, ranking.bat, RANK_BAT);
-      take(g.plines, ranking.pit, RANK_PIT);
+      take(g.lines,dst.bat,RANK_BAT);
+      take(g.plines,dst.pit,RANK_PIT);
     }
-    function seasonRanks() {
-      function rows(src) {
-        return Object.keys(src).map(function (id) {
-          var p = playerById[id];
-          return { id: id, name: p ? p.name : null, team: p ? p.club : null, stats: Object.assign({}, src[id]) };
-        });
+    // Reconstruct box scores for the *recorded* regular-season scoreboards only.
+    // This has its own RNG, ledger, and score-constrained inning transitions;
+    // nothing here can reroll a winner or add to a career save.
+    var rankLineup = Object.create(null), rankReplay = null;
+    league.clubs.forEach(function (c) {
+      rankLineup[c.id] = rosterById[c.id].filter(function (p) { return !p.isP; }).sort(byDesc(batVal)).slice(0, 16);
+    });
+    function rankRng(seed) {
+      var n = hashStr(seed);
+      function next() {
+        n = n + 0x6d2b79f5 | 0;
+        var t = Math.imul(n ^ n >>> 15, n | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
       }
-      return { games: ranking.games, teams: Object.assign({}, ranking.teams), bat: rows(ranking.bat), pit: rows(ranking.pit) };
+      return {next:next,chance:function (v) { return next()<v; }, int:function(a,b) { return a+Math.floor(next()*(b-a+1)); }};
+    }
+    function rankTeam(id, games, rng) {
+      var ranked = rankLineup[id] || [], box = staff[id];
+      if (ranked.length < 9 || !box || !box.sp.length) return null;
+      var lineup=ranked.slice(0,9), bench=ranked.slice(9), vac=[];
+      for (var i=0;i<lineup.length;i++) {
+        if (bench.length && rng.chance(i<5 ? .10 : .18)) vac.push(i);
+      }
+      if (vac.length>2) vac.length=2;
+      var shelf=bench.slice();
+      for (var j=0;j<vac.length&&shelf.length;j++) {
+        // Give the best reserve most of the starts without making starters play 144/144.
+        var get=Math.min(shelf.length-1,Math.floor(rng.next()*rng.next()*shelf.length));
+        lineup[vac[j]]=shelf.splice(get,1)[0];
+      }
+      var rotation=box.sp, start=rotation[games % rotation.length];
+      var pen=box.rp.filter(function(p) { return p.id!==start.id; });
+      if (!pen.length) pen=rotation.filter(function(p) { return p.id!==start.id; });
+      if(pen.length) {
+        var drift=(games+rng.int(0,1))%pen.length;
+        pen=pen.slice(drift).concat(pen.slice(0,drift));
+      }
+      return { lineup:lineup.map(function (p) { return batterOf(p); }), idx:0, start:start, current:start, pen:pen,
+        startLimit: clamp(Math.round(14+(pitVal(start)-45)*.11+rng.int(-2,5)),11,23), reliefLimit:rng.int(3,6),
+        nPitch:0, nOuts:0, nRuns:0 };
+    }
+    function splitRankRuns(rng, runs, frames) {
+      var a=zero(Array.from({length:frames},function (_,i) { return i; })), last=-1;
+      for (var i=0;i<runs;i++) {
+        var slot = last >= 0 && a[last]<5 && rng.chance(.28) ? last : rng.int(0,frames-1);
+        a[slot]++; last=slot;
+      }
+      return a;
+    }
+    function rankPA(rng, b, p, wear) {
+      var x=rng.next(), c=b.contact-60, pow=b.power-60, ctl=num(p.control,55)-60, stuff=num(p.stuff,55)-60;
+      var bb=clamp(.081+c*.0003-ctl*.001+wear*.001, .038,.14);
+      var one=clamp(.156+c*.0017-stuff*.00055+wear*.0014,.085,.27);
+      var two=clamp(.050+pow*.00075-ctl*.0002,.017,.10);
+      var three=clamp(.004+(b.speed-50)*.00018,.001,.013);
+      var hr=clamp(.027+pow*.00105-stuff*.00038+wear*.001,.006,.085);
+      var k=clamp(.202-c*.00165+stuff*.0015-wear*.00105,.093,.33);
+      if((x-=bb)<0)return {res:'BB'};
+      if((x-=.009)<0)return {res:'HBP'};
+      if((x-=one)<0)return {res:'1B'};
+      if((x-=two)<0)return {res:'2B'};
+      if((x-=three)<0)return {res:'3B'};
+      if((x-=hr)<0)return {res:'HR'};
+      if((x-=k)<0)return {res:'K'};
+      return rng.chance(.61)?{res:'OUT',how:'GO',type:'gb'}:{res:'OUT',how:'FO',type:'fb'};
+    }
+    function rankHalf(rng, g, side, target, walkoff) {
+      var off=g.teams[side], def=g.teams[1-side];
+      var st={outs:0,bases:[null,null,null]}, runs=0, took=0;
+      while(st.outs<3 && !(walkoff && runs>=target)) {
+        var p=def.current, first=p===def.start;
+        // Rotate eligible starters and relievers; earlier arms keep their plate outcomes.
+        if(def.pen.length && (first ? def.nOuts>=def.startLimit || def.nPitch>=101 || def.nRuns>=6 : def.nOuts>=def.reliefLimit || def.nPitch>=32)) {
+          p=def.current=def.pen.shift();def.nPitch=0;def.nOuts=0;def.nRuns=0;def.reliefLimit=rng.int(3,7);
+        }
+        var remaining=target-runs, b=off.lineup[off.idx%9], ev, a, trial, tries=0;
+        took++;
+        // Follow rating-weighted PAs where legal. Never exceed the published team total,
+        // and never permit the third out to erase an already-recorded run.
+        for(;tries<5 && took<=22;tries++) {
+          ev=rankPA(rng,b,p,Math.max(0,(def.nPitch-65)/5));
+          trial={outs:st.outs,bases:st.bases.slice()};a=advance(rng,trial,ev,b);
+          if(a.runs.length<=remaining && (st.outs+a.outs<3 || a.runs.length===remaining)) break;
+        }
+        if(tries===5||took>22) {
+          // A legal forced-count fallback guarantees even unusually high saved scores:
+          // fill open bases, then only forced runners score; otherwise record an out.
+          ev={res:remaining>0?'BB':'K'};
+          trial={outs:st.outs,bases:st.bases.slice()};a=advance(rng,trial,ev,b);
+        }
+        if(remaining>0 && took<=22 && st.outs>=2 && a.outs===0 && !a.runs.length && rng.chance(.14)) {
+          // Avoid an inflated walk rate under difficult score conditions when a hit can end the rally.
+          var tryHit={res:st.bases.some(Boolean)?'1B':'HR'}, hitState={outs:st.outs,bases:st.bases.slice()};
+          var adv=advance(rng,hitState,tryHit,b);
+          if(adv.runs.length>0 && adv.runs.length<=remaining) {ev=tryHit;trial=hitState;a=adv;}
+        }
+        off.idx++;st.bases=trial.bases;st.outs+=a.outs;
+        var bl=g.lines[b.id]||(g.lines[b.id]=emptyBat()), pl=g.plines[p.id]||(g.plines[p.id]=emptyPit());
+        recBat(bl,ev,a);recPit(pl,ev,a);
+        a.runs.forEach(function(r) {
+          var owner=g.lines[r.id]||(g.lines[r.id]=emptyBat());owner.r++;
+          var pitcher=st.onCharge && st.onCharge[r.id];
+          if(pitcher&&pitcher!==p.id) {
+            var inherited=g.plines[pitcher];if(inherited){inherited.r++;inherited.er++;pl.r--;pl.er--;}
+          }
+        });
+        if(st.bases.indexOf(b)>=0) { if(!st.onCharge)st.onCharge=Object.create(null); st.onCharge[b.id]=p.id; }
+        if(!a.outs && st.bases[0] && !st.bases[1] && st.outs<2 && st.bases[0].speed>=60 &&
+           rng.chance(clamp((st.bases[0].speed-60)*.003,.015,.16))) {
+          var r0=st.bases[0], line=g.lines[r0.id];
+          if(rng.chance(clamp(.67+(r0.speed-60)*.006,.64,.91))) {
+            line.sb++; st.bases[1]=r0;st.bases[0]=null;
+          }
+        }
+        runs+=a.runs.length;def.nRuns+=a.runs.length;def.nOuts+=a.outs;
+        def.nPitch+=ev.res==='BB'||ev.res==='K' ? rng.int(4,6) : rng.int(1,5);
+      }
+      return runs;
+    }
+    function rankBox(home,away,hs,as,seq,counts,seed) {
+      var rng=rankRng(seed+'|'+seq+'|'+home+'|'+away+'|'+hs+'|'+as);
+      var at=rankTeam(away,counts[away]||0,rng), ht=rankTeam(home,counts[home]||0,rng);
+      if(!at||!ht) return null;
+      var g={teams:[at,ht],lines:Object.create(null),plines:Object.create(null)};
+      var frames=hs>as ? 8 : 9;
+      var road=splitRankRuns(rng,as,9), host=splitRankRuns(rng,hs,frames);
+      var walkoff=hs===as+1 && rng.chance(.20);
+      if(walkoff) {
+        var last=7;while(last>0&&!host[last])last--;
+        if(host[last]>0){host[last]--;host[8]=1;frames=9;}
+        else walkoff=false;
+      }
+      var earned=[0,0];
+      for(var i=0;i<9;i++) {
+        earned[0]+=rankHalf(rng,g,0,road[i],false);
+        if(i<frames)earned[1]+=rankHalf(rng,g,1,host[i]||0,walkoff&&i===8);
+      }
+      return earned[0]===as&&earned[1]===hs ? g : null;
+    }
+    function validRankResult(row, teams) {
+      return Array.isArray(row)&&row.length===4&&row.every(Number.isInteger)&&row[0]!==row[1]&&
+        row[2]>=0&&row[2]<=99&&row[3]>=0&&row[3]<=99&&has(staff,teams[row[0]])&&has(staff,teams[row[1]]);
+    }
+    function detailedOwn(o) {
+      if(!o.stableOwn||!ranking.games||!has(staff,o.own))return null;
+      var want=Object.create(null), played=0, teams=o.teams, own=o.own;
+      o.results.forEach(function(row) {
+        if(!validRankResult(row,teams))return;
+        var h=teams[row[0]],a=teams[row[1]];
+        if(h!==own&&a!==own)return;
+        played++; want[h]=(want[h]||0)+1;want[a]=(want[a]||0)+1;
+      });
+      if(played!==ranking.games||teams.some(function(k){return (want[k]||0)!==(ranking.teams[k]||0);}))return null;
+      // Coverage counters alone aren't sufficient if old rows were dropped on import.
+      var bx=Object.create(null),px=Object.create(null);
+      Object.keys(ranking.bat).forEach(function(k){var p=playerById[k];if(p)bx[p.club]=(bx[p.club]||0)+ranking.bat[k].g;});
+      Object.keys(ranking.pit).forEach(function(k){var p=playerById[k];if(p)px[p.club]=(px[p.club]||0)+ranking.pit[k].g;});
+      bx[own]=(bx[own]||0)+(ranking.bat.me?ranking.bat.me.g:0);
+      px[own]=(px[own]||0)+(ranking.pit.me?ranking.pit.me.g:0);
+      if(teams.some(function(k){var n=want[k]||0;return n&&((bx[k]||0)<n*9||(px[k]||0)<n);}))return null;
+      return own;
+    }
+    function replayRanks(o, detailOwn) {
+      var list=o.results, teams=o.teams, seed=String(o.seed), key=seed+'|'+teams.join('|')+'|'+(detailOwn||'');
+      var r=rankReplay;
+      if(!r || r.key!==key || list.length<r.keys.length || r.keys.some(function(row,i) { return row!==JSON.stringify(list[i]); }))
+        r=rankReplay={key:key,keys:[],counts:Object.create(null),data:emptyRanking()};
+      var dst=r.data;
+      for(var i=r.keys.length;i<list.length;i++) {
+        var row=list[i];r.keys.push(JSON.stringify(row));
+        if(!validRankResult(row,teams))continue;
+        var h=teams[row[0]],a=teams[row[1]];
+        if(h!==detailOwn&&a!==detailOwn){
+          var g=rankBox(h,a,row[2],row[3],i,r.counts,seed);
+          if(g)collectRankBox(dst,h,a,g);
+        }
+        [h,a].forEach(function(k){r.counts[k]=(r.counts[k]||0)+1;});
+      }
+      return dst;
+    }
+    function joinRankTables(full,partial) {
+      var out=emptyRanking();
+      out.games=full.games+partial.games;
+      [full,partial].forEach(function(src){
+        Object.keys(src.teams).forEach(function(k){out.teams[k]=(out.teams[k]||0)+src.teams[k];});
+        ['bat','pit'].forEach(function(type){
+          Object.keys(src[type]).forEach(function(id){
+            if(id==='me')return;
+            var dest=out[type][id]||(out[type][id]={});
+            addInto(dest,src[type][id]);
+          });
+        });
+      });
+      return out;
+    }
+    function seasonRanks(o) {
+      var reconstruct = o && Array.isArray(o.results) && Array.isArray(o.teams);
+      var detailOwn=reconstruct?detailedOwn(o):null;
+      var replay=reconstruct?replayRanks(o,detailOwn):null;
+      var from = reconstruct ? (detailOwn?joinRankTables(replay,ranking):replay) : ranking;
+      function rows(src,keys,type) {
+        var output=Object.keys(src).map(function (id) {
+          var p=playerById[id];
+          return { id:id, name:p?p.name:null, team:p?p.club:null, stats:Object.assign({},src[id]) };
+        });
+        if (reconstruct) {
+          var me=zero(keys);
+          season.parts.forEach(function (part) { keys.forEach(function (key) { me[key]+=num(part[type][key],0); }); });
+          if(me.g)output.push({id:'me',name:null,team:o.own,stats:me});
+        }
+        return output;
+      }
+      var out={ games:from.games, teams:Object.assign({},from.teams),
+        bat:rows(from.bat,RANK_BAT,'bat'), pit:rows(from.pit,RANK_PIT,'pit') };
+      if(reconstruct){out.source='score-replay';out.reconstructed=replay.games;out.detailed=detailOwn?ranking.games:0;}
+      return out;
     }
     newSeason();
     function partFor(team) {

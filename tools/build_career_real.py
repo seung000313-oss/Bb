@@ -383,11 +383,11 @@ OPEN = r"""
     bar: function (title, onAuto) {
       var b = document.createElement('div');
       b.id = 'careerPlayBar';
-      b.setAttribute('style', 'position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9400;display:flex;gap:6px;align-items:center;padding:4px 6px 4px 10px;border-radius:999px;background:rgba(6,21,23,.88);border:2px solid #000;color:#ffe066;font:700 13px sans-serif');
       var t = document.createElement('span'); t.textContent = '선수키우기 · ' + title;
-      var k = document.createElement('button'); k.className = 'btn gray'; k.setAttribute('type', 'button'); k.setAttribute('style', 'font-size:12px;padding:4px 10px'); k.textContent = '자동으로 끝내기';
+      var k = document.createElement('button'); k.className = 'btn gray'; k.setAttribute('type', 'button'); k.textContent = '자동으로 끝내기';
       k.addEventListener('click', onAuto);
-      b.appendChild(t); b.appendChild(k); document.body.appendChild(b);
+      b.appendChild(t); b.appendChild(k);
+      (document.querySelector('#app > .ctrl') || document.body).appendChild(b);
       return b;
     }
   };

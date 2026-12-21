@@ -36,6 +36,12 @@
   function columns(side) { return (side === 'P' ? PIT_COLS : BAT_COLS).slice(); }
   function roleKeys(group) { return (ROLE_KEYS[group] || []).slice(); }
 
+  // 진행한 소속팀 경기당 3.1타석(KBO는 버림, MLB·NPB는 반올림), 1이닝(아웃 3개).
+  function rankMinimum(teamGames, side, league) {
+    if (!Number.isInteger(teamGames) || teamGames < 1) return null;
+    return side === 'P' ? teamGames * 3 : Math.floor((31 * teamGames + (league === 'us' || league === 'jp' ? 5 : 0)) / 10);
+  }
+
   // 타자 누적 → 비율 (BABIP = (안타−홈런) / (타수−삼진−홈런+희생플라이))
   function batterRates(line) {
     var ab = num(line.ab), h = num(line.h), bb = num(line.bb), hbp = num(line.hbp), sf = num(line.sf), hr = num(line.hr), so = num(line.so);
@@ -451,7 +457,7 @@
 
   return {
     format: format, lowerBetter: lowerBetter, ipOuts: ipOuts, ipText: ipText, RATE_DIGITS: RATE_DIGITS, PENDING_FMT: PENDING_FMT,
-    columns: columns, roleKeys: roleKeys, label: label, sides: sides, batterRates: batterRates, pitcherRates: pitcherRates, pitchMix: pitchMix,
+    columns: columns, rankMinimum: rankMinimum, roleKeys: roleKeys, label: label, sides: sides, batterRates: batterRates, pitcherRates: pitcherRates, pitchMix: pitchMix,
     rowTeams: rowTeams, seasonRow: seasonRow, appendSeason: appendSeason, totals: totals, used: used,
     batBlock: batBlock, pitBlock: pitBlock, pitchBlock: pitchBlock,
     BAT_RAW: BAT_RAW, PIT_RAW: PIT_RAW, STAT_KEYS: STAT_KEYS,
