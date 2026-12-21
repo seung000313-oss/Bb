@@ -663,6 +663,14 @@
 
     function playMoment(ctx) {
       var rng = ctx.rng, o = setupMoment(ctx);
+      if (o.m.type === 'baserun' && o.side === 'B') {
+        // 자동 결과도 주루만. 기존 2루 도루 기본식과 같이 주력이 높을수록 성공한다.
+        var sp = clamp(num(o.bat.speed, 50), 1, 120);
+        var chance = clamp(0.60 + 0.20 * (sp - 55) / 45, 0.30, 0.90);
+        var safe = rng.next() < chance;
+        emit(ctx, { side: 'B', runner: true, bat: { sb: safe ? 1 : 0, cs: safe ? 0 : 1 } });
+        return safe ? 'steal_safe' : 'steal_out';
+      }
       if (o.side === 'B') {
         var r = plateAppearance(rng, o.bat, o.pit), adv = advance(rng, o.st, r, o.bat);
         emit(ctx, titleLine(ctx, o, { side: 'B', bat: momentBat(r, adv, o.bat) }, adv.runs.length));
@@ -828,7 +836,10 @@
       var done = false;
       if (line.bat && typeof line.bat === 'object') {
         var b = momentNums(line.bat, emptyBat());
-        if (b.pa > 0) {
+        if (line.runner === true && !b.pa) {
+          // 이미 진행 중인 경기의 주루. 타석·타수·출장 경기 수는 올리지 않는다.
+          ['sb', 'cs', 'r'].forEach(function (k) { var v = Math.min(1, b[k]); if (v) { dst.bat[k] += v; done = true; } });
+        } else if (b.pa > 0) {
           b.g = b.g > 0 && gOf('bat') < maxG ? 1 : 0;
           addInto(dst.bat, b); done = true;
         }

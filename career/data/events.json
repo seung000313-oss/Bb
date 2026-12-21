@@ -162,6 +162,44 @@
       }
     },
     {
+      "id": "baserun_steal",
+      "standardOnly": true,
+      "kind": "play",
+      "phases": [
+        "regular"
+      ],
+      "weight": 5,
+      "when": {
+        "role": "B",
+        "notInjured": true
+      },
+      "title": "1루에서 도루 기회",
+      "text": "한 점 차로 뒤진 8회, 1루 주자로 나섰다. 2루 도루를 눌러 준비한 뒤 상대 투구를 시작하거나, 도루를 누르지 않고 1루를 지킨다.",
+      "moment": {
+        "type": "baserun",
+        "side": "B",
+        "inning": 8,
+        "scoreDiff": -1,
+        "outs": [
+          0,
+          1
+        ],
+        "bases": "first"
+      },
+      "defaultOutcome": "runner_hold",
+      "outcomes": {
+        "steal_safe": {
+          "fame": 2,
+          "managerTrust": 2
+        },
+        "steal_out": {
+          "managerTrust": -1
+        },
+        "runner_advance": {},
+        "runner_hold": {}
+      }
+    },
+    {
       "id": "pinch_hit_9th",
       "kind": "play",
       "phases": [
@@ -2286,6 +2324,422 @@
           ]
         }
       ]
+    },
+    {
+      "id": "injury_slide_check",
+      "kind": "fixed",
+      "phases": [
+        "regular"
+      ],
+      "weight": 1,
+      "when": {
+        "notInjured": true
+      },
+      "title": "슬라이딩 뒤 손목 통증",
+      "text": "귀루하며 손목을 삐었다. 검진을 받고 몇 경기 쉬기로 했다.",
+      "effects": {
+        "injury": {
+          "games": [
+            3,
+            7
+          ],
+          "drop": [
+            1,
+            3
+          ]
+        }
+      },
+      "art": "injury",
+      "variantOf": "injury_minor"
+    },
+    {
+      "id": "injury_calf_check",
+      "kind": "fixed",
+      "phases": [
+        "regular"
+      ],
+      "weight": 1,
+      "when": {
+        "notInjured": true
+      },
+      "title": "종아리 통증",
+      "text": "워밍업 중 종아리가 뭉쳤다. 트레이너가 며칠은 전력 질주를 피하자고 한다.",
+      "effects": {
+        "injury": {
+          "games": [
+            3,
+            7
+          ],
+          "drop": [
+            1,
+            3
+          ]
+        }
+      },
+      "art": "injury",
+      "variantOf": "injury_minor"
+    },
+    {
+      "id": "injury_collision_rehab",
+      "kind": "fixed",
+      "phases": [
+        "regular"
+      ],
+      "weight": 0.3,
+      "when": {
+        "notInjured": true
+      },
+      "title": "충돌 후 재활",
+      "text": "경기 중 동료와 부딪혀 교체됐다. 구단이 복귀 일정을 잡기 전에 재활부터 하기로 했다.",
+      "effects": {
+        "injury": {
+          "games": [
+            10,
+            25
+          ],
+          "drop": [
+            3,
+            6
+          ]
+        },
+        "managerTrust": -1,
+        "opinion": -2
+      },
+      "art": "injury",
+      "variantOf": "injury_major"
+    },
+    {
+      "id": "marriage_private_day",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 0.6,
+      "when": {
+        "minAge": 23,
+        "facts": {
+          "married": false
+        }
+      },
+      "title": "작은 결혼식",
+      "text": "가족만 모시고 조용히 식을 올리자는 이야기가 나왔다. 이번 시즌에 날짜를 잡을까?",
+      "art": "wedding",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "날짜를 잡는다",
+          "results": [
+            {
+              "w": 1,
+              "text": "가족과 가까운 사람들 앞에서 식을 올렸다.",
+              "effects": {
+                "life": "marry",
+                "opinion": 3
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "시즌 뒤로 미룬다",
+          "results": [
+            {
+              "w": 1,
+              "text": "시즌 일정부터 마무리하기로 했다.",
+              "effects": {}
+            }
+          ]
+        }
+      ],
+      "variantOf": "marriage"
+    },
+    {
+      "id": "marriage_team_news",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 0.6,
+      "when": {
+        "minAge": 23,
+        "facts": {
+          "married": false
+        }
+      },
+      "title": "라커룸에 전할 소식",
+      "text": "결혼을 약속했다. 발표를 앞두고 원정길에 함께한 동료에게 먼저 전할까?",
+      "art": "wedding",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "동료에게 먼저 알린다",
+          "results": [
+            {
+              "w": 1,
+              "text": "동료들이 웃으며 축하해 줬다.",
+              "effects": {
+                "life": "marry",
+                "clubTrust": 1,
+                "opinion": 2
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "발표를 미룬다",
+          "results": [
+            {
+              "w": 1,
+              "text": "일정을 더 보고 소식을 전하기로 했다.",
+              "effects": {}
+            }
+          ]
+        }
+      ],
+      "variantOf": "marriage"
+    },
+    {
+      "id": "baby_first_leave",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 0.5,
+      "when": {
+        "facts": {
+          "married": true,
+          "children": {
+            "max": 2
+          }
+        }
+      },
+      "title": "가족과 보낼 하루",
+      "text": "아이가 태어났다. 다음 경기 전에 짧게라도 가족을 만나고 올까?",
+      "art": "baby",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "휴가를 요청한다",
+          "results": [
+            {
+              "w": 1,
+              "text": "구단의 배려로 가족과 하루를 보냈다.",
+              "effects": {
+                "life": "child",
+                "opinion": 2,
+                "chance": -1
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "예정대로 합류한다",
+          "results": [
+            {
+              "w": 1,
+              "text": "경기를 마치고 영상 통화로 인사를 나눴다.",
+              "effects": {
+                "life": "child"
+              }
+            }
+          ]
+        }
+      ],
+      "variantOf": "baby"
+    },
+    {
+      "id": "train_footwork",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 2.5,
+      "when": {
+        "maxAge": 29
+      },
+      "title": "첫발 특훈",
+      "text": "코치가 판단보다 첫발이 늦다고 짚었다. 정규 훈련 뒤 발을 떼는 동작을 반복할까?",
+      "art": "train",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "첫발을 연습한다",
+          "results": [
+            {
+              "w": 5,
+              "text": "신호를 보고 출발하는 타이밍이 빨라졌다.",
+              "effects": {
+                "grow": 1,
+                "managerTrust": 1
+              }
+            },
+            {
+              "w": 5,
+              "text": "어느 순간에 발이 굳는지 확인했다.",
+              "effects": {
+                "managerTrust": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "다음 훈련에 한다",
+          "results": [
+            {
+              "w": 1,
+              "text": "오늘은 정규 훈련만 마쳤다.",
+              "effects": {}
+            }
+          ]
+        }
+      ],
+      "variantOf": "train_hard"
+    },
+    {
+      "id": "train_balance",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 2.5,
+      "when": {
+        "maxAge": 29
+      },
+      "title": "중심 잡기 훈련",
+      "text": "코치가 동작을 마칠 때 중심이 흔들린다고 했다. 짧게 반복하면서 자세를 잡아 볼까?",
+      "art": "train",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "자세를 맞춰 본다",
+          "results": [
+            {
+              "w": 4,
+              "text": "중심을 잃지 않고 동작을 끝내는 감각을 찾았다.",
+              "effects": {
+                "grow": 1
+              }
+            },
+            {
+              "w": 6,
+              "text": "자세 하나만 기억하고 훈련을 마쳤다.",
+              "effects": {
+                "managerTrust": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "오늘은 회복한다",
+          "results": [
+            {
+              "w": 1,
+              "text": "훈련을 늘리지 않고 평소대로 마쳤다.",
+              "effects": {}
+            }
+          ]
+        }
+      ],
+      "variantOf": "train_hard"
+    },
+    {
+      "id": "video_opponent_pattern",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 1.5,
+      "title": "상대의 습관",
+      "text": "전력분석원이 최근 맞붙은 상대의 영상을 세 장면만 골라 줬다. 다음 경기 전에 확인할까?",
+      "art": "study",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "세 장면을 본다",
+          "results": [
+            {
+              "w": 3,
+              "text": "상대가 자주 쓰는 패턴을 하나 찾았다.",
+              "effects": {
+                "managerTrust": 1
+              }
+            },
+            {
+              "w": 2,
+              "text": "메모를 남겨 다음 시리즈에 보기로 했다.",
+              "effects": {}
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "쉬고 준비한다",
+          "results": [
+            {
+              "w": 1,
+              "text": "평소 루틴을 지키고 일찍 잠들었다.",
+              "effects": {}
+            }
+          ]
+        }
+      ],
+      "variantOf": "video_study"
+    },
+    {
+      "id": "rest_road_travel",
+      "kind": "choice",
+      "phases": [
+        "regular",
+        "abroad"
+      ],
+      "weight": 1.5,
+      "title": "원정 뒤 회복",
+      "text": "이동이 길어 아침부터 몸이 무겁다. 트레이너와 상의해 훈련량을 줄일까?",
+      "art": "rest",
+      "defaultChoice": "no",
+      "choices": [
+        {
+          "id": "yes",
+          "label": "가볍게 몸만 푼다",
+          "results": [
+            {
+              "w": 1,
+              "text": "트레이너와 함께 회복 훈련만 했다.",
+              "effects": {
+                "chance": -1
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "label": "평소대로 준비한다",
+          "results": [
+            {
+              "w": 1,
+              "text": "훈련은 그대로 소화하고 경기 전에 일찍 쉬었다.",
+              "effects": {}
+            }
+          ]
+        }
+      ],
+      "variantOf": "rest_request"
     },
     {
       "id": "trade",

@@ -1463,3 +1463,85 @@ test('슈퍼 유망주는 실제 44세 시즌을 뛰고 다음 시즌 직전에 
   assert.equal(flow.canRetire(restored).forced, true);
   assert.throws(() => flow.quickSeason(restored), /진행할 시즌이 없습니다/);
 });
+
+test('주루: 본게임 배치와 투구 결산, 다음 타자와 타석이 분리되고 결과 한 번만 전달', () => {
+  for (const [which, outcome] of [['hold','runner_hold'],['safe','steal_safe'],['advance','runner_advance'],['out','steal_out']]) {
+    const f = fakeHost(), result = [];
+    const play = realPlay.create({ host: f.H, clubs: CLUBS, random: () => .5 });
+    const { document } = fakeDom();
+    play.mount(document.createElement('div'), { doc: document,
+      state: {stage:'pro', player:{name:'주루 선수', teamId:'c01', role:'B', position:'CF', stats:{speed:91},look:{}}},
+      event:evOf('baserun_steal'), live:{side:'B',type:'baserun',outs:1,bases:()=>[true,false,false]},
+      tuning:{pitches:{list:[]}}, onDone:(...parts)=>result.push(parts) });
+    const g = f.getG(), runner = g.bases[0], b = runner.b;
+    assert.equal(g.careerBaseRunning,true);
+    assert.equal(b.name,'주루 선수');
+    assert.equal(b.careerSpeed,91);
+    assert.notEqual(g.home.lineup[g.home.idx], b);
+    assert.deepEqual([g.inning,g.half,g.outs],[8,1,1]);
+    if (which==='safe') { b.st.sb=1; g.bases=[null,runner,null]; }
+    if (which==='advance') g.bases=[null,runner,null];
+    if (which==='out') { b.st.cs=1; g.bases=[null,null,null]; }
+    assert.equal(f.wraps.finishPitch(), 'orig:finishPitch');
+    f.wraps.finishPitch();
+    assert.equal(f.log.later.length,1);
+    f.log.later.shift()();
+    assert.equal(result.length,1);
+    const [k,line]=result[0];
+    assert.equal(k,outcome);
+    assert.equal(line.runner,true);
+    assert.deepEqual(line.bat,{sb:+(which==='safe'),cs:+(which==='out'),r:0});
+    assert.equal(g.careerBaseRunning,undefined);
+  }
+});
+
+test('주루: 자동 결과와 직접 결과가 정규시즌 SB/CS에만 한 번 반영되고 저장 복원된다', async () => {
+  const {ctx}=load();ctx.CareerReal.open();
+  const {flow}=ctx.CareerReal;
+  const fresh=role=>{
+    const s=flow.newCareer({name:'주루 선수',role,position:'CF',number:7,seed:11});
+    flow.chooseType(s,role==='TW'?{B:s.player.recommendedType,P:s.player.recommendedPtype}:s.player.recommendedType);s.stage='draft';flow.runDraft(s);flow.enterPro(s,7);return s;
+  };
+  let st=fresh('B');
+  const inject=()=>{st.season.pending={id:'baserun_steal',phase:'regular'};};
+  inject();
+  const player=st.player.teamId, line={side:'B',runner:true,bat:{sb:1,cs:0,r:0,pa:0}};
+  const results=await Promise.all([flow.resolvePending(st,'steal_safe',line),flow.resolvePending(st,'steal_safe',line)]);
+  assert.ok(results.some(r=>r?.outcome==='steal_safe'));
+  st=flow.load(flow.save(st));
+  const row=st.season.eng.parts.find(p=>p.team===player).bat;
+  assert.equal(row.sb,1);assert.equal(row.cs,0);assert.equal(row.pa,0);assert.equal(row.g,0);
+  assert.equal(await flow.resolvePending(st,'steal_safe',line),null);
+  const auto=fresh('TW');
+  auto.season.pending={id:'baserun_steal',phase:'regular'};
+  const ar=await flow.resolvePending(auto);
+  assert.ok(['steal_safe','steal_out'].includes(ar.outcome));
+  const a=auto.season.eng.parts.find(p=>p.team===auto.player.teamId).bat;
+  assert.equal(a.sb+a.cs,1);assert.equal(a.pa,0);assert.equal(a.g,0);
+});
+
+test('선수키우기 홈: 기존 선수 이미지를 종합 점수 바로 옆에 정사각형으로 배치', () => {
+  const {ctx,dom,queue,store}=load();
+  const initial=ctx.CareerReal.open(), F=ctx.CareerReal.flow, adapter=ctx.CareerReal.adapter;
+  const st=F.newCareer({name:'김지우 긴 이름 확인',seed:381,role:'B',position:'LF',number:30,look:{skin:2,hair:0,hairColor:0,beard:0,eyes:0}});
+  F.chooseType(st,st.player.recommendedType);
+  const T=JSON.parse(read('career/data/tuning.json')), E=JSON.parse(read('career/data/events.json'));
+  const mount=dom.document.createElement('main');
+  store.set(adapter.storageKey,F.save(st));
+  ctx.CareerUI.app.mount(mount,{core:ctx.CareerCore,adapter,tuning:T,events:E,flow:F,art:ctx.CareerUI.art,storage:{getItem:(k)=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:(k)=>store.delete(k)},v10:true});
+  while(queue.length)queue.shift()();
+  const cont=dom.find(mount,n=>n.attrs['data-act']==='continue');
+  if(cont){cont.click();while(queue.length)queue.shift()();}
+  const profile=dom.find(mount,n=>n.className==='profile-head');
+  assert.ok(profile);
+  assert.match(profile.textContent,/김지우 긴 이름 확인 #30/);
+  assert.match(profile.textContent,/고교 1학년/);
+  const row=profile.children.find(n=>n.className==='profile-rating');
+  assert.equal(row.children.length,2);
+  assert.equal(row.children[0].attrs['data-art'],'portrait');
+  assert.equal(row.children[0].attrs.width,'96');
+  assert.equal(row.children[0].attrs.height,'96');
+  assert.equal(row.children[1].textContent,'종합 '+F.ovr(st));
+  const css=dom.find(initial.shadowRoot,n=>n.tag==='style').textContent;
+  assert.match(css,/\.profile-rating>\.portrait\{[^}]*width:clamp\(72px,23vw,96px\);height:clamp\(72px,23vw,96px\);flex:none/);
+});

@@ -556,6 +556,10 @@
       var pick = function (usePhase) {
         var ctx = eventCtx(state, usePhase); ctx.used = seen(s);
         if (onlyPlay) ctx.kind = 'play';
+        if (opts.defenseEvents && state.quickMode !== true && state.stage === 'pro' && phase === 'regular' && !onlyPlay && !practice) {
+          ctx.standardRegular = true;
+          ctx.playWeight = T.events.regular.playWeight;
+        }
         if (!practice && C.events.unavailable(state.status)) ctx.noPlay = true;
         if (practice) ctx.status = Object.assign({}, ctx.status, { injury: null, suspend: 0 });
         return C.events.pickEvent(rng, EV, ctx);

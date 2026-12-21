@@ -81,13 +81,35 @@
     return true;
   }
 
+  // 계약·이적은 경기 장면 비중을 올려도 슬롯당 확률을 그대로 둔다.
+  var CAREER_DECISIONS = ['fa_market', 'nonfa_ext', 'abroad_us', 'abroad_jp', 'abroad_adapt', 'abroad_return', 'trade'];
   function pickEvent(rng, table, ctx) {
-    var used = ctx.used || [];
+    var used = ctx.used || [], standard = ctx.standardRegular === true, roots = Object.create(null), familySizes = Object.create(null);
+    if (standard) table.events.forEach(function (ev) { roots[ev.id] = ev.variantOf || ev.id; });
+    var usedFamilies = new Set(standard ? used.map(function (id) { return roots[id] || id; }) : used);
     var list = table.events.filter(function (ev) {
-      return used.indexOf(ev.id) < 0 && (!ctx.kind || ev.kind === ctx.kind) && (!ctx.noPlay || ev.kind !== 'play') && eligible(ev, ctx);
+      var family = standard ? roots[ev.id] : ev.id;
+      if ((!standard && (ev.variantOf || ev.standardOnly)) || usedFamilies.has(family) ||
+          (ctx.kind && ev.kind !== ctx.kind) || (ctx.noPlay && ev.kind === 'play') || !eligible(ev, ctx)) return false;
+      familySizes[family] = (familySizes[family] || 0) + 1;
+      return true;
     });
     if (!list.length) return null;
-    return list[rng.weighted(list.map(function (ev) { return ev.weight || 1; }))];
+    var base = 0, biased = 0, multiplier = standard && ctx.playWeight > 1 ? ctx.playWeight : 1;
+    var weights = list.map(function (ev) {
+      var family = standard ? roots[ev.id] : ev.id;
+      // 변주는 원래 카드 한 장의 확률을 나눠 쓰고 한 시즌 한 번만 나온다.
+      var w = (ev.weight || 1) / familySizes[family];
+      if (CAREER_DECISIONS.indexOf(ev.id) >= 0) return w;
+      base += w;
+      if (ev.kind === 'play') w *= multiplier;
+      biased += w;
+      return w;
+    });
+    if (biased > 0 && base !== biased) weights = weights.map(function (w, i) {
+      return CAREER_DECISIONS.indexOf(list[i].id) >= 0 ? w : w * base / biased;
+    });
+    return list[rng.weighted(weights)];
   }
 
   function rangeValue(rng, v) { return Array.isArray(v) ? rng.int(v[0], v[1]) : v; }
@@ -277,6 +299,11 @@
       if (ids[ev.id]) errors.push(at + ': duplicate id ' + ev.id);
       ids[ev.id] = true;
       if (['fixed', 'play', 'choice'].indexOf(ev.kind) < 0) errors.push(ev.id + ': kind');
+      if (ev.variantOf != null) {
+        var parent = table.events.find(function (x) { return x && x.id === ev.variantOf; });
+        if (!parent || parent === ev || parent.variantOf || parent.kind !== ev.kind || ev.kind === 'play' ||
+            parent.weight !== ev.weight) errors.push(ev.id + ': variantOf');
+      }
       if (ev.art != null && typeof ev.art !== 'string') errors.push(ev.id + ': art');
       if (!Array.isArray(ev.phases) || !ev.phases.length || ev.phases.some(function (p) { return PHASES.indexOf(p) < 0; })) errors.push(ev.id + ': phases');
       if (ev.when && ev.when.role && ['P', 'B', 'TW'].indexOf(ev.when.role) < 0) errors.push(ev.id + ': role');

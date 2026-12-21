@@ -23,6 +23,7 @@
   var OUTCOME = {
     runner_out: '주자 아웃으로 이닝 종료 · 타석 미기록', runner_walkoff: '주자 득점으로 경기 종료 · 타석 미기록',
     walkoff_hr: '끝내기 홈런', walkoff_hit: '끝내기 안타', hr: '홈런', xbh: '적시 2·3루타', hit_rbi: '적시타', hit: '안타', walk: '볼넷', out: '범타', gidp: '병살타', sac: '희생타', none: '실책 출루(변화 없음)', sub: '교체되어 물러남(변화 없음)',
+    steal_safe:'2루 도루 성공', steal_out:'주루 아웃', runner_advance:'도루 기록 없이 진루', runner_hold:'1루 유지',
     defense_success:'수비 성공', defense_partial:'아웃 하나 확보', defense_fail:'수비 실패', defense_hold:'직접 플레이 건너뜀',
     escape: '무실점으로 막았다', one_run: '1점만 내줬다', run: '여러 점을 내줬다', grand_slam: '만루 홈런을 맞았다',
     save: '세이브 성공', blown: '동점·역전 허용',
@@ -734,9 +735,7 @@
       });
     }
     function profile(p) {
-      var head = add(rootEl, el('div', null, 'head'));
-      portrait(head, p.look, 72);
-      var box = add(head, el('div'));
+      var box = add(rootEl, el('div', null, 'profile-head'));
       add(box, el('h1', p.name + ' #' + p.number));
       var where = state.stage === 'hs' ? '고교 ' + state.hs.grade + '학년' : whereOf(p);
       add(box, el('p', where + ' · ' + p.age + '세 · ' + roleLine(p), 'muted'));
@@ -744,7 +743,9 @@
       var physique = [HEIGHT_BANDS[p.heightBand], BUILD_BANDS[p.buildBand]].filter(Boolean);
       if (physique.length) add(box, el('p', physique.join(' · '), 'muted small'));
       traitSlots(box, p);
-      add(box, el('p', '종합 ' + F.ovr(state), 'big'));
+      var rating = add(box, el('div', null, 'profile-rating'));
+      portrait(rating, p.look, 96);
+      add(rating, el('p', '종합 ' + F.ovr(state), 'big'));
       var ch = state.records.filter(function (r) { return r.champ; }).length;
       if (ch) trophies(box, champsOf(state.records), ch);
       var life = p.life || {};
@@ -1761,6 +1762,7 @@
     function evText(s) { return String(s || '').split('{team}').join(state.stage === 'hs' ? '학교' : nowTeamText()); }
     function playLabel(ev) {
       if(ev.defenseMode)return '수비에 들어선다';
+      if(ev.moment && ev.moment.type === 'baserun')return '주루에 들어선다';
       var side = ev.moment && ev.moment.side || (state.player.role === 'P' ? 'P' : 'B');
       return side === 'P' ? '마운드에 오른다' : '타석에 들어선다';
     }

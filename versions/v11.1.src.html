@@ -2930,7 +2930,7 @@ function n9Barrel(p,offset){
 function swingBadge(dt){try{const el=$('#swb');if(!el||!G||!st.pitch)return;
   const c=n9Barrel(st.pitch,Math.abs(dt)/swingWin()),k=c.solid?'g':c.onTime?(st.pitch.zone?'r':'b'):dt<0?'e':'l';
   el.textContent={e:'빠름',g:'정타',l:'늦음',r:'존 가장자리',b:'존 밖'}[k];el.className='on '+k;clearTimeout(swingBadge.t);swingBadge.t=setTimeout(()=>{el.className=''},900)}catch(e){}}
-function doSwing(force,dtO){if(pvHold||!G||G.halt||(!force&&anyOpen()))return;if(!force&&!humanBat())return;
+function doSwing(force,dtO){if(pvHold||!G||G.halt||G.careerBaseRunning||(!force&&anyOpen()))return;if(!force&&!humanBat())return;
   if(st.mode!=='windup'&&st.mode!=='flight'){if(st.mode==='ready'&&!force)st.swingAt=NOW;return}
   if(st.mode==='windup')return;
   if(st.swung)return;
@@ -2961,7 +2961,7 @@ function doPitch(){if(!G||G.halt||anyOpen()||st.mode!=='ready')return;
   startPitch(o)}
 function syncButtons(){const rdy=!!(G&&!G.halt&&st.mode==='ready'&&!anyOpen());const hp=MODE!=='bat'&&!!G&&humanPitch(),prep=MODE==='game'&&!!G&&!hp&&humanBat(),ok=rdy&&(MODE==='bat'||hp||prep)&&!NET.sent&&!(MODE==='pvp'&&G&&G.tacHold&&hp);
   {const bp=$('#btnPitch'),lb=prep?'상대 투구 시작':'투구';if(bp.textContent!==lb)bp.textContent=lb}
-  {const sw=$('#btnSwing'),skip=!!G&&cutOn(),hb=!!G&&!anyOpen()&&(skip?!NET.on&&!pvHold:!G.halt&&humanBat()&&st.mode==='flight'&&!st.swung),label=skip?'장면 건너뛰기':'스윙';if(sw.textContent!==label)sw.textContent=label;if(sw.disabled===hb)sw.disabled=!hb;syncPad(rdy&&hp&&!NET.sent);syncRunnerActions(rdy)}const bp=$('#btnPitch');if(bp.disabled===ok){bp.disabled=!ok;bp.classList.toggle('ready',ok)}}
+  {const sw=$('#btnSwing'),skip=!!G&&cutOn(),hb=!!G&&!anyOpen()&&(skip?!NET.on&&!pvHold:!G.halt&&!G.careerBaseRunning&&humanBat()&&st.mode==='flight'&&!st.swung),label=skip?'장면 건너뛰기':'스윙';if(sw.textContent!==label)sw.textContent=label;if(sw.disabled===hb)sw.disabled=!hb;syncPad(rdy&&hp&&!NET.sent);syncRunnerActions(rdy)}const bp=$('#btnPitch');if(bp.disabled===ok){bp.disabled=!ok;bp.classList.toggle('ready',ok)}}
 function doFoul(){
   // 파울 플라이: 포수·1루수·3루수가 파울 지역 뜬공을 잡아 아웃
   if(st.pitch&&st.swung&&!st.buntNext&&R()<BAL.ffP&&R()<BAL.ffC){const r=R(),k=r<.4?'C':r<.7?'1B':'3B',side=k==='1B'?1:k==='3B'?-1:(R()<.5?-1:1);
@@ -4621,7 +4621,7 @@ function update(){if(pvHold)return;if(st.tA2&&NOW>=st.tA2.t0){st.tA=st.tA2;st.tA
   else warpInplay();
   if(st.mode==='ready'&&!(MODE==='pvp'))aiManage();
   if(st.mode==='ready'&&!MINOR&&humanBat()&&!(NET.on&&!NET.host)&&st._stp!==G.paP.length+'|'+G.bases.map(Boolean)){st._stp=G.paP.length+'|'+G.bases.map(Boolean);const B=G.bases;   // v8.1 대도: 버튼을 누르지 않아도 일정 확률로 자동 도루
-    if(!G.stealReq&&B[0]&&!B[1]&&daedo(B[0].b)&&R()<(hasTrait(B[0].b,'바람의아들')?0.5:0.25)){G.stealReq=1;G.stealAI=false;G.stealAuto=true;updateHUD();myBanner(hasTrait(B[0].b,'대도')?'대도 — 자동 도루 스타트':'바람의아들 — 자동 도루 스타트','strike',`${n9LineupName(B[0].b)} · 다음 투구에 스타트(견제사 없음)`)}}
+    if(!G.careerBaseRunning&&!G.stealReq&&B[0]&&!B[1]&&daedo(B[0].b)&&R()<(hasTrait(B[0].b,'바람의아들')?0.5:0.25)){G.stealReq=1;G.stealAI=false;G.stealAuto=true;updateHUD();myBanner(hasTrait(B[0].b,'대도')?'대도 — 자동 도루 스타트':'바람의아들 — 자동 도루 스타트','strike',`${n9LineupName(B[0].b)} · 다음 투구에 스타트(견제사 없음)`)}}
   if(st.mode==='ready'&&!MINOR&&!humanBat()&&st._stp!==G.paP.length+'|'+G.bases.map(Boolean)){st._stp=G.paP.length+'|'+G.bases.map(Boolean);if(!G.stealReq){const v=stealFrom();if(v){G.stealReq=v;G.stealAuto=v===1&&G.bases[0]&&daedo(G.bases[0].b);G.stealAI=true}}}
   if(st.mode==='ready'&&aiPitch()){if(!st._aiT)st._aiT=NOW+0.9;else if(NOW>=st._aiT){st._aiT=0;startPitch()}}
   if(st.mode==='windup'&&NOW>=st.until){st.mode='flight';st.fs=NOW;sfxWhoosh('pitch')}
@@ -7769,7 +7769,7 @@ function syncRunnerActions(ready){
 n9RunnerBtns.forEach((b,i)=>b.addEventListener('click',()=>baseTap(i)));
 // 번트 버튼(PvP·경기 모드): 다음 투구에 번트(3루 주자 있으면 스퀴즈)
 // v6.6: 번트 버튼 상시 활성 — 투구 전 탭: 번트 자세(스윙하면 페이크 번트 앤 슬래시) / 투구 중 탭: 그 타이밍에 번트(희생·스퀴즈·기습)
-function buntOK(){return !!G&&!G.halt&&humanBat()&&!st.swung&&['ready','windup','flight'].includes(st.mode)}
+function buntOK(){return !!G&&!G.halt&&!G.careerBaseRunning&&humanBat()&&!st.swung&&['ready','windup','flight'].includes(st.mode)}
 function buntTap(){if(MINOR)return;if(!G||!buntOK())return;const sit=buntSit(),cl=NET.on&&!NET.host;
   if(st.mode==='ready'){if(st.buntNext){if(cl)return netSend({t:'bunt',v:0});st.buntNext=false;return}
     const v=sit==='sac'?true:'drag';st.buntNext=v;if(cl)return netSend({t:'bunt',v:1,k:v});

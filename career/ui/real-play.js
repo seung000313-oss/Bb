@@ -148,6 +148,10 @@
   //  c: 진행 정보 { side, me, st0, pc0, outs0, runs0, lead0, on0, inh: [{ b, r0 }], inning }, k: 결과 키, runsNow: 지금 상대 득점
   function momentLine(c, k, runsNow) {
     var st = (c.me && c.me.st) || {}, st0 = c.st0 || {};
+    if (c.type === 'baserun') {
+      var labels = { steal_safe: '2루 도루 성공', steal_out: '주루 아웃', runner_advance: '도루 기록 없이 진루', runner_hold: '1루 유지' };
+      return { side: 'B', runner: true, bat: { sb: delta(st, st0, 'sb'), cs: delta(st, st0, 'cs'), r: delta(st, st0, 'r') }, batLabel: labels[k] || '주루 종료' };
+    }
     if (c.side === 'B') {
       var b = { g: 1, pa: delta(st, st0, 'pa'), ab: delta(st, st0, 'ab'), h: delta(st, st0, 'h'), d2: delta(st, st0, 'd2'), d3: delta(st, st0, 'd3'), hr: delta(st, st0, 'hr'),
         rbi: delta(st, st0, 'rbi'), r: delta(st, st0, 'r'), sb: delta(st, st0, 'sb'), cs: delta(st, st0, 'cs'), bb: delta(st, st0, 'bb'), hbp: delta(st, st0, 'hbp'),
@@ -222,6 +226,13 @@
 
     function outcomeB() {
       var b = cur.me, s = (b && b.st) || {}, g = H.getG();
+      if (cur.type === 'baserun') {
+        if (delta(s, cur.st0, 'sb')) return 'steal_safe';
+        if (delta(s, cur.st0, 'cs')) return 'steal_out';
+        var to = (g && g.bases || []).findIndex(function (r) { return r && r.b === b; });
+        if (to > 0 || delta(s, cur.st0, 'r')) return 'runner_advance';
+        return to === 0 ? 'runner_hold' : 'steal_out';
+      }
       var wo = !!(g && g.walkoff);   // v10 안타 반응 단계: 안타 < 적시타 < 적시 2·3루타 < 홈런 < 끝내기 안타 < 끝내기 홈런
       // 타석이 끝나기 전에 주자만 아웃되거나 끝내기 득점한 경우에는 타격 결과가 없다.
       if (typeof s.pa === 'number' && !delta(s, cur.st0, 'pa')) return wo ? 'runner_walkoff' : 'runner_out';
@@ -287,7 +298,8 @@
         cur.line.titleScore = { us: H.tot(cur.mine), them: H.tot(cur.opp) };
       }
       if (g) g.halt = true;
-      H.later(function () { finish(k); }, 1800);   // 결과 장면을 잠깐 보여 준 뒤 돌아간다
+      var played = cur, delay = played.type === 'baserun' && H.runnerDelay ? H.runnerDelay() : 1800;
+      H.later(function () { if (cur === played) finish(k); }, delay);   // 결과 장면을 잠깐 보여 준 뒤 돌아간다
     }
     function finish(k) {
       if (!cur) return;
@@ -296,7 +308,7 @@
       tearing = true;
       try {
         if (c.bar && c.bar.parentNode) c.bar.parentNode.removeChild(c.bar);
-        var g = H.getG(); if (g) { delete g.careerBackdrop; if(H.carReward)H.carReward(g,null); g.over = true; g.halt = true; }
+        var g = H.getG(); if (g) { delete g.careerBackdrop; delete g.careerBaseRunning; if(H.carReward)H.carReward(g,null); g.over = true; g.halt = true; }
         H.clearLive();
         H.looks(c.look, false);
         H.setMode(c.prevMode);
@@ -338,6 +350,13 @@
         return function (h) {
           if (cur && !cur.done && cur.side === 'B') cur.bunt = h && h.force && h.force.result;
           return orig.apply(this, arguments);
+        };
+      });
+      H.hook('finishPitch', function (orig) {
+        return function () {
+          var result = orig.apply(this, arguments);
+          if (cur && !cur.done && cur.type === 'baserun') conclude(outcomeB());
+          return result;
         };
       });
       H.hook('nextBatter', function (orig) {
@@ -423,15 +442,20 @@
       c.mine = isAway ? g.away : g.home;
       c.opp = isAway ? g.home : g.away;
       var bt = side === 'B' ? c.mine : c.opp, ft = side === 'B' ? c.opp : c.mine;
-      bt.idx = side === 'B' ? slot : Math.floor(rand() * 9);
+      var running = c.type === 'baserun' && side === 'B';
+      bt.idx = side === 'B' ? (running ? (slot + 1) % bt.lineup.length : slot) : Math.floor(rand() * 9);
       var n = bt.lineup.length;
       g.bases = [0, 1, 2].map(function (k) { return bases[k] ? { b: bt.lineup[(bt.idx - 3 + k + n * 2) % n], p: ft.pitcher } : null; });
       var batter = bt.lineup[bt.idx]; try { batter.curHand = H.decideHand(batter); } catch (e) { }
-      c.me = side === 'B' ? batter : c.mine.pitcher;
+      c.me = running ? bt.lineup[slot] : side === 'B' ? batter : c.mine.pitcher;
+      if (running) {
+        g.careerBaseRunning = true;
+        g.bases = [{ b: c.me, p: ft.pitcher, lead: 0 }, null, null];
+      }
       // 선발 명단으로 경기 틀만 만들었으므로, 대타 이벤트의 첫 타석은 실제 대타 교체와 같은 상태로 시작한다.
       if (c.pinch && batter) { batter.pinchPA = true; batter.entryInning = g.inning; }
       // 홈런존(챔필 스포츠카, 외야 넓은 구장 그랜드투어러) 홈런: 받은 차 id를 돌려준다
-      if(side==='B'&&H.carReward&&opts.onCarPrize&&!(ev&&ev.practice))H.carReward(g,function(b,at){
+      if(side==='B'&&!running&&H.carReward&&opts.onCarPrize&&!(ev&&ev.practice))H.carReward(g,function(b,at){
         if(cur!==c||c.done||b!==c.me)return false;
         var got=opts.onCarPrize(at);
         if(!got)return false;
@@ -451,7 +475,7 @@
 
     function mount(box, opts) {
       var doc = opts.doc;
-      var fallback = function () { if (o.base) o.base.mount(box, opts); else opts.onDone(undefined); };
+      var fallback = function () { if (opts.event && opts.event.moment && opts.event.moment.type === 'baserun') return opts.onDone(undefined); if (o.base) o.base.mount(box, opts); else opts.onDone(undefined); };
       if (!H || !H.ready() || !opts.state || !opts.live) return fallback();
       var card = doc.createElement('p'); card.className = 'muted'; card.textContent = '본게임 경기 화면에서 진행 중이에요.';
       box.appendChild(card);
