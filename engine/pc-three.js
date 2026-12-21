@@ -10,6 +10,7 @@ import { RenderPass } from './vendor/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from './vendor/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from './vendor/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from './vendor/addons/utils/BufferGeometryUtils.js';
 import * as Players from './pc-players.js';
 
 const KEY = 'n9_engine';
@@ -35,7 +36,7 @@ const E = {
 window.N9Engine3D = E;
 
 let composer, bloomPass, gradePass, skyMesh, fillLight, renderer, scene, camera, glCanvas, badge, stadium = null, stadiumKey = '', sunLight, hemi, fieldGroup;
-let frameOpen = false, rigUsed = 0, ballUsed = 0;
+let frameOpen = false, rigUsed = 0, ballUsed = 0, indoorRoof = null;
 const rigPool = [], ballPool = [];
 const matCache = new Map();
 const tmpM = new THREE.Matrix4(), vA = new THREE.Vector3(), vB = new THREE.Vector3(), vX = new THREE.Vector3(), vY = new THREE.Vector3(), vZ = new THREE.Vector3();
@@ -238,8 +239,22 @@ function flatMesh(pts, material, y, holes) {
   const m = new THREE.Mesh(g, material); m.position.y = y; m.receiveShadow = true; return m;
 }
 
+// Generated textures belong to one stadium; don't put them in the shared material cache.
+const stadiumResources = new Set();
+function parkTextureMaterial(texture, options, basic = false) {
+  const Material = basic ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial;
+  const material = new Material({ ...(basic ? {} : { roughness: 0.72, metalness: 0.02 }), map: texture, ...options });
+  stadiumResources.add(material); stadiumResources.add(texture);
+  return material;
+}
+
 function buildStadium(park) {
-  if (stadium) { stadium.traverse(o => { if (o.geometry) o.geometry.dispose() }); fieldGroup.remove(stadium) }
+  if (stadium) {
+    stadium.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose() });
+    stadiumResources.forEach(r => r.dispose());
+    stadiumResources.clear();
+    fieldGroup.remove(stadium);
+  }
   stadium = new THREE.Group();
   const th = park.th || {};
   const R = sampler(park.r, 110), Hh = sampler(park.h, 2.6);
@@ -257,8 +272,8 @@ function buildStadium(park) {
   sunLight.target.position.set(0, 0, 40);
 
   const gTex = grassTex(), dTex = dirtTex();
-  const grass = mat('#ffffff', { map: gTex, roughness: 0.92 });
-  const dirt = mat('#ffffff', { map: dTex, roughness: 0.95 });
+  const grass = parkTextureMaterial(gTex, { roughness: 0.92 });
+  const dirt = parkTextureMaterial(dTex, { roughness: 0.95 });
   const chalk = mat('#f4f4ef', { roughness: 0.6 });
 
   // 바깥 바닥(파울 지역 잔디)
@@ -297,7 +312,8 @@ function buildStadium(park) {
   const fuv = []; let flen = 0, prevF = null;
   let n = 0; for (let a = -45; a <= 45; a += 0.5) { const [x, z] = polar(R(a), a), h = Hh(a); if (prevF) flen += Math.hypot(x - prevF[0], z - prevF[1]); prevF = [x, z]; fp.push(-x, 0, z, -x, h, z); fuv.push(flen / 40, 0, flen / 40, 1); if (n) fi.push(2 * n - 2, 2 * n - 1, 2 * n, 2 * n - 1, 2 * n + 1, 2 * n); n++ }
   fence.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fence.setAttribute('uv', new THREE.Float32BufferAttribute(fuv, 2)); fence.setIndex(fi); fence.computeVertexNormals();
-  const fm = new THREE.Mesh(fence, mat('#ffffff', { map: fenceTex(th.fence || '#1f5f43'), side: THREE.DoubleSide, roughness: 0.8 })); fm.castShadow = true; fm.receiveShadow = true; stadium.add(fm);
+  const fenceMap = fenceTex(th.fence || '#1f5f43');
+  const fm = new THREE.Mesh(fence, parkTextureMaterial(fenceMap, { side: THREE.DoubleSide, roughness: 0.8 })); fm.castShadow = true; fm.receiveShadow = true; stadium.add(fm);
   const padPts = []; for (let a = -45; a <= 45; a += 0.5) { const [x, z] = polar(R(a), a); padPts.push(new THREE.Vector3(-x, Hh(a) + 0.06, z)) }
   stadium.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(padPts), 180, 0.08, 5, false), mat(th.pad || '#ffe066', { emissive: new THREE.Color(th.pad || '#ffe066'), emissiveIntensity: 0.25 })));
   // 폴
@@ -311,13 +327,13 @@ function buildStadium(park) {
   ring.push(...right);
   for (let a = 135; a <= 225; a += 6) ring.push(polar(19, a));
   ring.push(...left.reverse());
-  stadium.add(bowl(ring, th.seats || ['#3e4d70', '#34425f', '#2b3653'], night, th.fence));
+  stadium.add(bowl(ring, th.seats || ['#3e4d70', '#34425f', '#2b3653'], night, th.fence, sky === 'dome' ? (th.roof || '#c8cdcf') : null, (park.key || '').startsWith('jamsil:'), fenceMap));
   // 홈 뒤 백네트(그물 무늬, 반투명)와 기둥
   const netTex = canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(30,30,30,.55)'; g.lineWidth = 2; for (let i = 0; i <= w; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke() } }, [40, 3]);
   const netG = new THREE.BufferGeometry(), np = [], nu = [], ni = []; let nn = 0;
   for (let a = 150; a <= 210; a += 3) { const [x, z] = polar(18.6, a); np.push(-x, 0, z, -x, 9, z); nu.push((a - 150) / 60, 0, (a - 150) / 60, 1); if (nn) ni.push(2 * nn - 2, 2 * nn, 2 * nn - 1, 2 * nn - 1, 2 * nn, 2 * nn + 1); nn++ }
   netG.setAttribute('position', new THREE.Float32BufferAttribute(np, 3)); netG.setAttribute('uv', new THREE.Float32BufferAttribute(nu, 2)); netG.setIndex(ni);
-  stadium.add(new THREE.Mesh(netG, new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false })));
+  stadium.add(new THREE.Mesh(netG, parkTextureMaterial(netTex, { transparent: true, side: THREE.DoubleSide, depthWrite: false }, true)));
   for (let a = 150; a <= 210; a += 20) { const [x, z] = polar(18.6, a), pl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 9, 6), mat('#30343a')); G(x, 4.5, z, pl.position); stadium.add(pl) }
 
   // 홈 뒤 흙 띠(백네트 앞)
@@ -328,37 +344,84 @@ function buildStadium(park) {
     const L = 22, d0 = 9, off = 13.5, nx = sd * Math.SQRT1_2, nz = -Math.SQRT1_2;
     const [ax, az] = polar(d0 + L / 2, 45 * sd), cx = ax + nx * off, cz = az + nz * off;
     const g = new THREE.Group(); G(cx, 0, cz, g.position); g.rotation.y = sd * Math.PI / 4;
-    const back = new THREE.Mesh(new THREE.BoxGeometry(L, 2.6, 3.2), mat('#15181d')); back.position.set(0, 0.2, 0); g.add(back);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(L + 0.4, 0.25, 3.6), mat(th.fence || '#1f5f43', { roughness: 0.6 })); roof.position.set(0, 1.55, 0); roof.castShadow = true; g.add(roof);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(L, 0.08, 0.08), mat('#c9ced6', { metalness: 0.6, roughness: 0.3 })); rail.position.set(0, 1.0, sd > 0 ? 1.7 : 1.7); g.add(rail);
+    // Local +Z faces the diamond on both baselines after rotation.
+    const trim = mat(th.fence || '#1f5f43', { roughness: 0.6 });
+    const concrete = mat('#454b50', { roughness: 0.95 });
+    const interior = mat('#20252b', { roughness: 0.95 });
+    const metal = mat('#9ca6ad', { metalness: 0.42, roughness: 0.48 });
+    parkBoxes(g, [
+      [0, 0.65, -1.46, L, 1.72, 0.24], [-L / 2, 0.65, 0, 0.24, 1.72, 3.1],
+      [L / 2, 0.65, 0, 0.24, 1.72, 3.1], [0, 0.16, -0.88, L - 0.7, 0.25, 0.62],
+    ], interior);
+    parkBoxes(g, [[0, 0.04, 0, L + 0.3, 0.12, 3.48], [0, 0.17, 1.62, L, 0.2, 0.3]], concrete);
+    parkBoxes(g, [[0, 1.62, 0, L + 0.5, 0.26, 3.65], [0, 1.48, 1.78, L + 0.5, 0.22, 0.16]], trim);
+    const hardware = [];
+    for (const x of [-10.4, -5.2, -1.2, 1.2, 5.2, 10.4]) hardware.push([x, 0.83, 1.5, 0.08, 1.58, 0.08]);
+    hardware.push([-5.7, 0.82, 1.5, 8.9, 0.08, 0.08], [5.7, 0.82, 1.5, 8.9, 0.08, 0.08]);
+    parkBoxes(g, hardware, metal);
     stadium.add(g);
   });
-  // 전광판(중견수 뒤, 구장 이름과 점수를 매 경기 갱신)
+  // The scoreboard uses the established park's alignment (centre, left, right, or twin).
   {
-    const d = R(0) + 26, bw = 34, bh = 15;
+    const positions = th.board === 'twin' ? [-30, 30] : [{ left: -24, right: 24, rc: 12 }[th.board] || 0];
     board = { c: document.createElement('canvas'), key: '' }; board.c.width = 1024; board.c.height = 452;
     board.tex = new THREE.CanvasTexture(board.c); board.tex.colorSpace = THREE.SRGBColorSpace; board.tex.anisotropy = 8;
+    const faceMaterial = parkTextureMaterial(board.tex, { toneMapped: false }, true);
     drawBoard({ t: park.title || '', s: '' });
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: board.tex, toneMapped: false }));
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 1.6, bh + 1.6, 1.2), mat('#1b1f27', { roughness: 0.7 }));
-    const legs = new THREE.Mesh(new THREE.BoxGeometry(3, 22, 2), mat('#2a2f38'));
-    const g = new THREE.Group(); G(0, 0, d, g.position); g.rotation.y = Math.PI;
-    frame.position.set(0, 22 + bh / 2, 0); face.position.set(0, 22 + bh / 2, 0.62); legs.position.set(0, 11, 0);
-    g.add(frame, face, legs); stadium.add(g);
+    for (const angle of positions) {
+      const d = R(angle) + 26, bw = positions.length > 1 ? 26 : THREE.MathUtils.clamp((th.boardW || 9) * 3.78, 28, 50);
+      const bh = THREE.MathUtils.clamp(th.boardH || 15, 12, 18), y = 22 + bh / 2;
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), faceMaterial);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 1.6, bh + 1.6, 1.2), mat('#1b1f27', { roughness: 0.7 }));
+      const g = new THREE.Group(), [x, z] = polar(d, angle);
+      G(x, 0, z, g.position); g.rotation.y = Math.PI - angle * D2R;
+      frame.position.set(0, y, 0); face.position.set(0, y, 0.62);
+      g.add(frame, face);
+      const structure = [[0, 20.5, -1, bw, 1.1, 2.2], [0, 12, -1, bw * 0.68, 0.65, 1.1]];
+      const panels = [];
+      for (const x of [-bw * 0.34, bw * 0.34]) {
+        structure.push([x, 11, -0.5, 2.1, 22, 2.35], [x, 0.7, -0.5, 4.1, 1.4, 4.1]);
+      }
+      const panelW = bw / 7;
+      for (let i = -3; i <= 3; i++) panels.push([i * panelW, y, -0.73, panelW - 0.3, bh - 1.2, 0.2]);
+      parkBoxes(g, structure, mat('#343d47', { roughness: 0.75 }));
+      parkBoxes(g, panels, mat('#434c55', { roughness: 0.86 }));
+      stadium.add(g);
+    }
   }
-  // 조명탑
+  // 뒤에서도 판넬, 프레임과 개별 등기구가 이어지는 조명탑.
   if (sky !== 'dome') for (const a of [-60, -25, 25, 60]) {
-    const d = a > 0 ? R(Math.min(45, a)) + 30 : R(Math.max(-45, a)) + 30, [x, z] = polar(d, a);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 48, 8), mat('#5b6470')); G(x, 24, z, pole.position); stadium.add(pole);
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(9, 4, 1), mat('#ffffff', { emissive: new THREE.Color(night ? '#fff6d8' : '#c9ccd2'), emissiveIntensity: night ? 2.2 : 0.4 }));
-    G(x, 49, z, lamp.position); lamp.lookAt(0, 0, 50); stadium.add(lamp);
+    const d = R(THREE.MathUtils.clamp(a, -45, 45)) + 30, [x, z] = polar(d, a);
+    const g = new THREE.Group(); G(x, 0, z, g.position); g.lookAt(0, 0, 45);
+    const steel = mat('#59636f', { roughness: 0.66, metalness: 0.3 });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.83, 48, 10), steel);
+    pole.position.y = 24; g.add(pole);
+    parkBoxes(g, [[0, 0.75, 0, 3, 1.5, 3], [0, 48.5, 0, 9, 3.25, 0.46], [0, 46.57, 0.24, 9.4, 0.24, 1.8]], steel);
+    const lampFaces = [];
+    for (let a = -4; a <= 4; a++) for (const y of [47.3, 48.5, 49.7]) lampFaces.push([a, y, 0.31, 0.77, 0.76, 0.22]);
+    parkBoxes(g, lampFaces, mat('#e7e3d8', { emissive: new THREE.Color('#fff1cd'), emissiveIntensity: night ? 1.8 : 0.16 }));
+    stadium.add(g);
   }
+  indoorRoof = stadium.getObjectByName('indoor-roof') || null;
   fieldGroup.add(stadium);
 }
 
-function bowl(ring, seatColors, night, wallColor) {
+// Stadium-only batching. An instanced mesh owns its geometry and instance buffer.
+function parkBoxes(group, boxes, material) {
+  if (!boxes.length) return;
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material, boxes.length);
+  const matrix = new THREE.Matrix4();
+  boxes.forEach(([x, y, z, w, h, d, yaw = 0], i) => {
+    matrix.makeRotationY(yaw).scale(new THREE.Vector3(w, h, d)).setPosition(x, y, z);
+    mesh.setMatrixAt(i, matrix);
+  });
+  mesh.computeBoundingSphere();
+  group.add(mesh);
+}
+
+function bowl(ring, seatColors, night, wallColor, domeColor, isJamsil, fenceMap) {
   // 고리의 바깥쪽 법선 방향으로 줄마다 1.1m 뒤·0.62m 위로 쌓는다(2층: 사이 통로 후 더 가파르게)
-  const N = ring.length, rows = [];
+  const N = ring.length;
   const cx = ring.reduce((s, p) => s + p[0], 0) / N, cz = ring.reduce((s, p) => s + p[1], 0) / N;
   const nrm = ring.map((p, i) => { const a = ring[(i - 1 + N) % N], b = ring[(i + 1) % N]; let nx = b[1] - a[1], nz = -(b[0] - a[0]); const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L; if (nx * (p[0] - cx) + nz * (p[1] - cz) < 0) { nx = -nx; nz = -nz } return [nx, nz] });
   const levels = []; let d = 0, y = 1.2;
@@ -373,38 +436,161 @@ function bowl(ring, seatColors, night, wallColor) {
   const W = N + 1;
   for (let j = 0; j < levels.length - 1; j++) { if (j === 22) continue; for (let i = 0; i < N; i++) { const a = j * W + i, b = a + 1, c = a + W, e = c + 1; idx.push(a, c, b, b, c, e) } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, mat('#ffffff', { map: crowdTex(seatColors), roughness: 0.95, side: THREE.DoubleSide, emissive: new THREE.Color(night ? '#1c2030' : '#000000'), emissiveIntensity: 1 }));
+  const m = new THREE.Mesh(g, parkTextureMaterial(crowdTex(seatColors), { roughness: 0.95, side: THREE.DoubleSide, emissive: new THREE.Color(night ? '#1c2030' : '#000000'), emissiveIntensity: 1 }));
   // 1·2층 사이 조각: 통로 바닥 + 2층 앞면 광고 띠(밤에는 은은하게 빛남)
-  const strip = (aD, aY, bD, bY, material, uvScale) => {
+  const point = (i, d, y) => {
+    const j = i % N, p = ring[j], v = nrm[j];
+    return [-(p[0] + v[0] * d), y, p[1] + v[1] * d];
+  };
+  const strip = (aD, aY, bD, bY, material, uvScale = 10, from = 0, to = N) => {
     const sp = [], su = [], si = [];
-    for (let i = 0; i <= N; i++) { const p = ring[i % N], nv = nrm[i % N]; sp.push(-(p[0] + nv[0] * aD), aY, p[1] + nv[1] * aD, -(p[0] + nv[0] * bD), bY, p[1] + nv[1] * bD); su.push(lens[i] / uvScale, 0, lens[i] / uvScale, 1); if (i) si.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i) }
+    for (let i = from; i <= to; i++) {
+      sp.push(...point(i, aD, aY), ...point(i, bD, bY));
+      su.push(lens[i % N] / uvScale + Math.floor(i / N) * len / uvScale, 0, lens[i % N] / uvScale + Math.floor(i / N) * len / uvScale, 1);
+      const k = i - from;
+      if (k) si.push(2 * k - 2, 2 * k - 1, 2 * k, 2 * k - 1, 2 * k + 1, 2 * k);
+    }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(su, 2)); sg.setIndex(si); sg.computeVertexNormals();
     return new THREE.Mesh(sg, material);
   };
-  const [d22, y22] = levels[22], [d23, y23] = levels[23];
-  const walk = strip(d22, y22, d23, y22, mat('#4a4f58', { roughness: 0.9, side: THREE.DoubleSide }), 10);
-  const face = strip(d23, y22, d23, y23 - 0.3, mat('#ffffff', { map: fenceTex(wallColor || '#24402f'), side: THREE.DoubleSide, roughness: 0.7, emissive: new THREE.Color(night ? '#ffffff' : '#000000'), emissiveIntensity: night ? 0.18 : 0, emissiveMap: night ? fenceTex(wallColor || '#24402f') : null }), 36);
-  face.receiveShadow = true;
-  m.receiveShadow = true;
-  // 펜스 뒤 벽(관중석 앞면)
-  const wp = [], wi = []; for (let i = 0; i <= N; i++) { const p = ring[i % N]; wp.push(-p[0], 0, p[1], -p[0], 1.2, p[1]); if (i) wi.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i) }
-  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wg.setIndex(wi); wg.computeVertexNormals();
-  const grp = new THREE.Group(); grp.add(m, walk, face); grp.add(new THREE.Mesh(wg, mat(wallColor || '#24402f', { side: THREE.DoubleSide, roughness: 0.7 })));
-  // 홈 뒤 2층 위 지붕 조각(경사 판 + 밤에는 아래쪽 조명 줄)
-  const top = levels[levels.length - 1], cp = [], ci = [], lp = [];
-  let k = 0;
+  const finish = (color, options = {}) => mat(color, { roughness: 0.86, side: THREE.DoubleSide, ...options });
+  const concrete = finish(isJamsil ? '#747b7e' : '#515b64'), dark = finish('#2b343d'), pale = finish(isJamsil ? '#a9adb0' : '#909a9e');
+  const trim = finish(wallColor || '#24402f');
+  const ribbon = fenceMap ? parkTextureMaterial(fenceMap, {
+    roughness: 0.7, side: THREE.DoubleSide, emissive: new THREE.Color(night ? '#ffffff' : '#000000'),
+    emissiveIntensity: night ? 0.13 : 0, emissiveMap: night ? fenceMap : null,
+  }) : trim;
+  const [d22, y22] = levels[22], [d23, y23] = levels[23], [td, ty] = levels[levels.length - 1];
+  const lobby = finish(night ? '#77745f' : '#687581', { emissive: new THREE.Color('#ffdcb0'), emissiveIntensity: night ? 0.13 : 0 });
+  const grp = new THREE.Group(), strips = new Map();
+  const add = (...args) => {
+    const mesh = strip(...args);
+    if (!strips.has(mesh.material)) strips.set(mesh.material, []);
+    strips.get(mesh.material).push(mesh.geometry);
+  };
+  const flush = () => {
+    for (const [material, geos] of strips) {
+      const merged = geos.length > 1 ? mergeGeometries(geos, false) : geos[0];
+      if (geos.length > 1) geos.forEach(g => g.dispose());
+      const mesh = new THREE.Mesh(merged, material);
+      mesh.receiveShadow = true; grp.add(mesh);
+    }
+  };
+  m.receiveShadow = true; grp.add(m);
+  // Closed foundation, inner walls, concourse and exterior: no crowd cards from the reverse.
+  add(0, 0, 0, 1.2, trim); add(d22, y22, d23, y22, concrete);
+  add(d23, y22, d23, y23, ribbon, 36); add(d23 - 0.15, y23 - 0.5, d23 - 0.15, y23 - 0.12, pale);
+  const rear = td + 2.6;
+  add(td, ty, rear, ty, concrete); add(rear, 0, rear, 5.2, dark);
+  add(rear, 5.2, rear, 5.65, pale); add(rear, 5.65, rear, 10.4, lobby);
+  add(rear, 10.4, rear, 15.1, concrete); add(rear, 15.1, rear, 15.55, pale);
+  add(rear, 15.55, rear, 20.3, lobby); add(rear, 20.3, rear, ty, concrete);
+  add(td + 0.4, ty, td + 0.4, ty + 1.14, dark);
+  add(td + 0.4, ty + 1.14, rear, ty + 1.14, pale); add(rear, ty, rear, ty + 1.14, concrete);
+  // Concrete stairs interrupt the steep seating texture at walkable intervals.
+  const stairPositions = [], stairIndices = [];
   for (let i = 0; i < N; i++) {
-    const p = ring[i], nv = nrm[i]; if (p[1] > 6) { k = 0; continue }
-    const o = [-(p[0] + nv[0] * (top[0] + 2)), top[1] + 7, p[1] + nv[1] * (top[0] + 2)], n2 = [-(p[0] + nv[0] * (top[0] - 13)), top[1] + 4.5, p[1] + nv[1] * (top[0] - 13)];
-    const b = cp.length / 3; cp.push(...o, ...n2); if (k) ci.push(b - 2, b - 1, b, b - 1, b + 1, b); k++;
-    if (i % 3 === 0) lp.push(n2);
+    const span = lens[i + 1] - lens[i];
+    if (span < 0.01) continue;
+    const first = 10 + 12 * Math.ceil((lens[i] - 10) / 12);
+    for (let aisle = first; aisle < lens[i + 1]; aisle += 12) {
+      const middle = (aisle - lens[i]) / span, half = Math.min(0.48, 0.72 / span);
+      const sample = (d, y, offset) => {
+        const t = THREE.MathUtils.clamp(middle + offset, 0, 1);
+        const a = point(i, d, y), b = point(i + 1, d, y);
+        return a.map((v, j) => THREE.MathUtils.lerp(v, b[j], t));
+      };
+      const stepQuad = (ad, ay, bd, by) => {
+        const k = stairPositions.length / 3;
+        stairPositions.push(...sample(ad, ay, -half), ...sample(ad, ay, half), ...sample(bd, by, -half), ...sample(bd, by, half));
+        stairIndices.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+      };
+      for (let j = 1; j < levels.length; j++) {
+        if (j === 23) continue;
+        const [da, ya] = levels[j - 1], [db, yb] = levels[j];
+        stepQuad(da, ya + 0.025, da, yb + 0.025);
+        stepQuad(da, yb + 0.025, db, yb + 0.025);
+      }
+    }
   }
-  if (ci.length) {
-    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setIndex(ci); cg.computeVertexNormals();
-    const roof = new THREE.Mesh(cg, mat('#d9dde3', { side: THREE.DoubleSide, roughness: 0.55, metalness: 0.2 })); roof.castShadow = true; grp.add(roof);
-    if (night) { const lm = mat('#ffffff', { emissive: new THREE.Color('#fff3d6'), emissiveIntensity: 2.5 }); for (const q of lp) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.2, 0.6), lm); l.position.set(q[0], q[1] - 0.2, q[2]); grp.add(l) } }
+  const stairGeo = new THREE.BufferGeometry();
+  stairGeo.setAttribute('position', new THREE.Float32BufferAttribute(stairPositions, 3));
+  stairGeo.setIndex(stairIndices); stairGeo.computeVertexNormals();
+  const stairs = new THREE.Mesh(stairGeo, finish('#787e83'));
+  stairs.receiveShadow = true; grp.add(stairs);
+
+  const pilasters = [], roofPosts = [], lightBars = [];
+  for (let i = 0; i < N; i += 3) {
+    const [x, , z] = point(i, rear + 0.21, 0);
+    const [nx, nz] = nrm[i], yaw = Math.atan2(-nx, nz);
+    pilasters.push([x, ty / 2, z, 0.9, ty, 0.8, yaw]);
   }
-  return grp;
+  parkBoxes(grp, pilasters, pale);
+
+  if (domeColor) {
+    // Indoor parks keep their own dome silhouette and its underside. The rim starts
+    // above all gameplay cameras; the shell intentionally does not cast field shadows.
+    const rise = domeColor.toLowerCase() === '#e9ecef' ? 22 : 28;
+    const pp = [], pi = [], bands = 16;
+    for (let j = 0; j < bands; j++) {
+      const angle = j / bands * Math.PI / 2, scale = Math.cos(angle);
+      const y = ty + 1.14 + rise * Math.sin(angle);
+      for (let i = 0; i < N; i++) {
+        const [x, , z] = point(i, rear, y);
+        pp.push(THREE.MathUtils.lerp(-cx, x, scale), y, THREE.MathUtils.lerp(cz, z, scale));
+        if (!j) continue;
+        const a = (j - 1) * N + i, b = (j - 1) * N + (i + 1) % N;
+        pi.push(a, a + N, b, b, a + N, b + N);
+      }
+    }
+    const peak = pp.length / 3;
+    pp.push(-cx, ty + 1.14 + rise, cz);
+    for (let i = 0; i < N; i++) pi.push((bands - 1) * N + i, peak, (bands - 1) * N + (i + 1) % N);
+    const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); gg.setIndex(pi); gg.computeVertexNormals();
+    const roof = new THREE.Mesh(gg, finish(domeColor, { roughness: 0.82 }));
+    roof.name = 'indoor-roof';
+    roof.userData.cutawayAtY = ty - 1;
+    grp.add(roof);
+    for (let i = 0; i < N; i += 2) {
+      const [nx, nz] = nrm[i];
+      const [x, , z] = point(i, rear - 0.7, ty);
+      lightBars.push([x, ty + 1.9, z, 2.4, 0.18, 0.54, Math.atan2(-nx, nz)]);
+    }
+    parkBoxes(grp, lightBars, finish('#dddfe8', { emissive: new THREE.Color('#d9e2ff'), emissiveIntensity: 1.18 }));
+    flush(); return grp;
+  }
+
+  // One continuous thick roof with capped wings, soffit and supports around the plate end.
+  const from = ring.findIndex(p => p[1] <= 6);
+  let to = from;
+  while (to + 1 < N && ring[to + 1][1] <= 6) to++;
+  if (from >= 0 && to > from) {
+    const shell = finish('#b5bec8', { roughness: 0.61, metalness: 0.22 });
+    const leading = td - 13, trailing = rear + 1, lo = ty + 4.5, hi = ty + 7;
+    add(leading, lo, trailing, hi, shell, 10, from, to);
+    add(leading, lo - 0.55, trailing, hi - 0.75, dark, 10, from, to);
+    add(leading, lo - 0.55, leading, lo, pale, 10, from, to);
+    add(trailing, hi - 0.75, trailing, hi, shell, 10, from, to);
+    for (const i of [from, to]) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([
+        ...point(i, leading, lo), ...point(i, leading, lo - 0.55),
+        ...point(i, trailing, hi), ...point(i, trailing, hi - 0.75),
+      ], 3));
+      geo.setIndex([0, 1, 2, 1, 3, 2]); geo.computeVertexNormals();
+      grp.add(new THREE.Mesh(geo, dark));
+    }
+    for (let i = from; i <= to; i += 3) {
+      const [nx, nz] = nrm[i], yaw = Math.atan2(-nx, nz);
+      const [x, , z] = point(i, rear - 0.5, ty);
+      roofPosts.push([x, ty + 3.55, z, 0.62, 5.0, 0.83, yaw]);
+      const [lx, , lz] = point(i, leading + 0.65, lo);
+      lightBars.push([lx, lo - 0.48, lz, 1.55, 0.15, 0.32, yaw]);
+    }
+    parkBoxes(grp, roofPosts, dark);
+    parkBoxes(grp, lightBars, finish('#e5ddd0', { emissive: new THREE.Color('#ffeacf'), emissiveIntensity: night ? 1.6 : 0.08 }));
+  }
+  flush(); return grp;
 }
 
 // ---------- 선수 ----------
@@ -613,6 +799,8 @@ function begin(s) {
   camR.set(-cam.r[0], 0, cam.r[2]).normalize();
   camD.set(-cam.f[0], 0, cam.f[2]); if (camD.lengthSq() < 1e-6) camD.set(0, 0, 1); camD.normalize();
   if (s.cine) cineCamera(s.cine); else cineCam.on = false;   // 홈런·삼진: 3D 카메라만 바꾸고 선수 자세 기준(camR·camD)은 게임 카메라를 그대로 쓴다
+  // Pull only the roof out of raised in-play shots; spectator/exterior views retain it.
+  if (indoorRoof) indoorRoof.visible = !s.fieldCamera || camera.position.y < indoorRoof.userData.cutawayAtY;
   skyMesh.position.copy(camera.position);
   frameOpen = true; rigUsed = 0; ballUsed = 0; Players.beginFrame();
 }
