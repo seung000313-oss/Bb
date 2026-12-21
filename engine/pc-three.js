@@ -2,7 +2,7 @@
 // 역할: index.html의 게임 로직(판정·스탯·선수키우기·카메라 계산)은 그대로 두고, 한 프레임에 그릴 것만 받아 WebGL로 그린다.
 // 받는 것: begin(카메라·구장) → rig(선수 관절 포즈)·ball(공) 여러 번 → end()에서 한 번에 렌더.
 // 좌표: 게임 세계는 미터 단위, y 위, 홈플레이트 원점, z는 중견수 쪽, 화면 오른쪽이 +x인 왼손 좌표계라 Three.js로 옮길 때 x를 뒤집는다.
-// 켜기: 주소 끝에 ?engine=three(이후 기억), 끄기: ?engine=2d. PC(넓은 화면·마우스)에서만 동작하고, 모바일은 지금 2D 그대로.
+// 설정에서 켜거나 끈다. 처음에는 일반 주소에서 2D, PC 전용 입구에서 3D가 기본이다.
 import * as THREE from './vendor/three.module.js';
 import { MToonMaterial } from './vendor/three-vrm.module.min.js';
 import { EffectComposer } from './vendor/addons/postprocessing/EffectComposer.js';
@@ -13,17 +13,25 @@ import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from './vendor/addons/utils/BufferGeometryUtils.js';
 import * as Players from './pc-players.js';
 
-const KEY = 'n9_engine';
+const KEY = 'n9_render_3d';
+const supportMedia = window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
 const S = 1.85;                       // 2D 포즈 단위 1.0 = 선수 키 1.85m (drawRig와 같은 기준)
 const BALL_R = 0.0366;
 
-// 3D는 PC판 입구(pc.html → index.html?pc=1)나 ?engine=three로 들어올 때만 켠다. 기존 주소는 늘 2D로 두려고 설정을 저장하지 않는다
 const PC_EDITION = (() => { try { return new URLSearchParams(location.search).get('pc') === '1' } catch (e) { return false } })();
 function wanted() {
   try {
-    if (localStorage.getItem(KEY)) localStorage.removeItem(KEY);   // 예전 시험판이 남긴 설정은 지운다
-    return PC_EDITION || new URLSearchParams(location.search).get('engine') === 'three';
-  } catch (e) { return false }
+    const saved = localStorage.getItem(KEY);
+    if (saved === '1' || saved === '0') return saved === '1';
+  } catch (e) {}
+  const engine = new URLSearchParams(location.search).get('engine');
+  return engine !== '2d' && (PC_EDITION || engine === 'three');
+}
+function announce() { window.dispatchEvent(new Event('n9renderchange')) }
+function ensureReady() {
+  if (!supportMedia.matches || !E.on || E.failed || E.ready) return;
+  try { E.ready = !!init(); E.failed = !E.ready }
+  catch (e) { E.failed = true; hide(); console.warn('[3D] 초기화 실패, 2D로 돌아갑니다', e) }
 }
 if (PC_EDITION) document.title = document.title.replace(/^시그니처 나인/, '시그니처 나인 PC판');
 
@@ -31,7 +39,16 @@ const E = {
   ready: false, on: false, failed: false,
   enabled() { return this.ready && this.on && !this.failed },
   begin, rig, ball, end, hide,
-  setEnabled(v) { this.on = !!v; if (!v) hide() },
+  supported() { return supportMedia.matches },
+  setEnabled(v) {
+    if (v && (!this.supported() || this.failed)) return false;
+    this.on = !!v;
+    if (v) ensureReady(); else hide();
+    if (v && !this.enabled()) this.on = false;
+    try { localStorage.setItem(KEY, this.on ? '1' : '0') } catch (e) {}
+    announce();
+    return this.enabled();
+  },
 };
 window.N9Engine3D = E;
 
@@ -117,7 +134,7 @@ function init() {
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;   // r187에서 PCFSoft는 없어져 반지름(radius)으로 부드럽게
-  glCanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); E.failed = true; hide() });
+  glCanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); E.failed = true; hide(); announce() });
 
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(40, 1, 0.25, 2000);
@@ -811,12 +828,14 @@ function end() {
   for (let i = ballUsed; i < ballPool.length; i++) ballPool[i].visible = false;
   if (!ballUsed) lastBallAt = 0;   // 이번 프레임에 공이 없으면 시네마틱은 홈을 본다
   Players.endFrame();
-  try { composer.render() } catch (e) { console.error('[3D] 렌더 실패, 2D로 돌아갑니다', e); E.failed = true; hide() }
+  try { composer.render() } catch (e) { console.error('[3D] 렌더 실패, 2D로 돌아갑니다', e); E.failed = true; hide(); announce() }
 }
 function hide() { frameOpen = false; if (glCanvas) glCanvas.style.display = 'none'; if (badge) badge.style.display = 'none' }
 
 E.on = wanted();
-if (E.on) { if (init()) E.ready = true }
-else {   // 꺼져 있으면 WebGL을 만들지 않는다. setEnabled(true)로 켜면 그때 준비
-  const orig = E.setEnabled; E.setEnabled = v => { if (v && !E.ready && !E.failed && init()) E.ready = true; orig.call(E, v) };
-}
+ensureReady();
+supportMedia.addEventListener('change', () => {
+  if (supportMedia.matches) ensureReady(); else hide();
+  announce();
+});
+announce();

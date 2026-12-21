@@ -68,6 +68,7 @@ def standalone(html, getter):
         payload = getter("data/" + name + ".json").replace("<", r"\u003c")
         blocks.append(f'<script type="application/json" id="{name}-snapshot">{payload}</script>')
     html = html.replace('<datalist id="clubs">', "\n".join(blocks) + '<datalist id="clubs">', 1)
+    html = html.replace('src="engine/', 'src="../engine/')
     return re.sub(r'(href=")(?=manifest\.json|icons/)', r"\1../", html)
 
 def pages():
@@ -77,7 +78,7 @@ def pages():
     version = re.search(r'class="ver">(v[\d.]+)<', html)[1]
     write(f"versions/{version}.html", release)
     source = html.replace('src="assets/', 'src="../assets/').replace('data/kbo-seasons.csv', '../data/kbo-seasons.csv')
-    source = source.replace('href="assets/', 'href="../assets/')
+    source = source.replace('href="assets/', 'href="../assets/').replace('src="engine/', 'src="../engine/')
     source = source.replace('href="manifest.json"', 'href="../manifest.json"').replace('href="icons/', 'href="../icons/')
     write(f"versions/{version}.src.html", source)
 
