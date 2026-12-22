@@ -1830,7 +1830,7 @@ test('미국 시즌 순위: MLB 162경기와 40시즌 이력을 함께 보관해
   console.log('MLB 전체 경기 + 40시즌 이력 저장:',Buffer.byteLength(bounded)+' bytes / '+tuning.save.maxBytes);
 });
 
-test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 채운 줄만, 누적은 미달도 유지', () => {
+test('개인 순위: 비율은 규정타석·이닝 미달도 기록을 보여 주되 순위 없이 뒤에 둔다', () => {
   const {ctx,dom,store}=load();ctx.CareerReal.open();
   const F=ctx.CareerReal.flow,A=ctx.CareerReal.adapter,C=ctx.CareerCore;
   const st=rankingCareer(F,56,'B'), team=F.myTeam(st), rival=A.teams().find(t=>t.id!==team).id;
@@ -1847,31 +1847,37 @@ test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 
   const one=id=>dom.find(app,n=>n.attrs['data-act']===id);
   const click=id=>{const b=one(id);assert.ok(b,id);b.fire('click');};
   click('career-tab-leaders');
-  const mentions=(expected,excluded)=>{const txt=one('player-ranks').textContent;assert.match(txt,new RegExp(expected));assert.doesNotMatch(txt,new RegExp(excluded));};
   const table=()=>one('player-ranks'), body=()=>table().children.find(n=>n.tag==='tbody');
   const row=id=>body().children.find(n=>n.attrs['data-player']===id);
+  // 줄 순서와 순위 칸: '순위:id'
+  const ranks=()=>body().children.map(n=>n.children[0].textContent+':'+n.attrs['data-player']).join(' ');
   const stat=(id,k)=>row(id).children.find(n=>n.attrs['data-stat']===k);
   assert.match(table().className,/^pt srt/);
   assert.match(table().children[0].textContent,/순위타자타율 ▼경기타석.*타수.*안타.*홈런.*출루율/,'처음에는 타율 내림차순, 타율은 이름 바로 옆');
-  mentions('규정 타자','미달 타자');
+  assert.equal(ranks(),'1:pass –:short –:me –:walk','미달 선수는 타율이 높아도 순위 없이 뒤에');
+  assert.equal(stat('short','avg').textContent,'0.476');
   click('career-leaders-metric-pa');
   assert.equal(one('career-leaders-metric-hr').parent.tag,'th','정렬은 항목 버튼 줄이 아닌 표 머리글에서');
   assert.equal(one('career-leaders-metric-slg'),null,'2·3루타 자료 없으므로 장타율을 추정하지 않는다');
   assert.match(app.textContent,/46타석/);
   assert.match(app.textContent,/부분 집계: 2\/15경기/);
-  assert.equal(stat('short','avg').textContent,'–','누적 정렬에서 미달 선수는 보이고 비율만 숨긴다');
+  assert.equal(stat('short','avg').textContent,'0.476','누적 정렬에서도 미달 선수의 비율을 보여 준다');
+  assert.match(stat('short','avg').attrs['aria-label'],/규정타석 미달/);
+  assert.equal(row('short').children[0].textContent,'3','누적 항목은 미달 선수도 순위에 든다');
   assert.equal(stat('pass','avg').textContent,'0.325');
   assert.equal(stat('pass','babip').textContent,'0.333');
   assert.equal(stat('pass','wrcPlus').textContent,'114');
   assert.equal(stat('pass','war').textContent,'1.29');
-  assert.equal(stat('short','babip').textContent,'–');
-  assert.equal(stat('short','wrcPlus').textContent,'–');
+  assert.equal(stat('short','babip').textContent,'0.433');
+  assert.equal(stat('short','wrcPlus').textContent,'114');
   assert.equal(stat('walk','avg').textContent,'–');
   assert.match(row('me').className,/\bme\b/);
   click('career-leaders-metric-wrcPlus');
-  mentions('규정 타자','미달 타자|타수 없는 타자');
+  assert.match(ranks(),/^1:pass –:/);
   click('career-leaders-metric-avg');
-  mentions('규정 타자','미달 타자|타수 없는 타자');
+  assert.equal(ranks(),'1:pass –:short –:me –:walk');
+  click('career-leaders-metric-avg');
+  assert.equal(ranks(),'1:pass –:me –:short –:walk','오름차순에서도 미달 선수는 뒤에');
   click('career-leaders-metric-hr');
   assert.equal(body().children[0].attrs['data-player'],'short');
   click('career-leaders-metric-hr');
@@ -1887,19 +1893,19 @@ test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 
   assert.match(row('me').className,/\bme\b/);
   click('career-leaders-side-P');
   assert.match(table().children[0].textContent,/순위투수ERA ▲경기.*이닝.*삼진.*WHIP/,'처음에는 ERA 오름차순, ERA는 이름 바로 옆');
-  mentions('규정 투수','미달 투수');
+  assert.equal(ranks(),'1:outpass –:outshort');
   click('career-leaders-metric-ip');
   for(const k of ['w','l','hld','sv','war','eraPlus'])assert.ok(one('career-leaders-metric-'+k),k);
   assert.equal(stat('outshort','w').textContent,'–','미집계와 0을 구분한다');
   assert.equal(stat('outpass','w').textContent,'2');
   assert.equal(stat('outpass','l').textContent,'0');
   assert.equal(stat('outpass','eraPlus').textContent,'999');
-  assert.equal(stat('outshort','eraPlus').textContent,'–');
+  assert.equal(stat('outshort','eraPlus').textContent,'999');
   assert.equal(stat('outshort','war').textContent,'1.20');
   assert.match(app.textContent,/15이닝/);
-  assert.equal(stat('outshort','era').textContent,'–');
+  assert.equal(stat('outshort','era').textContent,'0.00');
   click('career-leaders-reset');
-  mentions('규정 투수','미달 투수');
+  assert.equal(ranks(),'1:outpass –:outshort');
   full=true;
   click('career-leaders-metric-so');
   assert.match(one('player-ranks').textContent,/미달 투수/);

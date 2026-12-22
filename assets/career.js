@@ -15070,14 +15070,17 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     }
     function sortedLeaders(rows,k,dir){
       var rate=Object.prototype.hasOwnProperty.call(LEADER_RATES,k);
-      var out=rows.filter(function(r){return !rate||(r.eligible&&Number.isFinite(r.values[k]));});
+      // 비율 기록은 규정 미달 선수도 보여 주되, 순위 없이 규정을 채운 선수 뒤에 둔다.
+      function ranked(r){return Number.isFinite(r.values[k])&&(!rate||r.eligible);}
+      var out=rows.slice();
       out.sort(function(a,b){
         var x=a.values[k],y=b.values[k],h=Number.isFinite(x),j=Number.isFinite(y);
+        if(ranked(a)!==ranked(b))return ranked(a)?-1:1;
         if(h!==j)return h?-1:1;
         return (h?dir*(x-y):0)||a.name.localeCompare(b.name,'ko')||String(a.team).localeCompare(String(b.team))||String(a.id).localeCompare(String(b.id));
       });
       out.forEach(function(r,i){
-        var v=r.values[k];r.rank=!Number.isFinite(v)?null:i&&v===out[i-1].values[k]?out[i-1].rank:i+1;
+        var v=r.values[k];r.rank=!ranked(r)?null:i&&v===out[i-1].values[k]?out[i-1].rank:i+1;
       });
       return out;
     }
@@ -15130,10 +15133,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         }else first.textContent=r.name;
         add(first,el('small',rankTeamName(r.team)+(r.me?' · 내 선수':''),'career-leader-team'));
         cols.forEach(function(c){
-          var k=c[0], v=r.values[k], show=Number.isFinite(v)&&(!LEADER_RATES[k]||r.eligible);
+          var k=c[0], v=r.values[k], show=Number.isFinite(v);
           var td=add(tr,el('td',show?cell(k,v):'–'));
           td.setAttribute('data-stat',k);
-          if(!show&&LEADER_RATES[k]&&!r.eligible)td.setAttribute('aria-label',c[1]+': '+(side==='B'?'규정타석':'규정이닝')+' 미달');
+          if(show&&LEADER_RATES[k]&&!r.eligible)td.setAttribute('aria-label',c[1]+' '+cell(k,v)+', '+(side==='B'?'규정타석':'규정이닝')+' 미달');
         });
       });
       var countText=total?(at+1)+'–'+Math.min(total,at+LEADER_PAGE_SIZE)+' / '+total+'명':'0명';
@@ -15196,7 +15199,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var myMin=C.records.rankMinimum(games[own],side,s.abroad);
       add(page,el('p',(side==='B'?'규정타석: 소속팀 전체 경기 수 × 3.1('+(s.full?'반올림':'버림')+')':'규정이닝: 소속팀 전체 경기 수 × 1이닝')+
         (myMin==null?'':' · 내 팀 기준 '+(side==='B'?myMin+'타석':myMin/3+'이닝')),'muted small'));
-      add(page,el('p','항목을 누르면 정렬할 수 있어요. 비율 기록은 규정 미달 시 –로 표시하고, 해당 항목 순위에서도 제외해요.','muted small'));
+      add(page,el('p','항목을 누르면 정렬할 수 있어요. 타율·ERA 같은 비율 기록은 규정 미달 선수도 표시하지만, 순위에서 제외하고 목록 뒤쪽에 보여 줘요.','muted small'));
       add(page,el('p','WAR·wRC+·ERA+는 게임 내 추정치예요.','muted small'));
       var rows=leadersFrom(board,games,side,lg,own,s), cols=leaderCols(rows,side);
       if(!cols.length){add(page,el('p','표시할 선수 기록이 아직 없어요.','muted'));return;}
@@ -15222,10 +15225,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         var sorted=sortedLeaders(rows,key,dir), q=searchKey(leaderQuery);
         if(q||leaderTeam){
           function match(r){return (!leaderTeam||r.team===leaderTeam)&&(!q||searchKey(r.name).includes(q)||searchKey(rankTeamName(r.team)).includes(q));}
-          var qualified=new Set(sorted.map(function(r){return r.id;}));
           sorted=sorted.filter(match);
-          // 규정 미달 선수도 검색으로 찾을 수 있되 비율 순위에는 넣지 않는다.
-          rows.filter(function(r){return !qualified.has(r.id)&&match(r);}).forEach(function(r){sorted.push(Object.assign({},r,{rank:null}));});
         }
         while(target.firstChild)target.removeChild(target.firstChild);
         leaderLedger(target,side,cols,sorted,key,dir);
