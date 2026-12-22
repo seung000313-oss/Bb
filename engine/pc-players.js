@@ -4,7 +4,7 @@
 // 키: 게임이 쓰는 heightBand 배율(drawRig와 같은 값)로 모델 전체 크기를 맞춘다.
 // 포즈: 게임이 계산한 2D 관절 점(drawRig의 J)을 3D 점으로 옮긴 뒤, 각 뼈가 다음 관절을 향하도록 돌린다(동작 파일이 없을 때).
 // 동작: players.json motions에 Mixamo FBX를 적으면 three-vrm 예제(MIT)와 같은 방식으로 VRM 뼈대에 옮겨 쓴다. Blender 작업은 필요 없다.
-// 12-18: 투구·타격·수비 자세는 게임 기존 자세(J)를 따른다(사용자 말: 인게임 자세가 더 자연스럽다). 동작 자료는 주루만 쓴다.
+// v12.2: 투구·타격·주루는 동작 자료(FBX)를 쓰고 공 놓기·맞히기 순간을 게임 시점에 맞춘다. 번트·포구·수비 자세는 게임 자세(J)를 따른다.
 //   J에는 2D 화면 좌표뿐이라, 인게임 근접 메시(assets/close-mesh.js)와 같은 깊이 값을 더하고 팔꿈치·무릎은 사람 관절처럼 한쪽으로만 꺾는다.
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
@@ -33,11 +33,43 @@ const SUB = {
   heavy: { sturdy: { spine: 1.1, chest: 1.05, upperLeg: 1.05 }, normal: { upperArm: 1.12, lowerArm: 1.08, upperLeg: 1.12, lowerLeg: 1.05, spine: 1.14, chest: 1.1, upperChest: 1.08 } },
 };
 const FALLBACK = { slim: ['normal', 'sturdy'], normal: ['sturdy', 'slim'], sturdy: ['normal', 'heavy'], heavy: ['sturdy', 'normal'] };
-const BULK_CHILD = { upperArm: 'LowerArm', lowerArm: 'Hand', upperLeg: 'LowerLeg', lowerLeg: 'Foot', spine: 'chest', chest: 'upperChest', upperChest: 'neck' };
+// 야구선수 체형(v12.2): VRoid 기본 골격은 다리가 길고 어깨·골반이 좁고 팔다리가 가늘다.
+// FRAME은 불러올 때 한 번 관절 위치를 옮긴다(leg·arm·torso 길이 배율, shoulder·pelvis는 한쪽 너비를 더하는 m). BUILD는 굵기 배율.
+const FRAME = {
+  slim: { leg: 0.96, arm: 1.05, torso: 1.03, shoulder: 0.035, pelvis: 0.01, head: 0.97 },
+  normal: { leg: 0.95, arm: 1.03, torso: 1.03, shoulder: 0.022, pelvis: 0.014, head: 0.96 },
+  sturdy: { leg: 0.94, arm: 1.07, torso: 1.03, shoulder: 0.03, pelvis: 0.018, head: 0.95 },
+  heavy: { leg: 0.93, arm: 1.0, torso: 1.02, shoulder: 0.025, pelvis: 0.022, head: 0.87 },
+};
+const BUILD = {
+  slim: { neck: 1.2, shoulder: 1.12, upperArm: 1.18, lowerArm: 1.14, upperChest: 1.07, chest: 1.05, spine: 1.03, hips: 1.05, upperLeg: 1.1, lowerLeg: 1.08 },
+  normal: { neck: 1.28, shoulder: 1.18, upperArm: 1.28, lowerArm: 1.22, upperChest: 1.12, chest: 1.1, spine: 1.06, hips: 1.09, upperLeg: 1.15, lowerLeg: 1.12 },
+  sturdy: { neck: 1.35, shoulder: 1.22, upperArm: 1.35, lowerArm: 1.28, upperChest: 1.17, chest: 1.16, spine: 1.14, hips: 1.14, upperLeg: 1.2, lowerLeg: 1.1 },
+  heavy: { neck: 1.35, shoulder: 1.2, upperArm: 1.35, lowerArm: 1.28, upperChest: 1.18, chest: 1.24, spine: 1.32, hips: 1.24, upperLeg: 1.25, lowerLeg: 1.1 },
+};
+function reframe(vrm, F) {
+  const h = vrm.humanoid, S = ['left', 'right'], at = {}, q = new THREE.Quaternion();
+  vrm.scene.updateMatrixWorld(true);
+  const pos = n => at[n] || (at[n] = h.getRawBoneNode(n)?.getWorldPosition(new THREE.Vector3()));
+  const len = (a, b) => pos(a) && pos(b) ? pos(b).clone().sub(pos(a)) : new THREE.Vector3(), mv = {};
+  let drop = 0;
+  for (const s of S) {
+    const th = len(s + 'UpperLeg', s + 'LowerLeg'), sh = len(s + 'LowerLeg', s + 'Foot'), ua = len(s + 'UpperArm', s + 'LowerArm'), fa = len(s + 'LowerArm', s + 'Hand'), out = Math.sign(ua.x) || 1;
+    mv[s + 'LowerLeg'] = th.clone().multiplyScalar(F.leg - 1); mv[s + 'Foot'] = sh.clone().multiplyScalar(F.leg - 1); drop = -(th.y + sh.y) * (1 - F.leg);
+    mv[s + 'LowerArm'] = ua.clone().multiplyScalar(F.arm - 1); mv[s + 'Hand'] = fa.clone().multiplyScalar(F.arm - 1);
+    mv[s + 'UpperArm'] = new THREE.Vector3(out * F.shoulder, 0, 0); mv[s + 'UpperLeg'] = new THREE.Vector3(out * F.pelvis, 0, 0);
+  }
+  for (const [a, b] of [['spine', 'chest'], ['chest', 'upperChest'], ['upperChest', 'neck']]) mv[b] = len(a, b).multiplyScalar(F.torso - 1);
+  mv.hips = new THREE.Vector3(0, -drop, 0);
+  for (const get of ['getRawBoneNode', 'getNormalizedBoneNode']) for (const [n, d] of Object.entries(mv)) { const b = h[get](n); if (b && b.parent) b.position.add(d.clone().applyQuaternion(b.parent.getWorldQuaternion(q).invert())) }
+  h.getRawBoneNode('head')?.scale.setScalar(F.head);
+  vrm.scene.updateMatrixWorld(true);
+}
+const BULK_CHILD = { hips: 'spine', neck: 'head', shoulder: 'UpperArm', upperArm: 'LowerArm', lowerArm: 'Hand', upperLeg: 'LowerLeg', lowerLeg: 'Foot', spine: 'chest', chest: 'upperChest', upperChest: 'neck' };
 function bulkOf(kind, got) {
-  const out = {}, add = t => { for (const [k, v] of Object.entries(t || {})) out[k] = (out[k] || 1) * v };
+  const out = { ...(BUILD[got] || {}) }, add = t => { for (const [k, v] of Object.entries(t || {})) out[k] = (out[k] || 1) * v };
   add(cfg && cfg.bulk && cfg.bulk[kind]); if (got !== kind) add(SUB[kind] && SUB[kind][got]);
-  for (const k of Object.keys(out)) out[k] = Math.max(0.8, Math.min(1.35, +out[k] || 1));
+  for (const k of Object.keys(out)) out[k] = Math.max(0.8, Math.min(1.45, +out[k] || 1));
   return out;
 }
 
@@ -51,7 +83,7 @@ const okName = n => typeof n === 'string' && /^[\w.-]+\.vrm$/i.test(n);
 export function boot(scene) {
   if (state !== 'idle') return;
   sceneRef = scene; state = 'loading';
-  fetch(new URL('players.json', BASE)).then(r => r.ok ? r.json() : null).then(async c => {
+  fetch(new URL('players.json?v=8', BASE)).then(r => r.ok ? r.json() : null).then(async c => {
     const models = c && (c.models || (c.model ? { normal: c.model } : null));
     const list = models ? KINDS.filter(k => models[k] != null) : [];
     if (!list.length) { state = 'none'; return }
@@ -84,11 +116,13 @@ async function makeInst(kind) {
   for (const m of mats.socks) { m.map = null; if ('shadeMultiplyTexture' in m) m.shadeMultiplyTexture = null; m.needsUpdate = true }
   for (const m of mats.hair) m.visible = false;
   const h = vrm.humanoid, nb = n => h.getNormalizedBoneNode(n);
+  reframe(vrm, FRAME[kind]);
   vrm.update(0); vrm.scene.updateMatrixWorld(true);
   const wpos = n => { const b = nb(n); return b ? b.getWorldPosition(new THREE.Vector3()) : null };
   const rest = {}; for (const [a, b] of CHAIN) { const pa = wpos(a), pb = wpos(b); if (pa && pb) rest[a] = pb.sub(pa).normalize() }
   const q0 = vrm.scene.getWorldQuaternion(new THREE.Quaternion()), q0i = q0.clone().invert();
-  const headY = (wpos('head') || new THREE.Vector3(0, 1.4, 0)).y + 0.1;
+  const footY = (wpos('leftFoot') || new THREE.Vector3(0, 0.12, 0)).y, toeY = (wpos('leftToes') || new THREE.Vector3(0, 0.03, 0)).y, restHips = nb('hips').position.clone();
+  const fat = BUILD[kind] || {};   // 광선은 굵기 보정 전 표면을 재므로 장비 거리에 같은 배율을 곱한다
   // 등번호 판(뒷면): VRM 0.x는 원래 -Z를 보므로 등은 +Z, 1.0은 반대
   const chest = h.getRawBoneNode('upperChest') || h.getRawBoneNode('chest') || h.getRawBoneNode('spine');
   const back = vrm.meta && vrm.meta.metaVersion === '0' ? 1 : -1;
@@ -99,18 +133,20 @@ async function makeInst(kind) {
   // 머리카락은 빼고 몸·옷·얼굴만 맞춘다(긴 머리가 등을 덮어도 판이 옷 위에 붙게)
   const solid = []; vrm.scene.traverse(o => { if (o.isMesh && ![].concat(o.material).some(m => /hair/i.test(m.name || ''))) solid.push(o) });
   const faceOnly = solid.filter(o => [].concat(o.material).some(m => /face|body|_skin/i.test(m.name || '')));
-  { const from = cw.clone().add(new THREE.Vector3(0, 0.02, back * 1)); ray.set(from, new THREE.Vector3(0, 0, -back)); const hit = ray.intersectObjects(solid, false)[0]; if (hit) backD = Math.max(0.06, Math.min(0.3, 1 - hit.distance)) + 0.012 }
+  { const from = cw.clone().add(new THREE.Vector3(0, 0.02, back * 1)); ray.set(from, new THREE.Vector3(0, 0, -back)); const hit = ray.intersectObjects(solid, false)[0]; if (hit) backD = Math.max(0.06, Math.min(0.3, 1 - hit.distance)) * (fat.upperChest || 1) + 0.012 }
   // 뼈의 원래 축이 모델마다 달라, 월드 기준 위치·방향을 정한 뒤 뼈 좌표로 옮겨 붙인다
-  const pin = (bone, obj, wp, wq) => { bone.add(obj); bone.updateMatrixWorld(true); obj.position.copy(bone.worldToLocal(wp.clone())); obj.quaternion.copy(bone.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wq)) };
+  const pin = (bone, obj, wp, wq) => { bone.add(obj); obj.scale.divideScalar(bone.getWorldScale(new THREE.Vector3()).x); bone.updateMatrixWorld(true); obj.position.copy(bone.worldToLocal(wp.clone())); obj.quaternion.copy(bone.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wq)) };
   plate.visible = false; if (chest) pin(chest, plate, cw.clone().add(new THREE.Vector3(0, 0.02, backD * back)), q0.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), back < 0 ? Math.PI : 0)));
   // 머리 크기(머리카락 제외): 위·옆·앞에서 광선을 쏴 두개골 표면을 찾는다
   const headB = h.getRawBoneNode('head'), hw = headB ? headB.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.4, 0), fz = -back;
   const hitAt = (from, dir) => { ray.set(from, dir); const t = ray.intersectObjects(faceOnly.length ? faceOnly : solid, false)[0]; return t ? t.point : null };
+  const hitAll = (from, dir) => { ray.set(from, dir); const t = ray.intersectObjects(solid, false)[0]; return t ? t.point : null };
   const topP = hitAt(hw.clone().add(new THREE.Vector3(0, 1, 0)), new THREE.Vector3(0, -1, 0));
   const skullTop = topP ? topP.y : hw.y + 0.17, midY = hw.y + (skullTop - hw.y) * 0.45;
   const sideP = hitAt(new THREE.Vector3(hw.x + 1, midY, hw.z), new THREE.Vector3(-1, 0, 0)), frontP = hitAt(new THREE.Vector3(hw.x, midY, hw.z + fz), new THREE.Vector3(0, 0, -fz)), backP = hitAt(new THREE.Vector3(hw.x, midY, hw.z - fz), new THREE.Vector3(0, 0, fz));
   const hx = sideP ? Math.abs(sideP.x - hw.x) : 0.085, hzF = frontP ? Math.abs(frontP.z - hw.z) : 0.09, hzB = backP ? Math.abs(backP.z - hw.z) : 0.09;
   const hz = (hzF + hzB) / 2, hcz = hw.z + fz * (hzF - hzB) / 2;
+  const headY = skullTop + 0.02;   // 모자까지 포함한 실제 키
   const gear = makeGear({ hx, hz, fz, back });
   if (headB) {
     // 모자·헬멧: 두개골보다 조금 크게, 꼭대기가 머리에 닿게(띄우지 않음)
@@ -118,16 +154,23 @@ async function makeInst(kind) {
     pin(headB, gear.cap, hc, q0.clone()); pin(headB, gear.helmet, hc, q0.clone()); pin(headB, gear.mask, hc, q0.clone());
   }
   const chB = h.getRawBoneNode('chest') || chest;
-  if (chB) { const c = cw.clone(); ray.set(c.clone().add(new THREE.Vector3(0, -0.05, fz)), new THREE.Vector3(0, 0, -fz)); const t = ray.intersectObjects(solid, false)[0]; const fd = t ? 1 - t.distance : 0.12; pin(chB, gear.chest, c.add(new THREE.Vector3(0, -0.07, fz * (fd + 0.01))), q0.clone()) }
+  if (chB) { const c = cw.clone(); ray.set(c.clone().add(new THREE.Vector3(0, -0.05, fz)), new THREE.Vector3(0, 0, -fz)); const t = ray.intersectObjects(solid, false)[0]; const fd = (t ? 1 - t.distance : 0.12) * (fat.chest || 1); pin(chB, gear.chest, c.add(new THREE.Vector3(0, -0.07, fz * (fd + 0.01))), q0.clone()) }
   for (const sn of ['left', 'right']) {
     const lb = h.getRawBoneNode(sn + 'LowerLeg'), fb = h.getRawBoneNode(sn + 'Foot'); if (!lb || !fb) continue;
     const kp = lb.getWorldPosition(new THREE.Vector3()), ap = fb.getWorldPosition(new THREE.Vector3()), mid = kp.clone().lerp(ap, 0.45).add(new THREE.Vector3(0, 0, fz * 0.035));
     pin(lb, gear.shin[sn], mid, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), kp.clone().sub(ap).normalize()));
     const len = kp.distanceTo(ap); gear.shin[sn].userData.tube.scale.y = len * 0.82; gear.shin[sn].userData.kc.position.y = len * 0.47;
   }
-  const glove = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshStandardMaterial({ color: 0x5a3417, roughness: 0.8 })); glove.visible = false; glove.castShadow = true; root.add(glove);
+  // 벨트: 상의 밑단을 덮는다. 허리 표면을 옆·앞·뒤에서 재서 타원으로 두른다
+  const hipB = h.getRawBoneNode('hips'), sp = wpos('spine');
+  if (hipB && sp) {
+    const y = sp.y - 0.045, X = hitAt(new THREE.Vector3(1, y, sp.z), new THREE.Vector3(-1, 0, 0)), Zf = hitAll(new THREE.Vector3(0, y, sp.z + 1), new THREE.Vector3(0, 0, -1)), Zb = hitAll(new THREE.Vector3(0, y, sp.z - 1), new THREE.Vector3(0, 0, 1));
+    const k = (fat.hips || 1) * 1.05, a = (X ? Math.min(0.24, Math.abs(X.x)) : 0.15) * k, zf = Zf ? Zf.z : 0.1, zb = Zb ? Zb.z : -0.1;
+    gear.belt.scale.set(a, 1, Math.max(0.06, (zf - zb) / 2) * k); pin(hipB, gear.belt, new THREE.Vector3(0, y, (zf + zb) / 2), q0.clone()); gear.belt.visible = true;
+  }
+  const glove = {}; for (const sn of ['left', 'right']) { const g = glove[sn] = makeGlove(sn === 'left' ? 1 : -1), hd = h.getRawBoneNode(sn + 'Hand'); if (hd) pin(hd, g, hd.getWorldPosition(new THREE.Vector3()), q0.clone()) }
   const bat = new THREE.Mesh(BAT_GEO, new THREE.MeshToonMaterial({ color: 0xb98447 })); bat.visible = false; bat.castShadow = true; sceneRef.add(bat);
-  const I = { kind, vrm, root, mats, rest, q0, q0i, headY, mixer: new THREE.AnimationMixer(vrm.scene), action: null, plate, cap: gear.cap, gear, glove, bat, tint: '', seen: -1, bulkKey: '', bulk: [] };
+  const I = { kind, vrm, root, mats, rest, q0, q0i, headY, footY, toeY, restHips, key: '', mixer: new THREE.AnimationMixer(vrm.scene), action: null, plate, cap: gear.cap, gear, glove, bat, tint: '', seen: -1, bulkKey: '', bulk: [] };
   hookBulk(I);
   return I;
 }
@@ -150,9 +193,9 @@ function setBulk(I, bulk) {
   const h = I.vrm.humanoid, raw = n => h.getRawBoneNode(n), c = new THREE.Vector3(), d = new THREE.Vector3(), a = new THREE.Vector3(), inv = new THREE.Matrix4();
   for (const [part, k] of Object.entries(bulk)) {
     if (Math.abs(k - 1) < 1e-3) continue;
-    const names = /^(upper|lower)(Arm|Leg)$/.test(part) ? ['left' + part[0].toUpperCase() + part.slice(1), 'right' + part[0].toUpperCase() + part.slice(1)] : [part];
+    const names = /^((upper|lower)(Arm|Leg)|shoulder)$/.test(part) ? ['left' + part[0].toUpperCase() + part.slice(1), 'right' + part[0].toUpperCase() + part.slice(1)] : [part];
     for (const n of names) {
-      const bone = raw(n), cn = BULK_CHILD[part], child = cn && raw(/^[A-Z]/.test(cn) ? n.replace(/(Upper|Lower)(Arm|Leg)$/, '') + cn : cn) || (cn === 'upperChest' ? raw('neck') : null);
+      const bone = raw(n), cn = BULK_CHILD[part], child = cn && raw(/^[A-Z]/.test(cn) ? n.replace(/((Upper|Lower)(Arm|Leg)|Shoulder)$/, '') + cn : cn) || (cn === 'upperChest' ? raw('neck') : null);
       if (!bone || !child) continue;
       const e = { idx: new Map(), X: new THREE.Matrix4() };
       for (const sk of I.skels) { const i = sk.bones.indexOf(bone), j = sk.bones.indexOf(child); if (i < 0 || j < 0) continue;
@@ -179,7 +222,7 @@ async function loadMotion(name, m) {
   if (!m || !okMotion(m.file)) return;
   const r = await fetch(new URL(m.file, BASE)); if (!r.ok) return;
   const d = await r.json(); if (!d || !d.tracks || !(d.duration > 0) || !(d.hipsH > 0)) return;
-  data[name] = { d, info: { mark: +m.mark || (d.marks && d.marks.right) || 0.5, start: +m.start || 0, end: m.end != null ? +m.end : 1, loop: !!m.loop } };
+  data[name] = { d, info: { mark: +m.mark || (d.marks && d.marks.right) || 0.5, start: +m.start || 0, end: m.end != null ? +m.end : 1, hipsH: +m.hipsH || 0, loop: !!m.loop } };
 }
 const data = {};
 function clipFor(I, name, mirror) {
@@ -187,8 +230,7 @@ function clipFor(I, name, mirror) {
   const src = data[name]; if (!src) return null;
   const vrm = I.vrm, h = vrm.humanoid, v0 = vrm.meta && vrm.meta.metaVersion === '0', tracks = [];
   const hipsN = h.getNormalizedBoneNode('hips'); if (!hipsN) return null;
-  const restHipsY = h.normalizedRestPose && h.normalizedRestPose.hips && h.normalizedRestPose.hips.position ? h.normalizedRestPose.hips.position[1] : hipsN.position.y;
-  const scale = restHipsY / src.d.hipsH;
+  const scale = I.restHips.y / (src.info.hipsH || src.d.hipsH);
   for (const [bone, t] of Object.entries(src.d.tracks)) {
     const node = h.getNormalizedBoneNode(mirror ? SWAP(bone) : bone); if (!node) continue;
     if (t.q && t.t) {
@@ -202,10 +244,10 @@ function clipFor(I, name, mirror) {
   }
   return cache[key] = { clip: new THREE.AnimationClip(key, src.d.duration, tracks), info: src.info };
 }
-// ctx.motion: { name, seg: 'pre'(시작~공 놓기·맞히기) | 'post'(그 뒤~끝) | 'loop'(반복, t는 바퀴 수) | 'clock'(반복, t는 초), t, mirror }
+// ctx.motion: { name, seg: 'rel'(공 놓기·맞히기 기준 초) | 'pre'(시작~공 놓기·맞히기) | 'post'(그 뒤~끝) | 'loop'(반복, t는 바퀴 수) | 'clock'(반복, t는 초), t, mirror }
 function clipTime(c, m) {
   const { mark, start, end } = c.info, dur = c.clip.duration, t = +m.t || 0, cl = x => Math.max(0, Math.min(1, x)), fr = x => x - Math.floor(x);
-  const r = m.seg === 'pre' ? start + cl(t) * (mark - start) : m.seg === 'post' ? mark + cl(t) * (end - mark)
+  const r = m.seg === 'rel' ? Math.max(start, Math.min(end, mark + t / dur)) : m.seg === 'pre' ? start + cl(t) * (mark - start) : m.seg === 'post' ? mark + cl(t) * (end - mark)
     : m.seg === 'loop' ? start + fr(t) * (end - start) : m.seg === 'clock' ? start + fr(t / (dur * (end - start))) * (end - start) : start + cl(t) * (end - start);
   return r * dur;
 }
@@ -214,12 +256,12 @@ export const motions = () => Object.keys(data);
 export function beginFrame() { used = 0; frame++ }
 export function endFrame() {
   const now = performance.now() / 1000, dt = last ? Math.min(0.1, now - last) : 0; last = now;
-  for (const k of KINDS) for (const I of pools[k]) { if (I.seen !== frame) { I.root.visible = false; I.bat.visible = false; I.glove.visible = false } else I.vrm.update(dt) }
+  for (const k of KINDS) for (const I of pools[k]) { if (I.seen !== frame) { I.root.visible = false; I.bat.visible = false; I.prev = null } else I.vrm.update(dt) }
 }
-function grab(kind) {
+function grab(kind, key) {
   const got = haveKind(kind); if (!got) return null;
-  const I = pools[got].find(i => i.seen !== frame);
-  if (I) return I;
+  const free = pools[got].filter(i => i.seen !== frame), I = free.find(i => i.key === key) || free.find(i => i.seen !== frame - 1) || free[0];   // 같은 선수는 같은 모델을 이어 쓴다(동작 이어 붙이기)
+  if (I) { if (I.key !== key) { I.key = key; I.prev = null; I.fade = null } return I }
   const total = KINDS.reduce((n, k) => n + pools[k].length, 0);
   if (!pending[got] && total < MAX_NEAR * 2 && pools[got].length < MAX_NEAR) { pending[got] = true; makeInst(got).then(i => { if (i) pools[got].push(i) }).finally(() => { pending[got] = false }) }
   return null;
@@ -238,7 +280,7 @@ function aim(I, name, d) {
 export function tryRig(ctx) {
   if (state !== 'ready' || ctx.dist > NEAR_M || used >= MAX_NEAR) return false;
   const J = ctx.J, s1 = J.shB || J.shT, s2 = J.shF || J.shG; if (!s1 || !s2 || !J.hip || !J.head) return false;
-  const kind = pickKind(ctx.who), I = grab(kind); if (!I) return false;
+  const kind = pickKind(ctx.who), I = grab(kind, ctx.key || ctx.pose || ''); if (!I) return false;
   used++; I.seen = frame;
   setBulk(I, bulkOf(kind, I.kind));
   const P0 = ctx.P, h = I.vrm.humanoid, nb = n => h.getNormalizedBoneNode(n);
@@ -264,28 +306,33 @@ export function tryRig(ctx) {
   const clip = ctx.motion && clipFor(I, ctx.motion.name, !!ctx.motion.mirror);
   if (clip) {   // 동작 자료: 발 위치에 세우고 보는 방향만 맞춘 뒤 게임이 정한 시점의 자세를 쓴다
     I.root.position.copy(ctx.base); const yaw = Math.atan2(want.x, want.z); I.root.quaternion.setFromAxisAngle(v1.set(0, 1, 0), yaw);
-    if (!I.action || I.action.getClip() !== clip.clip) { I.mixer.stopAllAction(); I.action = I.mixer.clipAction(clip.clip); I.action.play() }
+    if (!I.action || I.action.getClip() !== clip.clip) { I.mixer.stopAllAction(); I.action = I.mixer.clipAction(clip.clip); I.action.play(); I.raw = null }
+    // 믹서는 값이 그대로면 뼈에 다시 쓰지 않는다. 직전 프레임의 보정(이어 붙이기·IK)이 남지 않게 자료 자세를 먼저 되돌린다
+    const NB = bonesOf(I), hipsB = nb('hips'); if (I.raw) { NB.forEach((b, i) => b.quaternion.copy(I.raw.q[i])); hipsB.position.copy(I.raw.p) }
     I.action.time = clipTime(clip, ctx.motion); I.mixer.update(0);
+    I.raw = I.raw || { q: NB.map(() => new THREE.Quaternion()), p: new THREE.Vector3() }; NB.forEach((b, i) => I.raw.q[i].copy(b.quaternion)); I.raw.p.copy(hipsB.position);
     I.root.updateMatrixWorld(true);
-    { let low = Infinity; for (const sn of ['leftFoot', 'rightFoot']) { const f = nb(sn); if (f) low = Math.min(low, f.getWorldPosition(v1).y) }   // 발이 땅에 묻히지 않게
-      if (low < 0.06) { I.root.position.y += 0.06 - low; I.root.updateMatrixWorld(true) } }
+    crossfade(I, ctx.motion);
+    if (ctx.motion.name === 'pitch') pitchArm(I, ctx.motion, want, !!ctx.motion.mirror);
+    ground(I, sc, /^(pitch|bat|swing)/.test(ctx.motion.name));
     // 글러브(던지지 않는 손)·배트(오른손잡이 기준 오른손, 왼손잡이는 왼손; 주먹의 엄지 쪽으로 뻗음)
     const L = !!ctx.motion.mirror, gl = ctx.o && (ctx.o.mitt || ctx.motion.glove);
-    I.glove.visible = !!gl;
-    if (gl) { const hn = nb(L ? 'rightHand' : 'leftHand'); I.root.worldToLocal(hn.getWorldPosition(v1)); I.glove.position.copy(v1); I.glove.scale.set(0.07, 0.085, 0.05).divideScalar(sc) }
+    I.glove.left.visible = !!gl && !L; I.glove.right.visible = !!gl && L;
     I.bat.visible = false;
     if (ctx.motion.bat) {
-      const top = nb(L ? 'leftHand' : 'rightHand'), bot = nb(L ? 'rightHand' : 'leftHand');
-      const pt = top.getWorldPosition(new THREE.Vector3()), pb = bot.getWorldPosition(new THREE.Vector3()), grip = pt.clone().add(pb).multiplyScalar(0.5);
-      top.getWorldQuaternion(q1); const dir = v2.set(0, 0, 1).applyQuaternion(q1).normalize();
-      if (ctx.motion.name === 'bat_idle') dir.set(Math.sign(ctx.base.x || 1) * 0.6, 1, -0.1).normalize();   // 대기 자세: 배트를 세우고 끝은 홈플레이트 반대쪽·포수 쪽으로 기울인다(게임 화면의 대기 자세처럼)
-      I.bat.position.copy(grip).addScaledVector(dir, -0.07); I.bat.scale.setScalar(ctx.scale / 1.85); I.bat.quaternion.setFromUnitVectors(v1.set(0, 1, 0), dir); I.bat.visible = true;
+      // 동작 자료에는 배트가 없다. 배트 방향은 위 손(주먹의 엄지 쪽)이 정하고, 아래 손은 손잡이를 쥐도록 팔을 다시 맞춘다
+      const top = L ? 'left' : 'right', bot = L ? 'right' : 'left', dir = new THREE.Vector3(0, 0, 1).applyQuaternion(nb(top + 'Hand').getWorldQuaternion(q1)).normalize();
+      curl(I, top, 1, true, L);
+      const g = gripPt(I, top), T = g.clone().addScaledVector(dir, -0.085 * sc), Rs = I.vrm.scene.getWorldQuaternion(new THREE.Quaternion());
+      const cf = chestFwd(I), pole = nb(bot + 'LowerArm').getWorldPosition(new THREE.Vector3()), tw = T.clone().add(nb(bot + 'Hand').getWorldPosition(new THREE.Vector3())).sub(gripPt(I, bot));
+      for (let it = 0; it < 3; it++) { ik2(I, bot, tw, pole, cf, Rs); fist(I, bot, dir, L); tw.add(T).sub(gripPt(I, bot)) }
+      I.bat.position.copy(g).addScaledVector(dir, -0.15 * sc); I.bat.scale.setScalar(ctx.scale / 1.85); I.bat.quaternion.setFromUnitVectors(v1.set(0, 1, 0), dir); I.bat.visible = true;
     }
   } else {
-    if (I.action) { I.mixer.stopAllAction(); I.action = null; h.resetNormalizedPose() }
+    if (I.action) { I.mixer.stopAllAction(); I.action = null; I.raw = I.prev = I.fade = null; h.resetNormalizedPose() }
     // 엉덩이를 관절 점에 맞춘다
     I.root.position.set(0, 0, 0); I.root.updateMatrixWorld(true);
-    const hb = nb('hips'); hb.position.copy(h.normalizedRestPose.hips ? v1.fromArray(h.normalizedRestPose.hips.position) : hb.position);
+    const hb = nb('hips'); hb.position.copy(I.restHips);
     I.root.updateMatrixWorld(true);
     const hw = hb.getWorldPosition(v2); I.root.position.copy(hip).sub(hw); I.root.updateMatrixWorld(true);
     setWorldQ(hb, q3.copy(qBody).multiply(I.q0));
@@ -328,8 +375,7 @@ export function tryRig(ctx) {
     let low = Infinity; for (const sn of ['leftFoot', 'rightFoot']) { const f = nb(sn); if (f) low = Math.min(low, f.getWorldPosition(v1).y) }
     if (low < 0.07) { I.root.position.y += 0.07 - low; I.root.updateMatrixWorld(true) }
     // 글러브·배트(세계 좌표에 따로 둔다)
-    I.glove.visible = !!gloveHand;
-    if (gloveHand) { const hn = nb(gloveHand + 'Hand'); I.root.worldToLocal(hn.getWorldPosition(v1)); I.glove.position.copy(v1); I.glove.scale.set(0.07, 0.085, 0.05).divideScalar(sc) }
+    I.glove.left.visible = gloveHand === 'left'; I.glove.right.visible = gloveHand === 'right';
     I.bat.visible = false;
     if (J.bat != null && J.ha && (ctx.pose === 'bat' || (ctx.o && ctx.o.bat))) {   // 배트: 두 손 사이를 잡고 게임이 정한 각도로
       const dir = new THREE.Vector3().addScaledVector(ctx.camR, Math.cos(J.bat) * (ctx.o.facing || 1)); dir.y = Math.sin(J.bat); dir.normalize();
@@ -341,6 +387,54 @@ export function tryRig(ctx) {
   // 등번호
   if (ctx.plate) { I.plate.material.map = ctx.plate; I.plate.material.needsUpdate = I.plate.userData.tex !== ctx.plate; I.plate.userData.tex = ctx.plate; I.plate.visible = true } else I.plate.visible = false;
   return true;
+}
+
+// 동작이 바뀌거나 시점이 건너뛰면 직전 자세에서 0.3초 동안 이어 붙인다
+const FADE = 0.3;
+const bonesOf = I => I.bones || (I.bones = Object.keys(I.vrm.humanoid.humanBones).map(n => I.vrm.humanoid.getNormalizedBoneNode(n)).filter(Boolean));
+function crossfade(I, m) {
+  const h = I.vrm.humanoid, now = performance.now() / 1000, N = bonesOf(I), hips = h.getNormalizedBoneNode('hips');
+  const jump = m.seg === 'rel' && I.lastM && I.lastM.seg === 'rel' && (m.t < I.lastM.t - 0.2 || m.t > I.lastM.t + 0.6);
+  if (I.prev && I.lastM && (I.lastM.name !== m.name || jump)) I.fade = { from: I.prev, at: now };
+  I.lastM = { name: m.name, seg: m.seg, t: m.t };
+  if (I.fade) {
+    const k = Math.min(1, (now - I.fade.at) / FADE), w = k * k * (3 - 2 * k);
+    if (k >= 1) I.fade = null;
+    else { N.forEach((b, i) => { q1.copy(I.fade.from.q[i]); b.quaternion.copy(q1.slerp(b.quaternion, w)) }); hips.position.lerpVectors(I.fade.from.p, v1.copy(hips.position), w); I.root.updateMatrixWorld(true) }
+  }
+  const P = I.prev && (!I.fade || I.prev !== I.fade.from) ? I.prev : { q: N.map(() => new THREE.Quaternion()), p: new THREE.Vector3() };
+  N.forEach((b, i) => P.q[i].copy(b.quaternion)); P.p.copy(hips.position); I.prev = P;
+}
+// 신발 바닥을 땅에 맞춘다. stick이면 뜬 발도 내리고, 아니면(주루) 묻힌 발만 올린다
+function ground(I, sc, stick) {
+  const h = I.vrm.humanoid; let d = Infinity;
+  for (const s of ['left', 'right']) for (const [n, r] of [['Foot', I.footY], ['Toes', I.toeY]]) { const b = h.getNormalizedBoneNode(s + n); if (b) d = Math.min(d, b.getWorldPosition(v1).y - r * sc) }
+  if (Number.isFinite(d) && (stick || d < 0)) { I.root.position.y -= d; I.root.updateMatrixWorld(true) }
+}
+// 투구 보정: 세트 자세에서는 두 손을 가슴 앞에 모으고, 스리쿼터·사이드암·언더핸드는 공을 놓는 구간에서 몸통과 팔을 던지는 손 쪽으로 눕힌다(자료는 오버핸드 하나뿐)
+const SLOT = { over: [0, 0], three: [6, 16], side: [20, 32], under: [48, 44] };
+function chestFwd(I) {
+  const h = I.vrm.humanoid, a = h.getNormalizedBoneNode('leftUpperArm').getWorldPosition(new THREE.Vector3()), b = h.getNormalizedBoneNode('rightUpperArm').getWorldPosition(new THREE.Vector3());
+  return a.sub(b).setY(0).normalize().cross(v1.set(0, 1, 0)).normalize();
+}
+const ramp = (x, a, b) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k) };
+function pitchArm(I, m, fwd, L) {
+  const h = I.vrm.humanoid, nb = n => h.getNormalizedBoneNode(n), t = +m.t || 0, thr = L ? 'left' : 'right', glv = L ? 'right' : 'left';
+  const set = 1 - ramp(t, -0.62, -0.36);
+  if (set > 0) {
+    const c = (nb('upperChest') || nb('chest')).getWorldPosition(new THREE.Vector3()), a = nb('leftUpperArm').getWorldPosition(new THREE.Vector3()), b = nb('rightUpperArm').getWorldPosition(new THREE.Vector3());
+    const chestF = chestFwd(I), Rs = I.vrm.scene.getWorldQuaternion(new THREE.Quaternion());
+    c.addScaledVector(chestF, 0.25).y -= 0.1;
+    for (const [sn, dy] of [[glv, 0.02], [thr, -0.02]]) {
+      const H = nb(sn + 'Hand').getWorldPosition(new THREE.Vector3()), S = sn === 'left' ? a : b, T = c.clone().addScaledVector(S.clone().sub(sn === 'left' ? b : a).normalize(), 0.05); T.y += dy;
+      const pole = S.clone().addScaledVector(S.clone().sub(sn === 'left' ? b : a).normalize(), 0.18); pole.y -= 0.35;
+      ik2(I, sn, H.lerp(T, set), pole.lerp(nb(sn + 'LowerArm').getWorldPosition(new THREE.Vector3()), 1 - set), chestF, Rs);
+    }
+  }
+  const [lean, drop] = SLOT[m.arm] || SLOT.over, w0 = ramp(t, -0.34, -0.08), w = w0 * (1 - ramp(t, 0.1, 0.42)), wa = w0 * (1 - ramp(t, -0.01, 0.1));
+  if (!lean && !drop || w <= 0) return;
+  const ax = fwd.clone().setY(0).normalize(), sgn = L ? -1 : 1, turn = (n, deg, w) => { const b = nb(n); if (!b) return; b.getWorldQuaternion(q2); setWorldQ(b, q3.setFromAxisAngle(ax, sgn * deg * w * Math.PI / 180).multiply(q2)) };
+  turn('spine', lean * 0.5, w); turn('chest', lean * 0.5, w); turn('neck', -lean * 0.8, w); turn(thr + 'UpperArm', drop, wa);
 }
 
 // 손: 배트를 쥔 주먹. 손가락은 bat_idle 동작 자료의 쥔 모양(없으면 고정 각도), 손등 방향은 아래팔을 따라 배트에 직각, 엄지는 배트 끝 쪽
@@ -446,7 +540,21 @@ function makeGear({ hx, hz, fz }) {
   const chest = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14, 0, Math.PI, 0, Math.PI), pad); chest.scale.set(0.17, 0.25, 0.07); chest.rotation.y = fz > 0 ? 0 : Math.PI;
   // 정강이 보호대: 앞이 둥근 통과 무릎 덮개(길이는 붙일 때 맞춤)
   const shin = {}; for (const sn of ['left', 'right']) { const gS = new THREE.Group(); const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.06, 1, 12), pad); gS.add(tube); const kc = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8), pad); kc.position.y = 0.5; kc.scale.set(1, 0.9, 0.8); gS.add(kc); gS.userData.tube = tube; gS.userData.kc = kc; shin[sn] = shadow(gS) }
-  return { cap: shadow(cap), helmet: shadow(helmet), brim, flap, mask: shadow(mask), chest: shadow(chest), shin, capMat, helmetMat };
+  // 모자·헬멧 아래로 보이는 옆·뒷머리(모델 머리카락은 모자를 뚫어서 숨긴다)
+  const hairMat = new THREE.MeshToonMaterial({ color: 0x1c1613, side: THREE.DoubleSide });
+  for (const g of [cap, helmet]) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 8, Math.PI * 0.92, Math.PI * 1.16, Math.PI * 0.45, Math.PI * 0.25), hairMat); m.scale.set(rx * 0.97, ry * 1.12, rz * 0.98); g.add(m) }
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.042, 28, 1, true), new THREE.MeshToonMaterial({ color: 0x16181c, side: THREE.DoubleSide })); shadow(belt);
+  return { belt, hairMat, cap: shadow(cap), helmet: shadow(helmet), brim, flap, mask: shadow(mask), chest: shadow(chest), shin, capMat, helmetMat };
+}
+
+// 글러브: T 자세 기준(손가락 바깥 x, 손바닥 아래 -y, 엄지 앞 +z)으로 만들어 손 뼈에 붙인다
+const GLOVE_MAT = new THREE.MeshToonMaterial({ color: 0x7a4722 }), GLOVE_IN = new THREE.MeshToonMaterial({ color: 0x55300f });
+function makeGlove(d) {
+  const g = new THREE.Group(), el = (x, y, z, a, b, c, r = 0, mat = GLOVE_MAT) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat); m.position.set(d * x, y, z); m.scale.set(a, b, c); m.rotation.y = d * r; m.castShadow = true; g.add(m) };
+  el(0.075, 0, 0, 0.085, 0.045, 0.078); el(0.085, -0.03, 0.005, 0.062, 0.022, 0.056, 0, GLOVE_IN);
+  for (let i = 0; i < 4; i++) el(0.165 - Math.abs(i - 1.2) * 0.008, -0.012, 0.035 - i * 0.032, 0.066, 0.026, 0.021, -(0.2 - i * 0.14));
+  el(0.095, -0.012, 0.088, 0.066, 0.027, 0.025, -0.62); el(0.148, -0.016, 0.075, 0.042, 0.014, 0.036, -0.5, GLOVE_IN);
+  g.visible = false; return g;
 }
 
 function tint(I, u, look) {
@@ -456,7 +564,7 @@ function tint(I, u, look) {
   const ratio = (list, hex, ref) => { if (!hex) return; const c = new THREE.Color(hex), r0 = new THREE.Color(ref); const k = new THREE.Color(Math.min(1.15, c.r / r0.r), Math.min(1.15, c.g / r0.g), Math.min(1.15, c.b / r0.b));
     for (const m of list) if (m.color && m.userData.base) m.color.copy(m.userData.base).multiply(k) };
   set(I.mats.tops, u.jersey); set(I.mats.bottoms, u.pants); 
-  ratio(I.mats.skin, look && look.skin, '#f0c79c'); ratio(I.mats.hair, look && look.hair, '#6b4a32');
+  ratio(I.mats.skin, look && look.skin, '#f0c79c'); if (look && look.hair) I.gear.hairMat.color.set(look.hair); if (look && look.skin) for (const m of I.mats.skin) if (m.shadeColorFactor) m.shadeColorFactor.set(look.skin).multiplyScalar(0.72);
   const cc = u.cap || u.trim || '#1d2a4a'; I.gear.capMat.color.set(cc);
-  for (const m of I.mats.socks) if (m.color) { m.color.set(u.sock || cc); if (m.shadeColorFactor) m.shadeColorFactor.copy(m.color).multiplyScalar(0.6) }
+  for (const m of I.mats.socks) if (m.color) { m.color.set(u.pants || '#e8e8e8').multiplyScalar(0.8); if (m.shadeColorFactor) m.shadeColorFactor.copy(m.color).multiplyScalar(0.6) }
 }

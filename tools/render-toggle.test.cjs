@@ -38,5 +38,11 @@ test('both settings screens register the rendering switch, including the hosted 
  for(const id of ['viewRender3D','settingsRender3D']){
   assert.ok(html.includes("n9RenderToggle('"+id+"'"));assert.ok(html.includes("n9BindRenderToggle(el.querySelector('#"+id+"'))"));
  }
- assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=7"/);
+ assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=8"/);
+});
+test('3D player drawing is only taken while the 3D engine is actually on',()=>{
+ const line=html.match(/const N9E3=\{[^\n]*\};/)[0];
+ const r=vm.runInNewContext(line+'const a=N9E3.fig;N9E3.on=true;const b=N9E3.fig;N9E3.figures=false;[a,b,N9E3.fig].join()');
+ assert.equal(r,'false,true,false');
+ assert.match(src,/figures: true,/);
 });

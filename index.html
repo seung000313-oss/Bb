@@ -21,7 +21,7 @@ if (/\bAndroid\b/i.test(navigator.userAgent) || navigator.userAgentData?.platfor
 }
 </style>
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v12.1</title>
+<title>시그니처 나인 v12.2</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -856,7 +856,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v12.1</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v12.2</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -2794,6 +2794,9 @@ function figVisual(wp,u,o){const f=pt(wp);if(!f)return;const tp=pt([wp[0],wp[1]+
     ctx.fillStyle=u.cap||u.trim;ctx.beginPath();ctx.arc(f.x,f.y-H*0.92,Math.max(1.2,w*0.42),0,7);ctx.fill();return}
   if(o.pose==='pitch'&&h>=14&&!N9E3.fig){pitcherPM(wp,u,o.pit,h);return}
   let J=READY,facing=1;
+  if(o.pose==='pitch'&&N9E3.fig){   // PC 3D 투구: 공을 놓는 순간(0초)을 게임의 릴리스에 맞춘다
+    const T=st.mode==='windup'?-.98*(1-n9DeliveryPhase((st.pitch?.wind||WIND)-(st.until-NOW),st.pitch)):st.fs&&['flight','post','inplay'].includes(st.mode)&&NOW-st.fs<.85?NOW-st.fs:-.98;
+    n9Motion('pitch','rel',T,o.pit?.hand==='L',{glove:1,arm:o.pit?.arm})}
   if(o.pose==='pitch'){const pit=o.pit;facing=pit&&pit.hand==='L'?-1:1;const arm=pit?pit.arm:'over';
     if(st.mode==='windup'){const w=st.pitch?.wind||WIND,u=n9DeliveryPhase(w-(st.until-NOW)+(st.pitch?.rhythm?0:LEAD),st.pitch);J=chainJ(x=>{
       const v=clamp(x,0,1),j=pitchPose(arm,v,'wind');
@@ -2803,7 +2806,7 @@ function figVisual(wp,u,o){const f=pt(wp);if(!f)return;const tp=pt([wp[0],wp[1]+
     },u,1)}
     else if(st.mode==='flight'||(st.mode==='post'&&NOW-st.fs<1.0)||(st.mode==='inplay'&&NOW-st.fs<1.0)){const u=clamp((NOW+LEAD-st.fs)/1.0,0,1);J=chainJ(x=>pitchPose(arm,clamp(x,0,1),'follow'),u,0.5)}
     else{J=N9E3.fig?PB3:PB}J=springJ('P',J,1.25,0.7)}
-  else if(o.pose==='run'){const ph=o.ph!=null?o.ph:NOW*3.2;J=runJ(ph,/^HR/.test(o.sid||''));facing=o.facing||1;if(!N9E3.fig)n9Motion(/^HR/.test(o.sid||'')?'run_jog':'run_sprint','loop',ph/2,false);if(o.sid&&N9E3.fig)J=springJ(o.sid,J,1.8,0.8)}
+  else if(o.pose==='run'){const ph=o.ph!=null?o.ph:NOW*3.2;J=runJ(ph,/^HR/.test(o.sid||''));facing=o.facing||1;if(N9E3.fig)n9Motion(/^HR/.test(o.sid||'')?'run_jog':'run_sprint','loop',ph/2,false);if(o.sid&&N9E3.fig)J=springJ(o.sid,J,1.8,0.8)}
   else if(o.J){J=o.J;facing=o.facing||1;if(o.sid)J=springJ(o.sid,J,1.7,0.75)}
   else if(o.pose==='stand'){J=PB}
   else if(o.catcher){const back=cam.p[2]<wp[2];J=catcherJ(f,h,back);facing=1;   // 카메라가 포수 뒤(홈런 타격 앵글)면 뒷모습
@@ -2842,6 +2845,15 @@ function catcherJ(f,h,back){
 }
 
 
+/* PC 3D 타격 시점(초, 맞히는 순간=0). 투구 동안 천천히 장전하고, 버튼을 누르면 0.07초 만에 컨택에 닿는다(2D와 같은 판정 시점) */
+function n9SwingClock(){
+  const SW=.07,e=NOW-st.swingAt;
+  if(st.swingAt>0&&e>=0&&e<1.1){const w=clamp(e/SW,0,1),a=st._sw3??-.4;return e<SW?a*(1-fmSm(w)):Math.min(e-SW,.21)}
+  let t=-.85+.03*Math.sin(NOW*2.2);
+  if(st.mode==='windup')t=lerp(-.85,-.5,clamp(1-(st.until-NOW)/(st.pitch?.wind||WIND),0,1));
+  else if(st.mode==='flight'&&st.pitch)t=lerp(-.5,-.27,clamp((NOW-st.fs)/st.pitch.D,0,1));
+  return st._sw3=t;
+}
 function batter(b,u){const side=curH(b)==='R'?-1:1;if(N9E3.fig){N9E3.cur={wp:[side*.95,0,.75],body:n9Body(b),who:b,pose:'bat'};try{return batterVisual(b,u)}finally{N9E3.cur=null}}return n9Draw(b,[side*.95,0,.75],()=>batterVisual(b,u))}
 function batterVisual(b,u){const side=curH(b)==='R'?-1:1;const wp=[side*0.95,0,0.75];const f=pt(wp),tp=pt([wp[0],1.85,wp[2]]);if(!f||!tp)return;
   const h=f.y-tp.y;let J;
@@ -2859,7 +2871,7 @@ function batterVisual(b,u){const side=curH(b)==='R'?-1:1;const wp=[side*0.95,0,0
   else{const bob=Math.sin(NOW*2.2)*.008;J={...BB.stance,ha:[BB.stance.ha[0],BB.stance.ha[1]+bob],bat:BB.stance.bat+Math.sin(NOW*2.2)*.05}}
   if(st._bw2>0.002)J=lerpJ(J,BAT.bunt,ease(clamp(st._bw2,0,1)));
   J=springJ('B',J,1.3,0.68);
-  if(N9E3.fig&&s>=1.7&&!(st._bw2>0.002))n9Motion('bat_idle','clock',NOW,curH(b)==='L',{bat:1,face:'mound'});   // PC 3D 대기 자세: Mixamo 타격 대기 동작(두 손으로 쥔 배트)
+  if(N9E3.fig&&!(st._bw2>0.002))n9Motion('swing_contact','rel',n9SwingClock(),curH(b)==='L',{bat:1,face:'mound'});
   const pc=pt([0,0.8,0.2]),fc=pc?(pc.x>f.x?1:-1):-side;   // 화면에서 홈플레이트 쪽을 보게(마운드 카메라에서도 배트 방향이 맞도록)
   drawRig(f.x,f.y,h,J,u,{facing:fc,bat:true,helmet:true,look:lookOf(b)})}
 
@@ -4941,7 +4953,7 @@ function n9HrBatCamera(b){
 function setPitchCam(){lookAt([0,1.35,-2.6],[0,1.02,18.4],Math.min(W*1.3,H*1.05),0.47)}
 /* PC 3D 엔진(시험, engine/pc-three.js) 연결부: 판정·스탯·카메라 계산은 그대로 두고 그리기만 Three.js로 넘긴다. 모바일·수비 연습 화면은 2D 그대로 */
 // on: 3D 경기장, fig: 3D 선수·공. 선수는 PC에서도 모바일과 같은 2D 그림을 3D 경기장 위에 겹친다
-const N9E3={on:false,fig:false,cur:null,pk:null,pkRef:null};
+const N9E3={on:false,figures:true,get fig(){return this.on&&this.figures},cur:null,pk:null,pkRef:null};
 function n9E3Frame(){const E=window.N9Engine3D;let on=false;try{on=!!(G&&E&&E.enabled()&&WIDE.matches&&!n9FieldView)}catch(e){on=false}if(!on&&N9E3.on&&E)E.hide();N9E3.on=on;return on}
 function n9E3Park(){if(N9E3.pkRef!==PARK||!N9E3.pk){N9E3.pkRef=PARK;const th=PARK?PARK.th:{};N9E3.pk={key:(PARK&&PARK.id||'none')+':'+PK_R.length+':'+(PK_R[90]||0).toFixed(2),th,r:PK_R.length?PK_R.slice():Array.from({length:181},(_,i)=>fence(-45+i*0.5)),h:PK_H.slice()}}return N9E3.pk}
 function n9E3Begin(runnerView=false){window.N9Engine3D.begin({W,H,DPR,cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()},cine:n9E3Cine(),fieldCamera:runnerView||st.camMode==='field'})}
@@ -8318,7 +8330,7 @@ requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
 <script src="assets/pixface.js?v=10.3&amp;career-kit=1&amp;widget=1"></script>
-<script type="module" src="engine/pc-three.js?v=7"></script>
+<script type="module" src="engine/pc-three.js?v=8"></script>
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=12.1"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>

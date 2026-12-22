@@ -11,7 +11,7 @@ import { UnrealBloomPass } from './vendor/addons/postprocessing/UnrealBloomPass.
 import { ShaderPass } from './vendor/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from './vendor/addons/utils/BufferGeometryUtils.js';
-import * as Players from './pc-players.js';
+import * as Players from './pc-players.js?v=8';
 
 const KEY = 'n9_render_3d';
 const supportMedia = window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
@@ -37,7 +37,7 @@ if (PC_EDITION) document.title = document.title.replace(/^시그니처 나인/, 
 
 const E = {
   ready: false, on: false, failed: false,
-  figures: false,   // 3D 선수. index.html의 N9E3.fig와 같은 값이어야 한다
+  figures: true,   // 3D 선수(v12.2부터 켬). index.html의 N9E3.figures와 같은 값이어야 한다
   enabled() { return this.ready && this.on && !this.failed },
   begin, rig, ball, end, hide,
   supported() { return supportMedia.matches },
@@ -655,6 +655,7 @@ function sphInto(m, p, r, material, sy) {
   tmpM.makeScale(r, r * (sy || 1), r); tmpM.setPosition(p.x, p.y, p.z); m.matrix.copy(tmpM); m.material = material; m.visible = true;
 }
 
+const STRIDE = 3.7;   // 달리기 자료 한 바퀴(두 걸음)에 나아가는 거리(m)
 const runPrev = new Map(), v3t = new THREE.Vector3();
 function rig(cur, J, u, o) {
   if (!frameOpen || !J) return;
@@ -666,12 +667,20 @@ function rig(cur, J, u, o) {
   if (cur.pose === 'bat') fwd = new THREE.Vector3(wp[0] > 0 ? 1 : -1, 0, 0);
   else if (cur.mask || o.mask) fwd = new THREE.Vector3(0, 0, 1);
   else if (!runner) { fwd = new THREE.Vector3(wp[0], 0, -wp[2]); if (fwd.lengthSq() < 1e-4) fwd = null; else fwd.normalize() }
+  if (cur.sid && !runner && !cur.motion) {   // 뛰는 야수: 실제로 움직인 방향과 거리로 달리기 동작을 쓴다
+    const now = performance.now(), m = runPrev.get('f' + cur.sid), d = m ? v3t.copy(base).sub(m.p).setY(0).length() : 0, dt = m ? (now - m.at) / 1000 : 0;
+    if (m && dt > 0 && dt < 0.25 && d < 4) {
+      m.v += (Math.min(9, d / dt) - m.v) * Math.min(1, dt * 12); m.run += d; if (d > 1e-3) m.d.lerp(v3t.normalize(), 0.35).normalize(); m.p.copy(base); m.at = now;
+      if (m.v > 2.2) { fwd = m.d.clone(); cur.motion = { name: 'run_sprint', seg: 'loop', t: m.run / STRIDE, mirror: false, glove: true } }
+    } else if (!m || dt >= 0.25 || d >= 4) runPrev.set('f' + cur.sid, { p: base.clone(), d: new THREE.Vector3(0, 0, 1), v: 0, run: 0, at: now });
+  }
   if (cur.motion && cur.motion.face === 'mound') fwd = new THREE.Vector3(0, 0, 1);   // 타격 동작 자료는 투수를 보는 쪽이 앞
   if (cur.sid && runner) {   // 달리는 선수: 이전 위치에서 움직인 방향
     const prev = runPrev.get(cur.sid);
     if (prev && prev.p.distanceToSquared(base) > 1e-5 && prev.p.distanceToSquared(base) < 4) prev.d.lerp(v3t.copy(base).sub(prev.p).setY(0).normalize(), 0.35).normalize();
-    if (prev) { prev.p.copy(base); prev.at = performance.now(); if (prev.d.lengthSq() > 0.5) fwd = prev.d.clone() }
+    if (prev) { const d = prev.p.distanceTo(base); prev.run = (prev.run || 0) + (d < 4 ? d : 0); prev.p.copy(base); prev.at = performance.now(); if (prev.d.lengthSq() > 0.5) fwd = prev.d.clone() }
     else runPrev.set(cur.sid, { p: base.clone(), d: new THREE.Vector3(), at: performance.now() });
+    if (cur.motion && cur.motion.seg === 'loop') cur.motion.t = (prev && prev.run || 0) / STRIDE;   // 발이 미끄러지지 않게 실제 이동 거리로 걸음을 맞춘다
     if (runPrev.size > 40) for (const [k, v] of runPrev) if (performance.now() - v.at > 3000) runPrev.delete(k);
   }
   const backSeen = fwd && fwd.dot(camD) > 0.35 && cur.pose !== 'bat';
@@ -681,7 +690,7 @@ function rig(cur, J, u, o) {
   if (rSd) { if (rSd.lengthSq() < 1e-4) rSd.set(-rAx.z, 0, rAx.x); rSd.normalize() }
   const P = rAx ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rAx, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rSd, depth); return p }
     : (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(camR, q[0] * S * f * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(camD, depth); return p };
-  if (Players.status() === 'ready' && Players.tryRig({ J, u, o, P, camR, camD, base, fwd, dist: camera.position.distanceTo(base), scale: S * bh, who: cur.who, pose: cur.pose, runner: !!rAx, runSid: runner, plate: plateTex, motion: cur.motion })) return;
+  if (Players.status() === 'ready' && Players.tryRig({ J, u, o, P, camR, camD, base, fwd, dist: camera.position.distanceTo(base), scale: S * bh, who: cur.who, pose: cur.pose, key: cur.sid || cur.pose || (cur.mask || o.mask ? 'C' : ''), runner: !!rAx, runSid: runner, plate: plateTex, motion: cur.motion })) return;
   let R = rigPool[rigUsed]; if (!R) R = rigPool[rigUsed] = makeRig();
   rigUsed++;
   R.grp.visible = true; R.ci = 0; R.si = 0;
