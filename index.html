@@ -897,7 +897,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <script src="assets/ground-physics.js?v=10.3"></script>
 <script src="assets/defense-pose.js?v=10.3"></script>
 <script src="assets/close-mesh.js?v=10.4.2"></script>
-<script src="assets/traits.js?v=10.3"></script>
+<script src="assets/traits.js?v=10.3&fix=changeup-dk1"></script>
 <script src="assets/draft.js?v=10.3&amp;draft=11"></script>
 <script src="assets/draft-ui.js?v=10.5.3&amp;draft=11"></script>
 <script src="assets/postseason.js?v=10.3"></script>
@@ -2946,7 +2946,7 @@ function sliderVariant(pit,n){
   return ['슬라이더','종슬라이더','스위퍼'][((h^(h>>>16))>>>0)%3];
 }
 function flightTraits(pit,n){return{
-  fade:/체인지|팜볼/.test(n)&&hasTrait(pit,'경화수월'),
+  fade:isChangeup(n)&&hasTrait(pit,'경화수월'),
   lateCut:n==='커터'&&hasTrait(pit,'배트 브레이커'),
   carry:n==='포심'&&(hasTrait(pit,'안장군')||hasTrait(pit,'히밥')),
   rise:isFBF(n)&&hasTrait(pit,'라이징볼')
@@ -6413,10 +6413,12 @@ const TRAIT_ENGINE={
   '닥터K':{sym:'drk',role:'P',act:p=>currentPitchRatings(p).dk}};
 const isFBF=n=>FASTB.includes(ARS_MAP[n]||n)||/포심|투심|커터|싱커/.test(n)||n==='업슛';
 const isSlider=n=>/슬라이더|스위퍼|슬러브/.test(n);
+const isChangeup=n=>/체인지|팜볼/.test(n);
 function finPitch(p,n){
   return (/커브/.test(n)&&(hasTrait(p,'12-6')||hasTrait(p,'무쇠팔')))||
     (isSlider(n)&&(hasTrait(p,'슬러브?')||hasTrait(p,'무등산폭격기')))||
     (/포크|스플리터|스플릿/.test(n)&&hasTrait(p,'조핑크'))||
+    (isChangeup(n)&&hasTrait(p,'경화수월'))||
     (isFBF(n)&&(hasTrait(p,'뱀직구')||hasTrait(p,'파이어볼러')));
 }
 const doctorK=(p,n)=>!!(G&&n&&(

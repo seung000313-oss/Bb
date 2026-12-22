@@ -320,6 +320,21 @@ const engineChecks=()=>{
   check('above 95 and global cap',pitchRatings(p,'포심').control===100&&effCtl(p)===100);
   for(const n of ['직구','포심','투심','커터','싱커','CS싱커','MS투심','업슛'])check('fastball '+n,doctorK(p,n));
   check('YP signature not automatic',!doctorK(p,'YP체인지업'));
+  p.control=83;p.traitSlots=['닥터K','경화수월'];p.arsenal=[{n:'포심',v:148},{n:'체인지업',v:130},{n:'팜볼',v:125}];
+  for(const strikes of [0,1,2]){
+    G.strikes=strikes;st.mode='ready';PAD_KEY='';syncPad(true);
+    for(const name of ['체인지업','팜볼','YP체인지업'])check('changeup finisher '+name+' / '+strikes,doctorK(p,name)===(strikes===2));
+    check('unboosted fastball excluded '+strikes,!doctorK(p,'포심'));
+  }
+  document.querySelector('#pbtns button[data-n="체인지업"]').click();
+  const changeReady=currentPitchRatings(p);
+  check('changeup card shows Doctor K',changeReady.dk&&changeReady.control===95&&document.querySelector('#cardP').textContent.includes('닥터K'));
+  document.querySelector('#pbtns button[data-n="포심"]').click();
+  check('changeup bonus clears on other pitch',!currentPitchRatings(p).dk&&currentPitchRatings(p).stuff===changeReady.stuff-7);
+  document.querySelector('#pbtns button[data-n="체인지업"]').click();doPitch();
+  check('changeup retains fade and Doctor K in flight',st.pitch.dk&&st.pitch.fade&&st.pitch.ctl===95&&st.pitch.stuff===changeReady.stuff);
+  G.strikes=2;p.traitSlots=['경화수월'];check('fade alone no automatic Doctor K',!doctorK(p,'체인지업'));
+  p.traitSlots=['닥터K'];check('Doctor K alone no changeup bonus',!doctorK(p,'체인지업'));
   subDo('P',0);check('new pitcher does not inherit last selection',!st.pitch);
   const mock={...b,name:'검증 상한',nat:[b.pos],pos:b.pos,contact:94,power:105,moodUp:true};
   mock.traitSlots=['기분파','출루왕'];G.strikes=2;
@@ -499,6 +514,7 @@ async function main(){
     console.log('Wildcards',await page.eval('('+wildcardChecks+')()'));
     console.log('Banner refresh',await page.eval('('+bannerReloadChecks+')()'));
     console.log('Engine',await page.eval('('+engineChecks+')()'));
+    if(process.argv.includes('--engine-only')){assert.deepEqual(page.errors,[]);page.socket.close();return}
     assert.equal(await page.eval("setTheme('night'); document.documentElement.dataset.theme"),'night');
     for(const [width,height] of [[390,844],[768,1024]]){
       await page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
