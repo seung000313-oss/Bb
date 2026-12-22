@@ -275,8 +275,8 @@ function cardImg(name){try{const s=SPECIALS.find(x=>x.name===name);if(s&&s.img)r
 
 /* ---------- 설정 화면 상단 띠·배너 ---------- */
 function accStripHtml(){if(!ACC.d)return'';const u=mailUnread();
-  return`<div class="accbar" id="accBar"><span class="accw">⚾ <b id="accB">${ACC.d.balls}</b></span><span class="accw">💳 <b id="accC">${ACC.d.credits}</b></span>
-   <button class="accbtn" id="accMail">📮${u?`<i>${u}</i>`:''}</button><button class="accbtn acclog" id="accLog">${ACC.uid?'👤 '+esc(ACC.name.slice(0,8)):'G 로그인'}</button></div>`}
+  return`<div class="accbar" id="accBar"><span class="accw">야구공 <b id="accB">${ACC.d.balls}</b></span><span class="accw">크레딧 <b id="accC">${ACC.d.credits}</b></span>
+   <button class="accbtn" id="accMail" aria-label="우편함${u?` 새 우편 ${u}통`:''}"><svg class="sn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg>${u?`<i>${u}</i>`:''}</button><button class="accbtn acclog" id="accLog">${ACC.uid?esc(ACC.name.slice(0,8)):'로그인'}</button></div>`}
 function bannerStripHtml(){if(!BANNERS.length||!ACC.d)return'';return BANNERS.map(b=>{const x=boxOf(b),f=cardOf(b,b.featured)||{};
   return`<button class="gbanner" data-gb="${esc(b.id)}"><img src="${esc(gUrl(b.img||f.img||''))}" alt=""><span class="gbt"><b>${esc(b.title)}</b><small>${esc(b.sub||'')}</small><em>남은 카드 ${x.left.length}/${b.cards.length}${accOwns(b.featured)?' · 보유 중':''}</em></span><span class="gbgo">뽑기 ▶</span></button>`}).join('')}
 function accBind(el){if(!el)return;const q=s=>el.querySelector(s);
