@@ -1216,8 +1216,14 @@
           if (tc) pt.teamLabel = tc.name;
         });
       }
-      // 수상 일지: 리그 1위 추정값과 비교해 딴 타이틀(엔진 rng 흐름은 건드리지 않게 갈라진 흐름으로)
-      row.titles = C.records.judgeTitles(row, { rng: rng.fork('titles:' + s.no), tuning: T.titles, league: abroad || 'kbo', games: synth ? (T.abroad.leagues[abroad] ? T.abroad.leagues[abroad].games : GAMES) : GAMES, env: synth || typeof A.envTotals !== 'function' ? null : A.envTotals() });
+      // 수상 일지: 개인 순위표 1위면 타이틀. 순위표가 없는 시즌만 리그 1위 추정값과 비교한다(엔진 rng 흐름은 건드리지 않게 갈라진 흐름으로)
+      var board=null;
+      if (!synth) try { board=rankBoard(state); } catch (boardError) { board=null; }
+      var rankGames=Object.create(null), rankLeague=Object.create(null);
+      table.forEach(function(r){rankGames[r.team]=r.g;});
+      A.teams().forEach(function(t){rankLeague[t.id]=t.league||'';});
+      var estimate = C.records.judgeTitles(row, { rng: rng.fork('titles:' + s.no), tuning: T.titles, league: abroad || 'kbo', games: synth ? (T.abroad.leagues[abroad] ? T.abroad.leagues[abroad].games : GAMES) : GAMES, env: synth || typeof A.envTotals !== 'function' ? null : A.envTotals() });
+      row.titles = board && C.records.rankTitles(board, { games: rankGames, own: myTeam(state), league: abroad || 'kbo', leagueOf: abroad ? function(id){return rankLeague[id]||'';} : null, tuning: T.titles, estimate: estimate }) || estimate;
       if (!synth) {
         var meta = abroad && LGS[abroad] && LGS[abroad].meta[myTeam(state)];
         row.honors = C.records.judgeHonors(row, { games: GAMES, scope: meta && meta.league, field: s.awardField, finals: s.awardFinal, history: state.records });
@@ -1229,7 +1235,7 @@
       var rankSummary=null;
       if (!synth) {
         try {
-          var board=rankBoard(state), metaById=Object.create(null), lg=leagueOf(state);
+          var metaById=Object.create(null), lg=leagueOf(state);
           A.teams().forEach(function(t){metaById[t.id]={name:t.name,league:t.league||''};});
           if(board&&board.games){
             rankSummary={board:board,calendar:table,own:myTeam(state),league:lg,seasonNo:s.no,year:calendarYear,

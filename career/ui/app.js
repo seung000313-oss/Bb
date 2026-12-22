@@ -2617,7 +2617,7 @@
       });
       return tb;
     }
-    // 수상 일지: 시즌 | 나이 | 소속 | 타이틀 | 비고. 타이틀은 그 시즌 리그 1위 추정값과 비교해 판정(추정)
+    // 수상 일지: 시즌 | 나이 | 소속 | 타이틀 | 비고. 타이틀은 그 시즌 개인 순위표 1위(순위표가 없는 시즌만 추정값과 비교)
     function awardTable(parent, records) {
       add(parent, el('h2', '수상 일지'));
       var log = C.records.awardLog(records);

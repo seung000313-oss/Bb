@@ -186,7 +186,8 @@
   }
 
   // ---- 타이틀(수상 일지) ----
-  //  리그 1위 기록은 엔진이 다른 선수 시즌 순위를 따로 두지 않으므로 '그 시즌 리그 1위 추정값'과 비교한다.
+  //  개인 순위표(seasonRanks)가 있는 시즌은 rankTitles로 같은 리그 순위표 1위(공동 1위 포함)에게 준다.
+  //  순위표가 없는 시즌(요약 해외 시즌·예전 저장)만 '그 시즌 리그 1위 추정값'과 비교한다(judgeTitles).
   //  비율·누적 기록은 그 시즌 리그 환경(엔진이 돌린 내 팀 경기 양 팀 누적)에 실제 리그 1위/평균 배율을 곱하고,
   //  다승·세이브·홀드·도루·승률은 리그별 고정 추정값을 경기 수로 맞춘다. 숫자는 tuning.titles(모두 추정).
   var TITLES = [
@@ -233,7 +234,48 @@
     });
     return out;
   }
-  // 한 시즌 줄(정규시즌 기록)로 딴 타이틀 id 목록. o: { rng, tuning(tuning.titles), league, games, env }
+  // 개인 순위표에서 내 선수(id 'me')가 1위인 타이틀 id 목록. 순위표 화면과 같은 규정·비율 계산을 쓴다.
+  //  o: { games: {팀: 경기 수}, own: 내 팀, league, leagueOf(팀) → 'AL' 등, tuning(tuning.titles), estimate: 추정 판정 id 목록 }.
+  //  순위표에 집계가 없는 항목(타자 득점)만 estimate를 따른다. 판정할 순위표가 없으면 null.
+  function rankValue(t, s) {
+    function has(k) { return typeof s[k] === 'number' && Number.isFinite(s[k]) && s[k] >= 0; }
+    function div(keys, n, d) { return keys.every(has) && d() > 0 ? n() / d() : null; }
+    switch (t.id) {
+      case 'avg': return div(['h', 'ab'], function () { return s.h; }, function () { return s.ab; });
+      case 'obp': return div(['h', 'ab', 'bb', 'hbp', 'sf'], function () { return s.h + s.bb + s.hbp; }, function () { return s.ab + s.bb + s.hbp + s.sf; });
+      case 'slg': return div(['h', 'ab', 'd2', 'd3', 'hr'], function () { return s.h + s.d2 + 2 * s.d3 + 3 * s.hr; }, function () { return s.ab; });
+      case 'era': return div(['er', 'outs'], function () { return 27 * s.er; }, function () { return s.outs; });
+      case 'wpct': return div(['w', 'l'], function () { return s.w; }, function () { return s.w + s.l; });
+    }
+    return has(t.id) ? s[t.id] : null;
+  }
+  function rankTitles(board, o) {
+    if (!board || !board.games || !Array.isArray(board.bat) || !Array.isArray(board.pit)) return null;
+    var lg = o.league || 'kbo', fixed = o.tuning.fixed[lg] || o.tuning.fixed.kbo;
+    var scope = o.leagueOf ? o.leagueOf(o.own) : '';
+    return TITLES.filter(function (t) {
+      if (t.kind === 'fixed' && !fixed[t.id]) return false;   // 그 리그에 없는 타이틀(미국 홀드·승률)
+      var mine = null, best = null;
+      (t.side === 'P' ? board.pit : board.bat).forEach(function (r) {
+        var me = r.id === 'me', team = me ? o.own : r.team, s = r.stats;
+        if (!s || !me && (!r.name || !(board.teams[team] > 0) || o.leagueOf && o.leagueOf(team) !== scope)) return;
+        if (t.kind === 'rate' || t.id === 'wpct') {
+          var min = rankMinimum(o.games[team], t.side, lg);
+          if (min == null || !((t.side === 'P' ? s.outs : s.pa) >= min)) return;
+        }
+        var v = rankValue(t, s);
+        if (v == null) return;
+        if (me) mine = v;
+        else if (best == null || (t.low ? v < best : v > best)) best = v;
+      });
+      var rate = t.kind === 'rate' || t.id === 'wpct';
+      if (!rate && best == null) return (o.estimate || []).indexOf(t.id) >= 0;
+      if (mine == null || !t.low && !(mine > 0)) return false;
+      if (best == null) return true;   // 규정을 채운 선수가 나뿐이면 1위
+      return t.low ? mine <= best : mine >= best;
+    }).map(function (t) { return t.id; });
+  }
+  // 한 시즌 줄(정규시즌 기록)로 딴 타이틀 id 목록(순위표가 없을 때의 추정 판정). o: { rng, tuning(tuning.titles), league, games, env }
   function judgeTitles(row, o) {
     var TT = o.tuning, games = num(o.games) || TT.baseGames, lead = titleLeaders(o.rng, TT, o), won = [];
     var b = row.bat || {}, p = row.pit || {}, mine = sides(row.role);
@@ -463,6 +505,6 @@
     batBlock: batBlock, pitBlock: pitBlock, pitchBlock: pitchBlock,
     BAT_RAW: BAT_RAW, PIT_RAW: PIT_RAW, STAT_KEYS: STAT_KEYS,
     awardYear: awardYear, cleanHonors: cleanHonors, honorLabels: honorLabels, awardFields: awardFields, awardFinal: awardFinal, addAwardFinal: addAwardFinal, judgeHonors: judgeHonors,
-    TITLES: TITLES, titleLabel: titleLabel, titleIds: titleIds, titleLeaders: titleLeaders, judgeTitles: judgeTitles, awardLog: awardLog, rowNote: rowNote, envRates: envRates
+    TITLES: TITLES, titleLabel: titleLabel, titleIds: titleIds, titleLeaders: titleLeaders, judgeTitles: judgeTitles, rankTitles: rankTitles, awardLog: awardLog, rowNote: rowNote, envRates: envRates
   };
 });

@@ -822,6 +822,31 @@ test('v10 오버페이(12-14): 성적 좋을수록 국내 오버페이 폭이 �
   assert.ok(Math.max(...ace.map((x) => x.perYear)) <= S.abroad.max && Math.max(...jp.map((x) => x.perYear)) <= S.abroad.jp.max, '리그별 상한');
 });
 
+test('타이틀홀더: 개인 순위표 1위(공동 포함)만, 규정 미달 제외, 같은 리그끼리 비교', () => {
+  const row = (id, team, s) => ({ id, name: id === 'me' ? null : id, team, stats: { pa: 500, ab: 440, h: 130, d2: 20, d3: 1, hr: 20, rbi: 80, r: 70, sb: 5, bb: 50, hbp: 5, sf: 5, ...s } });
+  const pit = (id, team, s) => ({ id, name: id === 'me' ? null : id, team, stats: { outs: 450, er: 50, w: 10, l: 8, so: 120, sv: 0, hld: 0, ...s } });
+  const board = (bat, pits = []) => ({ games: 720, teams: { a: 144, b: 144, c: 144 }, bat, pit: pits });
+  const o = { games: { a: 144, b: 144, c: 144 }, own: 'a', league: 'kbo', tuning: tuning.titles };
+  const b1 = board([row('me', 'a', { hr: 30, h: 150 }), row('x', 'b', { hr: 30, h: 151, d2: 10 }), row('short', 'b', { pa: 100, ab: 90, h: 60, hr: 5, rbi: 90 })]);
+  const won = records.rankTitles(b1, o);
+  assert.ok(won.includes('hr'), '공동 1위');
+  assert.ok(!won.includes('h') && !won.includes('avg') && !won.includes('rbi'), '2위는 타이틀 없음: ' + won);
+  assert.ok(won.includes('slg'), '규정 미달 선수의 비율은 비교에서 빠진다');
+  const low = records.rankTitles(board([row('me', 'a', { pa: 100, ab: 90, h: 80 }), row('x', 'b', {})]), o);
+  assert.ok(!low.includes('avg'), '내가 규정 미달');
+  const p = records.rankTitles(board([], [pit('me', 'a', { er: 30, sv: 0 }), pit('x', 'b', { er: 31, so: 121, sv: 0 })]), o);
+  assert.ok(p.includes('era') && !p.includes('so') && !p.includes('sv'), '낮은 ERA가 1위, 0세이브는 제외: ' + p);
+  const us = { ...o, league: 'us', leagueOf: (t) => (t === 'c' ? 'NL' : 'AL') };
+  const ub = board([row('me', 'a', { hr: 40 }), row('x', 'b', { hr: 39 }), row('nl', 'c', { hr: 60 })], [pit('me', 'a', { hld: 40, w: 9 }), pit('x', 'b', { hld: 1 })]);
+  const uw = records.rankTitles(ub, us);
+  assert.ok(uw.includes('hr') && !uw.includes('hld'), '다른 리그 선수는 비교하지 않고 미국 홀드왕은 없다: ' + uw);
+  const noRuns = board([row('me', 'a', { r: undefined }), row('x', 'b', { r: undefined })]);
+  assert.ok(records.rankTitles(noRuns, { ...o, estimate: ['r', 'hr'] }).includes('r'), '순위표에 득점 집계가 없으면 추정 판정');
+  assert.ok(!records.rankTitles(noRuns, o).includes('r'));
+  assert.equal(records.rankTitles(null, o), null);
+  assert.equal(records.rankTitles({ games: 0, bat: [], pit: [] }, o), null);
+});
+
 test('수상 일지: 타이틀 판정(규정 타석·이닝), N번째 표기·마일스톤, 노히트노런·퍼펙트게임 비고', () => {
   const TT = tuning.titles;
   const big = { role: 'B', bat: { pa: 650, ab: 560, h: 220, hr: 62, rbi: 150, r: 130, sb: 5, avg: 0.393, obp: 0.48, slg: 0.8 } };
