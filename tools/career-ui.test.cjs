@@ -1161,3 +1161,46 @@ test('고1 슈퍼 유망주: 첫 실전의 성공만 +10~14, 세이브와 중복
     assert.deepEqual(failed.player.stats,badBefore);
   }
 });
+
+test('계약 인센티브: 실제 일정의 홈런 도전은 1회뿐이고 퀵 모드와 출장 경기 수를 건드리지 않는다', async () => {
+  const { flow, adapter } = setup();
+  const st = flow.newCareer({ name: '홈런 도전', role: 'B', position: '1B', seed: 71 });
+  await toPro(flow, st);
+  for (const k of Object.keys(st.player.stats)) st.player.stats[k] = 92;
+  st.status.injury = null;
+  st.status.suspend = 0;
+  st.status.managerTrust = 95;
+  st.season.day = 120;
+  st.season.evPos = [];
+  st.season.playDone = true;
+  st.player.contract.incentiveTerms = [{ metric: 'hr', target: 30, amount: 500 }];
+  assert.ok(adapter.addMoment({ bat: { pa: 500, ab: 450, h: 150, hr: 29 } }, { team: st.player.teamId, maxG: 144 }));
+  const r = flow.step(st, 1);
+  assert.equal(r.pending.id, 'incentive_hr');
+  const hr = await flow.resolvePending(st, 'hr', { bat: { g: 1, pa: 1, ab: 1, h: 1, hr: 1 } });
+  assert.equal(hr.outcome, 'hr');
+  assert.equal(adapter.seasonLine().bat.hr, 30);
+  assert.equal(adapter.seasonLine().bat.g, 0);
+  assert.equal(await flow.resolvePending(st, 'hr', { bat: { pa: 1, ab: 1, h: 1, hr: 1 } }), null);
+  assert.equal(adapter.seasonLine().bat.hr, 30);
+  st.player.contract.incentiveTerms[0].target = 31;
+  st.quickMode = true;
+  st.season.eventSeen = [];
+  assert.notEqual(flow.step(st, 1, true).pending?.id, 'incentive_hr');
+});
+
+test('계약금과 조건부 인센티브는 실제 계약 흐름에서 지급되고 저장 후에도 유지', async()=>{
+ const {flow,adapter}=setup();
+ const st=flow.newCareer({name:'계약 테스트',role:'B',position:'1B',seed:72});
+ await toPro(flow,st);
+ st.offer={kind:'fa',team:st.player.teamId,options:[{id:'std',years:2,perYear:10000,sign:1000,inc:2000,total:23000}]};
+ flow.negotiate(st,'std');
+ const P=require('../career/core/perks.js');
+ assert.equal(P.wallet(st).signing,1000);
+ assert.throws(()=>flow.negotiate(st,'std'));
+ assert.equal(P.wallet(st).signing,1000);
+ assert.equal(st.player.contract.incentiveTerms.length,2);
+ let restored=flow.load(flow.save(st));assert.ok(restored);
+ assert.equal(P.wallet(restored).signing,1000);
+ assert.deepEqual(restored.player.contract.incentiveTerms,st.player.contract.incentiveTerms);
+});

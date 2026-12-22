@@ -79,6 +79,17 @@
       try { if (C.stocks && C.stocks.ready()) v = C.stocks.summary(state).value || 0; } catch (e) { v = 0; }
       return { cash: w.balance, stock: Math.floor(v / 10000), property:w.property, total: Math.floor((w.cashWon + v) / 10000)+w.property };
     }
+    function offerBreakdown(x) {
+      var s=C.salary.breakdown(x);
+      if(x.inc) s+=' · 매 시즌 '+C.salary.bonusTerms(x,state.player.role,state.player.prole).map(function(t){return C.salary.targetLabel(t)+' '+won(t.amount);}).join(' / ');
+      return s;
+    }
+    function incentiveProgress(parent,p) {
+      var l=C.salary.targetsFor(p.contract,state.seasonNo), ledger=state.contractBonusReceipts||{};
+      if(!l.length)return;
+      var line=add(parent,el('div',null,'small muted'));
+      l.forEach(function(t){add(line,el('p',C.salary.targetLabel(t)+' · '+won(t.amount)+' · '+(ledger['I'+state.seasonNo+'-'+t.metric]?'지급 완료':'미지급'),'small'));});
+    }
     function contractNote(p) {
       var c = p.contract;
       if (!c) return '';
@@ -101,7 +112,7 @@
           c0.setAttribute('data-act', 'deal-done');
           if (d.kind === 'abroad' || d.kind === 'market' || d.kind === 'return' || d.kind === 'trade') { doneMove(c0, d); return; }
           add(c0, el('p', d.kind === 'fa' ? (d.ext ? '비FA 다년계약' : d.ret ? '국내 복귀 계약' : d.moved ? 'FA 이적 계약' : 'FA 계약') + (d.reneg ? ' · 재협상' : '') : '연봉 협상', 'muted small'));
-          add(c0, el('h3', d.kind === 'fa' ? teamName(d.team) + ' ' + d.years + '년 총액 ' + won(d.total) + ' (' + C.salary.breakdown(d) + ')' : '다음 시즌 연봉 ' + won(d.salary)));
+          add(c0, el('h3', d.kind === 'fa' ? teamName(d.team) + ' ' + d.years + '년 총액 ' + won(d.total) + ' (' + offerBreakdown(d) + ')' : '다음 시즌 연봉 ' + won(d.salary)));
           if (d.kind !== 'fa') add(c0, el('p', DEAL_TEXT[d.result] || '', 'small'));
         }
         return;
@@ -125,7 +136,7 @@
           o.options.forEach(function (x) {
             var line = add(col, el('div', null, 'row fa-offer fa-' + x.tag));
             line.setAttribute('data-deal', x.id);
-            add(line, el('p', (x.home ? '원소속팀 ' : '') + teamName(x.team) + ' · ' + x.years + '년 총액 ' + won(x.total) + ' (' + C.salary.breakdown(x) + ') · ' + (x.reneg ? '재협상' : TAG[x.tag] || ''), 'small'));
+            add(line, el('p', (x.home ? '원소속팀 ' : '') + teamName(x.team) + ' · ' + x.years + '년 총액 ' + won(x.total) + ' (' + offerBreakdown(x) + ') · ' + (x.reneg ? '재협상' : TAG[x.tag] || ''), 'small'));
             button(line, x.home ? '잔류' : '이적', 'deal-fa-' + x.id, function () { pickDeal(x.id); }, x.home ? 'btn primary' : 'btn');
             if (x.home && !o.reneg && F.renegotiate) button(line, '재협상', 'deal-reneg', function () {   // 원소속팀과 한 번만(사용자 요청 12-18)
               if (busy || state.offer !== o) return;
@@ -142,7 +153,7 @@
         add(card, el('p', '계약기간이 끝나는 시즌에 다시 FA 자격을 얻어요.', 'muted small'));
         var NAME = { short: '단기', std: '표준', long: '장기' };
         o.options.forEach(function (x) {
-          var line = add(card, el('p', NAME[x.id] + ' ' + x.years + '년 · 총액 ' + won(x.total) + ' (' + C.salary.breakdown(x) + ')', 'small'));
+          var line = add(card, el('p', NAME[x.id] + ' ' + x.years + '년 · 총액 ' + won(x.total) + ' (' + offerBreakdown(x) + ')', 'small'));
           line.setAttribute('data-deal', x.id);
           button(row, NAME[x.id] + ' ' + x.years + '년', 'deal-fa-' + x.id, function () { pickDeal(x.id); }, x.id === 'std' ? 'btn primary' : 'btn');
         });
@@ -157,7 +168,7 @@
     }
     // v10 해외 제안(진출·만료 뒤 시장) 카드
     function lgName(lg) { return lg === 'kbo' ? '국내' : leagueLabel(lg); }
-    function offerLine(x) { return (x.home ? '원소속팀 ' : '') + teamName(x.team) + ' · ' + x.years + '년 총액 ' + won(x.total) + ' (' + C.salary.breakdown(x) + ')' + (x.optOut ? ' · 옵트아웃' : ''); }
+    function offerLine(x) { return (x.home ? '원소속팀 ' : '') + teamName(x.team) + ' · ' + x.years + '년 총액 ' + won(x.total) + ' (' + offerBreakdown(x) + ')' + (x.optOut ? ' · 옵트아웃' : ''); }
     function moveOffers(card, o, pickDeal) {
       var opts = o.options || [];
       if (o.kind === 'abroad') {
@@ -193,7 +204,7 @@
         add(c0, el('h3', teamName(d.team) + '에 남았다'));
       } else {
         add(c0, el('p', d.lg === 'kbo' ? '국내 복귀 계약' : lgName(d.lg) + ' 계약', 'muted small'));
-        add(c0, el('h3', teamName(d.team) + ' ' + d.years + '년 총액 ' + won(d.total) + ' (' + C.salary.breakdown(d) + ')' + (d.optOut ? ' · 옵트아웃' : '')));
+        add(c0, el('h3', teamName(d.team) + ' ' + d.years + '년 총액 ' + won(d.total) + ' (' + offerBreakdown(d) + ')' + (d.optOut ? ' · 옵트아웃' : '')));
       }
     }
     // v10 시즌 전: 국내 복귀(위약금 미리 보기)·트레이드 요청. 한 번 누르면 확인을 묻는다.
@@ -787,7 +798,7 @@
       if (ch) trophies(box, champsOf(state.records), ch);
       var life = p.life || {};
       if (life.married || life.children) add(box, el('p', (life.married ? '기혼' : '') + (life.children ? (life.married ? ' · ' : '') + '자녀 ' + life.children + '명' : ''), 'muted small'));
-      if (state.stage === 'pro' && typeof p.salary === 'number') add(box, el('p', '연봉 ' + won(p.salary) + contractNote(p), 'muted small salary'));
+      if (state.stage === 'pro' && typeof p.salary === 'number') {add(box, el('p', '연봉 ' + won(p.salary) + contractNote(p), 'muted small salary')); incentiveProgress(box,p);}
       if (p.moving) add(box, el('p', p.moving.to === 'home' ? '시즌이 끝나면 국내로 복귀' : '시즌이 끝나면 ' + leagueLabel(p.moving.to) + ' 진출', 'warn'));
       statList(rootEl, p);
       pitchList(rootEl, p);
@@ -1013,6 +1024,8 @@
         var bars=add(hero,el('div',null,'asset-balance-bar'));bars.setAttribute('aria-hidden','true');
         [sum0.cash,sum0.stock,sum0.property].forEach(function(n,j){if(n>0){var bar=add(bars,el('span'));bar.style.flex=String(n);bar.style.background=['#a8ebee','#85a9cb','#e0b692'][j];}});
         assetRow(hero,'사용 가능 현금',won(w.balance));
+        if(w.signing)assetRow(hero,'누적 계약금',won(w.signing));
+        if(w.incentive)assetRow(hero,'누적 인센티브',won(w.incentive));
         assetRow(hero,'주식 평가액',won(sum0.stock));
         assetRow(hero,'부동산 평가액',won(sum0.property));
         if(w.rental)assetRow(hero,'누적 임대료',won(w.rental));
@@ -1328,6 +1341,7 @@
         var moods = Object.keys(q.status || {}).filter(function (k) { return STATUS[k] && q.status[k]; }).map(function (k) { return STATUS[k] + ' ' + (q.status[k] > 0 ? '+' : '') + q.status[k]; });
         if (moods.length) add(box, el('p', '평판 변화: ' + moods.join(' · '), 'muted'));
         if (typeof q.balance === 'number') add(box, el('p', '누적 자산 ' + won(q.balance) + ' · 결산 시 변화 ' + (q.assetGain>=0?'+':'−') + won(Math.abs(q.assetGain)), 'muted'));
+        if (q.res && q.res.incentivePaid) add(box,el('p','성과 인센티브 입금 '+won(q.res.incentivePaid),'notice'));
         if (q.res && q.res.rent) add(box, el('p','빌딩 임대료 입금 '+won(q.res.rent),'notice'));
         if (last.title) quickRecap(box, last.title);
       }
@@ -2132,6 +2146,7 @@
         rank = 99;
       }
       add(rootEl, el('h1', seasonCaption(row.season, row.year) + ' 결산'));
+      if(r.incentivePaid) add(rootEl,el('p','성과 인센티브 입금 '+won(r.incentivePaid),'notice'));
       if(r.rent) add(rootEl,el('p','빌딩 임대료 입금 '+won(r.rent),'notice'));
       // 선수 프로필과 오버롤 크게
       var hero = add(rootEl, el('div', null, 'card hero'));

@@ -332,6 +332,13 @@
       if (!r || !natural(r.season,999) || !natural(r.salary,100000000) || seen[r.season]) return;
       earned += r.salary; seen[r.season] = true;
     });
+    var signing=0, incentive=0;
+    Object.keys(s.contractBonusReceipts||{}).slice(0,400).forEach(function(k){
+      var a=s.contractBonusReceipts[k];
+      if(!natural(a,800000000))return;
+      if(/^S[1-9][0-9]{0,2}$/.test(k))signing+=a;
+      if(/^I[1-9][0-9]{0,2}-(?:avg|hr|w|sv|hld)$/.test(k))incentive+=a;
+    });
     var perks=clean(s.perks), owned=perks.owned;
     var spent=owned.reduce(function (n,id) { return n+((id==='car'&&perks.carPrize)||(id==='gt'&&perks.gtPrize)?0:((perks.lots||{})[id]||byId[id]).cost); },0);
     var g=perks.gear||{}, ads=perks.ads||{};
@@ -340,8 +347,8 @@
     var rents=perks.rents||{}, rental=Object.keys(rents).reduce(function(n,k){return n+(completed[k]?rents[k]:0);},0);
     var property=owned.reduce(function(n,id){return n+(isProperty(id)?propertyPrice(s,id):0);},0);
     // 주식 매매 현금 흐름(원 단위, 산 돈은 빼고 판 돈은 더함). 잔액은 만원 단위로 내림.
-    var flow=s.stocks&&Number.isSafeInteger(s.stocks.flow)?s.stocks.flow:0, cashWon=Math.max(0,(earned+revenue+rental-spent)*10000+flow);
-    return {earned:earned, rental:rental, property:property, ads:revenue, adNow:adReceipt(ads[s.seasonNo]), gearNow:g[s.seasonNo]||null, spent:spent, stockFlow:flow, cashWon:cashWon, balance:Math.floor(cashWon/10000), owned:owned};
+    var flow=s.stocks&&Number.isSafeInteger(s.stocks.flow)?s.stocks.flow:0, cashWon=Math.max(0,(earned+signing+incentive+revenue+rental-spent)*10000+flow);
+    return {earned:earned, signing:signing, incentive:incentive, rental:rental, property:property, ads:revenue, adNow:adReceipt(ads[s.seasonNo]), gearNow:g[s.seasonNo]||null, spent:spent, stockFlow:flow, cashWon:cashWon, balance:Math.floor(cashWon/10000), owned:owned};
   }
   function purchase(s,id,at,available) {
     if (!s || s.stage !== 'pro' || typeof id !== 'string' || !byId[id]) return false;

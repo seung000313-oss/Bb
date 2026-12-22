@@ -102,10 +102,63 @@
     x.total = pay + x.sign + x.inc;
     return x;
   }
+  // Incentive pool is split across contract years, then across role-specific targets.
+  // All amounts are integer 만원; any division remainder is allocated to the final year.
+  var TARGETS = { avg:0.3, hr:30, w:10, sv:25, hld:20 };
+  function bonusTerms(x, role, prole) {
+    var pool = Math.max(0, Math.floor(num(x.inc, 0)));
+    var years = Math.max(1, Math.floor(num(x.years, 1)));
+    var keys = role === 'P' ? [] : ['avg','hr'];
+    if (role !== 'B') keys.push(prole === 'CL' ? 'sv' : prole === 'SP' || prole === 'OP' ? 'w' : 'hld');
+    var annual = Math.floor(pool / years);
+    return keys.map(function(k,i){ return {metric:k,target:TARGETS[k],amount:Math.floor(annual/keys.length)+(i===0?annual%keys.length:0)}; });
+  }
+  function cleanTerms(list, max) {
+    var seen = {}, spent = 0;
+    return (Array.isArray(list)?list:[]).slice(0,5).filter(function(x){
+      if (!x || !Object.prototype.hasOwnProperty.call(TARGETS,x.metric) || seen[x.metric] || x.target!==TARGETS[x.metric] ||
+          !Number.isSafeInteger(x.amount)||x.amount<0||spent+x.amount>max) return false;
+      seen[x.metric]=true;spent+=x.amount;return true;
+    }).map(function(x){return {metric:x.metric,target:x.target,amount:x.amount};});
+  }
+  function receiptKey(k) { return /^(?:S[1-9][0-9]{0,2}|I[1-9][0-9]{0,2}-(?:avg|hr|w|sv|hld))$/.test(k); }
+  function cleanReceipts(raw) {
+    var out = {};
+    Object.keys(raw && typeof raw==='object' && !Array.isArray(raw)?raw:{}).slice(0,400).forEach(function(k){
+      var n=raw[k];if(receiptKey(k)&&Number.isSafeInteger(n)&&n>0&&n<=800000000)out[k]=n;
+    });
+    return out;
+  }
+  function receipt(state,k,amount) {
+    var ledger=cleanReceipts(state.contractBonusReceipts);
+    if (!receiptKey(k)||ledger[k]||!Number.isSafeInteger(amount)||amount<=0||amount>800000000) return 0;
+    ledger[k]=amount;state.contractBonusReceipts=ledger;return amount;
+  }
+  function signBonus(state,offer,start) { return receipt(state,'S'+start,Math.max(0,Math.floor(num(offer.sign,0)))); }
+  function attachIncentives(c,offer,player) {
+    var pool=Math.max(0,Math.floor(num(offer.inc,0)));
+    if(pool>0){c.incentiveTerms=bonusTerms(offer,player.role,player.prole);c.incentiveRemainder=pool%c.years;}
+    return c;
+  }
+  function targetsFor(c,season) {
+    if(!c||season<c.start||season>c.end)return [];
+    return (c.incentiveTerms||[]).map(function(t,i){return Object.assign({},t,{amount:t.amount+(i===0&&season===c.end?(c.incentiveRemainder||0):0)});});
+  }
+  function settleIncentives(state,line,games,final) {
+    var c=state.player.contract, n=state.seasonNo, receipts=0;
+    targetsFor(c,n).forEach(function(t){
+      var b=line&&line.bat||{},p=line&&line.pit||{};
+      var achieved=t.metric==='avg' ? final&&games>0&&b.pa>=Math.floor(games*3.1+(state.player.abroad?0.5:0))&&b.ab>0&&b.h/b.ab>=t.target :
+        (t.metric==='hr'?b.hr:p[t.metric])>=t.target;
+      if(achieved)receipts+=receipt(state,'I'+n+'-'+t.metric,t.amount);
+    });
+    return receipts;
+  }
+  function targetLabel(t) {return ({avg:'타율 3할(규정타석)',hr:'30홈런',w:'10승',sv:'25세이브',hld:'20홀드'})[t.metric];}
   function breakdown(x, wonFn) {
     var w = wonFn || wonText, out = '연봉 ' + w(x.perYear || x.salary);
     if (x.sign) out += ', 계약금 ' + w(x.sign);
-    if (x.inc) out += ', 인센티브 ' + w(x.inc);
+    if (x.inc) out += ', 인센티브 최대 ' + w(x.inc);
     return out;
   }
   // 매년 협상: FA 전에는 보류권 때문에 시장가의 일부(serviceMul)만 받고, 전년 연봉에서 천천히 따라간다(pull).
@@ -304,7 +357,7 @@
   function contractLabel(kind) { return { rookie: '신인', yearly: '연봉', fa: 'FA', abroad: '해외' }[kind] || '-'; }
 
   return {
-    value: value, faValue: faValue, addBonus: addBonus, breakdown: breakdown, yearlyOffer: yearlyOffer, negotiate: negotiate, faOffers: faOffers, faMarket: faMarket, MARKET_IDS: MARKET_IDS, FA_TAGS: FA_TAGS, abroadSalary: abroadSalary,
+    bonusTerms:bonusTerms, cleanTerms:cleanTerms, cleanReceipts:cleanReceipts, signBonus:signBonus, attachIncentives:attachIncentives, targetsFor:targetsFor, settleIncentives:settleIncentives, targetLabel:targetLabel, value: value, faValue: faValue, addBonus: addBonus, breakdown: breakdown, yearlyOffer: yearlyOffer, negotiate: negotiate, faOffers: faOffers, faMarket: faMarket, MARKET_IDS: MARKET_IDS, FA_TAGS: FA_TAGS, abroadSalary: abroadSalary,
     faRenego: faRenego, RENEGO_KINDS: RENEGO_KINDS, extOffer: extOffer, abroadOffers: abroadOffers, marketOffers: marketOffers, abroadCount: abroadCount, penalty: penalty, abroadMax: abroadMax, ABROAD_IDS: ABROAD_IDS, MARKET2_IDS: MARKET2_IDS,
     wonText: wonText, contractLabel: contractLabel, interp: interp, CHOICES: CHOICES, FA_IDS: FA_IDS, KINDS: KINDS
   };

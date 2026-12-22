@@ -103,6 +103,12 @@
       if (CAREER_DECISIONS.indexOf(ev.id) >= 0) return w;
       base += w;
       if (ev.kind === 'play') w *= multiplier;
+      if (ev.id === 'new_pitch' && ctx.pitchFocus === true && ctx.facts &&
+          (ctx.role === 'P' || ctx.role === 'TW')) {
+        var count = ctx.facts.pitches;
+        // 현재 던지는 구종 수 기준. 기존 자격·시즌 중복 제한은 그대로 둔다.
+        w *= (count === 2 ? 2.5 : count === 3 ? 1.75 : 1) * (ctx.pitchStarter === true ? 1.5 : 1);
+      }
       biased += w;
       return w;
     });
