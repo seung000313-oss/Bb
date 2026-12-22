@@ -10258,12 +10258,31 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       }
       if (typeof pl.salary === 'number') { row.salary = pl.salary; row.contract = pl.contract ? pl.contract.kind : 'yearly'; }
       var incentivePaid=payIncentives(state,true,line);
-      if (!synth && C.playerHistory && typeof opts.historyIdentity === 'function') {
+      // 결산 화면은 이미 다음 시즌이 시작된 뒤 열리므로, 종료된 시즌의 순위표와 구단 정보를 미리 고정한다.
+      // 결과 객체에서만 보관하고 세이브에는 기존 압축 기록만 저장한다.
+      var rankSummary=null;
+      if (!synth) {
         try {
-          var packet=C.playerHistory.snapshot(rankBoard(state),s.no,leagueOf(state),function(id,side){return opts.historyIdentity(state,id,side);},function(id){
-            var club=A.teams().find(function(t){return t.id===id;});return club?club.name:id;
-          });
-          if(packet)state.rankHistory=C.playerHistory.clean((state.rankHistory||[]).concat([packet]),s.no);
+          var board=rankBoard(state), metaById=Object.create(null), lg=leagueOf(state);
+          A.teams().forEach(function(t){metaById[t.id]={name:t.name,league:t.league||''};});
+          if(board&&board.games){
+            rankSummary={board:board,calendar:table,own:myTeam(state),league:lg,seasonNo:s.no,year:calendarYear,
+              season:{full:!!s.full,abroad:abroad},teams:metaById};
+            if(typeof opts.historyIdentity==='function'){
+              ['B','P'].forEach(function(side){
+                (side==='P'?board.pit:board.bat).forEach(function(r){
+                  if(r.id!=='me')r.historyId=opts.historyIdentity(state,r.id,side);
+                });
+              });
+              if(C.playerHistory){
+                var packet=C.playerHistory.snapshot(board,s.no,lg,function(id,side){
+                  var item=(side==='P'?board.pit:board.bat).find(function(r){return r.id===id;});
+                  return item&&item.historyId;
+                },function(id){return metaById[id]?metaById[id].name:id;});
+                if(packet)state.rankHistory=C.playerHistory.clean((state.rankHistory||[]).concat([packet]),s.no);
+              }
+            }
+          }
         } catch (archiveError) { /* Existing season settlement takes priority. */ }
       }
       state.records = C.records.appendSeason(state.records, row, T);
@@ -10302,7 +10321,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         prepareStove(state);
       }
       keep(state, rng);
-      return { row: row, rent:rent, incentivePaid:incentivePaid, prev: prev, titles: row.titles.slice(), applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, drop: drop, moved: moved, retire: canRetire(state), offer: state.offer };
+      return { row: row, rankSummary:rankSummary, rent:rent, incentivePaid:incentivePaid, prev: prev, titles: row.titles.slice(), applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, drop: drop, moved: moved, retire: canRetire(state), offer: state.offer };
     }
 
     // ---- 연봉·계약: 시즌이 끝나면 다음 시즌 연봉을 정한다 ----
@@ -14564,6 +14583,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         if (rc2.can && state.stage === 'pro') button(row2, '은퇴하기', 'retire-ask', function () { go('retireAsk'); }, 'btn ghost');
       }
       button(row2, '기록실', 'records', function () { go('records'); });
+      button(row2, '직전 시즌 개인 순위표', 'season-leaders', function () { go('seasonLeaders'); }, 'btn');
     }
 
     // ---- 순위표 ----
@@ -14582,10 +14602,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     var leagueTabs={standings:null,leaders:null};
     var leagueNames={AL:'아메리칸 리그',NL:'내셔널 리그',CL:'센트럴 리그',PL:'퍼시픽 리그'};
     function teamLeague(id){return (teams[id]||{}).league||'';}
-    function leagueOptions(mode, parent){
-      var s=state.season, keys=s.full?(s.abroad==='us'?['AL','NL']:s.abroad==='jp'?['CL','PL']:[]):[];
+    function leagueOptions(mode, parent, summary){
+      var s=summary?summary.season:state.season, keys=s.full?(s.abroad==='us'?['AL','NL']:s.abroad==='jp'?['CL','PL']:[]):[];
       if(!keys.length)return null;
-      var key=leagueTabs[mode], own=teamLeague(curTeam());
+      var key=leagueTabs[mode], own=summary?rankTeamLeague(summary.own):teamLeague(curTeam());
       if(keys.indexOf(key)<0) key=keys.indexOf(own)>=0?own:keys[0];
       var bar=add(parent,el('div',null,'career-rank-filters'));
       keys.forEach(function(k){
@@ -14635,7 +14655,12 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       }
       if (s.champ) add(rootEl, el('p', '우승: ' + teamName(s.champ), 'big'));
     }
-    var leaderSide=null, leaderPage=0, leaderOwner=null, leaderSeason=0, leaderQuery='', leaderTeam='', LEADER_PAGE_SIZE=40;
+    var leaderSide=null, leaderPage=0, leaderOwner=null, leaderSeason=0, leaderContext=null, leaderQuery='', leaderTeam='', LEADER_PAGE_SIZE=40;
+    function previousLeaderView(){return view==='seasonLeaders'||view==='seasonLeaderHistory';}
+    function leaderSummary(){return previousLeaderView()&&last&&last.res&&last.res.rankSummary||null;}
+    function rankTeamName(id){var sum=leaderSummary();return sum&&sum.teams[id]?sum.teams[id].name:teamName(id);}
+    function rankTeamLeague(id){var sum=leaderSummary();return sum&&sum.teams[id]?sum.teams[id].league:teamLeague(id);}
+    function leaderListView(){return previousLeaderView()?'seasonLeaders':'leaders';}
     function defaultLeaderSort(){return {B:['pa',-1],P:['ip',-1]};}
     var leaderSort=defaultLeaderSort(),leaderDetail=null;
     var LEADER_RATES={avg:1,obp:1,slg:1,ops:1,babip:1,wrcPlus:1,era:1,whip:1,k9:1,kbb:1,fip:1,eraPlus:1,wpct:1};
@@ -14653,7 +14678,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       ['B','P'].forEach(function(k){
         var id='career-leaders-side-'+k;
         var b=button(seg,k==='B'?'타자':'투수',id,function(){
-          leaderSide=k;leaderPage=0;go('leaders');
+          leaderSide=k;leaderPage=0;go(leaderListView());
           var next=rootEl.querySelector('[data-act="'+id+'"]');
           if(next&&typeof next.focus==='function')next.focus({preventScroll:true});
         },k===side?'on':'');
@@ -14690,10 +14715,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     function leadersFrom(board,games,side,lg,own,season){
       return (side==='P'?board.pit:board.bat).reduce(function(all,row){
         var me=row.id==='me', team=me?own:row.team, raw=row.stats;
-        if(!raw||!me&&!row.name||!(board.teams[team]>0)||(lg&&teamLeague(team)!==lg))return all;
+        if(!raw||!me&&!row.name||!(board.teams[team]>0)||(lg&&rankTeamLeague(team)!==lg))return all;
         var min=C.records.rankMinimum(games[team],side,season.abroad);
         var eligible=min!=null&&(side==='B'?raw.pa>=min:raw.outs>=min);
-        all.push({id:row.id,me:me,team:team,name:me?state.player.name:row.name,eligible:eligible,values:leaderNumbers(raw,side)});
+        all.push({id:row.id,historyId:row.historyId,me:me,team:team,name:me?state.player.name:row.name,eligible:eligible,values:leaderNumbers(raw,side)});
         return all;
       },[]);
     }
@@ -14760,10 +14785,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         add(tr,el('td',r.rank==null?'–':r.rank,'career-leader-rank'));
         var first=add(tr,el('td',null,r.me?'l career-leader-own':'l'));
         if(C.playerHistory&&typeof o.playerHistoryIdentity==='function'){
-          var nameLink=button(first,r.name,'leader-player-detail',function(){leaderDetail={id:r.id,side:side,name:r.name,team:r.team,me:r.me};go('leaderHistory');},'career-player-link');
+          var nameLink=button(first,r.name,'leader-player-detail',function(){leaderDetail={id:r.id,historyId:r.historyId,side:side,name:r.name,team:r.team,me:r.me};go(previousLeaderView()?'seasonLeaderHistory':'leaderHistory');},'career-player-link');
           nameLink.setAttribute('aria-label',r.name+' 통산 기록');
         }else first.textContent=r.name;
-        add(first,el('small',teamName(r.team)+(r.me?' · 내 선수':''),'career-leader-team'));
+        add(first,el('small',rankTeamName(r.team)+(r.me?' · 내 선수':''),'career-leader-team'));
         cols.forEach(function(c){
           var k=c[0], v=r.values[k], show=Number.isFinite(v)&&(!LEADER_RATES[k]||r.eligible);
           var td=add(tr,el('td',show?cell(k,v):'–'));
@@ -14797,22 +14822,26 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       button(controls,'정렬 초기화',resetId,function(){leaderSort[side]=defaultLeaderSort()[side];leaderPage=0;redraw(resetId);},'btn sm ghost');
     }
     function viewLeaderboards(){
-      var board=F.seasonRanks&&F.seasonRanks(state), s=state.season, own=curTeam(), isUs=s.full&&s.abroad==='us';
-      if(leaderOwner!==state||leaderSeason!==state.seasonNo){
-        leaderOwner=state;leaderSeason=state.seasonNo;leaderSide=state.player.role==='P'?'P':'B';
+      var previous=previousLeaderView(), summary=leaderSummary(), page=add(rootEl,el('section',null,'career-leader-room'));
+      if(previous)button(page,'‹ 시즌 결산','season-leaders-back',function(){go('seasonEnd');},'btn sm ghost');
+      add(page,el('h1',previous?'직전 시즌 개인 순위표':'개인 순위표'));
+      if(previous&&!summary){add(page,el('p','종료된 시즌의 개인 순위 기록이 없어요.','muted'));return;}
+      var board=summary?summary.board:F.seasonRanks&&F.seasonRanks(state), s=summary?summary.season:state.season,
+        own=summary?summary.own:curTeam(), isUs=s.full&&s.abroad==='us', no=summary?summary.seasonNo:state.seasonNo;
+      if(leaderOwner!==state||leaderSeason!==no||leaderContext!==summary){
+        leaderOwner=state;leaderSeason=no;leaderContext=summary;leaderSide=state.player.role==='P'?'P':'B';
         leaderPage=0;leaderQuery='';leaderTeam='';leaderSort=defaultLeaderSort();leagueTabs.leaders=null;
       }
-      var side=leaderSide, page=add(rootEl,el('section',null,'career-leader-room'));
-      add(page,el('h1','개인 순위표'));
-      add(page,el('p',seasonCaption(state.seasonNo,calendarYear())+' · '+(s.full?leagueLabel(s.abroad):'국내 리그')+(calendarStatus()?' · '+calendarStatus():''),'muted'));
-      button(page,'내 시즌 기록실','records',function(){go('records');},'career-quiet');
+      var side=leaderSide;
+      add(page,el('p',seasonCaption(no,summary?summary.year:calendarYear())+' · '+(s.full?leagueLabel(s.abroad):'국내 리그')+(previous?' · 정규시즌 최종':calendarStatus()?' · '+calendarStatus():''),'muted'));
+      if(!previous)button(page,'내 시즌 기록실','records',function(){go('records');},'career-quiet');
       leaderSideTabs(page,side);
-      var lg=leagueOptions('leaders',page);
+      var lg=leagueOptions('leaders',page,summary);
       if(!board||!board.games){
         add(page,el('p',s.teamGames?'이 저장에서 개인 순위에 집계할 수 있는 경기가 없어요.':'아직 집계한 정규시즌 경기가 없어요.','muted'));
         return;
       }
-      var calendar=F.standings(state), games=Object.create(null), played=0, covered=0;
+      var calendar=summary?summary.calendar:F.standings(state), games=Object.create(null), played=0, covered=0;
       calendar.forEach(function (r) {
         games[r.team]=r.g;
         played+=r.g;
@@ -14844,15 +14873,15 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var select=add(teamRow,el('select'));select.id='career-leaders-team';select.setAttribute('data-act','career-leaders-team');
       select.setAttribute('aria-label','구단 필터');
       var option=add(select,el('option','전체 구단'));option.value='';
-      var eligibleTeams=calendar.filter(function(r){return !lg||teamLeague(r.team)===lg;}).map(function(r){return r.team;});
+      var eligibleTeams=calendar.filter(function(r){return !lg||rankTeamLeague(r.team)===lg;}).map(function(r){return r.team;});
       if(!eligibleTeams.includes(leaderTeam))leaderTeam='';
-      eligibleTeams.sort(function(a,b){return teamName(a).localeCompare(teamName(b),'ko');}).forEach(function(t){var opt=add(select,el('option',teamName(t)));opt.value=t;});
+      eligibleTeams.sort(function(a,b){return rankTeamName(a).localeCompare(rankTeamName(b),'ko');}).forEach(function(t){var opt=add(select,el('option',rankTeamName(t)));opt.value=t;});
       select.value=leaderTeam;
       var target=add(page,el('div',null,'career-leader-results'));
       function drawMatches(){
         var sorted=sortedLeaders(rows,key,dir), q=searchKey(leaderQuery);
         if(q||leaderTeam){
-          function match(r){return (!leaderTeam||r.team===leaderTeam)&&(!q||searchKey(r.name).includes(q)||searchKey(teamName(r.team)).includes(q));}
+          function match(r){return (!leaderTeam||r.team===leaderTeam)&&(!q||searchKey(r.name).includes(q)||searchKey(rankTeamName(r.team)).includes(q));}
           var qualified=new Set(sorted.map(function(r){return r.id;}));
           sorted=sorted.filter(match);
           // 규정 미달 선수도 검색으로 찾을 수 있되 비율 순위에는 넣지 않는다.
@@ -14873,13 +14902,16 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
 
     function viewLeaderHistory(){
       var page=add(rootEl,el('section',null,'career-leader-room career-player-history')), d=leaderDetail;
-      button(page,'‹ 개인 순위표','leader-history-back',function(){go('leaders');},'btn sm ghost');
+      button(page,'‹ 개인 순위표','leader-history-back',function(){go(leaderListView());},'btn sm ghost');
       if(!d||!C.playerHistory){add(page,el('p','선수 기록을 확인할 수 없어요.','muted'));return;}
       add(page,el('h1',d.name+' 통산 기록'));
-      add(page,el('p',teamName(d.team)+' · '+(d.side==='P'?'투수':'타자')+(d.me?' · 내 선수':''),'muted'));
-      var board=F.seasonRanks(state), raw=board&&(d.side==='P'?board.pit:board.bat).find(function(r){return r.id===d.id;});
-      var lg=F.leagueOf(state), id=d.me?'me':o.playerHistoryIdentity(state,d.id,d.side);
-      var result=C.playerHistory.series({side:d.side,id:id,league:lg,state:state,me:d.me,current:raw&&raw.stats,currentTeam:teamName(d.team),actual:o.actualPlayerHistory,teamName:teamName});
+      add(page,el('p',rankTeamName(d.team)+' · '+(d.side==='P'?'투수':'타자')+(d.me?' · 내 선수':''),'muted'));
+      var summary=leaderSummary(), board=summary?summary.board:F.seasonRanks(state), raw=board&&(d.side==='P'?board.pit:board.bat).find(function(r){return r.id===d.id;});
+      var lg=summary?summary.league:F.leagueOf(state), id=d.me?'me':summary?d.historyId:o.playerHistoryIdentity(state,d.id,d.side);
+      var result=C.playerHistory.series({side:d.side,id:id,league:lg,state:state,me:d.me,current:summary?null:raw&&raw.stats,currentTeam:rankTeamName(d.team),actual:o.actualPlayerHistory,teamName:teamName});
+      if(summary&&raw&&raw.stats&&raw.stats.g&&!result.rows.some(function(r){return r.season===summary.seasonNo;})){
+        result.rows.push({season:summary.seasonNo,year:summary.year,team:rankTeamName(d.team),stats:raw.stats,source:'virtual',done:true});
+      }
       var rows=result.rows, sides=d.side;
       var actualCount=rows.filter(function(r){return r.source==='actual';}).length;
       add(page,el('p','실제 기록 '+actualCount+'시즌 · 게임 기록 '+(rows.length-actualCount)+'시즌','muted'));
@@ -15098,7 +15130,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
 
     var VIEWS = {
       start: viewStart, make: viewMake, type: viewType, home: viewHome, confirmReset: viewConfirmReset, grade: viewGrade, draft: viewDraft,
-      event: viewEvent, play: viewPlay, eventResult: viewEventResult, seasonEnd: viewSeasonEnd, standings: viewStandings, leaders: viewLeaderboards, leaderHistory: viewLeaderHistory, news: viewNews, records: viewRecords, season: viewSeason, error: viewError,
+      event: viewEvent, play: viewPlay, eventResult: viewEventResult, seasonEnd: viewSeasonEnd, seasonLeaders: viewLeaderboards, seasonLeaderHistory: viewLeaderHistory, standings: viewStandings, leaders: viewLeaderboards, leaderHistory: viewLeaderHistory, news: viewNews, records: viewRecords, season: viewSeason, error: viewError,
       retireAsk: viewRetireAsk, career: viewCareer, perks: perksView, stocks: function(){ if(C.stocks&&C.stocks.ready())stocksView(); else perksView(); }, legends: function () { viewLegends(false); }, hall: viewHall
     };
     function render() {

@@ -1224,12 +1224,31 @@
       }
       if (typeof pl.salary === 'number') { row.salary = pl.salary; row.contract = pl.contract ? pl.contract.kind : 'yearly'; }
       var incentivePaid=payIncentives(state,true,line);
-      if (!synth && C.playerHistory && typeof opts.historyIdentity === 'function') {
+      // 결산 화면은 이미 다음 시즌이 시작된 뒤 열리므로, 종료된 시즌의 순위표와 구단 정보를 미리 고정한다.
+      // 결과 객체에서만 보관하고 세이브에는 기존 압축 기록만 저장한다.
+      var rankSummary=null;
+      if (!synth) {
         try {
-          var packet=C.playerHistory.snapshot(rankBoard(state),s.no,leagueOf(state),function(id,side){return opts.historyIdentity(state,id,side);},function(id){
-            var club=A.teams().find(function(t){return t.id===id;});return club?club.name:id;
-          });
-          if(packet)state.rankHistory=C.playerHistory.clean((state.rankHistory||[]).concat([packet]),s.no);
+          var board=rankBoard(state), metaById=Object.create(null), lg=leagueOf(state);
+          A.teams().forEach(function(t){metaById[t.id]={name:t.name,league:t.league||''};});
+          if(board&&board.games){
+            rankSummary={board:board,calendar:table,own:myTeam(state),league:lg,seasonNo:s.no,year:calendarYear,
+              season:{full:!!s.full,abroad:abroad},teams:metaById};
+            if(typeof opts.historyIdentity==='function'){
+              ['B','P'].forEach(function(side){
+                (side==='P'?board.pit:board.bat).forEach(function(r){
+                  if(r.id!=='me')r.historyId=opts.historyIdentity(state,r.id,side);
+                });
+              });
+              if(C.playerHistory){
+                var packet=C.playerHistory.snapshot(board,s.no,lg,function(id,side){
+                  var item=(side==='P'?board.pit:board.bat).find(function(r){return r.id===id;});
+                  return item&&item.historyId;
+                },function(id){return metaById[id]?metaById[id].name:id;});
+                if(packet)state.rankHistory=C.playerHistory.clean((state.rankHistory||[]).concat([packet]),s.no);
+              }
+            }
+          }
         } catch (archiveError) { /* Existing season settlement takes priority. */ }
       }
       state.records = C.records.appendSeason(state.records, row, T);
@@ -1268,7 +1287,7 @@
         prepareStove(state);
       }
       keep(state, rng);
-      return { row: row, rent:rent, incentivePaid:incentivePaid, prev: prev, titles: row.titles.slice(), applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, drop: drop, moved: moved, retire: canRetire(state), offer: state.offer };
+      return { row: row, rankSummary:rankSummary, rent:rent, incentivePaid:incentivePaid, prev: prev, titles: row.titles.slice(), applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, drop: drop, moved: moved, retire: canRetire(state), offer: state.offer };
     }
 
     // ---- 연봉·계약: 시즌이 끝나면 다음 시즌 연봉을 정한다 ----
