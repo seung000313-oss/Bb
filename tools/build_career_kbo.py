@@ -2,6 +2,7 @@
 import collections
 import json
 import re
+from pathlib import Path
 
 FRANCHISE = {'SK':'SSG', '우리':'키움', '히어로즈':'키움', '넥센':'키움'}
 HISTORIC_NAMES = {'SK':'SK 와이번스', '우리':'우리 히어로즈', '히어로즈':'히어로즈', '넥센':'넥센 히어로즈'}
@@ -15,10 +16,77 @@ FIXED = (
     ('고종욱','KIA','키움',False), ('함덕주','LG','키움',True),
 )
 
+# 2026 annual cards record players who appeared at *any* point in the season.
+# A season-end foreign-registration ledger is separate from the historical cards.
+# Exact team + registered card name + role, not a surname/nationality heuristic.
+# (name, is_pitcher, quota, status, first_year_of_current_club_stint)
+FOREIGN_2026 = {
+    '삼성': [('페덱',True,'ordinary','active',2026), ('후라도',True,'ordinary','active',2025),
+           ('디아즈',False,'ordinary','active',2024), ('사토시',True,'asia','active',2026),
+           ('오러클린',True,'ordinary','temporaryExpired',2026), ('보스',True,'ordinary','temporaryExpired',2026),
+           ('미야지',True,'asia','priorRelease',2026)],
+    'KT': [('로건',True,'ordinary','active',2026), ('대니엘',True,'ordinary','active',2026),
+           ('힐리어드',False,'ordinary','active',2026), ('스기모토',True,'asia','active',2026),
+           ('보쉴리',True,'ordinary','priorRelease',2026), ('사우어',True,'ordinary','priorRelease',2026)],
+    'KIA': [('네일',True,'ordinary','active',2024), ('올러',True,'ordinary','active',2024),
+            ('카스트로',False,'ordinary','active',2026), ('시라카와',True,'asia','active',2026),
+            ('아데를린',False,'ordinary','temporaryExpired',2026), ('데일',False,'asia','priorRelease',2026)],
+    'LG': [('톨허스트',True,'ordinary','active',2025), ('카라스코',True,'ordinary','active',2026),
+           ('오스틴',False,'ordinary','active',2023), ('케네디',True,'asia','active',2026),
+           ('치리노스',True,'ordinary','priorRelease',2025), ('웰스',True,'asia','priorRelease',2026)],
+    '두산': [('잭로그',True,'ordinary','active',2025), ('벤자민',True,'ordinary','active',2026),
+           ('세베리노',False,'ordinary','active',2026), ('타카다',True,'asia','active',2026),
+           ('카메론',False,'ordinary','priorRelease',2026), ('타무라',True,'asia','priorRelease',2026)],
+    'SSG': [('아빌라',True,'ordinary','active',2026), ('해치',True,'ordinary','active',2026),
+            ('에레디아',False,'ordinary','active',2023), ('타케다',True,'asia','active',2026),
+            ('화이트',True,'ordinary','priorRelease',2025), ('베니지아노',True,'ordinary','priorRelease',2026),
+            ('마드리스',False,'ordinary','temporaryExpired',2026)],
+    '롯데': [('로드리게스',True,'ordinary','active',2026), ('비슬리',True,'ordinary','active',2026),
+           ('레이예스',False,'ordinary','active',2024), ('이이무라',True,'asia','active',2026)],
+    'NC': [('라일리',True,'ordinary','active',2025), ('테일러',True,'ordinary','active',2026),
+           ('블레인',False,'ordinary','active',2026), ('토다',True,'asia','active',2026)],
+    # Zimmermann was signed after Hernandez was released but is absent from the
+    # game's 2026 card pool. Leave that opening slot for a fictional signing.
+    '한화': [('화이트',True,'ordinary','active',2026), ('페라자',False,'ordinary','active',2026),
+           ('왕옌청',True,'asia','active',2026), ('에르난데스',True,'ordinary','priorRelease',2026),
+           ('쿠싱',True,'ordinary','temporaryExpired',2026)],
+    '키움': [('알칸타라',True,'ordinary','active',2025), ('데이비슨',False,'ordinary','active',2026),
+           ('히우라',False,'ordinary','active',2026), ('유토',True,'asia','active',2026),
+           ('로젠버그',True,'ordinary','temporaryExpired',2026)],
+}
+FOREIGN_BY_CARD = {(team,name,is_p): (quota,status,since)
+                   for team, rows in FOREIGN_2026.items()
+                   for name,is_p,quota,status,since in rows}
+
 def calendar_games(year):
     return 126 if year == 2008 else 133 if year <= 2012 else 128 if year <= 2014 else 144
 
 def make(db, current, parks, park_ids, strip_name, player_row, draft):
+    # Exact stable card ID from the existing DB; no name-only birth-year matching.
+    # This leaves historical cards and the normal game roster untouched.
+    age_path = Path(__file__).resolve().parents[1] / 'career/data/kbo-birthyears-2026.json'
+    age_doc = json.loads(age_path.read_text(encoding='utf-8'))
+    if age_doc.get('schema') != 'sig-kbo-career-birthyears-v1' or age_doc.get('baseYear') != 2026:
+        raise ValueError('Invalid KBO birth-year data schema')
+    birth_by_card = age_doc['byCard']
+
+    def apply_base_age(out, raw, official):
+        known = birth_by_card.get(raw.get('dbId'))
+        if known:
+            birth = known.get('birthYear')
+            kid = known.get('playerId')
+            if type(birth) != int or not 1976 <= birth <= 2010 or not isinstance(kid,str) or not kid.isdigit():
+                raise ValueError('Invalid birth-year row: ' + str(raw.get('dbId')))
+            # Keep existing career roster IDs stable for resume; the verified
+            # official ID is a separate provenance field.
+            out.update(birthYear=birth, age=2026-birth, ageSource='kbo-profile',
+                       officialPlayerId=kid)
+        else:
+            # No biographical claim when a future data update has no verified birth year.
+            out.update(age=min(43,20 + 2026 - first_by_id[official]) if official in first_by_id else 28,
+                       ageSource='estimated-career')
+        return out
+
     years = {}
     base_clubs = {c['short']: c for c in current['clubs']}
     year_teams = {}
@@ -39,6 +107,13 @@ def make(db, current, parks, park_ids, strip_name, player_row, draft):
     first_by_id = {}
     raw_by_team = collections.defaultdict(list)
     def numeric_id(p):
+        # Official KBO IDs distinguish two different 2026 pitchers with the
+        # same registration name (Mitch White / Owen White).
+        white_id = {('SSG', '화이트', True): '55855',
+                    ('한화', '화이트', True): '56724'}
+        override = white_id.get((p.get('team'),plain(p),p['isP']))
+        if override and year_teams.get(p.get('team'), (0,))[0] == 2026:
+            return override
         val = str(p.get('playerId') or '')
         if not val.isdigit():
             try:
@@ -82,9 +157,12 @@ def make(db, current, parks, park_ids, strip_name, player_row, draft):
         if official:
             out['playerId'] = official
         if y == 2026:
-            # Approximate game age only (19-year debut plus observed career length);
-            # unknown histories receive an ordinary veteran starting age, not a stated biography.
-            out['age'] = min(43,20 + 2026 - first_by_id[official]) if official in first_by_id else 28
+            apply_base_age(out,p,official)
+            foreign = FOREIGN_BY_CARD.get((p['team'],plain(p),p['isP']))
+            if foreign:
+                quota,status,since = foreign
+                out.update(foreignCategory=quota,foreignStatus=status,foreignStartYear=since)
+
         return out
 
     for y in range(2008,2027):
@@ -112,6 +190,12 @@ def make(db, current, parks, park_ids, strip_name, player_row, draft):
         years[y] = {'schema':'sig-alias-league','version':1,'season':y,'clubs':yr_clubs,'players':players}
 
     players_26 = years[2026]['players']
+    # Stale card IDs or ambiguous identities should stop the release build rather
+    # than silently making a foreign player exempt from the quota.
+    detected = {(p['sourceTeam'],p['name'],p['isP']) for p in players_26 if p.get('foreignCategory')}
+    assert detected == set(FOREIGN_BY_CARD), ('2026 foreign ledger mismatch',
+              sorted(set(FOREIGN_BY_CARD)-detected), sorted(detected-set(FOREIGN_BY_CARD)))
+
     def find_source(name,is_p,team=None):
         pool = [q for key,rows in raw_by_team.items() for q in rows
                 if q['isP']==is_p and plain(q)==name and
@@ -124,7 +208,8 @@ def make(db, current, parks, park_ids, strip_name, player_row, draft):
         p = find_source(name,is_p,src)
         cid = base_clubs[src]['id']
         row = player(p,cid)
-        row.setdefault('age',min(43,20 + 2026-first_by_id.get(numeric_id(p),2018)))
+        if 'age' not in row:
+            apply_base_age(row,p,numeric_id(p))
         fixed = dict(name=name,fromTeam=src,team=dst,id=row['id'],isP=is_p)
         # "from" is the core API key; include an exact role to disambiguate same-name players.
         fixed['from'] = src
@@ -133,6 +218,6 @@ def make(db, current, parks, park_ids, strip_name, player_row, draft):
         fixed_moves.append(fixed)
     p = find_source('박성웅',True,'한화')
     row = player(p,base_clubs['KT']['id'])
-    row['age'] = min(43,20 + 2026-first_by_id.get(numeric_id(p),2018))
+    apply_base_age(row,p,numeric_id(p))
     fixed_adds = [{'id':row['id'],'name':'박성웅','team':'KT','position':'P','fallback':row}]
-    return {'years':years,'rookies':draft['players'],'future':{'fixedMoves':fixed_moves,'fixedAdds':fixed_adds}}
+    return {'years':years,'rookies':draft['players'],'future':{'fixedMoves':fixed_moves,'fixedAdds':fixed_adds,'foreignQuota':True}}

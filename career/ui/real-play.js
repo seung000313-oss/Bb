@@ -531,6 +531,10 @@
       names = hs ? ['내 학교','상대 학교'] : [mine && mine.name || myShort || '소속 구단', rival && rival.name || oppShort || '상대 구단'];
       myR = copyRoster(myR); opR = copyRoster(opR);
       var meRow = rowOf(state, side, T, o.extra), slot = Math.floor(rand() * 9);
+      if(!hs&&typeof o.decorateSeasonCards==='function'){
+        try{o.decorateSeasonCards(state,teamId,myR,rival&&rival.id,opR,meRow,side);}
+        catch(e){ /* Missing season data must not prevent gameplay or reuse real-world card records. */ }
+      }
       var wantsHistory = typeof o.history === 'function';
       var pinch = side === 'B' && m.type === 'pinch_hit' && !ev.asStarter;
       var relief = side === 'P' && !lv.pre;

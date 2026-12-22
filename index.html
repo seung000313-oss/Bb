@@ -1020,7 +1020,7 @@ function mkP(d){const sp=d.cardDef||(d.blk||d.dbId&&d.sourceKind!=='special'?nul
     arm:sp?(sp.arm||'over'):(d.arm||'over'),veloAvg:sp?!!(sp.ars&&sp.ars.length):!!d.veloAvg,arsenal:sp?(sp.ars&&sp.ars.length?sp.ars.map(x=>({n:x.n,v:+x.v,u:x.u??null})):null):(d.arsenal?.map(x=>({...x}))||null),era:sp?null:d.era,role:sp?(sp.role||''):(d.role||''),cl:!!d.cl,
     special:!!sp,spKey:sp?sp.name:null,twoWay:!!sp?.twoWay,cardTraits:sp?.traits?.slice(),veloModel:!sp&&!!d.veloModel,id:++UID,pc:0,st:{outs:0,h:0,r:0,er:0,k:0,bb:0,hr:0}}}
 // 선수키우기 직접 플레이 선수: 고른 특성 칸(traitSlots)·잠금·고유 기술 표시를 경기 선수에 그대로 옮김(자동 채우기·수동 장착 막기)
-const carryCareer=(d,o)=>{if(d&&d.careerLock&&o&&typeof o==='object'){o.careerLock=true;if(d.careerGear&&typeof d.careerGear==='object'){const g=d.careerGear;o.careerGear={catchError:clamp(Number(g.catchError)||0,0,.45),throwError:clamp(Number(g.throwError)||0,0,.45),steal:clamp(Number(g.steal)||0,0,.10)}}if(Number.isFinite(d.careerSpeed))o.careerSpeed=d.careerSpeed;if(Number.isFinite(d.power)&&Number.isFinite(d.contact)&&Number.isFinite(d.careerSpeed))o.power=d.power;if(Number.isFinite(d.careerGearSpeed))o.careerGearSpeed=clamp(d.careerGearSpeed,-5,5);if(typeof d.careerUnique==='string'&&UNIQUE_T.includes(d.careerUnique))o.careerUnique=d.careerUnique;const cf=d.careerForm;if(cf&&typeof cf==='object'){const f={};for(const t of['p','b']){const x=cf[t];if(x&&(x.sc==='card'||x.sc==='name')&&typeof x.key==='string'&&x.key.length<=120)f[t]={sc:x.sc,key:x.key}}if(f.p||f.b)o.careerForm=f}o.traitSlots=Array.isArray(d.traitSlots)?d.traitSlots.filter(t=>typeof t==='string').slice(0,3):[];if(d.careerSkill&&typeof d.careerSkill.label==='string')o.careerSkill={label:String(d.careerSkill.label).slice(0,40),tip:String(d.careerSkill.tip||'').slice(0,300),icon:d.careerSkill.icon|0}}return o};
+const carryCareer=(d,o)=>{if(d&&o&&d.careerSeasonStats&&typeof d.careerSeasonStats==='object')o.careerSeasonStats=Object.assign({},d.careerSeasonStats);if(d&&d.careerLock&&o&&typeof o==='object'){o.careerLock=true;if(d.careerGear&&typeof d.careerGear==='object'){const g=d.careerGear;o.careerGear={catchError:clamp(Number(g.catchError)||0,0,.45),throwError:clamp(Number(g.throwError)||0,0,.45),steal:clamp(Number(g.steal)||0,0,.10)}}if(Number.isFinite(d.careerSpeed))o.careerSpeed=d.careerSpeed;if(Number.isFinite(d.power)&&Number.isFinite(d.contact)&&Number.isFinite(d.careerSpeed))o.power=d.power;if(Number.isFinite(d.careerGearSpeed))o.careerGearSpeed=clamp(d.careerGearSpeed,-5,5);if(typeof d.careerUnique==='string'&&UNIQUE_T.includes(d.careerUnique))o.careerUnique=d.careerUnique;const cf=d.careerForm;if(cf&&typeof cf==='object'){const f={};for(const t of['p','b']){const x=cf[t];if(x&&(x.sc==='card'||x.sc==='name')&&typeof x.key==='string'&&x.key.length<=120)f[t]={sc:x.sc,key:x.key}}if(f.p||f.b)o.careerForm=f}o.traitSlots=Array.isArray(d.traitSlots)?d.traitSlots.filter(t=>typeof t==='string').slice(0,3):[];if(d.careerSkill&&typeof d.careerSkill.label==='string')o.careerSkill={label:String(d.careerSkill.label).slice(0,40),tip:String(d.careerSkill.tip||'').slice(0,300),icon:d.careerSkill.icon|0}}return o};
 const _mkP0=mkP;mkP=d=>carryCareer(d,PlayerDB.decorate(d,n9Copy(d,applyHand(applyOvr(_mkP0(d)),'p'))));
 const _mkH0=mkH;mkH=d=>{const b=applyHand(_mkH0(d),'b');b.curHand=decideHand(b);n9Copy(d,b);return carryCareer(d,PlayerDB.decorate(d,b))};
 /* ===== 좌/우 직접 설정 ===== */
@@ -5101,6 +5101,17 @@ function n9CardInline(obj,role,r,legacy,active){
  const more=items.length-limit;
  return `<div class="n9-card-fields ${mobile?'n9-card-mobile':''}">${items.slice(0,limit).join('')}</div>${more>0?`<button type="button" class="n9-card-more" data-n9-more="${role}" aria-label="선택한 ${role==='p'?'투수':'타자'} 항목 모두 보기">+ ${more} 더 보기</button>`:''}`;
 }
+function n9CareerSeasonCard(obj,role){
+ const x=obj?.careerSeasonStats, n=k=>Math.max(0,Math.floor(Number.isFinite(x?.[k])?x[k]:0));
+ if(!x)return '시즌 기록 없음';
+ if(!n('g'))return '시즌 미출장';
+ if(role==='p'){
+   const label=x.outs>0&&Number.isFinite(x.era)?x.era.toFixed(2):'—';
+   return '정규시즌 ERA '+label+' · '+n('w')+'승 '+n('l')+'패 · '+n('hld')+'홀 '+n('sv')+'세';
+ }
+ const avg=x.ab>0&&Number.isFinite(x.avg)?x.avg.toFixed(3).replace(/^0/,''):'—';
+ return '정규시즌 '+avg+' · '+n('hr')+'HR · '+n('rbi')+'타점';
+}
 function n9CardDetail(role){
  if(!G)return;
  const obj=role==='p'?fieldTeam().pitcher:curBatter();
@@ -5125,13 +5136,13 @@ function updateHUD(){if(st.hudHold&&NOW<st.hudHold)return;
   if(!G){$('#cardP').innerHTML='<div class="lb">PITCHER</div><div class="nm">-</div>';$('#cardB').innerHTML='<div class="lb">BATTER</div><div class="nm">-</div>';$('#inn').textContent='';return}
   $('#inn').textContent=(G.half?'▼':'▲')+G.inning+'회 '+G.outs+'아웃';
   const p=fieldTeam().pitcher,b=curBatter(),bt=batTeam();const sta=clamp(1-p.pc/pLimit(p),0,1);
-  const rating=currentPitchRatings(p),RT=st.cardRt||rating.dk,fat=rating.fat;
+  const rating=currentPitchRatings(p),RT=G.careerEvent&&typeof G.careerCardRt==='boolean'?G.careerCardRt:(st.cardRt||rating.dk),fat=rating.fat;
   const displayCtl=n9RatingInt(rating.control),displayStuff=n9RatingInt(rating.stuff),displayC=effC(b),displayP=effP(b),displaySpeed=spd(b);
   $('#cardP').innerHTML=`<div class="lb">PITCHER · <span title="${esc(n9TeamName(fieldTeam().name))}">${esc(n9TeamName(fieldTeam().name))}</span> <span class="tg">${RT?'능력치':'시즌'} ⇄</span></div><div class="nm ${p.special?'sp':''}">${p.special?'★':''}${esc(n9LineupName(p))}</div>${tHexes(p)}
-   <div class="sub">${n9CardInline(p,'p',rating,RT?`제구 <b>${displayCtl}</b>${displayCtl>n9RatingInt(p.control)?`<small style="color:#ffd23f">+${displayCtl-n9RatingInt(p.control)}</small>`:''} · 구위 <b>${displayStuff}</b>${displayStuff>n9RatingInt(p.stuff)?`<small style="color:#ffd23f">+${displayStuff-n9RatingInt(p.stuff)}</small>`:''}${fat>0.05?` <small style="color:#ff9a7a">(피로 ↓)</small>`:''}`:`${p.hand==='L'?'좌':'우'} ${(p.veloModel&&!/^(mlb-era:|npb-legends-)/.test(p.dbId||'')?'게임 ':'')+(Number.isFinite(p.velo)?Math.round(p.velo):'—')+'km'}${p.era!=null?` ERA ${n9Era(p.era)}`:''} ${p.pc}구`,RT)}</div><div class="bar"><b style="width:${sta*100}%"></b></div>`;
+   <div class="sub">${n9CardInline(p,'p',rating,RT?`제구 <b>${displayCtl}</b>${displayCtl>n9RatingInt(p.control)?`<small style="color:#ffd23f">+${displayCtl-n9RatingInt(p.control)}</small>`:''} · 구위 <b>${displayStuff}</b>${displayStuff>n9RatingInt(p.stuff)?`<small style="color:#ffd23f">+${displayStuff-n9RatingInt(p.stuff)}</small>`:''}${fat>0.05?` <small style="color:#ff9a7a">(피로 ↓)</small>`:''}`:(G.careerEvent?n9CareerSeasonCard(p,'p')+' · '+p.pc+'구':`${p.hand==='L'?'좌':'우'} ${(p.veloModel&&!/^(mlb-era:|npb-legends-)/.test(p.dbId||'')?'게임 ':'')+(Number.isFinite(p.velo)?Math.round(p.velo):'—')+'km'}${p.era!=null?` ERA ${n9Era(p.era)}`:''} ${p.pc}구`),RT)}</div><div class="bar"><b style="width:${sta*100}%"></b></div>`;
   $('#cardB').innerHTML=`<div class="lb">BATTER · ${bt.idx+1}번 ${esc(posK(b.pos))} <span class="tg">${RT?'능력치':'시즌'} ⇄</span></div><div class="nm ${b.special?'sp':''}">${b.special?'★':''}${esc(n9LineupName(b))}</div>
    ${tHexes(b)}
-   <div class="sub">${n9CardInline(b,'b',null,RT||!(b.season&&b.season.avg!=null)?`컨택 <b>${displayC}</b>${displayC>n9RatingInt(b.contact)?`<small style="color:#ffd23f">+${displayC-n9RatingInt(b.contact)}</small>`:''} 파워 <b>${displayP}</b>${displayP>n9RatingInt(b.power)?`<small style="color:#ffd23f">+${displayP-n9RatingInt(b.power)}</small>`:''} 주력 <b>${displaySpeed}</b>`:`시즌 ${String(b.season.avg.toFixed(3)).replace(/^0/,'')} ${b.season.hr}HR`,RT||!(b.season&&b.season.avg!=null))}</div><div class="sub">오늘 ${b.st.ab}타수 ${b.st.h}안타${b.st.hr?` ${b.st.hr}HR`:''}</div>`;
+   <div class="sub">${n9CardInline(b,'b',null,RT||!G.careerEvent&&!(b.season&&b.season.avg!=null)?`컨택 <b>${displayC}</b>${displayC>n9RatingInt(b.contact)?`<small style="color:#ffd23f">+${displayC-n9RatingInt(b.contact)}</small>`:''} 파워 <b>${displayP}</b>${displayP>n9RatingInt(b.power)?`<small style="color:#ffd23f">+${displayP-n9RatingInt(b.power)}</small>`:''} 주력 <b>${displaySpeed}</b>`:(G.careerEvent?n9CareerSeasonCard(b,'b'):`시즌 ${String(b.season.avg.toFixed(3)).replace(/^0/,'')} ${b.season.hr}HR`),RT||!G.careerEvent&&!(b.season&&b.season.avg!=null))}</div><div class="sub">오늘 ${b.st.ab}타수 ${b.st.h}안타${b.st.hr?` ${b.st.hr}HR`:''}</div>`;
   cardLock();
   const sp=$('#spTag');if(b.special||p.special){sp.style.display='block';sp.textContent='★ 스페셜 '+[p.special?n9LineupName(p):null,b.special?n9LineupName(b):null].filter(Boolean).join(' vs ')}else sp.style.display='none'}
 /* 선수 카드 높이 고정: 시즌 ⇄ 능력치 전환 때 카드 높이가 바뀌어 경기장 비율이 흔들리지 않게, 지금까지 나온 가장 큰 높이를 기본으로 둠(화면 크기·테마가 바뀌면 다시 잼) */
@@ -8215,7 +8226,7 @@ window.addEventListener('keydown',e=>{if(!WIDE.matches||e.altKey||e.ctrlKey||e.m
   if(e.code==='KeyS'&&!e.repeat&&G){e.preventDefault();buntTap()}},true);   // S: 번트(버튼과 같은 동작, 다시 누르면 해제)
 window.addEventListener('keyup',e=>{N9_HELD.delete(e.key)});window.addEventListener('blur',()=>N9_HELD.clear());
 window.addEventListener('resize',resize);try{new ResizeObserver(()=>{const r=cv.getBoundingClientRect();if(Math.abs(r.width-W)>0.5||Math.abs(r.height-H)>0.5)resize()}).observe(cv)}catch(e){}
-['#cardP','#cardB'].forEach(id=>$(id).addEventListener('click',e=>{const more=e.target.closest('[data-n9-more]');if(more){n9CardDetail(more.dataset.n9More);return}if(G&&e.target.closest('.nm,.hexes')){const o=id==='#cardP'?fieldTeam().pitcher:curBatter(),n=cardTraitEntries(o).length;if(n>1){T_IDX[o.name]=((T_IDX[o.name]||0)+1)%n;updateHUD();if(o.careerLock&&e.target.closest('.hexes')){const svg=$(id).querySelector('.hexf svg.hexi');if(svg){const r=svg.getBoundingClientRect();tipShow(svg,r.left+r.width/2,r.top)}}return}}st.cardRt=!st.cardRt;updateHUD()}));cv=$('#cv');ctx=cv.getContext('2d');bg=document.createElement('canvas');bgctx=bg.getContext('2d');
+['#cardP','#cardB'].forEach(id=>$(id).addEventListener('click',e=>{const more=e.target.closest('[data-n9-more]');if(more){n9CardDetail(more.dataset.n9More);return}if(G&&e.target.closest('.nm,.hexes')){const o=id==='#cardP'?fieldTeam().pitcher:curBatter(),n=cardTraitEntries(o).length;if(n>1){T_IDX[o.name]=((T_IDX[o.name]||0)+1)%n;updateHUD();if(o.careerLock&&e.target.closest('.hexes')){const svg=$(id).querySelector('.hexf svg.hexi');if(svg){const r=svg.getBoundingClientRect();tipShow(svg,r.left+r.width/2,r.top)}}return}}if(G?.careerEvent){const shown=typeof G.careerCardRt==='boolean'?G.careerCardRt:(st.cardRt||currentPitchRatings(fieldTeam().pitcher).dk);G.careerCardRt=!shown}else st.cardRt=!st.cardRt;updateHUD()}));cv=$('#cv');ctx=cv.getContext('2d');bg=document.createElement('canvas');bgctx=bg.getContext('2d');
 resize();updateHUD();loadForms();loadDefaultDB().then(()=>{$('#boot').classList.add('off');if(!PlayerDB.managed){
     overlay('<h3>선수 DB를 열 수 없습니다</h3><p>'+esc(PlayerDB.error)+'</p><button class="btn" id="retryDB">다시 시도</button>',el=>el.querySelector('#retryDB').onclick=()=>location.reload());return
   }updateHUD();showStart();recFromHash();
@@ -8244,6 +8255,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=10.5.3"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>
-<script src="assets/career.js?v=11.0&career=career-resume-bar1"></script>
+<script src="assets/career.js?v=11.0&career=career-stove-market1"></script>
 </body>
 </html>

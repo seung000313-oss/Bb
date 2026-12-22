@@ -131,11 +131,47 @@
     titleCard('quick_title_rp', 'closing_save', '9회 한 점 차 리드, 2사 2루. 아웃 하나면 우승이다.',
       { outs: 2, bases: 'second', side: 'P' });
     titleCard('quick_title_sp', 'sp_cg_bid', '8회까지 리드를 지켰다. 마지막 이닝을 막으면 완투승으로 우승이다.', {});
+    // 스토브리그: 정규 추첨과 분리해 연봉 협상 이후 매년 정확히 한 번만 발생한다.
+    var stoveCards = Object.create(null);
+    function stoveCard(id,title,text,a,b) {
+      function choice(key,label,line,effects){return {id:key,label:label,results:[{w:1,text:line,effects:effects}]};}
+      stoveCards[id]={id:id,kind:'choice',stove:true,phases:['regular','abroad'],title:title,text:text,art:id==='stove_fans'?'fans':'train',
+        defaultChoice:'a',choices:[choice('a',a[0],a[1],a[2]),choice('b',b[0],b[1],b[2])]};
+    }
+    stoveCard('stove_camp','스프링캠프 준비','구단에서 비시즌 훈련 계획을 요청했다.',
+      ['개인 맞춤 훈련','시즌을 위한 개인 훈련을 마쳤다.',{grow:[1,2]}],
+      ['팀 합동 훈련','동료들과 호흡을 맞췄다.',{managerTrust:3,clubTrust:2}]);
+    stoveCard('stove_fans','팬들과의 만남','구단이 시즌 전 팬 행사에 초대했다.',
+      ['팬 행사 참석','팬들과 교류하며 새 시즌을 약속했다.',{fame:3,opinion:3}],
+      ['훈련에 집중','개막 준비에 집중했다.',{grow:1,managerTrust:1}]);
+    stoveCard('stove_recovery','비시즌 컨디션 관리','긴 시즌을 대비해 몸 상태와 훈련량을 점검한다.',
+      ['회복과 기본기 훈련','몸을 회복하며 기본기를 다졌다.',{grow:1}],
+      ['코칭스태프와 점검','새 시즌 훈련 목표를 코칭스태프와 정했다.',{managerTrust:3,clubTrust:1}]);
+    stoveCard('stove_video','전력 분석 미팅','지난 시즌 영상을 보며 새 시즌의 과제를 정하자는 제안이 왔다.',
+      ['개별 영상 분석','지난 시즌의 문제점을 확인하고 수정했다.',{grow:[1,2]}],
+      ['팀 전력 분석','코칭스태프와 동료의 전술을 공유했다.',{clubTrust:2,managerTrust:2}]);
+    function stoveId(state) {
+      var ids=Object.keys(stoveCards), r=C.rng.createRng(['stove',state.cid,state.seasonNo].join('|'));
+      return ids[r.int(0,ids.length-1)];
+    }
+    function stoveEligible(state) {
+      var s=state.season;
+      return !!(state.stage==='pro'&&state.quickMode!==true&&!state.timelineComplete&&s&&s.day===0&&
+        (s.phase==='regular'||s.phase==='abroad'&&s.idx===0)&&
+        (state.records||[]).some(function(r){return r.season===state.seasonNo-1;}));
+    }
+    function stoveDue(state) {
+      return stoveEligible(state)&&state.stove&&state.stove.season===state.seasonNo&&!state.stove.done;
+    }
+    function prepareStove(state) {
+      if(stoveEligible(state))state.stove={season:state.seasonNo,id:stoveId(state),done:false};
+      else delete state.stove;
+    }
     var resolving = new WeakMap();  // UI의 중복 클릭은 같은 결과 Promise를 받는다.
     function cleanEventSeen(ids) {
       return (Array.isArray(ids) ? ids : []).filter(function (id, i, a) {
         return typeof id === 'string' && a.indexOf(id) === i && !!eventById(id);
-      }).slice(0, EV.events.length + Object.keys(titleCards).length + 1);
+      }).slice(0, EV.events.length + Object.keys(titleCards).length + Object.keys(stoveCards).length + 1);
     }
     function eventMemory(box, legacy) {
       var current = cleanEventSeen(box.eventSeen);
@@ -602,6 +638,15 @@
       if (ev.kind === 'play') s.playDone = true;
       if (C.stocks) C.stocks.tick(state);
     }
+    function roleTarget(state,pending) {
+      var p=state.player,s=state.season;
+      var roles=C.create.roleIds(T).filter(function(x){return x!==p.prole&&(p.role!=='TW'||x==='SP'||x==='OP');});
+      if(p.role==='B'||!roles.length)return null;
+      if(pending&&roles.indexOf(pending.targetRole)>=0)return pending.targetRole;
+      // 제안 자체를 시즌·진행 위치에 고정해 확인하거나 다시 접속해도 재추첨하지 않는다.
+      return C.create.rollPitchRole(C.rng.createRng(['role-offer',state.cid,s.seed,s.no,s.day,s.evIdx,p.prole].join('|')),T,roles);
+    }
+    function roleName(id){var r=T.pitchRoles.find(function(x){return x.id===id;});return r?r.label:id;}
     function setPending(state, rng, phase, stage, onlyPlay, practice) {
       var s = state.season, ph = phase;
       if (!onlyPlay && s.full && phase === 'regular') {
@@ -625,6 +670,7 @@
       if(ev&&ev.kind==='play'&&!ev.defenseMode&&ev.id!=='cycle_challenge'&&phase==='regular'){var def=seasonDefenseEvent(state,phase,s,true,practice,rng);if(def){ev=def;ph=phase;}}
       if (!ev) return false;
       s.pending = { id: ev.id, phase: ph };
+      if(ev.id==='role_change')s.pending.targetRole=roleTarget(state,s.pending);
       if (practice) s.pending.practice = true;
       if (stage && stage !== ph) s.pending.stage = stage;
       return true;
@@ -837,6 +883,12 @@
       if (state.stage === 'pro' && state.offer) {
         if (skipSeasonEvents) quickContract(state); else negotiate(state);
       }   // 협상을 고르지 않고 진행하면 구단 제시액(FA는 표준 기간, 해외 제안은 첫 제안)으로 계약
+      if(!skipSeasonEvents&&stoveDue(state)){
+        if(state.offer)return {kind:'progress'};
+        var ss=state.season;
+        if(!ss.pending)ss.pending={id:state.stove.id,phase:ss.abroad&&!ss.full?'abroad':'regular'};
+        return {kind:'event',pending:ss.pending};
+      }
       sync(state);
       var rng = rngOf(state), limit = typeof maxDays === 'number' ? maxDays : 20;
       try {
@@ -948,6 +1000,7 @@
 
     function eventById(id) {
       if (has(titleCards, id)) return titleCards[id];
+      if (has(stoveCards,id)) return stoveCards[id];
       if (id === 'incentive_hr') {
         var base = eventById('bases_loaded_at_bat');
         return Object.assign({}, base, {
@@ -977,6 +1030,15 @@
     function eventOf(state, id) {
       var ev = eventById(id), v = ev && ev.starterView;
       var box = pendingBox(state), pending = box && box.pending;
+      if(has(stoveCards,id)&&(!stoveDue(state)||state.offer||state.stove.id!==id||!pending||pending.id!==id))return null;
+      if(ev&&id==='role_change'&&pending&&pending.id===id){
+        var target=roleTarget(state,pending);if(!target)return null;
+        return Object.assign({},ev,{targetRole:target,text:'현재 보직: '+roleName(state.player.prole)+' · 제안 보직: '+roleName(target)+'. 감독이 새 보직을 맡아 보라고 한다.',
+          choices:ev.choices.map(function(ch){
+            if(ch.id!=='yes')return ch;
+            return Object.assign({},ch,{label:roleName(target)+' 맡기',results:ch.results.map(function(r){return Object.assign({},r,{effects:Object.assign({},r.effects,{proleChange:target})});})});
+          })});
+      }
       if (id === 'incentive_hr') {
         var goal = state && state.stage === 'pro' && box && incentiveAtBat(state, schedule(state));
         if (!goal || !pending || pending.id !== id || pending.practice) return null;
@@ -1090,6 +1152,7 @@
         if (state.stage === 'hs' && ev.kind === 'play') state.hs.boost = (state.hs.boost || 0) + (ev.hsBoost && has(ev.hsBoost, r.outcome) ? ev.hsBoost[r.outcome] : 0);
         var game = ev.quickTitle ? closeTitleGame(state, rng, direct ? line : auto, r.outcome) : null;
         seen(box).push(ev.id);
+        if(ev.stove&&state.stove&&state.stove.season===state.seasonNo)state.stove.done=true;
         if (ev.kind === 'play') box.playDone = true;
         box.pending = null;
         if (C.stocks) C.stocks.tick(state);   // 이벤트를 누를 때마다 가상 주식 시세가 한 칸 움직인다
@@ -1194,6 +1257,7 @@
         state.seasonNo = s.no + 1;
         contractStep(state, perfOf(pl.role, line), moved, rng);
         newSeason(state, rng);
+        prepareStove(state);
       }
       keep(state, rng);
       return { row: row, rent:rent, incentivePaid:incentivePaid, prev: prev, titles: row.titles.slice(), applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, drop: drop, moved: moved, retire: canRetire(state), offer: state.offer };
@@ -1785,6 +1849,14 @@
       if (stage === 'pro' && player.abroad && full(player.abroad.league) && !player.abroad.team) { delete player.abroad; use('kbo'); }
       if (stage === 'pro') { sync(state); state.season = restoreSeason(v.season, state); }
       if (stage === 'pro' && !state.timelineComplete) state.offer = restoreOffer(v.offer, state);
+      // 기존 시즌 중인 저장은 건드리지 않고, 개막 전 저장만 스토브리그 대상으로 복원한다.
+      if(stoveEligible(state)){
+        var expectedStove=stoveId(state), existingStove=v.stove;
+        state.stove={season:state.seasonNo,id:expectedStove,done:!!(existingStove&&existingStove.season===state.seasonNo&&existingStove.id===expectedStove&&existingStove.done===true)||seen(state.season).some(function(id){return has(stoveCards,id);})};
+      }
+      if(state.season&&state.season.pending&&has(stoveCards,state.season.pending.id)&&
+          (!stoveDue(state)||state.offer||state.season.pending.id!==state.stove.id))state.season.pending=null;
+
       var box=stage==='hs'?state.hs:state.season;
       if(box&&seen(box).some(positionEvent)&&!Number.isInteger(player.lastPositionAge))player.lastPositionAge=player.age;
       if(!player.outboundDecision){
@@ -1875,7 +1947,7 @@
         if (s.pending && typeof s.pending.id === 'string') {
           var ae = eventById(s.pending.id);
           if (ae && s.pending.practice === true && ae.kind === 'play' && ae.phases.indexOf('regular') >= 0) ab.pending = { id: ae.id, phase: 'abroad', practice: true };
-          else if (q.indexOf(s.pending.id) >= 0) ab.pending = { id: s.pending.id, phase: 'abroad' };
+          else if (q.indexOf(s.pending.id) >= 0 || has(stoveCards,s.pending.id)) ab.pending = { id: s.pending.id, phase: 'abroad' };
         }
         if (Array.isArray(s.eventSeen)) ab.eventSeen = cleanEventSeen(s.eventSeen);
         eventMemory(ab, q.slice(0, ab.idx - (ab.pending && !ab.pending.practice ? 1 : 0)));
@@ -1906,6 +1978,7 @@
       var practice = pe && pe.kind === 'play' && s.pending.practice === true && pPhase === 'regular';
       var pend = pe && (regLike === (phase === 'regular') || (phase === 'end' && practice)) ? { id: pe.id, phase: pPhase } : null;
       if (pend && practice) pend.practice = true;
+      if(pend&&pend.id==='role_change'&&C.create.roleIds(T).indexOf(s.pending.targetRole)>=0)pend.targetRole=s.pending.targetRole;
       if (pend && !regLike && C.league.EXTRA_STAGES.indexOf(s.pending.stage) >= 0 && C.league.eventStage(s.pending.stage) === pPhase) pend.stage = s.pending.stage;
       var note = s.roleNote && typeof s.roleNote === 'object' && C.create.roleIds(T).indexOf(s.roleNote.pref) >= 0 && C.create.roleIds(T).indexOf(s.roleNote.got) >= 0 ? { pref: s.roleNote.pref, got: s.roleNote.got } : null;
       var out = {
@@ -1961,7 +2034,7 @@
     return {
       newCareer: newCareer, chooseType: chooseType, rerollStats: rerollStats, step: W(function (state, maxDays) { return step(state, maxDays, false); }), quickSeason: W(quickSeason), resolvePending: W(resolvePending), liveMoment: W(liveMoment),
       runDraft: W(runDraft), enterPro: W(enterPro), retiredNumbers: W(retiredNumbers), assignRole: W(assignRole),
-      finishSeason: W(finishSeason), negotiate: W(negotiate), renegotiate: W(renegotiate), standings: W(rankTable), psOpponent: W(psOpponent), eventFixture: W(eventFixture), cleanRows: function (list, role) { return (Array.isArray(list) ? list : []).slice(-T.records.maxSeasons).map(function (r) { return restoreRow(r, ['B', 'P', 'TW'].indexOf(role) >= 0 ? role : 'B'); }).filter(Boolean); }, save: W(save), load: load, restore: restore,
+      stoveDue: stoveDue, finishSeason: W(finishSeason), negotiate: W(negotiate), renegotiate: W(renegotiate), standings: W(rankTable), psOpponent: W(psOpponent), eventFixture: W(eventFixture), cleanRows: function (list, role) { return (Array.isArray(list) ? list : []).slice(-T.records.maxSeasons).map(function (r) { return restoreRow(r, ['B', 'P', 'TW'].indexOf(role) >= 0 ? role : 'B'); }).filter(Boolean); }, save: W(save), load: load, restore: restore,
       canRetire: W(canRetire), retire: W(retire), legacy: W(legacy),
       // v10 해외 리그·계약·복귀·트레이드 요청·슈퍼 유망주 해외 시작
       allTeams: allTeams, yearOf: yearOf, calendarAdapter: calendarAdapter,

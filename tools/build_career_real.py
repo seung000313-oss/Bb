@@ -146,7 +146,7 @@ def league():
             sys.exit('선수가 없는 구단: ' + team)
         for p in roster:
             seq += 1
-            players.append(player_row(p, 'r%04d' % seq, cid))
+            players.append(dict(player_row(p, 'r%04d' % seq, cid), rankCardKey=p.get('dbId') or ''))
     return {'schema': 'sig-alias-league', 'version': 1, 'season': season, 'clubs': clubs, 'players': players}
 
 
@@ -180,7 +180,7 @@ def abroad():
             clubs.append(club)
             for p in roster:
                 seq += 1
-                players.append(player_row(p, '%s%04d' % (prefix, seq), cid))
+                players.append(dict(player_row(p, '%s%04d' % (prefix, seq), cid), rankCardKey=p.get('dbId') or ''))
         out[lg] = {'schema': 'sig-alias-league', 'version': 1, 'season': meta['season'], 'clubs': clubs, 'players': players}
     if JP_HOME not in pk:
         sys.exit('일본 구단 홈구장(도쿄돔)을 찾지 못했습니다')
@@ -541,18 +541,62 @@ OPEN = r"""
         return { label: adapter.skillLabel(id, p.name), tip: C.perks.modsText(skillById[id],p), icon: 0 };
       }
     };
+    // Capture the same completed-game statistics used by the career rankings at event entry.
+    // Native match records (today) are simulated separately and never added twice here.
+    function decorateSeasonCards(st, myId, myR, oppId, opR, meRow, side) {
+      var board=flow.seasonRanks(st);
+      if(!board)return;
+      var bundle=seasonBundle(st);
+      var league=bundle?bundle.league:st.player.abroad?(D.abroad||{})[st.player.abroad.league]:D.league;
+      if(!league)return;
+      var stats={bat:new Map(board.bat.map(function(r){return [r.id,r.stats];})),
+        pit:new Map(board.pit.map(function(r){return [r.id,r.stats];}))};
+      function clean(raw,isP){
+        return isP?C.records.pitBlock(raw||{}):C.records.batBlock(raw||{});
+      }
+      function norm(n){return String(n||'').replace(/^'?\d{2,4}\s*/,'').replace(/\s*\([^)]*\)\s*$/,'').trim();}
+      function annotate(roster,team){
+        var pool=league.players.filter(function(p){return p.club===team;});
+        function put(row,isP) {
+          var candidates=pool.filter(function(p){
+            return !!p.isP===isP&&row.dbId&&(p.dbId===row.dbId||p.rankCardKey===row.dbId||'career-season:'+p.id===row.dbId);
+          });
+          if(candidates.length!==1) candidates=pool.filter(function(p){return !!p.isP===isP&&norm(p.name)===norm(row.name);});
+          // Do not join homonyms or fallback synthetic players by an arbitrary guess.
+          if(candidates.length!==1)return;
+          row.careerSeasonStats=clean(stats[isP?'pit':'bat'].get(candidates[0].id),isP);
+        }
+        roster.lineup.concat(roster.bench).forEach(function(p){put(p,false);});
+        roster.pitchers.forEach(function(p){put(p,true);});
+      }
+      annotate(myR,myId);annotate(opR,oppId);
+      meRow.careerSeasonStats=clean(stats[side==='P'?'pit':'bat'].get('me'),side==='P');
+    }
     function historyRng(st, ev, part) {
       var s = st.season || st.hs || {}, p = st.player;
       return C.rng.createRng(['event-history',part||'scene',s.seed,s.no,s.day,s.idx,p.teamId,ev&&ev.id].join('|'));
     }
     var play = UI.realPlay.create({ host: HOST, clubs: clubs, parkIds: D.parkIds, homePool: D.usHome.ids, lookRow: UI.realArt.lookRow, base: UI.play, extra: extra, oppOf: flow.psOpponent, fixtureOf: flow.eventFixture,
-      seasonClubs:seasonClubs, seasonRoster:seasonRoster, historyRng: historyRng, history: function (x) {
+      seasonClubs:seasonClubs, seasonRoster:seasonRoster, decorateSeasonCards:decorateSeasonCards, historyRng: historyRng, history: function (x) {
         var park = typeof PARK !== 'undefined' && PARK && typeof parkRealAt === 'function' ? PARK : null;
         if (park) { var at = [-45,-22.5,0,22.5,45].map(function (th) { return parkRealAt(park,th); });
           ENGINE_REAL.enginePark({ dims: { lf:at[0].d,lcf:at[1].d,cf:at[2].d,rcf:at[3].d,rf:at[4].d }, wall: Math.max.apply(null,at.map(function (v) { return v.h; })) }); }
         return (seasonBundle(x.state)?.engine||engine).eventHistory(historyRng(x.state,x.event,'play'), x.teams, x);
       } });
+    // Read snapshots for news without creating/evicting live season engines.
+    function newsSnapshots(st, year) {
+      var today=flow.yearOf(st), seed=st.timelineSeed||st.cid;
+      if(!Number.isInteger(today)||!Number.isInteger(year)||year<2008||year>today)return null;
+      function roster(y) {
+        if(y<2008)return null;
+        if(y<=2026)return D.kbo.years[y];
+        var cached=seasonCache.get(y+'|'+seed);
+        return cached?cached.league:C.timeline.future(D.kbo.years[2026],y,seed,D.kbo.rookies,D.kbo.future);
+      }
+      return {current:roster(year),previous:roster(year-1)};
+    }
     app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true, leagueNames: { kbo: 'KBO', jp: 'NPB', us: 'MLB' },
+      newsSnapshots: newsSnapshots,
       nativeSkillDesc: function(n){return TDESC(n);},
       nativeSkillIcon: function(size){return TRAITS.icon('슈퍼스타',size);},
       perkHomePark: function (s) {
@@ -763,7 +807,7 @@ def build_bundle():
     parts = ['/* 시그니처 나인 선수키우기 모드 묶음 — 자동 생성(tools/build_career_real.py). 직접 고치지 말고 career/ 를 고친 뒤 다시 빌드한다. */',
              '(function () {',
              'if (window.CareerReal) return;']
-    for name in (*CORE, 'perks', 'stocks', 'timeline'):
+    for name in (*CORE, 'perks', 'stocks', 'timeline', 'news'):
         parts.append(BA.js_for_script(patched('career/core/%s.js' % name), name).rstrip() + ';')
     parts.append('var ENGINE_REAL = ' + BA.js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
     for rel in ('career/engine/sim.js', 'career/adapters/alias.js', 'career/adapters/real.js', 'career/ui/flow.js',

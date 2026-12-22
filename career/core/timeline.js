@@ -17,6 +17,22 @@
     ['호','윤','성','민','우','진','현','규','운','준','석','한','재','혁','영','빈','완','수','혁','훈','휘','찬','하','연','국','겸','영','경','찬','원','기','동','안','언','연','용','원','헌','범','일','명','섭','중','서','유','율','원','결','오','강']
   ];
 
+  // Names and skill profiles for projected recruits are fictional, not scraped
+  // real athletes. Asia quota can be a pitcher or hitter, independently of
+  // the ordinary 3-player quota (BFA nations or Australia per KBO's 2026 rule).
+  var FOREIGN_NAMES = {
+    US:[['브랜든','타일러','코너','카슨','케빈','조던','로스','제럴드','앤디','메이슨','딜런','콜린','네이선','그레이슨','라이언','애런','애덤','에릭','루크','로건','조셉','알렉스','데릭'],
+      ['로웰','켈러','코너스','워드','워너','헨슨','파커','도슨','데커','브래들리','케인','브룩셔','마셜','스타인','웨슬리','웰러','브레너','워커','하틀리','리처드','모건','데니스','힐턴','클레이','맥린','맥웰','던바','블레어']],
+    DO:[['미겔','알렉시스','루벤','라몬','마누엘','후안','로베르토','에르난','마르코','프란시스코','카를로스','오스카','마리오','루이스','안드레스','에드가르','헥토르','빅토르','라파엘','에밀리오'],
+      ['몬테로','아길라르','마테오','아리아스','델가도','피게로아','오르테가','에스피노사','솔라노','발데스','레온','페라스','벨라스케스','메디나','피네다','세라노','마르테스','바스케스','마티아스','코르테스']],
+    JP:[['아사노','오가와','이노우에','마츠모리','히라노','후지타','미우라','나카타','이토','오카자키','시바타','노무라','마키노','호리이','나가시마','오쿠다','이시바시','후쿠모토','모리야마','야기'],
+      ['료타','쇼','유키히로','카즈마','케이스케','타쿠야','유타로','히로아키','코다이','신타로','슌','하루토','유이치','켄스케','소타','토모야','키요시','요시토','타츠키','아키라']],
+    TW:[['린','천','쑨','장','허','예','루','황','류','우','쉬','차이','왕','양','뤄'],
+      ['웨이룽','즈청','이쥔','준하오','천위','밍제','즈양','위샹','유룽','즈웨이','이항','밍쉰','루이안','진웨이','루이헝']],
+    AU:[['리엄','노아','잭슨','올리버','제이미','잭','휴','라일리','맥스','네이트','해리슨','대니','루이스','코비','벤','앨런','제이든','에이든'],
+      ['호프먼','버클리','베넷','콜먼','스펜서','프레이저','버틀러','이스트먼','호킨스','모리슨','플래처','리드','램지','월리스','에드먼즈','브리스톨','펠튼','캠벨']]
+  };
+
   function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
   function hash(s) {
     var h = 2166136261;
@@ -61,6 +77,17 @@
     }
     throw new Error('career timeline: generated names exhausted');
   }
+  function foreignName(category,r,seen) {
+    var region=category==='asia' ? (r.next()<.72?'JP':r.next()<.55?'TW':'AU') : (r.next()<.58?'US':'DO');
+    var names=FOREIGN_NAMES[region];
+    for(var i=0;i<400;i++){
+      var n=names[0][r.int(0,names[0].length-1)]+' '+names[1][r.int(0,names[1].length-1)];
+      if(!seen.has(n)){seen.add(n);return {name:n,nation:region};}
+    }
+    throw new Error('career timeline: generated foreign names exhausted');
+  }
+  function foreign(p){return p.foreignCategory==='ordinary'||p.foreignCategory==='asia';}
+  function ordinary(p){return p.foreignCategory==='ordinary';}
   function normalizedPos(raw, r) {
     var p = String(raw || '').trim().toUpperCase();
     if (p === 'P' || p === '투수' || p === 'TW' || p === '투타') return r.next() < .45 ? 'SP' : 'RP';
@@ -102,6 +129,7 @@
     var league = Object.assign({},baseLeague,{season:year,clubs:clubs});
     var stream = String(seed == null ? 0 : seed);
     var active = [], farm = [], moves = [], retired = [], promoted = [], drafted = [], styles = {};
+    var foreignTransactions=[], foreignAnchorExcluded=[];
     function admit(input) {
       var p = copy(input);
       p.name = nameOf(p.name);
@@ -115,7 +143,20 @@
         (Number.isInteger(p.age) && p.age >= 16 && p.age <= 50 ? BASE - p.age : guessed);
       return p;
     }
-    baseLeague.players.slice().sort(stableSort).forEach(function(p){var q=admit(p);if(q)active.push(q);});
+    baseLeague.players.slice().sort(stableSort).forEach(function(p){
+      var q=admit(p);if(!q)return;
+      if(config.foreignQuota&&foreign(q)&&q.foreignStatus&&q.foreignStatus!=='active'){
+        // Annual stats cards remain in years[2026], but an expired replacement
+        // or already released player is not an incumbent under the 2027 quota.
+        foreignAnchorExcluded.push({id:q.id,name:q.name,club:q.club,category:q.foreignCategory,status:q.foreignStatus});
+        return;
+      }
+      if(config.foreignQuota&&foreign(q)){
+        q.foreignStatus='active';
+        if(!Number.isInteger(q.foreignStartYear)||q.foreignStartYear>BASE)q.foreignStartYear=BASE;
+      }
+      active.push(q);
+    });
     var openingProtected = new Set();
     (config.fixedMoves || []).forEach(function(m) {
       var dest = teamFor(m.team,clubs), src = m.from == null ? null : teamFor(m.from,clubs);
@@ -183,6 +224,97 @@
       knownIds.add(id); people.add(id);
       return row;
     }
+    function generateForeign(club,y,seq,category,isP,r) {
+      var id='foreign-'+y+'-'+club+'-'+category+'-'+seq, info=foreignName(category,r,knownNames);
+      var pos=isP?(category==='ordinary'||r.next()<.42?'SP':'RP'):['1B','LF','RF','CF','DH','3B','2B','SS'][r.int(0,7)];
+      var p=modelPlayer({id:id,name:info.name,club:club,position:pos,source:'foreignSigning',age:r.int(24,33)},y,r);
+      var q=category==='ordinary'?r.int(67,85):r.int(56,76);
+      if(category==='ordinary'&&r.next()<.10)q=r.int(86,94);
+      if(p.isP){
+        p.control=clamp(q+r.int(-6,5),45,96);p.stuff=clamp(q+r.int(-4,8),45,97);
+        p.velo=category==='ordinary'?r.int(145,157):r.int(139,152);
+        p.stamina=p.role==='SP'?r.int(75,92):r.int(45,65);
+        p.arsenal=[{n:'포심',v:p.velo,u:50},{n:'슬라이더',v:p.velo-10,u:28},{n:'체인지업',v:p.velo-13,u:22}];
+      }else{
+        p.contact=clamp(q+r.int(-7,5),45,96);p.power=clamp(q+r.int(-2,10),45,98);
+      }
+      p.potential=Math.max(p.potential,clamp(q+r.int(3,11),55,96));p.onFarm=false;
+      p.foreignCategory=category;p.foreignStatus='active';p.foreignStartYear=y;
+      p.foreignNation=info.nation;p.firstTeamYear=y;
+      if(knownIds.has(id)||people.has(id))throw new Error('career timeline: duplicate foreign player');
+      knownIds.add(id);people.add(id);
+      return p;
+    }
+    function foreignMarket(y) {
+      if(!config.foreignQuota)return;
+      // A separate stream avoids coupling foreign-player choices to the main
+      // in-season match RNG. The same save seed and year always yield this market.
+      var r=rng(stream+'|kbo-foreign-market|'+y), market=[], previous=new Map();
+      clubs.forEach(function(c){previous.set(c.id,active.filter(function(p){return p.club===c.id&&ordinary(p);}));});
+      active=active.filter(function(p){
+        if(!foreign(p))return true;
+        var years=Math.max(1,y-p.foreignStartYear), q=quality(p);
+        // Most stints last 1–3 seasons; unusually strong players occasionally
+        // stick around longer. Avoid treating a foreign-player release as a
+        // domestic retirement or storing the released player in the farm pool.
+        var hazard=years===1?.32:years===2?.50:years===3?.78:years===4?.88:1;
+        if(years<5)hazard=clamp(hazard+(q<66?.12:q>=83?-.12:0),.10,.98);
+        if(r.next()>=hazard)return true;
+        market.push({p:p,from:p.club});return false;
+      });
+      // Fail closed on historical source data that accidentally retained extra
+      // ordinary/Asian cards: keep the strongest eligible mix, release the rest.
+      clubs.forEach(function(c){
+        var own=active.filter(function(p){return p.club===c.id&&foreign(p);});
+        var sorted=own.slice().sort(function(a,b){return quality(b)-quality(a)||stableSort(a,b);});
+        var kept=[], fp=0, fb=0, asia=0;
+        sorted.forEach(function(p){
+          if(p.foreignCategory==='asia'){
+            if(asia<1){asia++;kept.push(p);}
+          }else if(fp+fb<3&&(p.isP?fp<2:fb<2)){
+            if(p.isP)fp++;else fb++;kept.push(p);
+          }
+        });
+        own.filter(function(p){return !kept.includes(p);}).forEach(function(p){
+          active.splice(active.indexOf(p),1);
+          market.push({p:p,from:p.club,reason:'rosterRefresh'});
+        });
+      });
+      // Fill vacancies by quota and P/H role. Some expiring veterans are signed
+      // by another club with the required vacant slot; the rest leave the league.
+      // Asia quota is not counted against ordinary pitcher/hitter role limits.
+      clubs.forEach(function(c){
+        var own=active.filter(function(p){return p.club===c.id&&foreign(p);});
+        var seq=0, old=previous.get(c.id), oldPitch=old.filter(function(p){return p.isP;}).length;
+        var ordinaryOwn=own.filter(ordinary), np=ordinaryOwn.filter(function(p){return p.isP;}).length, nb=ordinaryOwn.length-np;
+        var wantedPitch=np===2?2:nb===2?1:(oldPitch===1||oldPitch===2)?oldPitch:(r.next()<.8?2:1);
+        // A switch of ordinary lineup construction is plausible when at least
+        // two slots open and no retained role contradicts the new plan.
+        if(np+nb<=1&&r.next()<.18)wantedPitch=3-wantedPitch;
+        function fill(category,isP) {
+          var candidates=market.filter(function(m){
+            return m.from!==c.id&&m.reason!=='rosterRefresh'&&m.p.foreignCategory===category&&m.p.isP===isP&&quality(m.p)>=64&&laterAge(m.p,y)<39;
+          }).sort(function(a,b){return quality(b.p)-quality(a.p)||stableSort(a.p,b.p);});
+          if(candidates.length&&r.next()<.23){
+            var m=candidates[r.int(0,Math.min(candidates.length-1,2))], p=m.p;
+            market.splice(market.indexOf(m),1);p.club=c.id;p.foreignStartYear=y;p.foreignStatus='active';p.firstTeamYear=y;
+            active.push(p);own.push(p);
+            moves.push({id:p.id,name:p.name,from:m.from,to:c.id,year:y,fixed:false,foreign:true});
+            foreignTransactions.push({id:p.id,name:p.name,category:category,year:y,kind:'transferred',from:m.from,to:c.id,reason:'contractExpired'});
+          }else{
+            var p=generateForeign(c.id,y,++seq,category,isP,r);
+            active.push(p);own.push(p);
+            foreignTransactions.push({id:p.id,name:p.name,category:category,year:y,kind:'signed',from:null,to:c.id,reason:'vacancy'});
+          }
+        }
+        while(np<wantedPitch){fill('ordinary',true);np++;}
+        while(nb<3-wantedPitch){fill('ordinary',false);nb++;}
+        if(!own.some(function(p){return p.foreignCategory==='asia';}))fill('asia',r.next()<.85);
+      });
+      market.forEach(function(m){
+        foreignTransactions.push({id:m.p.id,name:m.p.name,category:m.p.foreignCategory,year:y,kind:'released',from:m.from,to:null,reason:m.reason||'contractExpired'});
+      });
+    }
     function retireChance(p,y) {
       var a=laterAge(p,y);
       if (a<27) return 0;
@@ -200,6 +332,14 @@
       keys.forEach(function(k) {
         if (typeof p[k]==='number') p[k]=clamp(p[k]+d-(k==='speed'&&a>=31?1:0),20,99);
       });
+      // Arm speed and endurance decline gradually with age, not by rewriting historical cards.
+      if(p.isP&&a>=34){
+        var loss=Math.max(0,Math.round(-d*.4+(a>=39?.5:0)));
+        if(typeof p.velo==='number')p.velo=clamp(p.velo-loss,110,170);
+        if(typeof p.veloAvg==='number')p.veloAvg=clamp(p.veloAvg-loss,100,170);
+        if(Array.isArray(p.arsenal))p.arsenal.forEach(function(q){if(typeof q.v==='number')q.v=clamp(q.v-loss,60,170);});
+        if(typeof p.stamina==='number')p.stamina=clamp(p.stamina-Math.max(0,-d),10,100);
+      }
     }
     function score(row,y,style,pools) {
       var age=laterAge(row,y), q=quality(row);
@@ -248,7 +388,7 @@
       }
       function select(isP,limit) {
         var items=own.filter(function(p){return p.isP===isP;}).sort(function(a,b){return score(b,y,style)-score(a,y,style)||stableSort(a,b);});
-        var held=items.filter(function(p){return opening&&openingProtected.has(p.id);});
+        var held=items.filter(function(p){return (config.foreignQuota&&foreign(p))||(opening&&openingProtected.has(p.id));});
         if (!opening) {
           items.filter(function(p){return p.firstTeamYear===y;}).forEach(function(p){if(!held.includes(p))held.push(p);});
         }
@@ -271,12 +411,14 @@
     for (var y = 2027; y <= year; y++) {
       var r=rng(stream+'|calendar-season|'+y), modes=['youth','winNow','balanced'];
       clubs.forEach(function(c,i){styles[c.id]=modes[(i+r.int(0,2)+(y-2027))%3];});
+      foreignMarket(y);
       active=active.filter(function (p) {
+        if (config.foreignQuota&&foreign(p)) return true;
         if (y===2027&&openingProtected.has(p.id)) return true;
         if (r.next()>=retireChance(p,y)) return true;
         retired.push({id:p.id,year:y,reason:'retired'});return false;
       });
-      active.forEach(function(p){train(p,y,r);});
+      active.forEach(function(p){if(!(config.foreignQuota&&foreign(p)&&p.foreignStartYear===y))train(p,y,r);});
       farm=farm.filter(function(p){
         if(laterAge(p,y)<=27 || (p.firstTeamYear&&laterAge(p,y)<=30))return true;
         retired.push({id:p.id,year:y,reason:'developmentRelease'});return false;
@@ -289,10 +431,10 @@
       var moved=new Set();
       clubs.forEach(function(c){
         if(r.next()>(styles[c.id]==='winNow'?.55:.26))return;
-        var from=active.filter(function(p){return p.club===c.id&&!moved.has(p.id)&&!(y===2027&&openingProtected.has(p.id))&&laterAge(p,y)>=23;});
+        var from=active.filter(function(p){return !(config.foreignQuota&&foreign(p))&&p.club===c.id&&!moved.has(p.id)&&!(y===2027&&openingProtected.has(p.id))&&laterAge(p,y)>=23;});
         if(!from.length)return;
         var a=from[r.int(0,from.length-1)];
-        var to=active.filter(function(p){return p.club!==c.id&&posOf(p)===posOf(a)&&!moved.has(p.id)&&!(y===2027&&openingProtected.has(p.id))&&Math.abs(quality(p)-quality(a))<=17;});
+        var to=active.filter(function(p){return !(config.foreignQuota&&foreign(p))&&p.club!==c.id&&posOf(p)===posOf(a)&&!moved.has(p.id)&&!(y===2027&&openingProtected.has(p.id))&&Math.abs(quality(p)-quality(a))<=17;});
         if(!to.length)return;
         to.sort(function(p,q){return score(q,y,styles[c.id])-score(p,y,styles[c.id])||stableSort(p,q);});
         var b=to[r.int(0,Math.min(to.length-1,4))], old=b.club;
@@ -331,7 +473,7 @@
       return out;
     }
     return Object.assign(league,{players:clubs.flatMap(displayClub),prospects:farm.map(function(p,i){return present(p,i,0);}),
-      timeline:{year:year,moves:moves,retirements:retired,promotions:promoted,officialDraft:drafted,clubStyles:styles}});
+      timeline:{year:year,moves:moves,retirements:retired,promotions:promoted,officialDraft:drafted,clubStyles:styles,foreignTransactions:foreignTransactions,foreignAnchorExcluded:foreignAnchorExcluded}});
   }
   return {future:future,seasonName:seasonName,MAX_YEAR:LAST};
 });

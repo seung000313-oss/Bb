@@ -1,0 +1,2063 @@
+{
+  "schema": "sig-kbo-career-birthyears-v1",
+  "baseYear": 2026,
+  "verified": "2026-12-22",
+  "sources": "KBO individual player profile, team/name/position identity verified. Birth year only. Full-year age is a gameplay convention.",
+  "byCard": {
+    "[\"KIA\",\"'26 곽도규\",\"P\"]": {
+      "birthYear": 2004,
+      "playerId": "53609",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=53609"
+    },
+    "[\"KIA\",\"'26 김규성\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "66614",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=66614"
+    },
+    "[\"KIA\",\"'26 김도영\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52605",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52605"
+    },
+    "[\"KIA\",\"'26 김민규\",\"B\"]": {
+      "birthYear": 2007,
+      "playerId": "56637",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56637"
+    },
+    "[\"KIA\",\"'26 김범수\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "65769",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=65769"
+    },
+    "[\"KIA\",\"'26 김선빈\",\"B\"]": {
+      "birthYear": 1989,
+      "playerId": "78603",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=78603"
+    },
+    "[\"KIA\",\"'26 김태군\",\"B\"]": {
+      "birthYear": 1989,
+      "playerId": "78122",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=78122"
+    },
+    "[\"KIA\",\"'26 김태형\",\"P\"]": {
+      "birthYear": 2006,
+      "playerId": "55610",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55610"
+    },
+    "[\"KIA\",\"'26 김현수(투)\",\"P\"]": {
+      "birthYear": 2000,
+      "playerId": "69516",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=69516"
+    },
+    "[\"KIA\",\"'26 김호령\",\"B\"]": {
+      "birthYear": 1992,
+      "playerId": "65653",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=65653"
+    },
+    "[\"KIA\",\"'26 나성범\",\"B\"]": {
+      "birthYear": 1989,
+      "playerId": "62947",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=62947"
+    },
+    "[\"KIA\",\"'26 네일\",\"P\"]": {
+      "birthYear": 1993,
+      "playerId": "54640",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=54640"
+    },
+    "[\"KIA\",\"'26 데일\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "56632",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56632"
+    },
+    "[\"KIA\",\"'26 박민\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "50657",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50657"
+    },
+    "[\"KIA\",\"'26 박상준\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "52634",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52634"
+    },
+    "[\"KIA\",\"'26 박재현\",\"B\"]": {
+      "birthYear": 2006,
+      "playerId": "55636",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=55636"
+    },
+    "[\"KIA\",\"'26 박정우\",\"B\"]": {
+      "birthYear": 1998,
+      "playerId": "67609",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=67609"
+    },
+    "[\"KIA\",\"'26 변우혁\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "69727",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69727"
+    },
+    "[\"KIA\",\"'26 성영탁\",\"P\"]": {
+      "birthYear": 2004,
+      "playerId": "54610",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=54610"
+    },
+    "[\"KIA\",\"'26 시라카와\",\"P\"]": {
+      "birthYear": 2001,
+      "playerId": "54843",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=54843"
+    },
+    "[\"KIA\",\"'26 아데를린\",\"B\"]": {
+      "birthYear": 1991,
+      "playerId": "56613",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56613"
+    },
+    "[\"KIA\",\"'26 양현종\",\"P\"]": {
+      "birthYear": 1988,
+      "playerId": "77637",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=77637"
+    },
+    "[\"KIA\",\"'26 오선우\",\"B\"]": {
+      "birthYear": 1996,
+      "playerId": "69636",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69636"
+    },
+    "[\"KIA\",\"'26 올러\",\"P\"]": {
+      "birthYear": 1994,
+      "playerId": "55633",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55633"
+    },
+    "[\"KIA\",\"'26 이의리\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "51648",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51648"
+    },
+    "[\"KIA\",\"'26 이태양\",\"P\"]": {
+      "birthYear": 1990,
+      "playerId": "60768",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=60768"
+    },
+    "[\"KIA\",\"'26 이호연\",\"B\"]": {
+      "birthYear": 1995,
+      "playerId": "68504",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68504"
+    },
+    "[\"KIA\",\"'26 전상현\",\"P\"]": {
+      "birthYear": 1996,
+      "playerId": "66609",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=66609"
+    },
+    "[\"KIA\",\"'26 정해영\",\"P\"]": {
+      "birthYear": 2001,
+      "playerId": "50662",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=50662"
+    },
+    "[\"KIA\",\"'26 정현창\",\"B\"]": {
+      "birthYear": 2006,
+      "playerId": "55926",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=55926"
+    },
+    "[\"KIA\",\"'26 조상우\",\"P\"]": {
+      "birthYear": 1994,
+      "playerId": "63342",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=63342"
+    },
+    "[\"KIA\",\"'26 주효상\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "66354",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=66354"
+    },
+    "[\"KIA\",\"'26 최지민\",\"P\"]": {
+      "birthYear": 2003,
+      "playerId": "52639",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=52639"
+    },
+    "[\"KIA\",\"'26 카스트로\",\"B\"]": {
+      "birthYear": 1993,
+      "playerId": "56626",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56626"
+    },
+    "[\"KIA\",\"'26 하주석\",\"B\"]": {
+      "birthYear": 1994,
+      "playerId": "62700",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=62700"
+    },
+    "[\"KIA\",\"'26 한재승\",\"P\"]": {
+      "birthYear": 2001,
+      "playerId": "51994",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51994"
+    },
+    "[\"KIA\",\"'26 한준수\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "68646",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68646"
+    },
+    "[\"KIA\",\"'26 홍민규\",\"P\"]": {
+      "birthYear": 2006,
+      "playerId": "55267",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55267"
+    },
+    "[\"KIA\",\"'26 황대인\",\"B\"]": {
+      "birthYear": 1996,
+      "playerId": "65610",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=65610"
+    },
+    "[\"KIA\",\"'26 황동하\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "52641",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=52641"
+    },
+    "[\"KT\",\"'26 강현우\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "50066",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50066"
+    },
+    "[\"KT\",\"'26 고영표\",\"P\"]": {
+      "birthYear": 1991,
+      "playerId": "64001",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=64001"
+    },
+    "[\"KT\",\"'26 권동진\",\"B\"]": {
+      "birthYear": 1998,
+      "playerId": "51003",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51003"
+    },
+    "[\"KT\",\"'26 김민수\",\"P\"]": {
+      "birthYear": 1992,
+      "playerId": "65048",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=65048"
+    },
+    "[\"KT\",\"'26 김민혁\",\"B\"]": {
+      "birthYear": 1995,
+      "playerId": "64004",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64004"
+    },
+    "[\"KT\",\"'26 김상수\",\"B\"]": {
+      "birthYear": 1990,
+      "playerId": "79402",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=79402"
+    },
+    "[\"KT\",\"'26 김정운\",\"P\"]": {
+      "birthYear": 2004,
+      "playerId": "53029",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=53029"
+    },
+    "[\"KT\",\"'26 김현수\",\"B\"]": {
+      "birthYear": 1988,
+      "playerId": "76290",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=76290"
+    },
+    "[\"KT\",\"'26 대니엘\",\"P\"]": {
+      "birthYear": 1997,
+      "playerId": "56002",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56002"
+    },
+    "[\"KT\",\"'26 로건\",\"P\"]": {
+      "birthYear": 1997,
+      "playerId": "55912",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55912"
+    },
+    "[\"KT\",\"'26 류현인\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "53036",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=53036"
+    },
+    "[\"KT\",\"'26 문상철\",\"B\"]": {
+      "birthYear": 1991,
+      "playerId": "64007",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64007"
+    },
+    "[\"KT\",\"'26 문용익\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "67419",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=67419"
+    },
+    "[\"KT\",\"'26 박영현\",\"P\"]": {
+      "birthYear": 2003,
+      "playerId": "52060",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=52060"
+    },
+    "[\"KT\",\"'26 박지훈\",\"P\"]": {
+      "birthYear": 2007,
+      "playerId": "56066",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56066"
+    },
+    "[\"KT\",\"'26 배정대\",\"B\"]": {
+      "birthYear": 1995,
+      "playerId": "64166",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64166"
+    },
+    "[\"KT\",\"'26 배제성\",\"P\"]": {
+      "birthYear": 1996,
+      "playerId": "65516",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=65516"
+    },
+    "[\"KT\",\"'26 보쉴리\",\"P\"]": {
+      "birthYear": 1993,
+      "playerId": "56036",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56036"
+    },
+    "[\"KT\",\"'26 사우어\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "56032",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56032"
+    },
+    "[\"KT\",\"'26 소형준\",\"P\"]": {
+      "birthYear": 2001,
+      "playerId": "50030",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=50030"
+    },
+    "[\"KT\",\"'26 손동현\",\"P\"]": {
+      "birthYear": 2001,
+      "playerId": "69041",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=69041"
+    },
+    "[\"KT\",\"'26 손민석\",\"B\"]": {
+      "birthYear": 2004,
+      "playerId": "53057",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=53057"
+    },
+    "[\"KT\",\"'26 스기모토\",\"P\"]": {
+      "birthYear": 2000,
+      "playerId": "56011",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56011"
+    },
+    "[\"KT\",\"'26 안현민\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52001",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52001"
+    },
+    "[\"KT\",\"'26 오원석\",\"P\"]": {
+      "birthYear": 2001,
+      "playerId": "50859",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=50859"
+    },
+    "[\"KT\",\"'26 오윤석\",\"B\"]": {
+      "birthYear": 1992,
+      "playerId": "64504",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64504"
+    },
+    "[\"KT\",\"'26 우규민\",\"P\"]": {
+      "birthYear": 1985,
+      "playerId": "73117",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=73117"
+    },
+    "[\"KT\",\"'26 유준규\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "51013",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51013"
+    },
+    "[\"KT\",\"'26 이강민\",\"B\"]": {
+      "birthYear": 2007,
+      "playerId": "56006",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56006"
+    },
+    "[\"KT\",\"'26 이상동\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "69054",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=69054"
+    },
+    "[\"KT\",\"'26 이정훈\",\"B\"]": {
+      "birthYear": 1994,
+      "playerId": "67644",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=67644"
+    },
+    "[\"KT\",\"'26 장성우\",\"B\"]": {
+      "birthYear": 1990,
+      "playerId": "78548",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=78548"
+    },
+    "[\"KT\",\"'26 장준원\",\"B\"]": {
+      "birthYear": 1995,
+      "playerId": "64115",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64115"
+    },
+    "[\"KT\",\"'26 장진혁\",\"B\"]": {
+      "birthYear": 1993,
+      "playerId": "66706",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=66706"
+    },
+    "[\"KT\",\"'26 전용주\",\"P\"]": {
+      "birthYear": 2000,
+      "playerId": "69047",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=69047"
+    },
+    "[\"KT\",\"'26 조대현\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "68089",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68089"
+    },
+    "[\"KT\",\"'26 주권\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "65060",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=65060"
+    },
+    "[\"KT\",\"'26 최원준\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "66606",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=66606"
+    },
+    "[\"KT\",\"'26 한승택\",\"B\"]": {
+      "birthYear": 1994,
+      "playerId": "63722",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=63722"
+    },
+    "[\"KT\",\"'26 한승혁\",\"P\"]": {
+      "birthYear": 1993,
+      "playerId": "61666",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=61666"
+    },
+    "[\"KT\",\"'26 허경민\",\"B\"]": {
+      "birthYear": 1990,
+      "playerId": "79240",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=79240"
+    },
+    "[\"KT\",\"'26 힐리어드\",\"B\"]": {
+      "birthYear": 1994,
+      "playerId": "56034",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56034"
+    },
+    "[\"LG\",\"'26 고우석\",\"P\"]": {
+      "birthYear": 1998,
+      "playerId": "67119",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=67119"
+    },
+    "[\"LG\",\"'26 구본혁\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "69100",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69100"
+    },
+    "[\"LG\",\"'26 김강률\",\"P\"]": {
+      "birthYear": 1988,
+      "playerId": "77263",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=77263"
+    },
+    "[\"LG\",\"'26 김민수(타)\",\"B\"]": {
+      "birthYear": 1991,
+      "playerId": "64793",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64793"
+    },
+    "[\"LG\",\"'26 김영우\",\"P\"]": {
+      "birthYear": 2005,
+      "playerId": "55167",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55167"
+    },
+    "[\"LG\",\"'26 김윤식\",\"P\"]": {
+      "birthYear": 2000,
+      "playerId": "50157",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=50157"
+    },
+    "[\"LG\",\"'26 김진성\",\"P\"]": {
+      "birthYear": 1985,
+      "playerId": "75867",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=75867"
+    },
+    "[\"LG\",\"'26 김진수\",\"P\"]": {
+      "birthYear": 1998,
+      "playerId": "51154",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51154"
+    },
+    "[\"LG\",\"'26 문보경\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "69102",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69102"
+    },
+    "[\"LG\",\"'26 문성주\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "68119",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68119"
+    },
+    "[\"LG\",\"'26 문정빈\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52121",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52121"
+    },
+    "[\"LG\",\"'26 박동원\",\"B\"]": {
+      "birthYear": 1990,
+      "playerId": "79365",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=79365"
+    },
+    "[\"LG\",\"'26 박시원\",\"P\"]": {
+      "birthYear": 2006,
+      "playerId": "55121",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55121"
+    },
+    "[\"LG\",\"'26 박해민\",\"B\"]": {
+      "birthYear": 1990,
+      "playerId": "62415",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=62415"
+    },
+    "[\"LG\",\"'26 손용준\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "54156",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=54156"
+    },
+    "[\"LG\",\"'26 손주영\",\"P\"]": {
+      "birthYear": 1998,
+      "playerId": "67143",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=67143"
+    },
+    "[\"LG\",\"'26 송승기\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "51111",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51111"
+    },
+    "[\"LG\",\"'26 송찬의\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "68110",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68110"
+    },
+    "[\"LG\",\"'26 신민재\",\"B\"]": {
+      "birthYear": 1996,
+      "playerId": "65207",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=65207"
+    },
+    "[\"LG\",\"'26 오스틴\",\"B\"]": {
+      "birthYear": 1993,
+      "playerId": "53123",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=53123"
+    },
+    "[\"LG\",\"'26 오지환\",\"B\"]": {
+      "birthYear": 1990,
+      "playerId": "79109",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=79109"
+    },
+    "[\"LG\",\"'26 우강훈\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "51526",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51526"
+    },
+    "[\"LG\",\"'26 웰스\",\"P\"]": {
+      "birthYear": 1997,
+      "playerId": "55348",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55348"
+    },
+    "[\"LG\",\"'26 이영빈\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "51100",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51100"
+    },
+    "[\"LG\",\"'26 이우찬\",\"P\"]": {
+      "birthYear": 1992,
+      "playerId": "61145",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=61145"
+    },
+    "[\"LG\",\"'26 이재원\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "68106",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68106"
+    },
+    "[\"LG\",\"'26 이정용\",\"P\"]": {
+      "birthYear": 1996,
+      "playerId": "69134",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=69134"
+    },
+    "[\"LG\",\"'26 이주헌\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52154",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52154"
+    },
+    "[\"LG\",\"'26 임찬규\",\"P\"]": {
+      "birthYear": 1992,
+      "playerId": "61101",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=61101"
+    },
+    "[\"LG\",\"'26 장현식\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "63950",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=63950"
+    },
+    "[\"LG\",\"'26 천성호\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "50054",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50054"
+    },
+    "[\"LG\",\"'26 최원영\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52103",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52103"
+    },
+    "[\"LG\",\"'26 치리노스\",\"P\"]": {
+      "birthYear": 1993,
+      "playerId": "55146",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55146"
+    },
+    "[\"LG\",\"'26 카라스코\",\"P\"]": {
+      "birthYear": 1987,
+      "playerId": "56103",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56103"
+    },
+    "[\"LG\",\"'26 케네디\",\"P\"]": {
+      "birthYear": 1994,
+      "playerId": "56168",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56168"
+    },
+    "[\"LG\",\"'26 톨허스트\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "55130",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55130"
+    },
+    "[\"LG\",\"'26 함덕주\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "63248",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=63248"
+    },
+    "[\"LG\",\"'26 홍창기\",\"B\"]": {
+      "birthYear": 1993,
+      "playerId": "66108",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=66108"
+    },
+    "[\"NC\",\"'26 고준휘\",\"B\"]": {
+      "birthYear": 2007,
+      "playerId": "56949",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56949"
+    },
+    "[\"NC\",\"'26 구창모\",\"P\"]": {
+      "birthYear": 1997,
+      "playerId": "65933",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=65933"
+    },
+    "[\"NC\",\"'26 권희동\",\"B\"]": {
+      "birthYear": 1990,
+      "playerId": "63963",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=63963"
+    },
+    "[\"NC\",\"'26 김영규\",\"P\"]": {
+      "birthYear": 2000,
+      "playerId": "68900",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=68900"
+    },
+    "[\"NC\",\"'26 김주원\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "51907",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51907"
+    },
+    "[\"NC\",\"'26 김진호\",\"P\"]": {
+      "birthYear": 1998,
+      "playerId": "67954",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=67954"
+    },
+    "[\"NC\",\"'26 김태경\",\"P\"]": {
+      "birthYear": 2001,
+      "playerId": "50992",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=50992"
+    },
+    "[\"NC\",\"'26 김태훈\",\"P\"]": {
+      "birthYear": 2006,
+      "playerId": "55995",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55995"
+    },
+    "[\"NC\",\"'26 김한별\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "50902",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50902"
+    },
+    "[\"NC\",\"'26 김형준\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "68912",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68912"
+    },
+    "[\"NC\",\"'26 김휘집\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "51344",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51344"
+    },
+    "[\"NC\",\"'26 도태훈\",\"B\"]": {
+      "birthYear": 1993,
+      "playerId": "66965",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=66965"
+    },
+    "[\"NC\",\"'26 라일리\",\"P\"]": {
+      "birthYear": 1996,
+      "playerId": "55903",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55903"
+    },
+    "[\"NC\",\"'26 류진욱\",\"P\"]": {
+      "birthYear": 1996,
+      "playerId": "65949",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=65949"
+    },
+    "[\"NC\",\"'26 박건우\",\"B\"]": {
+      "birthYear": 1990,
+      "playerId": "79215",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=79215"
+    },
+    "[\"NC\",\"'26 박민우\",\"B\"]": {
+      "birthYear": 1993,
+      "playerId": "62907",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=62907"
+    },
+    "[\"NC\",\"'26 박시원(타)\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "50996",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50996"
+    },
+    "[\"NC\",\"'26 배재환\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "64995",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=64995"
+    },
+    "[\"NC\",\"'26 블레인\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "56950",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56950"
+    },
+    "[\"NC\",\"'26 손주환\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "54904",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=54904"
+    },
+    "[\"NC\",\"'26 송명기\",\"P\"]": {
+      "birthYear": 2000,
+      "playerId": "69962",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=69962"
+    },
+    "[\"NC\",\"'26 신민혁\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "68902",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=68902"
+    },
+    "[\"NC\",\"'26 신영우\",\"P\"]": {
+      "birthYear": 2004,
+      "playerId": "53919",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=53919"
+    },
+    "[\"NC\",\"'26 신재인\",\"B\"]": {
+      "birthYear": 2007,
+      "playerId": "56909",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56909"
+    },
+    "[\"NC\",\"'26 안중열\",\"B\"]": {
+      "birthYear": 1995,
+      "playerId": "64022",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64022"
+    },
+    "[\"NC\",\"'26 오태양\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "51996",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51996"
+    },
+    "[\"NC\",\"'26 원종해\",\"P\"]": {
+      "birthYear": 2005,
+      "playerId": "54906",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=54906"
+    },
+    "[\"NC\",\"'26 이용준\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "51948",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51948"
+    },
+    "[\"NC\",\"'26 이우성\",\"B\"]": {
+      "birthYear": 1994,
+      "playerId": "63260",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=63260"
+    },
+    "[\"NC\",\"'26 이준혁\",\"P\"]": {
+      "birthYear": 2003,
+      "playerId": "52992",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=52992"
+    },
+    "[\"NC\",\"'26 임정호\",\"P\"]": {
+      "birthYear": 1990,
+      "playerId": "63959",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=63959"
+    },
+    "[\"NC\",\"'26 임지민\",\"P\"]": {
+      "birthYear": 2003,
+      "playerId": "52902",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=52902"
+    },
+    "[\"NC\",\"'26 전사민\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "69969",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=69969"
+    },
+    "[\"NC\",\"'26 천재환\",\"B\"]": {
+      "birthYear": 1994,
+      "playerId": "67905",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=67905"
+    },
+    "[\"NC\",\"'26 최정원\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "69992",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69992"
+    },
+    "[\"NC\",\"'26 테일러\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "56966",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56966"
+    },
+    "[\"NC\",\"'26 토다\",\"P\"]": {
+      "birthYear": 2000,
+      "playerId": "56911",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56911"
+    },
+    "[\"NC\",\"'26 한석현\",\"B\"]": {
+      "birthYear": 1994,
+      "playerId": "64101",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64101"
+    },
+    "[\"NC\",\"'26 한재환\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "50903",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50903"
+    },
+    "[\"NC\",\"'26 홍종표\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "50600",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50600"
+    },
+    "[\"SSG\",\"'26 고명준\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "51868",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51868"
+    },
+    "[\"SSG\",\"'26 김건우\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "51867",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51867"
+    },
+    "[\"SSG\",\"'26 김도현\",\"P\"]": {
+      "birthYear": 2003,
+      "playerId": "52844",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=52844"
+    },
+    "[\"SSG\",\"'26 김민\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "68043",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=68043"
+    },
+    "[\"SSG\",\"'26 김민준\",\"P\"]": {
+      "birthYear": 2006,
+      "playerId": "56840",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56840"
+    },
+    "[\"SSG\",\"'26 김민준(타)\",\"B\"]": {
+      "birthYear": 2004,
+      "playerId": "53893",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=53893"
+    },
+    "[\"SSG\",\"'26 김성욱\",\"B\"]": {
+      "birthYear": 1993,
+      "playerId": "62934",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=62934"
+    },
+    "[\"SSG\",\"'26 김요셉\",\"B\"]": {
+      "birthYear": 2007,
+      "playerId": "56846",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56846"
+    },
+    "[\"SSG\",\"'26 김재환\",\"B\"]": {
+      "birthYear": 1988,
+      "playerId": "78224",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=78224"
+    },
+    "[\"SSG\",\"'26 김정민\",\"B\"]": {
+      "birthYear": 2004,
+      "playerId": "53865",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=53865"
+    },
+    "[\"SSG\",\"'26 노경은\",\"P\"]": {
+      "birthYear": 1984,
+      "playerId": "73211",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=73211"
+    },
+    "[\"SSG\",\"'26 마드리스\",\"B\"]": {
+      "birthYear": 1996,
+      "playerId": "56813",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56813"
+    },
+    "[\"SSG\",\"'26 문상준\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "50007",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50007"
+    },
+    "[\"SSG\",\"'26 문승원\",\"P\"]": {
+      "birthYear": 1989,
+      "playerId": "62869",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=62869"
+    },
+    "[\"SSG\",\"'26 박성한\",\"B\"]": {
+      "birthYear": 1998,
+      "playerId": "67893",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=67893"
+    },
+    "[\"SSG\",\"'26 박시후\",\"P\"]": {
+      "birthYear": 2001,
+      "playerId": "50812",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=50812"
+    },
+    "[\"SSG\",\"'26 베니지아노\",\"P\"]": {
+      "birthYear": 1997,
+      "playerId": "56841",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56841"
+    },
+    "[\"SSG\",\"'26 서진용\",\"P\"]": {
+      "birthYear": 1992,
+      "playerId": "61895",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=61895"
+    },
+    "[\"SSG\",\"'26 신범수\",\"B\"]": {
+      "birthYear": 1998,
+      "playerId": "66662",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=66662"
+    },
+    "[\"SSG\",\"'26 아빌라\",\"P\"]": {
+      "birthYear": 1997,
+      "playerId": "56801",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56801"
+    },
+    "[\"SSG\",\"'26 안상현\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "66864",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=66864"
+    },
+    "[\"SSG\",\"'26 안재연\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "56811",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56811"
+    },
+    "[\"SSG\",\"'26 에레디아\",\"B\"]": {
+      "birthYear": 1991,
+      "playerId": "53827",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=53827"
+    },
+    "[\"SSG\",\"'26 오태곤\",\"B\"]": {
+      "birthYear": 1991,
+      "playerId": "60558",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=60558"
+    },
+    "[\"SSG\",\"'26 이건욱\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "64861",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=64861"
+    },
+    "[\"SSG\",\"'26 이로운\",\"P\"]": {
+      "birthYear": 2004,
+      "playerId": "53892",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=53892"
+    },
+    "[\"SSG\",\"'26 이지영\",\"B\"]": {
+      "birthYear": 1986,
+      "playerId": "79456",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=79456"
+    },
+    "[\"SSG\",\"'26 임근우\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "52807",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52807"
+    },
+    "[\"SSG\",\"'26 전영준\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "52809",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=52809"
+    },
+    "[\"SSG\",\"'26 전의산\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "50820",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50820"
+    },
+    "[\"SSG\",\"'26 정준재\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "54812",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=54812"
+    },
+    "[\"SSG\",\"'26 조병현\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "51897",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51897"
+    },
+    "[\"SSG\",\"'26 조형우\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "51865",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51865"
+    },
+    "[\"SSG\",\"'26 채현우\",\"B\"]": {
+      "birthYear": 1995,
+      "playerId": "69804",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69804"
+    },
+    "[\"SSG\",\"'26 최민준\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "68856",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=68856"
+    },
+    "[\"SSG\",\"'26 최용준\",\"P\"]": {
+      "birthYear": 2001,
+      "playerId": "50650",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=50650"
+    },
+    "[\"SSG\",\"'26 최정\",\"B\"]": {
+      "birthYear": 1987,
+      "playerId": "75847",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=75847"
+    },
+    "[\"SSG\",\"'26 최지훈\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "50854",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50854"
+    },
+    "[\"SSG\",\"'26 타케다\",\"P\"]": {
+      "birthYear": 1993,
+      "playerId": "56823",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56823"
+    },
+    "[\"SSG\",\"'26 한두솔\",\"P\"]": {
+      "birthYear": 1997,
+      "playerId": "68092",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=68092"
+    },
+    "[\"SSG\",\"'26 한유섬\",\"B\"]": {
+      "birthYear": 1989,
+      "playerId": "62895",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=62895"
+    },
+    "[\"SSG\",\"'26 해치\",\"P\"]": {
+      "birthYear": 1994,
+      "playerId": "56855",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56855"
+    },
+    "[\"SSG\",\"'26 홍대인\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "55897",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=55897"
+    },
+    "[\"SSG\",\"'26 화이트\",\"P\"]": {
+      "birthYear": 1994,
+      "playerId": "55855",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55855"
+    },
+    "[\"두산\",\"'26 강승호\",\"B\"]": {
+      "birthYear": 1994,
+      "playerId": "63123",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=63123"
+    },
+    "[\"두산\",\"'26 곽빈\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "68220",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=68220"
+    },
+    "[\"두산\",\"'26 김기연\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "66112",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=66112"
+    },
+    "[\"두산\",\"'26 김대한\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "69238",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69238"
+    },
+    "[\"두산\",\"'26 김민석\",\"B\"]": {
+      "birthYear": 2004,
+      "playerId": "53554",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=53554"
+    },
+    "[\"두산\",\"'26 김영현\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "51097",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51097"
+    },
+    "[\"두산\",\"'26 김인태\",\"B\"]": {
+      "birthYear": 1994,
+      "playerId": "63257",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=63257"
+    },
+    "[\"두산\",\"'26 김정우\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "68830",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=68830"
+    },
+    "[\"두산\",\"'26 김택연\",\"P\"]": {
+      "birthYear": 2005,
+      "playerId": "54263",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=54263"
+    },
+    "[\"두산\",\"'26 김한중\",\"P\"]": {
+      "birthYear": 2004,
+      "playerId": "55221",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55221"
+    },
+    "[\"두산\",\"'26 류승민\",\"B\"]": {
+      "birthYear": 2004,
+      "playerId": "53404",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=53404"
+    },
+    "[\"두산\",\"'26 류현준\",\"B\"]": {
+      "birthYear": 2005,
+      "playerId": "54219",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=54219"
+    },
+    "[\"두산\",\"'26 박신지\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "68249",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=68249"
+    },
+    "[\"두산\",\"'26 박준순\",\"B\"]": {
+      "birthYear": 2006,
+      "playerId": "55252",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=55252"
+    },
+    "[\"두산\",\"'26 박지훈(타)\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "50204",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50204"
+    },
+    "[\"두산\",\"'26 박찬호\",\"B\"]": {
+      "birthYear": 1995,
+      "playerId": "64646",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64646"
+    },
+    "[\"두산\",\"'26 박치국\",\"P\"]": {
+      "birthYear": 1998,
+      "playerId": "67266",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=67266"
+    },
+    "[\"두산\",\"'26 벤자민\",\"P\"]": {
+      "birthYear": 1993,
+      "playerId": "52043",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=52043"
+    },
+    "[\"두산\",\"'26 세베리노\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "56236",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56236"
+    },
+    "[\"두산\",\"'26 손아섭\",\"B\"]": {
+      "birthYear": 1988,
+      "playerId": "77532",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=77532"
+    },
+    "[\"두산\",\"'26 안재석\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "51203",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51203"
+    },
+    "[\"두산\",\"'26 양석환\",\"B\"]": {
+      "birthYear": 1991,
+      "playerId": "64153",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64153"
+    },
+    "[\"두산\",\"'26 양의지\",\"B\"]": {
+      "birthYear": 1987,
+      "playerId": "76232",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=76232"
+    },
+    "[\"두산\",\"'26 양재훈\",\"P\"]": {
+      "birthYear": 2003,
+      "playerId": "55215",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55215"
+    },
+    "[\"두산\",\"'26 오명진\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "50208",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50208"
+    },
+    "[\"두산\",\"'26 윤준호\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "53296",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=53296"
+    },
+    "[\"두산\",\"'26 윤태호\",\"P\"]": {
+      "birthYear": 2003,
+      "playerId": "52202",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=52202"
+    },
+    "[\"두산\",\"'26 이병헌\",\"P\"]": {
+      "birthYear": 2003,
+      "playerId": "52204",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=52204"
+    },
+    "[\"두산\",\"'26 이영하\",\"P\"]": {
+      "birthYear": 1997,
+      "playerId": "66291",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=66291"
+    },
+    "[\"두산\",\"'26 이용찬\",\"P\"]": {
+      "birthYear": 1989,
+      "playerId": "77211",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=77211"
+    },
+    "[\"두산\",\"'26 이유찬\",\"B\"]": {
+      "birthYear": 1998,
+      "playerId": "67207",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=67207"
+    },
+    "[\"두산\",\"'26 잭로그\",\"P\"]": {
+      "birthYear": 1996,
+      "playerId": "55239",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55239"
+    },
+    "[\"두산\",\"'26 정수빈\",\"B\"]": {
+      "birthYear": 1990,
+      "playerId": "79231",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=79231"
+    },
+    "[\"두산\",\"'26 조수행\",\"B\"]": {
+      "birthYear": 1993,
+      "playerId": "66209",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=66209"
+    },
+    "[\"두산\",\"'26 최민석\",\"P\"]": {
+      "birthYear": 2006,
+      "playerId": "55268",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55268"
+    },
+    "[\"두산\",\"'26 최승용\",\"P\"]": {
+      "birthYear": 2001,
+      "playerId": "51264",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51264"
+    },
+    "[\"두산\",\"'26 최준호\",\"P\"]": {
+      "birthYear": 2004,
+      "playerId": "53259",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=53259"
+    },
+    "[\"두산\",\"'26 카메론\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "56251",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56251"
+    },
+    "[\"두산\",\"'26 타무라\",\"P\"]": {
+      "birthYear": 1994,
+      "playerId": "56218",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56218"
+    },
+    "[\"두산\",\"'26 타카다\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "56212",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56212"
+    },
+    "[\"롯데\",\"'26 고승민\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "69517",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69517"
+    },
+    "[\"롯데\",\"'26 구승민\",\"P\"]": {
+      "birthYear": 1990,
+      "playerId": "63543",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=63543"
+    },
+    "[\"롯데\",\"'26 김강현\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "65522",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=65522"
+    },
+    "[\"롯데\",\"'26 김기준\",\"P\"]": {
+      "birthYear": 2004,
+      "playerId": "53540",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=53540"
+    },
+    "[\"롯데\",\"'26 김동혁\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "52504",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52504"
+    },
+    "[\"롯데\",\"'26 김세민\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52514",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52514"
+    },
+    "[\"롯데\",\"'26 김원중\",\"P\"]": {
+      "birthYear": 1993,
+      "playerId": "62528",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=62528"
+    },
+    "[\"롯데\",\"'26 김진욱\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "51516",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51516"
+    },
+    "[\"롯데\",\"'26 나균안\",\"P\"]": {
+      "birthYear": 1998,
+      "playerId": "67539",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=67539"
+    },
+    "[\"롯데\",\"'26 나승엽\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "51551",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51551"
+    },
+    "[\"롯데\",\"'26 노진혁\",\"B\"]": {
+      "birthYear": 1989,
+      "playerId": "62931",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=62931"
+    },
+    "[\"롯데\",\"'26 레이예스\",\"B\"]": {
+      "birthYear": 1994,
+      "playerId": "54529",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=54529"
+    },
+    "[\"롯데\",\"'26 로드리게스\",\"P\"]": {
+      "birthYear": 1998,
+      "playerId": "56531",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56531"
+    },
+    "[\"롯데\",\"'26 박건우\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "55509",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=55509"
+    },
+    "[\"롯데\",\"'26 박세웅\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "64021",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=64021"
+    },
+    "[\"롯데\",\"'26 박승욱\",\"B\"]": {
+      "birthYear": 1992,
+      "playerId": "62802",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=62802"
+    },
+    "[\"롯데\",\"'26 박정민\",\"P\"]": {
+      "birthYear": 2003,
+      "playerId": "56536",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56536"
+    },
+    "[\"롯데\",\"'26 박준우\",\"P\"]": {
+      "birthYear": 2005,
+      "playerId": "54503",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=54503"
+    },
+    "[\"롯데\",\"'26 박찬형\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "55530",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=55530"
+    },
+    "[\"롯데\",\"'26 비슬리\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "56523",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56523"
+    },
+    "[\"롯데\",\"'26 손성빈\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "51528",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51528"
+    },
+    "[\"롯데\",\"'26 송재영\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "51594",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51594"
+    },
+    "[\"롯데\",\"'26 유강남\",\"B\"]": {
+      "birthYear": 1992,
+      "playerId": "61102",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=61102"
+    },
+    "[\"롯데\",\"'26 윤동희\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52591",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52591"
+    },
+    "[\"롯데\",\"'26 이민석\",\"P\"]": {
+      "birthYear": 2003,
+      "playerId": "52530",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=52530"
+    },
+    "[\"롯데\",\"'26 이영재\",\"P\"]": {
+      "birthYear": 2006,
+      "playerId": "55503",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55503"
+    },
+    "[\"롯데\",\"'26 이이무라\",\"P\"]": {
+      "birthYear": 1998,
+      "playerId": "56503",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Situation.aspx?playerId=56503"
+    },
+    "[\"롯데\",\"'26 이준서\",\"P\"]": {
+      "birthYear": 2006,
+      "playerId": "56554",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56554"
+    },
+    "[\"롯데\",\"'26 이진하\",\"P\"]": {
+      "birthYear": 2004,
+      "playerId": "53562",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=53562"
+    },
+    "[\"롯데\",\"'26 장두성\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "68507",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68507"
+    },
+    "[\"롯데\",\"'26 전민재\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "68205",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68205"
+    },
+    "[\"롯데\",\"'26 전준우\",\"B\"]": {
+      "birthYear": 1986,
+      "playerId": "78513",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=78513"
+    },
+    "[\"롯데\",\"'26 정철원\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "68242",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=68242"
+    },
+    "[\"롯데\",\"'26 조세진\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52516",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52516"
+    },
+    "[\"롯데\",\"'26 최준용\",\"P\"]": {
+      "birthYear": 2001,
+      "playerId": "50556",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=50556"
+    },
+    "[\"롯데\",\"'26 한동희\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "68525",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68525"
+    },
+    "[\"롯데\",\"'26 한태양\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52568",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52568"
+    },
+    "[\"롯데\",\"'26 현도훈\",\"P\"]": {
+      "birthYear": 1993,
+      "playerId": "68260",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=68260"
+    },
+    "[\"롯데\",\"'26 황성빈\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "50500",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50500"
+    },
+    "[\"삼성\",\"'26 강민호\",\"B\"]": {
+      "birthYear": 1985,
+      "playerId": "74540",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=74540"
+    },
+    "[\"삼성\",\"'26 구자욱\",\"B\"]": {
+      "birthYear": 1993,
+      "playerId": "62404",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=62404"
+    },
+    "[\"삼성\",\"'26 김도환\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "69442",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69442"
+    },
+    "[\"삼성\",\"'26 김백산\",\"P\"]": {
+      "birthYear": 2003,
+      "playerId": "55420",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55420"
+    },
+    "[\"삼성\",\"'26 김상준\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "55425",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=55425"
+    },
+    "[\"삼성\",\"'26 김성윤\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "67449",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=67449"
+    },
+    "[\"삼성\",\"'26 김영웅\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52430",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52430"
+    },
+    "[\"삼성\",\"'26 김재윤\",\"P\"]": {
+      "birthYear": 1990,
+      "playerId": "65062",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=65062"
+    },
+    "[\"삼성\",\"'26 김지찬\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "50458",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50458"
+    },
+    "[\"삼성\",\"'26 김태훈\",\"P\"]": {
+      "birthYear": 1992,
+      "playerId": "62360",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=62360"
+    },
+    "[\"삼성\",\"'26 김헌곤\",\"B\"]": {
+      "birthYear": 1988,
+      "playerId": "61404",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=61404"
+    },
+    "[\"삼성\",\"'26 김현준\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "51417",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51417"
+    },
+    "[\"삼성\",\"'26 디아즈\",\"B\"]": {
+      "birthYear": 1996,
+      "playerId": "54400",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=54400"
+    },
+    "[\"삼성\",\"'26 류지혁\",\"B\"]": {
+      "birthYear": 1994,
+      "playerId": "62234",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=62234"
+    },
+    "[\"삼성\",\"'26 미야지\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "56415",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56415"
+    },
+    "[\"삼성\",\"'26 박계범\",\"B\"]": {
+      "birthYear": 1996,
+      "playerId": "64468",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64468"
+    },
+    "[\"삼성\",\"'26 박승규\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "69418",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69418"
+    },
+    "[\"삼성\",\"'26 배찬승\",\"P\"]": {
+      "birthYear": 2006,
+      "playerId": "55455",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55455"
+    },
+    "[\"삼성\",\"'26 백정현\",\"P\"]": {
+      "birthYear": 1987,
+      "playerId": "77446",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=77446"
+    },
+    "[\"삼성\",\"'26 보스\",\"P\"]": {
+      "birthYear": 1992,
+      "playerId": "56402",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56402"
+    },
+    "[\"삼성\",\"'26 사토시\",\"P\"]": {
+      "birthYear": 1998,
+      "playerId": "56474",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56474"
+    },
+    "[\"삼성\",\"'26 양우현\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "69403",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69403"
+    },
+    "[\"삼성\",\"'26 양창섭\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "68415",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=68415"
+    },
+    "[\"삼성\",\"'26 오러클린\",\"P\"]": {
+      "birthYear": 2000,
+      "playerId": "56464",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56464"
+    },
+    "[\"삼성\",\"'26 원태인\",\"P\"]": {
+      "birthYear": 2000,
+      "playerId": "69446",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=69446"
+    },
+    "[\"삼성\",\"'26 윤정빈\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "68463",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68463"
+    },
+    "[\"삼성\",\"'26 이승민\",\"P\"]": {
+      "birthYear": 2000,
+      "playerId": "50464",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=50464"
+    },
+    "[\"삼성\",\"'26 이승현\",\"P\"]": {
+      "birthYear": 1991,
+      "playerId": "60146",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=60146"
+    },
+    "[\"삼성\",\"'26 이재현\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52415",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52415"
+    },
+    "[\"삼성\",\"'26 이재희\",\"P\"]": {
+      "birthYear": 2001,
+      "playerId": "51460",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51460"
+    },
+    "[\"삼성\",\"'26 이해승\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "69416",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69416"
+    },
+    "[\"삼성\",\"'26 임기영\",\"P\"]": {
+      "birthYear": 1993,
+      "playerId": "62754",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=62754"
+    },
+    "[\"삼성\",\"'26 장승현\",\"B\"]": {
+      "birthYear": 1994,
+      "playerId": "63202",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=63202"
+    },
+    "[\"삼성\",\"'26 장찬희\",\"P\"]": {
+      "birthYear": 2007,
+      "playerId": "56460",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56460"
+    },
+    "[\"삼성\",\"'26 전병우\",\"B\"]": {
+      "birthYear": 1992,
+      "playerId": "65586",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=65586"
+    },
+    "[\"삼성\",\"'26 최원태\",\"P\"]": {
+      "birthYear": 1997,
+      "playerId": "65320",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=65320"
+    },
+    "[\"삼성\",\"'26 최지광\",\"P\"]": {
+      "birthYear": 1998,
+      "playerId": "67421",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=67421"
+    },
+    "[\"삼성\",\"'26 최형우\",\"B\"]": {
+      "birthYear": 1983,
+      "playerId": "72443",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=72443"
+    },
+    "[\"삼성\",\"'26 페덱\",\"P\"]": {
+      "birthYear": 1996,
+      "playerId": "56459",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56459"
+    },
+    "[\"삼성\",\"'26 홍현빈\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "67005",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=67005"
+    },
+    "[\"삼성\",\"'26 후라도\",\"P\"]": {
+      "birthYear": 1996,
+      "playerId": "53375",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=53375"
+    },
+    "[\"키움\",\"'26 권혁빈\",\"B\"]": {
+      "birthYear": 2005,
+      "playerId": "55371",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=55371"
+    },
+    "[\"키움\",\"'26 김건희\",\"B\"]": {
+      "birthYear": 2004,
+      "playerId": "53312",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=53312"
+    },
+    "[\"키움\",\"'26 김동헌\",\"B\"]": {
+      "birthYear": 2004,
+      "playerId": "53344",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=53344"
+    },
+    "[\"키움\",\"'26 김선기\",\"P\"]": {
+      "birthYear": 1991,
+      "playerId": "66018",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=66018"
+    },
+    "[\"키움\",\"'26 김성진\",\"P\"]": {
+      "birthYear": 1997,
+      "playerId": "51301",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51301"
+    },
+    "[\"키움\",\"'26 김시앙\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "51303",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51303"
+    },
+    "[\"키움\",\"'26 김웅빈\",\"B\"]": {
+      "birthYear": 1996,
+      "playerId": "65898",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=65898"
+    },
+    "[\"키움\",\"'26 김윤하\",\"P\"]": {
+      "birthYear": 2005,
+      "playerId": "54319",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=54319"
+    },
+    "[\"키움\",\"'26 김재현\",\"B\"]": {
+      "birthYear": 1993,
+      "playerId": "62332",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=62332"
+    },
+    "[\"키움\",\"'26 김태진\",\"B\"]": {
+      "birthYear": 1995,
+      "playerId": "64984",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64984"
+    },
+    "[\"키움\",\"'26 데이비슨\",\"B\"]": {
+      "birthYear": 1991,
+      "playerId": "54944",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=54944"
+    },
+    "[\"키움\",\"'26 로젠버그\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "55322",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55322"
+    },
+    "[\"키움\",\"'26 박성빈\",\"B\"]": {
+      "birthYear": 2004,
+      "playerId": "53305",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=53305"
+    },
+    "[\"키움\",\"'26 박정훈\",\"P\"]": {
+      "birthYear": 2006,
+      "playerId": "55394",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55394"
+    },
+    "[\"키움\",\"'26 박주홍\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "50357",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50357"
+    },
+    "[\"키움\",\"'26 박준현\",\"P\"]": {
+      "birthYear": 2007,
+      "playerId": "56318",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56318"
+    },
+    "[\"키움\",\"'26 박지성\",\"P\"]": {
+      "birthYear": 2007,
+      "playerId": "56337",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56337"
+    },
+    "[\"키움\",\"'26 박진형\",\"P\"]": {
+      "birthYear": 1994,
+      "playerId": "63512",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=63512"
+    },
+    "[\"키움\",\"'26 박찬혁\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52348",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52348"
+    },
+    "[\"키움\",\"'26 배동현\",\"P\"]": {
+      "birthYear": 1998,
+      "playerId": "51761",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=51761"
+    },
+    "[\"키움\",\"'26 서건창\",\"B\"]": {
+      "birthYear": 1989,
+      "playerId": "78168",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=78168"
+    },
+    "[\"키움\",\"'26 안우진\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "68341",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=68341"
+    },
+    "[\"키움\",\"'26 안치홍\",\"B\"]": {
+      "birthYear": 1990,
+      "playerId": "79608",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=79608"
+    },
+    "[\"키움\",\"'26 알칸타라\",\"P\"]": {
+      "birthYear": 1992,
+      "playerId": "69045",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=69045"
+    },
+    "[\"키움\",\"'26 어준서\",\"B\"]": {
+      "birthYear": 2006,
+      "playerId": "55392",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=55392"
+    },
+    "[\"키움\",\"'26 여동욱\",\"B\"]": {
+      "birthYear": 2005,
+      "playerId": "55393",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=55393"
+    },
+    "[\"키움\",\"'26 염승원\",\"B\"]": {
+      "birthYear": 2006,
+      "playerId": "55339",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=55339"
+    },
+    "[\"키움\",\"'26 오석주\",\"P\"]": {
+      "birthYear": 1998,
+      "playerId": "67116",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=67116"
+    },
+    "[\"키움\",\"'26 원종현\",\"P\"]": {
+      "birthYear": 1987,
+      "playerId": "76118",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=76118"
+    },
+    "[\"키움\",\"'26 유토\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "56348",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56348"
+    },
+    "[\"키움\",\"'26 윤석원\",\"P\"]": {
+      "birthYear": 2003,
+      "playerId": "52395",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=52395"
+    },
+    "[\"키움\",\"'26 이주형\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "50167",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50167"
+    },
+    "[\"키움\",\"'26 이형종\",\"B\"]": {
+      "birthYear": 1989,
+      "playerId": "78135",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=78135"
+    },
+    "[\"키움\",\"'26 임병욱\",\"B\"]": {
+      "birthYear": 1995,
+      "playerId": "64346",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64346"
+    },
+    "[\"키움\",\"'26 임지열\",\"B\"]": {
+      "birthYear": 1995,
+      "playerId": "64340",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64340"
+    },
+    "[\"키움\",\"'26 전준표\",\"P\"]": {
+      "birthYear": 2005,
+      "playerId": "54362",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=54362"
+    },
+    "[\"키움\",\"'26 정다훈\",\"P\"]": {
+      "birthYear": 2006,
+      "playerId": "56345",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56345"
+    },
+    "[\"키움\",\"'26 정현우\",\"P\"]": {
+      "birthYear": 2006,
+      "playerId": "55313",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55313"
+    },
+    "[\"키움\",\"'26 조영건\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "69360",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=69360"
+    },
+    "[\"키움\",\"'26 최재영\",\"B\"]": {
+      "birthYear": 2007,
+      "playerId": "56338",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56338"
+    },
+    "[\"키움\",\"'26 추재현\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "68362",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68362"
+    },
+    "[\"키움\",\"'26 하영민\",\"P\"]": {
+      "birthYear": 1995,
+      "playerId": "64350",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=64350"
+    },
+    "[\"키움\",\"'26 히우라\",\"B\"]": {
+      "birthYear": 1996,
+      "playerId": "56305",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56305"
+    },
+    "[\"한화\",\"'26 강백호\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "68050",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68050"
+    },
+    "[\"한화\",\"'26 강재민\",\"P\"]": {
+      "birthYear": 1997,
+      "playerId": "50705",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=50705"
+    },
+    "[\"한화\",\"'26 권광민\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "52769",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52769"
+    },
+    "[\"한화\",\"'26 김서현\",\"P\"]": {
+      "birthYear": 2004,
+      "playerId": "53754",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=53754"
+    },
+    "[\"한화\",\"'26 김종수\",\"P\"]": {
+      "birthYear": 1994,
+      "playerId": "63765",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=63765"
+    },
+    "[\"한화\",\"'26 김태연\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "66704",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=66704"
+    },
+    "[\"한화\",\"'26 노시환\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "69737",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69737"
+    },
+    "[\"한화\",\"'26 류현진\",\"P\"]": {
+      "birthYear": 1987,
+      "playerId": "76715",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=76715"
+    },
+    "[\"한화\",\"'26 문동주\",\"P\"]": {
+      "birthYear": 2003,
+      "playerId": "52701",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=52701"
+    },
+    "[\"한화\",\"'26 문현빈\",\"B\"]": {
+      "birthYear": 2004,
+      "playerId": "53764",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=53764"
+    },
+    "[\"한화\",\"'26 박상원\",\"P\"]": {
+      "birthYear": 1994,
+      "playerId": "67703",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=67703"
+    },
+    "[\"한화\",\"'26 박정현\",\"B\"]": {
+      "birthYear": 2001,
+      "playerId": "50709",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50709"
+    },
+    "[\"한화\",\"'26 박준영\",\"P\"]": {
+      "birthYear": 2002,
+      "playerId": "56709",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56709"
+    },
+    "[\"한화\",\"'26 심우준\",\"B\"]": {
+      "birthYear": 1995,
+      "playerId": "64006",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=64006"
+    },
+    "[\"한화\",\"'26 에르난데스\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "56712",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56712"
+    },
+    "[\"한화\",\"'26 오재원\",\"B\"]": {
+      "birthYear": 2007,
+      "playerId": "56754",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=56754"
+    },
+    "[\"한화\",\"'26 왕옌청\",\"P\"]": {
+      "birthYear": 2001,
+      "playerId": "56719",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56719"
+    },
+    "[\"한화\",\"'26 유로결\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "69766",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=69766"
+    },
+    "[\"한화\",\"'26 유민\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52765",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52765"
+    },
+    "[\"한화\",\"'26 윤산흠\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "69213",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=69213"
+    },
+    "[\"한화\",\"'26 이도윤\",\"B\"]": {
+      "birthYear": 1996,
+      "playerId": "65703",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=65703"
+    },
+    "[\"한화\",\"'26 이민우\",\"P\"]": {
+      "birthYear": 1993,
+      "playerId": "65616",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=65616"
+    },
+    "[\"한화\",\"'26 이상규\",\"P\"]": {
+      "birthYear": 1996,
+      "playerId": "65117",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=65117"
+    },
+    "[\"한화\",\"'26 이원석\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "68700",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68700"
+    },
+    "[\"한화\",\"'26 이진영\",\"B\"]": {
+      "birthYear": 1997,
+      "playerId": "66657",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=66657"
+    },
+    "[\"한화\",\"'26 이형범\",\"P\"]": {
+      "birthYear": 1994,
+      "playerId": "62951",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=62951"
+    },
+    "[\"한화\",\"'26 장규현\",\"B\"]": {
+      "birthYear": 2002,
+      "playerId": "51762",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=51762"
+    },
+    "[\"한화\",\"'26 장유호\",\"P\"]": {
+      "birthYear": 2000,
+      "playerId": "69645",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=69645"
+    },
+    "[\"한화\",\"'26 정우주\",\"P\"]": {
+      "birthYear": 2006,
+      "playerId": "55743",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=55743"
+    },
+    "[\"한화\",\"'26 정은원\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "68743",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=68743"
+    },
+    "[\"한화\",\"'26 조동욱\",\"P\"]": {
+      "birthYear": 2004,
+      "playerId": "54768",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=54768"
+    },
+    "[\"한화\",\"'26 주현상\",\"P\"]": {
+      "birthYear": 1992,
+      "playerId": "65707",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=65707"
+    },
+    "[\"한화\",\"'26 채은성\",\"B\"]": {
+      "birthYear": 1990,
+      "playerId": "79192",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=79192"
+    },
+    "[\"한화\",\"'26 최인호\",\"B\"]": {
+      "birthYear": 2000,
+      "playerId": "50707",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=50707"
+    },
+    "[\"한화\",\"'26 최재훈\",\"B\"]": {
+      "birthYear": 1989,
+      "playerId": "78288",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=78288"
+    },
+    "[\"한화\",\"'26 쿠싱\",\"P\"]": {
+      "birthYear": 1996,
+      "playerId": "56760",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56760"
+    },
+    "[\"한화\",\"'26 페라자\",\"B\"]": {
+      "birthYear": 1998,
+      "playerId": "54730",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=54730"
+    },
+    "[\"한화\",\"'26 한지윤\",\"B\"]": {
+      "birthYear": 2006,
+      "playerId": "55767",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=55767"
+    },
+    "[\"한화\",\"'26 허인서\",\"B\"]": {
+      "birthYear": 2003,
+      "playerId": "52764",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=52764"
+    },
+    "[\"한화\",\"'26 화이트\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "56724",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=56724"
+    },
+    "[\"한화\",\"'26 황영묵\",\"B\"]": {
+      "birthYear": 1999,
+      "playerId": "54795",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Basic.aspx?playerId=54795"
+    },
+    "[\"한화\",\"'26 황준서\",\"P\"]": {
+      "birthYear": 2005,
+      "playerId": "54729",
+      "source": "https://www.koreabaseball.com/Record/Player/PitcherDetail/Basic.aspx?playerId=54729"
+    },
+    "[\"2025 KIA\",\"61353\",\"B\"]": {
+      "birthYear": 1989,
+      "playerId": "61353",
+      "source": "https://www.koreabaseball.com/Record/Player/HitterDetail/Total.aspx?playerId=61353"
+    },
+    "[\"2020 한화\",\"68703\",\"P\"]": {
+      "birthYear": 1999,
+      "playerId": "68703",
+      "source": "https://www.koreabaseball.com/record/Player/PitcherDetail/Total.aspx?playerId=68703"
+    }
+  }
+}

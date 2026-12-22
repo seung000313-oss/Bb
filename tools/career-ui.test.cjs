@@ -1204,3 +1204,50 @@ test('계약금과 조건부 인센티브는 실제 계약 흐름에서 지급�
  assert.equal(P.wallet(restored).signing,1000);
  assert.deepEqual(restored.player.contract.incentiveTerms,st.player.contract.incentiveTerms);
 });
+
+test('스토브리그는 연봉 협상 뒤 개막 전에 한 번, 저장 복원 및 퀵 모드 예외', async()=>{
+  const {flow}=setup();
+  let st=await toPro(flow,flow.newCareer({name:'스토브',role:'B',position:'SS',seed:244}));
+  assert.ok(!flow.stoveDue(st),'첫 데뷔 시즌은 기존대로');
+  // 실제 첫 시즌을 끝내고 결산·다음 시즌 계약을 만든다.
+  for(let n=0;;n++){const r=flow.step(st,200);if(r.kind==='event'){const ev=flow.eventOf(st,r.pending.id);await flow.resolvePending(st,ev?.kind==='choice'?(ev.defaultChoice||ev.choices[0].id):undefined);}if(r.kind==='seasonEnd')break;assert.ok(n<400,JSON.stringify({phase:st.season.phase,pending:st.season.pending}));}
+  flow.finishSeason(st);
+  assert.equal(st.seasonNo,2);
+  assert.equal(st.season.day,0);
+  assert.ok(flow.stoveDue(st));
+  if(st.offer)flow.negotiate(st,'accept');
+  assert.equal(st.offer,null);
+  let pending=flow.step(st,1);
+  assert.equal(pending.kind,'event');assert.match(pending.pending.id,/^stove_/);
+  assert.equal(st.season.day,0);
+  const before=st.season.pending.id;
+  st=flow.load(flow.save(st));assert.ok(st);assert.equal(st.season.pending.id,before);
+  assert.equal(flow.step(st,1).pending.id,before);
+  const event=flow.eventOf(st,before);assert.equal(event.stove,true);assert.equal(event.kind,'choice');
+  const a=flow.resolvePending(st,'a');const b=flow.resolvePending(st,'a');
+  const result=await a;assert.equal(await b,result);assert.equal(result.event.id,before);
+  assert.equal(st.stove.done,true);assert.equal(st.season.day,0);assert.equal(st.season.pending,null);
+  st=flow.load(flow.save(st));assert.ok(st);assert.equal(flow.stoveDue(st),false);
+  assert.ok(!/^stove_/.test(flow.step(st,1).pending?.id||''));
+  assert.equal(st.season.eventSeen.filter(x=>x.startsWith('stove_')).length,1);
+  const fixture=flow.newCareer({name:'퀵',role:'B',position:'SS',seed:321,quickMode:true});
+  await toPro(flow,fixture);assert.equal(flow.stoveDue(fixture),false);
+});
+
+test('보직 변경 제안은 화면에 표시한 대상 보직과 실제 변경이 같고 거절은 기존 보직 유지', async()=>{
+  const {flow}=setup();
+  let st=await toPro(flow,flow.newCareer({name:'보직',role:'P',prole:'SP',seed:654}));
+  const initial=st.player.prole;
+  st.season.pending={id:'role_change',phase:'regular'};
+  const a=flow.eventOf(st,'role_change');
+  assert.ok(a.targetRole);assert.notEqual(a.targetRole,initial);
+  assert.ok(a.text.includes(tuning.pitchRoles.find(x=>x.id===a.targetRole).label));
+  st.season.pending.targetRole=a.targetRole;
+  st=flow.load(flow.save(st));assert.ok(st);
+  const b=flow.eventOf(st,'role_change');assert.equal(b.targetRole,a.targetRole);
+  const yes=await flow.resolvePending(st,'yes');
+  assert.equal(yes.log.proleChange,a.targetRole);assert.equal(st.player.prole,a.targetRole);
+  const original=st.player.prole;
+  st.season.eventSeen=[];st.season.pending={id:'role_change',phase:'regular'};
+  const no=await flow.resolvePending(st,'no');assert.ok(!no.log.proleChange);assert.equal(st.player.prole,original);
+});
