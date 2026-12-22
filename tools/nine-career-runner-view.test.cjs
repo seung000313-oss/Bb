@@ -80,8 +80,8 @@ test('mobile steal mesh shares the fielding joints and leaves PC or distant rigs
  assert(p.front[0]<2&&p.front[2]>4&&p.front[1]>1);
  assert.equal(call("n9StealMesh([0,0,0],{},null,45,{stealMesh:'run',stealFacing:[-1,1]})"),false);
  assert.equal(call("n9StealMesh([0,0,0],{},null,130,{})"),false);
- assert.equal(call("N9E3.on=true;n9StealMesh([0,0,0],{},null,130,{stealMesh:'run',stealFacing:[-1,1]})"),false);
- const f=call("N9E3.on=false;n9StealMesh([0,0,0],{},null,120,{stealMesh:'groundPick',stealFacing:[0,-1]})&&call");
+ assert.equal(call("N9E3.fig=true;n9StealMesh([0,0,0],{},null,130,{stealMesh:'run',stealFacing:[-1,1]})"),false);
+ const f=call("N9E3.fig=false;n9StealMesh([0,0,0],{},null,120,{stealMesh:'groundPick',stealFacing:[0,-1]})&&call");
  assert.equal(f.opt.closeMesh,true);assert.equal(f.opt.helmet,false);assert.equal(f.opt.glove,'L');
 });
 test('wild throw and wild pitch use the same physical second-base turn and slide only at third',()=>{

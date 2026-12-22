@@ -37,6 +37,7 @@ if (PC_EDITION) document.title = document.title.replace(/^시그니처 나인/, 
 
 const E = {
   ready: false, on: false, failed: false,
+  figures: false,   // 3D 선수. index.html의 N9E3.fig와 같은 값이어야 한다
   enabled() { return this.ready && this.on && !this.failed },
   begin, rig, ball, end, hide,
   supported() { return supportMedia.matches },
@@ -156,7 +157,7 @@ function init() {
   bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.55, 0.92); composer.addPass(bloomPass);
   gradePass = new ShaderPass(GradeShader); composer.addPass(gradePass);
   composer.addPass(new OutputPass());
-  Players.boot(scene);
+  if (E.figures) Players.boot(scene);   // 끄면 선수 모델(VRM 약 50MB)을 내려받지 않는다
 
   badge = document.createElement('div');
   badge.textContent = PC_EDITION ? '시그니처 나인 PC판 · 시험판' : '3D 엔진 시험판';

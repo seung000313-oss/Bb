@@ -34,7 +34,7 @@ test('career defense uses the same distance-based sprint as the runner POV',()=>
  for(const d of [0,.3,.9,3.7,8.5]){
   a.equal(run(`window.n9DrawDefenseRig(canvas,100,100,80,{kind:'run',offense:true,step:128,runnerDistance:${d}});last.mesh&&last.helmet`),true);
   a.equal(run(`JSON.stringify(last.j)===JSON.stringify(runJ(n9BaseRunStep(${d})))`),true);
-  a.equal(run(`N9E3.on=true;window.n9DrawDefenseRig(canvas,100,100,40,{kind:'run',offense:true,step:0,runnerDistance:${d}});N9E3.on=false;JSON.stringify(last.j)===JSON.stringify(runJ(n9BaseRunStep(${d})))`),true);
+  a.equal(run(`N9E3.fig=true;window.n9DrawDefenseRig(canvas,100,100,40,{kind:'run',offense:true,step:0,runnerDistance:${d}});N9E3.fig=false;JSON.stringify(last.j)===JSON.stringify(runJ(n9BaseRunStep(${d})))`),true);
  }
  a.equal(run("window.n9DrawDefenseRig(canvas,100,100,80,{kind:'run',offense:false,step:1});JSON.stringify(last.j)===JSON.stringify(runJ(1))"),true);
 });
