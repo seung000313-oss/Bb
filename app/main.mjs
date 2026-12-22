@@ -1,169 +1,74 @@
-import { createMatch, goals, winnerOf, turnOf, shootTurn, saveTurn, peekCpuKick } from '../core/match.mjs';
-import { flightTime } from '../core/physics.mjs';
-import { applyResult } from '../core/save.mjs';
-import { GAME_NAME } from './config.mjs';
-import { load, store } from './store.mjs';
-import { createRenderer } from './render.mjs';
-import { setSound, sfx, unlock } from './audio.mjs';
+import { act, newCareer } from '../core/career/flow.mjs';
+import { autoRun } from '../core/career/auto.mjs';
+import { makeRng } from '../core/rng.mjs';
+import { fivePack, squadOf } from '../core/five/pack.mjs';
+import { retireTo } from '../core/save.mjs';
+import { boxOf, commit, diffOf, verdict } from '../core/five/clutch.mjs';
+import { setSound, sfx } from './audio.mjs';
+import { createCourt } from './court/game.mjs';
+import { CARDS, clutchResult } from './screens/cards.mjs';
+import { money, teamOf } from './screens/common.mjs';
+import { home, resetChoice } from './screens/home.mjs';
+import { hub } from './screens/hub.mjs';
+import { settings } from './screens/settings.mjs';
+import { KEY, load, store } from './store.mjs';
+import { hideScreen, toast } from './ui.mjs';
 
-const $ = (id) => document.getElementById(id);
 const json = (p) => fetch(p).then((r) => { if (!r.ok) throw Error(`${p} ${r.status}`); return r.json(); });
-const [balance, opponents] = await Promise.all([json('data/balance.json'), json('data/opponents.json')]);
-const data = { balance, opponents }, F = balance.feel;
-const limits = { opponents: opponents.length, maxRounds: balance.rules.maxRounds };
-const view = createRenderer($('stage'), balance);
-const query = new URLSearchParams(location.search);
-const pace = Math.min(8, Math.max(1, Number(query.get('pace')) || 1)); // 자동 검사용 배속
-const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const [tuning, league, moments, traits, names, career, events] = await Promise.all(['data/five/tuning.json', 'data/five/league.json', 'data/five/moments.json', 'data/five/traits.json', 'data/names.json', 'data/career.json', 'data/events.json'].map(json));
+const pack = fivePack({ tuning, league, moments, traits, names, career, events }), packs = { five: pack };
+const query = new URLSearchParams(location.search), pace = Math.min(8, Math.max(1, Number(query.get('pace')) || 1)); // 자동 검사용 배속
+const randomSeed = () => (Number(query.get('seed')) || crypto.getRandomValues(new Uint32Array(1))[0]) >>> 0;
+const loaded = load(packs);
 
-let save = load(limits), match = null, turn = null;
-let time = 0, last = 0;
-setSound(save.settings.sound);
+const app = {
+  packs, pack, save: loaded.save, money, say: toast,
+  get c() { return this.save.careers.five; }, set c(v) { this.save = { ...this.save, careers: { ...this.save.careers, five: v } }; },
+  persist() { if (stale) return; if (!store(app.save, packs)) toast('이 기기에 저장할 수 없습니다. 창을 닫으면 기록이 사라집니다.', 5000); },
+  hub: () => hub(app), settings: (back) => settings(app, back),
+  start(form) { app.c = newCareer(randomSeed(), form, pack); resetChoice(); app.persist(); app.career(); },
+  career() {
+    const c = app.c; if (!c) return hub(app);
+    if (c.phase === 'block') return home(app);
+    if (c.phase === 'clutchEnd') return clutchResult(app, { game: c.card.game, res: c.card.res, us: teamOf(pack, c), them: teamOf(pack, c, c.card.opp), base: baseOf(c.card.game, c.stage === 'am'), next: () => app.act({ type: 'next' }) });
+    return CARDS[c.phase](app);
+  },
+  act(a) { const c = act(app.c, a, pack); if (c === app.c) return; app.c = c; app.persist(); if (c.phase === 'summary' || c.phase === 'trait' || c.phase === 'sig') sfx('up'); app.career(); },
+  /** 이번 시즌의 남은 구간을 자동으로 끝낸다. 결정이 필요한 곳에서 멈춘다. */
+  skip(focus) { app.c = autoRun(app.c, pack, (c) => !['block', 'event', 'clutch', 'clutchEnd', 'playoff'].includes(c.phase), focus, makeRng(app.c.rng ^ 0x5bd1e995)); app.persist(); app.career(); },
+  rival() { const f = squadOf(app.c, pack).foes[0]; return `맞붙을 상대: ${f.name} ${f.no}번, ${f.h}cm`; },
+  playClutch() {
+    const c = app.c; if (c.phase !== 'clutch') return; hideScreen();
+    court.open({ game: c.card.game, squad: squadOf(c, pack), us: teamOf(pack, c), them: teamOf(pack, c, c.card.opp), base: baseOf(c.card.game, c.stage === 'am'), taught: app.save.taught, settings: app.save.settings,
+      commit(out) { app.c = act(app.c, { type: 'possession', out }, pack); app.save.taught = true; app.persist(); return app.c.card.game; }, done: () => app.career() });
+  },
+  /** 저장과 상관없는 연습 한 판. 리그 주전 한 명으로 뛴다. */
+  quick() {
+    const r = makeRng(randomSeed()), team = Math.floor(r.next() * pack.teams.length), opp = (team + 1 + Math.floor(r.next() * (pack.teams.length - 1))) % pack.teams.length, p = newCareer(1, { name: '연습', no: 0, pos: 'SG', type: 'shooter', h: 196, look: { skin: 1, hair: 1, color: 0, beard: 0, band: 0 } }, pack);
+    const row = pack.teams[team].players[Math.floor(r.next() * 3)], ids = pack.sport.stats.map((s) => s.id), pos = pack.sport.positions[row[1]].id, game = pack.clutch.create(r, false);
+    const c = { ...p, stage: 'pro', team, card: { opp }, p: { ...p.p, name: row[0], pos, h: row[3], age: 16, st: Object.fromEntries(ids.map((k, i) => [k, row[4 + i]])), look: null } }, us = pack.teams[team], them = pack.teams[opp], base = baseOf(game, false);
+    hideScreen(); 
+    court.open({ who: row[0], game, squad: squadOf(c, pack), us, them, base, taught: app.save.taught, settings: app.save.settings, commit(out) { this.game = commit(this.game, out); if (!app.save.taught) { app.save.taught = true; app.persist(); } return this.game; },
+      done(g) { const v = verdict(g, tuning.play), box = boxOf(g); clutchResult(app, { game: g, res: { win: v === 'win', tie: v === 'tie', star: v === 'win' && pack.clutch.star(box), box }, us, them, base, next: app.hub, label: '첫 화면으로' }); } });
+  },
+  finish() { app.save = retireTo(app.save, 'five', pack); app.persist(); app.hub(); toast('명예의 전당에 이름을 남겼습니다.'); },
+};
+const baseOf = (g, am) => (am ? 44 : 92) + (g.seed % 17);
+const court = createCourt({ data: pack.data, pace, onExit: () => (app.c?.phase === 'clutch' ? app.career() : app.hub()) });
+let stale = false;
+setSound(app.save.settings.sound);
+// 같은 저장을 두 창에서 쓰면 서로 덮어쓴다. 다른 창이 저장하면 이 창은 쓰기를 멈춘다.
+addEventListener('storage', (e) => { if (e.key === KEY && !stale) { stale = true; toast('다른 창에서 이어서 하고 있습니다. 이 창은 새로고침해야 저장됩니다.', 60000); } });
+await document.fonts.load('20px BHS').catch(() => {});
+hub(app);
+if (loaded.broken) toast('저장된 기록을 읽지 못했습니다. 원본은 이 기기에 따로 남겨 두었습니다.', 6000);
+if (query.has('debug')) window.__game = { app, court, diffOf };
 
-// 화면 단계는 이 함수로만 바꾼다. 단계마다 받을 입력이 하나라서 버튼이 겹치지 않는다.
-function phase(name, hint = '') { document.body.dataset.phase = name; $('hint').textContent = hint; $('gauge').hidden = name !== 'gauge'; }
-const now = () => document.body.dataset.phase;
-const persist = () => { if (!store({ ...save, match }, limits)) $('hint').textContent = '이 기기에 저장할 수 없습니다. 창을 닫으면 기록이 사라집니다.'; };
-
-function panel(title, text, buttons) {
-  const el = $('panel'), list = document.createElement('div');
-  const h = document.createElement('h1'), p = document.createElement('p');
-  h.textContent = title; p.textContent = text; list.className = 'list';
-  for (const b of buttons) {
-    const x = document.createElement('button'), n = document.createElement('span');
-    n.textContent = b.label; x.append(n);
-    if (b.note) { const s = document.createElement('small'); s.textContent = b.note; x.append(s); }
-    if (b.main) x.className = 'main';
-    x.disabled = !!b.off; x.dataset.act = b.id;
-    x.onclick = () => { unlock(); sfx('tap'); b.run(); };
-    list.append(x);
-  }
-  el.replaceChildren(h, p, list); el.hidden = false; el.scrollTop = 0;
-}
-
-function title() {
-  phase('title'); $('hud').hidden = true; turn = null; match = null;
-  const go = save.match;
-  panel(GAME_NAME, `${save.wins}승 ${save.losses}패 · 최고 ${save.best}연승`, [
-    ...(go ? [{ id: 'resume', main: true, label: `이어서 하기 · ${opponents[go.opp].name}`, run: () => start(go) }] : []),
-    ...opponents.map((o, i) => ({
-      id: `opp${i}`, label: o.name, off: i > save.unlocked, main: !go && i === save.unlocked,
-      note: i > save.unlocked ? '잠김' : `상대 ${i + 1}`,
-      run: () => start(createMatch({ seed: Number(query.get('seed')) || crypto.getRandomValues(new Uint32Array(1))[0], opp: i })),
-    })),
-    { id: 'settings', label: '설정', run: settings },
-  ]);
-}
-
-function settings() {
-  const flip = (k) => () => { save.settings[k] = !save.settings[k]; setSound(save.settings.sound); unlock(); persistKeep(); settings(); };
-  panel('설정', '바꾸면 바로 저장됩니다.', [
-    { id: 'sound', label: '소리', note: save.settings.sound ? '켜짐' : '꺼짐', run: flip('sound') },
-    { id: 'calm', label: '화면 흔들림', note: save.settings.calm ? '꺼짐' : '켜짐', run: flip('calm') },
-    { id: 'back', main: true, label: '돌아가기', run: title },
-  ]);
-}
-const persistKeep = () => store(save, limits); // 진행 중인 경기(save.match)를 그대로 둔다
-
-function start(m) {
-  match = m; save.match = m; $('panel').hidden = true; $('hud').hidden = false;
-  $('oppName').textContent = opponents[m.opp].name;
-  const [lo, hi] = balance.kick.sweet;
-  $('sweet').style.cssText = `left:${lo * 100}%;width:${(hi - lo) * 100}%`;
-  persist(); nextTurn();
-}
-
-function hud() {
-  $('score').textContent = `${goals(match.me)} : ${goals(match.cpu)}`;
-  for (const [id, log] of [['meDots', match.me], ['cpuDots', match.cpu]]) {
-    const R = balance.rules.rounds, from = Math.max(0, log.length - R);
-    $(id).replaceChildren(...Array.from({ length: R }, (_, i) => {
-      const d = document.createElement('i'), o = log[from + i];
-      if (o) d.className = o === 'goal' ? 'goal' : 'no';
-      return d;
-    }));
-  }
-}
-
-function nextTurn() {
-  hud(); $('call').className = '';
-  const w = winnerOf(match, balance.rules);
-  if (w) return finish(w);
-  if (turnOf(match) === 'me') {
-    turn = { mine: false, aim: { x: 0, y: 1.2 }, t: 0 };
-    phase('aim', '골대에서 노릴 곳을 누르세요');
-  } else {
-    const kick = peekCpuKick(match, data);
-    turn = { mine: true, wait: F.runup, kickNext: kick, t: 0, tEnd: flightTime(kick, balance) };
-    phase('ready', '공이 오는 곳을 눌러 막으세요');
-  }
-}
-
-function press(point) {
-  unlock();
-  if (now() === 'aim') { if (point) turn.aim = clampAim(point); turn.g = 0; phase('gauge', '초록 칸에서 한 번 더 누르세요'); sfx('tap'); return; }
-  if (now() === 'gauge') {
-    const r = shootTurn(match, { ...turn.aim, gauge: gaugeValue() }, data);
-    turn = { mine: false, kick: r.kick, dive: r.dive, result: r, t: 0, tEnd: flightTime(r.kick, balance) };
-    phase('fly'); sfx('kick'); return;
-  }
-  if (now() === 'defend' && !turn.dive && turn.t < turn.tEnd) { turn.dive = { ...clampAim(point ?? turn.aim ?? { x: 0, y: 1 }), t: turn.t }; }
-}
-const clampAim = (p) => ({ x: Math.min(4, Math.max(-4, p.x)), y: Math.min(2.8, Math.max(0.15, p.y)) });
-const gaugeValue = () => { const g = turn.g % 2; return g < 1 ? g : 2 - g; };
-
-function land() {
-  if (!turn.result) turn.result = saveTurn(match, turn.dive ?? null, data);
-  const o = turn.result.outcome;
-  turn.outcome = o; match = turn.result.state; save.match = match;
-  persist(); hud(); // 결과가 정해진 순간 저장한다. 연출 중에 꺼져도 이어진다.
-  $('call').textContent = { goal: '골!', save: '선방!', post: '골대!', miss: '빗나감' }[o];
-  $('call').className = 'on'; sfx(o);
-}
-
-function finish(w) {
-  save = applyResult({ ...save, match }, w, limits); match = null; turn = null; persistKeep();
-  phase('result');
-  panel(w === 'me' ? '승리' : w === 'cpu' ? '패배' : '무승부', `${$('score').textContent} · 지금 ${save.streak}연승`, [
-    { id: 'home', main: true, label: '계속', run: title },
-  ]);
-}
-
-function frame(ms) {
-  // 시계는 여기 하나뿐이다. 멈췄다 돌아와도 0.05초만 흐른다.
-  const dt = Math.min(0.05, Math.max(0, (ms - last) / 1000)) * pace; last = ms; time += dt;
-  if (turn) {
-    if (now() === 'gauge') { turn.g += dt * F.gaugeSpeed; $('needle').style.left = `${gaugeValue() * 100}%`; }
-    if (now() === 'ready' && (turn.wait -= dt) <= 0) { turn.kick = turn.kickNext; phase('defend', '지금 막으세요'); sfx('kick'); }
-    if (turn.kick) {
-      const flying = turn.t < turn.tEnd;
-      turn.t += dt * (flying ? F.timeScale : 1);
-      if (flying && turn.t >= turn.tEnd) { turn.t = turn.tEnd; land(); }
-      else if (!flying && turn.t > turn.tEnd + F.afterKick) nextTurn();
-    }
-  }
-  view.draw({
-    time, color: opponents[(match ?? save.match)?.opp ?? save.unlocked].color, calm: save.settings.calm || reduced,
-    ...(turn ? { kick: turn.kick, dive: turn.dive, t: turn.t, tEnd: turn.tEnd, outcome: turn.outcome, mine: turn.mine, aim: now() === 'aim' || now() === 'gauge' ? turn.aim : turn.mine && turn.kick && !turn.dive ? turn.aim : null } : {}),
-  });
-  requestAnimationFrame(frame);
-}
-
-$('stage').addEventListener('pointerdown', (e) => { if (e.isPrimary && e.button === 0) press(view.toGoal(e.clientX, e.clientY)); });
-addEventListener('keydown', (e) => {
-  if (!turn || e.repeat && e.code === 'Space') return;
-  const d = { ArrowLeft: [-0.3, 0], ArrowRight: [0.3, 0], ArrowUp: [0, 0.2], ArrowDown: [0, -0.2] }[e.code];
-  if (d && ['aim', 'ready', 'defend'].includes(now())) { const a = turn.aim ?? { x: 0, y: 1 }; turn.aim = clampAim({ x: a.x + d[0], y: a.y + d[1] }); e.preventDefault(); }
-  if (e.code === 'Space') { e.preventDefault(); press(null); }
-});
-
-title();
-requestAnimationFrame((ms) => { last = ms; frame(ms); });
 // 서비스 워커는 빌드본에서만 켠다. 개발 중에 옛 파일이 남지 않는다.
 if (document.documentElement.dataset.build && 'serviceWorker' in navigator) {
-  const had = !!navigator.serviceWorker.controller;
-  const reg = await navigator.serviceWorker.register('sw.js');
+  const had = !!navigator.serviceWorker.controller, first = () => document.body.dataset.phase === 'hub';
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && first()) location.reload(); });
+  const reg = await navigator.serviceWorker.register('sw.js').catch(() => null); // 등록이 막힌 브라우저에서도 게임은 된다
   // 새 버전은 첫 화면에서만 바꾼다. 경기 중에 파일이 섞이지 않는다.
-  setInterval(() => { if (reg.waiting && now() === 'title') reg.waiting.postMessage('activate'); }, 1000);
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) location.reload(); });
+  if (reg) setInterval(() => { if (reg.waiting && first()) reg.waiting.postMessage('activate'); }, 1000);
 }

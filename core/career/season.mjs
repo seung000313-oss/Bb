@@ -20,7 +20,9 @@ export function minutesOf(c, pack) {
   return round1(clamp((M[rank] ?? M.at(-1)) + (c.s.coach - 50) * M[0] * 0.0022, M.at(-1) * 0.75, M[0] * 1.05)); // 감독의 신뢰가 몇 분을 더한다
 }
 export function myLine(c, pack, min = minutesOf(c, pack)) {
-  const e = effects(c.p, pack), l = pack.line(c.p.st, myOvr(c, pack), min, c.p.h), form = 1 + (c.s.cond - 70) * 0.0012;
+  // 아마추어 기록은 또래 수준에 견줘 계산한다
+  const lift = c.stage === 'am' ? pack.amBase - pack.amLevel(c) : 0, st = lift ? Object.fromEntries(Object.entries(c.p.st).map(([k, v]) => [k, v + lift])) : c.p.st;
+  const e = effects(c.p, pack), l = pack.line(st, myOvr(c, pack) + lift, min, c.p.h), form = 1 + (c.s.cond - 70) * 0.0012;
   for (const k in l) l[k] *= form * (1 + (e[`stat_${k}`] || 0));
   return l;
 }

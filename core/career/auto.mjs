@@ -7,6 +7,7 @@ export function autoAction(c, pack, rng, policy = 'sane') {
     case 'block': {
       const g = pack.sport.groups; if (policy === 'rest') return { type: 'train', id: 'rest' };
       if (c.s.cond < (policy === 'grind' ? 0 : 52)) return { type: 'train', id: 'rest' };
+      if (g.some((x) => x.id === policy)) return { type: 'train', id: policy }; // 고른 훈련을 이어 간다
       return { type: 'train', id: g[Math.floor(rng.next() * g.length)].id };
     }
     case 'event': {

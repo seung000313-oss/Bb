@@ -12,7 +12,7 @@ export function fivePack({ tuning, league, moments, traits, names, career, event
     id: 'five', name: '시그니처 파이브', sport: tuning, career, events, traits, names, data, teams: league.teams, amTeams: names.schools,
     lineLabels: LINE, noise: tuning.line.noise, line: (st, ovr, min, h) => lineOf(st, ovr, min, h, tuning), value: valueOf, guard: guardOf,
     milestones: [['pts', 20000, 10], ['reb', 10000, 6], ['ast', 8000, 6], ['tpm', 2500, 5]],
-    rookieBar: 17, amLevel: (c) => 42 + (c.p.age - 16) * 6,
+    rookieBar: 17, amBase: 74, amLevel: (c) => 42 + (c.p.age - 16) * 6,
     clutch: {
       star: (b) => b.pts + b.ast * 2 >= 7, box: boxOf, commit, clean: (v) => cleanClutch(v, data), verdict: (g) => verdict(g, tuning.play),
       create(rng, playoff) {
