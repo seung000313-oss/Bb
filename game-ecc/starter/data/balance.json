@@ -1,0 +1,9 @@
+{
+  "field": { "distance": 11, "gravity": 9.8 },
+  "goal": { "halfWidth": 3.66, "height": 2.44 },
+  "ball": { "radius": 0.11 },
+  "keeper": { "homeY": 1.0, "speed": 7.2, "reach": 0.85 },
+  "kick": { "minSpeed": 14, "maxSpeed": 31, "sweet": [0.66, 0.82], "baseSpread": 0.16, "underSpread": 0.4, "overSpread": 2.6 },
+  "rules": { "rounds": 5, "maxRounds": 15 },
+  "feel": { "timeScale": 0.42, "gaugeSpeed": 1.15, "runup": 1.0, "afterKick": 0.85 }
+}

@@ -1,0 +1,7 @@
+[
+  { "name": "동네 친구", "color": "#7dd3a8", "read": 0.18, "readError": 0.65, "reaction": 0.22, "corner": 2.2, "gaugeError": 0.20 },
+  { "name": "학교 대표", "color": "#7ab8f5", "read": 0.32, "readError": 0.52, "reaction": 0.19, "corner": 2.8, "gaugeError": 0.12 },
+  { "name": "지역 챔피언", "color": "#f5c469", "read": 0.38, "readError": 0.46, "reaction": 0.17, "corner": 3.0, "gaugeError": 0.09 },
+  { "name": "프로 주전", "color": "#f08a6c", "read": 0.45, "readError": 0.42, "reaction": 0.14, "corner": 3.1, "gaugeError": 0.06 },
+  { "name": "전설의 수문장", "color": "#c79bf2", "read": 0.50, "readError": 0.36, "reaction": 0.12, "corner": 3.5, "gaugeError": 0.03 }
+]
