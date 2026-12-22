@@ -941,7 +941,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <script src="assets/stadium-concept-neon-hangar.js?v=10.3"></script>
 <script src="assets/ground-physics.js?v=10.3"></script>
 <script src="assets/defense-pose.js?v=10.3"></script>
-<script src="assets/close-mesh.js?v=10.4.2"></script>
+<script src="assets/close-mesh.js?v=12.1"></script>
 <script src="assets/traits.js?v=10.3&fix=changeup-dk1"></script>
 <script src="assets/draft.js?v=10.3&amp;draft=11"></script>
 <script src="assets/draft-ui.js?v=10.5.3&amp;draft=11"></script>
@@ -2806,8 +2806,8 @@ function figVisual(wp,u,o){const f=pt(wp);if(!f)return;const tp=pt([wp[0],wp[1]+
   else if(o.pose==='run'){const ph=o.ph!=null?o.ph:NOW*3.2;J=runJ(ph,/^HR/.test(o.sid||''));facing=o.facing||1;if(!N9E3.fig)n9Motion(/^HR/.test(o.sid||'')?'run_jog':'run_sprint','loop',ph/2,false);if(o.sid&&N9E3.fig)J=springJ(o.sid,J,1.8,0.8)}
   else if(o.J){J=o.J;facing=o.facing||1;if(o.sid)J=springJ(o.sid,J,1.7,0.75)}
   else if(o.pose==='stand'){J=PB}
-  else if(o.catcher){J=catcherJ(f,h);facing=1;
-    if(!N9E3.fig&&typeof CloseMesh!=='undefined'&&h>=CloseMesh.MIN_CATCH&&CloseMesh.paint(ctx,f.x,f.y,h,J,u,facing,o.look))return}
+  else if(o.catcher){const back=cam.p[2]<wp[2];J=catcherJ(f,h,back);facing=1;   // 카메라가 포수 뒤(홈런 타격 앵글)면 뒷모습
+    if(!N9E3.fig&&typeof CloseMesh!=='undefined'&&h>=CloseMesh.MIN_CATCH&&CloseMesh.paint(ctx,f.x,f.y,h,J,u,facing,o.look,back))return}
   if(n9StealMesh(wp,u,J,h,o))return;
   if(N9E3.fig&&J===READY)J=READY3;
   drawRig(f.x,f.y,h,J,u,{facing,glow:o.glow,mask:o.mask,mitt:o.catcher,look:o.look||(o.pit?lookOf(o.pit):null)})}
@@ -2835,10 +2835,10 @@ function catcherSample(p,now){
  const recoil=foul||dt<0?0:ease(clamp(dt/.05,0,1))*(1-ease(clamp((dt-.06)/.14,0,1)));
  return {target,track:lock*recovery,recoil,elapsed:dt};
 }
-function catcherJ(f,h){
+function catcherJ(f,h,back){
  const sample=catcherSample(st.pitch,NOW),q=sample&&pt(sample.target);
  if(!q||!(h>1))return DefensePose.catcher(CJ,CJ.haG,0,0);
- return DefensePose.catcher(CJ,[(q.x-f.x)/h,(f.y-q.y)/h],sample.track,sample.recoil);
+ return DefensePose.catcher(CJ,[(q.x-f.x)/h*(back?-1:1),(f.y-q.y)/h],sample.track,sample.recoil);
 }
 
 

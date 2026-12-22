@@ -79,13 +79,14 @@ function geometry(J,U,facing=1,look=null){
  panel(K,'#452c1e',.157);
  return{faces,detail,anchors,mouth:c};
 }
-function paint(ctx,x,y,h,J,U,face=1,look=null){
+// back: the camera is behind the player, so mirror the screen x axis and reverse the depth order.
+function paint(ctx,x,y,h,J,U,face=1,look=null,back=false){
  const mesh=geometry(J,U,face,look);if(!mesh)return false;
- const at=q=>[x+h*q[0],y-h*q[1]];
+ const sx=back?-1:1,at=q=>[x+h*sx*q[0],y-h*q[1]];
  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
  const g=mesh.anchors;
- ctx.fillStyle='rgba(8,15,19,.25)';ctx.beginPath();ctx.ellipse(x+h*(g.ftT[0]+g.ftG[0])/2,y,h*.24,Math.max(1,h*.032),0,0,7);ctx.fill();
- const jobs=[...mesh.faces,...mesh.detail].sort((a,b)=>a.z-b.z);
+ ctx.fillStyle='rgba(8,15,19,.25)';ctx.beginPath();ctx.ellipse(x+h*sx*(g.ftT[0]+g.ftG[0])/2,y,h*.24,Math.max(1,h*.032),0,0,7);ctx.fill();
+ const jobs=[...mesh.faces,...mesh.detail].sort((a,b)=>(a.z-b.z)*sx);
  for(const j of jobs){
   ctx.beginPath();j.v.forEach((v,i)=>i?ctx.lineTo(...at(v)):ctx.moveTo(...at(v)));
   if(j.v.length>2){const c=tone(j.col,j.k);ctx.closePath();ctx.fillStyle=c;ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=Math.max(.27,h*.004);ctx.stroke()}

@@ -6696,13 +6696,14 @@ function geometry(J,U,facing=1,look=null){
  panel(K,'#452c1e',.157);
  return{faces,detail,anchors,mouth:c};
 }
-function paint(ctx,x,y,h,J,U,face=1,look=null){
+// back: the camera is behind the player, so mirror the screen x axis and reverse the depth order.
+function paint(ctx,x,y,h,J,U,face=1,look=null,back=false){
  const mesh=geometry(J,U,face,look);if(!mesh)return false;
- const at=q=>[x+h*q[0],y-h*q[1]];
+ const sx=back?-1:1,at=q=>[x+h*sx*q[0],y-h*q[1]];
  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
  const g=mesh.anchors;
- ctx.fillStyle='rgba(8,15,19,.25)';ctx.beginPath();ctx.ellipse(x+h*(g.ftT[0]+g.ftG[0])/2,y,h*.24,Math.max(1,h*.032),0,0,7);ctx.fill();
- const jobs=[...mesh.faces,...mesh.detail].sort((a,b)=>a.z-b.z);
+ ctx.fillStyle='rgba(8,15,19,.25)';ctx.beginPath();ctx.ellipse(x+h*sx*(g.ftT[0]+g.ftG[0])/2,y,h*.24,Math.max(1,h*.032),0,0,7);ctx.fill();
+ const jobs=[...mesh.faces,...mesh.detail].sort((a,b)=>(a.z-b.z)*sx);
  for(const j of jobs){
   ctx.beginPath();j.v.forEach((v,i)=>i?ctx.lineTo(...at(v)):ctx.moveTo(...at(v)));
   if(j.v.length>2){const c=tone(j.col,j.k);ctx.closePath();ctx.fillStyle=c;ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=Math.max(.27,h*.004);ctx.stroke()}
@@ -9358,8 +9359,8 @@ function figVisual(wp,u,o){const f=pt(wp);if(!f)return;const tp=pt([wp[0],wp[1]+
   else if(o.pose==='run'){const ph=o.ph!=null?o.ph:NOW*3.2;J=runJ(ph,/^HR/.test(o.sid||''));facing=o.facing||1;if(!N9E3.fig)n9Motion(/^HR/.test(o.sid||'')?'run_jog':'run_sprint','loop',ph/2,false);if(o.sid&&N9E3.fig)J=springJ(o.sid,J,1.8,0.8)}
   else if(o.J){J=o.J;facing=o.facing||1;if(o.sid)J=springJ(o.sid,J,1.7,0.75)}
   else if(o.pose==='stand'){J=PB}
-  else if(o.catcher){J=catcherJ(f,h);facing=1;
-    if(!N9E3.fig&&typeof CloseMesh!=='undefined'&&h>=CloseMesh.MIN_CATCH&&CloseMesh.paint(ctx,f.x,f.y,h,J,u,facing,o.look))return}
+  else if(o.catcher){const back=cam.p[2]<wp[2];J=catcherJ(f,h,back);facing=1;   // 카메라가 포수 뒤(홈런 타격 앵글)면 뒷모습
+    if(!N9E3.fig&&typeof CloseMesh!=='undefined'&&h>=CloseMesh.MIN_CATCH&&CloseMesh.paint(ctx,f.x,f.y,h,J,u,facing,o.look,back))return}
   if(n9StealMesh(wp,u,J,h,o))return;
   if(N9E3.fig&&J===READY)J=READY3;
   drawRig(f.x,f.y,h,J,u,{facing,glow:o.glow,mask:o.mask,mitt:o.catcher,look:o.look||(o.pit?lookOf(o.pit):null)})}
@@ -9387,10 +9388,10 @@ function catcherSample(p,now){
  const recoil=foul||dt<0?0:ease(clamp(dt/.05,0,1))*(1-ease(clamp((dt-.06)/.14,0,1)));
  return {target,track:lock*recovery,recoil,elapsed:dt};
 }
-function catcherJ(f,h){
+function catcherJ(f,h,back){
  const sample=catcherSample(st.pitch,NOW),q=sample&&pt(sample.target);
  if(!q||!(h>1))return DefensePose.catcher(CJ,CJ.haG,0,0);
- return DefensePose.catcher(CJ,[(q.x-f.x)/h,(f.y-q.y)/h],sample.track,sample.recoil);
+ return DefensePose.catcher(CJ,[(q.x-f.x)/h*(back?-1:1),(f.y-q.y)/h],sample.track,sample.recoil);
 }
 
 

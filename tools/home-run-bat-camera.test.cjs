@@ -50,3 +50,13 @@ test('shot visibility allows a body crossing a frame edge but not outside or beh
     assert.equal(vm.runInContext('n9HrActorVisible('+JSON.stringify([x,0,z])+')',c),visible);
   }
 });
+test('catcher is drawn from behind, mirrored and in reverse depth order, when the camera is behind home',()=>{
+ const c=vm.createContext({});vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'..','assets/close-mesh.js'),'utf8'),c);
+ const J={ftT:[-.16,0],ftG:[.16,0],knT:[-.21,.23],knG:[.21,.23],hip:[0,.21],neck:[0,.5],head:[0,.605],shT:[-.11,.48],shG:[.11,.48],elT:[-.18,.33],elG:[.16,.37],haT:[-.17,.22],haG:[.06,.41]};
+ const draw=back=>{const seen=[];let v=[];const ctx={save(){},restore(){},ellipse(){},closePath(){},fill(){},stroke(){seen.push(v)},beginPath(){v=[]},moveTo(x,y){v.push([x,y])},lineTo(x,y){v.push([x,y])}};
+  assert.equal(c.CloseMesh.paint(ctx,0,0,100,J,{},1,null,back),true);return seen};
+ const front=draw(false),rear=draw(true),key=(q,s)=>q.map(([x,y])=>(x*s).toFixed(3)+','+y.toFixed(3)).join(' ');
+ assert.equal(front.length,rear.length);
+ assert.deepEqual(front.map(q=>key(q,1).replaceAll('-0.000','0.000')).sort(),rear.map(q=>key(q,-1).replaceAll('-0.000','0.000')).sort());
+ assert.notEqual(key(front.at(-1),1),key(rear.at(-1),-1));
+});
