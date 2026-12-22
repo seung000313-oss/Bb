@@ -85,8 +85,27 @@ FT = 0.3048
 ABROAD_PARKS = {'redsox': 'fenway', 'yankees': 'yankee', 'padres': 'petco', 'astros': 'minute', 'rockies': 'coors',
                 'giants': 'oracle', 'npb-giants': 'tokyo'}
 JP_HOME = 'tokyo'
+# 국내 구단 홈구장 이전 일정(사용자 지정 12-22): 구단 → [(시작 시즌, 본게임 구장 id)]
+KBO_HOME_MOVES = {'LG': [(2027, 'baker'), (2032, 'neon-hangar')], '두산': [(2027, 'polo'), (2032, 'neon-hangar')],
+                  'SSG': [(2028, 'cheongna-review')]}
+# 콘셉트 구장은 스크립트로 등록돼 parks()에서 읽히지 않는다. 값은 본게임 nineCareerParkInfo와 같다.
+CONCEPT_PARKS = {
+    'cheongna-review': {'name': '청라돔', 'dims': {'lf': 95, 'lcf': 112, 'cf': 120, 'rcf': 112, 'rf': 95}, 'wall': 3, 'roof': True},
+    'neon-hangar': {'name': '우주정거장', 'dims': {'lf': 95, 'lcf': 107.1, 'cf': 120, 'rcf': 107.1, 'rf': 95}, 'wall': 4, 'roof': True},
+}
 MLB_HOME_POOL = ('fenway', 'petco', 'yankee', 'minute', 'coors', 'oracle')
 ABROAD_LEAGUES = (('us', 'u', ('AL', 'NL')), ('jp', 'j', ('CL', 'PL')))
+
+
+def kbo_homes(park_map):
+    """홈구장 이전 일정과 그 구장의 엔진용 크기. 베이커 볼처럼 한쪽만 높은 담장은 방향별 높이(walls)로 넘긴다."""
+    ids = {t: 'c%02d' % (i + 1) for i, t in enumerate(CLUBS)}
+    moves = {ids[t]: [list(m) for m in rows] for t, rows in KBO_HOME_MOVES.items()}
+    out = {}
+    for pid in sorted({m[1] for rows in moves.values() for m in rows}):
+        out[pid] = dict(CONCEPT_PARKS[pid] if pid in CONCEPT_PARKS else park_map[pid])
+    out['baker'].update(wall=3.5, walls=[3.5, 3.5, 3.5, 18.3, 18.3])
+    return {'moves': moves, 'parks': out}
 
 
 def clamp(v, lo, hi):
@@ -480,6 +499,7 @@ OPEN = r"""
       if (seasonCache.has(k)) return seasonCache.get(k);
       var league = year <= 2026 ? D.kbo.years[year] : C.timeline.future(D.kbo.years[2026],year,seed,D.kbo.rookies,D.kbo.future);
       if (!league) throw new Error('KBO season unavailable: ' + year);
+      C.timeline.moveHomes(league, D.kboHomes.moves, D.kboHomes.parks);
       var e = window.CareerEngine.create({ real: ENGINE_REAL, tuning: D.tuning, league: league });
       var a = window.CareerAdapters.real.create({ league: league, skills: D.skills, tuning: D.tuning, core: C, engine: e, traits: TRAITS, teamCount: league.clubs.length });
       var item = { engine:e, adapter:a, league:league, native:new Map() };
@@ -599,7 +619,8 @@ OPEN = r"""
       seasonClubs:seasonClubs, seasonRoster:seasonRoster, decorateSeasonCards:decorateSeasonCards, historyRng: historyRng, history: function (x) {
         var park = typeof PARK !== 'undefined' && PARK && typeof parkRealAt === 'function' ? PARK : null;
         if (park) { var at = [-45,-22.5,0,22.5,45].map(function (th) { return parkRealAt(park,th); });
-          ENGINE_REAL.enginePark({ dims: { lf:at[0].d,lcf:at[1].d,cf:at[2].d,rcf:at[3].d,rf:at[4].d }, wall: Math.max.apply(null,at.map(function (v) { return v.h; })) }); }
+          var tall = at.some(function (v) { return v.h > 15; });
+          ENGINE_REAL.enginePark({ walls: tall ? at.map(function (v) { return v.h; }) : null, dims: { lf:at[0].d,lcf:at[1].d,cf:at[2].d,rcf:at[3].d,rf:at[4].d }, wall: Math.max.apply(null,at.map(function (v) { return v.h; })) }); }
         return (seasonBundle(x.state)?.engine||engine).eventHistory(historyRng(x.state,x.event,'play'), x.teams, x);
       } });
     // Read snapshots for news without creating/evicting live season engines.
@@ -619,11 +640,12 @@ OPEN = r"""
       nativeSkillDesc: function(n){return TDESC(n);},
       nativeSkillIcon: function(size){return TRAITS.icon('슈퍼스타',size);},
       perkHomePark: function (s) {
-        var id=flow.myTeam(s), club=clubs.find(function(c){return c.id===id;});
+        var id=flow.myTeam(s), club=(seasonClubs(s)||clubs).find(function(c){return c.id===id;});
         return UI.realPlay.homePark(club,s.player,D.parkIds,D.usHome.ids);
       },
-      perkParks: function () {
+      perkParks: function (s) {
         var ids=Object.keys(D.parkIds).map(function(k){return D.parkIds[k];}).concat(D.usHome.ids);
+        ((s&&seasonClubs(s))||[]).forEach(function(c){if(c.parkId)ids.push(c.parkId);});   // 이전한 홈구장
         return typeof window.nineCareerPropertyParks==='function' ? window.nineCareerPropertyParks(ids) : [];
       },
       defenseUniforms: function (st) {
@@ -852,6 +874,7 @@ def build_bundle():
         'abroad': ab,
         'parkIds': park_ids,
         'usHome': us_pool,
+        'kboHomes': kbo_homes(parks()),
         'stocks': json.loads(read('career/data/stocks.json')),
     }
     parts.append('var DATA = ' + json_js(data) + ';')

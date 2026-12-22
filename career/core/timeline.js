@@ -118,6 +118,18 @@
     return q;
   }
 
+  // 예정된 홈구장 이전: moves = { 구단 id: [[시작 시즌, 구장 id], ...] }. 그 시즌까지 시작한 마지막 이전만 적용한다.
+  // future()가 만든 구단 사본에만 쓴다(2026 이전 명단은 그대로).
+  function moveHomes(league, moves, parks) {
+    if (!league || league.season <= BASE || !moves) return league;
+    league.clubs.forEach(function (c) {
+      (moves[c.id] || []).forEach(function (m) {
+        if (league.season >= m[0] && parks[m[1]]) { c.parkId = m[1]; c.park = parks[m[1]]; }
+      });
+    });
+    return league;
+  }
+
   function future(baseLeague, year, seed, rookieData, config) {
     if (!Number.isInteger(year) || year < BASE || year > LAST) throw new RangeError('career timeline: year');
     if (!baseLeague || !Array.isArray(baseLeague.clubs) || !baseLeague.clubs.length || !Array.isArray(baseLeague.players)) throw new TypeError('career timeline: base league');
@@ -475,5 +487,5 @@
     return Object.assign(league,{players:clubs.flatMap(displayClub),prospects:farm.map(function(p,i){return present(p,i,0);}),
       timeline:{year:year,moves:moves,retirements:retired,promotions:promoted,officialDraft:drafted,clubStyles:styles,foreignTransactions:foreignTransactions,foreignAnchorExcluded:foreignAnchorExcluded}});
   }
-  return {future:future,seasonName:seasonName,MAX_YEAR:LAST};
+  return {future:future,moveHomes:moveHomes,seasonName:seasonName,MAX_YEAR:LAST};
 });

@@ -68,3 +68,17 @@ test('only 2026 baseline and 2027–2051 projected seasons are handled by the fu
   assert.throws(()=>C.future(base,2027,1,rook,{fixedMoves:[{name:'확인안됨',team:a.id}]}),/missing fixed transfer/);
   assert.throws(()=>C.future(base,2027,1,rook,{fixedMoves:[{name:'잘못된선수',team:a.id,fallback:base.players[0]}]}),/fallback identity mismatch/);
 });
+
+test('홈구장 이전: 시작 시즌부터 적용하고 2026 명단과 다른 구단은 그대로',()=>{
+  const moves={c01:[[2027,'baker'],[2032,'station']],c02:[[2027,'polo'],[2032,'station']],c07:[[2028,'dome']]};
+  const parks={baker:{wall:1},polo:{wall:2},station:{wall:3},dome:{wall:4}};
+  const start={...base,clubs:clubs.map(c=>({...c,parkId:'old-'+c.id}))};
+  const homes=y=>{const r=C.moveHomes(C.future(start,y,5,rook,cfg),moves,parks);return ['c01','c02','c07','c03'].map(k=>r.clubs.find(c=>c.id===k).parkId).join()};
+  assert.equal(homes(2026),'old-c01,old-c02,old-c07,old-c03');
+  assert.equal(homes(2027),'baker,polo,old-c07,old-c03');
+  assert.equal(homes(2028),'baker,polo,dome,old-c03');
+  assert.equal(homes(2031),'baker,polo,dome,old-c03');
+  assert.equal(homes(2032),'station,station,dome,old-c03');
+  assert.equal(homes(2051),'station,station,dome,old-c03');
+  assert.ok(start.clubs.every(c=>c.parkId==='old-'+c.id),'원본 명단은 바꾸지 않는다');
+});

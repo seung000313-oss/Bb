@@ -31,10 +31,11 @@ let PARK=null,G=null,LG=null;
 const ENGINE_PARK={dims:[99,115.3,122,115.3,99],wall:3.4};
 function enginePark(p){const d=p&&p.dims||{};const n=v=>typeof v==='number'&&v>=60&&v<=160?v:null;
   ENGINE_PARK.dims=[n(d.lf)||99,n(d.lcf)||115.3,n(d.cf)||122,n(d.rcf)||115.3,n(d.rf)||99];
-  ENGINE_PARK.wall=typeof(p&&p.wall)==='number'&&p.wall>=1&&p.wall<=15?p.wall:3.4}
+  ENGINE_PARK.wall=typeof(p&&p.wall)==='number'&&p.wall>=1&&p.wall<=15?p.wall:3.4;
+  const w=p&&p.walls;ENGINE_PARK.walls=Array.isArray(w)&&w.length===5&&w.every(v=>typeof v==='number'&&v>=1&&v<=20)?w:null}
 const fenceOld=th=>95+15*Math.cos(th*2*D2R),refReal=th=>99+23*Math.cos(th*2*D2R);
 const fence=th=>{const a=clamp(th,-45,45),f=(a+45)/22.5,i=Math.min(3,Math.floor(f)),t=f-i,D=ENGINE_PARK.dims;return (D[i]+(D[i+1]-D[i])*t)*fenceOld(a)/refReal(a)};
-const wallH=()=>ENGINE_PARK.wall;
+const wallH=th=>{const W=ENGINE_PARK.walls;if(!W)return ENGINE_PARK.wall;const f=(clamp(th||0,-45,45)+45)/22.5,i=Math.min(3,Math.floor(f));return W[i]+(W[i+1]-W[i])*(f-i)};
 const bnd=th=>{const a=Math.abs(th);return a<=45?fence(th):fence(45*Math.sign(th))-(a-45)*1.2};
 const poleH=()=>26;
 const bayRF=()=>false;

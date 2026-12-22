@@ -830,7 +830,7 @@
       } catch(e) { state=before; perkMessage='저장할 수 없어서 변경을 취소했어요.'; return false; }
     }
     function perkParks() {
-      var rows=typeof o.perkParks==='function' ? o.perkParks() : [];
+      var rows=typeof o.perkParks==='function' ? o.perkParks(state) : [];
       return Array.isArray(rows)?rows.filter(function(p){return p&&typeof p.id==='string'&&typeof p.name==='string';}):[];
     }
     function perkParkLabel(id,rows) {
