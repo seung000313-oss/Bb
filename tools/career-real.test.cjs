@@ -1852,7 +1852,9 @@ test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 
   const row=id=>body().children.find(n=>n.attrs['data-player']===id);
   const stat=(id,k)=>row(id).children.find(n=>n.attrs['data-stat']===k);
   assert.match(table().className,/^pt srt/);
-  assert.match(table().children[0].textContent,/순위.*타석.*타수.*안타.*홈런.*타율.*출루율/);
+  assert.match(table().children[0].textContent,/순위타자타율 ▼경기타석.*타수.*안타.*홈런.*출루율/,'처음에는 타율 내림차순, 타율은 이름 바로 옆');
+  mentions('규정 타자','미달 타자');
+  click('career-leaders-metric-pa');
   assert.equal(one('career-leaders-metric-hr').parent.tag,'th','정렬은 항목 버튼 줄이 아닌 표 머리글에서');
   assert.equal(one('career-leaders-metric-slg'),null,'2·3루타 자료 없으므로 장타율을 추정하지 않는다');
   assert.match(app.textContent,/46타석/);
@@ -1884,7 +1886,9 @@ test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 
   click('career-leaders-mine');
   assert.match(row('me').className,/\bme\b/);
   click('career-leaders-side-P');
-  assert.match(table().children[0].textContent,/순위.*이닝.*ERA.*삼진.*WHIP/);
+  assert.match(table().children[0].textContent,/순위투수ERA ▲경기.*이닝.*삼진.*WHIP/,'처음에는 ERA 오름차순, ERA는 이름 바로 옆');
+  mentions('규정 투수','미달 투수');
+  click('career-leaders-metric-ip');
   for(const k of ['w','l','hld','sv','war','eraPlus'])assert.ok(one('career-leaders-metric-'+k),k);
   assert.equal(stat('outshort','w').textContent,'–','미집계와 0을 구분한다');
   assert.equal(stat('outpass','w').textContent,'2');
@@ -1894,7 +1898,7 @@ test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 
   assert.equal(stat('outshort','war').textContent,'1.20');
   assert.match(app.textContent,/15이닝/);
   assert.equal(stat('outshort','era').textContent,'–');
-  click('career-leaders-metric-era');
+  click('career-leaders-reset');
   mentions('규정 투수','미달 투수');
   full=true;
   click('career-leaders-metric-so');

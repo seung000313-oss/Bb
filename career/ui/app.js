@@ -688,8 +688,8 @@
     }
     // 통산 합계 표(정규시즌·가을야구 각각). blocks: { bat, pit } 합계
     var TOT_COLS = {
-      B: ['g', 'pa', 'h', 'hr', 'rbi', 'sb', 'avg', 'obp', 'slg', 'ops', 'babip', 'wrcPlus', 'war'],
-      P: ['g', 'gs', 'w', 'l', 'sv', 'hld', 'ip', 'so', 'era', 'whip', 'k9', 'kbb', 'fip', 'war']
+      B: ['avg', 'g', 'pa', 'h', 'hr', 'rbi', 'sb', 'obp', 'slg', 'ops', 'babip', 'wrcPlus', 'war'],
+      P: ['era', 'g', 'gs', 'w', 'l', 'sv', 'hld', 'ip', 'so', 'whip', 'k9', 'kbb', 'fip', 'war']
     };
     function totalsTable(parent, role, title, blocks, act) {
       C.records.sides(role).forEach(function (side) {
@@ -2314,15 +2314,15 @@
     function rankTeamName(id){var sum=leaderSummary();return sum&&sum.teams[id]?sum.teams[id].name:teamName(id);}
     function rankTeamLeague(id){var sum=leaderSummary();return sum&&sum.teams[id]?sum.teams[id].league:teamLeague(id);}
     function leaderListView(){return previousLeaderView()?'seasonLeaders':'leaders';}
-    function defaultLeaderSort(){return {B:['pa',-1],P:['ip',-1]};}
+    function defaultLeaderSort(){return {B:['avg',-1],P:['era',1]};}
     var leaderSort=defaultLeaderSort(),leaderDetail=null;
     var LEADER_RATES={avg:1,obp:1,slg:1,ops:1,babip:1,wrcPlus:1,era:1,whip:1,k9:1,kbb:1,fip:1,eraPlus:1,wpct:1};
     var LEADER_LOW={era:1,whip:1,fip:1};
     var LEADER_REQUIRED={B:{war:1,wrcPlus:1,babip:1},P:{eraPlus:1,war:1,w:1,l:1,hld:1,sv:1}};
-    // 누적 기록실의 타자·투수 열 순서. 상세 집계가 없는 열은 제외한다.
+    // 누적 기록실의 타자·투수 열 순서(타율·ERA가 이름 바로 옆). 상세 집계가 없는 열은 제외한다.
     var LEADER_COLS={
-      B:[['g','경기'],['pa','타석'],['ab','타수'],['h','안타'],['r','득점'],['rbi','타점'],['hr','홈런'],['sb','도루'],['cs','도루 실패'],['d2','2루타'],['d3','3루타'],['bbhbp','사사구'],['avg','타율'],['obp','출루율'],['slg','장타율'],['ops','OPS'],['babip','BABIP'],['wrcPlus','wRC+'],['war','WAR']],
-      P:[['g','경기'],['w','승'],['l','패'],['hld','홀드'],['sv','세이브'],['ip','이닝'],['era','ERA'],['so','삼진'],['bbhbp','사사구'],['h','피안타'],['hr','피홈런'],['pc','투구 수'],['k9','K/9'],['kbb','K/BB'],['fip','FIP'],['eraPlus','ERA+'],['war','WAR']]
+      B:[['avg','타율'],['g','경기'],['pa','타석'],['ab','타수'],['h','안타'],['r','득점'],['rbi','타점'],['hr','홈런'],['sb','도루'],['cs','도루 실패'],['d2','2루타'],['d3','3루타'],['bbhbp','사사구'],['obp','출루율'],['slg','장타율'],['ops','OPS'],['babip','BABIP'],['wrcPlus','wRC+'],['war','WAR']],
+      P:[['era','ERA'],['g','경기'],['w','승'],['l','패'],['hld','홀드'],['sv','세이브'],['ip','이닝'],['so','삼진'],['bbhbp','사사구'],['h','피안타'],['hr','피홈런'],['pc','투구 수'],['k9','K/9'],['kbb','K/BB'],['fip','FIP'],['eraPlus','ERA+'],['war','WAR']]
     };
     function leaderSideTabs(parent,side){
       var seg=add(parent,el('div',null,'seg career-leader-side'));
@@ -2414,7 +2414,7 @@
         if(next&&typeof next.focus==='function'&&!next.disabled)next.focus({preventScroll:true});
       }
       var head=add(add(tableEl,el('thead')),el('tr'));
-      add(head,el('th','순위')).setAttribute('scope','col');
+      add(head,el('th','순위','career-leader-rank')).setAttribute('scope','col');
       add(head,el('th',side==='P'?'투수':'타자','l')).setAttribute('scope','col');
       cols.forEach(function(c){
         var k=c[0], selected=k===key, id='career-leaders-metric-'+k;
@@ -2514,7 +2514,7 @@
       var rows=leadersFrom(board,games,side,lg,own,s), cols=leaderCols(rows,side);
       if(!cols.length){add(page,el('p','표시할 선수 기록이 아직 없어요.','muted'));return;}
       var sort=leaderSort[side], key=sort[0], dir=sort[1];
-      if(!cols.some(function(c){return c[0]===key;})){key=cols[0][0];dir=-1;}
+      if(!cols.some(function(c){return c[0]===key;})){key=cols[0][0];dir=LEADER_LOW[key]?1:-1;}
       // 전체 리그 정렬을 먼저 확정하고 검색으로 표시 대상만 제한한다. 순위 번호는 다시 매기지 않는다.
       function searchKey(v){return String(v||'').normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,'');}
       var search=add(page,el('div',null,'career-leader-search'));
@@ -2576,7 +2576,7 @@
       if(!rows.length){add(page,el('p','표시할 성적이 없어요.','muted'));return;}
       var decorated=rows.map(function(r){return {values:leaderNumbers(r.stats,sides)};});
       var cols=leaderCols(decorated,sides), total=leaderNumbers(C.playerHistory.total(rows,sides,C.records),sides);
-      var frame=add(page,el('div',null,'scroll career-leader-scroll'));frame.setAttribute('tabindex','0');frame.setAttribute('aria-label','선수 연도별 성적');
+      var frame=add(page,el('div',null,'scroll stick career-leader-scroll'));frame.setAttribute('tabindex','0');frame.setAttribute('aria-label','선수 연도별 성적');
       var table=add(frame,el('table',null,'pt career-leader-ledger career-history-ledger'));
       var head=add(add(table,el('thead')),el('tr'));
       ['연도','소속','구분'].concat(cols.map(function(c){return c[1];})).forEach(function(label){add(head,el('th',label)).setAttribute('scope','col');});
@@ -2596,12 +2596,12 @@
     var recMode = 'reg', recSeason = null;
     function recBlock(r, which, side) { var src = which === 'post' ? (r.post || {}) : r; return (src[side === 'P' ? 'pit' : 'bat']) || {}; }
     function recTable(parent, side, rows, which, act, role) {
-      var cols = C.records.columns(side);
+      var all = C.records.columns(side), lead = all[0], cols = all.slice(1);   // 대표 기록(타율·평균자책)은 고정된 시즌 열 바로 옆
       var keys = side === 'P' ? {} : null;
       var tb = add(parent, el('table', null, 'records'));
       tb.setAttribute('data-act', act);
       var tr = add(add(tb, el('thead')), el('tr'));
-      var head = ['시즌', '나이', '소속'].concat(side === 'P' ? ['보직'] : ['종합']).concat(cols.map(function (k) { return C.records.label(k, side); })).concat(['비고']);
+      var head = ['시즌', C.records.label(lead, side), '나이', '소속'].concat(side === 'P' ? ['보직'] : ['종합']).concat(cols.map(function (k) { return C.records.label(k, side); })).concat(['비고']);
       head.forEach(function (h) { add(tr, el('th', h)); });
       var body = add(tb, el('tbody'));
       rows.forEach(function (r) {
@@ -2610,7 +2610,7 @@
         line.setAttribute('data-act', 'season-' + r.season);
         line.addEventListener('click', function () { if (busy) return; recSeason = r.season; go('season'); });
         if (side === 'P') { keys = {}; C.records.roleKeys(groupOf(r.prole)).forEach(function (k) { keys[k] = true; }); }
-        [r.year || r.season, r.age, rowTeam(r), side === 'P' ? (r.prole ? roleLabel(r.prole) : '-') : r.ovr].forEach(function (c) { add(line, el('td', c)); });
+        [r.year || r.season, cell(lead, b[lead]), r.age, rowTeam(r), side === 'P' ? (r.prole ? roleLabel(r.prole) : '-') : r.ovr].forEach(function (c) { add(line, el('td', c)); });
         cols.forEach(function (k) { add(line, el('td', cell(k, b[k]), keys && keys[k] ? 'key' : null)); });
         // 비고: 그 시즌 타이틀(정규시즌 표만)과 노히트노런·퍼펙트게임
         add(line, el('td', C.records.rowNote(r, which) || '-', 'note'));
@@ -2622,7 +2622,7 @@
       add(parent, el('h2', '수상 일지'));
       var log = C.records.awardLog(records);
       if (!log.length) { var e = add(parent, el('p', '아직 수상 기록이 없어요. 프로 시즌 시상과 기록 타이틀이 여기에 쌓여요.', 'muted')); e.setAttribute('data-act', 'award-empty'); return null; }
-      var tb = table(add(parent, el('div', null, 'scroll')), ['시즌', '나이', '소속', '수상·기록', '비고'], log.map(function (x) {
+      var tb = table(add(parent, el('div', null, 'scroll stick')), ['시즌', '나이', '소속', '수상·기록', '비고'], log.map(function (x) {
         var rec = records.filter(function (r) { return r.season === x.season; })[0] || x;   // 시즌 중 이적이면 'A→B (토탈)'
         return [seasonCaption(x.season, rec && rec.year), x.age + '세', rowTeam(rec), x.title, x.note || '-'];
       }));
@@ -2645,11 +2645,11 @@
           var rows = S.records.filter(function (r) { return recMode === 'reg' || C.records.used(recBlock(r, 'post', side), side); });
           if (p.role === 'TW') add(rootEl, el('h2', side === 'P' ? '투구' : '타격'));
           if (!rows.length) { add(rootEl, el('p', '가을야구에 나간 시즌이 아직 없어요.', 'muted')); return; }
-          var wrap = add(rootEl, el('div', null, 'scroll'));
+          var wrap = add(rootEl, el('div', null, 'scroll stick'));
           recTable(wrap, side, rows, recMode, (recMode === 'post' ? 'records-post-table' : 'records-table') + (i === 0 ? '' : '-' + side));
         });
         if (recMode === 'reg') awardTable(rootEl, S.records);
-        if (recMode === 'reg' && S.records.some(function (r) { return typeof r.salary === 'number'; })) { add(rootEl, el('h2', '연도별 연봉')); salaryTable(add(rootEl, el('div', null, 'scroll')), S.records, 'salary-table'); }
+        if (recMode === 'reg' && S.records.some(function (r) { return typeof r.salary === 'number'; })) { add(rootEl, el('h2', '연도별 연봉')); salaryTable(add(rootEl, el('div', null, 'scroll stick')), S.records, 'salary-table'); }
         add(rootEl, el('h2', '통산 기록 합계'));
         // 정규시즌 통산을 리그별로(국내 → 일본 → 미국). 리그 이름은 묶음이 넘긴 leagueNames(실명판만 리그 약칭), 없으면 '국내'·리그 라벨.
         var lgRecs = {}, lgOrder = ['kbo', 'jp', 'us'];
@@ -2684,10 +2684,10 @@
         add(rootEl, el('h3', '정규시즌 팀별' + tag));
         var rows = (parts.length > 1 ? parts : []).map(function (pt) { return { head: [pt.teamLabel || teamName(pt.team)], b: pt[blk] }; });
         rows.push({ head: [parts.length > 1 ? '토탈' : rowTeam(r)], b: r[blk] });
-        simpleTable(add(rootEl, el('div', null, 'scroll')), side, ['소속'], rows, 'season-parts-' + side);
+        simpleTable(add(rootEl, el('div', null, 'scroll stick')), side, ['소속'], rows, 'season-parts-' + side);
         if (C.records.used(r.post && r.post[blk], side)) {
           add(rootEl, el('h3', '가을야구' + tag));
-          simpleTable(add(rootEl, el('div', null, 'scroll')), side, ['소속'], [{ head: [rowTeam(r)], b: r.post[blk] }], 'season-post-' + side);
+          simpleTable(add(rootEl, el('div', null, 'scroll stick')), side, ['소속'], [{ head: [rowTeam(r)], b: r.post[blk] }], 'season-post-' + side);
         }
       });
       if (r.role !== 'B') {

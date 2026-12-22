@@ -237,6 +237,12 @@ h2{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:20px;mar
 .career-leader-search input:focus-visible{outline:2px solid var(--k-hi);outline-offset:1px}
 .career-player-link{display:block;max-width:100%;min-height:34px;border:0;background:transparent;color:inherit;padding:3px 0;text-align:left;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .career-player-link:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}
+.career-leader-ledger.srt .career-leader-rank{box-sizing:border-box;width:34px;min-width:34px;max-width:34px}
+.career-leader-ledger,.stick>table{border-collapse:separate;border-spacing:0}
+.career-leader-ledger.srt :is(.career-leader-rank,.l),.stick :is(th,td):first-child{position:sticky;left:0;z-index:1}
+.career-leader-ledger.srt .l{left:34px;box-shadow:1px 0 0 var(--k-line)}.stick :is(th,td):first-child{box-shadow:1px 0 0 var(--k-line)}
+.career-leader-ledger.srt td:is(.career-leader-rank,.l),.stick td:first-child,:where(.career-leader-ledger,.stick) th{background-color:var(--k-tbl)}
+.career-leader-ledger tr.me td:is(.career-leader-rank,.l),.career-history-ledger.pt tr.me td:first-child,.stick table.records tr.pick:hover td:first-child{background:linear-gradient(var(--k-pick),var(--k-pick)) var(--k-tbl)}
 .career-history-ledger td:nth-child(2),.career-history-ledger th:nth-child(2){min-width:95px}
 .career-leader-filter{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:13px;color:var(--k-muted)}
 .career-leader-filter select{flex:1;min-width:0;height:44px;max-width:100%;padding:5px 8px;font:inherit;font-size:16px;border:1px solid var(--k-line);border-radius:7px;background:var(--k-input);color:var(--k-fg)}

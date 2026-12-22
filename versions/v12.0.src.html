@@ -232,6 +232,8 @@ table.pt{border-collapse:collapse;width:100%;font-size:12px;background:#08262a;b
 .mini{font-size:12px;padding:2px 3px;border-width:1px}.mbtn{font-size:11px;padding:3px 5px;background:#1d4a50;color:#fff;border:1px solid #000;border-radius:5px;margin:0 1px}.mbtn:disabled{opacity:.3}
 .dgh{display:inline-block;touch-action:none;cursor:grab;color:#8fc3c9;font-size:15px;padding:0 3px;user-select:none;-webkit-user-select:none}.dgo{outline:2px dashed #ffd23f!important;outline-offset:-2px;background:rgba(255,210,63,.12)!important}.dgs{opacity:.45}.blk{opacity:.42;filter:grayscale(1)}.blk .pcn::after,.blk td.l::after{content:' · 스페셜 출전';font-size:10px;color:#ffd23f}
 .lu td{padding:3px 1px}.lu .l{min-width:64px}.lu .mbtn{padding:3px 4px}.srt th[data-sk]{cursor:pointer}.srt th.on{color:#ffd23f}
+/* 누적 기록실: 가로로 밀어도 이름 열 고정 */
+.n9-rec{border-collapse:separate;border-spacing:0}.n9-rec :is(tbody,tr,td.l){background-color:inherit}.n9-rec .l{position:sticky;left:-2px;z-index:1;box-shadow:1px 0 0 #1d4a50}
 .pt .l{text-align:left;padding-left:5px;min-width:76px;max-width:96px;white-space:normal;word-break:keep-all;line-height:1.15}.pt tr.now td{color:#ffd23f}
 .logl div{padding:5px 2px;border-bottom:1px solid #1d4a50;font-size:14px}
 .logl .ih{color:var(--gold);font-family:'Black Han Sans';font-size:12px;margin-right:4px}
@@ -5795,10 +5797,10 @@ function preLineup(i,sortK){if(!MINOR&&!G)spApply(i);const r=S.rosters[i];sortK=
    el.querySelector('#cl').onclick=()=>{closeModal();if(!G&&$('#overlay').classList.contains('on'))showSetup()}})}
 
 /* ===== 누적 기록실: 팀별 보기 + 정렬 ===== */
-const CS={tab:'bat',team:'',sort:{bat:['PA',-1],pit:['IP',-1],team:['W',-1]}};
+const CS={tab:'bat',team:'',sort:{bat:['AVG',-1],pit:['ERA',1],team:['W',-1]}};
 const f3n=v=>isFinite(v)?v.toFixed(3):'-';   // v9.4 누적 기록실 비율은 0.300처럼 앞자리 0과 끝자리 0을 모두 표시
-const BCOLS=[['G','경기'],['PA','타석'],['AB','타수'],['H','안타'],['R','득점'],['RBI','타점'],['HR','홈런'],['SB','도루'],['CS','도루<br>실패'],['D2','2루타'],['D3','3루타'],['BBH','사<br>사구'],['AVG','타율',f3n],['OBP','출루율',f3n],['SLG','장타율',f3n],['OPS','OPS',f3n],['BABIP','BABIP',f3n],['WRCP','wRC+',v=>isFinite(v)?Math.round(v):'-'],['WAR','WAR',v=>isFinite(v)?v.toFixed(2):'-']];
-const PCOLS=[['G','경기'],['W','승'],['L','패'],['HLD','홀드'],['SV','세이브'],['IP','이닝',v=>`${Math.floor(v)}${v%1?' '+Math.round(v%1*3)+'/3':''}`],['ERA','ERA',v=>isFinite(v)?v.toFixed(2):'-'],['K','삼진'],['BB','사<br>사구'],['H','피<br>안타'],['HR','피<br>홈런'],['NP','투구<br>수'],['K9','K/9',v=>isFinite(v)?v.toFixed(2):'-'],['KBB','K/BB',v=>isFinite(v)?v.toFixed(2):'-'],['FIP','FIP',v=>isFinite(v)?v.toFixed(2):'-'],['ERAP','ERA+',v=>isFinite(v)?Math.round(v):'-'],['WAR','WAR',v=>isFinite(v)?v.toFixed(2):'-']];
+const BCOLS=[['AVG','타율',f3n],['G','경기'],['PA','타석'],['AB','타수'],['H','안타'],['R','득점'],['RBI','타점'],['HR','홈런'],['SB','도루'],['CS','도루<br>실패'],['D2','2루타'],['D3','3루타'],['BBH','사<br>사구'],['OBP','출루율',f3n],['SLG','장타율',f3n],['OPS','OPS',f3n],['BABIP','BABIP',f3n],['WRCP','wRC+',v=>isFinite(v)?Math.round(v):'-'],['WAR','WAR',v=>isFinite(v)?v.toFixed(2):'-']];
+const PCOLS=[['ERA','ERA',v=>isFinite(v)?v.toFixed(2):'-'],['G','경기'],['W','승'],['L','패'],['HLD','홀드'],['SV','세이브'],['IP','이닝',v=>`${Math.floor(v)}${v%1?' '+Math.round(v%1*3)+'/3':''}`],['K','삼진'],['BB','사<br>사구'],['H','피<br>안타'],['HR','피<br>홈런'],['NP','투구<br>수'],['K9','K/9',v=>isFinite(v)?v.toFixed(2):'-'],['KBB','K/BB',v=>isFinite(v)?v.toFixed(2):'-'],['FIP','FIP',v=>isFinite(v)?v.toFixed(2):'-'],['ERAP','ERA+',v=>isFinite(v)?Math.round(v):'-'],['WAR','WAR',v=>isFinite(v)?v.toFixed(2):'-']];
 const TCOLS=[['TG','경기',v=>v||'-'],['W','승',v=>v??'-'],['L','패',v=>v??'-'],['WP','승률',f3n],['R','득점'],['HR','홈런'],['AVG','타율',f3n],['OPS','OPS',f3n],['ERA','ERA',v=>isFinite(v)?v.toFixed(2):'-'],['K','투수<br>삼진']];
 /* v9.0 세이버 지표: 리그 기준 = 저장된 전체 경기(타석 600·아웃 450 미만이면 KBO 평균값). 구장·수비·포지션 보정 없는 간이 계산 */
 let LG=null;const LG_KBO={woba:0.335,rpa:0.121,era:4.55,cfip:3.4};   // cfip: FIP 상수(리그 평균자책 − 리그 (13홈런+3사사구−2삼진)/이닝, 추정)   // 2024(ERA 4.91·OPS .772)와 2025(ERA 4.20대·OPS .717대) 사이
@@ -5810,7 +5812,7 @@ function bVals(s){const tb=s.H+s.D2+2*s.D3+3*s.HR,o=(s.AB+s.BB+s.HBP+s.SF),obp=o
 function pVals(s){const L=LG||(LG=lgOf(loadCareer())),era=s.OUT?s.ER*27/s.OUT:NaN;return Object.assign({},s,{IP:s.OUT/3,ERA:era,K9:s.OUT?s.K*27/s.OUT:NaN,KBB:s.BB?s.K/s.BB:NaN,FIP:s.OUT?(13*s.HR+3*s.BB-2*s.K)*3/s.OUT+L.cfip:NaN,ERAP:!s.OUT?NaN:era>0?Math.min(999,L.era/era*100):999,WAR:s.OUT?(L.era*1.25-era)*s.OUT/27/10:NaN})}
 function sortRows(rows,[k,dir]){return rows.sort((a,b)=>{const x=a.v[k],y=b.v[k];const fx=isFinite(x),fy=isFinite(y);if(!fx&&!fy)return 0;if(!fx)return 1;if(!fy)return -1;return dir*(x-y)||a.n.localeCompare(b.n)})}
 function sTable(first,cols,rows,sk,sub){
-  return`<div style="overflow-x:auto"><table class="pt srt"><tr><th class="l">${first}</th>${cols.map(([k,l])=>`<th data-sk="${k}" class="${sk[0]===k?'on':''}">${l}${sk[0]===k?(sk[1]<0?'▼':'▲'):''}</th>`).join('')}</tr>
+  return`<div style="overflow-x:auto"><table class="pt srt n9-rec"><tr><th class="l">${first}</th>${cols.map(([k,l])=>`<th data-sk="${k}" class="${sk[0]===k?'on':''}">${l}${sk[0]===k?(sk[1]<0?'▼':'▲'):''}</th>`).join('')}</tr>
    ${rows.map((r,q)=>`<tr><td class="l"><small style="color:#ffd23f">${q+1}</small> ${esc(r.n)}${sub&&r.sub?`<br><small style="color:#8fc3c9">${esc(r.sub)}</small>`:''}</td>${cols.map(([k,l,f])=>`<td>${f?f(r.v[k]):(r.v[k]??'-')}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length+1}">저장된 기록이 없어요</td></tr>`}</table></div>`}
 function teamAgg(C){const T={};const g=n=>T[n]=T[n]||{b:{G:0,PA:0,AB:0,H:0,RBI:0,HR:0,D2:0,D3:0,BB:0,HBP:0,SF:0},p:{OUT:0,ER:0,K:0}};
   Object.values(C.bat).forEach(s=>{const t=g(s.team||'-').b;for(const k in t)t[k]+=s[k]||0});
