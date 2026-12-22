@@ -220,6 +220,9 @@ h2{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:20px;mar
 .career-leader-search input{min-width:0;flex:1;height:44px;box-sizing:border-box;padding:8px 12px;color:var(--k-fg);background:var(--k-input);border:1px solid var(--k-line);border-radius:7px;font:inherit;font-size:16px}
 .career-leader-search button{min-height:44px;margin:0;white-space:nowrap}
 .career-leader-search input:focus-visible{outline:2px solid var(--k-hi);outline-offset:1px}
+.career-player-link{display:block;max-width:100%;min-height:34px;border:0;background:transparent;color:inherit;padding:3px 0;text-align:left;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.career-player-link:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}
+.career-history-ledger td:nth-child(2),.career-history-ledger th:nth-child(2){min-width:95px}
 .career-leader-filter{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:13px;color:var(--k-muted)}
 .career-leader-filter select{flex:1;min-width:0;height:44px;max-width:100%;padding:5px 8px;font:inherit;font-size:16px;border:1px solid var(--k-line);border-radius:7px;background:var(--k-input);color:var(--k-fg)}
 

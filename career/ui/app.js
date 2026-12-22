@@ -2294,7 +2294,7 @@
     }
     var leaderSide=null, leaderPage=0, leaderOwner=null, leaderSeason=0, leaderQuery='', leaderTeam='', LEADER_PAGE_SIZE=40;
     function defaultLeaderSort(){return {B:['pa',-1],P:['ip',-1]};}
-    var leaderSort=defaultLeaderSort();
+    var leaderSort=defaultLeaderSort(),leaderDetail=null;
     var LEADER_RATES={avg:1,obp:1,slg:1,ops:1,babip:1,wrcPlus:1,era:1,whip:1,k9:1,kbb:1,fip:1,eraPlus:1,wpct:1};
     var LEADER_LOW={era:1,whip:1,fip:1};
     var LEADER_REQUIRED={B:{war:1,wrcPlus:1,babip:1},P:{eraPlus:1,war:1,w:1,l:1,hld:1,sv:1}};
@@ -2415,7 +2415,11 @@
         var tr=add(tbody,el('tr',null,r.me?'now me':null));
         tr.setAttribute('data-player',r.id);
         add(tr,el('td',r.rank==null?'–':r.rank,'career-leader-rank'));
-        var first=add(tr,el('td',r.name,r.me?'l career-leader-own':'l'));
+        var first=add(tr,el('td',null,r.me?'l career-leader-own':'l'));
+        if(C.playerHistory&&typeof o.playerHistoryIdentity==='function'){
+          var nameLink=button(first,r.name,'leader-player-detail',function(){leaderDetail={id:r.id,side:side,name:r.name,team:r.team,me:r.me};go('leaderHistory');},'career-player-link');
+          nameLink.setAttribute('aria-label',r.name+' 통산 기록');
+        }else first.textContent=r.name;
         add(first,el('small',teamName(r.team)+(r.me?' · 내 선수':''),'career-leader-team'));
         cols.forEach(function(c){
           var k=c[0], v=r.values[k], show=Number.isFinite(v)&&(!LEADER_RATES[k]||r.eligible);
@@ -2522,6 +2526,41 @@
       input.addEventListener('input',function(e){if(!composing&&!e.isComposing)changed();});
       select.addEventListener('change',function(){leaderTeam=eligibleTeams.includes(select.value)?select.value:'';leaderPage=0;drawMatches();});
       drawMatches();
+    }
+
+    function viewLeaderHistory(){
+      var page=add(rootEl,el('section',null,'career-leader-room career-player-history')), d=leaderDetail;
+      button(page,'‹ 개인 순위표','leader-history-back',function(){go('leaders');},'btn sm ghost');
+      if(!d||!C.playerHistory){add(page,el('p','선수 기록을 확인할 수 없어요.','muted'));return;}
+      add(page,el('h1',d.name+' 통산 기록'));
+      add(page,el('p',teamName(d.team)+' · '+(d.side==='P'?'투수':'타자')+(d.me?' · 내 선수':''),'muted'));
+      var board=F.seasonRanks(state), raw=board&&(d.side==='P'?board.pit:board.bat).find(function(r){return r.id===d.id;});
+      var lg=F.leagueOf(state), id=d.me?'me':o.playerHistoryIdentity(state,d.id,d.side);
+      var result=C.playerHistory.series({side:d.side,id:id,league:lg,state:state,me:d.me,current:raw&&raw.stats,currentTeam:teamName(d.team),actual:o.actualPlayerHistory,teamName:teamName});
+      var rows=result.rows, sides=d.side;
+      var actualCount=rows.filter(function(r){return r.source==='actual';}).length;
+      add(page,el('p','실제 기록 '+actualCount+'시즌 · 게임 기록 '+(rows.length-actualCount)+'시즌','muted'));
+      var compactCount=rows.filter(function(r){return r.compact;}).length;
+      if(compactCount)add(page,el('p','오래된 가상 기록 '+compactCount+'시즌은 핵심 성적을 보존하고 상세·고급 기록은 –로 표시해요.','muted small'));
+      if(result.missing)add(page,el('p','저장된 개인 순위표가 없는 과거 가상 시즌 '+result.missing+'개는 제외했어요. 통산 합계는 확인된 기록 기준이에요. 저장 용량에 따라 오래된 게임 기록은 제외될 수 있어요.','muted small'));
+      if(!d.me&&lg!=='kbo')add(page,el('p','해외 리그의 실제 연도별 기록은 아직 연결되지 않았어요.','muted small'));
+      if(!d.me&&lg==='kbo'&&!actualCount)add(page,el('p','확인 가능한 데뷔 이전 실제 기록이 없어요.','muted small'));
+      if(!rows.length){add(page,el('p','표시할 성적이 없어요.','muted'));return;}
+      var decorated=rows.map(function(r){return {values:leaderNumbers(r.stats,sides)};});
+      var cols=leaderCols(decorated,sides), total=leaderNumbers(C.playerHistory.total(rows,sides,C.records),sides);
+      var frame=add(page,el('div',null,'scroll career-leader-scroll'));frame.setAttribute('tabindex','0');frame.setAttribute('aria-label','선수 연도별 성적');
+      var table=add(frame,el('table',null,'pt career-leader-ledger career-history-ledger'));
+      var head=add(add(table,el('thead')),el('tr'));
+      ['연도','소속','구분'].concat(cols.map(function(c){return c[1];})).forEach(function(label){add(head,el('th',label)).setAttribute('scope','col');});
+      var tbody=add(table,el('tbody'));
+      function line(label,team,source,stats,cls){
+        var tr=add(tbody,el('tr',null,cls));[label,team,source].forEach(function(v){add(tr,el('td',v,'l'));});
+        cols.forEach(function(c){add(tr,el('td',Number.isFinite(stats[c[0]])?cell(c[0],stats[c[0]]):'–'));});
+      }
+      rows.forEach(function(r,i){line(r.year||seasonCaption(r.season),r.team||'–',r.source==='actual'?'실제 기록':r.done?'가상 · 완료':'가상 · 진행 중',decorated[i].values,r.done?null:'now');});
+      line('통산','–','확인 기록',total,'now me');
+      add(page,el('p','정규시즌 기준 · 가상 시즌 WAR·wRC+·ERA+는 게임 추정치이며, 원자료가 없거나 통산으로 합치기 어려운 항목은 –로 표시해요.','muted small'));
+      if(actualCount)add(page,el('p','실제 기록: KBO 공개 기록 기반 kbo-compare 데이터(이적 시즌 소속은 원자료 기준)','muted small'));
     }
 
     // ---- 기록실 ----
@@ -2716,7 +2755,7 @@
 
     var VIEWS = {
       start: viewStart, make: viewMake, type: viewType, home: viewHome, confirmReset: viewConfirmReset, grade: viewGrade, draft: viewDraft,
-      event: viewEvent, play: viewPlay, eventResult: viewEventResult, seasonEnd: viewSeasonEnd, standings: viewStandings, leaders: viewLeaderboards, news: viewNews, records: viewRecords, season: viewSeason, error: viewError,
+      event: viewEvent, play: viewPlay, eventResult: viewEventResult, seasonEnd: viewSeasonEnd, standings: viewStandings, leaders: viewLeaderboards, leaderHistory: viewLeaderHistory, news: viewNews, records: viewRecords, season: viewSeason, error: viewError,
       retireAsk: viewRetireAsk, career: viewCareer, perks: perksView, stocks: function(){ if(C.stocks&&C.stocks.ready())stocksView(); else perksView(); }, legends: function () { viewLegends(false); }, hall: viewHall
     };
     function render() {

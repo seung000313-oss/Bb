@@ -492,7 +492,26 @@ OPEN = r"""
       adapterFor:function(y,seed){return calendarBundle(y,seed)?.adapter||null;},
       gamesFor:function(y){return y===2008?126:y<=2012?133:y<=2014?128:144;}
     };
-    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, defenseEvents: true, traits: TRAITS, retireAny: true, abroad: abroad, timeline:timeline });
+    function historyIdentity(st,id,side) {
+      var season=seasonBundle(st), lg=flow.leagueOf(st), rows=(season?season.league:lg==='kbo'?D.league:D.abroad[lg])?.players||[];
+      var p=rows.find(function(r){return r.id===id&&!!r.isP===(side==='P');});
+      if(!p)return 'local:'+lg+':'+String(id);
+      if(lg!=='kbo'||!season)return 'local:'+lg+':'+p.id;
+      var suffix=side==='P'?'-p':'-b';
+      if(p.officialPlayerId&&/^\d+$/.test(p.officialPlayerId))return 'k'+p.officialPlayerId+suffix;
+      if(p.enteredYear&&p.source)return 'future:'+p.id;
+      var key=p.playerId&&/^\d+$/.test(p.playerId)?'k'+p.playerId+suffix:null;
+      var years=key&&D.history.players[key];
+      if(years){
+        var year=Math.min(flow.yearOf(st),2026), norm=function(x){return String(x||'').replace(/^'?\d{2,4}\s*/,'').replace(/\s*\([^)]*\)\s*$/,'').trim();};
+        var bucket=function(t){t=String(t||'').replace(/^\d{4}\s+/,'');return {SK:'SSG',OB:'두산',해태:'KIA',빙그레:'한화',넥센:'키움',우리:'키움',히어로즈:'키움'}[t]||t;};
+        var numericCard=null;try{numericCard=String(JSON.parse(p.dbId)[1]);}catch(e){}
+        var exact=years.some(function(r){return r[0]===year&&norm(r[2])===norm(p.name)&&(numericCard===String(p.playerId)||bucket(r[1])===bucket(p.sourceTeam));});
+        if(exact)return key;
+      }
+      return 'local:kbo:'+p.id;
+    }
+    var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, defenseEvents: true, traits: TRAITS, retireAny: true, abroad: abroad, timeline:timeline, historyIdentity:historyIdentity });
     function seasonBundle(st) {
       var y=flow.yearOf(st);
       return y&&!st.player.abroad ? calendarBundle(y,st.timelineSeed||st.cid) : null;
@@ -596,7 +615,7 @@ OPEN = r"""
       return {current:roster(year),previous:roster(year-1)};
     }
     app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true, leagueNames: { kbo: 'KBO', jp: 'NPB', us: 'MLB' },
-      newsSnapshots: newsSnapshots,
+      newsSnapshots: newsSnapshots, playerHistoryIdentity:historyIdentity, actualPlayerHistory:D.history,
       nativeSkillDesc: function(n){return TDESC(n);},
       nativeSkillIcon: function(size){return TRAITS.icon('슈퍼스타',size);},
       perkHomePark: function (s) {
@@ -807,8 +826,13 @@ def build_bundle():
     parts = ['/* 시그니처 나인 선수키우기 모드 묶음 — 자동 생성(tools/build_career_real.py). 직접 고치지 말고 career/ 를 고친 뒤 다시 빌드한다. */',
              '(function () {',
              'if (window.CareerReal) return;']
-    for name in (*CORE, 'perks', 'stocks', 'timeline', 'news'):
+    for name in (*CORE, 'perks', 'stocks', 'timeline', 'news', 'player-history'):
         parts.append(BA.js_for_script(patched('career/core/%s.js' % name), name).rstrip() + ';')
+    # Vendored fflate (MIT): bounded history-packet compression, isolated from game globals.
+    ff = read('engine/vendor/addons/libs/fflate.module.js')
+    ff = re.sub(r"^export \{[^\n]+\n", "", ff, flags=re.M)
+    ff = re.sub(r"^export\s+", "", ff, flags=re.M)
+    parts.append('(function(){\n'+ff+'\nwindow.CareerCore.playerHistory.configure({encode:strToU8,decode:strFromU8,deflate:deflateSync,inflate:function(data,limit){return inflateSync(data,{out:new Uint8Array(limit)});}});})();')
     parts.append('var ENGINE_REAL = ' + BA.js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
     for rel in ('career/engine/sim.js', 'career/adapters/alias.js', 'career/adapters/real.js', 'career/ui/flow.js',
                 'career/ui/art.js', 'career/ui/play.js', 'career/ui/real-art.js', 'career/ui/real-play.js', 'career/ui/app.js'):
@@ -820,6 +844,7 @@ def build_bundle():
     kbo = build_career_kbo.make(json.loads(read('data/player-db.json')),base,parks(),park_ids,strip_name,player_row,json.loads(read('career/data/kbo-draft-2027.json')))
     data = {
         'kbo': kbo,
+        'history': json.loads(read('career/data/kbo-player-history.json')),
         'tuning': json.loads(read('career/data/tuning.json')),
         'events': json.loads(read('career/data/events.json')),
         'skills': BA.alias_skills(),

@@ -1224,6 +1224,14 @@
       }
       if (typeof pl.salary === 'number') { row.salary = pl.salary; row.contract = pl.contract ? pl.contract.kind : 'yearly'; }
       var incentivePaid=payIncentives(state,true,line);
+      if (!synth && C.playerHistory && typeof opts.historyIdentity === 'function') {
+        try {
+          var packet=C.playerHistory.snapshot(rankBoard(state),s.no,leagueOf(state),function(id,side){return opts.historyIdentity(state,id,side);},function(id){
+            var club=A.teams().find(function(t){return t.id===id;});return club?club.name:id;
+          });
+          if(packet)state.rankHistory=C.playerHistory.clean((state.rankHistory||[]).concat([packet]),s.no);
+        } catch (archiveError) { /* Existing season settlement takes priority. */ }
+      }
       state.records = C.records.appendSeason(state.records, row, T);
       var rent=P?P.settleRent(state,s.no):0;
       var drop = abroad ? abroadDrop(abroad, o) : 0;   // v10 해외 리그 하락 배율(오버롤이 아주 높으면 0)
@@ -1592,13 +1600,23 @@
     }
 
     function save(state) {
-      try { return C.save.serialize(state, T); }
+      var copy=state, eng=state&&state.season&&state.season.eng, history=Array.isArray(state.rankHistory)?state.rankHistory.slice():[];
+      try { return C.save.serialize(copy, T); }
       catch (e) {
-        var eng=state&&state.season&&state.season.eng;
-        if (!eng||!eng.ranks||!e||e.message!=='too large') throw e;
-        // 기존 기록이 저장 한계에 가까우면 새로 추가한 순위 캐시보다 원래 기록을 우선한다.
-        var lite=Object.assign({},eng);delete lite.ranks;
-        return C.save.serialize(Object.assign({},state,{season:Object.assign({},state.season,{eng:lite})}),T);
+        if(!e||e.message!=='too large')throw e;
+        if(eng&&eng.ranks){var lite=Object.assign({},eng);delete lite.ranks;copy=Object.assign({},state,{season:Object.assign({},state.season,{eng:lite})});}
+        else if(!history.length)throw e;
+        for(;;){
+          try{return C.save.serialize(copy,T);}
+          catch(next){
+            if(!next||next.message!=='too large'||!history.length)throw next;
+            if(C.playerHistory){
+              var bytes=history.reduce(function(n,p){return n+(Array.isArray(p)&&Array.isArray(p[3])?p[3].join('').length+100:0);},0);
+              history=C.playerHistory.clean(history,state.seasonNo,Math.max(0,bytes-10000));
+            }else history.shift();
+            copy=Object.assign({},copy,{rankHistory:history.slice()});
+          }
+        }
       }
     }
 
@@ -1807,6 +1825,7 @@
         state.records.forEach(function (r) { r.year = debut + r.season - 1; });
         if (v.timelineComplete === true && yearOf(state) === YEAR_MAX && state.records.some(function (r) { return r.season === state.seasonNo; })) state.timelineComplete = true;
       }
+      if(C.playerHistory&&Array.isArray(v.rankHistory))state.rankHistory=C.playerHistory.clean(v.rankHistory,state.timelineComplete?state.seasonNo:state.seasonNo-1);
       state.contractBonusReceipts=C.salary.cleanReceipts(v.contractBonusReceipts);
       if (v.quickMode === true) state.quickMode = true;
       if (P) {
@@ -2029,6 +2048,15 @@
       return out;
     }
 
+    function rankBoard(state) {
+        var s=state.season;
+        if(state.stage!=='pro'||!s||s.abroad&&!s.full||!A.seasonRanks)return null;
+        var own=myTeam(state), stableOwn=!(state.player.history||[]).some(function(h){
+          return h && h.season===state.seasonNo && (h.how==='trade'||h.team && h.team!==own);
+        });
+        return A.seasonRanks({seed:s.seed,teams:teamIds,results:s.results,own:own,stableOwn:stableOwn});
+    }
+
     // 바깥에서 부를 때는 먼저 그 선수가 뛰는 리그(국내·미국·일본)로 맞춘다
     function W(f) { return function (state) { if (state && state.player) sync(state); return f.apply(null, arguments); }; }
     return {
@@ -2041,14 +2069,7 @@
       debutYears: TL ? { min: YEAR_MIN, max: DEBUT_MAX, initial: 2026 } : null, myTeam: W(myTeam), leagueOf: leagueOf, leagueOfTeam: leagueOfTeam, hasLeague: full,
       returnPreview: W(returnPreview), returnHome: W(returnHome), tradePreview: W(tradePreview), tradeRequest: W(tradeRequest),
       abroadStartOk: abroadStartOk, startAbroad: W(startAbroad),
-      seasonRanks: W(function (state) {
-        var s=state.season;
-        if(state.stage!=='pro'||!s||s.abroad&&!s.full||!A.seasonRanks)return null;
-        var own=myTeam(state), stableOwn=!(state.player.history||[]).some(function(h){
-          return h && h.season===state.seasonNo && (h.how==='trade'||h.team && h.team!==own);
-        });
-        return A.seasonRanks({seed:s.seed,teams:teamIds,results:s.results,own:own,stableOwn:stableOwn});
-      }),
+      seasonRanks: W(rankBoard),
       widgetLine: W(function (state) {
         if (state.stage !== 'pro' && state.stage !== 'retired') return null;
         var rows = state.records || [];
