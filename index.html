@@ -4430,9 +4430,9 @@ function n9RenderToggle(id,classes){
 }
 function n9SyncRenderToggle(btn){
   const eng=window.N9Engine3D,on=!!(eng?.supported()&&eng.enabled());
-  btn.disabled=!WIDE.matches||!eng||eng.failed;
+  btn.disabled=!eng||!eng.supported()||eng.failed;
   btn.setAttribute('aria-checked',String(on));
-  btn.querySelector('small').textContent=!WIDE.matches?'PC 전용':!eng?'불러오는 중':eng.failed?'지원 안 됨 · 2D 사용':on?'켜짐':'꺼짐';
+  btn.querySelector('small').textContent=!eng?'불러오는 중':eng.failed||!eng.supported()?'지원 안 됨 · 2D 사용':on?'켜짐':'꺼짐';
 }
 function n9BindRenderToggle(btn){
   n9SyncRenderToggle(btn);
@@ -4952,9 +4952,9 @@ function n9HrBatCamera(b){
 }
 function setPitchCam(){lookAt([0,1.35,-2.6],[0,1.02,18.4],Math.min(W*1.3,H*1.05),0.47)}
 /* PC 3D 엔진(시험, engine/pc-three.js) 연결부: 판정·스탯·카메라 계산은 그대로 두고 그리기만 Three.js로 넘긴다. 모바일·수비 연습 화면은 2D 그대로 */
-// on: 3D 경기장, fig: 3D 선수·공. 선수는 PC에서도 모바일과 같은 2D 그림을 3D 경기장 위에 겹친다
+// on: 3D 경기장, fig: 3D 선수·공. 둘 다 켜져야 3D 선수로 그리고, figures를 끄면 2D 선수를 3D 경기장 위에 겹친다
 const N9E3={on:false,figures:true,get fig(){return this.on&&this.figures},cur:null,pk:null,pkRef:null};
-function n9E3Frame(){const E=window.N9Engine3D;let on=false;try{on=!!(G&&E&&E.enabled()&&WIDE.matches&&!n9FieldView)}catch(e){on=false}if(!on&&N9E3.on&&E)E.hide();N9E3.on=on;return on}
+function n9E3Frame(){const E=window.N9Engine3D;let on=false;try{on=!!(G&&E&&E.enabled()&&!n9FieldView)}catch(e){on=false}if(!on&&N9E3.on&&E)E.hide();N9E3.on=on;return on}
 function n9E3Park(){if(N9E3.pkRef!==PARK||!N9E3.pk){N9E3.pkRef=PARK;const th=PARK?PARK.th:{};N9E3.pk={key:(PARK&&PARK.id||'none')+':'+PK_R.length+':'+(PK_R[90]||0).toFixed(2),th,r:PK_R.length?PK_R.slice():Array.from({length:181},(_,i)=>fence(-45+i*0.5)),h:PK_H.slice()}}return N9E3.pk}
 function n9E3Begin(runnerView=false){window.N9Engine3D.begin({W,H,DPR,cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()},cine:n9E3Cine(),fieldCamera:runnerView||st.camMode==='field'})}
 function n9E3Cine(){if(!N9E3.fig)return null;const h=st.hit;if(h&&h.res==='HR'&&st.mode==='inplay'&&NOW-st.hitT0<h.T+0.6)return{k:'hr',u:(NOW-st.hitT0)/h.T,side:G&&curH(curBatter())==='L'?-1:1};if(st.cineK&&st.mode==='post'&&NOW-st.cineK<1.6)return{k:'k',u:(NOW-st.cineK)/1.6};return null}   // PC 3D 시네마틱(3D 선수 전용. 2D 선수는 게임 카메라와 화면이 맞아야 한다): 홈런은 공을 따라가고 삼진은 투수를 앞에서 잡는다
@@ -8330,7 +8330,7 @@ requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
 <script src="assets/pixface.js?v=10.3&amp;career-kit=1&amp;widget=1"></script>
-<script type="module" src="engine/pc-three.js?v=8"></script>
+<script type="module" src="engine/pc-three.js?v=9"></script>
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=12.1"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>

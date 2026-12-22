@@ -3,6 +3,7 @@
 // 받는 것: begin(카메라·구장) → rig(선수 관절 포즈)·ball(공) 여러 번 → end()에서 한 번에 렌더.
 // 좌표: 게임 세계는 미터 단위, y 위, 홈플레이트 원점, z는 중견수 쪽, 화면 오른쪽이 +x인 왼손 좌표계라 Three.js로 옮길 때 x를 뒤집는다.
 // 설정에서 켜거나 끈다. 처음에는 일반 주소에서 2D, PC 전용 입구에서 3D가 기본이다.
+// 휴대폰·태블릿(LITE)은 같은 장면을 가볍게 그린다: 화면 효과·실시간 그림자·외곽선을 빼고, 기기 속도에 맞춰 해상도를 낮춘다.
 import * as THREE from './vendor/three.module.js';
 import { MToonMaterial } from './vendor/three-vrm.module.min.js';
 import { EffectComposer } from './vendor/addons/postprocessing/EffectComposer.js';
@@ -11,10 +12,11 @@ import { UnrealBloomPass } from './vendor/addons/postprocessing/UnrealBloomPass.
 import { ShaderPass } from './vendor/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from './vendor/addons/utils/BufferGeometryUtils.js';
-import * as Players from './pc-players.js?v=8';
+import * as Players from './pc-players.js?v=9';
 
 const KEY = 'n9_render_3d';
 const supportMedia = window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
+const LITE = !supportMedia.matches;
 const S = 1.85;                       // 2D 포즈 단위 1.0 = 선수 키 1.85m (drawRig와 같은 기준)
 const BALL_R = 0.0366;
 
@@ -25,11 +27,11 @@ function wanted() {
     if (saved === '1' || saved === '0') return saved === '1';
   } catch (e) {}
   const engine = new URLSearchParams(location.search).get('engine');
-  return engine !== '2d' && (PC_EDITION || engine === 'three');
+  return engine !== '2d' && (PC_EDITION && !LITE || engine === 'three');
 }
 function announce() { window.dispatchEvent(new Event('n9renderchange')) }
 function ensureReady() {
-  if (!supportMedia.matches || !E.on || E.failed || E.ready) return;
+  if (!E.supported() || !E.on || E.failed || E.ready) return;
   try { E.ready = !!init(); E.failed = !E.ready }
   catch (e) { E.failed = true; hide(); console.warn('[3D] 초기화 실패, 2D로 돌아갑니다', e) }
 }
@@ -37,10 +39,12 @@ if (PC_EDITION) document.title = document.title.replace(/^시그니처 나인/, 
 
 const E = {
   ready: false, on: false, failed: false,
+  stats() { return renderer && { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, step, dpr: renderer.getPixelRatio() } },
   figures: true,   // 3D 선수(v12.2부터 켬). index.html의 N9E3.figures와 같은 값이어야 한다
   enabled() { return this.ready && this.on && !this.failed },
   begin, rig, ball, end, hide,
-  supported() { return supportMedia.matches },
+  lite: LITE,
+  supported() { return typeof window.WebGL2RenderingContext === 'function' },
   setEnabled(v) {
     if (v && (!this.supported() || this.failed)) return false;
     this.on = !!v;
@@ -126,23 +130,24 @@ function init() {
   glCanvas.setAttribute('aria-hidden', 'true');
   glCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:-1;display:none;pointer-events:none';
   try {
-    renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: LITE, alpha: false, powerPreference: 'high-performance' });
   } catch (e) { console.warn('[3D] WebGL을 열 수 없어 2D로 둡니다', e); E.failed = true; return false }
   stage.insertBefore(glCanvas, cv);
   stage.style.isolation = 'isolate';           // 3D 캔버스를 2D 캔버스·HUD 아래에 두기 위한 쌓임 맥락
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !LITE;
   renderer.shadowMap.type = THREE.PCFShadowMap;   // r187에서 PCFSoft는 없어져 반지름(radius)으로 부드럽게
   glCanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); E.failed = true; hide(); announce() });
+  glCanvas.addEventListener('webglcontextrestored', () => { E.failed = false; announce() });   // 휴대폰은 앱을 오가면 그래픽 자원을 회수했다가 돌려준다
 
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(40, 1, 0.25, 2000);
   hemi = new THREE.HemisphereLight(0xbfd4ff, 0x2c3b24, 0.7);
   scene.add(hemi);
   sunLight = new THREE.DirectionalLight(0xffffff, 2.4);
-  sunLight.castShadow = true;
+  sunLight.castShadow = !LITE;
   sunLight.shadow.mapSize.set(4096, 4096); sunLight.shadow.radius = 3;
   const sc = sunLight.shadow.camera; sc.left = -70; sc.right = 70; sc.top = 70; sc.bottom = -70; sc.near = 1; sc.far = 400;
   sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 0.02;
@@ -151,18 +156,21 @@ function init() {
   fieldGroup = new THREE.Group(); scene.add(fieldGroup);
   skyMesh = makeSky(); scene.add(skyMesh);
   // 화면 효과: 렌더 → 블룸(조명·공·전광판만 은은하게 번짐) → 색보정 → 톤매핑·sRGB 출력
+  if (!LITE) {
   const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
   bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.55, 0.92); composer.addPass(bloomPass);
   gradePass = new ShaderPass(GradeShader); composer.addPass(gradePass);
   composer.addPass(new OutputPass());
-  if (E.figures) Players.boot(scene);   // 끄면 선수 모델(VRM 약 50MB)을 내려받지 않는다
+  }
+  Players.setLite(LITE);
+  if (E.figures) Players.boot(scene);   // 끄면 선수 모델(PC 약 50MB, 모바일 약 2.6MB)을 내려받지 않는다
 
   badge = document.createElement('div');
   badge.textContent = PC_EDITION ? '시그니처 나인 PC판 · 시험판' : '3D 엔진 시험판';
   badge.style.cssText = 'position:absolute;left:50%;top:30px;transform:translateX(-50%);z-index:5;font:600 11px sans-serif;color:#ffe066;background:rgba(0,0,0,.45);padding:3px 7px;border-radius:6px;pointer-events:none;display:none';
-  stage.appendChild(badge);
+  if (!LITE) stage.appendChild(badge);
   return true;
 }
 
@@ -173,7 +181,7 @@ function canvasTex(w, h, paint, rep) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 8;
+  t.anisotropy = LITE ? 2 : 8;
   if (rep) t.repeat.set(rep[0], rep[1]);
   return t;
 }
@@ -282,8 +290,9 @@ function buildStadium(park) {
   const U = skyMesh.material.uniforms; U.top.value.set(SK[0]); U.hor.value.set(SK[1]); U.bot.value.set(SK[2]); U.glow.value = SK[3];
   scene.background = null;
   scene.fog = new THREE.Fog(SK[1], 220, 900);
-  bloomPass.strength = night ? 0.38 : 0.2; bloomPass.threshold = night ? 1.05 : 1.1;
-  gradePass.uniforms.warm.value = night ? 0.015 : dusk ? 0.05 : 0.03; renderer.toneMappingExposure = night ? 1.0 : 1.08;
+  if (bloomPass) { bloomPass.strength = night ? 0.38 : 0.2; bloomPass.threshold = night ? 1.05 : 1.1;
+  gradePass.uniforms.warm.value = night ? 0.015 : dusk ? 0.05 : 0.03 }
+  renderer.toneMappingExposure = night ? 1.0 : 1.08;
   hemi.color.set(night ? 0x9fb4e0 : 0xdfeaff); hemi.groundColor.set(0x2b3a22); hemi.intensity = night ? 0.8 : 0.9; fillLight.intensity = night ? 1.1 : 0.7;
   sunLight.color.set(night ? 0xfff4e0 : dusk ? 0xffc890 : 0xffffff); sunLight.intensity = night ? 2.6 : 3.0;
   if (night) sunLight.position.set(-30, 110, -60); else sunLight.position.set(-80, 120, 20);
@@ -622,6 +631,7 @@ const RING_GEO = new THREE.RingGeometry(0.42, 0.55, 32).rotateX(-Math.PI / 2);
 function makeRig() {
   const grp = new THREE.Group(); grp.matrixAutoUpdate = false;
   const parts = [];
+  if (LITE) return liteRig(grp);
   const add = (geo) => {
     const m = new THREE.Mesh(geo, toon('#cccccc')); m.matrixAutoUpdate = false; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; grp.add(m); parts.push(m);
     const ol = new THREE.Mesh(geo, outline()); ol.matrixAutoUpdate = false; ol.frustumCulled = false; m.add(ol);   // 외곽선(부모와 같은 변환, 부모가 숨으면 같이 숨음)
@@ -634,6 +644,39 @@ function makeRig() {
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0xd8d8d8, polygonOffset: true, polygonOffsetFactor: -2 })); plate.matrixAutoUpdate = false; plate.frustumCulled = false; grp.add(plate);
   scene.add(grp);
   return { grp, cyl: parts.slice(0, 28), sph: parts.slice(28, 54), cap, brim, torso, ring, plate, ci: 0, si: 0 };
+}
+
+// 모바일의 먼 선수: 부품을 하나씩 그리지 않고 모양별로 모아 한 번에 그린다(선수 13명도 그리기 호출 5번)
+const batches = [], tmpC = new THREE.Color();
+function batch(geo, n) {
+  const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), n); m.frustumCulled = false; m.count = 0; m.setColorAt(0, tmpC.set(0xffffff)); scene.add(m); batches.push(m); return m;
+}
+let liteB = null, blob = null;
+function liteRig(grp) {
+  if (!liteB) liteB = { cyl: batch(UNIT_CYL, 420), sph: batch(UNIT_SPH, 390), cap: batch(CAP_GEO, 16), brim: batch(BRIM_GEO, 16), torso: batch(TORSO_GEO, 16) };
+  const part = to => ({ to, matrix: new THREE.Matrix4(), material: null, visible: false }), many = (to, n) => Array.from({ length: n }, () => part(to));
+  const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85, depthWrite: false })); ring.matrixAutoUpdate = false; grp.add(ring); scene.add(grp);
+  const R = { grp, cyl: many(liteB.cyl, 28), sph: many(liteB.sph, 26), cap: part(liteB.cap), brim: part(liteB.brim), torso: part(liteB.torso), ring, plate: { matrix: new THREE.Matrix4(), material: {}, userData: {}, visible: false }, ci: 0, si: 0 };
+  R.parts = [...R.cyl, ...R.sph, R.cap, R.brim, R.torso]; return R;
+}
+function liteFlush() {
+  for (const b of batches) if (b !== blob) b.count = 0;
+  for (let i = 0; i < rigUsed; i++) for (const p of rigPool[i].parts) if (p.visible && p.to.count < p.to.instanceMatrix.count) { const k = p.to.count++; p.to.setMatrixAt(k, p.matrix); p.to.setColorAt(k, p.material.color) }
+  for (const b of batches) { b.visible = b.count > 0; if (b.visible) { b.instanceMatrix.needsUpdate = true; if (b.instanceColor) b.instanceColor.needsUpdate = true } }
+}
+// 모바일 그림자: 발밑의 둥근 그림자
+function blobShadow(p, r) {
+  if (!LITE) return;
+  if (!blob) { blob = batch(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), 24); blob.material = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }) }
+  if (blob.count < 24) { tmpM.makeScale(r, 1, r * 0.7); tmpM.setPosition(p.x, p.y + 0.02, p.z); blob.setMatrixAt(blob.count++, tmpM) }
+}
+// 모바일 해상도: 1.5배에서 시작해, 1초 평균이 33ms(초당 30장)보다 느리면 한 단계씩 낮춘다
+const STEPS = [1.5, 1.25, 1, 0.8]; let step = 0, paceT = 0, paceN = 0, paceSum = 0;
+function pace() {
+  const now = performance.now(), d = now - paceT; paceT = now; if (d > 250) return;   // 화면을 가렸다 돌아온 틈은 세지 않는다
+  paceSum += d; if (++paceN < 45) return;
+  if (paceSum / paceN > 33 && step < STEPS.length - 1) { step++; lastD = 0 }
+  paceN = 0; paceSum = 0;
 }
 
 function segInto(m, a, b, r, rz, material) {
@@ -663,6 +706,7 @@ function rig(cur, J, u, o) {
   const f = o.facing || 1, body = cur.body || {}, bw = body.w || 1, bh = body.h || 1;
   const wp = cur.wp, base = G(wp[0], wp[1] || 0, wp[2], vA.clone());
   // 선수가 보는 방향(등번호·VRM 몸 방향): 타자는 홈플레이트 쪽, 포수는 외야 쪽, 나머지는 홈 쪽. 달리는 선수는 정하지 않음
+  blobShadow(base, 0.42 * bw);
   let fwd = null; const runner = cur.pose === 'run' || /^(R|HR)/.test(cur.sid || '');
   if (cur.pose === 'bat') fwd = new THREE.Vector3(wp[0] > 0 ? 1 : -1, 0, 0);
   else if (cur.mask || o.mask) fwd = new THREE.Vector3(0, 0, 1);
@@ -781,6 +825,7 @@ function ball(p, scale) {
   ballUsed++;
   const r = BALL_R * Math.max(1, (scale || 2) * 0.7) * (cineCam.on && cineCam.k === 'hr' ? 2.2 : 1);   // 홈런 시네마틱에선 먼 공도 보이게
   m.scale.setScalar(r); G(p[0], p[1], p[2], m.position); m.visible = true;
+  blobShadow(vA.set(m.position.x, 0, m.position.z), 0.09 + Math.min(0.2, m.position.y * 0.01));
   if (ballUsed === 1) { lastBall.copy(m.position); lastBallAt = 1 }
 }
 
@@ -809,9 +854,9 @@ function cineCamera(c) {
 let lastW = 0, lastH = 0, lastD = 0;
 function begin(s) {
   if (!renderer) return;
-  if (glCanvas.style.display === 'none') { glCanvas.style.display = 'block'; badge.style.display = 'block' }
-  const { W, H, DPR, cam } = s;
-  if (W !== lastW || H !== lastH || DPR !== lastD) { renderer.setPixelRatio(DPR); renderer.setSize(W, H, false); composer.setPixelRatio(DPR); composer.setSize(W, H); lastW = W; lastH = H; lastD = DPR }
+  if (glCanvas.style.display === 'none') { glCanvas.style.display = 'block'; paceT = 0; badge.style.display = 'block' }
+  const { W, H, cam } = s, DPR = LITE ? Math.min(s.DPR, STEPS[step]) : s.DPR;
+  if (W !== lastW || H !== lastH || DPR !== lastD) { renderer.setPixelRatio(DPR); renderer.setSize(W, H, false); if (composer) { composer.setPixelRatio(DPR); composer.setSize(W, H) } lastW = W; lastH = H; lastD = DPR }
   const pk = s.park || {};
   if (pk.key !== stadiumKey) { stadiumKey = pk.key; buildStadium(pk) }
   if (s.board) drawBoard(s.board);
@@ -829,7 +874,7 @@ function begin(s) {
   // Pull only the roof out of raised in-play shots; spectator/exterior views retain it.
   if (indoorRoof) indoorRoof.visible = !s.fieldCamera || camera.position.y < indoorRoof.userData.cutawayAtY;
   skyMesh.position.copy(camera.position);
-  frameOpen = true; rigUsed = 0; ballUsed = 0; Players.beginFrame();
+  frameOpen = true; rigUsed = 0; ballUsed = 0; if (blob) blob.count = 0; Players.beginFrame();
 }
 function end() {
   if (!frameOpen) return;
@@ -838,14 +883,10 @@ function end() {
   for (let i = ballUsed; i < ballPool.length; i++) ballPool[i].visible = false;
   if (!ballUsed) lastBallAt = 0;   // 이번 프레임에 공이 없으면 시네마틱은 홈을 본다
   Players.endFrame();
-  try { composer.render() } catch (e) { console.error('[3D] 렌더 실패, 2D로 돌아갑니다', e); E.failed = true; hide(); announce() }
+  if (LITE) { liteFlush(); pace() }
+  try { if (composer) composer.render(); else renderer.render(scene, camera) } catch (e) { console.error('[3D] 렌더 실패, 2D로 돌아갑니다', e); E.failed = true; hide(); announce() }
 }
 function hide() { frameOpen = false; if (glCanvas) glCanvas.style.display = 'none'; if (badge) badge.style.display = 'none' }
 
 E.on = wanted();
 ensureReady();
-supportMedia.addEventListener('change', () => {
-  if (supportMedia.matches) ensureReady(); else hide();
-  announce();
-});
-announce();

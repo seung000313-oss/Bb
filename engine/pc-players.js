@@ -11,10 +11,10 @@ import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from './vendor/three-vrm.module.min.js';
 
 const BASE = new URL('./models/', import.meta.url);
-const MAX_NEAR = 4;       // 가까운 선수 몇 명까지 VRM으로 그릴지(투수·타자·포수 + 1)
+let maxNear = 4;       // 가까운 선수 몇 명까지 VRM으로 그릴지(투수·타자·포수 + 1)
 const NEAR_M = 34;        // 카메라에서 이 거리(m) 안의 선수만 VRM
 const KINDS = ['normal', 'slim', 'sturdy', 'heavy'];   // buildBand 0 마름=slim, 1 보통=normal, 2 건장=sturdy, 3 뚱뚱=heavy
-let state = 'idle', sceneRef = null, cfg = null, frame = 0, used = 0, last = 0, motionSrc = null;
+let state = 'idle', sceneRef = null, cfg = null, frame = 0, others = 0, last = 0, motionSrc = null;
 const bufs = {}, pools = { normal: [], slim: [], sturdy: [], heavy: [] }, pending = {};
 
 // 체형 고르기: 선수키우기와 같은 buildBand 4구간을 그대로 쓴다. 자료가 없으면 포수·지명타자는 건장, 나머지는 보통.
@@ -36,16 +36,16 @@ const FALLBACK = { slim: ['normal', 'sturdy'], normal: ['sturdy', 'slim'], sturd
 // 야구선수 체형(v12.2): VRoid 기본 골격은 다리가 길고 어깨·골반이 좁고 팔다리가 가늘다.
 // FRAME은 불러올 때 한 번 관절 위치를 옮긴다(leg·arm·torso 길이 배율, shoulder·pelvis는 한쪽 너비를 더하는 m). BUILD는 굵기 배율.
 const FRAME = {
-  slim: { leg: 0.96, arm: 1.05, torso: 1.03, shoulder: 0.035, pelvis: 0.01, head: 0.97 },
-  normal: { leg: 0.95, arm: 1.03, torso: 1.03, shoulder: 0.022, pelvis: 0.014, head: 0.96 },
-  sturdy: { leg: 0.94, arm: 1.07, torso: 1.03, shoulder: 0.03, pelvis: 0.018, head: 0.95 },
-  heavy: { leg: 0.93, arm: 1.0, torso: 1.02, shoulder: 0.025, pelvis: 0.022, head: 0.87 },
+  slim: { leg: 0.95, arm: 1.05, torso: 1.05, shoulder: 0.05, pelvis: 0.012, head: 0.96, hand: 1.08 },
+  normal: { leg: 0.94, arm: 1.03, torso: 1.06, shoulder: 0.042, pelvis: 0.015, head: 0.94, hand: 1.12 },
+  sturdy: { leg: 0.93, arm: 1.08, torso: 1.06, shoulder: 0.052, pelvis: 0.019, head: 0.93, hand: 1.14 },
+  heavy: { leg: 0.92, arm: 1.0, torso: 1.04, shoulder: 0.045, pelvis: 0.024, head: 0.85, hand: 1.08 },
 };
 const BUILD = {
-  slim: { neck: 1.2, shoulder: 1.12, upperArm: 1.18, lowerArm: 1.14, upperChest: 1.07, chest: 1.05, spine: 1.03, hips: 1.05, upperLeg: 1.1, lowerLeg: 1.08 },
-  normal: { neck: 1.28, shoulder: 1.18, upperArm: 1.28, lowerArm: 1.22, upperChest: 1.12, chest: 1.1, spine: 1.06, hips: 1.09, upperLeg: 1.15, lowerLeg: 1.12 },
-  sturdy: { neck: 1.35, shoulder: 1.22, upperArm: 1.35, lowerArm: 1.28, upperChest: 1.17, chest: 1.16, spine: 1.14, hips: 1.14, upperLeg: 1.2, lowerLeg: 1.1 },
-  heavy: { neck: 1.35, shoulder: 1.2, upperArm: 1.35, lowerArm: 1.28, upperChest: 1.18, chest: 1.24, spine: 1.32, hips: 1.24, upperLeg: 1.25, lowerLeg: 1.1 },
+  slim: { neck: 1.4, shoulder: 1.28, upperArm: 1.42, lowerArm: 1.3, upperChest: 1.2, chest: 1.16, spine: 1.06, hips: 1.06, upperLeg: 1.14, lowerLeg: 1.1 },
+  normal: { neck: 1.55, shoulder: 1.38, upperArm: 1.6, lowerArm: 1.42, upperChest: 1.3, chest: 1.25, spine: 1.12, hips: 1.1, upperLeg: 1.2, lowerLeg: 1.14 },
+  sturdy: { neck: 1.65, shoulder: 1.45, upperArm: 1.7, lowerArm: 1.5, upperChest: 1.38, chest: 1.34, spine: 1.22, hips: 1.16, upperLeg: 1.26, lowerLeg: 1.14 },
+  heavy: { neck: 1.6, shoulder: 1.38, upperArm: 1.6, lowerArm: 1.42, upperChest: 1.34, chest: 1.38, spine: 1.42, hips: 1.28, upperLeg: 1.28, lowerLeg: 1.12 },
 };
 function reframe(vrm, F) {
   const h = vrm.humanoid, S = ['left', 'right'], at = {}, q = new THREE.Quaternion();
@@ -62,14 +62,14 @@ function reframe(vrm, F) {
   for (const [a, b] of [['spine', 'chest'], ['chest', 'upperChest'], ['upperChest', 'neck']]) mv[b] = len(a, b).multiplyScalar(F.torso - 1);
   mv.hips = new THREE.Vector3(0, -drop, 0);
   for (const get of ['getRawBoneNode', 'getNormalizedBoneNode']) for (const [n, d] of Object.entries(mv)) { const b = h[get](n); if (b && b.parent) b.position.add(d.clone().applyQuaternion(b.parent.getWorldQuaternion(q).invert())) }
-  h.getRawBoneNode('head')?.scale.setScalar(F.head);
+  h.getRawBoneNode('head')?.scale.setScalar(F.head); for (const s of S) h.getRawBoneNode(s + 'Hand')?.scale.setScalar(F.hand);
   vrm.scene.updateMatrixWorld(true);
 }
 const BULK_CHILD = { hips: 'spine', neck: 'head', shoulder: 'UpperArm', upperArm: 'LowerArm', lowerArm: 'Hand', upperLeg: 'LowerLeg', lowerLeg: 'Foot', spine: 'chest', chest: 'upperChest', upperChest: 'neck' };
 function bulkOf(kind, got) {
   const out = { ...(BUILD[got] || {}) }, add = t => { for (const [k, v] of Object.entries(t || {})) out[k] = (out[k] || 1) * v };
   add(cfg && cfg.bulk && cfg.bulk[kind]); if (got !== kind) add(SUB[kind] && SUB[kind][got]);
-  for (const k of Object.keys(out)) out[k] = Math.max(0.8, Math.min(1.45, +out[k] || 1));
+  for (const k of Object.keys(out)) out[k] = Math.max(0.8, Math.min(1.8, +out[k] || 1));
   return out;
 }
 
@@ -79,12 +79,13 @@ const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Q
 
 export const status = () => state;
 
-const okName = n => typeof n === 'string' && /^[\w.-]+\.vrm$/i.test(n);
+const okName = n => typeof n === 'string' && /^(lite\/)?[\w-]+\.vrm$/i.test(n);
+let lite = false; export const setLite = v => { lite = !!v; maxNear = lite ? 3 : 4 };   // 모바일: 투수·타자·포수와 아주 가까운 선수만 모델로, 외곽선 없이
 export function boot(scene) {
   if (state !== 'idle') return;
   sceneRef = scene; state = 'loading';
-  fetch(new URL('players.json?v=8', BASE)).then(r => r.ok ? r.json() : null).then(async c => {
-    const models = c && (c.models || (c.model ? { normal: c.model } : null));
+  fetch(new URL('players.json?v=9', BASE)).then(r => r.ok ? r.json() : null).then(async c => {
+    const models = c && (lite && c.mobile || c.models || (c.model ? { normal: c.model } : null));
     const list = models ? KINDS.filter(k => models[k] != null) : [];
     if (!list.length) { state = 'none'; return }
     if (list.some(k => !okName(models[k]))) { console.warn('[3D] players.json models 이름이 올바르지 않습니다'); state = 'none'; return }
@@ -106,7 +107,7 @@ async function makeInst(kind) {
   VRMUtils.removeUnnecessaryVertices(gltf.scene);
   if (VRMUtils.combineSkeletons) VRMUtils.combineSkeletons(gltf.scene);
   VRMUtils.rotateVRM0(vrm);                       // VRM 0.x는 -Z를 보고 있어 +Z로 돌린다
-  vrm.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false } });
+  vrm.scene.traverse(o => { if (o.isMesh) { o.castShadow = !lite; o.frustumCulled = false; if (lite) for (const m of [].concat(o.material)) if (m.isOutline) m.visible = false } });
   const root = new THREE.Group(); root.add(vrm.scene); root.visible = false; sceneRef.add(root);
   // 유니폼 재질 분류(VRoid 기본 이름: ..._Tops_..., ..._Bottoms_..., ..._Shoes_...)
   const mats = { tops: [], bottoms: [], shoes: [], socks: [], skin: [], hair: [] };
@@ -253,7 +254,7 @@ function clipTime(c, m) {
 }
 export const motions = () => Object.keys(data);
 
-export function beginFrame() { used = 0; frame++ }
+export function beginFrame() { others = 0; frame++ }
 export function endFrame() {
   const now = performance.now() / 1000, dt = last ? Math.min(0.1, now - last) : 0; last = now;
   for (const k of KINDS) for (const I of pools[k]) { if (I.seen !== frame) { I.root.visible = false; I.bat.visible = false; I.prev = null } else I.vrm.update(dt) }
@@ -263,7 +264,9 @@ function grab(kind, key) {
   const free = pools[got].filter(i => i.seen !== frame), I = free.find(i => i.key === key) || free.find(i => i.seen !== frame - 1) || free[0];   // 같은 선수는 같은 모델을 이어 쓴다(동작 이어 붙이기)
   if (I) { if (I.key !== key) { I.key = key; I.prev = null; I.fade = null } return I }
   const total = KINDS.reduce((n, k) => n + pools[k].length, 0);
-  if (!pending[got] && total < MAX_NEAR * 2 && pools[got].length < MAX_NEAR) { pending[got] = true; makeInst(got).then(i => { if (i) pools[got].push(i) }).finally(() => { pending[got] = false }) }
+  if (!pending[got] && total < maxNear * 2 && pools[got].length < maxNear) { pending[got] = true; makeInst(got).then(i => { if (i) pools[got].push(i) }).finally(() => { pending[got] = false }) }
+  // 이 체형을 불러오는 동안은 쉬고 있는 다른 체형으로 그린다
+  for (const k of [...(FALLBACK[got] || []), ...KINDS]) { const o = pools[k].find(i => i.seen < frame - 1); if (o) { o.key = key; o.prev = null; o.fade = null; return o } }
   return null;
 }
 
@@ -278,10 +281,12 @@ function aim(I, name, d) {
 
 // ctx: { J, u, o, P(관절→3D 점), camR, camD, base, fwd(선수가 보는 방향, 없으면 null), dist, scale(키 m, heightBand 반영), who(선수 자료), plate(등번호 텍스처 또는 null), motion }
 export function tryRig(ctx) {
-  if (state !== 'ready' || ctx.dist > NEAR_M || used >= MAX_NEAR) return false;
+  // 투수·타자·포수는 늘 모델로 그린다. 나머지는 자리(모바일 1명·PC 2명)가 남을 때만(먼 선수부터 그려서, 안 그러면 내야수가 타자 자리를 차지한다)
+  const main = /^(bat|pitch|C)$/.test(ctx.pose || ctx.key || '');
+  if (state !== 'ready' || ctx.dist > (lite && !main ? 18 : NEAR_M) || !main && others >= maxNear - 2) return false;
   const J = ctx.J, s1 = J.shB || J.shT, s2 = J.shF || J.shG; if (!s1 || !s2 || !J.hip || !J.head) return false;
   const kind = pickKind(ctx.who), I = grab(kind, ctx.key || ctx.pose || ''); if (!I) return false;
-  used++; I.seen = frame;
+  if (!main) others++; I.seen = frame;
   setBulk(I, bulkOf(kind, I.kind));
   const P0 = ctx.P, h = I.vrm.humanoid, nb = n => h.getNormalizedBoneNode(n);
   // 2D 관절 → 3D: 인게임 근접 메시와 같은 깊이(G·F 쪽 팔다리가 카메라 쪽)
