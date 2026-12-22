@@ -189,6 +189,21 @@ h2{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:20px;mar
 .career-bottom-tab{position:relative;min-width:0;min-height:48px;line-height:1.2;font-size:15px;word-break:keep-all}
 .career-news-year{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;align-items:center;text-align:center;margin:9px 0}
 .career-news-year .btn{margin:0;min-height:44px;padding:4px;font-size:14px}
+.career-news-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.career-news-heading h1{margin:0}
+.career-news-heading .btn,.career-news-modes .btn{min-height:44px;margin:0;font-size:13px;padding:6px 9px}
+.career-news-modes{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+.career-news-modes .btn[aria-pressed="true"]{color:var(--k-hi);border-color:var(--k-hi);font-weight:700}
+.career-news-settings{margin:10px 0;padding:12px}
+.career-news-settings h2,.career-news-settings h3{margin:12px 0 5px}
+.career-news-search{box-sizing:border-box;width:100%;min-height:44px;padding:8px;margin:4px 0;font:inherit;color:inherit;background:transparent;border:1px solid var(--k-line);border-radius:6px}
+.career-news-search-results{display:grid;gap:5px;margin:5px 0}
+.career-news-search-results .btn{margin:0;min-height:44px;text-align:left;white-space:normal}
+.career-news-search-results .btn[aria-pressed="true"]{color:var(--k-hi)}
+.career-news-unread{color:var(--k-hi);font-size:10px;font-weight:800}
+.career-news-actions{display:flex;gap:14px;flex-wrap:wrap}
+.career-news-actions button{min-height:44px}
+.career-news-actions button[aria-pressed="true"]{color:var(--k-hi)}
 .career-news-list{border-top:1px solid var(--k-line)}
 .career-news-item{padding:14px 2px;border-bottom:1px solid var(--k-line);min-width:0;overflow-wrap:anywhere}
 .career-news-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}

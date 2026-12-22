@@ -1845,6 +1845,7 @@
         if (v.timelineComplete === true && yearOf(state) === YEAR_MAX && state.records.some(function (r) { return r.season === state.seasonNo; })) state.timelineComplete = true;
       }
       if(C.playerHistory&&Array.isArray(v.rankHistory))state.rankHistory=C.playerHistory.clean(v.rankHistory,state.timelineComplete?state.seasonNo:state.seasonNo-1);
+      if(C.news&&v.newsPrefs)state.newsPrefs=C.news.clean(v.newsPrefs);
       state.contractBonusReceipts=C.salary.cleanReceipts(v.contractBonusReceipts);
       if (v.quickMode === true) state.quickMode = true;
       if (P) {

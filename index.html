@@ -21,7 +21,7 @@ if (/\bAndroid\b/i.test(navigator.userAgent) || navigator.userAgentData?.platfor
 }
 </style>
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v11.1</title>
+<title>시그니처 나인 v12.0</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -264,7 +264,9 @@ body.minor #btnTactic,body.minor #btnBunt,body.minor nav button[data-m="ars"]{di
 .sn-install span{white-space:normal;word-break:keep-all;font-weight:500;opacity:.85}
 .startm{display:flex;flex-direction:column;gap:12px;margin:22px 0 6px}
 #startSettings{margin:0;text-align:left}
-.st-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 16px}.st-head h3{margin:0}
+.st-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 16px}.st-head h3{margin:0}
+.st-update{display:flex;align-items:center;gap:10px;margin-left:auto}
+#settingsVersion{font:600 14px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 #startSettings .st-rf{min-width:44px;min-height:44px;padding:8px 12px;font-size:13px;white-space:normal}
 .st-group{display:grid;gap:8px;margin:0 0 16px}.st-group h4{margin:0;padding:0 2px;font-size:13px;font-family:'Noto Sans KR',system-ui,sans-serif}
 #startSettings .st-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;min-width:0;padding:8px 12px;box-sizing:border-box;text-align:left;font-size:16px;white-space:normal;line-height:1.4;overflow-wrap:anywhere;word-break:keep-all}
@@ -811,7 +813,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v11.1</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v12.0</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -4384,7 +4386,13 @@ function n9BindRenderToggle(btn){
 window.addEventListener('n9renderchange',()=>document.querySelectorAll('[data-render-3d]').forEach(n9SyncRenderToggle));
 function showStartSettings(){
   overlay(`<section id="startSettings" aria-labelledby="settingsTitle">
-    <div class="st-head"><h3 id="settingsTitle" tabindex="-1">설정</h3><button type="button" class="btn gray st-rf" id="settingsRefresh">최신 버전 받기</button></div>
+    <div class="st-head">
+      <h3 id="settingsTitle" tabindex="-1">설정</h3>
+      <div class="st-update">
+        <span id="settingsVersion" title="현재 버전"></span>
+        <button type="button" class="btn gray st-rf" id="settingsRefresh" aria-describedby="settingsVersion">최신 버전 받기</button>
+      </div>
+    </div>
     <section class="st-group" aria-labelledby="settingsScreenTitle"><h4 id="settingsScreenTitle">화면·음향</h4>
       <button type="button" class="btn st-item" id="settingsTheme">테마 설정</button>
       <button type="button" class="btn st-item" id="settingsSound">음향 설정</button>
@@ -4407,6 +4415,7 @@ function showStartSettings(){
     el.querySelector('#settingsTitle').focus({preventScroll:true});
     el.querySelector('#startSettings').addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.repeat&&!$('#modal').classList.contains('on')){e.preventDefault();back()}});
     el.querySelector('#settingsTheme').onclick=themeModal;
+    el.querySelector('#settingsVersion').textContent=document.querySelector('.logo .ver').textContent;
     el.querySelector('#settingsRefresh').onclick=e=>freshReload(e.currentTarget);
     el.querySelector('#settingsSound').onclick=sndModal;
     el.querySelector('#settingsStat').onclick=()=>{statViewModal();const mo=new MutationObserver(()=>{if(!$('#modal').classList.contains('on')){mo.disconnect();showStartSettings();$('#settingsStat')?.focus({preventScroll:true})}});mo.observe($('#modal'),{attributes:true})};
@@ -8255,6 +8264,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=10.5.3"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>
-<script src="assets/career.js?v=11.0&career=career-season-leaders1"></script>
+<script src="assets/career.js?v=12.0&career=career-interest-news1"></script>
 </body>
 </html>

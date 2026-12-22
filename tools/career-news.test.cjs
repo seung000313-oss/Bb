@@ -59,3 +59,26 @@ test('foreign signings and releases use explicit timeline records; transfers are
   assert.equal(n.filter(x=>x.title.includes('이적선수')).length,1);
   assert(!n.some(x=>x.title.includes('미래 외인')));
 });
+
+test('following news deduplicates identities, matches both sides of transfers, and intersects selected subjects and categories',()=>{
+ const notices=N.build({current,previous:prior,year:2027,seasonNo:2,state:{player:{name:'내 선수',history:[{season:2,team:'b',how:'draft'}]}}});
+ const p=N.clean({ownTeam:false,ownPlayer:false,teams:['a'],players:[['draft27-1','신인선수']],categories:['move','draft']});
+ const follows=N.select(notices,p,'b',2,'following','all');
+ assert(follows.some(n=>n.id==='move-k5-b'));
+ assert(follows.some(n=>n.id==='draft-draft27-1'));
+ assert(follows.some(n=>n.id==='draft-draft27-2'));
+ assert(!follows.some(n=>n.category==='player'||n.category==='own'));
+ assert.equal(N.select(notices,p,'b',2,'all','all').length,notices.length);
+ p.read.push(N.readKey(2,follows[0]));
+ assert.equal(N.select(notices,p,'b',2,'unread','all').length,follows.length-1);
+ assert.equal(N.select(notices,p,'b',3,'unread','all').length,follows.length);
+ assert.deepEqual(N.select(notices,N.clean({ownTeam:false,ownPlayer:false,teams:[],players:[]}),null,2,'following','all'),[]);
+});
+test('preferences are bounded, safe to restore, stable across roster changes and default to own team/player',()=>{
+ const p=N.clean({mode:'bad',teams:['__proto__','a','a'],players:[['draft27-1','신인'],['draft27-1','중복'],['constructor','bad']],categories:['bad','move'],read:Array.from({length:150},(_,i)=>'1:move-'+i)});
+ assert.equal(p.mode,'following');assert.deepEqual(p.teams,['a']);assert.deepEqual(p.players,[['draft27-1','신인']]);assert.deepEqual(p.categories,['move']);assert.equal(p.read.length,120);
+ const defaults=N.clean(null);assert(defaults.ownTeam&&defaults.ownPlayer);
+ const choices=N.choices(current,N.build({current,previous:prior,year:2027,seasonNo:2,state:{}}));
+ assert(choices.some(q=>q.id==='k21-b'&&q.name==='은퇴선수'));
+ assert.equal(choices.filter(q=>q.id==='draft27-1').length,1);
+});

@@ -2695,16 +2695,28 @@
       button(rootEl, '홈으로', 'back', function () { go(state ? 'home' : 'start'); });
     }
 
-    var newsSelect=null, newsCid=null, newsLatest=null, newsFilter='all', newsPage=0, newsCache=null;
+    var newsSelect=null, newsCid=null, newsLatest=null, newsFilter='all', newsPage=0, newsCache=null, newsSettings=false, newsQuery='';
     function viewNews() {
       if(!state||state.stage!=='pro'||!C.news||typeof o.newsSnapshots!=='function')return;
       var now=state.seasonNo;
       if(newsCid!==state.cid||newsLatest!==now){
-        newsCid=state.cid;newsLatest=now;newsSelect=now;newsFilter='all';newsPage=0;newsCache=null;
+        newsCid=state.cid;newsLatest=now;newsSelect=now;newsFilter='all';newsPage=0;newsCache=null;newsSettings=false;newsQuery='';
       }
       newsSelect=Math.max(1,Math.min(now,newsSelect||now));
       var y=calendarYear(), year=y==null?null:y-(now-newsSelect);
-      add(rootEl,el('h1','뉴스 피드'));
+      var prefs=C.news.clean(state.newsPrefs);
+      function saveNews(){state.newsPrefs=C.news.clean(prefs);persist();newsPage=0;render();}
+      var ownTeam=(state.player.history||[]).filter(function(h){return h.season<=newsSelect;}).slice(-1)[0];
+      ownTeam=ownTeam&&ownTeam.team||state.player.teamId;
+      var title=add(rootEl,el('div',null,'career-news-heading'));
+      add(title,el('h1','뉴스 피드'));
+      var set=button(title,newsSettings?'설정 닫기':'관심 설정','news-settings',function(){newsSettings=!newsSettings;render();},'btn ghost');
+      set.setAttribute('aria-expanded',String(newsSettings));
+      var modes=add(rootEl,el('div',null,'career-news-modes'));
+      [['following','관심 뉴스'],['all','전체 뉴스'],['unread','안 읽은 관심 뉴스']].forEach(function(t){
+        var b=button(modes,t[1],'news-mode-'+t[0],function(){prefs.mode=t[0];saveNews();},'btn ghost');
+        b.setAttribute('aria-pressed',String(prefs.mode===t[0]));
+      });
       var panel=add(rootEl,el('div',null,'career-news-year'));
       panel.setAttribute('aria-label','시즌 선택');
       button(panel,'◀','news-prev',function(){newsSelect--;newsPage=0;render();},'btn ghost').disabled=newsSelect<=1;
@@ -2724,11 +2736,64 @@
       var snap=newsCache.snapshots||{};
       var notices=C.news.build({current:snap.current,previous:snap.previous,year:year,state:state,
         seasonNo:newsSelect,teams:typeof F.allTeams==='function'?F.allTeams(state):A.teams(),records:C.records});
-      var visible=notices.filter(function(n){return newsFilter==='all'||n.category===newsFilter;});
+      if(newsSettings){
+        var options=add(rootEl,el('section',null,'card career-news-settings'));
+        add(options,el('h2','관심 설정'));
+        add(options,el('p','선택한 구단 또는 선수의 소식 중 원하는 유형만 모아봅니다.','small muted'));
+        function toggle(parent,label,act,on,change){
+          var b=button(parent,(on?'✓ ':'＋ ')+label,act,function(){change();saveNews();},'btn ghost');
+          b.setAttribute('aria-pressed',String(on));return b;
+        }
+        var auto=add(options,el('div',null,'career-rank-filters'));
+        toggle(auto,'내 소속 구단','news-own-team',prefs.ownTeam,function(){prefs.ownTeam=!prefs.ownTeam;});
+        toggle(auto,'내 선수','news-own-player',prefs.ownPlayer,function(){prefs.ownPlayer=!prefs.ownPlayer;});
+        add(options,el('h3','소식 유형'));
+        var cats=add(options,el('div',null,'career-rank-filters'));
+        [['move','이적·영입'],['player','은퇴·방출·승격'],['draft','신인 지명'],['own','내 커리어']].forEach(function(t){
+          toggle(cats,t[1],'news-interest-category-'+t[0],prefs.categories.includes(t[0]),function(){prefs.categories=prefs.categories.includes(t[0])?prefs.categories.filter(function(c){return c!==t[0];}):prefs.categories.concat(t[0]);});
+        });
+        add(options,el('h3','관심 구단'));
+        var clubBox=add(options,el('div',null,'career-rank-filters'));
+        var clubMap=new Map();
+        (snap.current?snap.current.clubs||[]:typeof F.allTeams==='function'?F.allTeams(state):A.teams()).forEach(function(t){clubMap.set(t.id,t.name||t.short||t.id);});
+        prefs.teams.forEach(function(id){if(!clubMap.has(id))clubMap.set(id,teamName(id)||id);});
+        clubMap.forEach(function(label,id){
+          toggle(clubBox,label,'news-follow-team-'+id,prefs.teams.includes(id),function(){prefs.teams=prefs.teams.includes(id)?prefs.teams.filter(function(x){return x!==id;}):prefs.teams.concat(id);});
+        });
+        add(options,el('h3','관심 선수'));
+        var chosen=add(options,el('div',null,'career-rank-filters'));
+        prefs.players.forEach(function(p){toggle(chosen,p[1],'news-remove-player-'+p[0],true,function(){prefs.players=prefs.players.filter(function(x){return x[0]!==p[0];});});});
+        var query=add(options,el('input',null,'career-news-search'));query.setAttribute('type','search');query.setAttribute('placeholder','선수 이름 검색');query.setAttribute('aria-label','관심 선수 검색');query.setAttribute('data-act','news-player-search');query.value=newsQuery;
+        var results=add(options,el('div',null,'career-news-search-results'));
+        var players=C.news.choices(snap.current,notices);
+        function searchPlayers(){
+          while(results.firstChild)results.removeChild(results.firstChild);
+          newsQuery=query.value||'';var q=newsQuery.trim().toLowerCase();
+          if(!q)return;
+          var found=players.filter(function(p){return p.name.toLowerCase().includes(q);}).slice(0,15);
+          if(!found.length)add(results,el('p','검색 결과가 없습니다.','muted small'));
+          found.forEach(function(p){
+            var label=p.name+' · '+(clubMap.get(p.club)||teamName(p.club)||'소속 미상');
+            var on=prefs.players.some(function(x){return x[0]===p.id;});
+            var b=toggle(results,label,'news-follow-player-'+p.id,on,function(){prefs.players=on?prefs.players.filter(function(x){return x[0]!==p.id;}):prefs.players.concat([[p.id,p.name]]);});
+            if(!on&&prefs.players.length>=40)b.disabled=true;
+          });
+        }
+        query.addEventListener('input',searchPlayers);searchPlayers();
+      }
+      var visible=C.news.select(notices,prefs,ownTeam,newsSelect,prefs.mode,newsFilter);
+      var unread=C.news.select(notices,prefs,ownTeam,newsSelect,'unread',newsFilter);
+      if(prefs.mode!=='all'&&unread.length){
+        var readbar=add(rootEl,el('div',null,'career-news-heading'));
+        add(readbar,el('span','읽지 않은 관심 뉴스 '+unread.length+'건','small muted'));
+        button(readbar,'표시된 뉴스 읽음','news-mark-read',function(){
+          prefs.read=prefs.read.concat(visible.slice(newsPage*15,(newsPage+1)*15).map(function(n){return C.news.readKey(newsSelect,n);}));saveNews();
+        },'btn ghost');
+      }
       var source=year==null?'기존 커리어 · 내 선수 기록':snap.current?(year>=2027?'KBO 가상 시나리오 및 내 커리어':'KBO 본게임 연도별 명단 및 내 커리어'):'내 커리어 기록';
       add(rootEl,el('p',source+' · '+visible.length+'건','small muted'));
       if(!visible.length){
-        add(rootEl,el('p','표시할 소식이 없습니다.','card muted'));
+        add(rootEl,el('p',prefs.mode==='following'?'관심 조건에 맞는 소식이 없습니다. 관심 설정에서 구단·선수·유형을 변경할 수 있어요.':prefs.mode==='unread'?'읽지 않은 관심 뉴스가 없습니다.':'표시할 소식이 없습니다.','card muted'));
         return;
       }
       var list=add(rootEl,el('div',null,'career-news-list'));list.setAttribute('data-act','career-news-list');
@@ -2738,8 +2803,17 @@
         var a=add(list,el('article',null,'career-news-item'));
         var meta=add(a,el('div',null,'career-news-meta'));
         add(meta,el('span',n.label,'career-news-tag'));add(meta,el('small',n.source,'muted'));
+        var readId=C.news.readKey(newsSelect,n),isRead=prefs.read.includes(readId);
+        if(!isRead&&C.news.interest(n,prefs,ownTeam))add(meta,el('span','NEW','career-news-unread'));
         add(a,el('h3',n.title));
         if(n.body)add(a,el('p',n.body,'muted small'));
+        var actions=add(a,el('div',null,'career-news-actions'));
+        if(!isRead)button(actions,'읽음','news-read-'+n.id,function(){prefs.read=prefs.read.concat(readId);saveNews();},'career-quiet');
+        if(n.playerId&&n.playerId!=='me'&&n.playerName){
+          var on=prefs.players.some(function(x){return x[0]===n.playerId;});
+          var b=button(actions,on?'★ 관심 선수':'☆ 선수 팔로우','news-article-follow-'+n.id,function(){prefs.players=on?prefs.players.filter(function(x){return x[0]!==n.playerId;}):prefs.players.concat([[n.playerId,n.playerName]]);saveNews();},'career-quiet');
+          b.setAttribute('aria-pressed',String(on));if(!on&&prefs.players.length>=40)b.disabled=true;
+        }
       });
       if(maxPage>0){
         var paging=add(rootEl,el('div',null,'career-news-year'));
