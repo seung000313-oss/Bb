@@ -462,7 +462,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   vm.createContext(ctx);
   for (const code of codes) vm.runInContext(code, ctx);
   assert.equal(app.attrs['data-ready'], 'ok', app.textContent);
-  assert.equal(ctx.SigAlias.version, '2.0');
+  assert.equal(ctx.SigAlias.version, '2.1');
   const btn = (act) => find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
   let choiceSeen = 0;
   // 이벤트 넘기기: 선택 이벤트면 첫 선택지(예), 아니면 결과만 보기. 선택 이벤트는 그림과 선택지 2~3개가 있다.

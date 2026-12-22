@@ -62,6 +62,17 @@ if(process.env.BENCH){
    assert(median('us','avgHi')<.359&&median('us','sbHi')>=43);
   }
  });
+ // 2026-12-22 사용자 제보: 오버롤 109 타자가 4할·90홈런. 목표 범위는 tools/sim/career-targets.json(전체 측정은 npm run sim:career)
+ test('최고점 타자도 시즌 성적이 실제 KBO 최고 기록 부근에 머물고, 구원투수 한 명에게 등판이 몰리지 않는다',async()=>{
+  const S=require('./sim/career-season-sim.cjs'), CR=S.load().CareerReal, mean=(a)=>a.reduce((x,y)=>x+y,0)/a.length;
+  for(const id of ['B-109','B-SLG','B-90']){
+   const type=S.TARGETS.me[id], xs=[11,12,13,14].map(seed=>S.season(CR,type,seed)), m=xs.map(x=>S.mine(type,x)), goal=type.goal;
+   assert(mean(m.map(x=>x.hr))<=goal.hr[1]+6,id+' 홈런 '+m.map(x=>x.hr));
+   assert(mean(m.map(x=>x.hr))>=goal.hr[0]-6,id+' 홈런 '+m.map(x=>x.hr));
+   assert(mean(m.map(x=>x.avg))<=goal.avg[1]+.02&&mean(m.map(x=>x.avg))>=goal.avg[0]-.03,id+' 타율 '+m.map(x=>x.avg.toFixed(3)));
+   for(const x of xs)for(const r of x.ranks.pit)if(r.stats.g>90)assert.fail('등판 '+r.id+' '+r.stats.g);
+  }
+ });
  test('score-aware fallback matches atypical ties, shutouts, and 99-run fixtures for both clubs',()=>{
   const league=template.dom, teams=league.clubs.map(x=>x.id);
   const rows=[[0,1,99,99],[1,0,0,99],[0,1,99,0],[1,0,3,2],[0,1,1,0],[1,0,0,0],[1,0,99,98]];

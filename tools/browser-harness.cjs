@@ -83,7 +83,12 @@ async function browser() {
     await once(socket,'open');
     return new Page(socket);
   }
-  return {newPage,close(){processHandle.once('exit',()=>fs.rmSync(profile,{recursive:true,force:true,maxRetries:10,retryDelay:100}));processHandle.kill()}};
+  // 크롬의 자식 프로세스가 조금 늦게 끝나며 파일을 남길 수 있어, 비워질 때까지 기다렸다 다시 지운다(rmSync의 maxRetries는 이 경우 듣지 않는다).
+  function removeProfile(left){
+    try{fs.rmSync(profile,{recursive:true,force:true})}
+    catch(e){if(!left||!['ENOTEMPTY','EBUSY','EPERM'].includes(e.code))throw e;setTimeout(()=>removeProfile(left-1),150)}
+  }
+  return {newPage,close(){processHandle.once('exit',()=>removeProfile(20));processHandle.kill()}};
 }
 
 // 화면 검사용 주소: TEST_URL이 없으면 저장소를 여는 임시 서버를 직접 띄운다.

@@ -566,7 +566,7 @@
     }
     function playGame(state, rng, home, away, post, stage) {
       var s = state.season, me = myTeam(state), mine = home === me || away === me;
-      var ctx = { rng: rng, sim: null, post: !!post, edge: post ? titleEdge(s, stage) : null };
+      var ctx = { rng: rng, sim: null, post: !!post, edge: post ? titleEdge(s, stage) : null, seasonKey: String(s.seed) };
       if (mine) {
         ctx.player = playerForSim(state); ctx.playerTeam = me;
         ctx.playing = playingToday(state, rng);

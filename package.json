@@ -17,6 +17,7 @@
     "test:eleven": "node --test \"tools/eleven-*.test.cjs\" \"tools/eleven-*.test.mjs\" && node tools/test-five-motion.mjs && node tools/test-five-transition.mjs",
     "test:nine-ui": "node tools/test-nine-hit-labels.cjs && node tools/test-nine-landscape.cjs && node tools/test-nine-match-ux.cjs",
     "sim:balance": "node tools/sim/balance-sim.cjs",
+    "sim:career": "node tools/sim/career-season-sim.cjs",
     "build:alias": "python3 tools/make_alias_db.py && python3 tools/build_alias_release.py",
     "build:career": "python3 tools/build_career_real.py"
   },

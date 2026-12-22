@@ -80,8 +80,34 @@
       var rp = r.filter(function (p) { return p.isP && p.role !== 'SP'; }).sort(byDesc(pitVal)).slice(0, E.bullpen);
       if (!sp.length) sp = r.filter(function (p) { return p.isP; }).slice(0, E.rotation);
       if (!rp.length) rp = sp.slice();
-      staff[c.id] = { bats: bats, sp: sp, rp: rp };
+      staff[c.id] = { bats: bats, sp: sp, rp: rp,
+        bench: r.filter(function (p) { return !p.isP; }).sort(byDesc(batVal)).slice(E.lineup, 16),
+        spare: r.filter(function (p) { return p.isP && sp.indexOf(p) < 0 && rp.indexOf(p) < 0; }).sort(byDesc(pitVal)).slice(0, 4) };
     });
+    // 리그 선수의 부상·2군 공백: 시즌 씨앗과 선수 id로 정해지는 한 번의 결장 기간. 난수 흐름은 건드리지 않는다.
+    //  실제 규정타석 타자는 시즌마다 평균 52명, 규정이닝 투수는 20명뿐이라 주전이 전 경기를 뛰면 최다 기록이 부풀려진다.
+    function absent(p, key, gameNo) {
+      var A = E.absence; if (!A || key == null) return false;
+      var share = p.isP ? A.pitShare : A.batShare, h = hashStr('out:' + key + ':' + p.id);
+      if ((h % 1000) / 1000 >= share) return false;
+      var from = hashStr('from:' + key + ':' + p.id) % 130, len = A.min + hashStr('len:' + key + ':' + p.id) % (A.max - A.min + 1);
+      return gameNo >= from && gameNo < from + len;
+    }
+    function fit(list, key, gameNo, need) {
+      var ok = list.filter(function (p) { return !absent(p, key, gameNo); });
+      return ok.length >= need ? ok : list;
+    }
+    // 정규시즌 불펜: 최고 구원투수는 마무리로 맨 뒤에 두고 나머지는 경기마다 순서를 돌린다(한 명이 136경기에 나오던 문제). 가을야구는 가장 센 순서 그대로.
+    function penFor(box, key, gameNo) {
+      if (key == null || box.rp.length < 2) return box.rp;
+      var rest = fit(box.rp.slice(1), key, gameNo, 1), at = gameNo % rest.length;
+      return rest.slice(at).concat(rest.slice(0, at), absent(box.rp[0], key, gameNo) ? [] : [box.rp[0]]);
+    }
+    function starterFor(box, key, gameNo) {
+      var p = box.sp[(gameNo || 0) % box.sp.length];
+      if (!absent(p, key, gameNo || 0)) return p;
+      return box.spare.length ? box.spare[Math.floor((gameNo || 0) / box.sp.length) % box.spare.length] : p;
+    }
 
     // 리그 선수 구종: 기본 구종 + 구위에 따라 몇 개 더(선수 id로 고정)
     function leaguePitches(p) {
@@ -131,8 +157,8 @@
     }
 
     // 조준점(컴퓨터): 볼카운트에 따라 존 안/밖
-    function aiAim(rng, balls, strikes) {
-      var zoneAim = clamp(E.zoneAim + E.zoneAimBall * balls - E.zoneAimStrike * strikes, 0.2, 0.95);
+    function aiAim(rng, balls, strikes, around) {
+      var zoneAim = clamp(E.zoneAim + E.zoneAimBall * balls - E.zoneAimStrike * strikes - (around || 0), 0.2, 0.95);
       if (rng.chance(zoneAim)) return { x: (rng.next() * 2 - 1) * E.zoneX * 0.85, y: E.zoneLow + rng.next() * (E.zoneHigh - E.zoneLow) };
       var side = rng.chance(0.5) ? 1 : -1;
       return { x: side * (E.zoneX + rng.next() * 0.16), y: 0.3 + rng.next() * 0.95 };
@@ -149,6 +175,18 @@
       return { id: pick.id, label: info.label, x: x, y: y, ax: aim.x, ay: aim.y, velo: velo, brk: !!info.brk, S: S, zone: inZone(x, y), near: nearZone(x, y), D: 17.2 / (velo / 3.6) };
     }
 
+    // 자동으로 진행하는 타석에서만 쓰는 타자 능력치. knee를 넘는 몫은 keep만큼, low에 못 미치는 몫은 keepLow만큼만 반영해
+    //  최고 능력치도 실제 최고 기록 부근에 머물고, 하위 타선도 실제 리그 평균만큼 친다.
+    //  직접 플레이(live)는 원래 능력치를 그대로 쓴다.
+    var AU = E.auto || {};
+    function bend(v, k) { return !k ? v : v > k.knee ? k.knee + (v - k.knee) * k.keep : v < k.low ? k.low - (k.low - v) * k.keepLow : v; }
+    function autoBat(bat) {
+      return Object.assign({}, bat, { contact: bend(clamp(bat.contact, 1, 140), AU.contact), power: bend(bat.power, AU.power) });
+    }
+    // 강타자와는 승부를 피하고(볼넷 증가), 제구가 아주 좋은 투수는 존을 더 자주 노린다.
+    function autoAim(rng, bat, pit, balls, strikes) {
+      return aiAim(rng, balls, strikes, Math.max(0, bat.power - num(AU.aroundFrom, 999)) * num(AU.around, 0) - Math.max(0, pit.control - num(AU.zoneFrom, 999)) * num(AU.zone, 0));
+    }
     // 컴퓨터 타자의 스윙 여부
     function aiSwings(rng, bat, p, balls, strikes) {
       var three = balls >= 3 && strikes < 2;
@@ -163,20 +201,21 @@
     }
 
     // 스윙 결과: dt(초). 반환 { kind: 'inplay'|'foul'|'whiff', res, how, type, q }
-    function swingAt(rng, bat, p, dt) {
+    function swingAt(rng, bat, p, dt, auto) {
       var c = clamp(bat.contact, 1, 120), w = timingWindow(c, p.S), ad = Math.abs(dt), wF = w * BAL.wF;
       if (dt <= 0.2 && ad < w && (p.zone || (p.near && rng.chance(0.7)))) {
         var q = 1 - ad / w;
         if (!p.zone) q *= 0.7;
         if (rng.chance(0.05 - q * 0.08)) return { kind: 'foul', q: q };
         var K = Object.assign({}, BAL, { pv: p.velo, carry: 1, spK: (bat.speed - 55) / 45, ifQ: {}, gcCF: 0, gcLF: 0, gcRF: 0 });
-        var h = real.bipJudge(q, num(bat.power, 40) / 100, c / 100, p.S / 100, K, function () { return rng.next(); }, function () { return gauss(rng); });
+        if (auto) { K.rangeIF = BAL.rangeIF * num(AU.range, 1); K.ofRangeLD = BAL.ofRangeLD * num(AU.range, 1); K.ofRangeFB = BAL.ofRangeFB * num(AU.range, 1); }
+        var h = real.bipJudge(q, num(bat.power, 40) / 100, c / 100, (auto ? bend(p.S, AU.stuff) : p.S) / 100, K, function () { return rng.next(); }, function () { return gauss(rng); });
         return { kind: 'inplay', res: h.res, how: h.how, type: h.type, fielder: h.fielder, q: q };
       }
       if (dt <= 0.2 && ad < wF && p.near) {
         var x = (ad - w) / (wF - w);
         var pf = clamp(BAL.fcB - BAL.fcX * x + (c - 60) * BAL.fcC - (p.S - 60) * BAL.fcS - (p.brk ? BAL.fcBrk : 0), 0.05, 0.95);
-        if (rng.chance(pf)) return { kind: 'foul' };
+        if (rng.chance(auto ? pf * num(AU.foul, 1) : pf)) return { kind: 'foul' };
       }
       return { kind: 'whiff' };
     }
@@ -184,16 +223,17 @@
     // 한 타석(컴퓨터끼리). 직접 플레이는 live()가 같은 함수를 공 하나씩 부른다.
     function plateAppearance(rng, bat, pit) {
       var balls = 0, strikes = 0;
+      bat = autoBat(bat);
       var hbpP = E.hbpBase + Math.max(0, 70 - pit.control) * E.hbpPerCtl;
       if (rng.chance(hbpP)) { pit.pc += 1 + rng.int(0, 3); return { res: 'HBP' }; }
       for (var n = 0; n < 20; n++) {
-        var p = throwPitch(rng, pit, selectPitch(rng, pit, strikes), aiAim(rng, balls, strikes));
+        var p = throwPitch(rng, pit, selectPitch(rng, pit, strikes), autoAim(rng, bat, pit, balls, strikes));
         if (!aiSwings(rng, bat, p, balls, strikes)) {
           if (p.zone) { strikes++; if (strikes >= 3) return { res: 'K', looking: true }; }
           else { balls++; if (balls >= 4) return { res: 'BB' }; }
           continue;
         }
-        var r = swingAt(rng, bat, p, aiTiming(rng, bat, p));
+        var r = swingAt(rng, bat, p, aiTiming(rng, bat, p) * num(AU.sd, 1), true);
         if (r.kind === 'inplay') return { res: r.res, how: r.how, type: r.type, fielder: r.fielder };
         if (r.kind === 'foul') { if (strikes < 2) strikes++; continue; }
         strikes++;
@@ -339,7 +379,7 @@
     // Replayed NPC lines only. League baselines reflect the 2024–26 official stat tables,
     // not the current season score generator or stored real-game records.
     var RANK_ENV = {
-      dom: { contact:.136, hr:.041, power:.00130, powerElite:.0017, walk:.060, k:.183, stuff:75, control:72, steal:1.55 },
+      dom: { contact:.136, hr:.041, power:.00130, powerElite:.0017, walk:.060, k:.183, stuff:75, control:72, steal:2.48 },
       jp:  { contact:.105, hr:.028, power:.00072, powerElite:.00090, walk:.050, k:.198, stuff:85, control:82, steal:1.31 },
       us:  { contact:.106, hr:.046, power:.00126, powerElite:.00155, walk:.055, k:.222, stuff:85, control:82, steal:1.20 }
     };
@@ -367,12 +407,13 @@
       }
       return {next:next,chance:function (v) { return next()<v; }, int:function(a,b) { return a+Math.floor(next()*(b-a+1)); }};
     }
-    function rankTeam(id, games, rng) {
-      var ranked = rankLineup[id] || [], box = staff[id];
+    function rankTeam(id, games, rng, key) {
+      var RK=E.rank||{};
+      var ranked = fit(rankLineup[id] || [], key, games, 9), box = staff[id];
       if (ranked.length < 9 || !box || !box.sp.length) return null;
       var lineup=ranked.slice(0,9), bench=ranked.slice(9), vac=[];
       for (var i=0;i<lineup.length;i++) {
-        if (bench.length && rng.chance(i<5 ? .025 + (hashStr('rest:'+lineup[i].id)%8)*.011 : .12 + (hashStr('rest:'+lineup[i].id)%10)*.013)) vac.push(i);
+        if (bench.length && rng.chance(i<5 ? .02 + (hashStr('rest:'+lineup[i].id)%8)*num(RK.restSpread,.011) : .12 + (hashStr('rest:'+lineup[i].id)%10)*.013)) vac.push(i);
       }
       if (vac.length>2) vac.length=2;
       var shelf=bench.slice();
@@ -381,16 +422,20 @@
         var get=Math.min(shelf.length-1,Math.floor(rng.next()*rng.next()*shelf.length));
         lineup[vac[j]]=shelf.splice(get,1)[0];
       }
-      var rotation=box.sp, start=rotation[games % rotation.length];
+      var rotation=box.sp, start=starterFor(box,key,games);
       var pen=box.rp.filter(function(p) { return p.id!==start.id; });
       if (!pen.length) pen=rotation.filter(function(p) { return p.id!==start.id; });
       if(pen.length) {
         var drift=(games+rng.int(0,1))%pen.length;
         pen=pen.slice(drift).concat(pen.slice(0,drift));
       }
+      // 마무리(구원진 최고 투수)는 9회 세이브 상황에 쓰려고 순서를 맨 뒤로 돌린다.
+      var closer=box.rp[0];
+      if(closer&&(pen.length<2||pen.indexOf(closer)<0||absent(closer,key,games)||!rng.chance(num(RK.closer,0))))closer=null;
+      if(closer)pen=pen.filter(function(p){return p!==closer;}).concat([closer]);
       var env=rankEnv(id);
-      return { lineup:lineup.map(function(p){return rankBatters[p.id];}), idx:0, start:start, current:start, pen:pen, env:env,
-        startLimit: clamp(Math.round(16+(pitVal(start)-env.stuff)*.22+(num(start.stamina,66)-66)*.10+rng.int(-5,4)),10,23), reliefLimit:rng.int(3,5),
+      return { lineup:lineup.map(function(p){return rankBatters[p.id];}), idx:0, start:start, current:start, pen:pen, closer:closer, env:env,
+        startLimit: clamp(Math.round(num(RK.startBase,16)+(pitVal(start)-env.stuff)*num(RK.startPer,.22)+(num(start.stamina,66)-66)*num(RK.startStamina,.10)+rng.int(-5,4)),10,num(RK.startMax,23)), reliefLimit:rng.int(3,5),
         nPitch:0, nOuts:0, nRuns:0 };
     }
     function splitRankRuns(rng, runs, frames, def) {
@@ -415,7 +460,7 @@
     function rankPA(rng, b, p, wear, env, room, occupied) {
       var x=rng.next(), c=b.contact-66, pow=b.power-65, ctl=num(p.control,env.control)-env.control, stuff=num(p.stuff,env.stuff)-env.stuff;
       var bb=clamp(env.walk+c*.00035-ctl*.001+wear*.001, .033,.135);
-      var one=clamp(env.contact+c*.00181-stuff*.00070+wear*.0012,.065,.266);
+      var one=clamp(env.contact+c*(c>0?num((E.rank||{}).highContact,.00181):.00181)-Math.max(0,pow-10)*num((E.rank||{}).sluggerSingles,0)-stuff*.00070+wear*.0012,.065,.266);
       var two=clamp(.047+pow*.00056+c*.00032,.018,.096);
       var three=clamp(.003+(b.speed-52)*.00013,.001,.011);
       var hr=clamp(env.hr+pow*env.power+Math.max(0,b.power-82)*env.powerElite-stuff*.00040+wear*.0008,.003,.163);
@@ -439,8 +484,12 @@
       if(!st.bases.some(Boolean)&&b.power>=72&&rng.chance(.60))return {res:'HR'};
       return {res:'BB'};
     }
-    function rankHalf(rng, g, side, target, walkoff) {
-      var off=g.teams[side], def=g.teams[1-side];
+    function rankHalf(rng, g, side, target, walkoff, last) {
+      var off=g.teams[side], def=g.teams[1-side], hold=g.score[1-side]-g.score[side];
+      if(last&&def.closer&&hold>=1&&hold<=3&&def.pen.indexOf(def.closer)>=0) {
+        def.pen=def.pen.filter(function(p){return p!==def.closer;});
+        def.current=def.closer;def.nPitch=0;def.nOuts=0;def.nRuns=0;def.reliefLimit=3;
+      }
       var st={outs:0,bases:[null,null,null]}, runs=0, took=0;
       while(st.outs<3 && !(walkoff && runs>=target)) {
         var p=def.current, first=p===def.start;
@@ -498,7 +547,7 @@
     }
     function rankBox(home,away,hs,as,seq,counts,seed) {
       var rng=rankRng(seed+'|'+seq+'|'+home+'|'+away+'|'+hs+'|'+as);
-      var at=rankTeam(away,counts[away]||0,rng), ht=rankTeam(home,counts[home]||0,rng);
+      var at=rankTeam(away,counts[away]||0,rng,seed), ht=rankTeam(home,counts[home]||0,rng,seed);
       if(!at||!ht) return null;
       var g={teams:[at,ht],lines:Object.create(null),plines:Object.create(null),score:[0,0]};
       var frames=hs>as ? 8 : 9;
@@ -511,8 +560,8 @@
       }
       var earned=[0,0];
       for(var i=0;i<9;i++) {
-        earned[0]+=rankHalf(rng,g,0,road[i],false);
-        if(i<frames)earned[1]+=rankHalf(rng,g,1,host[i]||0,walkoff&&i===8);
+        earned[0]+=rankHalf(rng,g,0,road[i],false,i===8);
+        if(i<frames)earned[1]+=rankHalf(rng,g,1,host[i]||0,walkoff&&i===8,i===8);
       }
       return earned[0]===as&&earned[1]===hs ? g : null;
     }
@@ -682,8 +731,12 @@
         if (p.outs >= p.limit.outs || p.pc >= p.limit.pc) { var n = nextPen(def); if (n) bringIn(g, def, defSide, n); }
         return;
       }
+      if (def.closer && g.score && !p.me && st.outs === 0 && !st.bases.some(Boolean) && g.inning >= E.innings && inRange(g.score[defSide] - g.score[1 - defSide], [1, 3])) {
+        var cl = def.pen.findIndex(function (x) { return x.id === def.closer; });
+        if (cl >= 0) { bringIn(g, def, defSide, def.pen.splice(cl, 1)[0]); return; }
+      }
       if (p === def.starter) {
-        var tired = p.pc >= E.starterPitches + (p.me ? E.mePitchBonus : 0);
+        var tired = p.pc >= (p.me ? E.starterPitches + E.mePitchBonus : def.closer ? num(AU.starterPitches, E.starterPitches) : E.starterPitches);
         var shelled = def.starterRuns >= E.starterHook;
         if (tired || shelled) { var nx = nextPen(def); if (nx) bringIn(g, def, defSide, nx); }
       } else if (p.pc >= E.relieverPitches) { var nr = nextPen(def); if (nr) bringIn(g, def, defSide, nr); }
@@ -779,7 +832,8 @@
     function teamFor(id, ctx, gameNo) {
       var s = staff[id], meHere = ctx && ctx.player && ctx.playerTeam === id && ctx.playing;
       var mine = meHere ? (ctx.playerStats || ctx.player.stats || {}) : null, job = meHere ? todayJob(ctx) : {};
-      var lineup = s.bats.map(function (p) { return batterOf(p); });
+      var key = ctx && !ctx.post ? ctx.seasonKey : null;
+      var lineup = fit(s.bats.concat(s.bench), key, gameNo || 0, E.lineup).slice(0, E.lineup).map(function (p) { return batterOf(p); });
       if (job.bat) {
         lineup.sort(function (a, b) { return batVal(b) - batVal(a); });
         lineup.pop();
@@ -787,9 +841,9 @@
         var at = 0; while (at < lineup.length && batVal(lineup[at]) > batVal(me)) at++;
         lineup.splice(Math.min(at, E.lineup - 1), 0, me);
       }
-      var starter = job.start ? mePitcher(mine, ctx.player) : pitcherOf(s.sp[(gameNo || 0) % s.sp.length]);
+      var starter = job.start ? mePitcher(mine, ctx.player) : pitcherOf(starterFor(s, key, gameNo));
       if (job.start && job.spec && job.spec.outs) starter.limit = { outs: job.spec.outs, pc: job.spec.pc || 99 };
-      var t = { id: id, lineup: lineup, idx: 0, starter: starter, pitcher: starter, pen: s.rp.map(function (p) { return pitcherOf(p); }), allowed: 0, starterRuns: 0, used: [starter], meRelief: null };
+      var t = { id: id, lineup: lineup, idx: 0, starter: starter, pitcher: starter, pen: penFor(s, key, gameNo || 0).map(function (p) { return pitcherOf(p); }), closer: key == null ? null : s.rp[0].id, allowed: 0, starterRuns: 0, used: [starter], meRelief: null };
       // 한국시리즈 1위 보정: 내 선수를 뺀 동료·상대 능력치만 옮긴다(내 능력치는 그대로)
       if (ctx && ctx.edge && ctx.edge.engine) {
         var shift = ctx.edge.team === id ? ctx.edge.engine : -ctx.edge.engine;
@@ -810,7 +864,9 @@
       real.enginePark(parkOf(home, ctx));
       var gameNo = num(ctx && ctx.gameNo, 0);
       var g = {
-        teams: [teamFor(away, ctx, gameNo), teamFor(home, ctx, gameNo + 2)], lines: Object.create(null), plines: Object.create(null),
+        teams: ctx && ctx.seasonKey != null && !ctx.post
+          ? [teamFor(away, ctx, gameNo + (home === ctx.playerTeam ? 2 : 0)), teamFor(home, ctx, gameNo + (home === ctx.playerTeam ? 0 : 2))]   // 내 팀은 늘 같은 순번
+          : [teamFor(away, ctx, gameNo), teamFor(home, ctx, gameNo + 2)], lines: Object.create(null), plines: Object.create(null),
         trackRanks: !(ctx && ctx.post), score: [0, 0], inning: 1, winCand: [null, null], lossCand: [null, null], meIn: null, field: ctx && ctx.playing && !ctx.post ? Object.create(null) : null
       };
       g.winCand = [g.teams[0].starter, g.teams[1].starter];
