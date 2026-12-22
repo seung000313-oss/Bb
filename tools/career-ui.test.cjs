@@ -213,7 +213,8 @@ test('해외 진출: 진출 예약 → 시즌 끝나고 이동 → 해외 시즌
     const d = flow.runDraft(st);
     const used = flow.retiredNumbers(st, d.team);
     flow.enterPro(st, [...Array(100).keys()].find((x) => !used.includes(x)));
-    const play = async () => { let n = 0; for (;;) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') return; assert.ok(++n < 400); } };
+    const play = async () => { let n = 0; for (;;) { const r = flow.step(st, 200); if (r.kind === 'event') { await flow.resolvePending(st); if (st.season.pending) await flow.resolvePending(st, 'no'); }   // 포지션·진출 카드는 선택이 있어야 닫힌다
+      if (r.kind === 'seasonEnd') return; assert.ok(++n < 400); } };
     await play();
     // 해외 주전이 될 만큼 능력치를 올려 둔다(검사용)
     for (const k of Object.keys(st.player.stats)) st.player.stats[k] = k === 'velo' ? 156 : 92;

@@ -790,6 +790,12 @@
       var starter = job.start ? mePitcher(mine, ctx.player) : pitcherOf(s.sp[(gameNo || 0) % s.sp.length]);
       if (job.start && job.spec && job.spec.outs) starter.limit = { outs: job.spec.outs, pc: job.spec.pc || 99 };
       var t = { id: id, lineup: lineup, idx: 0, starter: starter, pitcher: starter, pen: s.rp.map(function (p) { return pitcherOf(p); }), allowed: 0, starterRuns: 0, used: [starter], meRelief: null };
+      // 한국시리즈 1위 보정: 내 선수를 뺀 동료·상대 능력치만 옮긴다(내 능력치는 그대로)
+      if (ctx && ctx.edge && ctx.edge.engine) {
+        var shift = ctx.edge.team === id ? ctx.edge.engine : -ctx.edge.engine;
+        t.lineup.forEach(function (b) { if (!b.me) { b.contact += shift; b.power += shift; } });
+        [starter].concat(t.pen).forEach(function (p) { if (!p.me) { p.control += shift; p.stuff += shift; } });
+      }
       if (job.bat && ctx.player.position !== 'P' && AWARD_FIELDERS.includes(ctx.player.position)) t.myPosition = ctx.player.position;
       if (job.relief) {
         var mp = mePitcher(mine, ctx.player);

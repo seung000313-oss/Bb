@@ -560,9 +560,13 @@
         a.inn += field[k].inn; a.n += field[k].n; a.out += field[k].out;
       });
     }
+    // 한국시리즈의 정규시즌 1위 보정(휴식·선발 순서): 기준과 세기는 tuning.league.ksTop
+    function titleEdge(s, stage) {
+      return stage === 'KS' && s.ps && !s.ps.fmt && T.league.ksTop ? { team: s.ps.seeds[0], sim: T.league.ksTop.sim, engine: T.league.ksTop.engine } : null;
+    }
     function playGame(state, rng, home, away, post, stage) {
       var s = state.season, me = myTeam(state), mine = home === me || away === me;
-      var ctx = { rng: rng, sim: null, post: !!post };
+      var ctx = { rng: rng, sim: null, post: !!post, edge: post ? titleEdge(s, stage) : null };
       if (mine) {
         ctx.player = playerForSim(state); ctx.playerTeam = me;
         ctx.playing = playingToday(state, rng);
@@ -979,7 +983,7 @@
       var r = { hs: home ? us : them, as: home ? them : us, me: line };
       if (us === them) {
         // 동점일 때만 남은 승부를 팀 전력으로 계산한다(내 기록 중복 누적 없음).
-        var extra = A.simGame(g.home, g.away, { rng: rng, post: true, sim: { innings: 1 } });
+        var extra = A.simGame(g.home, g.away, { rng: rng, post: true, sim: { innings: 1 }, edge: titleEdge(s, g.k) });
         r.hs += extra.hs; r.as += extra.as;
       }
       s.psMyGames++;

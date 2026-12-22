@@ -17,7 +17,7 @@ function setup() {
       teams: () => list, strength: (id) => ({bat: 40+clubs.findIndex(t=>t.id===id), pit: 64}),
       storageKey: 'career-fixture', retiredNumbers: () => [],
       skillCatalog: () => [], newSeason: () => { count=0; calls.push(['new',year]); },
-      simGame(home,away) { ++count; calls.push(['game',year,home,away]); return { hs: 3, as: 2 }; },
+      simGame(home,away,ctx) { ++count; calls.push(['game',year,home,away,ctx]); return { hs: 3, as: 2 }; },
       seasonLine() { return {}; }, seasonState() { return { count }; }, restoreSeason(o) { count = o?.count || 0; },
       seasonRanks(o) { return { pickedYear: year, teams: o.teams.slice(), games: o.results.length }; }
     };
@@ -146,4 +146,17 @@ test('player customization UI offers 2008–2027 and saves a selected 2016 debut
   find(root,'make-go').fire('click');
   assert.equal(app.view(),'type'); assert.equal(f.yearOf(app.state()),2016);
   assert.equal(f.yearOf(f.load(f.save(app.state()))),2016);
+});
+
+test('한국시리즈 1위 보정: 국내 한국시리즈 경기에만 정규시즌 1위 기준으로 넘긴다',()=>{
+  const {f,calls}=setup();
+  const s=begin(f,2026), days=f.schedule(s).length;
+  s.season.day=days; s.season.results=[]; s.season.playDone=true; s.season.pending=null;
+  calls.length=0;
+  for(let i=0;i<60&&s.season.phase!=='end';i++){ if(f.step(s,5,true).kind==='event')s.season.pending=null; if(i>40)break; }
+  const post=calls.filter(c=>c[0]==='game'&&c[4]&&c[4].post), ks=post.filter(c=>c[4].edge);
+  const top=s.season.ps.seeds[0], hosts=new Set(ks.flatMap(c=>[c[2],c[3]]));
+  assert.ok(post.length>ks.length&&ks.length>=4,'앞 단계에는 보정이 없다');
+  assert.equal(hosts.size,2); assert.ok(hosts.has(top));
+  for(const c of ks)assert.deepEqual(c[4].edge,{team:top,sim:tuning.league.ksTop.sim,engine:tuning.league.ksTop.engine});
 });

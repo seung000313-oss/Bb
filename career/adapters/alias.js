@@ -147,6 +147,11 @@
         if (pl.role !== 'P') out.bat += (tuning.sim.pivot * batVal(s) / avgBat - base.bat) / A.lineup;
         if (pl.role !== 'B') out.pit += (tuning.sim.pivot * pitVal(s) / avgPit - base.pit) * A.starterWeight / A.rotation;
       }
+      var edge = ctx && ctx.edge;   // 한국시리즈 1위 보정: 1위는 전력을 높이고 상대는 같은 비율로 낮춘다
+      if (edge && edge.sim) {
+        var mul = 1 + (edge.team === teamId ? edge.sim : -edge.sim);
+        out.bat *= mul; out.pit *= mul;
+      }
       return out;
     }
 
