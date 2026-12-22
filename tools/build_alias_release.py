@@ -20,7 +20,7 @@ import alias_engine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'alias'
-VERSION = '1.9'
+VERSION = '2.0'
 CACHE = 'sig-alias-v' + VERSION
 CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy', 'salary', 'perks']
 TITLE = '시그니처 나인 배포판'
@@ -284,18 +284,37 @@ tr.me td{color:var(--k-hi)}.ver{color:var(--k-ver);font-size:12px;margin-top:24p
 table.records td.note{white-space:nowrap;text-align:left;font-size:.6875rem;font-weight:500;line-height:1.35;-webkit-text-size-adjust:100%;text-size-adjust:100%}"""
 
 
+# 본게임과 함께 쓰는 소스의 실명 문구를 배포판에서만 바꾼다. 원본 문구가 바뀌면 빌드를 멈춰 알린다.
+WORDING = {
+    'career/core/records.js': [('(KBO는 버림', '(국내는 버림'), ("kbo: 'KBO'", "kbo: '국내'")],
+    'career/core/perks.js': [('잠실·쿠어스 필드·코메리카 파크·체이스 필드 홈런존', '정해진 구장의 홈런존'), ("label:'KBO'", "label:'국내'")],
+    'career/ui/flow.js': [('// 우리 팀이', '// 내 팀이')],
+    'career/ui/app.js': [('실제 기록: KBO 공개 기록 기반', '실제 기록: 공개 기록 기반'), ("'KBO 가상 시나리오", "'가상 시나리오"),
+                         ("'KBO 본게임 연도별", "'본게임 연도별")],
+}
+
+
+def read_alias(rel):
+    text = read(rel)
+    for old, new in WORDING.get(rel, []):
+        if text.count(old) != 1:
+            sys.exit('배포판 문구 바꾸기 실패(%s): %s' % (rel, old))
+        text = text.replace(old, new)
+    return text
+
+
 def build_files():
     scripts = []
     for name in CORE:
-        scripts.append(js_for_script(read('career/core/%s.js' % name), name))
+        scripts.append(js_for_script(read_alias('career/core/%s.js' % name), name))
     scripts.append('window.CareerEngineReal = ' + js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
     scripts.append(js_for_script(read('career/engine/sim.js'), 'engine'))
     scripts.append(js_for_script(read('career/adapters/alias.js'), 'alias'))
-    flow = read('career/ui/flow.js').replace(" || (typeof module === 'object' && module.exports ? require('../core/perks.js') : null)", "")
+    flow = read_alias('career/ui/flow.js').replace(" || (typeof module === 'object' && module.exports ? require('../core/perks.js') : null)", "")
     scripts.append(js_for_script(flow, 'flow'))
     scripts.append(js_for_script(read('career/ui/art.js'), 'art'))
     scripts.append(js_for_script(read('career/ui/play.js'), 'play'))
-    scripts.append(js_for_script(read('career/ui/app.js'), 'app'))
+    scripts.append(js_for_script(read_alias('career/ui/app.js'), 'app'))
     blobs = {
         'career-tuning': json.loads(read('career/data/tuning.json')),
         'career-events': json.loads(read('career/data/events.json')),

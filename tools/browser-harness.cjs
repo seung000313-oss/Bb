@@ -69,7 +69,8 @@ async function browser() {
   const binary=process.env.BB_CHROME||
     (process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':'chromium');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'bb-v7-browser-'));
-  const processHandle=spawn(binary,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
+  // 마우스가 없는 CI에서도 PC 배치(hover·pointer:fine)를 확인할 수 있게 마우스 환경으로 켠다.
+  const processHandle=spawn(binary,['--headless=new','--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4','--disable-gpu','--no-first-run','--no-default-browser-check',
     '--disable-background-timer-throttling','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',windowsHide:true});
   processHandle.on('error',e=>console.error(e.message));
   const port=await until(()=>{
@@ -82,7 +83,20 @@ async function browser() {
     await once(socket,'open');
     return new Page(socket);
   }
-  return {newPage,close(){processHandle.once('exit',()=>fs.rmSync(profile,{recursive:true,force:true}));processHandle.kill()}};
+  return {newPage,close(){processHandle.once('exit',()=>fs.rmSync(profile,{recursive:true,force:true,maxRetries:10,retryDelay:100}));processHandle.kill()}};
 }
 
-module.exports={browser,Page,until};
+// 화면 검사용 주소: TEST_URL이 없으면 저장소를 여는 임시 서버를 직접 띄운다.
+async function site(query='?3d=0'){
+  if(process.env.TEST_URL)return process.env.TEST_URL;
+  const root=path.resolve(__dirname,'..'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.csv':'text/csv; charset=utf-8','.json':'application/json','.png':'image/png'};
+  const srv=http.createServer((req,res)=>{
+    let file;try{file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname))}catch{res.writeHead(400);res.end();return}
+    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
+    res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');fs.createReadStream(file).pipe(res);
+  });
+  await new Promise(r=>srv.listen(0,'127.0.0.1',r));srv.unref();
+  return 'http://127.0.0.1:'+srv.address().port+'/index.html'+query;
+}
+
+module.exports={browser,Page,until,site};

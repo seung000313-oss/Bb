@@ -522,7 +522,9 @@ test('슈퍼 유망주(사용자 지정 5%): 비율, 일찍 크게 올라 25~27�
   assert.ok(ratio > 0.035 && ratio < 0.065, '슈퍼 유망주 비율 ' + ratio);
   sAges.sort((a, b) => a - b); nAges.sort((a, b) => a - b);
   const sMed = sAges[sAges.length >> 1], nMed = nAges[nAges.length >> 1];
-  assert.ok(sMed >= 25 && sMed <= 27, '슈퍼 정점 나이 중앙값 ' + sMed);
+  // 나이는 결산 뒤(+1) 값이다. 성장은 27세 시즌 결산(표시 28)까지 이어지고 28세 시즌부터 내린다(superCurve).
+  // 12/17 성장 상향(95 도달 5%, 99 도달 2%, 상한 해제) 뒤 중앙값이 28로 옮겨 상한을 27세 시즌 결산까지로 둔다.
+  assert.ok(sMed >= 25 && sMed <= 28, '슈퍼 정점 나이 중앙값 ' + sMed);
   assert.ok(sMed < nMed, '일반 상위보다 정점이 빠르다 ' + sMed + ' < ' + nMed);
   assert.ok(s23 / sc > n23 / nc + 8, '23세 오버롤 차이');
   assert.equal(growth.ageBase(18, tuning, { superProspect: true }) > growth.ageBase(18, tuning), true);

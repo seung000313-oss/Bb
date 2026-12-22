@@ -61,31 +61,41 @@ function load() {
   return { ctx, dom, queue, store, errors };
 }
 
+// 포지션 변경·해외 진출 제안은 직접 골라야 넘어간다(12/22). 자동 진행 검사는 거절(기본 선택)로 답한다.
+const MUST_PICK = ['position_add', 'position_change', 'abroad_us', 'abroad_jp'];
+function resolveAuto(flow, st) {
+  const p = (st.stage === 'hs' ? st.hs : st.season).pending;
+  return flow.resolvePending(st, p && MUST_PICK.includes(p.id) ? 'no' : undefined);
+}
+
 test('mounted bundle: career purchase confirmation, stale click, reload, unique selection',async()=>{
  const {ctx,dom,store}=load();
+ // 본게임(index.html)이 주는 고유 특성 자료의 최소 대역
+ const uniq=['고유하나','고유둘','고유셋'];
+ Object.assign(ctx,{TRAIT_DATA:uniq.map(name=>({name,holders:['x']})),UNIQUE_T:uniq,TRAIT_ENGINE:Object.fromEntries(uniq.map(n=>[n,{}])),P_TRAITS:[],NO_PICK:uniq,TDESC:()=>'',roleFit:()=>true,pitchOK:()=>true,restrictOK:()=>true});
  ctx.CareerReal.open();
  const {flow,adapter}=ctx.CareerReal,C=ctx.CareerCore;
  let st=flow.newCareer({name:'테스트',role:'B',position:'SS',number:7,seed:11});
  flow.chooseType(st,st.player.recommendedType);
- for(let i=0;st.stage==='hs';i++){assert.ok(i<60);if(flow.step(st).kind==='event')await flow.resolvePending(st);}
+ for(let i=0;st.stage==='hs';i++){assert.ok(i<60);if(flow.step(st).kind==='event')await resolveAuto(flow, st);}
  flow.runDraft(st);flow.enterPro(st,7);
- for(let i=0;i<400;i++){const ret=flow.step(st,25);if(ret.kind==='event')await flow.resolvePending(st);if(ret.kind==='seasonEnd')break;}
+ for(let i=0;i<400;i++){const ret=flow.step(st,25);if(ret.kind==='event')await resolveAuto(flow, st);if(ret.kind==='seasonEnd')break;}
+ st.player.ovrPeak=95;   // 고유 기술 후보는 시즌 결산 때 전성기 능력치로 정해진다
  flow.finishSeason(st);assert.equal(st.records.length,1);
- st.records[0].salary=120000;st.player.ovrPeak=95;
+ st.records[0].salary=120000;
  const key=adapter.storageKey;store.set(key,flow.save(st));
  const restored=flow.load(store.get(key));
- assert.equal(C.perks.wallet(restored).balance,120000);assert.equal(restored.skillChoice.ids.length,3);
+ assert.equal(C.perks.wallet(restored).balance,120000);assert.equal(restored.skillChoice,null);const picks=flow.nativeChoices(restored);assert.equal(picks.length,3);
  const root=dom.document.createElement('main');
- const app=ctx.CareerUI.app.mount(root,{core:C,adapter,tuning:JSON.parse(bundle.match(/^var DATA = (.+);$/m)[1]).tuning,flow,storage:ctx.localStorage,defer:()=>{},perkParks:()=>[{id:'oracle',name:'오라클 파크'}]});
+ const app=ctx.CareerUI.app.mount(root,{core:C,adapter,tuning:JSON.parse(bundle.match(/^var DATA = (.+);$/m)[1]).tuning,flow,storage:ctx.localStorage,defer:()=>{},perkParks:()=>[{id:'oracle',name:'오라클 파크'}],perkHomePark:()=>'oracle'});
  const click=a=>{const el=dom.find(root,n=>n.attrs['data-act']===a);assert.ok(el,a);el.fire('click');return el};
- click('pick-unique-'+restored.skillChoice.ids[0]);assert.equal(flow.load(store.get(key)).player.skills.length,1);
+ click('pick-native-0');assert.equal(flow.load(store.get(key)).nativeUnique,picks[0]);
  click('perks-open');click('perk-view-toggle');click('perk-buy-house');assert.equal(C.perks.wallet(app.state()).balance,120000);
  click('perk-cancel');click('perk-buy-house');
- const select=dom.find(root,n=>n.attrs['data-act']==='perk-park-house');
- const confirm=dom.find(root,n=>n.attrs['data-act']==='perk-confirm-house');
- assert.ok(confirm.disabled);select.value='oracle';select.fire('change');assert.equal(confirm.disabled,false);
+ assert.equal(dom.find(root,n=>n.attrs['data-act']==='perk-park-house'),null,'집은 구장을 고르지 않고 현재 홈구장을 따라간다');
+ const price=C.perks.propertyPrice(app.state(),'house');assert.ok(price>0);
  const stale=click('perk-confirm-house');stale.fire('click');
- assert.equal(C.perks.wallet(app.state()).balance,85000);assert.equal(flow.load(store.get(key)).perks.owned.join(','),'house');
+ assert.equal(C.perks.wallet(app.state()).balance,120000-price);assert.equal(flow.load(store.get(key)).perks.owned.join(','),'house');
  assert.equal(C.perks.location(flow.load(store.get(key)).perks,'house'),'oracle');
  assert.equal(C.perks.merge({owned:['car']},{owned:['car','house']}).owned.join(','),'house,car');
 });

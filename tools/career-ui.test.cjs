@@ -34,6 +34,13 @@ function setup(seed) {
   return { real, engine, adapter, flow, rng: core.rng.createRng(seed || 1) };
 }
 
+// 포지션 변경·해외 진출 제안은 직접 골라야 넘어간다(12/22). 자동 진행 검사는 거절(기본 선택)로 답한다.
+const MUST_PICK = ['position_add', 'position_change', 'abroad_us', 'abroad_jp'];
+function resolveAuto(flow, st) {
+  const p = (st.stage === 'hs' ? st.hs : st.season).pending;
+  return flow.resolvePending(st, p && MUST_PICK.includes(p.id) ? 'no' : undefined);
+}
+
 test('엔진 가져오기: 타구 판정·기록 계산만, 한글(주석·이름) 없음, 구장 목록·특성 코드 없음', () => {
   assert.ok(!/[가-힣]/.test(realSrc));
   assert.ok(!/PARKS|hasTrait|OWNER_SKILLS|UNIQUE_T/.test(realSrc));
@@ -82,7 +89,7 @@ async function toPro(flow, st) {
   if (!st.player.typeFixed) flow.chooseType(st, st.player.role === 'TW' ? { B: st.player.recommendedType, P: st.player.recommendedPtype } : st.player.recommendedType);
   while (st.stage === 'hs') {
     const r = flow.step(st);
-    if (r.kind === 'event') await flow.resolvePending(st);
+    if (r.kind === 'event') await resolveAuto(flow, st);
     assert.ok(++guard < 60);
   }
   assert.equal(st.stage, 'draft');
@@ -156,7 +163,7 @@ test('진행 흐름: 선수 만들기 → 고교 3학년 → 드래프트 → �
         const ev = flow.eventById(r.pending.id);
         assert.ok(ev.phases.includes('hs'));
         if (ev.kind === 'play') plays++; else hsEvents++;
-        await flow.resolvePending(st);
+        await resolveAuto(flow, st);
       }
       if (r.kind === 'hsGrade' || r.kind === 'hsEnd') { grades++; assert.ok(r.line.perf >= 0 && r.line.perf <= 1); }
       st = flow.load(flow.save(st)); assert.ok(st, '고교 저장·복원');
@@ -180,7 +187,7 @@ test('진행 흐름: 선수 만들기 → 고교 3학년 → 드래프트 → �
     let evs = 0, steps = 0;
     for (;;) {
       const r = flow.step(st, 25);
-      if (r.kind === 'event') { const x = await flow.resolvePending(st); assert.ok(x && x.event); evs++; }
+      if (r.kind === 'event') { const x = await resolveAuto(flow, st); assert.ok(x && x.event); evs++; }
       if (r.kind === 'seasonEnd') break;
       st = flow.load(flow.save(st));
       assert.ok(st, '저장·복원 실패');
@@ -209,11 +216,11 @@ test('해외 진출: 진출 예약 → 시즌 끝나고 이동 → 해외 시즌
     let st = flow.newCareer({ name: '바다', role, position: 'SS', prole: 'SP', number: 7, seed: 31 });
     flow.chooseType(st, st.player.recommendedType);
     let guard = 0;
-    while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await flow.resolvePending(st); assert.ok(++guard < 40); }
+    while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await resolveAuto(flow, st); assert.ok(++guard < 40); }
     const d = flow.runDraft(st);
     const used = flow.retiredNumbers(st, d.team);
     flow.enterPro(st, [...Array(100).keys()].find((x) => !used.includes(x)));
-    const play = async () => { let n = 0; for (;;) { const r = flow.step(st, 200); if (r.kind === 'event') { await flow.resolvePending(st); if (st.season.pending) await flow.resolvePending(st, 'no'); }   // 포지션·진출 카드는 선택이 있어야 닫힌다
+    const play = async () => { let n = 0; for (;;) { const r = flow.step(st, 200); if (r.kind === 'event') { await resolveAuto(flow, st); if (st.season.pending) await flow.resolvePending(st, 'no'); }   // 포지션·진출 카드는 선택이 있어야 닫힌다
       if (r.kind === 'seasonEnd') return; assert.ok(++n < 400); } };
     await play();
     // 해외 주전이 될 만큼 능력치를 올려 둔다(검사용)
@@ -311,7 +318,7 @@ async function toPlay(flow, role, seed) {
     if (r.kind === 'event') {
       const ev = flow.eventById(r.pending.id);
       if (ev.kind === 'play') return { st, ev };
-      await flow.resolvePending(st);
+      await resolveAuto(flow, st);
     }
   }
   throw new Error('플레이 이벤트 없음');
@@ -419,7 +426,8 @@ function fakeDom(blobs) {
       setAttribute(k, v) { this.attrs[k] = String(v); },
       getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
       addEventListener(type, fn) { const m = listeners.get(this) || {}; (m[type] = m[type] || []).push(fn); listeners.set(this, m); },
-      fire(type) { ((listeners.get(this) || {})[type] || []).forEach((f) => f({ target: this })); }
+      fire(type) { ((listeners.get(this) || {})[type] || []).forEach((f) => f({ target: this })); },
+      querySelector(sel) { const m = sel.match(/^\[data-act="(.+)"\]$/); return m ? find(this, (x) => x !== this && x.attrs['data-act'] === m[1]) : null; }
     };
     return n;
   }
@@ -454,7 +462,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   vm.createContext(ctx);
   for (const code of codes) vm.runInContext(code, ctx);
   assert.equal(app.attrs['data-ready'], 'ok', app.textContent);
-  assert.equal(ctx.SigAlias.version, '1.9');
+  assert.equal(ctx.SigAlias.version, '2.0');
   const btn = (act) => find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
   let choiceSeen = 0;
   // 이벤트 넘기기: 선택 이벤트면 첫 선택지(예), 아니면 결과만 보기. 선택 이벤트는 그림과 선택지 2~3개가 있다.
@@ -595,7 +603,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   assert.equal(body.children.length, 2, '기록실 두 줄');
   assert.ok(find(app, (n) => /^totals-reg-/.test(n.attrs['data-act'] || '')), '통산 기록 합계(정규시즌)');
   await press('back');
-  await press('standings');
+  await press('career-tab-standings');
   assert.equal(app.attrs['data-view'], 'standings');
   assert.equal(find(app, (n) => n.tag === 'tbody').children.length, 10);
   // 다시 열면 저장에서 이어진다
@@ -635,10 +643,10 @@ test('은퇴·커리어 저장: 강제 은퇴 → 은퇴식 → 통산 합계·�
   const { flow } = setup();
   let st = flow.newCareer({ name: '노장', role: 'B', position: 'CF', number: 33, seed: 9 });
   flow.chooseType(st, st.player.recommendedType);
-  while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await flow.resolvePending(st); }
+  while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await resolveAuto(flow, st); }
   const d = flow.runDraft(st), used = flow.retiredNumbers(st, d.team);
   flow.enterPro(st, used.includes(33) ? [...Array(100).keys()].find((x) => !used.includes(x)) : 33);
-  for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
+  for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await resolveAuto(flow, st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
   st.player.age = tuning.legacy.retire.minAge - 1; // 결산에서 한 살 먹어 minAge
   const res = flow.finishSeason(st);
   assert.equal(res.retire.can, true, 'minAge면 은퇴 가능');
@@ -734,19 +742,19 @@ test('이적·기록실(H): 시즌 중 트레이드 → 팀별 분할(토탈), F
   const ids = league.clubs.map((c) => c.id);
   let st = flow.newCareer({ name: '떠돌이', role: 'P', prole: 'SP', number: 21, seed: 17 });
   flow.chooseType(st, st.player.recommendedType);
-  while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await flow.resolvePending(st); }
+  while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await resolveAuto(flow, st); }
   const d = flow.runDraft(st), used = flow.retiredNumbers(st, d.team);
   flow.enterPro(st, used.includes(21) ? [...Array(100).keys()].find((x) => !used.includes(x)) : 21);
   for (const k of Object.keys(st.player.stats)) st.player.stats[k] = k === 'velo' ? 152 : 80; // 선발로 많이 던지게(검사용)
   // 시즌 절반쯤에서 트레이드 이벤트
-  for (let n = 0; st.season.day < 70; n++) { const r = flow.step(st, 10); if (r.kind === 'event') await flow.resolvePending(st); assert.ok(n < 200); }
+  for (let n = 0; st.season.day < 70; n++) { const r = flow.step(st, 10); if (r.kind === 'event') await resolveAuto(flow, st); assert.ok(n < 200); }
   st.season.pending = { id: 'trade', phase: 'regular' };
   const tr = await flow.resolvePending(st);
   assert.ok(tr.log.trade && tr.log.trade !== d.team, '다른 팀으로');
   assert.equal(st.player.teamId, tr.log.trade);
   assert.equal(st.player.history[st.player.history.length - 1].how, 'trade');
   st = flow.load(flow.save(st));
-  for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
+  for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await resolveAuto(flow, st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
   const f1 = flow.finishSeason(st);
   const row = st.records[st.records.length - 1];
   assert.deepEqual(core.records.rowTeams(row), [d.team, tr.log.trade], '두 팀으로 나뉜 기록');
@@ -763,7 +771,7 @@ test('이적·기록실(H): 시즌 중 트레이드 → 팀별 분할(토탈), F
   st = flow.load(flow.save(st));
   assert.equal(st.player.moving.to, 'fa', 'FA 예약 저장·복원');
   assert.equal(st.offer.kind, 'yearly', '협상 제안 저장·복원'); assert.equal(st.offer.club, club1);
-  for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
+  for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await resolveAuto(flow, st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
   assert.equal(st.player.salary, club1, '고르지 않고 진행하면 구단 제시액'); assert.equal(st.player.contract.kind, 'yearly');
   const before = st.player.teamId, fr = flow.finishSeason(st);
   // v10 FA 시장: 시즌 끝엔 팀이 그대로이고, 원소속팀 포함 3~4개 구단 제안 중 하나를 고른다(억 단위)
@@ -771,7 +779,7 @@ test('이적·기록실(H): 시즌 중 트레이드 → 팀별 분할(토탈), F
   assert.equal(fr.offer.kind, 'fa'); assert.ok(fr.offer.moved); assert.ok(fr.offer.options.length >= 3 && fr.offer.options.length <= 4);
   assert.equal(fr.offer.options[0].team, before); assert.ok(fr.offer.options[0].home);
   assert.equal(new Set(fr.offer.options.map((x) => x.team)).size, fr.offer.options.length, '구단 중복 없음');
-  assert.ok(fr.offer.options.every((x) => ids.includes(x.team) && x.perYear % 10000 === 0 && x.perYear >= 10000 && x.total === x.perYear * x.years && ['low', 'fair', 'over'].includes(x.tag)));
+  assert.ok(fr.offer.options.every((x) => ids.includes(x.team) && x.perYear % 10000 === 0 && x.perYear >= 10000 && x.total === x.perYear * x.years + x.sign + x.inc && ['low', 'fair', 'over'].includes(x.tag)));
   assert.ok(new Set(fr.offer.options.map((x) => x.tag)).size >= 2, '헐값·적정가·오버페이가 섞임');
   st = flow.load(flow.save(st));
   assert.deepEqual(st.offer.options, fr.offer.options, 'FA 시장 제안 저장·복원');
@@ -821,8 +829,8 @@ test('이적·기록실(H): 시즌 중 트레이드 → 팀별 분할(토탈), F
   const tb = byAct('records-table');
   assert.ok(tb && /→/.test(tb.textContent) && /토탈/.test(tb.textContent), '이적 시즌은 A→B (토탈)');
   const heads = find(tb, (n) => n.tag === 'tr').children.map((c) => c.textContent);
-  assert.deepEqual(heads.slice(4, 13), ['평균자책', '경기', '승', '패', '세이브', '홀드', '승률', '이닝', '피안타'], '리그 기록실 기본기록 순서');
-  for (const h of ['피홈런', '사사구', '탈삼진', 'WHIP', 'K/9', 'K/BB', 'FIP']) assert.ok(heads.includes(h), h);
+  assert.deepEqual(heads.slice(4, 13), ['보직', '경기', '승', '패', '세이브', '홀드', '승률', '이닝', '피안타'], '개인 기록실 순서');
+  for (const h of ['평균자책', '피홈런', '사사구', '탈삼진', 'WHIP', 'K/9', 'K/BB', 'FIP']) assert.ok(heads.includes(h), h);
   assert.ok(find(tb, (n) => n.tag === 'td' && n.className === 'key'), '선발 보직 핵심 칸 표시');
   assert.ok(!byAct('records-post-table'));
   await press('records-post');
@@ -942,11 +950,11 @@ test('은퇴: 실명판(retireAny)은 프로 1시즌 뒤 매 시즌 끝마다 �
   const any = Flow.create({ core, adapter, tuning, events, retireAny: true });
   const st = any.newCareer({ name: '신인', role: 'B', position: 'CF', number: 33, seed: 11 });
   any.chooseType(st, st.player.recommendedType);
-  while (st.stage === 'hs') { const r = any.step(st); if (r.kind === 'event') await any.resolvePending(st); }
+  while (st.stage === 'hs') { const r = any.step(st); if (r.kind === 'event') await resolveAuto(any, st); }
   const d = any.runDraft(st), used = any.retiredNumbers(st, d.team);
   any.enterPro(st, used.includes(33) ? [...Array(100).keys()].find((x) => !used.includes(x)) : 33);
   assert.equal(any.canRetire(st).can, false, '프로 첫 시즌 전에는 못 함');
-  for (let n = 0; ; n++) { const r = any.step(st, 200); if (r.kind === 'event') await any.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
+  for (let n = 0; ; n++) { const r = any.step(st, 200); if (r.kind === 'event') await resolveAuto(any, st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
   assert.ok(st.player.age < tuning.legacy.retire.earlyAge, '젊은 선수');
   const res = any.finishSeason(st);
   assert.equal(res.retire.can, true, '시즌 끝나면 고를 수 있다');
@@ -964,10 +972,10 @@ test('FA 원소속팀 재협상 1회·우승 2회 비FA 다년(12-18): 재협상
   const flow = Flow.create({ core, adapter, tuning, events, traits: { pool: () => POOL, mods: () => ({}) }, retireAny: true });
   let st = flow.newCareer({ name: '신인', role: 'B', position: 'CF', number: 33, seed: 21 });
   flow.chooseType(st, st.player.recommendedType);
-  while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await flow.resolvePending(st); }
+  while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await resolveAuto(flow, st); }
   const d = flow.runDraft(st), used = flow.retiredNumbers(st, d.team);
   flow.enterPro(st, used.includes(33) ? [...Array(100).keys()].find((x) => !used.includes(x)) : 33);
-  for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
+  for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await resolveAuto(flow, st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
   // 비FA 다년: 종합이 낮아도 지금 팀 우승 2회(국내 3시즌 이상)면 대상, 다른 팀 우승은 안 센다
   const me = st.player.teamId, other = league.clubs.map((t) => t.id).find((x) => x !== me), base = st.records[st.records.length - 1];
   assert.ok(core.create.overall(st.player, tuning) < tuning.salary.fa.ext.minOvr, '낮은 종합');
@@ -980,7 +988,7 @@ test('FA 원소속팀 재협상 1회·우승 2회 비FA 다년(12-18): 재협상
   st.records[1].team = me;
   // FA 재협상
   st.player.moving = { to: 'fa', season: st.seasonNo };
-  flow.step(st, 1); for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await flow.resolvePending(st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
+  flow.step(st, 1); for (let n = 0; ; n++) { const r = flow.step(st, 200); if (r.kind === 'event') await resolveAuto(flow, st); if (r.kind === 'seasonEnd') break; assert.ok(n < 400); }
   const fr = flow.finishSeason(st);
   assert.equal(fr.offer.kind, 'fa'); assert.ok(fr.offer.options[0].home);
   const h0 = fr.offer.options[0].total, rg = flow.renegotiate(st);
@@ -1058,7 +1066,7 @@ test('이벤트 상황 기록: 직접 플레이·자동 결과의 홈런·세이
     const { flow } = setup(21);
     let st = flow.newCareer({ name: '기록', role, position: 'CF', prole: 'CL', number: 7, seed: 5 });
     flow.chooseType(st, st.player.recommendedType);
-    while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await flow.resolvePending(st); }
+    while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await resolveAuto(flow, st); }
     flow.runDraft(st);
     const used = flow.retiredNumbers(st, st.player.teamId || flow.runDraft(st).team);
     flow.enterPro(st, [...Array(100).keys()].find((x) => !used.includes(x)));

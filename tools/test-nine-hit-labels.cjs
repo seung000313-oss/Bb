@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {browser}=require('./browser-harness.cjs');
+const {browser,site}=require('./browser-harness.cjs');
 const cases=[
  [2,'FENCE',[0],false,'2루타'],[2,'GRD',[],false,'2루타'],
  [3,'FENCE',[],false,'3루타'],[3,'OFHIT',[],false,'3루타'],
@@ -12,11 +12,11 @@ const cases=[
  [2,'FENCE',[2],true,'끝내기 안타'],
 ];
 (async()=>{
- const c=await browser();
+ const url=await site(),c=await browser();
  try{
   for(const [w,h] of [[390,844],[1440,900]]){
    const p=await c.newPage();
-   await p.open(process.env.TEST_URL||'http://127.0.0.1:39583/index.html?3d=0',w,h);
+   await p.open(url,w,h);
    if(w>1000)await p.send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});
    await p.click('#mdS [data-m="game"]');await p.click('#bReady');await p.click('#bPlay');await p.click('#ovp #go');
    await p.wait("G&&!G.halt&&st.mode==='ready'",'match ready');

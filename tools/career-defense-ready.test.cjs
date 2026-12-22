@@ -66,7 +66,7 @@ function parentPayload(pos,mode){
  const frame={contentWindow:{postMessage(data,expectedOrigin){assert.equal(expectedOrigin,origin);msgs.push(data);}},setAttribute(){},hasAttribute(){return false},addEventListener(k,cb){listeners[k]=cb}};
  const win={crypto:{getRandomValues(bytes){bytes.fill(0xaaaaaaaa)}},location:{origin},addEventListener(){},removeEventListener(){}};
  const ctx=vm.createContext({state:{player:{name:'테스트 선수',position:pos}},F:{eventOf(){return {defenseMode:mode,id:'event'}}},pendingOf(){return {id:'event'}},o:{defensePractice(){return '/defense-preview/career/'}},go(screen){assert.equal(screen,'play')},C:{},root:{},doc:{defaultView:win,documentElement:{dataset:{theme:'v4'}}},teamName(){return '테스트팀'},teamColor(){return '#fff'},curTeam(){return 'test'},add(){return frame},el(){}});
- vm.runInContext(startPlay+mount+'\nvar live;startPlay();mountDefenseEvent(null,live);',ctx);
+ vm.runInContext(startPlay+mount+'\nvar live,busy=false;startPlay();mountDefenseEvent(null,live);',ctx);
  listeners.load();
  assert.equal(msgs.length,1);
  return msgs[0];

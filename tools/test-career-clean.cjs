@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 /* 선수 키우기 실명 0건 검사: node tools/test-career-clean.cjs
-   - career/core, career/adapters, career/engine, career/ui, career/data(skills·events·tuning·alias-league) 안에 실제 선수 이름·구단명·구장명·고유 기술 이름이 없어야 한다.
+   - 배포판에만 쓰는 소스(alias 어댑터, 경기 엔진, skills·events·tuning·alias-league 자료) 안에 실제 선수 이름·구단명·구장명·고유 기술 이름이 없어야 한다.
+   - 본게임과 함께 쓰는 소스(career/core, career/ui)는 실명 문구가 있을 수 있다. tools/build_alias_release.py가 바꿔 넣고, 저장 전에 빌드 결과 전체를 --stdin으로 검사한다.
      (고유 기술은 이름 없이 툴팁만 두고 화면에는 '[선수명] 고유 기술'로 보인다.)
    - alias/ (가명 배포판 산출물)이 있으면 같은 목록으로 검사한다.
    금지어 목록은 data/player-db.json(선수·구단), index.html의 고유 기술 이름(읽기만 함), 아래 고정 목록에서 만든다.
@@ -12,12 +13,13 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const TARGETS = [
-  { dir: 'career/core', required: true },
-  { dir: 'career/adapters', required: true },
+  { dir: 'career/adapters/alias.js', required: true },
   { dir: 'career/engine', required: true },
-  { dir: 'career/data', required: true },
-  { dir: 'career/ui', required: false },
-  { dir: 'alias', required: false }
+  { dir: 'career/data/skills.json', required: true },
+  { dir: 'career/data/events.json', required: true },
+  { dir: 'career/data/tuning.json', required: true },
+  { dir: 'career/data/alias-league.json', required: true },
+  { dir: 'alias', required: true }
 ];
 const EXT = new Set(['.js', '.cjs', '.mjs', '.json', '.html', '.css', '.md', '.txt', '.svg', '.webmanifest']);
 
