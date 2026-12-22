@@ -401,6 +401,7 @@
       tearing = true;
       try {
         if (c.bar && c.bar.parentNode) c.bar.parentNode.removeChild(c.bar);
+        if (H.clearBars) H.clearBars();
         var g = H.getG(); if (g) { delete g.careerBackdrop; delete g.careerBaseRunning; if(H.carReward)H.carReward(g,null); g.over = true; g.halt = true; }
         if (c.type !== 'cycle') H.clearLive();
         H.looks(c.look, false);
@@ -646,7 +647,7 @@
       c.inh = side === 'P' && !c.pre ? g.bases.filter(function (e) { return e && (!history || e.p === c.me); }).map(function (e) { return { b: e.b, r0: n0(e.b && e.b.st && e.b.st.r) }; }) : [];
       H.refresh();
       c.bar = H.bar(c.cyclePre ? cycleHeader(c.cyclePre.length, cycleTypes({}, {}, c.cyclePre)) : ev ? ev.title : '선수키우기', function () {
-        if (!cur || cur.done) return;
+        if (cur !== c || c.done) return;
         if (cur.type === 'cycle' && cycleProgress().played) { conclude(outcomeB()); return; }
         cur.done = true; finish(null);
       });
@@ -658,6 +659,12 @@
     function mount(box, opts) {
       var doc = opts.doc;
       var fallback = function () { if (opts.event && opts.event.moment && ['baserun', 'cycle'].indexOf(opts.event.moment.type) >= 0) return opts.onDone(undefined); if (o.base) o.base.mount(box, opts); else opts.onDone(undefined); };
+      // 화면 재렌더·회전·앱 복귀 중 같은 이벤트를 다시 마운트해도 경기와 완료 핸들러는 그대로 둔다.
+      if (cur) {
+        if (H.clearBars) H.clearBars(cur.bar);
+        H.showCareer(false);
+        return;
+      }
       if (!H || !H.ready() || !opts.state || !opts.live) return fallback();
       var card = doc.createElement('p'); card.className = 'muted'; card.textContent = '본게임 경기 화면에서 진행 중이에요.';
       box.appendChild(card);

@@ -362,7 +362,7 @@ OPEN = r"""
     tot: function (t) { return tot(t); },
     roster: function (short) { var rows = CLUB_ROWS.get(short); return rows && rows.length ? rosterFromClub(short) : null; },
     gen: function (seed) { return genRoster(seed); },
-    startGame: function (d, post, cycle) { return startGame(d, { careerPostseason: post === true, careerCycle: cycle === true }); },
+    startGame: function (d, post, cycle) { return startGame(d, { careerPostseason: post === true, careerCycle: cycle === true, careerEvent: true }); },
     closeModal: function () { closeModal(); },
     decideHand: function (b) { return decideHand(b); },
     refresh: function () { resetPitchSelection(); renderPList(); updateHUD(); syncButtons(); try { updateModeTag(); } catch (e) { } },
@@ -381,7 +381,14 @@ OPEN = r"""
     later: function (fn, ms) { setTimeout(fn, ms); },
     runnerDelay: function () { return Math.max(1800, Math.min(n9RunnerViewScenes.get(G)?.extra ? 14000 : 8000, ((Number.isFinite(st.until) ? st.until : NOW) - NOW + 0.25) * 1000)); },
     showCareer: function (on) { if (host) host.style.display = on ? 'block' : 'none'; },
+    clearBars: function (keep) {
+      if (!document.querySelectorAll) return;
+      Array.prototype.forEach.call(document.querySelectorAll('[id="careerPlayBar"]'), function (b) {
+        if (b !== keep && b.parentNode) b.parentNode.removeChild(b);
+      });
+    },
     bar: function (title, onAuto) {
+      HOST.clearBars();
       var b = document.createElement('div');
       b.id = 'careerPlayBar';
       var t = document.createElement('span'); t.textContent = '선수키우기 · ' + title;
@@ -627,6 +634,7 @@ OPEN = r"""
       window.CareerReal.shell = shell;
     }
     syncTheme();
+    if (mounted && window.CareerReal.play && window.CareerReal.play.active()) { host.style.display = 'none'; return host; }
     host.style.display = 'block';
     if (!mounted) {
       mounted = true;

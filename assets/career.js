@@ -8839,6 +8839,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       tearing = true;
       try {
         if (c.bar && c.bar.parentNode) c.bar.parentNode.removeChild(c.bar);
+        if (H.clearBars) H.clearBars();
         var g = H.getG(); if (g) { delete g.careerBackdrop; delete g.careerBaseRunning; if(H.carReward)H.carReward(g,null); g.over = true; g.halt = true; }
         if (c.type !== 'cycle') H.clearLive();
         H.looks(c.look, false);
@@ -9084,7 +9085,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       c.inh = side === 'P' && !c.pre ? g.bases.filter(function (e) { return e && (!history || e.p === c.me); }).map(function (e) { return { b: e.b, r0: n0(e.b && e.b.st && e.b.st.r) }; }) : [];
       H.refresh();
       c.bar = H.bar(c.cyclePre ? cycleHeader(c.cyclePre.length, cycleTypes({}, {}, c.cyclePre)) : ev ? ev.title : '선수키우기', function () {
-        if (!cur || cur.done) return;
+        if (cur !== c || c.done) return;
         if (cur.type === 'cycle' && cycleProgress().played) { conclude(outcomeB()); return; }
         cur.done = true; finish(null);
       });
@@ -9096,6 +9097,12 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     function mount(box, opts) {
       var doc = opts.doc;
       var fallback = function () { if (opts.event && opts.event.moment && ['baserun', 'cycle'].indexOf(opts.event.moment.type) >= 0) return opts.onDone(undefined); if (o.base) o.base.mount(box, opts); else opts.onDone(undefined); };
+      // 화면 재렌더·회전·앱 복귀 중 같은 이벤트를 다시 마운트해도 경기와 완료 핸들러는 그대로 둔다.
+      if (cur) {
+        if (H.clearBars) H.clearBars(cur.bar);
+        H.showCareer(false);
+        return;
+      }
       if (!H || !H.ready() || !opts.state || !opts.live) return fallback();
       var card = doc.createElement('p'); card.className = 'muted'; card.textContent = '본게임 경기 화면에서 진행 중이에요.';
       box.appendChild(card);
@@ -11068,6 +11075,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     }
     // ---- 직접 플레이(본게임 화면 구성) ----
     function startPlay() {
+      if (live || busy) return;
       var p=pendingOf(),ev=p&&F.eventOf(state,p.id);
       if(ev&&ev.defenseMode&&o.defensePractice){live={defenseMode:ev.defenseMode,defenseScenario:ev.defenseScenario,defensePosition:state.player.position,id:ev.id};go('play');return;}
       var lv = null;
@@ -11092,6 +11100,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         }, state: state, event: ev,
         // line: 그 상황에서 낸 기록(본게임 경기 화면은 직접 넘기고, 공 하나씩 화면은 진행 객체에서 읽는다) → 시즌·통산 기록에 더함
         onDone: function (outcome, line) {
+          if (live !== lv) return;
           live = null; lv.commit();
           var l = line && typeof line === 'object' ? line : (outcome === 'runner_out' || outcome === 'runner_walkoff') ? null : (typeof lv.line === 'function' ? lv.line() : null);
           resolve(outcome, l);
@@ -11842,7 +11851,7 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
     tot: function (t) { return tot(t); },
     roster: function (short) { var rows = CLUB_ROWS.get(short); return rows && rows.length ? rosterFromClub(short) : null; },
     gen: function (seed) { return genRoster(seed); },
-    startGame: function (d, post, cycle) { return startGame(d, { careerPostseason: post === true, careerCycle: cycle === true }); },
+    startGame: function (d, post, cycle) { return startGame(d, { careerPostseason: post === true, careerCycle: cycle === true, careerEvent: true }); },
     closeModal: function () { closeModal(); },
     decideHand: function (b) { return decideHand(b); },
     refresh: function () { resetPitchSelection(); renderPList(); updateHUD(); syncButtons(); try { updateModeTag(); } catch (e) { } },
@@ -11861,7 +11870,14 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
     later: function (fn, ms) { setTimeout(fn, ms); },
     runnerDelay: function () { return Math.max(1800, Math.min(n9RunnerViewScenes.get(G)?.extra ? 14000 : 8000, ((Number.isFinite(st.until) ? st.until : NOW) - NOW + 0.25) * 1000)); },
     showCareer: function (on) { if (host) host.style.display = on ? 'block' : 'none'; },
+    clearBars: function (keep) {
+      if (!document.querySelectorAll) return;
+      Array.prototype.forEach.call(document.querySelectorAll('[id="careerPlayBar"]'), function (b) {
+        if (b !== keep && b.parentNode) b.parentNode.removeChild(b);
+      });
+    },
     bar: function (title, onAuto) {
+      HOST.clearBars();
       var b = document.createElement('div');
       b.id = 'careerPlayBar';
       var t = document.createElement('span'); t.textContent = '선수키우기 · ' + title;
@@ -12107,6 +12123,7 @@ var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-famil
       window.CareerReal.shell = shell;
     }
     syncTheme();
+    if (mounted && window.CareerReal.play && window.CareerReal.play.active()) { host.style.display = 'none'; return host; }
     host.style.display = 'block';
     if (!mounted) {
       mounted = true;

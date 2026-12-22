@@ -1950,6 +1950,7 @@
     }
     // ---- 직접 플레이(본게임 화면 구성) ----
     function startPlay() {
+      if (live || busy) return;
       var p=pendingOf(),ev=p&&F.eventOf(state,p.id);
       if(ev&&ev.defenseMode&&o.defensePractice){live={defenseMode:ev.defenseMode,defenseScenario:ev.defenseScenario,defensePosition:state.player.position,id:ev.id};go('play');return;}
       var lv = null;
@@ -1974,6 +1975,7 @@
         },
         // line: 그 상황에서 낸 기록(본게임 경기 화면은 직접 넘기고, 공 하나씩 화면은 진행 객체에서 읽는다) → 시즌·통산 기록에 더함
         onDone: function (outcome, line) {
+          if (live !== lv) return;
           live = null; lv.commit();
           var l = line && typeof line === 'object' ? line : (outcome === 'runner_out' || outcome === 'runner_walkoff') ? null : (typeof lv.line === 'function' ? lv.line() : null);
           resolve(outcome, l);

@@ -1889,3 +1889,18 @@ test('개인 순위: 비율은 해당 팀 전체 경기 규정타석·이닝을 
   assert.equal(C.records.rankMinimum(162,'P','us'),486);
   assert.equal(C.records.rankMinimum(0,'P','us'),null);
 });
+
+test('직접 플레이: 중복 마운트는 같은 경기와 콜백을 유지하고 종료는 한 번만',()=>{
+ const f=fakeHost();const {document}=fakeDom();let completed=0,stale=0,barCount=0;
+ let startGame=f.H.startGame;let starts=0;f.H.startGame=(...args)=>{starts++;return startGame(...args);};
+ let captured;f.H.bar=(title,cb)=>{barCount++;captured=cb;return {parentNode:null};};
+ const play=realPlay.create({host:f.H,clubs:CLUBS,parkIds:{c01:'jamsil'},lookRow:realArt.lookRow,random:()=>0.5});
+ const opts={doc:document,state:{stage:'pro',player:{name:'재접속',teamId:'c01',stats:{},look:{}}},event:evOf('relief_bases_loaded'),live:{side:'P',outs:0,bases:()=>[true,true,true]},tuning:{},onDone:()=>completed++};
+ play.mount(document.createElement('div'),opts);
+ let g=f.getG(),oldClick=captured;
+ for(let i=0;i<4;i++)play.mount(document.createElement('div'),Object.assign({},opts,{onDone:()=>stale++}));
+ assert.equal(starts,1);assert.equal(barCount,1);assert.equal(f.getG(),g);
+ oldClick();oldClick();assert.equal(completed,1);assert.equal(stale,0);assert.equal(play.active(),false);
+ play.mount(document.createElement('div'),opts);
+ oldClick();assert.equal(play.active(),true);captured();assert.equal(completed,2);
+});

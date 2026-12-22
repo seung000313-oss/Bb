@@ -2838,7 +2838,7 @@ const halfTxt=()=>`${G.inning}회${G.half?'말':'초'}`;
 function log(t){G.log.unshift({h:(G.half?'▼':'▲')+G.inning,t})}
 
 let n9KeepCycleResume=false;
-function startGame(draft,{specials=!MINOR,careerPostseason=false,careerCycle=false}={}){
+function startGame(draft,{specials=!MINOR,careerPostseason=false,careerCycle=false,careerEvent=false}={}){
   let rosters=draft?.rosters;
   if(!draft){
     rosters=S.rosters.map((r,i)=>spRoster(r,specials?spDeckFor(i):[]));
@@ -2868,7 +2868,7 @@ function startGame(draft,{specials=!MINOR,careerPostseason=false,careerCycle=fal
   [tA,tB].forEach(twoWaySetup);
   [tA,tB].forEach(assignTeamTraits);
   // Keep career playoff context separate from G.ps, which drives main-mode series progression.
-  G={gameId:Date.now(),draft:!!draft,careerPostseason:careerPostseason===true,careerCycle:careerCycle===true,teams:[tA,tB],away,home,inning:1,half:0,outs:0,balls:0,strikes:0,bases:[null,null,null],innings:draft?.game?.innings??S.innings,log:[],over:false,halt:true};
+  G={gameId:Date.now(),draft:!!draft,careerPostseason:careerPostseason===true,careerCycle:careerCycle===true,careerEvent:careerEvent===true,teams:[tA,tB],away,home,inning:1,half:0,outs:0,balls:0,strikes:0,bases:[null,null,null],innings:draft?.game?.innings??S.innings,log:[],over:false,halt:true};
   [tA,tB].forEach(t=>{t.pitchLog=[t.pitcher];t.pitcher.entryLead=0;t.pitcher.blown=false;t.lineup.forEach(b=>b.appeared=true);t.spAppeared=spStarted(t.lineup,t.pitcher)});
   try{G.over=false;const b0=curBatter();b0.curHand=decideHand(b0)}catch(e){}
   away.ls=[0];home.ls=[];G.paP=[];[away,home].forEach(t=>t.startNames=t.lineup.map(x=>x.name));renderPList();buildStands();bgKey='';if(draft?.synchronized){closeOverlay();G.halt=false;st.mode='ready'}else showReveal(!!draft);updateHUD();syncButtons();return true}
@@ -5967,9 +5967,10 @@ function graphDec(root){const tab={};
     const o={};tab[v.$i]=o;for(const k in v.$o)o[k]=dec(v.$o[k]);return o};
   return dec(root)}
 let _liveT=0;
-function saveLive(){try{if(n9KeepCycleResume||G?.careerCycle)return;if(MODE==='pvp'){if(G&&!G.over){pvCheckpoint();rsSave()}return}if(NET.on&&!NET.host)return;if(!G||G.over){localStorage.removeItem(LIVE_KEY);return}
+function saveLive(){try{if(n9KeepCycleResume||G?.careerCycle||G?.careerEvent||careerPlayOn())return;if(MODE==='pvp'){if(G&&!G.over){pvCheckpoint();rsSave()}return}if(NET.on&&!NET.host)return;if(!G||G.over){localStorage.removeItem(LIVE_KEY);return}
   localStorage.setItem(LIVE_KEY,JSON.stringify({at:Date.now(),uid:UID,innings:S.innings,park:PARK&&PARK.id,g:graphEnc(G)}))}catch(e){}}
-function liveInfo(){try{const d=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(!d)return null;const g=graphDec(d.g);if(!g||g.over)return null;return{d,g}}catch(e){return null}}
+function liveInfo(){try{const d=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(!d)return null;const g=graphDec(d.g);if(!g||g.over||g.careerEvent||g.careerCycle||g.careerPostseason||
+    (Array.isArray(g.teams)&&g.teams.some(t=>[t?.pitcher,...(Array.isArray(t?.lineup)?t.lineup:[]),...(Array.isArray(t?.bench)?t.bench:[]),...(Array.isArray(t?.bullpen)?t.bullpen:[])].some(p=>p?.careerLock))))return null;return{d,g}}catch(e){return null}}
 function resumeLive(){const L=liveInfo();if(!L)return false;n9KeepCycleResume=false;G=L.g;G.teams.forEach(spAppearances);setMinor(!!G.minor);G.teams.forEach(t=>{if(!t.pitcher.traitSlots)assignTeamTraits(t)});UID=Math.max(UID,L.d.uid||0);if(L.d.innings)S.innings=L.d.innings;if(L.d.park)setPark(L.d.park);else buildStands();
   PlayerDB.refresh();
   st.mode='ready';st.camMode='pitch';st.ballAnim=null;st.hit=null;st.pitch=null;st.buntNext=false;G.halt=false;bgKey='';
@@ -8241,6 +8242,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 <script src="../assets/card-looks.js?v=10.5"></script>
 <script src="../assets/gacha.js?v=10.5.3"></script>
 <script src="../assets/nine-career-widget.js?v=2"></script>
-<script src="../assets/career.js?v=11.0&career=career-bonus-pitches1"></script>
+<script src="../assets/career.js?v=11.0&career=career-resume-bar1"></script>
 </body>
 </html>
