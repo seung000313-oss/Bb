@@ -1,0 +1,116 @@
+// 커리어의 상태 전이. 모든 변화는 act(c, action, pack) 하나로 일어나고, 받은 상태는 바꾸지 않는다.
+import { makeRng } from '../rng.mjs';
+import { clamp, createPlayer, round1, seasonGrowth, train } from './player.mjs';
+import { averages, awardsOf, endSeries, finalRound, leagueNow, minutesOf, myLine, myOvr, newSeason, playBlock, playSeries, seedRank, startPlayoffs, teamPower } from './season.mjs';
+import { choose, pickEvent } from './events.mjs';
+import { draftOf, legacyOf, offersOf, traitChoices } from './deals.mjs';
+import { winChance } from './league.mjs';
+
+export const CAREER_VERSION = 1;
+export function newCareer(seed, form, pack) {
+  const rng = makeRng(seed), c = {
+    v: CAREER_VERSION, sport: pack.id, seed: seed >>> 0, rng: 0, p: createPlayer(rng, form, pack), s: { ...pack.career.status }, stage: 'am', pro: 0, team: -1,
+    amTeam: Math.floor(rng.next() * pack.amTeams.length), con: null, season: null, phase: 'block', card: null, queue: [], hist: [], seen: {}, earn: 0, peak: 0, last: null, tier: 0,
+  };
+  c.peak = round1(myOvr(c, pack)); newSeason(c, pack, rng); c.rng = rng.state;
+  return c;
+}
+
+const bump = (c, eff) => { for (const k in eff) c.s[k] = clamp(c.s[k] + eff[k], 0, 100); };
+function afterBlock(c, pack, rng) { // 구간이 끝난 뒤 갈 곳
+  c.card = null;
+  if (c.season.block < c.season.plan.length) { c.phase = 'block'; return; }
+  if (c.stage === 'pro' && !c.season.post && startPlayoffs(c, pack)) { c.phase = 'playoff'; return; }
+  summarize(c, pack, rng);
+}
+function openClutch(c, pack, rng, playoff) {
+  const opp = playoff ? c.season.post.opp : c.stage === 'am' ? Math.floor(rng.next() * pack.amTeams.length) : (c.team + 1 + Math.floor(rng.next() * (pack.teams.length - 1))) % pack.teams.length;
+  const same = c.stage === 'am' && opp === c.amTeam ? (opp + 1) % pack.amTeams.length : opp;
+  c.card = { opp: same, playoff, game: pack.clutch.create(rng, playoff), res: null }; c.phase = 'clutch';
+}
+function closeClutch(c, pack, rng, v) {
+  const C = pack.career.clutch, box = pack.clutch.box(c.card.game), P = c.season.post, po = c.card.playoff;
+  const even = c.stage === 'am' ? 0.5 : winChance(teamPower(c, pack), leagueNow(c, pack)[c.card.opp].power, 0, pack);
+  const win = v === 'tie' ? rng.chance(even) : v === 'win';
+  bump(c, win ? C.win : C.loss); const star = win && pack.clutch.star(box); if (star) bump(c, C.star);
+  if (po) { win ? P.w++ : P.l++; win ? P.cw++ : P.cl++; } else {
+    win ? c.season.w++ : c.season.l++; win ? c.season.cw++ : c.season.cl++;
+    const l = myLine(c, pack); for (const k in l) c.season.sum[k] += l[k] * 0.85 + (box[k] || 0); c.season.gp++;
+  }
+  c.card = { ...c.card, res: { win, star, box, tie: v === 'tie' } }; c.phase = 'clutchEnd';
+}
+function summarize(c, pack, rng) {
+  const S = c.season, P = S.post, pro = c.stage === 'pro', avg = averages(c), min = minutesOf(c, pack), aw = pro ? awardsOf(c, pack) : [];
+  if (P?.done === 'champion') { aw.unshift({ id: 'ring', label: '우승' }); if (P.cw >= 3 || (P.cw >= 2 && S.mvpRank <= 12)) aw.splice(1, 0, { id: 'fmvp', label: '파이널 MVP' }); }
+  const perf = clamp(0.5 + (S.cw - S.cl) * (pro ? 0.08 : 0.2) + (min / pack.sport.minutesByRank[0] - 0.72) * 0.43 + (P?.done === 'champion' ? 0.12 : 0), 0, 1);
+  const g = seasonGrowth(rng, c.p, perf, S.focus, pack), ovr0 = round1(myOvr(c, pack));
+  bump(c, { fame: aw.reduce((n, a) => n + (a.id === 'mvp' ? 14 : a.id === 'ring' ? 8 : a.id === 'star' ? 6 : 3), pro ? -2 : 1), coach: Math.round((perf - 0.5) * 12), cond: 40 });
+  const pay = c.con?.pay || 0; c.earn = round1(c.earn + pay);
+  const row = { no: S.no, age: c.p.age, pro, team: c.team, am: c.stage === 'am' ? c.amTeam : -1, gp: S.gp, w: S.w, l: S.l, rank: pro ? S.rank || seedRank(c, pack) : 0, avg, min, ovr: ovr0, aw, post: P ? (P.done === 'champion' ? finalRound(pack) + 1 : P.round) : -1, pay, cw: S.cw + (P?.cw || 0), cl: S.cl + (P?.cl || 0) };
+  c.hist.push(row);
+  const was = c.p.age; c.p = g.player; const ovr1 = round1(myOvr(c, pack)); c.peak = Math.max(c.peak, ovr1);
+  c.card = { row, delta: g.delta, from: ovr0, to: ovr1, board: S.board || null, sup: c.p.sup && was === 18 };
+  c.phase = 'summary'; c.queue = [];
+  const T = pack.career.traits;
+  while (c.tier < T.at.length && c.peak >= T.at[c.tier]) { c.tier++; c.queue.push('trait'); }
+  if (!c.p.sig && (c.peak >= T.sigAt || (c.peak >= T.sigChamp && c.hist.some((h) => h.aw.some((a) => a.id === 'ring'))))) c.queue.push('sig');
+  if (!pro && c.p.age >= pack.career.pro.age) { c.queue.push('draft'); c.draftPerf = perf; }
+  if (pro) {
+    const R = pack.career.pro; c.con.years--;
+    if (c.p.age >= R.retireAge) c.queue.push('retire');
+    if (c.con.years <= 0) c.queue.push('offers');
+  }
+}
+export function mustRetire(c, pack) { const R = pack.career.pro; return c.p.age >= R.forceAge || (c.p.age >= R.fadeAge && myOvr(c, pack) < R.fadeOvr); }
+function advance(c, pack, rng) { // 결산 뒤 남은 일을 하나씩 꺼낸다
+  const q = c.queue.shift(); c.card = null;
+  if (!q) { if (c.stage === 'pro') c.pro++; newSeason(c, pack, rng); c.phase = 'block'; return; }
+  c.phase = q;
+  if (q === 'trait' || q === 'sig') { const ids = traitChoices(c, pack, rng, q === 'sig'); if (!ids.length) return advance(c, pack, rng); c.card = { ids }; }
+  if (q === 'draft') c.card = draftOf(c, pack, rng, c.draftPerf ?? 0.5);
+  if (q === 'offers') c.card = { list: offersOf(c, pack, rng) };
+  if (q === 'retire') c.card = { must: mustRetire(c, pack) };
+}
+function endClutch(c, pack, rng) {
+  if (!c.card.playoff) return afterBlock(c, pack, rng);
+  const r = playSeries(c, pack, rng, false); endSeries(c, pack, r === 'win'); c.card = null;
+  if (c.season.post.done) summarize(c, pack, rng); else c.phase = 'playoff';
+}
+
+/** 지금 단계에서 할 수 없는 행동은 무시하고 원래 상태를 그대로 돌려준다. 그래서 두 번 눌러도 한 번만 적용된다. */
+export function act(c0, a, pack) {
+  const c = structuredClone(c0), rng = makeRng(c.rng), key = `${c.phase}:${a.type}`;
+  const B = pack.career.block, done = () => { c.rng = rng.state; return c; };
+  switch (key) {
+    case 'block:train': {
+      if (a.id === 'rest') c.s.cond = clamp(c.s.cond + B.rest, 0, 100);
+      else if (pack.sport.groups.some((g) => g.id === a.id)) { c.p = train(c.p, a.id, c.s.cond, pack); c.season.focus[a.id] = (c.season.focus[a.id] || 0) + 1; c.s.cond = clamp(c.s.cond + B.cond, 0, 100); } else return c0;
+      const clutch = playBlock(c, pack, rng); c.s.cond = clamp(c.s.cond + B.gameCond, 0, 100);
+      if (clutch) openClutch(c, pack, rng, false);
+      else { const id = pickEvent(c, pack, rng); if (!id) afterBlock(c, pack, rng); else { c.card = { id }; c.phase = 'event'; c.season.used.push(id); c.seen[id] = (c.seen[id] || 0) + 1; } }
+      return done();
+    }
+    case 'event:choose': return c.card.pick == null && choose(c, a.i, pack, rng) ? done() : c0;
+    case 'event:next': if (c.card.pick == null) return c0; afterBlock(c, pack, rng); return done();
+    case 'clutch:possession': {
+      c.card.game = pack.clutch.commit(c.card.game, a.out); const v = pack.clutch.verdict(c.card.game); if (v) closeClutch(c, pack, rng, v); return done();
+    }
+    case 'clutch:auto': { c.card.game = pack.clutch.auto(c, pack); closeClutch(c, pack, rng, pack.clutch.verdict(c.card.game)); return done(); }
+    case 'clutchEnd:next': endClutch(c, pack, rng); return done();
+    case 'playoff:next': playSeries(c, pack, rng, true); openClutch(c, pack, rng, true); return done();
+    case 'summary:next': advance(c, pack, rng); return done();
+    case 'trait:pick': case 'sig:pick': {
+      if (!c.card.ids.includes(a.id)) return c0;
+      if (c.phase === 'sig') c.p.sig = a.id; else c.p.traits.push(a.id);
+      advance(c, pack, rng); return done();
+    }
+    case 'draft:next': { const d = c.card; c.stage = 'pro'; c.team = d.team; c.con = { years: d.years, pay: d.pay }; c.pick = d.pick; c.pro = 0; c.s.coach = 45; advance(c, pack, rng); return done(); }
+    case 'offers:pick': { const o = c.card.list[a.i]; if (!o) return c0; if (o.team !== c.team) { c.s.coach = 50; c.s.chem = 45; } c.team = o.team; c.con = { years: o.years, pay: o.pay }; advance(c, pack, rng); return done(); }
+    case 'retire:decide': {
+      if (!a.yes && c.card.must) return c0;
+      if (a.yes) { c.queue = []; c.phase = 'done'; c.card = legacyOf(c, pack); } else advance(c, pack, rng);
+      return done();
+    }
+    default: return c0;
+  }
+}

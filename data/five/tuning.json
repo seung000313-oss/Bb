@@ -1,0 +1,50 @@
+{
+  "_note": "파이브(농구) 수치. 거리 m, 시간 초. 바꾸기 전에 data/targets.json과 npm run sim으로 확인한다.",
+  "stats": [
+    { "id": "three", "label": "3점" }, { "id": "mid", "label": "중거리" }, { "id": "finish", "label": "마무리" }, { "id": "pass", "label": "패스" },
+    { "id": "handle", "label": "드리블" }, { "id": "speed", "label": "스피드" }, { "id": "defense", "label": "수비" }, { "id": "rebound", "label": "리바운드" }
+  ],
+  "positions": [
+    { "id": "PG", "label": "포인트 가드", "height": 188, "w": { "three": 0.19, "mid": 0.1, "finish": 0.12, "pass": 0.2, "handle": 0.2, "speed": 0.11, "defense": 0.07, "rebound": 0.01 } },
+    { "id": "SG", "label": "슈팅 가드", "height": 196, "w": { "three": 0.25, "mid": 0.15, "finish": 0.15, "pass": 0.1, "handle": 0.14, "speed": 0.1, "defense": 0.09, "rebound": 0.02 } },
+    { "id": "SF", "label": "스몰 포워드", "height": 201, "w": { "three": 0.2, "mid": 0.15, "finish": 0.2, "pass": 0.09, "handle": 0.1, "speed": 0.09, "defense": 0.12, "rebound": 0.05 } },
+    { "id": "PF", "label": "파워 포워드", "height": 206, "w": { "three": 0.13, "mid": 0.13, "finish": 0.23, "pass": 0.08, "handle": 0.05, "speed": 0.06, "defense": 0.16, "rebound": 0.16 } },
+    { "id": "C", "label": "센터", "height": 212, "w": { "three": 0.05, "mid": 0.1, "finish": 0.27, "pass": 0.08, "handle": 0.03, "speed": 0.05, "defense": 0.2, "rebound": 0.22 } }
+  ],
+  "types": [
+    { "id": "shooter", "label": "슈터", "desc": "멀리서 끝내는 선수", "grow": { "three": 5, "mid": 3, "finish": 1, "pass": 1, "handle": 2, "speed": 1, "defense": 1, "rebound": 1 } },
+    { "id": "slasher", "label": "돌파형", "desc": "수비를 제치고 파고드는 선수", "grow": { "three": 1, "mid": 2, "finish": 5, "pass": 1, "handle": 3, "speed": 3, "defense": 1, "rebound": 1 } },
+    { "id": "maker", "label": "플레이메이커", "desc": "동료를 살리는 선수", "grow": { "three": 2, "mid": 1, "finish": 1, "pass": 5, "handle": 4, "speed": 2, "defense": 1, "rebound": 1 } },
+    { "id": "twoway", "label": "공수겸장", "desc": "수비로 이기는 선수", "grow": { "three": 3, "mid": 1, "finish": 2, "pass": 1, "handle": 1, "speed": 2, "defense": 5, "rebound": 2 } },
+    { "id": "post", "label": "골밑 지배자", "desc": "림 근처를 장악하는 선수", "grow": { "three": 1, "mid": 2, "finish": 5, "pass": 1, "handle": 1, "speed": 1, "defense": 3, "rebound": 4 } },
+    { "id": "stretch", "label": "스트레치 빅", "desc": "외곽이 되는 큰 선수", "grow": { "three": 4, "mid": 3, "finish": 2, "pass": 1, "handle": 1, "speed": 1, "defense": 2, "rebound": 3 } }
+  ],
+  "typesByPos": { "PG": ["shooter", "slasher", "maker", "twoway"], "SG": ["shooter", "slasher", "maker", "twoway"], "SF": ["shooter", "slasher", "twoway", "stretch"], "PF": ["slasher", "twoway", "post", "stretch"], "C": ["post", "twoway", "stretch"] },
+  "groups": [
+    { "id": "shoot", "label": "슛", "desc": "3점과 중거리", "stats": ["three", "mid"] },
+    { "id": "drive", "label": "돌파", "desc": "마무리와 스피드", "stats": ["finish", "speed"] },
+    { "id": "ball", "label": "볼 핸들링", "desc": "드리블과 패스", "stats": ["handle", "pass"] },
+    { "id": "guard", "label": "수비", "desc": "수비와 리바운드", "stats": ["defense", "rebound"] }
+  ],
+  "overall": { "pivot": 72, "stretch": 1.2 },
+  "season": { "games": 82, "blocks": 6, "clutches": 3, "amGames": 30, "amBlocks": 3, "amClutches": 1, "slots": 8, "playoffTeams": 8, "seriesWins": 4, "winK": 0.155, "playoffTough": 1.1, "home": 0.18 },
+  "minutesByRank": [36, 34.5, 33, 31, 28.5, 24.5, 21, 17.5, 14, 10.5, 8],
+  "minuteWeight": [36, 34, 33, 31, 30, 24, 20, 16, 10, 6],
+  "court": { "halfWidth": 7.5, "length": 14, "hoopY": 1.6, "rimH": 3.05, "arc": 7.24, "corner": 6.71, "cornerY": 4.27 },
+  "move": { "base": 3.3, "perSpeed": 0.023, "accel": 17, "defBase": 4.0, "defPer": 0.013, "defPerSpeed": 0.011, "body": 0.62, "lagSlow": 0.28, "lagPer": 0.0026, "gap": 1.15 },
+  "dribble": { "time": 0.3, "burst": 1.75, "cool": 1.0, "stunBase": 0.62, "stunPer": 0.011, "stunSd": 0.1, "repeat": 0.55, "stripBase": 0.015, "stripPer": 0.0022, "stripRange": 1.25 },
+  "shot": {
+    "mateNerve": 0.17,
+    "ideal": 0.5, "idealRim": 0.42, "idealCatch": 0.4, "end": 0.95, "winBase": 0.016, "winPer": 0.00026, "good": 2.7, "ok": 4.5, "fakeUnder": 0.16, "fakeBite": 0.5,
+    "three": [0.18, 0.0037], "mid": [0.3, 0.0038], "rim": [0.5, 0.0042], "rimRange": 2.3, "deepFrom": 7.9, "deepLoss": 0.16,
+    "contestFar": 2.0, "contestSpan": 1.1, "stand": 0.3, "cut": { "three": 0.78, "mid": 0.66, "rim": 0.48 },
+    "timing": { "perfect": 1.56, "good": 1.0, "ok": 0.6, "bad": 0.22 },
+    "blockRange": 1.05, "blockBase": 0.1, "blockPer": 0.004, "moveLoss": 0.1, "min": 0.02, "max": 0.96
+  },
+  "pass": { "speed": 14, "steal": 0.62, "base": 0.62, "per": 0.005, "catch": 0.42 },
+  "help": { "from": 6.6, "beat": 0.5, "delay": 0.1, "mateDelay": 0.55, "sag": 2.2, "close": 0.34 },
+  "defend": { "jump": 0.72, "upFrom": 0.15, "upTo": 0.54, "react": 0.24, "stealRange": 1.3, "stealBase": 0.09, "stealPer": 0.0035, "stealMove": 0.24, "stealStun": 0.6, "stealCool": 1.0, "assist": 0.12 },
+  "foe": { "fake": 0.34, "fakeRate": 0.6, "timingSd": 0.036, "patience": 3.4 },
+  "play": { "clock": 12, "dead": 1.5, "possessions": 6, "overtime": 2, "maxOvertimes": 3 },
+  "line": { "pts": [2.5, 33, 1.5], "reb": [1.6, 13.5, 1.4], "ast": [0.8, 10.5, 1.7], "stl": [0.4, 1.5, 1.3], "blk": [0.15, 2.2, 1.6], "tpm": [0.1, 4.2, 1.6], "noise": 0.12 }
+}

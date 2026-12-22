@@ -1,0 +1,17 @@
+{
+  "_note": "밸런스 목표. 근거는 docs/GAME.md의 표와 같다. 숫자를 고치기 전에 여기부터 정하고 npm run sim으로 확인한다.",
+  "matches": 1200, "careers": 480,
+  "metrics": [
+    { "id": "three.normal", "min": 0.32, "max": 0.42, "source": "2026-27 명단 기록 합산 3점 35.5%. 승부처는 고른 슛이라 조금 높게" },
+    { "id": "two.normal", "min": 0.48, "max": 0.64, "source": "같은 자료 2점 54.1%" },
+    { "id": "win.novice", "min": 0.30, "max": 0.48, "source": "디자인 결정: 처음 하는 사람도 셋 중 하나는 이긴다" },
+    { "id": "win.normal", "min": 0.46, "max": 0.62, "source": "디자인 결정" },
+    { "id": "win.expert", "min": 0.60, "max": 0.80, "source": "디자인 결정: 잘하면 이득이 분명하다" },
+    { "id": "mixedEdge", "min": 0.01, "max": 1, "source": "디자인 결정: 한 가지만 하는 전략(3점·돌파·패스) 중 최고보다 섞어 쓰는 쪽이 낫다" },
+    { "id": "ratingEffect", "min": 0.10, "max": 0.40, "source": "기둥 2: 종합 60과 85의 승률 차" },
+    { "id": "peak.median", "min": 78, "max": 86, "source": "디자인 결정: 보통 커리어는 주전급에서 올스타급" },
+    { "id": "peak.95", "min": 0.02, "max": 0.10, "source": "시그니처 나인의 결정(95 도달 5%)" },
+    { "id": "ring", "min": 0.30, "max": 0.60, "source": "30팀 균등이면 16시즌에 약 42%" },
+    { "id": "hall", "min": 0.10, "max": 0.25, "source": "시그니처 나인 시뮬레이션 15%" }
+  ]
+}

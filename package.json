@@ -1,0 +1,19 @@
+{
+  "name": "signature-sports",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "sim": "node tools/sim.mjs",
+    "build": "node tools/build.mjs",
+    "smoke": "node tools/build.mjs && node tools/smoke.mjs",
+    "gate": "node tools/gate.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}
