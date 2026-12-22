@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { breaks } from './breaks.mjs';
 import { serve } from './serve.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright-core');
@@ -79,7 +80,7 @@ async function play([name, width, height, touch], errors, crash) {
   await until(page, ['done'], 1000); await fits(page, `${name} 은퇴`); await shot('done');
   assert(checked, `${name}: 이어하기를 확인하지 못했다`);
   for (const s of ['off', 'def', 'event', 'clutchEnd', 'summary', 'draft', 'offers', 'retire']) assert(seen.has(s), `${name}: ${s} 단계를 못 봤다`);
-  await page.click('[data-act=keep]'); await until(page, ['hub']); const row = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+  await page.waitForTimeout(320 / PACE); await page.click('[data-act=keep]'); await until(page, ['hub']); const row = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
   assert.equal(row.hall.length, 1, `${name}: 전당에 한 번만 남아야 한다`); assert(!row.careers.five); await page.click('[data-act=hall]'); await fits(page, `${name} 전당 기록`); await shot('hall'); await page.click('[data-act=back]');
   // 연습 한 판을 멈췄다가 나갈 수 있다
   await page.click('[data-act=quick]'); await until(page, ['court']); await page.click('#pauseBtn'); await fits(page, `${name} 멈춤`); await shot('pause'); await page.click('#pauseOut'); await until(page, ['hub']);
@@ -102,12 +103,13 @@ async function frames() {
   const r = await page.evaluate(() => { const f = window.__js.slice(20).sort((a, b) => a - b); return { 수: f.length, 중앙: f[f.length >> 1], 상위5: f[Math.floor(f.length * 0.95)] }; });
   await ctx.close(); return r;
 }
-const done = await Promise.allSettled(SIZES.map(run));
+const [done, broke] = await Promise.all([Promise.allSettled(SIZES.map(run)), breaks(browser, site.url)]);
 const perf = process.argv.includes('--fps') || done.every((d) => d.status === 'fulfilled') ? await frames() : null;
 await browser.close(); site.close();
 const bad = done.filter((d) => d.status === 'rejected');
 bad.forEach((d) => console.error(d.reason));
-if (bad.length) process.exit(1);
-console.log(`브라우저 검사 통과: ${done.map((d) => d.value).join(', ')} (사진은 .shots/)`);
+broke.filter((b) => !b.ok).forEach((b) => console.error(`깨뜨리기 실패: ${b.name} ${b.why}`));
+if (bad.length || broke.some((b) => !b.ok)) process.exit(1);
+console.log(`브라우저 검사 통과: ${done.map((d) => d.value).join(', ')} (사진은 .shots/), 깨뜨리기 ${broke.length}개`);
 console.log(`CPU 4배 감속, 한 장 계산: 중앙 ${perf.중앙.toFixed(1)}ms, 상위 5% ${perf.상위5.toFixed(1)}ms (${perf.수}장)`);
 if (perf.중앙 > 16.7) { console.error('60프레임을 지킬 수 없다'); process.exit(1); }

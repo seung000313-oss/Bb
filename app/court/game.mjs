@@ -21,7 +21,7 @@ export function reasonOf(o) {
 const short = (t) => (t.name.length > 3 && innerWidth < 480 ? t.id : t.name); // 점수판에는 긴 이름 대신 약칭
 const CALL = { off: { make: ['성공', 'good'], miss: ['빗나갔다', 'bad'], block: ['막혔다', 'bad'], strip: ['뺏겼다', 'bad'], intercept: ['끊겼다', 'bad'], clock: ['시간 끝', 'bad'] }, def: { make: ['실점', 'bad'], miss: ['막아 냈다', 'good'], block: ['블록!', 'good'], steal: ['가로챘다', 'good'], clock: ['시간 끝', 'good'], strip: ['뺏었다', 'good'], intercept: ['끊었다', 'good'] } };
 
-export function createCourt({ data, pace, onExit }) {
+export function createCourt({ data, pace }) {
   const cv = $('stage'), g = cv.getContext('2d', { alpha: false }), pad = $('pad'), cam = createCamera(), T = data.tuning, input = createInput(cv, pad, tap);
   let run = null, scene = null, dpr = 1, last = 0, acc = 0, raf = 0, slow = 1, hintT = 0;
   const frames = []; // 최근 프레임 시간(검사용)
@@ -35,7 +35,7 @@ export function createCourt({ data, pace, onExit }) {
     const skin = (p) => SKIN[1 + ((p.name.length * 7 + (p.no || 0)) % 3)]; const make = (p, c, t) => kitOf(c, t, p.look ? SKIN[p.look.skin] : skin(p), p.look, BAND, HAIR), memo = new Map();
     return (s) => (p) => { if (!memo.has(p)) memo.set(p, (s.side === 'off') === (p.team === 0) ? make(p, a, us.kit[1]) : make(p, b, bt)); return memo.get(p); };
   }
-  /** o: { game, squad, us, them, base, taught, settings, commit(out) → 다음 game, done(game) } */
+  /** o: { game, squad, us, them, base, taught, settings, commit(out) → 다음 game, done(game), exit() } */
   function open(o) {
     run = { ...o, state: 'intro', s: null, wait: 0, kits: kits(o.us, o.them), teach: !o.taught }; scene = createScene(cam, T.court, o.us.kit[0]);
     document.body.classList.toggle('left', !!o.settings.left); $('court').hidden = false; $('usName').textContent = short(o.us); $('themName').textContent = short(o.them); $('usName').style.setProperty('--c', o.us.kit[0]); $('themName').style.setProperty('--c', farHex(o.us.kit[0], o.them.kit[0]) < 130 ? '#f4f5f7' : o.them.kit[0]);
@@ -68,15 +68,15 @@ export function createCourt({ data, pace, onExit }) {
     for (const e of s.events) {
       scene.on(e.type, s, calm); const ours = s.side === 'off';
       if (e.type === 'cross') sfx('cross'); else if (e.type === 'ankle') { if (ours) flash('제쳤다'); } else if (e.type === 'bite') { if (ours) flash('속았다'); } else if (e.type === 'pass') sfx('pass'); else if (e.type === 'catch') { sfx('catch'); } else if (e.type === 'gather') { sfx('squeak'); if (!ours && run.teach) hint('지금 점프'); }
-      else if (e.type === 'release') { sfx(e.grade === 'perfect' && ours && s.shot.by === 0 ? 'perfect' : 'release'); const n = run.game.log.length; if (!calm && n >= T.play.possessions - 2 && s.shot.made) slow = 0.6; } else if (e.type === 'end') ended(s);
+      else if (e.type === 'release') { sfx(e.grade === 'perfect' && ours && s.shot.by === 0 ? 'perfect' : 'release'); const n = run.game.log.length; run.after = run.commit(s.result); if (!calm && n >= T.play.possessions - 2 && s.shot.made) slow = 0.6; } else if (e.type === 'end') ended(s);
     }
     if (s.phase === 'live' && s.holder === 0) { const up = Math.abs(Math.cos(s.t * 7.5)) < 0.16; if (up && !bounce) sfx('dribble'); bounce = up; }
   }
   function flash(t) { $('call').className = 'small'; $('call').textContent = t; $('call').hidden = false; run.flash = 0.7; }
-  function ended(s) { // 결과가 정해진 순간 저장한다. 연출 중에 꺼져도 이어진다.
+  function ended(s) { // 슛은 손을 떠난 순간 이미 저장했다. 연출 중에 꺼도 이어지고, 결과를 보고 되돌릴 수 없다.
     const r = run, o = s.out, off = s.side === 'off', [t, c] = CALL[s.side][o.kind]; r.state = 'after'; input.live = false; slow = 1;
     sfx(o.kind === 'make' ? (off ? 'make' : 'foeMake') : o.kind === 'miss' ? (off ? 'miss' : 'stop') : o.kind === 'block' ? 'block' : o.kind === 'clock' ? 'buzzer' : off ? 'lost' : 'steal');
-    r.game = r.commit(o); hud(); $('call').className = c; $('call').textContent = o.kind === 'make' ? (off ? `${o.pts}점!` : `${o.pts}점 실점`) : t; $('call').hidden = false; r.flash = 9; $('banner').hidden = true;
+    r.game = r.after || r.commit(o); r.after = null; hud(); $('call').className = c; $('call').textContent = o.kind === 'make' ? (off ? `${o.pts}점!` : `${o.pts}점 실점`) : t; $('call').hidden = false; r.flash = 9; $('banner').hidden = true;
     hint(reasonOf(o)); r.wait = pace > 1 ? 0.4 : T.play.dead;
   }
   function frame(ms) {
@@ -96,8 +96,8 @@ export function createCourt({ data, pace, onExit }) {
     if (r.state === 'after' && (r.wait -= dt) <= 0) { if (verdict(r.game, T.play)) { const { done, game } = r; close(); sfx(diffOf(game) > 0 ? 'win' : 'loss'); done(game); } else { r.teach = r.teach && r.game.log.length < 4; next(); } }
   }
   function stick() { const p = input.st.stick; if (!p || run.state === 'after') return; g.globalAlpha = 0.5; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, input.R, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(p.cx, p.cy, 19, 0, 7); g.fill(); g.globalAlpha = 1; }
-  function pause(v) { if (!run) return; run.paused = v; $('pause').hidden = !v; last = 0; muteFor(v); input.clear(); if (v) $('pauseGo').focus(); }
-  $('pauseBtn').onclick = () => pause(true); $('pauseGo').onclick = () => pause(false); $('pauseOut').onclick = () => { muteFor(false); close(); onExit(); };
+  function pause(v) { if (!run) return; run.paused = v; input.live = !v && run.state !== 'after'; $('pause').hidden = !v; last = 0; muteFor(v); input.clear(); if (v) $('pauseGo').focus(); }
+  $('pauseBtn').onclick = () => pause(true); $('pauseGo').onclick = () => pause(false); $('pauseOut').onclick = () => { muteFor(false); const { exit } = run; close(); exit(); };
   addEventListener('resize', () => { if (run) { resize(); if (run.s) { g.setTransform(dpr, 0, 0, dpr, 0, 0); scene.draw(g, run.s, 0, { calm: true, showMeter: true }); } } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (run) pause(true); else muteFor(true); } else if (!run) muteFor(false); });
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && run) pause(!run.paused); });
