@@ -175,6 +175,31 @@ const realArt = require('../career/ui/real-art.js');
 const realPlay = require('../career/ui/real-play.js');
 const EVENTS = require('../career/data/events.json').events;
 
+test('명예의 전당 목록과 확대 명패는 같은 선수 외모를 쓰고 저장 기록은 유지한다', () => {
+  const { ctx, dom, store } = load();
+  const key = 'dny-career:career:legends';
+  const player = { cid:'ace', name:'에이스', role:'P', look:{face:2, beard:3}, number:15, war:110 };
+  const before = JSON.stringify({v:2,list:[player, {...player,cid:'other',war:10}]});
+  store.set(key, before);
+  const sizes = [];
+  ctx.CareerUI.hallRelief = (doc, look, size) => {
+    assert.equal(look.face, 2);
+    assert.equal(look.beard, 3);
+    sizes.push(size);
+    return doc.createElement('canvas');
+  };
+  ctx.CareerReal.open();
+  const act = id => dom.find(dom.body, el => el.attrs['data-act'] === id);
+  act('hall').fire('click');
+  assert.deepEqual(sizes, [112]);
+  assert.ok(!act('hall-card-other'));
+  act('hall-card-ace').fire('click');
+  assert.equal(sizes.at(-1), 240);
+  act('hall-close').fire('click');
+  assert.ok(!act('hall-close'));
+  assert.equal(store.get(key), before);
+});
+
 test('얼굴: 본게임 노멀카드 부위 9개, 고른 값이 pfDraw로 그대로 간다', () => {
   const lt = realArt.lookTuning();
   assert.deepEqual(realArt.lookParts().map((p) => p[0]), ['skin', 'face', 'eye', 'brow', 'nose', 'mouth', 'hairLen', 'hair', 'beard']);

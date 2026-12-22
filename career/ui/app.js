@@ -1675,11 +1675,12 @@
       return out.join(' · ');
     }
     function hallToken(L, i) { return L.cid || 'i' + i; }
-    function hallPhoto(parent, L, size) {
-      var t = teams[L.team], frame = add(parent, el('div', null, 'hall-photo'));
-      if (t && t.color) frame.style.setProperty('--team', t.color);
-      if (ART) add(frame, ART.portrait(doc, L.look, T, { size: size, teamId: L.team, color: t ? t.color : '#2f7df6', number: L.number }));
-      return frame;
+    var hallObserver = null;
+    function hallPhoto(frame, L, size) {
+      var t = teams[L.team];
+      var relief = ART && ART.hallRelief && ART.hallRelief(doc, L.look, size);
+      if (relief) add(frame, relief);
+      else if (ART) add(frame, ART.portrait(doc, L.look, T, { size: size, teamId: L.team, color: t ? t.color : '#2f7df6', number: L.number }));
     }
     function viewHall() {
       var all = loadLegends(), list = all.map(function (x, index) { return { player: x, index: index }; }).filter(function (x) { return inHall(x.player); }).reverse();
@@ -1690,8 +1691,18 @@
       if (!list.length) { add(rootEl, el('p', '아직 헌액된 선수가 없어요.', 'muted')); hallSel = null; return; }
       var grid = add(rootEl, el('div', null, 'hall-grid'));
       grid.setAttribute('data-hall', String(list.length));
+      // Render long galleries as the cards approach the viewport.
+      if (list.length > 6 && typeof root.IntersectionObserver === 'function') {
+        hallObserver = new root.IntersectionObserver(function (entries, observer) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting || observer !== hallObserver) return;
+            observer.unobserve(entry.target);
+            hallPhoto(entry.target, list[entry.target.dataset.index].player, 112);
+          });
+        }, { rootMargin: '320px' });
+      }
       var picked = null;
-      list.forEach(function (entry) {
+      list.forEach(function (entry, i) {
         var L = entry.player, tok = hallToken(L, entry.index);
         var card = add(grid, el('button', null, 'hall-card'));
         card.setAttribute('type', 'button');
@@ -1700,7 +1711,11 @@
         var top = add(card, el('div', null, 'hall-top'));
         add(top, el('span', teamName(L.team) || '-', 'hall-team'));
         if (L.number != null) add(top, el('span', '#' + L.number, 'hall-no'));
-        hallPhoto(card, L, 112);
+        var frame = add(card, el('div', null, 'hall-photo'));
+        if (hallObserver) {
+          frame.dataset.index = i;
+          hallObserver.observe(frame);
+        } else hallPhoto(frame, L, 112);
         var plate = add(card, el('div', null, 'hall-plate'));
         add(plate, el('b', L.name, 'hall-name'));
         add(plate, el('span', hallLine(L), 'hall-line'));
@@ -1721,7 +1736,7 @@
       var top = add(card, el('div', null, 'hall-top'));
       add(top, el('span', teamName(L.team) || '-', 'hall-team'));
       if (L.number != null) add(top, el('span', '#' + L.number, 'hall-no'));
-      hallPhoto(card, L, 240);
+      hallPhoto(add(card, el('div', null, 'hall-photo')), L, 240);
       var plate = add(card, el('div', null, 'hall-plate'));
       add(plate, el('b', L.name, 'hall-name'));
       add(plate, el('span', hallLine(L), 'hall-line'));
@@ -2846,6 +2861,7 @@
       retireAsk: viewRetireAsk, career: viewCareer, perks: perksView, stocks: function(){ if(C.stocks&&C.stocks.ready())stocksView(); else perksView(); }, legends: function () { viewLegends(false); }, hall: viewHall
     };
     function render() {
+      if (hallObserver) { hallObserver.disconnect(); hallObserver = null; }
       syncTeamLabels();
       clear();
       if (state && view === 'home' && pendingOf()) view = 'event';

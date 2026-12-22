@@ -173,7 +173,7 @@
       }
       return svg;
     }
-    return { portrait: portrait, scene: scene, eventArt: eventArt, traitsOf: traitsOf, SCENES: SC, BY_ID: BY_ID };
+    return { portrait: portrait, hallRelief: root.CareerUI && root.CareerUI.hallRelief, scene: scene, eventArt: eventArt, traitsOf: traitsOf, SCENES: SC, BY_ID: BY_ID };
   }
 
   return { create: create, PARTS: PARTS, lookTuning: lookTuning, lookParts: lookParts, traitsOf: traitsOf, lookRow: lookRow };
