@@ -127,9 +127,9 @@ async function frames(sport) {
   const r = await page.evaluate(() => { const f = window.__js.slice(20).sort((a, b) => a - b); return { 수: f.length, 중앙: f[f.length >> 1], 상위5: f[Math.floor(f.length * 0.95)] }; });
   await ctx.close(); r.sport = sport; return r;
 }
-const only = process.argv[2], all = (f) => Promise.allSettled(SIZES.flatMap((z) => SPORTS.map((k) => run(z, k, f)))), skip = Promise.resolve([]); // 인자로 careers·matches·breaks 중 하나만 돌릴 수 있다
+const only = process.argv[2], all = (f) => Promise.allSettled(SIZES.flatMap((z) => SPORTS.map((k) => run(z, k, f)))), skip = Promise.resolve([]); // 인자로 careers·matches·breaks·fps 중 하나만 돌릴 수 있다
 const [first, broke] = await Promise.all([only && only !== 'careers' ? skip : all(play), only && only !== 'breaks' ? skip : breaks(browser, site.url)]), done = [...first, ...(only && only !== 'matches' ? [] : await all(match))];
-const perf = done.every((d) => d.status === 'fulfilled') && !only ? [await frames('five'), await frames('eleven')] : [];
+const perf = done.every((d) => d.status === 'fulfilled') && (!only || only === 'fps') ? [await frames('five'), await frames('eleven')] : [];
 await browser.close(); site.close();
 const bad = done.filter((d) => d.status === 'rejected');
 bad.forEach((d) => console.error(d.reason));
