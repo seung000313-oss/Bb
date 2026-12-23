@@ -1,0 +1,24 @@
+{
+  "note": "스페셜 카드 그림 설정. node tools/make_card_art.mjs 가 읽는다. design=카드 배경, kit=유니폼 색을 찾을 구단, side=home|color(구단 색 상의), motion=engine/models/motions의 동작, t=순간(투구·타격은 공을 놓거나 맞히는 때가 0초, 달리기·슬라이딩은 0~1), yaw=보는 각도(라디안, 오른손 기준), arm=over|three|side|under, zoom·dx·dy=크기와 위치(%), badge=구단 표시 글자",
+  "cards": {
+    "'16 니퍼트": {"kit": "두산 베어스", "badge": "두산", "motion": "pitch", "t": -0.08, "yaw": 0.6},
+    "'16 보우덴": {"kit": "두산 베어스", "badge": "두산", "motion": "pitch", "t": -0.7, "yaw": -0.35},
+    "'16 장원준": {"kit": "두산 베어스", "badge": "두산", "motion": "pitch", "t": -0.3, "yaw": 0.6},
+    "'16 유희관": {"kit": "두산 베어스", "badge": "두산", "side": "color", "motion": "pitch", "t": -1.2, "yaw": -0.6},
+    "'08 린스컴": {"kit": "샌프란시스코 자이언츠", "badge": "자이", "motion": "pitch", "t": -0.08, "yaw": -0.6},
+    "'25 산체스": {"kit": "필라델피아 필리스", "badge": "필리", "design": "B", "side": "color", "motion": "pitch", "t": -0.06, "yaw": 0.5, "arm": "side"},
+    "'26 미즈로우스키": {"kit": "밀워키 브루어스", "badge": "브루", "design": "C", "side": "color", "motion": "pitch", "t": -0.72, "yaw": 0.1},
+    "'27 구자욱": {"kit": "SSG 랜더스", "badge": "SSG", "design": "A", "side": "color", "motion": "swing_power", "t": 0.05, "yaw": 0.3},
+    "'11 강명구": {"kit": "삼성 라이온즈", "badge": "삼성", "side": "color", "motion": "run_sprint", "t": 0, "yaw": 0.5},
+    "'10 이대형": {"kit": "LG 트윈스", "badge": "LG", "motion": "run_sprint", "t": 0.25, "yaw": 1},
+    "'93 전준호": {"kit": "롯데 자이언츠", "badge": "롯데", "side": "color", "motion": "slide", "t": 0.6, "yaw": 0.4},
+    "'94 이종범": {"kit": "해태 타이거즈", "badge": "해태", "side": "color", "motion": "swing_contact", "t": 0.12, "yaw": 0.2},
+    "'02 김병현": {"kit": "애리조나 다이아몬드백스", "badge": "다이", "design": "B", "motion": "pitch", "t": -0.06, "yaw": 0.3, "arm": "side"},
+    "'24 오타니": {"kit": "로스앤젤레스 다저스", "badge": "다저", "design": "D", "motion": "swing_power", "t": 0.05, "yaw": 0, "type": "H"},
+    "'14 서건창": {"kit": "2014 넥센", "badge": "넥센", "side": "color", "motion": "swing_contact", "t": -0.45, "yaw": 0},
+    "'14 이택근": {"kit": "2014 넥센", "badge": "넥센", "motion": "run_sprint", "t": 0, "yaw": 0},
+    "'14 유한준": {"kit": "2014 넥센", "badge": "넥센", "side": "color", "motion": "swing_contact", "t": 0.12, "yaw": -0.25},
+    "'14 강정호": {"kit": "2014 넥센", "badge": "넥센", "motion": "swing_power", "t": 0.05, "yaw": 0.45},
+    "'14 박병호": {"kit": "2014 넥센", "badge": "넥센", "side": "color", "motion": "swing_power", "t": 0.05, "yaw": 0.1}
+  }
+}
