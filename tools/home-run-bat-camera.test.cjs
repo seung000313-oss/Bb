@@ -53,10 +53,16 @@ test('shot visibility allows a body crossing a frame edge but not outside or beh
 test('catcher is drawn from behind, mirrored and in reverse depth order, when the camera is behind home',()=>{
  const c=vm.createContext({});vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'..','assets/close-mesh.js'),'utf8'),c);
  const J={ftT:[-.16,0],ftG:[.16,0],knT:[-.21,.23],knG:[.21,.23],hip:[0,.21],neck:[0,.5],head:[0,.605],shT:[-.11,.48],shG:[.11,.48],elT:[-.18,.33],elG:[.16,.37],haT:[-.17,.22],haG:[.06,.41]};
- const draw=back=>{const seen=[];let v=[];const ctx={save(){},restore(){},ellipse(){},closePath(){},fill(){},stroke(){seen.push(v)},beginPath(){v=[]},moveTo(x,y){v.push([x,y])},lineTo(x,y){v.push([x,y])}};
-  assert.equal(c.CloseMesh.paint(ctx,0,0,100,J,{},1,null,back),true);return seen};
- const front=draw(false),rear=draw(true),key=(q,s)=>q.map(([x,y])=>(x*s).toFixed(3)+','+y.toFixed(3)).join(' ');
- assert.equal(front.length,rear.length);
- assert.deepEqual(front.map(q=>key(q,1).replaceAll('-0.000','0.000')).sort(),rear.map(q=>key(q,-1).replaceAll('-0.000','0.000')).sort());
- assert.notEqual(key(front.at(-1),1),key(rear.at(-1),-1));
+ const draw=back=>{const seen=[],grad={addColorStop(){}};let xs=[];
+  const ctx={save(){},restore(){},closePath(){},createLinearGradient:()=>grad,createRadialGradient:()=>grad,beginPath(){xs=[]},moveTo(x){xs.push(x)},lineTo(x){xs.push(x)},
+   arc(x){xs.push(x)},ellipse(x){xs.push(x)},fill(){seen.push([this.fillStyle,xs])},stroke(){seen.push([this.strokeStyle,xs])}};
+  assert.equal(c.CloseMesh.paint(ctx,0,0,100,J,{},1,null,back),true);
+  assert(seen.every(q=>q[1].every(Number.isFinite)),'every drawn point is finite');
+  // 포수 미트(갈색)와 허리띠의 그리는 차례, 미트의 좌우 위치
+  const mitt=q=>{const m=/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(q[0]);return m&&Math.abs(m[1]/m[2]-132/86)<.03&&Math.abs(m[2]/m[3]-86/49)<.05};
+  const at=seen.findIndex(mitt),xm=seen[at][1];return{at,x:(Math.min(...xm)+Math.max(...xm))/2,mask:seen.some(q=>q[0]==='#a5b0b5'),straps:seen.findIndex(q=>q[0]==='#2a3b49')}};
+ const front=draw(false),rear=draw(true);
+ assert(front.x>0&&Math.abs(front.x+rear.x)<4,'the mitt mirrors when seen from behind');
+ assert(front.mask&&!rear.mask,'the mask is only visible from the front');
+ assert(front.at>front.straps&&rear.at<rear.straps,'the mitt is in front of the body from the front, behind it from the back');
 });

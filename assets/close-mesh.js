@@ -79,20 +79,232 @@ function geometry(J,U,facing=1,look=null){
  panel(K,'#452c1e',.157);
  return{faces,detail,anchors,mouth:c};
 }
-// back: the camera is behind the player, so mirror the screen x axis and reverse the depth order.
-function paint(ctx,x,y,h,J,U,face=1,look=null,back=false){
- const mesh=geometry(J,U,face,look);if(!mesh)return false;
- const sx=back?-1:1,at=q=>[x+h*sx*q[0],y-h*q[1]];
- ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
- const g=mesh.anchors;
- ctx.fillStyle='rgba(8,15,19,.25)';ctx.beginPath();ctx.ellipse(x+h*sx*(g.ftT[0]+g.ftG[0])/2,y,h*.24,Math.max(1,h*.032),0,0,7);ctx.fill();
- const jobs=[...mesh.faces,...mesh.detail].sort((a,b)=>(a.z-b.z)*sx);
- for(const j of jobs){
-  ctx.beginPath();j.v.forEach((v,i)=>i?ctx.lineTo(...at(v)):ctx.moveTo(...at(v)));
-  if(j.v.length>2){const c=tone(j.col,j.k);ctx.closePath();ctx.fillStyle=c;ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=Math.max(.27,h*.004);ctx.stroke()}
-  else {ctx.strokeStyle=j.col;ctx.lineWidth=Math.max(.64,h*.0105);ctx.stroke()}
+/* ===== 매끈한 선수 그림 =====
+   면을 하나씩 칠하지 않고, 굵기가 이어지는 둥근 관(원 두 개를 감싸는 곡선)과 빛 방향을 따른 음영으로 그린다. 모서리와 관절 틈이 보이지 않는다.
+   손·발·배트·머리 방향은 받은 관절 그대로 두고, 골반만 척추를 따라 올려 상체를 줄이고 다리를 늘린다(판정과 공을 놓는 위치는 그대로다). */
+const len=a=>Math.hypot(a[0],a[1],a[2]), mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const lin=(a,b,t)=>a+(b-a)*t, UP=[0,1,0], TAU=Math.PI*2, RAD=Math.PI/180;
+const HIP_UP=.038;
+function slim(J){
+ const o={...J},hc=mean(J.hipL,J.hipR),sc=mean(J.shL,J.shR),sp=unit(sub(sc,hc)),rise=mul(sp,HIP_UP);
+ for(const s of ['L','R']){
+  const h=J['hip'+s],k=J['kn'+s],a=J['an'+s],H=add(mix(h,hc,.1),rise);
+  let l1=len(sub(k,h))*1.075,l2=len(sub(a,k))*1.075;const v=sub(a,H),d=len(v)||1e-6,n=mul(v,1/d);
+  if(d>(l1+l2)*.995){const q=d/((l1+l2)*.995);l1*=q;l2*=q}
+  const x=Math.min(l1,Math.max(-l1,(l1*l1-l2*l2+d*d)/(2*d))),y=Math.sqrt(Math.max(0,l1*l1-x*x));
+  let b=sub(sub(k,h),mul(n,dot(sub(k,h),n)));if(len(b)<1e-5)b=sub(J['toe'+s],a);
+  o['hip'+s]=H;o['kn'+s]=add(add(H,mul(n,x)),mul(unit(b),y));o['sh'+s]=mix(J['sh'+s],sc,.03);
  }
+ return o;
+}
+function hull(P){
+ P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const run=Q=>{const h=[];for(const p of Q){while(h.length>1){const a=h[h.length-2],b=h[h.length-1];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])<=0)h.pop();else break}h.push(p)}h.pop();return h};
+ return run(P).concat(run(P.slice().reverse()));
+}
+function figure(ctx,J0,pr,opt){
+ const U=opt.U,LK=opt.look,skin=LK?.skin||U.skin||'#e7b48f',J=slim(J0),gear=opt.gear;
+ const hipC=mean(J.hipL,J.hipR),shC=mean(J.shL,J.shR),spine=unit(sub(shC,hipC));
+ // 화면 축: 깊이가 늘어나는 방향과 화면 오른쪽을 모형 좌표로 구한다
+ const o0=pr(shC);if(!o0)return false;
+ const grad=[0,1,2].map(i=>{const e=[0,0,0];e[i]=.05;const q=pr(add(shC,e));return q?(q.z-o0.z)/.05:0}),unitZ=len(grad)||1,eye=mul(grad,-1/unitZ);
+ let right=unit(cross(eye,UP));{const q=pr(add(shC,mul(right,.1)));if(q&&q.x<o0.x)right=mul(right,-1)}
+ let top=unit(cross(eye,right));if(top[1]<0)top=mul(top,-1);
+ const sun=unit(add(add(mul(right,-.5),mul(top,.72)),mul(eye,.6)));
+ const lit=n=>{const h=dot(n,sun)*.5+.5;return .60+.45*h*Math.sqrt(h)};
+ const at=(p,r=0)=>{const a=pr(p);if(!a)return null;if(!r)return{x:a.x,y:a.y,z:a.z,r:0};const b=pr(add(p,mul(right,r)));return b?{x:a.x,y:a.y,z:a.z,r:Math.hypot(b.x-a.x,b.y-a.y)}:null};
+ const q0=at(shC,1);if(!q0)return false;const H=q0.r,near=H>=70,edge=Math.max(.5,H*.0042);
+ const jobs=[],job=(z,draw)=>jobs.push({z,draw}),depth=(...p)=>p.reduce((t,v)=>t+(pr(v)?.z??0),0)/p.length;
+ ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+ // 관 하나를 지금 경로에 더한다. flat이면 끝을 소매 단처럼 납작하게 닫는다
+ function shape(a,b,flat,tilt){
+  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),ra=a.r,rb=b.r;
+  if(d<=Math.abs(ra-rb)+.01){const m=ra>rb?a:b;ctx.moveTo(m.x+m.r,m.y);ctx.arc(m.x,m.y,Math.max(.01,m.r),0,TAU);return}
+  const th=Math.atan2(dy,dx),ph=Math.acos(Math.max(-1,Math.min(1,(ra-rb)/d)));
+  ctx.moveTo(a.x+ra*Math.cos(th+ph),a.y+ra*Math.sin(th+ph));ctx.arc(a.x,a.y,ra,th+ph,th-ph+TAU);
+  if(flat)ctx.ellipse(b.x,b.y,Math.max(.01,rb*tilt),rb,th,-Math.PI/2,Math.PI/2);else ctx.arc(b.x,b.y,rb,th-ph,th+ph);
+  ctx.closePath();
+ }
+ const sx=dot(sun,right),sy=-dot(sun,top),STEPS=near?8:4;
+ function ball(p,c,R,col){
+  const g=ctx.createRadialGradient(c.x+sx*R*.55,c.y+sy*R*.55,R*.05,c.x,c.y,R*1.08);
+  g.addColorStop(0,tone(col,1.04));g.addColorStop(.6,tone(col,.96));g.addColorStop(1,tone(col,.78));return g;
+ }
+ // 관을 이어 그린다. pts: {p,r,c,flat}. 색은 앞쪽 점의 것. 마디를 한 경로로 합쳐 칠하므로 이음매가 없고,
+ // 조금씩 작고 밝은 모양을 빛 쪽으로 겹쳐 둥근 음영을 낸다. fade: 몸통과 만나는 앞쪽을 서서히 나타나게 하는 마디 수
+ function chain(pts,shadow=1,fade=0){
+  const S=pts.map(q=>at(q.p,q.r));if(S.some(s=>!s))return;
+  const tilt=pts.slice(1).map((q,i)=>Math.abs(dot(unit(sub(q.p,pts[i].p)),eye)));
+  let fx=null;if(fade){const a=S[0],b=S[fade],d=Math.hypot(b.x-a.x,b.y-a.y),k=Math.max(0,Math.min(1,d/(a.r*1.1)-.25));if(k>0)fx={a,b,k}}
+  const paintOf=c=>{if(!fx)return c;const m=/\d+/g,[R,G,B]=c.match(m),g=ctx.createLinearGradient(fx.a.x,fx.a.y,fx.b.x,fx.b.y);g.addColorStop(.12,`rgba(${R},${G},${B},${1-fx.k})`);g.addColorStop(1,`rgb(${R},${G},${B})`);return g};
+  const run=(i,j,f)=>{ctx.beginPath();const Q=S.slice(i,j+1).map(f);for(let k=0;k<Q.length-1;k++)shape(Q[k],Q[k+1],pts[i+k].flat,tilt[i+k]);ctx.fill()};
+  if(shadow){ctx.fillStyle=paintOf('rgb(20,18,30)');ctx.globalAlpha=.3;run(0,S.length-1,q=>({x:q.x,y:q.y,r:q.r+edge*shadow}));ctx.globalAlpha=1}
+  for(let i=0;i<S.length-1;){let j=i+1;while(j<S.length-1&&pts[j].c===pts[i].c)j++;
+   for(let k=0;k<STEPS;k++){const t=k/STEPS,o=t*.72;ctx.fillStyle=paintOf(tone(pts[i].c,.77+.28*Math.pow((k+.5)/STEPS,.62)));run(i,j,q=>({x:q.x+sx*q.r*o,y:q.y+sy*q.r*o,r:q.r*(1-t*.86)}))}
+   i=j}
+ }
+ function stroke(P,col,w){const Q=P.map(p=>pr(p));if(Q.some(q=>!q))return;ctx.strokeStyle=col;ctx.lineWidth=Math.max(.5,w*H);ctx.beginPath();Q.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.stroke()}
+ function dot2(p,r,col){const s=at(p,r);if(!s)return;ctx.beginPath();ctx.arc(s.x,s.y,Math.max(.4,s.r),0,TAU);ctx.fillStyle=col;ctx.fill()}
+ // 무릎·팔꿈치를 둥글게 돌아가는 중심선
+ function bend(a,k,b,t){const c=.16,u=t*2;if(u<1-c)return mix(a,k,u);if(u>1+c)return mix(k,b,u-1);const e=(u-1+c)/(2*c);return mix(mix(mix(a,k,1-c),k,e),mix(k,mix(k,b,c),e),e)}
+
+ // ── 다리: 양말·신발 위로 바지가 이어진다
+ const under=[];
+ for(const s of ['L','R']){
+  const h=J['hip'+s],k=J['kn'+s],a=J['an'+s],toe=J['toe'+s],sm=mix(k,a,.52),root=mix(hipC,h,.62);
+  const R=[.062,.060,.056,.0505,.0455,.0425,.0415,.041,.038],T=[.02,.10,.20,.31,.41,.49,.56,.66,.76];
+  const pants=T.map((t,i)=>({p:t<.05?add(root,mul(spine,-.012)):bend(h,k,a,t),r:R[i],c:U.pants}));pants[pants.length-2].flat=1;
+  under.push(()=>chain(pants.slice(0,5)));
+  job(depth(h,k,sm),()=>{
+   const f=unit(sub(toe,a)),heel=add(a,add(mul(f,-.022),[0,-.014,0])),ballP=add(mix(a,toe,.62),[0,-.009,0]);
+   const sock=[[.70,.034],[.80,.0325],[.89,.027],[1,.0225]].map(([t,r])=>({p:bend(h,k,a,t),r,c:U.sock}));
+   const shoe=()=>chain([{p:heel,r:.0215,c:U.shoe},{p:ballP,r:.0235,c:U.shoe},{p:add(toe,[0,-.003,0]),r:.0165,c:U.shoe}]);
+   const low=pr(toe),an=pr(a);if(low&&an&&low.z>an.z+.03*unitZ){shoe();chain(sock)}else{chain(sock);shoe()}
+   chain(pants,1,3);
+   if(U.sideStripe){const lat=unit(sub(J.hipL,J.hipR)),d=s==='L'?1:-1;if(dot(lat,eye)*d>-.25)stroke(T.slice(1).map((t,i)=>add(bend(h,k,a,t),mul(lat,d*R[i+1]*.93))),U.sideStripe,.0085)}
+   if(gear&&!opt.back){const n=unit(sub(mean(h,a),k));chain([{p:add(k,mul(eye,.022)),r:.047,c:'#3a5063'},{p:add(mix(k,a,.35),mul(eye,.016)),r:.037,c:'#304558'},{p:add(mix(k,a,.88),mul(eye,.012)),r:.028,c:'#304558'}])}
+  });
+ }
+
+ // ── 몸통: 골반에서 목 밑까지 타원 단면을 촘촘히 이어 허리와 가슴 곡선을 만든다
+ const lat0=unit(sub(J.hipL,J.hipR)),lat1=unit(sub(J.shL,J.shR)),ring=[];
+ //      높이   좌우    앞뒤
+ const PR=[[-.16,.066,.056],[-.06,.088,.071],[.05,.093,.073],[.13,.090,.070],[.17,.092,.072],[.30,.089,.069],[.46,.092,.070],[.62,.105,.077],[.78,.116,.082],[.90,.114,.076],[1,.096,.062],[1.07,.064,.047],[1.12,.042,.038]];
+ for(const [t,rx,rz] of PR){
+  const l=unit(sub(mix(lat0,lat1,smooth(t)),mul(spine,dot(mix(lat0,lat1,smooth(t)),spine)))),f=cross(l,spine),c=add(hipC,mul(sub(shC,hipC),t));
+  ring.push({t,c,l,f,rx,rz,pt:(a,k=1)=>add(c,add(mul(l,Math.cos(a)*rx*k),mul(f,Math.sin(a)*rz*k))),n:a=>unit(add(mul(l,Math.cos(a)/rx),mul(f,Math.sin(a)/rz)))});
+ }
+ const N=near?22:14,torsoZ=depth(hipC,shC);
+ job(torsoZ,()=>{
+  const scr=ring.map(r=>seqN(N,i=>{const q=pr(r.pt(i/N*TAU));return q&&[q.x,q.y]}));if(scr.some(r=>r.some(p=>!p)))return;
+  const path=(i,P=hull(scr[i].concat(scr[i+1])))=>{ctx.beginPath();P.forEach((p,k)=>k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath()};
+  const col=i=>i<3?U.pants:i===3?U.belt:U.jersey;
+  ctx.strokeStyle='rgba(20,18,30,.30)';ctx.lineWidth=edge*2;for(let i=1;i<ring.length-1;i++){path(i);ctx.stroke()}
+  for(let i=0;i<ring.length-1;i++){
+   const r=ring[i],m=ring[i+1],a=pr(r.c),b=pr(m.c);let ux=b.x-a.x,uy=b.y-a.y;const d=Math.hypot(ux,uy);
+   if(d<1e-3){const s=pr(add(r.c,mul(spine,.1)));ux=s.x-a.x;uy=s.y-a.y}const e=Math.hypot(ux,uy)||1,nx=-uy/e,ny=ux/e,L=[];
+   for(let k=0;k<24;k++){const t=k/24*TAU,n=r.n(t);if(dot(n,eye)<-.02)continue;const q=pr(r.pt(t));L.push([(q.x-a.x)*nx+(q.y-a.y)*ny,lit(n)])}
+   if(L.length<2)continue;L.sort((x,y)=>x[0]-y[0]);const x0=L[0][0],x1=L[L.length-1][0],w=Math.max(.5,x1-x0),g=ctx.createLinearGradient(a.x+nx*x0,a.y+ny*x0,a.x+nx*(x0+w),a.y+ny*(x0+w));
+   for(const [x,k] of L)g.addColorStop(Math.min(1,Math.max(0,(x-x0)/w)),tone(col(i),k));
+   path(i);ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=g;ctx.lineWidth=.6;ctx.stroke();
+  }
+  const seam=(ang,from,to,c,w,k=1.005)=>{let run=[];for(let i=from;i<=to;i++){const r=ring[i];if(dot(r.n(ang),eye)>.04)run.push(r.pt(ang,k));else{if(run.length>1)stroke(run,c,w);run=[]}}if(run.length>1)stroke(run,c,w)};
+  if(U.pin&&near){ctx.globalAlpha=.75;for(let i=0;i<20;i++)seam(i/20*TAU+.08,4,10,U.pin,.0036);ctx.globalAlpha=1}
+  if(!gear||opt.back){seam(opt.frontAngle??Math.PI/2,4,11,U.trim,.0085)}
+  if(near){const a=opt.frontAngle??Math.PI/2,r=ring[3];if(dot(r.n(a),eye)>.1)stroke([mix(r.pt(a-.13,1.03),ring[4].pt(a-.13,1.03),.5),mix(r.pt(a+.13,1.03),ring[4].pt(a+.13,1.03),.5)],'#b9b9b4',.011)}
+  if(gear){   // 포수 보호대
+   const mid=opt.frontAngle??Math.PI/2;
+   if(!opt.back){const rows=[4,5,6,7,8,9,10],W=[.8,.95,1.05,1.1,1.05,.95,.7],P=[...rows.map((i,k)=>ring[i].pt(mid-W[k],1.12)),...rows.map((i,k)=>ring[i].pt(mid+W[k],1.12)).reverse()].map(p=>pr(p));
+    ctx.beginPath();P.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();const a=pr(ring[7].pt(mid-1.1,1.1)),b=pr(ring[7].pt(mid+1.1,1.1)),g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,tone('#3d566b',.86));g.addColorStop(.45,'#456078');g.addColorStop(1,tone('#3d566b',.8));ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#22303c';ctx.lineWidth=Math.max(.6,H*.006);ctx.stroke();
+    for(const d of [-.6,-.2,.2,.6])seam(mid+d,4,9,'#2a3b49',.0055,1.13);
+   }else{const A=[ring[9].pt(mid+Math.PI-.9,1.03),ring[6].pt(mid+Math.PI+.75,1.03)],B=[ring[9].pt(mid+Math.PI+.9,1.03),ring[6].pt(mid+Math.PI-.75,1.03)];stroke(A,'#2a3b49',.016);stroke(B,'#2a3b49',.016)}
+  }
+ });
+
+ // ── 팔
+ for(const s of ['L','R']){
+  const sh=J['sh'+s],el=J['el'+s],ha=J['ha'+s],inner=opt.batter?U.trim:skin,cut=mix(sh,el,.60);
+  const sl=gear?(U.sleeve||U.trim||U.jersey):U.jersey;
+  const sleeve=[{p:add(mix(shC,sh,.40),mul(spine,-.030)),r:.052,c:sl},{p:add(mix(shC,sh,.70),mul(spine,-.014)),r:.0495,c:sl},{p:add(mix(shC,sh,.96),mul(spine,-.004)),r:.0475,c:sl},{p:mix(sh,el,.18),r:.0455,c:sl},{p:mix(sh,el,.38),r:.0435,c:sl,flat:1},{p:cut,r:.042,c:sl}];
+  under.push(()=>chain(sleeve.slice(0,4)));
+  job(depth(sh,el)-.004*unitZ,()=>{
+   chain([{p:mix(sh,el,.5),r:.0335,c:inner},{p:mix(sh,el,.8),r:.032,c:inner},{p:el,r:.0295,c:inner}],.8);
+   chain(sleeve,1,gear?0:3);
+   if(U.cuff&&near)chain([{p:mix(sh,el,.545),r:.0422,c:U.cuff,flat:1},{p:mix(sh,el,.605),r:.042,c:U.cuff}],0);
+  });
+  const wr=mix(el,ha,.9),d=unit(sub(ha,el)),mitt=opt.glove===s;
+  job(depth(el,ha)-.006*unitZ,()=>{
+   if(opt.batter)chain([{p:mix(sh,el,.88),r:.0305,c:inner},{p:el,r:.0300,c:inner,flat:1},{p:mix(el,ha,.12),r:.0302,c:inner}],0);
+   chain([{p:opt.batter?mix(el,ha,.08):el,r:.0285,c:skin},{p:mix(el,ha,.27),r:.0305,c:skin},{p:mix(el,ha,.55),r:.0265,c:skin},{p:wr,r:.0205,c:skin}],.8,opt.batter?0:1);
+  });
+  if(gear&&s===gear){job(depth(ha)+(opt.back?.1:-.16)*unitZ,()=>{   // 포수 미트: 공이 들어오는 자리는 손 관절과 같은 화면 위치다
+    const c=add(ha,mul(eye,opt.back?0:.05));chain([{p:add(c,add(mul(right,-.012),mul(top,-.018))),r:.062,c:'#845631'},{p:add(c,mul(top,.012)),r:.066,c:'#845631'}]);
+    if(!opt.back){const m=at(c,.047);if(m){const g=ctx.createRadialGradient(m.x,m.y,m.r*.1,m.x,m.y,m.r);g.addColorStop(0,'#3c2616');g.addColorStop(1,'#6a4627');ctx.fillStyle=g;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,TAU);ctx.fill();ctx.strokeStyle='#bc8c57';ctx.lineWidth=Math.max(.7,H*.007);ctx.stroke()}}});continue}
+  if(mitt)job(depth(ha)-.03*unitZ,()=>{
+   const c=U.glove,w=unit(cross(d,Math.abs(dot(d,eye))>.9?UP:eye)),palm=add(ha,mul(d,.018)),dark='rgba(40,22,8,.5)';
+   chain([{p:add(palm,mul(w,.018)),r:.020,c},{p:add(palm,add(mul(w,.052),mul(d,.038))),r:.0145,c}]);
+   chain([{p:palm,r:.039,c},{p:add(palm,add(mul(d,.052),mul(w,-.008))),r:.037,c}]);
+   if(near)for(const k of [-.026,-.006,.014])stroke([add(add(palm,mul(eye,.036)),add(mul(d,.038),mul(w,k*.8))),add(add(palm,mul(eye,.028)),add(mul(d,.083),mul(w,k)))],dark,.004);
+  });
+  else job(depth(ha)-(opt.batter?.030:.012)*unitZ,()=>chain([{p:wr,r:.0215,c:opt.batter?'#f2f2f2':skin},{p:add(ha,mul(d,.006)),r:.0255,c:opt.batter?'#f2f2f2':skin}],.8,opt.batter?0:1));
+ }
+
+ // ── 머리: 턱으로 갈수록 좁아지는 타원체 위에 머리카락·모자를 같은 식으로 얹는다
+ {
+  const hd=mix(J.neck,J.head,.56),hr=.0625;let fz=opt.batter?[0,0,1]:unit(add(mul(ring[8].f,.6*(dot(ring[8].f,[0,0,1])<0&&!gear?-1:1)),[0,0,.4]));if(opt.face)fz=opt.face;
+  const hx=unit(cross(UP,fz)),fs=opt.hand==='L'?-1:1,facing=dot(fz,eye);
+  const dir=(la,az)=>add([0,Math.sin(la),0],mul(add(mul(fz,Math.cos(az)),mul(hx,Math.sin(az))),Math.cos(la)));
+  const surf=(la,az,k=1)=>{const n=dir(la,az),w=(1-.20*Math.max(0,-n[1])**1.4)*.95*k*hr;return add(hd,[n[0]*w,n[1]*hr*1.16*k,n[2]*w])};
+  const dome=c=>(la,az,k)=>{const n=dir(la,az);return add(c,mul(n,hr*k))};
+  // 앞을 향한 조각만 한 길로 합쳐 칠한다. 가장자리가 촘촘해 곡선으로 보인다
+  function skinPatch(fn,la0,la1,az0,az1,k,col,nl=9,na=18,wob){
+   const P=[];for(let r=0;r<=nl;r++)P.push(seqN(na+1,i=>{let la=lin(la0,la1,r/nl)*RAD,az=lin(az0,az1,i/na)*RAD;if(wob)[la,az]=wob(la,az,r/nl,i/na);const q=pr(fn(la,az,k));return q&&{x:q.x,y:q.y,v:dot(dir(la,az),eye)}}));
+   ctx.beginPath();let any=0;
+   for(let r=0;r<nl;r++)for(let i=0;i<na;i++){const a=P[r][i],b=P[r][i+1],c=P[r+1][i+1],d=P[r+1][i];if(!a||!b||!c||!d||Math.max(a.v,b.v,c.v,d.v)<=0)continue;any=1;
+    const ar=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)+(c.x-a.x)*(d.y-a.y)-(c.y-a.y)*(d.x-a.x);const q=ar>0?[a,b,c,d]:[d,c,b,a];ctx.moveTo(q[0].x,q[0].y);for(let m=1;m<4;m++)ctx.lineTo(q[m].x,q[m].y);ctx.closePath()}
+   if(!any)return;const c=at(hd,hr*k);if(!c)return;const f=ball(hd,c,c.r*1.08,col);ctx.fillStyle=f;ctx.fill();ctx.strokeStyle=f;ctx.lineWidth=.7;ctx.stroke();
+  }
+  const spot=(la,az,dl,da,k,col)=>{la*=RAD;az*=RAD;if(dot(dir(la,az),eye)<.06)return;const P=seqN(14,i=>pr(surf(la+dl*RAD*Math.sin(i/14*TAU),az+da*RAD*Math.cos(i/14*TAU),k)));if(P.some(p=>!p))return;ctx.beginPath();P.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();ctx.fillStyle=col;ctx.fill()};
+  const helmet=opt.batter||opt.helmet,hair=LK?LK.hair:'#211b17',shaved=LK?.style==='shaved',capC=add(hd,[0,helmet?.010:.016,0]),capR=helmet?1.17:1.07,rim=helmet?0:6,brimC=U.brim||U.cap;
+  const brim=()=>{const a=rim*RAD,P=[],B=[];for(let i=0;i<=16;i++){const az=lin(-68,68,i/16)*RAD,n=dir(0,az),e=Math.cos(az*1.28);P.push(add(add(capC,mul(n,hr*capR*.97)),[0,hr*capR*Math.sin(a),0]));B.push(add(add(capC,mul(n,hr*capR*.97+(helmet?.038:.060)*Math.max(0,e))),[0,hr*capR*Math.sin(a)-.010*Math.max(0,e),0]))}
+   const Q=P.concat(B.reverse()).map(p=>pr(p));if(Q.some(q=>!q))return;const c=at(capC,hr);ctx.beginPath();Q.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();ctx.fillStyle=tone(brimC,top[1]*0+(eye[1]>-.02?.9:.62));ctx.fill();ctx.strokeStyle=tone(brimC,.72);ctx.lineWidth=Math.max(.8,H*.0075);ctx.stroke()};
+  const drape=()=>{if(!LK||shaved||!LK.len||LK.len==='short')return;const L=LK.len==='long'?.105:LK.style==='curly'?.045:.050,b=mul(fz,-.030);
+   chain([{p:add(hd,add(b,[0,-.012,0])),r:.047,c:hair},{p:add(hd,add(mul(b,1.35),[0,-.03-L*.55,0])),r:LK.style==='curly'?.044:.040,c:hair},{p:add(hd,add(mul(b,1.45),[0,-.035-L,0])),r:.026,c:hair}],.7)};
+  job(depth(hd)-.02*unitZ,()=>{
+   const neckBase=add(shC,mul(spine,.030));if(facing>.15)drape();
+   chain([{p:neckBase,r:.0345,c:LK?.skinD||skin},{p:J.neck,r:.0315,c:LK?.skinD||skin},{p:mix(J.neck,hd,.55),r:.0315,c:LK?.skinD||skin}],.6);
+   if(facing<-.12)brim();
+   {const c=at(hd,hr);if(c){ctx.fillStyle='rgba(20,18,30,.28)';ctx.beginPath();ctx.ellipse(c.x,c.y,c.r*.95+edge,c.r*1.16+edge,0,0,TAU);ctx.fill()}}
+   skinPatch(surf,-88,88,0,360,1,skin,14,26);
+   for(const e of [-1,1])if(!(helmet&&e===fs))spot(-9,e*94,13,9,1.05,tone(skin,.86));
+   if(facing>-.35){dot2(add(hd,add(mul(fz,hr*.985),[0,-.007,0])),.0085,tone(skin,.97));
+    if(H>=46)for(const e of[-1,1]){spot(-3,e*23,6.5,6,1.01,'#2a2420');if(near)spot(7,e*24,2.2,10,1.02,tone(hair,.9))}
+    if(near&&(!LK?.beard||LK.beard==='none'))spot(-31,0,1.6,13,1.01,tone(skin,.68))}
+   if(!shaved&&!gear)skinPatch(surf,-46,20,100,260,1.045,hair,8,16);
+   if(LK?.beard&&LK.beard!=='none'){
+    const D={mustache:[[-27,-17],[-31,31]],stubble:[[-80,-24],[-84,84]],short:[[-80,-26],[-86,86]],full:[[-84,-17],[-100,100]],goatee:[[-80,-42],[-30,30]]},c=LK.beard==='stubble'?LK.beardC:(LK.chin||hair);
+    for(const [l,z] of LK.beard==='goatee'?[D.mustache,D.goatee]:[D[LK.beard]||D.stubble]){const lip=l===D.mustache[0];
+     skinPatch(surf,l[0],l[1],z[0],z[1],1.03,c,6,16,lip?(la,az,v,h)=>[la-(2*h-1)**2*5*RAD,az]:(la,az,v,h)=>[la-(LK.beard==='full'?0:v*12*RAD*Math.exp(-(((h-.5)*5)**2))),az]);}
+    if(LK.beard==='full'||LK.beard==='short')spot(-33,0,2,10,1.045,'#9c5f52');
+   }
+   if(LK?.glasses&&facing>-.1)for(const e of [-1,1]){const P=seqN(13,i=>surf((5+9*Math.sin(i/12*TAU))*RAD,(e*25+14*Math.cos(i/12*TAU))*RAD,1.1));if(dot(dir(0,e*25*RAD),eye)>.05)stroke(P,LK.glasses,.007);if(e>0&&facing>.2)stroke([surf(6*RAD,-11*RAD,1.12),surf(6*RAD,11*RAD,1.12)],LK.glasses,.007)}
+   if(facing<=.15)drape();
+   if(gear&&!opt.back){   // 포수 마스크
+    skinPatch(dome(capC),-30,88,0,360,1.2,U.cap,12,24);const m=[];for(let i=0;i<20;i++){const t=i/20*TAU;m.push(add(add(hd,mul(fz,.052)),add(mul(hx,Math.cos(t)*.052),[0,-.012+Math.sin(t)*.060,0])))}
+    const Q=m.map(p=>pr(p));ctx.beginPath();Q.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();ctx.fillStyle='#262d33';ctx.fill();ctx.strokeStyle='#8b979d';ctx.lineWidth=Math.max(.8,H*.009);ctx.stroke();
+    const bar=(a,b)=>stroke([a,b].map(([x,y])=>add(add(hd,mul(fz,.062)),add(mul(hx,x),[0,y,0]))),'#a5b0b5',.0062);for(const y of [.022,-.008,-.040])bar([-.045,y],[.045,y]);for(const x of [-.022,.022])bar([x,-.062],[x,.040]);
+    return}
+   skinPatch(dome(capC),gear?-34:rim,88,0,360,gear?1.2:capR,U.cap,10,26);
+   if(near&&!gear)for(const a of [0,60,120])stroke(seqN(9,i=>add(capC,mul(dir(lin(rim+6,90,i/8)*RAD,(a+(facing<0?180:0)+30)*RAD),hr*capR*1.003))).filter(p=>dot(sub(p,capC),eye)>.004),tone(U.cap,.78),.0028);
+   if(helmet){const e=fs*88,keep=dot(dir(-20*RAD,e*RAD),eye);if(keep>-.05){const P=seqN(20,i=>{const t=i/20*TAU,q=Math.sin(t);return pr(add(capC,mul(dir((-26+24*q)*RAD,(e+(q<0?21:25)*Math.cos(t))*RAD),hr*capR*1.02)))});if(P.every(Boolean)){ctx.beginPath();P.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();const c=at(capC,hr*capR);ctx.fillStyle=ball(capC,c,c.r*1.2,U.cap);ctx.fill()}
+     if(near)spot(-14,e,6,6,1.2,tone(U.cap,.55))}
+    const g=at(add(capC,add(mul(sun,hr*.9),mul(eye,hr*.5))),.016);if(g&&near){ctx.fillStyle='rgba(255,255,255,.22)';ctx.beginPath();ctx.ellipse(g.x,g.y,g.r,g.r*.6,-.5,0,TAU);ctx.fill()}}
+   if(facing>=-.12&&!gear)brim();
+  });
+ }
+
+ // ── 배트: 손잡이에서 배럴까지 굵기가 부드럽게 늘어난다
+ if(J.batK){
+  const d=unit(sub(J.batT,J.batK)),P=t=>add(J.batK,mul(d,t*.47)),w='#c5935a',prof=t=>t<.42?.0098+.002*t:lin(.0106,.0235,smooth((t-.42)/.42));
+  for(const [a,b,n] of [[0,.36,3],[.36,.68,4],[.68,1,3]])job(depth(P(a),P(b)),()=>{if(a===0)chain([{p:P(-.012),r:.0165,c:w},{p:P(.012),r:.0145,c:w}]);
+   chain(seqN(n+1,i=>{const t=lin(a,b,i/n);return{p:P(t),r:t>.985?.021:prof(t),c:t<.33&&near?'#4a3524':w}}),0)});
+ }
+ for(const d of under)d();
+ jobs.sort((a,b)=>b.z-a.z);for(const j of jobs)j.draw();
  ctx.restore();return true;
 }
-root.CloseMesh=Object.freeze({MIN_CATCH,MIN_PITCH,MIN_BAT,geometry,paint,faceLight,tone});
+function seqN(n,f){const o=[];for(let i=0;i<n;i++)o.push(f(i));return o}
+// 포수: 2.5D 관절을 입체로 옮겨 같은 방식으로 그린다. back이면 카메라가 뒤에 있으므로 좌우와 깊이를 뒤집는다.
+function paint(ctx,x,y,h,J,U,face=1,look=null,back=false){
+ const mesh=geometry(J,U,face,look);if(!mesh)return false;
+ const g=mesh.anchors,sx=back?-1:1,swap=g.haG[0]<g.haT[0],A=swap?'G':'T',B=swap?'T':'G',P={};
+ for(const [s,k,d] of [['L',B,1],['R',A,-1]]){
+  const f=g['ft'+k];P['hip'+s]=add(g.hip,[d*.072,0,0]);P['kn'+s]=add(g['kn'+k],[0,0,.075]);P['an'+s]=add(f,[0,.034,-.02]);P['toe'+s]=add(f,[d*.026,.018,.068]);
+  P['sh'+s]=g['sh'+k];P['el'+s]=g['el'+k];P['ha'+s]=g['ha'+k];
+ }
+ P.neck=g.neck||add(mean(P.shL,P.shR),[0,.022,.008]);P.head=add(g.head,mul(sub(g.head,P.neck),.55));
+ ctx.fillStyle='rgba(8,15,19,.25)';ctx.beginPath();ctx.ellipse(x+h*sx*(g.ftT[0]+g.ftG[0])/2,y,h*.24,Math.max(1,h*.032),0,0,7);ctx.fill();
+ return figure(ctx,P,p=>({x:x+h*sx*p[0],y:y-h*p[1],z:-sx*p[2]}),{U:{...U,shoe:'#1b2228',belt:'#1d1d1d',jersey:U.jersey||'#f4efdc',pants:U.pants||'#e6e2dd',cap:U.cap||U.trim||'#242f39',sock:U.sock||U.cap||'#242f39',trim:U.trim||'#1d3557'},
+  look:look?.verifiedSkin?look:{skin:'#dca585',skinD:'#c88d6e',hair:look?.hair||'#231c18',beard:'none',len:'short'},gear:swap?'R':'L',back,face:[0,0,1],hand:'R'});
+}
+root.CloseMesh=Object.freeze({MIN_CATCH,MIN_PITCH,MIN_BAT,geometry,paint,figure,faceLight,tone});
 })(globalThis);

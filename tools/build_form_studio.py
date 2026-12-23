@@ -16,11 +16,11 @@ def cut(a, b, keep_b=False):
 
 
 motion = open(os.path.join(ROOT, 'assets', 'motion.js'), encoding='utf-8').read().strip()
-mot = cut('/* MOTD: assets/motion.js */', 'const PM_L=')                      # 디코딩·스리쿼터 합성·motJ·lerpPJ
+mot = cut('/* MOTD: assets/motion.js */', 'function drawPM(')                      # 디코딩·스리쿼터 합성·motJ·lerpPJ
 pm = cut('const PM=(()=>{', 'return{buildPlayer,V,UNIS}})();', keep_b=True)   # 로우폴리 선수 모형
 # Same mobile close-up renderer, body sizing and team uniform selection as the game.
 close = open(os.path.join(ROOT, 'assets', 'close-mesh.js'), encoding='utf-8').read().strip()
-draw = cut('const PM_L=', 'const PM_S=')
+draw = cut('function drawPM(', 'const PM_S=')
 body = cut('const N9_BUILD_LABEL=', 'function n9Draw(')
 kits = cut('const UNIS=[', '/* ===== 2D 리그:')
 swing = cut('function n9SwingStyle(', 'function batterPM(')
@@ -68,7 +68,7 @@ commit = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], cap
 tpl = open(os.path.join(OUT, 'template.html'), encoding='utf-8').read()
 game = '\n'.join(['/* 아래는 게임(index.html·assets/motion.js)에서 그대로 복사한 코드 — tools/build_form_studio.py */',
                   'const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));', motion, mot, pm, close, draw, body,
-                  'const SEASON_META=new Map(), CLUB_LOGO=Object.create(null); let ctx; const PM_CULL=1;',
+                  'const SEASON_META=new Map(), CLUB_LOGO=Object.create(null); let ctx;',
                   kits, eng, swing, 'const JB_P=' + jb + ';'])
 out = tpl.replace('/*@GAME@*/', game).replace('@COMMIT@', commit or 'local')
 with open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8') as fp:

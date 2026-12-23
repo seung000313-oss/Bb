@@ -277,11 +277,13 @@ const KN={p:[['상체',[
  ['손·배트',[
   ['hands',null,'손 높이',cmF,'hands','손이 높으면 위에서 찍어 치는 궤도(라인드라이브), 낮으면 아래에서 올려치는 궤도가 나오기 쉽다.',VIS],
   ['batAng',null,'배트 각도',deg,'bat','양수로 세우면 배트 무게를 이용해 힘이 실리고, 음수로 눕히면 스윙 시작이 빨라진다.',VIS],
-  ['follow',null,'팔로스루 크기',pct,'follow','끝까지 크게 돌리면 장타형, 짧게 끊으면 컨택형 폼으로 보인다.',VIS]]],
+  ['follow',null,'팔로스루 크기',pct,'follow','끝까지 크게 돌리면 장타형, 짧게 끊으면 컨택형 폼으로 보인다.',VIS],
+  ['front',null,'배트 앞으로 내밀기',pct,'hands','준비할 때 배트를 몸 앞에 세워 내밀었다가 뒤로 크게 당긴다. 신주 타법에 가깝다.',VIS]]],
  ['레그킥',[
   ['kick',0,'앞발 들기',cmF,'kick','높이 들면 체중 이동이 커져 장타가 늘지만 타이밍 맞추기가 어렵다. 낮게 두면 토탭.',VIS],
   ['kick',1,'└ 드는 시점',sec,'kick','언제 가장 높이 드는지. 늦을수록 공을 오래 보고 짧게 들었다 놓는다.',VIS],
-  ['kick',2,'└ 든 길이',wid,'kick','앞발을 들고 머무는 길이.',VIS]]]]};
+  ['kick',2,'└ 든 길이',wid,'kick','앞발을 들고 머무는 길이.',VIS],
+  ['step',null,'두 번 딛기',cmF,'open','앞발을 활짝 열고 섰다가 안으로 반쯤 끌어와 멈춘 뒤, 투수 쪽으로 한 번 더 딛는다.',VIS]]]]};
 const get=(k,i)=>i==null?P[k]:P[k][i],put=(k,i,v)=>{if(i==null)P[k]=v;else P[k][i]=v};
 const lim=(k,i)=>FM_SPEC[type][k][i==null?0:i];
 function stepOf(k,i){const r=lim(k,i);return +((r[1]-r[0])/200).toPrecision(2)}
@@ -331,7 +333,7 @@ function peekTargets(key){
     back:['neck'],fwd:['neck'],lat:['neck'],lean:['head'],
     stride:['an'+f],width:['an'+b],open:['an'+f],kick:['an'+f],
     shift:['pel'],drop:['pel'],crouch:['pel'],glove:['ha'+f],slot:['ha'+b],
-    hands:['ha'+b],batAng:['batT'],follow:['batT']
+    hands:['ha'+b],batAng:['batT'],follow:['batT'],front:['ha'+b],step:['an'+f]
   })[key]||['an'+f,'kn'+f,'ha'+b,'ha'+f,'pel']
 }
 function showPeek(e){
