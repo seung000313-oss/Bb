@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ballAt, flightTime, keeperAt, resolve } from '../core/physics.mjs';
 import { createMatch, peekCpuKick, saveTurn, shootTurn, turnOf, winnerOf } from '../core/match.mjs';
+import { makeRng } from '../core/rng.mjs';
 import { applyResult, cleanSave, emptySave, parseSave } from '../core/save.mjs';
 import { BOTS, loadData, playMatch } from '../tools/sim.mjs';
 
@@ -49,6 +50,22 @@ test('승부 판정: 조기 종료, 서든데스, 최대 라운드', () => {
   assert.equal(w('ooo', 'xxx'), 'me'); assert.equal(w('ooo', 'xx'), null); assert.equal(w('xxx', 'ooo'), 'cpu');
   assert.equal(w('ooxxx', 'ooxxx'), null); assert.equal(w('ooxxxo', 'ooxxx'), null); assert.equal(w('ooxxxo', 'ooxxxx'), 'me');
   assert.equal(w('x'.repeat(15), 'x'.repeat(15)), 'draw');
+});
+test('무작위 500경기: 단계마다 규칙이 깨지지 않고 기록 합이 맞는다', () => {
+  // 드문 상황은 손으로 떠올리기 어렵다. 아무렇게나 입력하고 항상 참이어야 하는 것만 본다. 인원·재화·기록을 더하면 여기에 조건을 더한다.
+  let save = emptySave(); const N = 500;
+  for (let seed = 1; seed <= N; seed++) {
+    const r = makeRng(seed * 7919); let s = createMatch({ seed, opp: seed % data.opponents.length }), w = null, n = 0;
+    while (!(w = winnerOf(s, B.rules))) {
+      const mine = turnOf(s) === 'me', point = { x: r.range(-4, 4), y: r.range(0.15, 2.8) }, before = s;
+      s = mine ? shootTurn(s, { ...point, gauge: r.range(0, 1) }, data).state : saveTurn(s, r.chance(0.2) ? null : { ...point, t: r.range(0, 1) }, data).state;
+      assert.equal(s.me.length + s.cpu.length, ++n, `시드 ${seed}: 한 차례에 기록 하나`); assert(s.me.length - s.cpu.length === 0 || s.me.length - s.cpu.length === 1, `시드 ${seed}: 번갈아 찬다`);
+      assert.deepEqual([before.me, before.cpu], [s.me.slice(0, before.me.length), s.cpu.slice(0, before.cpu.length)], `시드 ${seed}: 지난 기록`); assert(n <= B.rules.maxRounds * 2, `시드 ${seed}: 끝나지 않는다`);
+      assert.deepEqual(cleanSave(JSON.parse(JSON.stringify({ match: s })), limits).match, s, `시드 ${seed}: 저장했다 읽어도 같다`);
+    }
+    const d = s.me.filter((o) => o === 'goal').length - s.cpu.filter((o) => o === 'goal').length; assert.equal(w, d > 0 ? 'me' : d < 0 ? 'cpu' : 'draw', `시드 ${seed}: 승자와 점수`);
+    save = applyResult({ ...save, match: s }, w, limits); assert.equal(save.wins + save.losses + save.draws, seed); assert(save.streak <= save.best && save.best <= save.wins);
+  }
 });
 test('저장값 검증: 조작된 값은 버리고 터지지 않는다', () => {
   const junk = [null, '', '[]', '{', '1', '{"wins":1e99,"match":{}}', '{"__proto__":{"wins":9}}', 'x'.repeat(30000),
