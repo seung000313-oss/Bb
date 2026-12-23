@@ -33,7 +33,7 @@ GitHub Pages는 main만 배포하므로, 브랜치는 내려받아 로컬에서 
 3. PC판은 `http://localhost:8000/pc.html`, 기존 버전은 `http://localhost:8000/index.html`
 
 ## 다음 단계
-1. 구장 세부: 구장별 관중석 모양·지붕, 전광판, 광고판
+1. 구장 세부: 광고판, 관중 움직임 (구장별 관중석·지붕·전광판·건물은 v12.6부터 `index.html`의 `n9E3Capture`가 2D 구장 그림을 받아 적어 `buildStructures`로 옮긴다. 2D를 고치면 3D도 같이 바뀐다)
 2. 선수: glTF 스킨 모델과 동작 섞기(지금은 원통·구 조합)
 3. 화면 효과: 블룸·주변광 차폐, 중계 카메라 연출
 

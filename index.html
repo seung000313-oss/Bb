@@ -21,7 +21,7 @@ if (/\bAndroid\b/i.test(navigator.userAgent) || navigator.userAgentData?.platfor
 }
 </style>
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v12.5</title>
+<title>시그니처 나인 v12.6</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -856,7 +856,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v12.5</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v12.6</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -1775,7 +1775,7 @@ function backdrop(th){const far=(a)=>sR(a,119);
     if(f==='mountain'||f==='hills'){const r=mulberry(f==='hills'?3:11),pts=[];for(let a=-88;a<=88;a+=4){const hgt=(f==='hills'?28:48)+Math.sin(a*0.09)*14+r()*12;pts.push(P(far(a)+80,a,hgt))}
       for(let a=88;a>=-88;a-=8)pts.push(P(far(a)+80,a,0));poly(pts,f==='hills'?'#2c4a3a':'#2b3a4f');
       const p2=[];for(let a=-88;a<=88;a+=6)p2.push(P(far(a)+20,a,16+Math.sin(a*0.2)*5));for(let a=88;a>=-88;a-=8)p2.push(P(far(a)+20,a,0));poly(p2,f==='hills'?'#22392d':'#1f2b3b')}
-    if(f==='sea'){poly([P(far(-88)+60,-88,0),P(far(88)+60,88,0),P(far(88)+60,88,9),P(far(-88)+60,-88,9)],'#1d3f6e');
+    if(f==='sea'){const as=Array.from({length:23},(_,i)=>-88+i*8);poly([...as.map(a=>P(far(a)+60,a,0)),...as.slice().reverse().map(a=>P(far(a)+60,a,9))],'#1d3f6e');
       for(let a=-80;a<=80;a+=20){const p=pt(P(far(a)+40,a,12));if(p&&p.k>0.15){ctx.fillStyle='rgba(255,230,150,.8)';ctx.fillRect(p.x,p.y,Math.max(1,p.k*6),Math.max(1,p.k*1.5))}}}
     if(f==='city'||f==='skyline'){const r=mulberry(f==='city'?5:9);for(let a=-80;a<=80;a+=5+r()*4){const w=2+r()*3,hgt=(f==='skyline'?40:24)+r()*(f==='skyline'?70:35),rr=far(a)+60+r()*60;
         poly([P(rr,a,0),P(rr,a+w,0),P(rr,a+w,hgt),P(rr,a,hgt)],th.sky==='day'?(r()<.5?'#8b9bab':'#9aa8b6'):(r()<.5?'#1b2338':'#222b42'));
@@ -1826,7 +1826,8 @@ function backdrop(th){const far=(a)=>sR(a,119);
       const g=pt(P(rr+4,-40,7));if(g&&g.k>0.05){const k=g.k;ctx.fillStyle='#a0612b';ctx.beginPath();ctx.ellipse(g.x,g.y,k*5,k*6,-0.2,0,7);ctx.fill();ctx.fillStyle='#7d4a1f';for(let q=0;q<4;q++){ctx.beginPath();ctx.ellipse(g.x-k*3+q*k*2,g.y-k*6,k*0.9,k*2.4,0,0,7);ctx.fill()}ctx.beginPath();ctx.ellipse(g.x+k*5,g.y-k*1,k*1,k*2.2,0.6,0,7);ctx.fill()}}
     if(f==='cranes'){for(const a of [-70,62,75]){const rr=far(a)+80,b=pt(P(rr,a,0)),t=pt(P(rr,a,40));if(!b||!t)continue;ctx.strokeStyle='#c0392b';ctx.lineWidth=Math.max(1,t.k*0.8);ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(t.x,t.y);ctx.lineTo(t.x+t.k*14,t.y+t.k*2);ctx.stroke()}}
     if(f==='lion'){const c=pt(P(fence(-30)+60,-30,30));if(c&&c.k>0.1){ctx.fillStyle='rgba(30,95,180,.9)';ctx.beginPath();ctx.arc(c.x,c.y,c.k*7,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font=`${Math.max(6,c.k*4)}px "Black Han Sans"`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('L',c.x,c.y)}}}}
-function domeRoof(th){const pts=[];for(let a=-100;a<=100;a+=5)pts.push(P(bnd(Math.max(-84,Math.min(84,a)))+60,a,55));
+function domeRoof(th){n9E3Mark('roof');const pts=[];for(let a=-100;a<=100;a+=5)pts.push(P(bnd(Math.max(-84,Math.min(84,a)))+60,a,55));
+  if(N9E3.cap){const C=(a,h)=>P((bnd(Math.max(-84,Math.min(84,a)))+40)*(1-(h-50)/30),a,h);for(let a=-180;a<180;a+=10){for(let h=50;h<68;h+=6)poly([C(a,h),C(a+10,h),C(a+10,h+6),C(a,h+6)],th.roof);poly([C(a,68),C(a+10,68),[0,71,0]],th.roof)}}   // 3D: 지붕을 실제 면으로
   // 지붕 아랫면: 화면 위쪽을 덮는 큰 면
   ctx.fillStyle=th.roof;ctx.fillRect(0,0,W,H*0.22);
   const g=ctx.createLinearGradient(0,H*0.12,0,H*0.4);g.addColorStop(0,th.roof);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,H*0.12,W,H*0.28);
@@ -1835,7 +1836,7 @@ function domeRoof(th){const pts=[];for(let a=-100;a<=100;a+=5)pts.push(P(bnd(Mat
   for(let h=50;h<=68;h+=6){const r2=[];for(let a=-80;a<=80;a+=5)r2.push(P((bnd(a)+40)*(1-(h-50)/30),a,h));polyS(r2,ctx.strokeStyle,1)}
   for(const a of [-50,-25,0,25,50]){const p=pt(P(bnd(a)*0.7,a,62));if(p){const rad=Math.max(6,p.k*10);const rg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,rad);rg.addColorStop(0,'rgba(255,252,230,.9)');rg.addColorStop(1,'rgba(255,250,220,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(p.x,p.y,rad,0,7);ctx.fill()}}}
 function parkBoardTitle(){return PARK?.name||'시그니처 나인'}
-function parkBoardScore(){if(n9FieldView)return n9FieldView.score;return G?`${n9TeamName(G.away.name)} ${tot(G.away)} : ${tot(G.home)} ${n9TeamName(G.home.name)}`:''}
+function parkBoardScore(){if(N9E3.cap)return '';if(n9FieldView)return n9FieldView.score;return G?`${n9TeamName(G.away.name)} ${tot(G.away)} : ${tot(G.home)} ${n9TeamName(G.home.name)}`:''}
 // Projected board only: keep all text inside the visible board face.
 function sbBounds(q){
  const [a,b,c,d]=q;if(!q.every(Boolean))return null;
@@ -1853,6 +1854,7 @@ function sbFit(text,x,y,w,size,color,align='center'){
  ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(text,x,y,w);
 }
 function sbLive(q,pad){
+ if(N9E3.cap){N9E3.cap.items.push({t:'b',p:q.map(v=>v.w)});return true}
  const b=sbBounds(q);if(!b)return false;
  const {x,y,w,h}=b,cx=x+w/2,mw=w*.90,score=parkBoardScore();
  ctx.save();ctx.beginPath();q.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.clip();
@@ -2032,11 +2034,11 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   const wizPhoto=PARK?.id==='kt'&&globalThis.NineWizPhoto;
   const arch=wizPhoto?wizPhoto.recipe(true,bnd,wallH):PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,legacyAway&&PARK.id==='coliseum'&&FOOT?a=>rayF(a,0):bnd,wallH);
   const underground=globalThis.NineNeonHangar?.has(PARK?.id);
-  const paintNeon=phase=>{if(underground)globalThis.NineNeonHangar.draw(phase,{P,bnd,fence,wallH,poly,line:polyS,pt,ctx,w:W,variant:PARK.variant})};
-  const paintWiz=phase=>{if(wizPhoto)wizPhoto.draw(phase,{P,bnd,fence,wallH,poly,line:polyS,pt,ctx})};
+  const paintNeon=phase=>{n9E3Mark(phase);if(underground)globalThis.NineNeonHangar.draw(phase,{P,bnd,fence,wallH,poly,line:polyS,pt,ctx,w:W,variant:PARK.variant})};
+  const paintWiz=phase=>{n9E3Mark(phase);if(wizPhoto)wizPhoto.draw(phase,{P,bnd,fence,wallH,poly,line:polyS,pt,ctx})};
   const specialVisual=arch&&globalThis.NineLegacyLandmarks?.has(PARK.id);
-  const paintSpecial=phase=>{if(specialVisual)globalThis.NineLegacyLandmarks.draw(PARK.id,phase,{P,bnd,fence,wallH,poly,line:polyS,pt,ctx,w:W})};
-  const paintArch=layer=>{if(arch)globalThis.NineParkArchitecture.draw(arch,layer,{w:W,h:H,ctx,poly,line:polyS,pt,
+  const paintSpecial=phase=>{n9E3Mark(phase);if(specialVisual)globalThis.NineLegacyLandmarks.draw(PARK.id,phase,{P,bnd,fence,wallH,poly,line:polyS,pt,ctx,w:W})};
+  const paintArch=layer=>{n9E3Mark(layer);if(arch)globalThis.NineParkArchitecture.draw(arch,layer,{w:N9E3.cap?1050:W,h:N9E3.cap?1050:H,ctx,poly,line:polyS,pt:N9E3.cap?N9E3.cap.fixed:pt,
     board:(q,pad)=>sbLive(q,pad),
     score:parkBoardScore})};
   skyFill(th);
@@ -2050,7 +2052,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
     if(!wizPhoto&&(legacyAway||['gwangju','ssg','nc','kt'].includes(PARK.id)))backdrop(th);
     paintArch('rear');paintArch('roof');
   }
-  if(arch&&PARK?.id===cheongna?.stadium.id)for(const layer of ['rear','roof'])cheongna.draw(layer,{P,bnd,poly,line:polyS,pt,ctx,w:W});
+  if(arch&&PARK?.id===cheongna?.stadium.id)for(const layer of ['rear','roof'])n9E3Mark(layer),cheongna.draw(layer,{P,bnd,poly,line:polyS,pt,ctx,w:W});
   else if(!arch&&domeLike){domeRoof(th);if(th.sky==='roof')backdrop(th)}
   else if(!arch){backdrop(th)}
   paintWiz('back');paintSpecial('back');paintNeon('back');paintNeon('roof');
@@ -2091,6 +2093,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   if(arch&&(legacyAway||globalThis.NineLegacyKbo?.has(PARK.id)))scoreboard(th); // retain the original live/featured-player scoreboards
   // 그라운드
   const rearW=globalThis.NineParkArchitecture?.rearRoute?.(bnd);   // v10.6: foul ground runs round behind home to the backstop
+  n9E3Mark('ground');
   const gp=[];for(let a=-85;a<=85;a+=2.5)gp.push(P(gndR(a),a));if(rearW)for(let a=87;a<=273;a+=3)gp.push(P(rearW(a)+0.6,a));else gp.push([26,0,-17],[-26,0,-17]);
   const ultra=underground&&globalThis.NINE_STATION_BLACK!==false;
   poly(gp,underground?(ultra?'#000000':'#323942'):th.sky==='dome'?'#2f8f47':'#2b8a3e');
@@ -2130,6 +2133,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   if(!n9FieldView?.hideHome)drawBase([[-0.22,0.01,0.2],[0.22,0.01,0.2],[0.22,0.01,-0.02],[0,0.01,-0.23],[-0.22,0.01,-0.02]],'home','#fafafa');
   paintNeon('coach');
   for(const b of BASES)drawBase([[b[0]-.2,0.02,b[2]-.2],[b[0]+.2,0.02,b[2]-.2],[b[0]+.2,0.02,b[2]+.2],[b[0]-.2,0.02,b[2]+.2]],'bag','#fff');
+  n9E3Mark('rearwall');
   if(rearW){const hw=a=>lerp(2.4,1.4,sstep(clamp((Math.abs(a>180?a-360:a)-84)/34,0,1)));   // v10.6: 홈 뒤 담장·백네트(투수 화면 백스톱과 같은 18.5m 호)
     for(let a=84;a<276;a+=3){const b=a+3;poly([P(rearW(a),a,0),P(rearW(b),b,0),P(rearW(b),b,hw(b)),P(rearW(a),a,hw(a))],underground?(ultra?'#0b090d':'#51464a'):th.fence)}
     if(!underground){const net=[];for(let a=150;a<=210;a+=3)net.push(P(18.5,a,9));for(let a=210;a>=150;a-=3)net.push(P(18.5,a,1.4));poly(net,'rgba(225,230,235,.10)');
@@ -2137,9 +2141,11 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
       polyS(Array.from({length:65},(_,i)=>P(rearW(84+i*3),84+i*3,hw(84+i*3))),th.pad,1.5)}}
   for(const s of [-1,1])for(let a=45;a<84;a+=3){const t1=a*s,t2=(a+3)*s,tin=sp.includes('tinwall')&&s>0&&a<56,hh=tin?wallH(44.9):2.4;poly([P(bnd(t1),t1,0),P(bnd(t2),t2,0),P(bnd(t2),t2,hh),P(bnd(t1),t1,hh)],tin?'#8d9599':th.fence)}   // 베이커 볼: 양철 담장이 파울 지역까지 이어져 1루 관중석과 만남
   // 펜스: 구간마다 높이가 다름(그린 몬스터·몬스터월)
+  n9E3Mark('fence');
   const fst=FOOT?0.5:1.5;for(let a=-45;a<45-0.01;a+=fst){const t2=Math.min(45,a+fst),h=wallH(a+fst/2);
     const hs=(sp.includes('screen')&&h>5)?3:h,col=(sp.includes('monster')&&a<-17)?'#2e6b3f':(sp.includes('owall')&&a>=26)?'#1a1a1a':(sp.includes('tinwall')&&a>=15)?'#8d9599':(sp.includes('brickrf')&&a>=20)?'#8a3b24':(sp.includes('crawford')&&a<-28)?'#2b3a4a':th.fence;
     poly([P(fence(a),a,0),P(fence(t2),t2,0),P(fence(t2),t2,hs),P(fence(a),a,hs)],col)}
+  n9E3Mark('wall');
   n9CarDraw();
   if(sp.includes('arcade')){for(let a=20;a<45-0.01;a+=1.5){const t2=Math.min(45,a+1.5),k1=ease(clamp((a-20)/4,0,1)),k2=ease(clamp((t2-20)/4,0,1)),h1=wallH(a),h2=wallH(t2),r1=fence(a)+0.6,r2=fence(t2)+0.6;
       poly([P(r1,a,h1),P(r2,t2,h2),P(r2,t2,h2+3.6*k2),P(r1,a,h1+3.6*k1)],'#9a4a2e');
@@ -2169,7 +2175,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   if(sp.includes('owall')){const p=pt(P(fence(36)-0.2,36,6.5));if(p&&p.k>0.5){ctx.fillStyle='#ff8a1f';ctx.font=`${Math.max(6,p.k*1.1)}px "Black Han Sans"`;ctx.textAlign='center';ctx.fillText('MONSTER WALL',p.x,p.y)}}
   n9GrandTourerDraw();
   const top=[];for(let a=-45;a<=45;a+=FOOT?0.5:1.5)top.push(P(fence(a),a,wallH(Math.min(44.9,a+0.01))));polyS(top,th.pad,2);
-  for(const c of (PARK?PARK.labels:[-45,-22.5,0,22.5,45])){const h=wallH(c),p=pt(P(fence(c)-0.3,c,Math.min(h*0.5,1.7)+(h>5?2:0)));if(!p)continue;const fs=p.k*1.25;if(fs<6)continue;
+  for(const c of (PARK?PARK.labels:[-45,-22.5,0,22.5,45])){const h=wallH(c),p=pt(P(fence(c)-0.3,c,Math.min(h*0.5,1.7)+(h>5?2:0)));if(!p)continue;const fs=p.k*1.25;if(fs<6&&!N9E3.cap)continue;
     ctx.font=`${fs}px "Black Han Sans"`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(1.5,fs/6);ctx.strokeStyle='rgba(0,0,0,.6)';
     const tx=parkMeters(PARK?realD(c):fence(c));ctx.strokeText(tx,p.x,p.y);ctx.fillStyle='#fff';ctx.fillText(tx,p.x,p.y)}   // 거리 표기는 모두 m(ft 구장은 m = ft × 0.3048, 0.5m 단위)
   // 폴 (페스키 폴은 짧고 낮게)
@@ -2848,7 +2854,7 @@ function catcherJ(f,h,back){
 /* PC 3D 타격 시점(초, 맞히는 순간=0). 투구 동안 천천히 장전하고, 버튼을 누르면 0.07초 만에 컨택에 닿는다(2D와 같은 판정 시점) */
 function n9SwingClock(){
   const SW=.07,e=NOW-st.swingAt;
-  if(st.swingAt>0&&e>=0&&e<1.1){const w=clamp(e/SW,0,1),a=st._sw3??-.4;return e<SW?a*(1-fmSm(w)):Math.min(e-SW,.21)}
+  if(st.swingAt>0&&e>=0&&e<1.1){const w=clamp(e/SW,0,1),a=st._sw3??-.4;return e<SW?a*(1-fmSm(w)):Math.min(e-SW,.5)}   // 맞힌 뒤 배트가 어깨 뒤로 넘어갈 때까지
   let t=-.85+.03*Math.sin(NOW*2.2);
   if(st.mode==='windup')t=lerp(-.85,-.5,clamp(1-(st.until-NOW)/(st.pitch?.wind||WIND),0,1));
   else if(st.mode==='flight'&&st.pitch)t=lerp(-.5,-.27,clamp((NOW-st.fs)/st.pitch.D,0,1));
@@ -2871,7 +2877,7 @@ function batterVisual(b,u){const side=curH(b)==='R'?-1:1;const wp=[side*0.95,0,0
   else{const bob=Math.sin(NOW*2.2)*.008;J={...BB.stance,ha:[BB.stance.ha[0],BB.stance.ha[1]+bob],bat:BB.stance.bat+Math.sin(NOW*2.2)*.05}}
   if(st._bw2>0.002)J=lerpJ(J,BAT.bunt,ease(clamp(st._bw2,0,1)));
   J=springJ('B',J,1.3,0.68);
-  if(N9E3.fig&&!(st._bw2>0.002))n9Motion('swing_contact','rel',n9SwingClock(),curH(b)==='L',{bat:1,face:'mound'});
+  if(N9E3.fig&&!(st._bw2>0.002))n9Motion('swing_power','rel',n9SwingClock(),curH(b)==='L',{bat:1,face:'mound'});
   const pc=pt([0,0.8,0.2]),fc=pc?(pc.x>f.x?1:-1):-side;   // 화면에서 홈플레이트 쪽을 보게(마운드 카메라에서도 배트 방향이 맞도록)
   drawRig(f.x,f.y,h,J,u,{facing:fc,bat:true,helmet:true,look:lookOf(b)})}
 
@@ -4955,7 +4961,44 @@ function setPitchCam(){lookAt([0,1.35,-2.6],[0,1.02,18.4],Math.min(W*1.3,H*1.05)
 // on: 3D 경기장, fig: 3D 선수·공. 둘 다 켜져야 3D 선수로 그리고, figures를 끄면 2D 선수를 3D 경기장 위에 겹친다
 const N9E3={on:false,figures:true,get fig(){return this.on&&this.figures},cur:null,pk:null,pkRef:null};
 function n9E3Frame(){const E=window.N9Engine3D;let on=false;try{on=!!(G&&E&&E.enabled()&&!n9FieldView)}catch(e){on=false}if(!on&&N9E3.on&&E)E.hide();N9E3.on=on;return on}
-function n9E3Park(){if(N9E3.pkRef!==PARK||!N9E3.pk){N9E3.pkRef=PARK;const th=PARK?PARK.th:{};N9E3.pk={key:(PARK&&PARK.id||'none')+':'+PK_R.length+':'+(PK_R[90]||0).toFixed(2),th,r:PK_R.length?PK_R.slice():Array.from({length:181},(_,i)=>fence(-45+i*0.5)),h:PK_H.slice()}}return N9E3.pk}
+/* 3D 구장 구조물: 2D 구장 그리기(drawScene)를 한 번 돌리며 실제 좌표의 면·선·글자를 받아 적는다. 색과 모양의 기준은 2D 하나뿐이라 두 화면이 어긋나지 않는다.
+   items: f 면 · l 화면 굵기 선 · r 실제 굵기(m) 선 · s 글자 · b 전광판. 화면에 직접 그리는 코드(pt로 기준점을 얻은 뒤 ctx에 그림)는 1m=10px 정면도로 받아 되돌린다 */
+function n9E3Mark(m){if(N9E3.cap)N9E3.cap.m=m}
+function n9E3Capture(){
+  const K=10,C=5e4,old=[poly,polyS,pt,ctx,W,H],items=[],cap={items,m:'back'};let near=[],path=[],sub=null,stack=[];
+  const ok=p=>p.length>1&&p.every(v=>v.every(Number.isFinite)),add=o=>{if(items.length<60000&&(o.p.length===3&&typeof o.p[0]==='number'||ok(o.p)))items.push({...o,m:cap.m})};
+  const note=q=>{near.push(q);if(near.length>12)near.shift();return q};
+  const back=(x,y)=>{   // 화면 점 → 실제 점: 같은 x(없으면 y)를 가진 최근 기준점의 깊이를 쓴다
+    let a=near[near.length-1];for(let i=near.length-1;i>=0;i--)if(near[i].x===x||near[i].y===y){a=near[i];break}
+    return a?[a.w[0]+(x-a.x)/K,a.w[1]-(y-a.y)/K,a.w[2]]:[NaN,0,0]};
+  const ink=v=>v&&v.stops?(v.glow?null:v.stops[Math.floor(v.stops.length/2)]||null):v;
+  const S={globalAlpha:1,lineWidth:1,fillStyle:'#000',strokeStyle:'#000',font:'10px x',textAlign:'center'};
+  const start=(x,y)=>{sub=[[x,y]];path.push(sub)},to=(x,y)=>{sub?sub.push([x,y]):start(x,y)};
+  const oval=(x,y,a,b,r,s,e)=>{const n=14;for(let i=0;i<=n;i++){const t=s+(e-s)*i/n,u=Math.cos(t)*a,v=Math.sin(t)*b;to(x+u*Math.cos(r)-v*Math.sin(r),y+u*Math.sin(r)+v*Math.cos(r))}};
+  const face=q=>{const c=ink(S.fillStyle);if(c&&near.length)add({t:'f',p:q.map(v=>back(...v)),c,a:S.globalAlpha})};
+  const grad=glow=>({stops:[],glow,addColorStop(_,c){this.stops.push(c)}});
+  Object.assign(S,{save(){stack.push({...S})},restore(){const o=stack.pop();if(o)for(const k of ['globalAlpha','lineWidth','fillStyle','strokeStyle','font','textAlign'])S[k]=o[k]},
+    beginPath(){path=[];sub=null},closePath(){if(sub&&sub.length)sub.push(sub[0])},moveTo:start,lineTo:to,
+    quadraticCurveTo(x1,y1,x,y){const [x0,y0]=sub[sub.length-1];for(let i=1;i<=6;i++){const t=i/6,u=1-t;to(u*u*x0+2*u*t*x1+t*t*x,u*u*y0+2*u*t*y1+t*t*y)}},
+    arc(x,y,r,s,e){oval(x,y,r,r,0,s,Math.min(e,s+Math.PI*2))},ellipse(x,y,a,b,r,s,e){oval(x,y,a,b,r,s,Math.min(e,s+Math.PI*2))},rect(x,y,w,h){start(x,y);to(x+w,y);to(x+w,y+h);to(x,y+h);to(x,y)},
+    fill(){for(const q of path)if(q.length>2)face(q)},
+    stroke(){const c=ink(S.strokeStyle);if(c&&near.length)for(const q of path)if(q.length>1)add({t:'r',p:q.map(v=>back(...v)),c,w:S.lineWidth/K,a:S.globalAlpha})},
+    fillRect(x,y,w,h){if(w<W*.5)face([[x,y],[x+w,y],[x+w,y+h],[x,y+h]])},
+    fillText(s,x,y,mw){const c=ink(S.fillStyle),z=parseFloat((/([\d.]+)px/.exec(S.font)||[])[1])/K||1;s=String(s).slice(0,40);
+      if(s&&c&&near.length)add({t:'s',p:back(x,y),s,c,h:mw>0?clamp(mw/K/Math.max(3,s.length*.7),.8,3.2):z})},
+    createLinearGradient:()=>grad(false),createRadialGradient:()=>grad(true),measureText:s=>({width:String(s).length*10})});
+  const quiet=()=>{};
+  cap.fixed=q=>note({x:525,y:525,z:1,k:K,w:q});
+  try{
+    N9E3.cap=cap;W=H=2*C;ctx=new Proxy(S,{get:(o,k)=>k in o?o[k]:quiet});
+    poly=(p,c)=>{c=ink(c);if(c)add({t:'f',p:p.map(v=>v.slice(0,3)),c,a:S.globalAlpha})};
+    polyS=(p,c,w,close)=>{c=ink(c);if(c)add({t:'l',p:(close?[...p,p[0]]:p).map(v=>v.slice(0,3)),c,w:w>10?w*1050/W:w,a:S.globalAlpha})};   // 화면 너비에 비례하는 굵기는 1050px 화면 기준으로
+    pt=q=>note({x:C+q[0]*K,y:C-q[1]*K,z:1,k:K,w:q});
+    drawScene();
+  }catch(e){console.error('[3D] 구장 구조물을 옮기지 못했습니다',e);items.length=0}
+  finally{N9E3.cap=null;[poly,polyS,pt,ctx,W,H]=old}
+  return items}
+function n9E3Park(){const own=(G?.careerBackdrop||[]).join(',');if(N9E3.pkRef!==PARK||N9E3.pkOwn!==own||!N9E3.pk){N9E3.pkRef=PARK;N9E3.pkOwn=own;const th=PARK?PARK.th:{};N9E3.pk={key:(PARK&&PARK.id||'none')+':'+PK_R.length+':'+(PK_R[90]||0).toFixed(2)+':'+own,th,items:n9E3Capture(),station:!!globalThis.NineNeonHangar?.has(PARK?.id),sky:n9ParkSky(th),dirt:PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.dirt||null,far:(PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.horizon||[])[1]||th.far||'#123623',wall:Array.from({length:181},(_,i)=>{const a=45+i*1.5,b=a>180?a-360:a,r=Math.abs(b)<84?bnd(b):globalThis.NineParkArchitecture?.rearRoute?.(bnd)?.(a)??19;return[a,r]}),r:PK_R.length?PK_R.slice():Array.from({length:181},(_,i)=>fence(-45+i*0.5)),h:PK_H.slice()}}return N9E3.pk}
 function n9E3Begin(runnerView=false){window.N9Engine3D.begin({W,H,DPR,cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()},cine:n9E3Cine(),fieldCamera:runnerView||st.camMode==='field'})}
 function n9E3Cine(){if(!N9E3.fig)return null;const h=st.hit;if(h&&h.res==='HR'&&st.mode==='inplay'&&NOW-st.hitT0<h.T+0.6)return{k:'hr',u:(NOW-st.hitT0)/h.T,side:G&&curH(curBatter())==='L'?-1:1};if(st.cineK&&st.mode==='post'&&NOW-st.cineK<1.6)return{k:'k',u:(NOW-st.cineK)/1.6};return null}   // PC 3D 시네마틱(3D 선수 전용. 2D 선수는 게임 카메라와 화면이 맞아야 한다): 홈런은 공을 따라가고 삼진은 투수를 앞에서 잡는다
 function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElementById('plist');if(pl){const o=(st.mode==='windup'||(st.mode==='flight'&&!st.swung))?'0.3':'1';if(pl.style.opacity!==o)pl.style.opacity=o}}ctx.setTransform(DPR,0,0,DPR,0,0);if(E3)ctx.clearRect(0,0,W,H);
@@ -8331,7 +8374,7 @@ requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
 <script src="assets/pixface.js?v=10.3&amp;career-kit=1&amp;widget=1"></script>
-<script type="module" src="engine/pc-three.js?v=9"></script>
+<script type="module" src="engine/pc-three.js?v=10"></script>
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=12.1"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>
