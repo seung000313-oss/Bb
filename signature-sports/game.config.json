@@ -1,0 +1,6 @@
+{
+  "id": "signature-sports",
+  "name": "시그니처 스포츠",
+  "budget": { "maxFileLines": 500, "maxBuildKB": 3000 },
+  "banned": []
+}

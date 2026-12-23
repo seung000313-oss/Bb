@@ -1,0 +1,16 @@
+{
+  "_note": "일반 경기 목표. 근거는 docs/GAME.md의 표와 같다. 승점 비율은 이기면 1, 비기면 0.5.",
+  "metrics": [
+    { "id": "cpu.goals", "min": 2.0, "max": 4.0, "source": "유럽 리그 한 경기 2.5~3.2골" },
+    { "id": "cpu.conversion", "min": 0.10, "max": 0.28, "source": "실제 0.10~0.12, 짧은 경기라 넉넉하게" },
+    { "id": "cpu.pass", "min": 0.74, "max": 0.90, "source": "유럽 리그 상위권 78~89%" },
+    { "id": "cpu.strong", "min": 0.55, "max": 0.75, "source": "강한 팀이 유리하되 이변이 남는다" },
+    { "id": "eleven.easy", "min": 0.55, "max": 0.85, "source": "디자인 결정: 보통 실력 기준" },
+    { "id": "eleven.normal", "min": 0.40, "max": 0.62, "source": "디자인 결정" },
+    { "id": "eleven.hard", "min": 0.20, "max": 0.48, "source": "디자인 결정" },
+    { "id": "five.easy", "min": 0.55, "max": 0.85, "source": "디자인 결정" },
+    { "id": "five.normal", "min": 0.40, "max": 0.62, "source": "디자인 결정" },
+    { "id": "five.hard", "min": 0.20, "max": 0.48, "source": "디자인 결정" },
+    { "id": "five.ppp", "min": 0.95, "max": 1.25, "source": "실제 공격권당 약 1.13점" }
+  ]
+}

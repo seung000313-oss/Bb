@@ -1,0 +1,8 @@
+{
+  "_note": "지어낸 이름. 은퇴한 자리를 채우는 가상 신인과 고교·대학 상대에 쓴다.",
+  "rookie": [68.5, 6.5],
+  "first": ["Malik", "Theo", "Darius", "Jonah", "Kellen", "Andre", "Marcus", "Eli", "Quentin", "Rafael", "Soren", "Amari", "Dante", "Isaac", "Luka", "Micah", "Nico", "Omar", "Preston", "Rowan", "Silas", "Terrell", "Victor", "Wesley", "Xavier", "Zion", "Caleb", "Emeka", "Hugo", "Ivan"],
+  "last": ["Ashford", "Bellamy", "Calloway", "Draper", "Ellison", "Fontaine", "Graves", "Holloway", "Ibekwe", "Jennings", "Kingsley", "Lockhart", "Mercer", "Nakamura", "Okafor", "Pemberton", "Quarles", "Ramsey", "Sinclair", "Thornton", "Underhill", "Vasquez", "Whitlock", "Yarbrough", "Zeller", "Abara", "Costa", "Dumont", "Eriksen", "Marsh"],
+  "kr": ["강도윤", "윤태오", "서이준", "한결", "문재하", "백시우", "오지담", "신유찬", "임건우", "조하람", "남도현", "류지안", "배준서", "안태율", "장은찬", "권시온", "홍라온", "전유신", "고은결", "노아준", "심재율", "표도하", "구해담", "마루한"],
+  "schools": ["한빛고", "새벽고", "푸른들고", "은하고", "북문고", "해오름고", "백두고", "솔바람고", "가온고", "너울고", "마루고", "별내들고"]
+}

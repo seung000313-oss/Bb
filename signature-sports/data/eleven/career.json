@@ -1,0 +1,10 @@
+{
+  "_note": "축구만 다른 육성 수치. data/career.json 위에 겹친다.",
+  "growth": { "body": { "eleven": ["speed", "power", "dribble"] } },
+  "draft": { "mode": "sign", "from": 60, "to": 94, "years": 4 },
+  "pay": { "min": 0.6, "max": 34, "from": 68, "span": 26, "pow": 1.8, "rookieTop": 4, "rookieMin": 0.6, "unit": "백만 유로" },
+  "legacy": {
+    "title": 4,
+    "grades": [[230, "전설", "역대 최고를 말할 때 빠지지 않는다"], [140, "명예의 전당", "이견 없이 이름이 올랐다"], [70, "구단의 상징", "한 도시가 오래 기억한다"], [18, "믿음직한 주전", "동료들이 가장 먼저 찾던 선수"], [0, "꿈을 이룬 선수", "프로의 잔디를 밟았다"]]
+  }
+}

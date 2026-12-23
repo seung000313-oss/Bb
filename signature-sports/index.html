@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko" data-build="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14181d">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>시그니처 스포츠</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+<link rel="preload" href="assets/fonts/BlackHanSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app/style.css">
+<link rel="stylesheet" href="app/court.css">
+</head>
+<body data-phase="loading">
+<main id="screen"><p class="boot">불러오는 중</p></main>
+<section id="court" hidden aria-label="경기">
+  <canvas id="stage"></canvas>
+  <header id="board">
+    <div class="team us"><b id="usName"></b><output id="usScore"></output></div>
+    <div class="mid"><output id="clock"></output><span id="pips"></span></div>
+    <div class="team them"><output id="themScore"></output><b id="themName"></b></div>
+    <button type="button" id="pauseBtn" aria-label="잠시 멈춤"><i></i><i></i></button>
+  </header>
+  <div id="banner"><span id="sceneNo"></span><b id="sceneName"></b><p id="sceneText"></p></div>
+  <p id="call" aria-live="assertive" hidden></p>
+  <p id="hint" role="status"></p>
+  <div id="pad"><button type="button" data-pad="c" hidden></button><button type="button" data-pad="b"></button><button type="button" data-pad="a"></button></div>
+  <div id="pause" hidden><div><h2>잠시 멈춤</h2><p id="pauseNote"></p><button type="button" class="btn main" id="pauseGo">이어서 뛰기</button><button type="button" class="btn" id="pauseOut">나가기</button></div></div>
+</section>
+<p id="toast" role="status" hidden></p>
+<noscript>이 게임은 자바스크립트가 필요합니다.</noscript>
+<script type="module" src="app/main.mjs"></script>
+</body>
+</html>
