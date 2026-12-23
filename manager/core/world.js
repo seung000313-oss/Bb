@@ -140,7 +140,7 @@
         w.res = out.games; w.day++;
         const gap = w.day < sched(w).length ? Math.round((dateAt(w.year, w.day) - dateAt(w.year, i)) / DAY) : 3;
         rest(w, 1, gap > 1); if (gap > 1) rest(w, gap - 1, true);
-        if (w.day % 6 === 0) recall(w);
+        needCatcher(w, rng); if (w.day % 6 === 0) recall(w);
         if (canTrade(w)) { rivalTrades(w, rng); if (w.day % T.trade.offerEvery === 9) offer(w, rng); }
         else if (w.offers.length) w.offers = [];
         w.offers = w.offers.filter((x) => x.until > w.day && x.get.concat(x.give).every((id) => w.players[id])); Object.keys(w.talks).forEach((c) => { const t = w.talks[c]; if (t.until && t.until <= w.day) delete w.talks[c]; else if (!t.until) t.n = 0; });
@@ -150,7 +150,7 @@
         const g = L.postseasonNext(w.post), mt = m || mx.auto(startMatch(w, g.home, g.away, true)); w.pn++;
         const hurt = apply(w, mt, rng, false), k = L.postseasonCurrent(w.post); L.postseasonRecord(w.post, { hs: mt.score[1], as: mt.score[0] });
         out.games.push({ h: g.home, a: g.away, hs: mt.score[1], as: mt.score[0], inn: mt.inn, k: g.k, n: g.n }); if (g.home === w.me || g.away === w.me) { out.mine = mt; out.hurt = hurt; }
-        w.res = out.games; rest(w, k.done ? 2 : 1, true); ids.forEach((c) => { if (c !== w.me || w.auto.roster) fill(w, c); });
+        w.res = out.games; rest(w, k.done ? 2 : 1, true); needCatcher(w, rng); ids.forEach((c) => { if (c !== w.me || w.auto.roster) fill(w, c); });
         if (w.post.champ) finish(w);
       }
       return out;
@@ -273,6 +273,15 @@
     // 내 구단이 최소 인원을 못 채워 개막이 막히지 않게, 부족한 자리만 최저 연봉 육성선수로 채운다
     function emergency(w) { if (w.phase !== 'market') return []; use(w); const rng = rngOf(w, 'em'), got = [], R = T.roster, need = () => { const ok = list(w, w.me).filter((p) => !p.inj); return !ok.some((p) => p.pos === 'C') ? 'C' : ok.filter((p) => p.isP && p.role === 'SP').length < 5 ? 'SP' : ok.filter((p) => p.isP).length < R.arms ? 'RP' : ok.filter((p) => !p.isP).length < 14 ? ['IF', 'OF'][got.length % 2] : list(w, w.me).length < R.min ? 'RP' : ''; };
       for (let i = 0, g; i < 30 && list(w, w.me).length < R.max && (g = need()); i++) { const p = trainee(w, w.me, rng, g); got.push(p.name); } if (got.length) push(w, '육성선수 등록: ' + got.join(', ')); return got; }
+    // 시즌 중 포수가 모두 다치면 육성선수 포수를 바로 올린다. 자리가 없으면 컴퓨터 구단은 한 명을 내보내고, 내 구단은 알리기만 한다
+    function needCatcher(w, rng) {
+      ids.forEach((c) => {
+        const l = list(w, c); if (l.some((p) => p.pos === 'C' && !p.isP && !p.inj)) return;
+        if (l.length >= T.roster.max) { if (c === w.me) { if (!w.mail.length || w.mail[0].t !== '뛸 포수가 없어요') note(w, 'hurt', '뛸 포수가 없어요', '보유 인원이 가득 찼어요. 한 명을 방출하면 육성선수 포수를 올려요.'); return; } const out = l.filter((p) => !p.inj && p.lv === 2).sort((a, b) => worth(a) - worth(b))[0]; if (!out) return; drop(w, c, out.id); out.club = ''; out.lv = 2; out.yr = 0; }
+        const q = trainee(w, c, rng, 'C'); if (c === w.me) note(w, 'up', '육성선수 포수 등록', q.name + ' 선수를 급히 올렸어요. 뛸 수 있는 포수가 모두 다쳤어요.', { p: q.id });
+        if (c !== w.me || w.auto.roster) fill(w, c); else if (l.filter((p) => p.lv === 1).length < T.roster.active) q.lv = 1;
+      });
+    }
     function trainee(w, c, rng, g) {
       const q = P.rookie(T, rng, 'd' + w.year + '_' + (w.nid++), new Set(Object.values(w.players).map((x) => x.name))), arm = g === 'SP' || g === 'RP';
       if (arm !== q.isP) { q.isP = arm; if (arm) { delete q.contact; delete q.power; delete q.speed; Object.assign(q, { control: 58, stuff: 58, velo: 142, ars: ['ff', 'sl'] }); } else { ['control', 'stuff', 'velo', 'stamina', 'ars', 'role'].forEach((k) => delete q[k]); Object.assign(q, { contact: 44, power: 42, speed: 50 }); } }

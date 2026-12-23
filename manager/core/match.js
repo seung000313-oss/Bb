@@ -14,7 +14,7 @@
 
   // teams: [{club, line, sp, cl, su, bench:[ids], pen:[ids]}] 원정, 홈 순서
   function create(o) {
-    return { v: 1, seed: o.seed, n: 0, post: !!o.post, inn: 1, half: 0, outs: 0, bases: [null, null, null], score: [0, 0], runs: [[], []], hits: [0, 0], done: false, wc: null, lc: null,
+    return { v: 1, seed: o.seed, n: 0, post: !!o.post, inn: 1, half: 0, outs: 0, bases: [null, null, null], score: [0, 0], runs: [[], []], hits: [0, 0], err: [0, 0], eo: 0, done: false, wc: null, lc: null,
       t: o.teams.map((t) => ({ club: t.club, line: t.line.map((x) => ({ id: x.id, pos: x.pos })), i: 0, p: t.sp, sp: t.sp, cl: t.cl, su: t.su.slice(), bench: t.bench.slice(), out: [], pen: t.pen.slice(), arms: [{ id: t.sp, lead: 0, inn: 1 }], pc: { [t.sp]: 0 }, spR: 0, tired: null })),
       b: {}, q: {}, last: null, log: [] };
   }
@@ -106,22 +106,42 @@
       if (now > 0) { m.wc = { s, id: m.t[s].p }; m.lc = { s: 1 - s, id: m.last && m.last.charge || m.t[1 - s].p }; }
       else if (now === 0) { m.wc = null; m.lc = null; }
     }
+    // 아웃이 될 타구를 놓칠 확률: 타구 종류와 그 야수의 수비 자리 어긋남으로 정한다
+    function errChance(m, d, r) {
+      const X = T.error, x = r.fielder === 'P' ? null : m.t[d].line.find((l) => l.pos === r.fielder);
+      return !r.fielder || r.great ? 0 : Math.min(X.max, (r.how === 'GO' ? X.ground : X.air) * (1 + (x ? P.misfit(T, get(x.id), x.pos) * X.misfit : 0)));
+    }
+    // 수비수가 기본 위치에서 타구까지 움직인 거리 ÷ 제때 갈 수 있는 거리. 1을 넘으면 몸을 던져야 닿는 공
+    function reach(h) {
+      const W = T.watch, f = W.spot[h.fielder]; if (!f || !h.T) return 0; const a = h.th * Math.PI / 180;
+      if (h.type === 'gb') return Math.abs(Math.sin(a - Math.atan2(f[0], f[1]))) * Math.hypot(f[0], f[1]) / W.side;
+      return Math.hypot(Math.sin(a) * h.dist - f[0], Math.cos(a) * h.dist - f[1]) / Math.max(1, (W.spot[h.fielder][1] > 50 ? W.runOut : W.runIn) * (h.T - 0.3));
+    }
+    // 보여 줄 만한 장면인가: crit(승부처) · key(득점, 실책, 호수비, 병살, 도루 실패) · ''
+    function highlight(b, ev, m) {
+      const H = T.watch, s = ev.h, was = b.score[s] - b.score[1 - s], now = m.score[s] - m.score[1 - s], turn = Math.sign(was) !== Math.sign(now), risp = !!(b.bases[1] || b.bases[2]);
+      if (ev.walk || ev.runs && turn && (ev.i >= H.turnFrom || ev.runs >= H.bigRuns)) return 'crit';
+      if (ev.i >= H.lateFrom && Math.abs(was) <= H.close && (ev.runs || risp && ev.end || ev.end && ev.dp || ev.res === 'E' && risp)) return 'crit';
+      return ev.runs || ev.res === 'E' || ev.great || ev.dp || ev.tp || ev.steal && !ev.steal.ok ? 'key' : '';
+    }
     // 한 타석. order: null | 'bunt' | 'walk'. 돌려주는 값은 화면이 그대로 보여 준다.
-    function step(m, order) {
+    // out(빈 객체)을 주면 인게임 화면이 그대로 재생할 자료를 담는다: 타석 전 상태, 공 목록, 타석 뒤 주자
+    function step(m, order, out) {
       if (m.done) return null;
       const s = m.half, d = 1 - s, off = m.t[s], def = m.t[d], rng = cx.rng(m.seed + ':' + (m.n++));
       engine.park(m.t[1].club);
       const slot = off.i % 9, id = off.line[slot].id, bp = get(id), pp = get(def.p), before = Math.sign(m.score[s] - m.score[d]);
       const ev = { i: m.inn, h: s, k: 'pa', id, p: def.p, res: '', how: '', f: '', runs: 0, outs0: m.outs, on: m.bases.map((b) => (b ? b.id : null)) };
+      const was = { inn: m.inn, half: s, outs: m.outs, bases: m.bases.slice(), score: m.score.slice() }, trace = []; if (out) Object.assign(out, { was, trace, ev, pc: def.pc[def.p] || 0 });
       // 도루
       const r1 = m.bases[0], St = T.steal;
       if (!order && r1 && !m.bases[1] && m.outs < 2 && rng.chance(clamp(St.floor + Math.pow(Math.max(0, r1.speed - St.from) / 50, St.curve) * St.tryPer, 0, St.maxTry))) {
         const good = rng.chance(clamp(St.base + (r1.speed - St.from) * St.per, 0.5, St.maxSafe));
         inc(box(m.b, r1.id), good ? 'sb' : 'cs', 1); ev.steal = { id: r1.id, ok: good };
         if (good) { m.bases[1] = r1; m.bases[0] = null; }
-        else { m.bases[0] = null; m.outs++; inc(box(m.q, def.p), 'outs', 1); if (m.outs >= 3) { ev.res = 'CS'; return close(m, ev); } }
+        else { m.bases[0] = null; m.outs++; inc(box(m.q, def.p), 'outs', 1); if (m.outs >= 3) { ev.res = 'CS'; if (out) out.bases = m.bases.slice(); return close(m, ev, was); } }
       }
-      const st = { outs: m.outs, bases: m.bases.slice() }, bat = batter(id), pit = pitcher(m, def), pc0 = pit.pc;
+      const st = { outs: m.outs, bases: m.bases.slice() }, bat = batter(id), pit = pitcher(m, def), pc0 = pit.pc; pit.trace = trace;
       let r, adv;
       const mod = plat(bp, pp) + (s === 1 ? T.homeEdge / 2 : -T.homeEdge / 2);
       bat.contact += mod; bat.power += mod; bat.pid = def.p;
@@ -133,36 +153,40 @@
           r = { res: 'SH', how: 'BUNT', type: 'gb', fielder: 'P' }; const B = st.bases, runs = B[2] ? [B[2]] : [];
           st.bases = [null, B[0], B[1]]; adv = { runs, outs: 1 };
         } else { r = { res: 'OUT', how: 'BUNTX', type: 'gb', fielder: 'C' }; const i = st.bases[2] ? 2 : st.bases[1] ? 1 : 0; st.bases[i] = null; for (let k = i; k > 0; k--) if (!st.bases[k]) { st.bases[k] = st.bases[k - 1]; st.bases[k - 1] = null; } st.bases[0] = bat; adv = { runs: [], outs: 1 }; }
-      } else { r = engine.plateAppearance(rng, bat, pit, defense(m, d) * T.defense.k + dayForm(m, s)); adv = engine.advance(rng, st, r, bat); }
+      } else { r = engine.plateAppearance(rng, bat, pit, defense(m, d) * T.defense.k + dayForm(m, s)); const hit = trace.length ? trace[trace.length - 1].h : null; if (hit && r.res === 'OUT' && (hit.great || reach(hit) > T.watch.dive)) r.great = true;
+        if (r.res === 'OUT' && rng.chance(errChance(m, d, r))) {   // 실책: 타자는 1루, 주자는 한 베이스씩
+          r = Object.assign({}, r, { res: 'E' }); const B = st.bases; adv = { runs: B[2] ? [B[2]] : [], outs: 0 }; bat.ue = true; st.bases = [bat, B[0], B[1]]; m.err[d]++;
+        } else adv = engine.advance(rng, st, r, bat); }
       off.i++; def.pc[def.p] = (def.pc[def.p] || 0) + Math.max(1, pit.pc - pc0);
       // 진루 함수가 돌려준 주자 객체에서 필요한 값만 남긴다
-      m.bases = st.bases.map((b) => (b ? { id: b.id, speed: b.speed, pid: b.pid } : null));
+      m.bases = st.bases.map((b) => (b ? Object.assign({ id: b.id, speed: b.speed, pid: b.pid }, b.ue ? { ue: true } : null) : null));
       const L = box(m.b, id), Q = box(m.q, def.p), runs = adv.runs.length;
       inc(L, 'pa', 1); inc(Q, 'tbf', 1); inc(Q, 'outs', adv.outs);
       if (r.res === 'BB') { inc(L, 'bb', 1); inc(Q, 'bb', 1); } else if (r.res === 'HBP') { inc(L, 'hbp', 1); inc(Q, 'hbp', 1); }
       else if (adv.sf) inc(L, 'sf', 1); else if (r.res === 'SH') inc(L, 'sh', 1);
       else { inc(L, 'ab', 1); if (r.res === 'K') { inc(L, 'so', 1); inc(Q, 'so', 1); } if (isHit(r.res)) { inc(L, 'h', 1); inc(Q, 'h', 1); m.hits[s]++; } inc(L, 'd2', +(r.res === '2B')); inc(L, 'd3', +(r.res === '3B')); if (r.res === 'HR') { inc(L, 'hr', 1); inc(Q, 'hr', 1); } }
-      if (adv.dp) inc(L, 'gidp', 1); else inc(L, 'rbi', runs);
+      if (adv.dp) inc(L, 'gidp', 1); else if (r.res !== 'E') inc(L, 'rbi', runs);
+      const lost = m.outs + (m.eo || 0) >= 3; if (r.res === 'E') m.eo = (m.eo || 0) + 1;   // 실책이 없었으면 이미 끝났을 이닝이면 비자책
       let charge = def.p;
-      adv.runs.forEach((x) => { inc(box(m.b, x.id), 'r', 1); const o = x.pid || def.p; inc(box(m.q, o), 'er', 1); if (o === def.sp) def.spR++; charge = o; });
+      adv.runs.forEach((x) => { inc(box(m.b, x.id), 'r', 1); const o = x.pid || def.p; if (!x.ue && !lost && r.res !== 'E') inc(box(m.q, o), 'er', 1); if (o === def.sp) def.spR++; charge = o; });
       m.outs += adv.outs; m.score[s] += runs; m.runs[s][m.inn - 1] = (m.runs[s][m.inn - 1] || 0) + runs;
       m.last = { charge }; checkLead(m, before, s);
-      Object.assign(ev, { res: r.res, how: r.how || '', f: r.fielder || '', dist: Math.round(r.dist || 0), type: r.type || '', runs, dp: !!adv.dp, tp: !!adv.tp, sf: !!adv.sf, ibb: !!r.ibb, by: adv.runs.map((x) => x.id), sc: m.score.slice() });
-      return close(m, ev);
+      Object.assign(ev, { res: r.res, how: r.how || '', f: r.fielder || '', dist: Math.round(r.dist || 0), type: r.type || '', runs, dp: !!adv.dp, tp: !!adv.tp, sf: !!adv.sf, ibb: !!r.ibb, by: adv.runs.map((x) => x.id), sc: m.score.slice(), great: !!r.great }); if (out) out.bases = m.bases.slice();
+      return close(m, ev, was);
     }
     // 경기마다 타선이 잘 맞는 날과 막히는 날(표준점수)
     function dayForm(m, s) { let u = 0; for (let q = 0; q < 6; q++) u += P.hash('day' + q + ':' + m.seed + ':' + s); return (u - 3) * Math.SQRT2 * T.clutch; }
-    function close(m, ev) {
+    function close(m, ev, was) {
       if (m.runs[m.half][m.inn - 1] === undefined) m.runs[m.half][m.inn - 1] = 0;
       const max = m.post ? T.season.postMax : 9 + T.season.extra;
       if (m.half === 1 && m.inn >= 9 && m.score[1] > m.score[0]) { m.done = true; ev.walk = true; }
       else if (m.outs >= 3) {
-        ev.end = true; m.outs = 0; m.bases = [null, null, null];
+        ev.end = true; m.outs = 0; m.eo = 0; m.bases = [null, null, null];
         if (m.half === 0) { if (m.inn >= 9 && m.score[1] > m.score[0]) m.done = true; else m.half = 1; }
         else if (m.inn >= 9 && m.score[0] !== m.score[1] || m.inn >= max) m.done = true;
         else { m.half = 0; m.inn++; }
       }
-      ev.done = m.done; m.log.push(ev);
+      ev.done = m.done; ev.hl = highlight(was, ev, m); m.log.push(ev);
       if (m.log.length > 60) m.log.splice(0, m.log.length - 60);
       if (m.done) decide(m);
       return ev;

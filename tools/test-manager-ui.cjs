@@ -5,8 +5,57 @@
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path'), assert = require('node:assert/strict');
 let playwright; try { playwright = require('playwright'); } catch (e) { playwright = require(require('node:child_process').execSync('npm root -g', { encoding: 'utf8' }).trim() + '/playwright'); }
 const ROOT = path.resolve(__dirname, '..'), SHOTS = process.env.SHOTS || '', TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
-const SIZES = [['phone', 390, 844, true], ['small', 320, 640, true], ['land', 844, 390, true], ['pc', 1280, 800, false]].filter((s) => !process.env.ONLY || process.env.ONLY === s[0]);
+const SIZES = [['phone', 390, 844, true], ['small', 320, 640, true], ['land', 844, 390, true], ['pc', 1280, 800, false]].filter((s) => !process.env.ONLY || process.env.ONLY === 'size' || process.env.ONLY === s[0]);
 const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+
+// ---- 관전 검사 ----
+// 화면 시계를 직접 돌려 한 경기를 끝까지 재생하고, 연출이 엔진 결과(dny-manager:live)와 같은지 타석마다 비교한다
+const CLOCK = () => {
+  let now = 1000, id = 1, Q = [], R = []; performance.now = () => now; window.requestAnimationFrame = (f) => (R.push([id, f]), id++); window.cancelAnimationFrame = (i) => { R = R.filter((x) => x[0] !== i); };
+  window.setTimeout = (f, d, ...a) => { if (typeof f !== 'function') return 0; Q.push([id, now + (d || 0), f, a]); return id++; }; window.clearTimeout = (i) => { Q = Q.filter((x) => x[0] !== i); };
+  window.RUN = (ms) => { const end = now + ms; while (now < end) { now += 33; for (let k; (k = Q.findIndex((x) => x[1] <= now)) >= 0;) { const x = Q.splice(k, 1)[0]; x[2](...x[3]); } const r = R; R = []; r.forEach((x) => x[1](now)); } };
+};
+const SPY = () => {   // 타석이 끝날 때마다 화면 상태와 저장된 경기 상태를 비교한다
+  const host = document.querySelector('#managerHost'), root = host.shadowRoot, names = {}, T = window.SPYED = { shown: [], bad: [], legs: 0, max: 0, t: performance.now() }, live = () => JSON.parse(localStorage.getItem('dny-manager:live'));
+  window.q = (a) => root.querySelector(`[data-act="${a}"]`); window.bar = (a) => document.querySelector(`#mgWatch [data-act="${a}"]`); window.live = live; window.render = () => {}; window.nameOf = names;
+  const fin = window.finishPitch; window.finishPitch = function (a, b, end) {
+    const was = G.bases.length, x = fin.apply(this, arguments); void was; if (!end) return x;
+    const m = live(), e = m.log.filter((z) => z.k !== 'sub').pop(), h = st.hit, sum = (t) => t.ls.reduce((u, v) => u + (v || 0), 0), no = (k, ...v) => T.bad.push([k, e, ...v]);
+    T.shown.push([m.n, e.res, e.hl, e.how]); T.max = Math.max(T.max, performance.now() - T.t); T.t = performance.now();
+    if (host.style.visibility !== 'hidden') no('경기 화면이 가려짐'); if (sum(G.away) !== m.score[0] || sum(G.home) !== m.score[1]) no('점수', sum(G.away), sum(G.home), m.score);
+    if (G.outs !== (e.end ? 3 : m.outs) && !e.walk) no('아웃', G.outs, m.outs); if (!e.end && !e.walk && G.bases.map((z) => !!z).join() !== m.bases.map((z) => !!z).join()) no('주자', m.bases);
+    if (h && /^[123]B$|^E$/.test(e.res) && h.play && (h.play.R.some((r) => r && r.out) || h.play.bat && h.play.bat.out)) no('안타에 주자가 아웃되는 연출');
+    if (h && h.force) { T.legs++; if (h.force.result.retired.length !== (e.tp ? 3 : e.dp ? 2 : 1)) no('땅볼 아웃 수', h.force.result.retired); } else if (h && e.res === 'OUT' && e.how === 'GO') no('땅볼 송구 없음');
+    return x;
+  };
+};
+async function watch(browser, base, mode, seed) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }); await ctx.route((u) => u.hostname !== '127.0.0.1', (r) => r.abort());
+  const page = await ctx.newPage(), errors = []; page.on('pageerror', (e) => errors.push(String(e.stack || e))); page.on('console', (x) => { if (x.type() === 'error' && !/ERR_FAILED|404/.test(x.text())) errors.push(x.text()); }); await page.addInitScript(CLOCK);
+  const boot = async () => { await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.evaluate((s) => { RUN(1000); const r = Math.random, d = Date.now; Math.random = () => 0.5; Date.now = () => s; try { document.querySelector('#stMg').click(); } finally { Math.random = r; Date.now = d; } }, seed); await page.evaluate(SPY); };
+  await boot(); await page.evaluate((k) => {
+    localStorage.setItem('dny_live_v1', '{"keep":1}'); document.querySelector('#managerHost').shadowRoot.querySelector('[data-act^="pick:"]').click(); while (q('cday')) q('cday').click(); q('fill').click(); q('open').click(); q('view:' + k).click(); q('play').click();
+  }, mode);
+  const end = () => page.evaluate(() => !!q('next')), run = (ms) => page.evaluate((t) => RUN(t), ms), n = () => page.evaluate(() => live().n);
+  if (mode === 'full') {
+    await run(4000); assert.equal(await page.evaluate(() => !!bar('w:tp') || !!bar('w:ph')), true, '하단 바');
+    // 멈추면 1분이 지나도 그대로, 이어 보면 이어진다
+    await page.evaluate(() => bar('w:play').click()); const a = await n(), s0 = await page.evaluate(() => NOW); await run(60000); assert.equal(await n(), a); assert.ok(await page.evaluate((t) => NOW - t < 0.1, s0), '멈춘 시계'); await page.evaluate(() => bar('w:play').click()); await run(1500); assert.ok(await page.evaluate((t) => NOW - t > 1 && NOW - t < 2.5, s0), '이어 본 시계');
+    // 작전은 타석이 끝난 뒤 열리고, 고르면 이어진다
+    const kind = await page.evaluate(() => { const k = bar('w:tp') ? 'tp' : 'ph'; bar('w:' + k).click(); return k; }); assert.equal(await page.evaluate(() => !!q('close')), false, '타석 중에는 열리지 않는다');
+    for (let i = 0; i < 60 && !await page.evaluate(() => !!q('close')); i++) await run(1000); assert.ok(await page.evaluate(() => !!q('close')), '타석 뒤에 열린다'); assert.equal(await page.evaluate(() => document.querySelector('#managerHost').style.visibility), ''); const b = await n(); await run(20000); assert.equal(await n(), b, '고르는 동안 멈춘다');
+    await page.evaluate(() => document.querySelector('#managerHost').shadowRoot.querySelector('[data-act^="ch:"]').click()); assert.equal(await page.evaluate(() => live().log.some((e) => e.k === 'sub')), true, kind); await run(40000); assert.ok(await n() > b, '고른 뒤 이어진다');
+    // 장면 도중 새로고침: 정해진 결과가 남고 이어서 볼 수 있다
+    const c = await page.evaluate(() => localStorage.getItem('dny-manager:live')); await boot(); assert.equal(await page.evaluate(() => localStorage.getItem('dny-manager:live')), c); assert.equal(await page.evaluate(() => localStorage.getItem('dny_live_v1')), '{"keep":1}', '관전 중 새로고침해도 본게임 저장은 그대로'); await page.evaluate(() => { q('auto').click(); RUN(3000); for (let i = 0; i < 3 && VWSPEED() !== '4배속'; i++) bar('w:speed').click(); function VWSPEED() { return bar('w:speed').textContent; } });
+    // 번트와 고의4구를 틈나는 대로 낸다
+    await page.evaluate(() => { let k = 0; const go = () => { if (q('next')) return; k++; const b = bar('w:bunt') || k % 40 === 0 && bar('w:walk'); if (b && live() && b.getAttribute('aria-pressed') !== 'true') b.click(); setTimeout(go, 700); }; go(); });
+  }
+  for (let i = 0; i < 200 && !await end(); i++) await run(20000); assert.ok(await end(), '경기가 끝난다 ' + JSON.stringify(await page.evaluate(() => ({ md: st.mode, p: N9_PAUSE, n: live() && live().n, inn: live() && live().inn, bar: document.querySelector('#mgWatch')?.innerText, vis: document.querySelector('#managerHost').style.visibility, open: anyOpen(), sheet: !!q('close'), txt: document.querySelector('#managerHost').shadowRoot.querySelector('main').innerText.slice(0, 150) }))) + errors[0]);
+  const r = await page.evaluate(() => ({ ...SPYED, saved: localStorage.getItem('dny_live_v1'), left: document.body.classList.contains('mgw') || document.querySelector('#mgWatch') !== null || G !== null || N9_PAUSE !== null || MODE === 'cpu' || document.documentElement.hasAttribute('data-n9-landscape'), vis: document.querySelector('#managerHost').style.visibility, min: performance.now() / 60000 }));
+  assert.deepEqual(r.bad, [], mode); assert.deepEqual(errors, [], mode); assert.equal(r.saved, '{"keep":1}', '본게임 이어하기 저장'); assert.equal(r.left, false, '본게임 상태를 돌려놓는다'); assert.equal(r.vis, '');
+  if (mode === 'full') assert.ok(r.shown.length > 40 && r.shown.some((x) => /BUNT/.test(x[3])), '번트 장면'); else assert.ok(r.shown.length && r.shown.every((x) => mode === 'key' ? x[2] : x[2] === 'crit'), JSON.stringify(r.shown));
+  await ctx.close(); return `${r.shown.length}장면 · 송구 ${r.legs} · 한 장면 최대 ${(r.max / 1000).toFixed(0)}초 · 화면 시간 ${r.min.toFixed(0)}분 · 번트 ${r.shown.filter((x) => /BUNT/.test(x[3])).length}`;
+}
 
 async function play(browser, base, [size, width, height, mobile]) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: 'block' });
@@ -37,7 +86,7 @@ async function play(browser, base, [size, width, height, mobile]) {
   await tap('tab:home'); while (await has('cday')) await tap('cday'); await tap('fill'); await tap('open'); assert.equal((await saved()).phase, 'season'); await look('홈');
   await tap('tab:tactic'); await look('타순'); await tap('dn:0'); assert.equal((await saved()).auto.line, false); await tap('who:3'); await look('타자교체'); await first('ch:'); await tap('tac:staff'); await look('투수진'); await first('next:'); await tap('tab:league'); await look('순위');
   // 직접 지휘: 경기 중 새로고침해도 이어진다
-  await tap('tab:home'); await tap('play'); await look('경기'); for (let i = 0; i < 6; i++) await tap('pa'); const live = await page.evaluate(() => localStorage.getItem('dny-manager:live'));
+  await tap('tab:home'); await look('경기전'); await tap('view:text'); await tap('play'); await look('경기'); for (let i = 0; i < 6; i++) await tap('pa'); const live = await page.evaluate(() => localStorage.getItem('dny-manager:live'));
   await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.ManagerMode && document.querySelector('#stMg')); await open(); assert.equal(await page.evaluate(() => localStorage.getItem('dny-manager:live')), live, '새로고침 뒤 경기가 이어진다'); assert.ok(await has('pa'));
   let changed = false, moments = 0; for (let i = 0; i < 200 && await has('pa'); i++) { if (!changed && await has('tp')) { await tap('tp'); await look('투수교체'); await first('ch:'); changed = true; } await tap(i % 3 ? 'mom' : 'half'); if (await page.locator('#managerHost .mg-stop').count() && !moments++) await look('승부처'); }
   assert.ok(changed, '투수를 바꿀 수 있다'); await look('경기결과'); assert.equal((await saved()).day, 1); await tap('next');
@@ -49,6 +98,8 @@ async function play(browser, base, [size, width, height, mobile]) {
 }
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r)); const browser = await playwright.chromium.launch(), base = 'http://127.0.0.1:' + server.address().port; let fail = 0;
-  try { await Promise.all(SIZES.map(async (s) => { const t = Date.now(); try { await play(browser, base, s); console.log('통과', s[0], s[1] + 'x' + s[2], ((Date.now() - t) / 1000).toFixed(1) + '초'); } catch (e) { fail++; console.error('실패', s[0], e && e.stack || e); } })); } finally { await browser.close(); server.close(); }
+  const one = async (l, f) => { const t = Date.now(); try { console.log('통과', l, await f(), ((Date.now() - t) / 1000).toFixed(1) + '초'); } catch (e) { fail++; console.error('실패', l, e && e.stack || e); } };
+  try { if (process.env.ONLY !== 'size') await Promise.all([['full', 1395], ['key', 1392], ['crit', 1390]].filter((x) => !process.env.ONLY || process.env.ONLY === x[0]).map((x) => one('관전 ' + x[0], () => watch(browser, base, x[0], +process.env.SEED || x[1]))));
+    await Promise.all(SIZES.map(async (s) => { const t = Date.now(); try { await play(browser, base, s); console.log('통과', s[0], s[1] + 'x' + s[2], ((Date.now() - t) / 1000).toFixed(1) + '초'); } catch (e) { fail++; console.error('실패', s[0], e && e.stack || e); } })); } finally { await browser.close(); server.close(); }
   process.exit(fail ? 1 : 0);
 })();

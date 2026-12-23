@@ -51,7 +51,8 @@ def league():
         players.append(q)
     if no_age > 20:
         sys.exit('나이를 모르는 선수가 너무 많습니다: %d' % no_age)
-    clubs = [{k: c[k] for k in ('id', 'name', 'short', 'color', 'park')} for c in base['clubs']]
+    pids = {'c%02d' % (i + 1): BC.CLUBS[t][3] for i, t in enumerate(BC.CLUBS)}   # 본게임 경기 화면의 구장 id
+    clubs = [dict({k: c[k] for k in ('id', 'name', 'short', 'color', 'park')}, pid=pids[c['id']]) for c in base['clubs']]
     return {'schema': 'sig-manager-league', 'version': 1, 'season': base['season'], 'clubs': clubs, 'players': players}
 
 
@@ -69,6 +70,8 @@ def bundle(data):
     parts.append('var ENGINE_REAL = ' + BA.js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
     parts.append('var DATA = ' + BC.json_js({'tuning': json.loads(BC.read('manager/data/tuning.json')), 'engine': engine, 'league': data}) + ';')
     parts.append('var CSS = ' + BC.json_js(BC.shadow_css() + BC.read('manager/ui/style.css')) + ';')
+    parts.append('var WATCH_CSS = ' + BC.json_js(BC.read('manager/ui/watch.css')) + ';')
+    parts.append(js('manager/ui/watch.js'))
     parts.append(js('manager/ui/app.js'))
     parts.append('})(window);')
     return '\n'.join(parts) + '\n'

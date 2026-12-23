@@ -7948,7 +7948,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
         var K = Object.assign({}, BAL, { pv: p.velo, carry: 1, spK: (bat.speed - 55) / 45, ifQ: {}, gcCF: 0, gcLF: 0, gcRF: 0 });
         if (auto) { var rg = num(AU.range, 1) * Math.exp(-num(AU.day, 0) * num(auto.form, 0)); K.rangeIF = BAL.rangeIF * rg; K.ofRangeLD = BAL.ofRangeLD * rg; K.ofRangeFB = BAL.ofRangeFB * rg; }
         var h = real.bipJudge(q, num(bat.power, 40) / 100, c / 100, (auto ? autoStuff(p.S) : p.S) / 100, K, function () { return rng.next(); }, function () { return gauss(rng); });
-        return { kind: 'inplay', res: h.res, how: h.how, type: h.type, fielder: h.fielder, q: q };
+        return { kind: 'inplay', res: h.res, how: h.how, type: h.type, fielder: h.fielder, q: q, h: h };
       }
       if (dt <= 0.2 && ad < wF && p.near) {
         var x = (ad - w) / (wF - w);
@@ -7959,8 +7959,10 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
     }
 
     // 한 타석(컴퓨터끼리). 직접 플레이는 live()가 같은 함수를 공 하나씩 부른다.
+    //  pit.trace(배열)를 주면 공마다 { id, x, y, v, k(B 볼·S 루킹·W 헛스윙·F 파울·X 타격·H 사구), dt, h(타구) }를 남긴다. 난수와 결과는 달라지지 않는다.
     function plateAppearance(rng, bat, pit, form) {
-      var balls = 0, strikes = 0;
+      var balls = 0, strikes = 0, tr = pit.trace;
+      function note(p, k, dt, h) { if (tr) tr.push({ id: p.id, x: p.x, y: p.y, v: p.velo, k: k, dt: dt || 0, h: h || null }); }
       bat = autoBat(bat);
       if (form) { bat.contact = Math.max(20, bat.contact + form * num(AU.dayContact, 0)); bat.power = Math.max(20, bat.power + form * num(AU.dayPower, 0)); }
       var hbpP = E.hbpBase + Math.max(0, 70 - pit.control) * E.hbpPerCtl;
@@ -7968,11 +7970,13 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       for (var n = 0; n < 20; n++) {
         var p = throwPitch(rng, pit, selectPitch(rng, pit, strikes), autoAim(rng, bat, pit, balls, strikes));
         if (!aiSwings(rng, bat, p, balls, strikes)) {
+          note(p, p.zone ? 'S' : 'B');
           if (p.zone) { strikes++; if (strikes >= 3) return { res: 'K', looking: true }; }
           else { balls++; if (balls >= 4) return { res: 'BB' }; }
           continue;
         }
-        var r = swingAt(rng, bat, p, aiTiming(rng, bat, p) * num(AU.sd, 1) * (1 + stuffGain(p.S) * num(AU.sdGain, 0)), { form: form || 0 });
+        var dt = aiTiming(rng, bat, p) * num(AU.sd, 1) * (1 + stuffGain(p.S) * num(AU.sdGain, 0)), r = swingAt(rng, bat, p, dt, { form: form || 0 });
+        note(p, r.kind === 'inplay' ? 'X' : r.kind === 'foul' ? 'F' : 'W', dt, r.h);
         if (r.kind === 'inplay') return { res: r.res, how: r.how, type: r.type, fielder: r.fielder };
         if (r.kind === 'foul') { if (strikes < 2) strikes++; continue; }
         strikes++;

@@ -27,7 +27,7 @@ test('경기 기록의 합이 맞는다', () => {
     const m = A.openMatch(w); m.seed += ':' + i; MX.auto(m); const sum = (o, k, ids) => ids.reduce((s, id) => s + ((o[id] || {})[k] || 0), 0);
     [0, 1].forEach((s) => {
       const bat = m.t[s].line.map((x) => x.id).concat(m.t[s].out.map((x) => x[0])), arm = m.t[1 - s].arms.map((x) => x.id);
-      assert.equal(sum(m.b, 'r', bat), m.score[s]); assert.equal(sum(m.q, 'er', arm), m.score[s]); assert.equal(m.runs[s].reduce((x, y) => x + y, 0), m.score[s]); assert.equal(sum(m.b, 'h', bat), sum(m.q, 'h', arm)); assert.equal(sum(m.b, 'pa', bat), sum(m.q, 'tbf', arm));
+      assert.equal(sum(m.b, 'r', bat), m.score[s]); assert.ok(sum(m.q, 'er', arm) <= m.score[s] && (m.err[1 - s] || sum(m.q, 'er', arm) === m.score[s]), '자책점'); assert.equal(m.runs[s].reduce((x, y) => x + y, 0), m.score[s]); assert.equal(sum(m.b, 'h', bat), sum(m.q, 'h', arm)); assert.equal(sum(m.b, 'pa', bat), sum(m.q, 'tbf', arm));
       const outs = sum(m.q, 'outs', arm); assert.ok(outs >= 24 && (outs % 3 === 0 || s === 1), '아웃 ' + outs); assert.equal(new Set(m.t[s].line.map((x) => x.pos)).size, 9); assert.equal(new Set(bat).size, bat.length, '나간 선수는 다시 못 나온다');
     });
     const all = Object.keys(m.q); if (m.score[0] === m.score[1]) { assert.ok(m.dec.tie); assert.equal(m.inn, 9 + T.season.extra); } else { assert.equal(sum(m.q, 'w', all), 1); assert.equal(sum(m.q, 'l', all), 1); assert.ok(sum(m.q, 'sv', all) <= 1); assert.notEqual(m.dec.w, m.dec.sv); }
@@ -84,6 +84,24 @@ test('손상되거나 조작된 저장을 거부하거나 안전한 값으로 �
   assert.equal(bad((x) => { x.me = 'zz'; }).ok, false); assert.equal(bad((x) => { x.phase = 'hack'; }).ok, false); assert.equal(bad((x) => { x.day = 144; }).ok, false); assert.equal(bad((x) => { delete x.clubs.c02; }).ok, false); assert.equal(bad((x) => { Object.values(x.players).forEach((p) => { p.club = 'c01'; }); }).ok, false);
   const id = Object.keys(BASE.players)[0]; assert.equal(bad((x) => { x.players[id].age = 'abc'; }).ok, false); const r = bad((x) => { x.players[id].sal = -5e9; x.players[id].evil = '<img src=x onerror=1>'; x.trust = 1e9; x.clubs.c03.budget = -1; x.clubs.c03.rot = ['nope', id]; x.mail = [{ id: 1, y: 2027, k: 'x', t: '<b>', b: 5, onclick: 'x' }]; }); assert.ok(r.ok, r.error); assert.equal(r.value.players[id].sal, 0); assert.equal(r.value.players[id].evil, undefined); assert.equal(r.value.trust, 100); assert.equal(r.value.mail[0].onclick, undefined);
   const w = season(), m = A.openMatch(w), mb = (f) => { const x = clone(m); f(x); return save.loadMatch(JSON.stringify(x), w, A).ok; }; assert.ok(mb(() => {})); assert.ok(!mb((x) => { x.t[0].line[0].id = 'no'; })); assert.ok(!mb((x) => { x.t[0].line[1].pos = x.t[0].line[0].pos; })); assert.ok(!mb((x) => { x.t[0].p = x.t[0].line[0].id; })); assert.ok(!mb((x) => { x.t[0].club = 'c09'; x.t[1].club = 'c09'; }));
+  for (let i = 0; i < 9; i++) MX.step(m); const y = clone(m); y.err = ['<b>', -3]; y.eo = 1e9; y.log.forEach((e) => { e.hl = '<img src=x>'; e.great = 'yes'; e.evil = 1; }); const g = save.loadMatch(JSON.stringify(y), w, A); if (g.ok) { assert.ok(g.value.err.every((v) => Number.isInteger(v) && v >= 0) && g.value.eo <= 30); g.value.log.forEach((e) => { assert.ok([undefined, '', 'key', 'crit'].includes(e.hl) && [undefined, false, true].includes(e.great) && !('evil' in e)); }); } else assert.match(g.error, /./);
 });
 
 test('코치는 포수가 있으면 포수 자리에 다른 선수를 세우지 않는다', () => { for (const s of ['x1', 'x2', 'x3']) { const w = open(A.create('c10', s)); for (const c of A.ids) { const l = A.autoLine(w, c), p = w.players[l.find((x) => x.pos === 'C').id]; assert.equal(p.pos, 'C', c + ' ' + p.name); } } });
+
+test('실책·호수비·장면 등급: 양이 맞고, 재생 자료가 결과와 맞는다', () => {
+  const w = season(), N = 200, n = { err: 0, key: 0, crit: 0, great: 0 }; w.pn = 0;
+  for (let i = 0; i < N; i++) {
+    const m = A.openMatch(w), plain = clone(m); m.seed = plain.seed = 'watch' + i;
+    while (!m.done) {
+      MX.coach(m, 0); MX.coach(m, 1); MX.coach(plain, 0); MX.coach(plain, 1); const out = {}, e = MX.step(m, null, out); assert.deepEqual(MX.step(plain), e, '재생 자료를 받아도 결과가 같다');
+      if (e.hl) n[e.hl]++; if (e.great) { n.great++; assert.notEqual(e.res, 'E'); } if (e.res === 'CS') { assert.equal(out.trace.length, 0); continue; }
+      const last = out.trace[out.trace.length - 1], k = out.trace.map((x) => x.k), end = { K: /[SW]/, BB: /B/ }[e.res]; if (e.res !== 'HBP' && last) assert.match(last.k, end || /X/); if (last && last.h) assert.equal(last.h.res, e.res === 'E' ? 'OUT' : e.res);
+      let b = 0, s = 0; k.slice(0, -1).forEach((c) => { if (c === 'B') b++; else if (c !== 'F' || s < 2) s++; assert.ok(b < 4 && s < 3, k.join('')); });
+      const steal = e.steal ? 1 : 0, was = out.was.bases.filter(Boolean).length, now = out.bases.filter(Boolean).length, outs = was + 1 - now - e.runs; assert.ok(outs >= 0 && outs <= 3 + steal, '주자 수');
+    }
+    n.err += m.err[0] + m.err[1];
+  }
+  const per = n.err / N / 2 * 144; assert.ok(per >= 80 && per <= 130, '팀 실책 ' + per); assert.ok((n.key + n.crit) / N >= 8 && (n.key + n.crit) / N <= 16, '주요 장면 ' + (n.key + n.crit) / N); assert.ok(n.crit / N >= 1 && n.crit / N <= 4, '핵심 장면 ' + n.crit / N);
+  if (process.env.SHOW) console.log(per, (n.key + n.crit) / N, n.crit / N, n.great / N);
+});

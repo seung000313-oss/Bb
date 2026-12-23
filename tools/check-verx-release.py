@@ -48,7 +48,7 @@ print("/verx pins and generated artifacts verified against " + rev[:12])
 
 if args.live:
     live_root = "https://seung000313-oss.github.io/Bb/"
-    runtime = ("index.html", "assets/career.js", "assets/gacha.js", "assets/gacha.css",
+    runtime = ("index.html", "assets/career.js", "assets/manager.js", "assets/gacha.js", "assets/gacha.css",
                "defense-preview/career/index.html", "defense-preview/career/mobile/index.html")
 
     def verify_public(path):
