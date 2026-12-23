@@ -1,14 +1,14 @@
 // 관절이 있는 인물. 관절 위치를 코트 좌표(m)로 구한 뒤 카메라로 옮겨 그린다. 공을 든 손은 판정이 준 공 위치에 닿는다.
 import { inkOn } from '../ui.mjs';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k, TAU = Math.PI * 2;
-export const newPose = (a) => ({ ang: Math.atan2(a.dir.y, a.dir.x), step: a.id * 1.7, run: 0, lift: 0, up: 0, low: 0, lean: 0, joy: 0 });
+export const newPose = (a) => ({ ang: Math.atan2(a.dir.y, a.dir.x), step: a.id * 1.7, run: 0, lift: 0, up: 0, low: 0, lean: 0, joy: 0, kick: 0, roll: 0, slip: 0 });
 
 /** 움직임을 부드럽게 잇는다. 상태는 화면에만 있고 판정으로 돌아가지 않는다. */
 export function movePose(o, a, want, dt) {
   const v = Math.hypot(a.vx, a.vy), k = (r) => 1 - Math.exp(-dt * r);
   let d = want.ang - o.ang; d = ((d + Math.PI * 3) % TAU) - Math.PI; o.ang += d * k(want.fast ? 16 : 9);
   o.run += (clamp(v / 5, 0, 1) - o.run) * k(12); o.step += (v * dt) / 0.36; // 발은 간 거리만큼만 구른다
-  for (const n of ['lift', 'up', 'low', 'lean', 'joy']) o[n] += ((want[n] || 0) - o[n]) * k(n === 'lift' ? 26 : n === 'joy' ? 7 : 14);
+  for (const n of ['lift', 'up', 'low', 'lean', 'joy', 'kick', 'roll', 'slip']) o[n] += ((want[n] || 0) - o[n]) * k(n === 'lift' || n === 'kick' ? 26 : n === 'joy' ? 7 : 14);
 }
 
 function bend(a, b, len, pole) { // 두 마디 관절. 가운데 관절이 pole 쪽으로 꺾인다
@@ -20,11 +20,13 @@ const reach = (a, b, max) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[
 /** hold: 손이 닿을 공 위치 [x,y,z] 또는 null, both: 두 손으로 잡는지 */
 export function drawPerson(g, cam, a, o, kit, { hold = null, both = false, guard = false } = {}) {
   const H = (a.h / 100) * cam.c.size, F = [Math.cos(o.ang), Math.sin(o.ang)], R = [-F[1], F[0]], low = o.low * 0.09 * H, z0 = o.lift;
-  const at = (r, f, z) => [a.x + R[0] * r + F[0] * f, a.y + R[1] * r + F[1] * f, z + z0], P = (p) => cam.at(p[0], p[1], p[2]);
+  // roll은 옆으로 쓰러지는 각, slip은 뒤로 누우며 미끄러지는 각
+  const cr = Math.cos(o.roll), sr = Math.sin(o.roll), cs = Math.cos(o.slip), ss = Math.sin(o.slip), flat = o.roll || o.slip;
+  const at = (r, f, z) => { if (flat) { [r, z] = [r * cr + z * sr, Math.max(0.08, z * cr - r * sr)]; [f, z] = [f * cs - z * ss, Math.max(0.08, z * cs + f * ss)]; } return [a.x + R[0] * r + F[0] * f, a.y + R[1] * r + F[1] * f, z + z0]; }, P = (p) => cam.at(p[0], p[1], p[2]);
   const bob = Math.abs(Math.sin(o.step)) * 0.025 * H * o.run, hipZ = 0.485 * H - low + bob, lean = (0.05 + o.run * 0.09 + o.low * 0.1) * H, sh = 0.82 * H - low * 1.25 + bob, W = guard ? 1.25 : 1;
   const legs = [-1, 1].map((s) => {
     const ph = o.step + (s > 0 ? Math.PI : 0), hip = at(s * 0.05 * H, 0, hipZ), wide = (0.07 + o.low * 0.07) * W;
-    const f = lerp((o.low * 0.03 + 0.01) * s, Math.sin(ph) * 0.2, o.run) * H, z = Math.max(0, Math.cos(ph)) * 0.13 * H * o.run + (z0 > 0.08 ? 0.03 * H : 0);
+    const swing = s > 0 ? o.kick : 0, f = (lerp((o.low * 0.03 + 0.01) * s, Math.sin(ph) * 0.2, o.run) * (1 - Math.abs(swing)) + swing * 0.34) * H, z = Math.max(0, Math.cos(ph)) * 0.13 * H * o.run * (1 - Math.abs(swing)) + Math.max(0, swing) * 0.2 * H + (z0 > 0.08 ? 0.03 * H : 0);
     const foot = reach(hip, at(s * wide * H, f, 0.035 * H + z), 0.485 * H);
     return { hip, knee: bend(hip, foot, 0.245 * H, [F[0], F[1], 0.1]), foot, toe: [foot[0] + F[0] * 0.085 * H, foot[1] + F[1] * 0.085 * H, foot[2] - 0.012 * H] };
   });
@@ -44,7 +46,7 @@ export function drawPerson(g, cam, a, o, kit, { hold = null, both = false, guard
   });
   const px = P(at(0, 0, hipZ))[2], line = (pts, w, c) => { g.strokeStyle = c; g.lineWidth = w * H * px; g.beginPath(); pts.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.stroke(); };
   g.lineCap = g.lineJoin = 'round';
-  const leg = (l) => { line([l.hip, l.knee, l.foot], 0.062, kit.skin); const k = 0.62, m = l.hip.map((v, i) => lerp(v, l.knee[i], k)); line([l.hip, m], 0.095, kit.short); line([l.foot, l.toe], 0.052, kit.shoe); };
+  const leg = (l) => { line([l.hip, l.knee, l.foot], 0.062, kit.skin); if (kit.sock) line([l.knee.map((v, i) => lerp(v, l.foot[i], 0.22)), l.foot], 0.07, kit.sock); const k = 0.62, m = l.hip.map((v, i) => lerp(v, l.knee[i], k)); line([l.hip, m], 0.095, kit.short); line([l.foot, l.toe], 0.052, kit.shoe); };
   const arm = (m) => { line([m.S, m.elbow, m.t], 0.046, kit.skin); line([m.S, m.S.map((v, i) => lerp(v, m.elbow[i], 0.3))], 0.062, kit.main); };
   const mean = (m) => (m.S[1] + m.t[1]) / 2 - a.y, back = F[1] < 0;
   const torso = () => {

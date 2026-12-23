@@ -32,7 +32,10 @@ function closeClutch(c, pack, rng, v) {
   const C = pack.career.clutch, box = pack.clutch.box(c.card.game), P = c.season.post, po = c.card.playoff;
   const even = c.stage === 'am' ? 0.5 : winChance(teamPower(c, pack), leagueNow(c, pack)[c.card.opp].power, 0, pack);
   const win = v === 'tie' ? rng.chance(even) : v === 'win';
-  bump(c, win ? C.win : C.loss); const star = win && pack.clutch.star(box); if (star) bump(c, C.star);
+  if (!(v === 'tie' && !po && pack.sport.season.draw)) bump(c, win ? C.win : C.loss); const star = win && !(v === 'tie' && !po && pack.sport.season.draw) && pack.clutch.star(box); if (star) bump(c, C.star);
+  if (v === 'tie' && !po && pack.sport.season.draw) { // 무승부가 있는 종목은 그대로 남긴다
+    c.season.d++; const l = myLine(c, pack); for (const k in l) c.season.sum[k] += l[k] * 0.85 + (box[k] || 0); c.season.gp++; c.card = { ...c.card, res: { win: false, star: false, box, tie: true, draw: true } }; c.phase = 'clutchEnd'; return;
+  }
   if (po) { win ? P.w++ : P.l++; win ? P.cw++ : P.cl++; } else {
     win ? c.season.w++ : c.season.l++; win ? c.season.cw++ : c.season.cl++;
     const l = myLine(c, pack); for (const k in l) c.season.sum[k] += l[k] * 0.85 + (box[k] || 0); c.season.gp++;
@@ -40,13 +43,13 @@ function closeClutch(c, pack, rng, v) {
   c.card = { ...c.card, res: { win, star, box, tie: v === 'tie' } }; c.phase = 'clutchEnd';
 }
 function summarize(c, pack, rng) {
-  const S = c.season, P = S.post, pro = c.stage === 'pro', avg = averages(c), min = minutesOf(c, pack), aw = pro ? awardsOf(c, pack) : [];
-  if (P?.done === 'champion') { aw.unshift({ id: 'ring', label: '우승' }); if (P.cw >= 3 || (P.cw >= 2 && S.mvpRank <= 12)) aw.splice(1, 0, { id: 'fmvp', label: '파이널 MVP' }); }
+  const S = c.season, P = S.post, pro = c.stage === 'pro', avg = averages(c, pack), min = minutesOf(c, pack), aw = pro ? awardsOf(c, pack) : [];
+  if (P?.done === 'champion') { aw.unshift({ id: 'ring', label: pack.ringLabel || '우승' }); if (P.cw >= (pack.fmvpWins || 3) || (P.cw >= 2 && S.mvpRank <= 12)) aw.splice(1, 0, { id: 'fmvp', label: pack.finalMvp || '파이널 MVP' }); }
   const perf = clamp(0.5 + (S.cw - S.cl) * (pro ? 0.08 : 0.2) + (min / pack.sport.minutesByRank[0] - 0.72) * 0.43 + (P?.done === 'champion' ? 0.12 : 0), 0, 1);
   const g = seasonGrowth(rng, c.p, perf, S.focus, pack), ovr0 = round1(myOvr(c, pack));
   bump(c, { fame: aw.reduce((n, a) => n + (a.id === 'mvp' ? 14 : a.id === 'ring' ? 8 : a.id === 'star' ? 6 : 3), pro ? -2 : 1), coach: Math.round((perf - 0.5) * 12), cond: 40 });
   const pay = c.con?.pay || 0; c.earn = round1(c.earn + pay);
-  const row = { no: S.no, age: c.p.age, pro, team: c.team, am: c.stage === 'am' ? c.amTeam : -1, gp: S.gp, w: S.w, l: S.l, rank: pro ? S.rank || seedRank(c, pack) : 0, avg, min, ovr: ovr0, aw, post: P ? (P.done === 'champion' ? finalRound(pack) + 1 : P.round) : -1, pay, cw: S.cw + (P?.cw || 0), cl: S.cl + (P?.cl || 0) };
+  const row = { no: S.no, age: c.p.age, pro, team: c.team, am: c.stage === 'am' ? c.amTeam : -1, gp: S.gp, w: S.w, l: S.l, ...(S.d == null ? {} : { d: S.d }), rank: pro ? S.rank || seedRank(c, pack) : 0, avg, min, ovr: ovr0, aw, post: P ? (P.done === 'champion' ? finalRound(pack) + 1 : P.round) : -1, pay, cw: S.cw + (P?.cw || 0), cl: S.cl + (P?.cl || 0) };
   c.hist.push(row);
   const was = c.p.age; c.p = g.player; const ovr1 = round1(myOvr(c, pack)); c.peak = Math.max(c.peak, ovr1);
   c.card = { row, delta: g.delta, from: ovr0, to: ovr1, board: S.board || null, sup: c.p.sup && was === 18 };

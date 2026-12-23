@@ -1,6 +1,7 @@
 // 한 장면을 그린다. 위치는 모두 판정 상태(core/five/play.mjs)에서 읽는다.
 import { ballPos, jumpHeight, me, passOutlook } from '../../core/five/play.mjs';
 import { drawBall, createArena } from './arena.mjs';
+import { drawMark, drawMeter } from '../play/stage.mjs';
 import { drawPerson, movePose, newPose, shadow } from './people.mjs';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ACCENT = '#f2641e';
 
@@ -57,7 +58,7 @@ export function createScene(cam, court, ourColor) {
     return [1, 2, 3, 4].map((i) => { const a = s.off[i], q = cam.at(a.x, a.y, (a.h / 100) * cam.c.size + 0.35), f = cam.at(a.x, a.y, 1); return { i, x: q[0], y: q[1], bx: f[0], by: f[1], u: q[2], open: passOutlook(s, i).open }; });
   }
 
-  function draw(g, s, dt, { calm, showMeter }) {
+  function draw(g, s, dt, { calm, showMeter, tag }) {
     update(s, dt, calm);
     const b = handBall(s, cam.c.size), mine = me(s), h = holderOf(s), T = s.T, clock = s.clock;
     arena.crowd(g, time, calm ? 0 : hype); arena.floor(g);
@@ -81,15 +82,10 @@ export function createScene(cam, court, ourColor) {
       if (t.open) { g.fillStyle = '#1e9e5a'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(t.x - r, y - r * 0.9); g.lineTo(t.x + r, y - r * 0.9); g.lineTo(t.x, y + r * 0.8); g.closePath(); g.fill(); g.stroke(); } else { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.beginPath(); g.arc(t.x, y - 1, r * 0.42, 0, TAU); g.stroke(); }
     }
     const top = cam.at(mine.x, mine.y, (mine.h / 100) * cam.c.size + 0.3 + poses.get(mine).lift);
-    if (!['gather', 'flight', 'dead'].includes(s.phase)) { g.fillStyle = ACCENT; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(top[0] - 7, top[1] - 12); g.lineTo(top[0] + 7, top[1] - 12); g.lineTo(top[0], top[1] - 3); g.closePath(); g.stroke(); g.fill(); }
-    if (showMeter && s.phase === 'gather' && s.shot.by === 0 && s.side === 'off') meter(g, s, mine);
-  }
-  function meter(g, s, a) { // 막대가 초록에 닿을 때 손을 뗀다. 초록 폭은 판정값 그대로다.
-    const c = cam.c, q = cam.at(a.x, a.y, 1.3), H = Math.min(150, c.h * 0.32), W = 18, x = q[0] + (q[0] > c.w * 0.62 ? -1 : 1) * Math.max(38, q[2] * 1.25) - W / 2, y = clamp(q[1] - H / 2, 90, c.h - H - 20), S = s.shot, to = (t) => y + H - clamp(t / S.end, 0, 1) * H, good = S.half * s.T.shot.good;
-    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x - 4, y - 4, W + 8, H + 8, 7); g.fill(); g.fillStyle = '#2a2f37'; g.fillRect(x, y, W, H);
-    g.fillStyle = '#e9c04a'; g.fillRect(x, to(S.ideal + good), W, to(S.ideal - good) - to(S.ideal + good));
-    g.fillStyle = '#25b468'; const gh = Math.max(4, to(S.ideal - S.half) - to(S.ideal + S.half)); g.fillRect(x, to(S.ideal) - gh / 2, W, gh);
-    const n = to(S.t); g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x, n, W, y + H - n); g.fillStyle = '#fff'; g.strokeStyle = '#14181d'; g.lineWidth = 1.5; g.beginPath(); g.rect(x - 6, n - 2.5, W + 12, 5); g.fill(); g.stroke();
+    if (!['gather', 'flight', 'dead'].includes(s.phase)) { drawMark(g, top[0], top[1] - 3); if (tag) name(g, mine.name, top[0], top[1] - 18); }
+    if (showMeter && s.phase === 'gather' && s.shot.by === 0 && s.side === 'off') drawMeter(g, cam, cam.at(mine.x, mine.y, 1.3), s.shot, T.shot.good);
   }
   return { reset, draw, on, targets, arena };
 }
+/** 지금 움직이는 선수 이름 */
+export function name(g, t, x, y) { g.font = '700 14px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const w = innerWidth, half = g.measureText(t).width / 2 + 4, q = Math.min(w - half, Math.max(half, x)); g.lineWidth = 4; g.strokeStyle = '#12161b'; g.lineJoin = 'round'; g.strokeText(t, q, y); g.fillStyle = '#fff'; g.fillText(t, q, y); }

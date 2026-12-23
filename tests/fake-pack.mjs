@@ -20,7 +20,7 @@ export function fakePack() {
     },
     lineLabels: [['goal', '득점'], ['assist', '도움']], noise: 0.2, line: (st, ovr, min) => ({ goal: (st.shot / 200) * (min / 90), assist: (st.pass / 250) * (min / 90) }), value: (l) => l.goal * 20 + l.assist * 12, guard: (l, st) => st.tackle, milestones: [['goal', 200, 10]], rookieBar: 2, amBase: 70, amLevel: () => 50,
     clutch: {
-      star: (b) => b.pts > 0, box: (g) => ({ pts: g.r }), clean: (g) => ({ r: g.r ? 1 : 0, done: !!g.done }), commit: (g, o) => ({ r: o.pts, done: true }), verdict: (g) => (g.done ? (g.r ? 'win' : 'loss') : null),
+      star: (b) => b.pts > 0, boxKeys: ['pts'], box: (g) => ({ pts: g.r }), clean: (g) => ({ r: g.r ? 1 : 0, done: !!g.done }), commit: (g, o) => ({ r: o.pts, done: true }), verdict: (g) => (g.done ? (g.r ? 'win' : 'loss') : null),
       create: () => ({ r: 0, done: false }), auto: (c) => ({ r: c.seed % 2, done: true }),
     },
   };

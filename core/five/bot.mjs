@@ -31,11 +31,11 @@ export function botInput(s, bot, rng, m, dt, only = null) {
       const okShot = only === 'three' ? my.o.zone === 'three' : only === 'drive' ? my.o.zone === 'rim' : only !== 'pass';
       if (!okShot) best.v = hurry ? 0.2 : -1;
       if (only === null || only === 'pass') for (let i = 1; i < 5; i++) {
-        const q = value(s, s.off[i], { any: -T.shot.mateNerve }, passOutlook(s, i)), v = see(q.v * (q.o.risky ? 0.5 : 0.98));
+        const q = value(s, s.off[i], s.team ? {} : { any: -T.shot.mateNerve }, passOutlook(s, i)), v = see(q.v * (q.o.risky ? (s.team ? 0.35 : 0.5) : 0.98));
         if (v > best.v) best = { v, kind: 'pass', i };
       }
       // 기다리면 더 좋은 기회가 온다는 기대. 시간이 줄수록 낮아진다.
-      const wait = 0.86 + bot.want * Math.min(1, s.clock / 9) + (only === 'pass' ? -0.1 : 0);
+      const wait = (s.team ? 0.98 : 0.86) + bot.want * Math.min(1, s.clock / 9) + (only === 'pass' ? -0.1 : 0);
       m.plan = best.v > wait || (hurry && best.v > -0.5) ? best : { kind: 'move' };
       if (m.plan.kind === 'move' && a.cool <= 0 && hyp(a.x - d.x, a.y - d.y) < 1.7 && s.moves < 3 && rng.chance(bot.cross ?? 0.45)) { m.plan.cross = true; m.side = rng.chance(0.7) ? -m.side : m.side; }
       else if (m.plan.kind === 'move' && s.fakes < 1 && d.jump < 0 && my.o.gap < 1.9 && only !== 'pass' && rng.chance(bot.fake ?? 0.25)) m.plan.fake = true;
@@ -44,7 +44,7 @@ export function botInput(s, bot, rng, m, dt, only = null) {
     if (p?.fake) { inp.shoot = true; p.fake = false; m.err = -1; return inp; } // 한 프레임만 누르면 속임 동작
     m.err = null;
     if (p?.kind === 'shoot') inp.shoot = true;
-    else if (p?.kind === 'pass') inp.pass = p.i;
+    else if (p?.kind === 'pass') { inp.pass = p.i; if (s.team) { m.plan = null; m.think = bot.react; } }
     else {
       const l = Math.max(0.2, hoopDist(a, C)), past = hoopDist(d, C) > l - 0.1 || Math.abs(d.x - a.x) > 0.9;
       if (only === 'three') { inp.mx = m.side; inp.my = isThree(a, C) ? 0 : 1; if (Math.abs(a.x) > 5.5) m.side = -Math.sign(a.x); } else {

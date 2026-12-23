@@ -5,8 +5,14 @@ import { strength } from './league.mjs';
 
 export function payFor(ovr, pack) { const P = pack.career.pay; return round1(clamp(P.min + clamp((ovr - P.from) / P.span, 0, 1) ** P.pow * P.max, P.min, P.max)); }
 
+/** 드래프트가 없는 종목: 실력이 좋을수록 강한 구단이 계약을 제안한다. */
+function signOf(c, pack, rng, score) {
+  const D = pack.career.draft, P = pack.career.pay, k = clamp((score - D.from) / (D.to - D.from), 0, 1), order = [...leagueNow(c, pack)].sort((a, b) => a.power - b.power);
+  return { pick: null, team: order[Math.min(order.length - 1, Math.floor(k * (order.length - 6) + rng.next() * 6))].i, years: D.years, pay: round1(P.rookieMin + (P.rookieTop - P.rookieMin) * k ** 2) };
+}
 export function draftOf(c, pack, rng, perf) {
   const D = pack.career.draft, score = myOvr(c, pack) + (perf - 0.5) * 2 * D.perf + c.s.fame * D.fame + rng.normal(0, D.sd);
+  if (D.mode === 'sign') return signOf(c, pack, rng, score);
   const pick = Math.max(1, Math.round(1 + (D.top - score) * D.perPoint));
   const order = leagueNow(c, pack).map((t) => [t.i, t.power + rng.normal(0, 0.8)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
   const P = pack.career.pay, in1 = pick <= D.picks, slot = (Math.min(pick, D.picks) - 1) / (D.picks - 1);

@@ -41,10 +41,14 @@
     "timing": { "perfect": 1.56, "good": 1.0, "ok": 0.6, "bad": 0.22 },
     "blockRange": 1.05, "blockBase": 0.1, "blockPer": 0.004, "moveLoss": 0.1, "min": 0.02, "max": 0.96
   },
-  "pass": { "speed": 14, "steal": 0.62, "base": 0.62, "per": 0.005, "catch": 0.42 },
+  "pass": { "speed": 14, "steal": 0.62, "base": 0.62, "per": 0.005, "catch": 0.42, "team": 0.6 },
   "help": { "from": 6.6, "beat": 0.5, "delay": 0.1, "mateDelay": 0.55, "sag": 2.2, "close": 0.34 },
   "defend": { "jump": 0.72, "upFrom": 0.15, "upTo": 0.54, "react": 0.24, "stealRange": 1.3, "stealBase": 0.09, "stealPer": 0.0035, "stealMove": 0.24, "stealStun": 0.6, "stealCool": 1.0, "assist": 0.12 },
   "foe": { "fake": 0.34, "fakeRate": 0.6, "timingSd": 0.036, "patience": 3.4 },
   "play": { "clock": 12, "dead": 1.5, "possessions": 6, "overtime": 2, "maxOvertimes": 3 },
+  "levels": {
+    "easy": { "label": "쉬움", "stat": -3, "timing": 1.3 }, "normal": { "label": "보통", "stat": 3, "timing": 0.8 }, "hard": { "label": "어려움", "stat": 8, "timing": 0.5 }
+  },
+  "match": { "starters": 5, "lengths": [1, 2, 3], "quarters": 4, "overtime": 0.5, "orb": 0.24, "orbPer": 0.006, "tire": 0.05, "rest": 0.07, "fade": 0.12, "dead": 1.3 },
   "line": { "pts": [2.5, 33, 1.5], "reb": [1.6, 13.5, 1.4], "ast": [0.8, 10.5, 1.7], "stl": [0.4, 1.5, 1.3], "blk": [0.15, 2.2, 1.6], "tpm": [0.1, 4.2, 1.6], "noise": 0.12 }
 }

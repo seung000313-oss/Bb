@@ -9,7 +9,7 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url)), DIST = path.join(RO
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'game.config.json'), 'utf8'));
 const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
 const files = ['index.html', 'manifest.json', 'icon.svg', ...['app', 'core', 'data', 'assets'].filter((d) => fs.existsSync(path.join(ROOT, d))).flatMap(walk)]
-  .filter((f) => !['app/sw.template.js', 'data/targets.json'].includes(f) && !path.basename(f).startsWith('.')).sort();
+  .filter((f) => !['app/sw.template.js', 'data/targets.json', 'data/eleven/targets.json', 'data/match-targets.json'].includes(f) && !path.basename(f).startsWith('.')).sort();
 
 const tpl = fs.readFileSync(path.join(ROOT, 'app/sw.template.js'), 'utf8');
 const h = createHash('sha256').update(tpl);

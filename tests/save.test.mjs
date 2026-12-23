@@ -2,13 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { act, newCareer } from '../core/career/flow.mjs';
 import { autoAction, autoRun } from '../core/career/auto.mjs';
-import { cleanCareer, cleanName, cleanSave, emptySave, exportSave, importSave, MAX_SAVE_BYTES, parseSave, retireTo } from '../core/save.mjs';
+import { cleanCareer, cleanName, cleanSave, emptyPlay, emptySave, exportSave, importSave, MAX_SAVE_BYTES, parseSave, retireTo } from '../core/save.mjs';
 import { makeRng } from '../core/rng.mjs';
-import { FORM, loadPack } from './helpers.mjs';
+import { FORM, FORM11, loadEleven, loadPack } from './helpers.mjs';
+import * as G5 from '../core/five/game.mjs';
+import * as G11 from '../core/eleven/game.mjs';
+import { newCup, rivalOf } from '../core/play/cup.mjs';
+import { record } from '../core/play/record.mjs';
 
-const pack = loadPack(), packs = { five: pack }, copy = (o) => JSON.parse(JSON.stringify(o)), wrap = (c) => ({ ...emptySave(), careers: { five: c } });
-test('커리어의 모든 순간을 저장했다 읽어도 같고, 이어서 하면 같은 결과가 난다', () => {
-  let c = newCareer(21, FORM, pack), n = 0, big = 0; const rng = makeRng(8), seen = new Set();
+const pack = loadPack(), pack11 = loadEleven(), packs = { five: pack, eleven: pack11 }, copy = (o) => JSON.parse(JSON.stringify(o)), wrap = (c) => ({ ...emptySave(), careers: { five: c } });
+for (const [pack, form, seed] of [[loadPack(), FORM, 21], [loadEleven(), FORM11, 23]]) test(`${pack.id}: 커리어의 모든 순간을 저장했다 읽어도 같고, 이어서 하면 같은 결과가 난다`, () => {
+  let c = newCareer(seed, form, pack), n = 0, big = 0; const rng = makeRng(8), seen = new Set();
   while (c.phase !== 'done' && n++ < 2000) {
     const str = JSON.stringify(c); big = Math.max(big, str.length); seen.add(c.phase);
     const back = cleanCareer(JSON.parse(str), pack); assert.deepEqual(back, c, `${c.phase} 저장`);
@@ -38,3 +42,20 @@ test('내보내기와 불러오기', () => {
   assert.deepEqual(importSave(str, packs), s); assert.equal(importSave('{"a":1}', packs), null); assert.equal(importSave(str.replace('"age":16', '"age":"x"'), packs), null);
 });
 test('이름 다듬기', () => { assert.equal(cleanName('  <b>한\u202e도윤\n '), 'b한도윤'); assert.equal(cleanName('가'.repeat(40)).length, 10); assert.equal(cleanName(null), ''); });
+const both = [['five', pack, G5, 1], ['eleven', pack11, G11, 2]];
+test('끝난 경기를 두 번 저장해도 전적은 한 번만 는다', () => {
+  for (const [, p, G, len] of both) {
+    const m = G.newGame({ us: 1, them: 2, len, seed: 4 }, p), end = { ...m, phase: 'over' }, a = record(record(emptyPlay(), m, -1, p), end, 0, p); assert.deepEqual([a.w, a.live], [1, null]); assert.equal(record(a, end, 0, p), a);
+    const cup = newCup({ us: 1, level: 'normal', len, seed: 9 }, p), c = G.newGame({ us: 1, them: rivalOf(cup), len, seed: 4, cup: true }, p), over = { ...c, phase: 'over' }, b = record(record({ ...emptyPlay(), cup }, c, -1, p), over, 0, p); assert.equal(b.cup.rounds.length, 1); assert.equal(record(b, over, 0, p), b);
+  }
+});
+test('일반 경기와 토너먼트를 저장했다 읽어도 같고, 어긋난 것은 거른다', () => {
+  for (const [id, p, G, len] of both) {
+    const cup = newCup({ us: 1, level: 'hard', len, seed: 9 }, p), g = (o) => G.newGame({ us: 1, them: 2, len, seed: 4, ...o }, p), play = { ...emptyPlay(), w: 3, l: 1, last: { us: 1, them: 2, level: 'easy', len }, live: g(), cup, cupLive: g({ them: rivalOf(cup), cup: true, level: 'hard' }) }, wrapP = (v) => JSON.stringify({ ...emptySave(), play: { [id]: v } });
+    const ok = parseSave(wrapP(play), packs); assert.equal(ok.broken, false, id); assert.deepEqual(ok.save.play[id], copy(play));
+    for (const h of [(v) => { v.live.us = 99; }, (v) => { v.live.line[0][0] = v.live.line[0][1]; }, (v) => { v.cupLive.them = v.cupLive.us; }, (v) => { v.w = -1; }, (v) => { v.cup.teams = []; }, (v) => { v.live.level = '__proto__'; }, (v) => { v.live.left = 1e9; }]) { const v = copy(play); h(v); const r = parseSave(wrapP(v), packs); assert(r.broken && !r.save.play[id], id + h); }
+  }
+});
+test('농구만 있던 때의 저장값도 그대로 읽는다', () => {
+  const c = newCareer(5, FORM, pack), r = parseSave(JSON.stringify({ v: 1, settings: { sound: false }, taught: true, careers: { five: c }, hall: [] }), packs); assert.equal(r.broken, false); assert.deepEqual(r.save.taught, { five: true }); assert.deepEqual(r.save.careers.five, c); assert.deepEqual(r.save.play, {});
+});

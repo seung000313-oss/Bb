@@ -4,17 +4,19 @@ import { effects } from '../career/player.mjs';
 import { leagueNow, myOvr, yearOf } from '../career/season.mjs';
 import { seedOf } from '../career/league.mjs';
 import { autoClutch, boxOf, cleanClutch, commit, createClutch, verdict } from './clutch.mjs';
+import { cleanGame } from './game.mjs';
 import { guardOf, LINE, lineOf, valueOf } from './line.mjs';
 
 export function fivePack({ tuning, league, moments, traits, names, career, events }) {
   const data = { tuning, moments };
   const pack = {
-    id: 'five', name: '시그니처 파이브', sport: tuning, career, events, traits, names, data, teams: league.teams, amTeams: names.schools,
+    id: 'five', name: '시그니처 파이브', sport: tuning, career, events: events.filter((e) => !e.sport || e.sport === 'five'), traits, names, data, teams: league.teams, amTeams: names.schools,
     lineLabels: LINE, noise: tuning.line.noise, line: (st, ovr, min, h) => lineOf(st, ovr, min, h, tuning), value: valueOf, guard: guardOf,
     milestones: [['pts', 20000, 10], ['reb', 10000, 6], ['ast', 8000, 6], ['tpm', 2500, 5]],
     rookieBar: 17, amBase: 74, amLevel: (c) => 42 + (c.p.age - 16) * 6,
+    match: { clean: (v) => cleanGame(v, pack) },
     clutch: {
-      star: (b) => b.pts + b.ast * 2 >= 7, box: boxOf, commit, clean: (v) => cleanClutch(v, data), verdict: (g) => verdict(g, tuning.play),
+      star: (b) => b.pts + b.ast * 2 >= 7, boxKeys: ['pts', 'ast', 'stops', 'fgm', 'fga', 'tpm', 'tpa', 'tov'], box: boxOf, commit, clean: (v) => cleanClutch(v, data), verdict: (g) => verdict(g, tuning.play),
       create(rng, playoff) {
         const of = (side) => { const l = moments.scenes.filter((s) => s.side === side).map((s) => s.id); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
         const o = of('off'), d = of('def');

@@ -24,7 +24,7 @@ export function rosterAt(team, year, seed, pack) {
       }
     }
     const pid = S.positions[pos].id;
-    return { id: `${team}-${slot}-${gen}`, name: who.name, pos: pid, age, h: who.h, st: who.st, ovr: overall(who.st, pid, pack), rookie: gen > 0 && age === 20, no: mix(team, slot, gen) % 56 };
+    return { id: `${team}-${slot}-${gen}`, name: who.name, pos: pid, age, h: who.h, st: who.st, ovr: overall(who.st, pid, pack), rookie: gen > 0 && age === 20, no: gen || v[ids.length] == null ? mix(team, slot, gen) % 56 : v[ids.length] };
   });
 }
 /** 출전 시간 비중으로 구한 팀 전력. me가 있으면 순위에 맞는 자리에 끼운다. */
@@ -43,12 +43,14 @@ export function buildLeague(year, seed, pack) {
 /** 다른 팀의 성적. 전력과 시드로 정해지며 played가 늘면 이어서 는다. */
 export function standings(league, year, seed, played, mine, pack) {
   const avg = league.reduce((a, t) => a + t.power, 0) / league.length;
-  const rows = league.map((t) => {
-    if (mine && t.i === mine.team) return { i: t.i, w: mine.w, l: mine.l, me: true };
+  const D = pack.sport.season.draw || 0, rows = league.map((t) => {
+    if (mine && t.i === mine.team) return { i: t.i, w: mine.w, l: mine.l, d: mine.d || 0, me: true };
     const r = makeRng(mix(seed, year, t.i, 99)), p = clamp(winChance(t.power, avg, 0, pack), 0.12, 0.88);
-    let w = 0; for (let g = 0; g < played; g++) if (r.chance(p)) w++;
-    return { i: t.i, w, l: played - w };
+    let w = 0, d = 0; for (let g = 0; g < played; g++) if (D && r.chance(D)) d++; else if (r.chance(p)) w++;
+    return { i: t.i, w, l: played - w - d, d };
   });
-  return rows.sort((a, b) => b.w / Math.max(1, b.w + b.l) - a.w / Math.max(1, a.w + a.l) || a.i - b.i);
+  return rows.sort((a, b) => (D ? b.w * 3 + b.d - a.w * 3 - a.d : rateOf(b) - rateOf(a)) || a.i - b.i);
 }
-export const half = (rows, team, pack) => rows.filter((r) => pack.teams[r.i].east === pack.teams[team].east);
+export const rateOf = (r) => (r.w + (r.d || 0) / 2) / Math.max(1, r.w + r.l + (r.d || 0));
+/** 순위를 다투는 묶음. 리그가 하나면 전체, 아니면 같은 지구. */
+export const half = (rows, team, pack) => (pack.sport.season.oneTable ? rows : rows.filter((r) => pack.teams[r.i].east === pack.teams[team].east));

@@ -68,7 +68,7 @@ test('데이터: 팀·특성·이벤트가 서로 맞는다', () => {
   const ids = (l) => { const s = l.map((x) => x.id); assert.equal(new Set(s).size, s.length, '겹치는 id'); };
   ids(pack.events); ids(pack.traits); ids(pack.teams); ids(pack.data.moments.scenes);
   assert.equal(pack.teams.length, 30); assert.equal(pack.teams.filter((t) => t.east).length, 15);
-  for (const t of pack.teams) { assert(t.players.length >= 10 && t.kit.length === 2, t.id); for (const p of t.players) assert(p.length === 12 && p[1] >= 0 && p[1] <= 4 && p.slice(4).every((v) => v >= 20 && v <= 99), `${t.id} ${p[0]}`); }
+  for (const t of pack.teams) { assert(t.players.length >= 10 && t.kit.length === 2, t.id); for (const p of t.players) assert(p.length === 13 && Number.isInteger(p[12]) && p[1] >= 0 && p[1] <= 4 && p.slice(4, 12).every((v) => v >= 20 && v <= 99), `${t.id} ${p[0]}`); }
   for (const p of pack.sport.positions) assert(Math.abs(Object.values(p.w).reduce((a, b) => a + b, 0) - 1) < 1e-9, p.id);
   assert(pack.traits.filter((t) => t.sig).length >= 6 && pack.traits.filter((t) => !t.sig).length >= 15 && pack.events.length >= 36);
   const groups = [...pack.sport.groups.map((g) => g.id), 'main', 'weak'], known = ['coach', 'fame', 'chem', 'cond', 'grow', 'out'];

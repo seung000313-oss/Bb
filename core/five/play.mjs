@@ -7,13 +7,15 @@ export const DT = 1 / 60;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const near = (a, b) => hyp(a.x - b.x, a.y - b.y);
 const actor = (id, team, spot, who) => ({
-  id, team, x: spot[0], y: spot[1], vx: 0, vy: 0, dir: { x: 0, y: team ? 1 : -1 }, r: who.r, h: who.h || 198, name: who.name, no: who.no ?? 0, look: who.look,
+  id, team, x: spot[0], y: spot[1], vx: 0, vy: 0, dir: { x: 0, y: team ? 1 : -1 }, r: who.r, h: who.h || 198, name: who.name, no: who.no ?? 0, look: who.look, key: who.key ?? id,
   stun: 0, jump: -1, burst: 0, bx: 0, by: 0, cool: 0, stealCool: 0, trail: [],
 });
 
-/** side: 'off'면 내가 공격수 0번, 'def'면 내가 수비수 0번. off/def는 다섯 명씩. */
-export function createPlay({ side, scene, off, def, eff, clutch, seed }, T) {
+/** side: 'off'면 내가 공격수 0번, 'def'면 내가 수비수 0번. off/def는 다섯 명씩. team이면 일반 경기라 패스를 받은 선수가 0번이 된다. */
+export function createPlay({ side, scene, off, def, eff, clutch, seed, team = false, foeTiming = 1 }, T) {
+  if (team) scene = { ...scene, off: scene.off.map((p) => [...p]), moves: (scene.moves || []).map((m) => ({ ...m })) };
   const s = {
+    team, foeTiming, feed: null, cutT: 2.2,
     side, T, t: 0, clock: scene.clock ?? T.play.clock, phase: 'live', scene, rng: makeRng(seed), eff: eff || {}, clutch: !!clutch,
     off: off.map((w, i) => actor(i, 0, scene.off[i], w)), def: null, holder: 0, shot: null, pass: null, catchAt: 0, helper: -1, helpT: 0, deadT: 0,
     out: null, moves: 0, fakes: 0, events: [], ai: null, freeT: 0,
@@ -112,10 +114,10 @@ function release(s, err) {
     : makeFlight(a, h0, made, s.rng, T.court);
   s.shot.t = 0; s.phase = 'flight'; s.holder = -1; a.jump = Math.max(a.jump, 0);
   say(s, 'release', { grade }); if (blocked) say(s, 'block');
-  s.result = { pts: made ? pts : 0, kind: blocked ? 'block' : made ? 'make' : 'miss', by: a.id, zone, three: s.shot.three, p, grade, contest: o.contest, gap: o.gap, assist: made && a.id !== 0 && s.side === 'off', early: err < 0 };
+  s.result = { pts: made ? pts : 0, kind: blocked ? 'block' : made ? 'make' : 'miss', by: a.id, zone, three: s.shot.three, p, grade, contest: o.contest, gap: o.gap, assist: made && a.id !== 0 && s.side === 'off', early: err < 0, key: a.key, help: made && s.feed && s.feed.key !== a.key && s.t - s.feed.t < 4.5 ? s.feed.key : -1, stop: blocked ? b.key : -1 };
 }
 function finish(s, result) { s.out = result; s.phase = 'dead'; s.deadT = 0; say(s, 'end', { kind: result.kind }); }
-const lost = (s, kind) => { s.holder = -1; finish(s, { pts: 0, kind, by: 0 }); };
+const lost = (s, kind) => { s.holder = -1; finish(s, { pts: 0, kind, by: 0, key: s.off[0].key, help: -1, stop: kind === 'clock' ? -1 : s.def[kind === 'intercept' ? s.pass.thief : 0].key }); };
 
 function crossover(s, a, mx) {
   const D = s.T.dribble, d = s.def[a.id], side = Math.abs(mx) > 0.25 ? Math.sign(mx) : d.x >= a.x ? -1 : 1;
@@ -142,16 +144,33 @@ function throwPass(s, i) {
   const len = Math.max(0.5, near(a, b));
   for (const d of s.def) { // 길목에 선 수비가 있으면 끊길 수 있다
     const k = clamp(((d.x - a.x) * (b.x - a.x) + (d.y - a.y) * (b.y - a.y)) / (len * len), 0, 1), px = a.x + (b.x - a.x) * k, py = a.y + (b.y - a.y) * k;
-    if (k > 0.12 && k < 0.97 && hyp(d.x - px, d.y - py) < P.steal && s.rng.chance(clamp(P.base + (d.r.defense - a.r.pass) * P.per - E(s, a, 'vision'), 0.05, 0.9))) { pass.cut = k; pass.thief = d.id; break; }
+    if (k > 0.12 && k < 0.97 && hyp(d.x - px, d.y - py) < P.steal && s.rng.chance(clamp(P.base + (d.r.defense - a.r.pass) * P.per - E(s, a, 'vision'), 0.05, 0.9) * (s.team ? P.team : 1))) { pass.cut = k; pass.thief = d.id; break; }
   }
-  s.pass = pass; s.holder = -1; s.phase = 'pass'; say(s, 'pass');
+  s.pass = pass; s.holder = -1; s.phase = 'pass'; s.feed = { key: a.key, t: s.t }; say(s, 'pass');
 }
 
 function foePlan(s) { // 상대 공격수의 성향. 시작할 때 정해 두고 상황에 맞춰 쓴다.
   const r = s.rng, h = s.off[0].r;
   const w = [h.three + 4, h.finish + 8, h.mid - 14], pick = r.next() * w.reduce((a, b) => a + Math.max(4, b - 40), 0);
   const want = pick < w[0] - 40 ? 'three' : pick < w[0] + w[1] - 80 ? 'rim' : 'mid';
-  return { want, side: r.chance(0.5) ? 1 : -1, wait: r.range(0.5, 1.4), next: r.range(0.9, 1.8), err: r.normal(0, s.T.foe.timingSd), fakes: r.chance(s.T.foe.fakeRate) ? 1 : 0, fakeT: 0 };
+  return { want, side: r.chance(0.5) ? 1 : -1, wait: r.range(0.5, 1.4), next: r.range(0.9, 1.8), err: r.normal(0, s.T.foe.timingSd * s.foeTiming), fakes: r.chance(s.T.foe.fakeRate) ? 1 : 0, fakeT: 0, look: s.team ? r.range(0.4, 1.2) : 0 };
+}
+/** 받은 선수를 0번 자리로 옮긴다. 맡은 수비도 함께 바뀌어, 판정은 늘 0번 대 0번이다. */
+function handOver(s, i) {
+  for (const l of [s.off, s.def]) { [l[0], l[i]] = [l[i], l[0]]; l[0].id = 0; l[i].id = i; }
+  const O = s.scene.off; [O[0], O[i]] = [O[i], O[0]]; s.scene.moves = s.scene.moves.filter((m) => m.i !== i);
+  Object.assign(s, { holder: 0, phase: 'live', pass: null, helper: -1, helpT: 0, moves: 0, fakes: 0 }); for (const p of [s.off[0], s.def[0]]) p.trail = []; s.off[0].cool = 0.15; if (s.side === 'def') { s.ai = foePlan(s); s.ai.wait *= 0.3; }
+}
+function cuts(s, dt) { // 공 없는 동료가 번갈아 골밑으로 뛰었다가 빈 자리로 돌아온다
+  if ((s.cutT -= dt) > 0) return; s.cutT = s.rng.range(1.8, 3); const i = 1 + Math.floor(s.rng.next() * 4), [x, y] = s.scene.off[i];
+  s.scene.moves.push({ i, t: s.t, x: s.rng.range(-1.6, 1.6), y: 3 }, { i, t: s.t + 1.5, x: x > 0 ? Math.max(3.4, x) : Math.min(-3.4, x), y });
+}
+/** 상대가 넘겨줄 동료를 찾는다. 나보다 확실히 좋은 기회일 때만 준다. */
+function foePass(s, dt) {
+  const A = s.ai, T = s.T; if (!s.team || s.phase !== 'live' || A.fakeT > 0 || (A.look -= dt) > 0) return 0; A.look = s.rng.range(0.4, 0.9);
+  const val = (o) => makeChance({ zone: o.zone, dist: o.dist, skill: o.skill, contest: o.contest, grade: 'good' }, T) * (o.zone === 'three' ? 3 : 2), mine = val(shotOutlook(s)) + (s.clock < 4 ? -0.1 : 0.05); let best = 0, v = Math.max(mine, 0.82);
+  for (let i = 1; i < 5; i++) { const o = passOutlook(s, i), q = val(o) * (o.risky ? 0.45 : 0.97) + s.rng.normal(0, 0.08); if (q > v) { v = q; best = i; } }
+  return best || (s.rng.chance(0.34) && s.clock > 5 ? [1, 2, 3, 4].find((i) => !passOutlook(s, i).risky) || 0 : 0);
 }
 function foeInput(s, dt) {
   const T = s.T, a = s.off[0], A = s.ai, o = outlook(s, a), inp = { mx: 0, my: 0, shoot: false, move: false };
@@ -164,6 +183,7 @@ function foeInput(s, dt) {
     const tx = -a.x, ty = T.court.hoopY - a.y, l = hyp(tx, ty) || 1;
     inp.mx = tx / l + (past ? 0 : A.side * 0.8); inp.my = ty / l;
   }
+  const to = foePass(s, dt); if (to) return { mx: 0, my: 0, pass: to };
   const good = A.want === o.zone || (A.want === 'three' && o.zone === 'three') || (past && o.zone === 'rim');
   if ((good && (o.contest < 0.42 || o.zone === 'rim')) || (hurry && o.contest < 0.7) || s.clock < 1.3) {
     if (A.fakes > 0 && s.clock > 2.5 && o.gap < 2.2) { A.fakes--; A.fakeT = T.foe.fake; A.wait = 0; say(s, 'fake'); return { mx: 0, my: 0 }; }
@@ -245,13 +265,14 @@ export function step(s, inp, dt = DT) {
     const dx = tx - d.x, dy = ty - d.y, q = Math.max(1, hyp(dx, dy) / 0.6), k = T.defend.assist;
     drive(d, (inp.mx || 0) + (dx / q) * k, (inp.my || 0) + (dy / q) * k, max, T, dt);
   } else onBall(s, dt);
+  if (s.team) cuts(s, dt);
   offBall(s, dt);
   if (s.phase !== 'gather' || s.shot.zone === 'rim') { for (const p of s.def) bump(a, p, M.body); }
   for (let i = 1; i < 5; i++) bump(d, s.off[i], 0.6);
   if (s.phase === 'pass') {
     s.pass.t += dt; const T1 = passTime(s.pass);
     if (s.pass.cut >= 0 && s.pass.t >= T1 * s.pass.cut) { lost(s, 'intercept'); return s; }
-    if (s.pass.t >= T1) { s.holder = s.pass.i; s.phase = 'caught'; s.catchAt = s.t; say(s, 'catch'); }
+    if (s.pass.t >= T1 && s.team) { handOver(s, s.pass.i); say(s, 'catch'); } else if (s.pass.t >= T1) { s.holder = s.pass.i; s.phase = 'caught'; s.catchAt = s.t; say(s, 'catch'); }
   } else if (s.phase === 'caught' && s.t - s.catchAt >= 0.08) {
     startGather(s, s.off[s.holder]); s.shot.auto = clamp(s.rng.normal(0, 0.05), -0.14, 0.14);
   } else if (s.phase === 'gather') {

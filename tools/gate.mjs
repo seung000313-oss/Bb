@@ -28,11 +28,11 @@ const passed = (file, head) => () => {
 const GATES = [
   ['기획', [['게임 문서', doc('GAME.md', ['한 줄 소개', '기둥', '핵심 반복', '상태와 규칙', '밸런스 목표', '화면 목록', '위험', '하지 않을 것', '콘텐츠 분량'])]]],
   ['규칙', [['구조', () => checkAll(ROOT)], ['단위 검사', node('--test', ...tests)]]],
-  ['세로 조각', [['빌드', node('tools/build.mjs')], ['브라우저', node('tools/smoke.mjs')], ['화면 검수 기록', passed('REVIEW.md', '화면')]]],
+  ['세로 조각', [['빌드', node('tools/build.mjs')], ['브라우저', node('tools/smoke.mjs')], ['화면 검수 기록', passed('REVIEW.md', '화면')], ['일레븐·일반 경기 기록', passed('REVIEW.md', '일레븐·일반 경기 화면')]]],
   ['밸런스', [['시뮬레이션', node('tools/sim.mjs')]]],
-  ['콘텐츠', [['분량 기록', passed('REVIEW.md', '콘텐츠')]]],
-  ['깨뜨리기', [['QA 기록', passed('REVIEW.md', 'QA')]]],
-  ['출시', [['권리와 보안 기록', passed('REVIEW.md', '출시')]]],
+  ['콘텐츠', [['분량 기록', passed('REVIEW.md', '콘텐츠')], ['일레븐·일반 경기 기록', passed('REVIEW.md', '일레븐·일반 경기 콘텐츠')]]],
+  ['깨뜨리기', [['QA 기록', passed('REVIEW.md', 'QA')], ['일레븐·일반 경기 기록', passed('REVIEW.md', '일레븐·일반 경기 QA')]]],
+  ['출시', [['권리와 보안 기록', passed('REVIEW.md', '출시')], ['일레븐·일반 경기 기록', passed('REVIEW.md', '일레븐·일반 경기 출시')]]],
 ];
 const to = Number(process.argv[2] ?? 6);
 if (!Number.isInteger(to) || to < 0 || to >= GATES.length) { console.error(`관문은 0~${GATES.length - 1}`); process.exit(2); }

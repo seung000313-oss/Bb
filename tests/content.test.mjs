@@ -3,20 +3,20 @@ import assert from 'node:assert/strict';
 import { act, newCareer } from '../core/career/flow.mjs';
 import { autoAction } from '../core/career/auto.mjs';
 import { makeRng } from '../core/rng.mjs';
-import { FORM, loadPack } from './helpers.mjs';
+import { FORM, FORM11, loadEleven, loadPack } from './helpers.mjs';
 
-const pack = loadPack();
-test('문서에 적은 분량을 채운다', () => {
-  assert.equal(pack.teams.length, 30); for (const t of pack.teams) assert(t.players.length >= 10, t.name);
-  assert(pack.data.moments.scenes.length >= 12); assert(pack.traits.filter((t) => !t.sig).length >= 15); assert(pack.traits.filter((t) => t.sig).length >= 6);
+for (const [pack, form, teams, squad, plain, sig] of [[loadPack(), FORM, 30, 10, 15, 6], [loadEleven(), FORM11, 24, 14, 12, 5]]) {
+test(`${pack.id}: 문서에 적은 분량을 채운다`, () => {
+  assert.equal(pack.teams.length, teams); for (const t of pack.teams) assert(t.players.length >= squad, t.name);
+  assert(pack.data.moments.scenes.length >= 12); assert(pack.traits.filter((t) => !t.sig).length >= plain); assert(pack.traits.filter((t) => t.sig).length >= sig);
   assert(pack.events.length >= 36); assert(pack.sport.types.length >= 6);
   for (const l of [pack.data.moments.scenes, pack.traits, pack.events]) assert.equal(new Set(l.map((x) => x.id)).size, l.length, '같은 id가 두 번');
 });
-test('시드 24개의 커리어가 서로 다르고, 모든 이벤트·상황·특성이 실제로 나온다', () => {
-  const ev = new Map(), sc = new Set(), tr = new Set(), stories = new Set(); let years = 0, max = 0, met = 0;
+test(`${pack.id}: 시드 24개의 커리어가 서로 다르고, 모든 이벤트·상황·특성이 실제로 나온다`, () => {
+  const open = pack.sport.positions.filter((p) => !p.hidden), ev = new Map(), sc = new Set(), tr = new Set(), stories = new Set(); let years = 0, max = 0, met = 0;
   for (let i = 0; i < 24; i++) {
-    const P = pack.sport.positions[i % 5].id, types = pack.sport.typesByPos[P];
-    let c = newCareer(900 + i, { ...FORM, pos: P, type: types[i % types.length] }, pack); const rng = makeRng(i + 1), log = [];
+    const P = open[i % open.length].id, types = pack.sport.typesByPos[P];
+    let c = newCareer(900 + i, { ...form, pos: P, type: types[i % types.length] }, pack); const rng = makeRng(i + 1), log = [];
     while (c.phase !== 'done') {
       if (c.phase === 'event' && c.card.pick == null) { ev.set(c.card.id, (ev.get(c.card.id) || 0) + 1); log.push(c.card.id); met++; }
       if (c.phase === 'clutch') for (const s of c.card.game.scenes) sc.add(s);
@@ -31,3 +31,4 @@ test('시드 24개의 커리어가 서로 다르고, 모든 이벤트·상황·�
   assert.equal(stories.size, 24, '처음 이벤트 12개가 똑같은 커리어가 있다'); assert(max <= 5, `한 커리어에서 같은 이벤트 ${max}번`);
   if (process.env.SHOW) console.log({ years: years / 24, met: met / 24, max, counts: [...ev.values()].sort((a, b) => a - b).join(' ') });
 });
+}

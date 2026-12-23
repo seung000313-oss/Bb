@@ -15,7 +15,7 @@
 </head>
 <body data-phase="loading">
 <main id="screen"><p class="boot">불러오는 중</p></main>
-<section id="court" hidden aria-label="승부처">
+<section id="court" hidden aria-label="경기">
   <canvas id="stage"></canvas>
   <header id="board">
     <div class="team us"><b id="usName"></b><output id="usScore"></output></div>
@@ -26,8 +26,8 @@
   <div id="banner"><span id="sceneNo"></span><b id="sceneName"></b><p id="sceneText"></p></div>
   <p id="call" aria-live="assertive" hidden></p>
   <p id="hint" role="status"></p>
-  <div id="pad"><button type="button" data-pad="b"></button><button type="button" data-pad="a"></button></div>
-  <div id="pause" hidden><div><h2>잠시 멈춤</h2><p>나가면 이 공격권은 처음부터 다시 합니다. 이미 던진 슛은 그대로 남습니다.</p><button type="button" class="btn main" id="pauseGo">이어서 뛰기</button><button type="button" class="btn" id="pauseOut">나가기</button></div></div>
+  <div id="pad"><button type="button" data-pad="c" hidden></button><button type="button" data-pad="b"></button><button type="button" data-pad="a"></button></div>
+  <div id="pause" hidden><div><h2>잠시 멈춤</h2><p id="pauseNote"></p><button type="button" class="btn main" id="pauseGo">이어서 뛰기</button><button type="button" class="btn" id="pauseOut">나가기</button></div></div>
 </section>
 <p id="toast" role="status" hidden></p>
 <noscript>이 게임은 자바스크립트가 필요합니다.</noscript>
