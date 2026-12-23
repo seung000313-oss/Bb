@@ -1,5 +1,7 @@
 # 출처와 이용 조건
 
+게임 안에서 보이는 출처는 `sources.html`이다. 이 표를 고치면 함께 고친다.
+
 | 항목 | 출처 | 조건과 주의 |
 |---|---|---|
 | 팀과 선수 이름, 등번호, 키, 기록 | 2026-12-13 명단. stats.nba.com `commonteamroster`(basketball-data.billmill.org 보관본). 기존 시그니처 파이브의 `rosters.js`를 `data/five/league.json`으로 간추림 | 능력치는 공개 기록에서 계산한 게임 수치이고 공식 평점이 아니다. 공식 게임이 아니며 리그·구단·선수와 제휴하지 않았다 |

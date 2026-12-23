@@ -8,18 +8,20 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../', import.meta.url)), DIST = path.join(ROOT, 'dist');
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'game.config.json'), 'utf8'));
 const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
-const files = ['index.html', 'manifest.json', 'icon.svg', ...['app', 'core', 'data', 'assets'].filter((d) => fs.existsSync(path.join(ROOT, d))).flatMap(walk)]
+// 글 파일은 줄바꿈을 LF로 맞춘다. 윈도와 GitHub에서 같은 결과가 나와야 --check가 통과한다.
+const read = (f) => { const b = fs.readFileSync(path.join(ROOT, f)); return /\.(html|json|svg|css|m?js|txt)$/.test(f) ? Buffer.from(b.toString('utf8').replaceAll('\r\n', '\n')) : b; };
+const files = ['index.html', 'manifest.json', 'icon.svg', 'sources.html', ...['app', 'core', 'data', 'assets'].filter((d) => fs.existsSync(path.join(ROOT, d))).flatMap(walk)]
   .filter((f) => !['app/sw.template.js', 'data/targets.json', 'data/eleven/targets.json', 'data/match-targets.json'].includes(f) && !path.basename(f).startsWith('.')).sort();
 
-const tpl = fs.readFileSync(path.join(ROOT, 'app/sw.template.js'), 'utf8');
+const tpl = read('app/sw.template.js').toString();
 const h = createHash('sha256').update(tpl);
-for (const f of files) h.update(f).update('\0').update(fs.readFileSync(path.join(ROOT, f)));
+for (const f of files) h.update(f).update('\0').update(read(f));
 const hash = h.digest('hex').slice(0, 10);
 
 fs.rmSync(DIST, { recursive: true, force: true });
 let bytes = 0;
 for (const f of files) {
-  let body = fs.readFileSync(path.join(ROOT, f));
+  let body = read(f);
   if (f === 'index.html') {
     const html = body.toString();
     if (!html.includes('data-build=""')) throw Error('index.html에 data-build=""가 없습니다');

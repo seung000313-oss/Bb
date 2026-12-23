@@ -15,6 +15,7 @@
     "test:career": "node --test \"tools/career-*.test.cjs\" && node tools/test-career-clean.cjs",
     "test:nine": "node --test tools/android-pwa-inset.test.cjs tools/defense-pc.test.cjs tools/form-link.test.cjs tools/hit-speed-settings.test.cjs \"tools/home-run*.test.cjs\" tools/jamsil-homer-zone.test.cjs tools/nine-career-runner-view.test.cjs tools/player-motion-detail.test.cjs tools/render-toggle.test.cjs tools/service-worker-v11.test.cjs tools/widget.test.cjs",
     "test:eleven": "node --test \"tools/eleven-*.test.cjs\" \"tools/eleven-*.test.mjs\" && node tools/test-five-motion.mjs && node tools/test-five-transition.mjs",
+    "test:sports": "npm --prefix signature-sports test && node signature-sports/tools/guard.mjs && npm --prefix signature-sports run check",
     "test:nine-ui": "node tools/test-nine-hit-labels.cjs && node tools/test-nine-landscape.cjs && node tools/test-nine-match-ux.cjs",
     "test:manager": "node --test tools/manager-core.test.cjs && python3 tools/build_manager.py --check",
     "test:manager-ui": "node tools/test-manager-ui.cjs",

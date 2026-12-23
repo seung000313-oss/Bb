@@ -1,5 +1,6 @@
 import { muteFor, setSound, unlock } from '../audio.mjs';
 import { download, upload } from '../store.mjs';
+import { LINKS } from '../config.mjs';
 import { button, h, mount } from '../ui.mjs';
 import { WORDS } from '../words.mjs';
 import { foot } from './common.mjs';
@@ -15,6 +16,7 @@ export function settings(app, back, ask = null) {
       ask ? h('div', { class: 'ask' }, h('p', null, ask.text), h('div', { class: 'pair' }, button('no', '그만두기', () => again()), button('yes', ask.label, () => { if (performance.now() - asked > 400) ask.run(); }, { class: 'danger' })))
         : h('div', { class: 'rows' }, button('export', '파일로 내보내기', () => { download(app.save); app.say('파일을 저장했습니다.'); }), button('import', '파일에서 불러오기', () => file.click()), Object.entries(app.save.careers).map(([id, c]) => button(id === 'five' ? 'drop' : `drop-${id}`, `${WORDS[id].game} 커리어 지우기`, () => again({ text: `${c.p.name}의 커리어를 지웁니다. 되돌릴 수 없습니다.`, label: '지우기', run: () => { const careers = { ...app.save.careers }; delete careers[id]; app.save = { ...app.save, careers }; app.persist(); app.say('지웠습니다.'); again(); } }), { note: c.p.name }))), file),
     h('section', null, h('h2', null, '조작'), Object.values(WORDS).map((w) => [h('h3', null, w.game), h('p', { class: 'say' }, w.help), h('p', { class: 'say' }, `키보드: ${w.keys}`)])),
+    h('section', null, h('h2', null, '이전 버전과 출처'), h('p', { class: 'say' }, '옛 일레븐과 파이브의 기록은 그 게임 안에 그대로 있습니다.'), h('div', { class: 'rows' }, [['oldEleven', '이전 일레븐'], ['oldFive', '이전 파이브'], ['sources', '자료 출처']].map(([k, t]) => h('a', { class: 'btn', href: LINKS[k], 'data-act': k }, h('span', null, t))))),
     foot(button('back', '돌아가기', back, { main: true })));
 }
 export { muteFor };

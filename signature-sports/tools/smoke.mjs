@@ -27,7 +27,7 @@ async function fits(page, label) { // 버튼이 44px보다 작거나, 화면 밖
     for (const e of document.querySelectorAll('.foot .btn.main, #pad button, #pauseBtn')) { const r = seen(e); if (r && (r.top < 0 || r.bottom > innerHeight + 1)) out.push('주요 버튼이 화면 밖: ' + e.textContent); }
     for (const e of document.querySelectorAll('#screen h1, #screen p, #screen b, #screen span')) { const r = seen(e); if (r && !e.closest('.bigno, .scroll, .sr') && (r.right > innerWidth + 1 || r.left < -1)) out.push('글자가 화면 밖: ' + e.textContent.slice(0, 20)); }
     const hit = (p, q) => { const a = document.querySelector(p), b = document.querySelector(q), m = a && seen(a), n = b && seen(b); return m && n && m.left < n.right - 1 && n.left < m.right - 1 && m.top < n.bottom - 1 && n.top < m.bottom - 1; };
-    for (const [p, q] of [['#hint', '#pad'], ['#board', '#banner'], ['#hint', '#banner']]) if (hit(p, q)) out.push(p + '와 ' + q + '가 겹침');
+    for (const [p, q] of [['#hint', '#pad'], ['#board', '#banner'], ['#hint', '#banner'], ['.nine .enter', '.nine p']]) if (hit(p, q)) out.push(p + '와 ' + q + '가 겹침');
     return out;
   });
   assert.deepEqual(bad, [], label);

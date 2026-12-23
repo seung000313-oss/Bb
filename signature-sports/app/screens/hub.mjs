@@ -23,7 +23,7 @@ function sport(app, id) {
 export function hub(app) {
   const { save } = app;
   mount('hub', h('header', { class: 'title' }, h('h1', null, '시그니처 스포츠'), h('nav', null, button('hall', '명예의 전당', () => hall(app), { class: 'text', note: save.hall.length ? String(save.hall.length) : null }), button('settings', '설정', () => app.settings(hubBack(app)), { class: 'text' }))),
-    h('div', { class: 'sports' }, sport(app, 'five'), sport(app, 'eleven'), h('a', { class: 'sport nine', href: LINKS.nine, 'data-act': 'nine' }, field('nine'), h('div', { class: 'sportbody' }, h('h2', null, '나인'), h('p', null, '야구. 따로 있는 시그니처 나인이 열린다. 선수 키우기와 3D 경기')))));
+    h('div', { class: 'sports' }, h('a', { class: 'sport nine', href: LINKS.nine, 'data-act': 'nine' }, field('nine'), h('div', { class: 'sportbody' }, h('h2', null, '나인'), h('p', null, '야구. 3D 경기, 선수 키우기, 감독모드'), h('b', { class: 'enter' }, '들어가기'))), sport(app, 'eleven'), sport(app, 'five')));
 }
 const hubBack = (app) => () => hub(app);
 

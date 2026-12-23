@@ -9,6 +9,8 @@
     "sim": "node tools/sim.mjs",
     "build": "node tools/build.mjs",
     "smoke": "node tools/build.mjs && node tools/smoke.mjs",
+    "release": "node tools/build.mjs && node tools/release.mjs",
+    "check": "node tools/build.mjs && node tools/release.mjs --check",
     "gate": "node tools/gate.mjs"
   },
   "engines": {
