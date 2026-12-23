@@ -73,9 +73,10 @@ async function browser() {
   const processHandle=spawn(binary,['--headless=new','--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4','--disable-gpu','--no-first-run','--no-default-browser-check',
     '--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',windowsHide:true});
   processHandle.on('error',e=>console.error(e.message));
+  // CI 서버에서는 크롬이 켜지는 데 15초를 넘길 때가 있다. 끝내 켜지지 않으면 크롬을 꺼서 검사가 멈춰 있지 않고 바로 실패하게 한다.
   const port=await until(()=>{
     try{return Number(fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split(/\r?\n/)[0])}catch{return 0}
-  },'Chrome debugging port');
+  },'Chrome debugging port',60000).catch(e=>{close();throw e});
   async function newPage(){
     const endpoint='http://127.0.0.1:'+port;
     const info=await fetch(endpoint+'/json/new?about:blank',{method:'PUT'}).then(r=>r.json());
@@ -83,7 +84,8 @@ async function browser() {
     await once(socket,'open');
     return new Page(socket);
   }
-  return {newPage,close(){processHandle.kill()}};
+  function close(){processHandle.kill()}
+  return {newPage,close};
 }
 function server(){
   return http.createServer((req,res)=>{

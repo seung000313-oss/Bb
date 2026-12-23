@@ -2103,6 +2103,7 @@
       returnPreview: W(returnPreview), returnHome: W(returnHome), tradePreview: W(tradePreview), tradeRequest: W(tradeRequest),
       abroadStartOk: abroadStartOk, startAbroad: W(startAbroad),
       seasonRanks: W(rankBoard),
+      gamesIn: function (lg, year) { var g = lg === 'kbo' && year != null && TL && typeof TL.gamesFor === 'function' ? TL.gamesFor(year) : null; return g || (LGS[lg] || LGS.kbo).games; },
       widgetLine: W(function (state) {
         if (state.stage !== 'pro' && state.stage !== 'retired') return null;
         var rows = state.records || [];

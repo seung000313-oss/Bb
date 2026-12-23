@@ -6119,10 +6119,11 @@ async function fsGetCareer(uid){let r;try{r=await fsRequest(uid,'?mask.fieldPath
 /* v10 선수키우기 역대 선수·명예의 전당도 같은 문서(careerZ 안의 grow)에 함께 저장. 문서 한도(70만 바이트)를 넘으면 오래된 선수의 시즌별 기록부터 뺀다 */
 const growLG=()=>typeof window!=='undefined'&&window.CareerReal&&window.CareerReal.legends||null;
 async function fsSetCareer(uid,C){const epoch=ACC.epoch,fields={careerAt:{integerValue:String(Date.now())}},LG=growLG(),base=Object.assign({},C);delete base.grow;
-  let n=null,txt='';
-  for(let k=0;k<8;k++){const g=LG?LG.pack(uid,n):null;txt=JSON.stringify(g?Object.assign({},base,{grow:g}):base);delete fields.careerZ;delete fields.career;
+  let n=null,rn=null,txt='';
+  for(let k=0;k<12;k++){const g=LG?LG.pack(uid,n,rn):null,rk=g&&g.rank?Object.keys(g.rank).length:0;txt=JSON.stringify(g?Object.assign({},base,{grow:g}):base);delete fields.careerZ;delete fields.career;
     try{if(typeof CompressionStream==='undefined')throw 0;fields.careerZ={bytesValue:b64s(await pipeBytes(new TextEncoder().encode(txt),new CompressionStream('gzip')))}}catch(e){fields.career={stringValue:txt}}
-    const size=fields.careerZ?fields.careerZ.bytesValue.length*3/4:txt.length;if(size<=640000||!g||!Object.keys(g.rec).length)break;
+    const size=fields.careerZ?fields.careerZ.bytesValue.length*3/4:txt.length;if(size<=640000||!g||!rk&&!Object.keys(g.rec).length)break;
+    if(rk){rn=rk>>1;continue}   // 시즌별 순위표부터 뺀다
     n=Math.floor(Object.keys(g.rec).length/2)}
   if(!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'account-changed'});
   const q='?updateMask.fieldPaths=careerZ&updateMask.fieldPaths=career&updateMask.fieldPaths=careerAt';let r;
@@ -8473,6 +8474,6 @@ setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b
 <script src="../assets/card-looks.js?v=10.5"></script>
 <script src="../assets/gacha.js?v=12.1"></script>
 <script src="../assets/nine-career-widget.js?v=2"></script>
-<script src="../assets/career.js?v=12.4"></script>
+<script src="../assets/career.js?v=12.6"></script>
 </body>
 </html>

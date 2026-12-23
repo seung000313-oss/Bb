@@ -20,7 +20,7 @@ import alias_engine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'alias'
-VERSION = '2.2'
+VERSION = '2.3'
 CACHE = 'sig-alias-v' + VERSION
 CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy', 'salary', 'perks']
 TITLE = '시그니처 나인 배포판'
@@ -187,6 +187,31 @@ h2{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:20px;mar
 .career-quiet:hover{text-decoration:underline}
 .career-bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--sn-android-nav-bottom,0px);width:min(100%,520px);z-index:6;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--k-bar);border-top:1px solid var(--k-line);padding:0 0 env(safe-area-inset-bottom,0px)}
 .career-bottom-tab{position:relative;min-width:0;min-height:48px;line-height:1.2;font-size:15px;word-break:keep-all}
+.career-news-tabs{margin:8px 0 10px}
+.career-news-tabs button{min-height:44px}
+.career-story{display:block;width:100%;padding:14px 2px;border:0;border-bottom:1px solid var(--k-line);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.career-story strong{display:block;margin:5px 0 4px;font-size:16px;line-height:1.45;word-break:keep-all}
+.career-story.lead strong{font-size:21px;line-height:1.35}
+.career-story:focus-visible{outline:2px solid var(--k-accent);outline-offset:-2px}
+.career-story-sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--k-muted);font-size:13px;line-height:1.5}
+.career-story-meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:0;color:var(--k-muted);font-size:12px}
+.career-story-star,.career-verdict.hit{color:var(--k-hi)}
+.career-verdict{padding:1px 6px;border:1px solid currentColor;border-radius:4px}
+.career-story-page{padding:12px 2px 24px;overflow-wrap:anywhere}
+.career-story-page h2{margin:6px 0 8px;font-size:23px;line-height:1.35;word-break:keep-all}
+.career-story-page h3{margin:22px 0 8px;font-size:15px}
+.career-story-page>p{margin:0 0 14px;font-size:16px;line-height:1.7;word-break:keep-all}
+.career-story-page>p.career-news-tag{margin:0;font-size:12px}
+.career-story-page>p.career-story-deck{color:var(--k-muted);font-size:15px}
+.career-story-page>p.career-story-by{padding-bottom:12px;border-bottom:1px solid var(--k-line);font-size:12px}
+.career-story-table{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 16px;margin:0}
+.career-story-table div{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--k-line);font-size:14px}
+.career-story-table dt{color:var(--k-muted)}
+.career-story-table dd{margin:0;font-variant-numeric:tabular-nums}
+.career-comments{margin:0;padding:0;list-style:none;border-top:1px solid var(--k-line)}
+.career-comments li{padding:10px 2px;border-bottom:1px solid var(--k-line)}
+.career-comments li.reply{padding-left:22px}
+.career-comments li>p:last-child{margin:4px 0 0;font-size:15px;line-height:1.55}
 .career-news-year{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;align-items:center;text-align:center;margin:9px 0}
 .career-news-year .btn{margin:0;min-height:44px;padding:4px;font-size:14px}
 .career-news-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -236,6 +261,9 @@ h2{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:20px;mar
 .career-leader-search button{min-height:44px;margin:0;white-space:nowrap}
 .career-leader-search input:focus-visible{outline:2px solid var(--k-hi);outline-offset:1px}
 .career-player-link{display:block;max-width:100%;min-height:34px;border:0;background:transparent;color:inherit;padding:3px 0;text-align:left;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.career-star{display:block;width:34px;min-height:44px;margin:-4px auto -8px;padding:0;border:0;background:transparent;color:var(--k-muted);font-size:18px;line-height:1;cursor:pointer}
+.career-star[aria-pressed="true"]{color:var(--k-hi)}
+.career-star:focus-visible{outline:2px solid var(--k-accent);outline-offset:-4px}
 .career-player-link:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}
 .career-leader-ledger.srt .career-leader-rank{box-sizing:border-box;width:34px;min-width:34px;max-width:34px}
 .career-leader-ledger,.stick>table{border-collapse:separate;border-spacing:0}

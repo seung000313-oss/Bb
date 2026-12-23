@@ -1293,6 +1293,62 @@ test('역대 선수 계정 저장: 게스트·이 기기·계정 기록을 합�
   assert.deepEqual(errors, []);
 });
 
+test('역대 선수 순위표: 최근 선수만 두고, 계정 묶음은 정한 수만 올리며, 삭제·게스트 비우기에 함께 지워진다', () => {
+  const { ctx, store, errors } = load();
+  const LG = ctx.CareerReal.legends, KEY = 'dny-career:career:legends', KEEP = JSON.parse(read('career/data/tuning.json')).legacy;
+  const ids = Array.from({ length: KEEP.maxRankBooks + 2 }, (_, i) => 'p' + i), book = JSON.stringify({ v: 2, b: [], n: [2, []] });
+  store.set(KEY, JSON.stringify({ v: 2, list: ids.map((cid) => ({ cid, name: '선수', role: 'B' })) }));
+  ids.forEach((c) => store.set(KEY + ':rank:' + c, book));
+  LG.merge('u1', { list: JSON.stringify({ v: 2, list: [] }), rec: {}, rank: { 'BAD ID': book, p0: 'not json' } });
+  const kept = ids.filter((c) => store.has(KEY + '@u1:rank:' + c));
+  assert.deepEqual(kept, ids.slice(-KEEP.maxRankBooks));
+  assert.deepEqual(Object.keys(LG.pack('u1').rank).sort(), ids.slice(-KEEP.cloudRankBooks).sort());
+  assert.equal(LG.pack('u1', null, 0).rank, undefined, '용량이 넘치면 순위표부터 뺀다');
+  LG.clearGuest();
+  assert.ok(!ids.some((c) => store.has(KEY + ':rank:' + c)));
+  LG.merge('u1', { list: JSON.stringify({ v: 2, list: [] }), rec: {}, deleted: [ids.at(-1)] });
+  assert.ok(!store.has(KEY + '@u1:rank:' + ids.at(-1)), '다른 기기에서 지운 선수');
+  // 저장 공간이 모자라도 역대 선수 합치기는 끝까지 된다
+  const set = ctx.localStorage.setItem;
+  ctx.localStorage.setItem = (k, v) => { if (k.includes(':rank:')) throw new Error('quota'); set(k, v); };
+  LG.merge('u2', { list: store.get(KEY + '@u1'), rec: {}, rank: { p5: book } });
+  assert.ok(store.has(KEY + '@u2'));
+  assert.deepEqual(errors, []);
+});
+
+test('시즌별 순위표 묶음: 실제 시즌과 가상 시즌 모두 저장 전 순위표와 이름·기록·고급 지표가 같다', async () => {
+  const { ctx } = load();
+  ctx.btoa = btoa; ctx.atob = atob;
+  ctx.CareerReal.open();
+  const F = ctx.CareerReal.flow, H = ctx.CareerCore.playerHistory, names = ctx.CareerReal.historyNames, adv = ctx.CareerReal.rankAdvanced;
+  let st = F.newCareer({ name: '테스트', role: 'B', position: 'SS', number: 7, look: { skin: 0, hair: 0, hairColor: 0, beard: 0, eyes: 0 }, seed: 5, debutYear: 2026 });
+  F.chooseType(st, st.player.recommendedType);
+  while (st.stage === 'hs') { const r = F.step(st); if (r.kind === 'event') await resolveAuto(F, st); }
+  F.runDraft(st); F.enterPro(st, 7);
+  const boards = [];
+  for (let i = 0; i < 2; i++) {
+    if (st.offer) F.negotiate(st);
+    st = await playSeason(F, st);
+    boards.push(JSON.parse(JSON.stringify(F.finishSeason(st).rankSummary)));
+  }
+  const book = H.openArchive(JSON.parse(JSON.stringify(H.archive(st.rankHistory, names(st)))));
+  assert.equal(book.seasons.join(), '1,2');
+  boards.forEach((o) => {
+    const got = H.archiveBoard(book, o.seasonNo, { row: st.records[o.seasonNo - 1], own: o.teams[o.own].name, games: F.gamesIn('kbo', o.year), advanced: adv });
+    assert.ok(o.calendar.every((c) => c.g === got.games));
+    for (const side of ['bat', 'pit']) {
+      assert.equal(got[side].length, o.board[side].length);
+      const by = new Map(got[side].map((r) => [r.id, r]));
+      o.board[side].forEach((r) => {
+        const x = by.get(r.id === 'me' ? 'me' : r.historyId);
+        assert.ok(x, r.historyId);
+        if (r.id !== 'me') { assert.equal(x.name, r.name); assert.equal(x.team, o.teams[r.team].name); }
+        for (const k of Object.keys(x.stats)) assert.equal(x.stats[k] + 0, r.stats[k] + 0, r.historyId + ' ' + k);
+      });
+    }
+  });
+});
+
 test('자산: 빌딩·그랜드투어러 수납, 그랜드투어러는 새 홈구장으로, 원소속팀 복귀 신뢰, 가상 주식 매수·일부 매도·저장', async () => {
   const { ctx } = load();
   ctx.CareerReal.open();

@@ -532,6 +532,29 @@ OPEN = r"""
       }
       return 'local:kbo:'+p.id;
     }
+    // 저장된 순위 기록의 선수 번호 → 이름. 지난 시즌 명단(실제 연도·가상 시즌·해외)을 훑어 만든다.
+    function historyNames(st) {
+      var map=new Map(),keys=new Map();
+      function put(id,name){if(!map.has(id))map.set(id,name);}
+      function key(id,to){if(!keys.has(id))keys.set(id,[]);if(!keys.get(id).includes(to))keys.get(id).push(to);}
+      function kbo(p){
+        var x=p.isP?'-p':'-b';
+        key('local:kbo:'+p.id,p.id);key('future:'+p.id,p.id);[p.officialPlayerId,p.playerId].forEach(function(n){if(n&&/^\d+$/.test(n))key('k'+n+x,p.id);});
+        put('local:kbo:'+p.id,p.name);put('future:'+p.id,p.name);
+        [p.officialPlayerId,p.playerId].forEach(function(n){if(n&&/^\d+$/.test(n))put('k'+n+x,p.name);});
+      }
+      D.league.players.forEach(kbo);
+      Object.keys(D.abroad||{}).forEach(function(lg){D.abroad[lg].players.forEach(function(p){put('local:'+lg+':'+p.id,p.name);});});
+      if(Number.isInteger(st.debutYear)){
+        var last=Math.min(2051,st.debutYear+(st.records||[]).length-1);
+        for(var y=last;y>=st.debutYear;y--)if(D.kbo.years[y])D.kbo.years[y].players.forEach(kbo);
+        if(last>2026)C.timeline.future(D.kbo.years[2026],last,st.timelineSeed||st.cid,D.kbo.rookies,D.kbo.future).timeline.people.forEach(kbo);
+      }
+      var nameOf=function(id){return map.get(id)||null;};
+      // 순위표의 선수 번호 → 뉴스·관심 선수에서 쓰는 번호(없으면 그대로)
+      nameOf.keys=function(id){return keys.get(id)||[id];};
+      return nameOf;
+    }
     var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, defenseEvents: true, traits: TRAITS, retireAny: true, abroad: abroad, timeline:timeline, historyIdentity:historyIdentity });
     function seasonBundle(st) {
       var y=flow.yearOf(st);
@@ -637,7 +660,7 @@ OPEN = r"""
       return {current:roster(year),previous:roster(year-1)};
     }
     app = UI.app.mount(root, { core: C, adapter: adapter, tuning: D.tuning, events: D.events, flow: flow, storage: storage, version: versionText(), cloudNote: LEGENDS.note, art: art, play: play, traits: TRAITS, savePrompt: true, v10: true, leagueNames: { kbo: 'KBO', jp: 'NPB', us: 'MLB' },
-      newsSnapshots: newsSnapshots, playerHistoryIdentity:historyIdentity, actualPlayerHistory:D.history,
+      newsSnapshots: newsSnapshots, playerHistoryIdentity:historyIdentity, playerHistoryNames:historyNames, rankAdvanced:engine.rankAdvanced, actualPlayerHistory:D.history,
       nativeSkillDesc: function(n){return TDESC(n);},
       nativeSkillIcon: function(size){return TRAITS.icon('슈퍼스타',size);},
       perkHomePark: function (s) {
@@ -685,6 +708,8 @@ OPEN = r"""
     window.CareerReal.play = play;
     window.CareerReal.adapter = adapter;
     window.CareerReal.flow = flow;
+    window.CareerReal.historyNames = historyNames;
+    window.CareerReal.rankAdvanced = engine.rankAdvanced;
     window.CareerReal.app = app;
     root.setAttribute('data-ready', 'ok');
   }
@@ -751,7 +776,7 @@ OPEN = r"""
   //  이 기기: 게스트는 LEG, 로그인 계정은 LEG@uid. 계정 문서에는 누적 기록실(careerZ) 안의 grow = { list, rec: { cid: 문자열 } }로 함께 저장된다.
   var LEGENDS = (function () {
     var LEG = 'dny-career:career:legends', UID_RE = /^[A-Za-z0-9_-]{1,128}$/, CID_RE = /^[a-z0-9-]{1,32}$/;
-    var uid = null, ready = false;
+    var uid = null, ready = false, RANK_KEEP = DATA.tuning.legacy.maxRankBooks, RANK_CLOUD = DATA.tuning.legacy.cloudRankBooks;
     function raw() { try { return window.localStorage; } catch (e) { return null; } }
     function base(u) { return u ? LEG + '@' + u : LEG; }
     function mapKey(k) { return uid && typeof k === 'string' && k.indexOf(LEG) === 0 ? base(uid) + k.slice(LEG.length) : k; }
@@ -782,37 +807,43 @@ OPEN = r"""
     function listOf(str) { var v = parse(str); return v && Array.isArray(v.list) ? v.list.filter(function (x) { return x && typeof x === 'object'; }) : []; }
     function sig(x) { return typeof x.cid === 'string' && CID_RE.test(x.cid) ? 'c:' + x.cid : 'j:' + JSON.stringify(x); }
     function local(u) {
-      var r = raw(), list = r ? listOf(r.getItem(base(u))) : [], rec = {};
-      list.forEach(function (x) { if (typeof x.cid === 'string' && CID_RE.test(x.cid)) { var t = r.getItem(base(u) + ':rec:' + x.cid); if (t && parse(t)) rec[x.cid] = t; } });
-      return { list: list, rec: rec, deleted:r?goneRead(r,u):[] };
+      var r = raw(), list = r ? listOf(r.getItem(base(u))) : [], rec = {}, rank = {};
+      list.forEach(function (x) { if (typeof x.cid === 'string' && CID_RE.test(x.cid)) { var t = r.getItem(base(u) + ':rec:' + x.cid); if (t && parse(t)) rec[x.cid] = t; var k = r.getItem(base(u) + ':rank:' + x.cid); if (k && parse(k)) rank[x.cid] = k; } });
+      return { list: list, rec: rec, rank: rank, deleted:r?goneRead(r,u):[] };
     }
     function fromRemote(g) {
-      var out = { list: [], rec: {}, deleted:[] };
+      var out = { list: [], rec: {}, rank: {}, deleted:[] };
       if (!g || typeof g !== 'object') return out;
       out.list = listOf(g.list);out.deleted=validDeleted(g.deleted);
       if (g.rec && typeof g.rec === 'object') Object.keys(g.rec).forEach(function (c) { if (CID_RE.test(c) && typeof g.rec[c] === 'string' && parse(g.rec[c])) out.rec[c] = g.rec[c]; });
+      if (g.rank && typeof g.rank === 'object') Object.keys(g.rank).slice(0, RANK_KEEP).forEach(function (c) { if (CID_RE.test(c) && typeof g.rank[c] === 'string' && parse(g.rank[c])) out.rank[c] = g.rank[c]; });
       return out;
     }
     // 계정 기록 + 이 기기의 계정 기록 + 게스트 기록을 합친다(같은 선수는 한 번). 게스트에서 새로 옮긴 선수 수를 돌려준다.
     function merge(u, remote) {
       var r = raw();
       if (!r || !UID_RE.test(u || '')) return 0;
-      var parts = [fromRemote(remote), local(u), local(null)], seen = {}, list = [], rec = {}, moved = 0;
+      var parts = [fromRemote(remote), local(u), local(null)], seen = {}, list = [], rec = {}, rank = {}, moved = 0;
       var gone=validDeleted(parts.flatMap(function(pt){return pt.deleted||[]})),blocked=new Set(gone);
       if(gone.length)goneWrite(r,u,gone);
-      gone.forEach(function(c){r.removeItem(base(u)+':rec:'+c);});
+      gone.forEach(function(c){r.removeItem(base(u)+':rec:'+c);r.removeItem(base(u)+':rank:'+c);});
       parts.forEach(function (pt, i) {
         pt.list.forEach(function (x) { var k = sig(x); if(blocked.has(x.cid))return; if(seen[k]!=null){var at=seen[k]; var P=window.CareerCore.perks;if(P&&(list[at].perks||x.perks))list[at]=Object.assign({},list[at],{perks:P.merge(list[at].perks,x.perks)});return;} seen[k]=list.length; list.push(x); if (i === 2) moved++; });
         Object.keys(pt.rec).forEach(function (c) { rec[c] = pt.rec[c]; });   // 나중(이 기기) 것이 이긴다
+        Object.keys(pt.rank).forEach(function (c) { rank[c] = pt.rank[c]; });
       });
       list = list.slice(-DATA.tuning.legacy.maxLegends);
       if (!list.length&&!gone.length) return 0;
       r.setItem(base(u), window.CareerCore.save.serialize({ v: 2, list: list }, DATA.tuning));
       list.forEach(function (x) { if (typeof x.cid === 'string' && rec[x.cid]) r.setItem(base(u) + ':rec:' + x.cid, rec[x.cid]); });
+      // 순위표는 크다: 최근 선수부터 정한 수만큼만 두고, 저장 공간이 모자라면 거기서 멈춘다(다른 기록 합치기는 그대로)
+      var ranked = list.map(function (x) { return x.cid; }).filter(function (c) { return typeof c === 'string' && rank[c]; });
+      ranked.slice(0, -RANK_KEEP).forEach(function (c) { r.removeItem(base(u) + ':rank:' + c); });
+      try { ranked.slice(-RANK_KEEP).reverse().forEach(function (c) { r.setItem(base(u) + ':rank:' + c, rank[c]); }); } catch (e) { }
       return moved;
     }
-    // 계정에 올릴 묶음. maxRecs: 시즌별 기록을 남길 최근 선수 수(용량이 넘치면 줄인다)
-    function pack(u, maxRecs) {
+    // 계정에 올릴 묶음. maxRecs: 시즌별 기록을 남길 최근 선수 수, maxRanks: 순위표를 함께 올릴 최근 선수 수(용량이 넘치면 줄인다)
+    function pack(u, maxRecs, maxRanks) {
       var r = raw();
       if(!r||!UID_RE.test(u||''))return null;
       var s=r.getItem(base(u)),removed=goneRead(r,u);
@@ -821,14 +852,16 @@ OPEN = r"""
       var cids = listOf(s).map(function (x) { return x.cid; }).filter(function (c) { return typeof c === 'string' && CID_RE.test(c); });
       var rec = {}, n = maxRecs == null ? cids.length : Math.max(0, maxRecs | 0);
       cids.slice(cids.length - n).forEach(function (c) { if (n > 0) { var t = r.getItem(base(u) + ':rec:' + c); if (t) rec[c] = t; } });
-      var packed={list:s,rec:rec};if(removed.length)packed.deleted=removed;return packed;
+      var packed={list:s,rec:rec},rank={},left=maxRanks==null?RANK_CLOUD:Math.max(0,maxRanks|0);
+      for(var i=cids.length-1;i>=0&&left>0;i--){var k=r.getItem(base(u)+':rank:'+cids[i]);if(k){rank[cids[i]]=k;left--;}}
+      if(Object.keys(rank).length)packed.rank=rank;if(removed.length)packed.deleted=removed;return packed;
     }
     // 게스트 기록은 계정으로 옮긴 뒤 비운다(백업 하나 남김)
     function clearGuest() {
       var r = raw(), s = r && r.getItem(LEG);
       if (!s) return;
       r.setItem(LEG + '_bak', s);
-      listOf(s).forEach(function (x) { if (typeof x.cid === 'string' && CID_RE.test(x.cid)) r.removeItem(LEG + ':rec:' + x.cid); });
+      listOf(s).forEach(function (x) { if (typeof x.cid === 'string' && CID_RE.test(x.cid)) { r.removeItem(LEG + ':rec:' + x.cid); r.removeItem(LEG + ':rank:' + x.cid); } });
       r.removeItem(LEG);
     }
     function refresh() { try { if (app && app.render) app.render(); } catch (e) { } }

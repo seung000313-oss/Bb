@@ -1,5 +1,5 @@
 /* 시그니처 나인 배포판 서비스 워커: 범위는 alias/ 안쪽만, 실명판 캐시와 따로 둔다 */
-const CACHE='sig-alias-v2.2';
+const CACHE='sig-alias-v2.3';
 const PREFIX='sig-alias-';
 const CORE=['./','index.html','manifest.webmanifest','icon.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
