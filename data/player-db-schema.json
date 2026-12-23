@@ -42,7 +42,7 @@
   "traits": [
     {
       "name": "200",
-      "desc": "한 경기에서 타순이 돌아올 때마다 컨택률 소폭 상승",
+      "desc": "타석이 끝날 때마다 컨택 +1, 안타를 치면 +3 추가. 한 경기 최대 +12.",
       "role": "B",
       "category": "normal",
       "restriction": null,
@@ -75,14 +75,6 @@
           "DH"
         ]
       },
-      "requires": null
-    },
-    {
-      "name": "대타 신화",
-      "desc": "대타로 출장 시 컨택/파워가 +20%씩 상승하고 장타 확률 5%p 증가",
-      "role": "B",
-      "category": "normal",
-      "restriction": null,
       "requires": null
     },
     {
@@ -123,7 +115,7 @@
     },
     {
       "name": "배드볼 히터",
-      "desc": "볼 컨택 시 안타 확률 15% 증가",
+      "desc": "존 밖의 공을 칠 때 컨택이 덜 떨어지고(감소량 절반), 아웃될 타구의 15%를 다시 살려 낸다.",
       "role": "B",
       "category": "normal",
       "restriction": null,
@@ -139,7 +131,7 @@
     },
     {
       "name": "파이어볼러",
-      "desc": "실점 위기에서 직구 최고구속+5km/h, 제구/구위 +10",
+      "desc": "실점 위기에서 직구 최고구속+5km/h, 구위 +10, 제구 +6",
       "role": "P",
       "category": "normal",
       "restriction": null,
@@ -184,7 +176,7 @@
     },
     {
       "name": "가을사나이",
-      "desc": "역대 우승팀과 경기를 치르면 타자의 경우 컨택/파워 1.3배 증가, 투수의 경우 제구/구위/체력 1.3배 증가. 단, 해당 스탯으로 증가시킬 수 있는 한도는 84까지이다. 가을야구 모드에서는 상대에 관계없이 발동.",
+      "desc": "역대 우승팀과 만나거나 가을야구 모드이면 타자는 컨택/파워, 투수는 제구/구위/체력이 1.3배(능력치는 84까지, 이미 높아도 최소 +4). 그 밖의 경기에서는 후반(9이닝 기준 7회 이후) 2점 차 이내일 때 능력치 효과의 절반을 받는다.",
       "role": "both",
       "category": "normal",
       "restriction": null,
@@ -213,7 +205,7 @@
     },
     {
       "name": "뱀직구",
-      "desc": "패스트볼 계열의 구종 좌우 무브먼트 대폭 상승",
+      "desc": "패스트볼 계열의 구종 좌우 무브먼트 대폭 상승. 직구 계열의 구위 +4.",
       "role": "P",
       "category": "normal",
       "restriction": null,
@@ -241,16 +233,8 @@
       "requires": null
     },
     {
-      "name": "대주자",
-      "desc": "주자로 투입시 2루에서도 도루를 시도하며, 1루에서 도루 시 성공률 +20%",
-      "role": "B",
-      "category": "normal",
-      "restriction": null,
-      "requires": null
-    },
-    {
       "name": "암울타",
-      "desc": "타격 시 내야땅볼의 내야안타/실책 발생 확률 증가",
+      "desc": "내야땅볼 아웃의 18%가 내야안타가 되고 주력 +3. 이 선수가 타자·주자로 걸린 플레이에서 상대 송구 실책(견제·땅볼·병살·도루저지 악송구) 확률 1.5배.",
       "role": "B",
       "category": "normal",
       "restriction": null,
@@ -266,23 +250,15 @@
     },
     {
       "name": "12-6",
-      "desc": "커브 구종 보유시 꺾이는 각과 속도가 더욱 날카로워짐",
+      "desc": "커브 구종 보유시 꺾이는 각과 속도가 더욱 날카로워짐. 커브의 구위 +4.",
       "role": "P",
       "category": "normal",
       "restriction": null,
       "requires": "커브"
     },
     {
-      "name": "지명수비",
-      "desc": "대수비로 투입시 병살 확률 추가 5% 상승(내야사령관과 합연산), 팀 실책확률 10% 감소",
-      "role": "B",
-      "category": "normal",
-      "restriction": null,
-      "requires": null
-    },
-    {
       "name": "팔색조",
-      "desc": "10%의 확률로 보유하지 않은 구종을 던짐",
+      "desc": "10%의 확률로 보유하지 않은 구종을 던지며 그 공의 구위 +8. 직전에 던진 구종은 고르지 않는다.",
       "role": "P",
       "category": "normal",
       "restriction": null,
@@ -290,7 +266,7 @@
     },
     {
       "name": "슬러브?",
-      "desc": "더 예리하고 빠른 스위퍼/슬라이더를 던지게 됩니다.",
+      "desc": "더 예리하고 빠른 스위퍼/슬라이더를 던지게 됩니다. 그 공의 구위 +4.",
       "role": "P",
       "category": "normal",
       "restriction": null,
@@ -298,7 +274,7 @@
     },
     {
       "name": "조핑크",
-      "desc": "낙폭이 더 크고 급격한 포크볼/스플리터를 던지게 됩니다.",
+      "desc": "낙폭이 더 크고 급격한 포크볼/스플리터를 던지게 됩니다. 그 공의 구위 +4.",
       "role": "P",
       "category": "normal",
       "restriction": null,
@@ -335,7 +311,7 @@
     },
     {
       "name": "완투 본능",
-      "desc": "선발투수가 7회 이후에도 마운드에 있으면 피로로 인한 제구 감소량이 40% 줄어든다",
+      "desc": "선발투수의 투구 한도 +10%. 5회 이후에도 마운드에 있으면 피로로 인한 제구 감소량이 40% 줄어든다.",
       "role": "P",
       "category": "normal",
       "restriction": {
@@ -639,7 +615,7 @@
     },
     {
       "name": "경화수월",
-      "desc": "체인지업이 더 급격하게 감속하고 깊이 떨어진다.",
+      "desc": "체인지업이 더 급격하게 감속하고 깊이 떨어진다. 체인지업 계열의 구위 +4.",
       "role": "P",
       "category": "normal",
       "restriction": null,
@@ -647,7 +623,7 @@
     },
     {
       "name": "배트 브레이커",
-      "desc": "커터가 더 늦고 급격하게 꺾인다.",
+      "desc": "커터가 더 늦고 급격하게 꺾인다. 커터의 구위 +4.",
       "role": "P",
       "category": "normal",
       "restriction": null,
@@ -655,16 +631,68 @@
     },
     {
       "name": "이퓨스",
-      "desc": "커브 투구 때 10% 확률로 70~80 km/h의 높은 포물선 커브.",
+      "desc": "커브 투구 때 10% 확률로 70~80 km/h의 높은 포물선 커브. 이퓨스 다음에 던지는 직구는 4km/h 빠른 공처럼 도착한다.",
       "role": "P",
       "category": "normal",
       "restriction": null,
       "requires": "커브"
     },
     {
-      "name": "수비왕",
-      "desc": "도루 저지와 번트 병살 +10%p. 도루 준비를 하지 않은 주자는 투구 직전 2% 확률로 견제사.",
+      "name": "슈퍼 서브",
+      "desc": "대타로 나오면 컨택/파워 +20%, 단타가 2루타로 바뀔 확률 5%. 대수비로 나오면 병살 확률 +5%p, 팀 포구 실책 확률 10% 감소. 선발로 나오면 경기 후반(9이닝 기준 7회 이후) 첫 타석에 컨택/파워 +10%.",
+      "role": "B",
+      "category": "normal",
+      "restriction": null,
+      "requires": null
+    },
+    {
+      "name": "땅볼 유도",
+      "desc": "1루에 주자가 있고 2아웃 전이면 땅볼 비율 약 +8%p. 병살을 노리기 좋다.",
       "role": "P",
+      "category": "normal",
+      "restriction": null,
+      "requires": null
+    },
+    {
+      "name": "슬로 스타터",
+      "desc": "선발투수 전용. 1회에는 제구 -3, 경기 중반(9이닝 기준 4~6회)에는 제구/구위 +5.",
+      "role": "P",
+      "category": "normal",
+      "restriction": {
+        "role": "SP"
+      },
+      "requires": null
+    },
+    {
+      "name": "연투 체질",
+      "desc": "구원투수 전용. 등판한 뒤 두 번째 이닝부터 피로로 인한 제구 감소가 절반으로 줄어든다.",
+      "role": "P",
+      "category": "normal",
+      "restriction": {
+        "role": "RP"
+      },
+      "requires": null
+    },
+    {
+      "name": "플래툰",
+      "desc": "던지는 손이 반대인 투수를 만나면 컨택 +6, 같은 손이면 -3. 양타는 항상 반대 손으로 친다.",
+      "role": "B",
+      "category": "normal",
+      "restriction": null,
+      "requires": null
+    },
+    {
+      "name": "선구안",
+      "desc": "3볼에서 컨택 +6. 자동으로 칠 때는 볼에 스윙할 확률이 5%p 줄어든다.",
+      "role": "B",
+      "category": "normal",
+      "restriction": null,
+      "requires": null
+    },
+    {
+      "name": "추격자",
+      "desc": "팀이 지고 있으면 컨택/파워 +4, 3점 차 이상으로 지고 있으면 +7.",
+      "role": "B",
       "category": "normal",
       "restriction": null,
       "requires": null

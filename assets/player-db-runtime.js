@@ -23,6 +23,8 @@ window.PlayerDB=(()=>{
     if(!r.ok)throw Error(data.error||'요청 실패 ('+r.status+')');return data;
   }
   function adopt(data){
+    // 폐기·통합된 특성은 화면에서 새 이름으로 다룬다(파일의 값은 그 선수를 저장할 때만 바뀐다)
+    if(typeof n9MergedSkills==='function')for(const p of data.players)if(Array.isArray(p.dbTraits))p.dbTraits=n9MergedSkills(p.dbTraits);
     catalog=data;version=data.version||null;byId=new Map(data.players.map(p=>[p.dbId,p]));
     for(const [team,meta] of Object.entries(data.teams||{})){CLUB_GROUP[team]=meta.group;if(meta.season)SEASON_META.set(team,meta.season);if(typeof CLUB_LOGO==='object'&&typeof meta.overseas==='string'&&/^(npb-)?[a-z]{2,16}$/.test(meta.overseas))CLUB_LOGO[team]=meta.overseas}
     DB=data.players.filter(p=>p.sourceKind!=='special').map(p=>{

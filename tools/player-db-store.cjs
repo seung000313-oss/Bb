@@ -11,6 +11,9 @@ function traitLimit(p,group=''){
   const mark=x=>/\bNPB\b/i.test(x)||/WBC 일본$/.test(x)?1:/\bMLB\b/i.test(x)?2:0;
   return 3+([2,3].includes(p.leagueTier)?p.leagueTier-1:mark(group)||mark(p.team||''));
 }
+// 폐기·통합된 특성의 새 이름(index.html의 N9_OLD_TRAIT와 같게 유지). DB에는 옛 이름이 남아 있을 수 있다.
+const OLD_TRAIT=new Map([['스틸러','대도'],['대주자','대도'],['지명수비','슈퍼 서브'],['대타 신화','슈퍼 서브'],['수비왕','땅볼 유도']]);
+const hasTrait=(p,name)=>!!p.dbTraits?.some(t=>(OLD_TRAIT.get(t)||t)===name);
 function validatePatch(old,patch,schema,group=''){
   if(!patch||Array.isArray(patch)||typeof patch!=='object')fail('변경 데이터가 올바르지 않습니다.');
   for(const k of Object.keys(patch))if(!EDITABLE.includes(k))fail('수정할 수 없는 필드: '+k);
@@ -113,9 +116,9 @@ function createStore(root){
       if(i<0)throw new StoreError(404,'선수를 찾을 수 없습니다.');
       const previous=c.players[i],group=c.teams?.[previous.team]?.group||'',updated=validatePatch(previous,patch,schema,group),cap=Math.round(7*traitLimit(updated,group)/3);
       if(updated.isP&&patch.dbTraits){
-        for(const name of updated.dbTraits.filter(t=>!previous.dbTraits.includes(t))){
+        for(const name of updated.dbTraits.filter(t=>!hasTrait(previous,t))){
           if(schema.traits.find(t=>t.name===name)?.category!=='normal')continue;
-          const holders=c.players.filter(p=>p.team===updated.team&&p.isP&&p.dbTraits?.includes(name));
+          const holders=c.players.filter(p=>p.team===updated.team&&p.isP&&hasTrait(p,name));
           if(holders.length>=cap)fail(`한 팀에서 같은 투수 특성은 ${cap}명까지 지정할 수 있습니다: `+name);
         }
       }

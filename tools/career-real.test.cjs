@@ -1407,7 +1407,7 @@ test('가을사나이: 본게임 특성의 타격·투구·체력 보정과 가�
     hasTrait: (p) => !!p.trait
   });
   const trait = parts("  '가을사나이':").split('//')[0].trim().replace(/,$/, '');
-  const src = [parts('const au84='), parts('const pLimit='), parts('const psOn=')].join('\n') +
+  const src = [parts('const au84='), parts('const auRate='), parts('const auUp='), 'const lateGame=()=>false', parts('const pLimit='), parts('const psOn=')].join('\n') +
     '\n(' + [
       'const t=({' + trait + '})["가을사나이"]',
       'const b={contact:65,power:82},p={isP:true,control:79,stuff:89,stamina:70,trait:true}',
@@ -1416,7 +1416,7 @@ test('가을사나이: 본게임 특성의 타격·투구·체력 보정과 가�
       'return [activeRegular, t.act(b), t.act(p), t.c(b), t.p(b), t.ctl(p), t.s(p), regular,pLimit(p),pLimit({...p,trait:false}),G.ps]'
     ].map((line,i,a) => i===0 ? '()=>{ '+line : line).join(';') + '})()';
   const result = require('node:vm').runInContext(src, ctx);
-  assert.deepEqual(Array.from(result), [false,true,true,19,2,5,0,77.5,88,77.5,undefined]);
+  assert.deepEqual(Array.from(result), [false,true,true,19,4,5,4,77.5,88,77.5,undefined]);
 });
 
 test('가을사나이: 선수키우기 정규·포스트시즌·퀵 결승에서 실행 컨텍스트를 구분', async () => {
@@ -1476,18 +1476,29 @@ test('시즌 결산: 빌딩 임대료가 있는 14번째 시즌도 결산 화면
 });
 
 
-test('9회 대타: 본게임 대타 신화가 첫 타석에서만 발동, 선발 변형·다른 이벤트·취소는 제외', () => {
+test('폐기·통합된 특성: 묶음이 본게임의 새 이름 함수를 쓰고 불러올 때 겹친 이름은 하나로 합친다', () => {
+  const js = read('index.html'), pick = (k) => js.split('\n').find((l) => l.startsWith(k));
+  const rename = require('node:vm').runInNewContext(pick('const N9_OLD_TRAIT=') + '\n' + pick('const n9RunTrait=') + '\nn9RunTrait');
+  assert.deepEqual(['대주자', '스틸러', '지명수비', '대타 신화', '수비왕', '거포', '__proto__', 'constructor'].map(rename),
+    ['대도', '대도', '슈퍼 서브', '슈퍼 서브', '땅볼 유도', '거포', '__proto__', 'constructor']);
+  const flow = read('career/ui/flow.js');
+  assert.match(flow, /p\.traits\.map\(nowName\)\.filter/);
+  assert.match(flow, /p\.traitOffer\.map\(nowName\)\.filter/);
+  assert.match(read('assets/career.js'), /rename: function \(name\)/);
+});
+
+test('9회 대타: 본게임 슈퍼 서브가 첫 타석에서만 발동, 선발 변형·다른 이벤트·취소는 제외', () => {
   const live = { side: 'B', outs: 1, bases: () => [false, false, false] };
-  const player = { role: 'B', position: 'SS', traits: ['대타 신화'], stats: { contact: 60, power: 70 } };
+  const player = { role: 'B', position: 'SS', traits: ['슈퍼 서브'], stats: { contact: 60, power: 70 } };
   const plain = evOf('pinch_hit_9th');
   const starter = { ...plain, ...plain.starterView, moment: { ...plain.moment, ...plain.starterView.moment }, asStarter: true };
   const js = read('index.html');
-  const trait = js.split('\n').find((l) => l.startsWith("  '대타 신화':")).split('//')[0].trim().replace(/,$/, '');
-  const myth = require('node:vm').runInNewContext('({' + trait + '})["대타 신화"]');
+  const trait = js.split('\n').find((l) => l.startsWith("  '슈퍼 서브':")).split('//')[0].trim().replace(/,$/, '');
+  const myth = require('node:vm').runInNewContext("const G=null,lateGame=()=>false;" + ['const subLate=', 'const subRate='].map((k) => js.split('\n').find((l) => l.startsWith(k))).join('\n') + '\n({' + trait + '})["슈퍼 서브"]');
   const current = ({ G }) => G.home.lineup[G.home.idx];
   const pinch = playOnce(plain.id, live, player);
   const batter = current(pinch);
-  assert.deepEqual(batter.traitSlots, ['대타 신화']);
+  assert.deepEqual(batter.traitSlots, ['슈퍼 서브']);
   assert.equal(batter.entryInning, 9);
   assert.equal(myth.act(batter), true);
   assert.equal(myth.c(batter), 12);

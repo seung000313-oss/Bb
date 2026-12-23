@@ -24,6 +24,15 @@ test('trait validation honors role, repertoire, categories and precise removals'
  assert.throws(()=>validatePatch(p,{dbTraits:['12-6']},schema));assert.throws(()=>validatePatch(p,{dbTraits:['파이널보스']},schema));
  assert.equal(validatePatch(p,{dbTraits:['닥터K']},schema).dbTraits[0],'닥터K');
 });
+test('retired trait names stay loadable, save under the new name and cannot be added',()=>{
+ for(const n of ['수비왕','대주자','지명수비','대타 신화'])assert.ok(!schema.traits.some(t=>t.name===n),n);
+ for(const n of ['땅볼 유도','슬로 스타터','연투 체질','플래툰','선구안','추격자','슈퍼 서브'])assert.ok(schema.traits.some(t=>t.name===n),n);
+ const p={isP:true,role:'SP',dbTraits:['수비왕'],arsenal:[{n:'포심',v:150}]};
+ assert.deepEqual(validatePatch(p,{dbTraits:['땅볼 유도']},schema).dbTraits,['땅볼 유도']);
+ assert.equal(validatePatch(p,{stuff:80},schema).stuff,80);
+ assert.throws(()=>validatePatch({...p,dbTraits:[]},{dbTraits:['수비왕']},schema));
+ assert.throws(()=>validatePatch(p,{dbTraits:['연투 체질']},schema));
+});
 test('trait limits follow the league and synergy tags use no slot',()=>{
  const names=schema.traits.filter(t=>t.category==='normal'&&t.role!=='P'&&!t.restriction&&!t.requires).map(t=>t.name),tags=schema.traits.filter(t=>t.category==='synergy'&&t.role!=='P'&&!t.restriction&&!t.requires).map(t=>t.name);
  for(const [group,team,leagueTier,limit] of [['2026 KBO','LG',1,3],['NPB','한신',2,4],['MLB','다저스',3,5],['WBC','09 WBC 일본',undefined,4],['WBC','09 WBC 한국',undefined,3],['','x','3',3]]){

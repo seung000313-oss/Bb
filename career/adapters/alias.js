@@ -131,7 +131,7 @@
         var keys = (role !== 'P' ? ['contact', 'power'] : []).concat(role !== 'B' ? ['control', 'stuff'] : []);
         keys.forEach(function (k) {
           var v = base[k];
-          if (Number.isFinite(v)) s[k] += Math.max(0, Math.min(Math.round(v * 0.3), 84 - v));
+          if (Number.isFinite(v)) s[k] += Math.max(4, Math.min(Math.round(v * 0.3), 84 - v));   // 본게임 au84와 같은 식(최소 +4)
         });
       }
       return s;
