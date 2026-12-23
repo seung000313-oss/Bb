@@ -6,7 +6,15 @@ const EDITABLE = ['hand','pos','nat','role','cl','arm','velo','veloAvg','veloMod
 class StoreError extends Error { constructor(status,message){super(message);this.status=status} }
 const fail = message => {throw new StoreError(422,message)};
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-function validatePatch(old,patch,schema){
+// 일반 특성 칸: KBO 3, NPB(WBC 일본 포함) 4, MLB 5. index.html의 maxT·teamCap과 같은 기준이다.
+function traitLimit(p,group=''){
+  const mark=x=>/\bNPB\b/i.test(x)||/WBC 일본$/.test(x)?1:/\bMLB\b/i.test(x)?2:0;
+  return 3+([2,3].includes(p.leagueTier)?p.leagueTier-1:mark(group)||mark(p.team||''));
+}
+// 폐기·통합된 특성의 새 이름(index.html의 N9_OLD_TRAIT와 같게 유지). DB에는 옛 이름이 남아 있을 수 있다.
+const OLD_TRAIT=new Map([['스틸러','대도'],['대주자','대도'],['지명수비','슈퍼 서브'],['대타 신화','슈퍼 서브'],['수비왕','땅볼 유도']]);
+const hasTrait=(p,name)=>!!p.dbTraits?.some(t=>(OLD_TRAIT.get(t)||t)===name);
+function validatePatch(old,patch,schema,group=''){
   if(!patch||Array.isArray(patch)||typeof patch!=='object')fail('변경 데이터가 올바르지 않습니다.');
   for(const k of Object.keys(patch))if(!EDITABLE.includes(k))fail('수정할 수 없는 필드: '+k);
   const p={...old,...patch};
@@ -50,7 +58,8 @@ function validatePatch(old,patch,schema){
       if(t.requires&&p.arsenal?.length&&!p.arsenal.some(a=>new RegExp(t.requires).test(a.n)))fail('필요 구종이 없는 특성: '+name);
       counts[t.category]++;
     }
-    if(counts.unique>1||counts.synergy>2||counts.normal>3-Math.max(0,counts.synergy-1))fail('특성 한도: 일반 3개, 고유 1개, 시너지 2개 (시너지 2개이면 일반 2개).');
+    const limit=traitLimit(old,group);
+    if(counts.unique>1||counts.synergy>2||counts.normal>limit)fail(`특성 한도: 일반 ${limit}개, 고유 1개, 시너지 소속 2개.`);
     if('dbTraits' in patch&&!equal(p.dbTraits,old.dbTraits)&&!('dbTraitsExact' in patch))p.dbTraitsExact=true;
   }
   // Preserve unknown pitch attributes as well as unknown player attributes.
@@ -105,12 +114,12 @@ function createStore(root){
     patch(id,patch,version){return mutate(version,c=>{
       const i=c.players.findIndex(p=>p.dbId===id);
       if(i<0)throw new StoreError(404,'선수를 찾을 수 없습니다.');
-      const previous=c.players[i],updated=validatePatch(previous,patch,schema);
+      const previous=c.players[i],group=c.teams?.[previous.team]?.group||'',updated=validatePatch(previous,patch,schema,group),cap=Math.round(7*traitLimit(updated,group)/3);
       if(updated.isP&&patch.dbTraits){
-        for(const name of updated.dbTraits.filter(t=>!previous.dbTraits.includes(t))){
+        for(const name of updated.dbTraits.filter(t=>!hasTrait(previous,t))){
           if(schema.traits.find(t=>t.name===name)?.category!=='normal')continue;
-          const holders=c.players.filter(p=>p.team===updated.team&&p.isP&&p.dbTraits?.includes(name));
-          if(holders.length>=7)fail('한 팀에서 같은 투수 특성은 7명까지 지정할 수 있습니다: '+name);
+          const holders=c.players.filter(p=>p.team===updated.team&&p.isP&&hasTrait(p,name));
+          if(holders.length>=cap)fail(`한 팀에서 같은 투수 특성은 ${cap}명까지 지정할 수 있습니다: `+name);
         }
       }
       const players=c.players.slice();players[i]=updated;return{...c,players};
@@ -125,4 +134,4 @@ function createStore(root){
     restore(name,version){if(!/^\d+-[a-f0-9]+\.json$/.test(name))throw new StoreError(400,'백업 이름이 올바르지 않습니다.');return mutate(version,c=>{const b=JSON.parse(fs.readFileSync(path.join(backups,name),'utf8'));if(b.schemaVersion!==1||!Array.isArray(b.players)||new Set(b.players.map(p=>p.dbId)).size!==b.players.length)fail('손상된 백업입니다.');return{...b}})}
   };
 }
-module.exports={createStore,validatePatch,EDITABLE,StoreError};
+module.exports={createStore,validatePatch,traitLimit,EDITABLE,StoreError};

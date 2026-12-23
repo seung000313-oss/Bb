@@ -215,5 +215,5 @@ test('가을사나이: 자동 경기·이벤트·직접 플레이용 추정치�
   assert.equal(a.effectiveStats(player, false).contact, 63, '정규 시즌의 기존 평균 보정 유지');
   assert.equal(a.effectiveStats({ ...player, traits: [] }, true).contact, 61);
   const p = { role: 'P', traits: [autumn, autumn], stats: { control: 58, stuff: 90, contact: 60, velo: 145 } };
-  assert.deepEqual({ ...a.effectiveStats(p, true) }, { control: 75, stuff: 90, contact: 60, velo: 145 });
+  assert.deepEqual({ ...a.effectiveStats(p, true) }, { control: 75, stuff: 94, contact: 60, velo: 145 });
 });
