@@ -79,5 +79,17 @@ test('infinity castle room: requested distances, stepped walls, valid drawing an
  let n=0,bad=0,ink=0;const see=(q,col)=>{n++;if(col==='#15100d')ink++;assert.notEqual(col,'#c62a22');if(q.length<2||!q.every(v=>v.length>=3&&v.every(Number.isFinite))||!/^#[0-9a-f]{6}$/.test(col))bad++};
  const o=[[-90,0,5],[0,0,-24],[90,0,5],[5,0,135]],g={poly:see,line:see,pt:()=>null,ctx:{},w:1000,all:true,mark(){},outline:o};
  for(const f of ['roof','back','ground','wall'])c.draw(f,g);assert.ok(n>5000);assert.equal(bad,0);assert.ok(ink>200);
- assert.match(html,/\['스페셜 구장',\[castle\.stadium\.id\]\]/);assert.match(read('sw.js'),/stadium-concept-infinity-castle\.js\?v=13\.1/);assert.match(src,/forceSinglePass: key === 'floor'/);
+ assert.match(html,/groups\.push\(\['스페셜 구장',ids\]\)/);assert.match(read('sw.js'),/stadium-concept-infinity-castle\.js\?v=13\.1/);assert.match(src,/forceSinglePass: key === 'floor'/);
+});
+test('special parks: four themed fields with valid fences, drawing and offline cache',()=>{
+ const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);
+ for(const f of ['assets/stadium-architecture.js','assets/stadium-concept-infinity-castle.js','assets/stadium-concept-specials.js'])vm.runInContext(read(f),box);
+ const L=box.NineSpecialParks;assert.equal(L.map(s=>s.stadium.id).join(),'sea-temple,sky-island,moon-base,giant-desk');
+ for(const s of L){const p=s.stadium,k=p.knots;assert.ok(s.has(p.id)&&!s.has('jamsil'));assert.equal(k[0][0],-45);assert.equal(k.at(-1)[0],45);
+  assert.ok(k.every((v,i)=>v.every(Number.isFinite)&&v[1]>=94&&v[1]<=150&&v[2]>=1&&v[2]<=12&&(!i||v[0]>k[i-1][0])),p.id);assert.ok(!p.carry||(p.carry>=.9&&p.carry<=1.3));
+  for(const c of [p.th.turf.grass,p.th.turf.dirt,p.th.turf.mound,p.th.turf.rubber])assert.match(c,/^#[0-9a-f]{6}$/);
+  let n=0,bad=0,marks=0;const see=(q,col)=>{n++;if(q.length<2||!q.every(v=>v.length>=3&&v.every(Number.isFinite))||!/^#[0-9a-f]{6}$/.test(col))bad++};
+  for(const hideHome of [false,true])for(const f of ['roof','back','ground','wall'])s.draw(f,{poly:see,line:see,pt:()=>null,ctx:{},w:1000,all:true,hideHome,mark(m){if(m==='fieldMarks')marks++},outline:[[-90,0,5],[0,0,-24],[90,0,5],[5,0,135]]});
+  assert.ok(n>800,p.id+n);assert.equal(bad,0,p.id);assert.equal(marks,2)}
+ assert.match(read('sw.js'),/stadium-concept-specials\.js\?v=13\.1/);
 });

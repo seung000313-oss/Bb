@@ -33,7 +33,7 @@ const stadium={
  id,name:'무한성',city:'가상 구장',shape:'poly',unit:'m',scale:1,knots,labels:[-45,-26,-9,0,17.3,45],
  feat:'무한성 안에 생긴 아주 큰 다다미방 구장. 좌측 폴 92m, 중앙 126m, 우측 폴 99m인 사각형 방에 다른 방들이 직각으로 밀고 들어와 펜스 거리와 높이가 자리마다 달라요. 좌측 벽은 12m로 높고 우측은 낮아요. 라인과 베이스, 타석은 검은 먹으로 거칠게 그은 붓 획이에요.',
  th:{sky:'dome',skyColors:['#120805','#2a160c','#4a2a15'],roof:'#2a1710',far:'#150b06',seats:['#5b2a22','#4b221c','#3c1b17'],dots:'mix',fence:'#33190f',pad:'#e2a24a',pole:'#ffd27a',board:'center',bg:[],special:[],
-  turf:{grass:'#9a7a42',dirt:'#8f6b3c',inner:'#b99a5e',mound:'#c9a969'}}
+  turf:{square:true,rubber:'#15100d',grass:'#9a7a42',dirt:'#8f6b3c',inner:'#b99a5e',mound:'#c9a969'}}
 };
 A.add({[id]:{
  material:'timber',seat:'#6a2c26',ribbon:'#d9923c',horizon:['#2c170c','#160b06'],
@@ -228,5 +228,5 @@ function draw(phase,g){
  if(phase==='ground')ground(g);
  if(phase==='wall'){g.mark('solid');walls(g);g.mark('wall')}
 }
-root.NineInfinityCastle=Object.freeze({stadium,has:v=>v===id,draw,plan,wallAt});
+root.NineInfinityCastle=Object.freeze({stadium,has:v=>v===id,draw,plan,wallAt,brush:Object.freeze({shade,hash,stroke,inkLine})});
 })(globalThis);

@@ -942,6 +942,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <script src="../assets/stadium-concept-cheongna.js?v=10.3"></script>
 <script src="../assets/stadium-concept-neon-hangar.js?v=10.3"></script>
 <script src="../assets/stadium-concept-infinity-castle.js?v=13.1"></script>
+<script src="../assets/stadium-concept-specials.js?v=13.1"></script>
 <script src="../assets/ground-physics.js?v=10.3"></script>
 <script src="../assets/defense-pose.js?v=10.3"></script>
 <script src="../assets/close-mesh.js?v=12.1"></script>
@@ -1629,9 +1630,9 @@ const leagueStadiums=globalThis.NineStadiums;
 if(leagueStadiums)PARKS.push(...leagueStadiums.added);
 const cheongna=globalThis.NineCheongnaReview; if(cheongna)PARKS.push(cheongna.stadium);
 const station=globalThis.NineNeonHangar; if(station)PARKS.push(station.stadium);
-const castle=globalThis.NineInfinityCastle; if(castle)PARKS.push(castle.stadium);
+const castle=globalThis.NineInfinityCastle, specialParks=[castle,...(globalThis.NineSpecialParks||[])].filter(Boolean);for(const s of specialParks)PARKS.push(s.stadium);   // 스페셜 구장: 바닥·선·베이스·담장까지 구장 파일이 그린다
 globalThis.NineStadiumDetail?.addTo(PARKS);
-const PARK_GROUPS=(()=>{const groups=[['KBO',['jamsil','daegu','gwangju','gocheok','daejeon','sajik','ssg','nc','kt']],['NPB',leagueStadiums?.teams.jp||['tokyo']],['MLB',leagueStadiums?.teams.us||['fenway','petco','yankee','minute','coors','oracle']],['MLB 클래식',['polo','baker','coliseum']]],has=new Set(groups.flatMap(g=>g[1]));const added=[cheongna?.stadium.id,station?.stadium.id].filter(Boolean);if(added.length){added.forEach(id=>has.add(id));groups.push(['추가 구장',added])}if(castle){has.add(castle.stadium.id);groups.push(['스페셜 구장',[castle.stadium.id]])}groups[2][1].push(...PARKS.map(p=>p.id).filter(id=>!has.has(id)));return groups})();
+const PARK_GROUPS=(()=>{const groups=[['KBO',['jamsil','daegu','gwangju','gocheok','daejeon','sajik','ssg','nc','kt']],['NPB',leagueStadiums?.teams.jp||['tokyo']],['MLB',leagueStadiums?.teams.us||['fenway','petco','yankee','minute','coors','oracle']],['MLB 클래식',['polo','baker','coliseum']]],has=new Set(groups.flatMap(g=>g[1]));const added=[cheongna?.stadium.id,station?.stadium.id].filter(Boolean);if(added.length){added.forEach(id=>has.add(id));groups.push(['추가 구장',added])}if(specialParks.length){const ids=specialParks.map(s=>s.stadium.id);ids.forEach(id=>has.add(id));groups.push(['스페셜 구장',ids])}groups[2][1].push(...PARKS.map(p=>p.id).filter(id=>!has.has(id)));return groups})();
 globalThis.nineCareerPropertyParks=function(ids){
   const eligible=new Set((Array.isArray(ids)?ids:[]).concat(['oracle']));
   return PARKS.filter(p=>eligible.has(p.id)).map(p=>({id:p.id,name:p.name,city:p.city||null}));
@@ -2040,7 +2041,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   const arch=wizPhoto?wizPhoto.recipe(true,bnd,wallH):PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,legacyAway&&PARK.id==='coliseum'&&FOOT?a=>rayF(a,0):bnd,wallH);
   const underground=globalThis.NineNeonHangar?.has(PARK?.id);
   const paintNeon=phase=>{n9E3Mark(phase);if(underground)globalThis.NineNeonHangar.draw(phase,{P,bnd,fence,wallH,poly,line:polyS,pt,ctx,w:W,variant:PARK.variant})};
-  const room=!!castle?.has(PARK?.id), paintCastle=(phase,more)=>{if(room){n9E3Mark(phase);castle.draw(phase,{poly,line:polyS,pt,ctx,w:W,all:!!N9E3.cap,eye:N9E3.cap?null:cam.p,mark:n9E3Mark,...more})}};
+  const room=specialParks.find(s=>s.has(PARK?.id)), paintRoom=(phase,more)=>{if(room){n9E3Mark(phase);room.draw(phase,{poly,line:polyS,pt,ctx,w:W,all:!!N9E3.cap,eye:N9E3.cap?null:cam.p,mark:n9E3Mark,...more})}};
   const paintWiz=phase=>{n9E3Mark(phase);if(wizPhoto)wizPhoto.draw(phase,{P,bnd,fence,wallH,poly,line:polyS,pt,ctx})};
   const specialVisual=arch&&globalThis.NineLegacyLandmarks?.has(PARK.id);
   const paintSpecial=phase=>{n9E3Mark(phase);if(specialVisual)globalThis.NineLegacyLandmarks.draw(PARK.id,phase,{P,bnd,fence,wallH,poly,line:polyS,pt,ctx,w:W})};
@@ -2061,7 +2062,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   if(arch&&PARK?.id===cheongna?.stadium.id)for(const layer of ['rear','roof'])n9E3Mark(layer),cheongna.draw(layer,{P,bnd,poly,line:polyS,pt,ctx,w:W});
   else if(!arch&&domeLike){domeRoof(th);if(th.sky==='roof')backdrop(th)}
   else if(!arch){backdrop(th)}
-  paintWiz('back');paintSpecial('back');paintCastle('roof');paintCastle('back');paintNeon('back');paintNeon('roof');
+  paintWiz('back');paintSpecial('back');paintRoom('roof');paintRoom('back');paintNeon('back');paintNeon('roof');
   careerPropertyBackdrop();
   careerYachtBackdrop(); // Waterfront decoration only, before the stands and wall.
   if(!arch&&!domeLike&&th.sky!=='day')for(const a of [-64,-24,24,64]){const r=bnd(a)+50;const b=pt(P(r,a,0)),t=pt(P(r,a,62));if(!b||!t)continue;
@@ -2102,7 +2103,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   n9E3Mark('ground');
   const gp=[];for(let a=-85;a<=85;a+=2.5)gp.push(P(gndR(a),a));if(rearW)for(let a=87;a<=273;a+=3)gp.push(P(rearW(a)+0.6,a));else gp.push([26,0,-17],[-26,0,-17]);
   const ultra=underground&&globalThis.NINE_STATION_BLACK!==false;
-  if(room)paintCastle('ground',{outline:gp,hideHome:!!n9FieldView?.hideHome});else{   // 무한성: 바닥·선·베이스를 모두 구장 파일이 그린다
+  if(room)paintRoom('ground',{outline:gp,hideHome:!!n9FieldView?.hideHome});else{   // 스페셜 구장: 바닥·선·베이스를 모두 구장 파일이 그린다
   poly(gp,underground?(ultra?'#000000':'#323942'):th.sky==='dome'?'#2f8f47':'#2b8a3e');
   for(let a=-45,i=0;a<45;a+=7.5,i++){if(i%2)continue;poly([[0,0,0],...[0,1,2,3].map(j=>P(fence(a+j*2.5),a+j*2.5))],underground?(ultra?'rgba(109,147,181,.027)':'rgba(125,162,183,.026)'):'rgba(255,255,255,.06)')}
   if(sp.includes('checker'))for(let r0=46;r0<130;r0+=12){const q=[];for(let a=-45;a<=45;a+=3)q.push(P(Math.min(r0,fence(a)-5),a));for(let a=45;a>=-45;a-=3)q.push(P(Math.min(r0+6,fence(a)-5),a));poly(q,'rgba(255,255,255,.05)')}   // 오라클: 동심원 띠 + 부채꼴 = 체커 무늬
@@ -2164,7 +2165,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
     poly([P(sR(a,0),a,w1),P(sR(t2,0),t2,w2),P(sR(t2,0),t2,b2),P(sR(a,0),a,b1)],fc)}
     if(FOOT&&PARK.id==='coliseum')for(let a=-45;a<45-0.01;a+=1.5){const t2=a+1.5;if(rayF(a,0)-fence(a)<1.5)continue;poly([P(sR(a,-0.6),a,0),P(sR(t2,-0.6),t2,0),P(sR(t2,-0.6),t2,standBase(t2)),P(sR(a,-0.6),a,standBase(a))],fc)}}   // 펜스 뒤 빈 잔디 너머 관중석 앞벽(콜로세움)
   if(arch)paintArch('wall');
-  paintWiz('wall');paintSpecial('wall');paintCastle('wall');paintNeon('wall');
+  paintWiz('wall');paintSpecial('wall');paintRoom('wall');paintNeon('wall');
   if(!wizPhoto&&sp.includes('colorads')){const C=['#e30613','#ffd400','#0077c8','#00a651','#ff6f00','#ffffff','#8e24aa'];let i=0;for(let a=-44;a<44;a+=4.4){const t2=a+4.4,h=wallH(a+2.2);poly([P(fence(a)-0.06,a,h*0.25),P(fence(t2)-0.06,t2,h*0.25),P(fence(t2)-0.06,t2,h*0.85),P(fence(a)-0.06,a,h*0.85)],C[(i++*3)%C.length])}}   // 알록달록한 펜스 광고
   if(sp.includes('tinads')){const C=['#d8cfb8','#b9ae95','#e6dfcc'];let i=0;for(let a=16;a<44;a+=3.5){const t2=a+3.2,h=wallH(a+1.6);poly([P(fence(a)-0.06,a,h*0.35),P(fence(t2)-0.06,t2,h*0.35),P(fence(t2)-0.06,t2,h*0.75),P(fence(a)-0.06,a,h*0.75)],C[i++%3])}}   // 베이커 볼 담장의 광고 칸
   if(sp.includes('ledfence')){const q=[];for(let a=-45;a<=45;a+=1.5)q.push(P(fence(a)-0.05,a,wallH(Math.min(44.9,a+0.01))-0.35));polyS(q,'#7fe8ff',Math.max(2,W/230))}   // 외야 펜스 상단 LED 보조전광판
@@ -5131,7 +5132,7 @@ function n9E3Capture(){
   }catch(e){console.error('[3D] 구장 구조물을 옮기지 못했습니다',e);items.length=0}
   finally{N9E3.cap=null;[poly,polyS,pt,ctx,W,H]=old}
   return items}
-function n9E3Park(){const own=(G?.careerBackdrop||[]).join(',');if(N9E3.pkRef!==PARK||N9E3.pkOwn!==own||!N9E3.pk){N9E3.pkRef=PARK;N9E3.pkOwn=own;const th=PARK?PARK.th:{};N9E3.pk={key:(PARK&&PARK.id||'none')+':'+PK_R.length+':'+(PK_R[90]||0).toFixed(2)+':'+own,th,items:n9E3Capture(),station:!!(globalThis.NineNeonHangar?.has(PARK?.id)||castle?.has(PARK?.id)),sky:n9ParkSky(th),dirt:PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.dirt||null,far:(PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.horizon||[])[1]||th.far||'#123623',wall:Array.from({length:181},(_,i)=>{const a=45+i*1.5,b=a>180?a-360:a,r=Math.abs(b)<84?bnd(b):globalThis.NineParkArchitecture?.rearRoute?.(bnd)?.(a)??19;return[a,r]}),r:PK_R.length?PK_R.slice():Array.from({length:181},(_,i)=>fence(-45+i*0.5)),h:PK_H.slice()}}return N9E3.pk}
+function n9E3Park(){const own=(G?.careerBackdrop||[]).join(',');if(N9E3.pkRef!==PARK||N9E3.pkOwn!==own||!N9E3.pk){N9E3.pkRef=PARK;N9E3.pkOwn=own;const th=PARK?PARK.th:{};N9E3.pk={key:(PARK&&PARK.id||'none')+':'+PK_R.length+':'+(PK_R[90]||0).toFixed(2)+':'+own,th,items:n9E3Capture(),station:!!(globalThis.NineNeonHangar?.has(PARK?.id)||specialParks.some(s=>s.has(PARK?.id))),sky:n9ParkSky(th),dirt:PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.dirt||null,far:(PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.horizon||[])[1]||th.far||'#123623',wall:Array.from({length:181},(_,i)=>{const a=45+i*1.5,b=a>180?a-360:a,r=Math.abs(b)<84?bnd(b):globalThis.NineParkArchitecture?.rearRoute?.(bnd)?.(a)??19;return[a,r]}),r:PK_R.length?PK_R.slice():Array.from({length:181},(_,i)=>fence(-45+i*0.5)),h:PK_H.slice()}}return N9E3.pk}
 function n9E3Begin(runnerView=false){window.N9Engine3D.begin({W,H,DPR,cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()},cine:n9E3Cine(),fieldCamera:runnerView||st.camMode==='field'})}
 function n9E3Cine(){if(!N9E3.fig)return null;const h=st.hit;if(h&&h.res==='HR'&&st.mode==='inplay'&&NOW-st.hitT0<h.T+0.6)return{k:'hr',u:(NOW-st.hitT0)/h.T,side:G&&curH(curBatter())==='L'?-1:1};if(st.cineK&&st.mode==='post'&&NOW-st.cineK<1.6)return{k:'k',u:(NOW-st.cineK)/1.6};return null}   // PC 3D 시네마틱(3D 선수 전용. 2D 선수는 게임 카메라와 화면이 맞아야 한다): 홈런은 공을 따라가고 삼진은 투수를 앞에서 잡는다
 function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElementById('plist');if(pl){const o=(st.mode==='windup'||(st.mode==='flight'&&!st.swung))?'0.3':'1';if(pl.style.opacity!==o)pl.style.opacity=o}}ctx.setTransform(DPR,0,0,DPR,0,0);if(E3)ctx.clearRect(0,0,W,H);
