@@ -533,10 +533,12 @@ OPEN = r"""
     }
     // 저장된 순위 기록의 선수 번호 → 이름. 지난 시즌 명단(실제 연도·가상 시즌·해외)을 훑어 만든다.
     function historyNames(st) {
-      var map=new Map();
+      var map=new Map(),keys=new Map();
       function put(id,name){if(!map.has(id))map.set(id,name);}
+      function key(id,to){if(!keys.has(id))keys.set(id,[]);if(!keys.get(id).includes(to))keys.get(id).push(to);}
       function kbo(p){
         var x=p.isP?'-p':'-b';
+        key('local:kbo:'+p.id,p.id);key('future:'+p.id,p.id);[p.officialPlayerId,p.playerId].forEach(function(n){if(n&&/^\d+$/.test(n))key('k'+n+x,p.id);});
         put('local:kbo:'+p.id,p.name);put('future:'+p.id,p.name);
         [p.officialPlayerId,p.playerId].forEach(function(n){if(n&&/^\d+$/.test(n))put('k'+n+x,p.name);});
       }
@@ -547,7 +549,10 @@ OPEN = r"""
         for(var y=last;y>=st.debutYear;y--)if(D.kbo.years[y])D.kbo.years[y].players.forEach(kbo);
         if(last>2026)C.timeline.future(D.kbo.years[2026],last,st.timelineSeed||st.cid,D.kbo.rookies,D.kbo.future).timeline.people.forEach(kbo);
       }
-      return function(id){return map.get(id)||null;};
+      var nameOf=function(id){return map.get(id)||null;};
+      // 순위표의 선수 번호 → 뉴스·관심 선수에서 쓰는 번호(없으면 그대로)
+      nameOf.keys=function(id){return keys.get(id)||[id];};
+      return nameOf;
     }
     var flow = window.CareerUI.flow.create({ core: C, adapter: adapter, tuning: D.tuning, events: D.events, defenseEvents: true, traits: TRAITS, retireAny: true, abroad: abroad, timeline:timeline, historyIdentity:historyIdentity });
     function seasonBundle(st) {

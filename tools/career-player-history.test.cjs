@@ -81,3 +81,21 @@ test('순위 기록은 권장 크기를 넘어도 시즌을 버리지 않고 압
   big.push(H.snapshot(bd,y,'kbo',id=>id,x=>x));}
  assert.equal(H.clean(big,30).length,30);
 });
+test('관심 선수 묶음: 고른 선수와 내 선수 순위만 남기고, 관심 선수가 없어도 시즌이 열리며, 깨진 줄은 버린다', () => {
+ const st=o=>({g:100,pa:400,ab:350,h:120,d2:10,d3:1,hr:20,rbi:70,sb:3,bb:45,hbp:3,sf:2,so:60,...o});
+ const full={games:144,bat:[{id:'k1-b',team:'가팀',stats:st({hr:20})},{id:'k3-b',team:'나팀',stats:st({hr:31})}],pit:[]};
+ const p=H.snapshot(full,3,'kbo',id=>id,x=>x),row={bat:{g:140,pa:600,ab:520,h:180,hr:40,wrcPlus:180,war:8}};
+ const rowsOf=()=>({B:[{id:'me',name:'나',stats:row.bat,ranks:{hr:1}},{id:'k3-b',name:'박타자',stats:{wrcPlus:131,war:4.2},ranks:{hr:2}},{id:'k1-b',name:'김타자',stats:{},ranks:{hr:3}}],P:[]});
+ const save=keep=>JSON.parse(JSON.stringify(H.followArchive([p],keep,rowsOf)));
+ const v=save(id=>id==='k3-b'),a=H.openArchive(v),b=H.archiveBoard(a,3,{row,own:'나팀',games:144});
+ assert.deepEqual(b.bat.map(r=>r.id),['k3-b','me']);assert.equal(b.bat[0].name,'박타자');assert.equal(b.bat[0].stats.hr,31);assert.equal(b.bat[0].stats.war,4.2);assert.equal(b.bat[0].ranks.get('hr'),2);
+ assert.equal(b.bat[1].ranks.get('hr'),1);assert.equal(b.follow,true);assert(!a.names.has('k1-b'));
+ const none=H.openArchive(save(()=>false));assert.deepEqual(none.seasons,[3]);assert.equal(none.league(3),'kbo');
+ const only=H.archiveBoard(none,3,{row,own:'나팀',games:144});assert.deepEqual(only.bat.map(r=>r.id),['me']);assert.equal(only.bat[0].stats.hr,40);
+ // 순위 값과 항목 이름을 조작한 묶음
+ const z=require('node:zlib'),pack=x=>{const raw=Buffer.from(JSON.stringify(x));return {v:2,f:1,b:v.b,n:[raw.length,[z.deflateRawSync(raw).toString('base64')]]};};
+ const evil=H.openArchive(pack({names:[['k3-b','박타자']],seasons:[[3,'kbo',[['k3-b',[1,2],[['hr',-1],['__proto__',1],['<b>',1],['avg',2]]],['__proto__',[],[]]],[]],[0,'kbo',[],[]],[4,'xx',[],[]]]}));
+ if(evil){assert.deepEqual(evil.seasons,[3]);assert.deepEqual([...evil.follow.get(3).B.get('k3-b').ranks],[['avg',2]]);assert.equal(evil.follow.get(3).B.size,1);}
+ else assert.fail('올바른 줄까지 버렸다');
+ assert.equal(H.openArchive(pack({names:[],seasons:[]})),null);
+});

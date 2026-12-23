@@ -147,6 +147,7 @@
   }
   // 은퇴 선수와 함께 남기는 시즌별 순위표: { v, b: 시즌 묶음, n: 이름표 [원래 크기, 조각] }. 이름표는 선수 번호 → 이름.
   var MAX_NAMES=20000, NAME_MAX=40;
+  var ADV={B:['wrcPlus','war'],P:['eraPlus','war']};
   function validName(v){return typeof v==='string'&&v.length>0&&v.length<=NAME_MAX&&!/[\x00-\x1f\x7f]/.test(v);}
   function archive(history,nameOf){
     if(!codec)return null;
@@ -163,34 +164,80 @@
     return {v:2,b:packets,n:[raw.length,b64(codec.deflate(raw)).match(new RegExp('.{1,'+CHUNK+'}','g'))]};
   }
   // 저장된 묶음 검증. 모양이 어긋나면 null
+  // 은퇴 선수와 함께 저장하는 묶음 { v: 2, f: 1, b, n }. 관심 선수로 고른 선수의 기록만 b에 남기고,
+  // 리그 전체가 있어야 나오는 값(고급 지표·리그 순위)은 저장할 때 계산해 n에 이름표와 함께 둔다.
+  // rowsOf(시즌) → { B: [{ id, team, name, stats, ranks: { 항목: 순위 } }], P: [...] } (내 선수 줄은 id 'me')
+  function followArchive(history,keep,rowsOf){
+    if(!codec)return null;
+    var packets=[],seasons=[],names=[],seen=new Set();
+    clean(history,999).forEach(function(p){
+      var rows=decodePacket(p),got=rows&&rowsOf(p[0]);if(!got)return;
+      rows=rows.filter(function(r){return keep(r[1]);});
+      if(rows.length){
+        var raw=toPacked(rows,'e');if(!raw)return;
+        packets.push([p[0],p[1],raw.length,b64(codec.deflate(raw)).match(new RegExp('.{1,'+CHUNK+'}','g')),'e']);
+      }
+      var side={};['B','P'].forEach(function(s){
+        side[s]=got[s].filter(function(r){return r.id==='me'||keep(r.id);}).map(function(r){
+          if(r.id!=='me'&&!seen.has(r.id)&&validName(r.name)){seen.add(r.id);names.push([r.id,r.name]);}
+          return [r.id,ADV[s].map(function(k){return num(r.stats[k],k);}),Object.keys(r.ranks).map(function(k){return [k,r.ranks[k]];})];
+        });
+      });
+      seasons.push([p[0],p[1],side.B,side.P]);
+    });
+    if(!seasons.length)return null;
+    var text=codec.encode(JSON.stringify({names:names,seasons:seasons}));if(text.length>2*MAX_RAW)return null;
+    return {v:2,f:1,b:packets,n:[text.length,b64(codec.deflate(text)).match(new RegExp('.{1,'+CHUNK+'}','g'))]};
+  }
+  // 저장된 값은 믿지 않는다: 형식이 맞는 줄만 받는다
+  function openFollow(list){
+    var out=new Map();
+    (Array.isArray(list)?list:[]).slice(0,MAX_SEASONS).forEach(function(s){
+      if(!Array.isArray(s)||!Number.isInteger(s[0])||s[0]<1||s[0]>999||!['kbo','us','jp'].includes(s[1])||out.has(s[0]))return;
+      var side={league:s[1],B:new Map(),P:new Map()};
+      ['B','P'].forEach(function(k,i){(Array.isArray(s[2+i])?s[2+i]:[]).slice(0,MAX_ROWS).forEach(function(r){
+        if(!Array.isArray(r)||r[0]!=='me'&&!validId(r[0])||!Array.isArray(r[1])||!Array.isArray(r[2]))return;
+        var ranks=new Map();r[2].slice(0,60).forEach(function(x){if(Array.isArray(x)&&typeof x[0]==='string'&&/^[a-zA-Z0-9]{1,12}$/.test(x[0])&&Number.isInteger(x[1])&&x[1]>0&&x[1]<=MAX_ROWS)ranks.set(x[0],x[1]);});
+        side[k].set(r[0],{adv:stats(k,r[1],ADV[k]),ranks:ranks});
+      });});
+      out.set(s[0],side);
+    });
+    return out;
+  }
   function openArchive(v){
     if(!codec||!v||typeof v!=='object'||!Array.isArray(v.n)||!Number.isInteger(v.n[0])||v.n[0]<2||v.n[0]>2*MAX_RAW||!Array.isArray(v.n[1]))return null;
-    var packets=clean(v.b,999),names=new Map();if(!packets.length)return null;
+    var follow=v.f===1,packets=clean(v.b,999),names=new Map(),only=null;if(!packets.length&&!follow)return null;
     if(v.n[1].length>200||!v.n[1].every(function(s){return typeof s==='string'&&s.length<=CHUNK&&/^[A-Za-z0-9+/=]+$/.test(s);}))return null;
     try{
       var raw=codec.inflate(bytes(v.n[1].join('')),v.n[0]+1);if(raw.length!==v.n[0])return null;
-      var list=JSON.parse(codec.decode(raw));if(!Array.isArray(list)||list.length>MAX_NAMES)return null;
+      var list=JSON.parse(codec.decode(raw));
+      if(follow){only=openFollow(list&&list.seasons);if(!only.size)return null;list=list.names;}
+      if(!Array.isArray(list)||list.length>MAX_NAMES)return null;
       list.forEach(function(x){if(Array.isArray(x)&&validId(x[0])&&validName(x[1]))names.set(x[0],x[1]);});
     }catch(e){return null;}
-    return {packets:packets,names:names,seasons:packets.map(function(p){return p[0];})};
+    return {packets:packets,names:names,follow:only,seasons:only?Array.from(only.keys()).sort(function(a,b){return a-b;}):packets.map(function(p){return p[0];}),
+      league:function(no){var p=packets.find(function(x){return x[0]===no;});return only?only.has(no)?only.get(no).league:null:p?p[1]:null;}};
   }
   // 한 시즌 순위표. o: { row 내 시즌 기록, own 내 팀 이름, games 팀당 경기 수, advanced 고급 지표 계산 }. 팀은 이름으로 구분한다.
   function archiveBoard(a,no,o){
-    var p=a&&a.packets.find(function(x){return x[0]===no;}),rows=p&&decodePacket(p);if(!rows)return null;
-    var out={games:o.games,teams:Object.create(null),bat:[],pit:[],league:p[1]};
+    var p=a&&a.packets.find(function(x){return x[0]===no;}),rows=p&&decodePacket(p),only=a&&a.follow&&a.follow.get(no);
+    if(only)rows=rows||[];
+    if(!rows||a.follow&&!only)return null;
+    var out={games:o.games,teams:Object.create(null),bat:[],pit:[],league:only?only.league:p[1],follow:!!only};
     ['B','P'].forEach(function(side){
-      var list=side==='P'?out.pit:out.bat,used=new Set();
+      var list=side==='P'?out.pit:out.bat,used=new Set(only?fields(side,'e'):[]);
       rows.forEach(function(r){
         if(r[0]!==side)return;
         var s=stats(side,r[3]);Object.keys(s).forEach(function(k){used.add(k);});
         out.teams[r[2]]=o.games;list.push({id:r[1],historyId:r[1],name:a.names.get(r[1])||'이름 없음',team:r[2],stats:s});
       });
-      if(o.advanced)(side==='P'?['eraPlus','war']:['wrcPlus','war']).forEach(function(k){used.add(k);});
+      if(only)list.forEach(function(r){var x=only[side].get(r.id);if(x)Object.assign(r.stats,x.adv);r.ranks=x?x.ranks:new Map();});
+      if(o.advanced||only)(side==='P'?['eraPlus','war']:['wrcPlus','war']).forEach(function(k){used.add(k);});
       var mine=o.row&&o.row[side==='P'?'pit':'bat'];
       // 다른 선수에게 없는 항목은 내 선수에게도 넣지 않는다(시즌 중 순위표와 같은 열)
-      if(mine&&mine.g>0&&o.own){out.teams[o.own]=o.games;list.push({id:'me',name:null,team:o.own,stats:stats(side,Array.from(used,function(k){return mine[k];}),Array.from(used))});}
+      if(mine&&mine.g>0&&o.own){out.teams[o.own]=o.games;list.push({id:'me',name:null,team:o.own,stats:stats(side,Array.from(used,function(k){return mine[k];}),Array.from(used)),ranks:only?(only[side].get('me')||{ranks:new Map()}).ranks:undefined});}
     });
-    if(o.advanced)o.advanced(out);
+    if(o.advanced&&!only)o.advanced(out);
     return out;
   }
   function actualRows(doc,id,side,cutoff){
@@ -243,5 +290,5 @@
     if(Number.isFinite(s.war))s.war=Math.round(s.war*100)/100;
     return decorate(s,side,record);
   }
-  return {configure:configure,clean:clean,snapshot:snapshot,read:read,archive:archive,openArchive:openArchive,archiveBoard:archiveBoard,actualRows:actualRows,series:series,decorate:decorate,total:total};
+  return {configure:configure,clean:clean,snapshot:snapshot,read:read,archive:archive,followArchive:followArchive,openArchive:openArchive,archiveBoard:archiveBoard,actualRows:actualRows,series:series,decorate:decorate,total:total};
 });

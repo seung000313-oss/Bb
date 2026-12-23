@@ -418,9 +418,9 @@
       "champs": 1
     },
     "maxLegends": 50,
-    "_rankBooks": "은퇴 선수와 함께 남기는 시즌별 개인 순위표. 한 명에 15만 자 안팎이라 이 기기에는 최근 maxRankBooks명, 계정에는 최근 cloudRankBooks명까지만 둔다.",
-    "maxRankBooks": 10,
-    "cloudRankBooks": 3
+    "_rankBooks": "은퇴 선수와 함께 남기는 시즌별 개인 순위표. 관심 선수로 고른 선수의 기록만 저장한다. 이 기기에는 최근 maxRankBooks명, 계정에는 최근 cloudRankBooks명까지만 둔다.",
+    "maxRankBooks": 50,
+    "cloudRankBooks": 10
   },
   "save": {
     "maxBytes": 420000,

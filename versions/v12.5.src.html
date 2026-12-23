@@ -5999,7 +5999,7 @@ async function fsSetCareer(uid,C){const epoch=ACC.epoch,fields={careerAt:{intege
   for(let k=0;k<12;k++){const g=LG?LG.pack(uid,n,rn):null,rk=g&&g.rank?Object.keys(g.rank).length:0;txt=JSON.stringify(g?Object.assign({},base,{grow:g}):base);delete fields.careerZ;delete fields.career;
     try{if(typeof CompressionStream==='undefined')throw 0;fields.careerZ={bytesValue:b64s(await pipeBytes(new TextEncoder().encode(txt),new CompressionStream('gzip')))}}catch(e){fields.career={stringValue:txt}}
     const size=fields.careerZ?fields.careerZ.bytesValue.length*3/4:txt.length;if(size<=640000||!g||!rk&&!Object.keys(g.rec).length)break;
-    if(rk){rn=rk-1;continue}   // 시즌별 순위표(선수마다 10만 바이트 안팎)부터 뺀다
+    if(rk){rn=rk>>1;continue}   // 시즌별 순위표부터 뺀다
     n=Math.floor(Object.keys(g.rec).length/2)}
   if(!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'account-changed'});
   const q='?updateMask.fieldPaths=careerZ&updateMask.fieldPaths=career&updateMask.fieldPaths=careerAt';let r;
