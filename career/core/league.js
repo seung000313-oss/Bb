@@ -103,7 +103,10 @@
         Math.pow(s.pivot / (pit || s.pivot), s.pitExp) * (isHome ? s.homeAdv : 1));
     }
     var la = lam(away.bat, home.pit, false), lh = lam(home.bat, away.pit, true);
-    var as = rng.poisson(la), hs = rng.poisson(lh), xi = 0;
+    // 경기마다 타선 컨디션·투수 난조로 득점이 크게 갈린다. 평균은 그대로 두고 흩어짐만 늘린다(로그정규, spread=0이면 없음).
+    var sp = s.spread || 0;
+    function day() { return sp ? Math.exp(sp * rng.normal(0, 1) - sp * sp / 2) : 1; }
+    var as = rng.poisson(la * day()), hs = rng.poisson(lh * day()), xi = 0;
     while (as === hs && xi < s.extraInnings) {
       xi++;
       var mul = xi >= s.extraInnings ? s.tieBreakMul : 1;

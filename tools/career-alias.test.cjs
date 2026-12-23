@@ -181,7 +181,7 @@ test('배포판 빌드: 결과 동일, 실명 라벨 키 없음, 캐시·저장�
   const sw = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8');
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.webmanifest'), 'utf8'));
   assert.ok(!html.includes('"real":'));
-  assert.match(sw, /const CACHE='sig-alias-v2\.1'/);
+  assert.match(sw, /const CACHE='sig-alias-v2\.2'/);
   assert.ok(!/dny-/.test(sw) && !/dny-/.test(html), '실명판 캐시 이름 없음');
   assert.match(sw, /k\.startsWith\(PREFIX\)/, '배포판 캐시만 지운다');
   assert.equal(manifest.scope, './');
@@ -192,7 +192,7 @@ test('배포판 빌드: 결과 동일, 실명 라벨 키 없음, 캐시·저장�
   // 화면 전체 흐름(선수 만들기 → 기록실)은 tools/career-ui.test.cjs에서 간이 DOM으로 확인한다
   assert.match(html, /CareerEngineReal = /, '경기 엔진은 빌드 때 실명판에서 가져와 넣는다');
   assert.ok(!/[가-힣]/.test(html.match(/window\.CareerEngineReal = ([\s\S]*?)\n<\/script>/)[1]), '가져온 엔진 코드에 주석·이름 없음');
-  assert.match(html, /<main id="app" data-version="2\.1">/);
+  assert.match(html, /<main id="app" data-version="2\.2">/);
 });
 
 test('가을사나이: 자동 경기·이벤트·직접 플레이용 추정치에만 실제 가을 보정, 중복·저장 변경 없음', () => {
