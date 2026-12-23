@@ -54,7 +54,7 @@ test('catcher is drawn from behind, mirrored and in reverse depth order, when th
  const c=vm.createContext({});vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'..','assets/close-mesh.js'),'utf8'),c);
  const J={ftT:[-.16,0],ftG:[.16,0],knT:[-.21,.23],knG:[.21,.23],hip:[0,.21],neck:[0,.5],head:[0,.605],shT:[-.11,.48],shG:[.11,.48],elT:[-.18,.33],elG:[.16,.37],haT:[-.17,.22],haG:[.06,.41]};
  const draw=back=>{const seen=[],grad={addColorStop(){}};let xs=[];
-  const ctx={save(){},restore(){},closePath(){},createLinearGradient:()=>grad,createRadialGradient:()=>grad,beginPath(){xs=[]},moveTo(x){xs.push(x)},lineTo(x){xs.push(x)},
+  const ctx={save(){},restore(){},clip(){},fillRect(){},closePath(){},createLinearGradient:()=>grad,createRadialGradient:()=>grad,beginPath(){xs=[]},moveTo(x){xs.push(x)},lineTo(x){xs.push(x)},
    arc(x){xs.push(x)},ellipse(x){xs.push(x)},fill(){seen.push([this.fillStyle,xs])},stroke(){seen.push([this.strokeStyle,xs])}};
   assert.equal(c.CloseMesh.paint(ctx,0,0,100,J,{},1,null,back),true);
   assert(seen.every(q=>q[1].every(Number.isFinite)),'every drawn point is finite');

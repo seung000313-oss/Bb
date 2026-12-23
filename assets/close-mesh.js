@@ -144,23 +144,44 @@ function figure(ctx,J0,pr,opt){
  }
  function stroke(P,col,w){const Q=P.map(p=>pr(p));if(Q.some(q=>!q))return;ctx.strokeStyle=col;ctx.lineWidth=Math.max(.5,w*H);ctx.beginPath();Q.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.stroke()}
  function dot2(p,r,col){const s=at(p,r);if(!s)return;ctx.beginPath();ctx.arc(s.x,s.y,Math.max(.4,s.r),0,TAU);ctx.fillStyle=col;ctx.fill()}
- // 무릎·팔꿈치를 둥글게 돌아가는 중심선
- function bend(a,k,b,t){const c=.16,u=t*2;if(u<1-c)return mix(a,k,u);if(u>1+c)return mix(k,b,u-1);const e=(u-1+c)/(2*c);return mix(mix(mix(a,k,1-c),k,e),mix(k,mix(k,b,c),e),e)}
+ // 관절이 접히는 바깥쪽(무릎뼈·팔꿈치 끝) 방향. 거의 펴졌으면 alt 쪽을 쓴다
+ function outer(a,k,b,alt){const ax=unit(sub(b,a)),f=sub(k,mix(a,b,dot(sub(k,a),ax)/(len(sub(b,a))||1))),g=add(f,mul(sub(alt,mul(ax,dot(alt,ax))),.02));return unit(g)}
+ // 관절 음영: 접히는 안쪽은 그늘, 바깥쪽은 뼈가 튀어나온 밝은 자리, 아랫마디는 다른 면을 향한 만큼 명암을 달리한다.
+ // 팔다리 윤곽 안에만 칠하므로 겉모양은 매끈하게 남는다
+ function joint(a,k,b,out,ra,rk,rb,power=1,dark='48,50,66'){
+  const A=at(a,ra),K=at(k,rk),B=at(b,rb);if(!A||!K||!B)return;
+  const u=unit(sub(k,a)),v=unit(sub(b,k)),flex=Math.min(1,Math.acos(Math.max(-1,Math.min(1,dot(u,v))))/1.3),R=K.r;
+  ctx.save();ctx.beginPath();shape(A,K,0,1);shape(K,B,0,1);ctx.clip();
+  const glow=(p,rad,c,al)=>{const q=pr(p);if(!q||al<.01)return;const g=ctx.createRadialGradient(q.x,q.y,0,q.x,q.y,rad);g.addColorStop(0,`rgba(${c},${al})`);g.addColorStop(.45,`rgba(${c},${al*.62})`);g.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=g;ctx.fillRect(q.x-rad,q.y-rad,rad*2,rad*2)};
+  // 윗마디와 아랫마디가 향한 면의 밝기 차이
+  const face=d=>lit(unit(sub(eye,mul(d,dot(d,eye)*.9)))),df=(face(v)-face(u))*1.5-.10*flex,L=Math.hypot(B.x-K.x,B.y-K.y);
+  if(L>R*.4){const x=(B.x-K.x)/L,y=(B.y-K.y)/L,g=ctx.createLinearGradient(K.x-x*R*.35,K.y-y*R*.35,B.x,B.y),c=df<0?dark:'255,255,255',m=Math.min(.24,Math.abs(df))*power;
+   g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(Math.min(.5,R*.8/L),`rgba(${c},${m})`);g.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=g;ctx.beginPath();shape(K,B,0,1);ctx.fill()}
+  const inn=mul(out,-1),vis=dot(out,eye);
+  glow(add(k,mul(inn,rk*.95)),R*1.5,dark,(.07+.25*flex)*power*(vis>.75?.5:1));
+  if(vis>-.45){glow(add(k,add(mul(out,rk*.45),mul(v,rk*.75))),R*.95,dark,(.10+.08*flex)*power);glow(add(k,add(mul(out,rk*.55),mul(u,-rk*.12))),R*.85,'255,255,255',(.14+.16*flex)*power)}
+  ctx.restore();
+ }
+ // 무릎·팔꿈치 중심선. 꺾이는 자리를 조금만 둥글려 관절 위치가 드러나게 한다
+ function bend(a,k,b,t){const c=.055,u=t*2;if(u<1-c)return mix(a,k,u);if(u>1+c)return mix(k,b,u-1);const e=(u-1+c)/(2*c);return mix(mix(mix(a,k,1-c),k,e),mix(k,mix(k,b,c),e),e)}
 
  // ── 다리: 양말·신발 위로 바지가 이어진다
  const under=[];
  for(const s of ['L','R']){
   const h=J['hip'+s],k=J['kn'+s],a=J['an'+s],toe=J['toe'+s],sm=mix(k,a,.52),root=mix(hipC,h,.62);
-  const R=[.062,.060,.056,.0505,.0455,.0425,.0415,.041,.038],T=[.02,.10,.20,.31,.41,.49,.56,.66,.76];
-  const pants=T.map((t,i)=>({p:t<.05?add(root,mul(spine,-.012)):bend(h,k,a,t),r:R[i],c:U.pants}));pants[pants.length-2].flat=1;
-  under.push(()=>chain(pants.slice(0,5)));
+  // 허벅지는 앞쪽, 종아리는 뒤쪽이 부르고 무릎 위아래는 잘록하다. push: 바깥(무릎 앞)쪽으로 민 거리
+  const out=outer(h,k,a,sub(toe,a)),
+   PF=[[.02,.062,0],[.10,.061,.002],[.20,.0575,.005],[.31,.051,.005],[.40,.0435,.002],[.455,.0405,.001],[.495,.0420,.005],[.535,.0395,.002],[.585,.0400,-.004],[.65,.0415,-.006],[.71,.0385,-.004],[.76,.0355,-.002]];
+  const pants=PF.map(([t,r,o])=>({p:t<.05?add(root,mul(spine,-.012)):add(bend(h,k,a,t),mul(out,o)),r,c:U.pants}));pants[pants.length-2].flat=1;
+  under.push(()=>chain(pants.slice(0,4)));
   job(depth(h,k,sm),()=>{
    const f=unit(sub(toe,a)),heel=add(a,add(mul(f,-.022),[0,-.014,0])),ballP=add(mix(a,toe,.62),[0,-.009,0]);
-   const sock=[[.70,.034],[.80,.0325],[.89,.027],[1,.0225]].map(([t,r])=>({p:bend(h,k,a,t),r,c:U.sock}));
+   const sock=[[.70,.034,-.003],[.80,.0310,-.002],[.90,.0245,0],[1,.0225,0]].map(([t,r,o])=>({p:add(bend(h,k,a,t),mul(out,o)),r,c:U.sock}));
    const shoe=()=>chain([{p:heel,r:.0215,c:U.shoe},{p:ballP,r:.0235,c:U.shoe},{p:add(toe,[0,-.003,0]),r:.0165,c:U.shoe}]);
    const low=pr(toe),an=pr(a);if(low&&an&&low.z>an.z+.03*unitZ){shoe();chain(sock)}else{chain(sock);shoe()}
    chain(pants,1,3);
-   if(U.sideStripe){const lat=unit(sub(J.hipL,J.hipR)),d=s==='L'?1:-1;if(dot(lat,eye)*d>-.25)stroke(T.slice(1).map((t,i)=>add(bend(h,k,a,t),mul(lat,d*R[i+1]*.93))),U.sideStripe,.0085)}
+   joint(mix(h,k,.45),k,mix(k,a,.52),out,.056,.043,.036);
+   if(U.sideStripe){const lat=unit(sub(J.hipL,J.hipR)),d=s==='L'?1:-1;if(dot(lat,eye)*d>-.25)stroke(PF.slice(1).map(([t,q,o])=>add(add(bend(h,k,a,t),mul(out,o)),mul(lat,d*q*.93))),U.sideStripe,.0085)}
    if(gear&&!opt.back){const n=unit(sub(mean(h,a),k));chain([{p:add(k,mul(eye,.022)),r:.047,c:'#3a5063'},{p:add(mix(k,a,.35),mul(eye,.016)),r:.037,c:'#304558'},{p:add(mix(k,a,.88),mul(eye,.012)),r:.028,c:'#304558'}])}
   });
  }
@@ -206,15 +227,18 @@ function figure(ctx,J0,pr,opt){
   const sl=gear?(U.sleeve||U.trim||U.jersey):U.jersey;
   const sleeve=[{p:add(mix(shC,sh,.40),mul(spine,-.030)),r:.052,c:sl},{p:add(mix(shC,sh,.70),mul(spine,-.014)),r:.0495,c:sl},{p:add(mix(shC,sh,.96),mul(spine,-.004)),r:.0475,c:sl},{p:mix(sh,el,.18),r:.0455,c:sl},{p:mix(sh,el,.38),r:.0435,c:sl,flat:1},{p:cut,r:.042,c:sl}];
   under.push(()=>chain(sleeve.slice(0,4)));
-  job(depth(sh,el)-.004*unitZ,()=>{
-   chain([{p:mix(sh,el,.5),r:.0335,c:inner},{p:mix(sh,el,.8),r:.032,c:inner},{p:el,r:.0295,c:inner}],.8);
+  const tip=outer(sh,el,ha,mul(eye,-1)),zu=depth(sh,el)-.004*unitZ,zf=depth(el,ha)-.006*unitZ,elbow=()=>joint(mix(sh,el,.62),el,mix(el,ha,.6),tip,.034,.0285,.029,.7,'120,58,34');
+  job(zu,()=>{
+   chain([{p:mix(sh,el,.5),r:.0340,c:inner},{p:mix(sh,el,.72),r:.0320,c:inner},{p:mix(sh,el,.90),r:.0275,c:inner},{p:add(el,mul(tip,.003)),r:.0275,c:inner}],.8);
    chain(sleeve,1,gear?0:3);
    if(U.cuff&&near)chain([{p:mix(sh,el,.545),r:.0422,c:U.cuff,flat:1},{p:mix(sh,el,.605),r:.042,c:U.cuff}],0);
+   if(zf>zu)elbow();
   });
   const wr=mix(el,ha,.9),d=unit(sub(ha,el)),mitt=opt.glove===s;
-  job(depth(el,ha)-.006*unitZ,()=>{
-   if(opt.batter)chain([{p:mix(sh,el,.88),r:.0305,c:inner},{p:el,r:.0300,c:inner,flat:1},{p:mix(el,ha,.12),r:.0302,c:inner}],0);
-   chain([{p:opt.batter?mix(el,ha,.08):el,r:.0285,c:skin},{p:mix(el,ha,.27),r:.0305,c:skin},{p:mix(el,ha,.55),r:.0265,c:skin},{p:wr,r:.0205,c:skin}],.8,opt.batter?0:1);
+  job(zf,()=>{
+   if(opt.batter)chain([{p:mix(sh,el,.90),r:.0280,c:inner},{p:add(el,mul(tip,.003)),r:.0282,c:inner,flat:1},{p:mix(el,ha,.13),r:.0285,c:inner}],0);
+   chain([{p:opt.batter?mix(el,ha,.08):add(el,mul(tip,.003)),r:.0272,c:skin},{p:mix(el,ha,.12),r:.0272,c:skin},{p:add(mix(el,ha,.32),mul(tip,.002)),r:.0315,c:skin},{p:mix(el,ha,.60),r:.0250,c:skin},{p:wr,r:.0190,c:skin}],.8,opt.batter?0:1);
+   if(zf<=zu)elbow();
   });
   if(gear&&s===gear){job(depth(ha)+(opt.back?.1:-.16)*unitZ,()=>{   // 포수 미트: 공이 들어오는 자리는 손 관절과 같은 화면 위치다
     const c=add(ha,mul(eye,opt.back?0:.05));chain([{p:add(c,add(mul(right,-.012),mul(top,-.018))),r:.062,c:'#845631'},{p:add(c,mul(top,.012)),r:.066,c:'#845631'}]);
