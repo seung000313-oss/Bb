@@ -1,0 +1,6 @@
+{
+  "id": "__GAME_ID__",
+  "name": "__GAME_NAME__",
+  "budget": { "maxFileLines": 500, "maxBuildKB": 3000 },
+  "banned": []
+}

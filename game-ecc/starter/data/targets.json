@@ -1,0 +1,12 @@
+{
+  "_note": "밸런스 목표. 숫자를 고치기 전에 여기부터 정하고 npm run sim으로 확인한다. source에는 근거(실제 기록, 비교 게임, 디자인 결정)를 적는다.",
+  "matches": 1500,
+  "metrics": [
+    { "id": "goalRate.normal", "min": 0.62, "max": 0.80, "source": "디자인 결정: 차는 쪽이 유리하되 막는 손맛이 있어야 한다" },
+    { "id": "win.novice.0", "min": 0.45, "max": 0.70, "source": "디자인 결정: 첫 상대는 처음 하는 사람도 절반쯤 이긴다" },
+    { "id": "win.normal.4", "min": 0.20, "max": 0.45, "source": "디자인 결정: 마지막 상대는 여러 번 도전한다" },
+    { "id": "win.expert.4", "min": 0.45, "max": 0.75, "source": "디자인 결정: 잘하면 마지막 상대도 이긴다" },
+    { "id": "drawRate", "min": 0, "max": 0.02, "source": "디자인 결정: 무승부는 드물어야 한다" }
+  ],
+  "decreasing": ["win.normal.0", "win.normal.1", "win.normal.2", "win.normal.3", "win.normal.4"]
+}
