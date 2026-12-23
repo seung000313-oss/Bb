@@ -81,7 +81,8 @@ const CASES = {
   async '축구 승부처: 날아가던 슛은 나가도 결과가 남는다'(open) {
     const { p } = await open(saveAt((c) => c.phase === 'clutch', 5, 'eleven')); await p.click('[data-act=career-eleven]'); await until(p, 'clutch'); await p.waitForTimeout(350); await p.click('[data-act=play]'); await until(p, 'court'); await p.waitForTimeout(150);
     await p.keyboard.down('ArrowUp'); await p.waitForTimeout(500); let shot = false; for (let i = 0; i < 40 && !shot; i++) { await p.keyboard.down('Space'); await p.waitForTimeout(260); await p.keyboard.up('Space'); shot = await p.evaluate(() => window.__game.courts.eleven.state()?.s.ball.kind === 'shot'); }
-    assert(shot, '슛을 못 했다'); await leave(p); await until(p, 'clutch'); const c = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).careers.eleven, KEY); assert.equal(c.card.game.log.length, 1, '나가서 슛을 물렀다');
+    const done = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).careers.eleven.card.game.log.length, KEY); // 느린 컴퓨터에서는 앞 공격이 이미 끝났을 수 있다
+    assert(shot, '슛을 못 했다'); await leave(p); await until(p, 'clutch'); const c = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).careers.eleven, KEY); assert.equal(c.card.game.log.length, done + 1, '나가서 슛을 물렀다');
   },
   async '일반 경기: 도중에 나갔다 와도 시간이 되돌아가지 않는다'(open) {
     for (const sport of ['eleven', 'five']) {
