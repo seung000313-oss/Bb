@@ -1,0 +1,19 @@
+[
+  { "id": "placed", "label": "구석을 보는 눈", "desc": "슛의 초록 구간이 22% 넓어진다", "types": ["finisher", "dribbler"], "eff": { "green": 0.22 } },
+  { "id": "calm", "label": "침착한 마무리", "desc": "수비가 붙어도 슛이 덜 흔들린다", "types": ["finisher", "runner"], "eff": { "cool": 0.45 } },
+  { "id": "box", "label": "박스 안의 본능", "desc": "17m 안에서 골키퍼가 막을 확률 -6%p. 득점 +6%", "types": ["finisher"], "pos": ["ST", "WG"], "eff": { "finish": 0.06, "stat_goal": 0.06 } },
+  { "id": "cannon", "label": "대포알", "desc": "슛이 12% 빨라진다", "types": ["finisher", "engine"], "eff": { "power": 0.12 } },
+  { "id": "air", "label": "공중의 주인", "desc": "공중볼 다툼에서 훨씬 유리하다", "types": ["finisher", "stopper"], "pos": ["ST", "CB"], "eff": { "head": 0.35 } },
+  { "id": "jet", "label": "순간 가속", "desc": "5% 빨리 달린다", "types": ["runner", "dribbler"], "eff": { "speed": 0.05 } },
+  { "id": "glue", "label": "발에 붙는 공", "desc": "공을 뺏길 확률 -7%p", "types": ["dribbler", "playmaker"], "eff": { "keep": 0.07 } },
+  { "id": "feint", "label": "한 박자 빠른 발", "desc": "제치기 성공 확률 +12%p, 더 자주 쓴다", "types": ["dribbler", "runner"], "eff": { "skill": 0.12, "quick": 0.2 } },
+  { "id": "map", "label": "머릿속의 지도", "desc": "패스가 더 정확하다. 도움 +8%", "types": ["playmaker", "engine"], "eff": { "vision": 0.05, "stat_assist": 0.08 } },
+  { "id": "hook", "label": "깨끗한 태클", "desc": "공을 뺏을 확률 +9%p. 공 뺏기 +8%", "types": ["stopper", "engine"], "eff": { "steal": 0.09, "stat_win": 0.08 } },
+  { "id": "read", "label": "한 수 앞", "desc": "지나가는 패스를 끊을 확률 +14%p", "types": ["stopper", "playmaker"], "eff": { "read": 0.14 } },
+  { "id": "wall", "label": "몸을 던지는 수비", "desc": "슛을 몸으로 막을 확률 +16%p", "types": ["stopper"], "pos": ["CB", "FB", "CM"], "eff": { "wall": 0.16 } },
+  { "id": "sig-comet", "sig": true, "label": "코멧 슛", "desc": "슛 속도 +18%, 초록 구간 +20%", "types": ["finisher", "engine"], "eff": { "power": 0.18, "green": 0.2 } },
+  { "id": "sig-ghost", "sig": true, "label": "고스트 런", "desc": "7% 빨리 달리고 가까운 슛을 덜 막힌다", "types": ["runner", "finisher"], "eff": { "speed": 0.07, "finish": 0.05 } },
+  { "id": "sig-silk", "sig": true, "label": "실크 터치", "desc": "제치기 +18%p, 뺏길 확률 -8%p", "types": ["dribbler"], "eff": { "skill": 0.18, "keep": 0.08, "quick": 0.25 } },
+  { "id": "sig-compass", "sig": true, "label": "나침반", "desc": "패스 정확도가 크게 오르고 도움 +12%", "types": ["playmaker", "engine"], "eff": { "vision": 0.09, "stat_assist": 0.12 } },
+  { "id": "sig-gate", "sig": true, "label": "닫힌 문", "desc": "공을 뺏을 확률 +12%p, 패스 끊기 +16%p", "types": ["stopper"], "eff": { "steal": 0.12, "read": 0.16, "wall": 0.1 } }
+]

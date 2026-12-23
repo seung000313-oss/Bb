@@ -1,0 +1,20 @@
+{
+  "_note": "모든 종목이 함께 쓰는 육성 수치. growth.near/nearMin과 95 도달 목표는 시그니처 나인 tuning.json과 같은 생각을 옮겼다.",
+  "start": { "age": 16, "mean": 47, "posSpread": 4, "typeSpread": 2.2, "sd": 3, "min": 28, "max": 66, "superRate": 0.07, "potMean": 0.91, "potSd": 0.16, "superPot": 0.22, "potMin": 0.62, "potMax": 1.32 },
+  "growth": {
+    "near": 85, "nearMin": 0.22, "slopeMin": 0.11, "maxStep": 9, "sd": 0.9, "perf": 0.8, "focusShare": 0.5, "train": 0.16, "bodyLoss": 2.4,
+    "body": { "five": ["speed", "finish", "defense"] },
+    "ageCurve": [[18, 6.2], [20, 4.2], [22, 1.8], [24, 1.1], [26, 0.4], [28, 0.2], [30, -0.1], [32, -1.0], [34, -2.0], [36, -3.0], [99, -4.0]]
+  },
+  "status": { "coach": 45, "fame": 5, "chem": 50, "cond": 90 },
+  "block": { "cond": -11, "rest": 26, "gameCond": -2, "injuryBase": 0.015, "injuryPer": 0.0022, "injuryGames": [2, 9] },
+  "clutch": { "win": { "coach": 3, "fame": 3, "chem": 2 }, "loss": { "coach": -1, "chem": -1 }, "star": { "fame": 3, "coach": 2 } },
+  "pro": { "age": 19, "retireAge": 33, "forceAge": 40, "fadeAge": 36, "fadeOvr": 68 },
+  "draft": { "top": 71, "perPoint": 5, "picks": 60, "perf": 5, "fame": 0.04, "sd": 1.6 },
+  "traits": { "at": [66, 74, 82], "offer": 3, "sigAt": 88, "sigChamp": 84 },
+  "pay": { "min": 1.2, "max": 58, "from": 66, "span": 28, "pow": 1.7, "rookieTop": 12, "rookieMin": 1.2, "unit": "백만 달러" },
+  "legacy": {
+    "mvp": 12, "fmvp": 7, "ring": 5, "best": 2.5, "star": 1.5, "leader": 1.5, "def": 3, "roy": 2,
+    "grades": [[230, "전설", "역대 최고를 말할 때 빠지지 않는다"], [140, "명예의 전당", "첫 투표에서 이름이 불렸다"], [70, "프랜차이즈 스타", "한 도시가 오래 기억한다"], [18, "믿음직한 주전", "동료들이 가장 먼저 찾던 선수"], [0, "꿈을 이룬 선수", "프로의 코트를 밟았다"]], "hall": 140
+  }
+}

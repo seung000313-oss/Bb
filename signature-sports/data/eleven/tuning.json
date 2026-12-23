@@ -1,0 +1,57 @@
+{
+  "_note": "일레븐(축구) 수치. 거리 m, 시간 초. 바꾸기 전에 targets.json과 npm run sim으로 확인한다.",
+  "stats": [
+    { "id": "shot", "label": "슛" }, { "id": "pass", "label": "패스" }, { "id": "dribble", "label": "드리블" },
+    { "id": "speed", "label": "스피드" }, { "id": "defend", "label": "수비" }, { "id": "power", "label": "체력" }
+  ],
+  "positions": [
+    { "id": "GK", "label": "골키퍼", "height": 190, "hidden": true, "w": { "shot": 0, "pass": 0.08, "dribble": 0.02, "speed": 0.02, "defend": 0.83, "power": 0.05 } },
+    { "id": "CB", "label": "중앙 수비수", "height": 187, "w": { "shot": 0.01, "pass": 0.13, "dribble": 0.04, "speed": 0.16, "defend": 0.54, "power": 0.12 } },
+    { "id": "FB", "label": "측면 수비수", "height": 180, "w": { "shot": 0.03, "pass": 0.18, "dribble": 0.13, "speed": 0.22, "defend": 0.32, "power": 0.12 } },
+    { "id": "CM", "label": "미드필더", "height": 179, "w": { "shot": 0.13, "pass": 0.35, "dribble": 0.2, "speed": 0.09, "defend": 0.12, "power": 0.11 } },
+    { "id": "WG", "label": "윙어", "height": 178, "w": { "shot": 0.27, "pass": 0.15, "dribble": 0.28, "speed": 0.23, "defend": 0.02, "power": 0.05 } },
+    { "id": "ST", "label": "스트라이커", "height": 184, "w": { "shot": 0.48, "pass": 0.08, "dribble": 0.17, "speed": 0.2, "defend": 0.01, "power": 0.06 } }
+  ],
+  "types": [
+    { "id": "finisher", "label": "해결사", "desc": "골문 앞에서 끝내는 선수", "grow": { "shot": 6, "pass": 1, "dribble": 2, "speed": 2, "defend": 0.5, "power": 1.5 } },
+    { "id": "dribbler", "label": "드리블러", "desc": "수비를 제치고 여는 선수", "grow": { "shot": 2.5, "pass": 1.5, "dribble": 5, "speed": 3, "defend": 0.5, "power": 1 } },
+    { "id": "runner", "label": "침투형", "desc": "뒷공간으로 달리는 선수", "grow": { "shot": 3, "pass": 1, "dribble": 1.5, "speed": 5, "defend": 1, "power": 2 } },
+    { "id": "playmaker", "label": "플레이메이커", "desc": "경기의 길을 여는 선수", "grow": { "shot": 1.5, "pass": 6, "dribble": 3, "speed": 1, "defend": 1, "power": 1 } },
+    { "id": "engine", "label": "박스 투 박스", "desc": "끝까지 뛰는 선수", "grow": { "shot": 2, "pass": 3, "dribble": 1.5, "speed": 1.5, "defend": 2.5, "power": 3.5 } },
+    { "id": "stopper", "label": "수비 전문", "desc": "길목을 끊는 선수", "grow": { "shot": 0.5, "pass": 1.5, "dribble": 1, "speed": 2, "defend": 6, "power": 2.5 } }
+  ],
+  "typesByPos": { "GK": ["stopper"], "CB": ["stopper", "engine", "playmaker"], "FB": ["stopper", "runner", "engine", "dribbler"], "CM": ["playmaker", "engine", "stopper", "dribbler"], "WG": ["dribbler", "runner", "finisher", "playmaker"], "ST": ["finisher", "runner", "dribbler"] },
+  "groups": [
+    { "id": "finish", "label": "슛", "desc": "골문 앞에서 끝내기", "stats": ["shot"] },
+    { "id": "ball", "label": "공 다루기", "desc": "패스와 드리블", "stats": ["pass", "dribble"] },
+    { "id": "body", "label": "몸 만들기", "desc": "스피드와 체력", "stats": ["speed", "power"] },
+    { "id": "guard", "label": "수비", "desc": "뺏기와 막기", "stats": ["defend"] }
+  ],
+  "overall": { "pivot": 76, "stretch": 1.25 },
+  "season": { "games": 38, "blocks": 6, "clutches": 3, "amGames": 24, "amBlocks": 3, "amClutches": 1, "slots": 11, "oneTable": true, "playoffTeams": 4, "seriesWins": 1, "winK": 0.2, "playoffTough": 3.5, "home": 0.16, "draw": 0.27 },
+  "minutesByRank": [90, 89, 88, 87, 86, 85, 84, 83, 80, 76, 72, 58, 44, 34, 26, 20, 16, 12, 10],
+  "minuteWeight": [90, 90, 88, 88, 86, 85, 84, 82, 80, 78, 74, 30, 22, 16, 10],
+  "pitch": { "halfWidth": 34, "length": 105, "goalHalf": 3.66, "goalH": 2.44, "boxHalf": 20.16, "boxDepth": 16.5, "sixHalf": 9.16, "sixDepth": 5.5, "spot": 11, "circle": 9.15 },
+  "move": { "base": 4.7, "perSpeed": 0.041, "accel": 15, "ball": 0.89, "charge": 0.72, "tired": 0.13, "body": 0.72 },
+  "ball": { "ground": 0.62, "grass": 0.7, "bounce": 0.5, "reach": 0.95, "head": 2.35, "gkReach": 1.35 },
+  "pass": { "min": 9, "max": 25, "base": 6.5, "per": 0.74, "sd": 0.075, "per75": 0.0016, "lobFrom": 20 },
+  "touch": { "base": 0.42, "per": 0.011, "fast": 0.02, "again": 0.34, "mate": 0.96 },
+  "tackle": { "range": 1.3, "lunge": 1.75, "base": 0.4, "per": 0.011, "behind": 0.14, "burst": 0.22, "clean": 0.62, "stun": 0.62, "cool": 0.75, "lungeStun": 0.45 },
+  "skill": { "time": 0.42, "boost": 1.22, "cool": 1.5, "range": 2.4, "stun": 0.52, "per": 0.009, "repeat": 0.6 },
+  "shot": {
+    "charge": 0.85, "idealBase": 0.36, "idealPer": 0.014, "idealMin": 0.42, "idealMax": 0.84, "half": 0.05, "halfPer": 0.0007, "good": 2.4, "ok": 4.2,
+    "speedMin": 15, "speedPer": 15, "sd": 0.08, "sdPer": 0.0016, "sdMin": 0.026, "grade": { "perfect": 0.42, "good": 1, "ok": 1.55, "bad": 2.5 },
+    "press": 0.65, "pressRange": 2.6, "moving": 0.16, "corner": 0.62, "blockDepth": 5, "blockWide": 0.62, "block": 0.42
+  },
+  "keeper": { "react": 0.19, "dive": 3.5, "divePer": 0.055, "reach": 1.5, "soft": 3.2, "max": 0.95, "min": 0.04, "hold": 0.55, "guess": 0.6 },
+  "ai": { "think": 0.36, "noise": 0.03, "shootAt": 0.115, "press": 1.25, "tackleEvery": 0.6, "passEager": 1 },
+  "levels": {
+    "mate": { "label": "동료", "timing": 0.13, "think": 1, "noise": 1, "tackle": 1, "speed": 1, "stat": 0 },
+    "easy": { "label": "쉬움", "timing": 0.2, "think": 1.24, "noise": 1.7, "tackle": 0.93, "speed": 0.99, "stat": -1.8 },
+    "normal": { "label": "보통", "timing": 0.16, "think": 1.08, "noise": 1.12, "tackle": 0.98, "speed": 1, "stat": -0.4 },
+    "hard": { "label": "어려움", "timing": 0.12, "think": 0.95, "noise": 0.85, "tackle": 1.02, "speed": 1, "stat": 0.5 }
+  },
+  "play": { "clock": 18, "dead": 1.9, "possessions": 6, "overtime": 2, "maxOvertimes": 2, "best": 1, "nerve": 1.1, "focus": 0.62, "grip": 0.2, "trust": 0.03, "lost": 1.1 },
+  "match": { "starters": 11, "lengths": [2, 3, 5], "restart": 0.9, "goalWait": 2.6 },
+  "line": { "role": { "GK": [0, 0.02, 0.2], "CB": [0.16, 0.2, 1.1], "FB": [0.24, 0.7, 1.05], "CM": [0.62, 1, 1], "WG": [0.95, 1.05, 0.8], "ST": [1.12, 0.7, 0.6] }, "goal": [0.01, 0.92, 2.1], "assist": [0.01, 0.52, 2], "key": [0.1, 3.2, 1.6], "win": [0.3, 4.4, 1.6], "noise": 0.3 }
+}

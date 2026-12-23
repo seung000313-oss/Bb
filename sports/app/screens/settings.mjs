@@ -1,0 +1,22 @@
+import { muteFor, setSound, unlock } from '../audio.mjs';
+import { download, upload } from '../store.mjs';
+import { LINKS } from '../config.mjs';
+import { button, h, mount } from '../ui.mjs';
+import { WORDS } from '../words.mjs';
+import { foot } from './common.mjs';
+
+export function settings(app, back, ask = null) {
+  const asked = performance.now(); // 지우기를 연타해도 확인까지 눌리지 않는다
+  const s = app.save.settings, again = (a = null) => settings(app, back, a);
+  const flip = (id, label, k, on, off) => button(id, label, () => { app.save = { ...app.save, settings: { ...s, [k]: !s[k] } }; setSound(app.save.settings.sound); unlock(); app.persist(); again(); }, { note: s[k] ? on : off, on: s[k] });
+  const file = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, id: 'file', on: { change: async (e) => { const r = await upload(e.target.files[0], app.packs).catch(() => null); if (!r) { app.say('이 게임에서 내보낸 파일이 아니거나 내용이 손상됐습니다.'); return; } again({ text: '지금 기록을 파일의 기록으로 바꿉니다. 지금 기록은 사라집니다.', label: '바꾸기', run: () => { app.save = r; setSound(r.settings.sound); app.persist(); app.say('기록을 불러왔습니다.'); again(); } }); } } });
+  mount('settings', h('header', { class: 'plain' }, h('h1', null, '설정')),
+    h('section', null, h('div', { class: 'rows' }, flip('sound', '소리', 'sound', '켜짐', '꺼짐'), flip('calm', '흔들림과 확대', 'calm', '꺼짐', '켜짐'), flip('left', '조작 버튼 위치', 'left', '왼쪽', '오른쪽'))),
+    h('section', null, h('h2', null, '기록'), h('p', { class: 'say' }, '기록은 이 기기의 브라우저에만 있습니다. 기기를 바꾸거나 방문 기록을 지우기 전에 파일로 내보내세요.'),
+      ask ? h('div', { class: 'ask' }, h('p', null, ask.text), h('div', { class: 'pair' }, button('no', '그만두기', () => again()), button('yes', ask.label, () => { if (performance.now() - asked > 400) ask.run(); }, { class: 'danger' })))
+        : h('div', { class: 'rows' }, button('export', '파일로 내보내기', () => { download(app.save); app.say('파일을 저장했습니다.'); }), button('import', '파일에서 불러오기', () => file.click()), Object.entries(app.save.careers).map(([id, c]) => button(id === 'five' ? 'drop' : `drop-${id}`, `${WORDS[id].game} 커리어 지우기`, () => again({ text: `${c.p.name}의 커리어를 지웁니다. 되돌릴 수 없습니다.`, label: '지우기', run: () => { const careers = { ...app.save.careers }; delete careers[id]; app.save = { ...app.save, careers }; app.persist(); app.say('지웠습니다.'); again(); } }), { note: c.p.name }))), file),
+    h('section', null, h('h2', null, '조작'), Object.values(WORDS).map((w) => [h('h3', null, w.game), h('p', { class: 'say' }, w.help), h('p', { class: 'say' }, `키보드: ${w.keys}`)])),
+    h('section', null, h('h2', null, '이전 버전과 출처'), h('p', { class: 'say' }, '옛 일레븐과 파이브의 기록은 그 게임 안에 그대로 있습니다.'), h('div', { class: 'rows' }, [['oldEleven', '이전 일레븐'], ['oldFive', '이전 파이브'], ['sources', '자료 출처']].map(([k, t]) => h('a', { class: 'btn', href: LINKS[k], 'data-act': k }, h('span', null, t))))),
+    foot(button('back', '돌아가기', back, { main: true })));
+}
+export { muteFor };
