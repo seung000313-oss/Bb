@@ -1631,7 +1631,7 @@ const cheongna=globalThis.NineCheongnaReview; if(cheongna)PARKS.push(cheongna.st
 const station=globalThis.NineNeonHangar; if(station)PARKS.push(station.stadium);
 const castle=globalThis.NineInfinityCastle; if(castle)PARKS.push(castle.stadium);
 globalThis.NineStadiumDetail?.addTo(PARKS);
-const PARK_GROUPS=(()=>{const groups=[['KBO',['jamsil','daegu','gwangju','gocheok','daejeon','sajik','ssg','nc','kt']],['NPB',leagueStadiums?.teams.jp||['tokyo']],['MLB',leagueStadiums?.teams.us||['fenway','petco','yankee','minute','coors','oracle']],['MLB 클래식',['polo','baker','coliseum']]],has=new Set(groups.flatMap(g=>g[1]));const added=[cheongna?.stadium.id,station?.stadium.id,castle?.stadium.id].filter(Boolean);if(added.length){added.forEach(id=>has.add(id));groups.push(['추가 구장',added])}groups[2][1].push(...PARKS.map(p=>p.id).filter(id=>!has.has(id)));return groups})();
+const PARK_GROUPS=(()=>{const groups=[['KBO',['jamsil','daegu','gwangju','gocheok','daejeon','sajik','ssg','nc','kt']],['NPB',leagueStadiums?.teams.jp||['tokyo']],['MLB',leagueStadiums?.teams.us||['fenway','petco','yankee','minute','coors','oracle']],['MLB 클래식',['polo','baker','coliseum']]],has=new Set(groups.flatMap(g=>g[1]));const added=[cheongna?.stadium.id,station?.stadium.id].filter(Boolean);if(added.length){added.forEach(id=>has.add(id));groups.push(['추가 구장',added])}if(castle){has.add(castle.stadium.id);groups.push(['스페셜 구장',[castle.stadium.id]])}groups[2][1].push(...PARKS.map(p=>p.id).filter(id=>!has.has(id)));return groups})();
 globalThis.nineCareerPropertyParks=function(ids){
   const eligible=new Set((Array.isArray(ids)?ids:[]).concat(['oracle']));
   return PARKS.filter(p=>eligible.has(p.id)).map(p=>({id:p.id,name:p.name,city:p.city||null}));

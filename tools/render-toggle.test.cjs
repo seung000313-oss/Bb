@@ -79,5 +79,5 @@ test('infinity castle room: requested distances, stepped walls, valid drawing an
  let n=0,bad=0,ink=0;const see=(q,col)=>{n++;if(col==='#15100d')ink++;assert.notEqual(col,'#c62a22');if(q.length<2||!q.every(v=>v.length>=3&&v.every(Number.isFinite))||!/^#[0-9a-f]{6}$/.test(col))bad++};
  const o=[[-90,0,5],[0,0,-24],[90,0,5],[5,0,135]],g={poly:see,line:see,pt:()=>null,ctx:{},w:1000,all:true,mark(){},outline:o};
  for(const f of ['roof','back','ground','wall'])c.draw(f,g);assert.ok(n>5000);assert.equal(bad,0);assert.ok(ink>200);
- assert.match(html,/castle\?\.stadium\.id/);assert.match(read('sw.js'),/stadium-concept-infinity-castle\.js\?v=13\.1/);assert.match(src,/forceSinglePass: key === 'floor'/);
+ assert.match(html,/\['스페셜 구장',\[castle\.stadium\.id\]\]/);assert.match(read('sw.js'),/stadium-concept-infinity-castle\.js\?v=13\.1/);assert.match(src,/forceSinglePass: key === 'floor'/);
 });
