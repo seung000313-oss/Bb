@@ -72,4 +72,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
+      # 감독모드 검사는 Playwright로 설치된 크롬을 조작한다. 브라우저는 새로 받지 않는다
+      - if: matrix.suite == 'test:manager-ui'
+        run: npm install --global --ignore-scripts playwright@1.63.0
       - run: npm run ${{ matrix.suite }}

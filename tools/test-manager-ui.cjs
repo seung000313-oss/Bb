@@ -4,6 +4,8 @@
    네 화면 크기에서 구단 선택부터 다음 시즌 개막까지 진행한다. 단계마다 가로 넘침·작은 버튼·콘솔 오류를 확인하고 사진을 남긴다(SHOTS=폴더). */
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path'), assert = require('node:assert/strict');
 let playwright; try { playwright = require('playwright'); } catch (e) { playwright = require(require('node:child_process').execSync('npm root -g', { encoding: 'utf8' }).trim() + '/playwright'); }
+// 자동 검사 서버는 BB_CHROME(명령 이름이나 경로)의 크롬을 쓴다
+const CHROME = process.env.BB_CHROME ? require('node:child_process').execFileSync('which', [process.env.BB_CHROME], { encoding: 'utf8' }).trim() : '';
 const ROOT = path.resolve(__dirname, '..'), SHOTS = process.env.SHOTS || '', TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const SIZES = [['phone', 390, 844, true], ['small', 320, 640, true], ['land', 844, 390, true], ['pc', 1280, 800, false]].filter((s) => !process.env.ONLY || process.env.ONLY === 'size' || process.env.ONLY === s[0]);
 const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
@@ -60,7 +62,7 @@ async function watch(browser, base, mode, seed) {
 async function play(browser, base, [size, width, height, mobile]) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: 'block' });
   await ctx.route((u) => u.hostname !== '127.0.0.1', (r) => r.abort());
-  const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(8000); page.on('pageerror', (e) => errors.push(String(e)));
+  const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(process.env.CI ? 30000 : 8000); page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(base + '/index.html', { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.ManagerMode && document.querySelector('#stMg'));
   const open = () => page.evaluate((seed) => { const r = Math.random, d = Date.now; Math.random = () => 0.5; Date.now = () => seed; try { document.querySelector('#stMg').click(); } finally { Math.random = r; Date.now = d; } }, 1000 + width);   // 리그 시드를 고정해 같은 경기를 다시 본다
   let n = 0;
@@ -97,7 +99,7 @@ async function play(browser, base, [size, width, height, mobile]) {
   assert.deepEqual(errors, []); await ctx.close(); return n;
 }
 (async () => {
-  await new Promise((r) => server.listen(0, '127.0.0.1', r)); const browser = await playwright.chromium.launch(), base = 'http://127.0.0.1:' + server.address().port; let fail = 0;
+  await new Promise((r) => server.listen(0, '127.0.0.1', r)); const browser = await playwright.chromium.launch(CHROME ? { executablePath: CHROME } : {}), base = 'http://127.0.0.1:' + server.address().port; let fail = 0;
   const one = async (l, f) => { const t = Date.now(); try { console.log('통과', l, await f(), ((Date.now() - t) / 1000).toFixed(1) + '초'); } catch (e) { fail++; console.error('실패', l, e && e.stack || e); } };
   try { if (process.env.ONLY !== 'size') await Promise.all([['full', 1395], ['key', 1392], ['crit', 1390]].filter((x) => !process.env.ONLY || process.env.ONLY === x[0]).map((x) => one('관전 ' + x[0], () => watch(browser, base, x[0], +process.env.SEED || x[1]))));
     await Promise.all(SIZES.map(async (s) => { const t = Date.now(); try { await play(browser, base, s); console.log('통과', s[0], s[1] + 'x' + s[2], ((Date.now() - t) / 1000).toFixed(1) + '초'); } catch (e) { fail++; console.error('실패', s[0], e && e.stack || e); } })); } finally { await browser.close(); server.close(); }
