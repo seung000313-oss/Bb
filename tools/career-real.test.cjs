@@ -77,6 +77,13 @@ function load() {
   return { ctx, dom, queue, store, errors };
 }
 
+// 포지션 변경·해외 진출 제안은 직접 골라야 넘어간다(12/22). 자동 진행 검사는 거절(기본 선택)로 답한다.
+const MUST_PICK = ['position_add', 'position_change', 'abroad_us', 'abroad_jp'];
+function resolveAuto(flow, st) {
+  const p = (st.stage === 'hs' ? st.hs : st.season).pending;
+  return flow.resolvePending(st, p && MUST_PICK.includes(p.id) ? 'no' : undefined);
+}
+
 test('묶음 빌드가 career/ 소스와 같다(다시 빌드해도 동일)', () => {
   const r = spawnSync('python3', [path.join(ROOT, 'tools', 'build_career_real.py'), '--check'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -116,7 +123,9 @@ test('리그 데이터: 최신 1군 10개 구단 실명·홈구장 크기, 원�
   for (const t of teams) { const pk = A.park(t.id); assert.ok(pk && pk.dims.cf >= 110 && pk.dims.cf <= 130 && pk.wall >= 2, t.name); }
   const raw = JSON.stringify(teams.map((t) => A.roster(t.id)));
   for (const bad of ['dbId', 'traits', '"era"', '"games"', '"rec"']) assert.ok(!raw.includes(bad), bad);
-  assert.ok(!bundle.includes('dbId'));
+  // 연도별 명단(kbo)은 선수 카드 연결에 dbId가 필요하다. 그 밖의 자료에는 넣지 않는다.
+  const { kbo, ...rest } = JSON.parse(bundle.match(/^var DATA = (.+);$/m)[1]);
+  assert.ok(kbo && !JSON.stringify(rest).includes('"dbId"'));
   assert.ok(!/"label":\{/.test(bundle), '고유 기술 이름 없음');
   assert.equal(A.storageKey, 'dny-career:career');
   assert.equal(A.retiredNumbers(teams[0].id).length, 0);
@@ -153,13 +162,13 @@ test('진행: 실명 구단으로 고교 3학년 → 드래프트 → 정규시�
     let st = flow.newCareer({ name: '테스트', role, position: 'SS', prole: 'SP', number: 7, look: { skin: 0, hair: 0, hairColor: 0, beard: 0, eyes: 0 }, seed: 11 });
     flow.chooseType(st, st.player.recommendedType);
     let guard = 0;
-    while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await flow.resolvePending(st); st = flow.load(flow.save(st)); assert.ok(++guard < 40); }
+    while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await resolveAuto(flow, st); st = flow.load(flow.save(st)); assert.ok(++guard < 40); }
     const d = flow.runDraft(st);
     assert.ok(names.has(adapter.teamName(d.team)));
     flow.enterPro(st, 7);
     for (guard = 0; ; guard++) {
       const r = flow.step(st, 25);
-      if (r.kind === 'event') await flow.resolvePending(st);
+      if (r.kind === 'event') await resolveAuto(flow, st);
       if (r.kind === 'seasonEnd') break;
       st = flow.load(flow.save(st));
       assert.ok(st && guard < 400);
@@ -224,7 +233,7 @@ test('장면: 모든 이벤트에 맞는 장면이 있고 글자는 넣지 않�
   for (const ev of EVENTS) {
     const k = art.eventArt(ev, 'B');
     assert.ok(art.SCENES[k], ev.id + ' → ' + k);
-    if (ev.kind !== 'play') assert.ok(art.BY_ID[ev.id], '전용 장면 ' + ev.id);
+    if (ev.kind !== 'play') assert.ok(art.BY_ID[ev.id] || art.SCENES[ev.art], '전용 장면 ' + ev.id);
   }
   assert.equal(art.eventArt({ kind: 'play', when: { role: 'P' } }), 'mound');
   assert.equal(art.eventArt({ id: 'bench_clear' }), 'brawl');
@@ -551,7 +560,8 @@ test('본게임: 선수키우기 선수는 자동 채우기·수동 장착 잠�
   assert.match(html, /return carryCareer\(d,PlayerDB\.decorate\(d,b\)\)/);
   assert.match(html, /p\.careerLock\?\(p\.traitSlots\|\|\[\]\)/, '배정 때 칸 고정');
   assert.match(html, /function traitPick\(i,f,state,d,sl\)\{if\(spLockD\(d\)\|\|d&&d\.careerLock\)return;/);
-  assert.match(html, /const cuHex=o=>/);
+  assert.match(html, /function cardTraitEntries\(o\)\{/);
+  assert.match(html, /const tHexes=o=>\{\s*const entries=cardTraitEntries\(o\)/, '고유 기술도 특성 칸에 함께 표시');
   // carryCareer만 떼어 실행해 본다
   const src = /const carryCareer=[^\n]*/.exec(html)[0];
   const fn = vm.runInNewContext(src.replace('const carryCareer=', '(').replace(/;\s*$/, '') + ')');
@@ -571,7 +581,7 @@ const OVERSEAS = JSON.parse(read('data/overseas/teams.json'));
 async function playSeason(flow, st, picks) {
   for (let n = 0; ; n++) {
     const r = flow.step(st, 40);
-    if (r.kind === 'event') { if (picks) picks.push(r.pending.phase + (r.pending.stage ? ':' + r.pending.stage : '')); await flow.resolvePending(st); }
+    if (r.kind === 'event') { if (picks) picks.push(r.pending.phase + (r.pending.stage ? ':' + r.pending.stage : '')); await resolveAuto(flow, st); }
     if (r.kind === 'seasonEnd') return st;
     st = flow.load(flow.save(st));
     assert.ok(st && n < 900, '시즌 진행');
@@ -580,7 +590,7 @@ async function playSeason(flow, st, picks) {
 async function proCareer(flow, seed, role) {
   let st = flow.newCareer({ name: '테스트', role: role || 'B', position: 'SS', prole: 'SP', number: 7, look: { skin: 0, hair: 0, hairColor: 0, beard: 0, eyes: 0 }, seed });
   flow.chooseType(st, st.player.recommendedType);
-  while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await flow.resolvePending(st); }
+  while (st.stage === 'hs') { const r = flow.step(st); if (r.kind === 'event') await resolveAuto(flow, st); }
   flow.runDraft(st);
   return st;
 }
@@ -704,10 +714,12 @@ test('v10 참가 리그는 계약 확정 때 정해진다: 제안 0개·국내 �
   const r1 = flow.finishSeason(st);
   assert.ok(!r1.row.league && !r1.abroad, '국내 기록');
   if (st.offer) flow.negotiate(st);
-  // 2) 제안이 있어도 고르지 않고 '국내에 남기'
+  // 2) 진출을 정했으면(12/15) 제안이 있는데 '국내에 남기'는 고를 수 없고, 제안이 없을 때만 국내에 남는다
   st = await goAbroad(st, 'jp');
   if (!st.offer.options.length) st.offer.options.push({ id: 'a1', lg: 'jp', team: 'j01', years: 1, perYear: 30000, total: 30000, optOut: false });
   domSeason(st, '제안 대기');
+  assert.throws(() => flow.negotiate(st, 'stay'), /제안을 하나 골라 주세요/);
+  st.offer.options = [];
   flow.negotiate(st, 'stay');
   domSeason(st, '국내 잔류');
   st = await playSeason(flow, st);
@@ -743,7 +755,7 @@ test('v10 참가 리그는 계약 확정 때 정해진다: 제안 0개·국내 �
     v.player.abroad = { league: 'us', from: v.player.teamId, team: null, startRows: 0 };
     return flow.load(JSON.stringify(v));
   };
-  for (let n = 0; st.season.day < 20; n++) { const r = flow.step(st, 5); if (r.kind === 'event') await flow.resolvePending(st); assert.ok(n < 200); }
+  for (let n = 0; st.season.day < 20; n++) { const r = flow.step(st, 5); if (r.kind === 'event') await resolveAuto(flow, st); assert.ok(n < 200); }
   const day = st.season.day, done = st.season.results.length;
   st = corrupt(st);
   domSeason(st, '꼬인 저장(정규시즌)');
@@ -754,7 +766,7 @@ test('v10 참가 리그는 계약 확정 때 정해진다: 제안 0개·국내 �
   const teamIdx = flow.allTeams().filter((t) => !t.lg).findIndex((t) => t.id === flow.myTeam(st));
   for (let n = 0; st.season.phase === 'regular'; n++) {
     const r = flow.step(st, 1);
-    if (r.kind === 'event') await flow.resolvePending(st);
+    if (r.kind === 'event') await resolveAuto(flow, st);
     else for (const row of st.season.results.slice(-5)) {
       if (row[0] === teamIdx) { row[2] = 7; row[3] = 0; }
       if (row[1] === teamIdx) { row[2] = 0; row[3] = 7; }
@@ -852,10 +864,12 @@ test('v10 국내 복귀 버튼(옵트아웃 없으면 위약금)·트레이드 �
   flow.negotiate(sp, sp.offer.options[0].id);
   assert.equal(flow.leagueOf(sp), 'jp'); assert.ok(sp.season.full);
   assert.equal(sp.player.abroad.from, sp.player.teamId, '지명 구단은 복귀할 곳');
-  // 거절하면 지명 구단 신인 계약
+  // 제안이 있으면 하나를 골라야 하고, 하나도 없으면 지명 구단 신인 계약
   let sp2 = await proCareer(flow, 9, 'B');
   sp2.player.superProspect = true;
   flow.startAbroad(sp2, 'us', 7);
+  assert.throws(() => flow.negotiate(sp2, 'stay'), /제안을 하나 골라 주세요/);
+  sp2.offer.options = [];
   const stay = flow.negotiate(sp2, 'stay');
   assert.equal(stay.result, 'stay'); assert.equal(flow.leagueOf(sp2), 'kbo'); assert.equal(sp2.player.contract.kind, 'rookie');
   assert.deepEqual(errors, []);
@@ -908,7 +922,7 @@ test('v10 화면: 해외 제안 카드·국내 복귀/트레이드 확인·슈�
   if (cont) { cont.fire('click'); while (queue.length) queue.shift()(); }
   assert.ok(all().includes('start-us') && all().includes('start-jp'), all().join(','));
   press('start-jp');
-  assert.ok(all().includes('deal-card') && all().includes('deal-stay'), all().join(','));
+  assert.ok(all().includes('deal-card') && !all().includes('deal-stay'), all().join(','));
   assert.ok(/일본 리그에서 출발/.test(box.textContent));
   const first = all().find((a) => /^deal-move-/.test(a));
   press(first);
@@ -991,12 +1005,12 @@ test('내 자산: 현금 + 보유 주식 현재 평가액을 합산해 보여 �
   const total = Math.floor((w.cashWon + v) / 10000), wonText = ctx.CareerCore.salary.wonText;
   const btn = dom.find(box, (n) => n.tag === 'button' && n.attrs['data-act'] === 'perks-open');
   assert.ok(btn, '내 자산 버튼');
-  assert.equal(btn.textContent, '내 자산 · ' + wonText(total));
+  assert.equal(btn.textContent.replace(/원$/, ''), '내 자산' + wonText(total).replace(/원$/, ''));
   assert.ok(total > w.balance, '주식만큼 더 큼');
   btn.fire('click'); while (queue.length) queue.shift()();
   const chip = dom.find(box, (n) => n.attrs && n.attrs['data-asset'] === 'total');
   assert.ok(chip, '자산 창 합계');
-  assert.equal(chip.textContent, '총 자산 ' + wonText(total) + ' (현금 ' + wonText(w.balance) + ' + 주식 평가 ' + wonText(Math.floor(v / 10000)) + ')');
+  for (const part of ['총 자산 ' + wonText(total), '사용 가능 현금' + wonText(w.balance), '주식 평가액' + wonText(Math.floor(v / 10000)), '부동산 평가액']) assert.ok(chip.textContent.includes(part), part + ' / ' + chip.textContent);
   assert.deepEqual(errors, []);
 });
 
@@ -1136,7 +1150,7 @@ test('투타 방향 기본값·망가진 저장: 예전 저장은 우투우타·
 
 test('본게임 고유 폼 연결: careerFormList가 forms.json에서 목록을 만들고, fmPick이 고른 폼을 쓰며, 선수 행이 careerForm을 옮긴다', () => {
   const html = read('index.html');
-  assert.ok(html.includes("return fmPick(pit,'p')") && html.includes("fmFrame('bat',fT,hand,fmPick(b,'b'))"), '투구·타격 모두 fmPick');
+  assert.ok(html.includes("return fmPick(pit,'p')") && html.includes("const form=fmPick(b,'b')||n9DefaultBatForm(b);") && html.includes("J=fmFrame('bat',fT,hand,form);"), '투구·타격 모두 fmPick');
   assert.ok(/const carryCareer=[^\n]*careerForm/.test(html), 'carryCareer가 careerForm을 옮김');
   const grab = (re) => { const m = html.match(re); assert.ok(m, String(re)); return m[0]; };
   const src = [grab(/function fmName\([^\n]*/), grab(/function fmOf\([^\n]*/), grab(/function fmKey\([^\n]*/), grab(/function fmPick\([^\n]*/), grab(/function careerFormList\(\)\{[\s\S]*?\n  return items\.map[^\n]*/)].join('\n');
@@ -1340,6 +1354,7 @@ test('선수키우기 홈: 위젯 버튼 없이 자산과 현재 단계 진행�
   const now={...archived,season:2};
   assert.equal(F.widgetLine({...st,records:[archived,now]}),archived);
   assert.equal(F.widgetLine({...st,stage:'retired',records:[archived,now]}),now);
+  st.stove={...F.load(F.save(st)).stove,done:true};   // 스토브리그 이벤트를 마친 시즌
   ctx.NineCareerWidget={send:()=>assert.fail('위젯을 자동으로 보내면 안 됨')};
   for (const [phase,quick,act,label] of [
     ['regular',false,'play','경기 진행'],['post',false,'play','가을야구 진행'],
@@ -1745,7 +1760,7 @@ test('시즌 순위: 전체 정규시즌 결과를 빠짐없이 비교하고 구
   assert.equal(noRank().games,0);
   for(let i=0;st.season.day<16&&i<80;i++){
     const r=F.step(st,5);
-    if(r.kind==='event')await F.resolvePending(st);
+    if(r.kind==='event')await resolveAuto(F, st);
   }
   const board=noRank();
   assert.equal(board.games,st.season.results.length);
@@ -1809,7 +1824,7 @@ test('미국 시즌 순위: MLB 162경기와 40시즌 이력을 함께 보관해
   assert.equal(st.season.abroad,'us');
   for(let i=0;st.season.phase==='regular'&&i<400;i++){
     const r=F.step(st,10);
-    if(r.kind==='event')await F.resolvePending(st);
+    if(r.kind==='event')await resolveAuto(F, st);
   }
   assert.ok(st.season.phase!=='regular');
   const board=F.seasonRanks(st);

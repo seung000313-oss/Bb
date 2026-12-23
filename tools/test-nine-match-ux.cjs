@@ -1,13 +1,12 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {browser}=require('./browser-harness.cjs');
-const url=process.env.TEST_URL||'http://127.0.0.1:39461/index.html?3d=0';
+const {browser,site}=require('./browser-harness.cjs');
 const snaps=process.env.OUTPUT;
 async function snap(p,name){if(!snaps)return;const shot=await p.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(snaps+'/'+name+'.png',Buffer.from(shot.data,'base64'))}
 async function key(p,k,shift=false){const kc=k==='Tab'?9:k==='Enter'?13:27;await p.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:k,code:k,windowsVirtualKeyCode:kc,modifiers:shift?8:0});await p.send('Input.dispatchKeyEvent',{type:'keyUp',key:k,code:k,windowsVirtualKeyCode:kc})}
 async function touch(p,sel){const [x,y]=await p.eval(`(()=>{const r=$('${sel}').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()`);await p.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await p.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
-(async()=>{let c;try{c=await browser();const p=await c.newPage();await p.open(url,375,812);await p.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+(async()=>{let c;try{const url=await site();c=await browser();const p=await c.newPage();await p.open(url,375,812);await p.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
  await p.click('#mdS [data-m="game"]');await p.click('#bReady');await p.click('#bPlay');await p.click('#ovp #go');
  await p.wait("G&&!G.halt&&st.mode==='ready'",'play ball');
  assert.equal(await p.eval("$('#btnPitch').textContent"),'상대 투구 시작');
@@ -30,13 +29,17 @@ async function touch(p,sel){const [x,y]=await p.eval(`(()=>{const r=$('${sel}').
  await touch(p,'nav [data-m="more"]');await touch(p,'#moreMenu [data-m="swing"]');assert(await p.eval("$('#n9FieldTap').checked"));await touch(p,'#n9FieldTap');await touch(p,'#cl');
  await touch(p,'#cv');assert.equal(await p.eval('window.n9FieldTest'),1);assert.equal(await p.eval("LS.get('dny_field_tap_swing',true)"),false);
  const off=await c.newPage();await off.open(url,375,812);assert.equal(await off.eval('n9FieldTapSwing'),false,'explicit off survives reload');
+ await p.send('Page.bringToFront');
  await touch(p,'nav [data-m="more"]');await touch(p,'#moreMenu [data-m="swing"]');await touch(p,'#n9FieldTap');await touch(p,'#cl');await touch(p,'#cv');assert.equal(await p.eval('window.n9FieldTest'),2);
  await p.eval("doSwing=window.n9SavedSwing;G.bases[0]=null;st.cut={t0:NOW,dur:4,k:'hr'};updateHUD()");
  await p.wait("$('#btnSwing').textContent==='장면 건너뛰기'&&!$('#btnSwing').disabled",'dedicated cut skip');
  await touch(p,'#btnSwing');await p.wait("!cutOn()",'cut skipped');
  await p.eval("setMode('pitch');st.mode='ready';G.bases[0]={b:batTeam().lineup[1]};updateHUD()");await p.wait("$('[data-run=\"0\"]').textContent==='1루 견제'",'pickoff label');
  await touch(p,'[data-run="0"]');assert.equal(await p.eval('st.mode'),'pick');
- const d=await c.newPage();await d.open(url,1440,900);await d.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});await d.click('#mdS [data-m="game"]');await d.click('#bReady');await d.click('#bPlay');await d.click('#ovp #go');
+ const d=await c.newPage();await d.open(url,1440,900);await d.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+ // 앞 화면에서 하던 경기가 저장돼 있어 이어하기 창이 먼저 뜬다. 새 경기를 고르고 시작한다.
+ await d.click('#lv0');await d.click('#mdS [data-m="game"]');await d.click('#bReady');await d.click('#bPlay');await d.click('#ovp #go');
+ await d.wait("$('#btnTactic').getClientRects().length>0&&st.mode==='ready'",'tactic button on screen');
  await d.click('#btnTactic');assert.equal(await d.eval("document.activeElement.className"),'xbtn');
  await key(d,'Tab',true);assert.equal(await d.eval('document.activeElement.id'),'cl');await key(d,'Tab');assert.equal(await d.eval('document.activeElement.className'),'xbtn');
  await d.click('#tH');await key(d,'Tab');assert.equal(await d.eval('document.activeElement.getAttribute("role")'),'button');

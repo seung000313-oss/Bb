@@ -78,7 +78,7 @@ async function main(){
     chrome=await browser();
     // 1단계·2단계: 인스타(iOS)
     let p=await load(chrome,base+'?from=ig',UA.igIos);
-    await p.wait('!!document.querySelector("#stMa")','start page (instagram)');
+    await p.wait('document.readyState==="complete"&&!!document.querySelector("#stMa")','start page (instagram)');
     const s1=await p.eval(`({inApp:INAPP.inApp,app:INAPP.app,bar:!!document.querySelector('#iab-bar'),menu:!!document.querySelector('#moreMenu [data-m="inapp"]'),cls:document.documentElement.classList.contains('inapp')})`);
     assert.deepEqual(s1,{inApp:true,app:'instagram',bar:true,menu:true,cls:true});
     await p.eval('accLogin()');
@@ -89,7 +89,7 @@ async function main(){
     await p.eval(`document.querySelector('[data-iab=close]').click()`);
     assert.equal(await p.eval('!!document.querySelector("#iab-sheet")'),false);
     // 같은 세션에서 새로고침하면 안내 띠는 다시 뜨지 않음
-    await p.send('Page.reload');await p.wait('!!document.querySelector("#stMa")','reload');
+    await p.send('Page.reload');await p.wait('document.readyState==="complete"&&!!document.querySelector("#stMa")','reload');
     assert.equal(await p.eval('!!document.querySelector("#iab-bar")'),false);
     // 게스트 플레이: 메이저 모드 진입까지
     await p.eval('document.querySelector("#stMa").click()');await p.wait('!!document.querySelector("#bReady")','major setup in app');
@@ -100,7 +100,7 @@ async function main(){
     console.log('Stage 1-2 (Instagram iOS): notice, menu item, login sheet, guest play passed.');
 
     // 2단계: 인스타(Android) 링크
-    p=await load(chrome,base,UA.igAndroid);await p.wait('!!document.querySelector("#stMa")','start page (android)');
+    p=await load(chrome,base,UA.igAndroid);await p.wait('document.readyState==="complete"&&!!document.querySelector("#stMa")','start page (android)');
     await p.eval(`INAPP.escape('menu')`);
     const a=await p.eval(`[...document.querySelectorAll('#iab-sheet a')].map(a=>a.getAttribute('href'))`);
     assert.equal(a.length,1);assert.match(a[0],/^intent:\/\/127\.0\.0\.1:\d+\/#Intent;scheme=http;package=com\.android\.chrome;S\.browser_fallback_url=/);
@@ -108,7 +108,7 @@ async function main(){
 
     // 카카오톡(Android): 로그인 시트 첫 버튼은 kakaotalk 외부 열기, 시작 화면 초대 버튼은 키 없이 주소 복사로 대체
     p=await load(chrome,base+'?from=kakao',UA.kakaoAndroid,{pre:"Object.defineProperty(navigator,'share',{value:undefined,configurable:true});"});
-    await p.wait('!!document.querySelector("#stInv")','start page (kakaotalk)');
+    await p.wait('document.readyState==="complete"&&!!document.querySelector("#stInv")','start page (kakaotalk)');
     assert.equal(await p.eval('INAPP.app'),'kakaotalk');
     assert.equal(await p.eval('!document.querySelector(\'#moreMenu [data-m="invite"]\')'),true);   // 초대는 시작 화면에만
     await p.eval('accLogin()');
@@ -125,7 +125,7 @@ async function main(){
 
     // 일반 브라우저: 아무것도 바뀌지 않음
     for(const k of ['safari','desktop']){
-      p=await load(chrome,base+'?from=ig',UA[k]);await p.wait('!!document.querySelector("#stMa")','start page '+k);
+      p=await load(chrome,base+'?from=ig',UA[k]);await p.wait('document.readyState==="complete"&&!!document.querySelector("#stMa")','start page '+k);
       const n=await p.eval(`({inApp:INAPP.inApp,bar:!!document.querySelector('#iab-bar'),menu:!!document.querySelector('#moreMenu [data-m="inapp"]'),css:!!document.querySelector('#iab-css'),block:INAPP.blockLogin})`);
       assert.deepEqual(n,{inApp:false,bar:false,menu:false,css:false,block:false},k);
     }

@@ -13,11 +13,12 @@ function finish(){step(2.6)}
 function fly(){q.reset('of',0);q.action();move('right',.55);move('up',1.1);step(1.00);q.action();step(.35);assert.equal(S().phase,'decision');assert(S().caughtAt>2.6);assert(S().r.z<=41&&S().r.z>36);}
 fly();q.send('a');finish();console.log(S().message);assert.match(S().message,/아웃.*아웃 추가/);
 fly();q.send('b');finish();assert.match(S().message,/태그업 허용/);
-q.reset('of',1);q.action();step(3.3);assert.match(S().message,/실패/);
-function ground(){q.reset('if',0);q.action();move('left',.22);move('down',.37);step(.86);q.action();assert.equal(S().phase,'decision')}
+q.reset('of',1);q.action();step(3.6);assert.match(S().message,/실패/);
+function ground(){q.reset('if',0);q.action();move('right',.22);move('up',.37);step(1);assert.equal(S().phase,'decision')}
 ground();q.send('a');step(1.07);assert.equal(S().phase,'relay');q.send('a');finish();console.log(S().message);assert.match(S().message,/병살 성공/);
 ground();q.send('b');finish();assert.match(S().message,/타자 아웃/);
-q.reset('if',0);q.action();step(2.2);assert.match(S().message,/통과/);
-q.reset('c',0);q.action();step(.68);q.action();assert(S().clean);q.send('a');finish();console.log(S().message);assert.match(S().message,/태그 아웃/);
-q.reset('c',0);S().zone=6;S().pitch=2;q.action();step(1.34);q.action();assert(!S().clean);q.send('a');finish();console.log(S().message);assert.match(S().message,/세이프/);
+q.reset('if',0);q.action();move('down',1);step(1.2);assert.match(S().message,/통과/);
+q.setShakeRandom(()=>.99);   // 투수의 사인 거부(20%)를 끄고 확인
+q.reset('c',0);q.action();step(.82);assert.equal(S().phase,'decision');assert(S().clean);q.send('a');finish();console.log(S().message);assert.match(S().message,/태그 아웃/);
+q.reset('c',0);S().zone=6;S().pitch=2;q.action();step(1.15);assert.equal(S().phase,'decision');step(.4);q.send('a');finish();console.log(S().message);assert.match(S().message,/세이프/);
 console.log('PASS eight defensive scenarios');

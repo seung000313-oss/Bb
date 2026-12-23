@@ -41,9 +41,9 @@ test('sponsor once per season; opinion decides renewal, and no career stat edits
  assert.equal(a.renew,false);assert.equal(P.signSponsor(s,a.id),true);assert.equal(P.signSponsor(s,a.id),false);
  assert.equal(P.wallet(s).balance,base+a.pay);
  s.perks=P.clean(JSON.parse(JSON.stringify(s.perks)));assert.equal(P.sponsorOffer(s),null);
- s.seasonNo++;assert.equal(P.sponsorOffer(s),null);s.status.opinion=62;s.status.fame=10;
- assert.equal(P.sponsorOffer(s).id,a.id);assert.equal(P.sponsorOffer(s).renew,true);
- assert.equal(P.signSponsor(s,a.id),true);assert.equal(P.wallet(s).balance,base+a.pay*2);
+ s.seasonNo++;assert.ok(P.sponsorOffers(s).every(x=>!x.renew&&x.id!==a.id),'여론이 낮으면 재계약 제안 없음');s.status.opinion=62;
+ const again=P.sponsorOffer(s);assert.equal(again.id,a.id);assert.equal(again.renew,true);assert.ok(again.pay>=a.pay,'재계약은 이전 금액보다 낮지 않다');
+ assert.equal(P.signSponsor(s,a.id),true);assert.equal(P.wallet(s).balance,base+a.pay+again.pay);
 });
 test('native skill appears in the direct game row, not its old flat bonus',()=>{
  const s=fixture(); s.nativeUnique='슈퍼스타';
@@ -58,21 +58,25 @@ test('native skill restored deterministically from a pending legacy choice; reta
  const F=require('../career/ui/flow.js').create({core,adapter,tuning,events:require('../career/data/events.json'),traits:{pool:()=>[],uniqueNames:()=>['슈퍼스타','소년장사'],uniquePool:()=>['슈퍼스타','소년장사'],uniqueMods:()=>({})}});
  const s=F.newCareer({name:'테스트',role:'B',number:8,position:'SS',seed:6});s.stage='draft';F.runDraft(s);F.enterPro(s,8);
  s.skillChoice={ids:['sk01'],replace:null};s.status.fame=66;
- const a=F.load(F.save(s));assert.ok(['슈퍼스타','소년장사'].includes(a.nativeUnique));assert.equal(a.skillChoice,null);
- assert.equal(F.load(F.save(a)).nativeUnique,a.nativeUnique);
+ const a=F.load(F.save(s));assert.equal(a.nativeUnique,undefined);assert.equal(a.skillChoice,null);
+ const picks=F.nativeChoices(a);assert.deepEqual([...picks].sort(),['소년장사','슈퍼스타']);
+ assert.deepEqual(F.nativeChoices(F.load(F.save(s))),picks,'같은 저장이면 후보도 같음');
+ assert.equal(F.pickNative(a,'없는 기술'),false);assert.equal(F.pickNative(a,picks[0]),true);
+ assert.equal(F.load(F.save(a)).nativeUnique,picks[0]);
  const before=JSON.stringify(s.player.stats);
  s.perks={gear:{1:P.offers(s)[0].id}};P.signSponsor(s,P.sponsorOffer(s).id);
- const b=F.load(F.save(s));assert.equal(JSON.stringify(b.player.stats),before);assert.equal(P.wallet(b).gearNow,s.perks.gear[1]);assert.equal(P.wallet(b).adNow,s.perks.ads[1]);
+ const b=F.load(F.save(s));assert.equal(JSON.stringify(b.player.stats),before);assert.equal(P.wallet(b).gearNow,s.perks.gear[1]);assert.equal(P.wallet(b).adNow.id,s.perks.ads[1].id);assert.equal(P.wallet(b).adNow.pay,s.perks.ads[1].pay);
 });
 test('game treats a native award as the original named trait and uses the original star renderer',()=>{
  const fs=require('node:fs'), vm=require('node:vm'), html=fs.readFileSync(require('path').join(__dirname,'../index.html'),'utf8');
  const src=html.slice(html.indexOf('function traitsOf('),html.indexOf('const TCAP='));
- const card=html.slice(html.indexOf('const cuHex='),html.indexOf('const tHexes='));
- const ctx={MINOR:false, PlayerDB:{matches:()=>false}, baseOf:()=>[], playerTraitSlots:o=>o.traitSlots||[], NO_PICK:['슈퍼스타'], UNIQUE_T:['슈퍼스타'],SYN_T:[], MAXT:3,nonU:x=>x,TRAIT_ENGINE:{'변칙 템포':{}},roleFit:()=>true,pitchOK:()=>true,restrictOK:()=>true,esc:x=>x,tInd:()=>true,hexIcon:(n,w)=>'원본아이콘:'+n+'('+w+')'};
+ const card=html.slice(html.indexOf('function cardTraitEntries('),html.indexOf('const tHexes='));
+ const ctx={MINOR:false, PlayerDB:{matches:()=>false}, baseOf:()=>[], playerTraitSlots:o=>o.traitSlots||[], NO_PICK:['슈퍼스타'], UNIQUE_T:['슈퍼스타'],SYN_T:[], MAXT:3,nonU:x=>x,TRAIT_ENGINE:{'변칙 템포':{}},roleFit:()=>true,pitchOK:()=>true,restrictOK:()=>true,esc:x=>x,tInd:()=>true,traitLabel:n=>n,hexIcon:(n,w,on,shape)=>'원본아이콘:'+n+'('+w+')'+shape};
  vm.createContext(ctx);vm.runInContext(src+card,ctx);
  assert.equal(vm.runInContext("traitsOf({careerLock:true,careerUnique:'슈퍼스타',traitSlots:['변칙 템포']}).join(',')",ctx),'변칙 템포,슈퍼스타');
  assert.equal(vm.runInContext("traitsOf({careerLock:false,careerUnique:'슈퍼스타'}).length",ctx),0);
  ctx.TDESC=n=>'원본 효과';
- const out=vm.runInContext("cuHex({careerLock:true,careerUnique:'슈퍼스타'})",ctx);
- assert.match(out,/원본아이콘:슈퍼스타\(40\)/);assert.match(out,/원본 효과/);
+ const [item]=vm.runInContext("cardTraitEntries({careerLock:true,careerUnique:'슈퍼스타'})",ctx);
+ assert.equal(item.name,'슈퍼스타');assert.equal(item.star,true);assert.equal(item.tip,'원본 효과');
+ ctx.item=item;assert.match(vm.runInContext("cardTraitIcon(item)",ctx),/^원본아이콘:슈퍼스타\(40\)슈퍼스타$/);
 });

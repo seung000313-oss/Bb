@@ -214,7 +214,19 @@
       var isVet=row.returningPro===true, age=Number.isInteger(row.age)?clamp(row.age,18,45):null;
       var p=modelPlayer({id:id,name:n,club:club,position:row.position,round:row.round,pick:row.pick,school:row.school,age:age,source:'draft2027'},2027,rng(stream+'|official-draft|'+row.pick));
       picks.add(row.pick); knownNames.add(n); knownIds.add(id); people.add(id);
-      if(isVet) {
+      var star=!isVet&&row.star&&typeof row.star==='object'?row.star:null;
+      if(star) {
+        // 특급 신인: 첫해부터 1군에서 뛰고 25세까지 해마다 꾸준히 오른다(사용자 요청 2026-12-23). 능력치는 추정값.
+        p=modelPlayer({id:id,name:n,club:club,position:star.position||row.position,round:row.round,pick:row.pick,school:row.school,age:19,source:'draft2027'},2027,rng(stream+'|official-draft|'+row.pick));
+        p.star=true;p.onFarm=false;p.firstTeamYear=2027;p.potential=clamp(star.potential||90,60,97);
+        if(star.hand==='L'||star.hand==='R')p.hand=star.hand;
+        var old=p.velo;
+        (p.isP?['control','stuff','stamina','velo']:['contact','power','speed']).forEach(function(k){
+          var v=(star.ratings||{})[k];if(Number.isFinite(v))p[k]=clamp(Math.round(v),20,k==='velo'?160:95);
+        });
+        if(p.isP)p.arsenal.forEach(function(a){a.v+=p.velo-old;});
+        active.push(p);openingProtected.add(id);
+      } else if(isVet) {
         p.returningPro=true; p.onFarm=false; p.firstTeamYear=2027;
         // A former professional enters as an experienced player, not a youth prospect.
         if(p.isP) {p.control=Math.max(62,p.control+12);p.stuff=Math.max(62,p.stuff+12);}
@@ -339,7 +351,7 @@
     function train(p,y,r) {
       var a=laterAge(p,y), current=quality(p);
       var limit=p.potential || 84;
-      var d=a<=25 && current<limit ? r.int(0,p.onFarm?6:4) : a>=34 ? -r.int(0,a>=39?5:3) : r.int(-1,2);
+      var d=p.star&&a<=25 ? (current<limit?r.int(2,5):0) : a<=25 && current<limit ? r.int(0,p.onFarm?6:4) : a>=34 ? -r.int(0,a>=39?5:3) : r.int(-1,2);
       var keys=p.isP ? ['control','stuff'] : ['contact','power','speed'];
       keys.forEach(function(k) {
         if (typeof p[k]==='number') p[k]=clamp(p[k]+d-(k==='speed'&&a>=31?1:0),20,99);

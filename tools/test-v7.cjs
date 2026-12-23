@@ -69,7 +69,8 @@ async function browser() {
   const binary=process.env.BB_CHROME||
     (process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':'chromium');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'bb-v7-browser-'));
-  const processHandle=spawn(binary,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
+  // 마우스가 없는 CI에서도 PC 배치(hover·pointer:fine)를 확인할 수 있게 마우스 환경으로 켠다.
+  const processHandle=spawn(binary,['--headless=new','--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4','--disable-gpu','--no-first-run','--no-default-browser-check',
     '--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',windowsHide:true});
   processHandle.on('error',e=>console.error(e.message));
   const port=await until(()=>{

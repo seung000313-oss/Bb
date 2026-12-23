@@ -1,13 +1,12 @@
 'use strict';
-const fs=require('fs'),assert=require('node:assert/strict'),{browser}=require('./browser-harness.cjs');
-const url=process.env.TEST_URL||'http://127.0.0.1:39461/index.html?3d=0';
+const fs=require('fs'),assert=require('node:assert/strict'),{browser,site}=require('./browser-harness.cjs');
 const shapes=[[844,390],[667,375],[568,320],[932,430],[390,844]];
 const tags=['#app','.top','.board','#lsw','.count','.bases','#stage','.matchup','.ctrl','#n9RunnerActions','#btnPitch','#btnSwing','#btnTactic','#btnBunt','#dsB','#zoomZ','#joy','#trajB','#pbtns button'];
 const measure=`(()=>{const o={};for(const s of ${JSON.stringify(tags)}){const e=document.querySelector(s);if(e&&e.getClientRects().length){const r=e.getBoundingClientRect();o[s]=[r.x,r.y,r.width,r.height].map(v=>Math.round(v*10)/10)}};return {o,display:getComputedStyle($('#app')).display,coarse:matchMedia('(pointer:coarse)').matches,width:innerWidth,height:innerHeight,ready:st.mode,count:fieldTeam().pitcher.pc}})()`;
 async function metrics(p){return p.eval(measure)}
 async function touch(p,sel){const [x,y]=await p.eval(`(()=>{const r=$('${sel}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);await p.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await p.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
 async function shot(p,name){if(!process.env.SNAP)return;const s=await p.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync('.proof/'+name+'.png',Buffer.from(s.data,'base64'));}
-(async()=>{let c;try{c=await browser();const p=await c.newPage();await p.open(url,390,844);await p.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+(async()=>{let c;try{const url=await site();c=await browser();const p=await c.newPage();await p.open(url,390,844);await p.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
  await p.click('#mdS [data-m="game"]');await p.click('#bReady');await p.click('#bPlay');await p.click('#ovp #go');await p.wait('G&&!G.halt&&st.mode==="ready"','live game');
  await p.eval('LS.set(N9_LANDSCAPE_KEY,true); n9ApplyLandscape();');
  for(const [width,height] of shapes){await p.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});await p.eval("G.bases[0]=null;G.bases[1]=null;G.bases[2]=null;updateHUD()");await new Promise(r=>setTimeout(r,60));const empty=await metrics(p);

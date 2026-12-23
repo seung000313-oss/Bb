@@ -39,3 +39,37 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npx --yes firebase-tools@14.27.0 emulators:exec --only firestore --project demo-bb-security 'npm run test:rules'
+  # 게임 규칙·선수키우기·일레븐 검사(브라우저 없이)
+  game-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ['test:career', 'test:nine', 'test:eleven']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - run: npm run ${{ matrix.suite }}
+  # 실제 화면을 띄우는 검사
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ['test:game', 'test:inapp', 'test:share', 'test:forms', 'test:nine-ui', 'test']
+    env:
+      BB_CHROME: google-chrome
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - run: npm run ${{ matrix.suite }}

@@ -2,6 +2,7 @@
   "players": [
     {
       "name": "하현승",
+      "star": { "position": "SP", "hand": "L", "potential": 95, "ratings": { "stuff": 78, "control": 72, "velo": 150, "stamina": 76 } },
       "team": "키움",
       "position": "P",
       "round": 1,
@@ -10,6 +11,7 @@
     },
     {
       "name": "김지우",
+      "star": { "position": "3B", "hand": "R", "potential": 91, "ratings": { "contact": 61, "power": 70, "speed": 62 } },
       "team": "두산",
       "position": "IF",
       "round": 1,
