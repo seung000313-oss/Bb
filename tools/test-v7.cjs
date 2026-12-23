@@ -265,6 +265,47 @@ const wildcardChecks=()=>{
   return 'owned cards, deck, starter check, mirror copies, cap UI/CPU, and snapshot passed';
 };
 
+const synergyChecks=()=>{
+  const eq=(n,a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(n+': '+JSON.stringify(a)+' / '+JSON.stringify(b))};
+  const club=c=>{const r=rosterFromClub(c);luFill(r);return r},group=g=>clubs().filter(c=>CLUB_GROUP[c]===g);
+  // 1) 일반 특성 칸 KBO 3·NPB 4·MLB 5, WBC 일본은 NPB와 같고 한국은 KBO와 같다
+  const one=c=>mkP((CLUB_ROWS.get(c)||[]).find(x=>!x.special));
+  const kbo=group('2026 KBO')[0],npb=clubs().find(c=>one(c)?.leagueTier===2),mlb=clubs().find(c=>one(c)?.leagueTier===3);
+  eq('slots',[kbo,npb,mlb,'09 WBC 일본'].map(c=>maxT(one(c))),[3,4,5,4]);
+  eq('caps',[kbo,npb,mlb].map(c=>[teamCap(club(c).lineup,'B'),teamCap(club(c).lineup,'P')]),[[4,7],[5,9],[7,12]]);
+  eq('bad tier',[maxT({leagueTier:99}),maxT({leagueTier:'3'}),maxT({leagueTier:-5}),maxT(null)],[3,3,3,3]);
+  eq('forged tier',maxT({...one(kbo),leagueTier:3}),3);
+  eq('career slots',maxT({leagueTier:3,careerLock:true}),3);
+  // 2) 모든 구단에서 일반 특성은 칸 수 이하이고 시너지 소속은 칸에 없다. 표시 함수는 오류 없이 돈다
+  const count={};
+  for(const c of clubs()){const r=club(c),x=n9SynPre(r),t=buildTeam(0,null,r);t.club=c;assignTeamTraits(t);
+    const B=[...t.lineup,...t.bench],P=[t.pitcher,...t.bullpen];
+    for(const [f,list] of [['B',B],['P',P]]){const ps=list.filter(p=>!p.special),cap=teamCap(list,f);
+      for(const p of ps){const own=traitsOf(p);
+        if(own.some(n=>SYN_T.includes(n)))throw Error('synergy in slot '+c+' '+p.name);
+        if(own.filter(n=>!UNIQUE_T.includes(n)).length>maxT(p))throw Error('over slot '+c+' '+p.name)}
+      for(const n of traitPool(f)){const base=ps.filter(p=>baseOf(p).includes(n)).length,all=ps.filter(p=>traitsOf(p).includes(n)).length;if(all>Math.max(cap,base+1))throw Error('cap '+c+' '+n+' '+all+'/'+cap)}}
+    if(JSON.stringify(JSON.parse(JSON.stringify(t.n9Syn)))!==JSON.stringify(t.n9Syn))throw Error('n9Syn json '+c);
+    n9SynPanel(x);for(const y of n9SynBat(x))count[y.d.id]=(count[y.d.id]||0)+1;for(const y of x.pit)count[y.id]=(count[y.id]||0)+1}
+  // 3) 조건을 갖추면 켜지고 어긋나면 꺼진다
+  const base=club(kbo),mk=(o={})=>({...base.lineup[8],special:undefined,dbTraits:[],pos:'DH',hand:'R',contact:50,power:50,speed0:50,...o});
+  const on=L=>n9SynBat({L,sp:null,ps:[],pit:[]}).map(x=>x.d.id);
+  const flat=()=>Array.from({length:9},(_,i)=>mk({name:'검증'+i,contact:60-i,power:40+i,speed0:50}));
+  const T=flat();T[0].speed0=T[1].speed0=70;eq('table on',on(T).includes('table'),true);T[1].contact=1;eq('table off',on(T).includes('table'),false);
+  const C=flat();[70,71,72].forEach((v,i)=>C[2+i].power=v);eq('cleanup same hand',on(C).includes('cleanup'),false);C[3].hand='L';eq('cleanup on',on(C).includes('cleanup'),true);
+  const R=flat();R[0].speed0=R[4].speed0=99;eq('run 2',on(R).includes('run'),false);R[7].speed0=99;eq('run 3',on(R).includes('run'),true);
+  const Z=flat();[1,3,5].forEach(i=>Z[i].hand='L');eq('zigzag',on(Z).includes('zigzag'),true);
+  const D=flat(),duo=n=>mkP(DB.find(x=>(x.dbTeam===n[0]||x.team===n[0])&&n9OneTwoName(x)===n[1]));
+  for(const d of N9_SYN_DUO){D[4]=duo([d[1],d[2]]);D[5]=duo([d[1],d[3]]);eq('duo '+d[0],on(D).includes('duo'),true);D[6]=D[5];D[5]=mk();eq('duo apart '+d[0],on(D).includes('duo'),false)}
+  for(const a of N9_SYN_ACES)eq(a[0],n9PitchSyn(a[2].map(n=>duo([a[1],n])),[]).filter(x=>x.id==='aces').length,1);
+  eq('empty slot',on([null,...flat().slice(1)]),[]);
+  eq('career off',on(flat().map((p,i)=>i?p:{...p,careerLock:true})),[]);
+  // 4) 이름에 든 HTML은 글자로만 나온다
+  const X=flat();X[0].speed0=X[1].speed0=70;X[0].name='<img src=x onerror=alert(1)>';
+  if(/<img src=x/.test(n9SynPanel({L:X,sp:null,ps:[],pit:[]})))throw Error('unescaped name');
+  eq('bad ids',n9SynPanel({L:flat(),sp:null,ps:[],pit:[null,7,{id:'__proto__',keys:['a']},{id:'constructor',keys:null},{id:'aces'}]}).includes('undefined'),false);
+  return count;
+};
 const bannerReloadChecks=async()=>{
   if(bannerRefreshPending)await bannerRefreshPending;
   const original=window.fetch,all=ALL_BANNERS,live=BANNERS,stamp=bannerRefreshAt;
@@ -513,6 +554,7 @@ async function main(){
     console.log('Trait edit and measured pitch cards',await page.eval('(()=>{'+fs.readFileSync(path.join(ROOT,'assets/pitch-profiles.js'),'utf8')+';return ('+traitProfileChecks+')()})()'));
     await page.eval('window.seedWildcards=('+seedWildcards+')');
     console.log('Wildcards',await page.eval('('+wildcardChecks+')()'));
+    console.log('Synergy',JSON.stringify(await page.eval('('+synergyChecks+')()')));
     console.log('Banner refresh',await page.eval('('+bannerReloadChecks+')()'));
     console.log('Engine',await page.eval('('+engineChecks+')()'));
     if(process.argv.includes('--engine-only')){assert.deepEqual(page.errors,[]);page.socket.close();return}
@@ -522,7 +564,7 @@ async function main(){
       const teamOptions=await page.eval("showMajorTeams();$('#gA').value='2025 KBO'; $('#gA').dispatchEvent(new Event('change')); [innerWidth,$('#cA').options.length,document.documentElement.scrollWidth]");
       assert.deepEqual(teamOptions,[width,11,width]);
       await page.eval("traitsModal()");
-      const opened=await page.eval("(()=>{const buttons=[...document.querySelectorAll('.trait-rules button')],b=buttons[0],p=document.getElementById(b?.getAttribute('aria-controls'));if(!p)return false;const before=!p.textContent&&p.hidden;b.click();const during=!p.hidden&&p.textContent.length>0;b.click();return before&&during&&p.hidden&&[...document.querySelectorAll('.trait-rules h4')].map(x=>x.textContent).join('/')==='일반 특성/시너지 효과/고유 기술'})()");
+      const opened=await page.eval("(()=>{const buttons=[...document.querySelectorAll('.trait-rules button')],b=buttons[0],p=document.getElementById(b?.getAttribute('aria-controls'));if(!p)return false;const before=!p.textContent&&p.hidden;b.click();const during=!p.hidden&&p.textContent.length>0;b.click();return before&&during&&p.hidden&&[...document.querySelectorAll('.trait-rules h4')].map(x=>x.textContent).join('/')==='일반 특성/시너지 소속(특성 칸 미사용)/고유 기술/팀 시너지(라인업 조건)'})()");
       assert.equal(opened,true);
       await page.eval('closeModal();closeOverlay();showMajorSetup()');
     }
