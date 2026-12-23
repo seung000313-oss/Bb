@@ -75,6 +75,8 @@ if(process.env.BENCH){
    for(const x of xs)for(const r of x.ranks.pit){const ip=r.stats.outs/3;assert(ip<=210&&(r.stats.g<=36||ip<=130),`이닝 ${r.id} ${r.stats.g}경기 ${ip.toFixed(0)}`);}
    const lg=xs.map(x=>S.league(x.ranks)), at=k=>mean(lg.map(x=>x[k]));
    assert(at('ip8')>=48&&at('ip8')<=74&&at('ip14')>=22&&at('hldTeam')>=45&&at('hldTeam')<=85,JSON.stringify(lg[0]));
+   // v12.4: 다른 구장 득점이 고르게 나와 접전·세이브가 지나치게 많던 문제(팀 세이브 44, 실제 28~36)
+   assert(at('svTeam')>=27&&at('svTeam')<=38&&at('ip5')>=78&&at('ip5')<=101,'세이브 '+at('svTeam')+' 5선발 '+at('ip5'));
    assert(at('sbTeam')>=65&&at('sbTeam')<=125,'팀 도루 '+at('sbTeam'));
   }
  });

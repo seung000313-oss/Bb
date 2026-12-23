@@ -90,11 +90,15 @@
     });
     // 리그 선수의 부상·2군 공백: 시즌 씨앗과 선수 id로 정해지는 한 번의 결장 기간. 난수 흐름은 건드리지 않는다.
     //  실제 규정타석 타자는 시즌마다 평균 52명, 규정이닝 투수는 20명뿐이라 주전이 전 경기를 뛰면 최다 기록이 부풀려진다.
+    var rotOf = Object.create(null), closerOf = Object.create(null);
+    Object.keys(staff).forEach(function (id) { staff[id].sp.forEach(function (p, i) { rotOf[p.id] = i; }); if (staff[id].arms[0].role !== 'SP') closerOf[staff[id].arms[0].id] = true; });
     function absent(p, key, gameNo) {
       var A = E.absence; if (!A || key == null) return false;
-      var share = p.isP ? A.pitShare : A.batShare, h = hashStr('out:' + key + ':' + p.id);
+      // 선발은 순번이 뒤로 갈수록 부상·2군행이 잦고 길다(rotShare·rotLen, 1선발부터)
+      var rot = p.isP && A.rotShare ? num(rotOf[p.id], -1) : -1;
+      var share = rot >= 0 ? A.rotShare[rot] : closerOf[p.id] ? num(A.closerShare, A.pitShare) : p.isP ? A.pitShare : A.batShare, h = hashStr('out:' + key + ':' + p.id);
       if ((h % 1000) / 1000 >= share) return false;
-      var from = hashStr('from:' + key + ':' + p.id) % 130, len = A.min + hashStr('len:' + key + ':' + p.id) % (A.max - A.min + 1);
+      var from = hashStr('from:' + key + ':' + p.id) % 130, len = (A.min + hashStr('len:' + key + ':' + p.id) % (A.max - A.min + 1)) * (rot >= 0 ? A.rotLen[rot] : 1);
       return gameNo >= from && gameNo < from + len;
     }
     function fit(list, key, gameNo, need) {
@@ -110,9 +114,16 @@
       if (on.length < 7) on = box.arms.filter(function (p) { return p !== starter; });   // 명단이 얇은 구단(해외 등)은 결장 없이 나눠 맡아 한 명에게 몰리지 않게
       on = on.slice(0, PEN.size);
       var thin = on.length < PEN.size && on.length > 3;   // 투수가 모자란 구단은 추격조 이하 보직을 날마다 돌려 맡는다
-      return on.map(function (p, i) {
-        return { p: p, slot: thin && i >= 3 ? 3 + (i - 3 + gameNo) % (on.length - 3) : i, tired: hashStr('pen:' + key + ':' + p.id + ':' + gameNo) % 100 >= (i ? PEN.avail : num(PEN.closerAvail, PEN.avail)) * 100 };
+      var pen = on.map(function (p, i) {
+        return { p: p, slot: thin && i >= 3 ? 3 + (i - 3 + gameNo) % (on.length - 3) : i === 3 || i === 4 ? 3 + (i - 3 + gameNo) % 2 : i,   // 추격조 둘은 번갈아 먼저 나간다
+          tired: hashStr('pen:' + key + ':' + p.id + ':' + gameNo) % 100 >= (i === 0 ? num(PEN.closerAvail, PEN.avail) : i <= 2 ? num(PEN.setupAvail, PEN.avail) : PEN.avail) * 100 };
       });
+      // 2군을 오가는 마지막 투수: 가끔 올라와 점수 차가 큰 경기를 맡는다(보직 8)
+      [2, 3].forEach(function (k) {
+        var up = box.spare[k];
+        if (up && up !== starter && !absent(up, key, gameNo) && hashStr('up:' + key + ':' + up.id + ':' + gameNo) % 100 < num(PEN.callUp, 0) * 100) pen.push({ p: up, slot: 8, tired: false });
+      });
+      return pen;
     }
     // 상황(이닝, 수비 팀 리드)에 맞는 보직 순서
     function penSpot(inning, lead) {
@@ -137,13 +148,15 @@
       return inning >= E.innings && lead >= 1 && lead <= 3 && pen.some(function (x) { return x.slot === 0 && !x.tired; });
     }
     // 등판 하나의 아웃 수: 5회 이전에 나온 투수만 길게 던진다.
-    function reliefOuts(inning) { return inning <= 5 ? PEN.longOuts : PEN.reliefOuts; }
+    function reliefOuts(inning, lead) { return inning <= 5 ? PEN.longOuts : lead != null && Math.abs(lead) > 3 ? num(PEN.mopOuts, PEN.reliefOuts) : PEN.reliefOuts; }
+    // 선발 순번별 가감(1선발은 더 길게, 5선발은 짧게)
+    function byRot(list, p) { return list && p && rotOf[p.id] != null ? num(list[rotOf[p.id]], 0) : 0; }
     // mineEvery: 내 선수가 선발 순번을 맡는 간격. 그 차례를 뺀 나머지 경기를 팀 선발이 차례로 나눈다(1선발이 한 번도 못 나오던 문제).
     function starterFor(box, key, gameNo, mineEvery) {
       var g = gameNo || 0, sp = box.sp, own = mineEvery > 1 ? g % mineEvery === 0 : false;
       if (key == null) return sp[g % sp.length];
       if (mineEvery > 1) {
-        if (own) return box.spare[0] || sp[sp.length - 1];   // 내 선수가 쉬는 날의 임시 선발
+        if (own) return box.spare[Math.floor(g / mineEvery) % Math.max(1, Math.min(3, box.spare.length))] || sp[sp.length - 1];   // 내 선수가 쉬는 날의 임시 선발
         g -= Math.floor(g / mineEvery) + 1;
         if (mineEvery === sp.length) sp = sp.slice(0, -1);
       }
@@ -151,7 +164,9 @@
       if (!absent(p, key, gameNo || 0)) return p;
       // 빠진 선발마다 서로 다른 임시 선발이 그 자리를 맡는다. 임시 선발이 모자라면 결장 없이 던진다(한 명에게 이닝이 몰리지 않게).
       var out = sp.filter(function (x) { return absent(x, key, gameNo || 0); }).indexOf(p);
-      return box.spare[out] || p;
+      if (!box.spare[out]) return p;
+      var turn = Math.min(2, box.spare.length);
+      return out >= turn ? box.spare[out] : box.spare[(out + Math.floor((gameNo || 0) / 30)) % turn];   // 한 달마다 임시 선발 순서를 바꿔 나눠 맡는다
     }
 
     // 리그 선수 구종: 기본 구종 + 구위에 따라 몇 개 더(선수 id로 고정)
@@ -224,13 +239,16 @@
     //  최고 능력치도 실제 최고 기록 부근에 머물고, 하위 타선도 실제 리그 평균만큼 친다.
     //  직접 플레이(live)는 원래 능력치를 그대로 쓴다.
     var AU = E.auto || {};
-    function bend(v, k) { return !k ? v : v > k.knee ? k.knee + (v - k.knee) * k.keep : v < k.low ? k.low - (k.low - v) * k.keepLow : v; }
+    function bend(v, k) { return !k ? v : k.top && v > k.top ? Math.min(num(k.max, 999), bend(k.top, k) + (v - k.top) * k.keepTop) : v > k.knee ? k.knee + (v - k.knee) * k.keep : v < k.low ? k.low - (k.low - v) * k.keepLow : v; }
+    // 구위: 좋은 투수(from 이상)는 맞혀 잡는 힘을 gain만큼 더 쳐 준다.
+    function stuffGain(v) { var k = AU.stuff; return k && k.from ? Math.min(num(k.gainMax, 0), Math.max(0, v - k.from) * num(k.gain, 0)) : 0; }
+    function autoStuff(v) { return bend(v, AU.stuff) + stuffGain(v) - Math.max(0, v - 95) * num(AU.stuff && AU.stuff.taper, 0); }
     function autoBat(bat) {
       return Object.assign({}, bat, { contact: bend(clamp(bat.contact, 1, 140), AU.contact), power: bend(bat.power, AU.power) });
     }
     // 강타자와는 승부를 피하고(볼넷 증가), 제구가 아주 좋은 투수는 존을 더 자주 노린다.
     function autoAim(rng, bat, pit, balls, strikes) {
-      return aiAim(rng, balls, strikes, Math.max(0, bat.power - num(AU.aroundFrom, 999)) * num(AU.around, 0) - Math.max(0, pit.control - num(AU.zoneFrom, 999)) * num(AU.zone, 0));
+      return aiAim(rng, balls, strikes, Math.max(0, bat.power - num(AU.aroundFrom, 999)) * num(AU.around, 0) - Math.min(num(AU.zoneMax, 1), Math.max(0, pit.control - num(AU.zoneFrom, 999)) * num(AU.zone, 0)));
     }
     // 컴퓨터 타자의 스윙 여부
     function aiSwings(rng, bat, p, balls, strikes) {
@@ -253,8 +271,8 @@
         if (!p.zone) q *= 0.7;
         if (rng.chance(0.05 - q * 0.08)) return { kind: 'foul', q: q };
         var K = Object.assign({}, BAL, { pv: p.velo, carry: 1, spK: (bat.speed - 55) / 45, ifQ: {}, gcCF: 0, gcLF: 0, gcRF: 0 });
-        if (auto) { K.rangeIF = BAL.rangeIF * num(AU.range, 1); K.ofRangeLD = BAL.ofRangeLD * num(AU.range, 1); K.ofRangeFB = BAL.ofRangeFB * num(AU.range, 1); }
-        var h = real.bipJudge(q, num(bat.power, 40) / 100, c / 100, (auto ? bend(p.S, AU.stuff) : p.S) / 100, K, function () { return rng.next(); }, function () { return gauss(rng); });
+        if (auto) { var rg = num(AU.range, 1) * Math.exp(-num(AU.day, 0) * num(auto.form, 0)); K.rangeIF = BAL.rangeIF * rg; K.ofRangeLD = BAL.ofRangeLD * rg; K.ofRangeFB = BAL.ofRangeFB * rg; }
+        var h = real.bipJudge(q, num(bat.power, 40) / 100, c / 100, (auto ? autoStuff(p.S) : p.S) / 100, K, function () { return rng.next(); }, function () { return gauss(rng); });
         return { kind: 'inplay', res: h.res, how: h.how, type: h.type, fielder: h.fielder, q: q };
       }
       if (dt <= 0.2 && ad < wF && p.near) {
@@ -266,9 +284,10 @@
     }
 
     // 한 타석(컴퓨터끼리). 직접 플레이는 live()가 같은 함수를 공 하나씩 부른다.
-    function plateAppearance(rng, bat, pit) {
+    function plateAppearance(rng, bat, pit, form) {
       var balls = 0, strikes = 0;
       bat = autoBat(bat);
+      if (form) { bat.contact = Math.max(20, bat.contact + form * num(AU.dayContact, 0)); bat.power = Math.max(20, bat.power + form * num(AU.dayPower, 0)); }
       var hbpP = E.hbpBase + Math.max(0, 70 - pit.control) * E.hbpPerCtl;
       if (rng.chance(hbpP)) { pit.pc += 1 + rng.int(0, 3); return { res: 'HBP' }; }
       for (var n = 0; n < 20; n++) {
@@ -278,7 +297,7 @@
           else { balls++; if (balls >= 4) return { res: 'BB' }; }
           continue;
         }
-        var r = swingAt(rng, bat, p, aiTiming(rng, bat, p) * num(AU.sd, 1), true);
+        var r = swingAt(rng, bat, p, aiTiming(rng, bat, p) * num(AU.sd, 1) * (1 + stuffGain(p.S) * num(AU.sdGain, 0)), { form: form || 0 });
         if (r.kind === 'inplay') return { res: r.res, how: r.how, type: r.type, fielder: r.fielder };
         if (r.kind === 'foul') { if (strikes < 2) strikes++; continue; }
         strikes++;
@@ -364,7 +383,7 @@
       if(last&&last.id===pitcher.id)return;
       if(last)last.exit=lead;
       var occupied=(bases[0]?1:0)+(bases[1]?1:0)+(bases[2]?1:0);
-      list.push({id:pitcher.id,save:!!last&&lead>0&&(lead<=3||lead<=occupied+2),lost:false,exit:null});
+      list.push({id:pitcher.id,save:!!last&&lead>0&&(lead<=3||lead<=occupied+2),tight:lead<=occupied+2,lost:false,exit:null});
     }
     function rankSwing(g,before,off,charge) {
       var m=g.rankMeta;
@@ -393,7 +412,8 @@
       pen.slice(1).forEach(function(x) {
         var line=g.plines[x.id];
         if(!line||!line.outs||x.id===win||x.lost)return;
-        if(x===last&&(x.save||line.outs>=9))give(x.id,'sv');
+        if(x===last&&(x.save&&(x.tight||line.outs>=3)||line.outs>=9))   // 3점 차 세이브는 1이닝 이상 던져야 한다
+         give(x.id,'sv');
         else if(x!==last&&x.save&&x.exit>0)give(x.id,'hld');
       });
       return out;
@@ -424,7 +444,7 @@
     // Replayed NPC lines only. League baselines reflect the 2024–26 official stat tables,
     // not the current season score generator or stored real-game records.
     var RANK_ENV = {
-      dom: { contact:.136, hr:.041, power:.00130, powerElite:.0017, walk:.060, k:.183, stuff:75, control:72, steal:3 },
+      dom: { contact:.136, hr:.0445, power:.00130, powerElite:.0017, walk:.060, k:.183, stuff:75, control:72, steal:2.75 },
       jp:  { contact:.105, hr:.028, power:.00072, powerElite:.00090, walk:.050, k:.198, stuff:85, control:82, steal:3 },
       us:  { contact:.106, hr:.046, power:.00126, powerElite:.00155, walk:.055, k:.222, stuff:85, control:82, steal:2.7 }
     };
@@ -471,7 +491,7 @@
       var pen=penFor(box,key,games,start);
       var env=rankEnv(id);
       return { lineup:lineup.map(function(p){return rankBatters[p.id];}), idx:0, start:start, current:start, pen:pen, env:env,
-        startLimit: clamp(Math.round(num(RK.startBase,16)+(pitVal(start)-env.stuff)*num(RK.startPer,.22)+(num(start.stamina,66)-66)*num(RK.startStamina,.10)+rng.int(-5,4)),10,num(RK.startMax,23)), reliefLimit:3,
+        startLimit: clamp(Math.round(num(RK.startBase,16)+(pitVal(start)-env.stuff)*num(RK.startPer,.22)+(num(start.stamina,66)-66)*num(RK.startStamina,.10)+byRot(RK.startByRot,start)+rng.int(-5,4)),10,num(RK.startMax,23)), reliefLimit:3,
         nPitch:0, nOuts:0, nRuns:0 };
     }
     function splitRankRuns(rng, runs, frames, def) {
@@ -524,7 +544,7 @@
       var off=g.teams[side], def=g.teams[1-side];
       function relieve() {
         def.current=pickArm(def.pen,inning,g.score[1-side]-g.score[side]).p;
-        def.nPitch=0;def.nOuts=0;def.nRuns=0;def.reliefLimit=reliefOuts(inning);
+        def.nPitch=0;def.nOuts=0;def.nRuns=0;def.reliefLimit=reliefOuts(inning,g.score[1-side]-g.score[side]);
       }
       if(def.current!==def.start&&def.pen.length&&def.nOuts>=def.reliefLimit||closerReady(def.pen,inning,g.score[1-side]-g.score[side]))relieve();
       var st={outs:0,bases:[null,null,null]}, runs=0, took=0;
@@ -589,7 +609,7 @@
       var g={teams:[at,ht],lines:Object.create(null),plines:Object.create(null),score:[0,0]};
       var frames=hs>as ? 8 : 9;
       var road=splitRankRuns(rng,as,9,ht), host=splitRankRuns(rng,hs,frames,at);
-      var walkoff=hs===as+1 && rng.chance(.20);
+      var walkoff=hs===as+1 && rng.chance(num((E.rank||{}).walkoff,.20));
       if(walkoff) {
         var last=7;while(last>0&&!host[last])last--;
         if(host[last]>0){host[last]--;host[8]=1;frames=9;}
@@ -770,15 +790,15 @@
       }
       // 보직이 있는 정규시즌: 이닝이 시작될 때 구원투수를 바꾸고, 세이브 상황에는 마무리를 올린다.
       if (def.staffed && g.score && !p.me && st.outs === 0 && !st.bases.some(Boolean) &&
-          (p !== def.starter && (p.outs >= reliefOuts(def.cameIn) || def.cameIn > 5 && p.outs >= 2) || closerReady(def.pen, g.inning, g.score[defSide] - g.score[1 - defSide]))) {
+          (p !== def.starter && (p.outs >= reliefOuts(def.cameIn, g.score[0] - g.score[1]) || def.cameIn > 5 && p.outs >= (Math.abs(g.score[0] - g.score[1]) > 3 ? num(PEN.mopOuts, 2) : num(PEN.freshOuts, 2))) || closerReady(def.pen, g.inning, g.score[defSide] - g.score[1 - defSide]))) {
         var fresh = nextPen(g, def, defSide); if (fresh) bringIn(g, def, defSide, fresh);
         return;
       }
       if (p === def.starter) {
-        var tired = p.pc >= (p.me ? E.starterPitches + E.mePitchBonus : def.staffed ? num(AU.starterPitches, E.starterPitches) : E.starterPitches);
+        var tired = p.pc >= (p.me ? E.starterPitches + E.mePitchBonus : def.staffed ? num(AU.starterPitches, E.starterPitches) + num(p.rotAdj, 0) : E.starterPitches);
         var shelled = def.starterRuns >= E.starterHook;
         if (tired || shelled) { var nx = nextPen(g, def, defSide); if (nx) bringIn(g, def, defSide, nx); }
-      } else if (p.pc >= E.relieverPitches) { var nr = nextPen(g, def, defSide); if (nr) bringIn(g, def, defSide, nr); }
+      } else if (p.pc >= (def.staffed ? num(PEN.pitches, E.relieverPitches) : E.relieverPitches)) { var nr = nextPen(g, def, defSide); if (nr) bringIn(g, def, defSide, nr); }
     }
 
     // 승·패 후보: 리드가 바뀌는 순간 앞선 팀의 현재 투수가 승 후보, 상대 투수가 패 후보
@@ -818,7 +838,9 @@
         stealTry(rng, st, def, g);
         if (st.outs >= 3) break;
         var before = g.score ? leader(g) : 0;
-        var ev = plateAppearance(rng, bat, pit);
+        // 9회 이후 1~3점 차를 지키는 리그 투수의 부담: 실제 블론세이브만큼 뒤집히게 타선 기복에 더한다(내 투수 제외).
+        var hold = def.staffed && g.score && !pit.me && g.inning >= E.innings && inRange(g.score[1 - side] - g.score[side], [1, 3]);
+        var ev = plateAppearance(rng, bat, pit, num(off.form, 0) + (hold ? num(AU.clutch, 0) : 0));
         var adv = advance(rng, st, ev, bat);
         if (g.field && ['GO','IF','FO','LO','IFH','OFHIT'].includes(ev.how)) {
           var field = ownField(g, def, ev.fielder);
@@ -890,8 +912,12 @@
       var every = ctx && ctx.player && ctx.playerTeam === id ? startEvery(ctx.player) : 0;
       var start = job.start ? null : starterFor(s, key, gameNo, every);
       var starter = job.start ? mePitcher(mine, ctx.player) : pitcherOf(start);
+      // 내 선수가 선발진에 들어가면 동료 선발의 순번이 한 칸씩 밀린다
+      if (start && AU.starterByRot) starter.rotAdj = every === s.sp.length && rotOf[start.id] != null ? num(AU.starterByRot[Math.min(4, rotOf[start.id] + 1)], 0) : byRot(AU.starterByRot, start);
       if (job.start && job.spec && job.spec.outs) starter.limit = { outs: job.spec.outs, pc: job.spec.pc || 99 };
       var t = { id: id, lineup: lineup, idx: 0, starter: starter, pitcher: starter, pen: penFor(s, key, gameNo || 0, start).map(function (x) { return { p: pitcherOf(x.p), slot: x.slot, tired: x.tired }; }), staffed: key != null, allowed: 0, starterRuns: 0, used: [starter], meRelief: null };
+      // 정규시즌 경기별 타선 기복: 안타가 몰리는 날과 막히는 날(표준점수). 컨택·파워와 수비 범위에 반영한다. 시즌 씨앗으로 정해지고 난수 흐름은 건드리지 않는다.
+      if (key != null && AU.day) { var u = 0; for (var q = 0; q < 6; q++) u += hashStr('day' + q + ':' + key + ':' + id + ':' + (gameNo || 0)) % 1000 / 1000; t.form = (u - 3) * Math.SQRT2; }
       // 한국시리즈 1위 보정: 내 선수를 뺀 동료·상대 능력치만 옮긴다(내 능력치는 그대로)
       if (ctx && ctx.edge && ctx.edge.engine) {
         var shift = ctx.edge.team === id ? ctx.edge.engine : -ctx.edge.engine;

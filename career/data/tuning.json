@@ -300,6 +300,7 @@
   },
   "sim": {
     "baseRuns": 4.4,
+    "spread": 0.52,
     "pivot": 62,
     "batExp": 1.8,
     "pitExp": 1.5,
@@ -532,9 +533,9 @@
       "sacFly": 0.6,
       "tagSecond": 0.3
     },
-    "steal": { "_note": "1루 주자의 도루. 시도 확률=floor+((주력-from)/50)^curve×tryPer, 상한 maxTry. 성공률=base+(주력-from)×per, 상한 maxSafe. 실제 국내 리그 2015~2026년: 팀당 99개, 성공률 .71, 도루왕 평균 46개.", "from": 45, "curve": 1.2, "tryPer": 0.3, "floor": 0.022, "maxTry": 0.36, "base": 0.62, "per": 0.0048, "maxSafe": 0.88 },
-    "pen": { "_note": "리그 구단 불펜 분업. size=1군 구원투수 수, avail=하루에 대기하는 비율(연투 방지), order=상황별 보직 순서(0 마무리, 1·2 셋업·필승조, 3·4 추격조, 5·6 롱릴리프, 7 패전조). reliefOuts·longOuts=등판 하나의 아웃 수.", "size": 8, "avail": 0.6, "closerAvail": 0.75, "reliefOuts": 3, "longOuts": 6,
-      "order": { "save": [0, 1, 2, 3], "setup": [1, 2, 3, 4], "win": [2, 1, 3, 4], "tie": [0, 1, 2, 3], "chase": [3, 4, 5, 2, 6], "long": [6, 5, 7, 4, 3], "mop": [7, 6, 5, 4, 3] } },
+    "steal": { "_note": "1루 주자의 도루. 시도 확률=floor+((주력-from)/50)^curve×tryPer, 상한 maxTry. 성공률=base+(주력-from)×per, 상한 maxSafe. 실제 국내 리그 2015~2026년: 팀당 99개, 성공률 .71, 도루왕 평균 46개.", "from": 45, "curve": 1.35, "tryPer": 0.345, "floor": 0.034, "maxTry": 0.4, "base": 0.62, "per": 0.0048, "maxSafe": 0.88 },
+    "pen": { "_note": "리그 구단 불펜 분업. size=1군 구원투수 수, avail=하루에 대기하는 비율(연투 방지), order=상황별 보직 순서(0 마무리, 1·2 셋업·필승조, 3·4 추격조, 5·6 롱릴리프, 7 패전조, 8 2군을 오가는 투수). callUp=보직 8이 올라오는 비율, reliefOuts·longOuts·mopOuts=등판 하나의 아웃 수(기본, 5회 이전, 4점 차 이상).", "size": 8, "avail": 0.55, "closerAvail": 0.95, "setupAvail": 0.72, "reliefOuts": 3, "freshOuts": 1, "pitches": 29, "longOuts": 5, "mopOuts": 3, "callUp": 0.39,
+      "order": { "save": [0, 1, 2, 3], "setup": [1, 2, 3, 4], "win": [2, 1, 3, 4], "tie": [1, 2, 0, 3], "chase": [3, 4, 5, 2, 6], "long": [8, 6, 5, 7, 4, 3], "mop": [8, 5, 7, 6, 4, 3] } },
     "roles": {
       "_note": "보직별 등판 조건(추정). inn=이닝 범위, lead=내 팀 리드 범위(음수는 뒤짐), outs=최대 아웃 수, pc=최대 투구 수, every=선발 등판 간격(경기)",
       "SP": {
@@ -639,12 +640,12 @@
     "maxStraight": 3,
     "openerOuts": 3,
     "auto": {
-      "_note": "자동 진행 타석(시즌 시뮬레이션) 전용. 목표와 측정은 tools/sim/career-targets.json·career-season-sim.cjs. knee를 넘는 능력치는 keep만큼, low 아래는 keepLow만큼만 반영한다. foul=파울 배수, sd=타이밍 오차 배수(삼진), range=수비 범위 배수(인플레이 안타), around=강타자 승부 회피(볼넷), zone=제구 좋은 투수의 존 공략, starterPitches=리그 선발 투구 수. 2026-12-22 조정(추정).",
-      "contact": { "knee": 66, "keep": 0.45, "low": 66, "keepLow": 0.35 }, "power": { "knee": 84, "keep": 0.7, "low": 60, "keepLow": 0.5 }, "stuff": { "knee": 92, "keep": 0.4, "low": 0, "keepLow": 1 },
-      "foul": 0.6, "sd": 1.07, "range": 0.89, "aroundFrom": 75, "around": 0.004, "zoneFrom": 90, "zone": 0.002, "starterPitches": 87
+      "_note": "자동 진행 타석(시즌 시뮬레이션) 전용. 목표와 측정은 tools/sim/career-targets.json·career-season-sim.cjs. knee를 넘는 능력치는 keep만큼, low 아래는 keepLow만큼만 반영한다. foul=파울 배수, sd=타이밍 오차 배수(삼진), range=수비 범위 배수(인플레이 안타), around=강타자 승부 회피(볼넷), zone=제구 좋은 투수의 존 공략(상한 zoneMax), day·dayContact·dayPower=경기별 타선 기복(표준편차 1당 수비 범위·컨택·파워), clutch=막판 접전에서 타선에 더하는 기복, starterByRot=선발 순번별 투구 수 가감, starterPitches=리그 선발 투구 수. 2026-12-22 조정(추정).",
+      "contact": { "knee": 62, "keep": 0.68, "top": 92, "keepTop": 1.35, "max": 104, "low": 62, "keepLow": 0.25 }, "power": { "knee": 78, "keep": 0.74, "top": 94, "keepTop": 0.8, "max": 128, "low": 60, "keepLow": 0.5 }, "stuff": { "knee": 92, "keep": 0, "low": 0, "keepLow": 1, "from": 64, "gain": 0.62, "gainMax": 11, "taper": 0.04 },
+      "foul": 0.6, "sd": 1.066, "sdGain": 0.0022, "range": 0.909, "day": 0.16, "dayContact": 12, "dayPower": 12, "clutch": 2.7, "aroundFrom": 85, "around": 0.0047, "zoneFrom": 80, "zone": 0.003, "zoneMax": 0.035, "starterPitches": 92, "starterByRot": [-1, 4, -17, 1, -30]
     },
-    "absence": { "_note": "리그 선수의 부상·2군 공백. batShare·pitShare=시즌에 한 번 빠지는 비율, min~max=결장 경기 수. 실제 규정타석 52명·규정이닝 20명(2015~2026 평균)에 맞춘 추정값.", "batShare": 0.6, "pitShare": 0.7, "min": 15, "max": 75 },
-    "rank": { "_note": "순위표 재현용: restSpread=상위 타선 휴식 확률의 선수별 차이(0~7배), highContact=컨택 66 초과분의 단타 기울기, sluggerSingles=파워 75 초과분의 단타 감소, start*=선발 이닝(아웃 수).", "restSpread": 0.022, "highContact": 0.0014, "sluggerSingles": 0.0008, "startBase": 17.3, "startPer": 0.16, "startStamina": 0.1, "startMax": 22 },
+    "absence": { "_note": "리그 선수의 부상·2군 공백. batShare·pitShare=시즌에 한 번 빠지는 비율, min~max=결장 경기 수. 실제 규정타석 52명·규정이닝 20명(2015~2026 평균)에 맞춘 추정값.", "batShare": 0.6, "pitShare": 0.68, "closerShare": 0.35, "rotShare": [0.3, 0.5, 0.65, 0.9, 1], "rotLen": [0.6, 0.9, 1.1, 1.3, 1.7], "min": 15, "max": 75 },
+    "rank": { "_note": "순위표 재현용: restSpread=상위 타선 휴식 확률의 선수별 차이(0~7배), highContact=컨택 66 초과분의 단타 기울기, sluggerSingles=파워 75 초과분의 단타 감소, start*=선발 이닝(아웃 수).", "restSpread": 0.022, "highContact": 0.0014, "sluggerSingles": 0.0008, "walkoff": 0.45, "startBase": 17.5, "startPer": 0.16, "startStamina": 0.1, "startMax": 25, "startByRot": [2.7, 1.2, 0.7, 0, -2] },
     "leaguePitches": {
       "_note": "리그 선수 구종 수(구위가 높을수록 많게, 추정)",
       "base": [
