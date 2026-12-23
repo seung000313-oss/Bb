@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ['test:career', 'test:nine', 'test:eleven']
+        suite: ['test:career', 'test:manager', 'test:nine', 'test:eleven']
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ['test:game', 'test:inapp', 'test:share', 'test:forms', 'test:nine-ui', 'test']
+        suite: ['test:game', 'test:inapp', 'test:share', 'test:forms', 'test:nine-ui', 'test:manager-ui', 'test']
     env:
       BB_CHROME: google-chrome
     steps:

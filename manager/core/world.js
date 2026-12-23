@@ -1,0 +1,353 @@
+/* 감독모드 core — 리그 진행, 이적시장, 신인 지명, 구단 신뢰. 상태(w)는 JSON 그대로 저장한다. DOM·실명 참조 없음.
+   난수는 동작마다 seed와 순번으로 새로 만든다. 저장 뒤 다시 열어 같은 동작을 하면 같은 결과가 나온다. */
+(function (root, factory) {
+  'use strict';
+  const node = typeof module === 'object' && module.exports, C = node ? null : root.ManagerCore;
+  const api = node ? factory(require('./players.js'), require('./squad.js'), require('./match.js')) : factory(C.players, C.squad, C.match);
+  if (node) module.exports = api; else C.world = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (P, S, M) {
+  'use strict';
+  const { clamp, interp, ovr, value } = P;
+  const DAY = 86400000, STAGE = { WC: '와일드카드', SPO: '준플레이오프', PO: '플레이오프', KS: '한국시리즈' };
+  const GROUP = { P: null, C: 'C', '1B': 'IF', '2B': 'IF', '3B': 'IF', SS: 'IF', LF: 'OF', CF: 'OF', RF: 'OF', DH: 'OF' }, DEPTH = { C: 2, IF: 6, OF: 5, SP: 6, RP: 8 };
+  const groupOf = (p) => (p.isP ? p.role : GROUP[p.pos] || 'IF');
+
+  // o: { tuning, league(순위·일정·가을야구 규칙), rng(createRng), engine, park(clubId), data:{clubs,players}, pitches }
+  function make(o) {
+    const T = o.tuning, L = o.league, mk = o.rng, ids = o.data.clubs.map((c) => c.id);
+    let W = null; const schedCache = {};
+    const rngOf = (w, tag) => mk(w.seed + '|' + tag + '|' + (w.n = (w.n || 0) + 1));
+    const get = (id) => W.players[id];
+    const engine = { plateAppearance: o.engine.plateAppearance, advance: o.engine.advance, park: o.park || (() => {}) };
+    const mx = M.make({ T, get, engine, rng: mk, pitches: o.pitches });
+    const use = (w) => { W = w; return w; };
+    const list = (w, c) => Object.values(w.players).filter((p) => p.club === c);
+    const isGone = (w, id) => !w.players[id];
+
+    // ---- 돈 ----
+    const cap = (y) => { const c = T.money.cap; let v = c[y]; if (v) return v; const last = Math.max(...Object.keys(c).map(Number)); v = c[last]; for (let i = last; i < y; i++) v *= T.money.capGrow; return Math.round(y < last ? c[Math.min(...Object.keys(c).map(Number))] : v); };
+    const payroll = (w, c) => list(w, c).reduce((s, p) => s + p.sal, 0) + (w.clubs[c].dead || 0);
+    const reserved = (w) => (w.fa ? Object.values(w.fa.mine).reduce((s, b) => s + b.s, 0) : 0);
+    const room = (w, c) => w.clubs[c].budget - payroll(w, c) - (c === w.me ? reserved(w) : 0);
+    const power = (w, c) => {
+      const all = list(w, c).filter((p) => !p.inj || p.inj.d < 40), by = (f) => all.filter(f).map((p) => ovr(T, p)).sort((a, b) => b - a), avg = (a, n) => { const x = a.slice(0, n); return x.length ? x.reduce((s, v) => s + v, 0) / x.length : 30; };
+      return avg(by((p) => !p.isP), 9) * 0.5 + avg(by((p) => p.isP && p.role === 'SP'), 5) * 0.32 + avg(by((p) => p.isP && p.role !== 'SP'), 6) * 0.18;
+    };
+    const powerRank = (w) => ids.slice().sort((a, b) => power(w, b) - power(w, a));
+
+    // ---- 새 게임 ----
+    function create(me, seed) {
+      const w = { v: 1, seed: String(seed), n: 0, year: T.startYear, phase: 'market', day: 0, me, clubs: {}, players: {}, mail: [], trust: T.board.start, hist: [], champs: [], nid: 1, offers: [], talks: {}, auto: { line: true, roster: true }, moves: [] };
+      use(w); const rng = rngOf(w, 'new');
+      o.data.players.forEach((d) => {
+        const p = JSON.parse(JSON.stringify(d)), h = P.hash(d.id + ':' + seed), cur = ovr(T, p);
+        p.pot = Math.round(clamp(cur + (p.age <= 28 ? Math.max(1, (29 - p.age) * (0.7 + h * 1.5)) : 0), cur, 95));
+        p.lv = 1; p.fat = 0; p.yr = 1 + Math.floor(P.hash('yr' + d.id + seed) * 3.2);
+        p.sal = P.round(T, P.yearly(T, p) * (0.8 + P.hash('sal' + d.id) * 0.35)); w.players[p.id] = p;
+      });
+      ids.forEach((id) => { w.clubs[id] = { id, w: 0, l: 0, d: 0, rs: 0, ra: 0, ri: 0, rot: [], cl: null, su: [], line: [], form: [], dead: 0, budget: 0, bump: 1 }; });
+      ids.forEach((id) => { const k = cap(w.year) * T.money.startMax / payroll(w, id); if (k < 1) list(w, id).forEach((p) => { p.sal = P.round(T, p.sal * k); }); });   // 상한에 걸린 구단도 첫 해에 움직일 돈이 있게 한다
+      ids.forEach((id) => { const s = payroll(w, id); w.clubs[id].budget = Math.round(clamp(s * T.money.budgetOver, T.money.budgetMin, cap(w.year)) / 1000) * 1000; });
+      ids.forEach((id) => list(w, id).filter((p) => P.freeAgent(T, p) && p.yr === 1 && ovr(T, p) >= T.fa.marketMin && P.hash('fa' + p.id + seed) < 0.42).slice(0, 3).forEach((p) => leave(w, p)));
+      openMarket(w, rng);
+      ids.forEach((id) => { arrange(w, id); staff(w, id); w.clubs[id].line = autoLine(w, id); });
+      note(w, 'goal', '감독 취임', '스토브리그 5일 동안 FA와 트레이드로 전력을 보강하세요. 협상이 끝나면 시즌이 열려요.');
+      return w;
+    }
+    function note(w, k, t, b, x) { w.mail.unshift(Object.assign({ id: w.nid++, y: w.year, d: dateText(w), k, t, b }, x || {})); if (w.mail.length > 40) w.mail.length = 40; }
+    const push = (w, text) => { w.moves.unshift({ y: w.year, d: dateText(w), t: text }); if (w.moves.length > 60) w.moves.length = 60; };
+
+    // ---- 달력 ----
+    function sched(w) { const key = w.seed + ':' + w.year; if (!schedCache[key]) { const days = L.makeSchedule(mk('sched' + key), ids, T.season.games).map((d) => d.map((g) => [g.home, g.away])); schedCache[key] = days; } return schedCache[key]; }
+    function openDay(y) { const d = new Date(Date.UTC(y, 2, 28)); while (d.getUTCDay() !== 6) d.setUTCDate(d.getUTCDate() - 1); return d.getTime(); }
+    // 경기일 i의 날짜: 화~일 6연전, 월요일 휴식, 7월 중순 올스타 휴식기 5일
+    function dateAt(y, i) { let t = openDay(y), k = 0; for (; k < i; k++) { t += DAY; if (new Date(t).getUTCDay() === 1) t += DAY; const d = new Date(t); if (d.getUTCMonth() === 6 && d.getUTCDate() >= 10 && d.getUTCDate() <= 14) t += DAY * (15 - d.getUTCDate()); if (new Date(t).getUTCDay() === 1) t += DAY; } return t; }
+    function dateText(w) { if (w.phase === 'market') return '스토브리그'; if (w.phase === 'draft') return '신인 지명'; if (w.phase === 'post') return '가을야구'; if (w.phase !== 'season') return '시즌 종료'; const d = new Date(dateAt(w.year, Math.min(w.day, sched(w).length - 1))); return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일'; }
+    const mmdd = (t) => { const d = new Date(t); return String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
+    const canTrade = (w) => w.phase === 'market' || w.phase === 'season' && mmdd(dateAt(w.year, w.day)) <= T.season.deadline;
+    const games = (w) => (w.phase === 'season' ? sched(w)[w.day] || [] : []);
+    function mine(w) {
+      if (w.phase === 'season') { const g = games(w).find((x) => x.includes(w.me)); return g ? { h: g[0], a: g[1], opp: g[0] === w.me ? g[1] : g[0], home: g[0] === w.me } : null; }
+      if (w.phase === 'post') { const g = L.postseasonNext(w.post); return g && (g.home === w.me || g.away === w.me) ? { h: g.home, a: g.away, opp: g.home === w.me ? g.away : g.home, home: g.home === w.me, k: g.k, n: g.n } : null; }
+      return null;
+    }
+
+    // ---- 편성 ----
+    const bats = (w, c) => list(w, c).filter((p) => !p.isP && S.ready(p)), arms = (w, c) => list(w, c).filter((p) => p.isP && S.ready(p));
+    const autoLine = (w, c) => S.autoLine(T, bats(w, c), true);
+    function arrange(w, c) { const on = S.pickActive(T, list(w, c)); list(w, c).forEach((p) => { p.lv = on.has(p) ? 1 : 2; }); }
+    function staff(w, c) { Object.assign(w.clubs[c], S.autoStaff(T, arms(w, c))); }
+    function fill(w, c) {   // 1군에 빠진 자리가 있으면 2군에서 채운다. 올린 선수를 돌려준다.
+      const up = [], R = T.roster, all = list(w, c), on = () => all.filter(S.ready), need = () => { const a = on(); return a.filter((p) => p.isP).length < R.arms - 1 ? (p) => p.isP : !a.some((p) => p.pos === 'C') ? (p) => p.pos === 'C' : a.filter((p) => !p.isP).length < 14 ? (p) => !p.isP : null; };
+      for (let i = 0; i < 12; i++) { const f = need(); if (!f || all.filter((p) => p.lv === 1).length >= R.active) break; const pool = all.filter((p) => p.lv === 2 && !p.inj && f(p)).sort((a, b) => (a.lock > 0) - (b.lock > 0) || ovr(T, b) - ovr(T, a)); if (!pool.length) break; pool[0].lv = 1; pool[0].lock = 0; up.push(pool[0]); }
+      const a = on();   // 등록 인원이 꽉 차 필요한 자리를 못 올리는 경우: 남는 쪽을 내린다
+      if (!a.some((p) => p.pos === 'C') || a.filter((p) => p.isP).length < R.minArms || a.filter((p) => !p.isP).length < R.minBats) { arrange(w, c); }
+      return up;
+    }
+    function fixStaff(w, c) {
+      const k = w.clubs[c], A = arms(w, c), ok = new Set(A.map((p) => p.id)), au = S.autoStaff(T, A), rot = k.rot.filter((id, i, a) => ok.has(id) && a.indexOf(id) === i);
+      A.filter((p) => p.role === 'SP').concat(A.filter((p) => p.role !== 'SP').sort((a, b) => b.stamina - a.stamina)).sort((a, b) => (b.role === 'SP') - (a.role === 'SP') || (b.role === 'SP' ? ovr(T, b) - ovr(T, a) : 0)).forEach((p) => { if (rot.length < 5 && !rot.includes(p.id) && p.id !== k.cl && !k.su.includes(p.id)) rot.push(p.id); });
+      k.rot = rot; if (!ok.has(k.cl) || rot.includes(k.cl)) k.cl = [au.cl, ...au.su].find((id) => id && !rot.includes(id)) || null;
+      k.su = k.su.filter((id) => ok.has(id) && id !== k.cl && !rot.includes(id)); A.filter((p) => !rot.includes(p.id) && p.id !== k.cl).sort((a, b) => ovr(T, b) - ovr(T, a)).forEach((p) => { if (k.su.length < 2 && !k.su.includes(p.id)) k.su.push(p.id); });
+    }
+    function starter(w, c) {
+      const k = w.clubs[c], rot = k.rot.map((id) => w.players[id]).filter((p) => p && S.ready(p)), F = T.fatigue.pit;
+      const pick = k.next && w.players[k.next]; if (pick && pick.club === c && pick.isP && S.ready(pick)) return pick.id;
+      if (w.phase === 'post') { const r = rot.filter((p) => p.fat < F.ready && !p.pain).sort((a, b) => ovr(T, b) - ovr(T, a)); if (r.length) return r[0].id; }
+      for (let i = 0; i < rot.length; i++) { const p = rot[(k.ri + i) % rot.length]; if (p.fat < F.ready && !p.pain) return p.id; }
+      const spare = arms(w, c).filter((p) => p.fat < F.ready && !p.pain && p.id !== k.cl && !k.su.includes(p.id)).sort((a, b) => b.stamina - a.stamina || ovr(T, b) - ovr(T, a))[0];
+      return (spare || rot.slice().sort((a, b) => a.fat - b.fat)[0] || arms(w, c).sort((a, b) => a.fat - b.fat)[0]).id;
+    }
+    function lineFor(w, c) { return c !== w.me || w.auto.line ? autoLine(w, c) : S.patchLine(T, w.clubs[c].line, bats(w, c), false); }
+    function team(w, c) {
+      const up = fill(w, c); if (c === w.me && up.length && w.phase !== 'market') note(w, 'up', '코치가 1군을 채웠어요', up.map((p) => p.name).join(', ') + ' 콜업');
+      fixStaff(w, c); const k = w.clubs[c], sp = starter(w, c), line = lineFor(w, c); if (c === w.me) k.line = line.map((x) => ({ id: x.id, pos: x.pos })); else k.line = line;
+      const inLine = new Set(line.map((x) => x.id)), pen = arms(w, c).filter((p) => p.id !== sp && !k.rot.includes(p.id)).map((p) => p.id);
+      return { club: c, line, sp, cl: k.cl, su: k.su, bench: bats(w, c).filter((p) => !inLine.has(p.id)).map((p) => p.id), pen };
+    }
+    const matchSeed = (w, h, post) => w.seed + ':g' + w.year + ':' + w.phase + ':' + w.day + ':' + h + (post ? ':' + w.pn : '');
+    function startMatch(w, h, a, post) { use(w); return M.create({ seed: matchSeed(w, h, post), post, teams: [team(w, a), team(w, h)] }); }
+    function openMatch(w) { const g = mine(w); return g ? startMatch(w, g.h, g.a, w.phase === 'post') : null; }
+
+    // ---- 경기 반영 ----
+    function apply(w, m, rng, stats) {
+      const hurt = [], add = (dst, src) => { Object.keys(src).forEach((k) => { dst[k] = (dst[k] || 0) + src[k]; }); return dst; };
+      m.t.forEach((t, s) => {
+        const c = w.clubs[t.club], seen = t.line.map((x) => [x.id, x.pos, 1]).concat(t.out.map((x) => [x[0], x[1], 0.6]));
+        seen.forEach(([id, pos, k]) => { const p = w.players[id]; if (!p) return; if (stats) { p.b = add(p.b || {}, Object.assign({ g: 1 }, m.b[id])); } const old = p.fat; S.tire(T, p, pos); p.fat = Math.round((old + (p.fat - old) * k) * 10) / 10; roll(p, false, t.club); });
+        t.arms.forEach((a) => { const p = w.players[a.id]; if (!p) return; if (stats) p.q = add(p.q || {}, Object.assign({ pc: t.pc[a.id] || 0 }, m.q[a.id])); S.tire(T, p, 'P', t.pc[a.id] || 0, a.id === t.sp); roll(p, a.id === t.sp, t.club); });
+        const i = c.rot.indexOf(t.sp); if (i >= 0) c.ri = (i + 1) % c.rot.length; delete c.next;
+        if (stats) { const d = m.score[s] - m.score[1 - s]; c[d > 0 ? 'w' : d < 0 ? 'l' : 'd']++; c.rs += m.score[s]; c.ra += m.score[1 - s]; c.form.push(d > 0 ? 'W' : d < 0 ? 'L' : 'D'); if (c.form.length > 10) c.form.shift(); }
+      });
+      function roll(p, sp, club) {
+        const h = S.hazard(T, p, sp);
+        if (rng.chance(h)) { const j = S.hurt(T, rng, p); hurt.push(p.id); if (club === w.me) note(w, 'hurt', p.name + ' 부상', j.n + ', 복귀까지 약 ' + j.d + '일. 선수단 화면의 부상 탭에서 관리하세요.', { p: p.id }); }
+        else if (!p.pain && rng.chance(h * T.injury.pain)) { p.pain = T.injury.painDays; if (club === w.me) note(w, 'pain', p.name + ' 통증 호소', '무리하면 크게 다칠 수 있어요. ' + T.injury.painDays + '일 정도 쉬게 하면 가라앉아요.', { p: p.id }); }
+      }
+      return hurt;
+    }
+    function rest(w, n, off) { Object.values(w.players).forEach((p) => { if (S.recover(T, p, off, n) && p.club === w.me) note(w, 'back', p.name + ' 복귀 가능', '부상에서 나았어요. 1군으로 올릴 수 있어요.', { p: p.id }); }); }
+    function recall(w) {   // 나은 선수와 2군 유망주를 반영한 1군 정리(컴퓨터 구단은 매주, 내 구단은 자동일 때)
+      ids.forEach((c) => { if (c === w.me && !w.auto.roster) return; const before = c === w.me ? new Set(list(w, c).filter((p) => p.lv === 1).map((p) => p.id)) : null; arrange(w, c); if (c !== w.me) staff(w, c); else { const up = list(w, c).filter((p) => p.lv === 1 && !before.has(p.id)); if (up.length) note(w, 'up', '코치가 1군을 바꿨어요', up.map((p) => p.name).join(', ') + ' 등록'); fixStaff(w, c); } });
+    }
+
+    // 하루 진행. m은 직접 지휘해서 끝낸 경기(없으면 모두 위임)
+    function playDay(w, m) {
+      use(w); const rng = rngOf(w, 'day'), out = { games: [], mine: null };
+      if (w.phase === 'season') {
+        const day = games(w), i = w.day;
+        day.forEach(([h, a]) => { const g = m && m.t[1].club === h && m.t[0].club === a ? m : mx.auto(startMatch(w, h, a)); const hurt = apply(w, g, rng, true); out.games.push({ h, a, hs: g.score[1], as: g.score[0], inn: g.inn }); if (h === w.me || a === w.me) { out.mine = g; out.hurt = hurt; } });
+        w.res = out.games; w.day++;
+        const gap = w.day < sched(w).length ? Math.round((dateAt(w.year, w.day) - dateAt(w.year, i)) / DAY) : 3;
+        rest(w, 1, gap > 1); if (gap > 1) rest(w, gap - 1, true);
+        if (w.day % 6 === 0) recall(w);
+        if (canTrade(w)) { rivalTrades(w, rng); if (w.day % T.trade.offerEvery === 9) offer(w, rng); }
+        else if (w.offers.length) w.offers = [];
+        w.offers = w.offers.filter((x) => x.until > w.day && x.get.concat(x.give).every((id) => w.players[id])); Object.keys(w.talks).forEach((c) => { const t = w.talks[c]; if (t.until && t.until <= w.day) delete w.talks[c]; else if (!t.until) t.n = 0; });
+        if (!w.warned && w.phase === 'season' && canTrade(w) && w.day + 6 < sched(w).length && mmdd(dateAt(w.year, w.day + 6)) > T.season.deadline) { w.warned = 1; note(w, 'dead', '트레이드 마감이 다가와요', '7월 31일이 지나면 시즌이 끝날 때까지 트레이드를 할 수 없어요.'); }
+        if (w.day >= sched(w).length) startPost(w);
+      } else if (w.phase === 'post') {
+        const g = L.postseasonNext(w.post), mt = m || mx.auto(startMatch(w, g.home, g.away, true)); w.pn++;
+        const hurt = apply(w, mt, rng, false), k = L.postseasonCurrent(w.post); L.postseasonRecord(w.post, { hs: mt.score[1], as: mt.score[0] });
+        out.games.push({ h: g.home, a: g.away, hs: mt.score[1], as: mt.score[0], inn: mt.inn, k: g.k, n: g.n }); if (g.home === w.me || g.away === w.me) { out.mine = mt; out.hurt = hurt; }
+        w.res = out.games; rest(w, k.done ? 2 : 1, true); ids.forEach((c) => { if (c !== w.me || w.auto.roster) fill(w, c); });
+        if (w.post.champ) finish(w);
+      }
+      return out;
+    }
+    const pct = (c) => (c.w + c.l ? c.w / (c.w + c.l) : 0);
+    function table(w) { const r = ids.map((id) => w.clubs[id]).sort((a, b) => pct(b) - pct(a) || b.w - a.w || (b.rs - b.ra) - (a.rs - a.ra)); return r.map((c, i) => ({ id: c.id, rank: i + 1, w: c.w, l: c.l, d: c.d, pct: pct(c), gb: ((r[0].w - c.w) + (c.l - r[0].l)) / 2, rs: c.rs, ra: c.ra, form: c.form })); }
+    function startPost(w) { const tb = table(w); w.final = tb.map((r) => r.id); w.phase = 'post'; w.pn = 0; w.offers = []; w.post = L.postseasonBuild(w.final.slice(0, 5)); recall(w); rest(w, 3, true); const r = tb.find((x) => x.id === w.me).rank; note(w, 'post', '정규시즌 ' + r + '위로 마감', r <= 5 ? '가을야구에 나가요.' : '가을야구에는 나가지 못했어요. 우승팀이 정해지면 결산으로 넘어가요.'); }
+
+    // ---- 시즌 결산 ----
+    const ERA = (q) => q.er ? q.er * 27 / Math.max(1, q.outs) : 0, AVG = (b) => (b.h || 0) / Math.max(1, b.ab || 0);
+    const OPS = (b) => { const tb = (b.h || 0) + (b.d2 || 0) + 2 * (b.d3 || 0) + 3 * (b.hr || 0), on = (b.h || 0) + (b.bb || 0) + (b.hbp || 0); return on / Math.max(1, (b.ab || 0) + (b.bb || 0) + (b.hbp || 0) + (b.sf || 0)) + tb / Math.max(1, b.ab || 0); };
+    function leaders(w, k, n) {
+      const all = Object.values(w.players), G = Math.max(1, Math.max(...ids.map((c) => w.clubs[c].w + w.clubs[c].l + w.clubs[c].d))), D = { avg: ['b', AVG, 1, 1], ops: ['b', OPS, 1, 1], hr: ['b', (b) => b.hr || 0], rbi: ['b', (b) => b.rbi || 0], sb: ['b', (b) => b.sb || 0], h: ['b', (b) => b.h || 0], era: ['q', ERA, 1, -1], w: ['q', (q) => q.w || 0], so: ['q', (q) => q.so || 0], sv: ['q', (q) => q.sv || 0], hld: ['q', (q) => q.hld || 0], ip: ['q', (q) => (q.outs || 0) / 3] }[k];
+      return all.filter((p) => p[D[0]] && (!D[2] || (D[0] === 'b' ? (p.b.pa || 0) >= G * 3.1 : (p.q.outs || 0) >= G * 3))).map((p) => ({ id: p.id, v: D[1](p[D[0]]) })).filter((x) => D[2] || x.v > 0).sort((a, b) => (D[3] || 1) * (b.v - a.v)).slice(0, n || 10);
+    }
+    const GOALS = [2, 2, 3, 4, 5, 5, 6, 7, 8, 9];
+    function finish(w) {
+      const rank = w.final.indexOf(w.me) + 1, champ = w.post.champ, B = T.board, ks = w.post.series[w.post.series.length - 1], inKS = [ks.hi, ks.lo].some((i) => w.post.seeds[i] === w.me), goal = w.goal || 5;
+      let d = clamp((goal - rank) * B.perRank, -34, 20); if (rank <= 5) d += B.post; else if (goal <= 5) d += B.miss; if (champ === w.me) d += B.champ; else if (inKS) d += B.final;
+      const last = w.post.series.filter((s) => [s.hi, s.lo].some((i) => i != null && w.post.seeds[i] === w.me)).pop();
+      const res = champ === w.me ? '우승' : last ? STAGE[last.k] + (last.k === 'KS' ? ' 준우승' : ' 탈락') : '가을야구 실패', c = w.clubs[w.me], was = w.trust; w.trust = clamp(Math.round(w.trust + d), 0, B.max);
+      const titles = [['avg', '타율'], ['hr', '홈런'], ['rbi', '타점'], ['sb', '도루'], ['era', '평균자책'], ['w', '다승'], ['so', '탈삼진'], ['sv', '세이브']].map(([k, t]) => { const x = leaders(w, k, 1)[0]; return x ? { t, k, id: x.id, n: w.players[x.id].name, c: w.players[x.id].club, v: x.v } : null; }).filter(Boolean);
+      w.champs.push({ y: w.year, c: champ }); w.hist.push({ y: w.year, c: w.me, rank, w: c.w, l: c.l, d: c.d, res, goal });
+      w.review = { rank, goal, res, champ, trust: w.trust, was, titles, mine: list(w, w.me).filter((p) => p.b && p.b.pa >= 100 || p.q && p.q.outs >= 90).map((p) => p.id) }; w.phase = 'review';
+    }
+    // 결산을 확인하면 나이·성장·은퇴·계약 만료를 처리하고 신인 지명으로 간다
+    function closeYear(w) {
+      if (w.phase !== 'review') return w; use(w); const rng = rngOf(w, 'close'), gone = [], up = [];
+      Object.values(w.players).forEach((p) => {
+        const line = p.isP ? p.q : p.b; if (line) { p.hist = (p.hist || []).concat([Object.assign({ y: w.year, c: p.club, o: Math.round(ovr(T, p)) }, slim(p, line))]).slice(-8); }
+        const played = p.isP ? clamp(((p.q || {}).outs || 0) / (p.role === 'SP' ? 360 : 150), 0, 1) : clamp(((p.b || {}).pa || 0) / 420, 0, 1), d = P.grow(T, rng, p, played);
+        if (p.club === w.me && Math.abs(d) >= 3) up.push([p.name, d]);
+        delete p.b; delete p.q; delete p.soft; delete p.pain; p.fat = 0; p.lock = 0; if (p.inj) { p.inj.d -= 140; if (p.inj.d <= 0) delete p.inj; }
+        if (P.retires(T, rng, p) || !p.club && (p.out = (p.out || 0) + 1) >= 2) { if (p.club === w.me || ovr(T, p) >= 68) gone.push(p.name); delete w.players[p.id]; }
+      });
+      const lastRank = {}; w.final.forEach((c, i) => { lastRank[c] = i; });
+      ids.forEach((c) => { const k = w.clubs[c]; k.dead = 0; k.budget = Math.round(clamp(k.budget * T.money.rank[lastRank[c]], T.money.budgetMin, cap(w.year + 1)) / 1000) * 1000; });
+      w.year++; w.day = 0;
+      Object.values(w.players).forEach((p) => { if (!p.club) return; p.yr--; if (p.yr > 0) return; if (!P.freeAgent(T, p)) { p.yr = 1; p.sal = P.yearly(T, p); return; }
+        if (p.club !== w.me && (rng.chance(T.fa.retain) && payroll(w, p.club) < w.clubs[p.club].budget * T.fa.retainUnder || ovr(T, p) < T.fa.marketMin) || p.club === w.me && ovr(T, p) < T.fa.marketMin) { p.yr = 1; p.sal = P.round(T, P.market(T, p) * 0.95); return; } leave(w, p); });
+      w.prev = w.final; delete w.post; delete w.review; w.res = [];
+      if (w.trust <= T.board.fire) { w.phase = 'fired'; note(w, 'fire', '감독 해임', '구단이 신뢰를 거뒀어요. 새 구단을 맡아 다시 시작할 수 있어요.'); } else startDraft(w);
+      if (up.length) { up.sort((a, b) => b[1] - a[1]); note(w, 'grow', '겨울 훈련 결과', up.map(([n, d]) => n + ' ' + (d > 0 ? '+' : '') + Math.round(d)).join(', ')); }
+      if (gone.length) note(w, 'retire', '은퇴 선수', gone.slice(0, 12).join(', ')); return w;
+    }
+    function slim(p, l) { return p.isP ? { g: l.g || 0, outs: l.outs || 0, w: l.w || 0, l: l.l || 0, sv: l.sv || 0, hld: l.hld || 0, so: l.so || 0, er: l.er || 0 } : { g: l.g || 0, avg: +AVG(l).toFixed(3), ops: +OPS(l).toFixed(3), hr: l.hr || 0, rbi: l.rbi || 0, sb: l.sb || 0 }; }
+    function jobs(w) { return (w.prev || w.final || ids).slice().reverse().filter((c) => c !== w.me).slice(0, 3); }
+    function takeJob(w, c) { if (w.phase !== 'fired' || !jobs(w).includes(c)) return false; w.me = c; w.trust = T.board.start; w.auto = { line: true, roster: true }; w.offers = []; w.talks = {}; startDraft(w); note(w, 'goal', '새 구단 부임', '신인 지명부터 팀을 다시 만들어 보세요.'); return true; }
+
+    // ---- 신인 지명 ----
+    function startDraft(w) {
+      const rng = rngOf(w, 'draft'), used = new Set(Object.values(w.players).map((p) => p.name)), ord = (w.prev || ids).slice().reverse(), D = T.draft, pool = [];
+      for (let i = 0; i < D.pool; i++) { const p = P.rookie(T, rng, 'n' + w.year + '_' + i, used); pool.push(p); }
+      w.phase = 'draft'; w.draft = { pool, at: 0, order: Array.from({ length: D.rounds }, () => ord).flat(), picks: [] }; draftRun(w);
+    }
+    const scout = (w, p, who) => { const b = T.draft.blur; return p.pot + (P.hash(w.seed + who + p.id) * 2 - 1) * b + (P.hash(who + p.id + 'x') * 2 - 1) * b * 0.4; };
+    function board(w) { return w.draft.pool.map((p) => { const e = scout(w, p, w.me), b = T.draft.blur; return { p, lo: Math.round(Math.max(ovr(T, p), e - b * 0.8)), hi: Math.round(Math.min(T.draft.potMax, Math.max(ovr(T, p) + 1, e + b * 0.8))), s: e + ovr(T, p) * 0.35 }; }).sort((a, b) => b.s - a.s); }
+    function take(w, id) { const D = w.draft, i = D.pool.findIndex((p) => p.id === id); if (i < 0) return null; const p = D.pool.splice(i, 1)[0], c = D.order[D.at++]; p.club = c; w.players[p.id] = p; D.picks.push({ c, n: p.name, id: p.id }); return p; }
+    function draftRun(w) { const D = w.draft; while (D.at < D.order.length && D.order[D.at] !== w.me) { const c = D.order[D.at], b = D.pool.slice().sort((x, y) => scout(w, y, c) + ovr(T, y) * 0.35 - scout(w, x, c) - ovr(T, x) * 0.35)[0]; take(w, b.id); } if (D.at >= D.order.length) endDraft(w); }
+    function draftPick(w, id) { if (w.phase !== 'draft' || !take(w, id)) return false; draftRun(w); return true; }
+    function draftAuto(w) { let g = 0; while (w.phase === 'draft' && g++ < 10) draftPick(w, board(w)[0].p.id); }
+    function endDraft(w) { const got = w.draft.picks.filter((x) => x.c === w.me).map((x) => x.n); delete w.draft; ids.forEach((c) => { if (c !== w.me) trim(w, c); }); w.phase = 'market'; if (got.length) { note(w, 'rookie', '신인 입단', got.join(', ')); push(w, '신인 지명: ' + got.join(', ')); } openMarket(w, rngOf(w, 'open')); }
+
+    // ---- 이적: FA ----
+    function leave(w, p) { p.from = p.club; p.club = ''; p.fa = 1; p.lv = 2; p.yr = 0; delete p.out; }
+    function openMarket(w, rng) { w.phase = 'market'; w.fa = { d: 0, mine: {}, bids: {} }; ids.forEach((c) => { if (c !== w.me) trim(w, c); }); bidding(w, rng); }
+    const pool = (w) => Object.values(w.players).filter((p) => !p.club).sort((a, b) => ovr(T, b) - ovr(T, a));
+    const strength = (w, c) => { const r = powerRank(w).indexOf(c); return (4.5 - r) / 9; };
+    function wants(w, c, p) { const g = groupOf(p), have = list(w, c).filter((x) => groupOf(x) === g).map((x) => ovr(T, x)).sort((a, b) => b - a), n = DEPTH[g]; return ovr(T, p) - (have[Math.min(n - 1, have.length - 1)] === undefined || have.length < n ? 40 : have[Math.max(0, Math.floor(n / 2) - (g === 'C' ? 1 : 0))]); }
+    // 제안의 매력: 금액 비율 + 기간 + 원소속 + 구단 전력
+    function appeal(w, p, c, b, pw) { return b.s / P.market(T, p) + 0.035 * (Math.min(b.y, P.maxYears(T, p)) - 1) + (p.from === c ? T.fa.loyal : 0) + T.fa.win * (pw === undefined ? strength(w, c) : pw); }
+    function bidding(w, rng) {
+      const F = T.fa, held = {}; const pr = powerRank(w);
+      Object.values(w.fa.bids).flat().forEach((b) => { held[b.c] = (held[b.c] || 0) + b.s; });
+      pool(w).filter((p) => p.fa).forEach((p) => {
+        const mk0 = P.market(T, p), row = w.fa.bids[p.id] || (w.fa.bids[p.id] = []);
+        rng.shuffle(ids).forEach((c) => {
+          if (c === w.me || row.length >= 4 || row.some((b) => b.c === c)) return; const need = wants(w, c, p); if (need < -1 && p.from !== c) return;
+          const s = P.round(T, mk0 * (F.bidLo + rng.next() * (F.bidHi - F.bidLo) + (p.from === c ? 0.03 : 0))), y = Math.max(1, P.maxYears(T, p) - rng.int(0, 1));
+          if (w.clubs[c].budget - payroll(w, c) - (held[c] || 0) < s || list(w, c).length >= T.roster.max - 1 || !rng.chance(F.aiBid * (need > 4 ? 1.2 : 0.7))) return; held[c] = (held[c] || 0) + s; row.push({ c, y, s });
+        });
+      });
+    }
+    function rivals(w, p) { const b = (w.fa && w.fa.bids[p.id]) || []; if (!b.length) return { n: 0 }; const mx0 = Math.max(...b.map((x) => x.s)), h = P.hash(w.seed + p.id + w.fa.d) * 0.08; return { n: b.length, lo: P.round(T, mx0 * (0.92 + h)), hi: P.round(T, mx0 * (1.04 + h)) }; }
+    function bid(w, id, y, s) {   // 내 제안. 같은 선수에게 다시 내면 바뀐다
+      const p = w.players[id]; if (w.phase !== 'market' || !p || p.club) return '지금은 제안할 수 없어요';
+      if (!Number.isInteger(y) || y < 1 || y > P.maxYears(T, p) || !Number.isFinite(s) || s < T.money.min) return '계약 조건을 확인해 주세요';
+      s = P.round(T, s); const old = w.fa.mine[id] ? w.fa.mine[id].s : 0; if (room(w, w.me) + old < s) return '연봉 예산이 모자라요';
+      if (list(w, w.me).length + Object.keys(w.fa.mine).filter((k) => k !== id).length >= T.roster.max) return '보유 선수가 ' + T.roster.max + '명을 넘어요'; w.fa.mine[id] = { y, s }; return '';
+    }
+    const unbid = (w, id) => { if (w.fa) delete w.fa.mine[id]; };
+    // 수락 가능성(0~1): 경쟁 제안과 오늘의 기준으로 어림한 값. 화면에는 말로 보여 준다
+    function chance(w, id, y, s) { const p = w.players[id], u = appeal(w, p, w.me, { y, s }), need = T.fa.accept[Math.min(w.fa.d, T.fa.days - 1)], pr = powerRank(w), best = Math.max(0, ...((w.fa.bids[id] || []).map((b) => appeal(w, p, b.c, b, (4.5 - pr.indexOf(b.c)) / 9)))); return clamp(0.5 + (u - Math.max(need, best + 0.03)) * 5, 0, 1); }
+    function join(w, p, c, y, s) { p.club = c; p.yr = y; p.sal = s; p.lv = 2; p.lock = 0; delete p.fa; delete p.from; delete p.out; }
+    function marketDay(w) {
+      if (w.phase !== 'market') return []; use(w); const rng = rngOf(w, 'fa'), F = T.fa, need = F.accept[Math.min(w.fa.d, F.days - 1)], pr = powerRank(w), pw = (c) => (4.5 - pr.indexOf(c)) / 9, out = [];
+      Object.keys(w.fa.bids).forEach((id) => w.fa.bids[id].forEach((b) => { if (rng.chance(0.35)) { const s = P.round(T, b.s * (1.03 + rng.next() * 0.09)); if (w.clubs[b.c].budget - payroll(w, b.c) >= s) b.s = s; } }));
+      pool(w).forEach((p) => {
+        const all = (w.fa.bids[p.id] || []).filter((b) => w.clubs[b.c].budget - payroll(w, b.c) >= b.s && list(w, b.c).length < T.roster.max).map((b) => ({ c: b.c, y: b.y, s: b.s, u: appeal(w, p, b.c, b, pw(b.c)) })), my = w.fa.mine[p.id]; if (my) all.push({ c: w.me, y: my.y, s: my.s, u: appeal(w, p, w.me, my, pw(w.me)) });
+        if (!all.length) return; const b = all.sort((x, y) => y.u - x.u)[0]; if (b.u < need) { if (my) out.push({ p: p.id, n: p.name, wait: 1 }); return; }
+        const from = p.from; join(w, p, b.c, b.y, b.s); delete w.fa.bids[p.id]; delete w.fa.mine[p.id]; out.push({ p: p.id, n: p.name, c: b.c, y: b.y, s: b.s, from, lost: !!my && b.c !== w.me });
+        if (b.c === w.me || from === w.me) push(w, 'FA ' + p.name + (b.c === w.me ? ' 영입' : ' 이적')); if (b.c === w.me) w.auto.roster && arrange(w, w.me);
+      });
+      const big = out.filter((x) => x.c); if (big.length) note(w, 'fa', 'FA 계약 ' + big.length + '건', big.slice(0, 8).map((x) => x.n + ' ' + x.y + '년').join(', '), { fa: big.slice(0, 12).map((x) => ({ n: x.n, c: x.c, y: x.y, s: x.s })) });
+      w.fa.d++; if (w.fa.d < F.days) bidding(w, rng); return out;
+    }
+    // 스토브리그를 끝내고 개막. 막히면 이유를 돌려준다
+    function openSeason(w) {
+      if (w.phase !== 'market') return '스토브리그가 아니에요'; use(w); const m = list(w, w.me); if (m.length > T.roster.max) return '보유 선수를 ' + T.roster.max + '명 이하로 줄여 주세요';
+      const short = S.shortage(T, m); if (short) return short.replace('적어져요', '적어요').replace('없어져요', '없어요') + '. 이적시장에서 선수를 데려오거나 육성선수로 채워 주세요';
+      while (w.fa.d < T.fa.days) marketDay(w); const rng = rngOf(w, 'season'); ids.forEach((c) => { if (c !== w.me) stock(w, c, rng); });
+      pool(w).forEach((p, i) => { delete p.fa; if (i >= 40) delete w.players[p.id]; }); delete w.fa; w.phase = 'season'; w.day = 0; w.warned = 0; w.offers = []; w.talks = {};
+      ids.forEach((c) => { Object.assign(w.clubs[c], { w: 0, l: 0, d: 0, rs: 0, ra: 0, ri: 0, form: [] }); list(w, c).forEach((p) => { p.lock = 0; p.fat = 0; }); if (c !== w.me || w.auto.roster) arrange(w, c); if (c !== w.me) staff(w, c); else { fill(w, c); fixStaff(w, c); } });
+      if (w.auto.line) w.clubs[w.me].line = autoLine(w, w.me); w.goal = GOALS[powerRank(w).indexOf(w.me)]; w.res = [];
+      note(w, 'goal', w.year + ' 시즌 구단 목표', (w.goal <= 2 ? '정규시즌 2위 이상' : w.goal <= 5 ? '가을야구 진출(' + w.goal + '위 이상)' : w.goal + '위 이상') + '. 시즌이 끝나면 구단 신뢰에 반영돼요.'); return '';
+    }
+    // 컴퓨터 구단: 예산·인원 초과 정리와 부족한 자리 채우기
+    function trim(w, c) { let l = list(w, c).sort((a, b) => worth(a) - worth(b)); const G = {}; l.forEach((p) => { G[groupOf(p)] = (G[groupOf(p)] || 0) + 1; }); for (const p of l.slice()) { const g = groupOf(p); if (list(w, c).length <= 41 && payroll(w, c) <= w.clubs[c].budget) break; if (G[g] <= DEPTH[g] || p.inj && p.inj.d > 60) continue; if (list(w, c).length <= 33) break; G[g]--; p.club = ''; p.lv = 2; p.yr = 0; delete p.from; } }
+    const worth = (p) => value(T, p) - p.sal / 40000;
+    // 내 구단이 최소 인원을 못 채워 개막이 막히지 않게, 부족한 자리만 최저 연봉 육성선수로 채운다
+    function emergency(w) { if (w.phase !== 'market') return []; use(w); const rng = rngOf(w, 'em'), got = [], R = T.roster, need = () => { const ok = list(w, w.me).filter((p) => !p.inj); return !ok.some((p) => p.pos === 'C') ? 'C' : ok.filter((p) => p.isP && p.role === 'SP').length < 5 ? 'SP' : ok.filter((p) => p.isP).length < R.arms ? 'RP' : ok.filter((p) => !p.isP).length < 14 ? ['IF', 'OF'][got.length % 2] : list(w, w.me).length < R.min ? 'RP' : ''; };
+      for (let i = 0, g; i < 30 && list(w, w.me).length < R.max && (g = need()); i++) { const p = trainee(w, w.me, rng, g); got.push(p.name); } if (got.length) push(w, '육성선수 등록: ' + got.join(', ')); return got; }
+    function trainee(w, c, rng, g) {
+      const q = P.rookie(T, rng, 'd' + w.year + '_' + (w.nid++), new Set(Object.values(w.players).map((x) => x.name))), arm = g === 'SP' || g === 'RP';
+      if (arm !== q.isP) { q.isP = arm; if (arm) { delete q.contact; delete q.power; delete q.speed; Object.assign(q, { control: 58, stuff: 58, velo: 142, ars: ['ff', 'sl'] }); } else { ['control', 'stuff', 'velo', 'stamina', 'ars', 'role'].forEach((k) => delete q[k]); Object.assign(q, { contact: 44, power: 42, speed: 50 }); } }
+      if (arm) Object.assign(q, { pos: 'P', role: g, stamina: g === 'SP' ? 80 : 45 }); else q.pos = g === 'C' ? 'C' : g === 'IF' ? rng.pick(['2B', 'SS', '3B']) : rng.pick(['CF', 'LF', 'RF']);
+      q.club = c; q.yr = 1; q.pot = Math.max(q.pot || 0, Math.round(ovr(T, q)) + 1); w.players[q.id] = q; return q;
+    }
+    // 코치에게 스토브리그 하루 맡기기: 필요한 자리에 입찰하고, 협상이 끝나면 빈자리를 미계약 선수와 육성선수로 채운다
+    function coachMarket(w) {
+      if (w.phase !== 'market') return []; use(w); const F = T.fa, need = F.accept[Math.min(w.fa.d, F.days - 1)];
+      for (let i = 0; i < 20 && list(w, w.me).length > T.roster.max - (w.fa.d < F.days ? 2 : 0); i++) { const x = list(w, w.me).sort((a, b) => worth(a) - worth(b)).find((p) => !release(w, p.id)); if (!x) break; }
+      if (w.fa.d < F.days) {
+        pool(w).filter((p) => p.fa && !w.fa.mine[p.id]).map((p) => ({ p, k: wants(w, w.me, p) + (p.from === w.me ? 4 : 0) })).filter((x) => x.k > 0).sort((a, b) => b.k - a.k).forEach(({ p }) => { const best = Math.max(0, ...(w.fa.bids[p.id] || []).map((b) => b.s)), s = Math.min(P.market(T, p) * 1.2, Math.max(P.market(T, p) * (need - (p.from === w.me ? F.loyal : 0)), best * 1.03)); bid(w, p.id, P.maxYears(T, p), Math.max(T.money.min, P.round(T, s))); });
+        return marketDay(w);
+      }
+      const G = {}; list(w, w.me).forEach((p) => { G[groupOf(p)] = (G[groupOf(p)] || 0) + 1; });
+      pool(w).forEach((p) => { const g = groupOf(p); if ((G[g] || 0) < DEPTH[g] + 1 && !sign(w, p.id)) G[g] = (G[g] || 0) + 1; }); emergency(w); return [];
+    }
+    function stock(w, c, rng) {
+      for (let i = 0; i < 20; i++) { const l = list(w, c), G = {}; l.forEach((p) => { G[groupOf(p)] = (G[groupOf(p)] || 0) + 1; }); const g = Object.keys(DEPTH).find((k) => (G[k] || 0) < DEPTH[k]); if (!g && l.length >= 37) break;
+        const p = pool(w).find((x) => !g || groupOf(x) === g); if (p) { join(w, p, c, 1, Math.min(P.market(T, p), Math.max(T.money.min, Math.round((w.clubs[c].budget - payroll(w, c)) / 100) * 100))); continue; }
+        trainee(w, c, rng, g || 'RP'); }
+    }
+    function sign(w, id) {   // 시즌 중 미계약 선수 영입: 올해 끝까지 1년
+      const p = w.players[id]; if (!canSign(w) || !p || p.club) return '지금은 영입할 수 없어요'; const s = signCost(w, p); if (room(w, w.me) < s) return '연봉 예산이 모자라요'; if (list(w, w.me).length >= T.roster.max) return '보유 선수가 ' + T.roster.max + '명이에요. 한 명을 먼저 정리해 주세요'; join(w, p, w.me, 1, s); push(w, p.name + ' 영입(미계약)'); return '';
+    }
+    const canSign = (w) => w.phase === 'season' || w.phase === 'market' && w.fa.d >= T.fa.days;
+    const signCost = (w, p) => P.round(T, P.market(T, p) * T.fa.waiverMul);
+    function release(w, id) {
+      const p = w.players[id]; if (!p || p.club !== w.me || !['season', 'market'].includes(w.phase)) return '지금은 방출할 수 없어요'; const why = S.shortage(T, list(w, w.me).filter((x) => x !== p)); if (why) return why;
+      w.clubs[w.me].dead += p.sal; p.club = ''; p.lv = 2; p.yr = 0; delete p.fa; drop(w, w.me, id); push(w, p.name + ' 방출'); return '';
+    }
+    function drop(w, c, id) { const k = w.clubs[c]; k.rot = k.rot.filter((x) => x !== id); k.su = k.su.filter((x) => x !== id); if (k.cl === id) k.cl = null; if (k.next === id) delete k.next; k.line = k.line.filter((x) => x.id !== id); }
+    function level(w, id, lv) {   // 1·2군 이동
+      const p = w.players[id]; if (!p || p.club !== w.me) return '우리 선수가 아니에요'; if (p.lv === lv) return '';
+      if (lv === 1) { if (p.inj) return '부상이 낫지 않았어요'; if (p.lock > 0) return '2군으로 내려간 지 10일이 지나야 올릴 수 있어요 (' + p.lock + '일 남음)'; if (list(w, w.me).filter((x) => x.lv === 1).length >= T.roster.active) return '1군은 ' + T.roster.active + '명까지예요. 먼저 한 명을 내려 주세요'; p.lv = 1; }
+      else { p.lv = 2; if (S.shortage(T, list(w, w.me).filter((x) => x.lv === 1).concat(Array(30).fill({ inj: 1 })))) { p.lv = 1; return '1군에 필요한 최소 인원이 모자라요'; } if (w.phase === 'season') p.lock = T.roster.recall; drop(w, w.me, id); }
+      w.auto.roster = false; return '';
+    }
+    function early(w, id) { const p = w.players[id]; if (!p || p.club !== w.me || !S.canEarly(T, p)) return '아직 복귀시킬 수 없어요'; p.soft = p.inj.d + 5; delete p.inj; p.fat = 0; p.lock = 0; push(w, p.name + ' 조기 복귀'); return ''; }
+
+    // ---- 이적: 트레이드 ----
+    function needMul(w, c, p, without) { const g = groupOf(p), have = list(w, c).filter((x) => groupOf(x) === g && !without.includes(x.id)).map((x) => ovr(T, x)).sort((a, b) => b - a), n = DEPTH[g], o1 = ovr(T, p); return have.length < n || o1 > have[Math.floor(n / 2)] ? T.value.need : o1 > have[n - 1] ? 1 : T.value.glut; }
+    function tradeCheck(w, c, give, get0) {   // 규칙 검사(가치와 상관없이 불가능한 이유)
+      if (!canTrade(w)) return '트레이드 기간이 아니에요'; if (!w.clubs[c] || c === w.me) return '상대 구단을 골라 주세요'; if (!give.length || !get0.length) return '주고받을 선수를 골라 주세요'; if (give.length > T.trade.max || get0.length > T.trade.max) return '한 번에 ' + T.trade.max + '명까지예요';
+      const A = give.map((id) => w.players[id]), B = get0.map((id) => w.players[id]); if (new Set(give.concat(get0)).size !== give.length + get0.length || A.some((p) => !p || p.club !== w.me) || B.some((p) => !p || p.club !== c)) return '선수 명단이 바뀌었어요';
+      const sum = (l) => l.reduce((s, p) => s + p.sal, 0), mineAfter = list(w, w.me).filter((p) => !A.includes(p)).concat(B), their = list(w, c).filter((p) => !B.includes(p)).concat(A);
+      if (mineAfter.length > T.roster.max) return '보유 선수가 ' + T.roster.max + '명을 넘어요'; const why = S.shortage(T, mineAfter); if (why) return why; if (sum(B) > sum(A) && room(w, w.me) < sum(B) - sum(A)) return '연봉 예산이 모자라요';
+      if (their.length > T.roster.max || S.shortage(T, their)) return '상대 구단의 선수단 구성이 맞지 않아요'; if (sum(A) > sum(B) && room(w, c) < sum(A) - sum(B)) return '상대 구단의 연봉 예산이 모자라요'; return '';
+    }
+    function tradeValue(w, c, give, get0) { const v = (l, other, k) => P.bundle(T, l.map((id) => value(T, w.players[id]) * (k ? needMul(w, c, w.players[id], other) : 1))), own = (l) => l.map((id) => value(T, w.players[id])).reduce((a, b) => a + b, 0); return { in: v(give, get0, true), out: own(get0) * T.value.margin }; }
+    function propose(w, c, give, get0) {
+      const why = tradeCheck(w, c, give, get0), t = w.talks[c] || (w.talks[c] = { n: 0 }); if (t.until && t.until > w.day) return { ok: false, msg: '상대 구단이 협상을 멈췄어요. ' + (t.until - w.day) + '일 뒤에 다시 연락할 수 있어요', stop: 1 }; if (why) return { ok: false, msg: why, rule: 1 };
+      const v = tradeValue(w, c, give, get0), r = v.in / v.out; if (r >= 1) { swap(w, c, give, get0); return { ok: true, msg: '트레이드가 성사됐어요' }; }
+      t.n++; if (t.n >= T.trade.patience) { t.n = 0; if (w.phase === 'season') t.until = w.day + T.trade.freeze; }
+      if (r >= 0.72 && give.length < T.trade.max) { const add = list(w, w.me).filter((p) => !give.includes(p.id)).map((p) => ({ p, r: tradeValue(w, c, give.concat(p.id), get0).in / v.out })).filter((x) => x.r >= 1).sort((a, b) => a.r - b.r).find((x) => !tradeCheck(w, c, give.concat(x.p.id), get0)); if (add) return { ok: false, msg: add.p.name + ' 선수를 더 주면 받아들이겠대요', add: add.p.id, r }; }
+      return { ok: false, r, msg: r >= 0.85 ? '조금 모자란다는 답이 왔어요' : r >= 0.5 ? '우리가 내준 선수로는 부족하대요' : '협상할 생각이 없다고 해요', stop: t.until > w.day ? 1 : 0 };
+    }
+    function swap(w, c, give, get0) {
+      const A = give.map((id) => w.players[id]), B = get0.map((id) => w.players[id]); A.forEach((p) => { drop(w, w.me, p.id); p.club = c; p.lv = p.inj ? 2 : 1; p.lock = 0; }); B.forEach((p) => { drop(w, c, p.id); p.club = w.me; p.lv = 2; p.lock = 0; });
+      arrange(w, c); staff(w, c); if (w.auto.roster) arrange(w, w.me); else B.forEach((p) => { if (!p.inj && list(w, w.me).filter((x) => x.lv === 1).length < T.roster.active) p.lv = 1; }); fill(w, w.me); fixStaff(w, w.me); if (w.auto.line) w.clubs[w.me].line = autoLine(w, w.me);
+      w.offers = w.offers.filter((x) => !x.get.concat(x.give).some((id) => give.includes(id) || get0.includes(id))); if (w.fa) Object.keys(w.fa.mine).forEach((id) => { if (w.players[id].club) delete w.fa.mine[id]; });
+      push(w, '트레이드: ' + A.map((p) => p.name).join(', ') + ' ↔ ' + B.map((p) => p.name).join(', ')); note(w, 'trade', '트레이드 성사', B.map((p) => p.name).join(', ') + ' 합류, ' + A.map((p) => p.name).join(', ') + ' 이적');
+    }
+    function offer(w, rng) {   // 상대 구단이 먼저 내는 제안: 우리 주전급 한 명을 원하고 비슷한 가치의 선수를 내민다
+      const c = rng.pick(ids.filter((x) => x !== w.me)), want = list(w, w.me).filter((p) => !p.inj && ovr(T, p) >= 52 && needMul(w, c, p, []) >= T.value.need); if (!want.length) return; const p = rng.pick(want), v = value(T, p) * T.value.need;
+      const cand = list(w, c).filter((x) => !x.inj && !tradeCheck(w, c, [p.id], [x.id])).map((x) => ({ x, r: value(T, x) / v })).filter((x) => x.r >= 0.82 && x.r <= 1.06).sort((a, b) => needMul(w, w.me, b.x, [p.id]) - needMul(w, w.me, a.x, [p.id]) || b.r - a.r)[0]; if (!cand) return;
+      w.offers.push({ id: w.nid++, c, give: [cand.x.id], get: [p.id], until: w.day + 7 }); note(w, 'offer', '트레이드 제안 도착', p.name + ' 선수를 원하는 구단이 있어요. 이적시장의 제안함에서 확인하세요.', { c });
+    }
+    function answer(w, id, yes) { const i = w.offers.findIndex((x) => x.id === id); if (i < 0) return '이미 끝난 제안이에요'; const x = w.offers[i]; if (yes) { const why = tradeCheck(w, x.c, x.get, x.give); if (why) return why; swap(w, x.c, x.get, x.give); } w.offers = w.offers.filter((y) => y.id !== id); return ''; }
+    function rivalTrades(w, rng) {   // 다른 구단끼리의 트레이드
+      if (!rng.chance(T.trade.aiPerSeason / 100)) return; const [a, b] = rng.shuffle(ids.filter((c) => c !== w.me)), A = list(w, a).filter((p) => !p.inj && ovr(T, p) > 50 && needMul(w, b, p, []) >= 1.1), B = list(w, b).filter((p) => !p.inj && ovr(T, p) > 50 && needMul(w, a, p, []) >= 1.1);
+      for (const p of rng.shuffle(A)) { const q = B.find((x) => Math.abs(value(T, x) / value(T, p) - 1) < 0.12 && groupOf(x) !== groupOf(p)); if (!q) continue; const la = list(w, a).filter((x) => x !== p).concat(q), lb = list(w, b).filter((x) => x !== q).concat(p); if (S.shortage(T, la) || S.shortage(T, lb)) return; drop(w, a, p.id); drop(w, b, q.id); p.club = b; q.club = a; [p, q].forEach((x) => { x.lv = 1; }); [a, b].forEach((c) => { arrange(w, c); staff(w, c); }); note(w, 'rival', '타 구단 트레이드', p.name + ' ↔ ' + q.name, { a, b2: b }); return; }
+    }
+
+    return { T, ids, STAGE, use, create, list, payroll, room, reserved, cap, power, powerRank, value: (p) => value(T, p), ovr: (p) => ovr(T, p), market: (p) => P.market(T, p), maxYears: (p) => P.maxYears(T, p), dateText, dateAt, canTrade, games, mine, sched, bats, arms, autoLine, arrange, staff, fixStaff, fill, starter, lineFor, team, startMatch, openMatch, matchSeed, playDay, table, leaders, closeYear, jobs, takeJob, board, draftPick, draftAuto, pool, rivals, bid, unbid, chance, marketDay, openSeason, sign, signCost, canSign, emergency, coachMarket, release, level, early, tradeCheck, tradeValue, propose, answer, offer, groupOf, match: mx, OPS, ERA, AVG, S, P, isGone };
+  }
+  return { make, STAGE };
+});

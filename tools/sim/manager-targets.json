@@ -1,0 +1,6 @@
+{
+  "source": "league: 실제 KBO 2015~2026년 범위(tools/sim/career-targets.json, 순위 지표는 여유를 둠). top/bottom, power, plain, greedy는 디자인 결정. injury는 추정(구단별 공개 집계를 찾지 못함). fa: 2026년 21명·2027년 22명 승인(보도). payroll: 하한 60억 6,538만·상한 151억 1,709만 원에서 해마다 5%(KBO 발표), 단위 억 원. 5시즌 뒤에 재므로 payMax 위쪽은 2032년 상한 192.9억.",
+  "season": { "avg": [0.26, 0.29], "ops": [0.712, 0.803], "era": [4.08, 5.2], "kpct": [0.169, 0.197], "bbpct": [0.079, 0.105], "hrpa": [0.0164, 0.0309], "sbTeam": [75, 122], "top": [0.57, 0.69], "bottom": [0.31, 0.43], "avgTop": [0.325, 0.385], "hrTop": [28, 53], "eraTop": [1.89, 3.3], "ipTop": [160, 210], "svTop": [28, 46], "gTop": [60, 80], "wTop": [13, 22], "soTop": [150, 252], "injury": [8, 18] },
+  "years": { "fa": [15, 30], "ovrShift": [-2.5, 2.5], "payMin": [55, 200], "payMax": [70, 193], "spread": [0.05, 0.12], "saveKB": [0, 1000] },
+  "manage": { "plain": [3, 12], "greedy": [-3, 10] }
+}

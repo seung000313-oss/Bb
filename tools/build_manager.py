@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""감독모드 묶음 빌드: python3 tools/build_manager.py [--check]
+
+manager/data/league.json(10개 구단·선수, data/player-db.json 최신 시즌)과 assets/manager.js를 만든다.
+리그 자료·구장·테마·엔진 추출은 선수키우기 빌드(tools/build_career_real.py)의 함수를 그대로 쓴다.
+나이는 career/data/kbo-birthyears-2026.json(출생연도), 없으면 28세. 연봉·계약·잠재력은 실제 값이 아니라 게임이 만든다.
+--check: 파일을 쓰지 않고 저장된 결과와 같은지 확인한다.
+"""
+import json
+import sys
+import zlib
+
+import alias_engine
+import build_alias_release as BA
+import build_career_real as BC
+
+ROOT = BC.ROOT
+LEAGUE = ROOT / 'manager/data/league.json'
+OUT = ROOT / 'assets/manager.js'
+PITCH = {'포심': 'ff', '투심': 'ft', '싱커': 'si', '커터': 'fc', '슬라이더': 'sl', '스위퍼': 'sl', '커브': 'cu', '체인지업': 'ch', '스플리터': 'fs', '포크': 'fk', '너클볼': 'kn'}
+SPEED = {'C': 38, '1B': 40, 'DH': 38, '3B': 48, '2B': 58, 'SS': 62, 'LF': 54, 'RF': 54, 'CF': 68}
+
+
+def spread(text, n):
+    return zlib.crc32(text.encode('utf-8')) % n
+
+
+def league():
+    base = BC.league()
+    births = json.loads(BC.read('career/data/kbo-birthyears-2026.json'))['byCard']
+    db = {p.get('dbId'): p for p in json.loads(BC.read('data/player-db.json'))['players']}
+    players, no_age = [], 0
+    for p in base['players']:
+        raw = db.get(p['rankCardKey'], {})
+        birth = births.get(p['rankCardKey'])
+        no_age += not birth
+        q = {'id': p['id'], 'name': p['name'], 'club': p['club'], 'isP': p['isP'], 'hand': p['hand'],
+             'age': base['season'] + 1 - birth['birthYear'] if birth else 28}
+        if p['isP']:
+            ars = list(dict.fromkeys(PITCH.get(a['n'].replace('YP', '').replace('MS', '')) for a in p['arsenal']))
+            q.update(pos='P', role=p['role'], control=p['control'], stuff=p['stuff'], velo=p['velo'], stamina=p['stamina'],
+                     ars=[a for a in ars if a] or ['ff', 'sl'])
+        else:
+            pos = p['pos'] if p['pos'] in SPEED and raw.get('pos') else ''
+            reg = raw.get('regPos') or ''
+            if not pos or pos == 'DH':
+                pick = ['C'] if reg == '포수' else ['LF', 'CF', 'RF'] if '외야' in reg else ['2B', '3B', 'SS', '1B'] if '내야' in reg else ['LF']
+                pos = pick[spread(p['name'] + p['club'], len(pick))]
+            q.update(pos=pos, contact=p['contact'], power=p['power'],
+                     speed=p.get('speed') or max(25, min(90, SPEED[pos] + spread('spd' + p['name'], 19) - 9)))
+        players.append(q)
+    if no_age > 20:
+        sys.exit('나이를 모르는 선수가 너무 많습니다: %d' % no_age)
+    clubs = [{k: c[k] for k in ('id', 'name', 'short', 'color', 'park')} for c in base['clubs']]
+    return {'schema': 'sig-manager-league', 'version': 1, 'season': base['season'], 'clubs': clubs, 'players': players}
+
+
+def bundle(data):
+    js = lambda rel: BA.js_for_script(BC.read(rel), rel).rstrip() + ';'
+    tuning = json.loads(BC.read('career/data/tuning.json'))
+    engine = {k: tuning[k] for k in ('engine', 'adapter', 'pitches')}
+    parts = ['/* 시그니처 나인 감독모드 묶음 — 자동 생성(tools/build_manager.py). 직접 고치지 말고 manager/ 를 고친 뒤 다시 빌드한다. */',
+             '(function (window) {', 'if (window.ManagerMode) return;',
+             'var page = window, globalThis = {};   // 선수키우기 묶음의 전역 이름과 겹치지 않게 이 안에서만 쓴다']
+    for rel in ('career/core/rng.js', 'career/core/league.js', 'career/core/save.js', 'career/engine/sim.js',
+                'manager/core/players.js', 'manager/core/squad.js', 'manager/core/match.js', 'manager/core/world.js',
+                'manager/core/save.js'):
+        parts.append(js(rel))
+    parts.append('var ENGINE_REAL = ' + BA.js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
+    parts.append('var DATA = ' + BC.json_js({'tuning': json.loads(BC.read('manager/data/tuning.json')), 'engine': engine, 'league': data}) + ';')
+    parts.append('var CSS = ' + BC.json_js(BC.shadow_css() + BC.read('manager/ui/style.css')) + ';')
+    parts.append(js('manager/ui/app.js'))
+    parts.append('})(window);')
+    return '\n'.join(parts) + '\n'
+
+
+def main():
+    data = league()
+    text = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('},{"id"', '},\n{"id"') + '\n'
+    out = {LEAGUE: text}
+    if '--data' not in sys.argv:
+        out[OUT] = bundle(data)
+    for path, body in out.items():
+        if '--check' in sys.argv:
+            if not path.exists() or path.read_text(encoding='utf-8') != body:
+                sys.exit('%s 가 빌드 결과와 다릅니다' % path.relative_to(ROOT))
+            print(path.relative_to(ROOT), '일치')
+        else:
+            path.write_text(body, encoding='utf-8', newline='\n')
+            print('%s 빌드 (%d바이트)' % (path.relative_to(ROOT), len(body.encode('utf-8'))))
+
+
+if __name__ == '__main__':
+    main()

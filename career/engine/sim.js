@@ -1679,7 +1679,7 @@
 
     return {
       simGame: simGame, eventHistory: eventHistory, playMoment: playMoment, live: live, today: today, newSeason: newSeason, seasonLine: seasonLine, seasonRanks: seasonRanks, rankAdvanced: function(board){return rankAdvanced(board,false);}, envTotals: envTotals, addMoment: addMoment,
-      exportSeason: exportSeason, importSeason: importSeason, plateAppearance: plateAppearance
+      exportSeason: exportSeason, importSeason: importSeason, plateAppearance: plateAppearance, advance: advance
     };
   }
 

@@ -1,0 +1,3552 @@
+/* 시그니처 나인 감독모드 묶음 — 자동 생성(tools/build_manager.py). 직접 고치지 말고 manager/ 를 고친 뒤 다시 빌드한다. */
+(function (window) {
+if (window.ManagerMode) return;
+var page = window, globalThis = {};   // 선수키우기 묶음의 전역 이름과 겹치지 않게 이 안에서만 쓴다
+/* 선수 키우기 core — 시드 고정 난수 (DOM·실명 참조 없음)
+   같은 시드면 같은 결과. state()/fromState()로 저장·복원한다. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CareerCore = root.CareerCore || {}; root.CareerCore.rng = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // 문자열·숫자 시드 → 32비트 정수 (FNV-1a + 섞기)
+  function hashSeed(seed) {
+    var s = String(seed), h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+    return h >>> 0;
+  }
+
+  function fromState(state) {
+    if (!state || typeof state.s !== 'number' || !Number.isFinite(state.s)) throw new TypeError('rng state');
+    var a = state.s >>> 0;
+    var spare = null;
+    function next() { // mulberry32
+      a = (a + 0x6d2b79f5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    var api = {
+      next: next,
+      // lo~hi 정수(양끝 포함)
+      int: function (lo, hi) {
+        lo = Math.ceil(lo); hi = Math.floor(hi);
+        if (!(hi >= lo)) throw new RangeError('int range');
+        return lo + Math.floor(next() * (hi - lo + 1));
+      },
+      chance: function (p) { return next() < p; },
+      pick: function (arr) {
+        if (!arr || !arr.length) throw new RangeError('pick empty');
+        return arr[Math.floor(next() * arr.length)];
+      },
+      // weights: 숫자 배열 → 인덱스
+      weighted: function (weights) {
+        var sum = 0, i;
+        for (i = 0; i < weights.length; i++) if (weights[i] > 0) sum += weights[i];
+        if (!(sum > 0)) throw new RangeError('weights');
+        var r = next() * sum;
+        for (i = 0; i < weights.length; i++) {
+          if (weights[i] > 0) { r -= weights[i]; if (r < 0) return i; }
+        }
+        for (i = weights.length - 1; i >= 0; i--) if (weights[i] > 0) return i;
+        return 0;
+      },
+      normal: function (mean, sd) { // Box-Muller
+        var z;
+        if (spare !== null) { z = spare; spare = null; }
+        else {
+          var u = 0, v = 0;
+          while (u === 0) u = next();
+          v = next();
+          var m = Math.sqrt(-2 * Math.log(u));
+          z = m * Math.cos(2 * Math.PI * v);
+          spare = m * Math.sin(2 * Math.PI * v);
+        }
+        return (mean || 0) + (sd === undefined ? 1 : sd) * z;
+      },
+      poisson: function (lambda) {
+        if (!(lambda > 0)) return 0;
+        var L = Math.exp(-lambda), k = 0, p = 1;
+        do { k++; p *= next(); } while (p > L && k < 1000);
+        return k - 1;
+      },
+      shuffle: function (arr) {
+        var a2 = arr.slice();
+        for (var i = a2.length - 1; i > 0; i--) {
+          var j = Math.floor(next() * (i + 1)), t = a2[i]; a2[i] = a2[j]; a2[j] = t;
+        }
+        return a2;
+      },
+      // 같은 시드에서 갈라진 독립 흐름(예: 'league', 'events')
+      fork: function (label) { return fromState({ s: hashSeed(a + ':' + label) }); },
+      state: function () { return { s: a >>> 0 }; }
+    };
+    return api;
+  }
+
+  function createRng(seed) { return fromState({ s: hashSeed(seed === undefined ? 0 : seed) }); }
+
+  return { createRng: createRng, fromState: fromState, hashSeed: hashSeed };
+});;
+/* 선수 키우기 core — 리그 일정·순위표·빠른 시뮬·가을야구 (DOM·실명 참조 없음)
+   구단은 어댑터가 준 id로만 다룬다. 가을야구 형식은 기존 가을야구 모드(assets/postseason.js)의
+   PS_FMT·psBuild·psRecord 규칙을 화면 없이 옮긴 것이다. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CareerCore = root.CareerCore || {}; root.CareerCore.league = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  /* ---------- 일정 ---------- */
+  // 원형 라운드로빈. 하루에 모든 팀이 한 경기씩. games = (팀 수-1)의 배수면 상대별 경기 수가 같다.
+  // 반환: [[{home, away}, ...], ...] (날짜별)
+  function makeSchedule(rng, teamIds, games) {
+    var ids = teamIds.slice();
+    if (ids.length < 2) throw new RangeError('need 2+ teams');
+    var bye = null;
+    if (ids.length % 2) { bye = {}; ids.push(bye); }
+    var n = ids.length, rounds = n - 1, cycles = Math.ceil(games / rounds), days = [];
+    for (var c = 0; c < cycles; c++) {
+      var order = ids.slice(), cycleDays = [];
+      for (var r = 0; r < rounds; r++) {
+        var day = [];
+        for (var i = 0; i < n / 2; i++) {
+          var a = order[i], b = order[n - 1 - i];
+          if (a === bye || b === bye) continue;
+          var flip = (r + i + c) % 2 === 1;
+          day.push(flip ? { home: b, away: a } : { home: a, away: b });
+        }
+        cycleDays.push(day);
+        order.splice(1, 0, order.pop()); // 첫 팀 고정 회전
+      }
+      days = days.concat(rng ? rng.shuffle(cycleDays) : cycleDays);
+    }
+    // 홀수 팀이면 경기 수가 팀마다 games를 넘지 않게 자른다
+    var count = {};
+    teamIds.forEach(function (t) { count[t] = 0; });
+    return days.map(function (day) {
+      return day.filter(function (g) {
+        if (count[g.home] >= games || count[g.away] >= games) return false;
+        count[g.home]++; count[g.away]++;
+        return true;
+      });
+    }).filter(function (day) { return day.length; });
+  }
+
+  /* ---------- 순위표 ---------- */
+  // 승률 = 승/(승+패) (무승부 제외), 경기차 = ((1위 승-팀 승)+(팀 패-1위 패))/2
+  function winPct(w, l) { return w + l > 0 ? w / (w + l) : 0; }
+  function gamesBehind(top, row) { return ((top.w - row.w) + (row.l - top.l)) / 2; }
+
+  // results: [{home, away, hs, as}] → [{rank, team, g, w, d, l, pct, gb}]
+  function standings(teamIds, results) {
+    var map = {};
+    teamIds.forEach(function (t) { map[t] = { team: t, g: 0, w: 0, d: 0, l: 0 }; });
+    (results || []).forEach(function (r) {
+      var h = map[r.home], a = map[r.away];
+      if (!h || !a) return;
+      h.g++; a.g++;
+      if (r.hs > r.as) { h.w++; a.l++; } else if (r.as > r.hs) { a.w++; h.l++; } else { h.d++; a.d++; }
+    });
+    var rows = teamIds.map(function (t) { var x = map[t]; x.pct = winPct(x.w, x.l); return x; });
+    rows.sort(function (x, y) { return (y.pct - x.pct) || (y.w - x.w) || (x.l - y.l); });
+    var top = rows[0];
+    rows.forEach(function (x, i) {
+      x.gb = gamesBehind(top, x);
+      x.rank = i > 0 && x.pct === rows[i - 1].pct ? rows[i - 1].rank : i + 1;
+    });
+    return rows;
+  }
+
+  // v10 미국 리그 순위: 지구(리그+지구)별로 순위·게임차를 다시 매긴다(최하 5위). rows는 standings() 결과(전체 순서),
+  // meta: { 팀 id: { league, div } }. 리그는 meta에 처음 나온 순서, 지구는 동·중·서 순. 가을야구 대진(bracketBuild)은 전체 순서를 그대로 쓴다.
+  var DIV_ORDER = ['E', 'C', 'W'];
+  function divisionStandings(rows, meta) {
+    var groups = {}, order = [], lgs = [];
+    Object.keys(meta || {}).forEach(function (id) { var l = meta[id].league || ''; if (lgs.indexOf(l) < 0) lgs.push(l); });
+    (rows || []).forEach(function (r) {
+      var m = (meta && meta[r.team]) || {}, key = (m.league || '') + '|' + (m.div || '');
+      if (!groups[key]) { groups[key] = []; order.push({ key: key, league: m.league || '', div: m.div || '' }); }
+      groups[key].push(r);
+    });
+    order.sort(function (a, b) { return (lgs.indexOf(a.league) - lgs.indexOf(b.league)) || (DIV_ORDER.indexOf(a.div) - DIV_ORDER.indexOf(b.div)); });
+    var out = [];
+    order.forEach(function (g) {
+      var list = groups[g.key], top = list[0], prev = null;
+      list.forEach(function (x, i) {
+        var y = Object.assign({}, x, { league: g.league, div: g.div, gb: gamesBehind(top, x) });
+        y.rank = i > 0 && x.pct === list[i - 1].pct ? prev.rank : i + 1;
+        prev = y; out.push(y);
+      });
+    });
+    return out;
+  }
+
+  /* ---------- 빠른 시뮬(내 선수가 없는 경기) ---------- */
+  // strength: { bat, pit } (어댑터가 팀 전력으로 계산해 넘김). 포아송 득점, 연장 후 동점이면 무승부.
+  function quickSim(rng, home, away, tuning, opts) {
+    var s = tuning.sim, inn = (opts && opts.innings) || 9, N = inn / 9;
+    function lam(bat, pit, isHome) {
+      return Math.max(s.minLambda, s.baseRuns * N * Math.pow(bat / s.pivot, s.batExp) *
+        Math.pow(s.pivot / (pit || s.pivot), s.pitExp) * (isHome ? s.homeAdv : 1));
+    }
+    var la = lam(away.bat, home.pit, false), lh = lam(home.bat, away.pit, true);
+    // 경기마다 타선 컨디션·투수 난조로 득점이 크게 갈린다. 평균은 그대로 두고 흩어짐만 늘린다(로그정규, spread=0이면 없음).
+    var sp = s.spread || 0;
+    function day() { return sp ? Math.exp(sp * rng.normal(0, 1) - sp * sp / 2) : 1; }
+    var as = rng.poisson(la * day()), hs = rng.poisson(lh * day()), xi = 0;
+    while (as === hs && xi < s.extraInnings) {
+      xi++;
+      var mul = xi >= s.extraInnings ? s.tieBreakMul : 1;
+      as += rng.poisson(la / 9 * mul); hs += rng.poisson(lh / 9 * mul);
+    }
+    return { hs: hs, as: as, innings: inn + xi };
+  }
+
+  /* ---------- 출장 기회 ---------- */
+  // 감독 신뢰·종합 능력치로 선발 출장 확률
+  function startChance(ovr, managerTrust, chanceMod, tuning) {
+    var p = tuning.playing;
+    var x = p.base + p.perOvr * (ovr - p.ovrPivot) + p.perTrust * (managerTrust - p.trustPivot) + (chanceMod || 0) / 100;
+    return Math.max(p.min, Math.min(p.max, x));
+  }
+
+  /* ---------- 가을야구 ---------- */
+  // 와일드카드: 4위가 1승 안고 시작(최대 2경기) / 준PO·PO: 5판 3선승 / KS: 7판 4선승
+  var PS_FORMAT = {
+    WC: { need: { hi: 1, lo: 2, max: 2 }, home: function () { return true; } },
+    SPO: { need: { hi: 3, lo: 3, max: 5 }, home: function (n) { return [1, 2, 5].indexOf(n) >= 0; } },
+    PO: { need: { hi: 3, lo: 3, max: 5 }, home: function (n) { return [1, 2, 5].indexOf(n) >= 0; } },
+    KS: { need: { hi: 4, lo: 4, max: 7 }, home: function (n) { return [1, 2, 6, 7].indexOf(n) >= 0; } }
+  };
+  var PS_STAGES = ['WC', 'SPO', 'PO', 'KS'];
+
+  // seeds: 1위부터 순서대로 팀 id (2~5팀)
+  function postseasonBuild(seeds) {
+    var n = seeds.length;
+    if (n < 2 || n > 5) throw new RangeError('postseason needs 2~5 teams');
+    var ks = n >= 5 ? ['WC', 'SPO', 'PO', 'KS'] : n === 4 ? ['SPO', 'PO', 'KS'] : n === 3 ? ['PO', 'KS'] : ['KS'];
+    var hiSeed = { WC: 3, SPO: 2, PO: 1, KS: 0 };
+    var firstLo = { WC: 4, SPO: 3, PO: 2, KS: 1 };
+    return {
+      seeds: seeds.slice(),
+      series: ks.map(function (k, j) {
+        return { k: k, hi: hiSeed[k], lo: j === 0 ? firstLo[k] : null, w: [0, 0], games: [], done: false, winner: null };
+      }),
+      champ: null
+    };
+  }
+
+  function postseasonCurrent(ps) {
+    if (ps.fmt) return genericCurrent(ps);
+    for (var i = 0; i < ps.series.length; i++) if (!ps.series[i].done) return ps.series[i];
+    return null;
+  }
+
+  // 다음 경기: { k, n(차전), home, away } (팀 id). 끝났으면 null
+  function postseasonNext(ps) {
+    if (ps.fmt) return genericNext(ps);
+    var s = postseasonCurrent(ps);
+    if (!s || s.lo == null) return null;
+    var n = s.games.length + 1, hiHome = PS_FORMAT[s.k].home(n);
+    var hi = ps.seeds[s.hi], lo = ps.seeds[s.lo];
+    return { k: s.k, n: n, home: hiHome ? hi : lo, away: hiHome ? lo : hi };
+  }
+
+  // result: { hs, as } (다음 경기 기준 홈·원정 점수). 무승부는 상위 시드 승으로 친다(기존 규칙).
+  function postseasonRecord(ps, result) {
+    if (ps.fmt) return genericRecord(ps, result);
+    var g = postseasonNext(ps);
+    if (!g) throw new Error('postseason finished');
+    var s = postseasonCurrent(ps), need = PS_FORMAT[s.k].need;
+    var hiId = ps.seeds[s.hi];
+    var winnerId = result.hs > result.as ? g.home : result.as > result.hs ? g.away : hiId;
+    s.games.push({ n: g.n, home: g.home, away: g.away, hs: result.hs, as: result.as });
+    s.w[winnerId === hiId ? 0 : 1]++;
+    if (s.w[0] >= need.hi || s.w[1] >= need.lo || s.games.length >= need.max) {
+      s.done = true;
+      s.winner = (s.w[0] >= need.hi || (s.games.length >= need.max && s.w[0] >= s.w[1])) ? s.hi : s.lo;
+      var j = ps.series.indexOf(s), nx = ps.series[j + 1];
+      if (nx) nx.lo = s.winner;
+      else ps.champ = ps.seeds[s.winner];
+    }
+    return ps;
+  }
+
+  /* ---------- 해외 리그 가을야구(미국·일본) ----------
+     나무위키 'MLB 포스트시즌'·'일본시리즈'·'클라이맥스 시리즈' 문서 기준(2026-12 확인).
+     미국: 리그마다 지구 1위 3팀(시드 1~3, 승률순)+와일드카드 3팀(시드 4~6). 와일드카드 시리즈(3판 2선승, 상위 시드 홈 전 경기:
+       3v6·4v5) → 디비전 시리즈(5판 3선승, 2-2-1: 1v(4·5 승자)·2v(3·6 승자)) → 리그 챔피언십(7판 4선승, 2-3-2) → 월드시리즈(7판 4선승, 승률 높은 팀 홈 1·2·6·7).
+     일본: 리그마다 3위까지. 클라이맥스 1스테이지(2위 홈 3판 2선승, 동률이면 2위 진출) → 2스테이지(1위가 1승 안고, 1위 홈 최대 6경기 4선승,
+       동률이면 1위 진출) → 일본시리즈(7판 4선승).
+     무승부는 기존 규칙처럼 상위 팀 승으로 친다(단순화, 추정). 정규시즌 승률이 같으면 순위표 순서. */
+  var EXTRA_FORMAT = {
+    WCS: { need: { hi: 2, lo: 2, max: 3 }, home: function () { return true; }, ev: 'WC' },
+    DS: { need: { hi: 3, lo: 3, max: 5 }, home: function (n) { return [1, 2, 5].indexOf(n) >= 0; }, ev: 'SPO' },
+    LCS: { need: { hi: 4, lo: 4, max: 7 }, home: function (n) { return [1, 2, 6, 7].indexOf(n) >= 0; }, ev: 'PO' },
+    WS: { need: { hi: 4, lo: 4, max: 7 }, home: function (n) { return [1, 2, 6, 7].indexOf(n) >= 0; }, ev: 'KS' },
+    CS1: { need: { hi: 2, lo: 2, max: 3 }, home: function () { return true; }, ev: 'WC' },
+    CS2: { need: { hi: 4, lo: 4, max: 6 }, home: function () { return true; }, ev: 'PO', start: [1, 0] },
+    JS: { need: { hi: 4, lo: 4, max: 7 }, home: function (n) { return [1, 2, 6, 7].indexOf(n) >= 0; }, ev: 'KS' }
+  };
+  Object.keys(EXTRA_FORMAT).forEach(function (k) { PS_FORMAT[k] = EXTRA_FORMAT[k]; });
+  var EXTRA_STAGES = Object.keys(EXTRA_FORMAT);
+  // 이벤트 표(가을야구 단계 WC·SPO·PO·KS)에 쓰는 단계 키
+  function eventStage(k) { return EXTRA_FORMAT[k] ? EXTRA_FORMAT[k].ev : k; }
+
+  // rows: standings() 결과, meta: { 팀 id: { league, div } }. fmt 'mlb' | 'npb'
+  function bracketBuild(fmt, rows, meta) {
+    var seeds = [], series = [];
+    var byLg = {};
+    rows.forEach(function (r, i) { var m = meta[r.team] || {}; (byLg[m.league] = byLg[m.league] || []).push({ team: r.team, pct: r.pct, at: i, div: m.div || '' }); });
+    var lgs = Object.keys(byLg).sort();
+    if (lgs.length !== 2) throw new RangeError('two leagues needed');
+    function seedOf(team, lg, n) { seeds.push({ team: team.team, lg: lg, seed: n, at: team.at }); return seeds.length - 1; }
+    function ser(k, a, b, rule, src) { var f = EXTRA_FORMAT[k]; series.push({ k: k, a: a, b: b, src: src || [null, null], rule: rule, w: (f.start || [0, 0]).slice(), games: [], done: false, winner: null, hi: null, lo: null }); return series.length - 1; }
+    var S = lgs.map(function (lg) {
+      var list = byLg[lg];
+      if (fmt !== 'mlb') return list.slice(0, 3).map(function (t, i) { return seedOf(t, lg, i + 1); });
+      var divs = {}, leaders = [];
+      list.forEach(function (t) { if (!divs[t.div]) { divs[t.div] = t; leaders.push(t); } });
+      var rest = list.filter(function (t) { return leaders.indexOf(t) < 0; }).slice(0, 3);
+      return leaders.concat(rest).map(function (t, i) { return seedOf(t, lg, i + 1); });
+    });
+    var last;
+    if (fmt === 'mlb') {
+      var wc = S.map(function (s) { return [ser('WCS', s[2], s[5], 'seed'), ser('WCS', s[3], s[4], 'seed')]; });
+      var ds = S.map(function (s, i) { return [ser('DS', s[0], null, 'seed', [null, wc[i][1]]), ser('DS', s[1], null, 'seed', [null, wc[i][0]])]; });
+      last = ds.map(function (d) { return ser('LCS', null, null, 'seed', [d[0], d[1]]); });
+    } else {
+      var c1 = S.map(function (s) { return ser('CS1', s[1], s[2], 'seed'); });
+      last = S.map(function (s, i) { return ser('CS2', s[0], null, 'seed', [null, c1[i]]); });
+    }
+    ser(fmt === 'mlb' ? 'WS' : 'JS', null, null, 'pct', [last[0], last[1]]);   // 두 리그 우승팀 결승(승률 높은 팀이 홈 먼저)
+    var ps = { fmt: fmt, seeds: seeds, series: series, champ: null };
+    series.forEach(function (s) { fixSides(ps, s); });
+    return ps;
+  }
+  function fixSides(ps, s) {
+    if (s.a == null || s.b == null) return;
+    var A = ps.seeds[s.a], B = ps.seeds[s.b];
+    var aHi = s.rule === 'pct' ? A.at <= B.at : A.seed <= B.seed;
+    s.hi = aHi ? s.a : s.b; s.lo = aHi ? s.b : s.a;
+  }
+  function genericCurrent(ps) {
+    for (var i = 0; i < ps.series.length; i++) if (!ps.series[i].done && ps.series[i].hi != null) return ps.series[i];
+    return null;
+  }
+  function genericNext(ps) {
+    var s = genericCurrent(ps);
+    if (!s) return null;
+    var n = s.games.length + 1, hiHome = EXTRA_FORMAT[s.k].home(n);
+    var hi = ps.seeds[s.hi].team, lo = ps.seeds[s.lo].team;
+    return { k: s.k, n: n, home: hiHome ? hi : lo, away: hiHome ? lo : hi };
+  }
+  function genericRecord(ps, result) {
+    var g = genericNext(ps);
+    if (!g) throw new Error('postseason finished');
+    var s = genericCurrent(ps), need = EXTRA_FORMAT[s.k].need, hiId = ps.seeds[s.hi].team;
+    var winnerId = result.hs > result.as ? g.home : result.as > result.hs ? g.away : hiId;
+    s.games.push({ n: g.n, home: g.home, away: g.away, hs: result.hs, as: result.as });
+    s.w[winnerId === hiId ? 0 : 1]++;
+    if (s.w[0] >= need.hi || s.w[1] >= need.lo || s.games.length >= need.max) {
+      s.done = true;
+      s.winner = (s.w[0] >= need.hi || (s.games.length >= need.max && s.w[0] >= s.w[1])) ? s.hi : s.lo;
+      var j = ps.series.indexOf(s), fed = false;
+      ps.series.forEach(function (t) {
+        [0, 1].forEach(function (k) { if (t.src[k] === j) { if (k === 0) t.a = s.winner; else t.b = s.winner; fixSides(ps, t); fed = true; } });
+      });
+      if (!fed) ps.champ = ps.seeds[s.winner].team;
+    }
+    return ps;
+  }
+  // 가을야구에 나간 팀 id 목록(형식 공통)
+  function postseasonTeams(ps) { return ps.fmt ? ps.seeds.map(function (x) { return x.team; }) : ps.seeds.slice(); }
+
+  // 남은 가을야구를 simFn(home, away) → {hs, as}로 끝까지 진행
+  function postseasonRun(ps, simFn) {
+    var guard = 0, g;
+    while ((g = postseasonNext(ps)) && guard++ < 80) postseasonRecord(ps, simFn(g.home, g.away, g));
+    return ps;
+  }
+
+  return {
+    makeSchedule: makeSchedule, standings: standings, divisionStandings: divisionStandings, winPct: winPct, gamesBehind: gamesBehind,
+    quickSim: quickSim, startChance: startChance,
+    PS_FORMAT: PS_FORMAT, PS_STAGES: PS_STAGES, EXTRA_STAGES: EXTRA_STAGES, eventStage: eventStage, bracketBuild: bracketBuild, postseasonTeams: postseasonTeams,
+    postseasonBuild: postseasonBuild, postseasonCurrent: postseasonCurrent,
+    postseasonNext: postseasonNext, postseasonRecord: postseasonRecord, postseasonRun: postseasonRun
+  };
+});;
+/* 선수 키우기 core — 저장값 직렬화·검증 (DOM·실명 참조 없음)
+   localStorage 등에서 읽은 값은 믿지 않는다: 크기·깊이·배열 길이·문자열 길이 상한,
+   __proto__/constructor/prototype 키 거부, 프로토타입 없는 객체(Object.create(null))로 다시 만든다. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.CareerCore = root.CareerCore || {}; root.CareerCore.save = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var BAD_KEYS = ['__proto__', 'constructor', 'prototype'];
+  function isBadKey(k) { return BAD_KEYS.indexOf(k) >= 0; }
+
+  function byteLength(str) {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str).length;
+    return unescape(encodeURIComponent(str)).length;
+  }
+
+  // 값을 상한 안에서 깨끗하게 복사. 위반하면 throw.
+  function clean(value, lim, depth) {
+    if (depth > lim.maxDepth) throw new Error('too deep');
+    if (value === null || typeof value === 'boolean') return value;
+    if (typeof value === 'number') { if (!Number.isFinite(value)) throw new Error('bad number'); return value; }
+    if (typeof value === 'string') { if (value.length > lim.maxString) throw new Error('string too long'); return value; }
+    if (Array.isArray(value)) {
+      if (value.length > lim.maxArray) throw new Error('array too long');
+      return value.map(function (v) { return clean(v, lim, depth + 1); });
+    }
+    if (typeof value === 'object') {
+      var keys = Object.keys(value);
+      if (keys.length > lim.maxKeys) throw new Error('too many keys');
+      var out = Object.create(null);
+      keys.forEach(function (k) {
+        if (isBadKey(k)) throw new Error('forbidden key');
+        if (k.length > 64) throw new Error('key too long');
+        out[k] = clean(value[k], lim, depth + 1);
+      });
+      return out;
+    }
+    throw new Error('bad type');
+  }
+
+  // 저장 문자열 → { ok, value | error }
+  function parse(str, tuning) {
+    var lim = tuning.save;
+    try {
+      if (typeof str !== 'string') throw new Error('not a string');
+      if (byteLength(str) > lim.maxBytes) throw new Error('too large');
+      var raw = JSON.parse(str, function (k, v) { if (isBadKey(k)) throw new Error('forbidden key'); return v; });
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('not an object');
+      var value = clean(raw, lim, 0);
+      if (value.v !== 2) throw new Error('unsupported version'); // v1(1단계 저장)은 새로 시작
+      return { ok: true, value: value };
+    } catch (e) {
+      return { ok: false, error: String(e && e.message || e) };
+    }
+  }
+
+  // 저장 객체 → 문자열. 같은 검사를 거쳐 상한을 넘으면 throw.
+  function serialize(obj, tuning) {
+    var value = clean(obj, tuning.save, 0);
+    var str = JSON.stringify(value);
+    if (byteLength(str) > tuning.save.maxBytes) throw new Error('too large');
+    return str;
+  }
+
+  return { parse: parse, serialize: serialize, clean: clean, BAD_KEYS: BAD_KEYS.slice() };
+});;
+/* 선수 키우기 경기 엔진 연결 (DOM·실명 참조 없음)
+   실명판 엔진 함수(타구 판정 bipJudge·기록 계산 bVals/pVals/lgOf)는 이 파일에 복사하지 않는다.
+   빌드 때 tools/alias_engine.py가 index.html에서 꺼내 real 객체로 넘긴다.
+   이 파일은 그 함수에 투구·스윙·주자 진루·경기 진행을 이어 붙인다.
+   투구·스윙 식은 실명판 컴퓨터 투구(aimSD)·컴퓨터 타격(aiPlan)·스윙 판정(doSwing)을 따랐다.
+   특성(고유 기술 이름) 처리는 하지 않는다. 키우기 선수 기술은 어댑터가 능력치 보정으로 넘긴다.
+
+   만들기: CareerEngine.create({ real, tuning, league, parkFor? })
+     parkFor: 선택. 구장 자료가 없는 구단의 홈구장(구단 id, 내 선수) → 구장 자료 또는 null(실명판 해외 구단)
+     real   : { BAL, bipJudge, bVals, pVals, lgOf, enginePark, setLG, LG_KBO }
+     tuning : tuning.json (engine·pitches·twoWay 절의 숫자를 쓴다)
+     league : alias-league.json (구단·선수 능력치·구장 크기)
+   돌려주는 것:
+     simGame(home, away, ctx)  내 선수 팀 경기면 한 경기를 끝까지 돌린 결과, 아니면 null(어댑터가 간이 계산)
+     playMoment(ctx)           이벤트 상황 하나를 자동으로 돌려 결과 키
+     live(ctx)                 이벤트 상황 하나를 공 하나씩 직접 플레이하는 진행 객체(화면 play.js가 쓴다)
+     newSeason()               시즌 누적(리그 환경·내 선수 팀별 정규시즌·가을야구) 초기화
+     seasonLine()              내 선수 시즌 기록 { bat, pit, pitches, post, parts } (+ wRC+·WAR·ERA+·FIP)
+     addMoment(line, opts)     이벤트 상황(직접 플레이·자동 결과)의 기록 한 줄을 시즌 기록에 더한다(opts: post, team, maxG)
+     exportSeason()/importSeason(obj)  시즌 중간 저장·복원(복원 값은 숫자만 골라 확인)
+   ctx: { rng, player?, playerStats?, playerTeam?, playing?, gameNo?, post?, rest?, hs?, event? }
+   내 선수 보직(player.prole)은 tuning.engine.roles의 등판 조건을 따른다(선발 순번, 불펜 이닝·점수 차). */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.CareerEngine = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var has = function (o, k) { return o != null && Object.prototype.hasOwnProperty.call(o, k); };
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function num(v, d) { return typeof v === 'number' && Number.isFinite(v) ? v : d; }
+
+  var BAT_KEYS = ['g', 'pa', 'ab', 'h', 'd2', 'd3', 'hr', 'rbi', 'r', 'sb', 'cs', 'bb', 'hbp', 'sf', 'sh', 'so', 'gidp'];
+  var PIT_KEYS = ['g', 'gs', 'outs', 'w', 'l', 'sv', 'hld', 'bs', 'svo', 'er', 'r', 'so', 'bb', 'hbp', 'h', 'hr', 'pc', 'tbf', 'cg', 'sho', 'nh', 'pg'];
+  function zero(keys) { var o = {}; keys.forEach(function (k) { o[k] = 0; }); return o; }
+  function emptyBat() { return zero(BAT_KEYS); }
+  function emptyPit() { return zero(PIT_KEYS); }
+  function addInto(dst, src) { Object.keys(src).forEach(function (k) { if (typeof src[k] === 'number') dst[k] = (dst[k] || 0) + src[k]; }); }
+  function addPitches(dst, src) {
+    Object.keys(src || {}).forEach(function (id) {
+      var d = dst[id] || (dst[id] = { n: 0, v: 0 });
+      d.n += src[id].n; d.v += src[id].v;
+    });
+  }
+  function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  function create(opts) {
+    opts = opts || {};
+    var real = opts.real, tuning = opts.tuning, league = opts.league;
+    if (!real || typeof real.bipJudge !== 'function' || !real.BAL) throw new TypeError('engine: real');
+    if (!tuning || !tuning.engine) throw new TypeError('engine: tuning.engine');
+    if (!league || !Array.isArray(league.clubs)) throw new TypeError('engine: league');
+    var E = tuning.engine, BAL = real.BAL, defSpeed = num(tuning.adapter && tuning.adapter.defaultSpeed, 50);
+    var PT = tuning.pitches || { list: [{ id: 'ff', label: '포심', dv: 0 }], firstShare: 1.6, stuffPerLv: 0 };
+    var PINFO = Object.create(null);
+    PT.list.forEach(function (x) { PINFO[x.id] = x; });
+
+    var parkById = Object.create(null), rosterById = Object.create(null), playerById = Object.create(null);
+    league.clubs.forEach(function (c) { parkById[c.id] = c.park || null; rosterById[c.id] = []; });
+    // v10 구장이 없는 구단의 홈구장(실명판 해외 구단): opts.parkFor(구단 id, 내 선수) → 구장 자료 또는 null
+    function parkOf(id, ctx) {
+      if (parkById[id]) return parkById[id];
+      if (typeof opts.parkFor !== 'function' || !ctx || !ctx.player) return null;
+      try { return opts.parkFor(id, ctx.player) || null; } catch (e) { return null; }
+    }
+    league.players.forEach(function (p) { if (has(rosterById, p.club)) { rosterById[p.club].push(p); playerById[p.id] = p; } });
+
+    function batVal(p) { return num(p.contact, 40) * 0.45 + num(p.power, 40) * 0.4 + num(p.speed, defSpeed) * 0.15; }
+    function pitVal(p) { return num(p.control, 40) * 0.5 + num(p.stuff, 40) * 0.5; }
+    function byDesc(fn) { return function (a, b) { return fn(b) - fn(a); }; }
+
+    // 구단 기본 라인업·투수진(같은 구단은 매번 같은 구성)
+    var staff = Object.create(null);
+    league.clubs.forEach(function (c) {
+      var r = rosterById[c.id];
+      var bats = r.filter(function (p) { return !p.isP; }).sort(byDesc(batVal)).slice(0, E.lineup);
+      var sp = r.filter(function (p) { return p.isP && p.role === 'SP'; }).sort(byDesc(pitVal)).slice(0, E.rotation);
+      var rp = r.filter(function (p) { return p.isP && p.role !== 'SP'; }).sort(byDesc(pitVal)).slice(0, E.bullpen);
+      if (!sp.length) sp = r.filter(function (p) { return p.isP; }).slice(0, E.rotation);
+      if (!rp.length) rp = sp.slice();
+      var arms = r.filter(function (p) { return p.isP && p.role !== 'SP'; }).sort(byDesc(pitVal));
+      staff[c.id] = { bats: bats, sp: sp, rp: rp, arms: arms.length ? arms : rp,
+        bench: r.filter(function (p) { return !p.isP; }).sort(byDesc(batVal)).slice(E.lineup, 16),
+        // 임시 선발: 6번째 이후 선발 자원. 모자라면 9번째 이후 구원투수를 쓴다.
+        spare: r.filter(function (p) { return p.isP && p.role === 'SP' && sp.indexOf(p) < 0; }).sort(byDesc(pitVal)).slice(0, 4) };
+      // 임시 선발을 맡는 구원투수는 불펜에서 빼서 두 보직의 이닝이 한 명에게 겹치지 않게 한다.
+      if (staff[c.id].spare.length < 4 && arms.length > 8) staff[c.id].spare = staff[c.id].spare.concat(arms.splice(8, 4 - staff[c.id].spare.length));
+    });
+    // 리그 선수의 부상·2군 공백: 시즌 씨앗과 선수 id로 정해지는 한 번의 결장 기간. 난수 흐름은 건드리지 않는다.
+    //  실제 규정타석 타자는 시즌마다 평균 52명, 규정이닝 투수는 20명뿐이라 주전이 전 경기를 뛰면 최다 기록이 부풀려진다.
+    var rotOf = Object.create(null), closerOf = Object.create(null);
+    Object.keys(staff).forEach(function (id) { staff[id].sp.forEach(function (p, i) { rotOf[p.id] = i; }); if (staff[id].arms[0].role !== 'SP') closerOf[staff[id].arms[0].id] = true; });
+    function absent(p, key, gameNo) {
+      var A = E.absence; if (!A || key == null) return false;
+      // 선발은 순번이 뒤로 갈수록 부상·2군행이 잦고 길다(rotShare·rotLen, 1선발부터)
+      var rot = p.isP && A.rotShare ? num(rotOf[p.id], -1) : -1;
+      var share = rot >= 0 ? A.rotShare[rot] : closerOf[p.id] ? num(A.closerShare, A.pitShare) : p.isP ? A.pitShare : A.batShare, h = hashStr('out:' + key + ':' + p.id);
+      if ((h % 1000) / 1000 >= share) return false;
+      var from = hashStr('from:' + key + ':' + p.id) % 130, len = (A.min + hashStr('len:' + key + ':' + p.id) % (A.max - A.min + 1)) * (rot >= 0 ? A.rotLen[rot] : 1);
+      return gameNo >= from && gameNo < from + len;
+    }
+    function fit(list, key, gameNo, need) {
+      var ok = list.filter(function (p) { return !absent(p, key, gameNo); });
+      return ok.length >= need ? ok : list;
+    }
+    // 정규시즌 투수 분업: 구원투수를 능력 순으로 마무리·셋업·필승조·추격조·롱릴리프·패전조에 배치한다.
+    //  자리를 비운 투수의 보직은 다음 투수가 이어받고, 연투를 피하려고 하루 avail 비율만 대기한다(난수 흐름은 건드리지 않음).
+    var PEN = E.pen || { size: 8, avail: 1, reliefOuts: 3, longOuts: 6, order: {} };
+    function penFor(box, key, gameNo, starter) {
+      if (key == null) return box.rp.map(function (p) { return { p: p, slot: null }; });
+      var on = box.arms.filter(function (p) { return p !== starter && !absent(p, key, gameNo); });
+      if (on.length < 7) on = box.arms.filter(function (p) { return p !== starter; });   // 명단이 얇은 구단(해외 등)은 결장 없이 나눠 맡아 한 명에게 몰리지 않게
+      on = on.slice(0, PEN.size);
+      var thin = on.length < PEN.size && on.length > 3;   // 투수가 모자란 구단은 추격조 이하 보직을 날마다 돌려 맡는다
+      var pen = on.map(function (p, i) {
+        return { p: p, slot: thin && i >= 3 ? 3 + (i - 3 + gameNo) % (on.length - 3) : i === 3 || i === 4 ? 3 + (i - 3 + gameNo) % 2 : i,   // 추격조 둘은 번갈아 먼저 나간다
+          tired: hashStr('pen:' + key + ':' + p.id + ':' + gameNo) % 100 >= (i === 0 ? num(PEN.closerAvail, PEN.avail) : i <= 2 ? num(PEN.setupAvail, PEN.avail) : PEN.avail) * 100 };
+      });
+      // 2군을 오가는 마지막 투수: 가끔 올라와 점수 차가 큰 경기를 맡는다(보직 8)
+      [2, 3].forEach(function (k) {
+        var up = box.spare[k];
+        if (up && up !== starter && !absent(up, key, gameNo) && hashStr('up:' + key + ':' + up.id + ':' + gameNo) % 100 < num(PEN.callUp, 0) * 100) pen.push({ p: up, slot: 8, tired: false });
+      });
+      return pen;
+    }
+    // 상황(이닝, 수비 팀 리드)에 맞는 보직 순서
+    function penSpot(inning, lead) {
+      if (lead >= 1 && lead <= 3) return inning >= E.innings ? 'save' : inning >= 8 ? 'setup' : inning >= 6 ? 'win' : 'long';
+      if (inning >= E.innings && lead === 0) return 'tie';
+      if (inning <= 5) return 'long';
+      return lead >= -3 && lead <= 0 ? 'chase' : 'mop';
+    }
+    // 대기 투수 중에서 하나를 골라 목록에서 뺀다. 보직이 없는 목록(가을야구·이벤트)은 앞에서부터 쓴다.
+    function pickArm(pen, inning, lead) {
+      if (!pen.length) return null;
+      if (pen[0].slot == null) return pen.shift();
+      var order = PEN.order[penSpot(inning, lead)] || [], best = 0, bestAt = Infinity;
+      pen.forEach(function (x, i) {
+        var at = order.indexOf(x.slot); if (at < 0) at = 50 + x.slot;
+        if (x.tired) at += 100;
+        if (at < bestAt) { bestAt = at; best = i; }
+      });
+      return pen.splice(best, 1)[0];
+    }
+    function closerReady(pen, inning, lead) {
+      return inning >= E.innings && lead >= 1 && lead <= 3 && pen.some(function (x) { return x.slot === 0 && !x.tired; });
+    }
+    // 등판 하나의 아웃 수: 5회 이전에 나온 투수만 길게 던진다.
+    function reliefOuts(inning, lead) { return inning <= 5 ? PEN.longOuts : lead != null && Math.abs(lead) > 3 ? num(PEN.mopOuts, PEN.reliefOuts) : PEN.reliefOuts; }
+    // 선발 순번별 가감(1선발은 더 길게, 5선발은 짧게)
+    function byRot(list, p) { return list && p && rotOf[p.id] != null ? num(list[rotOf[p.id]], 0) : 0; }
+    // mineEvery: 내 선수가 선발 순번을 맡는 간격. 그 차례를 뺀 나머지 경기를 팀 선발이 차례로 나눈다(1선발이 한 번도 못 나오던 문제).
+    function starterFor(box, key, gameNo, mineEvery) {
+      var g = gameNo || 0, sp = box.sp, own = mineEvery > 1 ? g % mineEvery === 0 : false;
+      if (key == null) return sp[g % sp.length];
+      if (mineEvery > 1) {
+        if (own) return box.spare[Math.floor(g / mineEvery) % Math.max(1, Math.min(3, box.spare.length))] || sp[sp.length - 1];   // 내 선수가 쉬는 날의 임시 선발
+        g -= Math.floor(g / mineEvery) + 1;
+        if (mineEvery === sp.length) sp = sp.slice(0, -1);
+      }
+      var p = sp[g % sp.length];
+      if (!absent(p, key, gameNo || 0)) return p;
+      // 빠진 선발마다 서로 다른 임시 선발이 그 자리를 맡는다. 임시 선발이 모자라면 결장 없이 던진다(한 명에게 이닝이 몰리지 않게).
+      var out = sp.filter(function (x) { return absent(x, key, gameNo || 0); }).indexOf(p);
+      if (!box.spare[out]) return p;
+      var turn = Math.min(2, box.spare.length);
+      return out >= turn ? box.spare[out] : box.spare[(out + Math.floor((gameNo || 0) / 30)) % turn];   // 한 달마다 임시 선발 순서를 바꿔 나눠 맡는다
+    }
+
+    // 리그 선수 구종: 기본 구종 + 구위에 따라 몇 개 더(선수 id로 고정)
+    function leaguePitches(p) {
+      var L = E.leaguePitches || { base: ['ff'], extra: [], per: 99 };
+      var st = num(p.stuff, 50), out = L.base.filter(function (id) { return PINFO[id]; }).map(function (id) { return { id: id, lv: st }; });
+      var extra = Math.min(L.extra.length, Math.floor(st / L.per)), h = hashStr(String(p.id));
+      for (var i = 0; i < extra; i++) {
+        var id = L.extra[(h + i * 7) % L.extra.length];
+        if (PINFO[id] && !out.some(function (x) { return x.id === id; })) out.push({ id: id, lv: st - 5 });
+      }
+      return out;
+    }
+
+    function batterOf(p, me) {
+      return { id: p.id, me: !!me, contact: num(p.contact, 40), power: num(p.power, 40), speed: num(p.speed, defSpeed) };
+    }
+    function pitcherOf(p, me, pitches) {
+      var list = (pitches || leaguePitches(p)).filter(function (x) { return x && !x.off && PINFO[x.id]; });
+      if (!list.length) list = [{ id: PT.list[0].id, lv: num(p.stuff, 50) }];
+      return { id: p.id, me: !!me, control: num(p.control, 40), stuff: num(p.stuff, 40), velo: clamp(num(p.velo, 140), 110, 170), pc: 0, outs: 0, pitches: list, log: Object.create(null) };
+    }
+    function meBatter(s, player) {
+      var b=batterOf({ id: 'me', contact: s.contact, power: s.power, speed: s.speed },true);
+      b.gearSteal=clamp(num(player&&player.careerGear&&player.careerGear.steal,0),0,.10);
+      return b;
+    }
+    function mePitcher(s, player) { return pitcherOf({ id: 'me', control: s.control, stuff: s.stuff, velo: s.velo }, true, player && player.pitches); }
+
+    // ---- 공 하나 (컴퓨터·직접 플레이 공통) ----
+    function gauss(rng) { return rng.normal(0, 1); }
+    function inZone(x, y) { return Math.abs(x) <= E.zoneX && y >= E.zoneLow && y <= E.zoneHigh; }
+    function nearZone(x, y) { return Math.abs(x) <= 0.38 && y >= 0.29 && y <= 1.21; }
+    function aimSd(pit) {
+      var fat = Math.max(0, pit.pc - E.fatigueFrom) / 100;
+      return 0.03 + Math.max(0, 100 - pit.control) * 0.0021 + fat * 0.05;
+    }
+    function timingWindow(c, S) { return BAL.win * (0.10 + c * 0.0012) * Math.max(0.2, 1.1 - S * 0.002); }
+
+    // 구종 고르기: 포심 가중치 firstShare, 구종 능력(lv)이 높을수록 자주, 2스트라이크면 변화구를 조금 더
+    function selectPitch(rng, pit, strikes) {
+      var w = pit.pitches.map(function (x) {
+        var info = PINFO[x.id], v = (x.id === 'ff' ? num(PT.firstShare, 1.5) : 1) * Math.pow(Math.max(20, num(x.lv, 50)) / 60, 2);
+        if (strikes >= 2 && info.brk) v *= 1.3;
+        return v;
+      });
+      return pit.pitches[rng.weighted(w)];
+    }
+
+    // 조준점(컴퓨터): 볼카운트에 따라 존 안/밖
+    function aiAim(rng, balls, strikes, around) {
+      var zoneAim = clamp(E.zoneAim + E.zoneAimBall * balls - E.zoneAimStrike * strikes - (around || 0), 0.2, 0.95);
+      if (rng.chance(zoneAim)) return { x: (rng.next() * 2 - 1) * E.zoneX * 0.85, y: E.zoneLow + rng.next() * (E.zoneHigh - E.zoneLow) };
+      var side = rng.chance(0.5) ? 1 : -1;
+      return { x: side * (E.zoneX + rng.next() * 0.16), y: 0.3 + rng.next() * 0.95 };
+    }
+
+    // 실제 공: 조준점 + 제구 흩어짐, 구종 구속·변화구 여부·구위 보정
+    function throwPitch(rng, pit, pick, aim) {
+      pit.pc++;
+      var fat = Math.max(0, pit.pc - E.fatigueFrom) / 100, sd = aimSd(pit), info = PINFO[pick.id];
+      var x = aim.x + gauss(rng) * sd, y = aim.y + gauss(rng) * sd;
+      var velo = Math.round(pit.velo + num(info.dv, 0) - fat * 3);
+      var S = clamp(pit.stuff + (num(pick.lv, 60) - 60) * num(PT.stuffPerLv, 0), 1, 120);
+      if (pit.me) { var l = pit.log[pick.id] || (pit.log[pick.id] = { n: 0, v: 0 }); l.n++; l.v += velo; }
+      return { id: pick.id, label: info.label, x: x, y: y, ax: aim.x, ay: aim.y, velo: velo, brk: !!info.brk, S: S, zone: inZone(x, y), near: nearZone(x, y), D: 17.2 / (velo / 3.6) };
+    }
+
+    // 자동으로 진행하는 타석에서만 쓰는 타자 능력치. knee를 넘는 몫은 keep만큼, low에 못 미치는 몫은 keepLow만큼만 반영해
+    //  최고 능력치도 실제 최고 기록 부근에 머물고, 하위 타선도 실제 리그 평균만큼 친다.
+    //  직접 플레이(live)는 원래 능력치를 그대로 쓴다.
+    var AU = E.auto || {};
+    function bend(v, k) { return !k ? v : k.top && v > k.top ? Math.min(num(k.max, 999), bend(k.top, k) + (v - k.top) * k.keepTop) : v > k.knee ? k.knee + (v - k.knee) * k.keep : v < k.low ? k.low - (k.low - v) * k.keepLow : v; }
+    // 구위: 좋은 투수(from 이상)는 맞혀 잡는 힘을 gain만큼 더 쳐 준다.
+    function stuffGain(v) { var k = AU.stuff; return k && k.from ? Math.min(num(k.gainMax, 0), Math.max(0, v - k.from) * num(k.gain, 0)) : 0; }
+    function autoStuff(v) { return bend(v, AU.stuff) + stuffGain(v) - Math.max(0, v - 95) * num(AU.stuff && AU.stuff.taper, 0); }
+    function autoBat(bat) {
+      return Object.assign({}, bat, { contact: bend(clamp(bat.contact, 1, 140), AU.contact), power: bend(bat.power, AU.power) });
+    }
+    // 강타자와는 승부를 피하고(볼넷 증가), 제구가 아주 좋은 투수는 존을 더 자주 노린다.
+    function autoAim(rng, bat, pit, balls, strikes) {
+      return aiAim(rng, balls, strikes, Math.max(0, bat.power - num(AU.aroundFrom, 999)) * num(AU.around, 0) - Math.min(num(AU.zoneMax, 1), Math.max(0, pit.control - num(AU.zoneFrom, 999)) * num(AU.zone, 0)));
+    }
+    // 컴퓨터 타자의 스윙 여부
+    function aiSwings(rng, bat, p, balls, strikes) {
+      var three = balls >= 3 && strikes < 2;
+      var ps = p.zone ? (0.8 + 0.08 * strikes - (three ? 0.22 : 0) - (balls === 0 && strikes === 0 ? 0.05 : 0))
+        : p.near ? (0.34 + 0.16 * strikes - clamp(bat.contact, 1, 120) * 0.001) : 0.08;
+      return rng.chance(clamp(ps, 0, 0.97));
+    }
+    // 컴퓨터 타자의 타이밍 오차(초, +는 늦음)
+    function aiTiming(rng, bat, p) {
+      var c = clamp(bat.contact, 1, 120), w = timingWindow(c, p.S);
+      return gauss(rng) * w * (E.aiSd + (p.S - c) * E.aiSdK) * (1 + (p.velo - 140) * 0.006);
+    }
+
+    // 스윙 결과: dt(초). 반환 { kind: 'inplay'|'foul'|'whiff', res, how, type, q }
+    function swingAt(rng, bat, p, dt, auto) {
+      var c = clamp(bat.contact, 1, 120), w = timingWindow(c, p.S), ad = Math.abs(dt), wF = w * BAL.wF;
+      if (dt <= 0.2 && ad < w && (p.zone || (p.near && rng.chance(0.7)))) {
+        var q = 1 - ad / w;
+        if (!p.zone) q *= 0.7;
+        if (rng.chance(0.05 - q * 0.08)) return { kind: 'foul', q: q };
+        var K = Object.assign({}, BAL, { pv: p.velo, carry: 1, spK: (bat.speed - 55) / 45, ifQ: {}, gcCF: 0, gcLF: 0, gcRF: 0 });
+        if (auto) { var rg = num(AU.range, 1) * Math.exp(-num(AU.day, 0) * num(auto.form, 0)); K.rangeIF = BAL.rangeIF * rg; K.ofRangeLD = BAL.ofRangeLD * rg; K.ofRangeFB = BAL.ofRangeFB * rg; }
+        var h = real.bipJudge(q, num(bat.power, 40) / 100, c / 100, (auto ? autoStuff(p.S) : p.S) / 100, K, function () { return rng.next(); }, function () { return gauss(rng); });
+        return { kind: 'inplay', res: h.res, how: h.how, type: h.type, fielder: h.fielder, q: q };
+      }
+      if (dt <= 0.2 && ad < wF && p.near) {
+        var x = (ad - w) / (wF - w);
+        var pf = clamp(BAL.fcB - BAL.fcX * x + (c - 60) * BAL.fcC - (p.S - 60) * BAL.fcS - (p.brk ? BAL.fcBrk : 0), 0.05, 0.95);
+        if (rng.chance(auto ? pf * num(AU.foul, 1) : pf)) return { kind: 'foul' };
+      }
+      return { kind: 'whiff' };
+    }
+
+    // 한 타석(컴퓨터끼리). 직접 플레이는 live()가 같은 함수를 공 하나씩 부른다.
+    function plateAppearance(rng, bat, pit, form) {
+      var balls = 0, strikes = 0;
+      bat = autoBat(bat);
+      if (form) { bat.contact = Math.max(20, bat.contact + form * num(AU.dayContact, 0)); bat.power = Math.max(20, bat.power + form * num(AU.dayPower, 0)); }
+      var hbpP = E.hbpBase + Math.max(0, 70 - pit.control) * E.hbpPerCtl;
+      if (rng.chance(hbpP)) { pit.pc += 1 + rng.int(0, 3); return { res: 'HBP' }; }
+      for (var n = 0; n < 20; n++) {
+        var p = throwPitch(rng, pit, selectPitch(rng, pit, strikes), autoAim(rng, bat, pit, balls, strikes));
+        if (!aiSwings(rng, bat, p, balls, strikes)) {
+          if (p.zone) { strikes++; if (strikes >= 3) return { res: 'K', looking: true }; }
+          else { balls++; if (balls >= 4) return { res: 'BB' }; }
+          continue;
+        }
+        var r = swingAt(rng, bat, p, aiTiming(rng, bat, p) * num(AU.sd, 1) * (1 + stuffGain(p.S) * num(AU.sdGain, 0)), { form: form || 0 });
+        if (r.kind === 'inplay') return { res: r.res, how: r.how, type: r.type, fielder: r.fielder };
+        if (r.kind === 'foul') { if (strikes < 2) strikes++; continue; }
+        strikes++;
+        if (strikes >= 3) return { res: 'K' };
+      }
+      return { res: 'OUT', how: 'GO', type: 'gb' };
+    }
+
+    // ---- 주자 진루 (밸런스 숫자는 tuning.engine.run) ----
+    function advance(rng, st, ev, batter) {
+      var R = E.run, B = st.bases, runs = [], outs = 0, dp = false, tp = false, sf = false;
+      var spd = function (r) { return r ? (r.speed - 55) / 45 : 0; };
+      function score(r) { if (r) runs.push(r); }
+      var res = ev.res;
+      if (res === 'BB' || res === 'HBP') {
+        if (B[0]) { if (B[1]) { if (B[2]) score(B[2]); B[2] = B[1]; } B[1] = B[0]; }
+        B[0] = batter;
+      } else if (res === 'HR') {
+        score(B[2]); score(B[1]); score(B[0]); score(batter); B[0] = B[1] = B[2] = null;
+      } else if (res === '3B') {
+        score(B[2]); score(B[1]); score(B[0]); B[0] = B[1] = null; B[2] = batter;
+      } else if (res === '2B') {
+        score(B[2]); score(B[1]); var r1 = B[0]; B[0] = B[1] = B[2] = null;
+        if (r1) { if (rng.chance(clamp(R.firstHomeOn2B + spd(r1) * R.speedK, 0.05, 0.95))) score(r1); else B[2] = r1; }
+        B[1] = batter;
+      } else if (res === '1B') {
+        score(B[2]); var a2 = B[1], a1 = B[0]; B[0] = B[1] = B[2] = null;
+        if (a2) { if (rng.chance(clamp(R.secondHomeOn1B + spd(a2) * R.speedK, 0.05, 0.95))) score(a2); else B[2] = a2; }
+        if (a1) { if (!B[2] && rng.chance(clamp(R.firstThirdOn1B + spd(a1) * R.speedK, 0.02, 0.9))) B[2] = a1; else B[1] = a1; }
+        B[0] = batter;
+      } else if (res === 'K') {
+        outs = 1;
+      } else {
+        outs = 1;
+        var ground = ev.type === 'gb' || ev.how === 'GO' || ev.how === 'GB';
+        if (ground) {
+          // v10 수비 판정: 만루면 홈 포스부터(되면 포수 1루 송구 병살), 1·2루 병살은 3루를 직접 찍고 2루·1루로도 던짐,
+          //  무사 1·2루 이상 병살은 내야 사령관이 있다고 보고 R.triple(0.33%)로 삼중살
+          var hf = R.homeForce == null ? 0.8 : R.homeForce, tri = R.triple == null ? 0.0033 : R.triple;
+          if (B[0] && B[1] && B[2] && st.outs < 2 && rng.chance(hf)) {
+            outs = 1; B[2] = B[1]; B[1] = B[0]; B[0] = batter;
+            if (rng.chance(clamp((R.homeDP == null ? 0.45 : R.homeDP) - spd(batter) * R.speedK, 0.05, 0.9))) {
+              dp = true; outs = 2; B[0] = null;
+              if (st.outs === 0 && rng.chance(tri)) { outs = 3; tp = true; B[0] = B[1] = B[2] = null; }
+            }
+          } else if (B[0] && st.outs < 2 && rng.chance(clamp(R.dp - spd(batter) * R.speedK, 0.05, 0.9))) {
+            dp = true; outs = 2;
+            if (st.outs === 0 && B[1] && rng.chance(tri)) { outs = 3; tp = true; B[0] = B[1] = B[2] = null; }
+            else if (B[1] && !B[2] && rng.chance(R.thirdDP == null ? 0.25 : R.thirdDP)) {   // 3루를 찍고 2루(타자 1루) 또는 1루(1루 주자 2루)
+              if (rng.chance(0.65)) { B[1] = null; B[0] = batter; } else { B[1] = B[0]; B[0] = null; }
+            } else {
+              B[0] = null;
+              if (st.outs === 0) { if (B[2]) score(B[2]); B[2] = B[1]; B[1] = null; }
+            }
+          } else if (st.outs < 2) {
+            if (B[2] && rng.chance(R.thirdHomeOnGround)) { score(B[2]); B[2] = null; }
+            if (B[1] && !B[2]) { B[2] = B[1]; B[1] = null; }
+            if (B[0] && !B[1]) { B[1] = B[0]; B[0] = null; }
+          }
+        } else if (ev.how !== 'IF' && st.outs < 2) {
+          if (B[2] && rng.chance(clamp(R.sacFly + spd(B[2]) * R.speedK, 0.05, 0.95))) { score(B[2]); B[2] = null; sf = true; }
+          if (B[1] && !B[2] && rng.chance(R.tagSecond)) { B[2] = B[1]; B[1] = null; }
+        }
+      }
+      return { runs: runs, outs: outs, dp: dp, tp: tp, sf: sf };
+    }
+
+    // ---- 기록 ----
+    var season = null;
+    function emptyPart(team) { return { team: team || null, bat: emptyBat(), pit: emptyPit(), pitches: {} }; }
+    // 몇몇 로스터 ID는 버전마다 재사용될 수 있으므로 다른 선수에게 예전 기록을 붙이지 않는다.
+    var rankRoster = hashStr(JSON.stringify(Object.keys(playerById).sort().map(function (id) {
+      var p = playerById[id]; return [id, p.club, p.name, p.isP];
+    })));
+    var RANK_BAT_V1 = ['g','pa','ab','h','d2','d3','hr','rbi','sb','bb','hbp','sf'];
+    var RANK_PIT_V1 = ['g','outs','er','h','bb','so'];
+    var RANK_BAT = RANK_BAT_V1.concat('so');
+    var RANK_PIT = RANK_PIT_V1.concat('r','w','l','hld','sv');
+    // 순위표 전용 등판 기록. 승패와 세이브 판정에만 쓰고 경기·내 선수 기록은 바꾸지 않는다.
+    function rankTrack(g, side, pitcher, bases) {
+      var m=g.rankMeta||(g.rankMeta={stints:[[],[]],win:[null,null],loss:[null,null]});
+      var list=m.stints[side], last=list[list.length-1], lead=g.score[side]-g.score[1-side];
+      if(last&&last.id===pitcher.id)return;
+      if(last)last.exit=lead;
+      var occupied=(bases[0]?1:0)+(bases[1]?1:0)+(bases[2]?1:0);
+      list.push({id:pitcher.id,save:!!last&&lead>0&&(lead<=3||lead<=occupied+2),tight:lead<=occupied+2,lost:false,exit:null});
+    }
+    function rankSwing(g,before,off,charge) {
+      var m=g.rankMeta;
+      if(!m)return;
+      var def=1-off, seen=m.stints[def], cur=seen[seen.length-1];
+      if(cur&&g.score[off]>=g.score[def])cur.lost=true;
+      if(before===off||leader(g)!==off)return;
+      var can=m.stints[off], last=can[can.length-1], tm=g.teams[off];
+      m.win[off]=last?last.id:(tm.starter||tm.start).id;
+      m.loss[def]=charge||(cur&&cur.id);
+    }
+    function rankDecisions(g) {
+      var out=Object.create(null), side=leader(g), m=g.rankMeta;
+      if(side<0||!m)return out;
+      function give(id,k) { if(id&&g.plines[id])(out[id]||(out[id]={}))[k]=1; }
+      var pen=m.stints[side], first=pen[0], last=pen[pen.length-1], win=m.win[side];
+      if(first&&first.id===win&&g.plines[win].outs<E.winOuts&&pen.length>1) {
+        var best=pen.slice(1).filter(function(x){return g.plines[x.id]&&g.plines[x.id].outs>0;});
+        best.sort(function(a,b){
+          var A=g.plines[a.id], B=g.plines[b.id];
+          return (B.outs-3*B.er)-(A.outs-3*A.er);
+        });
+        win=(best[0]||pen[1]).id;
+      }
+      give(win,'w');give(m.loss[1-side],'l');
+      pen.slice(1).forEach(function(x) {
+        var line=g.plines[x.id];
+        if(!line||!line.outs||x.id===win||x.lost)return;
+        if(x===last&&(x.save&&(x.tight||line.outs>=3)||line.outs>=9))   // 3점 차 세이브는 1이닝 이상 던져야 한다
+         give(x.id,'sv');
+        else if(x!==last&&x.save&&x.exit>0)give(x.id,'hld');
+      });
+      return out;
+    }
+    function emptyRanking() { return { games: 0, teams: Object.create(null), bat: Object.create(null), pit: Object.create(null) }; }
+    var ranking = null;
+    function newSeason() { season = { env: { bat: emptyBat(), pit: emptyPit() }, parts: [], post: emptyPart(null) }; ranking = emptyRanking(); }
+    // 상세 시뮬의 통계와 점수 전용 경기 재현은 서로 다른 저장소에 기록한다.
+    function rankCollect(home, away, g) { collectRankBox(ranking,home,away,g); }
+    function collectRankBox(dst,home,away,g) {
+      dst.games++;
+      [home,away].forEach(function (k) { dst.teams[k]=(dst.teams[k]||0)+1; });
+      var decisions=rankDecisions(g);
+      function take(lines, dst, keys, pitch) {
+        Object.keys(lines).forEach(function (id) {
+          if (id !== 'me' && !has(playerById, id)) return;
+          var raw = lines[id], row = dst[id] || (dst[id] = zero(keys));
+          keys.forEach(function (k) { if(dst===ranking&&ranking.legacy&&!(pitch?RANK_PIT_V1:RANK_BAT_V1).includes(k))return; row[k] += k === 'g' ? 1 : pitch&&['w','l','hld','sv'].includes(k) ? num(decisions[id]&&decisions[id][k],0) : num(raw[k], 0); });
+        });
+      }
+      take(g.lines,dst.bat,RANK_BAT);
+      take(g.plines,dst.pit,RANK_PIT,true);
+    }
+    // Reconstruct box scores for the *recorded* regular-season scoreboards only.
+    // This has its own RNG, ledger, and score-constrained inning transitions;
+    // nothing here can reroll a winner or add to a career save.
+    var rankLineup = Object.create(null), rankReplay = null;
+    // Replayed NPC lines only. League baselines reflect the 2024–26 official stat tables,
+    // not the current season score generator or stored real-game records.
+    var RANK_ENV = {
+      dom: { contact:.136, hr:.0445, power:.00130, powerElite:.0017, walk:.060, k:.183, stuff:75, control:72, steal:2.75 },
+      jp:  { contact:.105, hr:.028, power:.00072, powerElite:.00090, walk:.050, k:.198, stuff:85, control:82, steal:3 },
+      us:  { contact:.106, hr:.046, power:.00126, powerElite:.00155, walk:.055, k:.222, stuff:85, control:82, steal:2.7 }
+    };
+    function rankEnv(id) { return id.charAt(0)==='j'?RANK_ENV.jp:id.charAt(0)==='u'?RANK_ENV.us:RANK_ENV.dom; }
+    var rankBatters=Object.create(null);
+    function rankRunner(p) {
+      if(Number.isFinite(p.speed))return batterOf(p);
+      // Legacy domestic cards omit run speed. Estimate only inside replay, using role,
+      // body of known player ratings and stable spread, not inventing roster attributes.
+      var pos=p.pos||'', spread=(hashStr('run:'+p.id)%25)-12;
+      var score=/^(CF|SS|2B)$/.test(pos)?70:/^(LF|RF|OF|3B)$/.test(pos)?60:48;
+      return batterOf(Object.assign({},p,{speed:clamp(score+spread+(score>=70&&p.power<48?4:0),34,90)}));
+    }
+    league.clubs.forEach(function (c) {
+      rankLineup[c.id] = rosterById[c.id].filter(function (p) { return !p.isP; }).sort(byDesc(batVal)).slice(0, 16);
+    });
+    league.players.forEach(function(p) { if(!p.isP)rankBatters[p.id]=rankRunner(p); });
+    function rankRng(seed) {
+      var n = hashStr(seed);
+      function next() {
+        n = n + 0x6d2b79f5 | 0;
+        var t = Math.imul(n ^ n >>> 15, n | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      }
+      return {next:next,chance:function (v) { return next()<v; }, int:function(a,b) { return a+Math.floor(next()*(b-a+1)); }};
+    }
+    function rankTeam(id, games, rng, key) {
+      var RK=E.rank||{};
+      var ranked = fit(rankLineup[id] || [], key, games, 9), box = staff[id];
+      if (ranked.length < 9 || !box || !box.sp.length) return null;
+      var lineup=ranked.slice(0,9), bench=ranked.slice(9), vac=[];
+      for (var i=0;i<lineup.length;i++) {
+        if (bench.length && rng.chance(i<5 ? .02 + (hashStr('rest:'+lineup[i].id)%8)*num(RK.restSpread,.011) : .12 + (hashStr('rest:'+lineup[i].id)%10)*.013)) vac.push(i);
+      }
+      if (vac.length>2) vac.length=2;
+      var shelf=bench.slice();
+      for (var j=0;j<vac.length&&shelf.length;j++) {
+        // Give the best reserve most of the starts without making starters play 144/144.
+        var get=Math.min(shelf.length-1,Math.floor(rng.next()*rng.next()*shelf.length));
+        lineup[vac[j]]=shelf.splice(get,1)[0];
+      }
+      var rotation=box.sp, start=starterFor(box,key,games);
+      var pen=penFor(box,key,games,start);
+      var env=rankEnv(id);
+      return { lineup:lineup.map(function(p){return rankBatters[p.id];}), idx:0, start:start, current:start, pen:pen, env:env,
+        startLimit: clamp(Math.round(num(RK.startBase,16)+(pitVal(start)-env.stuff)*num(RK.startPer,.22)+(num(start.stamina,66)-66)*num(RK.startStamina,.10)+byRot(RK.startByRot,start)+rng.int(-5,4)),10,num(RK.startMax,23)), reliefLimit:3,
+        nPitch:0, nOuts:0, nRuns:0 };
+    }
+    function splitRankRuns(rng, runs, frames, def) {
+      var a=Array(frames).fill(0), last=-1, weights=[], total=0;
+      // The scoreboard remains fixed. Choose which pitching workloads contain those runs:
+      // top starters sustain scoreless innings more often; weaker staffs absorb more rallies.
+      var bend=clamp((pitVal(def.start)-def.env.stuff)*.052,-.47,.53);
+      var predicted=Math.round(def.startLimit/3);
+      for(var j=0;j<frames;j++) {
+        var w=j<predicted ? 1-bend+Math.max(0,j-3)*.08 : 1+bend*1.6;
+        total+=w;weights.push(total);
+      }
+      for (var i=0;i<runs;i++) {
+        var slot=last;
+        if(!(last>=0&&a[last]<5&&rng.chance(.47))) {
+          var x=rng.next()*total;slot=0;while(slot+1<frames&&x>=weights[slot])slot++;
+        }
+        a[slot]++; last=slot;
+      }
+      return a;
+    }
+    function rankPA(rng, b, p, wear, env, room, occupied) {
+      var x=rng.next(), c=b.contact-66, pow=b.power-65, ctl=num(p.control,env.control)-env.control, stuff=num(p.stuff,env.stuff)-env.stuff;
+      var bb=clamp(env.walk+c*.00035-ctl*.001+wear*.001, .033,.135);
+      var one=clamp(env.contact+c*(c>0?num((E.rank||{}).highContact,.00181):.00181)-Math.max(0,pow-10)*num((E.rank||{}).sluggerSingles,0)-stuff*.00070+wear*.0012,.065,.266);
+      var two=clamp(.047+pow*.00056+c*.00032,.018,.096);
+      var three=clamp(.003+(b.speed-52)*.00013,.001,.011);
+      var hr=clamp(env.hr+pow*env.power+Math.max(0,b.power-82)*env.powerElite-stuff*.00040+wear*.0008,.003,.163);
+      if(room>occupied)hr*=occupied?1.42:1.87;
+      var k=clamp(env.k-c*.00145+stuff*.0045+Math.max(0,stuff-7)*.0013-wear*.0011,.080,.365);
+      if((x-=bb)<0)return {res:'BB'};
+      if((x-=.008)<0)return {res:'HBP'};
+      if((x-=one)<0)return {res:'1B'};
+      if((x-=two)<0)return {res:'2B'};
+      if((x-=three)<0)return {res:'3B'};
+      if((x-=hr)<0)return {res:'HR'};
+      if((x-=k)<0)return {res:'K'};
+      return rng.chance(.59)?{res:'OUT',how:'GO',type:'gb'}:{res:'OUT',how:'FO',type:'fb'};
+    }
+    function rankFallback(rng, st, b, remaining) {
+      // Only used when bounded random sampling cannot enter a legal score state.
+      // A baseball sequence, not manufactured walk/strikeout totals.
+      if(remaining<=0)return rng.chance(.23)?{res:'K'}:{res:'OUT',how:'IF',type:'fb'};
+      if(st.bases[2])return {res:remaining===1&&st.bases[1]?'BB':'1B'};
+      if(st.bases[1]&&!st.bases[0])return rng.chance(.68)?{res:'2B'}:{res:'BB'};
+      if(!st.bases.some(Boolean)&&b.power>=72&&rng.chance(.60))return {res:'HR'};
+      return {res:'BB'};
+    }
+    function rankHalf(rng, g, side, target, walkoff, inning) {
+      var off=g.teams[side], def=g.teams[1-side];
+      function relieve() {
+        def.current=pickArm(def.pen,inning,g.score[1-side]-g.score[side]).p;
+        def.nPitch=0;def.nOuts=0;def.nRuns=0;def.reliefLimit=reliefOuts(inning,g.score[1-side]-g.score[side]);
+      }
+      if(def.current!==def.start&&def.pen.length&&def.nOuts>=def.reliefLimit||closerReady(def.pen,inning,g.score[1-side]-g.score[side]))relieve();
+      var st={outs:0,bases:[null,null,null]}, runs=0, took=0;
+      while(st.outs<3 && !(walkoff && runs>=target)) {
+        var p=def.current, first=p===def.start;
+        // Rotate eligible starters and relievers; earlier arms keep their plate outcomes.
+        if(def.pen.length && (first ? def.nOuts>=def.startLimit || def.nPitch>=101 || def.nRuns>=6 : def.nOuts>=def.reliefLimit || def.nPitch>=32)) {
+          relieve();p=def.current;
+        }
+        rankTrack(g,1-side,p,st.bases);
+        var remaining=target-runs, b=off.lineup[off.idx%9], ev, a, trial, tries=0;
+        took++;
+        // Follow rating-weighted PAs where legal. Never exceed the published team total,
+        // and never permit the third out to erase an already-recorded run.
+        var occupied=Number(!!st.bases[0])+Number(!!st.bases[1])+Number(!!st.bases[2]);
+        for(;tries<8 && took<=22;tries++) {
+          ev=rankPA(rng,b,p,Math.max(0,(def.nPitch-65)/5),off.env,remaining,occupied);
+          trial={outs:st.outs,bases:st.bases.slice()};a=advance(rng,trial,ev,b);
+          if(a.runs.length>remaining || st.outs+a.outs>=3 && a.runs.length!==remaining)continue;
+          if(remaining>0 && st.outs===2 && !a.runs.length && st.bases.some(Boolean) &&
+             rng.chance(ev.res==='BB'||ev.res==='HBP'?.72:.40))continue;
+          break;
+        }
+        if(tries===8||took>22) {
+          ev=rankFallback(rng,st,b,remaining);
+          trial={outs:st.outs,bases:st.bases.slice()};a=advance(rng,trial,ev,b);
+        }
+        off.idx++;st.bases=trial.bases;st.outs+=a.outs;
+        var bl=g.lines[b.id]||(g.lines[b.id]=emptyBat()), pl=g.plines[p.id]||(g.plines[p.id]=emptyPit());
+        recBat(bl,ev,a);recPit(pl,ev,a);
+        a.runs.forEach(function(r) {
+          var owner=g.lines[r.id]||(g.lines[r.id]=emptyBat());owner.r++;
+          var pitcher=r.id!==b.id && st.onCharge && st.onCharge[r.id];
+          if(pitcher&&pitcher!==p.id) {
+            var inherited=g.plines[pitcher];if(inherited){inherited.r++;inherited.er++;pl.r--;pl.er--;}
+          }
+        });
+        if(st.bases.indexOf(b)>=0) { if(!st.onCharge)st.onCharge=Object.create(null); st.onCharge[b.id]=p.id; }
+        if(!a.outs && st.bases[0] && !st.bases[1] && st.outs<2 &&
+           rng.chance(Math.min(.8,stealRate(st.bases[0].speed)*off.env.steal))) {
+          var r0=st.bases[0], line=g.lines[r0.id];
+          if(rng.chance(stealSafe(r0.speed))) {
+            line.sb++; st.bases[1]=r0;st.bases[0]=null;
+          } else if(st.outs<2) {
+            line.cs++;st.bases[0]=null;st.outs++;pl.outs++;def.nOuts++;
+          }
+        }
+        a.runs.forEach(function(r) {
+          var before=leader(g);g.score[side]++;
+          var charge=(r.id!==b.id&&st.onCharge&&st.onCharge[r.id])||p.id;
+          rankSwing(g,before,side,charge);
+        });
+        runs+=a.runs.length;def.nRuns+=a.runs.length;def.nOuts+=a.outs;
+        def.nPitch+=ev.res==='BB'||ev.res==='K' ? rng.int(4,6) : rng.int(1,5);
+      }
+      return runs;
+    }
+    function rankBox(home,away,hs,as,seq,counts,seed) {
+      var rng=rankRng(seed+'|'+seq+'|'+home+'|'+away+'|'+hs+'|'+as);
+      var at=rankTeam(away,counts[away]||0,rng,seed), ht=rankTeam(home,counts[home]||0,rng,seed);
+      if(!at||!ht) return null;
+      var g={teams:[at,ht],lines:Object.create(null),plines:Object.create(null),score:[0,0]};
+      var frames=hs>as ? 8 : 9;
+      var road=splitRankRuns(rng,as,9,ht), host=splitRankRuns(rng,hs,frames,at);
+      var walkoff=hs===as+1 && rng.chance(num((E.rank||{}).walkoff,.20));
+      if(walkoff) {
+        var last=7;while(last>0&&!host[last])last--;
+        if(host[last]>0){host[last]--;host[8]=1;frames=9;}
+        else walkoff=false;
+      }
+      var earned=[0,0];
+      for(var i=0;i<9;i++) {
+        earned[0]+=rankHalf(rng,g,0,road[i],false,i+1);
+        if(i<frames)earned[1]+=rankHalf(rng,g,1,host[i]||0,walkoff&&i===8,i+1);
+      }
+      return earned[0]===as&&earned[1]===hs ? g : null;
+    }
+    function validRankResult(row, teams) {
+      return Array.isArray(row)&&row.length===4&&row.every(Number.isInteger)&&row[0]!==row[1]&&
+        row[2]>=0&&row[2]<=99&&row[3]>=0&&row[3]<=99&&has(staff,teams[row[0]])&&has(staff,teams[row[1]]);
+    }
+    function detailedOwn(o) {
+      if(!o.stableOwn||!ranking.games||ranking.legacy||!has(staff,o.own))return null;
+      var want=Object.create(null), played=0, teams=o.teams, own=o.own;
+      o.results.forEach(function(row) {
+        if(!validRankResult(row,teams))return;
+        var h=teams[row[0]],a=teams[row[1]];
+        if(h!==own&&a!==own)return;
+        played++; want[h]=(want[h]||0)+1;want[a]=(want[a]||0)+1;
+      });
+      if(played!==ranking.games||teams.some(function(k){return (want[k]||0)!==(ranking.teams[k]||0);}))return null;
+      // Coverage counters alone aren't sufficient if old rows were dropped on import.
+      var bx=Object.create(null),px=Object.create(null);
+      Object.keys(ranking.bat).forEach(function(k){var p=playerById[k];if(p)bx[p.club]=(bx[p.club]||0)+ranking.bat[k].g;});
+      Object.keys(ranking.pit).forEach(function(k){var p=playerById[k];if(p)px[p.club]=(px[p.club]||0)+ranking.pit[k].g;});
+      bx[own]=(bx[own]||0)+(ranking.bat.me?ranking.bat.me.g:0);
+      px[own]=(px[own]||0)+(ranking.pit.me?ranking.pit.me.g:0);
+      if(teams.some(function(k){var n=want[k]||0;return n&&((bx[k]||0)<n*9||(px[k]||0)<n);}))return null;
+      return own;
+    }
+    function replayRanks(o, detailOwn) {
+      var list=o.results, teams=o.teams, seed=String(o.seed), key=seed+'|'+teams.join('|')+'|'+(detailOwn||'');
+      var r=rankReplay;
+      if(!r || r.key!==key || list.length<r.keys.length || r.keys.some(function(row,i) { return row!==JSON.stringify(list[i]); }))
+        r=rankReplay={key:key,keys:[],counts:Object.create(null),data:emptyRanking()};
+      var dst=r.data;
+      for(var i=r.keys.length;i<list.length;i++) {
+        var row=list[i];r.keys.push(JSON.stringify(row));
+        if(!validRankResult(row,teams))continue;
+        var h=teams[row[0]],a=teams[row[1]];
+        if(h!==detailOwn&&a!==detailOwn){
+          var g=rankBox(h,a,row[2],row[3],i,r.counts,seed);
+          if(g)collectRankBox(dst,h,a,g);
+        }
+        [h,a].forEach(function(k){r.counts[k]=(r.counts[k]||0)+1;});
+      }
+      return dst;
+    }
+    function joinRankTables(full,partial) {
+      var out=emptyRanking();
+      out.games=full.games+partial.games;
+      [full,partial].forEach(function(src){
+        Object.keys(src.teams).forEach(function(k){out.teams[k]=(out.teams[k]||0)+src.teams[k];});
+        ['bat','pit'].forEach(function(type){
+          Object.keys(src[type]).forEach(function(id){
+            if(id==='me')return;
+            var dest=out[type][id]||(out[type][id]={});
+            addInto(dest,src[type][id]);
+          });
+        });
+      });
+      return out;
+    }
+    function seasonRanks(o) {
+      var reconstruct = o && Array.isArray(o.results) && Array.isArray(o.teams);
+      var detailOwn=reconstruct?detailedOwn(o):null;
+      var replay=reconstruct?replayRanks(o,detailOwn):null;
+      var from = reconstruct ? (detailOwn?joinRankTables(replay,ranking):replay) : ranking;
+      function rows(src,keys,type) {
+        var output=Object.keys(src).map(function (id) {
+          var p=playerById[id];
+          return { id:id, name:p?p.name:null, team:p?p.club:null, stats:Object.assign({},src[id]) };
+        });
+        if (reconstruct) {
+          var me=zero(keys);
+          season.parts.forEach(function (part) { keys.forEach(function (key) { me[key]+=num(part[type][key],0); }); });
+          if(me.g)output.push({id:'me',name:null,team:o.own,stats:me});
+        }
+        return output;
+      }
+      var out={ games:from.games, teams:Object.assign({},from.teams),
+        bat:rows(from.bat,RANK_BAT,'bat'), pit:rows(from.pit,RANK_PIT,'pit') };
+      if(reconstruct){out.source='score-replay';out.reconstructed=replay.games;out.detailed=detailOwn?ranking.games:0;}
+      return rankAdvanced(out,true);
+    }
+    // 순위표의 wRC+·WAR·ERA+. 내 선수를 뺀 리그 합계로 환경을 잡으므로 저장한 지난 시즌 순위표에서도 같은 값이 나온다.
+    // withMe가 아니면 내 선수 줄은 저장된 값을 그대로 둔다.
+    function rankAdvanced(out,withMe) {
+      var bat=emptyBat(),pit=emptyPit();
+      out.bat.forEach(function(row){if(row.id!=='me')addInto(bat,row.stats);});
+      out.pit.forEach(function(row){if(row.id!=='me')addInto(pit,row.stats);});
+      if(!withMe&&!pit.r)pit.r=pit.er;   // 압축해 둔 순위표에는 실점이 없다. 순위표 집계에서는 실점과 자책점이 같다
+      var ab=upperBat(bat),ap=Object.assign(upperPit(pit),{K:pit.so});
+      var env=real.lgOf({bat:{all:ab},pit:{all:ap}});
+      // 내 선수의 기존 시즌 기록과 같은 기준을 유지한다. 나머지는 순위표에 집계된 리그 환경을 사용한다.
+      var mine=real.lgOf({bat:{all:upperBat(season.env.bat)},pit:{all:upperPit(season.env.pit)}});
+      out.bat.forEach(function(row) {
+        if(row.id==='me'&&!withMe)return;
+        var b=row.stats,w=real.wobaOf(upperBat(b)),ref=row.id==='me'?mine:env;
+        if(b.pa>0&&Number.isFinite(w)) {
+          var raa=(w-ref.woba)/1.2;
+          row.stats.wrcPlus=finite((raa/ref.rpa+1)*100,0);
+          row.stats.war=finite((raa*b.pa+20*b.pa/600)/10,2);
+        }
+      });
+      out.pit.forEach(function(row) {
+        if(row.id==='me'&&!withMe)return;
+        var p=row.stats,ref=row.id==='me'?mine:env;
+        if(p.outs>0) {
+          var era=p.er*27/p.outs;
+          p.eraPlus=finite(era>0?Math.min(999,ref.era/era*100):999,0);
+          p.war=finite((ref.era*1.25-era)*p.outs/270,2);
+        }
+      });
+      return out;
+    }
+    newSeason();
+    function partFor(team) {
+      var last = season.parts[season.parts.length - 1];
+      if (!last || last.team !== team) { last = emptyPart(team); season.parts.push(last); }
+      return last;
+    }
+
+    function isHit(res) { return res === '1B' || res === '2B' || res === '3B' || res === 'HR'; }
+    function recBat(line, ev, adv) {
+      line.pa++;
+      if (ev.res === 'BB') line.bb++;
+      else if (ev.res === 'HBP') line.hbp++;
+      else if (adv.sf) line.sf++;
+      else {
+        line.ab++;
+        if (ev.res === 'K') line.so++;
+        if (isHit(ev.res)) line.h++;
+        if (ev.res === '2B') line.d2++;
+        if (ev.res === '3B') line.d3++;
+        if (ev.res === 'HR') line.hr++;
+      }
+      if (adv.dp) line.gidp++;
+      line.rbi += adv.dp ? 0 : adv.runs.length;
+    }
+    function recPit(line, ev, adv) {
+      line.tbf++;
+      // 이벤트 상황에서 이미 나가 있던 주자(inh)의 득점은 앞 투수 몫이라 이 투수 실점에 넣지 않는다(일반 경기 주자는 inh가 없다)
+      var own = adv.runs.filter(function (x) { return !(x && x.inh); }).length;
+      line.outs += adv.outs; line.r += own; line.er += own;
+      if (ev.res === 'K') line.so++;
+      if (ev.res === 'BB') line.bb++;
+      if (ev.res === 'HBP') line.hbp++;
+      if (isHit(ev.res)) line.h++;
+      if (ev.res === 'HR') line.hr++;
+    }
+
+    // ---- 내 선수 불펜 등판 ----
+    function inRange(v, r) { return Array.isArray(r) && v >= r[0] && v <= r[1]; }
+    function reliefReady(g, def, side) {
+      var mr = def.meRelief;
+      if (!mr || mr.used || def.pitcher.me) return false;
+      var spec = mr.spec, lead = g.score[side] - g.score[1 - side];
+      if (spec.afterShelled && def.pitcher === def.starter && def.starterRuns >= E.starterHook && g.inning <= 6) return true;
+      return inRange(g.inning, spec.inn) && inRange(lead, spec.lead);
+    }
+    function bringIn(g, def, side, p) {
+      def.pitcher = p; p.pc = 0; p.outs = 0; def.cameIn = g.inning;
+      def.used.push(p);
+      if (p.me && def.meRelief) { def.meRelief.used = true; g.meIn = { side: side, lead: g.score[side] - g.score[1 - side], blown: false }; }
+    }
+    function nextPen(g, def, side) {
+      var x = pickArm(def.pen, g.inning || 1, g.score ? g.score[side] - g.score[1 - side] : 0);
+      return x && x.p;
+    }
+    function maybeChangePitcher(rng, g, def, defSide, st, opts) {
+      if (opts.noChange) return;
+      var p = def.pitcher;
+      // 내 선수 불펜 등판: 이닝 시작(아웃 0, 주자 없음)에 보직 조건이 맞으면
+      if (g.score && st.outs === 0 && !st.bases[0] && !st.bases[1] && !st.bases[2] && reliefReady(g, def, defSide)) {
+        bringIn(g, def, defSide, def.meRelief.pit); return;
+      }
+      if (p.me && p.limit) {
+        if (p.outs >= p.limit.outs || p.pc >= p.limit.pc) { var n = nextPen(g, def, defSide); if (n) bringIn(g, def, defSide, n); }
+        return;
+      }
+      // 보직이 있는 정규시즌: 이닝이 시작될 때 구원투수를 바꾸고, 세이브 상황에는 마무리를 올린다.
+      if (def.staffed && g.score && !p.me && st.outs === 0 && !st.bases.some(Boolean) &&
+          (p !== def.starter && (p.outs >= reliefOuts(def.cameIn, g.score[0] - g.score[1]) || def.cameIn > 5 && p.outs >= (Math.abs(g.score[0] - g.score[1]) > 3 ? num(PEN.mopOuts, 2) : num(PEN.freshOuts, 2))) || closerReady(def.pen, g.inning, g.score[defSide] - g.score[1 - defSide]))) {
+        var fresh = nextPen(g, def, defSide); if (fresh) bringIn(g, def, defSide, fresh);
+        return;
+      }
+      if (p === def.starter) {
+        var tired = p.pc >= (p.me ? E.starterPitches + E.mePitchBonus : def.staffed ? num(AU.starterPitches, E.starterPitches) + num(p.rotAdj, 0) : E.starterPitches);
+        var shelled = def.starterRuns >= E.starterHook;
+        if (tired || shelled) { var nx = nextPen(g, def, defSide); if (nx) bringIn(g, def, defSide, nx); }
+      } else if (p.pc >= (def.staffed ? num(PEN.pitches, E.relieverPitches) : E.relieverPitches)) { var nr = nextPen(g, def, defSide); if (nr) bringIn(g, def, defSide, nr); }
+    }
+
+    // 승·패 후보: 리드가 바뀌는 순간 앞선 팀의 현재 투수가 승 후보, 상대 투수가 패 후보
+    function leader(g) { return g.score[0] > g.score[1] ? 0 : g.score[1] > g.score[0] ? 1 : -1; }
+    function checkLead(g, before, offSide) {
+      var now = leader(g);
+      if (now === before) return;
+      if (now === offSide) { g.winCand[offSide] = g.teams[offSide].pitcher; g.lossCand[1 - offSide] = g.teams[1 - offSide].pitcher; }
+      var mi = g.meIn;
+      if (mi && mi.side === 1 - offSide && g.teams[1 - offSide].pitcher.me && mi.lead > 0 && g.score[mi.side] <= g.score[offSide]) mi.blown = true;
+    }
+
+    // 기록 전용: 기존 타구/주루 결과와 난수 흐름에는 영향을 주지 않는다.
+    var AWARD_FIELDERS = ['P','C','1B','2B','3B','SS','LF','CF','RF'];
+    function ownField(g, def, k) {
+      if (!g.field || !AWARD_FIELDERS.includes(k)) return null;
+      if (k === 'P' ? !def.pitcher.me : def.myPosition !== k) return null;
+      return g.field[k] || (g.field[k] = { inn: 0, n: 0, out: 0 });
+    }
+    // ---- 한 이닝 절반 ----
+    function halfInning(rng, g, side, opts) {
+      opts = opts || {};
+      var off = g.teams[side], def = g.teams[1 - side];
+      var st = { outs: opts.outs || 0, bases: (opts.bases || [null, null, null]).slice() };
+      var runs = 0, guard = 0, events = [], entered = [];
+      while (st.outs < 3 && guard++ < 40) {
+        if (opts.walkoffNeed != null && runs >= opts.walkoffNeed) break;
+        maybeChangePitcher(rng, g, def, 1 - side, st, opts);
+        if (g.field && def.myPosition && !entered.includes(def.myPosition)) {
+          var fPos = ownField(g, def, def.myPosition);
+          if (fPos) { fPos.inn++; entered.push(def.myPosition); }
+        }
+        if (g.field && !entered.includes('P') && def.pitcher.me) { ownField(g, def, 'P').inn++; entered.push('P'); }
+        var pit = def.pitcher, bat = off.lineup[off.idx % off.lineup.length];
+        off.idx++;
+        if(g.trackRanks)rankTrack(g,1-side,pit,st.bases);
+        stealTry(rng, st, def, g);
+        if (st.outs >= 3) break;
+        var before = g.score ? leader(g) : 0;
+        // 9회 이후 1~3점 차를 지키는 리그 투수의 부담: 실제 블론세이브만큼 뒤집히게 타선 기복에 더한다(내 투수 제외).
+        var hold = def.staffed && g.score && !pit.me && g.inning >= E.innings && inRange(g.score[1 - side] - g.score[side], [1, 3]);
+        var ev = plateAppearance(rng, bat, pit, num(off.form, 0) + (hold ? num(AU.clutch, 0) : 0));
+        var adv = advance(rng, st, ev, bat);
+        if (g.field && ['GO','IF','FO','LO','IFH','OFHIT'].includes(ev.how)) {
+          var field = ownField(g, def, ev.fielder);
+          if (field) { field.n++; if (adv.outs > 0 && ev.res === 'OUT') field.out++; }
+        }
+        st.outs += adv.outs; pit.outs += adv.outs;
+        runs += adv.runs.length;
+        events.push({ res: ev.res, dp: adv.dp, runs: adv.runs.length });
+        var bl = g.lines[bat.id] || (g.lines[bat.id] = emptyBat());
+        recBat(bl, ev, adv);
+        adv.runs.forEach(function (r) { var rl = g.lines[r.id] || (g.lines[r.id] = emptyBat()); rl.r++; });
+        var pl = g.plines[pit.id] || (g.plines[pit.id] = emptyPit());
+        recPit(pl, ev, adv);
+        def.allowed += adv.runs.length;
+        if (pit === def.starter) def.starterRuns += adv.runs.length;
+        if (g.score) { g.score[side] += adv.runs.length; checkLead(g, before, side); if(g.trackRanks)rankSwing(g,before,side,pit.id); }
+      }
+      return { runs: runs, events: events, outs: st.outs };
+    }
+
+    // 도루 시도와 성공: 주력에 따라 완만하게 늘고 아주 빠른 선수는 상한(maxTry·maxSafe) 부근에 머문다.
+    function stealRate(v) { var S = E.steal; return clamp(S.floor + Math.pow(Math.max(0, v - S.from) / 50, S.curve) * S.tryPer, 0, S.maxTry); }
+    function stealSafe(v) { var S = E.steal; return clamp(S.base + (v - S.from) * S.per, 0.5, S.maxSafe); }
+    function stealTry(rng, st, def, g) {
+      var B = st.bases, r = B[0];
+      if (!r || B[1] || st.outs >= 2 || !rng.chance(stealRate(r.speed))) return;
+      var rl = g.lines[r.id] || (g.lines[r.id] = emptyBat());
+      var catcher = ownField(g, def, 'C');
+      if (catcher) catcher.n++;
+      if (rng.chance(clamp(stealSafe(r.speed) + (r.gearSteal || 0), 0.3, r.gearSteal ? .98 : .95))) { rl.sb++; B[1] = r; B[0] = null; }
+      else {
+        if (catcher) catcher.out++;
+        rl.cs++; B[0] = null; st.outs++; def.pitcher.outs++;
+        var pl = g.plines[def.pitcher.id] || (g.plines[def.pitcher.id] = emptyPit()); pl.outs++;
+      }
+    }
+
+    // ---- 팀 구성 (내 선수 넣기) ----
+    // 오늘 내 선수가 하는 일: bat(타석), start(선발), relief(불펜 대기 보직)
+    function todayJob(ctx) {
+      var pl = ctx.player, role = pl.role, gameNo = num(ctx.gameNo, 0), job = { bat: false, start: false, relief: null, spec: null };
+      if (role === 'B' || role === 'TW') job.bat = true;
+      if (role === 'TW') { job.start = gameNo % num(tuning.twoWay && tuning.twoWay.startEvery, 6) === 0; return job; }
+      if (role !== 'P') return job;
+      var spec = (E.roles && E.roles[pl.prole]) || (E.roles && E.roles.SP) || { start: true, every: 5 };
+      if (spec.start && gameNo % Math.max(1, ctx.post ? spec.every - 1 : spec.every) === 0) { job.start = true; job.spec = spec; return job; }
+      if (spec.inn && num(ctx.rest, 0) < num(E.maxStraight, 3)) job.relief = spec;
+      return job;
+    }
+    function startEvery(pl) {
+      if (pl.role === 'TW') return num(tuning.twoWay && tuning.twoWay.startEvery, 6);
+      var spec = pl.role === 'P' && E.roles && (E.roles[pl.prole] || E.roles.SP);
+      return spec && spec.start ? num(spec.every, 5) : 0;
+    }
+    function today(ctx) { return ctx && ctx.player && ctx.playing ? todayJob(ctx) : null; }
+
+    function teamFor(id, ctx, gameNo) {
+      var s = staff[id], meHere = ctx && ctx.player && ctx.playerTeam === id && ctx.playing;
+      var mine = meHere ? (ctx.playerStats || ctx.player.stats || {}) : null, job = meHere ? todayJob(ctx) : {};
+      var key = ctx && !ctx.post ? ctx.seasonKey : null;
+      var lineup = fit(s.bats.concat(s.bench), key, gameNo || 0, E.lineup).slice(0, E.lineup).map(function (p) { return key == null ? batterOf(p) : rankRunner(p); });
+      if (job.bat) {
+        lineup.sort(function (a, b) { return batVal(b) - batVal(a); });
+        lineup.pop();
+        var me = meBatter(mine,ctx.player);
+        var at = 0; while (at < lineup.length && batVal(lineup[at]) > batVal(me)) at++;
+        lineup.splice(Math.min(at, E.lineup - 1), 0, me);
+      }
+      var every = ctx && ctx.player && ctx.playerTeam === id ? startEvery(ctx.player) : 0;
+      var start = job.start ? null : starterFor(s, key, gameNo, every);
+      var starter = job.start ? mePitcher(mine, ctx.player) : pitcherOf(start);
+      // 내 선수가 선발진에 들어가면 동료 선발의 순번이 한 칸씩 밀린다
+      if (start && AU.starterByRot) starter.rotAdj = every === s.sp.length && rotOf[start.id] != null ? num(AU.starterByRot[Math.min(4, rotOf[start.id] + 1)], 0) : byRot(AU.starterByRot, start);
+      if (job.start && job.spec && job.spec.outs) starter.limit = { outs: job.spec.outs, pc: job.spec.pc || 99 };
+      var t = { id: id, lineup: lineup, idx: 0, starter: starter, pitcher: starter, pen: penFor(s, key, gameNo || 0, start).map(function (x) { return { p: pitcherOf(x.p), slot: x.slot, tired: x.tired }; }), staffed: key != null, allowed: 0, starterRuns: 0, used: [starter], meRelief: null };
+      // 정규시즌 경기별 타선 기복: 안타가 몰리는 날과 막히는 날(표준점수). 컨택·파워와 수비 범위에 반영한다. 시즌 씨앗으로 정해지고 난수 흐름은 건드리지 않는다.
+      if (key != null && AU.day) { var u = 0; for (var q = 0; q < 6; q++) u += hashStr('day' + q + ':' + key + ':' + id + ':' + (gameNo || 0)) % 1000 / 1000; t.form = (u - 3) * Math.SQRT2; }
+      // 한국시리즈 1위 보정: 내 선수를 뺀 동료·상대 능력치만 옮긴다(내 능력치는 그대로)
+      if (ctx && ctx.edge && ctx.edge.engine) {
+        var shift = ctx.edge.team === id ? ctx.edge.engine : -ctx.edge.engine;
+        t.lineup.forEach(function (b) { if (!b.me) { b.contact += shift; b.power += shift; } });
+        [starter].concat(t.pen.map(function (x) { return x.p; })).forEach(function (p) { if (!p.me) { p.control += shift; p.stuff += shift; } });
+      }
+      if (job.bat && ctx.player.position !== 'P' && AWARD_FIELDERS.includes(ctx.player.position)) t.myPosition = ctx.player.position;
+      if (job.relief) {
+        var mp = mePitcher(mine, ctx.player);
+        mp.limit = { outs: job.relief.outs || 3, pc: job.relief.pc || 35 };
+        t.meRelief = { pit: mp, spec: job.relief, used: false };
+      }
+      return t;
+    }
+
+    // ---- 한 경기 ----
+    function playGame(rng, home, away, ctx) {
+      real.enginePark(parkOf(home, ctx));
+      var gameNo = num(ctx && ctx.gameNo, 0);
+      var g = {
+        teams: ctx && ctx.seasonKey != null && !ctx.post
+          ? [teamFor(away, ctx, home === ctx.playerTeam ? num(ctx.oppGameNo, gameNo + 2) : gameNo), teamFor(home, ctx, home === ctx.playerTeam ? gameNo : num(ctx.oppGameNo, gameNo + 2))]   // 두 팀 모두 자기 팀 경기 순번으로 선발을 정한다
+          : [teamFor(away, ctx, gameNo), teamFor(home, ctx, gameNo + 2)], lines: Object.create(null), plines: Object.create(null),
+        trackRanks: !(ctx && ctx.post), score: [0, 0], inning: 1, winCand: [null, null], lossCand: [null, null], meIn: null, field: ctx && ctx.playing && !ctx.post ? Object.create(null) : null
+      };
+      g.winCand = [g.teams[0].starter, g.teams[1].starter];
+      var maxInn = E.innings + E.extraInnings, inning = 1;
+      for (; inning <= maxInn; inning++) {
+        g.inning = inning;
+        halfInning(rng, g, 0);
+        if (inning >= E.innings && g.score[1] > g.score[0]) break;
+        var need = inning >= E.innings ? g.score[0] - g.score[1] + 1 : null;
+        halfInning(rng, g, 1, { walkoffNeed: need });
+        if (inning >= E.innings && g.score[0] !== g.score[1]) break;
+      }
+      var score = g.score, res = { hs: score[1], as: score[0], innings: Math.min(inning, maxInn) };
+      if (!(ctx && ctx.post)) {
+        rankCollect(home, away, g);
+        // 리그 환경 누적(두 팀 모두 같은 엔진으로 뛴 정규시즌 경기)
+        Object.keys(g.lines).forEach(function (k) { addInto(season.env.bat, g.lines[k]); });
+        Object.keys(g.plines).forEach(function (k) { addInto(season.env.pit, g.plines[k]); });
+      }
+      if (!(ctx && ctx.playing && ctx.playerTeam)) return res;
+      var mySide = ctx.playerTeam === home ? 1 : 0, myTeam = g.teams[mySide];
+      var won = score[mySide] > score[1 - mySide], lost = score[mySide] < score[1 - mySide];
+      var dst = ctx.post ? season.post : partFor(ctx.playerTeam);
+      res.me = { pitched: false };
+      if (g.field && Object.keys(g.field).length) res.me.field = g.field;
+      if (g.lines.me) { var bl = g.lines.me; bl.g = 1; addInto(dst.bat, bl); res.me.bat = bl; }
+      if (g.plines.me) {
+        var pl = g.plines.me, mp = myTeam.used.filter(function (p) { return p.me; })[0];
+        pl.g = 1; res.me.pitched = true;
+        if (myTeam.starter.me) { pl.gs = 1; if (myTeam.used.length === 1) { pl.cg = 1; if (score[1 - mySide] === 0) pl.sho = 1; } }
+        // 노히트노런: 혼자 9이닝 이상 던지고 안타·실점 0 / 퍼펙트게임: 거기에 볼넷·몸에 맞는 공·실책 출루도 0(상대 타자 수 = 잡은 아웃 수)
+        if (pl.cg && pl.outs >= 27 && pl.h === 0 && pl.r === 0) { pl.nh = 1; if (pl.bb + pl.hbp === 0 && pl.tbf <= pl.outs) pl.pg = 1; }
+        // 승: 마지막으로 앞서기 시작한 순간 투수(선발이 아웃 15개를 못 채웠으면 다음 투수), 패: 그때 상대 쪽 투수
+        var wc = g.winCand[mySide];
+        if (won && wc && wc === myTeam.starter && wc.outs < E.winOuts) wc = myTeam.used[1] || null;
+        if (won && wc && wc.me) pl.w = 1;
+        if (lost && g.lossCand[mySide] && g.lossCand[mySide].me) pl.l = 1;
+        if (g.meIn) {
+          var lead0 = g.meIn.lead, finished = myTeam.pitcher.me, save = lead0 >= 1 && lead0 <= 3;
+          if (save) pl.svo = 1;
+          if (save && g.meIn.blown) pl.bs = 1;
+          else if (save && finished && won) pl.sv = 1;
+          else if (save && !finished && mp.outs >= 1) pl.hld = 1;
+        }
+        pl.pc = mp ? mp.pc : 0;
+        addInto(dst.pit, pl);
+        if (mp) addPitches(dst.pitches, mp.log);
+        res.me.pit = pl;
+      }
+      return res;
+    }
+
+    function simGame(home, away, ctx) {
+      if (!ctx || !ctx.rng) throw new TypeError('engine: ctx.rng');
+      var t = ctx.playerTeam;
+      if (!t || (t !== home && t !== away) || !has(staff, home) || !has(staff, away)) return null;
+      return playGame(ctx.rng, home, away, ctx);
+    }
+
+    // ---- 이벤트 상황 ----
+    // Event prelude. Replay a bounded number of real plate appearances using the same
+    // pitch/advance rules as the season sim, but never touch its season accumulator.
+    // Teams supplied by the caller are the actual native-game lineup and pitching staff.
+    function eventHistory(rng, source, o) {
+      var innings = clamp(o.inning | 0, 2, 9), half = o.half ? 1 : 0;
+      var mine = o.mine === 1 ? 1 : 0, batting = o.side === 'B', actor = o.actorId;
+      var preKinds = Array.isArray(o.cyclePre) ? o.cyclePre.slice(0, 3) : [];
+      var pByName = Object.create(null);
+      PT.list.forEach(function (p) { pByName[p.label === '너클' ? '너클볼' : p.label] = p.id; });
+      if (!rng || !Array.isArray(source) || source.length !== 2 || source.some(function (t) { return !t || t.lineup.length !== 9 || !t.pitcher; })) return null;
+      var frameCount = (innings - 1) * 2 + half;
+      var endBoards = (o.targetBoard || []);
+      var exactDiff = Number.isFinite(o.scoreDiff);
+      var want = o.bases.map(Boolean).map(Number).join('');
+      var partial = { '000': [], '100': ['1B'], '010': ['2B'], '001': ['3B'], '110': ['1B','BB'], '101': ['3B','BB'], '011': ['1B','2B'], '111': ['1B','BB','BB'] }[want];
+      var toPlay = Array.from({ length: clamp(o.outs | 0, 0, 2) }, function () { return 'K'; }).concat(partial);
+      function startData() {
+        var teams = source.map(function (t) {
+          var all = [t.pitcher].concat(t.bullpen || []);
+          var arms = all.filter(function (p) { return !o.incomingId || p.id !== o.incomingId; }).map(function (p) {
+            var ars = (p.arsenal || []).map(function (q) { return { id: pByName[q.n], lv: q.u || 60 }; });
+            var data = pitcherOf(p, false, ars);
+            data.role = p.role; data.stamina = num(p.stamina, 60);
+            return data;
+          });
+          if (!arms.length) return null;
+          // Use bullpen arms before another rotation starter.
+          var pen = arms.slice(1).sort(function (a, b) { return (a.role === 'SP') - (b.role === 'SP'); });
+          return { lineup: t.lineup.map(function (b) { return batterOf(Object.assign({}, b, { speed: num(b.careerSpeed, num(b.speed0, 50)) })); }),
+            starter: arms[0], pitcher: arms[0], pen: pen, used: [arms[0]], idx: 0, ls: [], hits: 0, starterRuns: 0 };
+        });
+        if (teams.some(function (t) { return !t; })) return null;
+        return { teams: teams, score: [0, 0], bats: Object.create(null), pits: Object.create(null), paLog: Object.create(null), frames:[] };
+      }
+      var LABELS = { 'K':'삼진', 'BB':'볼넷', 'HBP':'사구', '1B':'안타', '2B':'2루타', '3B':'3루타', 'HR':'홈런' };
+      function one(g, off, state, forced, guardPerfect, wantedBases, noExtras) {
+        var t = g.teams[off], d = g.teams[1 - off];
+        var p = d.pitcher, b = t.lineup[t.idx % 9], code = forced;
+        // In a no-hit attempt, no prior PA may turn into a hit. Perfect bids may not allow a runner either.
+        var ev, before = p.pc;
+        if (code) {
+          // These preconditioned PAs model the set piece (e.g. inherited loaded bases).
+          // Simulate their pitch workload without repeatedly running batted-ball physics.
+          var low = code==='K' ? 3 : code==='BB' ? 4 : 1;
+          var count = low + rng.int(0,code==='K'||code==='BB' ? 3 : 5);
+          for (var pn=0;pn<count;pn++) {
+            var strikes=Math.min(2,pn), balls=Math.min(3,Math.max(0,pn-2));
+            throwPitch(rng,p,selectPitch(rng,p,strikes),aiAim(rng,balls,strikes));
+          }
+          ev={res:code,how:code==='OUT' ? (noExtras ? 'IF' : 'FO') : null,type:code==='OUT' ? 'fb' : null};
+        } else {
+          for (var tries = 0; tries < (guardPerfect ? 3 : 1); tries++) {
+            p.pc = before;
+            ev = plateAppearance(rng,b,p);
+            if (!guardPerfect || !isHit(ev.res) && (guardPerfect!=='perfect' || ev.res==='OUT' || ev.res==='K')) break;
+          }
+        }
+        if (guardPerfect && (isHit(ev.res) || guardPerfect === 'perfect' && ev.res !== 'K' && ev.res !== 'OUT'))
+          ev = { res: 'OUT', how: 'FO', type: 'fb' };
+        var b0 = state.bases.slice(), adv = advance(rng, state, ev, b), tries2;
+        if (noExtras && adv.runs.length && ev.res === 'OUT') {
+          state.bases = b0.slice();
+          ev = {res:'OUT',how:'IF',type:'fb'};
+          adv = advance(rng,state,ev,b);
+        }
+        if (wantedBases) {
+          for (tries2 = 0; tries2 < 5 && state.bases.map(Boolean).map(Number).join('') !== wantedBases; tries2++) {
+            state.bases = b0.slice(); adv = advance(rng, state, ev, b);
+          }
+          // Double into the alley: a first-base runner stops at third for this set piece.
+          if (state.bases.map(Boolean).map(Number).join('') !== wantedBases && wantedBases === '011' && b0[0]) {
+            state.bases = [null,b,b0[0]]; adv = { runs: [], outs: 0, dp:false, tp:false,sf:false };
+          }
+        }
+        t.idx++;
+        state.outs += adv.outs; p.outs += adv.outs;
+        var bl = g.bats[b.id] || (g.bats[b.id] = emptyBat());
+        var pl = g.pits[p.id] || (g.pits[p.id] = emptyPit());
+        bl.g = 1;
+        recBat(bl, ev, adv); recPit(pl, ev, adv);
+        // Keep responsibility for inherited runners when a pitcher changes mid-frame.
+        pl.r -= adv.runs.length; pl.er -= adv.runs.length;
+        adv.runs.forEach(function (r) {
+          var own = state.origins[r.id] || p, prev = g.pits[own.id] || (g.pits[own.id] = emptyPit());
+          prev.r++; prev.er++;
+          var rr = g.bats[r.id] || (g.bats[r.id] = emptyBat()); rr.r++;
+          delete state.origins[r.id];
+        });
+        if (state.bases.indexOf(b) >= 0) state.origins[b.id] = p;
+        if (isHit(ev.res)) t.hits++;
+        g.score[off] += adv.runs.length;
+        t.ls[t.ls.length - 1] += adv.runs.length;
+        if (p === d.starter) d.starterRuns += adv.runs.length;
+        var lang = LABELS[ev.res] || (adv.dp ? '병살' : adv.sf ? '희생플라이' : ev.how === 'GO' ? '땅볼' : '뜬공');
+        (g.paLog[b.id] || (g.paLog[b.id] = [])).push(lang);
+      }
+      function pitching(g, defense, state) {
+        var d = g.teams[defense], p = d.pitcher, start = p === d.starter;
+        if (!d.pen.length || o.keepStarter && defense === mine) return;
+        var threshold = start ? clamp(Math.round(E.starterPitches * (0.74 + p.stamina / 220)), 68, 125) : E.relieverPitches;
+        // Permit a stranding-the-runners swap in the middle of an inning; prefer a fresh inning.
+        if (p.pc >= threshold && (state.outs === 0 && !state.bases.some(Boolean) || p.pc >= threshold + 9) || start && d.starterRuns >= E.starterHook) {
+          d.pitcher = d.pen.shift(); d.used.push(d.pitcher);
+        }
+      }
+      function cyclePlan(slot) {
+        // Conditioning the lineup through 6/8 is easier and faster than searching for
+        // an exact tie, batting-order position and 2/3 unique hits all at once.
+        var total = preKinds.length * 9 + slot, frames = innings - 1;
+        var extra = total - frames * 3, at = 0, done = 0, result = [];
+        for (var j=0;j<frames;j++) {
+          var reach = Math.ceil(extra / (frames-j)), len = 3+reach;
+          var own = Array.from({length:len}, function (_,i) { return (at+i)%9===slot ? i : -1; }).filter(function (i) { return i>=0; });
+          if (!reach && own.length) { reach=1; len++; }
+          var tags = Array.from({length:len}, function () { return null; });
+          if (own.length) { tags[own[0]]=preKinds[done++]; reach--; }
+          var filled=0;
+          for(var i=0;i<len&&filled<reach;i++)if(tags[i]===null){tags[i]='BB';filled++;}
+          at+=len; extra-=len-3;
+          result.push(tags.map(function (x) { return x || (rng.chance(.42)?'K':'OUT'); }));
+        }
+        return at===total && done===preKinds.length ? result : null;
+      }
+      function play(scripted, cycleScript) {
+        var g = startData(); if (!g) return null;
+        var ownLine = g.teams[mine].lineup, pinchSide = batting && !o.pinch && !!actor;
+        var actorSlot = ownLine.findIndex(function (b) { return b.id === actor; });
+        var plan = cycleScript && cyclePlan(actorSlot);
+        if (cycleScript && !plan) return null;
+        var priorKinds = preKinds.slice(), state;
+        for (var frame = 0; frame <= frameCount; frame++) {
+          var side = frame % 2, defense = 1 - side, t = g.teams[side], last = frame === frameCount;
+          state = { outs: 0, bases: [null, null, null], origins: Object.create(null) };
+          t.ls.push(0);
+          if (last) {
+            toPlay.forEach(function (res, i) {
+              one(g, side, state, res, null, i === toPlay.length - 1 ? want : null);
+            });
+            break;
+          }
+          if (plan && side === mine) {
+            plan[t.ls.length-1].forEach(function (res) {
+              pitching(g, defense, state);
+              if (t.lineup[t.idx%9].id===actor && isHit(res)) priorKinds.shift();
+              one(g,side,state,res,null,null);
+            });
+          }
+          var cap = 0, protect = defense === mine && o.keepStarter ? o.bid : null;
+          var finishScript = scripted;
+          var need = finishScript && typeof endBoards[side]?.[t.ls.length - 1] === 'number' ? endBoards[side][t.ls.length - 1] : null;
+          if (plan && side !== mine) need = frame===frameCount-1 ? Math.max(0,g.score[mine]-g.score[side]-(o.scoreDiff||0)) : 0;
+          while (state.outs < 3 && cap++ < 33) {
+            pitching(g, defense, state);
+            var b = t.lineup[t.idx % 9];
+            var wanted = null;
+            if (need !== null) {
+              // Fallback maintains exact inning scores only by recording scoring PAs.
+              if (t.ls[t.ls.length - 1] < need) wanted = 'HR';
+              else if (state.outs === 0 && !state.bases.some(Boolean) && rng.chance(.63)) wanted = 'BB';
+              else wanted = rng.chance(.35) ? 'K' : 'OUT';
+            }
+            if (side === mine && b.id === actor && priorKinds.length) {
+              // In a constrained score replay, a possible prior HR needs one scoring run.
+              if (need === null || priorKinds[0] !== 'HR' || t.ls[t.ls.length - 1] < need) wanted = priorKinds.shift();
+            } else if (side === mine && b.id === actor && preKinds.length) {
+              wanted = rng.chance(.45) ? 'K' : 'OUT';
+            }
+            if (protect === 'nohit' && !g.score[side] && frame === (defense === 1 ? 0 : 1) && cap === 1) wanted = 'BB';
+            if (protect === 'cg' && (need===null || need===0) && frame === (defense === 1 ? 0 : 1) && cap === 1) wanted = '1B';
+            one(g, side, state, wanted, protect === 'nohit' || protect === 'perfect' ? protect : null, null, need!==null && t.ls[t.ls.length-1]>=need);
+          }
+          g.frames.push({ n:1+Math.floor(frame/2),side:side,r:t.ls[t.ls.length-1],h:t.hits,
+            bb:t.lineup.reduce(function (v,b) { var line=g.bats[b.id];return v+(line ? line.bb+line.hbp : 0); },0) });
+        }
+        var cur = g.teams[half].idx % 9, meUp = pinchSide && !o.running ? cur === actorSlot : !pinchSide || state.bases[0]?.id === actor;
+        g.match = meUp && !priorKinds.length;
+        g.actorSlot = actorSlot;
+        g.cur = cur; g.state = state;
+        return g;
+      }
+      // Two histories at most: one natural replay and a conditioned replay only
+      // when the score needs to match a scripted situation. Cycle is conditioned once.
+      var best = preKinds.length ? play(true,true) : play(false,false);
+      if (!best) return null;
+      if (!preKinds.length && (exactDiff && best.score[mine] - best.score[1 - mine] !== o.scoreDiff ||
+          half && innings===9 && best.score[1]>best.score[0])) {
+        var scriptedBest = play(true,false);
+        if (scriptedBest && (!exactDiff || scriptedBest.score[mine] - scriptedBest.score[1-mine]===o.scoreDiff)) best=scriptedBest;
+      }
+      var matchTeam = best.teams[half];
+      function exchange(idA, idB) {
+        if (idA === idB || idA == null || idB == null) return;
+        [best.bats,best.paLog,best.state.origins].forEach(function (x) { var v=x[idA]; x[idA]=x[idB]; x[idB]=v; });
+        best.state.bases = best.state.bases.map(function (b) {
+          return !b ? null : b.id===idA ? matchTeam.lineup.find(function (p) { return p.id===idB; }) : b.id===idB ? matchTeam.lineup.find(function (p) { return p.id===idA; }) : b;
+        });
+      }
+      if (batting && !o.pinch && !best.match && !preKinds.length && matchTeam.lineup.some(function (b) { return b.id === actor; })) {
+        var target = o.running ? best.state.bases[0] : matchTeam.lineup[best.cur];
+        if (target) { exchange(target.id, actor); best.swap = [target.id, actor]; }
+      }
+      var who = best.teams.map(function (t) {
+        return { ls: t.ls, hits:t.hits, idx:t.idx % 9, pitcher:t.pitcher.id,
+          used:t.used.map(function (p) { var st=best.pits[p.id] || emptyPit(); return { id:p.id, pc:p.pc, stats:st }; }) };
+      });
+      return { teams:who, batting:best.bats, log:best.paLog, frames:best.frames, outs:best.state.outs,
+        bases:best.state.bases.map(function (b) { return b ? { id:b.id, pitcher:best.state.origins[b.id]?.id || best.teams[1 - half].pitcher.id } : null; }),
+        cycleReady: !preKinds.length || best.match, swap:best.swap||null };
+    }
+
+    function opponentOf(ctx) {
+      var ids = Object.keys(staff).filter(function (id) { return id !== ctx.playerTeam; });
+      return ids[ctx.rng.int(0, ids.length - 1)];
+    }
+    function momentSide(ctx) {
+      var role = ctx.player && ctx.player.role, m = (ctx.event && ctx.event.moment) || {};
+      if (role === 'TW') return m.side === 'P' || m.side === 'B' ? m.side : (m.type === 'relief' || m.type === 'save' || m.type === 'strikeout' ? 'P' : 'B');
+      return role === 'P' ? 'P' : 'B';
+    }
+    // 주자 배치: 'none'·'first'·'second'·'third'·'first_second'·'first_third'·'second_third'·'loaded', 'any'(8가지 중 무작위), 또는 그 이름들의 배열(하나를 고름)
+    var BASES = { none: [0, 0, 0], first: [1, 0, 0], second: [0, 1, 0], third: [0, 0, 1], first_second: [1, 1, 0], first_third: [1, 0, 1], second_third: [0, 1, 1], loaded: [1, 1, 1] };
+    var ANY = ['none', 'none', 'first', 'first', 'second', 'third', 'first_second', 'first_third', 'second_third', 'loaded'];
+    function basesOf(rng, spec) {
+      var k = spec === 'any' ? ANY[rng.int(0, ANY.length - 1)] : Array.isArray(spec) && spec.length ? spec[rng.int(0, spec.length - 1)] : spec;
+      if (k === 'any') k = ANY[rng.int(0, ANY.length - 1)];
+      var b = has(BASES, k) ? BASES[k] : BASES.none;
+      return [!!b[0], !!b[1], !!b[2]];
+    }
+    // 상황 준비: 직접 플레이와 자동 플레이가 같은 출발점을 쓴다
+    function setupMoment(ctx) {
+      var rng = ctx.rng, m = (ctx.event && ctx.event.moment) || {}, me = ctx.playerStats || (ctx.player && ctx.player.stats) || {};
+      var opp = ctx.quickOpponent && has(staff, ctx.quickOpponent) ? ctx.quickOpponent : opponentOf(ctx);
+      // 기존 상대 추첨까지의 난수 순서는 유지하고, 실제 경기와 같은 대진·구장을 사용한다.
+      var fixture = ctx.fixture && has(staff, ctx.fixture.opponent) ? ctx.fixture : null;
+      if (fixture) opp = fixture.opponent;
+      real.enginePark(ctx.playerTeam ? parkOf(fixture ? fixture.home : ctx.playerTeam, ctx) : null);
+      var scale = ctx.hs ? num(tuning.hs && tuning.hs.oppScale, 0.8) : 1;
+      var outs = Array.isArray(m.outs) ? rng.int(m.outs[0], m.outs[1]) : num(m.outs, 0);
+      var starter = isStart(m) && momentSide(ctx) === 'P';
+      // 선발 상황(6회 위기·9회 완투 도전)의 주자는 내 선수가 내보낸 주자라 실점이 내 몫(inh 없음)
+      var dummy = function (sp) { var d = batterOf({ id: 'r', contact: 50, power: 50, speed: sp }); d.inh = !starter; return d; };
+      var side = momentSide(ctx), on = basesOf(rng, m.bases);
+      var bases = on.map(function (x, i) { return x ? dummy(i === 0 ? 50 : 55) : null; }), loaded = on[0] && on[1] && on[2];
+      var o = { m: m, side: side, isAway: !!fixture && fixture.away === ctx.playerTeam, loaded: loaded, opp: opp, lead: Math.max(1, num(m.scoreDiff, 1)), on: on.filter(Boolean).length, outs0: outs };
+      if (starter) {
+        o.starter = true;
+        o.lead = m.type === 'complete' ? rng.int(1, 4) : rng.int(0, 3);   // 내 팀 리드(완투 도전은 앞선 상황, 6회 위기는 동점~3점 차)
+        o.pre = preStart(rng, me, m, on);
+      }
+      if (side === 'B') {
+        var rp = staff[opp].rp;
+        o.pit = pitcherOf(rp[rng.int(0, rp.length - 1)]);
+        o.pit.control *= scale; o.pit.stuff *= scale;
+        o.bat = meBatter(me,ctx.player);
+      } else {
+        o.lineup = staff[opp].bats.map(function (p) { var b = batterOf(p); b.contact *= scale; b.power *= scale; return b; });
+        o.idx = rng.int(0, 8);
+        o.pit = mePitcher(me, ctx.player);
+        if (o.pre) o.pit.pc = o.pre.pc;   // 앞 이닝 투구 수만큼 지친 상태로
+      }
+      o.st = { outs: outs, bases: bases };
+      return o;
+    }
+    // v10 안타 반응 단계: 안타 < 적시타 < 적시 2·3루타 < 홈런 < 끝내기 안타 < 끝내기 홈런
+    //  끝내기: 9회 이후 상황(이벤트 inning ≥ 9, scoreDiff = 내 팀 점수 차)에서 이번 타석 득점으로 앞서면
+    function batOutcome(r, adv, o) {
+      var m = (o && o.m) || {}, n = adv && adv.runs ? adv.runs.length : 0;
+      var wo = !(o && o.isAway) && num(m.inning, 0) >= 9 && typeof m.scoreDiff === 'number' && m.scoreDiff + n > 0;
+      if (r.res === 'HR') return wo ? 'walkoff_hr' : 'hr';
+      if (isHit(r.res)) return wo ? 'walkoff_hit' : (r.res === '2B' || r.res === '3B') ? 'xbh' : n > 0 ? 'hit_rbi' : 'hit';
+      // v10 안타가 아니어도 경기를 끝낸 타점(끝내기 밀어내기·희생플라이·땅볼 타점)은 적시타와 같은 반응. 병살 타점은 제외
+      if (wo && n > 0 && !(adv && adv.dp)) return 'hit_rbi';
+      if (r.res === 'BB' || r.res === 'HBP') return 'walk';
+      if (adv && adv.dp) return 'gidp';
+      if (adv && (adv.sf || (adv.runs && adv.runs.length))) return 'sac';   // 희생플라이·타점 난 범타는 희생타(병살 타점만 제외)
+      return 'out';
+    }
+    // ---- 선발 투수 상황(보직 '클래식 선발') ----
+    //  start_jam: 6회 주자 있는 위기(앞 5이닝은 내가 던진 것으로 만든다), complete: 9회 완투 도전(앞 8이닝, 도전 종류 bid:
+    //  'cg' 완투·완봉, 'nohit' 8회까지 노히트, 'perfect' 8회까지 퍼펙트). 앞 이닝 기록은 능력치로 만든 추정 줄(pre).
+    function isStart(m) { return !!m && (m.type === 'start_jam' || m.type === 'complete'); }
+    function preStart(rng, me, m, onBase) {
+      var ctl = num(me.control, 50), stf = num(me.stuff, 50), q = (ctl + stf) / 2;
+      var inn = m.type === 'complete' ? 8 : 5, bid = m.type === 'complete' ? (m.bid || 'cg') : null;
+      var pre = emptyPit(), pois = function (l) { return rng.poisson(Math.max(0.02, l)); };
+      pre.outs = inn * 3;
+      if (bid !== 'perfect') {
+        pre.bb = Math.min(bid === 'nohit' ? 3 : 6, pois(inn * (0.42 - (ctl - 50) * 0.004)));
+        pre.hbp = rng.chance(0.12) ? 1 : 0;
+      }
+      if (!bid || bid === 'cg') {
+        pre.h = pois(inn * (1.0 - (q - 50) * 0.008));
+        pre.hr = Math.min(pre.h, pois(inn * (0.11 - (stf - 50) * 0.0012)));
+        pre.r = Math.min(pre.h + pre.bb + pre.hbp, Math.max(pre.hr, pois(inn * (0.42 - (q - 50) * 0.005))));
+        if (bid === 'cg') pre.r = Math.min(pre.r, rng.chance(0.5) ? 0 : 2);   // 완투 도전은 8회까지 0~2실점
+        pre.er = pre.r;
+      }
+      if (bid === 'cg') pre.h = Math.max(1, pre.h);   // 완투 도전은 안타를 맞은 경기(노히트는 따로 도전)
+      if (bid === 'nohit' && pre.bb + pre.hbp === 0) pre.bb = 1;   // 노히트 도전은 주자를 내보낸 경기(퍼펙트는 따로 도전)
+      pre.so = pois(inn * (0.55 + (stf - 50) * 0.012));
+      // 6회 위기: 지금 나가 있는 주자도 내가 내보낸 주자(안타 60%, 그 밖엔 볼넷)
+      for (var i = 0; i < onBase.length; i++) if (onBase[i]) { if (rng.chance(0.6)) pre.h++; else pre.bb++; }
+      pre.tbf = pre.outs + pre.h + pre.bb + pre.hbp;
+      pre.pc = Math.round(pre.outs * 2.8 + (pre.h + pre.bb + pre.hbp) * 3.2 + pre.so * 1.0 + rng.normal(0, 4));
+      pre.so = Math.min(pre.so, pre.outs);
+      return pre;
+    }
+    // 앞 이닝(pre)과 이번 이닝 기록을 합친 선발 한 줄과 결과 키
+    function startLine(o, inn, runs, slam) {
+      var t = emptyPit();
+      addInto(t, o.pre); addInto(t, inn || {});
+      t.g = 1; t.gs = 1;
+      var k;
+      if (o.m.type === 'start_jam') k = o.loaded && slam ? 'grand_slam' : runs === 0 ? 'escape' : runs === 1 ? 'one_run' : 'run';
+      else if (runs >= o.lead) k = 'blown';
+      else if (num(inn && inn.outs, 0) + o.outs0 < 3) k = 'pulled';
+      else {
+        t.cg = 1; t.w = 1;
+        if (t.r === 0) t.sho = 1;
+        if (t.h === 0 && t.r === 0 && t.outs >= 27) { t.nh = 1; if (t.bb + t.hbp === 0 && t.tbf <= t.outs) t.pg = 1; }
+        k = t.pg ? 'perfect' : t.nh ? 'nohit' : t.sho ? 'sho' : 'cg';
+      }
+      return { line: t, outcome: k };
+    }
+    // 만루 구원·한 이닝 막기·6회 위기는 실점 수로, 리드 지키기(마무리·완투 도전)는 리드를 넘겼는지로 결과 키를 정한다
+    function untilLead(o) { return !(o.m.type === 'relief' && o.loaded) && o.m.type !== 'inning' && o.m.type !== 'start_jam'; }
+    function pitOutcome(o, runs, slam, inn) {
+      if (o.starter) return startLine(o, inn, runs, slam).outcome;
+      if (!untilLead(o)) {
+        if (o.loaded && slam) return 'grand_slam';
+        return runs === 0 ? 'escape' : runs === 1 ? 'one_run' : 'run';
+      }
+      return runs >= o.lead ? 'blown' : 'save';
+    }
+    // ---- 이벤트 상황 기록(직접 플레이·자동 결과 모두): 시즌 기록에 더할 한 줄 ----
+    //  타자: 그 타석 한 번(타석·타수·안타·2루타·3루타·홈런·타점·득점·볼넷·삼진·병살…)
+    //  투수: 등판 1경기 + 아웃·피안타·실점(이미 나가 있던 주자 득점 제외)·탈삼진·투구 수 + 세이브·홀드·블론
+    //  세이브 상황: 리드 1~3점, 또는 동점 주자가 누상·타석·대기 타석. 리드를 지키고 아웃 1개 이상이면
+    //  9회 이후 경기를 끝냈을 때 세이브, 그 밖엔 홀드. 리드를 잃으면 블론(세이브 기회 포함). 승·패는 경기 결과가 없어 넣지 않는다.
+    function momentBat(r, adv, bat) {
+      var line = emptyBat();
+      recBat(line, r, adv);
+      if (adv.runs.indexOf(bat) >= 0) line.r++;
+      line.g = 1;
+      return line;
+    }
+    function decide(line, lead, on, runs, outs, endGame) {
+      if (!(lead > 0 && (lead <= 3 || lead <= on + 2))) return line;
+      if (runs >= lead) { line.bs = 1; line.svo = 1; }
+      else if (outs >= 1) { if (endGame) { line.sv = 1; line.svo = 1; } else line.hld = 1; }
+      return line;
+    }
+    function momentPit(o, src, pit, runs, outs, slam) {
+      if (o.starter) {
+        var sl = startLine(o, src, runs, slam).line;
+        sl.pc = num(pit && pit.pc, 0);   // 앞 이닝 투구 수에서 이어 센 값
+        sl.pitches = copyLog(pit && pit.log);
+        return sl;
+      }
+      var line = emptyPit();
+      addInto(line, src || {});
+      line.g = 1; line.pc = num(pit && pit.pc, 0);
+      // 9회 이후 리드를 지키고 3아웃을 채우면 경기 끝(마무리)
+      var endGame = num(o.m.inning, 0) >= 9 && o.outs0 + outs >= 3;
+      decide(line, o.lead, o.on, runs, outs, endGame);
+      line.pitches = copyLog(pit && pit.log);
+      return line;
+    }
+    function copyLog(log) { var out = {}; Object.keys(log || {}).forEach(function (id) { out[id] = { n: log[id].n, v: log[id].v }; }); return out; }
+    function emit(ctx, line) { if (ctx && typeof ctx.onLine === 'function') { try { ctx.onLine(line); } catch (e) { /* 기록 실패가 결과를 막지 않는다 */ } } }
+
+    function titleLine(ctx, o, line, runs) {
+      if (ctx.event && ctx.event.quickTitle) {
+        var other = o.pre ? o.pre.r : 2;
+        line.titleScore = o.side === 'B'
+          ? { us: other + runs, them: other }
+          : { us: other + o.lead, them: other + runs };
+      }
+      return line;
+    }
+
+    function playMoment(ctx) {
+      var rng = ctx.rng, o = setupMoment(ctx);
+      if (o.m.type === 'baserun' && o.side === 'B') {
+        // 자동 결과도 주루만. 기존 2루 도루 기본식과 같이 주력이 높을수록 성공한다.
+        var sp = clamp(num(o.bat.speed, 50), 1, 120);
+        var chance = clamp(0.60 + 0.20 * (sp - 55) / 45, 0.30, 0.90);
+        var safe = rng.next() < chance;
+        emit(ctx, { side: 'B', runner: true, bat: { sb: safe ? 1 : 0, cs: safe ? 0 : 1 } });
+        return safe ? 'steal_safe' : 'steal_out';
+      }
+      if (o.m.type === 'cycle' && o.side === 'B') {
+        var line = emptyBat(), hits = Object.create(null);
+        var kinds = ['1B', '2B', '3B', 'HR'], provided = Array.isArray(o.m.cyclePre) ? o.m.cyclePre : [];
+        var pre = kinds.filter(function (hit) { return provided.indexOf(hit) >= 0; });
+        if (pre.length !== 2 && pre.length !== 3) pre = kinds.slice(0, 2);
+        pre.forEach(function (hit) { hits[hit] = true; });
+        // 이전 안타는 이벤트 시작 조건이며 시즌 기록에는 이번에 진행한 타석만 적립한다.
+        for (var i = pre.length; i < 4; i++) {
+          var pa = plateAppearance(rng, o.bat, o.pit), a = advance(rng, { outs: 0, bases: [null, null, null] }, pa, o.bat);
+          recBat(line, pa, a);
+          if (a.runs.indexOf(o.bat) >= 0) line.r++;
+          if (isHit(pa.res)) hits[pa.res] = true;
+        }
+        line.g = 1;
+        emit(ctx, { side: 'B', bat: line });
+        return Object.keys(hits).length === 4 ? 'cycle_complete' : 'cycle_missed';
+      }
+      if (o.side === 'B') {
+        var r = plateAppearance(rng, o.bat, o.pit), adv = advance(rng, o.st, r, o.bat);
+        emit(ctx, titleLine(ctx, o, { side: 'B', bat: momentBat(r, adv, o.bat) }, adv.runs.length));
+        return batOutcome(r, adv, o);
+      }
+      var g = {
+        teams: [{ lineup: o.lineup, idx: o.idx }, { pitcher: o.pit, pen: [], starter: null, used: [o.pit], allowed: 0, starterRuns: 0 }],
+        lines: Object.create(null), plines: Object.create(null), score: null
+      };
+      var half = halfInning(rng, g, 0, { outs: o.st.outs, bases: o.st.bases, noChange: true });
+      var slam = half.events.some(function (e) { return e.res === 'HR' && e.runs === 4; });
+      emit(ctx, titleLine(ctx, o, { side: 'P', pit: momentPit(o, g.plines[o.pit.id], o.pit, half.runs, half.outs - o.outs0, slam) }, half.runs));
+      return pitOutcome(o, half.runs, slam, g.plines[o.pit.id]);
+    }
+
+    // 직접 플레이 진행 객체.
+    //  타자: next()로 컴퓨터 투수의 공을 받고 swing(dt초, +는 늦음) 또는 take().
+    //  투수: pitch(구종 id, {x, y} 조준점)를 부르면 컴퓨터 타자가 대응한다.
+    //  끝나면 done=true, outcome에 이벤트 결과 키. auto()는 남은 부분을 자동으로 끝낸다(화면 없을 때·건너뛰기).
+    function live(ctx) {
+      var rng = ctx.rng, o = setupMoment(ctx), cur = null, mb = emptyBat(), mpl = emptyPit();
+      var S = { side: o.side, balls: 0, strikes: 0, outs: o.st.outs, runs: 0, slam: false, done: false, outcome: null, last: null, log: [], lead: o.lead, type: o.m.type || null, post: ctx.post === true };
+      if (o.pre) { S.pre = JSON.parse(JSON.stringify(o.pre)); S.bid = o.m.type === 'complete' ? (o.m.bid || 'cg') : null; }
+      S.bases = function () { return o.st.bases.map(function (b) { return !!b; }); };
+      S.pitches = o.pit.pitches.map(function (x) { return { id: x.id, label: PINFO[x.id].label, dv: num(PINFO[x.id].dv, 0), brk: !!PINFO[x.id].brk }; });
+      S.velo = o.pit.velo;
+      S.batter = function () { return o.side === 'P' ? o.lineup[o.idx % o.lineup.length] : o.bat; };
+      S.zone = { x: E.zoneX, low: E.zoneLow, high: E.zoneHigh };
+      S.window = function (p) { return timingWindow(clamp(o.bat ? o.bat.contact : 50, 1, 120), p.S); };
+      S.foulWindow = function (p) { return S.window(p) * BAL.wF; };
+      S.aimSd = function () { return aimSd(o.pit); };
+      function finishPA(r) {
+        var adv = advance(rng, o.st, r, S.batter());
+        o.st.outs += adv.outs; S.outs = o.st.outs;
+        S.runs += adv.runs.length;
+        if (r.res === 'HR' && adv.runs.length === 4) S.slam = true;
+        S.log.push({ res: r.res, runs: adv.runs.length, dp: adv.dp, tp: adv.tp });
+        if (adv.tp) S.tp = true;   // v10 삼중살(결과 키는 gidp 그대로, 문구만 바꿈)
+        if (o.side === 'B') { recBat(mb, r, adv); if (adv.runs.indexOf(o.bat) >= 0) mb.r++; }
+        else recPit(mpl, r, adv);
+        S.balls = 0; S.strikes = 0;
+        if (o.side === 'B') { S.done = true; S.outcome = batOutcome(r, adv, o); return; }
+        o.idx++;
+        if (o.st.outs >= 3 || (untilLead(o) && S.runs >= o.lead)) { S.done = true; S.outcome = pitOutcome(o, S.runs, S.slam, mpl); }
+      }
+      function counted(kind) {
+        var p = cur; cur = null;
+        if (kind === 'ball') { S.balls++; if (S.balls >= 4) finishPA({ res: 'BB' }); }
+        else if (kind === 'strike' || kind === 'whiff') { S.strikes++; if (S.strikes >= 3) finishPA({ res: 'K' }); }
+        else if (kind === 'foul') { if (S.strikes < 2) S.strikes++; }
+        S.last = { kind: kind, pitch: p, res: S.log.length ? S.log[S.log.length - 1].res : null, pa: S.balls === 0 && S.strikes === 0 };
+        return S.last;
+      }
+      function inplay(r) { var p = cur; cur = null; finishPA({ res: r.res, how: r.how, type: r.type }); S.last = { kind: 'inplay', res: r.res, pitch: p, q: r.q, pa: true }; return S.last; }
+      S.next = function () {
+        if (S.done || o.side !== 'B') return null;
+        cur = throwPitch(rng, o.pit, selectPitch(rng, o.pit, S.strikes), aiAim(rng, S.balls, S.strikes));
+        return cur;
+      };
+      S.take = function () { return cur ? counted(cur.zone ? 'strike' : 'ball') : null; };
+      S.swing = function (dt) {
+        if (!cur) return null;
+        var r = swingAt(rng, o.bat, cur, num(dt, 1));
+        return r.kind === 'inplay' ? inplay(r) : counted(r.kind);
+      };
+      S.pitch = function (pitchId, aim) {
+        if (S.done || o.side !== 'P') return null;
+        var pick = o.pit.pitches.filter(function (x) { return x.id === pitchId; })[0] || o.pit.pitches[0];
+        var a = aim && typeof aim.x === 'number' && typeof aim.y === 'number' && Number.isFinite(aim.x) && Number.isFinite(aim.y)
+          ? { x: clamp(aim.x, -0.6, 0.6), y: clamp(aim.y, 0.1, 1.4) } : aiAim(rng, S.balls, S.strikes);
+        cur = throwPitch(rng, o.pit, pick, a);
+        var bat = S.batter();
+        if (!aiSwings(rng, bat, cur, S.balls, S.strikes)) return counted(cur.zone ? 'strike' : 'ball');
+        var r = swingAt(rng, bat, cur, aiTiming(rng, bat, cur));
+        return r.kind === 'inplay' ? inplay(r) : counted(r.kind);
+      };
+      // 이 상황에서 낸 기록(시즌 기록에 더할 한 줄). 끝나기 전이면 null
+      S.line = function () {
+        if (!S.done) return null;
+        if (o.side === 'B') { var b = Object.assign({}, mb); b.g = 1; return titleLine(ctx, o, { side: 'B', bat: b }, S.runs); }
+        return titleLine(ctx, o, { side: 'P', pit: momentPit(o, mpl, o.pit, S.runs, S.outs - o.outs0, S.slam) }, S.runs);
+      };
+      S.auto = function () {
+        var guard = 0;
+        while (!S.done && guard++ < 300) {
+          if (o.side === 'B') {
+            var p = S.next(); if (!p) break;
+            if (aiSwings(rng, o.bat, p, S.balls, S.strikes)) S.swing(aiTiming(rng, o.bat, p)); else S.take();
+          } else S.pitch(selectPitch(rng, o.pit, S.strikes).id, null);
+        }
+        if (!S.done) { S.done = true; S.outcome = o.side === 'B' ? 'out' : pitOutcome(o, S.runs, S.slam, mpl); }
+        return S.outcome;
+      };
+      return S;
+    }
+
+    // ---- 시즌 성적 (기록실 계산 함수 그대로) ----
+    function upperBat(l) {
+      return { PA: l.pa, AB: l.ab, H: l.h, D2: l.d2, D3: l.d3, HR: l.hr, BB: l.bb, HBP: l.hbp, SF: l.sf, R: l.r, SB: l.sb, CS: l.cs, RBI: l.rbi, SO: l.so };
+    }
+    function upperPit(l) { return { OUT: l.outs, ER: l.er, R: l.r, H: l.h, BB: l.bb, SO: l.so, HR: l.hr, HBP: l.hbp, W: l.w, L: l.l, SV: l.sv, G: l.g, GS: l.gs }; }
+    function finite(v, d) { return typeof v === 'number' && Number.isFinite(v) ? Math.round(v * Math.pow(10, d)) / Math.pow(10, d) : null; }
+
+    // FIP = (13HR + 3(BB+HBP) − 2K) / IP + 상수, 상수 = 리그 ERA − 리그 (13HR + 3(BB+HBP) − 2K) / IP
+    function fipConst(env) {
+      var ip = env.outs / 3;
+      if (!ip) return 3.1;
+      return env.er * 9 / ip - (13 * env.hr + 3 * (env.bb + env.hbp) - 2 * env.so) / ip;
+    }
+    function batAdv(b) {
+      var out = Object.assign({}, b);
+      if (b.pa > 0) { var v = real.bVals(upperBat(b)); out.wrcPlus = finite(v.WRCP, 0); out.war = finite(v.WAR, 2); }
+      return out;
+    }
+    function pitAdv(p, cst) {
+      var o = Object.assign({}, p);
+      if (p.outs > 0) {
+        var pv = real.pVals(upperPit(p)), ip = p.outs / 3;
+        o.eraPlus = finite(pv.ERAP, 0); o.war = finite(pv.WAR, 2);
+        o.fip = finite((13 * p.hr + 3 * (p.bb + p.hbp) - 2 * p.so) / ip + cst, 2);
+      }
+      return o;
+    }
+    function copyPitches(src) { return JSON.parse(JSON.stringify(src || {})); }
+
+    function seasonLine() {
+      var env = { bat: { all: upperBat(season.env.bat) }, pit: { all: upperPit(season.env.pit) } };
+      real.setLG(real.lgOf(env));
+      var cst = fipConst(season.env.pit);
+      var bat = emptyBat(), pit = emptyPit(), pitches = {};
+      season.parts.forEach(function (pt) { addInto(bat, pt.bat); addInto(pit, pt.pit); addPitches(pitches, pt.pitches); });
+      return {
+        bat: batAdv(bat), pit: pitAdv(pit, cst), pitches: pitches, fipConst: finite(cst, 2),
+        post: { bat: batAdv(season.post.bat), pit: pitAdv(season.post.pit, cst), pitches: copyPitches(season.post.pitches) },
+        parts: season.parts.map(function (pt) { return { team: pt.team, bat: batAdv(pt.bat), pit: pitAdv(pt.pit, cst), pitches: copyPitches(pt.pitches) }; })
+      };
+    }
+
+    function envTotals() { return JSON.parse(JSON.stringify(season.env)); }
+
+    // 이벤트 상황 기록을 시즌 기록에 더한다(정규시즌은 소속 팀 칸, 가을야구는 post).
+    //  line: { bat?, pit?(pitches 포함 가능) } — 화면(본게임 경기 화면)에서 온 값일 수 있으므로 숫자 칸만 골라 범위를 확인한다.
+    //  opts: { post, team, maxG } — 경기 수(g)는 그 시즌 팀 경기 수(maxG)를 넘지 않게 더한다.
+    var MOMENT_MAX = 60;
+    function momentNums(src, tmpl) {
+      var out = {};
+      Object.keys(tmpl).forEach(function (k) {
+        var v = src && typeof src === 'object' && has(src, k) ? src[k] : 0;
+        out[k] = typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(MOMENT_MAX * (k === 'pc' || k === 'tbf' ? 5 : 1), Math.floor(v)) : 0;
+      });
+      return out;
+    }
+    function addMoment(line, opts) {
+      if (!line || typeof line !== 'object' || !season) return false;
+      opts = opts || {};
+      var dst = opts.post ? season.post : (typeof opts.team === 'string' && has(staff, opts.team) ? partFor(opts.team) : null);
+      if (!dst) return false;
+      var maxG = typeof opts.maxG === 'number' && Number.isFinite(opts.maxG) ? opts.maxG : Infinity;
+      function gOf(side) {
+        var list = opts.post ? [season.post] : season.parts;
+        return list.reduce(function (s, pt) { return s + num(pt[side].g, 0); }, 0);
+      }
+      var done = false;
+      if (line.bat && typeof line.bat === 'object') {
+        var b = momentNums(line.bat, emptyBat());
+        if (line.runner === true && !b.pa) {
+          // 이미 진행 중인 경기의 주루. 타석·타수·출장 경기 수는 올리지 않는다.
+          ['sb', 'cs', 'r'].forEach(function (k) { var v = Math.min(1, b[k]); if (v) { dst.bat[k] += v; done = true; } });
+        } else if (b.pa > 0) {
+          b.g = b.g > 0 && gOf('bat') < maxG ? 1 : 0;
+          addInto(dst.bat, b); done = true;
+        }
+      }
+      if (line.pit && typeof line.pit === 'object') {
+        var p = momentNums(line.pit, emptyPit());
+        if (p.tbf > 0 || p.outs > 0) {
+          p.g = gOf('pit') < maxG ? 1 : 0;
+          // 선발 상황(6회 위기·완투 도전)만 선발·완투·완봉·노히트노런·퍼펙트·승을 1까지(서로 맞게), 패는 넣지 않는다
+          ['gs', 'cg', 'sho', 'nh', 'pg', 'w', 'sv', 'hld', 'bs', 'svo'].forEach(function (k) { p[k] = Math.min(1, p[k]); });
+          p.l = 0;
+          if (p.outs < 15) p.gs = 0;   // 선발 줄은 앞 5이닝 이상을 담는다(구원 상황 값에 선발이 섞이지 않게)
+          if (!p.gs || p.outs < 27) { p.cg = 0; }
+          if (!p.cg) { p.sho = 0; p.nh = 0; p.w = p.gs ? 0 : p.w; }
+          if (p.gs) { p.w = p.cg; p.sv = 0; p.hld = 0; p.bs = 0; p.svo = 0; } else p.w = 0;
+          if (p.sho && p.r > 0) p.sho = 0;
+          if (p.nh && (p.h > 0 || p.r > 0)) p.nh = 0;
+          if (!p.nh || p.bb + p.hbp > 0 || p.tbf > p.outs) p.pg = 0;
+          addInto(dst.pit, p);
+          addPitches(dst.pitches, pickPitches(line.pit.pitches));
+          done = true;
+        }
+      }
+      return done;
+    }
+
+    // 시즌 중간 저장·복원. 복원 값은 저장소에서 온 것이므로 숫자 칸만 골라 범위를 확인한다.
+    function exportSeason() {
+      var snapshot = JSON.parse(JSON.stringify(season));
+      if (ranking.games) {
+        function packed(src, keys) {
+          return Object.keys(src).map(function (id) { return [id].concat(keys.map(function (k) { return src[id][k]; })); });
+        }
+        snapshot.ranks = { v: ranking.legacy?1:2, roster: rankRoster, games: ranking.games, teams: Object.assign({}, ranking.teams),
+          bat: packed(ranking.bat,ranking.legacy?RANK_BAT_V1:RANK_BAT), pit: packed(ranking.pit,ranking.legacy?RANK_PIT_V1:RANK_PIT) };
+      }
+      return snapshot;
+    }
+    function importRanks(snapshot) {
+      ranking = emptyRanking();
+      if (!snapshot || (snapshot.v !== 1 && snapshot.v !== 2) || snapshot.roster !== rankRoster || !Number.isInteger(snapshot.games) || snapshot.games < 1 || snapshot.games > 1000) return;
+      ranking.games = snapshot.games;ranking.legacy=snapshot.v===1;
+      Object.keys(staff).forEach(function (id) {
+        var n = snapshot.teams && snapshot.teams[id];
+        if (Number.isInteger(n) && n >= 1 && n <= ranking.games) ranking.teams[id] = n;
+      });
+      function unpack(rows, target, keys, pitcher) {
+        if (!Array.isArray(rows)) return;
+        rows.slice(0, league.players.length + 1).forEach(function (row) {
+          if (!Array.isArray(row) || row.length !== keys.length + 1) return;
+          var id = row[0], p = playerById[id];
+          if (typeof id !== 'string' || !(id === 'me' || p && p.isP === pitcher) || has(target, id)) return;
+          if (!Number.isInteger(row[1]) || row[1] < 1 || row[1] > (id === 'me' ? ranking.games : ranking.teams[p.club] || 0)) return;
+          if (row.slice(2).some(function (v) { return !Number.isInteger(v) || v < 0 || v > row[1] * 180; })) return;
+          var b = {};
+          keys.forEach(function (k, i) { b[k] = row[i + 1]; });
+          target[id] = b;
+        });
+      }
+      unpack(snapshot.bat, ranking.bat, ranking.legacy?RANK_BAT_V1:RANK_BAT, false);
+      unpack(snapshot.pit, ranking.pit, ranking.legacy?RANK_PIT_V1:RANK_PIT, true);
+    }
+    function pickNums(src, tmpl) {
+      var out = {};
+      Object.keys(tmpl).forEach(function (k) {
+        var v = src && typeof src === 'object' && has(src, k) ? src[k] : 0;
+        out[k] = typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1e7 ? Math.floor(v) : 0;
+      });
+      return out;
+    }
+    function pickPitches(src) {
+      var out = {};
+      if (!src || typeof src !== 'object' || Array.isArray(src)) return out;
+      Object.keys(src).slice(0, 12).forEach(function (id) {
+        if (PINFO[id] && src[id] && typeof src[id] === 'object') out[id] = pickNums(src[id], { n: 0, v: 0 });
+      });
+      return out;
+    }
+    function pickPart(src, team) {
+      var s = src && typeof src === 'object' ? src : {};
+      return { team: team, bat: pickNums(s.bat, emptyBat()), pit: pickNums(s.pit, emptyPit()), pitches: pickPitches(s.pitches) };
+    }
+    function importSeason(obj) {
+      var o = obj && typeof obj === 'object' ? obj : {}, env = o.env && typeof o.env === 'object' ? o.env : {};
+      var parts = (Array.isArray(o.parts) ? o.parts.slice(0, 6) : [])
+        .filter(function (p) { return p && typeof p.team === 'string' && has(staff, p.team); })
+        .map(function (p) { return pickPart(p, p.team); });
+      season = { env: { bat: pickNums(env.bat, emptyBat()), pit: pickNums(env.pit, emptyPit()) }, parts: parts, post: pickPart(o.post, null) };
+      importRanks(o.ranks);
+    }
+
+    return {
+      simGame: simGame, eventHistory: eventHistory, playMoment: playMoment, live: live, today: today, newSeason: newSeason, seasonLine: seasonLine, seasonRanks: seasonRanks, rankAdvanced: function(board){return rankAdvanced(board,false);}, envTotals: envTotals, addMoment: addMoment,
+      exportSeason: exportSeason, importSeason: importSeason, plateAppearance: plateAppearance, advance: advance
+    };
+  }
+
+  return { create: create, BAT_KEYS: BAT_KEYS, PIT_KEYS: PIT_KEYS };
+});;
+/* 감독모드 core — 선수 능력·가치·연봉·성장·신인 생성. DOM·실명 참조 없음, 숫자는 모두 tuning에서 읽는다. */
+(function (root, factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.ManagerCore = root.ManagerCore || {}; root.ManagerCore.players = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const POS = ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH'];
+  const FIELD = POS.slice(0, 8);
+  function interp(pts, x) {
+    if (x <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, b] = pts[i - 1], [c, d] = pts[i]; return b + (d - b) * (x - a) / (c - a); }
+    return pts[pts.length - 1][1];
+  }
+  const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h ^ h >>> 15) >>> 0) / 4294967296; };
+
+  function ovr(T, p) {
+    const O = T.ovr;
+    if (!p.isP) return O.B[0] * p.contact + O.B[1] * p.power + O.B[2] * p.speed;
+    const v = clamp((p.velo - O.veloLo) / (O.veloHi - O.veloLo), 0, 1) * 79 + 20;
+    return interp(O.pCurve, O.P[0] * p.control + O.P[1] * p.stuff + O.P[2] * v);
+  }
+  // 수비 자리와 맞지 않는 정도(0 = 제자리, 4 = 처음 서는 자리)
+  function misfit(T, p, pos) {
+    if (pos === 'DH') return 0;
+    const f = T.fit[p.pos];
+    return f && f[pos] !== undefined ? f[pos] : pos === 'C' ? T.fit.otherC : T.fit.other;   // 포수는 다른 자리 선수가 대신하기 어렵다
+  }
+  const isStar = (T, p) => ovr(T, p) >= 70;
+
+  // 시장에서 한 해에 받을 금액. 자유계약 전(보류권) 선수는 control 배율.
+  function market(T, p, year) {
+    const o = ovr(T, p), up = Math.max(0, p.pot - o) * (p.age <= 25 ? 0.12 : 0);
+    const age = p.age <= 32 ? 1 : clamp(1 - (p.age - 32) * 0.07, 0.4, 1);
+    return round(T, interp(T.money.curve, o + up) * age);
+  }
+  function round(T, v) { return Math.max(T.money.min, Math.round(v / 100) * 100); }
+  const service = (p) => Math.max(0, p.age - (p.isP ? 20 : 21));
+  const freeAgent = (T, p) => service(p) >= T.money.controlYears;
+  function yearly(T, p) {   // 보류권 선수의 재계약 금액: 시장가의 절반에서 연차가 쌓일수록 시장가로
+    const k = freeAgent(T, p) ? 1 : clamp(T.money.control + service(p) / T.money.controlYears * 0.35, 0.4, 0.9);
+    return round(T, market(T, p) * k);
+  }
+  const maxYears = (T, p) => T.money.years.find((r) => p.age <= r[0])[1];
+
+  // 트레이드 가치: 종합 능력, 나이와 잠재력, 계약의 이득
+  function value(T, p) {
+    const V = T.value, o = ovr(T, p), w = interp(V.potWeight, p.age), eff = o * (1 - w) + Math.max(o, p.pot) * w;
+    let v = Math.pow(Math.max(0, eff - V.base), V.pow) * V.scale * interp(V.age, p.age);
+    v += clamp((market(T, p) - p.sal) * Math.max(1, Math.min(3, p.yr)) * V.surplus, -v * 0.6 - 3, v * 0.6 + 2);
+    if (p.inj && p.inj.d > 30) v *= V.injured;
+    return Math.max(0.2, v);
+  }
+  // 여러 명을 묶으면 뒤쪽 선수의 가치는 덜 쳐 준다(보통 선수 셋으로 스타 한 명을 데려올 수 없게)
+  function bundle(T, vals) { return vals.slice().sort((a, b) => b - a).reduce((s, v, i) => s + v * (T.value.bundle[i] || 0), 0); }
+
+  function shift(T, p, d) {   // 종합 능력이 d만큼 움직이도록 세부 능력치를 옮긴다
+    if (p.isP) {
+      const o = ovr(T, p), q = Object.assign({}, p, { control: p.control + 2, stuff: p.stuff + 2 }), per = Math.max(0.35, (ovr(T, q) - o) / 2), k = d / per;
+      p.control = clamp(Math.round(p.control + k), 20, 99); p.stuff = clamp(Math.round(p.stuff + k), 20, 99);
+      p.velo = clamp(Math.round((p.velo + d * 0.12) * 10) / 10, 120, 163);
+    } else {
+      p.contact = clamp(Math.round(p.contact + d * 1.05), 20, 99); p.power = clamp(Math.round(p.power + d * 1.05), 20, 99);
+      p.speed = clamp(Math.round(p.speed + (d < 0 ? d * 1.1 : d * 0.3)), 20, 99);
+    }
+  }
+  // 시즌 끝 성장·노쇠. played는 0(출전 없음)~1(주전)
+  function grow(T, rng, p, played) {
+    const G = T.growth, o = ovr(T, p), gap = Math.max(0, p.pot - o);
+    const up = gap * interp(G.rate, p.age) * (1 - G.play + 2 * G.play * played), d = up - interp(G.drop, p.age) + rng.normal(0, G.sd);
+    shift(T, p, d); p.age++;
+    if (p.age >= 27) p.pot = Math.max(Math.round(ovr(T, p)), Math.round(p.pot - 1.5));
+    return ovr(T, p) - o;
+  }
+  function retires(T, rng, p) {
+    const pr = interp(T.growth.retire, p.age) * (ovr(T, p) >= 66 ? 0.35 : 1);
+    return p.age >= 34 && (rng.chance(pr) || ovr(T, p) < T.growth.retireOvr) || p.age >= 44;
+  }
+  function rookie(T, rng, id, used) {
+    const D = T.draft, N = T.names, isP = rng.chance(0.52), college = rng.chance(D.college);
+    let name = '';
+    for (let i = 0; i < 40 && (!name || used.has(name)); i++) name = rng.pick(N.last) + rng.pick(N.a) + rng.pick(N.b);
+    used.add(name);
+    const p = { id, name, club: '', isP, hand: rng.chance(isP ? 0.28 : 0.42) ? 'L' : 'R', age: college ? 23 : 19, sal: T.money.min, yr: 3, lv: 2, fat: 0 };
+    const target = clamp(rng.normal(D.ovr[0], D.ovr[1]) + (college ? 4 : 0), 32, 62);
+    if (isP) {
+      Object.assign(p, { role: rng.chance(0.6) ? 'SP' : 'RP', pos: 'P', control: 55, stuff: 55, velo: clamp(Math.round(rng.normal(144, 4)), 134, 157), stamina: 50 });
+      p.stamina = p.role === 'SP' ? 80 : 45;
+      p.ars = ['ff', 'sl'].concat(rng.chance(0.6) ? [rng.pick(['ch', 'cu', 'fk', 'fc'])] : []);
+      const w = Math.round(rng.normal(0, 6)); p.control += w; p.stuff -= w;
+    } else {
+      p.pos = rng.pick(['C', '1B', '2B', '3B', 'SS', 'SS', 'LF', 'CF', 'CF', 'RF', '2B']);
+      const w = Math.round(rng.normal(0, 7));
+      Object.assign(p, { contact: 45 + w, power: 45 - w, speed: clamp(Math.round(rng.normal({ C: 38, '1B': 40, SS: 62, CF: 68, '2B': 58 }[p.pos] || 52, 9)), 25, 92) });
+    }
+    for (let i = 0; i < 4; i++) shift(T, p, target - ovr(T, p));
+    p.pot = Math.round(clamp(rng.normal(D.pot[0], D.pot[1]), ovr(T, p) + 2, D.potMax));
+    return p;
+  }
+  return { POS, FIELD, clamp, interp, hash, ovr, misfit, isStar, market, yearly, freeAgent, service, maxYears, value, bundle, round, grow, retires, rookie, shift };
+});;
+/* 감독모드 core — 타순·로테이션·불펜 편성, 피로, 부상. DOM·실명 참조 없음. */
+(function (root, factory) {
+  'use strict';
+  const api = factory(typeof module === 'object' && module.exports ? require('./players.js') : root.ManagerCore.players);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.ManagerCore.squad = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (P) {
+  'use strict';
+  const { clamp, interp, ovr, misfit, FIELD } = P;
+  const fit = (p) => !p.inj && !(p.role === undefined && p.isP);
+  const ready = (p) => !p.inj && p.lv === 1;
+
+  // 오늘 실제로 낼 수 있는 능력: 피로와 조기 복귀를 뺀 값
+  function eff(T, p) {
+    const F = T.fatigue, e = p.soft ? T.injury.early.loss : 0;
+    if (p.isP) { const k = Math.max(0, p.fat - F.pit.free) * F.pit.loss + e; return { control: Math.max(15, p.control - k), stuff: Math.max(15, p.stuff - k), velo: p.velo - k * 0.08 }; }
+    const k = Math.max(0, p.fat - F.bat.free) * F.bat.loss + e;
+    return { contact: Math.max(15, p.contact - k), power: Math.max(15, p.power - k), speed: Math.max(20, p.speed - k * 0.7) };
+  }
+  const batScore = (T, p) => { const e = eff(T, p); return 0.46 * e.contact + 0.44 * e.power + 0.1 * e.speed; };
+  const armScore = (T, p) => { const e = eff(T, p); return 0.5 * e.control + 0.5 * e.stuff; };
+  const slotScore = (T, p, pos) => batScore(T, p) - misfit(T, p, pos) * T.defense.weight[pos] * T.defense.ovr;
+
+  // bats에서 9명을 골라 수비 자리와 타순을 정한다. rest=true면 지친 선수와 통증이 있는 선수를 쉬게 한다.
+  function autoLine(T, bats, rest) {
+    const score = new Map();
+    const base = (p) => (rest ? Math.max(0, p.fat - T.fatigue.bat.tired) * 0.45 + (p.pain ? 14 : 0) : 0);
+    bats.forEach((p) => { const t = base(p); score.set(p.id, Object.fromEntries(P.POS.map((q) => [q, slotScore(T, p, q) - t * (q === 'DH' ? 0.5 : 1)]))); });
+    const order = ['C', 'SS', 'CF', '2B', '3B', 'RF', 'LF', '1B', 'DH'], left = bats.slice(), at = {};
+    order.forEach((q) => {
+      let bi = -1; left.forEach((p, i) => { if (bi < 0 || score.get(p.id)[q] > score.get(left[bi].id)[q]) bi = i; });
+      if (bi >= 0) at[q] = left.splice(bi, 1)[0];
+    });
+    for (let go = true, n = 0; go && n < 12; n++) {   // 자리 바꾸기와 벤치 교체로 합이 늘지 않을 때까지
+      go = false;
+      for (const a of order) {
+        if (!at[a]) continue;
+        for (const b of order) { if (a === b || !at[b]) continue; const x = score.get(at[a].id), y = score.get(at[b].id); if (x[b] + y[a] > x[a] + y[b] + 1e-6) { [at[a], at[b]] = [at[b], at[a]]; go = true; } }
+        for (let i = 0; i < left.length; i++) if (score.get(left[i].id)[a] > score.get(at[a].id)[a] + 1e-6) { [at[a], left[i]] = [left[i], at[a]]; go = true; }
+      }
+    }
+    return batOrder(T, order.filter((q) => at[q]).map((q) => ({ id: at[q].id, pos: q })), (id) => bats.find((p) => p.id === id));
+  }
+  function batOrder(T, line, get) {
+    const rows = line.map((x) => ({ x, p: get(x.id), s: batScore(T, get(x.id)) })).sort((a, b) => b.s - a.s);
+    if (rows.length < 5) return rows.map((r) => r.x);
+    const top = rows.slice(0, 6), lead = top.slice(1).sort((a, b) => b.p.contact * 0.6 + b.p.speed * 0.4 - a.p.contact * 0.6 - a.p.speed * 0.4)[0];
+    const rest = rows.filter((r) => r !== lead), four = rest.slice(0, 3).sort((a, b) => b.p.power - a.p.power)[0], r2 = rest.filter((r) => r !== four);
+    return [lead, r2[1], r2[0], four].concat(r2.slice(2)).map((r) => r.x);
+  }
+  // 사용자가 짠 타순에서 못 뛰는 자리만 채운다
+  function patchLine(T, line, bats, rest) {
+    const ok = new Map(bats.map((p) => [p.id, p])), used = new Set(), pos = new Set();
+    const keep = (line || []).slice(0, 9).map((x) => { const good = x && ok.has(x.id) && !used.has(x.id) && P.POS.includes(x.pos) && !pos.has(x.pos); if (good) { used.add(x.id); pos.add(x.pos); } return good ? { id: x.id, pos: x.pos } : null; });
+    while (keep.length < 9) keep.push(null);
+    if (keep.every((x) => !x)) return autoLine(T, bats, rest);
+    const free = P.POS.filter((q) => !pos.has(q));
+    keep.forEach((x, i) => {
+      if (x) return;
+      const want = line && line[i] && free.includes(line[i].pos) ? line[i].pos : free[0], pool = bats.filter((p) => !used.has(p.id));
+      if (!pool.length) return;
+      const p = pool.sort((a, b) => slotScore(T, b, want) - slotScore(T, a, want))[0];
+      keep[i] = { id: p.id, pos: want }; used.add(p.id); free.splice(free.indexOf(want), 1);
+    });
+    return keep.filter(Boolean);
+  }
+  function autoStaff(T, arms) {
+    const by = arms.slice().sort((a, b) => P.ovr(T, b) - P.ovr(T, a)), sp = by.filter((p) => p.role === 'SP');
+    const rot = sp.slice(0, 5); by.filter((p) => p.role !== 'SP').sort((a, b) => b.stamina - a.stamina || P.ovr(T, b) - P.ovr(T, a)).forEach((p) => { if (rot.length < 5) rot.push(p); });
+    const pen = by.filter((p) => !rot.includes(p)).sort((a, b) => (a.role === 'SP') - (b.role === 'SP'));
+    return { rot: rot.map((p) => p.id), cl: pen[0] ? pen[0].id : null, su: pen.slice(1, 3).map((p) => p.id) };
+  }
+  // 1군 30명 고르기: 선발 6, 불펜 7, 야수 17(포수 2명 이상)
+  function pickActive(T, all) {
+    const ok = all.filter((p) => !p.inj && !(p.lock > 0 && p.lv === 2)), by = (a, b) => ovr(T, b) - ovr(T, a), out = new Set(), add = (l, n) => l.slice().sort(by).filter((p) => !out.has(p)).slice(0, n).forEach((p) => out.add(p));
+    const R = T.roster, arms = ok.filter((p) => p.isP), bats = ok.filter((p) => !p.isP);
+    add(arms.filter((p) => p.role === 'SP'), 6); add(arms.filter((p) => p.role !== 'SP'), R.arms - 6); add(arms, Math.max(0, R.arms - out.size));
+    const n = R.active - out.size;
+    add(bats.filter((p) => p.pos === 'C'), 2); add(bats.filter((p) => ['SS', '2B', '3B'].includes(p.pos)), 5); add(bats.filter((p) => ['CF', 'LF', 'RF'].includes(p.pos)), 4);
+    add(bats, Math.max(0, R.active - R.arms - (out.size - (R.active - n))));
+    return out;
+  }
+  // 자리를 못 채우는 상태를 검사한다(이적·2군 이동 전에 확인)
+  function shortage(T, all) {
+    const ok = all.filter((p) => !p.inj), R = T.roster;
+    if (all.length < R.min) return '보유 선수가 ' + R.min + '명보다 적어져요';
+    if (ok.filter((p) => p.isP).length < R.minArms) return '던질 수 있는 투수가 ' + R.minArms + '명보다 적어져요';
+    if (ok.filter((p) => !p.isP).length < R.minBats) return '뛸 수 있는 야수가 ' + R.minBats + '명보다 적어져요';
+    if (!ok.some((p) => p.pos === 'C')) return '뛸 수 있는 포수가 없어져요';
+    return '';
+  }
+
+  // ---- 피로와 부상 ----
+  function hazard(T, p, sp) {
+    const I = T.injury;
+    return (p.isP ? (sp ? I.sp : I.pit) : I.bat) * (1 + Math.pow(p.fat / 60, 2) * I.fat) * (1 + Math.max(0, p.age - I.ageFrom) * I.age) * (p.pain ? I.painMul : 1) * (p.soft ? I.earlyMul : 1);
+  }
+  function hurt(T, rng, p) {
+    const I = T.injury, k = I.kinds.filter((x) => x.t === 'A' || x.t === (p.isP ? 'P' : 'B')), x = k[rng.weighted(k.map((y) => y.w))];
+    const d = rng.int(x.d[0], x.d[1]);
+    p.inj = { n: x.n, d, m: d }; p.pain = 0; p.soft = 0; p.lv = 2; p.lock = 0;
+    if (d >= I.scar) P.shift(T, p, -rng.int(1, 3));
+    return p.inj;
+  }
+  function tire(T, p, pos, pc, sp) {
+    const F = T.fatigue, old = Math.max(0, p.age - F.bat.ageFrom);
+    const add = p.isP ? (sp ? pc * F.pit.spPer : F.pit.rpBase + pc * F.pit.rpPer) : (F.bat.play[pos] || 0) + (pos === 'DH' ? 0 : old * F.bat.age);
+    p.fat = clamp(Math.round((p.fat + add) * 10) / 10, 0, 100);
+  }
+  // 경기 뒤 하루가 지난다. off=휴식일
+  function recover(T, p, off, days) {
+    const F = T.fatigue, n = days || 1;
+    for (let i = 0; i < n; i++) p.fat = Math.max(0, Math.round((p.isP ? p.fat - F.pit.rest : p.fat - F.bat.rest - p.fat * F.bat.restPct - (off ? F.bat.dayOff : 0)) * 10) / 10);
+    if (p.pain) p.pain = Math.max(0, p.pain - n);
+    if (p.lock) p.lock = Math.max(0, p.lock - n);
+    if (p.soft) p.soft = Math.max(0, p.soft - n);
+    if (p.inj) { p.inj.d -= n; if (p.inj.d <= 0) { delete p.inj; p.fat = 0; return true; } }
+    return false;
+  }
+  function canEarly(T, p) { const E = T.injury.early; return !!p.inj && p.inj.d <= E.maxDays && p.inj.d <= Math.max(3, p.inj.m * E.share); }
+  const pitchLimit = (T, p, sp) => { const L = T.limit[sp ? 'SP' : 'RP']; return L[0] + p.stamina * L[1]; };
+  return { fit, ready, eff, batScore, armScore, slotScore, autoLine, batOrder, patchLine, autoStaff, pickActive, shortage, hazard, hurt, tire, recover, canEarly, pitchLimit, interp, FIELD };
+});;
+/* 감독모드 core — 타석 단위 경기 진행. 상태(m)는 JSON 그대로 저장할 수 있다.
+   타석 판정과 주자 이동은 engine.plateAppearance / engine.advance(career/engine/sim.js)가 하고, 여기서는 교체·기록·승패만 다룬다.
+   난수는 타석 번호마다 새로 만들므로 저장하고 다시 열어도 결과가 바뀌지 않는다. */
+(function (root, factory) {
+  'use strict';
+  const node = typeof module === 'object' && module.exports;
+  const api = factory(node ? require('./players.js') : root.ManagerCore.players, node ? require('./squad.js') : root.ManagerCore.squad);
+  if (node) module.exports = api; else root.ManagerCore.match = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (P, S) {
+  'use strict';
+  const { clamp } = P;
+  const inc = (o, k, n) => { if (n) o[k] = (o[k] || 0) + n; };
+  const isHit = (r) => r === '1B' || r === '2B' || r === '3B' || r === 'HR';
+
+  // teams: [{club, line, sp, cl, su, bench:[ids], pen:[ids]}] 원정, 홈 순서
+  function create(o) {
+    return { v: 1, seed: o.seed, n: 0, post: !!o.post, inn: 1, half: 0, outs: 0, bases: [null, null, null], score: [0, 0], runs: [[], []], hits: [0, 0], done: false, wc: null, lc: null,
+      t: o.teams.map((t) => ({ club: t.club, line: t.line.map((x) => ({ id: x.id, pos: x.pos })), i: 0, p: t.sp, sp: t.sp, cl: t.cl, su: t.su.slice(), bench: t.bench.slice(), out: [], pen: t.pen.slice(), arms: [{ id: t.sp, lead: 0, inn: 1 }], pc: { [t.sp]: 0 }, spR: 0, tired: null })),
+      b: {}, q: {}, last: null, log: [] };
+  }
+  function make(cx) {   // cx: {T, get(id), engine, rng, park(clubId)}
+    const { T, get, engine } = cx, PN = cx.pitches || {};
+    const box = (o, id) => o[id] || (o[id] = {});
+    const lead = (m, s) => m.score[s] - m.score[1 - s];
+    function arsenal(p) { const l = (p.ars || []).filter((x) => PN[x] || !cx.pitches); return (l.length ? l : ['ff', 'sl']).map((id) => ({ id, lv: p.stuff })); }
+    // 리그 주전 평균에서 떨어진 정도를 넓혀, 선수 능력 차이가 한 시즌 승수에 드러나게 한다
+    const wide = (k, v) => clamp(T.gap[k] + (v - T.gap[k]) * T.gap.k + (k === 'contact' || k === 'power' ? T.gap.bat : 0), 12, 112);
+    function batter(id) { const p = get(id), e = S.eff(T, p); return { id, contact: wide('contact', e.contact), power: wide('power', e.power), speed: e.speed }; }
+    function pitcher(m, t) {
+      const p = get(t.p), e = S.eff(T, p), sp = t.p === t.sp, pc = t.pc[t.p] || 0, over = Math.max(0, pc - S.pitchLimit(T, p, sp)), k = over * T.limit.tired;
+      return { id: t.p, control: Math.max(12, wide('control', e.control) - k), stuff: Math.max(12, wide('stuff', e.stuff) - k), velo: clamp(e.velo - over * 0.04, 110, 170), pc: 40 + over, outs: 0, pitches: arsenal(p) };
+    }
+    const over = (m, s) => { const t = m.t[s], p = get(t.p); return (t.pc[t.p] || 0) - S.pitchLimit(T, p, t.p === t.sp); };
+    const freshPen = (t) => t.pen.filter((id) => get(id).fat < T.fatigue.pit.rpReady && !get(id).pain);
+
+    function swapPitcher(m, s, id) {
+      const t = m.t[s], i = t.pen.indexOf(id);
+      if (m.done || i < 0) return false;
+      t.pen.splice(i, 1); t.p = id; t.pc[id] = 0; t.arms.push({ id, lead: lead(m, s), inn: m.inn, on: m.bases.filter(Boolean).length });
+      m.log.push({ i: m.inn, h: m.half, k: 'sub', s, x: 'P', id }); return true;
+    }
+    // 타순 slot의 선수를 벤치 선수로 바꾼다. 주자로 나가 있으면 대주자가 된다.
+    function swapBat(m, s, slot, id) {
+      const t = m.t[s], i = t.bench.indexOf(id), x = t.line[slot];
+      if (m.done || i < 0 || !x) return false;
+      const run = m.half === s ? m.bases.findIndex((b) => b && b.id === x.id) : -1, up = m.half === s && t.i % 9 === slot;
+      t.bench.splice(i, 1); t.out.push([x.id, x.pos]); m.log.push({ i: m.inn, h: m.half, k: 'sub', s, x: run >= 0 ? 'R' : up ? 'H' : 'F', id, o: x.id });
+      if (run >= 0) m.bases[run] = Object.assign({}, m.bases[run], { id, speed: S.eff(T, get(id)).speed });
+      t.line[slot] = { id, pos: x.pos }; return true;
+    }
+    function movePos(m, s, a, b) { const l = m.t[s].line; if (m.done || !l[a] || !l[b]) return false; [l[a].pos, l[b].pos] = [l[b].pos, l[a].pos]; return true; }
+
+    // 지금 상황에서 코치가 권하는 구원 투수
+    function relief(m, s) {
+      const t = m.t[s], L = lead(m, s), pool = freshPen(t), all = pool.length ? pool : t.pen.slice().sort((a, b) => get(a).fat - get(b).fat).slice(0, 2);
+      if (!all.length) return null;
+      const sc = (id) => S.armScore(T, get(id)) - get(id).fat * 0.12, best = (l) => l.slice().sort((a, b) => sc(b) - sc(a))[0], has = (id) => all.includes(id);
+      if (m.inn >= 9 && L >= 0 && L <= 3 && has(t.cl)) return t.cl;
+      const mid = all.filter((id) => id !== t.cl), rest = mid.filter((id) => !t.su.includes(id));
+      if (!mid.length) return all[0];
+      if (m.inn >= 7 && L >= 0 && L <= 3) { const su = t.su.filter(has); if (su.length) return best(su); return best(mid); }
+      if (!rest.length) return best(mid);
+      if (Math.abs(L) >= 5 || m.inn <= 5) return rest.slice().sort((a, b) => get(b).stamina - get(a).stamina || sc(a) - sc(b))[0];
+      return best(rest);
+    }
+    // 바꿔야 하는 이유(없으면 '')
+    function hookReason(m, s) {
+      const t = m.t[s], p = get(t.p), pc = t.pc[t.p] || 0, sp = t.p === t.sp, clean = m.outs === 0 && !m.bases.some(Boolean), L = lead(m, s);
+      if (!t.pen.length) return '';
+      if (p.pain && pc > 0) return '통증';
+      if (sp) {
+        if (t.spR >= T.limit.runs) return '실점이 많음';
+        if (pc >= Math.min(T.limit.hook + 8, S.pitchLimit(T, p, true) + 12)) return '투구 수가 많음';
+        if (clean && pc >= Math.min(T.limit.hook - 8, S.pitchLimit(T, p, true) - 2) && m.inn >= 6) return '투구 수가 많음';
+        if (m.inn >= 9 && clean && L >= 1 && L <= 3 && pc > 70 && t.pen.includes(t.cl) && get(t.cl).fat < T.fatigue.pit.rpReady) return '마무리 상황';
+        return '';
+      }
+      const me = t.arms[t.arms.length - 1], q = m.q[t.p] || {};
+      if (over(m, s) >= 6) return '한계 투구 수를 넘김';
+      if (clean && m.inn >= 9 && L >= 1 && L <= 3 && t.p !== t.cl && t.pen.includes(t.cl) && get(t.cl).fat < T.fatigue.pit.rpReady) return '마무리 상황';
+      if (clean && (q.outs || 0) >= 3 && me.inn < m.inn && m.inn >= 6 && Math.abs(L) <= 4 && t.p !== t.cl) return '맡은 이닝을 마침';
+      if (over(m, s) >= -3 && clean) return '투구 수가 많음';
+      return '';
+    }
+    // 코치의 대타 추천: 7회 이후 지고 있거나 동점일 때
+    function pinch(m, s) {
+      const t = m.t[s], slot = t.i % 9, x = t.line[slot];
+      if (m.inn < 7 || lead(m, s) > 0 || lead(m, s) < -4 || !t.bench.length) return null;
+      const opp = get(m.t[1 - s].p), sc = (id) => S.batScore(T, get(id)) + plat(get(id), opp);
+      const c = t.bench.filter((id) => !get(id).pain && P.misfit(T, get(id), x.pos) * T.defense.weight[x.pos] <= 2.6).sort((a, b) => sc(b) - sc(a))[0];
+      return c && sc(c) > sc(x.id) + 5 ? c : null;
+    }
+    function plat(b, p) { const L = T.platoon; return b.hand === 'S' ? L.switch : b.hand === p.hand ? L.same : L.opp; }
+    function coach(m, s) {   // 컴퓨터 감독(위임 포함)이 타석 전에 하는 일
+      const def = m.half === s ? null : hookReason(m, s);
+      if (def) { const r = relief(m, s); if (r) swapPitcher(m, s, r); }
+      if (m.half === s) { const h = pinch(m, s); if (h) swapBat(m, s, m.t[s].i % 9, h); }
+    }
+    function defense(m, s) {   // 수비 구멍: 자리에 맞지 않는 정도의 합
+      return m.t[s].line.reduce((a, x) => a + P.misfit(T, get(x.id), x.pos) * T.defense.weight[x.pos], 0);
+    }
+
+    function checkLead(m, before, s) {
+      const now = Math.sign(m.score[s] - m.score[1 - s]);
+      if (now === before) return;
+      if (now > 0) { m.wc = { s, id: m.t[s].p }; m.lc = { s: 1 - s, id: m.last && m.last.charge || m.t[1 - s].p }; }
+      else if (now === 0) { m.wc = null; m.lc = null; }
+    }
+    // 한 타석. order: null | 'bunt' | 'walk'. 돌려주는 값은 화면이 그대로 보여 준다.
+    function step(m, order) {
+      if (m.done) return null;
+      const s = m.half, d = 1 - s, off = m.t[s], def = m.t[d], rng = cx.rng(m.seed + ':' + (m.n++));
+      engine.park(m.t[1].club);
+      const slot = off.i % 9, id = off.line[slot].id, bp = get(id), pp = get(def.p), before = Math.sign(m.score[s] - m.score[d]);
+      const ev = { i: m.inn, h: s, k: 'pa', id, p: def.p, res: '', how: '', f: '', runs: 0, outs0: m.outs, on: m.bases.map((b) => (b ? b.id : null)) };
+      // 도루
+      const r1 = m.bases[0], St = T.steal;
+      if (!order && r1 && !m.bases[1] && m.outs < 2 && rng.chance(clamp(St.floor + Math.pow(Math.max(0, r1.speed - St.from) / 50, St.curve) * St.tryPer, 0, St.maxTry))) {
+        const good = rng.chance(clamp(St.base + (r1.speed - St.from) * St.per, 0.5, St.maxSafe));
+        inc(box(m.b, r1.id), good ? 'sb' : 'cs', 1); ev.steal = { id: r1.id, ok: good };
+        if (good) { m.bases[1] = r1; m.bases[0] = null; }
+        else { m.bases[0] = null; m.outs++; inc(box(m.q, def.p), 'outs', 1); if (m.outs >= 3) { ev.res = 'CS'; return close(m, ev); } }
+      }
+      const st = { outs: m.outs, bases: m.bases.slice() }, bat = batter(id), pit = pitcher(m, def), pc0 = pit.pc;
+      let r, adv;
+      const mod = plat(bp, pp) + (s === 1 ? T.homeEdge / 2 : -T.homeEdge / 2);
+      bat.contact += mod; bat.power += mod; bat.pid = def.p;
+      if (order === 'walk') { r = { res: 'BB', ibb: true }; pit.pc++; adv = engine.advance(rng, st, r, bat); }
+      else if (order === 'bunt' && m.outs < 2 && m.bases.some(Boolean)) {
+        pit.pc += rng.int(1, 3); const u = rng.next(), hit = T.bunt.hit + Math.max(0, bat.speed - 60) * T.bunt.speed;
+        if (u < hit) { r = { res: '1B', how: 'BUNT', type: 'gb', fielder: '3B' }; adv = engine.advance(rng, st, { res: 'BB' }, bat); }
+        else if (u < T.bunt.ok) {
+          r = { res: 'SH', how: 'BUNT', type: 'gb', fielder: 'P' }; const B = st.bases, runs = B[2] ? [B[2]] : [];
+          st.bases = [null, B[0], B[1]]; adv = { runs, outs: 1 };
+        } else { r = { res: 'OUT', how: 'BUNTX', type: 'gb', fielder: 'C' }; const i = st.bases[2] ? 2 : st.bases[1] ? 1 : 0; st.bases[i] = null; for (let k = i; k > 0; k--) if (!st.bases[k]) { st.bases[k] = st.bases[k - 1]; st.bases[k - 1] = null; } st.bases[0] = bat; adv = { runs: [], outs: 1 }; }
+      } else { r = engine.plateAppearance(rng, bat, pit, defense(m, d) * T.defense.k + dayForm(m, s)); adv = engine.advance(rng, st, r, bat); }
+      off.i++; def.pc[def.p] = (def.pc[def.p] || 0) + Math.max(1, pit.pc - pc0);
+      // 진루 함수가 돌려준 주자 객체에서 필요한 값만 남긴다
+      m.bases = st.bases.map((b) => (b ? { id: b.id, speed: b.speed, pid: b.pid } : null));
+      const L = box(m.b, id), Q = box(m.q, def.p), runs = adv.runs.length;
+      inc(L, 'pa', 1); inc(Q, 'tbf', 1); inc(Q, 'outs', adv.outs);
+      if (r.res === 'BB') { inc(L, 'bb', 1); inc(Q, 'bb', 1); } else if (r.res === 'HBP') { inc(L, 'hbp', 1); inc(Q, 'hbp', 1); }
+      else if (adv.sf) inc(L, 'sf', 1); else if (r.res === 'SH') inc(L, 'sh', 1);
+      else { inc(L, 'ab', 1); if (r.res === 'K') { inc(L, 'so', 1); inc(Q, 'so', 1); } if (isHit(r.res)) { inc(L, 'h', 1); inc(Q, 'h', 1); m.hits[s]++; } inc(L, 'd2', +(r.res === '2B')); inc(L, 'd3', +(r.res === '3B')); if (r.res === 'HR') { inc(L, 'hr', 1); inc(Q, 'hr', 1); } }
+      if (adv.dp) inc(L, 'gidp', 1); else inc(L, 'rbi', runs);
+      let charge = def.p;
+      adv.runs.forEach((x) => { inc(box(m.b, x.id), 'r', 1); const o = x.pid || def.p; inc(box(m.q, o), 'er', 1); if (o === def.sp) def.spR++; charge = o; });
+      m.outs += adv.outs; m.score[s] += runs; m.runs[s][m.inn - 1] = (m.runs[s][m.inn - 1] || 0) + runs;
+      m.last = { charge }; checkLead(m, before, s);
+      Object.assign(ev, { res: r.res, how: r.how || '', f: r.fielder || '', dist: Math.round(r.dist || 0), type: r.type || '', runs, dp: !!adv.dp, tp: !!adv.tp, sf: !!adv.sf, ibb: !!r.ibb, by: adv.runs.map((x) => x.id), sc: m.score.slice() });
+      return close(m, ev);
+    }
+    // 경기마다 타선이 잘 맞는 날과 막히는 날(표준점수)
+    function dayForm(m, s) { let u = 0; for (let q = 0; q < 6; q++) u += P.hash('day' + q + ':' + m.seed + ':' + s); return (u - 3) * Math.SQRT2 * T.clutch; }
+    function close(m, ev) {
+      if (m.runs[m.half][m.inn - 1] === undefined) m.runs[m.half][m.inn - 1] = 0;
+      const max = m.post ? T.season.postMax : 9 + T.season.extra;
+      if (m.half === 1 && m.inn >= 9 && m.score[1] > m.score[0]) { m.done = true; ev.walk = true; }
+      else if (m.outs >= 3) {
+        ev.end = true; m.outs = 0; m.bases = [null, null, null];
+        if (m.half === 0) { if (m.inn >= 9 && m.score[1] > m.score[0]) m.done = true; else m.half = 1; }
+        else if (m.inn >= 9 && m.score[0] !== m.score[1] || m.inn >= max) m.done = true;
+        else { m.half = 0; m.inn++; }
+      }
+      ev.done = m.done; m.log.push(ev);
+      if (m.log.length > 60) m.log.splice(0, m.log.length - 60);
+      if (m.done) decide(m);
+      return ev;
+    }
+    function decide(m) {
+      const w = m.score[1] > m.score[0] ? 1 : m.score[0] > m.score[1] ? 0 : -1;
+      m.t.forEach((t) => { inc(box(m.q, t.sp), 'gs', 1); t.arms.forEach((a) => inc(box(m.q, a.id), 'g', 1)); });
+      if (w < 0) { m.dec = { tie: true }; return; }
+      const t = m.t[w], out = (id) => (m.q[id] || {}).outs || 0; let win = m.wc && m.wc.s === w ? m.wc.id : t.p;
+      if (win === t.sp && out(t.sp) < 15 && t.arms.length > 1) win = t.arms.slice(1).sort((a, b) => out(b.id) - out(a.id))[0].id;
+      const loss = m.lc && m.lc.s === 1 - w ? m.lc.id : m.t[1 - w].p, dec = { w: win, l: loss };
+      const last = t.arms[t.arms.length - 1];
+      if (last.id !== win && t.arms.length > 1 && last.lead > 0 && (last.lead <= 3 && out(last.id) >= 3 || last.lead <= (last.on || 0) + 2 || out(last.id) >= 9)) dec.sv = last.id;
+      dec.hld = t.arms.slice(1, -1).filter((a, i) => a.id !== win && a.lead > 0 && a.lead <= 3 && out(a.id) > 0 && t.arms[i + 2].lead > 0).map((a) => a.id);
+      inc(box(m.q, win), 'w', 1); inc(box(m.q, loss), 'l', 1); if (dec.sv) inc(box(m.q, dec.sv), 'sv', 1); dec.hld.forEach((id) => inc(box(m.q, id), 'hld', 1));
+      m.dec = dec;
+    }
+    // 중계를 멈출 만한 상황인가(사용자 팀 s 기준)
+    function moment(m, s) {
+      if (m.done) return '';
+      const L = m.score[s] - m.score[1 - s], risp = !!(m.bases[1] || m.bases[2]);
+      if (m.half !== s) {
+        const h = hookReason(m, s); if (h) return '투수 교체를 생각할 때: ' + h;
+        if (m.inn >= 7 && Math.abs(L) <= 2 && risp) return '실점 위기';
+      } else {
+        const h = pinch(m, s); if (h) return '대타를 낼 만한 상황';
+        if (m.inn >= 7 && L <= 0 && L >= -3 && risp) return '득점 기회';
+      }
+      return '';
+    }
+    function auto(m, side) { let g = 0; while (!m.done && g++ < 2000) { coach(m, 0); coach(m, 1); step(m); } return m; }
+    return { step, coach, auto, swapPitcher, swapBat, movePos, relief, hookReason, pinch, plat, defense, moment, over, freshPen };
+  }
+  return { create, make, isHit };
+});;
+/* 감독모드 core — 리그 진행, 이적시장, 신인 지명, 구단 신뢰. 상태(w)는 JSON 그대로 저장한다. DOM·실명 참조 없음.
+   난수는 동작마다 seed와 순번으로 새로 만든다. 저장 뒤 다시 열어 같은 동작을 하면 같은 결과가 나온다. */
+(function (root, factory) {
+  'use strict';
+  const node = typeof module === 'object' && module.exports, C = node ? null : root.ManagerCore;
+  const api = node ? factory(require('./players.js'), require('./squad.js'), require('./match.js')) : factory(C.players, C.squad, C.match);
+  if (node) module.exports = api; else C.world = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (P, S, M) {
+  'use strict';
+  const { clamp, interp, ovr, value } = P;
+  const DAY = 86400000, STAGE = { WC: '와일드카드', SPO: '준플레이오프', PO: '플레이오프', KS: '한국시리즈' };
+  const GROUP = { P: null, C: 'C', '1B': 'IF', '2B': 'IF', '3B': 'IF', SS: 'IF', LF: 'OF', CF: 'OF', RF: 'OF', DH: 'OF' }, DEPTH = { C: 2, IF: 6, OF: 5, SP: 6, RP: 8 };
+  const groupOf = (p) => (p.isP ? p.role : GROUP[p.pos] || 'IF');
+
+  // o: { tuning, league(순위·일정·가을야구 규칙), rng(createRng), engine, park(clubId), data:{clubs,players}, pitches }
+  function make(o) {
+    const T = o.tuning, L = o.league, mk = o.rng, ids = o.data.clubs.map((c) => c.id);
+    let W = null; const schedCache = {};
+    const rngOf = (w, tag) => mk(w.seed + '|' + tag + '|' + (w.n = (w.n || 0) + 1));
+    const get = (id) => W.players[id];
+    const engine = { plateAppearance: o.engine.plateAppearance, advance: o.engine.advance, park: o.park || (() => {}) };
+    const mx = M.make({ T, get, engine, rng: mk, pitches: o.pitches });
+    const use = (w) => { W = w; return w; };
+    const list = (w, c) => Object.values(w.players).filter((p) => p.club === c);
+    const isGone = (w, id) => !w.players[id];
+
+    // ---- 돈 ----
+    const cap = (y) => { const c = T.money.cap; let v = c[y]; if (v) return v; const last = Math.max(...Object.keys(c).map(Number)); v = c[last]; for (let i = last; i < y; i++) v *= T.money.capGrow; return Math.round(y < last ? c[Math.min(...Object.keys(c).map(Number))] : v); };
+    const payroll = (w, c) => list(w, c).reduce((s, p) => s + p.sal, 0) + (w.clubs[c].dead || 0);
+    const reserved = (w) => (w.fa ? Object.values(w.fa.mine).reduce((s, b) => s + b.s, 0) : 0);
+    const room = (w, c) => w.clubs[c].budget - payroll(w, c) - (c === w.me ? reserved(w) : 0);
+    const power = (w, c) => {
+      const all = list(w, c).filter((p) => !p.inj || p.inj.d < 40), by = (f) => all.filter(f).map((p) => ovr(T, p)).sort((a, b) => b - a), avg = (a, n) => { const x = a.slice(0, n); return x.length ? x.reduce((s, v) => s + v, 0) / x.length : 30; };
+      return avg(by((p) => !p.isP), 9) * 0.5 + avg(by((p) => p.isP && p.role === 'SP'), 5) * 0.32 + avg(by((p) => p.isP && p.role !== 'SP'), 6) * 0.18;
+    };
+    const powerRank = (w) => ids.slice().sort((a, b) => power(w, b) - power(w, a));
+
+    // ---- 새 게임 ----
+    function create(me, seed) {
+      const w = { v: 1, seed: String(seed), n: 0, year: T.startYear, phase: 'market', day: 0, me, clubs: {}, players: {}, mail: [], trust: T.board.start, hist: [], champs: [], nid: 1, offers: [], talks: {}, auto: { line: true, roster: true }, moves: [] };
+      use(w); const rng = rngOf(w, 'new');
+      o.data.players.forEach((d) => {
+        const p = JSON.parse(JSON.stringify(d)), h = P.hash(d.id + ':' + seed), cur = ovr(T, p);
+        p.pot = Math.round(clamp(cur + (p.age <= 28 ? Math.max(1, (29 - p.age) * (0.7 + h * 1.5)) : 0), cur, 95));
+        p.lv = 1; p.fat = 0; p.yr = 1 + Math.floor(P.hash('yr' + d.id + seed) * 3.2);
+        p.sal = P.round(T, P.yearly(T, p) * (0.8 + P.hash('sal' + d.id) * 0.35)); w.players[p.id] = p;
+      });
+      ids.forEach((id) => { w.clubs[id] = { id, w: 0, l: 0, d: 0, rs: 0, ra: 0, ri: 0, rot: [], cl: null, su: [], line: [], form: [], dead: 0, budget: 0, bump: 1 }; });
+      ids.forEach((id) => { const k = cap(w.year) * T.money.startMax / payroll(w, id); if (k < 1) list(w, id).forEach((p) => { p.sal = P.round(T, p.sal * k); }); });   // 상한에 걸린 구단도 첫 해에 움직일 돈이 있게 한다
+      ids.forEach((id) => { const s = payroll(w, id); w.clubs[id].budget = Math.round(clamp(s * T.money.budgetOver, T.money.budgetMin, cap(w.year)) / 1000) * 1000; });
+      ids.forEach((id) => list(w, id).filter((p) => P.freeAgent(T, p) && p.yr === 1 && ovr(T, p) >= T.fa.marketMin && P.hash('fa' + p.id + seed) < 0.42).slice(0, 3).forEach((p) => leave(w, p)));
+      openMarket(w, rng);
+      ids.forEach((id) => { arrange(w, id); staff(w, id); w.clubs[id].line = autoLine(w, id); });
+      note(w, 'goal', '감독 취임', '스토브리그 5일 동안 FA와 트레이드로 전력을 보강하세요. 협상이 끝나면 시즌이 열려요.');
+      return w;
+    }
+    function note(w, k, t, b, x) { w.mail.unshift(Object.assign({ id: w.nid++, y: w.year, d: dateText(w), k, t, b }, x || {})); if (w.mail.length > 40) w.mail.length = 40; }
+    const push = (w, text) => { w.moves.unshift({ y: w.year, d: dateText(w), t: text }); if (w.moves.length > 60) w.moves.length = 60; };
+
+    // ---- 달력 ----
+    function sched(w) { const key = w.seed + ':' + w.year; if (!schedCache[key]) { const days = L.makeSchedule(mk('sched' + key), ids, T.season.games).map((d) => d.map((g) => [g.home, g.away])); schedCache[key] = days; } return schedCache[key]; }
+    function openDay(y) { const d = new Date(Date.UTC(y, 2, 28)); while (d.getUTCDay() !== 6) d.setUTCDate(d.getUTCDate() - 1); return d.getTime(); }
+    // 경기일 i의 날짜: 화~일 6연전, 월요일 휴식, 7월 중순 올스타 휴식기 5일
+    function dateAt(y, i) { let t = openDay(y), k = 0; for (; k < i; k++) { t += DAY; if (new Date(t).getUTCDay() === 1) t += DAY; const d = new Date(t); if (d.getUTCMonth() === 6 && d.getUTCDate() >= 10 && d.getUTCDate() <= 14) t += DAY * (15 - d.getUTCDate()); if (new Date(t).getUTCDay() === 1) t += DAY; } return t; }
+    function dateText(w) { if (w.phase === 'market') return '스토브리그'; if (w.phase === 'draft') return '신인 지명'; if (w.phase === 'post') return '가을야구'; if (w.phase !== 'season') return '시즌 종료'; const d = new Date(dateAt(w.year, Math.min(w.day, sched(w).length - 1))); return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일'; }
+    const mmdd = (t) => { const d = new Date(t); return String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
+    const canTrade = (w) => w.phase === 'market' || w.phase === 'season' && mmdd(dateAt(w.year, w.day)) <= T.season.deadline;
+    const games = (w) => (w.phase === 'season' ? sched(w)[w.day] || [] : []);
+    function mine(w) {
+      if (w.phase === 'season') { const g = games(w).find((x) => x.includes(w.me)); return g ? { h: g[0], a: g[1], opp: g[0] === w.me ? g[1] : g[0], home: g[0] === w.me } : null; }
+      if (w.phase === 'post') { const g = L.postseasonNext(w.post); return g && (g.home === w.me || g.away === w.me) ? { h: g.home, a: g.away, opp: g.home === w.me ? g.away : g.home, home: g.home === w.me, k: g.k, n: g.n } : null; }
+      return null;
+    }
+
+    // ---- 편성 ----
+    const bats = (w, c) => list(w, c).filter((p) => !p.isP && S.ready(p)), arms = (w, c) => list(w, c).filter((p) => p.isP && S.ready(p));
+    const autoLine = (w, c) => S.autoLine(T, bats(w, c), true);
+    function arrange(w, c) { const on = S.pickActive(T, list(w, c)); list(w, c).forEach((p) => { p.lv = on.has(p) ? 1 : 2; }); }
+    function staff(w, c) { Object.assign(w.clubs[c], S.autoStaff(T, arms(w, c))); }
+    function fill(w, c) {   // 1군에 빠진 자리가 있으면 2군에서 채운다. 올린 선수를 돌려준다.
+      const up = [], R = T.roster, all = list(w, c), on = () => all.filter(S.ready), need = () => { const a = on(); return a.filter((p) => p.isP).length < R.arms - 1 ? (p) => p.isP : !a.some((p) => p.pos === 'C') ? (p) => p.pos === 'C' : a.filter((p) => !p.isP).length < 14 ? (p) => !p.isP : null; };
+      for (let i = 0; i < 12; i++) { const f = need(); if (!f || all.filter((p) => p.lv === 1).length >= R.active) break; const pool = all.filter((p) => p.lv === 2 && !p.inj && f(p)).sort((a, b) => (a.lock > 0) - (b.lock > 0) || ovr(T, b) - ovr(T, a)); if (!pool.length) break; pool[0].lv = 1; pool[0].lock = 0; up.push(pool[0]); }
+      const a = on();   // 등록 인원이 꽉 차 필요한 자리를 못 올리는 경우: 남는 쪽을 내린다
+      if (!a.some((p) => p.pos === 'C') || a.filter((p) => p.isP).length < R.minArms || a.filter((p) => !p.isP).length < R.minBats) { arrange(w, c); }
+      return up;
+    }
+    function fixStaff(w, c) {
+      const k = w.clubs[c], A = arms(w, c), ok = new Set(A.map((p) => p.id)), au = S.autoStaff(T, A), rot = k.rot.filter((id, i, a) => ok.has(id) && a.indexOf(id) === i);
+      A.filter((p) => p.role === 'SP').concat(A.filter((p) => p.role !== 'SP').sort((a, b) => b.stamina - a.stamina)).sort((a, b) => (b.role === 'SP') - (a.role === 'SP') || (b.role === 'SP' ? ovr(T, b) - ovr(T, a) : 0)).forEach((p) => { if (rot.length < 5 && !rot.includes(p.id) && p.id !== k.cl && !k.su.includes(p.id)) rot.push(p.id); });
+      k.rot = rot; if (!ok.has(k.cl) || rot.includes(k.cl)) k.cl = [au.cl, ...au.su].find((id) => id && !rot.includes(id)) || null;
+      k.su = k.su.filter((id) => ok.has(id) && id !== k.cl && !rot.includes(id)); A.filter((p) => !rot.includes(p.id) && p.id !== k.cl).sort((a, b) => ovr(T, b) - ovr(T, a)).forEach((p) => { if (k.su.length < 2 && !k.su.includes(p.id)) k.su.push(p.id); });
+    }
+    function starter(w, c) {
+      const k = w.clubs[c], rot = k.rot.map((id) => w.players[id]).filter((p) => p && S.ready(p)), F = T.fatigue.pit;
+      const pick = k.next && w.players[k.next]; if (pick && pick.club === c && pick.isP && S.ready(pick)) return pick.id;
+      if (w.phase === 'post') { const r = rot.filter((p) => p.fat < F.ready && !p.pain).sort((a, b) => ovr(T, b) - ovr(T, a)); if (r.length) return r[0].id; }
+      for (let i = 0; i < rot.length; i++) { const p = rot[(k.ri + i) % rot.length]; if (p.fat < F.ready && !p.pain) return p.id; }
+      const spare = arms(w, c).filter((p) => p.fat < F.ready && !p.pain && p.id !== k.cl && !k.su.includes(p.id)).sort((a, b) => b.stamina - a.stamina || ovr(T, b) - ovr(T, a))[0];
+      return (spare || rot.slice().sort((a, b) => a.fat - b.fat)[0] || arms(w, c).sort((a, b) => a.fat - b.fat)[0]).id;
+    }
+    function lineFor(w, c) { return c !== w.me || w.auto.line ? autoLine(w, c) : S.patchLine(T, w.clubs[c].line, bats(w, c), false); }
+    function team(w, c) {
+      const up = fill(w, c); if (c === w.me && up.length && w.phase !== 'market') note(w, 'up', '코치가 1군을 채웠어요', up.map((p) => p.name).join(', ') + ' 콜업');
+      fixStaff(w, c); const k = w.clubs[c], sp = starter(w, c), line = lineFor(w, c); if (c === w.me) k.line = line.map((x) => ({ id: x.id, pos: x.pos })); else k.line = line;
+      const inLine = new Set(line.map((x) => x.id)), pen = arms(w, c).filter((p) => p.id !== sp && !k.rot.includes(p.id)).map((p) => p.id);
+      return { club: c, line, sp, cl: k.cl, su: k.su, bench: bats(w, c).filter((p) => !inLine.has(p.id)).map((p) => p.id), pen };
+    }
+    const matchSeed = (w, h, post) => w.seed + ':g' + w.year + ':' + w.phase + ':' + w.day + ':' + h + (post ? ':' + w.pn : '');
+    function startMatch(w, h, a, post) { use(w); return M.create({ seed: matchSeed(w, h, post), post, teams: [team(w, a), team(w, h)] }); }
+    function openMatch(w) { const g = mine(w); return g ? startMatch(w, g.h, g.a, w.phase === 'post') : null; }
+
+    // ---- 경기 반영 ----
+    function apply(w, m, rng, stats) {
+      const hurt = [], add = (dst, src) => { Object.keys(src).forEach((k) => { dst[k] = (dst[k] || 0) + src[k]; }); return dst; };
+      m.t.forEach((t, s) => {
+        const c = w.clubs[t.club], seen = t.line.map((x) => [x.id, x.pos, 1]).concat(t.out.map((x) => [x[0], x[1], 0.6]));
+        seen.forEach(([id, pos, k]) => { const p = w.players[id]; if (!p) return; if (stats) { p.b = add(p.b || {}, Object.assign({ g: 1 }, m.b[id])); } const old = p.fat; S.tire(T, p, pos); p.fat = Math.round((old + (p.fat - old) * k) * 10) / 10; roll(p, false, t.club); });
+        t.arms.forEach((a) => { const p = w.players[a.id]; if (!p) return; if (stats) p.q = add(p.q || {}, Object.assign({ pc: t.pc[a.id] || 0 }, m.q[a.id])); S.tire(T, p, 'P', t.pc[a.id] || 0, a.id === t.sp); roll(p, a.id === t.sp, t.club); });
+        const i = c.rot.indexOf(t.sp); if (i >= 0) c.ri = (i + 1) % c.rot.length; delete c.next;
+        if (stats) { const d = m.score[s] - m.score[1 - s]; c[d > 0 ? 'w' : d < 0 ? 'l' : 'd']++; c.rs += m.score[s]; c.ra += m.score[1 - s]; c.form.push(d > 0 ? 'W' : d < 0 ? 'L' : 'D'); if (c.form.length > 10) c.form.shift(); }
+      });
+      function roll(p, sp, club) {
+        const h = S.hazard(T, p, sp);
+        if (rng.chance(h)) { const j = S.hurt(T, rng, p); hurt.push(p.id); if (club === w.me) note(w, 'hurt', p.name + ' 부상', j.n + ', 복귀까지 약 ' + j.d + '일. 선수단 화면의 부상 탭에서 관리하세요.', { p: p.id }); }
+        else if (!p.pain && rng.chance(h * T.injury.pain)) { p.pain = T.injury.painDays; if (club === w.me) note(w, 'pain', p.name + ' 통증 호소', '무리하면 크게 다칠 수 있어요. ' + T.injury.painDays + '일 정도 쉬게 하면 가라앉아요.', { p: p.id }); }
+      }
+      return hurt;
+    }
+    function rest(w, n, off) { Object.values(w.players).forEach((p) => { if (S.recover(T, p, off, n) && p.club === w.me) note(w, 'back', p.name + ' 복귀 가능', '부상에서 나았어요. 1군으로 올릴 수 있어요.', { p: p.id }); }); }
+    function recall(w) {   // 나은 선수와 2군 유망주를 반영한 1군 정리(컴퓨터 구단은 매주, 내 구단은 자동일 때)
+      ids.forEach((c) => { if (c === w.me && !w.auto.roster) return; const before = c === w.me ? new Set(list(w, c).filter((p) => p.lv === 1).map((p) => p.id)) : null; arrange(w, c); if (c !== w.me) staff(w, c); else { const up = list(w, c).filter((p) => p.lv === 1 && !before.has(p.id)); if (up.length) note(w, 'up', '코치가 1군을 바꿨어요', up.map((p) => p.name).join(', ') + ' 등록'); fixStaff(w, c); } });
+    }
+
+    // 하루 진행. m은 직접 지휘해서 끝낸 경기(없으면 모두 위임)
+    function playDay(w, m) {
+      use(w); const rng = rngOf(w, 'day'), out = { games: [], mine: null };
+      if (w.phase === 'season') {
+        const day = games(w), i = w.day;
+        day.forEach(([h, a]) => { const g = m && m.t[1].club === h && m.t[0].club === a ? m : mx.auto(startMatch(w, h, a)); const hurt = apply(w, g, rng, true); out.games.push({ h, a, hs: g.score[1], as: g.score[0], inn: g.inn }); if (h === w.me || a === w.me) { out.mine = g; out.hurt = hurt; } });
+        w.res = out.games; w.day++;
+        const gap = w.day < sched(w).length ? Math.round((dateAt(w.year, w.day) - dateAt(w.year, i)) / DAY) : 3;
+        rest(w, 1, gap > 1); if (gap > 1) rest(w, gap - 1, true);
+        if (w.day % 6 === 0) recall(w);
+        if (canTrade(w)) { rivalTrades(w, rng); if (w.day % T.trade.offerEvery === 9) offer(w, rng); }
+        else if (w.offers.length) w.offers = [];
+        w.offers = w.offers.filter((x) => x.until > w.day && x.get.concat(x.give).every((id) => w.players[id])); Object.keys(w.talks).forEach((c) => { const t = w.talks[c]; if (t.until && t.until <= w.day) delete w.talks[c]; else if (!t.until) t.n = 0; });
+        if (!w.warned && w.phase === 'season' && canTrade(w) && w.day + 6 < sched(w).length && mmdd(dateAt(w.year, w.day + 6)) > T.season.deadline) { w.warned = 1; note(w, 'dead', '트레이드 마감이 다가와요', '7월 31일이 지나면 시즌이 끝날 때까지 트레이드를 할 수 없어요.'); }
+        if (w.day >= sched(w).length) startPost(w);
+      } else if (w.phase === 'post') {
+        const g = L.postseasonNext(w.post), mt = m || mx.auto(startMatch(w, g.home, g.away, true)); w.pn++;
+        const hurt = apply(w, mt, rng, false), k = L.postseasonCurrent(w.post); L.postseasonRecord(w.post, { hs: mt.score[1], as: mt.score[0] });
+        out.games.push({ h: g.home, a: g.away, hs: mt.score[1], as: mt.score[0], inn: mt.inn, k: g.k, n: g.n }); if (g.home === w.me || g.away === w.me) { out.mine = mt; out.hurt = hurt; }
+        w.res = out.games; rest(w, k.done ? 2 : 1, true); ids.forEach((c) => { if (c !== w.me || w.auto.roster) fill(w, c); });
+        if (w.post.champ) finish(w);
+      }
+      return out;
+    }
+    const pct = (c) => (c.w + c.l ? c.w / (c.w + c.l) : 0);
+    function table(w) { const r = ids.map((id) => w.clubs[id]).sort((a, b) => pct(b) - pct(a) || b.w - a.w || (b.rs - b.ra) - (a.rs - a.ra)); return r.map((c, i) => ({ id: c.id, rank: i + 1, w: c.w, l: c.l, d: c.d, pct: pct(c), gb: ((r[0].w - c.w) + (c.l - r[0].l)) / 2, rs: c.rs, ra: c.ra, form: c.form })); }
+    function startPost(w) { const tb = table(w); w.final = tb.map((r) => r.id); w.phase = 'post'; w.pn = 0; w.offers = []; w.post = L.postseasonBuild(w.final.slice(0, 5)); recall(w); rest(w, 3, true); const r = tb.find((x) => x.id === w.me).rank; note(w, 'post', '정규시즌 ' + r + '위로 마감', r <= 5 ? '가을야구에 나가요.' : '가을야구에는 나가지 못했어요. 우승팀이 정해지면 결산으로 넘어가요.'); }
+
+    // ---- 시즌 결산 ----
+    const ERA = (q) => q.er ? q.er * 27 / Math.max(1, q.outs) : 0, AVG = (b) => (b.h || 0) / Math.max(1, b.ab || 0);
+    const OPS = (b) => { const tb = (b.h || 0) + (b.d2 || 0) + 2 * (b.d3 || 0) + 3 * (b.hr || 0), on = (b.h || 0) + (b.bb || 0) + (b.hbp || 0); return on / Math.max(1, (b.ab || 0) + (b.bb || 0) + (b.hbp || 0) + (b.sf || 0)) + tb / Math.max(1, b.ab || 0); };
+    function leaders(w, k, n) {
+      const all = Object.values(w.players), G = Math.max(1, Math.max(...ids.map((c) => w.clubs[c].w + w.clubs[c].l + w.clubs[c].d))), D = { avg: ['b', AVG, 1, 1], ops: ['b', OPS, 1, 1], hr: ['b', (b) => b.hr || 0], rbi: ['b', (b) => b.rbi || 0], sb: ['b', (b) => b.sb || 0], h: ['b', (b) => b.h || 0], era: ['q', ERA, 1, -1], w: ['q', (q) => q.w || 0], so: ['q', (q) => q.so || 0], sv: ['q', (q) => q.sv || 0], hld: ['q', (q) => q.hld || 0], ip: ['q', (q) => (q.outs || 0) / 3] }[k];
+      return all.filter((p) => p[D[0]] && (!D[2] || (D[0] === 'b' ? (p.b.pa || 0) >= G * 3.1 : (p.q.outs || 0) >= G * 3))).map((p) => ({ id: p.id, v: D[1](p[D[0]]) })).filter((x) => D[2] || x.v > 0).sort((a, b) => (D[3] || 1) * (b.v - a.v)).slice(0, n || 10);
+    }
+    const GOALS = [2, 2, 3, 4, 5, 5, 6, 7, 8, 9];
+    function finish(w) {
+      const rank = w.final.indexOf(w.me) + 1, champ = w.post.champ, B = T.board, ks = w.post.series[w.post.series.length - 1], inKS = [ks.hi, ks.lo].some((i) => w.post.seeds[i] === w.me), goal = w.goal || 5;
+      let d = clamp((goal - rank) * B.perRank, -34, 20); if (rank <= 5) d += B.post; else if (goal <= 5) d += B.miss; if (champ === w.me) d += B.champ; else if (inKS) d += B.final;
+      const last = w.post.series.filter((s) => [s.hi, s.lo].some((i) => i != null && w.post.seeds[i] === w.me)).pop();
+      const res = champ === w.me ? '우승' : last ? STAGE[last.k] + (last.k === 'KS' ? ' 준우승' : ' 탈락') : '가을야구 실패', c = w.clubs[w.me], was = w.trust; w.trust = clamp(Math.round(w.trust + d), 0, B.max);
+      const titles = [['avg', '타율'], ['hr', '홈런'], ['rbi', '타점'], ['sb', '도루'], ['era', '평균자책'], ['w', '다승'], ['so', '탈삼진'], ['sv', '세이브']].map(([k, t]) => { const x = leaders(w, k, 1)[0]; return x ? { t, k, id: x.id, n: w.players[x.id].name, c: w.players[x.id].club, v: x.v } : null; }).filter(Boolean);
+      w.champs.push({ y: w.year, c: champ }); w.hist.push({ y: w.year, c: w.me, rank, w: c.w, l: c.l, d: c.d, res, goal });
+      w.review = { rank, goal, res, champ, trust: w.trust, was, titles, mine: list(w, w.me).filter((p) => p.b && p.b.pa >= 100 || p.q && p.q.outs >= 90).map((p) => p.id) }; w.phase = 'review';
+    }
+    // 결산을 확인하면 나이·성장·은퇴·계약 만료를 처리하고 신인 지명으로 간다
+    function closeYear(w) {
+      if (w.phase !== 'review') return w; use(w); const rng = rngOf(w, 'close'), gone = [], up = [];
+      Object.values(w.players).forEach((p) => {
+        const line = p.isP ? p.q : p.b; if (line) { p.hist = (p.hist || []).concat([Object.assign({ y: w.year, c: p.club, o: Math.round(ovr(T, p)) }, slim(p, line))]).slice(-8); }
+        const played = p.isP ? clamp(((p.q || {}).outs || 0) / (p.role === 'SP' ? 360 : 150), 0, 1) : clamp(((p.b || {}).pa || 0) / 420, 0, 1), d = P.grow(T, rng, p, played);
+        if (p.club === w.me && Math.abs(d) >= 3) up.push([p.name, d]);
+        delete p.b; delete p.q; delete p.soft; delete p.pain; p.fat = 0; p.lock = 0; if (p.inj) { p.inj.d -= 140; if (p.inj.d <= 0) delete p.inj; }
+        if (P.retires(T, rng, p) || !p.club && (p.out = (p.out || 0) + 1) >= 2) { if (p.club === w.me || ovr(T, p) >= 68) gone.push(p.name); delete w.players[p.id]; }
+      });
+      const lastRank = {}; w.final.forEach((c, i) => { lastRank[c] = i; });
+      ids.forEach((c) => { const k = w.clubs[c]; k.dead = 0; k.budget = Math.round(clamp(k.budget * T.money.rank[lastRank[c]], T.money.budgetMin, cap(w.year + 1)) / 1000) * 1000; });
+      w.year++; w.day = 0;
+      Object.values(w.players).forEach((p) => { if (!p.club) return; p.yr--; if (p.yr > 0) return; if (!P.freeAgent(T, p)) { p.yr = 1; p.sal = P.yearly(T, p); return; }
+        if (p.club !== w.me && (rng.chance(T.fa.retain) && payroll(w, p.club) < w.clubs[p.club].budget * T.fa.retainUnder || ovr(T, p) < T.fa.marketMin) || p.club === w.me && ovr(T, p) < T.fa.marketMin) { p.yr = 1; p.sal = P.round(T, P.market(T, p) * 0.95); return; } leave(w, p); });
+      w.prev = w.final; delete w.post; delete w.review; w.res = [];
+      if (w.trust <= T.board.fire) { w.phase = 'fired'; note(w, 'fire', '감독 해임', '구단이 신뢰를 거뒀어요. 새 구단을 맡아 다시 시작할 수 있어요.'); } else startDraft(w);
+      if (up.length) { up.sort((a, b) => b[1] - a[1]); note(w, 'grow', '겨울 훈련 결과', up.map(([n, d]) => n + ' ' + (d > 0 ? '+' : '') + Math.round(d)).join(', ')); }
+      if (gone.length) note(w, 'retire', '은퇴 선수', gone.slice(0, 12).join(', ')); return w;
+    }
+    function slim(p, l) { return p.isP ? { g: l.g || 0, outs: l.outs || 0, w: l.w || 0, l: l.l || 0, sv: l.sv || 0, hld: l.hld || 0, so: l.so || 0, er: l.er || 0 } : { g: l.g || 0, avg: +AVG(l).toFixed(3), ops: +OPS(l).toFixed(3), hr: l.hr || 0, rbi: l.rbi || 0, sb: l.sb || 0 }; }
+    function jobs(w) { return (w.prev || w.final || ids).slice().reverse().filter((c) => c !== w.me).slice(0, 3); }
+    function takeJob(w, c) { if (w.phase !== 'fired' || !jobs(w).includes(c)) return false; w.me = c; w.trust = T.board.start; w.auto = { line: true, roster: true }; w.offers = []; w.talks = {}; startDraft(w); note(w, 'goal', '새 구단 부임', '신인 지명부터 팀을 다시 만들어 보세요.'); return true; }
+
+    // ---- 신인 지명 ----
+    function startDraft(w) {
+      const rng = rngOf(w, 'draft'), used = new Set(Object.values(w.players).map((p) => p.name)), ord = (w.prev || ids).slice().reverse(), D = T.draft, pool = [];
+      for (let i = 0; i < D.pool; i++) { const p = P.rookie(T, rng, 'n' + w.year + '_' + i, used); pool.push(p); }
+      w.phase = 'draft'; w.draft = { pool, at: 0, order: Array.from({ length: D.rounds }, () => ord).flat(), picks: [] }; draftRun(w);
+    }
+    const scout = (w, p, who) => { const b = T.draft.blur; return p.pot + (P.hash(w.seed + who + p.id) * 2 - 1) * b + (P.hash(who + p.id + 'x') * 2 - 1) * b * 0.4; };
+    function board(w) { return w.draft.pool.map((p) => { const e = scout(w, p, w.me), b = T.draft.blur; return { p, lo: Math.round(Math.max(ovr(T, p), e - b * 0.8)), hi: Math.round(Math.min(T.draft.potMax, Math.max(ovr(T, p) + 1, e + b * 0.8))), s: e + ovr(T, p) * 0.35 }; }).sort((a, b) => b.s - a.s); }
+    function take(w, id) { const D = w.draft, i = D.pool.findIndex((p) => p.id === id); if (i < 0) return null; const p = D.pool.splice(i, 1)[0], c = D.order[D.at++]; p.club = c; w.players[p.id] = p; D.picks.push({ c, n: p.name, id: p.id }); return p; }
+    function draftRun(w) { const D = w.draft; while (D.at < D.order.length && D.order[D.at] !== w.me) { const c = D.order[D.at], b = D.pool.slice().sort((x, y) => scout(w, y, c) + ovr(T, y) * 0.35 - scout(w, x, c) - ovr(T, x) * 0.35)[0]; take(w, b.id); } if (D.at >= D.order.length) endDraft(w); }
+    function draftPick(w, id) { if (w.phase !== 'draft' || !take(w, id)) return false; draftRun(w); return true; }
+    function draftAuto(w) { let g = 0; while (w.phase === 'draft' && g++ < 10) draftPick(w, board(w)[0].p.id); }
+    function endDraft(w) { const got = w.draft.picks.filter((x) => x.c === w.me).map((x) => x.n); delete w.draft; ids.forEach((c) => { if (c !== w.me) trim(w, c); }); w.phase = 'market'; if (got.length) { note(w, 'rookie', '신인 입단', got.join(', ')); push(w, '신인 지명: ' + got.join(', ')); } openMarket(w, rngOf(w, 'open')); }
+
+    // ---- 이적: FA ----
+    function leave(w, p) { p.from = p.club; p.club = ''; p.fa = 1; p.lv = 2; p.yr = 0; delete p.out; }
+    function openMarket(w, rng) { w.phase = 'market'; w.fa = { d: 0, mine: {}, bids: {} }; ids.forEach((c) => { if (c !== w.me) trim(w, c); }); bidding(w, rng); }
+    const pool = (w) => Object.values(w.players).filter((p) => !p.club).sort((a, b) => ovr(T, b) - ovr(T, a));
+    const strength = (w, c) => { const r = powerRank(w).indexOf(c); return (4.5 - r) / 9; };
+    function wants(w, c, p) { const g = groupOf(p), have = list(w, c).filter((x) => groupOf(x) === g).map((x) => ovr(T, x)).sort((a, b) => b - a), n = DEPTH[g]; return ovr(T, p) - (have[Math.min(n - 1, have.length - 1)] === undefined || have.length < n ? 40 : have[Math.max(0, Math.floor(n / 2) - (g === 'C' ? 1 : 0))]); }
+    // 제안의 매력: 금액 비율 + 기간 + 원소속 + 구단 전력
+    function appeal(w, p, c, b, pw) { return b.s / P.market(T, p) + 0.035 * (Math.min(b.y, P.maxYears(T, p)) - 1) + (p.from === c ? T.fa.loyal : 0) + T.fa.win * (pw === undefined ? strength(w, c) : pw); }
+    function bidding(w, rng) {
+      const F = T.fa, held = {}; const pr = powerRank(w);
+      Object.values(w.fa.bids).flat().forEach((b) => { held[b.c] = (held[b.c] || 0) + b.s; });
+      pool(w).filter((p) => p.fa).forEach((p) => {
+        const mk0 = P.market(T, p), row = w.fa.bids[p.id] || (w.fa.bids[p.id] = []);
+        rng.shuffle(ids).forEach((c) => {
+          if (c === w.me || row.length >= 4 || row.some((b) => b.c === c)) return; const need = wants(w, c, p); if (need < -1 && p.from !== c) return;
+          const s = P.round(T, mk0 * (F.bidLo + rng.next() * (F.bidHi - F.bidLo) + (p.from === c ? 0.03 : 0))), y = Math.max(1, P.maxYears(T, p) - rng.int(0, 1));
+          if (w.clubs[c].budget - payroll(w, c) - (held[c] || 0) < s || list(w, c).length >= T.roster.max - 1 || !rng.chance(F.aiBid * (need > 4 ? 1.2 : 0.7))) return; held[c] = (held[c] || 0) + s; row.push({ c, y, s });
+        });
+      });
+    }
+    function rivals(w, p) { const b = (w.fa && w.fa.bids[p.id]) || []; if (!b.length) return { n: 0 }; const mx0 = Math.max(...b.map((x) => x.s)), h = P.hash(w.seed + p.id + w.fa.d) * 0.08; return { n: b.length, lo: P.round(T, mx0 * (0.92 + h)), hi: P.round(T, mx0 * (1.04 + h)) }; }
+    function bid(w, id, y, s) {   // 내 제안. 같은 선수에게 다시 내면 바뀐다
+      const p = w.players[id]; if (w.phase !== 'market' || !p || p.club) return '지금은 제안할 수 없어요';
+      if (!Number.isInteger(y) || y < 1 || y > P.maxYears(T, p) || !Number.isFinite(s) || s < T.money.min) return '계약 조건을 확인해 주세요';
+      s = P.round(T, s); const old = w.fa.mine[id] ? w.fa.mine[id].s : 0; if (room(w, w.me) + old < s) return '연봉 예산이 모자라요';
+      if (list(w, w.me).length + Object.keys(w.fa.mine).filter((k) => k !== id).length >= T.roster.max) return '보유 선수가 ' + T.roster.max + '명을 넘어요'; w.fa.mine[id] = { y, s }; return '';
+    }
+    const unbid = (w, id) => { if (w.fa) delete w.fa.mine[id]; };
+    // 수락 가능성(0~1): 경쟁 제안과 오늘의 기준으로 어림한 값. 화면에는 말로 보여 준다
+    function chance(w, id, y, s) { const p = w.players[id], u = appeal(w, p, w.me, { y, s }), need = T.fa.accept[Math.min(w.fa.d, T.fa.days - 1)], pr = powerRank(w), best = Math.max(0, ...((w.fa.bids[id] || []).map((b) => appeal(w, p, b.c, b, (4.5 - pr.indexOf(b.c)) / 9)))); return clamp(0.5 + (u - Math.max(need, best + 0.03)) * 5, 0, 1); }
+    function join(w, p, c, y, s) { p.club = c; p.yr = y; p.sal = s; p.lv = 2; p.lock = 0; delete p.fa; delete p.from; delete p.out; }
+    function marketDay(w) {
+      if (w.phase !== 'market') return []; use(w); const rng = rngOf(w, 'fa'), F = T.fa, need = F.accept[Math.min(w.fa.d, F.days - 1)], pr = powerRank(w), pw = (c) => (4.5 - pr.indexOf(c)) / 9, out = [];
+      Object.keys(w.fa.bids).forEach((id) => w.fa.bids[id].forEach((b) => { if (rng.chance(0.35)) { const s = P.round(T, b.s * (1.03 + rng.next() * 0.09)); if (w.clubs[b.c].budget - payroll(w, b.c) >= s) b.s = s; } }));
+      pool(w).forEach((p) => {
+        const all = (w.fa.bids[p.id] || []).filter((b) => w.clubs[b.c].budget - payroll(w, b.c) >= b.s && list(w, b.c).length < T.roster.max).map((b) => ({ c: b.c, y: b.y, s: b.s, u: appeal(w, p, b.c, b, pw(b.c)) })), my = w.fa.mine[p.id]; if (my) all.push({ c: w.me, y: my.y, s: my.s, u: appeal(w, p, w.me, my, pw(w.me)) });
+        if (!all.length) return; const b = all.sort((x, y) => y.u - x.u)[0]; if (b.u < need) { if (my) out.push({ p: p.id, n: p.name, wait: 1 }); return; }
+        const from = p.from; join(w, p, b.c, b.y, b.s); delete w.fa.bids[p.id]; delete w.fa.mine[p.id]; out.push({ p: p.id, n: p.name, c: b.c, y: b.y, s: b.s, from, lost: !!my && b.c !== w.me });
+        if (b.c === w.me || from === w.me) push(w, 'FA ' + p.name + (b.c === w.me ? ' 영입' : ' 이적')); if (b.c === w.me) w.auto.roster && arrange(w, w.me);
+      });
+      const big = out.filter((x) => x.c); if (big.length) note(w, 'fa', 'FA 계약 ' + big.length + '건', big.slice(0, 8).map((x) => x.n + ' ' + x.y + '년').join(', '), { fa: big.slice(0, 12).map((x) => ({ n: x.n, c: x.c, y: x.y, s: x.s })) });
+      w.fa.d++; if (w.fa.d < F.days) bidding(w, rng); return out;
+    }
+    // 스토브리그를 끝내고 개막. 막히면 이유를 돌려준다
+    function openSeason(w) {
+      if (w.phase !== 'market') return '스토브리그가 아니에요'; use(w); const m = list(w, w.me); if (m.length > T.roster.max) return '보유 선수를 ' + T.roster.max + '명 이하로 줄여 주세요';
+      const short = S.shortage(T, m); if (short) return short.replace('적어져요', '적어요').replace('없어져요', '없어요') + '. 이적시장에서 선수를 데려오거나 육성선수로 채워 주세요';
+      while (w.fa.d < T.fa.days) marketDay(w); const rng = rngOf(w, 'season'); ids.forEach((c) => { if (c !== w.me) stock(w, c, rng); });
+      pool(w).forEach((p, i) => { delete p.fa; if (i >= 40) delete w.players[p.id]; }); delete w.fa; w.phase = 'season'; w.day = 0; w.warned = 0; w.offers = []; w.talks = {};
+      ids.forEach((c) => { Object.assign(w.clubs[c], { w: 0, l: 0, d: 0, rs: 0, ra: 0, ri: 0, form: [] }); list(w, c).forEach((p) => { p.lock = 0; p.fat = 0; }); if (c !== w.me || w.auto.roster) arrange(w, c); if (c !== w.me) staff(w, c); else { fill(w, c); fixStaff(w, c); } });
+      if (w.auto.line) w.clubs[w.me].line = autoLine(w, w.me); w.goal = GOALS[powerRank(w).indexOf(w.me)]; w.res = [];
+      note(w, 'goal', w.year + ' 시즌 구단 목표', (w.goal <= 2 ? '정규시즌 2위 이상' : w.goal <= 5 ? '가을야구 진출(' + w.goal + '위 이상)' : w.goal + '위 이상') + '. 시즌이 끝나면 구단 신뢰에 반영돼요.'); return '';
+    }
+    // 컴퓨터 구단: 예산·인원 초과 정리와 부족한 자리 채우기
+    function trim(w, c) { let l = list(w, c).sort((a, b) => worth(a) - worth(b)); const G = {}; l.forEach((p) => { G[groupOf(p)] = (G[groupOf(p)] || 0) + 1; }); for (const p of l.slice()) { const g = groupOf(p); if (list(w, c).length <= 41 && payroll(w, c) <= w.clubs[c].budget) break; if (G[g] <= DEPTH[g] || p.inj && p.inj.d > 60) continue; if (list(w, c).length <= 33) break; G[g]--; p.club = ''; p.lv = 2; p.yr = 0; delete p.from; } }
+    const worth = (p) => value(T, p) - p.sal / 40000;
+    // 내 구단이 최소 인원을 못 채워 개막이 막히지 않게, 부족한 자리만 최저 연봉 육성선수로 채운다
+    function emergency(w) { if (w.phase !== 'market') return []; use(w); const rng = rngOf(w, 'em'), got = [], R = T.roster, need = () => { const ok = list(w, w.me).filter((p) => !p.inj); return !ok.some((p) => p.pos === 'C') ? 'C' : ok.filter((p) => p.isP && p.role === 'SP').length < 5 ? 'SP' : ok.filter((p) => p.isP).length < R.arms ? 'RP' : ok.filter((p) => !p.isP).length < 14 ? ['IF', 'OF'][got.length % 2] : list(w, w.me).length < R.min ? 'RP' : ''; };
+      for (let i = 0, g; i < 30 && list(w, w.me).length < R.max && (g = need()); i++) { const p = trainee(w, w.me, rng, g); got.push(p.name); } if (got.length) push(w, '육성선수 등록: ' + got.join(', ')); return got; }
+    function trainee(w, c, rng, g) {
+      const q = P.rookie(T, rng, 'd' + w.year + '_' + (w.nid++), new Set(Object.values(w.players).map((x) => x.name))), arm = g === 'SP' || g === 'RP';
+      if (arm !== q.isP) { q.isP = arm; if (arm) { delete q.contact; delete q.power; delete q.speed; Object.assign(q, { control: 58, stuff: 58, velo: 142, ars: ['ff', 'sl'] }); } else { ['control', 'stuff', 'velo', 'stamina', 'ars', 'role'].forEach((k) => delete q[k]); Object.assign(q, { contact: 44, power: 42, speed: 50 }); } }
+      if (arm) Object.assign(q, { pos: 'P', role: g, stamina: g === 'SP' ? 80 : 45 }); else q.pos = g === 'C' ? 'C' : g === 'IF' ? rng.pick(['2B', 'SS', '3B']) : rng.pick(['CF', 'LF', 'RF']);
+      q.club = c; q.yr = 1; q.pot = Math.max(q.pot || 0, Math.round(ovr(T, q)) + 1); w.players[q.id] = q; return q;
+    }
+    // 코치에게 스토브리그 하루 맡기기: 필요한 자리에 입찰하고, 협상이 끝나면 빈자리를 미계약 선수와 육성선수로 채운다
+    function coachMarket(w) {
+      if (w.phase !== 'market') return []; use(w); const F = T.fa, need = F.accept[Math.min(w.fa.d, F.days - 1)];
+      for (let i = 0; i < 20 && list(w, w.me).length > T.roster.max - (w.fa.d < F.days ? 2 : 0); i++) { const x = list(w, w.me).sort((a, b) => worth(a) - worth(b)).find((p) => !release(w, p.id)); if (!x) break; }
+      if (w.fa.d < F.days) {
+        pool(w).filter((p) => p.fa && !w.fa.mine[p.id]).map((p) => ({ p, k: wants(w, w.me, p) + (p.from === w.me ? 4 : 0) })).filter((x) => x.k > 0).sort((a, b) => b.k - a.k).forEach(({ p }) => { const best = Math.max(0, ...(w.fa.bids[p.id] || []).map((b) => b.s)), s = Math.min(P.market(T, p) * 1.2, Math.max(P.market(T, p) * (need - (p.from === w.me ? F.loyal : 0)), best * 1.03)); bid(w, p.id, P.maxYears(T, p), Math.max(T.money.min, P.round(T, s))); });
+        return marketDay(w);
+      }
+      const G = {}; list(w, w.me).forEach((p) => { G[groupOf(p)] = (G[groupOf(p)] || 0) + 1; });
+      pool(w).forEach((p) => { const g = groupOf(p); if ((G[g] || 0) < DEPTH[g] + 1 && !sign(w, p.id)) G[g] = (G[g] || 0) + 1; }); emergency(w); return [];
+    }
+    function stock(w, c, rng) {
+      for (let i = 0; i < 20; i++) { const l = list(w, c), G = {}; l.forEach((p) => { G[groupOf(p)] = (G[groupOf(p)] || 0) + 1; }); const g = Object.keys(DEPTH).find((k) => (G[k] || 0) < DEPTH[k]); if (!g && l.length >= 37) break;
+        const p = pool(w).find((x) => !g || groupOf(x) === g); if (p) { join(w, p, c, 1, Math.min(P.market(T, p), Math.max(T.money.min, Math.round((w.clubs[c].budget - payroll(w, c)) / 100) * 100))); continue; }
+        trainee(w, c, rng, g || 'RP'); }
+    }
+    function sign(w, id) {   // 시즌 중 미계약 선수 영입: 올해 끝까지 1년
+      const p = w.players[id]; if (!canSign(w) || !p || p.club) return '지금은 영입할 수 없어요'; const s = signCost(w, p); if (room(w, w.me) < s) return '연봉 예산이 모자라요'; if (list(w, w.me).length >= T.roster.max) return '보유 선수가 ' + T.roster.max + '명이에요. 한 명을 먼저 정리해 주세요'; join(w, p, w.me, 1, s); push(w, p.name + ' 영입(미계약)'); return '';
+    }
+    const canSign = (w) => w.phase === 'season' || w.phase === 'market' && w.fa.d >= T.fa.days;
+    const signCost = (w, p) => P.round(T, P.market(T, p) * T.fa.waiverMul);
+    function release(w, id) {
+      const p = w.players[id]; if (!p || p.club !== w.me || !['season', 'market'].includes(w.phase)) return '지금은 방출할 수 없어요'; const why = S.shortage(T, list(w, w.me).filter((x) => x !== p)); if (why) return why;
+      w.clubs[w.me].dead += p.sal; p.club = ''; p.lv = 2; p.yr = 0; delete p.fa; drop(w, w.me, id); push(w, p.name + ' 방출'); return '';
+    }
+    function drop(w, c, id) { const k = w.clubs[c]; k.rot = k.rot.filter((x) => x !== id); k.su = k.su.filter((x) => x !== id); if (k.cl === id) k.cl = null; if (k.next === id) delete k.next; k.line = k.line.filter((x) => x.id !== id); }
+    function level(w, id, lv) {   // 1·2군 이동
+      const p = w.players[id]; if (!p || p.club !== w.me) return '우리 선수가 아니에요'; if (p.lv === lv) return '';
+      if (lv === 1) { if (p.inj) return '부상이 낫지 않았어요'; if (p.lock > 0) return '2군으로 내려간 지 10일이 지나야 올릴 수 있어요 (' + p.lock + '일 남음)'; if (list(w, w.me).filter((x) => x.lv === 1).length >= T.roster.active) return '1군은 ' + T.roster.active + '명까지예요. 먼저 한 명을 내려 주세요'; p.lv = 1; }
+      else { p.lv = 2; if (S.shortage(T, list(w, w.me).filter((x) => x.lv === 1).concat(Array(30).fill({ inj: 1 })))) { p.lv = 1; return '1군에 필요한 최소 인원이 모자라요'; } if (w.phase === 'season') p.lock = T.roster.recall; drop(w, w.me, id); }
+      w.auto.roster = false; return '';
+    }
+    function early(w, id) { const p = w.players[id]; if (!p || p.club !== w.me || !S.canEarly(T, p)) return '아직 복귀시킬 수 없어요'; p.soft = p.inj.d + 5; delete p.inj; p.fat = 0; p.lock = 0; push(w, p.name + ' 조기 복귀'); return ''; }
+
+    // ---- 이적: 트레이드 ----
+    function needMul(w, c, p, without) { const g = groupOf(p), have = list(w, c).filter((x) => groupOf(x) === g && !without.includes(x.id)).map((x) => ovr(T, x)).sort((a, b) => b - a), n = DEPTH[g], o1 = ovr(T, p); return have.length < n || o1 > have[Math.floor(n / 2)] ? T.value.need : o1 > have[n - 1] ? 1 : T.value.glut; }
+    function tradeCheck(w, c, give, get0) {   // 규칙 검사(가치와 상관없이 불가능한 이유)
+      if (!canTrade(w)) return '트레이드 기간이 아니에요'; if (!w.clubs[c] || c === w.me) return '상대 구단을 골라 주세요'; if (!give.length || !get0.length) return '주고받을 선수를 골라 주세요'; if (give.length > T.trade.max || get0.length > T.trade.max) return '한 번에 ' + T.trade.max + '명까지예요';
+      const A = give.map((id) => w.players[id]), B = get0.map((id) => w.players[id]); if (new Set(give.concat(get0)).size !== give.length + get0.length || A.some((p) => !p || p.club !== w.me) || B.some((p) => !p || p.club !== c)) return '선수 명단이 바뀌었어요';
+      const sum = (l) => l.reduce((s, p) => s + p.sal, 0), mineAfter = list(w, w.me).filter((p) => !A.includes(p)).concat(B), their = list(w, c).filter((p) => !B.includes(p)).concat(A);
+      if (mineAfter.length > T.roster.max) return '보유 선수가 ' + T.roster.max + '명을 넘어요'; const why = S.shortage(T, mineAfter); if (why) return why; if (sum(B) > sum(A) && room(w, w.me) < sum(B) - sum(A)) return '연봉 예산이 모자라요';
+      if (their.length > T.roster.max || S.shortage(T, their)) return '상대 구단의 선수단 구성이 맞지 않아요'; if (sum(A) > sum(B) && room(w, c) < sum(A) - sum(B)) return '상대 구단의 연봉 예산이 모자라요'; return '';
+    }
+    function tradeValue(w, c, give, get0) { const v = (l, other, k) => P.bundle(T, l.map((id) => value(T, w.players[id]) * (k ? needMul(w, c, w.players[id], other) : 1))), own = (l) => l.map((id) => value(T, w.players[id])).reduce((a, b) => a + b, 0); return { in: v(give, get0, true), out: own(get0) * T.value.margin }; }
+    function propose(w, c, give, get0) {
+      const why = tradeCheck(w, c, give, get0), t = w.talks[c] || (w.talks[c] = { n: 0 }); if (t.until && t.until > w.day) return { ok: false, msg: '상대 구단이 협상을 멈췄어요. ' + (t.until - w.day) + '일 뒤에 다시 연락할 수 있어요', stop: 1 }; if (why) return { ok: false, msg: why, rule: 1 };
+      const v = tradeValue(w, c, give, get0), r = v.in / v.out; if (r >= 1) { swap(w, c, give, get0); return { ok: true, msg: '트레이드가 성사됐어요' }; }
+      t.n++; if (t.n >= T.trade.patience) { t.n = 0; if (w.phase === 'season') t.until = w.day + T.trade.freeze; }
+      if (r >= 0.72 && give.length < T.trade.max) { const add = list(w, w.me).filter((p) => !give.includes(p.id)).map((p) => ({ p, r: tradeValue(w, c, give.concat(p.id), get0).in / v.out })).filter((x) => x.r >= 1).sort((a, b) => a.r - b.r).find((x) => !tradeCheck(w, c, give.concat(x.p.id), get0)); if (add) return { ok: false, msg: add.p.name + ' 선수를 더 주면 받아들이겠대요', add: add.p.id, r }; }
+      return { ok: false, r, msg: r >= 0.85 ? '조금 모자란다는 답이 왔어요' : r >= 0.5 ? '우리가 내준 선수로는 부족하대요' : '협상할 생각이 없다고 해요', stop: t.until > w.day ? 1 : 0 };
+    }
+    function swap(w, c, give, get0) {
+      const A = give.map((id) => w.players[id]), B = get0.map((id) => w.players[id]); A.forEach((p) => { drop(w, w.me, p.id); p.club = c; p.lv = p.inj ? 2 : 1; p.lock = 0; }); B.forEach((p) => { drop(w, c, p.id); p.club = w.me; p.lv = 2; p.lock = 0; });
+      arrange(w, c); staff(w, c); if (w.auto.roster) arrange(w, w.me); else B.forEach((p) => { if (!p.inj && list(w, w.me).filter((x) => x.lv === 1).length < T.roster.active) p.lv = 1; }); fill(w, w.me); fixStaff(w, w.me); if (w.auto.line) w.clubs[w.me].line = autoLine(w, w.me);
+      w.offers = w.offers.filter((x) => !x.get.concat(x.give).some((id) => give.includes(id) || get0.includes(id))); if (w.fa) Object.keys(w.fa.mine).forEach((id) => { if (w.players[id].club) delete w.fa.mine[id]; });
+      push(w, '트레이드: ' + A.map((p) => p.name).join(', ') + ' ↔ ' + B.map((p) => p.name).join(', ')); note(w, 'trade', '트레이드 성사', B.map((p) => p.name).join(', ') + ' 합류, ' + A.map((p) => p.name).join(', ') + ' 이적');
+    }
+    function offer(w, rng) {   // 상대 구단이 먼저 내는 제안: 우리 주전급 한 명을 원하고 비슷한 가치의 선수를 내민다
+      const c = rng.pick(ids.filter((x) => x !== w.me)), want = list(w, w.me).filter((p) => !p.inj && ovr(T, p) >= 52 && needMul(w, c, p, []) >= T.value.need); if (!want.length) return; const p = rng.pick(want), v = value(T, p) * T.value.need;
+      const cand = list(w, c).filter((x) => !x.inj && !tradeCheck(w, c, [p.id], [x.id])).map((x) => ({ x, r: value(T, x) / v })).filter((x) => x.r >= 0.82 && x.r <= 1.06).sort((a, b) => needMul(w, w.me, b.x, [p.id]) - needMul(w, w.me, a.x, [p.id]) || b.r - a.r)[0]; if (!cand) return;
+      w.offers.push({ id: w.nid++, c, give: [cand.x.id], get: [p.id], until: w.day + 7 }); note(w, 'offer', '트레이드 제안 도착', p.name + ' 선수를 원하는 구단이 있어요. 이적시장의 제안함에서 확인하세요.', { c });
+    }
+    function answer(w, id, yes) { const i = w.offers.findIndex((x) => x.id === id); if (i < 0) return '이미 끝난 제안이에요'; const x = w.offers[i]; if (yes) { const why = tradeCheck(w, x.c, x.get, x.give); if (why) return why; swap(w, x.c, x.get, x.give); } w.offers = w.offers.filter((y) => y.id !== id); return ''; }
+    function rivalTrades(w, rng) {   // 다른 구단끼리의 트레이드
+      if (!rng.chance(T.trade.aiPerSeason / 100)) return; const [a, b] = rng.shuffle(ids.filter((c) => c !== w.me)), A = list(w, a).filter((p) => !p.inj && ovr(T, p) > 50 && needMul(w, b, p, []) >= 1.1), B = list(w, b).filter((p) => !p.inj && ovr(T, p) > 50 && needMul(w, a, p, []) >= 1.1);
+      for (const p of rng.shuffle(A)) { const q = B.find((x) => Math.abs(value(T, x) / value(T, p) - 1) < 0.12 && groupOf(x) !== groupOf(p)); if (!q) continue; const la = list(w, a).filter((x) => x !== p).concat(q), lb = list(w, b).filter((x) => x !== q).concat(p); if (S.shortage(T, la) || S.shortage(T, lb)) return; drop(w, a, p.id); drop(w, b, q.id); p.club = b; q.club = a; [p, q].forEach((x) => { x.lv = 1; }); [a, b].forEach((c) => { arrange(w, c); staff(w, c); }); note(w, 'rival', '타 구단 트레이드', p.name + ' ↔ ' + q.name, { a, b2: b }); return; }
+    }
+
+    return { T, ids, STAGE, use, create, list, payroll, room, reserved, cap, power, powerRank, value: (p) => value(T, p), ovr: (p) => ovr(T, p), market: (p) => P.market(T, p), maxYears: (p) => P.maxYears(T, p), dateText, dateAt, canTrade, games, mine, sched, bats, arms, autoLine, arrange, staff, fixStaff, fill, starter, lineFor, team, startMatch, openMatch, matchSeed, playDay, table, leaders, closeYear, jobs, takeJob, board, draftPick, draftAuto, pool, rivals, bid, unbid, chance, marketDay, openSeason, sign, signCost, canSign, emergency, coachMarket, release, level, early, tradeCheck, tradeValue, propose, answer, offer, groupOf, match: mx, OPS, ERA, AVG, S, P, isGone };
+  }
+  return { make, STAGE };
+});;
+/* 감독모드 core — 저장값 검증. 크기·깊이·금지 키는 career/core/save.js의 clean이 막고, 여기서는 아는 필드만 새 객체로 옮긴다. */
+(function (root, factory) {
+  'use strict';
+  const node = typeof module === 'object' && module.exports;
+  const api = factory(node ? require('../../career/core/save.js') : root.CareerCore.save, node ? require('./players.js') : root.ManagerCore.players);
+  if (node) module.exports = api; else root.ManagerCore.save = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Base, P) {
+  'use strict';
+  const PHASES = ['market', 'season', 'post', 'review', 'draft', 'fired'], BAT = ['g', 'pa', 'ab', 'h', 'd2', 'd3', 'hr', 'rbi', 'r', 'sb', 'cs', 'bb', 'hbp', 'sf', 'sh', 'so', 'gidp'], PIT = ['g', 'gs', 'outs', 'w', 'l', 'sv', 'hld', 'er', 'so', 'bb', 'hbp', 'h', 'hr', 'pc', 'tbf'];
+  const fail = (m) => { throw new Error(m); };
+  const num = (v, a, b, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d === undefined ? fail('number') : d);
+  const int = (v, a, b, d) => Math.round(num(v, a, b, d));
+  const text = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const pick = (o, keys) => { const r = {}; if (o && typeof o === 'object') keys.forEach((k) => { if (typeof o[k] === 'number' && o[k] > 0) r[k] = Math.min(20000, Math.round(o[k])); }); return r; };
+  const arr = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
+
+  function player(x, id, clubs) {
+    const isP = x.isP === true, p = { id, name: text(x.name, 20) || fail('name'), club: clubs.has(x.club) ? x.club : '', isP, hand: ['L', 'R', 'S'].includes(x.hand) ? x.hand : 'R', age: int(x.age, 16, 50), pot: int(x.pot, 1, 99), sal: int(x.sal, 0, 1e6), yr: int(x.yr, 0, 9), lv: x.lv === 1 ? 1 : 2, fat: num(x.fat, 0, 100, 0) };
+    if (isP) Object.assign(p, { pos: 'P', role: x.role === 'SP' ? 'SP' : 'RP', control: num(x.control, 1, 99), stuff: num(x.stuff, 1, 99), velo: num(x.velo, 110, 170), stamina: num(x.stamina, 1, 100), ars: arr(x.ars, 8).filter((a) => /^[a-z]{2}$/.test(a)) });
+    else Object.assign(p, { pos: P.FIELD.includes(x.pos) ? x.pos : fail('pos'), contact: num(x.contact, 1, 99), power: num(x.power, 1, 99), speed: num(x.speed, 1, 99) });
+    if (x.inj && typeof x.inj === 'object') p.inj = { n: text(x.inj.n, 30), d: int(x.inj.d, 1, 400), m: int(x.inj.m, 1, 400) };
+    ['pain', 'soft', 'lock', 'out', 'fa'].forEach((k) => { if (typeof x[k] === 'number' && x[k] > 0) p[k] = int(x[k], 0, 60); });
+    if (clubs.has(x.from)) p.from = x.from;
+    if (x.b && !isP) p.b = pick(x.b, BAT); if (x.q && isP) p.q = pick(x.q, PIT);
+    const h = arr(x.hist, 8).filter((l) => l && typeof l === 'object').map((l) => { const r = { y: int(l.y, 1980, 2300), c: clubs.has(l.c) ? l.c : '', o: int(l.o, 0, 120, 0) }; (isP ? ['g', 'outs', 'w', 'l', 'sv', 'hld', 'so', 'er'] : ['g', 'avg', 'ops', 'hr', 'rbi', 'sb']).forEach((k) => { r[k] = num(l[k], 0, 5000, 0); }); return r; });
+    if (h.length) p.hist = h; return p;
+  }
+  function world(x, api) {
+    const T = api.T, clubs = new Set(api.ids), idOk = (s) => typeof s === 'string' && /^[a-z0-9_]{1,24}$/i.test(s);
+    if (x.v !== 1 || !clubs.has(x.me) || !PHASES.includes(x.phase)) fail('shape');
+    const w = { v: 1, seed: text(x.seed, 40), n: int(x.n, 0, 1e9), year: int(x.year, 2000, 2300), phase: x.phase, day: int(x.day, 0, 200), me: x.me, clubs: {}, players: {}, trust: int(x.trust, 0, 100), nid: int(x.nid, 1, 1e9), pn: int(x.pn, 0, 99, 0), warned: x.warned ? 1 : 0, goal: int(x.goal, 1, 10, 5), auto: { line: !x.auto || x.auto.line !== false, roster: !x.auto || x.auto.roster !== false } };
+    if (!x.players || typeof x.players !== 'object') fail('players');
+    Object.keys(x.players).forEach((id) => { if (!idOk(id)) fail('id'); w.players[id] = player(x.players[id], id, clubs); });
+    const has = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(w.players, id), of = (c, isP) => (id) => has(id) && w.players[id].club === c && w.players[id].isP === isP, uniq = (l) => l.filter((v, i) => l.indexOf(v) === i);
+    api.ids.forEach((c) => {
+      const k = x.clubs && x.clubs[c] || fail('club'), arm = of(c, true), bat = of(c, false), pos = new Set(), seen = new Set();
+      const line = arr(k.line, 9).filter((l) => l && bat(l.id) && P.POS.includes(l.pos) && !pos.has(l.pos) && !seen.has(l.id) && (pos.add(l.pos), seen.add(l.id))).map((l) => ({ id: l.id, pos: l.pos }));
+      w.clubs[c] = { id: c, w: int(k.w, 0, 200), l: int(k.l, 0, 200), d: int(k.d, 0, 200), rs: int(k.rs, 0, 9999), ra: int(k.ra, 0, 9999), ri: int(k.ri, 0, 9, 0), rot: uniq(arr(k.rot, 6).filter(arm)), cl: arm(k.cl) ? k.cl : null, su: uniq(arr(k.su, 2).filter(arm)), line, form: arr(k.form, 10).filter((f) => ['W', 'L', 'D'].includes(f)), dead: int(k.dead, 0, 1e7, 0), budget: int(k.budget, 0, 1e8) };
+      if (arm(k.next)) w.clubs[c].next = k.next;
+      const n = Object.values(w.players).filter((p) => p.club === c).length; if (n < 15 || n > 60) fail('roster');
+    });
+    w.mail = arr(x.mail, 40).filter((m) => m && typeof m === 'object').map((m) => { const r = { id: int(m.id, 0, 1e9), y: int(m.y, 2000, 2300), d: text(m.d, 20), k: text(m.k, 10), t: text(m.t, 60), b: text(m.b, 400) }; if (m.r) r.r = 1; if (has(m.p)) r.p = m.p; ['a', 'b2', 'c'].forEach((q) => { if (clubs.has(m[q])) r[q] = m[q]; }); if (Array.isArray(m.fa)) r.fa = m.fa.slice(0, 12).filter((f) => f && clubs.has(f.c)).map((f) => ({ n: text(f.n, 20), c: f.c, y: int(f.y, 1, 9), s: int(f.s, 0, 1e6) })); return r; });
+    w.moves = arr(x.moves, 60).filter((m) => m && typeof m === 'object').map((m) => ({ y: int(m.y, 2000, 2300), d: text(m.d, 20), t: text(m.t, 160) }));
+    w.hist = arr(x.hist, 100).filter((h) => h && clubs.has(h.c)).map((h) => ({ y: int(h.y, 2000, 2300), c: h.c, rank: int(h.rank, 1, 10), w: int(h.w, 0, 200), l: int(h.l, 0, 200), d: int(h.d, 0, 200), res: text(h.res, 30), goal: int(h.goal, 1, 10, 5) }));
+    w.champs = arr(x.champs, 100).filter((h) => h && clubs.has(h.c)).map((h) => ({ y: int(h.y, 2000, 2300), c: h.c }));
+    w.offers = arr(x.offers, 10).filter((f) => f && clubs.has(f.c) && arr(f.give, 3).length && arr(f.get, 3).length && arr(f.give, 3).concat(arr(f.get, 3)).every(has)).map((f) => ({ id: int(f.id, 0, 1e9), c: f.c, give: arr(f.give, 3), get: arr(f.get, 3), until: int(f.until, 0, 400) }));
+    w.talks = {}; api.ids.forEach((c) => { const t = x.talks && x.talks[c]; if (t && typeof t === 'object') { w.talks[c] = { n: int(t.n, 0, 9, 0) }; if (t.until) w.talks[c].until = int(t.until, 0, 400); } });
+    w.res = arr(x.res, 5).filter((g) => g && clubs.has(g.h) && clubs.has(g.a)).map((g) => Object.assign({ h: g.h, a: g.a, hs: int(g.hs, 0, 99), as: int(g.as, 0, 99), inn: int(g.inn, 1, 40, 9) }, g.k && api.STAGE[g.k] ? { k: g.k, n: int(g.n, 1, 9) } : {}));
+    ['prev', 'final'].forEach((k) => { if (Array.isArray(x[k])) { const l = uniq(x[k].filter((c) => clubs.has(c))); if (l.length === 10) w[k] = l; } });
+    if (w.phase === 'market') { const f = x.fa || fail('fa'); w.fa = { d: int(f.d, 0, 9), mine: {}, bids: {} }; Object.keys(f.mine || {}).forEach((id) => { if (has(id) && !w.players[id].club) w.fa.mine[id] = { y: int(f.mine[id].y, 1, 6), s: int(f.mine[id].s, T.money.min, 1e6) }; }); Object.keys(f.bids || {}).forEach((id) => { if (has(id) && !w.players[id].club) w.fa.bids[id] = arr(f.bids[id], 5).filter((b) => b && clubs.has(b.c)).map((b) => ({ c: b.c, y: int(b.y, 1, 6), s: int(b.s, T.money.min, 1e6) })); }); }
+    if (w.phase === 'draft') { const d = x.draft || fail('draft'); w.draft = { at: int(d.at, 0, 39), order: arr(d.order, 40).filter((c) => clubs.has(c)), pool: arr(d.pool, 60).map((p) => (idOk(p && p.id) ? player(p, p.id, clubs) : fail('pool'))), picks: arr(d.picks, 40).filter((p) => p && clubs.has(p.c)).map((p) => ({ c: p.c, n: text(p.n, 20), id: text(p.id, 24) })) }; if (w.draft.order.length !== T.draft.rounds * 10 || w.draft.order[w.draft.at] !== w.me || w.draft.pool.length < 40 - w.draft.at) fail('draft'); }
+    if (['post', 'review'].includes(w.phase)) {
+      const s = x.post || fail('post'); if (!w.final) fail('final');
+      const idx = (v) => (v === null ? null : int(v, 0, 4)); w.post = { seeds: arr(s.seeds, 5).filter((c) => clubs.has(c)), champ: clubs.has(s.champ) ? s.champ : null, series: arr(s.series, 4).map((r, i) => ({ k: r && ['WC', 'SPO', 'PO', 'KS'][i] === r.k ? r.k : fail('series'), hi: idx(r.hi), lo: idx(r.lo), w: [int(r.w[0], 0, 4), int(r.w[1], 0, 4)], games: arr(r.games, 7).map((g) => ({ n: int(g.n, 1, 7), home: clubs.has(g.home) ? g.home : fail('g'), away: clubs.has(g.away) ? g.away : fail('g'), hs: int(g.hs, 0, 99), as: int(g.as, 0, 99) })), done: r.done === true, winner: idx(r.winner) })) };
+      if (w.post.seeds.length !== 5 || w.post.series.length !== 4 || w.phase === 'post' && w.post.champ || w.phase === 'review' && !w.post.champ) fail('post');
+    }
+    if (w.phase === 'review') { const r = x.review || fail('review'); w.review = { rank: int(r.rank, 1, 10), goal: int(r.goal, 1, 10), res: text(r.res, 30), champ: clubs.has(r.champ) ? r.champ : fail('champ'), trust: int(r.trust, 0, 100), was: int(r.was, 0, 100), titles: arr(r.titles, 10).filter((t) => t && clubs.has(t.c)).map((t) => ({ t: text(t.t, 10), k: text(t.k, 5), id: text(t.id, 24), n: text(t.n, 20), c: t.c, v: num(t.v, 0, 5000) })), mine: arr(r.mine, 60).filter(has) }; }
+    if (w.phase === 'season' && w.day >= 144) fail('day');
+    return w;
+  }
+  // 진행 중인 경기: 두 팀 선수와 기록만 확인하고 옮긴다
+  function match(x, w, api) {
+    const has = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(w.players, id), id = (v) => (has(v) ? v : fail('mid')), g = api.mine(w); if (!g || x.v !== 1 || arr(x.t, 2).length !== 2) fail('match');
+    const m = { v: 1, seed: text(x.seed, 80), n: int(x.n, 0, 5000), post: x.post === true, inn: int(x.inn, 1, 40), half: x.half ? 1 : 0, outs: int(x.outs, 0, 2), score: [int(x.score[0], 0, 99), int(x.score[1], 0, 99)], hits: [int(x.hits[0], 0, 99), int(x.hits[1], 0, 99)], runs: [0, 1].map((s) => arr(x.runs[s], 40).map((v) => int(v, 0, 60, 0))), done: x.done === true, last: x.last && has(x.last.charge) ? { charge: x.last.charge } : null, b: {}, q: {}, log: [] };
+    m.bases = [0, 1, 2].map((i) => { const b = x.bases[i]; return b ? { id: id(b.id), speed: num(b.speed, 1, 120), pid: id(b.pid) } : null; }); ['wc', 'lc'].forEach((k) => { m[k] = x[k] && has(x[k].id) ? { s: x[k].s ? 1 : 0, id: x[k].id } : null; });
+    m.t = x.t.map((t, s) => { if (t.club !== (s ? g.h : g.a)) fail('club'); const line = arr(t.line, 9).map((l) => ({ id: id(l.id), pos: P.POS.includes(l.pos) ? l.pos : fail('pos') })); if (line.length !== 9 || new Set(line.map((l) => l.id)).size !== 9 || new Set(line.map((l) => l.pos)).size !== 9) fail('line'); const pc = {}; Object.keys(t.pc || {}).forEach((k) => { pc[id(k)] = int(t.pc[k], 0, 400); });
+      return { club: t.club, line, i: int(t.i, 0, 400), p: id(t.p), sp: id(t.sp), cl: has(t.cl) ? t.cl : null, su: arr(t.su, 2).filter(has), bench: arr(t.bench, 30).map(id), out: arr(t.out, 30).map((o) => [id(o[0]), P.POS.includes(o[1]) ? o[1] : 'DH']), pen: arr(t.pen, 30).map(id), arms: arr(t.arms, 30).map((a) => ({ id: id(a.id), lead: int(a.lead, -99, 99), inn: int(a.inn, 1, 40), on: int(a.on, 0, 3, 0) })), pc, spR: int(t.spR, 0, 99), tired: null }; });
+    if (m.t.some((t) => t.arms.some((a) => !w.players[a.id].isP) || !w.players[t.p].isP || t.line.some((l) => w.players[l.id].isP))) fail('type');
+    Object.keys(x.b || {}).forEach((k) => { m.b[id(k)] = pick(x.b[k], BAT); }); Object.keys(x.q || {}).forEach((k) => { m.q[id(k)] = pick(x.q[k], PIT); });
+    m.log = arr(x.log, 60).filter((e) => e && has(e.id)).map((e) => { const r = { i: int(e.i, 1, 40), h: e.h ? 1 : 0, k: e.k === 'sub' ? 'sub' : 'pa', id: e.id }; if (r.k === 'sub') { r.s = e.s ? 1 : 0; r.x = ['P', 'R', 'H', 'F'].includes(e.x) ? e.x : 'F'; if (has(e.o)) r.o = e.o; } else { r.p = has(e.p) ? e.p : e.id; ['res', 'how', 'f', 'type'].forEach((k) => { r[k] = text(e[k], 8); }); ['runs', 'dist', 'outs0'].forEach((k) => { r[k] = int(e[k], 0, 300, 0); }); ['dp', 'tp', 'sf', 'ibb', 'end', 'walk', 'done'].forEach((k) => { r[k] = e[k] === true; }); r.by = arr(e.by, 4).filter(has); r.on = [0, 1, 2].map((i) => (has((e.on || [])[i]) ? e.on[i] : null)); if (Array.isArray(e.sc)) r.sc = [int(e.sc[0], 0, 99, 0), int(e.sc[1], 0, 99, 0)]; if (e.steal && has(e.steal.id)) r.steal = { id: e.steal.id, ok: e.steal.ok === true }; } return r; });
+    if (m.done) { const d = x.dec || {}; m.dec = d.tie ? { tie: true } : { w: id(d.w), l: id(d.l), hld: arr(d.hld, 10).filter(has) }; if (has(d.sv)) m.dec.sv = d.sv; } return m;
+  }
+  function raw(str, T) {
+    if (typeof str !== 'string' || str.length > T.save.maxBytes) fail('too large');
+    return Base.clean(JSON.parse(str, (k, v) => { if (Base.BAD_KEYS.includes(k)) fail('forbidden key'); return v; }), T.save, 0);
+  }
+  function load(str, api) { try { return { ok: true, value: world(raw(str, api.T), api) }; } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function loadMatch(str, w, api) { try { return { ok: true, value: match(raw(str, api.T), w, api) }; } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  return { load, loadMatch };
+});;
+var ENGINE_REAL = (function(){'use strict';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+let PARK=null,G=null,LGE=null;
+const ENGINE_PARK={dims:[99,115.3,122,115.3,99],wall:3.4};
+function enginePark(p){const d=p&&p.dims||{};const n=v=>typeof v==='number'&&v>=60&&v<=160?v:null;
+  ENGINE_PARK.dims=[n(d.lf)||99,n(d.lcf)||115.3,n(d.cf)||122,n(d.rcf)||115.3,n(d.rf)||99];
+  ENGINE_PARK.wall=typeof(p&&p.wall)==='number'&&p.wall>=1&&p.wall<=15?p.wall:3.4;
+  const w=p&&p.walls;ENGINE_PARK.walls=Array.isArray(w)&&w.length===5&&w.every(v=>typeof v==='number'&&v>=1&&v<=20)?w:null}
+const fenceOld=th=>95+15*Math.cos(th*2*D2R),refReal=th=>99+23*Math.cos(th*2*D2R);
+const fence=th=>{const a=clamp(th,-45,45),f=(a+45)/22.5,i=Math.min(3,Math.floor(f)),t=f-i,D=ENGINE_PARK.dims;return (D[i]+(D[i+1]-D[i])*t)*fenceOld(a)/refReal(a)};
+const wallH=th=>{const W=ENGINE_PARK.walls;if(!W)return ENGINE_PARK.wall;const f=(clamp(th||0,-45,45)+45)/22.5,i=Math.min(3,Math.floor(f));return W[i]+(W[i+1]-W[i])*(f-i)};
+const bnd=th=>{const a=Math.abs(th);return a<=45?fence(th):fence(45*Math.sign(th))-(a-45)*1.2};
+const poleH=()=>26;
+const bayRF=()=>false;
+const rimAt=th=>({r:bnd(th)+13,h:wallH(th)+7.5});
+const dsVal=()=>0;
+function loadCareer(){return{bat:{},pit:{}}}
+const LG_KBO={woba:0.335,rpa:0.121,era:4.55};
+const NineGround=undefined;
+const D2R=Math.PI/180;
+const P=(r,th,y=0)=>[r*Math.sin(th*D2R),y,r*Math.cos(th*D2R)];
+const FP={P:[0,0.25,18.4],C:[0,0,-1.3],'1B':[16.5,0,24],'2B':[8,0,34],SS:[-8.5,0,33],'3B':[-16.5,0,23],LF:P(78,-29),CF:P(90,0),RF:P(78,29)};
+const BASES=[[19.4,0,19.4],[0,0,38.8],[-19.4,0,19.4]];
+const BAL={wallZ:30,wallP:0.9,grdZ:35,grdEv:135,grdP:0.22,lineTh:37,lineV:18,lineD:0.6,ldLine:0.3,ifDive:0.05,ffP:0.03,ffC:0.75,ballL:0.15,win:0.6813,wF:4,fcB:0.90,fcX:0.65,fcC:0.004,fcS:0.004,fcBrk:0.10,ymP:0.60,x2b:0.025,ymC:47,ymS:100,strikeBase:0.05,cntB:0.04,tkK:0.8,tk0:0.62,strikeC:0.003,hbpBase:0.001156,hbpC:5.29e-05,magK:2.925,magR:0.08,
+  gbBase:0.4651,ldCut:0.6801,gbOut:0.80,ifFly:0.8775,ifLD:0.629,ofRangeFB:27.5,ofRangeLD:16.1843,ofExtra:0.04,
+  ldDist:45.5,ofXB:104.1577,ofGap:42.4224,hrOver:21.411,wall3:0.02,sc2:0.65,f13:0.33,d1:0.5,pE:0.035,pWP:0.014,qF:0.65,
+  evB:106,evQ:45,evP:30,evS:16,evV:0.18,evSd:9,laB:8,laP:10,laSd:24,gbLA:8,ldLA:22,dK:0.725,dragV:0.15,tK:0.78,phyD:0.96,phyT:0.75,phyA:0.83,hopR:2,gE:0.45,gF:0.55,gRoll:0.5,wE:0.45,gbV:0.85,pickV:0.7,turnT:1.0,pickT:0.25,spdR:0.12,relayD:55,relayV:1.25,relayT:0.55,ofDepth:0.85,riseA:0.09,poleW:0.13,poleWP:0.3,ofTiers:1,hrM:0,ifV:3.7425,ofV:7.6,ifReact:0.25,ofReact:0.35,rangeIF:1,rangeOF:1.1772,catchS:3,thrV:13.7134,run1:4.35,runB:3.6,safe:1.1,safe3:-0.1,safe4:-0.2,rollK:0.3,cornerR:0.85,ifThr:19.5};
+function nearest(land,keys){return keys.map(k=>({k,d:Math.hypot(FP[k][0]-land[0],FP[k][2]-land[2])})).sort((a,b)=>a.d-b.d)[0]}
+const PHY={g:9.80665,rho:1.196,m:0.145,r:0.0366,aero:{cd0:0.3547,cdS:0.1214,cl1:1.1197,cl2:1.3073,tau:25}};
+PHY.A=Math.PI*PHY.r*PHY.r;PHY.k=0.5*PHY.rho*PHY.A/PHY.m;
+const phyCd=S=>PHY.aero.cd0+PHY.aero.cdS*S, phyCl=S=>PHY.aero.cl1*S/(1+PHY.aero.cl2*S);
+function spinForLA(la){const T=[[-10,600],[0,800],[10,1100],[20,1900],[28,2400],[35,2800],[50,3300]];if(la<=T[0][0])return T[0][1];
+  for(let i=1;i<T.length;i++)if(la<=T[i][0]){const[a,x]=T[i-1],[b,y]=T[i];return x+(y-x)*(la-a)/(b-a)}return T[T.length-1][1]}
+function phyFlight(v,laDeg){const lr=laDeg*D2R,w0=spinForLA(laDeg)*2*Math.PI/60,dt=1/240;
+  let x=0,y=0.9,vx=v*Math.cos(lr),vy=v*Math.sin(lr),t=0,w=w0,apex=y;const smp=[[0,x,y]];
+  const acc=(vx,vy,w)=>{const s=Math.hypot(vx,vy)||1e-9,S=PHY.r*w/s,cd=phyCd(S),cl=w>1e-6?phyCl(S):0,k=PHY.k;
+    return[-k*cd*s*vx+k*cl*s*(-vy),-PHY.g-k*cd*s*vy+k*cl*s*vx]};
+  while(t<12){const a1=acc(vx,vy,w),a2=acc(vx+a1[0]*dt/2,vy+a1[1]*dt/2,w),a3=acc(vx+a2[0]*dt/2,vy+a2[1]*dt/2,w),a4=acc(vx+a3[0]*dt,vy+a3[1]*dt,w);
+    const nx=x+dt/6*(vx+2*(vx+a1[0]*dt/2)+2*(vx+a2[0]*dt/2)+(vx+a3[0]*dt)),ny=y+dt/6*(vy+2*(vy+a1[1]*dt/2)+2*(vy+a2[1]*dt/2)+(vy+a3[1]*dt));
+    const nvx=vx+dt/6*(a1[0]+2*a2[0]+2*a3[0]+a4[0]),nvy=vy+dt/6*(a1[1]+2*a2[1]+2*a3[1]+a4[1]);w*=Math.exp(-dt/PHY.aero.tau);
+    if(ny<=0){const f=y/((y-ny)||1e-9);x+=(nx-x)*f;t+=dt*f;y=0;smp.push([t,x,0]);break}
+    x=nx;y=ny;vx=nvx;vy=nvy;t+=dt;apex=Math.max(apex,y);if(smp.length<2000&&(Math.round(t*240)%4===0))smp.push([t,x,y])}
+  return{dist:x,hang:t,apex,smp,vxL:vx,vyL:vy}}
+function phyYAt(f,X){const s=f.smp;if(X>=f.dist)return 0;for(let i=1;i<s.length;i++)if(s[i][1]>=X){const a=s[i-1],b=s[i],u=(X-a[1])/((b[1]-a[1])||1e-9);return a[2]+(b[2]-a[2])*u}return 0}
+const PHY_C=new Map();
+function phyCell(vi,li){const k=vi*1000+li;let f=PHY_C.get(k);if(!f){f=phyFlight(vi,li);PHY_C.set(k,f)}return f}
+function phyBat(v,la,fr){v=clamp(v,8,70);la=clamp(la,-15,80);const v0=Math.floor(v),l0=Math.floor(la),fv=v-v0,fl=la-l0;
+  const C=[[phyCell(v0,l0),(1-fv)*(1-fl)],[phyCell(v0+1,l0),fv*(1-fl)],[phyCell(v0,l0+1),(1-fv)*fl],[phyCell(v0+1,l0+1),fv*fl]];
+  const o={dist:0,hang:0,apex:0,yAt:0,vxL:0,vyL:0};C.forEach(([f,w])=>{o.dist+=f.dist*w;o.hang+=f.hang*w;o.apex+=f.apex*w;o.vxL+=f.vxL*w;o.vyL+=f.vyL*w;if(fr!=null)o.yAt+=phyYAt(f,fr)*w});
+  o.shape=C.reduce((a,b)=>b[1]>a[1]?b:a)[0];return o}
+function ofGround(K,th,r0,t0,vh,y0,vy0){const fr=fence(th),hw=wallH(th),g=9.81,dt=1/30,S=[[t0,r0,Math.max(0,y0)]];
+  let r=r0,y=Math.max(0,y0),vy=vy0,t=t0,roll=y<=0&&vy>=0,wall=false,over=false,tOver=0,nb=0,wallB=99,wallContact=null;
+  for(let i=0;i<360;i++){
+    if(!roll){y+=vy*dt;vy-=g*dt;if(y<=0){y=0;vy=-vy*K.gE;vh*=K.gF;nb++;if(vy<1.2){vy=0;roll=true}}}
+    else{const a=Math.abs(vh)-K.gRoll*g*dt;vh=a>0?Math.sign(vh)*a:0}
+    r+=vh*dt;t+=dt;
+    if(vh>0&&r>=fr-0.35){if(y>hw){over=true;tOver=t;S.push([t,r,y]);for(let k=1;k<=12;k++)S.push([t+k*dt,r+vh*dt*k,Math.max(0,y+vy*dt*k-4.9*(dt*k)**2)]);break}
+      r=fr-0.35;if(!wall)wallContact=[t,th,y];vh=-vh*K.wE;if(!roll)vy*=0.7;if(!wall)wallB=roll?9:nb;wall=true}
+    S.push([t,r,y]);if(roll&&Math.abs(vh)<0.15)break}
+  return{S,wall,over,tOver,wallB,wallContact}}
+function ofPick(K,S,th,keys){let best=null;
+  for(const k of keys){const f=FP[k],isOF=k==='LF'||k==='CF'||k==='RF';
+
+    const sp=isOF?K.ofV*(k==='CF'?1.06:(K.cornerR||1))*K.rangeOF*(K.pickV||1):K.ifV*K.rangeIF*(k==='C'?.9:1),re=(isOF?K.ofReact:K.ifReact)+(S[0][1]>Math.hypot(f[0],f[2])-3?(K.turnT||0):0);let c=null;
+    for(const [t,r,y] of S){const p=P(r,th),d=Math.hypot(f[0]-p[0],f[2]-p[2]);if(y<2.2&&sp*Math.max(0,t-re)>=d){c={k,t,r};break}}
+    if(!c){const [t,r]=S[S.length-1],p=P(r,th),d=Math.hypot(f[0]-p[0],f[2]-p[2]);c={k,t:Math.max(t,re+d/sp),r}}
+    if(!best||c.t<best.t)best=c}
+  return best}
+function postPath(S){const o=[];let last=-1;for(const x of S)if(x[0]-last>=0.1){o.push([+x[0].toFixed(2),+x[1].toFixed(2),+x[2].toFixed(2)]);last=x[0]}if(S.length)o.push(S[S.length-1].map(v=>+v.toFixed(2)));return o}
+function bipJudge(q,pw,ct,sf,K,R,N){
+  const g=9.81;
+  const th=Math.max(-44,Math.min(44,(R()*2-1)*44));
+
+  const ev=Math.max(60,K.evB+K.evQ*q+K.evP*pw-K.evS*sf-(K.evV||0)*Math.max(0,(K.pv||140)-140)+N()*K.evSd);
+
+  const la=K.laB+K.laP*pw+N()*K.laSd*(1.35-0.55*q);
+  const v=ev/3.6,lr=Math.max(-0.6,Math.min(1.45,la*D2R));
+  const IF=['1B','2B','SS','3B','P'],OF=['LF','CF','RF'];
+  const runT=b=>(K.run1-0.15+(b-1)*K.runB)*(1-K.spdR*(K.spK||0));
+  const OFK=['LF','CF','RF'];
+  const BASE=[null,[19.4,0,19.4],[0,0,38.8],[-19.4,0,19.4],[0,0,0]];
+
+  const thr=(from,b)=>{const d=Math.hypot(from[0]-BASE[b][0],from[2]-BASE[b][2]),dir=d/K.thrV*(d>K.relayD?1+(d-K.relayD)/150:1);return Math.min(dir,d>K.relayD?d/(K.thrV*K.relayV)+K.relayT:dir)+0.35};
+
+  const extent=(ret,from)=>{let b=1;for(const k of [2,3,4]){if(runT(k)+K.safe+(k>=3?K.safe3:0)+(k===4?(K.safe4??-0.2):0)+N()*0.35<ret+thr(from,k))b=k;else break}return b};
+  const PKK=OFK.concat(['1B','2B','SS','3B','P','C']);
+  const pickUp=(S,keys=OFK)=>{const c=ofPick(K,S,th,keys);return{...c,ret:c.t+K.pickT,from:P(c.r,th)}};
+
+  const capB=(b,r)=>r<49?Math.min(b,1):r<73?Math.min(b,2):b;
+  if(la<K.gbLA&&typeof NineGround!=='undefined'){
+    const A=physicalGround(th,ev,la,K),p=A.pk;
+    if(A.if){
+
+      const safe=!G&&runT(1)+N()*.25 < p.t+Math.hypot(p.land[0]-BASE[1][0],p.land[2]-BASE[1][2])/(K.ifThr||K.thrV)+.35-((K.ifQ&&K.ifQ[p.k])||0);
+      return groundByPath(A,th,ev,la,safe?'1B':'OUT',safe?'IFH':'GO');
+    }
+    let b=extent(p.t+K.pickT,p.land);
+
+    if(A.dist<49)b=1;else if(A.dist<73)b=Math.min(b,2);
+    const ipr=b===4;if(ipr)b=3;
+    return Object.assign(groundByPath(A,th,ev,la,['','1B','2B','3B'][b],'GB'),{ipr,line:Math.abs(th)>=K.lineTh&&b>=2,pick:{k:p.k,t:p.t,r:A.dist,land:p.land}});
+  }
+  if(la<K.gbLA){
+    const vg=v*Math.cos(lr)*0.62;
+    let best=null;
+    for(const k of IF){const f=FP[k];if(k==='P'&&Math.abs(th)>12)continue;
+      const fr=Math.hypot(f[0],f[2]),fth=Math.atan2(f[0],f[2])/D2R;
+      const lat=Math.abs(Math.sin((th-fth)*D2R))*fr;
+      const tReach=fr/vg;
+      const rate=K.fRate?K.fRate(k):1,can=rate*K.ifV*Math.max(0,tReach-K.ifReact)*K.rangeIF*(1+0.1*(G?dsVal():0));
+      if(lat<=can+0.6){const tf=Math.max(tReach,K.ifReact+lat/(rate*K.ifV*K.rangeIF))+0.3,tThrow=Math.hypot(f[0]-19.4,f[2]-19.4)/(K.armAt?K.armAt(k,K.ifThr||K.thrV):(K.ifThr||K.thrV))+0.45-((K.ifQ&&K.ifQ[k])||0);
+        const tot=tf+tThrow; if(!best||tot<best.tot)best={k,tot,lat,can,tf}}}
+    if(best){const beat=runT(1)+N()*0.25<best.tot;
+      if(!beat)return{th,dist:Math.hypot(FP[best.k][0],FP[best.k][2]),type:'gb',res:'OUT',how:'GO',fielder:best.k,T:0.6+Math.hypot(FP[best.k][0],FP[best.k][2])/vg*0.5,h:0.8,ev,la};
+      return{th,dist:22+R()*8,type:'gb',res:'1B',how:'IFH',fielder:best.k,T:0.9,h:0.8,ev,la,ifThr:best.tot,ifRun:runT(1),ifTf:best.tf,ifStr:best.lat-best.can}}
+
+
+    const G0=ofGround(K,th,28,28/vg,vg*K.gbV,0,0),pk=pickUp(G0.S);let b=extent(pk.ret,pk.from);
+    const ipg=b===4;if(ipg)b=3;
+    return{ipr:ipg,th,dist:pk.r,type:'gb',res:['','1B','2B','3B'][b],how:'GB',fielder:pk.k,T:pk.t,h:0.8,ev,la,line:Math.abs(th)>=K.lineTh&&b>=2,post:[[+pk.t.toFixed(2),+pk.r.toFixed(2),0]],pick:{k:pk.k,t:pk.t,r:pk.r}}}
+
+  const type=la<K.ldLA?'ld':'fb';
+
+  const fr=fence(th),hw=wallH(th),cy=(PARK&&PARK.carry)||1,PF=phyBat(v,Math.min(la,83),fr/(K.phyD*cy));
+  let dist=Math.max(4,PF.dist*K.phyD)*cy;
+  const hang=PF.hang*K.phyT;
+  const apex=PF.apex*K.phyA;
+
+  const yAt=dist>fr?PF.yAt*K.phyA:0,hw0=hw,blk=dist>=fr+K.hrM&&yAt<hw+0.1;
+  if(dist>=fr+K.hrM&&!blk){
+    const n=nearest(P(fr,th),OF);
+    if(dist<fr+2.5&&R()<(n.k==='CF'?(K.gcCF??0.15):(K['gc'+n.k]??0.10)))return{th,dist:fr-0.6,type,res:'OUT',how:'FO',fielder:n.k,great:true,T:hang,h:apex,ev,la};
+    const o={th,dist,type,res:'HR',how:'HR',fielder:n.k,T:hang,h:Math.max(apex,12),ev,la};
+    const sd=Math.sign(th)||1,pw=(PARK&&(PARK.th.special||[]).includes('pesky')&&th>0)?K.poleWP:K.poleW;
+    if(Math.abs(th)>=44-pw&&yAt<poleH(sd)-0.5){o.th=44.8*sd;o.pole=Math.max(hw+0.6,yAt);o.dist=fence(o.th)-0.4;return o}
+    const rim=rimAt(th),yR=phyBat(v,Math.min(la,83),rim.r/(K.phyD*cy)).yAt*K.phyA;
+    if(yR>rim.h){o.outPark=true;o.rim=rim;if(bayRF(th)){o.splash=true;o.dist=Math.max(dist,bnd(th)+22)}else o.dist=Math.max(dist,rim.r+12)}
+    return o}
+  if(blk)dist=fr-0.4;
+  const L=P(Math.min(dist,fr-0.5),th);
+
+  let bestF=null;
+  let bestIF=null;
+  for(const k of IF.concat(OF,type==='fb'&&dist<25?['C']:[])){const f=FP[k],d=Math.hypot(f[0]-L[0],f[2]-L[2]);const isOF=OF.includes(k);
+    const sp=(isOF?K.ofV*(k==='CF'?1.06:(K.cornerR||1)):K.ifV*(type==='fb'?1.15:1))*(isOF?K.rangeOF:K.rangeIF),react=isOF?K.ofReact:K.ifReact;
+    const margin=sp*Math.max(0,hang-react)-d; if(!bestF||margin>bestF.m)bestF={k,m:margin,d};if(!isOF&&(!bestIF||margin>bestIF.m))bestIF={k,m:margin,d}}
+  const pc=1/(1+Math.exp(-bestF.m/K.catchS));
+  if(!blk&&R()<pc){const isIF=IF.includes(bestF.k)||bestF.k==='C';return{th,dist:Math.min(dist,fr-0.6),type,res:'OUT',how:isIF?(type==='fb'?'IF':'LO'):'FO',fielder:bestF.k,T:hang,h:apex,ev,la}}
+
+  const gcOf=k=>k==='CF'?(K.gcCF??0.15):(K['gc'+k]??0.10);
+
+  if(dist<50&&bestIF&&bestIF.m>-5&&R()<K.ifDive)return{th,dist,type,res:'OUT',how:type==='fb'?'IF':'LO',fielder:bestIF.k,great:true,T:hang,h:apex,ev,la};
+
+  const sc=K.phyD/K.phyT*cy,vhL=Math.max(4,(PF.vxL||15)*sc),vyL=Math.abs(PF.vyL||12);
+  const G0=blk?ofGround(K,th,fr-0.35,hang,-vhL*K.wE,Math.max(0.3,yAt),-vyL*0.5):ofGround(K,th,dist,hang,vhL,0.001,-vyL);
+  const line=Math.abs(th)>=K.lineTh;
+  const stationMeta=limit=>globalThis.NineNeonHangar?.has(PARK?.id)&&globalThis.NineNeonHangar?.contacts
+    ?{stationContacts:NineNeonHangar.contacts(G0.S,true,r=>P(r,th),limit),
+      stationWall:blk?[hang,th,Math.max(.3,yAt)]:G0.wallContact?.[0]<=limit?G0.wallContact:null}:{};
+  if(G0.over){const pk=pickUp(G0.S.filter(x=>x[0]<=G0.tOver));return{th,dist,type,res:'2B',how:'GRD',fielder:pk.k,T:hang,h:apex,ev,la,post:postPath(G0.S),pick:null,grdT:G0.tOver,...stationMeta(G0.tOver)}}
+  const pk=pickUp(G0.S,PKK),wall=blk||(G0.wall&&G0.wallB<=1),hop=!blk&&wall;
+  let b=capB(extent(pk.ret,pk.from),pk.r);
+  const post=postPath(G0.S.filter(x=>x[0]<=pk.t+0.02)),pick={k:pk.k,t:pk.t,r:pk.r};
+
+  const pkOF=OFK.includes(pk.k);let fp=false;if(wall&&!blk&&b>=2&&pkOF&&R()<gcOf(pk.k)){b--;fp=true}
+  const ipr=b===4;if(ipr)b=3;const res=['','1B','2B','3B'][b];
+
+  if(!wall&&dist>=50&&bestF.m>-6&&pkOF&&R()<gcOf(pk.k))return{th,dist:Math.min(dist,fr-0.6),type,res:'OUT',how:'FO',fielder:pk.k,great:true,T:hang,h:apex,ev,la};
+  return{th,dist:Math.min(dist,fr-0.6),type,res,how:wall?'FENCE':'OFHIT',fielder:pk.k,T:hang,h:apex,ev,la,mw:blk,hop,great:fp,fp,line:line&&b>=2,post,pick,ipr:ipr&&!fp,...stationMeta(pk.t+.02)};
+}
+function wobaOf(s){const d=(s.AB||0)+(s.BB||0)+(s.HBP||0)+(s.SF||0);if(!d)return NaN;const b1=s.H-s.D2-s.D3-s.HR;return(0.69*(s.BB||0)+0.72*(s.HBP||0)+0.89*b1+1.27*s.D2+1.62*s.D3+2.10*s.HR)/d}
+function lgOf(C){const B={PA:0,AB:0,H:0,D2:0,D3:0,HR:0,BB:0,HBP:0,SF:0},P={OUT:0,ER:0,R:0,HR:0,BB:0,K:0};for(const x of Object.values(C.bat||{}))for(const k in B)B[k]+=+x[k]||0;for(const x of Object.values(C.pit||{}))for(const k in P)P[k]+=+x[k]||0;
+  const ok=B.PA>=600&&P.OUT>=450,w=wobaOf(B);return{woba:ok&&isFinite(w)?w:LG_KBO.woba,rpa:ok&&P.R?P.R/B.PA:LG_KBO.rpa,era:ok&&P.ER?P.ER*27/P.OUT:LG_KBO.era,cfip:ok&&P.ER?P.ER*27/P.OUT-(13*P.HR+3*P.BB-2*P.K)*3/P.OUT:LG_KBO.cfip,own:ok}}
+function bVals(s){const tb=s.H+s.D2+2*s.D3+3*s.HR,o=(s.AB+s.BB+s.HBP+s.SF),obp=o?(s.H+s.BB+s.HBP)/o:NaN,slg=s.AB?tb/s.AB:NaN;
+  return Object.assign({},s,{R:s.R||0,SB:s.SB||0,CS:s.CS||0,BBH:s.BB+s.HBP,AVG:s.AB?s.H/s.AB:NaN,BABIP:(s.AB-(s.K||0)-s.HR+s.SF)>0?(s.H-s.HR)/(s.AB-(s.K||0)-s.HR+s.SF):NaN,OBP:obp,SLG:slg,OPS:isFinite(obp)&&isFinite(slg)?obp+slg:NaN,...(()=>{const L=LGE||(LGE=lgOf(loadCareer())),w=wobaOf(s),pa=s.PA||0;if(!pa||!isFinite(w))return{WRCP:NaN,WAR:NaN};const raa=(w-L.woba)/1.2*pa;return{WRCP:(raa/pa+L.rpa)/L.rpa*100,WAR:(raa+20*pa/600)/10}})()})}
+function pVals(s){const L=LGE||(LGE=lgOf(loadCareer())),era=s.OUT?s.ER*27/s.OUT:NaN;return Object.assign({},s,{IP:s.OUT/3,ERA:era,K9:s.OUT?s.K*27/s.OUT:NaN,KBB:s.BB?s.K/s.BB:NaN,FIP:s.OUT?(13*s.HR+3*s.BB-2*s.K)*3/s.OUT+L.cfip:NaN,ERAP:!s.OUT?NaN:era>0?Math.min(999,L.era/era*100):999,WAR:s.OUT?(L.era*1.25-era)*s.OUT/27/10:NaN})}
+return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO};
+})();
+var DATA = {"tuning":{"version":1,"_note":"감독모드 숫자. 타석 판정 상수는 career/data/tuning.json의 engine을 그대로 쓴다. 금액 단위는 만원. 따로 출처를 적지 않은 값은 추정이며 tools/sim/manager-sim.cjs로 맞춘다.","startYear":2027,"season":{"games":144,"start":"03-27","deadline":"07-31","extra":3,"postMax":30},"roster":{"_note":"2026 후반기 KBO 등록 30명(보도). 보유 상한은 이 게임 자료(구단당 38~44명)에 맞춘 값.","max":45,"min":30,"active":30,"arms":13,"minArms":10,"minBats":10,"minC":1,"recall":10},"money":{"_note":"상한은 KBO 발표(2026 143억 9,723만, 이후 해마다 5%). 하한 60억 6,538만은 2027년부터.","cap":{"2027":1511709,"2028":1587294},"capGrow":1.05,"floor":606538,"budgetMin":950000,"budgetOver":1.12,"startMax":0.94,"rank":[1.08,1.06,1.05,1.04,1.03,1.0,1.0,0.99,0.98,0.98],"min":3300,"curve":[[45,3300],[50,6000],[53,11000],[56,20000],[60,42000],[65,80000],[70,130000],[75,190000],[80,260000],[85,330000],[99,480000]],"control":0.5,"controlYears":8,"years":[[30,4],[33,3],[35,2],[99,1]]},"ovr":{"B":[0.42,0.42,0.16],"P":[0.45,0.45,0.1],"pCurve":[[20,20],[50,38],[61,47],[66,51],[72,56],[77,62],[80,68],[83,74],[86,80],[95,92],[99,97]],"veloLo":130,"veloHi":160},"value":{"base":48,"pow":2.0,"scale":0.1,"age":[[19,1.25],[23,1.2],[26,1.1],[30,1.0],[32,0.85],[34,0.62],[36,0.4],[40,0.18]],"potWeight":[[19,0.6],[22,0.45],[25,0.2],[27,0]],"surplus":0.00012,"bundle":[1,0.72,0.5],"margin":1.08,"injured":0.75,"need":1.12,"glut":0.86},"trade":{"max":3,"patience":3,"freeze":7,"offerEvery":24,"aiPerSeason":7},"fa":{"days":5,"ask":1.0,"retain":0.8,"retainUnder":1.0,"marketMin":52,"accept":[1.12,1.04,0.96,0.88,0.78],"aiBid":0.55,"loyal":0.06,"win":0.12,"bidLo":0.82,"bidHi":1.18,"waiverMul":0.7},"fatigue":{"_note":"0은 가뿐함, 100은 탈진. 야수는 출전할수록, 투수는 던진 공만큼 쌓인다. bat.free를 넘는 몫이 컨택·파워를, pit.free를 넘는 몫이 구위·제구를 깎는다.","bat":{"play":{"C":11,"SS":8.5,"CF":8.5,"2B":8,"3B":7.5,"RF":7.5,"LF":7,"1B":6.5,"DH":4},"age":0.35,"ageFrom":30,"rest":2,"restPct":0.05,"dayOff":5,"free":35,"loss":0.4,"tired":40},"pit":{"spPer":0.95,"rpBase":14,"rpPer":1.5,"rest":20,"free":22,"loss":0.2,"ready":24,"rpReady":46}},"limit":{"_note":"한 경기에서 지치기 시작하는 투구 수 = base + stamina*per","SP":[56,0.42],"RP":[12,0.3],"tired":0.45,"hook":96,"rpHook":1.0,"runs":6},"platoon":{"same":-2,"opp":2,"switch":1},"defense":{"weight":{"C":1.6,"SS":1.5,"CF":1.3,"2B":1.2,"3B":1,"RF":0.8,"LF":0.7,"1B":0.6,"DH":0},"k":0.045,"ovr":2.6},"fit":{"C":{"C":0,"1B":2,"DH":0},"1B":{"1B":0,"3B":2,"LF":2,"2B":3,"RF":2.5,"DH":0},"2B":{"2B":0,"SS":1,"3B":0.8,"1B":0.8,"LF":2,"CF":2.5,"RF":2.2,"DH":0},"3B":{"3B":0,"1B":0.4,"2B":1.2,"SS":1.6,"LF":1.8,"RF":2,"DH":0},"SS":{"SS":0,"2B":0.4,"3B":0.4,"1B":0.8,"CF":2,"LF":2,"RF":2,"DH":0},"LF":{"LF":0,"RF":0.4,"CF":1.4,"1B":1,"DH":0},"CF":{"CF":0,"LF":0.1,"RF":0.2,"1B":1.4,"DH":0},"RF":{"RF":0,"LF":0.2,"CF":0.9,"1B":1,"DH":0},"DH":{"DH":0,"1B":1.4,"LF":2,"RF":2.4},"other":4,"otherC":12},"gap":{"_note":"능력 차이를 넓히는 배율과 기준(리그 주전 평균). bat은 피로로 깎인 타격을 리그 기록에 맞추는 보정","k":1.4,"bat":2.5,"contact":61,"power":55,"control":74,"stuff":76},"homeEdge":1.2,"clutch":1.0,"steal":{"from":45,"curve":1.35,"tryPer":0.52,"floor":0.05,"maxTry":0.4,"base":0.62,"per":0.0048,"maxSafe":0.88},"bunt":{"ok":0.74,"speed":0.002,"hit":0.06},"injury":{"_note":"출전 한 번마다 굴린다. 피로와 통증, 조기 복귀가 확률을 올린다. 통증은 다치기 전에 나타나는 신호다.","bat":0.0011,"pit":0.0042,"sp":0.0062,"fat":1.6,"age":0.04,"ageFrom":29,"pain":4,"painMul":5,"painDays":4,"earlyMul":4,"early":{"maxDays":14,"share":0.4,"loss":5},"scar":90,"kinds":[{"n":"햄스트링 염좌","t":"B","d":[10,28],"w":16},{"n":"허리 염좌","t":"A","d":[7,24],"w":14},{"n":"발목 염좌","t":"B","d":[10,30],"w":12},{"n":"옆구리 근육 손상","t":"A","d":[21,45],"w":11},{"n":"손목 통증","t":"B","d":[7,21],"w":9},{"n":"사구에 맞은 손가락 골절","t":"B","d":[35,60],"w":5},{"n":"무릎 연골 손상","t":"B","d":[50,110],"w":3},{"n":"어깨 염증","t":"P","d":[14,40],"w":16},{"n":"팔꿈치 염증","t":"P","d":[14,45],"w":16},{"n":"전완근 뭉침","t":"P","d":[8,20],"w":14},{"n":"손가락 물집","t":"P","d":[7,14],"w":10},{"n":"팔꿈치 인대 손상","t":"P","d":[150,330],"w":2.5},{"n":"종아리 근육 손상","t":"A","d":[14,35],"w":8}]},"growth":{"_note":"시즌이 끝나면 한 번. rate는 잠재력까지 남은 몫 중 채우는 비율, drop은 나이에 따른 하락.","rate":[[19,0.24],[21,0.26],[24,0.27],[27,0.2],[29,0.08],[31,0]],"drop":[[30,0],[32,0.8],[34,1.9],[36,3.2],[40,6]],"sd":1.7,"play":0.35,"retire":[[34,0],[36,0.12],[38,0.35],[40,0.65],[43,1]],"retireOvr":47},"draft":{"rounds":4,"pool":48,"show":12,"ovr":[43,4.5],"pot":[61,8.5],"potMax":92,"blur":7,"college":0.3},"board":{"start":55,"champ":30,"final":16,"post":8,"perRank":6,"miss":-7,"fire":0,"max":100},"save":{"maxBytes":1600000,"maxDepth":9,"maxArray":4000,"maxString":300,"maxKeys":1200},"names":{"last":["김","이","박","최","정","강","조","윤","장","임","한","오","서","신","권","황","안","송","류","홍","전","고","문","손","양","배","백","허","남","심"],"a":["도","민","서","지","현","준","태","승","재","시","건","우","하","윤","은","성","동","규","찬","진"],"b":["윤","준","호","빈","혁","훈","원","우","현","율","성","민","석","환","범","겸","찬","진","솔","결"]}},"engine":{"engine":{"_note":"경기 엔진 연결(3단계). 타구 판정은 실명판 bipJudge를 빌드 때 가져와 쓰고, 여기에는 투구 조준·투수 교체·주자 진루 숫자만 둔다. 스트라이크 존·스윙 식 계수는 실명판과 같은 값, 나머지는 리그 평균(경기당 팀 4.4~4.8점)에 맞춘 추정값.","lineup":9,"rotation":5,"bullpen":6,"innings":9,"extraInnings":3,"zoneX":0.257,"zoneLow":0.413,"zoneHigh":1.087,"zoneAim":0.42,"zoneAimBall":0.1,"zoneAimStrike":0.08,"breakingShare":0.4,"aiSd":1.4,"aiSdK":0.006,"hbpBase":0.006,"hbpPerCtl":0.0002,"fatigueFrom":70,"starterPitches":100,"mePitchBonus":5,"starterHook":6,"relieverPitches":30,"winOuts":15,"run":{"speedK":0.15,"firstHomeOn2B":0.45,"secondHomeOn1B":0.6,"firstThirdOn1B":0.28,"dp":0.45,"homeForce":0.8,"homeDP":0.45,"thirdDP":0.25,"triple":0.0033,"thirdHomeOnGround":0.45,"sacFly":0.6,"tagSecond":0.3},"steal":{"_note":"1루 주자의 도루. 시도 확률=floor+((주력-from)/50)^curve×tryPer, 상한 maxTry. 성공률=base+(주력-from)×per, 상한 maxSafe. 실제 국내 리그 2015~2026년: 팀당 99개, 성공률 .71, 도루왕 평균 46개.","from":45,"curve":1.35,"tryPer":0.345,"floor":0.034,"maxTry":0.4,"base":0.62,"per":0.0048,"maxSafe":0.88},"pen":{"_note":"리그 구단 불펜 분업. size=1군 구원투수 수, avail=하루에 대기하는 비율(연투 방지), order=상황별 보직 순서(0 마무리, 1·2 셋업·필승조, 3·4 추격조, 5·6 롱릴리프, 7 패전조, 8 2군을 오가는 투수). callUp=보직 8이 올라오는 비율, reliefOuts·longOuts·mopOuts=등판 하나의 아웃 수(기본, 5회 이전, 4점 차 이상).","size":8,"avail":0.55,"closerAvail":0.95,"setupAvail":0.72,"reliefOuts":3,"freshOuts":1,"pitches":29,"longOuts":5,"mopOuts":3,"callUp":0.39,"order":{"save":[0,1,2,3],"setup":[1,2,3,4],"win":[2,1,3,4],"tie":[1,2,0,3],"chase":[3,4,5,2,6],"long":[8,6,5,7,4,3],"mop":[8,5,7,6,4,3]}},"roles":{"_note":"보직별 등판 조건(추정). inn=이닝 범위, lead=내 팀 리드 범위(음수는 뒤짐), outs=최대 아웃 수, pc=최대 투구 수, every=선발 등판 간격(경기)","SP":{"start":true,"every":5},"OP":{"start":true,"every":3,"outs":3,"pc":30},"WIN":{"inn":[6,7],"lead":[1,3],"outs":3,"pc":35},"SETUP":{"inn":[8,8],"lead":[1,3],"outs":3,"pc":35},"CL":{"inn":[9,12],"lead":[1,3],"outs":3,"pc":40},"CHASE":{"inn":[6,8],"lead":[-3,-1],"outs":3,"pc":35},"LONG":{"inn":[3,6],"lead":[-9,-3],"outs":9,"pc":70,"afterShelled":true},"MOP":{"inn":[6,9],"lead":[-15,-5],"outs":6,"pc":50},"SWING":{"start":true,"every":12,"inn":[3,6],"lead":[-9,-3],"outs":9,"pc":70,"afterShelled":true}},"maxStraight":3,"openerOuts":3,"auto":{"_note":"자동 진행 타석(시즌 시뮬레이션) 전용. 목표와 측정은 tools/sim/career-targets.json·career-season-sim.cjs. knee를 넘는 능력치는 keep만큼, low 아래는 keepLow만큼만 반영한다. foul=파울 배수, sd=타이밍 오차 배수(삼진), range=수비 범위 배수(인플레이 안타), around=강타자 승부 회피(볼넷), zone=제구 좋은 투수의 존 공략(상한 zoneMax), day·dayContact·dayPower=경기별 타선 기복(표준편차 1당 수비 범위·컨택·파워), clutch=막판 접전에서 타선에 더하는 기복, starterByRot=선발 순번별 투구 수 가감, starterPitches=리그 선발 투구 수. 2026-12-22 조정(추정).","contact":{"knee":62,"keep":0.68,"top":92,"keepTop":1.35,"max":104,"low":62,"keepLow":0.25},"power":{"knee":78,"keep":0.74,"top":94,"keepTop":0.8,"max":128,"low":60,"keepLow":0.5},"stuff":{"knee":92,"keep":0,"low":0,"keepLow":1,"from":64,"gain":0.62,"gainMax":11,"taper":0.04},"foul":0.6,"sd":1.066,"sdGain":0.0022,"range":0.909,"day":0.16,"dayContact":12,"dayPower":12,"clutch":2.7,"aroundFrom":85,"around":0.0047,"zoneFrom":80,"zone":0.003,"zoneMax":0.035,"starterPitches":92,"starterByRot":[-1,4,-17,1,-30]},"absence":{"_note":"리그 선수의 부상·2군 공백. batShare·pitShare=시즌에 한 번 빠지는 비율, min~max=결장 경기 수. 실제 규정타석 52명·규정이닝 20명(2015~2026 평균)에 맞춘 추정값.","batShare":0.6,"pitShare":0.68,"closerShare":0.35,"rotShare":[0.3,0.5,0.65,0.9,1],"rotLen":[0.6,0.9,1.1,1.3,1.7],"min":15,"max":75},"rank":{"_note":"순위표 재현용: restSpread=상위 타선 휴식 확률의 선수별 차이(0~7배), highContact=컨택 66 초과분의 단타 기울기, sluggerSingles=파워 75 초과분의 단타 감소, start*=선발 이닝(아웃 수).","restSpread":0.022,"highContact":0.0014,"sluggerSingles":0.0008,"walkoff":0.45,"startBase":17.5,"startPer":0.16,"startStamina":0.1,"startMax":25,"startByRot":[2.7,1.2,0.7,0,-2]},"leaguePitches":{"_note":"리그 선수 구종 수(구위가 높을수록 많게, 추정)","base":["ff","sl"],"extra":["ch","cu","fc","fs","ft","fk","si"],"per":20},"live":{"_note":"직접 플레이 화면. slow=본게임 SLOW(체감 비행 시간 배수), grace=공이 도착한 뒤 스윙을 받아 주는 여유(초). 엔진 판정은 slow로 나눈 시간차로 한다.","slow":1.4,"grace":0.25}},"adapter":{"_note":"어댑터 공통 상수. 팀 전력은 리그 평균 대비 비율로 sim.pivot에 맞춘다. moment는 엔진 연결 전 플레이 이벤트 결과 가중치: base + per × (능력치 − 50), 최소 minWeight (추정).","defaultSpeed":50,"lineup":9,"rotation":5,"bullpen":6,"starterWeight":0.65,"moment":{"minWeight":0.5,"defaultWeight":1,"outcomes":{"hr":{"base":4,"stat":"power","per":0.15},"hit":{"base":22,"stat":"contact","per":0.3},"walk":{"base":9,"stat":"contact","per":0.05},"out":{"base":57,"stat":"contact","per":-0.3},"gidp":{"base":8,"stat":"speed","per":-0.1},"escape":{"base":45,"stat":"stuff","per":0.4},"one_run":{"base":25,"stat":"control","per":0},"run":{"base":22,"stat":"control","per":-0.3},"grand_slam":{"base":4,"stat":"stuff","per":-0.08},"save":{"base":75,"stat":"stuff","per":0.4},"blown":{"base":25,"stat":"stuff","per":-0.4}}}},"pitches":{"_note":"구종: dv=직구 대비 구속 차(km/h), brk=변화구 여부, w=시작 구종 뽑기 가중치. 시작 2~4개, 최대 6개(추정)","list":[{"id":"ff","label":"포심","dv":0,"brk":false,"w":0},{"id":"ft","label":"투심","dv":-3,"brk":false,"w":3},{"id":"si","label":"싱커","dv":-4,"brk":false,"w":2},{"id":"fc","label":"커터","dv":-6,"brk":true,"w":3},{"id":"sl","label":"슬라이더","dv":-12,"brk":true,"w":6},{"id":"cu","label":"커브","dv":-22,"brk":true,"w":5},{"id":"ch","label":"체인지업","dv":-14,"brk":true,"w":5},{"id":"fs","label":"스플리터","dv":-10,"brk":true,"w":3},{"id":"fk","label":"포크","dv":-12,"brk":true,"w":3},{"id":"kn","label":"너클","dv":-38,"brk":true,"w":0.3}],"countWeights":[0,0,4,4,2],"max":6,"lvMin":40,"lvMax":65,"lvCap":99,"stuffPerLv":0.3,"firstShare":2.6}},"league":{"schema":"sig-manager-league","version":1,"season":2026,"clubs":[{"id":"c01","name":"LG 트윈스","short":"LG","color":"#c30452","park":{"name":"잠실야구장","dims":{"lf":100,"lcf":120.0,"cf":125.0,"rcf":120.0,"rf":100.0},"wall":2.7,"roof":false}},{"id":"c02","name":"두산 베어스","short":"두산","color":"#131230","park":{"name":"잠실야구장","dims":{"lf":100,"lcf":120.0,"cf":125.0,"rcf":120.0,"rf":100.0},"wall":2.7,"roof":false}},{"id":"c03","name":"삼성 라이온즈","short":"삼성","color":"#074ca1","park":{"name":"대구삼성라이온즈파크","dims":{"lf":99.5,"lcf":116.9,"cf":122.5,"rcf":116.9,"rf":99.5},"wall":3.2,"roof":false}},{"id":"c04","name":"KIA 타이거즈","short":"KIA","color":"#ea0029","park":{"name":"광주-기아 챔피언스필드","dims":{"lf":99,"lcf":115.0,"cf":121.0,"rcf":115.0,"rf":99.0},"wall":3,"roof":false}},{"id":"c05","name":"키움 히어로즈","short":"키움","color":"#820024","park":{"name":"고척스카이돔","dims":{"lf":99,"lcf":113.0,"cf":122.0,"rcf":113.0,"rf":99.0},"wall":4,"roof":true}},{"id":"c06","name":"한화 이글스","short":"한화","color":"#fc4e00","park":{"name":"대전 한화생명볼파크","dims":{"lf":99,"lcf":115.0,"cf":122.0,"rcf":112.0,"rf":95.0},"wall":8,"roof":false}},{"id":"c07","name":"롯데 자이언츠","short":"롯데","color":"#041e42","park":{"name":"사직야구장","dims":{"lf":95.8,"lcf":113.0,"cf":120.5,"rcf":113.0,"rf":95.8},"wall":4.8,"roof":false}},{"id":"c08","name":"SSG 랜더스","short":"SSG","color":"#ce0e2d","park":{"name":"인천SSG랜더스필드","dims":{"lf":95,"lcf":115.0,"cf":120.0,"rcf":115.0,"rf":95.0},"wall":2.8,"roof":false}},{"id":"c09","name":"NC 다이노스","short":"NC","color":"#315288","park":{"name":"창원NC파크","dims":{"lf":101,"lcf":116.0,"cf":122.0,"rcf":116.0,"rf":101.0},"wall":3.3,"roof":false}},{"id":"c10","name":"KT 위즈","short":"KT","color":"#231f20","park":{"name":"수원KT위즈파크","dims":{"lf":98,"lcf":115.0,"cf":120.0,"rcf":115.0,"rf":98.0},"wall":4,"roof":false}}],"players":[{"id":"r0001","name":"임찬규","club":"c01","isP":true,"hand":"R","age":35,"pos":"P","role":"SP","control":75,"stuff":77,"velo":139,"stamina":85,"ars":["ff","ch","cu","sl"]},{"id":"r0002","name":"고우석","club":"c01","isP":true,"hand":"R","age":29,"pos":"P","role":"RP","control":88,"stuff":92,"velo":152,"stamina":45,"ars":["ff","fc","cu"]},{"id":"r0003","name":"우강훈","club":"c01","isP":true,"hand":"R","age":25,"pos":"P","role":"RP","control":71,"stuff":73,"velo":149,"stamina":45,"ars":["ff","cu","fk"]},{"id":"r0004","name":"이우찬","club":"c01","isP":true,"hand":"L","age":35,"pos":"P","role":"RP","control":80,"stuff":83,"velo":145,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0005","name":"손주영","club":"c01","isP":true,"hand":"L","age":29,"pos":"P","role":"RP","control":80,"stuff":83,"velo":147,"stamina":45,"ars":["ff","fc","cu"]},{"id":"r0006","name":"톨허스트","club":"c01","isP":true,"hand":"R","age":28,"pos":"P","role":"SP","control":76,"stuff":78,"velo":148,"stamina":85,"ars":["ff","fc","cu","fk"]},{"id":"r0007","name":"김강률","club":"c01","isP":true,"hand":"R","age":39,"pos":"P","role":"RP","control":62,"stuff":62,"velo":146,"stamina":50,"ars":["ff","sl","cu"]},{"id":"r0008","name":"김진수","club":"c01","isP":true,"hand":"R","age":29,"pos":"P","role":"RP","control":77,"stuff":80,"velo":142,"stamina":45,"ars":["ff","fk","cu"]},{"id":"r0009","name":"김윤식","club":"c01","isP":true,"hand":"L","age":27,"pos":"P","role":"RP","control":67,"stuff":69,"velo":142,"stamina":45,"ars":["ff","sl","ch"]},{"id":"r0010","name":"장현식","club":"c01","isP":true,"hand":"R","age":32,"pos":"P","role":"SP","control":77,"stuff":79,"velo":145,"stamina":85,"ars":["ff","sl","fk","cu"]},{"id":"r0011","name":"박시원","club":"c01","isP":true,"hand":"R","age":21,"pos":"P","role":"SP","control":78,"stuff":81,"velo":146,"stamina":85,"ars":["ff","sl","cu","fk"]},{"id":"r0012","name":"카라스코","club":"c01","isP":true,"hand":"R","age":40,"pos":"P","role":"SP","control":77,"stuff":79,"velo":144,"stamina":85,"ars":["ft","fc","sl","ch"]},{"id":"r0013","name":"김영우","club":"c01","isP":true,"hand":"R","age":22,"pos":"P","role":"RP","control":76,"stuff":79,"velo":149,"stamina":45,"ars":["ff","sl","cu"]},{"id":"r0014","name":"케네디","club":"c01","isP":true,"hand":"L","age":33,"pos":"P","role":"RP","control":78,"stuff":81,"velo":142,"stamina":45,"ars":["ff","ch"]},{"id":"r0015","name":"박동원","club":"c01","isP":false,"hand":"R","age":37,"pos":"C","contact":44,"power":57,"speed":43},{"id":"r0016","name":"김민수","club":"c01","isP":false,"hand":"R","age":36,"pos":"C","contact":55,"power":50,"speed":43},{"id":"r0017","name":"이주헌","club":"c01","isP":false,"hand":"R","age":24,"pos":"C","contact":55,"power":50,"speed":42},{"id":"r0018","name":"오지환","club":"c01","isP":false,"hand":"L","age":37,"pos":"SS","contact":49,"power":58,"speed":69},{"id":"r0019","name":"손용준","club":"c01","isP":false,"hand":"R","age":27,"pos":"2B","contact":55,"power":50,"speed":65},{"id":"r0020","name":"문보경","club":"c01","isP":false,"hand":"L","age":27,"pos":"3B","contact":55,"power":54,"speed":54},{"id":"r0021","name":"오스틴","club":"c01","isP":false,"hand":"R","age":34,"pos":"1B","contact":78,"power":91,"speed":42},{"id":"r0022","name":"신민재","club":"c01","isP":false,"hand":"L","age":31,"pos":"2B","contact":53,"power":37,"speed":57},{"id":"r0023","name":"천성호","club":"c01","isP":false,"hand":"L","age":30,"pos":"3B","contact":62,"power":42,"speed":40},{"id":"r0024","name":"문정빈","club":"c01","isP":false,"hand":"R","age":24,"pos":"1B","contact":60,"power":74,"speed":46},{"id":"r0025","name":"구본혁","club":"c01","isP":false,"hand":"R","age":30,"pos":"3B","contact":60,"power":37,"speed":45},{"id":"r0026","name":"이영빈","club":"c01","isP":false,"hand":"L","age":25,"pos":"1B","contact":55,"power":50,"speed":42},{"id":"r0027","name":"박해민","club":"c01","isP":false,"hand":"L","age":37,"pos":"CF","contact":65,"power":44,"speed":70},{"id":"r0028","name":"최원영","club":"c01","isP":false,"hand":"R","age":24,"pos":"CF","contact":55,"power":50,"speed":64},{"id":"r0029","name":"홍창기","club":"c01","isP":false,"hand":"L","age":34,"pos":"RF","contact":49,"power":37,"speed":47},{"id":"r0030","name":"이재원","club":"c01","isP":false,"hand":"R","age":28,"pos":"RF","contact":51,"power":63,"speed":61},{"id":"r0031","name":"송찬의","club":"c01","isP":false,"hand":"R","age":28,"pos":"LF","contact":60,"power":63,"speed":51},{"id":"r0032","name":"문성주","club":"c01","isP":false,"hand":"L","age":30,"pos":"LF","contact":62,"power":41,"speed":48},{"id":"r0033","name":"웰스","club":"c01","isP":true,"hand":"L","age":30,"pos":"P","role":"SP","control":76,"stuff":79,"velo":143,"stamina":85,"ars":["ff","ch","cu","sl"]},{"id":"r0034","name":"송승기","club":"c01","isP":true,"hand":"L","age":25,"pos":"P","role":"SP","control":70,"stuff":72,"velo":142,"stamina":85,"ars":["ff","sl","ch","cu"]},{"id":"r0035","name":"김진성","club":"c01","isP":true,"hand":"R","age":42,"pos":"P","role":"RP","control":73,"stuff":75,"velo":140,"stamina":45,"ars":["fk","ff","sl"]},{"id":"r0036","name":"함덕주","club":"c01","isP":true,"hand":"L","age":32,"pos":"P","role":"RP","control":67,"stuff":69,"velo":140,"stamina":45,"ars":["ff","ch","sl"]},{"id":"r0037","name":"치리노스","club":"c01","isP":true,"hand":"R","age":34,"pos":"P","role":"SP","control":65,"stuff":66,"velo":146,"stamina":85,"ars":["ft","fk","sl","ff"]},{"id":"r0038","name":"이정용","club":"c01","isP":true,"hand":"R","age":31,"pos":"P","role":"SP","control":62,"stuff":63,"velo":141,"stamina":85,"ars":["ff","fk","sl","cu"]},{"id":"r0039","name":"박치국","club":"c02","isP":true,"hand":"R","age":29,"pos":"P","role":"RP","control":70,"stuff":73,"velo":144,"stamina":45,"ars":["ff","cu","ft"]},{"id":"r0040","name":"타카다","club":"c02","isP":true,"hand":"L","age":25,"pos":"P","role":"RP","control":80,"stuff":83,"velo":143,"stamina":45,"ars":["ff","sl","ft"]},{"id":"r0041","name":"김정우","club":"c02","isP":true,"hand":"R","age":28,"pos":"P","role":"RP","control":84,"stuff":88,"velo":144,"stamina":45,"ars":["ff","sl","ch"]},{"id":"r0042","name":"김영현","club":"c02","isP":true,"hand":"R","age":25,"pos":"P","role":"RP","control":62,"stuff":62,"velo":146,"stamina":50,"ars":["sl","ff"]},{"id":"r0043","name":"최승용","club":"c02","isP":true,"hand":"L","age":26,"pos":"P","role":"SP","control":66,"stuff":67,"velo":142,"stamina":85,"ars":["ff","cu","sl","fc"]},{"id":"r0044","name":"이병헌","club":"c02","isP":true,"hand":"L","age":24,"pos":"P","role":"RP","control":70,"stuff":72,"velo":146,"stamina":45,"ars":["ff","sl","ft"]},{"id":"r0045","name":"잭로그","club":"c02","isP":true,"hand":"L","age":31,"pos":"P","role":"SP","control":76,"stuff":78,"velo":142,"stamina":85,"ars":["ff","sl","fc","ft"]},{"id":"r0046","name":"이용찬","club":"c02","isP":true,"hand":"R","age":38,"pos":"P","role":"RP","control":76,"stuff":79,"velo":143,"stamina":45,"ars":["fk","ff","cu"]},{"id":"r0047","name":"곽빈","club":"c02","isP":true,"hand":"R","age":28,"pos":"P","role":"SP","control":85,"stuff":88,"velo":151,"stamina":85,"ars":["ff","fc","sl","ch"]},{"id":"r0048","name":"벤자민","club":"c02","isP":true,"hand":"L","age":34,"pos":"P","role":"SP","control":84,"stuff":88,"velo":143,"stamina":85,"ars":["fc","ff","sl","ft"]},{"id":"r0049","name":"이영하","club":"c02","isP":true,"hand":"R","age":30,"pos":"P","role":"RP","control":80,"stuff":84,"velo":149,"stamina":45,"ars":["ff","sl","cu"]},{"id":"r0050","name":"김택연","club":"c02","isP":true,"hand":"R","age":22,"pos":"P","role":"RP","control":83,"stuff":87,"velo":149,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0051","name":"윤태호","club":"c02","isP":true,"hand":"R","age":24,"pos":"P","role":"RP","control":78,"stuff":81,"velo":145,"stamina":45,"ars":["ff","sl","cu"]},{"id":"r0052","name":"최민석","club":"c02","isP":true,"hand":"R","age":21,"pos":"P","role":"SP","control":80,"stuff":84,"velo":142,"stamina":85,"ars":["ft","fc","sl","fk"]},{"id":"r0053","name":"김한중","club":"c02","isP":true,"hand":"R","age":23,"pos":"P","role":"RP","control":62,"stuff":62,"velo":148,"stamina":50,"ars":["ff","sl","fk"]},{"id":"r0054","name":"김기연","club":"c02","isP":false,"hand":"R","age":30,"pos":"C","contact":51,"power":41,"speed":38},{"id":"r0055","name":"양의지","club":"c02","isP":false,"hand":"R","age":40,"pos":"C","contact":51,"power":69,"speed":33},{"id":"r0056","name":"윤준호","club":"c02","isP":false,"hand":"R","age":27,"pos":"C","contact":37,"power":44,"speed":44},{"id":"r0057","name":"류현준","club":"c02","isP":false,"hand":"R","age":22,"pos":"C","contact":58,"power":50,"speed":38},{"id":"r0058","name":"이유찬","club":"c02","isP":false,"hand":"R","age":29,"pos":"1B","contact":58,"power":50,"speed":44},{"id":"r0059","name":"강승호","club":"c02","isP":false,"hand":"R","age":33,"pos":"1B","contact":60,"power":53,"speed":31},{"id":"r0060","name":"세베리노","club":"c02","isP":false,"hand":"S","age":28,"pos":"1B","contact":62,"power":62,"speed":43},{"id":"r0061","name":"박지훈","club":"c02","isP":false,"hand":"R","age":27,"pos":"3B","contact":58,"power":41,"speed":40},{"id":"r0062","name":"양석환","club":"c02","isP":false,"hand":"R","age":36,"pos":"3B","contact":58,"power":50,"speed":47},{"id":"r0063","name":"오명진","club":"c02","isP":false,"hand":"L","age":26,"pos":"2B","contact":51,"power":45,"speed":54},{"id":"r0064","name":"안재석","club":"c02","isP":false,"hand":"L","age":25,"pos":"3B","contact":60,"power":55,"speed":45},{"id":"r0065","name":"박찬호","club":"c02","isP":false,"hand":"R","age":32,"pos":"SS","contact":62,"power":44,"speed":74},{"id":"r0066","name":"류승민","club":"c02","isP":false,"hand":"L","age":23,"pos":"RF","contact":46,"power":41,"speed":63},{"id":"r0067","name":"김민석","club":"c02","isP":false,"hand":"L","age":23,"pos":"LF","contact":72,"power":44,"speed":59},{"id":"r0068","name":"손아섭","club":"c02","isP":false,"hand":"L","age":39,"pos":"LF","contact":58,"power":50,"speed":54},{"id":"r0069","name":"정수빈","club":"c02","isP":false,"hand":"L","age":37,"pos":"CF","contact":53,"power":47,"speed":72},{"id":"r0070","name":"김대한","club":"c02","isP":false,"hand":"R","age":27,"pos":"CF","contact":58,"power":50,"speed":67},{"id":"r0071","name":"김인태","club":"c02","isP":false,"hand":"L","age":33,"pos":"CF","contact":58,"power":50,"speed":64},{"id":"r0072","name":"조수행","club":"c02","isP":false,"hand":"L","age":34,"pos":"LF","contact":74,"power":37,"speed":55},{"id":"r0073","name":"박준순","club":"c02","isP":false,"hand":"R","age":21,"pos":"2B","contact":67,"power":67,"speed":67},{"id":"r0074","name":"카메론","club":"c02","isP":false,"hand":"R","age":30,"pos":"RF","contact":62,"power":58,"speed":62},{"id":"r0075","name":"최준호","club":"c02","isP":true,"hand":"R","age":23,"pos":"P","role":"RP","control":75,"stuff":78,"velo":150,"stamina":45,"ars":["ff","sl","fk","cu","fc"]},{"id":"r0076","name":"양재훈","club":"c02","isP":true,"hand":"R","age":24,"pos":"P","role":"RP","control":68,"stuff":70,"velo":145,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0077","name":"박신지","club":"c02","isP":true,"hand":"R","age":28,"pos":"P","role":"RP","control":66,"stuff":68,"velo":145,"stamina":45,"ars":["ff","sl","ch"]},{"id":"r0078","name":"타무라","club":"c02","isP":true,"hand":"R","age":33,"pos":"P","role":"RP","control":62,"stuff":63,"velo":145,"stamina":45,"ars":["ff","fk","sl"]},{"id":"r0079","name":"이재희","club":"c03","isP":true,"hand":"R","age":26,"pos":"P","role":"RP","control":85,"stuff":88,"velo":144,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0080","name":"원태인","club":"c03","isP":true,"hand":"R","age":27,"pos":"P","role":"SP","control":74,"stuff":77,"velo":143,"stamina":85,"ars":["ff","ch","sl","fc"]},{"id":"r0081","name":"김태훈","club":"c03","isP":true,"hand":"R","age":35,"pos":"P","role":"RP","control":84,"stuff":87,"velo":140,"stamina":45,"ars":["ft","fk","ff"]},{"id":"r0082","name":"이승민","club":"c03","isP":true,"hand":"L","age":27,"pos":"P","role":"RP","control":83,"stuff":86,"velo":140,"stamina":45,"ars":["ff","sl","ch"]},{"id":"r0083","name":"백정현","club":"c03","isP":true,"hand":"L","age":40,"pos":"P","role":"RP","control":62,"stuff":63,"velo":135,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0084","name":"임기영","club":"c03","isP":true,"hand":"R","age":34,"pos":"P","role":"RP","control":73,"stuff":76,"velo":135,"stamina":45,"ars":["ff","ch","sl"]},{"id":"r0085","name":"양창섭","club":"c03","isP":true,"hand":"R","age":28,"pos":"P","role":"SP","control":72,"stuff":75,"velo":144,"stamina":85,"ars":["ff","sl","ft","ch"]},{"id":"r0086","name":"배찬승","club":"c03","isP":true,"hand":"L","age":21,"pos":"P","role":"RP","control":85,"stuff":88,"velo":149,"stamina":45,"ars":["ff","sl","ft"]},{"id":"r0087","name":"이승현","club":"c03","isP":true,"hand":"R","age":36,"pos":"P","role":"RP","control":67,"stuff":68,"velo":143,"stamina":45,"ars":["ff","ch","sl"]},{"id":"r0088","name":"페덱","club":"c03","isP":true,"hand":"R","age":31,"pos":"P","role":"SP","control":81,"stuff":85,"velo":149,"stamina":85,"ars":["fc","cu","ch","ff"]},{"id":"r0089","name":"장찬희","club":"c03","isP":true,"hand":"R","age":20,"pos":"P","role":"SP","control":75,"stuff":77,"velo":141,"stamina":85,"ars":["ff","fk","sl","ft"]},{"id":"r0090","name":"김재윤","club":"c03","isP":true,"hand":"R","age":37,"pos":"P","role":"RP","control":80,"stuff":83,"velo":141,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0091","name":"사토시","club":"c03","isP":true,"hand":"R","age":29,"pos":"P","role":"RP","control":68,"stuff":70,"velo":150,"stamina":45,"ars":["ff","cu","ch"]},{"id":"r0092","name":"후라도","club":"c03","isP":true,"hand":"R","age":31,"pos":"P","role":"SP","control":79,"stuff":82,"velo":143,"stamina":85,"ars":["ft","ch","ff","sl"]},{"id":"r0093","name":"김도환","club":"c03","isP":false,"hand":"R","age":27,"pos":"C","contact":49,"power":46,"speed":36},{"id":"r0094","name":"장승현","club":"c03","isP":false,"hand":"R","age":33,"pos":"C","contact":60,"power":50,"speed":31},{"id":"r0095","name":"강민호","club":"c03","isP":false,"hand":"R","age":42,"pos":"C","contact":58,"power":58,"speed":47},{"id":"r0096","name":"디아즈","club":"c03","isP":false,"hand":"L","age":31,"pos":"1B","contact":69,"power":71,"speed":33},{"id":"r0097","name":"류지혁","club":"c03","isP":false,"hand":"L","age":33,"pos":"2B","contact":62,"power":44,"speed":72},{"id":"r0098","name":"이해승","club":"c03","isP":false,"hand":"R","age":27,"pos":"SS","contact":60,"power":50,"speed":68},{"id":"r0099","name":"김영웅","club":"c03","isP":false,"hand":"L","age":24,"pos":"3B","contact":60,"power":50,"speed":39},{"id":"r0100","name":"김상준","club":"c03","isP":false,"hand":"L","age":25,"pos":"3B","contact":60,"power":50,"speed":39},{"id":"r0101","name":"전병우","club":"c03","isP":false,"hand":"R","age":35,"pos":"3B","contact":49,"power":56,"speed":40},{"id":"r0102","name":"이재현","club":"c03","isP":false,"hand":"R","age":24,"pos":"SS","contact":44,"power":72,"speed":63},{"id":"r0103","name":"박계범","club":"c03","isP":false,"hand":"R","age":31,"pos":"3B","contact":60,"power":50,"speed":53},{"id":"r0104","name":"윤정빈","club":"c03","isP":false,"hand":"L","age":28,"pos":"CF","contact":60,"power":50,"speed":68},{"id":"r0105","name":"김헌곤","club":"c03","isP":false,"hand":"R","age":39,"pos":"LF","contact":67,"power":43,"speed":58},{"id":"r0106","name":"최형우","club":"c03","isP":false,"hand":"L","age":44,"pos":"LF","contact":69,"power":62,"speed":58},{"id":"r0107","name":"김성윤","club":"c03","isP":false,"hand":"L","age":28,"pos":"RF","contact":67,"power":46,"speed":66},{"id":"r0108","name":"김현준","club":"c03","isP":false,"hand":"L","age":25,"pos":"RF","contact":60,"power":50,"speed":63},{"id":"r0109","name":"홍현빈","club":"c03","isP":false,"hand":"L","age":30,"pos":"RF","contact":60,"power":50,"speed":61},{"id":"r0110","name":"김지찬","club":"c03","isP":false,"hand":"L","age":26,"pos":"CF","contact":74,"power":37,"speed":70},{"id":"r0111","name":"박승규","club":"c03","isP":false,"hand":"R","age":27,"pos":"RF","contact":58,"power":59,"speed":50},{"id":"r0112","name":"구자욱","club":"c03","isP":false,"hand":"L","age":34,"pos":"LF","contact":90,"power":62,"speed":56},{"id":"r0113","name":"양우현","club":"c03","isP":false,"hand":"L","age":27,"pos":"SS","contact":30,"power":41,"speed":55},{"id":"r0114","name":"최원태","club":"c03","isP":true,"hand":"R","age":30,"pos":"P","role":"SP","control":74,"stuff":76,"velo":144,"stamina":85,"ars":["ff","ch","fc","ft"]},{"id":"r0115","name":"오러클린","club":"c03","isP":true,"hand":"L","age":27,"pos":"P","role":"SP","control":73,"stuff":75,"velo":144,"stamina":85,"ars":["ff","sl","cu"]},{"id":"r0116","name":"최지광","club":"c03","isP":true,"hand":"R","age":29,"pos":"P","role":"RP","control":84,"stuff":87,"velo":141,"stamina":45,"ars":["sl","ff","cu"]},{"id":"r0117","name":"보스","club":"c03","isP":true,"hand":"R","age":35,"pos":"P","role":"RP","control":73,"stuff":76,"velo":148,"stamina":45,"ars":["sl","ff","cu"]},{"id":"r0118","name":"김백산","club":"c03","isP":true,"hand":"R","age":24,"pos":"P","role":"RP","control":76,"stuff":79,"velo":145,"stamina":45,"ars":["ff","sl","cu"]},{"id":"r0119","name":"미야지","club":"c03","isP":true,"hand":"R","age":28,"pos":"P","role":"RP","control":68,"stuff":70,"velo":145,"stamina":45,"ars":["ff","fk","sl"]},{"id":"r0120","name":"곽도규","club":"c04","isP":true,"hand":"L","age":23,"pos":"P","role":"RP","control":82,"stuff":85,"velo":144,"stamina":45,"ars":["ft","fc","cu"]},{"id":"r0121","name":"김태형","club":"c04","isP":true,"hand":"R","age":21,"pos":"P","role":"SP","control":72,"stuff":75,"velo":146,"stamina":85,"ars":["ff","sl","ch"]},{"id":"r0122","name":"조상우","club":"c04","isP":true,"hand":"R","age":33,"pos":"P","role":"RP","control":80,"stuff":83,"velo":142,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0123","name":"김현수","club":"c04","isP":true,"hand":"R","age":27,"pos":"P","role":"RP","control":62,"stuff":62,"velo":146,"stamina":50,"ars":["ff","sl","cu"]},{"id":"r0124","name":"올러","club":"c04","isP":true,"hand":"R","age":33,"pos":"P","role":"SP","control":81,"stuff":84,"velo":148,"stamina":85,"ars":["ff","sl","ch","cu"]},{"id":"r0125","name":"최지민","club":"c04","isP":true,"hand":"L","age":24,"pos":"P","role":"RP","control":62,"stuff":63,"velo":143,"stamina":45,"ars":["ff","sl","ch"]},{"id":"r0126","name":"황동하","club":"c04","isP":true,"hand":"R","age":25,"pos":"P","role":"SP","control":72,"stuff":74,"velo":141,"stamina":85,"ars":["ff","sl","fk","cu"]},{"id":"r0127","name":"이태양","club":"c04","isP":true,"hand":"R","age":37,"pos":"P","role":"RP","control":83,"stuff":87,"velo":141,"stamina":45,"ars":["ff","fk","sl"]},{"id":"r0128","name":"이의리","club":"c04","isP":true,"hand":"L","age":25,"pos":"P","role":"SP","control":65,"stuff":66,"velo":147,"stamina":85,"ars":["ff","sl","ch","cu"]},{"id":"r0129","name":"김범수","club":"c04","isP":true,"hand":"L","age":32,"pos":"P","role":"RP","control":69,"stuff":71,"velo":144,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0130","name":"전상현","club":"c04","isP":true,"hand":"R","age":31,"pos":"P","role":"RP","control":84,"stuff":88,"velo":141,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0131","name":"양현종","club":"c04","isP":true,"hand":"L","age":39,"pos":"P","role":"SP","control":76,"stuff":79,"velo":137,"stamina":85,"ars":["ff","sl","ch","cu"]},{"id":"r0132","name":"한재승","club":"c04","isP":true,"hand":"R","age":26,"pos":"P","role":"RP","control":75,"stuff":77,"velo":144,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0133","name":"정해영","club":"c04","isP":true,"hand":"R","age":26,"pos":"P","role":"RP","control":67,"stuff":69,"velo":147,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0134","name":"성영탁","club":"c04","isP":true,"hand":"R","age":23,"pos":"P","role":"RP","control":79,"stuff":82,"velo":142,"stamina":45,"ars":["fc","ft","ch"]},{"id":"r0135","name":"홍민규","club":"c04","isP":true,"hand":"R","age":21,"pos":"P","role":"RP","control":61,"stuff":62,"velo":141,"stamina":45,"ars":["ff","ch","sl"]},{"id":"r0136","name":"주효상","club":"c04","isP":false,"hand":"L","age":30,"pos":"C","contact":58,"power":50,"speed":38},{"id":"r0137","name":"한준수","club":"c04","isP":false,"hand":"L","age":28,"pos":"C","contact":62,"power":49,"speed":43},{"id":"r0138","name":"김태군","club":"c04","isP":false,"hand":"R","age":38,"pos":"C","contact":53,"power":50,"speed":31},{"id":"r0139","name":"정현창","club":"c04","isP":false,"hand":"L","age":21,"pos":"1B","contact":58,"power":50,"speed":36},{"id":"r0140","name":"김규성","club":"c04","isP":false,"hand":"L","age":30,"pos":"SS","contact":46,"power":37,"speed":57},{"id":"r0141","name":"박민","club":"c04","isP":false,"hand":"R","age":26,"pos":"SS","contact":35,"power":44,"speed":55},{"id":"r0142","name":"변우혁","club":"c04","isP":false,"hand":"R","age":27,"pos":"2B","contact":58,"power":50,"speed":57},{"id":"r0143","name":"김선빈","club":"c04","isP":false,"hand":"R","age":38,"pos":"2B","contact":62,"power":38,"speed":67},{"id":"r0144","name":"하주석","club":"c04","isP":false,"hand":"L","age":33,"pos":"1B","contact":58,"power":50,"speed":41},{"id":"r0145","name":"황대인","club":"c04","isP":false,"hand":"R","age":31,"pos":"2B","contact":58,"power":50,"speed":60},{"id":"r0146","name":"이호연","club":"c04","isP":false,"hand":"L","age":32,"pos":"2B","contact":51,"power":45,"speed":49},{"id":"r0147","name":"김도영","club":"c04","isP":false,"hand":"R","age":24,"pos":"3B","contact":72,"power":99,"speed":47},{"id":"r0148","name":"박정우","club":"c04","isP":false,"hand":"L","age":29,"pos":"RF","contact":65,"power":37,"speed":60},{"id":"r0149","name":"박재현","club":"c04","isP":false,"hand":"L","age":21,"pos":"LF","contact":65,"power":65,"speed":68},{"id":"r0150","name":"카스트로","club":"c04","isP":false,"hand":"L","age":34,"pos":"1B","contact":76,"power":75,"speed":38},{"id":"r0151","name":"김호령","club":"c04","isP":false,"hand":"R","age":35,"pos":"CF","contact":58,"power":54,"speed":72},{"id":"r0152","name":"김민규","club":"c04","isP":false,"hand":"R","age":20,"pos":"LF","contact":58,"power":50,"speed":64},{"id":"r0153","name":"나성범","club":"c04","isP":false,"hand":"L","age":38,"pos":"RF","contact":69,"power":79,"speed":52},{"id":"r0154","name":"오선우","club":"c04","isP":false,"hand":"L","age":31,"pos":"1B","contact":44,"power":53,"speed":42},{"id":"r0155","name":"아데를린","club":"c04","isP":false,"hand":"R","age":36,"pos":"1B","contact":58,"power":79,"speed":42},{"id":"r0156","name":"박상준","club":"c04","isP":false,"hand":"L","age":26,"pos":"1B","contact":58,"power":53,"speed":33},{"id":"r0157","name":"데일","club":"c04","isP":false,"hand":"R","age":27,"pos":"SS","contact":55,"power":45,"speed":63},{"id":"r0158","name":"네일","club":"c04","isP":true,"hand":"R","age":34,"pos":"P","role":"SP","control":79,"stuff":82,"velo":145,"stamina":85,"ars":["sl","ft","fc","ch"]},{"id":"r0159","name":"시라카와","club":"c04","isP":true,"hand":"R","age":26,"pos":"P","role":"SP","control":73,"stuff":76,"velo":144,"stamina":85,"ars":["ff","sl","fk","cu"]},{"id":"r0160","name":"김선기","club":"c05","isP":true,"hand":"R","age":36,"pos":"P","role":"RP","control":67,"stuff":69,"velo":143,"stamina":45,"ars":["sl","ff","cu"]},{"id":"r0161","name":"김성진","club":"c05","isP":true,"hand":"R","age":30,"pos":"P","role":"RP","control":67,"stuff":68,"velo":146,"stamina":45,"ars":["ft","sl","fk"]},{"id":"r0162","name":"김윤하","club":"c05","isP":true,"hand":"R","age":22,"pos":"P","role":"RP","control":64,"stuff":65,"velo":144,"stamina":45,"ars":["ff","sl","cu"]},{"id":"r0163","name":"박정훈","club":"c05","isP":true,"hand":"L","age":21,"pos":"P","role":"SP","control":69,"stuff":71,"velo":143,"stamina":85,"ars":["ft","sl","cu","ch"]},{"id":"r0164","name":"박준현","club":"c05","isP":true,"hand":"R","age":20,"pos":"P","role":"SP","control":69,"stuff":71,"velo":151,"stamina":85,"ars":["ff","sl","cu"]},{"id":"r0165","name":"박지성","club":"c05","isP":true,"hand":"R","age":20,"pos":"P","role":"RP","control":75,"stuff":78,"velo":141,"stamina":45,"ars":["ff","ch","sl"]},{"id":"r0166","name":"박진형","club":"c05","isP":true,"hand":"R","age":33,"pos":"P","role":"RP","control":76,"stuff":79,"velo":140,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0167","name":"윤석원","club":"c05","isP":true,"hand":"L","age":24,"pos":"P","role":"RP","control":56,"stuff":57,"velo":140,"stamina":45,"ars":["ff","sl","ch"]},{"id":"r0168","name":"정다훈","club":"c05","isP":true,"hand":"R","age":21,"pos":"P","role":"RP","control":67,"stuff":69,"velo":146,"stamina":45,"ars":["ff","sl"]},{"id":"r0169","name":"조영건","club":"c05","isP":true,"hand":"R","age":28,"pos":"P","role":"RP","control":75,"stuff":77,"velo":142,"stamina":45,"ars":["ff","sl","cu"]},{"id":"r0170","name":"김건희","club":"c05","isP":false,"hand":"R","age":23,"pos":"C","contact":58,"power":49,"speed":34},{"id":"r0171","name":"김동헌","club":"c05","isP":false,"hand":"R","age":23,"pos":"C","contact":37,"power":47,"speed":38},{"id":"r0172","name":"김시앙","club":"c05","isP":false,"hand":"R","age":26,"pos":"C","contact":49,"power":50,"speed":44},{"id":"r0173","name":"김재현","club":"c05","isP":false,"hand":"R","age":34,"pos":"C","contact":49,"power":50,"speed":30},{"id":"r0174","name":"박성빈","club":"c05","isP":false,"hand":"R","age":23,"pos":"C","contact":49,"power":50,"speed":38},{"id":"r0175","name":"권혁빈","club":"c05","isP":false,"hand":"R","age":22,"pos":"SS","contact":49,"power":50,"speed":55},{"id":"r0176","name":"김웅빈","club":"c05","isP":false,"hand":"L","age":31,"pos":"3B","contact":53,"power":54,"speed":48},{"id":"r0177","name":"김태진","club":"c05","isP":false,"hand":"L","age":32,"pos":"SS","contact":49,"power":50,"speed":60},{"id":"r0178","name":"데이비슨","club":"c05","isP":false,"hand":"R","age":36,"pos":"1B","contact":67,"power":79,"speed":42},{"id":"r0179","name":"안치홍","club":"c05","isP":false,"hand":"R","age":37,"pos":"1B","contact":53,"power":51,"speed":48},{"id":"r0180","name":"어준서","club":"c05","isP":false,"hand":"L","age":21,"pos":"1B","contact":49,"power":50,"speed":41},{"id":"r0181","name":"여동욱","club":"c05","isP":false,"hand":"R","age":22,"pos":"3B","contact":30,"power":50,"speed":54},{"id":"r0182","name":"염승원","club":"c05","isP":false,"hand":"L","age":21,"pos":"3B","contact":49,"power":50,"speed":41},{"id":"r0183","name":"최재영","club":"c05","isP":false,"hand":"R","age":20,"pos":"3B","contact":49,"power":50,"speed":47},{"id":"r0184","name":"히우라","club":"c05","isP":false,"hand":"R","age":31,"pos":"LF","contact":58,"power":68,"speed":50},{"id":"r0185","name":"박주홍","club":"c05","isP":false,"hand":"L","age":26,"pos":"CF","contact":39,"power":44,"speed":69},{"id":"r0186","name":"박찬혁","club":"c05","isP":false,"hand":"R","age":24,"pos":"RF","contact":46,"power":59,"speed":52},{"id":"r0187","name":"이형종","club":"c05","isP":false,"hand":"R","age":38,"pos":"LF","contact":39,"power":51,"speed":53},{"id":"r0188","name":"임병욱","club":"c05","isP":false,"hand":"L","age":32,"pos":"CF","contact":51,"power":61,"speed":64},{"id":"r0189","name":"추재현","club":"c05","isP":false,"hand":"L","age":28,"pos":"CF","contact":60,"power":47,"speed":66},{"id":"r0190","name":"서건창","club":"c05","isP":false,"hand":"L","age":38,"pos":"2B","contact":69,"power":44,"speed":62},{"id":"r0191","name":"이주형","club":"c05","isP":false,"hand":"L","age":26,"pos":"CF","contact":49,"power":51,"speed":70},{"id":"r0192","name":"임지열","club":"c05","isP":false,"hand":"R","age":32,"pos":"LF","contact":42,"power":46,"speed":59},{"id":"r0193","name":"알칸타라","club":"c05","isP":true,"hand":"R","age":35,"pos":"P","role":"SP","control":77,"stuff":80,"velo":149,"stamina":85,"ars":["ff","fk","sl"]},{"id":"r0194","name":"안우진","club":"c05","isP":true,"hand":"R","age":28,"pos":"P","role":"SP","control":79,"stuff":82,"velo":151,"stamina":85,"ars":["ff","sl","cu","ch"]},{"id":"r0195","name":"하영민","club":"c05","isP":true,"hand":"R","age":32,"pos":"P","role":"SP","control":75,"stuff":78,"velo":144,"stamina":85,"ars":["ff","fk","sl","fc"]},{"id":"r0196","name":"전준표","club":"c05","isP":true,"hand":"R","age":22,"pos":"P","role":"SP","control":75,"stuff":78,"velo":149,"stamina":85,"ars":["ff","sl","cu","ch"]},{"id":"r0197","name":"로젠버그","club":"c05","isP":true,"hand":"L","age":32,"pos":"P","role":"SP","control":73,"stuff":76,"velo":139,"stamina":85,"ars":["ff","ch","sl","cu"]},{"id":"r0198","name":"오석주","club":"c05","isP":true,"hand":"R","age":29,"pos":"P","role":"RP","control":70,"stuff":72,"velo":136,"stamina":45,"ars":["ff","cu","fk"]},{"id":"r0199","name":"배동현","club":"c05","isP":true,"hand":"R","age":29,"pos":"P","role":"SP","control":66,"stuff":68,"velo":142,"stamina":85,"ars":["ff","sl","ch","cu"]},{"id":"r0200","name":"유토","club":"c05","isP":true,"hand":"R","age":28,"pos":"P","role":"RP","control":71,"stuff":74,"velo":148,"stamina":45,"ars":["ff","fk","sl"]},{"id":"r0201","name":"원종현","club":"c05","isP":true,"hand":"R","age":40,"pos":"P","role":"RP","control":67,"stuff":69,"velo":145,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0202","name":"정현우","club":"c05","isP":true,"hand":"L","age":21,"pos":"P","role":"RP","control":50,"stuff":50,"velo":143,"stamina":45,"ars":["ff","sl","cu"]},{"id":"r0203","name":"이형범","club":"c06","isP":true,"hand":"R","age":33,"pos":"P","role":"RP","control":76,"stuff":79,"velo":142,"stamina":45,"ars":["ft","fc","cu"]},{"id":"r0204","name":"이상규","club":"c06","isP":true,"hand":"R","age":31,"pos":"P","role":"RP","control":71,"stuff":74,"velo":144,"stamina":45,"ars":["ff","fc","sl"]},{"id":"r0205","name":"화이트","club":"c06","isP":true,"hand":"R","age":28,"pos":"P","role":"SP","control":77,"stuff":80,"velo":147,"stamina":85,"ars":["ff","sl","fc","cu"]},{"id":"r0206","name":"이민우","club":"c06","isP":true,"hand":"R","age":34,"pos":"P","role":"RP","control":73,"stuff":76,"velo":142,"stamina":45,"ars":["ft","fc","cu"]},{"id":"r0207","name":"장유호","club":"c06","isP":true,"hand":"R","age":27,"pos":"P","role":"RP","control":80,"stuff":83,"velo":147,"stamina":45,"ars":["ff","sl","cu"]},{"id":"r0208","name":"황준서","club":"c06","isP":true,"hand":"L","age":22,"pos":"P","role":"SP","control":70,"stuff":72,"velo":141,"stamina":85,"ars":["ff","fk","cu","sl"]},{"id":"r0209","name":"김종수","club":"c06","isP":true,"hand":"R","age":33,"pos":"P","role":"RP","control":65,"stuff":66,"velo":142,"stamina":45,"ars":["ff","sl","cu"]},{"id":"r0210","name":"김서현","club":"c06","isP":true,"hand":"R","age":23,"pos":"P","role":"RP","control":64,"stuff":65,"velo":148,"stamina":45,"ars":["ff","sl","ch"]},{"id":"r0211","name":"강재민","club":"c06","isP":true,"hand":"R","age":30,"pos":"P","role":"RP","control":75,"stuff":77,"velo":144,"stamina":45,"ars":["sl","ft","ff"]},{"id":"r0212","name":"조동욱","club":"c06","isP":true,"hand":"L","age":23,"pos":"P","role":"RP","control":75,"stuff":78,"velo":144,"stamina":45,"ars":["sl","ff","ch"]},{"id":"r0213","name":"정우주","club":"c06","isP":true,"hand":"R","age":21,"pos":"P","role":"RP","control":59,"stuff":59,"velo":148,"stamina":45,"ars":["ff","sl","cu"]},{"id":"r0214","name":"주현상","club":"c06","isP":true,"hand":"R","age":35,"pos":"P","role":"RP","control":68,"stuff":70,"velo":141,"stamina":45,"ars":["ff","ch","sl"]},{"id":"r0215","name":"최재훈","club":"c06","isP":false,"hand":"R","age":38,"pos":"C","contact":60,"power":50,"speed":47},{"id":"r0216","name":"장규현","club":"c06","isP":false,"hand":"L","age":25,"pos":"C","contact":60,"power":50,"speed":36},{"id":"r0217","name":"허인서","club":"c06","isP":false,"hand":"R","age":24,"pos":"C","contact":62,"power":66,"speed":37},{"id":"r0218","name":"이도윤","club":"c06","isP":false,"hand":"L","age":31,"pos":"SS","contact":60,"power":50,"speed":54},{"id":"r0219","name":"심우준","club":"c06","isP":false,"hand":"R","age":32,"pos":"SS","contact":58,"power":48,"speed":69},{"id":"r0220","name":"노시환","club":"c06","isP":false,"hand":"R","age":27,"pos":"3B","contact":62,"power":79,"speed":55},{"id":"r0221","name":"정은원","club":"c06","isP":false,"hand":"L","age":27,"pos":"3B","contact":60,"power":50,"speed":39},{"id":"r0222","name":"강백호","club":"c06","isP":false,"hand":"L","age":28,"pos":"SS","contact":62,"power":86,"speed":60},{"id":"r0223","name":"박정현","club":"c06","isP":false,"hand":"R","age":26,"pos":"SS","contact":46,"power":62,"speed":59},{"id":"r0224","name":"황영묵","club":"c06","isP":false,"hand":"L","age":28,"pos":"1B","contact":60,"power":50,"speed":36},{"id":"r0225","name":"권광민","club":"c06","isP":false,"hand":"L","age":30,"pos":"LF","contact":60,"power":50,"speed":47},{"id":"r0226","name":"김태연","club":"c06","isP":false,"hand":"R","age":30,"pos":"1B","contact":58,"power":56,"speed":49},{"id":"r0227","name":"페라자","club":"c06","isP":false,"hand":"S","age":29,"pos":"RF","contact":65,"power":66,"speed":46},{"id":"r0228","name":"유로결","club":"c06","isP":false,"hand":"R","age":27,"pos":"LF","contact":60,"power":50,"speed":55},{"id":"r0229","name":"이원석","club":"c06","isP":false,"hand":"R","age":28,"pos":"RF","contact":60,"power":50,"speed":56},{"id":"r0230","name":"최인호","club":"c06","isP":false,"hand":"L","age":27,"pos":"CF","contact":74,"power":49,"speed":65},{"id":"r0231","name":"문현빈","club":"c06","isP":false,"hand":"L","age":23,"pos":"LF","contact":67,"power":58,"speed":54},{"id":"r0232","name":"유민","club":"c06","isP":false,"hand":"R","age":24,"pos":"RF","contact":58,"power":53,"speed":53},{"id":"r0233","name":"이진영","club":"c06","isP":false,"hand":"R","age":30,"pos":"CF","contact":51,"power":46,"speed":65},{"id":"r0234","name":"오재원","club":"c06","isP":false,"hand":"L","age":20,"pos":"CF","contact":58,"power":38,"speed":69},{"id":"r0235","name":"채은성","club":"c06","isP":false,"hand":"R","age":37,"pos":"1B","contact":65,"power":58,"speed":35},{"id":"r0236","name":"한지윤","club":"c06","isP":false,"hand":"R","age":21,"pos":"LF","contact":53,"power":61,"speed":61},{"id":"r0237","name":"류현진","club":"c06","isP":true,"hand":"L","age":40,"pos":"P","role":"SP","control":77,"stuff":80,"velo":142,"stamina":85,"ars":["ff","ch","fc","cu"]},{"id":"r0238","name":"왕옌청","club":"c06","isP":true,"hand":"L","age":26,"pos":"P","role":"SP","control":77,"stuff":80,"velo":144,"stamina":85,"ars":["ff","ft","sl"]},{"id":"r0239","name":"에르난데스","club":"c06","isP":true,"hand":"R","age":28,"pos":"P","role":"SP","control":73,"stuff":75,"velo":147,"stamina":85,"ars":["ff","sl","ch","ft"]},{"id":"r0240","name":"박준영","club":"c06","isP":true,"hand":"R","age":25,"pos":"P","role":"SP","control":61,"stuff":62,"velo":144,"stamina":85,"ars":["ff","fk","sl","cu"]},{"id":"r0241","name":"박상원","club":"c06","isP":true,"hand":"R","age":33,"pos":"P","role":"RP","control":73,"stuff":76,"velo":146,"stamina":45,"ars":["ff","fk","sl"]},{"id":"r0242","name":"쿠싱","club":"c06","isP":true,"hand":"R","age":31,"pos":"P","role":"RP","control":73,"stuff":76,"velo":148,"stamina":45,"ars":["ff","sl","ft","ch"]},{"id":"r0243","name":"문동주","club":"c06","isP":true,"hand":"R","age":24,"pos":"P","role":"RP","control":71,"stuff":74,"velo":148,"stamina":45,"ars":["ff","fk","sl"]},{"id":"r0244","name":"윤산흠","club":"c06","isP":true,"hand":"R","age":28,"pos":"P","role":"RP","control":69,"stuff":71,"velo":146,"stamina":45,"ars":["ff","cu","sl"]},{"id":"r0245","name":"현도훈","club":"c07","isP":true,"hand":"R","age":34,"pos":"P","role":"RP","control":74,"stuff":76,"velo":142,"stamina":45,"ars":["ff","fc","sl"]},{"id":"r0246","name":"박세웅","club":"c07","isP":true,"hand":"R","age":32,"pos":"P","role":"SP","control":74,"stuff":76,"velo":145,"stamina":85,"ars":["ff","sl","fk"]},{"id":"r0247","name":"구승민","club":"c07","isP":true,"hand":"R","age":37,"pos":"P","role":"RP","control":62,"stuff":62,"velo":143,"stamina":50,"ars":["fk","ff","sl"]},{"id":"r0248","name":"김원중","club":"c07","isP":true,"hand":"R","age":34,"pos":"P","role":"RP","control":73,"stuff":75,"velo":146,"stamina":45,"ars":["fk","ff","sl","cu"]},{"id":"r0249","name":"박정민","club":"c07","isP":true,"hand":"R","age":24,"pos":"P","role":"RP","control":78,"stuff":81,"velo":146,"stamina":45,"ars":["ff","ch","sl"]},{"id":"r0250","name":"이이무라","club":"c07","isP":true,"hand":"R","age":29,"pos":"P","role":"RP","control":67,"stuff":69,"velo":149,"stamina":45,"ars":["sl","ff","fk"]},{"id":"r0251","name":"이영재","club":"c07","isP":true,"hand":"L","age":21,"pos":"P","role":"RP","control":62,"stuff":62,"velo":144,"stamina":50,"ars":["ff","sl"]},{"id":"r0252","name":"김기준","club":"c07","isP":true,"hand":"R","age":23,"pos":"P","role":"RP","control":62,"stuff":62,"velo":142,"stamina":50,"ars":["sl","ff","cu"]},{"id":"r0253","name":"이준서","club":"c07","isP":true,"hand":"R","age":21,"pos":"P","role":"RP","control":62,"stuff":62,"velo":144,"stamina":50,"ars":["ff","cu"]},{"id":"r0254","name":"최준용","club":"c07","isP":true,"hand":"R","age":26,"pos":"P","role":"RP","control":78,"stuff":81,"velo":148,"stamina":45,"ars":["ff","ch","sl"]},{"id":"r0255","name":"박준우","club":"c07","isP":true,"hand":"R","age":22,"pos":"P","role":"RP","control":72,"stuff":74,"velo":144,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0256","name":"송재영","club":"c07","isP":true,"hand":"L","age":25,"pos":"P","role":"RP","control":62,"stuff":62,"velo":140,"stamina":50,"ars":["sl","fk","ff"]},{"id":"r0257","name":"유강남","club":"c07","isP":false,"hand":"R","age":35,"pos":"C","contact":60,"power":50,"speed":37},{"id":"r0258","name":"손성빈","club":"c07","isP":false,"hand":"R","age":25,"pos":"C","contact":58,"power":49,"speed":38},{"id":"r0259","name":"박건우","club":"c07","isP":false,"hand":"R","age":24,"pos":"C","contact":60,"power":50,"speed":29},{"id":"r0260","name":"전민재","club":"c07","isP":false,"hand":"R","age":28,"pos":"SS","contact":60,"power":49,"speed":63},{"id":"r0261","name":"고승민","club":"c07","isP":false,"hand":"L","age":27,"pos":"2B","contact":65,"power":64,"speed":52},{"id":"r0262","name":"한동희","club":"c07","isP":false,"hand":"R","age":28,"pos":"3B","contact":69,"power":79,"speed":39},{"id":"r0263","name":"김세민","club":"c07","isP":false,"hand":"R","age":24,"pos":"2B","contact":60,"power":50,"speed":55},{"id":"r0264","name":"나승엽","club":"c07","isP":false,"hand":"L","age":25,"pos":"1B","contact":65,"power":51,"speed":41},{"id":"r0265","name":"노진혁","club":"c07","isP":false,"hand":"L","age":38,"pos":"2B","contact":60,"power":50,"speed":58},{"id":"r0266","name":"박승욱","club":"c07","isP":false,"hand":"L","age":35,"pos":"1B","contact":60,"power":50,"speed":46},{"id":"r0267","name":"한태양","club":"c07","isP":false,"hand":"R","age":24,"pos":"2B","contact":49,"power":41,"speed":66},{"id":"r0268","name":"박찬형","club":"c07","isP":false,"hand":"L","age":25,"pos":"1B","contact":60,"power":50,"speed":34},{"id":"r0269","name":"황성빈","club":"c07","isP":false,"hand":"L","age":30,"pos":"CF","contact":65,"power":37,"speed":59},{"id":"r0270","name":"조세진","club":"c07","isP":false,"hand":"R","age":24,"pos":"LF","contact":60,"power":50,"speed":63},{"id":"r0271","name":"레이예스","club":"c07","isP":false,"hand":"S","age":33,"pos":"LF","contact":88,"power":61,"speed":54},{"id":"r0272","name":"김동혁","club":"c07","isP":false,"hand":"L","age":27,"pos":"CF","contact":60,"power":50,"speed":62},{"id":"r0273","name":"장두성","club":"c07","isP":false,"hand":"L","age":28,"pos":"CF","contact":62,"power":37,"speed":59},{"id":"r0274","name":"전준우","club":"c07","isP":false,"hand":"R","age":41,"pos":"RF","contact":60,"power":50,"speed":54},{"id":"r0275","name":"윤동희","club":"c07","isP":false,"hand":"R","age":24,"pos":"RF","contact":46,"power":49,"speed":56},{"id":"r0276","name":"로드리게스","club":"c07","isP":true,"hand":"R","age":29,"pos":"P","role":"SP","control":75,"stuff":78,"velo":150,"stamina":85,"ars":["ff","sl","fc","cu"]},{"id":"r0277","name":"나균안","club":"c07","isP":true,"hand":"R","age":29,"pos":"P","role":"SP","control":76,"stuff":78,"velo":143,"stamina":85,"ars":["ff","fk","fc","sl"]},{"id":"r0278","name":"김진욱","club":"c07","isP":true,"hand":"L","age":25,"pos":"P","role":"SP","control":76,"stuff":79,"velo":145,"stamina":85,"ars":["ff","sl","cu","ch"]},{"id":"r0279","name":"비슬리","club":"c07","isP":true,"hand":"R","age":32,"pos":"P","role":"SP","control":72,"stuff":75,"velo":149,"stamina":85,"ars":["ff","sl","fc","fk"]},{"id":"r0280","name":"이진하","club":"c07","isP":true,"hand":"R","age":23,"pos":"P","role":"RP","control":82,"stuff":86,"velo":144,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0281","name":"이민석","club":"c07","isP":true,"hand":"R","age":24,"pos":"P","role":"SP","control":67,"stuff":69,"velo":148,"stamina":85,"ars":["ff","sl","cu","fk"]},{"id":"r0282","name":"김강현","club":"c07","isP":true,"hand":"R","age":32,"pos":"P","role":"RP","control":75,"stuff":77,"velo":142,"stamina":45,"ars":["sl","ff","ch"]},{"id":"r0283","name":"정철원","club":"c07","isP":true,"hand":"R","age":28,"pos":"P","role":"RP","control":64,"stuff":66,"velo":144,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0284","name":"이건욱","club":"c08","isP":true,"hand":"R","age":32,"pos":"P","role":"RP","control":81,"stuff":84,"velo":143,"stamina":45,"ars":["ff","fk","sl"]},{"id":"r0285","name":"조병현","club":"c08","isP":true,"hand":"R","age":25,"pos":"P","role":"RP","control":84,"stuff":88,"velo":144,"stamina":45,"ars":["ff","fk","cu"]},{"id":"r0286","name":"전영준","club":"c08","isP":true,"hand":"R","age":25,"pos":"P","role":"RP","control":70,"stuff":72,"velo":144,"stamina":45,"ars":["ff","fk","sl"]},{"id":"r0287","name":"최민준","club":"c08","isP":true,"hand":"R","age":28,"pos":"P","role":"SP","control":73,"stuff":75,"velo":140,"stamina":85,"ars":["ff","cu","ft","fc"]},{"id":"r0288","name":"아빌라","club":"c08","isP":true,"hand":"R","age":30,"pos":"P","role":"SP","control":88,"stuff":92,"velo":152,"stamina":85,"ars":["ft","fc","ff","ch"]},{"id":"r0289","name":"한두솔","club":"c08","isP":true,"hand":"L","age":30,"pos":"P","role":"RP","control":70,"stuff":72,"velo":144,"stamina":45,"ars":["ff","sl","cu"]},{"id":"r0290","name":"김민준","club":"c08","isP":true,"hand":"R","age":21,"pos":"P","role":"SP","control":79,"stuff":82,"velo":142,"stamina":85,"ars":["ff","fk","sl","cu"]},{"id":"r0291","name":"문승원","club":"c08","isP":true,"hand":"R","age":38,"pos":"P","role":"RP","control":79,"stuff":82,"velo":145,"stamina":45,"ars":["ff","sl","ft"]},{"id":"r0292","name":"박시후","club":"c08","isP":true,"hand":"L","age":26,"pos":"P","role":"RP","control":67,"stuff":69,"velo":141,"stamina":45,"ars":["sl","ft","cu"]},{"id":"r0293","name":"김도현","club":"c08","isP":true,"hand":"R","age":24,"pos":"P","role":"RP","control":62,"stuff":62,"velo":148,"stamina":50,"ars":["ff","sl","fk"]},{"id":"r0294","name":"이로운","club":"c08","isP":true,"hand":"R","age":23,"pos":"P","role":"SP","control":70,"stuff":71,"velo":147,"stamina":85,"ars":["ff","ch","sl","cu"]},{"id":"r0295","name":"조형우","club":"c08","isP":false,"hand":"R","age":25,"pos":"C","contact":58,"power":51,"speed":43},{"id":"r0296","name":"신범수","club":"c08","isP":false,"hand":"L","age":29,"pos":"C","contact":55,"power":50,"speed":42},{"id":"r0297","name":"이지영","club":"c08","isP":false,"hand":"R","age":41,"pos":"C","contact":58,"power":42,"speed":30},{"id":"r0298","name":"박성한","club":"c08","isP":false,"hand":"L","age":29,"pos":"SS","contact":76,"power":44,"speed":56},{"id":"r0299","name":"김민준","club":"c08","isP":false,"hand":"R","age":23,"pos":"1B","contact":55,"power":50,"speed":40},{"id":"r0300","name":"안상현","club":"c08","isP":false,"hand":"R","age":30,"pos":"3B","contact":44,"power":44,"speed":53},{"id":"r0301","name":"고명준","club":"c08","isP":false,"hand":"R","age":25,"pos":"3B","contact":58,"power":71,"speed":53},{"id":"r0302","name":"김요셉","club":"c08","isP":false,"hand":"L","age":20,"pos":"SS","contact":55,"power":50,"speed":63},{"id":"r0303","name":"전의산","club":"c08","isP":false,"hand":"L","age":27,"pos":"1B","contact":51,"power":64,"speed":47},{"id":"r0304","name":"문상준","club":"c08","isP":false,"hand":"R","age":26,"pos":"1B","contact":55,"power":50,"speed":47},{"id":"r0305","name":"안재연","club":"c08","isP":false,"hand":"L","age":24,"pos":"2B","contact":55,"power":50,"speed":57},{"id":"r0306","name":"홍대인","club":"c08","isP":false,"hand":"L","age":26,"pos":"3B","contact":49,"power":38,"speed":54},{"id":"r0307","name":"채현우","club":"c08","isP":false,"hand":"R","age":32,"pos":"RF","contact":42,"power":41,"speed":54},{"id":"r0308","name":"에레디아","club":"c08","isP":false,"hand":"R","age":36,"pos":"LF","contact":62,"power":66,"speed":53},{"id":"r0309","name":"김재환","club":"c08","isP":false,"hand":"L","age":39,"pos":"LF","contact":42,"power":72,"speed":46},{"id":"r0310","name":"한유섬","club":"c08","isP":false,"hand":"L","age":38,"pos":"LF","contact":55,"power":50,"speed":49},{"id":"r0311","name":"오태곤","club":"c08","isP":false,"hand":"R","age":36,"pos":"1B","contact":53,"power":53,"speed":41},{"id":"r0312","name":"김정민","club":"c08","isP":false,"hand":"L","age":23,"pos":"LF","contact":55,"power":50,"speed":62},{"id":"r0313","name":"최지훈","club":"c08","isP":false,"hand":"L","age":30,"pos":"CF","contact":51,"power":54,"speed":59},{"id":"r0314","name":"임근우","club":"c08","isP":false,"hand":"R","age":28,"pos":"RF","contact":49,"power":44,"speed":51},{"id":"r0315","name":"정준재","club":"c08","isP":false,"hand":"L","age":24,"pos":"2B","contact":60,"power":38,"speed":66},{"id":"r0316","name":"최정","club":"c08","isP":false,"hand":"R","age":40,"pos":"3B","contact":69,"power":85,"speed":47},{"id":"r0317","name":"김성욱","club":"c08","isP":false,"hand":"R","age":34,"pos":"RF","contact":55,"power":49,"speed":46},{"id":"r0318","name":"마드리스","club":"c08","isP":false,"hand":"L","age":31,"pos":"LF","contact":39,"power":64,"speed":63},{"id":"r0319","name":"김민","club":"c08","isP":true,"hand":"R","age":28,"pos":"P","role":"RP","control":80,"stuff":83,"velo":144,"stamina":45,"ars":["ft","sl","ch"]},{"id":"r0320","name":"화이트","club":"c08","isP":true,"hand":"R","age":33,"pos":"P","role":"RP","control":76,"stuff":79,"velo":149,"stamina":45,"ars":["ff","cu","fc"]},{"id":"r0321","name":"베니지아노","club":"c08","isP":true,"hand":"L","age":30,"pos":"P","role":"SP","control":67,"stuff":69,"velo":147,"stamina":85,"ars":["ff","sl","ft"]},{"id":"r0322","name":"김건우","club":"c08","isP":true,"hand":"L","age":25,"pos":"P","role":"SP","control":66,"stuff":68,"velo":143,"stamina":85,"ars":["ff","sl","ch","cu"]},{"id":"r0323","name":"서진용","club":"c08","isP":true,"hand":"R","age":35,"pos":"P","role":"RP","control":73,"stuff":76,"velo":140,"stamina":45,"ars":["fk","ff","sl"]},{"id":"r0324","name":"노경은","club":"c08","isP":true,"hand":"R","age":43,"pos":"P","role":"RP","control":74,"stuff":76,"velo":146,"stamina":45,"ars":["ff","fk","sl","ft","cu"]},{"id":"r0325","name":"해치","club":"c08","isP":true,"hand":"R","age":33,"pos":"P","role":"SP","control":68,"stuff":69,"velo":148,"stamina":85,"ars":["fc","sl","ff"]},{"id":"r0326","name":"타케다","club":"c08","isP":true,"hand":"R","age":34,"pos":"P","role":"SP","control":61,"stuff":62,"velo":142,"stamina":85,"ars":["ff","cu","ft","sl"]},{"id":"r0327","name":"최용준","club":"c08","isP":true,"hand":"R","age":26,"pos":"P","role":"RP","control":57,"stuff":58,"velo":142,"stamina":45,"ars":["ff","ch","sl"]},{"id":"r0328","name":"토다","club":"c09","isP":true,"hand":"R","age":27,"pos":"P","role":"SP","control":72,"stuff":74,"velo":145,"stamina":85,"ars":["ff","fc","fk","sl"]},{"id":"r0329","name":"임정호","club":"c09","isP":true,"hand":"L","age":37,"pos":"P","role":"RP","control":62,"stuff":62,"velo":136,"stamina":50,"ars":["sl","ft"]},{"id":"r0330","name":"이준혁","club":"c09","isP":true,"hand":"R","age":24,"pos":"P","role":"RP","control":82,"stuff":86,"velo":145,"stamina":45,"ars":["ft","sl"]},{"id":"r0331","name":"신영우","club":"c09","isP":true,"hand":"R","age":23,"pos":"P","role":"RP","control":82,"stuff":85,"velo":150,"stamina":45,"ars":["sl","ff","fc"]},{"id":"r0332","name":"송명기","club":"c09","isP":true,"hand":"R","age":27,"pos":"P","role":"RP","control":64,"stuff":66,"velo":143,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0333","name":"손주환","club":"c09","isP":true,"hand":"R","age":25,"pos":"P","role":"RP","control":61,"stuff":62,"velo":146,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0334","name":"이용준","club":"c09","isP":true,"hand":"R","age":25,"pos":"P","role":"RP","control":78,"stuff":80,"velo":142,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0335","name":"전사민","club":"c09","isP":true,"hand":"R","age":28,"pos":"P","role":"RP","control":70,"stuff":72,"velo":146,"stamina":45,"ars":["ft","sl","fk"]},{"id":"r0336","name":"구창모","club":"c09","isP":true,"hand":"L","age":30,"pos":"P","role":"SP","control":77,"stuff":79,"velo":141,"stamina":85,"ars":["ff","sl","fk","cu"]},{"id":"r0337","name":"배재환","club":"c09","isP":true,"hand":"R","age":32,"pos":"P","role":"RP","control":73,"stuff":75,"velo":145,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0338","name":"안중열","club":"c09","isP":false,"hand":"R","age":32,"pos":"C","contact":58,"power":45,"speed":46},{"id":"r0339","name":"김형준","club":"c09","isP":false,"hand":"R","age":28,"pos":"C","contact":53,"power":62,"speed":44},{"id":"r0340","name":"박민우","club":"c09","isP":false,"hand":"L","age":34,"pos":"2B","contact":74,"power":47,"speed":84},{"id":"r0341","name":"오태양","club":"c09","isP":false,"hand":"R","age":25,"pos":"CF","contact":72,"power":41,"speed":73},{"id":"r0342","name":"김주원","club":"c09","isP":false,"hand":"S","age":25,"pos":"SS","contact":62,"power":63,"speed":72},{"id":"r0343","name":"신재인","club":"c09","isP":false,"hand":"R","age":20,"pos":"3B","contact":58,"power":50,"speed":55},{"id":"r0344","name":"홍종표","club":"c09","isP":false,"hand":"L","age":27,"pos":"2B","contact":58,"power":50,"speed":59},{"id":"r0345","name":"김한별","club":"c09","isP":false,"hand":"R","age":26,"pos":"3B","contact":42,"power":37,"speed":41},{"id":"r0346","name":"최정원","club":"c09","isP":false,"hand":"L","age":27,"pos":"CF","contact":55,"power":37,"speed":70},{"id":"r0347","name":"도태훈","club":"c09","isP":false,"hand":"L","age":34,"pos":"3B","contact":30,"power":38,"speed":50},{"id":"r0348","name":"한재환","club":"c09","isP":false,"hand":"R","age":26,"pos":"SS","contact":58,"power":50,"speed":53},{"id":"r0349","name":"김휘집","club":"c09","isP":false,"hand":"R","age":25,"pos":"3B","contact":60,"power":65,"speed":40},{"id":"r0350","name":"블레인","club":"c09","isP":false,"hand":"R","age":30,"pos":"2B","contact":58,"power":50,"speed":53},{"id":"r0351","name":"천재환","club":"c09","isP":false,"hand":"R","age":33,"pos":"CF","contact":67,"power":51,"speed":77},{"id":"r0352","name":"한석현","club":"c09","isP":false,"hand":"L","age":33,"pos":"RF","contact":58,"power":45,"speed":60},{"id":"r0353","name":"권희동","club":"c09","isP":false,"hand":"R","age":37,"pos":"LF","contact":46,"power":47,"speed":53},{"id":"r0354","name":"박건우","club":"c09","isP":false,"hand":"R","age":37,"pos":"LF","contact":69,"power":66,"speed":45},{"id":"r0355","name":"고준휘","club":"c09","isP":false,"hand":"L","age":20,"pos":"LF","contact":44,"power":48,"speed":62},{"id":"r0356","name":"박시원","club":"c09","isP":false,"hand":"L","age":26,"pos":"LF","contact":58,"power":50,"speed":57},{"id":"r0357","name":"이우성","club":"c09","isP":false,"hand":"R","age":33,"pos":"LF","contact":67,"power":48,"speed":62},{"id":"r0358","name":"라일리","club":"c09","isP":true,"hand":"R","age":31,"pos":"P","role":"SP","control":83,"stuff":86,"velo":148,"stamina":85,"ars":["ff","fk","sl","cu"]},{"id":"r0359","name":"테일러","club":"c09","isP":true,"hand":"R","age":32,"pos":"P","role":"SP","control":73,"stuff":76,"velo":147,"stamina":85,"ars":["ff","sl","ft","ch"]},{"id":"r0360","name":"신민혁","club":"c09","isP":true,"hand":"R","age":28,"pos":"P","role":"SP","control":73,"stuff":76,"velo":135,"stamina":85,"ars":["fc","ch","ff","fk"]},{"id":"r0361","name":"김영규","club":"c09","isP":true,"hand":"L","age":27,"pos":"P","role":"RP","control":77,"stuff":80,"velo":143,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0362","name":"김태경","club":"c09","isP":true,"hand":"R","age":26,"pos":"P","role":"SP","control":69,"stuff":71,"velo":142,"stamina":85,"ars":["ff","sl","fk","cu"]},{"id":"r0363","name":"김태훈","club":"c09","isP":true,"hand":"R","age":21,"pos":"P","role":"RP","control":75,"stuff":77,"velo":147,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0364","name":"임지민","club":"c09","isP":true,"hand":"R","age":24,"pos":"P","role":"RP","control":70,"stuff":73,"velo":150,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0365","name":"원종해","club":"c09","isP":true,"hand":"R","age":22,"pos":"P","role":"RP","control":67,"stuff":69,"velo":140,"stamina":45,"ars":["ft","ch","cu"]},{"id":"r0366","name":"김진호","club":"c09","isP":true,"hand":"R","age":29,"pos":"P","role":"RP","control":67,"stuff":69,"velo":144,"stamina":45,"ars":["ff","ch","sl"]},{"id":"r0367","name":"류진욱","club":"c09","isP":true,"hand":"R","age":31,"pos":"P","role":"RP","control":56,"stuff":56,"velo":146,"stamina":45,"ars":["ff","fk","fc"]},{"id":"r0368","name":"고영표","club":"c10","isP":true,"hand":"R","age":36,"pos":"P","role":"SP","control":80,"stuff":83,"velo":133,"stamina":85,"ars":["ch","ft","cu","ff"]},{"id":"r0369","name":"스기모토","club":"c10","isP":true,"hand":"R","age":27,"pos":"P","role":"RP","control":68,"stuff":70,"velo":147,"stamina":45,"ars":["ff","fc","sl"]},{"id":"r0370","name":"우규민","club":"c10","isP":true,"hand":"R","age":42,"pos":"P","role":"RP","control":80,"stuff":83,"velo":136,"stamina":45,"ars":["ff","cu","fk"]},{"id":"r0371","name":"배제성","club":"c10","isP":true,"hand":"R","age":31,"pos":"P","role":"SP","control":82,"stuff":85,"velo":144,"stamina":85,"ars":["ff","sl","fk","cu"]},{"id":"r0372","name":"김민수","club":"c10","isP":true,"hand":"R","age":35,"pos":"P","role":"RP","control":69,"stuff":71,"velo":141,"stamina":45,"ars":["ff","sl","ch"]},{"id":"r0373","name":"소형준","club":"c10","isP":true,"hand":"R","age":26,"pos":"P","role":"SP","control":81,"stuff":84,"velo":144,"stamina":85,"ars":["ft","fc","ch","cu"]},{"id":"r0374","name":"이상동","club":"c10","isP":true,"hand":"R","age":32,"pos":"P","role":"RP","control":62,"stuff":63,"velo":141,"stamina":45,"ars":["ff","sl","fk"]},{"id":"r0375","name":"주권","club":"c10","isP":true,"hand":"R","age":32,"pos":"P","role":"RP","control":76,"stuff":78,"velo":138,"stamina":45,"ars":["ft","ch","fk"]},{"id":"r0376","name":"오원석","club":"c10","isP":true,"hand":"L","age":26,"pos":"P","role":"SP","control":70,"stuff":72,"velo":142,"stamina":85,"ars":["ff","ch","cu","sl"]},{"id":"r0377","name":"박영현","club":"c10","isP":true,"hand":"R","age":24,"pos":"P","role":"RP","control":84,"stuff":87,"velo":147,"stamina":45,"ars":["ff","sl","ch"]},{"id":"r0378","name":"김정운","club":"c10","isP":true,"hand":"R","age":23,"pos":"P","role":"RP","control":81,"stuff":84,"velo":139,"stamina":45,"ars":["ff","ch","sl"]},{"id":"r0379","name":"박지훈","club":"c10","isP":true,"hand":"R","age":20,"pos":"P","role":"RP","control":62,"stuff":62,"velo":144,"stamina":50,"ars":["sl","ff","ch"]},{"id":"r0380","name":"장성우","club":"c10","isP":false,"hand":"R","age":37,"pos":"C","contact":39,"power":65,"speed":47},{"id":"r0381","name":"조대현","club":"c10","isP":false,"hand":"R","age":28,"pos":"C","contact":67,"power":43,"speed":36},{"id":"r0382","name":"한승택","club":"c10","isP":false,"hand":"R","age":33,"pos":"C","contact":49,"power":42,"speed":43},{"id":"r0383","name":"강현우","club":"c10","isP":false,"hand":"R","age":26,"pos":"C","contact":65,"power":50,"speed":44},{"id":"r0384","name":"허경민","club":"c10","isP":false,"hand":"R","age":37,"pos":"3B","contact":78,"power":44,"speed":56},{"id":"r0385","name":"문상철","club":"c10","isP":false,"hand":"R","age":36,"pos":"2B","contact":65,"power":50,"speed":62},{"id":"r0386","name":"힐리어드","club":"c10","isP":false,"hand":"L","age":33,"pos":"LF","contact":69,"power":96,"speed":59},{"id":"r0387","name":"오윤석","club":"c10","isP":false,"hand":"R","age":35,"pos":"3B","contact":65,"power":50,"speed":55},{"id":"r0388","name":"권동진","club":"c10","isP":false,"hand":"L","age":29,"pos":"SS","contact":58,"power":42,"speed":54},{"id":"r0389","name":"장준원","club":"c10","isP":false,"hand":"R","age":32,"pos":"SS","contact":39,"power":50,"speed":59},{"id":"r0390","name":"손민석","club":"c10","isP":false,"hand":"L","age":23,"pos":"2B","contact":65,"power":50,"speed":51},{"id":"r0391","name":"이강민","club":"c10","isP":false,"hand":"R","age":20,"pos":"2B","contact":65,"power":50,"speed":57},{"id":"r0392","name":"김상수","club":"c10","isP":false,"hand":"R","age":37,"pos":"2B","contact":62,"power":38,"speed":57},{"id":"r0393","name":"류현인","club":"c10","isP":false,"hand":"L","age":27,"pos":"2B","contact":81,"power":41,"speed":58},{"id":"r0394","name":"김현수","club":"c10","isP":false,"hand":"L","age":39,"pos":"1B","contact":65,"power":55,"speed":46},{"id":"r0395","name":"안현민","club":"c10","isP":false,"hand":"R","age":24,"pos":"RF","contact":67,"power":64,"speed":54},{"id":"r0396","name":"배정대","club":"c10","isP":false,"hand":"R","age":32,"pos":"CF","contact":42,"power":38,"speed":71},{"id":"r0397","name":"최원준","club":"c10","isP":false,"hand":"L","age":30,"pos":"RF","contact":85,"power":49,"speed":71},{"id":"r0398","name":"이정훈","club":"c10","isP":false,"hand":"L","age":33,"pos":"RF","contact":67,"power":41,"speed":51},{"id":"r0399","name":"장진혁","club":"c10","isP":false,"hand":"L","age":34,"pos":"LF","contact":65,"power":46,"speed":60},{"id":"r0400","name":"김민혁","club":"c10","isP":false,"hand":"L","age":32,"pos":"LF","contact":65,"power":38,"speed":49},{"id":"r0401","name":"유준규","club":"c10","isP":false,"hand":"L","age":25,"pos":"CF","contact":65,"power":40,"speed":60},{"id":"r0402","name":"로건","club":"c10","isP":true,"hand":"L","age":30,"pos":"P","role":"SP","control":79,"stuff":82,"velo":146,"stamina":85,"ars":["ff","sl","ch","fc"]},{"id":"r0403","name":"대니엘","club":"c10","isP":true,"hand":"R","age":30,"pos":"P","role":"SP","control":85,"stuff":89,"velo":144,"stamina":85,"ars":["ft","ch","sl","fc"]},{"id":"r0404","name":"보쉴리","club":"c10","isP":true,"hand":"R","age":34,"pos":"P","role":"SP","control":81,"stuff":84,"velo":144,"stamina":85,"ars":["ft","sl","ch","fc"]},{"id":"r0405","name":"사우어","club":"c10","isP":true,"hand":"R","age":28,"pos":"P","role":"SP","control":73,"stuff":75,"velo":147,"stamina":85,"ars":["ff","fc","sl","cu"]},{"id":"r0406","name":"손동현","club":"c10","isP":true,"hand":"R","age":26,"pos":"P","role":"RP","control":79,"stuff":82,"velo":142,"stamina":45,"ars":["ff","fk","cu"]},{"id":"r0407","name":"전용주","club":"c10","isP":true,"hand":"L","age":27,"pos":"P","role":"RP","control":75,"stuff":78,"velo":146,"stamina":45,"ars":["ff","sl"]},{"id":"r0408","name":"문용익","club":"c10","isP":true,"hand":"R","age":32,"pos":"P","role":"RP","control":58,"stuff":58,"velo":144,"stamina":45,"ars":["ff","fk","cu"]},{"id":"r0409","name":"한승혁","club":"c10","isP":true,"hand":"R","age":34,"pos":"P","role":"RP","control":65,"stuff":66,"velo":146,"stamina":45,"ars":["ff","sl","fk"]}]}};
+var CSS = ":host{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}\nbutton{font-family:inherit;cursor:pointer}\n.board{display:flex;gap:6px;padding:5px 8px;align-items:center;background:#0a2629}\n.count{display:flex;flex-direction:column;gap:1px;font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;font-size:11px;line-height:12px}\n.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#28393c;margin-left:2px;border:1px solid #000;vertical-align:-1px}\n.dot.b.on{background:#3ddc84;box-shadow:0 0 5px #3ddc84}\n.dot.s.on{background:#ffd23f;box-shadow:0 0 5px #ffd23f}\n.dot.o.on{background:#ff4d4d;box-shadow:0 0 5px #ff4d4d}\n.bases{position:relative;width:40px;height:34px;flex:none}\n.bases i{position:absolute;width:11px;height:11px;transform:rotate(45deg);background:#28393c;border:1px solid #000}\n.bases i.on{background:var(--gold);box-shadow:0 0 7px var(--gold)}\n@keyframes pop{0%{transform:scale(.3);opacity:0}14%{transform:scale(1.18);opacity:1}24%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}\n.card{background:linear-gradient(#174a50,#0f3438);border:2px solid #000;border-radius:10px;padding:4px 7px;min-width:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}\n.ctrl{display:flex;gap:8px;padding:7px 8px calc(8px + env(safe-area-inset-bottom))}\n.pbtns{display:grid;grid-template-columns:repeat(3,46px);gap:5px;align-content:end}\n.pbtns button{width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(10,20,30,.7);color:#fff;font:13px 'Black Han Sans',sans-serif;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer}\n.pbtns button small{font:8px sans-serif;opacity:.85;white-space:nowrap;max-width:42px;overflow:hidden}\n.pbtns button.on{background:#ffd23f;color:#1a1a1a;border-color:#fff;box-shadow:0 0 8px #ffd23f}\n.btn{font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;border:2px solid #000;border-radius:12px;color:#fff;font-size:17px;padding:9px 14px;background:linear-gradient(#4a96ff,#1f5fd0);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 0 #000;text-shadow:0 2px 0 rgba(0,0,0,.45)}\n.btn:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 1px 0 #000}\n.btn:disabled{filter:grayscale(1) brightness(.6)}\n#btnPitch{font-size:22px;background:linear-gradient(#63e89a,#1f9d55);-webkit-text-stroke:1px #0b4a25;padding:8px 14px}\n#btnPitch.ready{animation:pulse 1s infinite}\n@keyframes pulse{50%{transform:scale(1.06);filter:brightness(1.2)}}\n#btnSwing{flex:1;font-size:30px;background:linear-gradient(#ffe066,#ff9f1c 60%,#f76707);-webkit-text-stroke:1.5px #6b2c00;letter-spacing:3px;padding:8px}\n.btn.gray{background:linear-gradient(#64777c,#36464a)}\n.btn.red{background:linear-gradient(#ff6b5b,#c92a2a)}\n.btn.gold{background:linear-gradient(#ffe066,#ff9f1c);-webkit-text-stroke:1px #6b2c00}\n.btn.sm{font-size:14px;padding:6px 10px;border-radius:9px}\n.title{font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;font-size:46px;text-align:center;color:#ffe066;-webkit-text-stroke:2px #5a2a00;text-shadow:0 4px 0 #5a2a00,0 8px 14px rgba(0,0,0,.5);line-height:1}\n.title small{display:block;font-size:16px;color:#fff;-webkit-text-stroke:0;text-shadow:0 2px 0 #000;margin-top:6px;letter-spacing:4px}\nh3{font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;font-weight:normal;margin:0 0 8px;font-size:20px;color:#ffe066;-webkit-text-stroke:.6px #5a2a00}\nh4{font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;font-weight:normal;margin:12px 0 5px;font-size:15px;color:#9fe0e6}\n.seg{display:flex;border:2px solid #000;border-radius:9px;overflow:hidden}\n.seg button{flex:1;font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;background:#123c41;color:#9cc;border:0;padding:7px 0;font-size:15px}\n.seg button.on{background:linear-gradient(#ffe066,#ff9f1c);color:#3a1a00}\n.big{font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;font-size:58px;text-align:center;-webkit-text-stroke:2px #000;text-shadow:0 5px 0 #000;color:#ffe066;line-height:1.1}\n:root,:host{--k-bg:#061517;--k-fg:#fff;--k-app:linear-gradient(#0f3b40,#082427);--k-title:#ffe066;--k-stroke:#5a2a00;--k-muted:#9fd0d5;--k-panel:#0a2629;--k-tbl:#061719;--k-line:#143a40;--k-th:#8fc3c9;--k-hi:#ffd23f;--k-input:#06222a;--k-bar:#082427;--k-pick:rgba(255,224,102,.14);--k-ver:#6f8f93;--k-same:#8aa6aa}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.career-shell{margin:0;min-height:100%;background:var(--k-bg);color:var(--k-fg);font-family:'Do Hyeon',system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}\n.career-app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:14px 10px 28px;background:var(--k-app)}\nh1{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:30px;margin:4px 0 10px;color:var(--k-title);-webkit-text-stroke:1px var(--k-stroke);text-shadow:0 3px 0 var(--k-stroke)}\nh2{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:20px;margin:4px 0 8px;color:var(--k-title);-webkit-text-stroke:.6px var(--k-stroke)}\n.card{padding:12px 12px;margin:10px 0}.muted{color:var(--k-muted);font-size:14px}.small{font-size:12px}.warn{color:var(--k-hi)}\n.btn.primary{background:linear-gradient(#4a96ff,#1f5fd0)}.btn.danger{background:linear-gradient(#ff6b5b,#c92a2a)}.btn.ghost{background:linear-gradient(#64777c,#36464a)}\n.btn.on{outline:3px solid #ffd23f;outline-offset:-1px}\n.profile-head{min-width:0}.profile-head h1,.profile-head .muted{overflow-wrap:anywhere}\n.profile-rating{display:flex;align-items:center;justify-content:center;gap:clamp(12px,5vw,24px);margin:8px 0 12px}\n.profile-rating\u003e.portrait{box-sizing:border-box;width:clamp(72px,23vw,96px);height:clamp(72px,23vw,96px);flex:none}\n.profile-rating\u003e.big{margin:0;min-width:0;font-size:clamp(26px,8vw,40px);white-space:nowrap;font-family:'Black Han Sans',system-ui,sans-serif;font-weight:800;-webkit-text-stroke:0;text-shadow:0 2px 0 #000}\n.head{display:flex;gap:10px;align-items:center}.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.row.col{flex-direction:column}\n.row.career-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}\n.row.career-actions .btn{width:100%;min-width:0;min-height:44px;margin:0;padding:8px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}\n.row.career-actions .btn:focus-visible{outline:2px solid currentColor;outline-offset:2px}\n.row.career-actions .btn{min-height:62px}\n.row.career-actions .career-asset-action{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}\n.career-asset-amount{display:block;max-width:100%;font-family:system-ui,sans-serif;font-size:clamp(11px,3.55vw,16px);line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}\n.career-asset-amount.compact{font-size:clamp(9px,2.85vw,13px)}\n.career-season-panel{padding:10px 12px}\n.career-season-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px}\n.career-season-head h3,.career-season-snapshot h4,.career-season-snapshot h5{margin:0;color:inherit}\n.career-season-toggles{display:flex;gap:6px;align-items:center}\n.career-season-toggle.btn{display:inline-flex;justify-content:center;align-items:center;gap:6px;padding:3px 8px;margin:0;font-size:14px;min-height:44px;min-width:56px}\n.career-check{font-family:system-ui,sans-serif;line-height:1;color:var(--k-muted)}\n.career-check.yes{color:var(--k-hi)}\n.career-season-snapshot{margin-top:10px;border-top:1px solid var(--k-line);padding-top:10px}\n.career-season-snapshot p{margin:3px 0 7px}\n.career-season-snapshot h5{margin:7px 0 3px}\n.career-season-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin:7px 0 0}\n.career-season-metrics div{min-width:0;display:grid;gap:1px;border-top:1px solid var(--k-line);padding:4px 0}\n.career-season-metrics dt{font-size:12px;color:var(--k-muted)}\n.career-season-metrics dd{margin:0;font:650 15px/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums}\n.career-home-links{display:flex;flex-wrap:wrap;gap:0 16px;margin:8px 0}\n.career-quiet,.career-bottom-tab{margin:0;border:0;background:none;box-shadow:none;color:var(--k-muted);font:inherit;cursor:pointer}\n.career-quiet{font-size:13px;min-height:36px;padding:3px 0;text-align:left}\n.career-quiet:hover{text-decoration:underline}\n.career-bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--sn-android-nav-bottom,0px);width:min(100%,520px);z-index:6;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--k-bar);border-top:1px solid var(--k-line);padding:0 0 env(safe-area-inset-bottom,0px)}\n.career-bottom-tab{position:relative;min-width:0;min-height:48px;line-height:1.2;font-size:15px;word-break:keep-all}\n.career-news-tabs{margin:8px 0 10px}\n.career-news-tabs button{min-height:44px}\n.career-story{display:block;width:100%;padding:14px 2px;border:0;border-bottom:1px solid var(--k-line);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}\n.career-story strong{display:block;margin:5px 0 4px;font-size:16px;line-height:1.45;word-break:keep-all}\n.career-story.lead strong{font-size:21px;line-height:1.35}\n.career-story:focus-visible{outline:2px solid var(--k-accent);outline-offset:-2px}\n.career-story-sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--k-muted);font-size:13px;line-height:1.5}\n.career-story-meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:0;color:var(--k-muted);font-size:12px}\n.career-story-star,.career-verdict.hit{color:var(--k-hi)}\n.career-verdict{padding:1px 6px;border:1px solid currentColor;border-radius:4px}\n.career-story-page{padding:12px 2px 24px;overflow-wrap:anywhere}\n.career-story-page h2{margin:6px 0 8px;font-size:23px;line-height:1.35;word-break:keep-all}\n.career-story-page h3{margin:22px 0 8px;font-size:15px}\n.career-story-page\u003ep{margin:0 0 14px;font-size:16px;line-height:1.7;word-break:keep-all}\n.career-story-page\u003ep.career-news-tag{margin:0;font-size:12px}\n.career-story-page\u003ep.career-story-deck{color:var(--k-muted);font-size:15px}\n.career-story-page\u003ep.career-story-by{padding-bottom:12px;border-bottom:1px solid var(--k-line);font-size:12px}\n.career-story-table{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 16px;margin:0}\n.career-story-table div{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--k-line);font-size:14px}\n.career-story-table dt{color:var(--k-muted)}\n.career-story-table dd{margin:0;font-variant-numeric:tabular-nums}\n.career-comments{margin:0;padding:0;list-style:none;border-top:1px solid var(--k-line)}\n.career-comments li{padding:10px 2px;border-bottom:1px solid var(--k-line)}\n.career-comments li.reply{padding-left:22px}\n.career-comments li\u003ep:last-child{margin:4px 0 0;font-size:15px;line-height:1.55}\n.career-news-year{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;align-items:center;text-align:center;margin:9px 0}\n.career-news-year .btn{margin:0;min-height:44px;padding:4px;font-size:14px}\n.career-news-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}\n.career-news-heading h1{margin:0}\n.career-news-heading .btn,.career-news-modes .btn{min-height:44px;margin:0;font-size:13px;padding:6px 9px}\n.career-news-modes{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}\n.career-news-modes .btn[aria-pressed=\"true\"]{color:var(--k-hi);border-color:var(--k-hi);font-weight:700}\n.career-news-settings{margin:10px 0;padding:12px}\n.career-news-settings h2,.career-news-settings h3{margin:12px 0 5px}\n.career-news-search{box-sizing:border-box;width:100%;min-height:44px;padding:8px;margin:4px 0;font:inherit;color:inherit;background:transparent;border:1px solid var(--k-line);border-radius:6px}\n.career-news-search-results{display:grid;gap:5px;margin:5px 0}\n.career-news-search-results .btn{margin:0;min-height:44px;text-align:left;white-space:normal}\n.career-news-search-results .btn[aria-pressed=\"true\"]{color:var(--k-hi)}\n.career-news-unread{color:var(--k-hi);font-size:10px;font-weight:800}\n.career-news-actions{display:flex;gap:14px;flex-wrap:wrap}\n.career-news-actions button{min-height:44px}\n.career-news-actions button[aria-pressed=\"true\"]{color:var(--k-hi)}\n.career-news-list{border-top:1px solid var(--k-line)}\n.career-news-item{padding:14px 2px;border-bottom:1px solid var(--k-line);min-width:0;overflow-wrap:anywhere}\n.career-news-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}\n.career-news-tag{color:var(--k-hi);font-size:12px;font-weight:650}\n.career-news-item h3{margin:5px 0 3px;font-size:16px;line-height:1.4;word-break:keep-all}\n.career-news-item p{margin:4px 0 0;line-height:1.45}\n.career-bottom-tab+.career-bottom-tab{border-left:1px solid var(--k-line)}\n.career-bottom-tab[aria-current=\"page\"]{color:var(--k-hi);box-shadow:inset 0 2px 0 var(--k-hi)}\n.career-quiet:focus-visible,.career-bottom-tab:focus-visible{outline:2px solid currentColor;outline-offset:-3px}\n[data-career-nav=\"on\"]{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}\n.career-rank-filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}\n.career-rank-filters .btn{min-height:44px;margin:0;padding:4px 9px;font-size:14px}\n.career-rank-filters .btn[aria-pressed=\"true\"]{border-color:var(--k-hi);color:var(--k-hi)}\n.career-leader-side{margin:8px 0}\n.career-leader-side button{min-height:44px;cursor:pointer}\n.career-leader-scroll{overflow-x:auto;overscroll-behavior-x:contain;margin:6px 0 12px;scroll-margin-top:54px}\n.career-leader-ledger.pt{min-width:100%;width:auto;margin:0}\n.career-leader-ledger.pt td,.career-leader-ledger.pt th{padding:4px;vertical-align:middle}\n.career-leader-ledger.pt .l{min-width:108px;max-width:142px}\n.career-leader-ledger .career-leader-rank{min-width:2.4em;color:var(--k-hi);font-variant-numeric:tabular-nums}\n.career-leader-ledger tr.me td{color:var(--k-hi);background:var(--k-pick)}\n.career-leader-sort{color:inherit;background:none;border:0;box-shadow:none;font:inherit;cursor:pointer;min-width:36px;min-height:34px;padding:3px 2px;word-break:keep-all}\n.career-leader-side button:focus-visible,.career-leader-sort:focus-visible{outline:2px solid currentColor;outline-offset:-2px}\n.career-leader-team{display:block;color:var(--k-muted);font-size:10px;line-height:1.25;margin-top:2px}\n.career-leader-pages{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;margin-bottom:8px}\n.career-leader-pages .row{gap:4px;margin:0}\n.career-leader-pages button{min-height:40px;margin:0}\n.career-leader-search{display:flex;gap:8px;align-items:center;margin:10px 0}\n.career-leader-search input{min-width:0;flex:1;height:44px;box-sizing:border-box;padding:8px 12px;color:var(--k-fg);background:var(--k-input);border:1px solid var(--k-line);border-radius:7px;font:inherit;font-size:16px}\n.career-leader-search button{min-height:44px;margin:0;white-space:nowrap}\n.career-leader-search input:focus-visible{outline:2px solid var(--k-hi);outline-offset:1px}\n.career-player-link{display:block;max-width:100%;min-height:34px;border:0;background:transparent;color:inherit;padding:3px 0;text-align:left;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}\n.career-star{display:block;width:34px;min-height:44px;margin:-4px auto -8px;padding:0;border:0;background:transparent;color:var(--k-muted);font-size:18px;line-height:1;cursor:pointer}\n.career-star[aria-pressed=\"true\"]{color:var(--k-hi)}\n.career-star:focus-visible{outline:2px solid var(--k-accent);outline-offset:-4px}\n.career-player-link:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}\n.career-leader-ledger.srt .career-leader-rank{box-sizing:border-box;width:34px;min-width:34px;max-width:34px}\n.career-leader-ledger,.stick\u003etable{border-collapse:separate;border-spacing:0}\n.career-leader-ledger.srt :is(.career-leader-rank,.l),.stick :is(th,td):first-child{position:sticky;left:0;z-index:1}\n.career-leader-ledger.srt .l{left:34px;box-shadow:1px 0 0 var(--k-line)}.stick :is(th,td):first-child{box-shadow:1px 0 0 var(--k-line)}\n.career-leader-ledger.srt td:is(.career-leader-rank,.l),.stick td:first-child,:where(.career-leader-ledger,.stick) th{background-color:var(--k-tbl)}\n.career-leader-ledger tr.me td:is(.career-leader-rank,.l),.career-history-ledger.pt tr.me td:first-child,.stick table.records tr.pick:hover td:first-child{background:linear-gradient(var(--k-pick),var(--k-pick)) var(--k-tbl)}\n.career-history-ledger td:nth-child(2),.career-history-ledger th:nth-child(2){min-width:95px}\n.career-leader-filter{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:13px;color:var(--k-muted)}\n.career-leader-filter select{flex:1;min-width:0;height:44px;max-width:100%;padding:5px 8px;font:inherit;font-size:16px;border:1px solid var(--k-line);border-radius:7px;background:var(--k-input);color:var(--k-fg)}\n\n\n.career-rank-table{margin-bottom:12px}\n.career-rank-table table{margin:0;table-layout:auto}\n.career-rank-table td:nth-child(2){text-align:left;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}\n.career-rank-table th:first-child,.career-rank-table td:first-child{min-width:2.25em}\n\n.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field input{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:2px solid #000;background:var(--k-input);color:var(--k-fg)}\n.stats,.status,.log{list-style:none;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}\n.stats li,.status li{background:var(--k-panel);border:2px solid #000;border-radius:9px;padding:6px 8px;display:flex;flex-direction:column}.stats b,.status b{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:18px}\n.status{grid-template-columns:repeat(4,1fr)}.log{display:block}.log li{padding:3px 0}.notice{border-color:#ffd23f}\n.chip{display:inline-block;background:linear-gradient(#ffe066,#ff9f1c);color:#3a1a00;border:2px solid #000;border-radius:999px;padding:2px 10px;font-family:'Black Han Sans',sans-serif;font-size:13px}\n.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0;background:var(--k-tbl);border:2px solid #000}\nth,td{padding:5px 4px;text-align:center;border-bottom:1px solid var(--k-line);white-space:nowrap}th{color:var(--k-th);font-weight:normal;font-size:12px}\ntr.me td{color:var(--k-hi)}.ver{color:var(--k-ver);font-size:12px;margin-top:24px}.portrait{display:block;image-rendering:pixelated;border:2px solid #000;border-radius:10px;background:var(--k-panel)}\n.big{font-size:40px}.big-result{font-family:'Black Han Sans',sans-serif;font-size:36px;text-align:center;color:#ffe066;-webkit-text-stroke:1.5px #000;text-shadow:0 4px 0 #000;margin:8px 0}\n.live-board{border:2px solid #000;border-radius:10px;margin-bottom:8px}.live-info{flex:1;text-align:right;font-size:14px}.live-info b{font-family:'Black Han Sans',sans-serif;font-weight:normal;color:var(--k-hi);margin-right:4px}\n.live-zone{max-width:300px;margin:0 auto;border:2px solid #000;border-radius:10px;overflow:hidden}.zone-svg{display:block}.zone-svg rect[data-act]{cursor:pointer}\n.live-msg{text-align:center;min-height:2.6em;margin:8px 0;font-size:15px}.live .ctrl{padding:6px 0;align-items:flex-end}.live .pbtns{grid-template-columns:repeat(3,46px)}\n.live .pbtns button{background:rgba(10,20,30,.7)}.live .pbtns button.on{background:#ffd23f;color:#1a1a1a}.live #btnPitch{flex:1}.live-ball{width:12px;height:12px;border-radius:50%;background:#fff;position:relative}\n.hero{display:flex;gap:12px;align-items:center}.hero .portrait{width:128px;height:128px;flex:none}.hero-info{flex:1;min-width:0}.hero-info h2{margin:0 0 2px}\n.ovr-big{display:flex;align-items:baseline;gap:8px;margin-top:6px}.ovr-big b{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:52px;line-height:1;color:var(--k-title);-webkit-text-stroke:1px var(--k-stroke);text-shadow:0 3px 0 var(--k-stroke)}.ovr-label{color:var(--k-muted);font-size:14px}.ovr-big small{font-size:18px}\n.good{color:#ff5a5a}.bad{color:#5aa9ff}.same{color:var(--k-same)}.stats li small{font-size:13px}\n.cut{text-align:center;overflow:hidden}.cut .scene{display:block;width:100%;height:auto;aspect-ratio:2/1;image-rendering:pixelated;border:2px solid #000;border-radius:9px;margin-bottom:8px;background:var(--k-panel)}.cut p{margin:6px 0 0}\n.fall-banner,.champ-banner{text-align:center;font-family:'Black Han Sans',sans-serif;font-size:30px;margin:12px 0;padding:10px 6px;border:3px solid #000;border-radius:12px;animation:bannerIn .6s ease-out both}\n@keyframes bannerIn{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}\n.event .scene,.event-result .scene{display:block;width:100%;height:auto;aspect-ratio:2/1;image-rendering:pixelated;border:2px solid #000;border-radius:9px;margin:4px 0 8px;background:var(--k-panel)}.event .row .btn{flex:1 1 40%}.big-text{font-size:17px;font-weight:700;margin:8px 0}\n.fa-offer{align-items:center;justify-content:space-between;gap:8px;margin:6px 0;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.05)}.fa-offer p{flex:1;margin:0}.fa-over{box-shadow:inset 4px 0 0 #f08c00}.fa-low{box-shadow:inset 4px 0 0 #868e96}.fa-fair{box-shadow:inset 4px 0 0 #2f9e44}\n.move-banner{text-align:center;font-family:'Black Han Sans',sans-serif;font-size:24px;margin:12px 0;padding:10px 6px;border:3px solid #000;border-radius:12px;color:#fff;background:linear-gradient(#4dabf7,#1864ab);animation:bannerIn .6s ease-out both}\n.trophies{margin:6px 0;line-height:1.4}.trophy-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:2px 0}.trophy-row .cup{font-size:18px}.trophy-row .cnt{font-weight:700;white-space:nowrap}.trophy-row .yrs{margin-left:auto;text-align:right}.badges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chip.red{background:linear-gradient(#ff8787,#e03131);color:#fff}.chip.gold{background:linear-gradient(#fff3bf,#fab005)}.legend.hof{border-color:#f2b705;box-shadow:0 0 0 3px #f2b705 inset}\n.trait-slots{display:flex;align-items:flex-start;gap:4px;margin:6px 0 2px}.trait-slot{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:1px;color:#ffe08a;font:inherit;font-size:10px;line-height:1.2;cursor:pointer;width:46px}.trait-slot span{max-width:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trait-slot svg{display:block}.trait-gap{width:8px;flex:none}.trait-tip{min-height:1em;margin:0 0 4px}.trait-opt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-top:6px;padding:8px;border-radius:10px;border:1.5px solid #3c5a5e;background:linear-gradient(#22343a,#16252a);color:#fff;font:inherit;cursor:pointer}.trait-opt svg{flex:none}.trait-opt span{display:flex;flex-direction:column;gap:2px}.trait-opt small{color:#cfe3e6;font-size:12px}\n.tabs{gap:6px;margin:6px 0}table.records tr.pick{cursor:pointer}table.records tr.pick:hover td{background:var(--k-pick)}td.key{font-weight:700;-webkit-text-stroke:.4px currentColor}\n.fall-banner{color:#fff;background:linear-gradient(#ff8a3d,#d9480f);text-shadow:0 2px 0 #5a2a00}.champ-banner{color:#5a2a00;background:linear-gradient(#ffe066,#f2b705)}\n.stats.grow{grid-template-columns:repeat(3,1fr)}\n.title-banner{text-align:center;font-family:'Black Han Sans',sans-serif;font-size:22px;margin:10px 0;padding:8px 6px;border:3px solid #000;border-radius:12px;color:#fff;background:linear-gradient(#7c4dff,#4527a0);text-shadow:0 2px 0 #1a0a4a;animation:bannerIn .6s ease-out both}\ntable.records td.note{white-space:nowrap;text-align:left;font-size:.6875rem;font-weight:500;line-height:1.35;-webkit-text-size-adjust:100%;text-size-adjust:100%}\n:host{all:initial;display:block;background:var(--k-bg)}\n.career-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;max-width:520px;margin:0 auto;padding:8px 10px;background:var(--k-bar);border-bottom:2px solid #000}\n.career-bar b{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:18px;color:var(--k-title);flex:1}\n.career-bar .btn{font-size:14px;padding:6px 12px}\n@media (hover:hover) and (pointer:fine){.btn[data-kbd]::after{content:attr(data-kbd);margin-left:6px;padding:0 5px;border:1px solid currentColor;border-radius:4px;font:600 11px/1.5 system-ui,sans-serif;opacity:.7;vertical-align:middle}}\n:host([data-theme=v4]){--gold:#e9c46a;--blue:#3b6ea5;--red:#c0392b;--ink:#0f151c;--line:#2c3a48;--paper:#f4ecd8}\n:host([data-theme=v4]) .board{background:#131b24}\n:host([data-theme=v4]) .dot{background:#263241;border:1px solid #0b1016}\n:host([data-theme=v4]) .dot.b.on{background:#4caf7a;box-shadow:none}\n:host([data-theme=v4]) .dot.s.on{background:#e9c46a;box-shadow:none}\n:host([data-theme=v4]) .dot.o.on{background:#d9534f;box-shadow:none}\n:host([data-theme=v4]) .bases i{background:#263241;border:1px solid #0b1016}\n:host([data-theme=v4]) .bases i.on{box-shadow:none}\n:host([data-theme=v4]) .card{background:#1a2430;border:1px solid var(--line);box-shadow:none}\n:host([data-theme=v4]) .card .lb{color:#93a8bb}\n:host([data-theme=v4]) .card .nm{-webkit-text-stroke:0}\n:host([data-theme=v4]) .card .sub{color:#d5dee6}\n:host([data-theme=v4]) .btn{border:1px solid rgba(0,0,0,.45);border-radius:10px;background:#3b6ea5;box-shadow:0 2px 0 rgba(0,0,0,.35);text-shadow:none;-webkit-text-stroke:0}\n:host([data-theme=v4]) .btn:active{box-shadow:0 0 0 rgba(0,0,0,.35)}\n:host([data-theme=v4]) #btnPitch{background:#2e7d5b;-webkit-text-stroke:0}\n:host([data-theme=v4]) #btnSwing{background:#b23a32;-webkit-text-stroke:0;letter-spacing:2px}\n:host([data-theme=v4]) .btn.gray{background:#3d4a57}\n:host([data-theme=v4]) .btn.red{background:#a83232}\n:host([data-theme=v4]) .btn.gold{background:var(--paper);color:#2a2016;-webkit-text-stroke:0}\n:host([data-theme=v4]) .btn.kakao{background:#fee500;color:#191919;-webkit-text-stroke:0}\n:host([data-theme=v4]) .title{color:var(--paper);-webkit-text-stroke:0;text-shadow:0 2px 0 rgba(0,0,0,.45)}\n:host([data-theme=v4]) .title small{color:#93a8bb;text-shadow:none}\n:host([data-theme=v4]) h3{color:var(--gold);-webkit-text-stroke:0}\n:host([data-theme=v4]) h4{color:#9fb6c9}\n:host([data-theme=v4]) input,:host([data-theme=v4]) select,:host([data-theme=v4]) textarea{background:#0f151c;border:1px solid #34465a}\n:host([data-theme=v4]) .seg{border:1px solid #34465a}\n:host([data-theme=v4]) .seg button{box-shadow:none;background:#1a2531;color:#93a8bb}\n:host([data-theme=v4]) .seg button.on{background:var(--paper);color:#2a2016}\n:host([data-theme=v4]) .btn{background:#26384a;border-color:#45607a;box-shadow:none}\n:host([data-theme=v4]) .btn.gray{background:#1d2a37;border-color:#3a4d61}\n:host([data-theme=v4]) .btn.gold{border-color:transparent}\n:host([data-theme=v4]){--k-bg:#0f151c;--k-fg:#e6edf3;--k-app:linear-gradient(#17212c,#10171f);--k-title:#f4ecd8;--k-stroke:transparent;--k-muted:#93a8bb;--k-panel:#1a2430;--k-tbl:#0f151c;--k-line:#1e2a36;--k-th:#93a8bb;--k-hi:#e9c46a;--k-input:#0f151c;--k-bar:#1a2531;--k-pick:rgba(233,196,106,.12);--k-ver:#6c7f90;--k-same:#93a8bb}\n:host([data-theme=v4]) h2{color:#e9c46a}:host([data-theme=v4]) table,:host([data-theme=v4]) .stats li,:host([data-theme=v4]) .status li{border:1px solid #2c3a48}:host([data-theme=v4]) .career-bar{border-bottom:1px solid #2c3a48}:host([data-theme=v4]) .btn.primary{background:#3b6ea5}:host([data-theme=v4]) .btn.danger{background:#a83232}:host([data-theme=v4]) .btn.ghost{background:#3d4a57}\n:host([data-theme=mc]){--gold:#ffff55;--mcg:#8b8b8b}\n:host([data-theme=mc]) .btn,:host([data-theme=mc]) .seg button{border-radius:0!important;border:2px solid #000!important;\n  background:#7a7a7a!important;color:#e0e0e0!important;text-shadow:2px 2px 0 #3f3f3f!important;-webkit-text-stroke:0!important;\n  box-shadow:inset 2px 2px 0 #aaa,inset -2px -2px 0 #555!important}\n:host([data-theme=mc]) .btn:active{box-shadow:inset -2px -2px 0 #aaa,inset 2px 2px 0 #555!important}\n:host([data-theme=mc]) #btnSwing{background:#3c8527!important;color:#fff!important;box-shadow:inset 3px 3px 0 #6cc24a,inset -3px -3px 0 #1f5714!important;letter-spacing:4px}\n:host([data-theme=mc]) #btnPitch{background:#3d6eaa!important;box-shadow:inset 3px 3px 0 #6f9fd8,inset -3px -3px 0 #22446e!important}\n:host([data-theme=mc]) .btn.gold,:host([data-theme=mc]) .seg button.on{background:#c6a33a!important;color:#fff!important;box-shadow:inset 2px 2px 0 #f1d679,inset -2px -2px 0 #7d6118!important}\n:host([data-theme=mc]) .board{background:#c6c6c6!important;border-top:3px solid #fff;border-bottom:3px solid #555}\n:host([data-theme=mc]) .card{background:#c6c6c6!important;border:3px solid #000!important;border-radius:0!important;box-shadow:inset 3px 3px 0 #fff,inset -3px -3px 0 #555!important}\n:host([data-theme=mc]) .card .lb{color:#404040!important}\n:host([data-theme=mc]) .card .nm{color:#3f3f3f!important}\n:host([data-theme=mc]) .card .nm.sp{color:#aa00aa!important}\n:host([data-theme=mc]) .card .sub{color:#3f3f3f!important}\n:host([data-theme=mc]) .dot{border-radius:0!important}\n:host([data-theme=mc]) .bases i{border-radius:0!important}\n:host([data-theme=mc]) .title{color:#ffff55!important;text-shadow:4px 4px 0 #3f3f15!important;-webkit-text-stroke:0!important}\n:host([data-theme=mc]) .title small{color:#3f3f3f!important;text-shadow:none!important}\n:host([data-theme=mc]) h3,:host([data-theme=mc]) h4{color:#3f3f3f!important;-webkit-text-stroke:0!important}\n:host([data-theme=mc]) input,:host([data-theme=mc]) select{background:#000!important;color:#fff!important;border:2px solid #a0a0a0!important;border-radius:0!important}\n:host([data-theme=mc]) .big{color:#ffff55!important}\n:host([data-theme=mc]){--k-bg:#2b1d0e;--k-fg:#fff;--k-app:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 4px,transparent 4px 8px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 4px,transparent 4px 8px),linear-gradient(#866043,#6b4a30);--k-title:#ffff55;--k-stroke:#3f3f15;--k-muted:#ece3d0;--k-panel:#8b8b8b;--k-tbl:#8b8b8b;--k-line:#6b6b6b;--k-th:#fff;--k-hi:#ffff55;--k-input:#000;--k-bar:linear-gradient(#5d9b3a 0 6px,#866043 6px);--k-pick:rgba(255,255,85,.2);--k-ver:#d8c8a8;--k-same:#e0e0e0}\n:host([data-theme=mc]) .card{--k-fg:#2b2b2b;--k-muted:#404040;--k-title:#3f3f3f;--k-stroke:transparent;--k-hi:#7a5c00;--k-same:#555;color:var(--k-fg)}:host([data-theme=mc]) table,:host([data-theme=mc]) .stats li,:host([data-theme=mc]) .status li{--k-fg:#fff;--k-muted:#f0f0f0;--k-hi:#ffff55;--k-same:#e0e0e0;color:#fff;text-shadow:1px 1px 0 #3f3f3f;border:2px solid #000;border-radius:0}:host([data-theme=mc]) th{background:#5a5a5a}:host([data-theme=mc]) tr:nth-child(even) td{background:#7f7f7f}:host([data-theme=mc]) .portrait,:host([data-theme=mc]) .scene,:host([data-theme=mc]) .live-board,:host([data-theme=mc]) .chip{border-radius:0}:host([data-theme=mc]) .career-bar{border-bottom:4px solid #3b2a18}:host([data-theme=mc]) .career-bar b{color:#fff;text-shadow:3px 3px 0 #3f3f3f}:host([data-theme=mc]) .btn.primary{background:#3d6eaa!important}:host([data-theme=mc]) .btn.danger{background:#aa2a2a!important}:host([data-theme=mc]) .field input{border-radius:0}\n:host([data-theme=night]){--gold:#ffac6e;--blue:#93edf2;--red:#ff8ebc;--muted:#b7c6df;background:#080e1c;color:#ecf4ff}\n:host([data-theme=night]) .board{background:#10162b;border-color:#344665}\n:host([data-theme=night]) .card{\n  background:#10172b;color:#ecf4ff;border-color:#364765\n}\n:host([data-theme=night]) .title{color:#abefef;text-shadow:none}\n:host([data-theme=night]) .btn,:host([data-theme=night]) .seg button{\n  background:#192540;color:#eaf5ff;border:1px solid #658198;box-shadow:none;border-radius:2px 9px 2px 9px\n}\n:host([data-theme=night]) .btn.gold,:host([data-theme=night]) .seg button.on{\n  background:#a3efef;color:#111c29;border-color:#afe9ee;box-shadow:0 0 13px #53e7ef4f\n}\n:host([data-theme=night]) :is(input,select,textarea){background:#111b32;color:#ecf4ff;border-color:#62748d}\n:host([data-theme=night]) :focus-visible{outline:2px solid #ffc384;outline-offset:2px}\n:host([data-theme=night]) .dot.on,:host([data-theme=night]) .bases i.on{box-shadow:0 0 6px currentColor}\n:host([data-theme=night]){--k-bg:#080e1c;--k-fg:#ecf4ff;--k-app:linear-gradient(160deg,#14182e 0%,#080f1c 65%);--k-title:#abefef;--k-stroke:transparent;--k-muted:#b7c6df;--k-panel:#10172b;--k-tbl:#0c1326;--k-line:#26344f;--k-th:#b7c6df;--k-hi:#ffac6e;--k-input:#111b32;--k-bar:#10162b;--k-pick:rgba(147,237,242,.12);--k-ver:#7d8aa3;--k-same:#9fb0c9}\n:host([data-theme=night]) h2{color:#ffac6e}:host([data-theme=night]) table,:host([data-theme=night]) .stats li,:host([data-theme=night]) .status li{border:1px solid #364765}:host([data-theme=night]) .career-bar{border-bottom:1px solid #344665}:host([data-theme=night]) .btn.primary{background:#1d3a5c}:host([data-theme=night]) .btn.danger{background:#51233e;color:#ffcae2}\n:host([data-theme=excel]){--gold:#107c41;--blue:#2b579a;--red:#c42b1c;--muted:#5f6368;--line:#d4d4d4;background:#e6e6e6;color:#1f1f1f;font-family:\"Malgun Gothic\",\"Apple SD Gothic Neo\",\"Segoe UI\",Calibri,sans-serif}\n:host([data-theme=excel]) .board{background:#fff;border-color:#d4d4d4}\n:host([data-theme=excel]) .dot{border-color:#9e9e9e;background:#fff}\n:host([data-theme=excel]) .dot.on{box-shadow:none}\n:host([data-theme=excel]) .bases i{background:#fff;border-color:#9e9e9e}\n:host([data-theme=excel]) .card{background:#fff;color:#1f1f1f;border:1px solid #c8c8c8;border-radius:2px;box-shadow:0 6px 18px rgba(0,0,0,.18)}\n:host([data-theme=excel]) .card{box-shadow:none}\n:host([data-theme=excel]) .title,:host([data-theme=excel]) h3,:host([data-theme=excel]) h4{color:#107c41;font-weight:600}\n:host([data-theme=excel]) .btn,:host([data-theme=excel]) .seg button,:host([data-theme=excel]) #btnPitch,:host([data-theme=excel]) #btnSwing{background:#fdfdfd;color:#1f1f1f;border:1px solid #c8c8c8;border-radius:2px;box-shadow:none;font-weight:400}\n:host([data-theme=excel]) .btn:hover{background:#e9f3ec;border-color:#107c41}\n:host([data-theme=excel]) .btn.gold,:host([data-theme=excel]) .seg button.on{background:#107c41;color:#fff;border-color:#0b5a2f}\n:host([data-theme=excel]) .btn.gray{background:#f3f3f3;color:#444}\n:host([data-theme=excel]) :is(input,select,textarea){background:#fff;color:#1f1f1f;border:1px solid #c8c8c8;border-radius:0}\n:host([data-theme=excel]) :focus-visible{outline:2px solid #107c41;outline-offset:-1px}\n:host([data-theme=excel]){--k-bg:#fff;--k-fg:#1f1f1f;--k-app:linear-gradient(#e1e1e1 1px,transparent 1px) 0 0/64px 20px,linear-gradient(90deg,#e1e1e1 1px,transparent 1px) 0 0/64px 20px,#fff;--k-title:#107c41;--k-stroke:transparent;--k-muted:#5f6368;--k-panel:#fff;--k-tbl:#fff;--k-line:#d4d4d4;--k-th:#444;--k-hi:#107c41;--k-input:#fff;--k-bar:#107c41;--k-pick:#e9f3ec;--k-ver:#e6f2ea;--k-same:#777}\n:host([data-theme=excel]) *{font-family:\"Malgun Gothic\",\"Apple SD Gothic Neo\",\"Segoe UI\",Calibri,sans-serif!important;text-shadow:none!important}:host([data-theme=excel]) h2{color:#107c41;font-weight:600}:host([data-theme=excel]) table,:host([data-theme=excel]) .stats li,:host([data-theme=excel]) .status li{border:1px solid #bfbfbf;border-radius:0}:host([data-theme=excel]) th{background:#f3f3f3;color:#444;font-weight:400}:host([data-theme=excel]) td{border-right:1px solid #e1e1e1}:host([data-theme=excel]) .career-bar{border-bottom:1px solid #0b5a2f;color:#fff}:host([data-theme=excel]) .career-bar b{color:#fff}:host([data-theme=excel]) .portrait,:host([data-theme=excel]) .scene,:host([data-theme=excel]) .live-board{filter:grayscale(.9) contrast(.85) brightness(1.1);border-radius:0}:host([data-theme=excel]) .chip{border-radius:0;background:#f3f3f3;color:#1f1f1f;border:1px solid #d4d4d4}:host([data-theme=excel]) .btn.primary{background:#107c41;color:#fff;border-color:#0b5a2f}:host([data-theme=excel]) .btn.danger{background:#fff;color:#c42b1c;border-color:#c42b1c}:host([data-theme=excel]) .btn.ghost{background:#f3f3f3;color:#444}:host([data-theme=excel]) .stk-up{color:#c42b1c}:host([data-theme=excel]) .stk-down{color:#2b579a}:host([data-theme=excel]) .btn.stk-buy{background:#fff;color:#c42b1c;border:1px solid #c42b1c}:host([data-theme=excel]) .btn.stk-sell{background:#fff;color:#2b579a;border:1px solid #2b579a}/* 감독모드 화면. 색은 선수키우기와 같은 --k-* 변수를 쓴다. */\n.mg-shell{overflow-x:clip}\n.mg-shell .career-app{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}\n.mg-shell h1{font-size:26px;margin:0 0 4px}.mg-shell h2{margin:0 0 6px}.mg-shell h3{font-size:16px;margin:14px 0 6px;color:var(--k-title);font-weight:normal}\n.mg-shell p{margin:6px 0;overflow-wrap:anywhere;word-break:keep-all;line-height:1.5}\n.mg-shell .btn,.mg-sheet .btn{min-height:44px;margin:0;word-break:keep-all}\n.mg-shell .btn:disabled{opacity:.4;cursor:default}\n.mg-shell :is(button,select,input):focus-visible{outline:3px solid var(--k-hi);outline-offset:1px}\n.mg-main{display:block;width:100%;min-height:54px!important;font-size:20px;margin:12px 0 8px!important}\n.mg-wide{display:block;width:100%;margin:8px 0!important}\n.mg-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.mg-row\u003e*{flex:1 1 30%;min-width:0}.mg-row .btn{font-size:15px;padding:8px 6px}\n.mg-small{font-size:14px;padding:6px 10px;flex:none}\n.mg-link{background:none;border:0;color:var(--k-title);font:inherit;font-size:14px;min-height:44px;padding:4px 0;text-decoration:underline;cursor:pointer}\n.mg-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.mg-chip{font-size:14px;padding:6px 12px}.mg-chip:not(.on){opacity:.75}\n.mg-msg{background:var(--k-pick);border:1px solid var(--k-hi);border-radius:8px;padding:10px 12px}\n.ok{color:#5fd38a}.mid{color:var(--k-hi)}.bad{color:#ff8f80}\n:host([data-theme=excel]) .ok,:host([data-theme=mc]) .card .ok{color:#0b6b3a}:host([data-theme=excel]) .bad,:host([data-theme=mc]) .card .bad{color:#b3261e}:host([data-theme=excel]) .mid,:host([data-theme=mc]) .card .mid{color:#7a5c00}\n.mg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}\n.mg-club{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;border-left-width:8px!important;border-left-style:solid!important;font-size:14px;font-family:inherit}.mg-club b{font-size:17px}.mg-club span{font-size:13px;opacity:.9}\n.mg-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.mg-rank{text-align:right;flex:none}.mg-rank b{display:block;font-size:26px;color:var(--k-title)}.mg-rank span{font-size:14px}\n.mg-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px;margin:10px 0}.mg-stats div{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--k-line);padding-top:6px}.mg-stats span{font-size:12px;color:var(--k-muted)}.mg-stats b{font-weight:normal;font-size:17px}\n.mg-next{display:flex;flex-direction:column;gap:3px;margin-top:10px}.mg-next b{font-size:18px;font-weight:normal}.mg-next span{color:var(--k-muted);font-size:14px}\n.mg-mail{border-top:1px solid var(--k-line);padding:8px 0}.mg-mail b{font-weight:normal;font-size:16px;margin-right:8px}.mg-mail p{margin:3px 0}\n.mg-line{border-top:1px solid var(--k-line);padding:7px 0;margin:0!important;font-size:15px}\n.mg-prow{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:7px 4px;border:0;border-top:1px solid var(--k-line);background:none;color:inherit;font:inherit;text-align:left}\n.mg-tap{cursor:pointer}.mg-tap.on{background:var(--k-pick);box-shadow:inset 4px 0 0 var(--k-hi);padding-left:12px}\n.mg-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.mg-info b{font-weight:normal;font-size:16px}.mg-name{display:flex;gap:6px;align-items:center}\n.mg-tag{font-style:normal;font-size:11px;border:1px solid var(--k-line);border-radius:4px;padding:1px 5px;color:var(--k-muted);flex:none}.mg-tag.on{color:var(--k-title);border-color:currentColor}\n.mg-ovr{flex:none;display:flex;flex-direction:column;align-items:flex-end;max-width:38%;text-align:right}.mg-ovr b{font-size:20px;font-weight:normal}\n.mg-toggle{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}.mg-toggle input{width:22px;height:22px;flex:none;accent-color:#2f7fe0}\n.mg-select{min-height:44px;padding:6px 8px;font:inherit;font-size:16px;color:var(--k-fg);background:var(--k-input);border:1px solid var(--k-line);border-radius:8px;max-width:100%}\n.mg-order{list-style:none;margin:8px 0;padding:0}.mg-order li{display:flex;align-items:center;gap:6px;border-top:1px solid var(--k-line);padding:5px 0}.mg-order .mg-select{width:92px;font-size:14px;padding:4px;flex:none}\n.mg-no{width:18px;text-align:center;color:var(--k-title);flex:none}.mg-arrow{padding:0!important;width:40px;min-width:40px;font-size:14px}\n.mg-who{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;justify-content:center;gap:1px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:2px 4px;overflow-wrap:anywhere}.mg-who b{font-weight:normal;font-size:16px;text-decoration:underline;text-decoration-color:var(--k-muted);text-underline-offset:3px}\n.mg-slot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--k-line)}.mg-role{width:64px;flex:none;color:var(--k-muted);font-size:14px}\n.mg-deal{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mg-deal div{display:flex;flex-direction:column;gap:3px;background:var(--k-pick);border-radius:8px;padding:8px;font-size:14px;overflow-wrap:anywhere}.mg-deal b{font-weight:normal;color:var(--k-title)}\n.mg-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.mg-two .mg-info b{font-size:15px}.mg-two .mg-prow{gap:4px}\n.mg-offer{border-top:1px solid var(--k-line)}\n.mg-leads{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 14px}\n.mg-back{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}\n.mg-sheet{width:100%;max-width:560px;max-height:88vh;max-height:88dvh;overflow-y:auto;margin:0!important;border-radius:14px 14px 0 0!important;padding:14px 14px calc(18px + env(safe-area-inset-bottom,0px))!important;color:var(--k-fg);overscroll-behavior:contain}\n.mg-shead{display:flex;justify-content:space-between;gap:8px;align-items:center;position:sticky;top:-14px;background:inherit;padding:6px 0;z-index:1}\n.mg-abil{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}\n.mg-meter{display:flex;align-items:center;gap:8px;font-size:14px;min-height:26px}.mg-meter\u003espan{flex:none;color:var(--k-muted)}.mg-meter\u003eb{flex:none;font-weight:normal}.mg-bar{flex:1;height:8px;border-radius:4px;background:var(--k-line);overflow:hidden}.mg-bar i{display:block;height:100%;background:#4a96ff}.mg-meter.hi i{background:var(--k-hi)}.mg-meter.mid i{background:#f0a52b}.mg-meter.bad i{background:#ff6b5b}\n.mg-form{display:flex;flex-direction:column;gap:6px}.mg-range{width:100%;height:44px;display:block;accent-color:#2f7fe0}.mg-bid{font-size:18px}\n.mg-score{font-size:13px}.mg-score th,.mg-score td{padding:5px 2px}.mg-names tbody th{color:inherit;font-size:14px;text-align:left}\n.mg-count{display:flex;justify-content:space-between;gap:8px;font-size:17px}.mg-count b{font-weight:normal;color:var(--k-title)}\n.mg-field{display:block;width:100%;max-height:34vh;margin:6px 0}.mg-field .g{fill:#2f7a3e}.mg-field .d{fill:#a9743f}.mg-field .l{stroke:#fff;stroke-width:1.5;fill:none}.mg-field .b{fill:#fff;stroke:#333}.mg-field .b.on{fill:#ffd23f}.mg-field .t{fill:#fff;font-size:12px;text-anchor:middle;paint-order:stroke;stroke:#000;stroke-width:3px}\n.mg-field .ball{fill:none;stroke:#cfd8dc;stroke-width:2.5;stroke-dasharray:1;animation:mgfly .45s ease-out both}.mg-field .hit{stroke:#ffd23f}.mg-field .dot{fill:#fff;stroke:#333;animation:mgdot .45s step-end both}\n@keyframes mgfly{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes mgdot{from{opacity:0}to{opacity:1}}\n.mg-ev{font-size:18px;text-align:center;min-height:1.5em}.mg-stop{text-align:center;background:var(--k-pick);border:1px solid var(--k-hi);border-radius:8px;padding:8px;color:var(--k-hi)}\n.mg-duel{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--k-line);padding-top:8px}.mg-duel\u003ediv{display:flex;flex-direction:column;gap:2px;min-width:0}.mg-duel b{font-weight:normal;font-size:17px}.mg-duel .mg-meter b{font-size:12px}\n.mg-final{font-size:24px;margin:8px 0!important}.mg-run{font-size:20px}\n.mg-nav .career-bottom-tab.on{color:var(--k-title);box-shadow:inset 0 3px 0 var(--k-title)}\n.mg-live .mg-pad{position:sticky;bottom:0;z-index:2;margin-bottom:0}.mg-live .mg-pad .mg-main{margin-top:0!important}\n@media (max-width:360px){.mg-nav .career-bottom-tab{font-size:13px;padding:1px 0}.mg-field{max-height:26vh}.mg-order .mg-select{width:78px;font-size:13px}.mg-arrow{width:34px;min-width:34px}.mg-two{grid-template-columns:1fr}.mg-row .btn{font-size:14px}}\n@media (max-width:719px){.mg-live .mg-cols,.mg-live .mg-cols\u003ediv{display:contents}}\n@media (min-width:720px){.mg-live .mg-pad{position:sticky;top:62px;bottom:auto}.mg-shell .career-app,.mg-shell .career-bar,.mg-shell .mg-nav{max-width:1080px}.mg-shell .mg-nav{width:min(100%,1080px)}.mg-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:start}.mg-list{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.mg-two .mg-list,.mg-sheet .mg-list{display:block}.mg-back{align-items:center}.mg-sheet{border-radius:14px!important}}\n@media (max-height:480px) and (min-width:640px){.mg-field{max-height:40vh}.mg-live .mg-pad{padding:8px}.mg-live .mg-pad .mg-main{min-height:46px!important;margin-bottom:6px!important}.mg-shell .career-app{padding-top:4px}.mg-live .mg-cols{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}\n@media (prefers-reduced-motion:reduce){.mg-field .ball,.mg-field .dot{animation:none}}\n";
+/* 감독모드 화면. 규칙과 판정은 manager/core가 하고 여기서는 보여 주고 누른 것을 전한다.
+   화면 글자는 모두 textContent로 넣는다(innerHTML 쓰지 않음). 저장: dny-manager:save(리그), dny-manager:live(진행 중 경기). */
+(function () {
+  'use strict';
+  var C = globalThis.ManagerCore, SAVE = 'dny-manager:save', LIVE = 'dny-manager:live', TAB = 'dny-manager:tab', doc = document;
+  var real = (0, eval)(ENGINE_REAL), create = globalThis.CareerCore.rng.createRng, parks = {}, club = {};
+  DATA.league.clubs.forEach(function (c) { parks[c.id] = c.park; club[c.id] = c; });
+  var engine = globalThis.CareerEngine.create({ real: real, tuning: DATA.engine, league: DATA.league });
+  var A = C.world.make({ tuning: DATA.tuning, league: globalThis.CareerCore.league, rng: create, engine: engine, data: DATA.league, park: function (id) { return real.enginePark(parks[id]); } });
+  var T = A.T, MX = A.match, STAGE = A.STAGE;
+  var POSK = { P: '투수', C: '포수', '1B': '1루수', '2B': '2루수', '3B': '3루수', SS: '유격수', LF: '좌익수', CF: '중견수', RF: '우익수', DH: '지명타자' };
+  var HAND = { L: '좌', R: '우', S: '양' }, TABS = [['home', '홈'], ['roster', '선수단'], ['tactic', '전술'], ['market', '이적시장'], ['league', '리그']];
+  var host = null, shell = null, main = null, nav = null, sheet = null, w = null, m = null, run = 0, tabId = '', locked = false, lastFocus = null;
+  var V = fresh();
+  function fresh() { return { tab: 'home', sub: {}, msg: '', give: [], get: [], tc: '', result: null, ev: null, stop: '', seen: '', confirm: '', reply: null, tool: '', busy: '', pre: null, pos: '' }; }
+
+  // ---- DOM 도우미 ----
+  function el(tag, text, cls) { var e = doc.createElement(tag); if (text != null) e.textContent = String(text); if (cls) e.className = cls; return e; }
+  function add(p, c) { p.appendChild(c); return c; }
+  function box(p, tag, cls) { return add(p, el(tag || 'div', null, cls)); }
+  function btn(p, label, act, fn, cls) {
+    var b = add(p, el('button', label, cls || 'btn')); b.type = 'button'; b.setAttribute('data-act', act);
+    b.addEventListener('click', function () { if (locked && act !== 'take' && act !== 'exit') return; lastFocus = act; fn(b); }); return b;
+  }
+  function empty(e) { while (e.firstChild) e.removeChild(e.firstChild); }
+  function card(p, title) { var c = box(p, 'section', 'card'); if (title) add(c, el('h2', title)); return c; }
+  function para(p, text, cls) { return add(p, el('p', text, cls || 'muted')); }
+  function chips(p, key, items, cur, set) { var r = box(p, 'div', 'mg-chips'); r.setAttribute('role', 'group'); items.forEach(function (x) { var b = btn(r, x[1], key + ':' + x[0], function () { set(x[0]); render(); }, 'btn mg-chip' + (cur === x[0] ? ' on' : '')); b.setAttribute('aria-pressed', cur === x[0] ? 'true' : 'false'); }); return r; }
+  function select(p, act, label, items, cur, fn) { var s = doc.createElement('select'); s.className = 'mg-select'; s.setAttribute('data-act', act); s.setAttribute('aria-label', label); items.forEach(function (x) { var o = doc.createElement('option'); o.value = x[0]; o.textContent = x[1]; if (x[0] === cur) o.selected = true; s.appendChild(o); }); s.addEventListener('change', function () { lastFocus = act; fn(s.value); }); return add(p, s); }
+  function toggle(p, act, label, on, fn) { var l = box(p, 'label', 'mg-toggle'), i = doc.createElement('input'); i.type = 'checkbox'; i.checked = on; i.setAttribute('data-act', act); i.addEventListener('change', function () { lastFocus = act; fn(i.checked); }); l.appendChild(i); add(l, el('span', label)); return l; }
+  function table(p, head, rows, me, cls) {
+    var s = box(p, 'div', 'scroll'), t = box(s, 'table', cls), r = box(box(t, 'thead'), 'tr'); head.forEach(function (h) { add(r, el('th', h)).scope = 'col'; });
+    var b = box(t, 'tbody'); rows.forEach(function (x, i) { var tr = box(b, 'tr', me && me(i) ? 'me' : ''); x.forEach(function (v, j) { var td = add(tr, el(j === 0 && cls === 'mg-names' ? 'th' : 'td', v)); if (td.tagName === 'TH') td.scope = 'row'; }); }); return t;
+  }
+  function meter(p, label, v, max, tone) { var d = box(p, 'div', 'mg-meter ' + (tone || '')); add(d, el('span', label)); var b = box(d, 'div', 'mg-bar'), f = box(b, 'i'); f.style.width = Math.max(0, Math.min(100, v / max * 100)) + '%'; add(d, el('b', Math.round(v))); return d; }
+
+  // ---- 글자 ----
+  function won(v) { v = Math.round(v); if (v < 0) return '-' + won(-v); if (v < 10000) return v.toLocaleString('ko-KR') + '만원'; var a = Math.floor(v / 10000), r = v % 10000; return a.toLocaleString('ko-KR') + '억' + (r ? ' ' + r.toLocaleString('ko-KR') + '만' : '') + '원'; }
+  function eok(v) { return (v / 10000).toFixed(1) + '억'; }
+  function rate(v) { return v >= 1 ? v.toFixed(3) : v.toFixed(3).replace(/^0/, ''); }
+  function ip(o) { return Math.floor(o / 3) + (o % 3 ? ' ' + (o % 3) + '/3' : ''); }
+  function name(id) { return w.players[id] ? w.players[id].name : '-'; }
+  function where(p) { return p.isP ? (p.role === 'SP' ? '선발' : '불펜') : POSK[p.pos]; }
+  function brief(p) { return where(p) + ' · ' + p.age + '세 · ' + HAND[p.hand] + (p.isP ? '투' : '타'); }
+  function statText(p) { if (p.isP) { var q = p.q; return q && q.outs ? 'ERA ' + A.ERA(q).toFixed(2) + ' · ' + (q.w || 0) + '승 ' + (q.l || 0) + '패' + (q.sv ? ' ' + q.sv + '세' : '') + (q.hld ? ' ' + q.hld + '홀' : '') + ' · ' + ip(q.outs) + '이닝' : '기록 없음'; } var b = p.b; return b && b.pa ? rate(A.AVG(b)) + ' · ' + (b.hr || 0) + '홈런 · ' + (b.rbi || 0) + '타점 · OPS ' + rate(A.OPS(b)) : '기록 없음'; }
+  function tired(p) { var f = p.fat, F = T.fatigue; return p.isP ? (f < F.pit.ready ? ['등판 가능', 'ok'] : f < F.pit.rpReady ? [p.role === 'SP' ? '회복 중' : '등판 가능', p.role === 'SP' ? 'mid' : 'ok'] : ['지침', 'bad']) : (f < F.bat.free ? ['가뿐함', 'ok'] : f < F.bat.free + 25 ? ['지침', 'mid'] : ['많이 지침', 'bad']); }
+  function status(p) { return p.inj ? [p.inj.n + ' ' + p.inj.d + '일', 'bad'] : p.pain ? ['통증 ' + p.pain + '일', 'bad'] : p.lock > 0 && p.lv === 2 ? ['등록 불가 ' + p.lock + '일', 'mid'] : tired(p); }
+  function cname(id) { return club[id] ? club[id].short : ''; }
+  function rec(c) { return c.w + '승 ' + c.l + '패' + (c.d ? ' ' + c.d + '무' : ''); }
+  function sound(f, a) { try { if (typeof page[f] === 'function') page[f](a); } catch (e) { } }
+  var RES = { K: '삼진', BB: '볼넷', HBP: '몸에 맞는 공', '1B': '안타', '2B': '2루타', '3B': '3루타', HR: '홈런', SH: '희생번트', CS: '도루 실패로 이닝 종료' };
+  function evText(e) {
+    if (e.k === 'sub') return e.x === 'P' ? '투수 교체: ' + name(e.id) : (e.x === 'R' ? '대주자 ' : e.x === 'H' ? '대타 ' : '선수 교체 ') + name(e.id) + (e.o ? ' (' + name(e.o) + ' 자리)' : '');
+    var f = e.f && POSK[e.f] ? POSK[e.f] + ' ' : '', t = RES[e.res];
+    if (e.ibb) t = '고의4구'; else if (e.how === 'BUNT' && e.res === '1B') t = '번트 안타'; else if (e.how === 'BUNTX') t = '번트 실패, 앞 주자 아웃';
+    else if (e.res === 'OUT') t = e.tp ? '삼중살' : e.dp ? f + '병살타' : e.sf ? f + '희생플라이' : f + (e.how === 'GO' ? '땅볼' : e.how === 'LO' ? '직선타' : '뜬공') + ' 아웃'; else if (/^[123]B$/.test(e.res)) t = (e.how === 'IFH' ? '내야 ' : f) + t;
+    if (e.res === 'HR') t = ['솔로', '2점', '3점', '만루'][Math.max(0, e.runs - 1)] + ' 홈런';
+    return (e.steal ? name(e.steal.id) + (e.steal.ok ? ' 도루 성공, ' : ' 도루 실패, ') : '') + (e.res === 'CS' ? '이닝 종료' : name(e.id) + ' ' + t) + (e.runs && e.res !== 'HR' ? ', ' + e.runs + '점' : '') + (e.walk ? ', 끝내기' : '');
+  }
+
+  // ---- 저장 ----
+  function ls() { try { return window.localStorage; } catch (e) { return null; } }
+  function owner() { var s = ls(); try { return !s || !s.getItem(TAB) || s.getItem(TAB) === tabId; } catch (e) { return true; } }
+  function write(k, v) { var s = ls(); if (!owner()) { lock(); return false; } try { if (v == null) s.removeItem(k); else s.setItem(k, JSON.stringify(v)); V.bad = ''; return true; } catch (e) { V.bad = '저장하지 못했어요. 기기의 저장 공간을 확인해 주세요. 지금 창을 닫으면 마지막 저장 뒤의 진행이 사라져요.'; return false; } }
+  function save() { return write(SAVE, w); }
+  function saveLive() { return write(LIVE, m); }
+  function read() {
+    var s = ls(), t = null, r; w = null; m = null; try { t = s && s.getItem(SAVE); } catch (e) { } if (!t) return;
+    r = C.save.load(t, A); if (!r.ok) { V.broken = true; return; }
+    w = A.use(r.value); var l = null; try { l = s.getItem(LIVE); } catch (e) { }
+    if (!l) return; var g = A.mine(w); r = g ? C.save.loadMatch(l, w, A) : { ok: false };
+    if (r.ok && r.value.seed === A.matchSeed(w, g.h, w.phase === 'post')) { m = r.value; if (m.done) finish(); } else write(LIVE, null);
+  }
+  function claim() { var s = ls(); tabId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); locked = false; try { s.setItem(TAB, tabId); } catch (e) { } }
+  function lock() { if (locked) return; locked = true; run++; V.busy = ''; closeSheet(); render(); }
+
+  // ---- 진행 ----
+  function act(fn) { var r = fn(); if (typeof r === 'string') V.msg = r; save(); render(); return r; }
+  function startGame() { if (m || !A.mine(w)) return; m = A.openMatch(w); V.ev = null; V.seen = ''; V.tool = ''; V.stop = ''; save(); saveLive(); render(true); }
+  function mySide() { return m.t[0].club === w.me ? 0 : 1; }
+  function finish() { var res = m, out = A.playDay(w, m); m = null; V.result = { m: res, hurt: out.hurt || [], day: A.dateText(w), post: res.post }; V.tool = ''; V.stop = ''; if (save()) write(LIVE, null); sound('sfxJingle', res.score[1] !== res.score[0] && res.t[res.score[1] > res.score[0] ? 1 : 0].club === w.me ? 'end' : 'organ'); }
+  function pa(order, both) { var s = mySide(); MX.coach(m, 1 - s); if (both) MX.coach(m, s); return MX.step(m, order || null); }
+  function after(e, quiet) { V.ev = e; V.tool = ''; if (e && !quiet) { if (e.res === 'K' || e.res === 'BB') sound('sfxMitt', 146); else sound('sfxBat', e.res); if (e.res === 'HR') sound('sfxFanfare'); } if (m.done) finish(); else saveLive(); render(); }
+  function stepOne(order) { if (!m || m.done) return; V.stop = ''; after(pa(order)); }
+  function untilHalf() { if (!m) return; var h = m.half, i = m.inn, e; do { e = pa(); } while (!m.done && m.half === h && m.inn === i); V.stop = ''; after(e, true); }
+  // 승부처까지: 한 번 보고 지나친 같은 이유로는 다시 멈추지 않는다
+  function untilMoment() { if (!m) return; var s = mySide(), e, why = '', k = ''; do { e = pa(); why = m.done ? '' : MX.moment(m, s); k = why + ':' + m.inn + ':' + m.t[s].p + ':' + (m.half === s ? m.t[s].i : ''); } while (!m.done && (!why || k === V.seen)); V.seen = k; V.stop = why; after(e, true); }
+  function toEnd() { if (!m) return; while (!m.done) pa(null, true); after(null, true); }
+  // 여러 날 위임: 하루씩 나눠 화면이 멈추지 않게 한다
+  function days(n, label) {
+    var id = ++run, top = w.mail.length ? w.mail[0].id : 0, phase = w.phase, left = n; V.busy = label; V.msg = ''; V.result = null; closeSheet(); render();
+    (function next() {
+      if (id !== run || locked) return; A.playDay(w); left--;
+      var news = w.mail.filter(function (x) { return x.id > top; }), stop = w.phase !== phase || n === 999 && news.some(function (x) { return ['hurt', 'pain', 'offer', 'dead', 'back'].indexOf(x.k) >= 0; });
+      if (left > 0 && !stop && (w.phase === 'season' || w.phase === 'post')) { if (w.day % 6 === 0) save(); progress(); setTimeout(next, 0); return; }
+      V.busy = ''; save(); V.msg = label + ' 진행했어요' + (news.length ? '. 새 소식 ' + news.length + '건' : ''); render(true);
+    })();
+  }
+  function halt() { if (!V.busy) return; run++; V.busy = ''; save(); render(); }
+  function progress() { var p = main && main.querySelector('.mg-run'); if (p) p.textContent = A.dateText(w) + ' · ' + rec(w.clubs[w.me]); }
+
+  // ---- 그리기 ----
+  function render(top) {
+    if (!main) return; var y = host.scrollTop; empty(main); var wide = w && !locked;
+    if (V.bad) para(card(main), V.bad, 'warn').setAttribute('role', 'alert');
+    if (locked) lockView(); else if (!w) startView(); else if (V.busy) busyView(); else if (m) matchView(); else if (V.result) resultView();
+    else if (w.phase === 'review') reviewView(); else if (w.phase === 'fired') firedView(); else { if (V.msg) { var p = para(main, V.msg, 'mg-msg'); p.setAttribute('role', 'status'); } VIEW[V.tab](); }
+    var show = wide && !m && !V.result && !V.busy && ['review', 'fired'].indexOf(w.phase) < 0; nav.style.display = show ? '' : 'none'; main.classList.toggle('mg-live', !!m);
+    [].forEach.call(nav.children, function (b, i) { var on = TABS[i][0] === V.tab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    host.scrollTop = top ? 0 : y; V.msg = '';
+    if (lastFocus) { var f = [].find.call(main.querySelectorAll('[data-act]'), function (e) { return e.getAttribute('data-act') === lastFocus; }); if (f && !f.disabled) f.focus({ preventScroll: true }); }
+  }
+  function go(tab) { V.tab = tab; V.confirm = ''; render(true); }
+  function lockView() { var c = card(main, '다른 창에서 진행 중이에요'); para(c, '같은 저장을 두 창에서 함께 바꾸면 기록이 덮어써져요. 여기서 이어 하면 다른 창은 멈춰요.'); btn(c, '여기서 이어 하기', 'take', function () { claim(); V = fresh(); read(); render(true); }, 'btn primary mg-main'); }
+
+  function startView() {
+    var c = card(main, V.broken ? '저장을 열 수 없어요' : '맡을 구단을 고르세요');
+    if (V.broken) para(c, '저장된 내용이 손상됐어요. 새로 시작하면 이전 저장은 지워져요.', 'warn');
+    para(c, '이적, 타순, 선발 순서, 부상 관리, 투수 교체를 직접 맡아 여러 시즌 우승에 도전해요.');
+    para(c, '연봉, 계약 기간, 잠재력, 부상은 실제 값이 아니라 게임이 만든 값이에요. 이 기기에만 저장돼요.', 'muted small');
+    if (!V.pre) V.pre = A.create('c01', Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+    var order = A.powerRank(V.pre), g = box(main, 'div', 'mg-grid');
+    order.forEach(function (id, i) {
+      var b = btn(g, '', 'pick:' + id, function () { w = A.create(id, V.pre.seed); m = null; V = fresh(); save(); write(LIVE, null); render(true); }, 'btn mg-club'); b.style.borderLeftColor = club[id].color;
+      add(b, el('b', club[id].name)); add(b, el('span', '전력 ' + (i + 1) + '위')); add(b, el('span', '연봉 예산 ' + eok(V.pre.clubs[id].budget))); add(b, el('span', '남는 돈 ' + eok(A.room(V.pre, id))));
+    });
+  }
+  function busyView() { var c = card(main, V.busy + ' 진행 중'); add(c, el('p', A.dateText(w) + ' · ' + rec(w.clubs[w.me]), 'mg-run')).setAttribute('role', 'status'); btn(c, '여기서 멈추기', 'halt', halt, 'btn mg-main'); }
+
+  var VIEW = {};
+  function headCard(p) {
+    var c = card(p), h = box(c, 'div', 'mg-head'), t = A.table(w), me = t.find(function (x) { return x.id === w.me; }), k = w.clubs[w.me]; c.style.borderTop = '4px solid ' + club[w.me].color;
+    var l = box(h, 'div'); add(l, el('h1', club[w.me].name)); para(l, w.year + ' ' + A.dateText(w) + (w.phase === 'season' ? ' · ' + (w.day + 1) + '/144경기째' : ''));
+    if (w.phase !== 'market' && w.phase !== 'draft') { var r = box(h, 'div', 'mg-rank'); add(r, el('b', k.w + k.l + k.d ? me.rank + '위' : '개막 전')); add(r, el('span', rec(k))); }
+    var s = box(c, 'div', 'mg-stats'); [['구단 신뢰', w.trust, w.trust < 25 ? 'bad' : ''], ['연봉 여유', eok(A.room(w, w.me)), A.room(w, w.me) < 0 ? 'bad' : ''], ['전력', (A.powerRank(w).indexOf(w.me) + 1) + '위', '']].concat(w.phase === 'season' || w.phase === 'post' ? [['목표', w.goal + '위 이상', '']] : []).forEach(function (x) { var d = box(s, 'div'); add(d, el('span', x[0])); add(d, el('b', x[1], x[2])); }); return c;
+  }
+  VIEW.home = function () {
+    var cols = box(main, 'div', 'mg-cols'), L = box(cols, 'div'), R = box(cols, 'div'), c = headCard(L);
+    if (w.phase === 'draft') { draftView(L); }
+    else if (w.phase === 'market') marketHome(c);
+    else {
+      var g = A.mine(w);
+      if (g) {
+        var sp = A.starter(w, w.me), os = A.starter(w, g.opp), n = box(c, 'div', 'mg-next'); add(n, el('b', (g.k ? STAGE[g.k] + ' ' + g.n + '차전 · ' : '') + (g.home ? '홈' : '원정') + ' ' + club[g.opp].name + '전')); add(n, el('span', '선발 ' + name(sp) + ' vs ' + name(os) + ' · ' + parks[g.h].name));
+        btn(c, '경기 지휘하기', 'play', startGame, 'btn primary mg-main');
+      } else para(c, w.phase === 'post' ? '우리 경기는 끝났어요. 남은 가을야구 결과를 확인하세요.' : '오늘은 경기가 없어요.');
+      var r = box(c, 'div', 'mg-row'); if (w.phase === 'season') { btn(r, '1경기 맡기기', 'd1', function () { days(1, '1경기'); }, 'btn gray'); btn(r, '일주일', 'd6', function () { days(6, '일주일'); }, 'btn gray'); btn(r, '일이 생길 때까지', 'dn', function () { days(999, '일이 생길 때까지'); }, 'btn gray'); btn(r, '시즌 끝까지', 'dall', function () { if (V.confirm !== 'all') { V.confirm = 'all'; V.msg = '정규시즌 남은 경기를 모두 코치에게 맡겨요. 한 번 더 누르면 진행해요.'; render(); return; } V.confirm = ''; days(200, '시즌 끝까지'); }, 'btn gray'); }
+      else { btn(r, g ? '1경기 맡기기' : '다음 경기 보기', 'd1', function () { days(1, '1경기'); }, 'btn gray'); btn(r, '가을야구 끝까지', 'dall', function () { days(99, '가을야구'); }, 'btn gray'); }
+      if (w.offers.length) btn(c, '트레이드 제안 ' + w.offers.length + '건 보기', 'offers', function () { V.sub.market = 'offer'; go('market'); }, 'btn gold mg-wide');
+    }
+    var hurt = A.list(w, w.me).filter(function (p) { return p.inj || p.pain; }); if (hurt.length && w.phase !== 'draft') btn(c, '부상·통증 선수 ' + hurt.length + '명 관리', 'hurt', function () { V.sub.roster = 'hurt'; go('roster'); }, 'btn gray mg-wide');
+    if (w.phase === 'post') postCard(R);
+    var n2 = card(R, '소식'); if (!w.mail.length) para(n2, '아직 소식이 없어요.'); w.mail.slice(0, V.sub.mail ? 40 : 6).forEach(function (x) { var d = box(n2, 'div', 'mg-mail'); add(d, el('b', x.t)); add(d, el('span', x.y + ' ' + x.d, 'muted small')); para(d, x.b); if (x.a && x.b2) para(d, cname(x.a) + ' ↔ ' + cname(x.b2), 'muted small'); if (x.fa) para(d, x.fa.map(function (f) { return f.n + ' → ' + cname(f.c) + ' ' + f.y + '년 연 ' + eok(f.s); }).join(' / '), 'muted small'); if (x.p && w.players[x.p] && w.players[x.p].club === w.me) btn(d, '선수 보기', 'mail:' + x.id, function () { playerSheet(x.p); }, 'mg-link'); });
+    if (w.mail.length > 6) btn(n2, V.sub.mail ? '접기' : '소식 더 보기', 'mail', function () { V.sub.mail = !V.sub.mail; render(); }, 'mg-link');
+  };
+  function marketHome(c) {
+    var F = T.fa, left = F.days - w.fa.d;
+    if (left > 0) {
+      para(c, '협상 ' + (w.fa.d + 1) + '일차 (전체 ' + F.days + '일). 날이 갈수록 선수들의 눈높이가 낮아지지만 경쟁 구단이 먼저 데려갈 수 있어요.');
+      var mine = Object.keys(w.fa.mine); if (mine.length) para(c, '보낸 제안: ' + mine.map(function (id) { return name(id) + ' ' + w.fa.mine[id].y + '년 연 ' + eok(w.fa.mine[id].s); }).join(', '));
+      btn(c, 'FA 시장 보기', 'fa', function () { V.sub.market = 'fa'; go('market'); }, 'btn gold mg-wide');
+      btn(c, '하루 넘기기', 'day', function () { act(function () { return faResult(A.marketDay(w)); }); }, 'btn primary mg-main');
+      btn(c, '오늘 협상은 코치에게 맡기기', 'cday', function () { act(function () { return faResult(A.coachMarket(w)); }); }, 'btn gray mg-wide');
+    } else {
+      para(c, '협상 기간이 끝났어요. 남은 미계약 선수는 싼값에 데려올 수 있고, 개막하면 시즌이 시작돼요.');
+      btn(c, w.year + ' 시즌 개막', 'open', function () { act(function () { var why = A.openSeason(w); V.stuck = !!why; return why || '시즌이 열렸어요'; }); }, 'btn primary mg-main');
+      btn(c, '부족한 자리 코치에게 맡기기', 'fill', function () { act(function () { var n = A.list(w, w.me).length; A.coachMarket(w); V.stuck = false; n = A.list(w, w.me).length - n; return n > 0 ? '선수 ' + n + '명을 채웠어요' : '더 채울 자리가 없어요'; }); }, 'btn ' + (V.stuck ? 'gold' : 'gray') + ' mg-wide');
+    }
+  }
+  function faResult(l) { var a = l.filter(function (x) { return x.c === w.me; }), b = l.filter(function (x) { return x.lost; }), c = l.filter(function (x) { return x.wait; }); return [a.length ? '영입: ' + a.map(function (x) { return x.n; }).join(', ') : '', b.length ? '다른 구단으로 간 선수: ' + b.map(function (x) { return x.n + '(' + cname(x.c) + ')'; }).join(', ') : '', c.length ? '고민 중: ' + c.map(function (x) { return x.n; }).join(', ') : ''].filter(Boolean).join(' · ') || '하루가 지났어요'; }
+  function postCard(p) { var c = card(p, '가을야구'); w.post.series.forEach(function (s) { if (s.hi == null || s.lo == null) return; para(c, STAGE[s.k] + ' · ' + cname(w.post.seeds[s.hi]) + ' ' + s.w[0] + ' : ' + s.w[1] + ' ' + cname(w.post.seeds[s.lo]) + (s.k === 'WC' ? ' (상위팀 1승 안고 시작)' : ''), 'mg-line'); }); }
+  function draftView(p) {
+    var D = w.draft, c = card(p, '신인 지명 ' + (Math.floor(D.at / 10) + 1) + '라운드'); para(c, '예상 잠재력은 스카우트가 본 범위예요. 실제와 다를 수 있어요.');
+    btn(c, '남은 지명 코치에게 맡기기', 'dauto', function () { act(function () { A.draftAuto(w); return '신인 지명을 마쳤어요. 스토브리그가 시작돼요.'; }); }, 'btn gray mg-wide');
+    A.board(w).slice(0, T.draft.show).forEach(function (x) { var r = box(c, 'div', 'mg-prow'), i = box(r, 'div', 'mg-info'); add(i, el('b', x.p.name)); add(i, el('span', brief(x.p) + ' · 지금 ' + Math.round(A.ovr(x.p)) + ' · 예상 ' + x.lo + '~' + x.hi, 'muted small')); btn(r, '지명', 'pickp:' + x.p.id, function () { act(function () { return A.draftPick(w, x.p.id) ? x.p.name + ' 지명' + (w.phase === 'market' ? '. 스토브리그가 시작돼요.' : '') : '이미 지명된 선수예요'; }); }, 'btn mg-small'); });
+    if (D.picks.length) para(c, '최근 지명: ' + D.picks.slice(-9).map(function (x) { return cname(x.c) + ' ' + x.n; }).join(', '), 'muted small');
+  }
+
+  // ---- 선수단 ----
+  function prow(p, x, right, act2, fn, on) {
+    var r = btn(p, '', act2 || 'pl:' + x.id, fn || function () { playerSheet(x.id); }, 'mg-prow mg-tap' + (on ? ' on' : '')), i = box(r, 'span', 'mg-info'), st = status(x), t = box(i, 'span', 'mg-name'); add(t, el('b', x.name)); if (x.club === w.me && !right) add(t, el('i', x.lv === 1 ? '1군' : '2군', 'mg-tag' + (x.lv === 1 ? ' on' : '')));
+    add(i, el('span', brief(x) + ' · ' + (right || statText(x)), 'muted small')); if (on != null) r.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var o = box(r, 'span', 'mg-ovr'); add(o, el('b', Math.round(A.ovr(x)))); add(o, el('span', st[0], 'small ' + st[1])); return r;
+  }
+  function byOvr(a, b) { return A.ovr(b) - A.ovr(a); }
+  VIEW.roster = function () {
+    var all = A.list(w, w.me), s = V.sub.roster || 'bat', c = card(main, '선수단'), hurt = all.filter(function (p) { return p.inj || p.pain || p.soft; }), n1 = all.filter(function (p) { return p.lv === 1; }).length;
+    para(c, '보유 ' + all.length + '/' + T.roster.max + '명 · 1군 ' + n1 + '/' + T.roster.active + '명 · 연봉 ' + eok(A.payroll(w, w.me)) + ' / 예산 ' + eok(w.clubs[w.me].budget));
+    toggle(c, 'autor', '1군 등록과 말소를 코치에게 맡기기', w.auto.roster, function (v) { act(function () { w.auto.roster = v; if (v && w.phase === 'season') { A.arrange(w, w.me); A.fixStaff(w, w.me); } }); });
+    chips(c, 'ros', [['bat', '야수'], ['pit', '투수'], ['hurt', '부상·통증 ' + hurt.length]], s, function (v) { V.sub.roster = v; });
+    var l = s === 'hurt' ? hurt.sort(function (a, b) { return (a.inj ? a.inj.d : 0) - (b.inj ? b.inj.d : 0); }) : all.filter(function (p) { return p.isP === (s === 'pit'); }).sort(function (a, b) { return a.lv - b.lv || byOvr(a, b); });
+    if (!l.length) para(c, '다친 선수가 없어요.'); var g = box(c, 'div', 'mg-list'); l.forEach(function (p) { prow(g, p); });
+  };
+
+  // ---- 전술 ----
+  function swapAt(l, i, j) { var t = l[i]; l[i] = l[j]; l[j] = t; }
+  VIEW.tactic = function () {
+    if (w.phase === 'draft' || w.phase === 'market') { var x = card(main, '전술'); para(x, '시즌이 열리면 타순과 투수진을 짤 수 있어요. 지금은 이적시장에서 전력을 보강하세요.'); return; }
+    var s = V.sub.tactic || 'line', c = card(main, '전술'); chips(c, 'tac', [['line', '타순'], ['staff', '투수진']], s, function (v) { V.sub.tactic = v; }); if (s === 'line') lineView(c); else staffView(c);
+  };
+  function lineView(c) {
+    var k = w.clubs[w.me], line = A.lineFor(w, w.me).map(function (x) { return { id: x.id, pos: x.pos }; });
+    toggle(c, 'autol', '타순과 휴식을 매 경기 코치에게 맡기기', w.auto.line, function (v) { act(function () { k.line = line; w.auto.line = v; }); });
+    para(c, w.auto.line ? '코치가 지친 선수를 쉬게 하며 짠 다음 경기 타순이에요. 하나라도 바꾸면 직접 짜기로 바뀌어요.' : '직접 짠 타순이에요. 못 뛰는 선수의 자리만 코치가 채워요.', 'muted small');
+    function put(fn) { act(function () { fn(); k.line = line; w.auto.line = false; }); }
+    var o = box(c, 'ol', 'mg-order'); line.forEach(function (x, i) {
+      var p = w.players[x.id], r = box(o, 'li'), mis = A.P.misfit(T, p, x.pos), st = status(p); add(r, el('span', i + 1, 'mg-no'));
+      select(r, 'pos:' + i, (i + 1) + '번 수비 자리', A.P.POS.map(function (q) { return [q, POSK[q]]; }), x.pos, function (q) { put(function () { var j = line.findIndex(function (y) { return y.pos === q; }); if (j >= 0) line[j].pos = x.pos; x.pos = q; }); });
+      var b = btn(r, '', 'who:' + i, function () { pickSheet((i + 1) + '번 ' + POSK[x.pos] + ' 고르기', A.bats(w, w.me).sort(function (a, b) { return A.S.slotScore(T, b, x.pos) - A.S.slotScore(T, a, x.pos); }), function (id) { put(function () { var j = line.findIndex(function (y) { return y.id === id; }); if (j >= 0) line[j].id = x.id; x.id = id; }); }, function (q) { var f = A.P.misfit(T, q, x.pos); return (f === 0 ? '제자리' : f <= 1 ? '무난한 자리' : f <= 2.5 ? '서툰 자리' : '낯선 자리') + (line.some(function (y) { return y.id === q.id; }) ? ' · 선발 출전' : ''); }); }, 'mg-who'); add(b, el('b', p.name)); add(b, el('span', '종합 ' + Math.round(A.ovr(p)) + ' · ' + (mis > 1 ? (mis > 2.5 ? '낯선 자리' : '서툰 자리') + ' · ' : '') + st[0], 'small ' + (mis > 1 ? 'mid' : st[1])));
+      var u = btn(r, '▲', 'up:' + i, function () { put(function () { swapAt(line, i, i - 1); }); }, 'btn mg-arrow'), d = btn(r, '▼', 'dn:' + i, function () { put(function () { swapAt(line, i, i + 1); }); }, 'btn mg-arrow'); u.disabled = i === 0; d.disabled = i === 8; u.setAttribute('aria-label', p.name + ' 타순 올리기'); d.setAttribute('aria-label', p.name + ' 타순 내리기');
+    });
+    btn(c, '코치 추천으로 채우기', 'reco', function () { act(function () { k.line = A.autoLine(w, w.me); w.auto.line = false; return '코치 추천 타순으로 채웠어요'; }); }, 'btn primary mg-main');
+  }
+  function staffView(c) {
+    var k = w.clubs[w.me]; A.fixStaff(w, w.me); var next = A.starter(w, w.me), arms = A.arms(w, w.me);
+    para(c, '선발은 순서대로 나가요. 회복이 덜 된 투수의 차례는 다음 투수가 대신해요.', 'muted small'); add(c, el('h3', '선발 로테이션'));
+    function choose(title, cur, put) { pickSheet(title, arms.slice().sort(byOvr), function (id) { act(function () { put(id); A.fixStaff(w, w.me); }); }, function (q) { return k.rot.indexOf(q.id) >= 0 ? '선발 ' + (k.rot.indexOf(q.id) + 1) + '번' : q.id === k.cl ? '마무리' : k.su.indexOf(q.id) >= 0 ? '필승조' : '불펜'; }); }
+    function free(id) { k.rot = k.rot.filter(function (x) { return x !== id; }); k.su = k.su.filter(function (x) { return x !== id; }); if (k.cl === id) k.cl = null; }
+    var o = box(c, 'ol', 'mg-order'); k.rot.forEach(function (id, i) {
+      var p = w.players[id], r = box(o, 'li'), st = status(p); add(r, el('span', i + 1, 'mg-no'));
+      var b = btn(r, '', 'rot:' + i, function () { choose('선발 ' + (i + 1) + '번 고르기', id, function (n) { var j = k.rot.indexOf(n); if (j >= 0) swapAt(k.rot, i, j); else { free(n); k.rot[i] = n; } }); }, 'mg-who'); add(b, el('b', p.name)); add(b, el('span', '종합 ' + Math.round(A.ovr(p)) + ' · 피로 ' + Math.round(p.fat) + ' · ' + st[0], 'small ' + st[1]));
+      if (next === id) add(r, el('i', '다음 선발', 'mg-tag on')); else btn(r, '다음에 내기', 'next:' + i, function () { act(function () { k.next = id; return p.name + ' 선수를 다음 경기 선발로 정했어요'; }); }, 'btn mg-small gray');
+      var u = btn(r, '▲', 'rup:' + i, function () { act(function () { swapAt(k.rot, i, i - 1); }); }, 'btn mg-arrow'); u.disabled = i === 0; u.setAttribute('aria-label', p.name + ' 순서 올리기');
+    });
+    if (k.rot.indexOf(next) < 0) para(c, '다음 경기는 ' + name(next) + ' 선수가 임시 선발로 나가요.', 'warn');
+    add(c, el('h3', '불펜')); [['마무리', k.cl, function (n) { var i = k.rot.indexOf(n), old = k.cl; free(n); if (i >= 0 && old) k.rot.splice(i, 0, old); k.cl = n; }], ['필승조 1', k.su[0], function (n) { var o2 = k.su[1]; free(n); k.su = [n].concat(o2 && o2 !== n ? [o2] : []); }], ['필승조 2', k.su[1], function (n) { var o1 = k.su[0]; free(n); k.su = (o1 && o1 !== n ? [o1] : []).concat([n]); }]].forEach(function (x, i) { var r = box(c, 'div', 'mg-slot'), p = w.players[x[1]]; add(r, el('span', x[0], 'mg-role')); var b = btn(r, '', 'pen:' + i, function () { choose(x[0] + ' 고르기', x[1], x[2]); }, 'mg-who'); add(b, el('b', p ? p.name : '비어 있음')); if (p) add(b, el('span', '종합 ' + Math.round(A.ovr(p)) + ' · ' + status(p)[0], 'small ' + status(p)[1])); });
+    para(c, '나머지 불펜: ' + (arms.filter(function (p) { return k.rot.indexOf(p.id) < 0 && p.id !== k.cl && k.su.indexOf(p.id) < 0; }).map(function (p) { return p.name; }).join(', ') || '없음'), 'muted small');
+    btn(c, '코치 추천으로 채우기', 'reco', function () { act(function () { A.staff(w, w.me); A.fixStaff(w, w.me); return '코치 추천 투수진으로 채웠어요'; }); }, 'btn primary mg-main');
+  }
+
+  // ---- 이적시장 ----
+  var GROUPS = [['', '모든 자리'], ['SP', '선발'], ['RP', '불펜'], ['C', '포수'], ['IF', '내야수'], ['OF', '외야수']];
+  VIEW.market = function () {
+    if (w.phase === 'draft') { para(card(main, '이적시장'), '신인 지명이 끝나면 이적시장이 열려요.'); return; }
+    var s = V.sub.market || (w.phase === 'market' ? 'fa' : 'trade'), c = card(main, '이적시장'); para(c, '연봉 예산 ' + eok(w.clubs[w.me].budget) + ' · 여유 ' + eok(A.room(w, w.me)) + (A.reserved(w) ? ' (제안 중인 금액 ' + eok(A.reserved(w)) + ' 제외)' : '') + ' · 선수 ' + A.list(w, w.me).length + '/' + T.roster.max + '명');
+    chips(c, 'mk', [['fa', w.phase === 'market' && w.fa.d < T.fa.days ? 'FA' : '미계약'], ['trade', '트레이드'], ['offer', '제안함 ' + w.offers.length], ['log', '이적 기록']], s, function (v) { V.sub.market = v; }); ({ fa: faView, trade: tradeView, offer: offerView, log: logView })[s](c);
+  };
+  function logView(c) { if (!w.moves.length) para(c, '아직 이적 기록이 없어요.'); w.moves.forEach(function (x) { para(c, x.y + ' ' + x.d + ' · ' + x.t, 'mg-line'); }); }
+  function faView(c) {
+    var nego = w.phase === 'market' && w.fa.d < T.fa.days, l = A.pool(w).filter(function (p) { return !V.pos || A.groupOf(p) === V.pos; }).slice(0, 40);
+    para(c, nego ? '선수를 누르면 기간과 연봉을 정해 제안할 수 있어요. 답은 하루를 넘길 때 와요.' : A.canSign(w) ? '어느 구단과도 계약하지 않은 선수예요. 올해까지 1년 계약으로 바로 데려와요.' : '지금은 영입할 수 없어요.', 'muted small');
+    select(c, 'fpos', '자리 고르기', GROUPS, V.pos, function (v) { V.pos = v; render(); }); if (!l.length) para(c, '조건에 맞는 선수가 없어요.');
+    var g = box(c, 'div', 'mg-list'); l.forEach(function (p) { var my = nego && w.fa.mine[p.id], r = nego ? A.rivals(w, p) : { n: 0 }; prow(g, p, (nego ? '희망 ' + eok(A.market(p)) : '연봉 ' + eok(A.signCost(w, p))) + (p.from === w.me ? ' · 우리 팀 출신' : '') + (r.n ? ' · 경쟁 ' + r.n + '팀' : '') + (my ? ' · 제안 중' : ''), 'fa:' + p.id, function () { if (nego) bidSheet(p.id); else playerSheet(p.id); }, my ? true : null); });
+    if (nego) btn(c, '하루 넘기기', 'day', function () { act(function () { return faResult(A.marketDay(w)); }); }, 'btn primary mg-main');
+  }
+  function odds(v) { return v >= 0.75 ? ['받아들일 가능성이 높아요', 'ok'] : v >= 0.45 ? ['반반이에요', 'mid'] : v >= 0.2 ? ['가능성이 낮아요', 'bad'] : ['거의 받아들이지 않을 조건이에요', 'bad']; }
+  function bidSheet(id) {
+    var p = w.players[id], mk = A.market(p), my = w.fa.mine[id], y = my ? my.y : A.maxYears(p), s = my ? my.s : mk, r = A.rivals(w, p);
+    openSheet(p.name + ' FA 제안', function (b) {
+      abil(b, p); para(b, '희망 연봉 ' + won(mk) + ' · 최대 ' + A.maxYears(p) + '년' + (r.n ? ' · 경쟁 ' + r.n + '팀, 연 ' + eok(r.lo) + '~' + eok(r.hi) + ' 정도로 알려짐' : ' · 아직 경쟁 구단 없음'));
+      var f = box(b, 'div', 'mg-form'); add(f, el('span', '계약 기간')); var ys = box(f, 'div', 'mg-chips'); for (var i = 1; i <= A.maxYears(p); i++) (function (n) { btn(ys, n + '년', 'by:' + n, function () { y = n; mark(); }, 'btn mg-chip'); })(i);
+      var lb = el('label', '연봉'), rg = doc.createElement('input'); rg.type = 'range'; rg.min = Math.max(T.money.min, Math.round(mk * 0.6 / 100) * 100); rg.max = Math.max(T.money.min + 3000, Math.round(mk * 1.6 / 100) * 100); rg.step = 100; rg.value = s; rg.setAttribute('data-act', 'bs'); rg.className = 'mg-range'; lb.appendChild(rg); f.appendChild(lb);
+      var st = box(f, 'div', 'mg-row'); [-10000, -1000, 1000, 10000].forEach(function (d) { btn(st, (d > 0 ? '+' : '-') + (Math.abs(d) === 10000 ? '1억' : '1천만'), 'bd:' + d, function () { rg.value = +rg.value + d; mark(); }, 'btn mg-small gray'); });
+      var out = add(b, el('p', '', 'mg-bid')), od = add(b, el('p', '')), err = add(b, el('p', '', 'warn')); err.setAttribute('role', 'alert'); rg.addEventListener('input', mark);
+      function mark() { s = +rg.value; var free = A.room(w, w.me) + (my ? my.s : 0), o = s > free ? ['연봉 여유 ' + eok(free) + '보다 많아요. 다른 선수를 정리하거나 금액을 낮춰 주세요', 'bad'] : odds(A.chance(w, id, y, s)); out.textContent = y + '년, 해마다 ' + won(s) + ' (총 ' + won(s * y) + ')'; od.textContent = o[0]; od.className = o[1]; [].forEach.call(ys.children, function (q, i) { q.classList.toggle('on', i + 1 === y); q.setAttribute('aria-pressed', i + 1 === y ? 'true' : 'false'); }); } mark();
+      btn(b, my ? '제안 고치기' : '제안 보내기', 'bid', function () { var why = A.bid(w, id, y, s); if (why) { err.textContent = why; return; } closeSheet(); act(function () { return p.name + ' 선수에게 제안했어요. 하루를 넘기면 답이 와요.'; }); }, 'btn primary mg-main'); if (my) btn(b, '제안 거두기', 'unbid', function () { closeSheet(); act(function () { A.unbid(w, id); return '제안을 거뒀어요'; }); }, 'btn gray mg-wide');
+    });
+  }
+  function tradeView(c) {
+    if (!A.canTrade(w)) { para(c, w.phase === 'season' ? '7월 31일이 지나 올해 트레이드는 끝났어요. 시즌이 끝나면 다시 열려요.' : '지금은 트레이드할 수 없어요.'); return; }
+    if (!club[V.tc] || V.tc === w.me) V.tc = A.ids.find(function (x) { return x !== w.me; });
+    V.give = V.give.filter(function (id) { return w.players[id] && w.players[id].club === w.me; }); V.get = V.get.filter(function (id) { return w.players[id] && w.players[id].club === V.tc; });
+    var f = box(c, 'div', 'mg-row'); select(f, 'tc', '상대 구단', A.ids.filter(function (x) { return x !== w.me; }).map(function (x) { return [x, club[x].name]; }), V.tc, function (v) { V.tc = v; V.get = []; V.reply = null; render(); }); select(f, 'tpos', '자리 고르기', GROUPS, V.pos, function (v) { V.pos = v; render(); });
+    var sum = function (l) { return l.reduce(function (s, id) { return s + w.players[id].sal; }, 0); }, d = box(c, 'div', 'mg-deal'); [['주는 선수', V.give], ['받는 선수', V.get]].forEach(function (x) { var q = box(d, 'div'); add(q, el('b', x[0] + ' ' + x[1].length + '/' + T.trade.max)); add(q, el('span', x[1].map(name).join(', ') || '아래에서 고르세요')); add(q, el('span', '연봉 ' + eok(sum(x[1])), 'muted small')); });
+    if (V.reply) { var rp = para(c, V.reply.msg, V.reply.ok ? 'ok' : 'warn'); rp.setAttribute('role', 'status'); if (V.reply.add && w.players[V.reply.add] && V.give.length < T.trade.max) btn(c, name(V.reply.add) + ' 추가해서 다시 제안', 'addgive', function () { V.give.push(V.reply.add); send(); }, 'btn gold mg-wide'); }
+    var sb = btn(c, '제안 보내기', 'propose', send, 'btn primary mg-main'); sb.disabled = !V.give.length || !V.get.length;
+    function send() { var ok = false; act(function () { V.reply = A.propose(w, V.tc, V.give, V.get); ok = V.reply.ok; if (ok) { V.give = []; V.get = []; } }); if (ok) sound('sfxTick'); }
+    var cols = box(c, 'div', 'mg-two'); [[w.me, 'give', '우리 선수'], [V.tc, 'get', cname(V.tc) + ' 선수']].forEach(function (x) {
+      var b = box(cols, 'div'); add(b, el('h3', x[2])); var g = box(b, 'div', 'mg-list'); A.list(w, x[0]).filter(function (p) { return !V.pos || A.groupOf(p) === V.pos; }).sort(byOvr).forEach(function (p) { var on = V[x[1]].indexOf(p.id) >= 0; prow(g, p, eok(p.sal) + ' · ' + p.yr + '년', 'tr:' + p.id, function () { var l = V[x[1]], i = l.indexOf(p.id); if (i >= 0) l.splice(i, 1); else if (l.length < T.trade.max) l.push(p.id); else V.msg = '한 번에 ' + T.trade.max + '명까지예요'; V.reply = null; render(); }, on); });
+    });
+  }
+  function offerView(c) {
+    if (!w.offers.length) para(c, '들어온 제안이 없어요. 트레이드 기간에는 다른 구단이 먼저 연락하기도 해요.');
+    w.offers.forEach(function (x) { var b = box(c, 'div', 'mg-offer'); add(b, el('h3', club[x.c].name + ' (' + (x.until - w.day) + '일 남음)')); [['받는 선수', x.give], ['주는 선수', x.get]].forEach(function (q) { add(b, el('p', q[0], 'muted small')); q[1].forEach(function (id) { prow(b, w.players[id], eok(w.players[id].sal) + ' · ' + w.players[id].yr + '년', 'of:' + x.id + id); }); }); var r = box(b, 'div', 'mg-row'); btn(r, '받아들이기', 'yes:' + x.id, function () { act(function () { return A.answer(w, x.id, true) || '트레이드가 성사됐어요'; }); }, 'btn primary'); btn(r, '거절하기', 'no:' + x.id, function () { act(function () { return A.answer(w, x.id, false) || '제안을 거절했어요'; }); }, 'btn gray'); });
+  }
+
+  // ---- 리그 ----
+  VIEW.league = function () {
+    var s = V.sub.league || 'table', c = card(main, '리그'); chips(c, 'lg', [['table', '순위'], ['lead', '개인 기록'], ['res', '지난 경기'], ['hist', '역대']], s, function (v) { V.sub.league = v; });
+    if (s === 'table') { var t = A.table(w); table(c, ['순위', '구단', '승', '패', '무', '승률', '차', '득실', '최근'], t.map(function (r) { return [r.rank, cname(r.id), r.w, r.l, r.d, r.pct.toFixed(3), r.rank === 1 ? '-' : r.gb.toFixed(1), (r.rs - r.ra > 0 ? '+' : '') + (r.rs - r.ra), r.form.slice(-5).map(function (f) { return f === 'W' ? '승' : f === 'L' ? '패' : '무'; }).join('')]; }), function (i) { return t[i].id === w.me; }); para(c, '5위까지 가을야구에 나가요.', 'muted small'); }
+    else if (s === 'lead') { var g = box(c, 'div', 'mg-leads'); [['avg', '타율', rate], ['hr', '홈런'], ['rbi', '타점'], ['sb', '도루'], ['ops', 'OPS', rate], ['era', '평균자책', function (v) { return v.toFixed(2); }], ['w', '다승'], ['so', '탈삼진'], ['sv', '세이브'], ['hld', '홀드']].forEach(function (k) { var l = A.leaders(w, k[0], 5), b = box(g, 'div'); add(b, el('h3', k[1])); if (!l.length) para(b, '기록 없음'); else table(b, ['', '선수', '구단', '기록'], l.map(function (x, i) { return [i + 1, name(x.id), cname(w.players[x.id].club), k[2] ? k[2](x.v) : x.v]; }), function (i) { return w.players[l[i].id].club === w.me; }); }); }
+    else if (s === 'res') { if (!w.res || !w.res.length) para(c, '아직 치른 경기가 없어요.'); (w.res || []).forEach(function (r) { para(c, (r.k ? STAGE[r.k] + ' ' + r.n + '차전 · ' : '') + cname(r.a) + ' ' + r.as + ' : ' + r.hs + ' ' + cname(r.h) + (r.inn > 9 ? ' (연장 ' + r.inn + '회)' : ''), 'mg-line' + (r.h === w.me || r.a === w.me ? ' warn' : '')); }); }
+    else { if (!w.hist.length) para(c, '첫 시즌을 마치면 기록이 남아요.'); else table(c, ['연도', '구단', '순위', '성적', '결과', '우승'], w.hist.slice().reverse().map(function (h) { var ch = w.champs.find(function (x) { return x.y === h.y; }); return [h.y, cname(h.c), h.rank + '위', rec(h), h.res, ch ? cname(ch.c) : '']; })); }
+    if (!V.sub.wipe) btn(c, '처음부터 다시 시작', 'wipe', function () { V.sub.wipe = true; render(); }, 'mg-link'); else { para(c, w.year + '년까지의 진행이 모두 지워져요. 되돌릴 수 없어요.', 'warn'); var r2 = box(c, 'div', 'mg-row'); btn(r2, '지우고 새로 시작', 'wipe2', function () { write(LIVE, null); if (write(SAVE, null)) { w = null; m = null; V = fresh(); render(true); } }, 'btn danger'); btn(r2, '취소', 'wipe3', function () { V.sub.wipe = false; render(); }, 'btn gray'); }
+  };
+
+  // ---- 선수 상세 ----
+  function abil(b, p) { var g = box(b, 'div', 'mg-abil'); add(b, g); meter(g, '종합', A.ovr(p), 100, 'hi'); (p.isP ? [['제구', p.control], ['구위', p.stuff], ['체력', p.stamina]] : [['컨택', p.contact], ['파워', p.power], ['주력', p.speed]]).forEach(function (x) { meter(g, x[0], x[1], 100); }); if (p.isP) para(g, '평균 구속 ' + Math.round(p.velo) + 'km/h', 'muted small'); }
+  function playerSheet(id) {
+    var p = w.players[id]; if (!p) return; var mine = p.club === w.me, sure = '';
+    openSheet(p.name, function (b) {
+      para(b, (p.club ? club[p.club].name : '소속 없음') + ' · ' + brief(p)); abil(b, p); var gap = p.pot - A.ovr(p); para(b, (p.club ? '연봉 ' + won(p.sal) + ' · 계약 ' + p.yr + '년 남음' : '시장가 ' + won(A.market(p))) + ' · ' + (gap >= 12 ? '성장 가능성이 커요' : gap >= 5 ? '더 성장할 수 있어요' : p.age >= 33 ? '기량이 떨어질 나이예요' : '기량이 거의 다 찼어요'));
+      para(b, '올해: ' + statText(p)); if (!p.inj) meter(b, '피로', p.fat, 100, tired(p)[1] === 'ok' ? '' : 'bad');
+      if (p.inj) { para(b, p.inj.n + ' · 회복까지 ' + p.inj.d + '일 (전체 ' + p.inj.m + '일)', 'warn'); }
+      if (p.pain) para(b, '통증이 있어요. 뛰게 하면 다칠 확률이 ' + T.injury.painMul + '배예요. ' + p.pain + '일 쉬면 가라앉아요.', 'warn'); if (p.soft) para(b, '일찍 복귀해 몸이 덜 풀렸어요. ' + p.soft + '일 동안 능력이 ' + T.injury.early.loss + ' 낮고 다시 다치기 쉬워요.', 'warn');
+      var msg = add(b, el('p', '', 'warn')); msg.setAttribute('role', 'alert'); function tryIt(f, ok) { var why = f(); if (why) { msg.textContent = why; return; } closeSheet(); act(function () { return ok; }); }
+      function twice(k, text, f) { if (sure !== k) { sure = k; msg.textContent = text; return; } f(); }
+      if (mine && ['season', 'post', 'market'].indexOf(w.phase) >= 0) {
+        var r = box(b, 'div', 'mg-row');
+        if (w.phase !== 'market') btn(r, p.lv === 1 ? '2군으로 보내기' : '1군으로 올리기', 'lv', function () { var to = p.lv === 1 ? 2 : 1, f = function () { tryIt(function () { return A.level(w, id, to); }, p.name + (to === 1 ? ' 1군 등록' : ' 2군행')); }; if (to === 2 && w.phase === 'season') twice('lv', '2군으로 보내면 ' + T.roster.recall + '일 동안 다시 올릴 수 없어요. 한 번 더 누르면 보내요.', f); else f(); }, 'btn');
+        if (p.inj && A.S.canEarly(T, p)) btn(r, '일찍 복귀시키기', 'early', function () { twice('early', '한동안 능력이 떨어지고 다시 다칠 확률이 ' + T.injury.earlyMul + '배예요. 한 번 더 누르면 복귀해요.', function () { tryIt(function () { return A.early(w, id); }, p.name + ' 조기 복귀. 1군으로 올리면 뛸 수 있어요.'); }); }, 'btn gold');
+        if (A.canTrade(w) && w.phase !== 'post') btn(r, '트레이드에 넣기', 'tradeit', function () { if (V.give.indexOf(id) < 0) { if (V.give.length >= T.trade.max) V.give.shift(); V.give.push(id); } V.reply = null; V.sub.market = 'trade'; closeSheet(); go('market'); }, 'btn gray');
+        if (w.phase !== 'post') btn(r, '방출하기', 'cut', function () { twice('cut', '올해 연봉 ' + won(p.sal) + '은 예산에 그대로 남아요. 한 번 더 누르면 방출해요.', function () { tryIt(function () { return A.release(w, id); }, p.name + ' 방출'); }); }, 'btn danger');
+      } else if (!p.club && A.canSign(w)) btn(b, '연봉 ' + won(A.signCost(w, p)) + '에 데려오기', 'sign', function () { tryIt(function () { return A.sign(w, id); }, p.name + ' 영입. 선수단에서 1군으로 올려 주세요.'); }, 'btn primary mg-main');
+      if (p.hist && p.hist.length) { add(b, el('h3', '지난 시즌')); table(b, p.isP ? ['연도', '구단', '경기', '이닝', '승', '패', '세', '홀', 'ERA', '종합'] : ['연도', '구단', '경기', '타율', '홈런', '타점', '도루', 'OPS', '종합'], p.hist.slice().reverse().map(function (h) { return p.isP ? [h.y, cname(h.c), h.g, ip(h.outs), h.w, h.l, h.sv, h.hld, (h.er * 27 / Math.max(1, h.outs)).toFixed(2), h.o] : [h.y, cname(h.c), h.g, rate(h.avg), h.hr, h.rbi, h.sb, rate(h.ops), h.o]; })); }
+    });
+  }
+  function pickSheet(title, list, fn, note) { openSheet(title, function (b) { if (!list.length) para(b, '고를 수 있는 선수가 없어요.'); var g = box(b, 'div', 'mg-list'); list.forEach(function (p) { prow(g, p, note(p), 'ch:' + p.id, function () { closeSheet(); fn(p.id); }); }); }); }
+  function openSheet(title, body) {
+    closeSheet(); var back = shell.getRootNode().activeElement; sheet = box(shell, 'div', 'mg-back'); var d = box(sheet, 'div', 'mg-sheet card'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', title); var h = box(d, 'div', 'mg-shead'); add(h, el('h2', title)); var x = btn(h, '닫기', 'close', closeSheet, 'btn gray mg-small'); body(d); sheet.back = back; main.inert = true; nav.inert = true;
+    sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); }); x.focus({ preventScroll: true });
+  }
+  function closeSheet() { if (!sheet) return; var b = sheet.back; sheet.remove(); sheet = null; main.inert = false; nav.inert = false; if (b && b.isConnected) b.focus({ preventScroll: true }); }
+
+  // ---- 경기 ----
+  var FIELD_XY = { P: [150, 128], C: [150, 178], '1B': [196, 118], '2B': [172, 98], SS: [128, 98], '3B': [104, 118], LF: [74, 62], CF: [150, 40], RF: [226, 62] };
+  function svg(p, tag, at, text) { var e = doc.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(at || {}).forEach(function (k) { e.setAttribute(k, at[k]); }); if (text != null) e.textContent = text; p.appendChild(e); return e; }
+  function field(p) {
+    var s = svg(p, 'svg', { viewBox: '0 0 300 196', class: 'mg-field', role: 'img' }), on = m.bases, e = V.ev; s.setAttribute('aria-label', '주자 ' + (on.map(function (b, i) { return b ? (i + 1) + '루 ' + name(b.id) : ''; }).filter(Boolean).join(', ') || '없음'));
+    svg(s, 'path', { d: 'M150 184 L22 72 Q150 -44 278 72 Z', class: 'g' }); svg(s, 'path', { d: 'M150 176 L92 122 Q150 62 208 122 Z', class: 'd' }); svg(s, 'path', { d: 'M150 164 L108 124 L150 86 L192 124 Z', class: 'g' }); svg(s, 'path', { d: 'M150 176 L22 72 M150 176 L278 72', class: 'l' });
+    [[196, 124], [150, 82], [104, 124]].forEach(function (c, i) { svg(s, 'rect', { x: c[0] - 7, y: c[1] - 7, width: 14, height: 14, transform: 'rotate(45 ' + c[0] + ' ' + c[1] + ')', class: on[i] ? 'b on' : 'b' }); if (on[i]) svg(s, 'text', { x: c[0], y: c[1] + (i === 1 ? -13 : 24), class: 't' }, name(on[i].id)); });
+    if (e && e.k !== 'sub' && e.type) { var h = A.P.hash(e.id + m.n) - 0.5, q = e.res === 'HR' ? [150 + h * 210, 8 + Math.abs(h) * 60] : FIELD_XY[e.f] || (e.type === 'gb' ? [150 + h * 90, 112] : [150 + h * 150, 62]), b = svg(s, 'path', { d: 'M150 172 Q' + (150 + q[0]) / 2 + ' ' + (e.type === 'gb' ? (172 + q[1]) / 2 : Math.min(150, q[1]) * 0.45) + ' ' + q[0] + ' ' + q[1], class: 'ball' + (/^([123]B|HR)$/.test(e.res) ? ' hit' : ''), pathLength: 1 }); svg(s, 'circle', { cx: q[0], cy: q[1], r: 5, class: 'dot' }); void b; }
+  }
+  function matchView() {
+    var s = mySide(), off = m.half, cols = box(main, 'div', 'mg-cols'), L = box(cols, 'div'), R = box(cols, 'div'), c = card(L), n = Math.max(9, m.inn), head = ['']; for (var i = Math.max(1, n - 11); i <= n; i++) head.push(i); head = head.concat(['점', '안']);
+    var t = table(c, head, [0, 1].map(function (q) { var r = [cname(m.t[q].club)]; for (var i = Math.max(1, n - 11); i <= n; i++) r.push(m.runs[q][i - 1] == null ? '' : m.runs[q][i - 1]); return r.concat([m.score[q], m.hits[q]]); }), function (q) { return q === s; }, 'mg-names'); t.classList.add('mg-score');
+    var st = box(c, 'div', 'mg-count'); add(st, el('b', m.inn + '회' + (m.half ? '말' : '초') + ' ' + (off === s ? '공격' : '수비'))); add(st, el('span', m.outs + '아웃')); add(st, el('b', cname(m.t[0].club) + ' ' + m.score[0] + ' : ' + m.score[1] + ' ' + cname(m.t[1].club)));
+    var lx = add(c, el('p', V.ev ? evText(V.ev) : m.n ? '이어서 진행해요' : '경기를 시작해요', 'mg-ev')); lx.setAttribute('role', 'status'); if (V.stop) para(c, V.stop, 'mg-stop').setAttribute('role', 'status'); field(c);
+    var d = m.t[1 - off], o = m.t[off], bat = w.players[o.line[o.i % 9].id], pit = w.players[d.p], lim = Math.round(A.S.pitchLimit(T, pit, d.p === d.sp)), pc = d.pc[d.p] || 0, over = pc > lim, u = box(c, 'div', 'mg-duel'), bl = m.b[bat.id] || {}, ql = m.q[pit.id] || {};
+    var x1 = box(u, 'div'); add(x1, el('span', '타자 ' + (o.i % 9 + 1) + '번', 'muted small')); add(x1, el('b', bat.name)); add(x1, el('span', '종합 ' + Math.round(A.ovr(bat)) + ' · ' + HAND[bat.hand] + '타 · 오늘 ' + (bl.ab || 0) + '타수 ' + (bl.h || 0) + '안타', 'small'));
+    var x2 = box(u, 'div'); add(x2, el('span', '투수', 'muted small')); add(x2, el('b', pit.name)); add(x2, el('span', '종합 ' + Math.round(A.ovr(pit)) + ' · ' + HAND[pit.hand] + '투 · ' + ip(ql.outs || 0) + '이닝 ' + (ql.er || 0) + '실점', 'small')); meter(x2, pc + '구', pc, lim * 1.25, over ? 'bad' : pc > lim * 0.8 ? 'mid' : '').lastChild.textContent = over ? '지침' : '한계 ' + lim;
+    var pad = card(R); pad.classList.add('mg-pad'); btn(pad, '다음 타석', 'pa', function () { stepOne(); }, 'btn primary mg-main'); var r = box(pad, 'div', 'mg-row'); btn(r, '승부처까지', 'mom', untilMoment, 'btn'); btn(r, '이닝 끝까지', 'half', untilHalf, 'btn gray'); btn(r, '끝까지 맡기기', 'end', toEnd, 'btn gray');
+    var me = m.t[s], r2 = box(pad, 'div', 'mg-row'); if (off !== s) { btn(r2, '투수 교체', 'tp', function () { penSheet(s); }, 'btn gold'); btn(r2, '고의4구', 'ibb', function () { stepOne('walk'); }, 'btn gray'); btn(r2, '수비 바꾸기', 'def', function () { defSheet(s); }, 'btn gray'); }
+    else { btn(r2, '대타', 'ph', function () { benchSheet(s, me.i % 9, '대타'); }, 'btn gold').disabled = !me.bench.length; var run1 = m.bases.map(function (b) { return b && me.line.findIndex(function (l) { return l.id === b.id; }); }).filter(function (v) { return v != null && v >= 0; }); btn(r2, '대주자', 'pr', function () { if (run1.length === 1) benchSheet(s, run1[0], '대주자'); else pickSheet('바꿀 주자 고르기', run1.map(function (v) { return w.players[me.line[v].id]; }), function (id) { benchSheet(s, me.line.findIndex(function (l) { return l.id === id; }), '대주자'); }, function (p) { return '주력 ' + p.speed; }); }, 'btn gray').disabled = !run1.length || !me.bench.length; btn(r2, '번트', 'bunt', function () { stepOne('bunt'); }, 'btn gray').disabled = m.outs > 1 || !m.bases.some(Boolean); }
+    var g = card(R, '중계'); m.log.slice(-14).reverse().forEach(function (e) { para(g, e.i + '회' + (e.h ? '말' : '초') + ' · ' + evText(e), 'mg-line' + (e.runs ? ' warn' : '')); }); if (!m.log.length) para(g, '첫 타석을 기다리고 있어요.');
+    var h = card(R, '우리 타순'); table(h, ['', '선수', '자리', '타수', '안타', '타점', '피로'], me.line.map(function (x, i) { var b = m.b[x.id] || {}; return [i + 1, name(x.id), POSK[x.pos], b.ab || 0, b.h || 0, b.rbi || 0, Math.round(w.players[x.id].fat)]; }), function (i) { return off === s && i === me.i % 9; });
+  }
+  function sub(fn) { fn(); V.stop = ''; saveLive(); render(); }
+  function penSheet(s) { var t = m.t[s], rec1 = MX.relief(m, s), l = t.pen.map(function (id) { return w.players[id]; }).sort(function (a, b) { return (b.id === rec1) - (a.id === rec1) || a.fat - b.fat; }); pickSheet('투수 교체', l, function (id) { sub(function () { MX.swapPitcher(m, s, id); }); }, function (p) { return (p.id === rec1 ? '코치 추천 · ' : '') + (p.id === t.cl ? '마무리 · ' : t.su.indexOf(p.id) >= 0 ? '필승조 · ' : '') + '피로 ' + Math.round(p.fat); }); }
+  function benchSheet(s, slot, what) { var t = m.t[s], x = t.line[slot], hint = what === '대타' ? MX.pinch(m, s) : null, l = t.bench.map(function (id) { return w.players[id]; }).sort(function (a, b) { return (b.id === hint) - (a.id === hint) || (what === '대주자' ? b.speed - a.speed : A.S.batScore(T, b) - A.S.batScore(T, a)); }); pickSheet(what + ': ' + name(x.id) + ' 자리', l, function (id) { sub(function () { MX.swapBat(m, s, slot, id); }); }, function (p) { var f = A.P.misfit(T, p, x.pos); return (p.id === hint ? '코치 추천 · ' : '') + '주력 ' + p.speed + ' · 이후 ' + POSK[x.pos] + (f > 2.5 ? '(낯선 자리)' : f > 1 ? '(서툰 자리)' : ''); }); }
+  function defSheet(s) { var t = m.t[s]; pickSheet('바꿀 야수 고르기', t.line.map(function (x) { return w.players[x.id]; }), function (id) { var slot = t.line.findIndex(function (x) { return x.id === id; }), at = t.line[slot]; pickSheet(name(id) + ' 선수와 바꾸기', t.line.filter(function (x) { return x.id !== id; }).map(function (x) { return w.players[x.id]; }).concat(t.bench.map(function (b) { return w.players[b]; })), function (o) { sub(function () { var j = t.line.findIndex(function (x) { return x.id === o; }); if (j >= 0) MX.movePos(m, s, slot, j); else MX.swapBat(m, s, slot, o); }); }, function (p) { var j = t.line.find(function (x) { return x.id === p.id; }); return j ? '자리 맞바꾸기 (' + POSK[j.pos] + ')' : '벤치에서 ' + POSK[at.pos] + '로 투입'; }); }, function (p) { return '지금 ' + POSK[t.line.find(function (x) { return x.id === p.id; }).pos]; }); }
+  function resultView() {
+    var r = V.result, g = r.m, s = g.t[0].club === w.me ? 0 : 1, d = g.score[s] - g.score[1 - s], cols = box(main, 'div', 'mg-cols'), L = box(cols, 'div'), R = box(cols, 'div'), c = card(L); add(c, el('h1', d > 0 ? '승리' : d < 0 ? '패배' : '무승부', d > 0 ? 'ok' : d < 0 ? 'bad' : ''));
+    add(c, el('p', cname(g.t[0].club) + ' ' + g.score[0] + ' : ' + g.score[1] + ' ' + cname(g.t[1].club) + (g.inn > 9 ? ' (연장 ' + g.inn + '회)' : ''), 'mg-final')); var q = g.dec || {}; if (!q.tie) para(c, '승 ' + name(q.w) + ' · 패 ' + name(q.l) + (q.sv ? ' · 세 ' + name(q.sv) : ''));
+    if (r.hurt.length) para(c, '부상: ' + r.hurt.filter(function (id) { return w.players[id]; }).map(function (id) { return name(id) + '(' + cname(w.players[id].club) + ')'; }).join(', '), 'warn'); btn(c, '계속', 'next', function () { V.result = null; V.ev = null; V.tab = 'home'; render(true); }, 'btn primary mg-main');
+    var a = g.t[s], b = card(R, '우리 타자'); table(b, ['선수', '타수', '안타', '홈런', '타점', '볼넷', '삼진'], a.line.map(function (x) { return x.id; }).concat(a.out.map(function (x) { return x[0]; })).map(function (id) { var l = g.b[id] || {}; return [name(id), l.ab || 0, l.h || 0, l.hr || 0, l.rbi || 0, l.bb || 0, l.so || 0]; }), null, 'mg-names');
+    var p = card(R, '우리 투수'); table(p, ['선수', '이닝', '투구', '안타', '실점', '삼진', '볼넷'], a.arms.map(function (x) { var l = g.q[x.id] || {}; return [name(x.id), ip(l.outs || 0), a.pc[x.id] || 0, l.h || 0, l.er || 0, l.so || 0, l.bb || 0]; }), null, 'mg-names');
+  }
+  function reviewView() {
+    var r = w.review, cols = box(main, 'div', 'mg-cols'), L = box(cols, 'div'), R = box(cols, 'div'), c = card(L, w.year + ' 시즌 결산'); add(c, el('h1', r.res)); para(c, club[w.me].name + ' 정규시즌 ' + r.rank + '위 · ' + rec(w.clubs[w.me]) + ' · 목표 ' + r.goal + '위 이상'); para(c, '우승: ' + club[r.champ].name); meter(c, '구단 신뢰', r.trust, 100, r.trust < 25 ? 'bad' : ''); para(c, '시즌 전 ' + r.was + '에서 ' + r.trust + (r.trust <= T.board.fire ? '이 됐어요. 구단이 감독을 바꾸기로 했어요.' : '이 됐어요.'));
+    btn(c, r.trust <= T.board.fire ? '결과 받아들이기' : '다음 시즌 준비하기', 'close', function () { act(function () { A.closeYear(w); V.tab = 'home'; V.sub = {}; }); host.scrollTop = 0; }, 'btn primary mg-main');
+    var t = card(R, '개인 타이틀'); table(t, ['부문', '선수', '구단', '기록'], r.titles.map(function (x) { return [x.t, x.n, cname(x.c), x.k === 'avg' ? rate(x.v) : x.k === 'era' ? x.v.toFixed(2) : x.v]; }), function (i) { return r.titles[i].c === w.me; });
+    var g = card(R, '우리 선수 성적'); r.mine.map(function (id) { return w.players[id]; }).filter(Boolean).sort(byOvr).forEach(function (p) { prow(g, p); });
+  }
+  function firedView() { var c = card(main, '감독 해임'); para(c, '구단 신뢰가 0이 됐어요. 새 감독을 찾는 구단이 있어요. 지금까지의 리그는 그대로 이어져요.'); A.jobs(w).forEach(function (id) { btn(c, club[id].name + ' 맡기', 'job:' + id, function () { act(function () { A.takeJob(w, id); V.tab = 'home'; return club[id].name + ' 감독이 됐어요'; }); }, 'btn primary mg-wide'); }); }
+
+  // ---- 열고 닫기 ----
+  function build() {
+    host = doc.createElement('div'); host.id = 'managerHost'; host.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:var(--sn-android-nav-bottom, 0px);z-index:9500;overflow-y:auto;-webkit-overflow-scrolling:touch');
+    var sr = host.attachShadow({ mode: 'open' }), st = doc.createElement('style'); st.textContent = CSS; sr.appendChild(st); shell = box(sr, 'div', 'career-shell mg-shell'); var bar = box(shell, 'div', 'career-bar'); btn(bar, '← 시작 화면', 'exit', close, 'btn gray'); add(bar, el('b', '감독모드'));
+    main = box(shell, 'main', 'career-app'); nav = box(shell, 'nav', 'career-bottom-nav mg-nav'); nav.setAttribute('aria-label', '감독모드 메뉴'); TABS.forEach(function (t) { btn(nav, t[1], 'tab:' + t[0], function () { go(t[0]); }, 'career-bottom-tab'); });
+    shell.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet) { e.stopPropagation(); closeSheet(); } }); doc.body.appendChild(host);
+    window.addEventListener('storage', function (e) { if (host.style.display !== 'none' && e.key === TAB && e.newValue && e.newValue !== tabId) lock(); });
+    var de = doc.documentElement, sync = function () { var t = de.getAttribute('data-theme') || ''; host.setAttribute('data-theme', /^(classic|v4|mc|night|excel)$/.test(t) ? t : 'v4'); }; sync(); new MutationObserver(sync).observe(de, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+  function open() { if (!host) build(); else if (host.style.display !== 'none') return host; host.style.display = 'block'; claim(); V = fresh(); read(); render(true); main.setAttribute('data-ready', '1'); return host; }
+  function close() { if (!host) return; if (V.busy) halt(); closeSheet(); host.style.display = 'none'; }
+  window.ManagerMode = { open: open, close: close };
+})();;
+})(window);
