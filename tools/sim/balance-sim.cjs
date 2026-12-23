@@ -2,7 +2,7 @@
 'use strict';
 /* 경기 엔진 자동 측정: node tools/sim/balance-sim.cjs
    국내 9개 구장을 고르게 돌며 경기를 빠르게 끝내고 팀 성적을 합산한다.
-   N=45 경기 수(9의 배수 권장, 기본 45는 1분 남짓의 점검용. 수치를 판단할 때는 126 이상)  W=3 동시에 돌릴 화면 수  POOL=2026(2026 KBO 구단, 기본)·old(2008~2025 구단)
+   N=45 경기 수(9의 배수 권장, 기본 45는 1분 남짓의 점검용. 수치를 판단할 때는 126 이상)  W=3 동시에 돌릴 화면 수  POOL=2026(2026 KBO 구단, 기본)·old(2008~2025 구단)·npb·mlb(2026 NPB·MLB 구단)
    PARK=jamsil 한 구장만 측정  PATCH='...' 측정 전에 실행할 코드  BB_CHROME 크롬 경로 */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -102,7 +102,7 @@ function server(){
 (async()=>{const app=server();app.listen(0,'127.0.0.1');await once(app,'listening');
  const url='http://127.0.0.1:'+app.address().port+'/';const chromes=[];const N=+(process.env.N||45),W=Math.max(1,Math.min(N,+(process.env.W||3))),PATCH=process.env.PATCH||'';
  const PARKS=process.env.PARK?[process.env.PARK]:['jamsil','daegu','gwangju','gocheok','daejeon','sajik','ssg','nc','kt'];
- const POOL=process.env.POOL==='old'?"/^20(0[89]|1\\d|2[0-5]) /.test(c)":"/^2026 KBO/.test(CLUB_GROUP[c]||'')";
+ const POOL=process.env.POOL==='old'?"/^20(0[89]|1\\d|2[0-5]) /.test(c)":"/^2026 "+({npb:'NPB',mlb:'MLB'}[process.env.POOL]||'KBO')+"/.test(CLUB_GROUP[c]||'')";
  try{const errors=[];
   async function part(w){const chrome=await browser();chromes.push(chrome);const page=await chrome.newPage();await page.open(url,390,844);
   const out=await page.eval(`(async()=>{${PATCH};const cs=clubs().filter(c=>${POOL}),simParks=${JSON.stringify(PARKS)};if(cs.length<2)throw Error('측정할 구단이 없습니다');if(simParks.some(id=>!PARKS.some(x=>x.id===id)))throw Error('모르는 구장');const T={g:0,pa:0,ab:0,h:0,d2:0,d3:0,hr:0,bb:0,hbp:0,k:0,sf:0,r:0,er:0,outs:0,sb:0,cs:0,inn:0,parks:{}};

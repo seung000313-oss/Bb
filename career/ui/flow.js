@@ -1705,8 +1705,9 @@
       if (typeof p.ovrPeak === 'number') player.ovrPeak = int(p.ovrPeak, 0, 120, 0);
       if (TR && Array.isArray(p.traits)) {
         var tmax = C.skills.traitThresholds(T).length, okName = function (n) { return typeof n === 'string' && n.length > 0 && n.length <= 20; };
-        player.traits = p.traits.filter(function (n, i, a) { return okName(n) && a.indexOf(n) === i; }).slice(0, tmax);
-        if (Array.isArray(p.traitOffer)) player.traitOffer = p.traitOffer.filter(function (n, i, a) { return okName(n) && a.indexOf(n) === i; }).slice(0, 5);
+        var nowName = function (n) { return okName(n) && typeof TR.rename === 'function' ? TR.rename(n) : n; };   // 폐기·통합된 특성은 새 이름으로 불러온다
+        player.traits = p.traits.map(nowName).filter(function (n, i, a) { return okName(n) && a.indexOf(n) === i; }).slice(0, tmax);
+        if (Array.isArray(p.traitOffer)) player.traitOffer = p.traitOffer.map(nowName).filter(function (n, i, a) { return okName(n) && a.indexOf(n) === i; }).slice(0, 5);
       }
       if (p.life && typeof p.life === 'object') player.life = { married: p.life.married === true, children: int(p.life.children, 0, 5, 0) };
       if (p.abroad && typeof p.abroad === 'object' && C.events.LEAGUES.indexOf(p.abroad.league) >= 0) {
