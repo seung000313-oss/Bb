@@ -35,7 +35,9 @@ export function parseSave(text, limits) {
   try { return cleanSave(JSON.parse(text), limits); } catch { return emptySave(); }
 }
 
+/** 끝난 경기를 전적에 넣는다. 경기를 비우므로 같은 결과로 두 번 불러도 한 번만 는다. */
 export function applyResult(save, winner, limits) {
+  if (!save.match) return save;
   const s = { ...save, match: null };
   if (winner === 'me') {
     s.wins++; s.streak++; s.best = Math.max(s.best, s.streak);

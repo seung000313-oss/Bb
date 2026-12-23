@@ -74,6 +74,10 @@ test('저장값 검증: 조작된 값은 버리고 터지지 않는다', () => {
   assert.equal({}.wins, undefined);
   assert.equal(parseSave('{"wins":3,"settings":{"sound":false}}', limits).settings.sound, false);
 });
+test('같은 경기의 결과를 두 번 저장해도 전적은 한 번만 는다', () => {
+  const once = applyResult({ ...emptySave(), match: { opp: 0 } }, 'me', limits);
+  assert.deepEqual(applyResult(once, 'me', limits), once); assert.equal(once.wins, 1);
+});
 test('해금은 마지막 상대에서 멈추고 진 경기는 연승을 끊는다', () => {
   let s = emptySave();
   for (let i = 0; i < 9; i++) s = applyResult({ ...s, match: { opp: s.unlocked } }, 'me', limits);

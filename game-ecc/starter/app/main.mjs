@@ -23,9 +23,15 @@ setSound(save.settings.sound);
 // 화면 단계는 이 함수로만 바꾼다. 단계마다 받을 입력이 하나라서 버튼이 겹치지 않는다.
 function phase(name, hint = '') { document.body.dataset.phase = name; $('hint').textContent = hint; $('gauge').hidden = name !== 'gauge'; }
 const now = () => document.body.dataset.phase;
-const persist = () => { if (!store({ ...save, match }, limits)) $('hint').textContent = '이 기기에 저장할 수 없습니다. 창을 닫으면 기록이 사라집니다.'; };
+const persist = (m = match) => { if (!store({ ...save, match: m }, limits)) $('hint').textContent = '이 기기에 저장할 수 없습니다. 창을 닫으면 기록이 사라집니다.'; };
+
+// 화면이 바뀐 직후의 누름은 받지 않는다. 연타의 두 번째 누름이 다음 화면의 선택이 되지 않게 한다.
+let quiet = 0;
+const hold = () => { quiet = performance.now() + 280 / pace; };
+const early = () => performance.now() < quiet;
 
 function panel(title, text, buttons) {
+  hold();
   const el = $('panel'), list = document.createElement('div');
   const h = document.createElement('h1'), p = document.createElement('p');
   h.textContent = title; p.textContent = text; list.className = 'list';
@@ -35,7 +41,7 @@ function panel(title, text, buttons) {
     if (b.note) { const s = document.createElement('small'); s.textContent = b.note; x.append(s); }
     if (b.main) x.className = 'main';
     x.disabled = !!b.off; x.dataset.act = b.id;
-    x.onclick = () => { unlock(); sfx('tap'); b.run(); };
+    x.onclick = () => { if (early()) return; unlock(); sfx('tap'); b.run(); };
     list.append(x);
   }
   el.replaceChildren(h, p, list); el.hidden = false; el.scrollTop = 0;
@@ -91,7 +97,7 @@ function nextTurn() {
   if (w) return finish(w);
   if (turnOf(match) === 'me') {
     turn = { mine: false, aim: { x: 0, y: 1.2 }, t: 0 };
-    phase('aim', '골대에서 노릴 곳을 누르세요');
+    hold(); phase('aim', '골대에서 노릴 곳을 누르세요');
   } else {
     const kick = peekCpuKick(match, data);
     turn = { mine: true, wait: F.runup, kickNext: kick, t: 0, tEnd: flightTime(kick, balance) };
@@ -99,24 +105,30 @@ function nextTurn() {
   }
 }
 
+// 결과가 정해진 순간 저장한다. 화면에 보이기 전에 나갔다 와도 무를 수 없다.
+function settle(result) { turn.result = result; persist(result.state); }
+
 function press(point) {
+  if (early()) return;
   unlock();
-  if (now() === 'aim') { if (point) turn.aim = clampAim(point); turn.g = 0; phase('gauge', '초록 칸에서 한 번 더 누르세요'); sfx('tap'); return; }
+  if (now() === 'aim') { if (point) turn.aim = clampAim(point); turn.g = 0; hold(); phase('gauge', '초록 칸에서 한 번 더 누르세요'); sfx('tap'); return; }
   if (now() === 'gauge') {
     const r = shootTurn(match, { ...turn.aim, gauge: gaugeValue() }, data);
-    turn = { mine: false, kick: r.kick, dive: r.dive, result: r, t: 0, tEnd: flightTime(r.kick, balance) };
-    phase('fly'); sfx('kick'); return;
+    turn = { mine: false, kick: r.kick, dive: r.dive, t: 0, tEnd: flightTime(r.kick, balance) };
+    settle(r); phase('fly'); sfx('kick'); return;
   }
-  if (now() === 'defend' && !turn.dive && turn.t < turn.tEnd) { turn.dive = { ...clampAim(point ?? turn.aim ?? { x: 0, y: 1 }), t: turn.t }; }
+  if (now() === 'defend' && !turn.result && turn.t < turn.tEnd) { turn.dive = { ...clampAim(point ?? turn.aim ?? { x: 0, y: 1 }), t: turn.t }; settle(saveTurn(match, turn.dive, data)); }
 }
+// 공이 날아오는 것을 보고 나가면 막지 않은 것으로 정한다
+addEventListener('pagehide', () => { if (turn && now() === 'defend' && !turn.result) settle(saveTurn(match, null, data)); });
 const clampAim = (p) => ({ x: Math.min(4, Math.max(-4, p.x)), y: Math.min(2.8, Math.max(0.15, p.y)) });
 const gaugeValue = () => { const g = turn.g % 2; return g < 1 ? g : 2 - g; };
 
 function land() {
-  if (!turn.result) turn.result = saveTurn(match, turn.dive ?? null, data);
+  if (!turn.result) settle(saveTurn(match, null, data));
   const o = turn.result.outcome;
   turn.outcome = o; match = turn.result.state; save.match = match;
-  persist(); hud(); // 결과가 정해진 순간 저장한다. 연출 중에 꺼져도 이어진다.
+  hud();
   $('call').textContent = { goal: '골!', save: '선방!', post: '골대!', miss: '빗나감' }[o];
   $('call').className = 'on'; sfx(o);
 }
