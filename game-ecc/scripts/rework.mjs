@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 커밋 이력에서 재작업이 몰린 곳을 찾는다. 사용: node rework.mjs [저장소] [--ref main] [--days 3]
-// 제목으로 짐작하는 통계다. 원인은 git show로 직접 확인한다.
+// 제목과 본문으로 짐작하는 통계다. 원인은 git show로 직접 확인한다.
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 
@@ -8,14 +8,21 @@ const { values: v, positionals: [repo = '.'] } = parseArgs({ allowPositionals: t
 const git = (...a) => execFileSync('git', ['-C', repo, ...a], { encoding: 'utf8', maxBuffer: 1 << 28 });
 if (git('rev-parse', '--is-shallow-repository').trim() === 'true') console.log('주의: 얕은 복제라 이력 일부만 보인다. git fetch --unshallow 후 다시 실행한다.\n');
 const log = [];
-for (const l of git('-c', 'core.quotePath=false', 'log', '--reverse', '--no-merges', '--format=%x01%h%x02%at%x02%s', '--name-only', '--end-of-options', v.ref, '--').split('\n')) {
-  if (l[0] === '\x01') { const [h, t, s] = l.slice(1).split('\x02'); log.push({ n: log.length + 1, h, t: +t, s, files: [] }); } else if (l) log.at(-1).files.push(l);
+for (const l of git('-c', 'core.quotePath=false', 'log', '--reverse', '--no-merges', '--format=%x01%h%x02%at%x02%s%x02%b%x03', '--name-only', '--end-of-options', v.ref, '--').split('\x01').slice(1)) {
+  const [head, files] = l.split('\x03'), [h, t, s, body] = head.split('\x02');
+  log.push({ n: log.length + 1, h, t: +t, s, body: body.replace(/^[\w-]+: .*$/gm, ''), files: files.split('\n').filter(Boolean) });
 }
 const N = log.length, pct = (n) => `${n} (${Math.round((n / N) * 100)}%)`;
-const FIX = /수정|버그|오류|복구|되돌|롤백|바로잡|안 되|\bfix|\bbug|revert|restore|prevent|hotfix/i, UNDO = /되돌|롤백|revert|제거|\bremove/i;
+const FIX = /수정|고친|고쳤|고침|버그|오류|복구|되돌|롤백|바로잡|안 되|\bfix|\bbug|revert|restore|prevent|hotfix/i, UNDO = /되돌|롤백|revert|제거|\bremove/i;
 const day = (t) => new Date(t * 1000).toISOString().slice(0, 10);
 console.log(`커밋 ${N}개, ${day(log[0].t)} ~ ${day(log.at(-1).t)}`);
 console.log(`고침 ${pct(log.filter((c) => FIX.test(c.s)).length)}, 되돌림·제거 ${pct(log.filter((c) => UNDO.test(c.s)).length)}`);
+
+const mixed = log.filter((c) => !FIX.test(c.s) && FIX.test(c.body));
+if (mixed.length) {
+  console.log(`\n제목에는 없고 본문에만 고침이 적힌 커밋 ${pct(mixed.length)}. 큰 변경에 묻힌 고침일 수 있으니 직접 읽는다`);
+  for (const c of mixed.slice(-8)) console.log(`  ${c.h} ${c.s.slice(0, 40)}: ${c.body.split('\n').find((x) => FIX.test(x)).trim().slice(0, 80)}`);
+}
 
 const byFile = new Map();
 for (const c of log) for (const f of c.files) (byFile.get(f) ?? byFile.set(f, []).get(f)).push(c);
