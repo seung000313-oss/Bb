@@ -44,11 +44,27 @@ test('both settings screens register the rendering switch, including the hosted 
  for(const id of ['viewRender3D','settingsRender3D']){
   assert.ok(html.includes("n9RenderToggle('"+id+"'"));assert.ok(html.includes("n9BindRenderToggle(el.querySelector('#"+id+"'))"));
  }
- assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=9"/);
+ assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=10"/);
 });
 test('3D player drawing is only taken while the 3D engine is actually on',()=>{
  const line=html.match(/const N9E3=\{[^\n]*\};/)[0];
  const r=vm.runInNewContext(line+'const a=N9E3.fig;N9E3.on=true;const b=N9E3.fig;N9E3.figures=false;[a,b,N9E3.fig].join()');
  assert.equal(r,'false,true,false');
  assert.match(src,/figures: true,/);
+});
+test('3D swing keeps turning after contact until the follow-through ends',()=>{
+ const src=html.slice(html.indexOf('function n9SwingClock()'));const code=src.slice(0,src.indexOf('\n}')+2);
+ const at=e=>vm.runInNewContext(code+';n9SwingClock()',{NOW:10+e,st:{swingAt:10,_sw3:-.4},windup:false,flight:false,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),lerp:(a,b,t)=>a+(b-a)*t,fmSm:t=>t*t*(3-2*t)});
+ const t=[0,.035,.07,.2,.4,.57].map(at);t.slice(1).forEach((v,i)=>assert.ok(v>t[i]));assert.ok(Math.abs(t[2])<1e-9);assert.ok(t[5]>=.49);
+ const c=JSON.parse(read('engine/models/players.json')).motions.swing_power,d=JSON.parse(read('engine/models/motions/swing_power.json')).duration;
+ assert.ok((c.end-c.mark)*d>=.5,'motion data must cover the follow-through');
+});
+test('recording the 2D park for 3D restores the drawing globals, even when drawing fails',()=>{
+ const a=html.indexOf('function n9E3Mark('),code=html.slice(a,html.indexOf('function n9E3Park()',a));
+ const run=body=>vm.runInNewContext(`let poly=1,polyS=2,pt=3,ctx=4,W=5,H=6;const N9E3={},console={error(){}},clamp=(v,a,b)=>Math.max(a,Math.min(b,v));function drawScene(){${body}}${code};JSON.stringify([n9E3Capture(),[poly,polyS,pt,ctx,W,H],N9E3.cap])`,{});
+ const [items,globals,cap]=JSON.parse(run(`n9E3Mark('front');poly([[0,0,9],[1,0,9],[1,1,9]],'#123456');polyS([[0,0,9],[1,0,9]],'#fff',2);const p=pt([10,20,100]);ctx.fillStyle='#d00';ctx.fillRect(p.x-p.k,p.y,p.k*2,p.k)`));
+ assert.deepEqual(globals,[1,2,3,4,5,6]);assert.equal(cap,null);
+ assert.deepEqual(items.map(i=>i.t+i.m+i.c),['ffront#123456','lfront#fff','ffront#d00']);
+ assert.deepEqual(items[2].p[0],[9,20,100]);assert.deepEqual(items[2].p[2],[11,19,100]);
+ assert.deepEqual(JSON.parse(run('poly([[0,0,1],[1,0,1],[1,1,1]],"#000");throw new Error("x")')),[[],[1,2,3,4,5,6],null]);
 });

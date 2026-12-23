@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {createStore,validatePatch}=require('./player-db-store.cjs');
+const {createStore,validatePatch,traitLimit}=require('./player-db-store.cjs');
 const ROOT=path.resolve(__dirname,'..'),schema=JSON.parse(fs.readFileSync(path.join(ROOT,'data/player-db-schema.json')));
 function fixture(t){const root=fs.mkdtempSync(path.join(os.tmpdir(),'bb-store-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));fs.mkdirSync(path.join(root,'data'));fs.copyFileSync(path.join(ROOT,'data/player-db-schema.json'),path.join(root,'data/player-db-schema.json'));const p={dbId:'stable',playerId:'original',name:'test',team:'club',isP:true,hand:'R',stuff:75,control:70,stamina:80,velo:150,role:'SP',dbTraits:[],unknown:{keep:[1,2]},arsenal:[{n:'포심',v:150,u:100,future:'retain'}]};fs.writeFileSync(path.join(root,'data/player-db.json'),JSON.stringify({schemaVersion:1,revision:0,players:[p],future:{unchanged:true}}));return{root,store:createStore(root),p}}
 test('atomic save preserves identities and unknown fields, survives reopening, and restores a durable backup',t=>{
@@ -23,4 +23,22 @@ test('trait validation honors role, repertoire, categories and precise removals'
  assert.deepEqual(validatePatch(p,{dbTraits:[]},schema).dbTraits,[]);assert.equal(validatePatch(p,{dbTraits:[]},schema).dbTraitsExact,true);
  assert.throws(()=>validatePatch(p,{dbTraits:['12-6']},schema));assert.throws(()=>validatePatch(p,{dbTraits:['파이널보스']},schema));
  assert.equal(validatePatch(p,{dbTraits:['닥터K']},schema).dbTraits[0],'닥터K');
+});
+test('retired trait names stay loadable, save under the new name and cannot be added',()=>{
+ for(const n of ['수비왕','대주자','지명수비','대타 신화'])assert.ok(!schema.traits.some(t=>t.name===n),n);
+ for(const n of ['땅볼 유도','슬로 스타터','연투 체질','플래툰','선구안','추격자','슈퍼 서브'])assert.ok(schema.traits.some(t=>t.name===n),n);
+ const p={isP:true,role:'SP',dbTraits:['수비왕'],arsenal:[{n:'포심',v:150}]};
+ assert.deepEqual(validatePatch(p,{dbTraits:['땅볼 유도']},schema).dbTraits,['땅볼 유도']);
+ assert.equal(validatePatch(p,{stuff:80},schema).stuff,80);
+ assert.throws(()=>validatePatch({...p,dbTraits:[]},{dbTraits:['수비왕']},schema));
+ assert.throws(()=>validatePatch(p,{dbTraits:['연투 체질']},schema));
+});
+test('trait limits follow the league and synergy tags use no slot',()=>{
+ const names=schema.traits.filter(t=>t.category==='normal'&&t.role!=='P'&&!t.restriction&&!t.requires).map(t=>t.name),tags=schema.traits.filter(t=>t.category==='synergy'&&t.role!=='P'&&!t.restriction&&!t.requires).map(t=>t.name);
+ for(const [group,team,leagueTier,limit] of [['2026 KBO','LG',1,3],['NPB','한신',2,4],['MLB','다저스',3,5],['WBC','09 WBC 일본',undefined,4],['WBC','09 WBC 한국',undefined,3],['','x','3',3]]){
+  const p={isP:false,pos:'DH',team,leagueTier,dbTraits:[]};assert.equal(traitLimit(p,group),limit,team);
+  assert.equal(validatePatch(p,{dbTraits:names.slice(0,limit)},schema,group).dbTraits.length,limit);
+  assert.throws(()=>validatePatch(p,{dbTraits:names.slice(0,limit+1)},schema,group));
+  if(tags.length>1)assert.equal(validatePatch(p,{dbTraits:[...names.slice(0,limit),...tags.slice(0,2)]},schema,group).dbTraits.length,limit+2);
+ }
 });

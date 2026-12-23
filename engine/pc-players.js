@@ -84,7 +84,7 @@ let lite = false; export const setLite = v => { lite = !!v; maxNear = lite ? 3 :
 export function boot(scene) {
   if (state !== 'idle') return;
   sceneRef = scene; state = 'loading';
-  fetch(new URL('players.json?v=9', BASE)).then(r => r.ok ? r.json() : null).then(async c => {
+  fetch(new URL('players.json?v=10', BASE)).then(r => r.ok ? r.json() : null).then(async c => {
     const models = c && (lite && c.mobile || c.models || (c.model ? { normal: c.model } : null));
     const list = models ? KINDS.filter(k => models[k] != null) : [];
     if (!list.length) { state = 'none'; return }
@@ -399,8 +399,9 @@ const FADE = 0.3;
 const bonesOf = I => I.bones || (I.bones = Object.keys(I.vrm.humanoid.humanBones).map(n => I.vrm.humanoid.getNormalizedBoneNode(n)).filter(Boolean));
 function crossfade(I, m) {
   const h = I.vrm.humanoid, now = performance.now() / 1000, N = bonesOf(I), hips = h.getNormalizedBoneNode('hips');
-  const jump = m.seg === 'rel' && I.lastM && I.lastM.seg === 'rel' && (m.t < I.lastM.t - 0.2 || m.t > I.lastM.t + 0.6);
+  const jump = m.seg === 'rel' && I.lastM && I.lastM.seg === 'rel' && (m.t < I.lastM.t - 0.2 || m.t > I.lastM.t + 0.6 && !/^swing/.test(m.name));   // 스윙은 0.07초 만에 맞히므로 느린 기기에서 크게 건너뛰어도 섞지 않는다
   if (I.prev && I.lastM && (I.lastM.name !== m.name || jump)) I.fade = { from: I.prev, at: now };
+  if (/^swing/.test(m.name) && m.t > -0.25) I.fade = null;
   I.lastM = { name: m.name, seg: m.seg, t: m.t };
   if (I.fade) {
     const k = Math.min(1, (now - I.fade.at) / FADE), w = k * k * (3 - 2 * k);

@@ -420,6 +420,7 @@ OPEN = r"""
   };
   // 특성 슬롯: 본게임 일반 특성(시너지·고유 기술 제외, 포지션·보직·구종 조건 맞는 것)만 후보로
   var TRAITS = {
+    rename: function (name) { return typeof n9RunTrait === 'function' ? n9RunTrait(name) : name; },
     pool: function (player) {
       if (typeof TRAIT_ENGINE === 'undefined' || typeof TRAIT_DATA === 'undefined' || !player) return [];
       var UI = window.CareerUI, tw = player.role === 'TW', rows = [];

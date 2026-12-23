@@ -7,7 +7,7 @@
     "pitch": { "file": "motions/pitch.json", "mark": 0.395, "start": 0.05, "end": 0.62 },
     "bat_idle": { "file": "motions/bat_idle.json" },
     "swing_contact": { "file": "motions/swing_contact.json", "mark": 0.55, "end": 0.67, "hipsH": 95 },
-    "swing_power": { "file": "motions/swing_power.json", "mark": 0.378 },
+    "swing_power": { "file": "motions/swing_power.json", "mark": 0.367, "end": 0.56 },
     "run_jog": { "file": "motions/run_jog.json" },
     "run_sprint": { "file": "motions/run_sprint.json" },
     "slide": { "file": "motions/slide.json" },

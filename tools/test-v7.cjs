@@ -267,6 +267,81 @@ const wildcardChecks=()=>{
   return 'owned cards, deck, starter check, mirror copies, cap UI/CPU, and snapshot passed';
 };
 
+const traitUpdateChecks=()=>{
+  const eq=(n,a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(n+': '+JSON.stringify(a)+' / '+JSON.stringify(b))};
+  // 옛 이름은 새 이름으로 읽고, 엔진·일람·아이콘에 빠진 특성이 없다
+  eq('old names',n9MergedSkills(['대타 신화','수비왕','__proto__']),['슈퍼 서브','땅볼 유도','__proto__']);
+  eq('merge refill',[n9MergedSkills(['대주자','대도']),n9MergedSkills(['대타 신화','지명수비']),n9MergedSkills(['','','거포'])],[['대도','기분파'],['슈퍼 서브','기분파'],['','거포']]);
+  eq('old saved slots',playerTraitSlots({traitSlots:['지명수비',null,'거포']}),['슈퍼 서브',null,'거포']);
+  for(const t of TRAIT_DATA){if(!TRAIT_ENGINE[t.name]||!HEX_SYM[TRAIT_ENGINE[t.name].sym]||!t.desc)throw Error('missing '+t.name);if(Object.hasOwn(N9_OLD_TRAIT,t.name))throw Error('retired '+t.name)}
+  const fresh=['땅볼 유도','슬로 스타터','연투 체질','플래툰','선구안','추격자','슈퍼 서브'],rules=traitRulesHTML();
+  for(const t of fresh)if(!rules.includes('data-holders="'+t+'"')||hexIcon(t,30).includes('>?<'))throw Error('list '+t);
+  const symbols=Object.values(TRAIT_ENGINE).map(e=>HEX_SYM[e.sym]);eq('unique icons',new Set(symbols).size,symbols.length);
+  const junk=traitsOf({name:'없는 선수',contact:60,power:60,pos:'DH',traitSlots:['constructor','__proto__',5,{},'<img src=x>','거포']});if(!junk.includes('거포')||junk.some(t=>!Object.hasOwn(TRAIT_ENGINE,t)))throw Error('junk slots '+JSON.stringify(junk));
+  // 효과
+  const oldMode=MODE;setMode('pitch');startGame();$('#ovp #go').click();
+  const keep={inning:G.inning,half:G.half,outs:G.outs,balls:G.balls,strikes:G.strikes,bases:G.bases},b=curBatter(),p=fieldTeam().pitcher,bt=batTeam(),ft=fieldTeam();
+  const old=traitsOf,own=new Map(),oldLog=p&&ft.pitchLog,oldEnt=p._entInn,oldLs=[bt.ls,ft.ls],st0={...b.st},hand=[b.curHand,p.hand],ss=b._ssPA;
+  try{
+    traitsOf=o=>own.get(o)||[];
+    const c=t=>{own.set(b,[t]);return[tSum(b,'c'),tSum(b,'p')]},q=(t,n)=>{own.set(p,[t]);const x=traitBonuses(p,'ctl',p.control);return[x.regular,tSum(p,'s')]};
+    G.balls=0;G.strikes=0;G.outs=0;G.bases=[null,null,null];
+    b.curHand='L';p.hand='R';eq('platoon opp',c('플래툰')[0],6);b.curHand='R';eq('platoon same',c('플래툰')[0],-3);
+    eq('eye 0',c('선구안')[0],0);G.balls=3;eq('eye 3',c('선구안')[0],6);G.balls=0;
+    const lead=n=>{bt.ls=[Math.max(0,n)];ft.ls=[Math.max(0,-n)]};
+    lead(0);eq('chase tie',c('추격자'),[0,0]);lead(-1);eq('chase 1',c('추격자'),[4,4]);lead(-3);eq('chase 3',c('추격자'),[7,7]);lead(2);eq('chase lead',c('추격자'),[0,0]);
+    Object.assign(b.st,{pa:2,h:1});eq('200',c('200')[0],5);Object.assign(b.st,{pa:5,h:4});eq('200 cap',c('200')[0],12);
+    G.innings=9;G.inning=6;delete b._ssPA;eq('sub early',c('슈퍼 서브')[0],0);G.inning=7;b._ssPA=5;eq('sub late',c('슈퍼 서브')[0],Math.round(b.contact*.1));b._ssPA=4;eq('sub second PA',c('슈퍼 서브')[0],0);
+    b.pinchPA=true;eq('sub pinch',c('슈퍼 서브')[0],Math.round(b.contact*.2));delete b.pinchPA;
+    ft.pitchLog=[p];G.inning=1;eq('slow 1',q('슬로 스타터'),[-3,0]);G.inning=2;eq('slow 2',q('슬로 스타터'),[0,0]);G.inning=4;eq('slow 4',q('슬로 스타터'),[5,5]);
+    ft.pitchLog=[{},p];p._entInn=7;G.inning=7;eq('again same inning',secondInn(p),false);G.inning=8;eq('again next',secondInn(p),true);
+    own.set(p,['12-6']);const s0=pitchRatings(p,'포심').stuff,s1=pitchRatings(p,'커브').stuff;eq('signature',s1-s0>=3&&s1-s0<=4,true);
+    G.bases=[null,{b,p},null];eq('fireball',q('파이어볼러'),[6,10]);
+    if(!psOn()&&!oppChamp(bt)){G.inning=3;lead(0);eq('autumn early',c('가을사나이'),[0,0]);G.inning=8;eq('autumn late',c('가을사나이'),[auUp(b,b.contact),auUp(b,b.power)]);if(!(auUp(b,b.contact)>=2))throw Error('autumn floor');lead(-5);eq('autumn far',c('가을사나이'),[0,0])}
+  }finally{traitsOf=old;Object.assign(G,keep);ft.pitchLog=oldLog;p._entInn=oldEnt;[bt.ls,ft.ls]=oldLs;Object.assign(b.st,st0);[b.curHand,p.hand]=hand;b._ssPA=ss;delete b.pinchPA;setMode(oldMode)}
+  return fresh.length;
+};
+const synergyChecks=()=>{
+  const eq=(n,a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(n+': '+JSON.stringify(a)+' / '+JSON.stringify(b))};
+  const club=c=>{const r=rosterFromClub(c);luFill(r);return r},group=g=>clubs().filter(c=>CLUB_GROUP[c]===g);
+  // 1) 일반 특성 칸 KBO 3·NPB 4·MLB 5, WBC 일본은 NPB와 같고 한국은 KBO와 같다
+  const one=c=>mkP((CLUB_ROWS.get(c)||[]).find(x=>!x.special));
+  const kbo=group('2026 KBO')[0],npb=clubs().find(c=>one(c)?.leagueTier===2),mlb=clubs().find(c=>one(c)?.leagueTier===3);
+  eq('slots',[kbo,npb,mlb,'09 WBC 일본'].map(c=>maxT(one(c))),[3,4,5,4]);
+  eq('caps',[kbo,npb,mlb].map(c=>[teamCap(club(c).lineup,'B'),teamCap(club(c).lineup,'P')]),[[4,7],[5,9],[7,12]]);
+  eq('bad tier',[maxT({leagueTier:99}),maxT({leagueTier:'3'}),maxT({leagueTier:-5}),maxT(null)],[3,3,3,3]);
+  eq('forged tier',maxT({...one(kbo),leagueTier:3}),3);
+  eq('career slots',maxT({leagueTier:3,careerLock:true}),3);
+  // 2) 모든 구단에서 일반 특성은 칸 수 이하이고 시너지 소속은 칸에 없다. 표시 함수는 오류 없이 돈다
+  const count={};
+  for(const c of clubs()){const r=club(c),x=n9SynPre(r),t=buildTeam(0,null,r);t.club=c;assignTeamTraits(t);
+    const B=[...t.lineup,...t.bench],P=[t.pitcher,...t.bullpen];
+    for(const [f,list] of [['B',B],['P',P]]){const ps=list.filter(p=>!p.special),cap=teamCap(list,f);
+      for(const p of ps){const own=traitsOf(p);
+        if(own.some(n=>SYN_T.includes(n)))throw Error('synergy in slot '+c+' '+p.name);
+        if(own.filter(n=>!UNIQUE_T.includes(n)).length>maxT(p))throw Error('over slot '+c+' '+p.name)}
+      for(const n of traitPool(f)){const base=ps.filter(p=>baseOf(p).includes(n)).length,all=ps.filter(p=>traitsOf(p).includes(n)).length;if(all>Math.max(cap,base+1))throw Error('cap '+c+' '+n+' '+all+'/'+cap)}}
+    if(JSON.stringify(JSON.parse(JSON.stringify(t.n9Syn)))!==JSON.stringify(t.n9Syn))throw Error('n9Syn json '+c);
+    n9SynPanel(x);for(const y of n9SynBat(x))count[y.d.id]=(count[y.d.id]||0)+1;for(const y of x.pit)count[y.id]=(count[y.id]||0)+1}
+  // 3) 조건을 갖추면 켜지고 어긋나면 꺼진다
+  const base=club(kbo),mk=(o={})=>({...base.lineup[8],special:undefined,dbTraits:[],pos:'DH',hand:'R',contact:50,power:50,speed0:50,...o});
+  const on=L=>n9SynBat({L,sp:null,ps:[],pit:[]}).map(x=>x.d.id);
+  const flat=()=>Array.from({length:9},(_,i)=>mk({name:'검증'+i,contact:60-i,power:40+i,speed0:50}));
+  const T=flat();T[0].speed0=T[1].speed0=70;eq('table on',on(T).includes('table'),true);T[1].contact=1;eq('table off',on(T).includes('table'),false);
+  const C=flat();[70,71,72].forEach((v,i)=>C[2+i].power=v);eq('cleanup same hand',on(C).includes('cleanup'),false);C[3].hand='L';eq('cleanup on',on(C).includes('cleanup'),true);
+  const R=flat();R[0].speed0=R[4].speed0=99;eq('run 2',on(R).includes('run'),false);R[7].speed0=99;eq('run 3',on(R).includes('run'),true);
+  const Z=flat();[1,3,5].forEach(i=>Z[i].hand='L');eq('zigzag',on(Z).includes('zigzag'),true);
+  const D=flat(),duo=n=>mkP(DB.find(x=>(x.dbTeam===n[0]||x.team===n[0])&&n9OneTwoName(x)===n[1]));
+  for(const d of N9_SYN_DUO){D[4]=duo([d[1],d[2]]);D[5]=duo([d[1],d[3]]);eq('duo '+d[0],on(D).includes('duo'),true);D[6]=D[5];D[5]=mk();eq('duo apart '+d[0],on(D).includes('duo'),false)}
+  for(const a of N9_SYN_ACES)eq(a[0],n9PitchSyn(a[2].map(n=>duo([a[1],n])),[]).filter(x=>x.id==='aces').length,1);
+  eq('empty slot',on([null,...flat().slice(1)]),[]);
+  eq('career off',on(flat().map((p,i)=>i?p:{...p,careerLock:true})),[]);
+  // 4) 이름에 든 HTML은 글자로만 나온다
+  const X=flat();X[0].speed0=X[1].speed0=70;X[0].name='<img src=x onerror=alert(1)>';
+  if(/<img src=x/.test(n9SynPanel({L:X,sp:null,ps:[],pit:[]})))throw Error('unescaped name');
+  eq('bad ids',n9SynPanel({L:flat(),sp:null,ps:[],pit:[null,7,{id:'__proto__',keys:['a']},{id:'constructor',keys:null},{id:'aces'}]}).includes('undefined'),false);
+  return count;
+};
 const bannerReloadChecks=async()=>{
   if(bannerRefreshPending)await bannerRefreshPending;
   const original=window.fetch,all=ALL_BANNERS,live=BANNERS,stamp=bannerRefreshAt;
@@ -333,7 +408,7 @@ const engineChecks=()=>{
   const changeReady=currentPitchRatings(p);
   check('changeup card shows Doctor K',changeReady.dk&&changeReady.control===95&&document.querySelector('#cardP').textContent.includes('닥터K'));
   document.querySelector('#pbtns button[data-n="포심"]').click();
-  check('changeup bonus clears on other pitch',!currentPitchRatings(p).dk&&currentPitchRatings(p).stuff===changeReady.stuff-7);
+  check('changeup bonus clears on other pitch',!currentPitchRatings(p).dk&&currentPitchRatings(p).stuff===changeReady.stuff-7-4);   // 닥터K +7, 경화수월 체인지업 +4
   document.querySelector('#pbtns button[data-n="체인지업"]').click();doPitch();
   check('changeup retains fade and Doctor K in flight',st.pitch.dk&&st.pitch.fade&&st.pitch.ctl===95&&st.pitch.stuff===changeReady.stuff);
   G.strikes=2;p.traitSlots=['경화수월'];check('fade alone no automatic Doctor K',!doctorK(p,'체인지업'));
@@ -515,8 +590,10 @@ async function main(){
     console.log('Trait edit and measured pitch cards',await page.eval('(()=>{'+fs.readFileSync(path.join(ROOT,'assets/pitch-profiles.js'),'utf8')+';return ('+traitProfileChecks+')()})()'));
     await page.eval('window.seedWildcards=('+seedWildcards+')');
     console.log('Wildcards',await page.eval('('+wildcardChecks+')()'));
+    console.log('Synergy',JSON.stringify(await page.eval('('+synergyChecks+')()')));
     console.log('Banner refresh',await page.eval('('+bannerReloadChecks+')()'));
     console.log('Engine',await page.eval('('+engineChecks+')()'));
+    console.log('Trait update',await page.eval('('+traitUpdateChecks+')()'));
     if(process.argv.includes('--engine-only')){assert.deepEqual(page.errors,[]);page.socket.close();return}
     assert.equal(await page.eval("setTheme('night'); document.documentElement.dataset.theme"),'night');
     for(const [width,height] of [[390,844],[768,1024]]){
@@ -524,7 +601,7 @@ async function main(){
       const teamOptions=await page.eval("showMajorTeams();$('#gA').value='2025 KBO'; $('#gA').dispatchEvent(new Event('change')); [innerWidth,$('#cA').options.length,document.documentElement.scrollWidth]");
       assert.deepEqual(teamOptions,[width,11,width]);
       await page.eval("traitsModal()");
-      const opened=await page.eval("(()=>{const buttons=[...document.querySelectorAll('.trait-rules button')],b=buttons[0],p=document.getElementById(b?.getAttribute('aria-controls'));if(!p)return false;const before=!p.textContent&&p.hidden;b.click();const during=!p.hidden&&p.textContent.length>0;b.click();return before&&during&&p.hidden&&[...document.querySelectorAll('.trait-rules h4')].map(x=>x.textContent).join('/')==='일반 특성/시너지 효과/고유 기술'})()");
+      const opened=await page.eval("(()=>{const buttons=[...document.querySelectorAll('.trait-rules button')],b=buttons[0],p=document.getElementById(b?.getAttribute('aria-controls'));if(!p)return false;const before=!p.textContent&&p.hidden;b.click();const during=!p.hidden&&p.textContent.length>0;b.click();return before&&during&&p.hidden&&[...document.querySelectorAll('.trait-rules h4')].map(x=>x.textContent).join('/')==='일반 특성/시너지 소속(특성 칸 미사용)/고유 기술/팀 시너지(라인업 조건)'})()");
       assert.equal(opened,true);
       await page.eval('closeModal();closeOverlay();showMajorSetup()');
     }
