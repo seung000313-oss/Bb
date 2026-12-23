@@ -347,10 +347,10 @@ function buildStadium(park) {
   field(flatMesh(homeC, dirt, 0.014));
   }
   // 마운드
-  const turf = th.turf;   // 무한성: 마운드가 네모난 다다미 단이고 투수판도 붉은 부적이다
+  const turf = th.turf;   // 무한성: 마운드가 네모난 다다미 단이고 투수판도 먹색이다
   const mound = new THREE.Mesh(turf ? new THREE.CylinderGeometry(2.1, 3.4, 0.25, 4) : new THREE.CylinderGeometry(1.0, 2.74, 0.25, 40), station ? new THREE.MeshBasicMaterial({ color: flatColor(new THREE.Color(turf ? turf.mound : '#120a1a'), exposure), toneMapped: false }) : moundDirt);
   G(0, 0.125, 18.4, mound.position); mound.receiveShadow = true; stadium.add(mound);
-  const rubber = new THREE.Mesh(new THREE.BoxGeometry(0.61, 0.03, 0.15), turf ? mat('#c62a22', { roughness: 0.6 }) : chalk); G(0, 0.26, 18.4, rubber.position); stadium.add(rubber);
+  const rubber = new THREE.Mesh(new THREE.BoxGeometry(0.61, 0.03, 0.15), turf ? mat('#15100d', { roughness: 0.9 }) : chalk); G(0, 0.26, 18.4, rubber.position); stadium.add(rubber);
   if (!station) {
   // 베이스·홈플레이트
   [[k, k], [0, 2 * k], [-k, k]].forEach(([x, z]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.38), chalk); G(x, 0.04, z, b.position); b.rotation.y = Math.PI / 4; b.castShadow = true; stadium.add(b) });

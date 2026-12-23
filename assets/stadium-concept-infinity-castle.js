@@ -1,5 +1,5 @@
 /* 무한성: 방들이 직각으로 뒤엉킨 성 안의 아주 큰 다다미방에서 야구를 하는 가상 구장.
-   특정 작품의 인물·문양·로고·장면은 쓰지 않는다. 붉은 부적의 문양(마름모와 붓 획)은 새로 그린 것이다.
+   특정 작품의 인물·문양·로고·장면은 쓰지 않는다. 라인·베이스·타석은 먹을 묻힌 붓으로 거칠게 그은 획이다.
    평면은 1루선(u)·3루선(v)에 나란한 직각 좌표로 정하고, 실제 m를 게임에 그대로 쓴다. */
 (function(root){
 'use strict';
@@ -31,9 +31,9 @@ const knots=(()=>{
 })();
 const stadium={
  id,name:'무한성',city:'가상 구장',shape:'poly',unit:'m',scale:1,knots,labels:[-45,-26,-9,0,17.3,45],
- feat:'무한성 안에 생긴 아주 큰 다다미방 구장. 좌측 폴 92m, 중앙 126m, 우측 폴 99m인 사각형 방에 다른 방들이 직각으로 밀고 들어와 펜스 거리와 높이가 자리마다 달라요. 좌측 벽은 12m로 높고 우측은 낮아요. 베이스와 라인은 붉은 부적이에요.',
- th:{sky:'dome',skyColors:['#120805','#2a160c','#4a2a15'],roof:'#2a1710',far:'#150b06',seats:['#5b2a22','#4b221c','#3c1b17'],dots:'mix',fence:'#33190f',pad:'#e2a24a',pole:'#ff5a3c',board:'center',bg:[],special:[],
-  turf:{grass:'#9a7a42',dirt:'#4a2f1e',inner:'#b08f55',mound:'#c9a969'}}
+ feat:'무한성 안에 생긴 아주 큰 다다미방 구장. 좌측 폴 92m, 중앙 126m, 우측 폴 99m인 사각형 방에 다른 방들이 직각으로 밀고 들어와 펜스 거리와 높이가 자리마다 달라요. 좌측 벽은 12m로 높고 우측은 낮아요. 라인과 베이스, 타석은 검은 먹으로 거칠게 그은 붓 획이에요.',
+ th:{sky:'dome',skyColors:['#120805','#2a160c','#4a2a15'],roof:'#2a1710',far:'#150b06',seats:['#5b2a22','#4b221c','#3c1b17'],dots:'mix',fence:'#33190f',pad:'#e2a24a',pole:'#ffd27a',board:'center',bg:[],special:[],
+  turf:{grass:'#9a7a42',dirt:'#8f6b3c',inner:'#b99a5e',mound:'#c9a969'}}
 };
 A.add({[id]:{
  material:'timber',seat:'#6a2c26',ribbon:'#d9923c',horizon:['#2c170c','#160b06'],
@@ -142,19 +142,30 @@ function mats(g,u0,v0,u1,v1,size,tones,cloth,H){                 // size×size �
  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const u=u0+i*su,v=v0+j*sv,col=m=>shade(tones[(i+j)%2],.95+.10*hash(i*31+j*17+m));
   for(let m=0;m<2;m++)if((i+j)%2)put(u+f,v+m*sv/2+e,u+su-f,v+(m+1)*sv/2-e,col(m));else put(u+m*su/2+e,v+f,u+(m+1)*su/2-e,v+sv-f,col(m))}
 }
-// 붉은 부적: 종이 테두리, 붉은 바탕, 마름모(내야)와 붓 획. 가운데 c, 긴 쪽 방향 (du,dv)
-const RED='#c62a22', PAPER='#f3e2bb', INK='#2a0b08';
-function talisman({poly},u,v,du,dv,len,wide,full,y=.02){
- const q=(a,b)=>W(u+du*a-dv*b,v+dv*a+du*b,y),box=(a,b,x=0)=>[q(-a+x,-b),q(a+x,-b),q(a+x,b),q(-a+x,b)],L=len/2,B=wide/2;
- poly(box(L,B),PAPER);const e=Math.min(.07,B*.22);poly(box(L-e,B-e),RED);
- if(!full)return;
- const r=B*.62,dia=k=>[q(-r*k,0),q(0,-r*k),q(r*k,0),q(0,r*k)];
- poly(dia(1),PAPER);poly(dia(.66),RED);poly(dia(.3),INK);
- for(const s of [-1,1])for(const [k,h] of [[.34,.62],[.66,.44]]){                 // 비스듬히 내려 그은 붓 획 두 개
-  const x=s*(r+(L-r)*k),m=Math.min(.09,(L-r)*.09);poly([q(x-m-B*.16,-B*h),q(x+m-B*.16,-B*h),q(x+m*.5+B*.16,B*h),q(x-m*.5+B*.16,B*h)],PAPER)}
+/* 먹 획: 붓털 가닥(strand)을 나란히 긋고, 가장자리와 획 끝으로 갈수록 가닥이 끊겨 갈라진다.
+   [x0,z0]→[x1,z1], wide 굵기, seed 모양, dry 마른 정도, fine 1보다 크면 멀리 있는 획이라 성기게 그린다 */
+const INK='#15100d';
+function stroke(poly,x0,z0,x1,z1,wide,seed,dry=.5,fine=1){
+ const L=Math.hypot(x1-x0,z1-z0),dx=(x1-x0)/L,dz=(z1-z0)/L,n=Math.max(5,Math.round(L/(wide*.8*fine))),S=fine>2?3:7,at=(t,o)=>[x0+dx*L*t-dz*o,.02,z0+dz*L*t+dx*o];
+ const bow=(hash(seed+.9)-.5)*wide*.35, body=t=>(t<.06?.72+4.6*t:1.02-.24*t)*(1+.16*(hash(seed+Math.floor(t*n)*.7)-.5));   // 처음은 눌러 굵고 끝은 가늘다
+ for(let i=0;i<S;i++){
+  const c=(i+.5)/S-.5,edge=Math.abs(c)*2,own=hash(seed*3.1+i*5.3),from=-own*wide*.5/L,to=1+(hash(seed+i*2.7)-.55)*wide*1.6/L;let up=[],lo=[];
+  const end=()=>{if(up.length>1)poly([...up,...lo.reverse()],INK);up=[];lo=[]};
+  for(let k=0;k<=n;k++){const t=from+(to-from)*k/n,q=Math.max(0,Math.min(1,k/n));
+   if(k&&k<n&&hash(seed*7+i*13.7+k*3.1)<dry*(.10+.55*q*q+.30*edge)*(own>.35?1:.45)){up.push(at(t-.4/n,c*wide*body(q)+bow*Math.sin(q*Math.PI)));lo.push(up[up.length-1].slice());end();continue}
+   const m=c*wide*body(q)+bow*Math.sin(q*Math.PI),h=wide/S*(.60+.34*hash(seed+i*1.9+k*.83))*body(q);up.push(at(t,m-h));lo.push(at(t,m+h))}
+  end();
+ }
 }
-const slips=(g,u,v,du,dv,from,to,len,gap,wide,near)=>{const step=len+gap,n=Math.floor((to-from+gap)/step),pad=(to-from+gap-n*step)/2;
- for(let i=0;i<n;i++){const s=from+pad+i*step+len/2;talisman(g,u+du*s,v+dv*s,du,dv,len,wide,s<near)}};
+// 튄 먹방울
+function drops(poly,x,z,far,n,seed){for(let i=0;i<n;i++){const a=hash(seed+i)*6.283,d=far*(.55+.7*hash(seed+i*1.7)),r=.018+.05*hash(seed+i*2.9)**2*far;
+ poly([0,1,2,3,4,5].map(k=>{const t=k*Math.PI/3;return[x+Math.cos(a)*d+Math.cos(t)*r*(1+.4*hash(seed+i+k)),.02,z+Math.sin(a)*d+Math.sin(t)*r]}),INK)}}
+// 여러 번 먹을 다시 묻혀 긋는 긴 선. 획 이음매는 조금씩 겹친다
+function inkLine(poly,u0,v0,u1,v1,wide,seed,dry,gap=-.3){
+ const L=Math.hypot(u1-u0,v1-v0),du=(u1-u0)/L,dv=(v1-v0)/L;let d=0,i=0;
+ while(d<L-.8){const len=Math.min(L-d,d<30?5+4*hash(seed+i):12+6*hash(seed+i)),e=L-d-len<1.5?L:d+len,a=W(u0+du*d,v0+dv*d),b=W(u0+du*e,v0+dv*e);
+  stroke(poly,a[0],a[2],b[0],b[2],wide,seed+i*17.3,dry,d>45?4:d>18?2:1);d=e+gap;i++;if(e===L)break}
+}
 const FLOOR=new Map();
 function ground(g){                                            // 바닥은 바뀌지 않는다: 한 번 만든 도형 목록을 다시 쓴다
  const key=g.hideHome?1:0;let list=FLOOR.get(key);
@@ -164,33 +175,35 @@ function ground(g){                                            // 바닥은 바�
 function paintGround(g){
  const {poly,line,outline,hideHome}=g,T=stadium.th.turf,H=hull(outline),B=27.44;
  poly(outline,'#4a3520');
- const s=9.2;mats(g,-2*s,-2*s,-2*s+Math.ceil((U+2*s)/s)*s,-2*s+Math.ceil((V+2*s)/s)*s,s,[T.grass,shade(T.grass,.87)],CLOTH,H);
+ const s=9.2;mats(g,-2*s,-2*s,-2*s+Math.ceil((U+2*s)/s)*s,-2*s+Math.ceil((V+2*s)/s)*s,s,[T.grass,shade(T.grass,.87)],'#5b4526',H);
  // 벽 앞 4.5m는 마루: 달려가다 발밑이 바뀌면 벽이 가깝다는 뜻이다
- const plank=(a,b,c,d,along)=>{const q=clip([W(a,b),W(c,b),W(c,d),W(a,d)],H);if(q.length>2)poly(q,'#4b2d1a');
-  for(let m=1;m<3;m++)line(along?[W(a,b+(d-b)*m/3),W(c,b+(d-b)*m/3)]:[W(a+(c-a)*m/3,b),W(a+(c-a)*m/3,d)],'#2b180d',1);
+ const plank=(a,b,c,d,along)=>{const q=clip([W(a,b),W(c,b),W(c,d),W(a,d)],H);if(q.length>2)poly(q,'#6f492a');
+  for(let m=1;m<3;m++)line(along?[W(a,b+(d-b)*m/3),W(c,b+(d-b)*m/3)]:[W(a+(c-a)*m/3,b),W(a+(c-a)*m/3,d)],'#4a2d18',1);
   line([W(a,b),W(c,b),W(c,d),W(a,d),W(a,b)],'#8a5a30',1)};
  const P=4.5;plank(-FOUL,V-P,U,V,true);plank(U-P,-FOUL,U,V,false);plank(-FOUL,-FOUL,U,-FOUL+P*.8,true);plank(-FOUL,-FOUL,-FOUL+P*.8,V,false);
- for(const [a,b,c,d] of BLOCKS){poly([W(a-P,c-P),W(b+(b<RF?P:0),c-P),W(b+(b<RF?P:0),d),W(a-P,d)],'#4b2d1a');
-  line([W(a-P,d),W(a-P,c-P),W(b+(b<RF?P:0),c-P)],'#8a5a30',1.2);line([W(a-P*.5,d),W(a-P*.5,c-P*.5),W(b+(b<RF?P*.5:0),c-P*.5)],'#2b180d',1)}
- // 내야: 오래 볕에 그을린 짙은 다다미, 베이스 안쪽은 새 다다미
- const I=[-4.6,B+6.9];mats(g,I[0],I[0],I[1],I[1],(I[1]-I[0])/8,[T.dirt,shade(T.dirt,.84)],'#160d08',H);
- const e=2.4;mats(g,e,e,B-e,B-e,(B-2*e)/4,[T.inner,shade(T.inner,.88)],'#5c1a17',H);
- line([W(e,e),W(B-e,e),W(B-e,B-e),W(e,B-e),W(e,e)],'#c62a22',1.6);line([W(I[0],I[0]),W(I[1],I[0]),W(I[1],I[1]),W(I[0],I[1]),W(I[0],I[0])],'#c08a3e',1.6);
+ for(const [a,b,c,d] of BLOCKS){poly([W(a-P,c-P),W(b+(b<RF?P:0),c-P),W(b+(b<RF?P:0),d),W(a-P,d)],'#6f492a');
+  line([W(a-P,d),W(a-P,c-P),W(b+(b<RF?P:0),c-P)],'#8a5a30',1.2);line([W(a-P*.5,d),W(a-P*.5,c-P*.5),W(b+(b<RF?P*.5:0),c-P*.5)],'#4a2d18',1)}
+ // 내야: 오래 묵은 다다미, 베이스 안쪽은 새 다다미
+ const I=[-4.6,B+6.9];mats(g,I[0],I[0],I[1],I[1],(I[1]-I[0])/8,[T.dirt,shade(T.dirt,.9)],'#5f4526',H);
+ const e=2.4;mats(g,e,e,B-e,B-e,(B-2*e)/4,[T.inner,shade(T.inner,.9)],'#7d6136',H);
+ line([W(e,e),W(B-e,e),W(B-e,B-e),W(e,B-e),W(e,e)],'#6b4a28',1.4);line([W(I[0],I[0]),W(I[1],I[0]),W(I[1],I[1]),W(I[0],I[1]),W(I[0],I[0])],'#6b4a28',1.4);
  // 마운드: 반 장짜리 다다미 단
- const c=18.4*R2,m=(k,col)=>poly([W(c-k,c-k),W(c+k,c-k),W(c+k,c+k),W(c-k,c+k)],col);m(2.6,'#5c1a17');m(2.4,shade(T.mound,.86));m(1.5,T.mound);
+ const c=18.4*R2,m=(k,col)=>poly([W(c-k,c-k),W(c+k,c-k),W(c+k,c+k),W(c-k,c+k)],col);m(2.6,'#6b4a28');m(2.4,shade(T.mound,.86));m(1.5,T.mound);
  g.mark('fieldMarks');
- talisman(g,c,c,R2,-R2,.72,.24,false);
- for(const [du,dv,to] of [[1,0,U],[0,1,V]]){line([W(0,0),W(du*to,dv*to)],PAPER,1.4);slips(g,0,0,du,dv,1.75,to-.3,2.3,.5,.44,34)}
- slips(g,B,0,0,1,1.6,B-1.6,1.5,1.9,.34,99);slips(g,0,B,1,0,1.6,B-1.6,1.5,1.9,.34,99);
+ stroke(poly,-.34,18.38,.34,18.38,.17,5,.3);
+ inkLine(poly,1.5,0,U-.2,0,.36,11,.55);inkLine(poly,0,1.5,0,V-.2,.36,47,.55);
+ inkLine(poly,B,2,B,B-2,.2,71,1.15,1.1);inkLine(poly,B-2,B,2,B,.2,83,1.15,1.1);                    // 1→2→3루는 마른 붓으로 흐리게
  if(!hideHome){
-  for(const x of [-1,1]){const F=(a,b)=>[a*x,.01,b],bar=(a,b,c,d)=>{poly([F(a-.02,b-.02),F(c+.02,b-.02),F(c+.02,d+.02),F(a-.02,d+.02)],RED)};
-   bar(.35,-.9,1.55,-.86);bar(.35,.96,1.55,1);bar(.35,-.9,.39,1);bar(1.51,-.9,1.55,1);
-   for(const [a,b] of [[.37,-.88],[1.53,-.88],[.37,.98],[1.53,.98]])poly([F(a-.09,b-.09),F(a+.09,b-.09),F(a+.09,b+.09),F(a-.09,b+.09)],PAPER)}
-  const h=k=>[[-.22*k,.2*k],[.22*k,.2*k],[.22*k,-.02*k],[0,-.23*k],[-.22*k,-.02*k]].map(p=>[p[0],.02,p[1]]);
-  poly(h(1.28),PAPER);poly(h(1.05),RED);poly([[0,.02,.13],[.1,.02,.03],[0,.02,-.07],[-.1,.02,.03]],PAPER);poly([[0,.02,.075],[.045,.02,.03],[0,.02,-.015],[-.045,.02,.03]],INK);
+  for(const x of [-1,1]){const s=x*3+20;stroke(poly,x*.30,1,x*1.62,.98,.11,s,.5);stroke(poly,x*1.55,1.08,x*1.53,-.98,.12,s+1,.6);stroke(poly,x*1.62,-.9,x*.33,-.92,.11,s+2,.6);stroke(poly,x*.36,-1,x*.37,1.07,.11,s+4,.5);drops(poly,x*1.55,1,.3,4,s)}
+  const h=[[-.25,.2],[.27,.2],[.23,-.03],[0,-.26],[-.24,-.02],[-.23,.24]];                         // 홈플레이트: 다섯 획
+  poly(h.slice(0,5).map(p=>[p[0]*.94,.02,p[1]*.94]),'#e4d3a6');
+  for(let i=0;i<5;i++)stroke(poly,h[i][0],h[i][1],h[i+1][0],h[i+1][1],.085,31+i*3,.4);
  }
- for(const [u,v,du,dv] of [[B,0,0,1],[B,B,1,0],[0,B,1,0]]){poly([W(u-1,v-1),W(u+1,v-1),W(u+1,v+1),W(u-1,v+1)],'#241610');line([W(u-1,v-1),W(u+1,v-1),W(u+1,v+1),W(u-1,v+1),W(u-1,v-1)],'#c08a3e',1.2);
-  talisman(g,u,v,du,dv,1.24,.72,true)}
+ for(const [u,v,k] of [[B,0,1],[B,B,2],[0,B,3]]){                                                 // 베이스: 네 획으로 두른 네모와 가운데 눌러 찍은 먹
+  const q=(a,b)=>W(u+a,v+b),S=(a,b,c,d,w,n,y)=>{const p=q(a,b),r=q(c,d);stroke(poly,p[0],p[2],r[0],r[2],w,k*41+n,y)};
+  poly([q(-.62,-.62),q(.62,-.62),q(.62,.62),q(-.62,.62)],'#d9c591');
+  S(-.78,-.62,.74,-.65,.22,1,.45);S(.63,-.76,.60,.72,.22,2,.5);S(.76,.62,-.72,.60,.22,3,.6);S(-.62,.74,-.60,-.70,.22,4,.6);
+  S(-.27,-.05,.30,.06,.5,5,.35);const p=q(0,0);drops(poly,p[0],p[2],1.05,7,k*9)}
 }
 // 담장과 외야로 밀고 들어온 방
 function walls(g){
