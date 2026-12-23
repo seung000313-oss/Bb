@@ -41,16 +41,24 @@ function season(R, type, seed) {
   if (isP) st.player.prole = type.prole || 'SP';
   st.season.evPos = []; st.season.playDone = true;   // 이벤트 없이 경기 결과만 잰다
   for (let n = 0; st.season.phase === 'regular'; n++) { if (n > 60) throw Error('시즌이 끝나지 않습니다'); F.step(st, 10, true); }
-  return { ovr: F.ovr(st), line: R.adapter.seasonLine(), ranks: F.seasonRanks(st), env: R.adapter.envTotals() };
+  const ranks = F.seasonRanks(st), team = ranks.bat.concat(ranks.pit).find((r) => r.id === 'me').team;
+  return { ovr: F.ovr(st), team, line: R.adapter.seasonLine(), ranks, env: R.adapter.envTotals() };
 }
 const add = (o, r) => { for (const k in r) if (Number.isFinite(r[k])) o[k] = (o[k] || 0) + r[k]; return o; };
 const rate = (b) => { const obp = (b.h + b.bb + b.hbp) / (b.ab + b.bb + b.hbp + b.sf), slg = (b.h + b.d2 + 2 * b.d3 + 3 * b.hr) / b.ab; return { avg: b.h / b.ab, obp, slg, ops: obp + slg, k: b.so / b.pa, bb: b.bb / b.pa, hrpa: b.hr / b.pa }; };
+// 투수 분업과 도루: 구단별로 센 뒤 평균(내 팀은 따로 보도록 only로 고를 수 있다)
+function staff(ranks, only) {
+  const T = {}, sb = {}; ranks.pit.forEach((r) => (T[r.team] = T[r.team] || []).push(r.stats)); ranks.bat.forEach((r) => { sb[r.team] = (sb[r.team] || 0) + r.stats.sb; });
+  const ids = Object.keys(T).filter((id) => !only || id === only), avg = (f) => ids.reduce((a, id) => a + f(T[id], id), 0) / ids.length;
+  const ip = (i) => avg((v) => (v.map((x) => x.outs / 3).sort((a, b) => b - a)[i] || 0)), sum = (v, k) => v.reduce((a, x) => a + x[k], 0), top = (v, k) => Math.max(...v.map((x) => x[k]));
+  return { sbTeam: avg((v, id) => sb[id]), ip1: ip(0), ip3: ip(2), ip5: ip(4), ip8: ip(7), ip11: ip(10), ip14: ip(13), pen40: avg((v) => v.filter((x) => x.g >= 40).length), gTop: avg((v) => top(v, 'g')), svTeam: avg((v) => sum(v, 'sv')), hldTeam: avg((v) => sum(v, 'hld')), hldTop: avg((v) => top(v, 'hld')) };
+}
 function league(ranks) {
   const bat = ranks.bat.filter((r) => r.id !== 'me').map((r) => r.stats), pit = ranks.pit.filter((r) => r.id !== 'me').map((r) => r.stats);
   const q = bat.filter((b) => b.pa >= 446), qp = pit.filter((p) => p.outs >= 432), max = (a, f) => Math.max(...a.map(f)), t = add({}, {}); bat.forEach((b) => add(t, b));
   const p = {}; pit.forEach((x) => add(p, x)); const r = rate(t), hr = q.map((b) => b.hr).sort((a, b) => b - a), av = q.map((b) => b.h / b.ab).sort((a, b) => b - a);
   return { avg: r.avg, ops: r.ops, hrpa: r.hrpa, kpct: r.k, bbpct: r.bb, era: p.er * 27 / p.outs, q: q.length, avgTop: av[0], avg10: av[9], hrTop: hr[0], hr10: hr[9], opsTop: max(q, (b) => rate(b).ops), rbiTop: max(q, (b) => b.rbi), sbTop: max(bat, (b) => b.sb), hTop: max(q, (b) => b.h),
-    qp: qp.length, eraTop: Math.min(...qp.map((x) => x.er * 27 / x.outs)), soTop: max(pit, (x) => x.so), wTop: max(pit, (x) => x.w), svTop: max(pit, (x) => x.sv), ipTop: max(pit, (x) => x.outs) / 3 };
+    qp: qp.length, eraTop: Math.min(...qp.map((x) => x.er * 27 / x.outs)), soTop: max(pit, (x) => x.so), ...staff(ranks), wTop: max(pit, (x) => x.w), svTop: max(pit, (x) => x.sv), ipTop: max(pit, (x) => x.outs) / 3 };
 }
 // 내 팀 경기(상세 엔진) 전체의 평균
 function own(env) { const r = rate(env.bat); return { avg: r.avg, ops: r.ops, hrpa: r.hrpa, kpct: r.k, bbpct: r.bb, era: env.pit.er * 27 / env.pit.outs }; }
@@ -80,7 +88,7 @@ async function main() {
   const jobs = []; for (let s = 0; s < seeds; s++) ids.forEach((id) => jobs.push([id, +(process.env.SEED0 || 101) + s]));
   if (process.argv[2] === '--part') {
     const w = +process.argv[3], R = load().CareerReal, out = [];
-    jobs.forEach(([id, seed], i) => { if (i % W === w) { const x = season(R, TARGETS.me[id], seed); out.push({ id, mine: mine(TARGETS.me[id], x), league: league(x.ranks), own: own(x.env) }); } });
+    jobs.forEach(([id, seed], i) => { if (i % W === w) { const x = season(R, TARGETS.me[id], seed); out.push({ id, mine: mine(TARGETS.me[id], x), league: league(x.ranks), own: { ...own(x.env), ...staff(x.ranks, x.team) } }); } });
     process.stdout.write(JSON.stringify(out)); return;
   }
   const parts = await Promise.all(Array.from({ length: W }, (_, w) => new Promise((ok, no) => {

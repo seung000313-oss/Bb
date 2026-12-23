@@ -71,6 +71,11 @@ if(process.env.BENCH){
    assert(mean(m.map(x=>x.hr))>=goal.hr[0]-6,id+' 홈런 '+m.map(x=>x.hr));
    assert(mean(m.map(x=>x.avg))<=goal.avg[1]+.02&&mean(m.map(x=>x.avg))>=goal.avg[0]-.03,id+' 타율 '+m.map(x=>x.avg.toFixed(3)));
    for(const x of xs)for(const r of x.ranks.pit)if(r.stats.g>90)assert.fail('등판 '+r.id+' '+r.stats.g);
+   // 2026-12-23 투수 분업: 선발 210이닝, 구원(30경기 이상) 130이닝을 넘거나 홀드·도루가 비면 다시 몰린 것이다.
+   for(const x of xs)for(const r of x.ranks.pit){const ip=r.stats.outs/3;assert(ip<=210&&(r.stats.g<=36||ip<=130),`이닝 ${r.id} ${r.stats.g}경기 ${ip.toFixed(0)}`);}
+   const lg=xs.map(x=>S.league(x.ranks)), at=k=>mean(lg.map(x=>x[k]));
+   assert(at('ip8')>=48&&at('ip8')<=74&&at('ip14')>=22&&at('hldTeam')>=45&&at('hldTeam')<=85,JSON.stringify(lg[0]));
+   assert(at('sbTeam')>=65&&at('sbTeam')<=125,'팀 도루 '+at('sbTeam'));
   }
  });
  test('score-aware fallback matches atypical ties, shutouts, and 99-run fixtures for both clubs',()=>{

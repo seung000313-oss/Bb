@@ -82,3 +82,18 @@ test('홈구장 이전: 시작 시즌부터 적용하고 2026 명단과 다른 �
   assert.equal(homes(2051),'station,station,dome,old-c03');
   assert.ok(start.clubs.every(c=>c.parkId==='old-'+c.id),'원본 명단은 바꾸지 않는다');
 });
+
+test('2027 특급 신인(하현승·김지우): 첫해 1군, 해마다 성장, 표시가 없는 신인은 그대로',()=>{
+  const real=require('../career/data/kbo-draft-2027.json').players.filter(p=>p.star);
+  assert.deepEqual(real.map(p=>p.name+p.team),['하현승키움','김지우두산']);
+  const q=p=>p.isP?(p.control+p.stuff)/2:(p.contact+p.power)/2;
+  const rows=rook.slice();real.forEach((s,i)=>{rows[i]={...rows[i],star:s.star,position:s.position};});
+  for(const seed of ['s1','s2','s3']){
+    const at=y=>{const r=C.future(base,y,seed,rows,cfg);return real.map((s,i)=>r.players.find(p=>p.id==='draft27-'+rows[i].pick));};
+    const first=at(2027),later=at(2031);
+    first.forEach((p,i)=>{assert.ok(p,'2027 1군');assert.equal(p.firstTeamYear,2027);assert.equal(p.isP?p.role:p.pos,real[i].star.position);
+      assert.ok(later[i]&&q(later[i])>=q(p)+7,`${seed} ${i}: ${q(p)} → ${later[i]&&q(later[i])}`);});
+    assert.equal(C.future(base,2027,seed,rows,cfg).prospects.filter(p=>p.source==='draft2027').length,108);
+  }
+  assert.throws(()=>C.future(base,2027,1,[{...rook[0],star:'x'},rook[0]],cfg),/invalid official draft row/);
+});

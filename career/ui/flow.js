@@ -572,6 +572,8 @@
         ctx.playing = playingToday(state, rng);
         ctx.gameNo = post ? s.psMyGames : s.teamGames;
         ctx.rest = s.rest;
+        var opp = teamIds.indexOf(home === me ? away : home);   // 상대 팀이 지금까지 치른 경기 수(선발 순번)
+        if (!post) ctx.oppGameNo = s.results.filter(function (x) { return x[0] === opp || x[1] === opp; }).length;
       }
       var r = A.simGame(home, away, ctx);
       if (mine) {
