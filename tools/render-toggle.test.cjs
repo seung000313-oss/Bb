@@ -44,7 +44,7 @@ test('both settings screens register the rendering switch, including the hosted 
  for(const id of ['viewRender3D','settingsRender3D']){
   assert.ok(html.includes("n9RenderToggle('"+id+"'"));assert.ok(html.includes("n9BindRenderToggle(el.querySelector('#"+id+"'))"));
  }
- assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=10"/);
+ assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=11"/);
 });
 test('3D player drawing is only taken while the 3D engine is actually on',()=>{
  const line=html.match(/const N9E3=\{[^\n]*\};/)[0];
@@ -67,4 +67,15 @@ test('recording the 2D park for 3D restores the drawing globals, even when drawi
  assert.deepEqual(items.map(i=>i.t+i.m+i.c),['ffront#123456','lfront#fff','ffront#d00']);
  assert.deepEqual(items[2].p[0],[9,20,100]);assert.deepEqual(items[2].p[2],[11,19,100]);
  assert.deepEqual(JSON.parse(run('poly([[0,0,1],[1,0,1],[1,1,1]],"#000");throw new Error("x")')),[[],[1,2,3,4,5,6],null]);
+});
+test('infinity castle park is registered, drawable from every side and leaves other parks alone',()=>{
+ const box={globalThis:null,Math,Object,Map,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);
+ for(const f of ['assets/stadium-architecture.js','assets/stadium-concept-infinity-castle.js'])vm.runInContext(read(f),box);
+ const c=box.NineInfinityCastle,p=c.stadium;assert.equal(p.id,'infinity-castle');assert.ok(c.has(p.id)&&!c.has('jamsil'));
+ const k=p.knots;assert.equal(k[0][0],-45);assert.equal(k.at(-1)[0],45);assert.ok(k.every((v,i)=>v.every(Number.isFinite)&&(!i||v[0]>k[i-1][0])&&v[1]>90&&v[1]<130&&v[2]>2));
+ let n=0,bad=0;const see=q=>{n++;if(!q.length||!q.every(v=>v.length>=3&&v.every(Number.isFinite)))bad++};
+ const P=(r,a,y=0)=>[r*Math.sin(a*Math.PI/180),y,r*Math.cos(a*Math.PI/180)],g={P,bnd:()=>110,fence:()=>110,wallH:()=>3.6,poly:see,line:see,pt:()=>null,ctx:{},w:1000,all:true};
+ for(const f of ['back','front','wall'])c.draw(f,g);assert.ok(n>5000);assert.equal(bad,0);
+ let seams=0;c.seams(p.th.turf,{reach:()=>110,line:q=>{seams++;assert.ok(q.every(v=>Math.hypot(v[0],v[2])<110))}});assert.ok(seams>20);
+ assert.match(html,/castle\?\.stadium\.id/);assert.match(read('sw.js'),/stadium-concept-infinity-castle\.js\?v=13\.1/);
 });

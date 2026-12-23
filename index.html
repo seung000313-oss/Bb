@@ -21,7 +21,7 @@ if (/\bAndroid\b/i.test(navigator.userAgent) || navigator.userAgentData?.platfor
 }
 </style>
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v13.0.2</title>
+<title>시그니처 나인 v13.1</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -858,7 +858,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v13.0.2</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v13.1</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -930,7 +930,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <script src="assets/motion.js?v=10.3"></script>
 <script src="assets/stadium-2026.js?v=10.3"></script>
 <script src="assets/stadium-detail.js?v=10.3"></script>
-<script src="assets/stadium-architecture.js?v=10.6"></script>
+<script src="assets/stadium-architecture.js?v=13.1"></script>
 <script src="assets/stadium-pilot-parks.js?v=10.3"></script>
 <script src="assets/stadium-full-mlb.js?v=10.3"></script>
 <script src="assets/stadium-architecture-jp.js?v=10.3"></script>
@@ -941,6 +941,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <script src="assets/stadium-architecture-wiz-photo.js?v=10.3"></script>
 <script src="assets/stadium-concept-cheongna.js?v=10.3"></script>
 <script src="assets/stadium-concept-neon-hangar.js?v=10.3"></script>
+<script src="assets/stadium-concept-infinity-castle.js?v=13.1"></script>
 <script src="assets/ground-physics.js?v=10.3"></script>
 <script src="assets/defense-pose.js?v=10.3"></script>
 <script src="assets/close-mesh.js?v=12.1"></script>
@@ -1628,8 +1629,9 @@ const leagueStadiums=globalThis.NineStadiums;
 if(leagueStadiums)PARKS.push(...leagueStadiums.added);
 const cheongna=globalThis.NineCheongnaReview; if(cheongna)PARKS.push(cheongna.stadium);
 const station=globalThis.NineNeonHangar; if(station)PARKS.push(station.stadium);
+const castle=globalThis.NineInfinityCastle; if(castle)PARKS.push(castle.stadium);
 globalThis.NineStadiumDetail?.addTo(PARKS);
-const PARK_GROUPS=(()=>{const groups=[['KBO',['jamsil','daegu','gwangju','gocheok','daejeon','sajik','ssg','nc','kt']],['NPB',leagueStadiums?.teams.jp||['tokyo']],['MLB',leagueStadiums?.teams.us||['fenway','petco','yankee','minute','coors','oracle']],['MLB 클래식',['polo','baker','coliseum']]],has=new Set(groups.flatMap(g=>g[1]));const added=[cheongna?.stadium.id,station?.stadium.id].filter(Boolean);if(added.length){added.forEach(id=>has.add(id));groups.push(['추가 구장',added])}groups[2][1].push(...PARKS.map(p=>p.id).filter(id=>!has.has(id)));return groups})();
+const PARK_GROUPS=(()=>{const groups=[['KBO',['jamsil','daegu','gwangju','gocheok','daejeon','sajik','ssg','nc','kt']],['NPB',leagueStadiums?.teams.jp||['tokyo']],['MLB',leagueStadiums?.teams.us||['fenway','petco','yankee','minute','coors','oracle']],['MLB 클래식',['polo','baker','coliseum']]],has=new Set(groups.flatMap(g=>g[1]));const added=[cheongna?.stadium.id,station?.stadium.id,castle?.stadium.id].filter(Boolean);if(added.length){added.forEach(id=>has.add(id));groups.push(['추가 구장',added])}groups[2][1].push(...PARKS.map(p=>p.id).filter(id=>!has.has(id)));return groups})();
 globalThis.nineCareerPropertyParks=function(ids){
   const eligible=new Set((Array.isArray(ids)?ids:[]).concat(['oracle']));
   return PARKS.filter(p=>eligible.has(p.id)).map(p=>({id:p.id,name:p.name,city:p.city||null}));
@@ -1756,16 +1758,16 @@ function buildStands(kit){let u=kit;if(kit===undefined)try{u=(G&&G.home&&G.home.
     o.push({o:Math.abs(th+1),pts:[P(a,th,y1),P(b,t2,y2),P(sR(t2,j*13+13*f2),t2,y2+7.5*f2),P(sR(th,j*13+13*f1),th,y1+7.5*f1)],c})}}
   STANDS=o.sort((x,y)=>x.o-y.o)}
 
-function n9ParkSky(th){return {day:['#3d86d6','#7db8ec','#cfe7f8'],roof:['#1a1d24','#2a2f3a','#3a414f'],night:['#071234','#1d3a7a','#5f86cf'],dusk:['#1b1f4a','#6b4a8c','#f0a46a'],sunset:['#2a1f5c','#c4577a','#ffb067'],dome:['#1a1d24','#2a2f3a','#3a414f']}[th.sky]||['#071234','#1d3a7a','#5f86cf'];}
+function n9ParkSky(th){return th.skyColors||{day:['#3d86d6','#7db8ec','#cfe7f8'],roof:['#1a1d24','#2a2f3a','#3a414f'],night:['#071234','#1d3a7a','#5f86cf'],dusk:['#1b1f4a','#6b4a8c','#f0a46a'],sunset:['#2a1f5c','#c4577a','#ffb067'],dome:['#1a1d24','#2a2f3a','#3a414f']}[th.sky]||['#071234','#1d3a7a','#5f86cf'];}
 window.n9DefensePark=(id)=>{
  const p=(id&&PARKS.find(p=>p.id===id))||PARK, th=p?.th||{sky:'day'}, neon=!!globalThis.NineNeonHangar?.has(p?.id);
  const arch=p&&globalThis.NineParkArchitecture?.forPark(p.id,bnd,wallH);
  const black=globalThis.NINE_STATION_BLACK!==false;
  return {id:p?.id||'jamsil',name:p?.name||'',sky:th.sky,skyColors:n9ParkSky(th),seats:th.ofSeats||th.seats,fence:th.fence,pad:th.pad,far:th.far,neon,
-   grass:neon?(black?'#000000':'#323942'):(th.sky==='dome'?'#2f8f47':'#2b8a3e'),
-   dirt:neon?(black?'#100812':'#67545b'):(arch?.dirt||'#c58b57'),
-   inner:neon?(black?'#000000':'#343c47'):(arch?.dirt||'#2f9444'),
-   mound:neon?(black?'#120a1a':'#695761'):(arch?.dirt?'#514035':'#cf955f')};
+   grass:neon?(black?'#000000':'#323942'):(th.turf?.grass||(th.sky==='dome'?'#2f8f47':'#2b8a3e')),
+   dirt:neon?(black?'#100812':'#67545b'):(arch?.dirt||th.turf?.dirt||'#c58b57'),
+   inner:neon?(black?'#000000':'#343c47'):(arch?.dirt||th.turf?.inner||'#2f9444'),
+   mound:neon?(black?'#120a1a':'#695761'):(arch?.dirt?'#514035':th.turf?.mound||'#cf955f')};
 };
 function skyFill(th){let g=ctx.createLinearGradient(0,0,0,H*0.62);
   const S=n9ParkSky(th);
@@ -2037,6 +2039,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   const arch=wizPhoto?wizPhoto.recipe(true,bnd,wallH):PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,legacyAway&&PARK.id==='coliseum'&&FOOT?a=>rayF(a,0):bnd,wallH);
   const underground=globalThis.NineNeonHangar?.has(PARK?.id);
   const paintNeon=phase=>{n9E3Mark(phase);if(underground)globalThis.NineNeonHangar.draw(phase,{P,bnd,fence,wallH,poly,line:polyS,pt,ctx,w:W,variant:PARK.variant})};
+  const paintCastle=phase=>{if(castle?.has(PARK?.id)){n9E3Mark(phase);castle.draw(phase,{P,bnd,fence,wallH,poly,line:polyS,pt,ctx,w:W,all:!!N9E3.cap})}}, turf=th.turf, track=turf?.track||'#b07a4a';
   const paintWiz=phase=>{n9E3Mark(phase);if(wizPhoto)wizPhoto.draw(phase,{P,bnd,fence,wallH,poly,line:polyS,pt,ctx})};
   const specialVisual=arch&&globalThis.NineLegacyLandmarks?.has(PARK.id);
   const paintSpecial=phase=>{n9E3Mark(phase);if(specialVisual)globalThis.NineLegacyLandmarks.draw(PARK.id,phase,{P,bnd,fence,wallH,poly,line:polyS,pt,ctx,w:W})};
@@ -2057,7 +2060,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   if(arch&&PARK?.id===cheongna?.stadium.id)for(const layer of ['rear','roof'])n9E3Mark(layer),cheongna.draw(layer,{P,bnd,poly,line:polyS,pt,ctx,w:W});
   else if(!arch&&domeLike){domeRoof(th);if(th.sky==='roof')backdrop(th)}
   else if(!arch){backdrop(th)}
-  paintWiz('back');paintSpecial('back');paintNeon('back');paintNeon('roof');
+  paintWiz('back');paintSpecial('back');paintCastle('back');paintNeon('back');paintNeon('roof');
   careerPropertyBackdrop();
   careerYachtBackdrop(); // Waterfront decoration only, before the stands and wall.
   if(!arch&&!domeLike&&th.sky!=='day')for(const a of [-64,-24,24,64]){const r=bnd(a)+50;const b=pt(P(r,a,0)),t=pt(P(r,a,62));if(!b||!t)continue;
@@ -2091,30 +2094,31 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
     polyS(Array.from({length:21},(_,i)=>F(A0+i*1.6,11)),'#f3ead2',Math.max(1.5,W/300));polyS(Array.from({length:21},(_,i)=>F(A0+i*1.6,9.6,-0.1)),'#b9a77f',1);
     poly([F(c-3.2,0,-1),F(c+3.2,0,-1),F(c+3.2,18,-1),F(c-3.2,18,-1)],'#e4d4ad');poly(arch(c-1.9,c+1.9,11,14.5,-1.15),'#4e3f2d');polyS([F(c-3.2,18,-1),F(c+3.2,18,-1)],'#f6efd9',Math.max(1.5,W/280))}
   if(arch)paintArch('front');
-  paintWiz('front');paintSpecial('front');paintNeon('front');
+  paintWiz('front');paintSpecial('front');paintCastle('front');paintNeon('front');
   if(arch&&(legacyAway||globalThis.NineLegacyKbo?.has(PARK.id)))scoreboard(th); // retain the original live/featured-player scoreboards
   // 그라운드
   const rearW=globalThis.NineParkArchitecture?.rearRoute?.(bnd);   // v10.6: foul ground runs round behind home to the backstop
   n9E3Mark('ground');
   const gp=[];for(let a=-85;a<=85;a+=2.5)gp.push(P(gndR(a),a));if(rearW)for(let a=87;a<=273;a+=3)gp.push(P(rearW(a)+0.6,a));else gp.push([26,0,-17],[-26,0,-17]);
   const ultra=underground&&globalThis.NINE_STATION_BLACK!==false;
-  poly(gp,underground?(ultra?'#000000':'#323942'):th.sky==='dome'?'#2f8f47':'#2b8a3e');
+  poly(gp,underground?(ultra?'#000000':'#323942'):turf?turf.grass:th.sky==='dome'?'#2f8f47':'#2b8a3e');
   for(let a=-45,i=0;a<45;a+=7.5,i++){if(i%2)continue;poly([[0,0,0],...[0,1,2,3].map(j=>P(fence(a+j*2.5),a+j*2.5))],underground?(ultra?'rgba(109,147,181,.027)':'rgba(125,162,183,.026)'):'rgba(255,255,255,.06)')}
+  if(turf)castle.seams(turf,{line:polyS,reach:a=>Math.abs(a)<85?gndR(a):rearW?rearW(a):20});
   if(sp.includes('checker'))for(let r0=46;r0<130;r0+=12){const q=[];for(let a=-45;a<=45;a+=3)q.push(P(Math.min(r0,fence(a)-5),a));for(let a=45;a>=-45;a-=3)q.push(P(Math.min(r0+6,fence(a)-5),a));poly(q,'rgba(255,255,255,.05)')}   // 오라클: 동심원 띠 + 부채꼴 = 체커 무늬
-  const wt=[];for(let a=-45;a<=45;a+=FOOT?0.5:1.5)wt.push(P(fence(a)-0.2,a));for(let a=45;a>=-45;a-=FOOT?0.5:1.5)wt.push(P(fence(a)-5,a));poly(wt,underground?(ultra?'#0b090e':'#55484c'):'#b07a4a');
+  const wt=[];for(let a=-45;a<=45;a+=FOOT?0.5:1.5)wt.push(P(fence(a)-0.2,a));for(let a=45;a>=-45;a-=FOOT?0.5:1.5)wt.push(P(fence(a)-5,a));poly(wt,underground?(ultra?'#0b090e':'#55484c'):track);
   if(underground)NineNeonHangar.outline(wt,polyS,'rgba(218,138,125,.56)','rgba(224,125,115,.12)',1.15);
   if(sp.includes('bullpen'))for(const s of [-1,1]){const x0=s<0?-279*Math.SQRT1_2:258*Math.SQRT1_2,q=[[x0-s*1,362],[x0-s*30,362],[x0-s*30,404],[x0-s*1,404]].map(v=>{const g=ftG(v[0],v[1]);return[g[0],0.01,g[1]]});   // 좌우중간 구석 불펜(BP)
     poly(q,'#b8824f');const c=ftG(x0-s*16,376),m=[];for(let k=0;k<12;k++){const t=k/12*Math.PI*2;m.push([c[0]+Math.cos(t)*1.4,0.02,c[1]+Math.sin(t)*1.4])}poly(m,'#c99463');const b0=ftG(x0-s*2,370),b1=ftG(x0-s*2,398);poly([[b0[0],0,b0[1]],[b1[0],0,b1[1]],[b1[0],1.1,b1[1]],[b0[0],1.1,b0[1]]],'#3a3f3a')}
-  if(rearW&&!underground){const rw=[];for(let a=84;a<=276;a+=3)rw.push(P(rearW(a)-0.2,a));for(let a=276;a>=84;a-=3)rw.push(P(rearW(a)-3.2,a));poly(rw,'#b07a4a')}   // v10.6: 홈 뒤 파울 지역 흙길(백스톱까지 이어짐)
-  for(const sg of [-1,1]){const fw=[];for(let a=45;a<=85;a+=2.5)fw.push(P(bnd(a*sg)-0.2,a*sg));for(let a=85;a>=45;a-=2.5)fw.push(P(bnd(a*sg)-5,a*sg));poly(fw,underground?(ultra?'#0b090d':'#51464a'):'#b07a4a');if(underground)NineNeonHangar.outline(fw,polyS,'rgba(218,138,125,.50)','rgba(224,125,115,.13)',1.04)}   // 파울 지역 워닝트랙: 폴에서 끊기지 않고 관중석을 따라 이어짐
+  if(rearW&&!underground){const rw=[];for(let a=84;a<=276;a+=3)rw.push(P(rearW(a)-0.2,a));for(let a=276;a>=84;a-=3)rw.push(P(rearW(a)-3.2,a));poly(rw,track)}   // v10.6: 홈 뒤 파울 지역 흙길(백스톱까지 이어짐)
+  for(const sg of [-1,1]){const fw=[];for(let a=45;a<=85;a+=2.5)fw.push(P(bnd(a*sg)-0.2,a*sg));for(let a=85;a>=45;a-=2.5)fw.push(P(bnd(a*sg)-5,a*sg));poly(fw,underground?(ultra?'#0b090d':'#51464a'):track);if(underground)NineNeonHangar.outline(fw,polyS,'rgba(218,138,125,.50)','rgba(224,125,115,.13)',1.04)}   // 파울 지역 워닝트랙: 폴에서 끊기지 않고 관중석을 따라 이어짐
   const infield=homeDirt();
-  poly(infield,underground?(ultra?'#100812':'#67545b'):arch?.dirt||'#c58b57');
+  poly(infield,underground?(ultra?'#100812':'#67545b'):arch?.dirt||turf?.dirt||'#c58b57');
   if(underground)NineNeonHangar.outline(infield,polyS,'#cb8290','rgba(215,104,135,.16)',1.5);
   if(sp.includes('fieldlogo'))for(const sg of [-1,1]){const c=P(30,sg*62),q=[];for(let k=0;k<=36;k++){const t=k/36*Math.PI*2;q.push([c[0]+Math.cos(t)*4.2,0.02,c[2]+Math.sin(t)*2.6])}polyS(q,'rgba(255,255,255,.75)',Math.max(1.5,W/250));const q2=[];for(let k=0;k<=36;k++){const t=k/36*Math.PI*2;q2.push([c[0]+Math.cos(t)*3.2,0.02,c[2]+Math.sin(t)*1.9])}polyS(q2,'rgba(255,255,255,.55)',1)}   // 파울 지역 잔디 엠블럼 자리(글자 없음)   // v7.1: 홈플레이트 원 + 내야 흙을 하나의 연속 외곽선으로(파울라인 접점의 삼각 틈·뾰족한 조각 제거)
   const inner=[[0,0,3.6],[15.8,0,19.4],[0,0,35.2],[-15.8,0,19.4]];
-  poly(inner,underground?(ultra?'#000000':'#343c47'):arch?.dirt||'#2f9444');
+  poly(inner,underground?(ultra?'#000000':'#343c47'):arch?.dirt||turf?.inner||'#2f9444');
   if(underground)NineNeonHangar.outline(inner,polyS,'#c68190','rgba(211,111,139,.15)',1.45);
-  const md=[];for(let a=0;a<360;a+=20)md.push([2.7*Math.sin(a*D2R),0,18.4+2.7*Math.cos(a*D2R)]);poly(md,underground?(ultra?'#120a1a':'#695761'):arch?.dirt?'#514035':'#cf955f');
+  const md=[];for(let a=0;a<360;a+=20)md.push([2.7*Math.sin(a*D2R),0,18.4+2.7*Math.cos(a*D2R)]);poly(md,underground?(ultra?'#120a1a':'#695761'):arch?.dirt?'#514035':turf?.mound||'#cf955f');
   if(underground){
     NineNeonHangar.outline(md,polyS,'#bb9bd6','rgba(166,111,211,.18)',1.5);
     for(const [x,_,z] of BASES){
@@ -2158,7 +2162,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
     poly([P(sR(a,0),a,w1),P(sR(t2,0),t2,w2),P(sR(t2,0),t2,b2),P(sR(a,0),a,b1)],fc)}
     if(FOOT&&PARK.id==='coliseum')for(let a=-45;a<45-0.01;a+=1.5){const t2=a+1.5;if(rayF(a,0)-fence(a)<1.5)continue;poly([P(sR(a,-0.6),a,0),P(sR(t2,-0.6),t2,0),P(sR(t2,-0.6),t2,standBase(t2)),P(sR(a,-0.6),a,standBase(a))],fc)}}   // 펜스 뒤 빈 잔디 너머 관중석 앞벽(콜로세움)
   if(arch)paintArch('wall');
-  paintWiz('wall');paintSpecial('wall');paintNeon('wall');
+  paintWiz('wall');paintSpecial('wall');paintCastle('wall');paintNeon('wall');
   if(!wizPhoto&&sp.includes('colorads')){const C=['#e30613','#ffd400','#0077c8','#00a651','#ff6f00','#ffffff','#8e24aa'];let i=0;for(let a=-44;a<44;a+=4.4){const t2=a+4.4,h=wallH(a+2.2);poly([P(fence(a)-0.06,a,h*0.25),P(fence(t2)-0.06,t2,h*0.25),P(fence(t2)-0.06,t2,h*0.85),P(fence(a)-0.06,a,h*0.85)],C[(i++*3)%C.length])}}   // 알록달록한 펜스 광고
   if(sp.includes('tinads')){const C=['#d8cfb8','#b9ae95','#e6dfcc'];let i=0;for(let a=16;a<44;a+=3.5){const t2=a+3.2,h=wallH(a+1.6);poly([P(fence(a)-0.06,a,h*0.35),P(fence(t2)-0.06,t2,h*0.35),P(fence(t2)-0.06,t2,h*0.75),P(fence(a)-0.06,a,h*0.75)],C[i++%3])}}   // 베이커 볼 담장의 광고 칸
   if(sp.includes('ledfence')){const q=[];for(let a=-45;a<=45;a+=1.5)q.push(P(fence(a)-0.05,a,wallH(Math.min(44.9,a+0.01))-0.35));polyS(q,'#7fe8ff',Math.max(2,W/230))}   // 외야 펜스 상단 LED 보조전광판
@@ -8505,7 +8509,7 @@ requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
 <script src="assets/pixface.js?v=10.3&amp;career-kit=1&amp;widget=1"></script>
-<script type="module" src="engine/pc-three.js?v=10"></script>
+<script type="module" src="engine/pc-three.js?v=11"></script>
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=12.1"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>
