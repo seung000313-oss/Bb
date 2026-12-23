@@ -216,7 +216,7 @@ function build(id,route){
   }
  }
  function board(A,op=0){
-  const {a0,w=33,h=10,y=22,o=23,title='BALLPARK',kind='video',shape='rectangle',post=2,col=base}=A;
+  const {a0,w=33,h=10,y=22,o=23,title='BALLPARK',kind='video',shape='rectangle',post=2,col=base,screen='#182d42',strip='#29465d'}=A;
   const p=B(a0,o),x=p[0],z=p[2],d=2;
   for(let i=0;i<post;i++){
    const xx=post===1?x:x+lerp(-w*.31,w*.31,i/(post-1));
@@ -228,8 +228,8 @@ function build(id,route){
    line('front',[...hex(z-.45),hex(z-.45)[0]],lit,1.6);
   }else box('front',x,z,w,d,h,col,y);
   const low=y+h*.16, high=y+h*.87,gap=kind==='manual'?0.16:0.06;
-  quad('front',x-w*(shape==='hex'?.31:(.5-gap)),x+w*(shape==='hex'?.31:(.5-gap)),z-d*.54,low,high,kind==='manual'?'#203b35':kind==='clock'?'#102a34':'#182d42');
-  if(kind!=='manual')quad('front',x-w*(shape==='hex'?.31:.46),x+w*(shape==='hex'?.31:.46),z-d*.57,low+h*.1,low+h*.22,'#29465d');
+  quad('front',x-w*(shape==='hex'?.31:(.5-gap)),x+w*(shape==='hex'?.31:(.5-gap)),z-d*.54,low,high,kind==='manual'?'#203b35':kind==='clock'?'#102a34':screen);
+  if(kind!=='manual')quad('front',x-w*(shape==='hex'?.31:.46),x+w*(shape==='hex'?.31:.46),z-d*.57,low+h*.1,low+h*.22,strip);
   if(kind==='manual')for(let r=0;r<3;r++){
    line('front',[[x-w*.31,low+1.3*r,z-1.17],[x+w*.31,low+1.3*r,z-1.17]],edge,.8,1);
    for(let i=0;i<9;i++){const L=x-w*.29+w*.06*i;quad('front',L,L+w*.047,z-1.20,low+.22+1.3*r,low+1+1.3*r,'#465549',1)}

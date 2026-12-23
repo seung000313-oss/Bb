@@ -68,14 +68,16 @@ test('recording the 2D park for 3D restores the drawing globals, even when drawi
  assert.deepEqual(items[2].p[0],[9,20,100]);assert.deepEqual(items[2].p[2],[11,19,100]);
  assert.deepEqual(JSON.parse(run('poly([[0,0,1],[1,0,1],[1,1,1]],"#000");throw new Error("x")')),[[],[1,2,3,4,5,6],null]);
 });
-test('infinity castle park is registered, drawable from every side and leaves other parks alone',()=>{
- const box={globalThis:null,Math,Object,Map,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);
+test('infinity castle room: requested distances, stepped walls, valid drawing and red talisman bases',()=>{
+ const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);
  for(const f of ['assets/stadium-architecture.js','assets/stadium-concept-infinity-castle.js'])vm.runInContext(read(f),box);
- const c=box.NineInfinityCastle,p=c.stadium;assert.equal(p.id,'infinity-castle');assert.ok(c.has(p.id)&&!c.has('jamsil'));
- const k=p.knots;assert.equal(k[0][0],-45);assert.equal(k.at(-1)[0],45);assert.ok(k.every((v,i)=>v.every(Number.isFinite)&&(!i||v[0]>k[i-1][0])&&v[1]>90&&v[1]<130&&v[2]>2));
- let n=0,bad=0;const see=q=>{n++;if(!q.length||!q.every(v=>v.length>=3&&v.every(Number.isFinite)))bad++};
- const P=(r,a,y=0)=>[r*Math.sin(a*Math.PI/180),y,r*Math.cos(a*Math.PI/180)],g={P,bnd:()=>110,fence:()=>110,wallH:()=>3.6,poly:see,line:see,pt:()=>null,ctx:{},w:1000,all:true};
- for(const f of ['back','front','wall'])c.draw(f,g);assert.ok(n>5000);assert.equal(bad,0);
- let seams=0;c.seams(p.th.turf,{reach:()=>110,line:q=>{seams++;assert.ok(q.every(v=>Math.hypot(v[0],v[2])<110))}});assert.ok(seams>20);
- assert.match(html,/castle\?\.stadium\.id/);assert.match(read('sw.js'),/stadium-concept-infinity-castle\.js\?v=13\.1/);
+ const c=box.NineInfinityCastle,p=c.stadium;assert.ok(c.has(p.id)&&!c.has('jamsil'));
+ const D=a=>c.wallAt(a)[0],all=Array.from({length:181},(_,i)=>D(-45+i*.5));
+ assert.ok(Math.abs(D(-45)-92)<.01&&Math.abs(D(45)-99)<.01&&Math.abs(D(0)-126)<.05);assert.equal(Math.max(...all),D(0));
+ assert.ok(all.slice(1).filter((d,i)=>Math.abs(d-all[i])>4).length>=6);   // 방이 튀어나와 거리가 계단처럼 바뀐다
+ const k=p.knots;assert.equal(k[0][0],-45);assert.equal(k.at(-1)[0],45);assert.ok(k.every((v,i)=>v.every(Number.isFinite)&&(!i||v[0]>k[i-1][0])));
+ let n=0,bad=0,red=0;const see=(q,col)=>{n++;if(col==='#c62a22')red++;if(q.length<2||!q.every(v=>v.length>=3&&v.every(Number.isFinite))||!/^#[0-9a-f]{6}$/.test(col))bad++};
+ const o=[[-90,0,5],[0,0,-24],[90,0,5],[5,0,135]],g={poly:see,line:see,pt:()=>null,ctx:{},w:1000,all:true,mark(){},outline:o};
+ for(const f of ['roof','back','ground','wall'])c.draw(f,g);assert.ok(n>5000);assert.equal(bad,0);assert.ok(red>60);
+ assert.match(html,/castle\?\.stadium\.id/);assert.match(read('sw.js'),/stadium-concept-infinity-castle\.js\?v=13\.1/);assert.match(src,/forceSinglePass: key === 'floor'/);
 });
