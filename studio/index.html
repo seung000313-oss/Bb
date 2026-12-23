@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>시그니처 나인 · 카드·배너 스튜디오</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bitter@5/900.css">
@@ -64,8 +65,8 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
 .lgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;max-height:280px;overflow:auto;margin-top:6px;padding:2px}
 .lgal .s{grid-column:1/-1;color:var(--ac);font-weight:700;font-size:12px;margin-top:4px}
 .lgal button{background:#0f1218;border:1px solid var(--ln);border-radius:8px;padding:5px 3px;cursor:pointer;color:var(--mu);font:10px/1.25 inherit;min-height:44px}
+.lgal button{word-break:keep-all}
 .lgal button.on{border-color:var(--ac);background:#2a2412;color:var(--tx)}
-.lgal img{width:100%;height:42px;object-fit:contain;display:block;margin-bottom:3px}
 .pill{display:inline-block;border:1px solid var(--ln);border-radius:20px;padding:2px 8px;font-size:12px;color:var(--mu);margin:2px}
 </style>
 </head>
@@ -114,12 +115,13 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600;fo
       <label>특성 (위에서 아래 순서, 최대 3개 + 고유 1개 — 게임 특성 이름에서 고름)</label>
       <div id="traits"></div>
       <div class="btns"><button class="b" id="addTrait">특성 칸 추가</button></div><p class="hint" id="slotHint"></p>
-      <label for="logoQ">팀 로고 — 눌러서 고르기 (고르면 소속팀 영문 이름도 채움)</label>
-      <input id="logoQ" type="search" placeholder="검색: 다저스, KIA, Giants…" autocomplete="off" autocorrect="off" spellcheck="false">
-      <div id="logoGal" class="lgal"></div>
-      <details><summary>목록에 없는 로고 직접 올리기</summary>
+      <label for="teamQ">팀 고르기 — 누르면 소속팀 영문 이름을 채움</label>
+      <input id="teamQ" type="search" placeholder="검색: 다저스, KIA, Giants…" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div id="teamGal" class="lgal"></div>
+      <details><summary>팀 로고 직접 올리기 (선택)</summary>
         <input type="file" id="logo" accept="image/png,image/jpeg,image/webp,image/gif" style="margin-top:6px">
         <label style="margin:6px 0"><input type="checkbox" id="logoKey" checked>로고 단색 배경 자동 제거</label>
+        <div class="btns"><button class="b" type="button" id="noLogo">로고 빼기</button></div>
       </details>
     </section>
     <section>
@@ -392,45 +394,31 @@ $('#autoCut').onclick = async () => {
   $('#autoCut').disabled = false;
 };
 
-// ---------------- 로고 ----------------
-let logoImg = null, logoRaw = null, LOGOS = [], LOGO_BASE = 'logos/', logoSel = store.get('logoSel', '');
-const LOGO_GROUPS = ['KBO', 'KBO 과거', 'NPB 센트럴', 'NPB 퍼시픽', 'MLB 내셔널', 'MLB 아메리칸'];
-async function loadLogos() {
-  for (const u of ['logos/list.json', `https://cdn.jsdelivr.net/gh/${REPO}@main/studio/logos/list.json`]) {
-    try { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) continue; const d = await r.json(); if (!Array.isArray(d)) continue; LOGOS = d; LOGO_BASE = u.replace('list.json', ''); break; } catch (e) {}
-  }
-  drawLogos(); if (logoSel) pickLogo(logoSel, false);
+// ---------------- 팀 이름·로고 ----------------
+// 실제 구단 로고는 저장소에 두지 않는다. 목록은 팀 이름만 채우고, 로고는 쓰는 사람이 자기 기기에서 올린다.
+let logoImg = null, logoRaw = null, TEAMS = [];
+const TEAM_GROUPS = ['KBO', 'KBO 과거', 'NPB 센트럴', 'NPB 퍼시픽', 'MLB 내셔널', 'MLB 아메리칸'];
+async function loadTeams() {
+  try { const r = await fetch('teams.json', { cache: 'no-store' }), d = r.ok ? await r.json() : null; if (Array.isArray(d)) TEAMS = d.filter(o => o && typeof o.ko === 'string' && typeof o.en === 'string'); } catch (e) {}
+  drawTeams();
 }
-function drawLogos() {
-  const g = $('#logoGal'), q = $('#logoQ').value.trim().toLowerCase(); g.innerHTML = '';
-  if (!LOGOS.length) { g.textContent = '로고 목록을 불러오지 못했어요 — 아래에서 직접 올려 주세요.'; return; }
-  const none = document.createElement('button'); none.type = 'button'; none.textContent = '로고 없음'; none.className = logoSel === '' && !logoRaw ? 'on' : '';
-  none.onclick = () => { logoSel = ''; logoRaw = null; logoImg = null; store.set('logoSel', ''); drawLogos(); schedule(); };
-  g.appendChild(none);
-  LOGO_GROUPS.forEach(grp => {
-    const list = LOGOS.filter(o => o.g === grp && (!q || o.ko.toLowerCase().includes(q) || o.en.toLowerCase().includes(q)));
+function drawTeams() {
+  const g = $('#teamGal'), q = $('#teamQ').value.trim().toLowerCase(), cur = $('#plTeam').value.trim(); g.innerHTML = '';
+  if (!TEAMS.length) { g.textContent = '팀 목록을 불러오지 못했어요 — 위 칸에 직접 적어 주세요.'; return; }
+  TEAM_GROUPS.forEach(grp => {
+    const list = TEAMS.filter(o => o.g === grp && (!q || o.ko.toLowerCase().includes(q) || o.en.toLowerCase().includes(q)));
     if (!list.length) return;
     const h = document.createElement('div'); h.className = 's'; h.textContent = grp; g.appendChild(h);
     list.forEach(o => {
-      const b = document.createElement('button'); b.type = 'button'; b.title = `${o.ko} · ${o.en}`; if (o.id === logoSel) b.className = 'on';
-      const im = document.createElement('img'); im.loading = 'lazy'; im.alt = o.ko; im.src = LOGO_BASE + encodeURIComponent(o.id) + '.png';
-      const t = document.createElement('span'); t.textContent = o.ko;
-      b.append(im, t); b.onclick = () => pickLogo(o.id, true); g.appendChild(b);
+      const b = document.createElement('button'); b.type = 'button'; b.title = o.en; b.textContent = o.ko; if (o.en === cur) b.className = 'on';
+      b.onclick = () => { const t = $('#plTeam'); t.value = o.en; t.dispatchEvent(new Event('input')); }; g.appendChild(b);
     });
   });
 }
-$('#logoQ').addEventListener('input', drawLogos);
-function pickLogo(id, fillTeam) {
-  const o = LOGOS.find(x => x.id === id); if (!o) return;
-  const im = new Image();
-  im.onload = () => { logoImg = im; logoRaw = null; schedule(); };
-  im.onerror = () => toast('로고를 불러오지 못했어요');
-  im.src = LOGO_BASE + encodeURIComponent(o.id) + '.png';
-  logoSel = id; store.set('logoSel', id); drawLogos();
-  const t = $('#plTeam'), cur = t.value.trim();
-  if (fillTeam && (!cur || LOGOS.some(x => x.en === cur))) { t.value = o.en; t.dispatchEvent(new Event('input')); }
-}
-$('#logo').onchange = async e => { const f = e.target.files[0]; if (!f) return; const bad = IMG_OK(f); if (bad) { e.target.value = ''; toast(bad); return; } try { logoRaw = await loadImg(f); logoSel = ''; store.set('logoSel', ''); drawLogos(); makeLogo(); } catch (err) { toast('로고를 열 수 없어요'); } };
+$('#teamQ').addEventListener('input', drawTeams);
+$('#plTeam').addEventListener('input', drawTeams);
+$('#noLogo').onclick = () => { logoRaw = null; logoImg = null; $('#logo').value = ''; schedule(); };
+$('#logo').onchange = async e => { const f = e.target.files[0]; if (!f) return; const bad = IMG_OK(f); if (bad) { e.target.value = ''; toast(bad); return; } try { logoRaw = await loadImg(f); makeLogo(); } catch (err) { toast('로고를 열 수 없어요'); } };
 $('#logoKey').onchange = makeLogo;
 function makeLogo() {
   if (!logoRaw) return; const k = Math.min(1, 600 / Math.max(logoRaw.width, logoRaw.height));
@@ -569,16 +557,16 @@ const IDB = {
 };
 function snapshot() {
   const f = {}; CARD_FIELDS.forEach(id => { const el = $('#' + id); if (el) f[id] = el.value; });
-  let logoData = null; try { if (!logoSel && logoImg && logoImg.toDataURL) logoData = logoImg.toDataURL('image/png'); } catch (e) {}
-  return { f, traits: JSON.parse(JSON.stringify(traitRows)), logoSel, logoData, cut: cut ? cut.toDataURL('image/png') : null, editIdx };
+  let logoData = null; try { if (logoImg) { let c = logoImg; if (!c.toDataURL) { c = newCanvas(logoImg.width, logoImg.height); c.getContext('2d').drawImage(logoImg, 0, 0); } logoData = c.toDataURL('image/png'); } } catch (e) {}
+  return { f, traits: JSON.parse(JSON.stringify(traitRows)), logoData, cut: cut ? cut.toDataURL('image/png') : null, editIdx };
 }
 async function restore(sn) {
   CARD_FIELDS.forEach(id => { const el = $('#' + id); if (el && sn.f && sn.f[id] != null) { el.value = sn.f[id]; saved[id] = sn.f[id]; } });
   store.set('fields', saved); ['sc', 'dx', 'dy'].forEach(id => { $('#' + id + 'V').textContent = $('#' + id).value; }); syncType();
   traitRows = sn.traits && sn.traits.length ? sn.traits : [{ name: '' }, { name: '' }]; drawTraits();
-  logoRaw = null; logoImg = null; logoSel = sn.logoSel || ''; store.set('logoSel', logoSel);
-  if (logoSel) pickLogo(logoSel, false); else if (sn.logoData) { try { logoImg = await loadUrl(sn.logoData); } catch (e) {} }
-  drawLogos();
+  logoRaw = null; logoImg = null;
+  if (sn.logoData) { try { logoImg = await loadUrl(sn.logoData); } catch (e) {} }
+  drawTeams();
   if (sn.cut) { try { setPhoto(await loadUrl(sn.cut)); $('#cutMsg').textContent = '저장해 둔 누끼 사진이에요.'; } catch (e) { clearPhoto(); } } else clearPhoto();
   schedule(); updateBasket();
 }
@@ -589,7 +577,7 @@ function resetCard() {
   store.set('fields', saved); ['sc', 'dx', 'dy'].forEach(id => { $('#' + id + 'V').textContent = $('#' + id).value; }); syncType();
   $('#statBox').open = false;
   traitRows = [{ name: '' }, { name: '' }]; drawTraits();
-  logoSel = ''; logoImg = null; logoRaw = null; store.set('logoSel', ''); $('#logo').value = ''; $('#logoQ').value = ''; drawLogos();
+  logoImg = null; logoRaw = null; $('#logo').value = ''; $('#teamQ').value = ''; drawTeams();
   clearPhoto(); editIdx = null; dirty = false; schedule(); updateBasket(); saveCurSoon();
 }
 function startNew() {
@@ -607,7 +595,7 @@ const fmtT = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); 
 async function smallCut(url) { if (!url) return null; try { const im = await loadUrl(url), k = Math.min(1, 520 / im.height), c = newCanvas(Math.max(1, Math.round(im.width * k)), Math.max(1, Math.round(im.height * k))); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const w = c.toDataURL('image/webp', 0.78); return w.startsWith('data:image/webp') ? w : c.toDataURL('image/png'); } catch (e) { return null; } }
 async function cloudPut(d) {
   if (!CDB) return false;
-  const body = { name: d.name, t: d.t, thumb: d.thumb, f: d.snap.f || {}, traits: (d.snap.traits || []).map(x => ({ name: x.name || '', unique: !!x.unique, sym: x.sym || '', isNew: !!x.isNew, effect: x.effect || '' })), logoSel: d.snap.logoSel || '', cut: await smallCut(d.snap.cut) };
+  const body = { name: d.name, t: d.t, thumb: d.thumb, f: d.snap.f || {}, traits: (d.snap.traits || []).map(x => ({ name: x.name || '', unique: !!x.unique, sym: x.sym || '', isNew: !!x.isNew, effect: x.effect || '' })), cut: await smallCut(d.snap.cut) };
   if (JSON.stringify(body).length > 240000) body.cut = null;   // 문서 한 개 256KB 한도: 사진이 크면 사진 없이 보관
   try { await CDB.doc('drafts/' + d.id).set(body); return true; } catch (e) { return false; }
 }
@@ -655,7 +643,7 @@ async function loadCloudDrafts() {
       const v = doc.data() || {}, lo = DRAFTS.find(x => x.id === doc.id);
       if (lo && lo.t >= (v.t || 0)) continue;
       const d = { id: doc.id, name: String(v.name || '이름 없는 카드').slice(0, 40), t: +v.t || Date.now(), thumb: typeof v.thumb === 'string' && v.thumb.startsWith('data:image/') ? v.thumb : '', src: 'cloud',
-        snap: { f: v.f && typeof v.f === 'object' ? { ...v.f } : {}, traits: Array.isArray(v.traits) ? v.traits.map(x => ({ ...x })) : [], logoSel: typeof v.logoSel === 'string' ? v.logoSel : '', logoData: null, cut: typeof v.cut === 'string' && v.cut.startsWith('data:image/') ? v.cut : null, editIdx: null } };
+        snap: { f: v.f && typeof v.f === 'object' ? { ...v.f } : {}, traits: Array.isArray(v.traits) ? v.traits.map(x => ({ ...x })) : [], logoData: null, cut: typeof v.cut === 'string' && v.cut.startsWith('data:image/') ? v.cut : null, editIdx: null } };
       DRAFTS = [d, ...DRAFTS.filter(x => x.id !== d.id)];
     }
     drawDrafts();
@@ -856,7 +844,7 @@ $$('.tabs button').forEach(b => b.addEventListener('click', () => { if (b.datase
 (async () => {
   syncType();
   await loadData();
-  drawTraits(); drawGroups(); loadLogos();
+  drawTraits(); drawGroups(); loadTeams();
   const sv = await IDB.get('specs'); if (Array.isArray(sv)) SPECS = sv; drawSpecs();
   const dl = await IDB.get('drafts'); if (Array.isArray(dl)) DRAFTS = [...dl.filter(d => d && d.snap), ...DRAFTS.filter(d => d.src === 'cloud' && !dl.some(x => x && x.id === d.id))];
   const cur = await IDB.get('cur'); if (cur && cur.f) { await restore(cur); editIdx = cur.editIdx != null && SPECS[cur.editIdx] ? cur.editIdx : null; updateBasket();

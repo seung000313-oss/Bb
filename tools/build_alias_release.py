@@ -357,6 +357,7 @@ def build_files():
         '<html lang="ko">',
         '<head>',
         '<meta charset="utf-8">',
+        '<meta name="robots" content="noindex">',
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
         '<meta http-equiv="Content-Security-Policy" content="%s">' % csp,
         '<meta name="referrer" content="no-referrer">',

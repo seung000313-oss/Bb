@@ -21,7 +21,7 @@ if (/\bAndroid\b/i.test(navigator.userAgent) || navigator.userAgentData?.platfor
 }
 </style>
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v13.0</title>
+<title>시그니처 나인 v13.0.1</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -188,7 +188,7 @@ canvas{display:block;width:100%;height:100%}
 .mt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr) minmax(0,1fr);gap:6px;align-items:start}.mt-col,.mt-mid{display:flex;flex-direction:column;gap:5px;min-width:0}.mt-mid{padding-top:44px}
 .mt-col select,.mt-mid select{width:100%;min-width:0;font-size:12px;padding:5px 3px}.mt-col .btn,.mt-mid .btn{width:100%;font-size:12px;padding:7px 2px;margin:0}
 .mt-team{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 8px;border-radius:10px;border:2px solid #3c5a5e;background:#16252a;color:#fff;font:17px 'Black Han Sans',sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.mt-team em{font:11px 'Noto Sans KR',sans-serif;font-style:normal;color:#93a8bb}.mt-team.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,210,63,.25)}.mt-team.on em{color:var(--gold);font-weight:700}
-.mt-logo{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:12px;border:1px solid #2c4248;background:rgba(0,0,0,.22);min-height:128px;justify-content:center}.mt-logo-img{position:relative;flex:none;width:76px;max-width:100%;height:76px;display:grid;place-items:center}.mt-logo-img img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}.mt-ini{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#22343a;border:2px solid var(--gold);font:22px 'Black Han Sans',sans-serif;color:var(--gold)}.mt-logo-nm{font:14px 'Black Han Sans',sans-serif;text-align:center;line-height:1.15;max-width:100%;word-break:keep-all;overflow-wrap:anywhere}.mt-logo-yr{font-size:11px;color:#93a8bb}
+.mt-logo{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:12px;border:1px solid #2c4248;background:rgba(0,0,0,.22);min-height:128px;justify-content:center}.mt-logo-img{position:relative;flex:none;width:76px;max-width:100%;height:76px;display:grid;place-items:center}.mt-ini{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#22343a;border:2px solid var(--gold);font:22px 'Black Han Sans',sans-serif;color:var(--gold)}.mt-logo-nm{font:14px 'Black Han Sans',sans-serif;text-align:center;line-height:1.15;max-width:100%;word-break:keep-all;overflow-wrap:anywhere}.mt-logo-yr{font-size:11px;color:#93a8bb}
 .mt-st{font-size:10.5px;line-height:1.35;max-height:5.6em;overflow:auto}.mt-pk{font-size:10.5px;line-height:1.35;max-height:9em;overflow:auto}#sgI button{font-size:17px;padding:5px 0;line-height:1}#sgI button small{display:block;font-size:10px}
 .modes button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;border-radius:12px;border:2px solid #3c5a5e;background:linear-gradient(#22343a,#16252a);color:#fff;font:17px 'Black Han Sans',sans-serif;cursor:pointer}
 .modes button i{font-style:normal;font-size:20px}.modes button small{font:10px sans-serif;opacity:.75}.modes button.on{border-color:#ffd23f;background:linear-gradient(#5a4a12,#3a2f0a);box-shadow:0 0 8px rgba(255,210,63,.5)}
@@ -867,7 +867,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v13.0</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v13.0.1</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -8137,7 +8137,7 @@ function luFill(r){if(!r)return;while(r.lineup.length<9)r.lineup.push(null);if(!
     if(j<0)break;r.lineup[k]=Object.assign({},r.bench[j],{pos});r.bench.splice(j,1)}
   r.lineup=r.lineup.filter(Boolean)}
 // 기본 데이터: 2026 KBO(내장, 이름 앞 '26) + 역대 우승팀 + MLB/NPB 올스타(같은 폴더의 CSV)
-const CLUB_GROUP={};const CLUB_LOGO=Object.create(null);   // 해외 구단 로고(studio/logos/<id>.png)
+const CLUB_GROUP={};const CLUB_LOGO=Object.create(null);   // 해외 구단 ID(유니폼 색을 찾는 데 씀)
 const RUNNER_GROUP='역대 준우승팀';
 const RUNNER_CLUBS='SK 삼성 SK SK 두산 넥센 삼성 NC 두산 두산 키움 두산 두산 키움 KT 삼성 한화'.split(' ').map((team,i)=>(2009+i)+' '+team);
 const SEASON_META=new Map();
@@ -12067,23 +12067,12 @@ function n9Ic(name){return '<svg class="sn-ic" viewBox="0 0 24 24" aria-hidden="
 function showSetup(){return MINOR?showMinorSetup():showMajorSetup()}
 /* ===== 메이저 모드 설정: 홈(모드 고르기) → 팀 고르기 → 팀·경기 설정 → PLAY BALL! ===== */
 let MAJ_KIND='normal',MAJ_PICKED=false;
-const LOGO_KEYS=[['삼성','samsung'],['KIA','kia'],['해태','kia'],['LG','lg'],['MBC','lg'],['두산','doosan'],['OB','doosan'],['SSG','ssg'],['SK','ssg'],['롯데','lotte'],['NC','nc'],['한화','hanwha'],['빙그레','hanwha'],['키움','kiwoom'],['넥센','kiwoom'],['히어로즈','kiwoom'],['우리','kiwoom'],['KT','kt'],['현대','hyundai'],['쌍방울','ssangbangwool']];
-function n9HistoricLogoId(c){
- const m=/^(\d{4})\s+(OB|해태|우리|히어로즈|넥센|현대)$/.exec(String(c||'').trim());
- if(!m)return '';
- const year=Number(m[1]),team=m[2];
- if(team==='OB'&&year>=1982&&year<=1998)return 'kbo-retro-ob';
- if(team==='해태'&&year>=1982&&year<=2001)return year<=1995?'kbo-retro-haitai-classic':'kbo-retro-haitai-1996';
- if(team==='우리'&&year===2008)return 'kbo-retro-woori';
- if(team==='히어로즈'&&(year===2008||year===2009))return 'kbo-retro-seoul-heroes';
- if(team==='넥센'&&year>=2010&&year<=2015)return 'kbo-retro-nexen-classic';
- if(team==='현대'&&year>=1996&&year<=2007)return 'kbo-hyundai';
- return '';
-}
-function teamLogoId(c){if(!c)return'';const historic=n9HistoricLogoId(c);if(historic)return historic;if(CLUB_LOGO[c])return CLUB_LOGO[c];const t=String(c).trim().split(/\s+/).pop();const k=LOGO_KEYS.find(([n])=>n.toLowerCase()===t.toLowerCase());return k?'kbo-'+k[1]:''}
-function teamLogoHtml(i){const c=S.club[i],nm=n9TeamName(S.names[i]||'AB'[i]+'팀'),id=teamLogoId(c),yr=(String(c||'').match(/^(\d{4})\s/)||[])[1]||(n9TeamName(c)!==String(c||'')?String(SEASON_META.get(c)):undefined);
-  const ini=esc(String(nm).replace(/^\d{4}\s*/,'').slice(0,2)||'AB'[i]);
-  return`<div class="mt-logo-img">${id?`<img src="studio/logos/${id}.png" alt="" loading="lazy" decoding="async">`:`<span class="mt-ini">${ini}</span>`}</div><div class="mt-logo-nm">${esc(nm)}</div>${yr?`<div class="mt-logo-yr">${yr} 시즌</div>`:''}`}
+// 실제 구단 로고는 쓰지 않는다. 구단 색(모자·포인트) 원에 이름 두 글자를 넣는다(해외 구단은 같은 도시가 있어 별칭으로).
+function teamBadgeStyle(c){if(!c)return'';const k=standardKit(n9TeamName(c),c,'home'),hex=v=>/^#[0-9a-f]{6}$/i.test(v||'')?v:'',bg=hex(k.cap)||hex(k.trim);if(!bg)return'';
+  const n=parseInt(bg.slice(1),16),light=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>150;return` style="background:${bg};color:${light?'#14202a':'#fff'}"`}
+function teamLogoHtml(i){const c=S.club[i],nm=n9TeamName(S.names[i]||'AB'[i]+'팀'),yr=(String(c||'').match(/^(\d{4})\s/)||[])[1]||(n9TeamName(c)!==String(c||'')?String(SEASON_META.get(c)):undefined);
+  const base=String(nm).replace(/^\d{4}\s*/,'').trim(),word=CLUB_LOGO[c]?base.split(/\s+/).pop():base,ini=esc(/^[A-Za-z]{2,3}$/.test(word)?word:word.slice(0,2)||'AB'[i]);
+  return`<div class="mt-logo-img"><span class="mt-ini"${teamBadgeStyle(c)}>${ini}</span></div><div class="mt-logo-nm">${esc(nm)}</div>${yr?`<div class="mt-logo-yr">${yr} 시즌</div>`:''}`}
 function majorMenu(){modal(`<h3>메뉴</h3><div class="mh-menu">
   <button class="btn sm" data-x="tut">${n9Ic('help')}튜토리얼</button><button class="btn sm" data-x="trt">${n9Ic('star')}특성 일람</button><button class="btn sm" data-x="rules">${n9Ic('book')}규칙</button>
   <button class="btn sm" data-x="snd">${n9Ic('sound')}소리 설정</button><button class="btn sm" data-x="view">${n9Ic('screen')}화면 설정</button><button class="btn sm" data-x="car">${n9Ic('chart')}누적 기록실</button><button class="btn sm" data-x="park">${n9Ic('park')}구장 정보</button></div>
