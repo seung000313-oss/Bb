@@ -141,7 +141,7 @@
     var league = Object.assign({},baseLeague,{season:year,clubs:clubs});
     var stream = String(seed == null ? 0 : seed);
     var active = [], farm = [], moves = [], retired = [], promoted = [], drafted = [], styles = {};
-    var foreignTransactions=[], foreignAnchorExcluded=[];
+    var foreignTransactions=[], foreignAnchorExcluded=[], people27=[], noted=new Set();
     function admit(input) {
       var p = copy(input);
       p.name = nameOf(p.name);
@@ -468,7 +468,9 @@
       // Keep the player pools stable while computing this year's club snapshots.
       var built=[];
       clubs.forEach(function(c){built.push.apply(built,rebalance(c.id,y,r));});
-      active=built; farm=Array.from(new Map(farm.filter(function(p){return p.onFarm;}).map(function(p){return [p.id,p];})).values());
+      active=built;
+      active.forEach(function(p){if(!noted.has(p.id)){noted.add(p.id);people27.push(p);}});   // 은퇴 뒤에도 지난 시즌 이름을 찾게
+      farm=Array.from(new Map(farm.filter(function(p){return p.onFarm;}).map(function(p){return [p.id,p];})).values());
     }
     function present(p, order, games) {
       return Object.assign(copy(p),{displayName:seasonName(p.name,year),age:laterAge(p,year),status:p.onFarm?'development':'active',order:order,games:games});
@@ -497,7 +499,8 @@
       return out;
     }
     return Object.assign(league,{players:clubs.flatMap(displayClub),prospects:farm.map(function(p,i){return present(p,i,0);}),
-      timeline:{year:year,moves:moves,retirements:retired,promotions:promoted,officialDraft:drafted,clubStyles:styles,foreignTransactions:foreignTransactions,foreignAnchorExcluded:foreignAnchorExcluded}});
+      timeline:{year:year,moves:moves,retirements:retired,promotions:promoted,officialDraft:drafted,clubStyles:styles,foreignTransactions:foreignTransactions,foreignAnchorExcluded:foreignAnchorExcluded,
+        people:people27.map(function(p){return {id:p.id,name:p.name,isP:p.isP,officialPlayerId:p.officialPlayerId,playerId:p.playerId};})}});
   }
   return {future:future,moveHomes:moveHomes,seasonName:seasonName,MAX_YEAR:LAST};
 });

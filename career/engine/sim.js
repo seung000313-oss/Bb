@@ -698,14 +698,21 @@
       var out={ games:from.games, teams:Object.assign({},from.teams),
         bat:rows(from.bat,RANK_BAT,'bat'), pit:rows(from.pit,RANK_PIT,'pit') };
       if(reconstruct){out.source='score-replay';out.reconstructed=replay.games;out.detailed=detailOwn?ranking.games:0;}
+      return rankAdvanced(out,true);
+    }
+    // 순위표의 wRC+·WAR·ERA+. 내 선수를 뺀 리그 합계로 환경을 잡으므로 저장한 지난 시즌 순위표에서도 같은 값이 나온다.
+    // withMe가 아니면 내 선수 줄은 저장된 값을 그대로 둔다.
+    function rankAdvanced(out,withMe) {
       var bat=emptyBat(),pit=emptyPit();
       out.bat.forEach(function(row){if(row.id!=='me')addInto(bat,row.stats);});
       out.pit.forEach(function(row){if(row.id!=='me')addInto(pit,row.stats);});
+      if(!withMe&&!pit.r)pit.r=pit.er;   // 압축해 둔 순위표에는 실점이 없다. 순위표 집계에서는 실점과 자책점이 같다
       var ab=upperBat(bat),ap=Object.assign(upperPit(pit),{K:pit.so});
       var env=real.lgOf({bat:{all:ab},pit:{all:ap}});
       // 내 선수의 기존 시즌 기록과 같은 기준을 유지한다. 나머지는 순위표에 집계된 리그 환경을 사용한다.
       var mine=real.lgOf({bat:{all:upperBat(season.env.bat)},pit:{all:upperPit(season.env.pit)}});
       out.bat.forEach(function(row) {
+        if(row.id==='me'&&!withMe)return;
         var b=row.stats,w=real.wobaOf(upperBat(b)),ref=row.id==='me'?mine:env;
         if(b.pa>0&&Number.isFinite(w)) {
           var raa=(w-ref.woba)/1.2;
@@ -714,6 +721,7 @@
         }
       });
       out.pit.forEach(function(row) {
+        if(row.id==='me'&&!withMe)return;
         var p=row.stats,ref=row.id==='me'?mine:env;
         if(p.outs>0) {
           var era=p.er*27/p.outs;
@@ -1670,7 +1678,7 @@
     }
 
     return {
-      simGame: simGame, eventHistory: eventHistory, playMoment: playMoment, live: live, today: today, newSeason: newSeason, seasonLine: seasonLine, seasonRanks: seasonRanks, envTotals: envTotals, addMoment: addMoment,
+      simGame: simGame, eventHistory: eventHistory, playMoment: playMoment, live: live, today: today, newSeason: newSeason, seasonLine: seasonLine, seasonRanks: seasonRanks, rankAdvanced: function(board){return rankAdvanced(board,false);}, envTotals: envTotals, addMoment: addMoment,
       exportSeason: exportSeason, importSeason: importSeason, plateAppearance: plateAppearance
     };
   }

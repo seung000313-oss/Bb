@@ -417,10 +417,13 @@
       "minTeamSeasons": 10,
       "champs": 1
     },
-    "maxLegends": 50
+    "maxLegends": 50,
+    "_rankBooks": "은퇴 선수와 함께 남기는 시즌별 개인 순위표. 한 명에 15만 자 안팎이라 이 기기에는 최근 maxRankBooks명, 계정에는 최근 cloudRankBooks명까지만 둔다.",
+    "maxRankBooks": 10,
+    "cloudRankBooks": 3
   },
   "save": {
-    "maxBytes": 262144,
+    "maxBytes": 420000,
     "maxDepth": 8,
     "maxArray": 3000,
     "maxString": 2000,

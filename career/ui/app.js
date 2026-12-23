@@ -307,8 +307,66 @@
       } catch (e) { return null; }
     }
     function hasLegendRows(L) { try { return !!(store && L && L.cid && store.getItem(recKey(L.cid))); } catch (e) { return false; } }
+    // 역대 선수 시즌별 개인 순위표(다른 선수 기록 포함): 선수마다 따로(LKEY:rank:cid). 커서 최근 maxRankBooks명까지만 두고,
+    // 저장 공간이 모자라면 오래된 선수의 순위표부터 비운다. 커리어·시즌별 기록 저장에는 영향을 주지 않는다.
+    var RANKS = !!(C.playerHistory && typeof C.playerHistory.archive === 'function' && typeof o.playerHistoryNames === 'function');
+    function rankKey(cid) { return LKEY + ':rank:' + cid; }
+    function rankBook(st) { try { return RANKS && Array.isArray(st.rankHistory) && st.rankHistory.length ? C.playerHistory.archive(st.rankHistory, o.playerHistoryNames(st)) : null; } catch (e) { return null; }
+    }
+    function hasLegendRanks(L) { try { return !!(RANKS && store && L && L.cid && store.getItem(rankKey(L.cid))); } catch (e) { return false; } }
+    function saveLegendRanks(cid, st) {
+      if (!RANKS || !store || !cid) return true;
+      if (!Array.isArray(st.rankHistory) || !st.rankHistory.length) return true;   // 남길 순위표가 없는 커리어
+      var book = rankBook(st), str;
+      try { str = book && C.save.serialize(book, T); } catch (e) { str = null; }
+      if (!str) return false;
+      var olds = [];
+      try { olds = loadLegends().map(function (x) { return x.cid; }).filter(function (c) { return c && c !== cid && store.getItem(rankKey(c)); }); } catch (e) { return false; }
+      try { while (olds.length >= T.legacy.maxRankBooks) store.removeItem(rankKey(olds.shift())); } catch (e) { return false; }
+      for (;;) {
+        try { store.setItem(rankKey(cid), str); return true; }
+        catch (e) { if (!olds.length) return false; try { store.removeItem(rankKey(olds.shift())); } catch (e2) { return false; } }
+      }
+    }
+    function loadLegendRanks(L) {
+      if (!hasLegendRanks(L)) return null;
+      try { var r = C.save.parse(store.getItem(rankKey(L.cid)) || '', T); return r.ok ? C.playerHistory.openArchive(r.value) : null; } catch (e) { return null; }
+    }
     // 기록실·시즌 상세가 보는 대상: 지금 선수 또는 고른 역대 선수
-    var legendSel = null;
+    var legendSel = null, bookCache = null, bookSel = null;   // bookSel: 보고 있는 지난 시즌 순위표 { src, no, summary }
+    // 지금 보는 선수의 지난 시즌 순위표 묶음. 진행 중인 선수는 세이브에 있는 기록으로 그때그때 만든다.
+    function rankSeasons() {
+      if (!RANKS) return [];
+      if (legendSel) return legendSel.book ? legendSel.book.seasons : [];
+      return (state && Array.isArray(state.rankHistory) ? state.rankHistory : []).map(function (p) { return p[0]; });
+    }
+    function openBook() {
+      if (legendSel) return legendSel.book;
+      if (!state) return null;
+      if (!bookCache || bookCache.of !== state.rankHistory) bookCache = { of: state.rankHistory, book: C.playerHistory.openArchive(rankBook(state)) };
+      return bookCache.book;
+    }
+    function selectLegend(L, rows, from) { legendSel = { name: L.name, role: L.role, records: rows, from: from, book: loadLegendRanks(L) }; }
+    function openRankSeason(no, from) {
+      var src = recSrc(), row = src.records.filter(function (r) { return r.season === no; })[0], book = openBook();
+      var lg = book && (book.packets.filter(function (p) { return p[0] === no; })[0] || [])[1], year = row && row.year || null, summary = null;
+      if (book && lg) {
+        var meta = Object.create(null), games = F.gamesIn(lg, year);
+        (typeof F.allTeams === 'function' ? F.allTeams() : []).forEach(function (t) { if ((t.lg || 'kbo') === lg) meta[t.name] = { name: t.name, league: t.league || '' }; });
+        var own = row && (row.teamLabel || (row.team ? teamName(row.team) : '')) || '';
+        var board = C.playerHistory.archiveBoard(book, no, { row: row, own: own, games: games, advanced: o.rankAdvanced });
+        if (board) {
+          Object.keys(board.teams).forEach(function (n) { if (!meta[n]) meta[n] = { name: n, league: '' }; });
+          var first = src.records.filter(function (r) { return r.year; })[0], max = src.records.reduce(function (m, r) { return Math.max(m, r.season); }, no);
+          summary = { board: board, calendar: Object.keys(board.teams).map(function (n) { return { team: n, g: games }; }), own: own, league: lg, seasonNo: no, year: year,
+            season: { full: lg !== 'kbo', abroad: lg === 'kbo' ? null : lg }, teams: meta, book: book,
+            // 통산 기록 화면이 쓰는 최소 상태. 저장한 순위표와 시즌 기록만 담는다.
+            state: { player: { name: src.name, role: src.role }, records: src.records, rankHistory: book.packets, debutYear: first ? first.year - first.season + 1 : null, seasonNo: max, timelineComplete: true } };
+        }
+      }
+      bookSel = { no: no, from: from, summary: summary };
+      go('bookRanks');
+    }
     function recSrc() { return legendSel || { name: state.player.name, role: state.player.role, records: state.records }; }
     function fail(e) { busy = false; last = { error: String(e && e.message || e) }; go('error'); }
     function go(v) { if (v !== 'hall') hallSel = null; view = v; render(); }
@@ -1567,6 +1625,7 @@
       add(dt, el('p', note, 'muted small'));
     }
     var MS_LABEL = { 'bat:h': '통산 안타', 'bat:hr': '통산 홈런', 'pit:w': '통산 승리', 'pit:sv': '통산 세이브', 'pit:hld': '통산 홀드' };
+    var bookFilled = null;
     function viewCareer() {
       var L = F.legacy(state);
       add(rootEl, el('h1', '은퇴 · 커리어 결산'));
@@ -1584,12 +1643,15 @@
         var old = loadLegends(), list = C.legacy.addLegend(old, L, T);
         if (L.cid && !saveLegendRows(L.cid, L.role, state.records)) { last = { warn: '시즌별 기록을 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.' }; render(); return; }
         if (!saveLegends(list)) { last = { warn: '저장하지 못했어요. 저장 공간을 확인해 주세요.' }; render(); return; }
+        var ranksSaved = saveLegendRanks(L.cid, state);
         // 50명을 넘어 빠진 선수의 시즌별 기록도 지운다
-        old.forEach(function (x) { if (x.cid && !list.some(function (y) { return y.cid === x.cid; })) { try { store.removeItem(recKey(x.cid)); } catch (e) { /* 무시 */ } } });
-        state.saved = true; persist(); last = null; render();
+        old.forEach(function (x) { if (x.cid && !list.some(function (y) { return y.cid === x.cid; })) { try { store.removeItem(recKey(x.cid)); store.removeItem(rankKey(x.cid)); } catch (e) { /* 무시 */ } } });
+        state.saved = true; persist(); last = ranksSaved ? null : { warn: '커리어는 저장했지만 저장 공간이 모자라 시즌별 개인 순위표는 남기지 못했어요.' }; render();
       }
       // 시즌별 기록을 남기기 전에 저장한 커리어: 이 화면에 들어오면 기록을 채운다
       if (state.saved && L.cid && !hasLegendRows(L) && loadLegends().some(function (x) { return x.cid === L.cid; })) saveLegendRows(L.cid, L.role, state.records);
+      // 순위표를 남기기 전에 저장한 커리어: 아직 은퇴 화면이면 세이브에 있는 순위 기록으로 채운다(한 번만 시도)
+      if (state.saved && L.cid && bookFilled !== L.cid && !hasLegendRanks(L) && loadLegends().some(function (x) { return x.cid === L.cid; })) { bookFilled = L.cid; saveLegendRanks(L.cid, state); }
       // 주식 스냅샷 전에 저장한 커리어: 아직 은퇴 화면이면 지금 보유 내역으로 채운다
       if (state.saved && L.cid && L.stocks) {
         var olds = loadLegends(), hit = olds.filter(function (x) { return x.cid === L.cid && !x.stocks; })[0];
@@ -1608,7 +1670,7 @@
         var box = add(pop, el('div', null, 'card'));
         box.setAttribute('style', 'max-width:360px;width:100%');
         add(box, el('h2', '커리어를 저장할까요?'));
-        add(box, el('p', '저장하면 역대 선수와 명예의 전당에 남아요. 저장하지 않아도 이 화면의 커리어 저장 버튼으로 나중에 저장할 수 있어요.', 'muted small'));
+        add(box, el('p', '저장하면 역대 선수와 명예의 전당에 남아요. ' + (RANKS ? '시즌별 개인 순위표(다른 선수 기록 포함)도 함께 저장돼요. ' : '') + '저장하지 않아도 이 화면의 커리어 저장 버튼으로 나중에 저장할 수 있어요.', 'muted small'));
         var pr = add(box, el('div', null, 'row'));
         button(pr, '저장한다', 'save-pop-yes', function () { asked = state; saveCareer(); }, 'btn primary');
         button(pr, '저장 안 함', 'save-pop-no', function () { asked = state; render(); });
@@ -1652,7 +1714,7 @@
         button(card, '시즌별 기록', 'legend-rec-' + L.cid, function () {
           var rows = loadLegendRows(L);
           if (!rows) { last = { warn: '이 선수의 시즌별 기록을 읽지 못했어요.' }; render(); return; }
-          legendSel = { name: L.name, role: L.role, records: rows, from: hallOnly ? 'hall' : 'legends' };
+          selectLegend(L, rows, hallOnly ? 'hall' : 'legends');
           recMode = 'reg'; go('records');
         }, 'btn ghost');
       });
@@ -1748,7 +1810,7 @@
       if (hasLegendRows(L)) button(r, '시즌별 기록', 'hall-rec', function () {
         var rows = loadLegendRows(L);
         if (!rows) { last = { warn: '이 선수의 시즌별 기록을 읽지 못했어요.' }; hallSel = null; render(); return; }
-        legendSel = { name: L.name, role: L.role, records: rows, from: 'hall' };
+        selectLegend(L, rows, 'hall');
         hallSel = null; recMode = 'reg'; go('records');
       }, 'btn primary');
       button(r, '닫기', 'hall-close', function () { hallSel = null; render(); });
@@ -1769,7 +1831,7 @@
       }
       var heading = add(popup, el('h2', target.player.name + '의 커리어를 삭제할까요?'));
       heading.id = 'career-delete-title';
-      var detail = add(popup, el('p', '저장된 선수 카드와 시즌별 기록이 사라집니다. 현재 진행 중인 선수와 다른 선수 기록은 유지됩니다.', 'muted'));
+      var detail = add(popup, el('p', '저장된 선수 카드와 시즌별 기록' + (hasLegendRanks(target.player) ? ', 개인 순위표가' : '이') + ' 사라집니다. 현재 진행 중인 선수와 다른 선수 기록은 유지됩니다.', 'muted'));
       detail.id = 'career-delete-detail';
       var row = add(popup, el('div', null, 'row'));
       function closeDialog(refocus) {
@@ -1795,7 +1857,7 @@
           closeDialog(true); return;
         }
         if (L.cid && !list.some(function (x) { return x.cid === L.cid; })) {
-          try { if (typeof store.markLegendDeleted === 'function') store.markLegendDeleted(L.cid); store.removeItem(recKey(L.cid)); } catch (e) { last = { warn: '저장 목록에서 삭제했지만, 브라우저가 시즌 기록 정리를 허용하지 않았어요.' }; }
+          try { if (typeof store.markLegendDeleted === 'function') store.markLegendDeleted(L.cid); store.removeItem(recKey(L.cid)); store.removeItem(rankKey(L.cid)); } catch (e) { last = { warn: '저장 목록에서 삭제했지만, 브라우저가 시즌 기록 정리를 허용하지 않았어요.' }; }
         }
         if (state && state.stage === 'retired' && state.saved && L.cid && F.legacy(state).cid === L.cid) {
           state.saved = false; asked = state; persist();
@@ -2310,10 +2372,11 @@
     }
     var leaderSide=null, leaderPage=0, leaderOwner=null, leaderSeason=0, leaderContext=null, leaderQuery='', leaderTeam='', LEADER_PAGE_SIZE=40;
     function previousLeaderView(){return view==='seasonLeaders'||view==='seasonLeaderHistory';}
-    function leaderSummary(){return previousLeaderView()&&last&&last.res&&last.res.rankSummary||null;}
+    function bookView(){return view==='bookRanks'||view==='bookHistory';}
+    function leaderSummary(){if(bookView())return bookSel&&bookSel.summary||null;return previousLeaderView()&&last&&last.res&&last.res.rankSummary||null;}
     function rankTeamName(id){var sum=leaderSummary();return sum&&sum.teams[id]?sum.teams[id].name:teamName(id);}
     function rankTeamLeague(id){var sum=leaderSummary();return sum&&sum.teams[id]?sum.teams[id].league:teamLeague(id);}
-    function leaderListView(){return previousLeaderView()?'seasonLeaders':'leaders';}
+    function leaderListView(){return bookView()?'bookRanks':previousLeaderView()?'seasonLeaders':'leaders';}
     function defaultLeaderSort(){return {B:['avg',-1],P:['era',1]};}
     var leaderSort=defaultLeaderSort(),leaderDetail=null;
     var LEADER_RATES={avg:1,obp:1,slg:1,ops:1,babip:1,wrcPlus:1,era:1,whip:1,k9:1,kbb:1,fip:1,eraPlus:1,wpct:1};
@@ -2371,10 +2434,11 @@
         if(!raw||!me&&!row.name||!(board.teams[team]>0)||(lg&&rankTeamLeague(team)!==lg))return all;
         var min=C.records.rankMinimum(games[team],side,season.abroad);
         var eligible=min!=null&&(side==='B'?raw.pa>=min:raw.outs>=min);
-        all.push({id:row.id,historyId:row.historyId,me:me,team:team,name:me?state.player.name:row.name,eligible:eligible,values:leaderNumbers(raw,side)});
+        all.push({id:row.id,historyId:row.historyId,me:me,team:team,name:me?leaderState().player.name:row.name,eligible:eligible,values:leaderNumbers(raw,side)});
         return all;
       },[]);
     }
+    function leaderState(){var sum=leaderSummary();return sum&&sum.state||state;}
     function leaderCols(rows,side){
       // 네이티브 누적 기록실 순서, 해당 시즌 집계에 있는 추가 항목만 뒤에 이어 표시.
       var extra=side==='B'?[['bb','볼넷'],['hbp','몸에 맞는 공'],['sf','희생플라이'],['sh','희생번트'],['so','삼진'],['gidp','병살타']]:
@@ -2441,7 +2505,7 @@
         add(tr,el('td',r.rank==null?'–':r.rank,'career-leader-rank'));
         var first=add(tr,el('td',null,r.me?'l career-leader-own':'l'));
         if(C.playerHistory&&typeof o.playerHistoryIdentity==='function'){
-          var nameLink=button(first,r.name,'leader-player-detail',function(){leaderDetail={id:r.id,historyId:r.historyId,side:side,name:r.name,team:r.team,me:r.me};go(previousLeaderView()?'seasonLeaderHistory':'leaderHistory');},'career-player-link');
+          var nameLink=button(first,r.name,'leader-player-detail',function(){leaderDetail={id:r.id,historyId:r.historyId,side:side,name:r.name,team:r.team,me:r.me};go(bookView()?'bookHistory':previousLeaderView()?'seasonLeaderHistory':'leaderHistory');},'career-player-link');
           nameLink.setAttribute('aria-label',r.name+' 통산 기록');
         }else first.textContent=r.name;
         add(first,el('small',rankTeamName(r.team)+(r.me?' · 내 선수':''),'career-leader-team'));
@@ -2478,14 +2542,18 @@
       button(controls,'정렬 초기화',resetId,function(){leaderSort[side]=defaultLeaderSort()[side];leaderPage=0;redraw(resetId);},'btn sm ghost');
     }
     function viewLeaderboards(){
-      var previous=previousLeaderView(), summary=leaderSummary(), page=add(rootEl,el('section',null,'career-leader-room'));
-      if(previous)button(page,'‹ 시즌 결산','season-leaders-back',function(){go('seasonEnd');},'btn sm ghost');
-      add(page,el('h1',previous?'직전 시즌 개인 순위표':'개인 순위표'));
+      var book=bookView(), previous=previousLeaderView()||book, summary=leaderSummary(), page=add(rootEl,el('section',null,'career-leader-room'));
+      if(book){
+        button(page,bookSel.from==='season'?'‹ 시즌 상세':'‹ 기록실','book-ranks-back',function(){if(bookSel.from==='season')recSeason=bookSel.no;go(bookSel.from);},'btn sm ghost');
+      }else if(previous)button(page,'‹ 시즌 결산','season-leaders-back',function(){go('seasonEnd');},'btn sm ghost');
+      add(page,el('h1',book?'시즌별 개인 순위표':previous?'직전 시즌 개인 순위표':'개인 순위표'));
+      if(book)bookSeasons(page);
       if(previous&&!summary){add(page,el('p','종료된 시즌의 개인 순위 기록이 없어요.','muted'));return;}
       var board=summary?summary.board:F.seasonRanks&&F.seasonRanks(state), s=summary?summary.season:state.season,
         own=summary?summary.own:curTeam(), isUs=s.full&&s.abroad==='us', no=summary?summary.seasonNo:state.seasonNo;
       if(leaderOwner!==state||leaderSeason!==no||leaderContext!==summary){
-        leaderOwner=state;leaderSeason=no;leaderContext=summary;leaderSide=state.player.role==='P'?'P':'B';
+        var keep=book&&leaderContext&&leaderContext.book===summary.book?leaderSide:null;
+        leaderOwner=state;leaderSeason=no;leaderContext=summary;leaderSide=keep||(leaderState().player.role==='P'?'P':'B');
         leaderPage=0;leaderQuery='';leaderTeam='';leaderSort=defaultLeaderSort();leagueTabs.leaders=null;
       }
       var side=leaderSide;
@@ -2505,7 +2573,8 @@
       });
       played=Math.floor(played/2);covered=Math.floor(covered/2);
       var replay=board.source==='score-replay';
-      if(played>0&&covered===played)add(page,el('p','리그 정규시즌 '+played+'경기 · 전 구단 집계'+(replay?'':' · 이벤트 기록 제외'),'muted small'));
+      if(book)add(page,el('p','저장된 정규시즌 최종 기록 · 팀당 '+summary.board.games+'경기','muted small'));
+      else if(played>0&&covered===played)add(page,el('p','리그 정규시즌 '+played+'경기 · 전 구단 집계'+(replay?'':' · 이벤트 기록 제외'),'muted small'));
       else add(page,el('p','부분 집계: '+covered+'/'+played+'경기 · 선수별 기록이 없는 경기'+(replay?' 제외':'와 이벤트 제외'),'muted small'));
       if(replay&&board.reconstructed)add(page,el('p','선수별 기록이 없던 '+board.reconstructed+'경기는 팀 경기 결과를 바탕으로 재현했어요. 내 선수는 저장된 시즌 기록을 사용해요.','muted small'));
       if(isUs&&lg)add(page,el('p','인터리그 경기는 각 선수 소속 리그에 표시해요.','muted small'));
@@ -2553,6 +2622,16 @@
       drawMatches();
     }
 
+    function bookSeasons(page){
+      var list=rankSeasons(), src=recSrc(), row=add(page,el('div',null,'career-leader-filter'));
+      var label=add(row,el('label','시즌'));label.setAttribute('for','career-book-season');
+      var select=add(row,el('select'));select.id='career-book-season';select.setAttribute('data-act','book-season');select.setAttribute('aria-label','시즌 선택');
+      list.slice().reverse().forEach(function(no){
+        var r=src.records.filter(function(x){return x.season===no;})[0],opt=add(select,el('option',seasonCaption(no,r&&r.year)+(r?' · '+rowTeam(r):'')));opt.value=String(no);
+      });
+      select.value=String(bookSel.no);
+      select.addEventListener('change',function(){var no=Number(select.value);if(list.indexOf(no)>=0)openRankSeason(no,bookSel.from);});
+    }
     function viewLeaderHistory(){
       var page=add(rootEl,el('section',null,'career-leader-room career-player-history')), d=leaderDetail;
       button(page,'‹ 개인 순위표','leader-history-back',function(){go(leaderListView());},'btn sm ghost');
@@ -2561,7 +2640,7 @@
       add(page,el('p',rankTeamName(d.team)+' · '+(d.side==='P'?'투수':'타자')+(d.me?' · 내 선수':''),'muted'));
       var summary=leaderSummary(), board=summary?summary.board:F.seasonRanks(state), raw=board&&(d.side==='P'?board.pit:board.bat).find(function(r){return r.id===d.id;});
       var lg=summary?summary.league:F.leagueOf(state), id=d.me?'me':summary?d.historyId:o.playerHistoryIdentity(state,d.id,d.side);
-      var result=C.playerHistory.series({side:d.side,id:id,league:lg,state:state,me:d.me,current:summary?null:raw&&raw.stats,currentTeam:rankTeamName(d.team),actual:o.actualPlayerHistory,teamName:teamName});
+      var result=C.playerHistory.series({side:d.side,id:id,league:lg,state:leaderState(),me:d.me,current:summary?null:raw&&raw.stats,currentTeam:rankTeamName(d.team),actual:o.actualPlayerHistory,teamName:teamName});
       if(summary&&raw&&raw.stats&&raw.stats.g&&!result.rows.some(function(r){return r.season===summary.seasonNo;})){
         result.rows.push({season:summary.seasonNo,year:summary.year,team:rankTeamName(d.team),stats:raw.stats,source:'virtual',done:true});
       }
@@ -2640,6 +2719,9 @@
         var tabs = add(rootEl, el('div', null, 'row tabs'));
         button(tabs, '정규시즌', 'records-reg', function () { recMode = 'reg'; go('records'); }, recMode === 'reg' ? 'btn primary' : 'btn');
         button(tabs, '가을야구', 'records-post', function () { recMode = 'post'; go('records'); }, recMode === 'post' ? 'btn primary' : 'btn');
+        var booked = rankSeasons();
+        if (booked.length) button(rootEl, '시즌별 개인 순위표 (' + booked.length + '시즌)', 'records-ranks', function () { openRankSeason(booked[booked.length - 1], 'records'); }, 'btn');
+        else if (RANKS && legendSel) add(rootEl, el('p', '이 선수는 저장된 개인 순위표가 없어요. 순위표는 이 기기에 최근 저장한 ' + T.legacy.maxRankBooks + '명, 구글 계정에 최근 ' + T.legacy.cloudRankBooks + '명까지 남아요.', 'muted small'));
         add(rootEl, el('p', '시즌 줄을 누르면 팀별 기록' + (p.role !== 'B' ? '과 구종별 구속·구사율' : '') + '을 볼 수 있어요.' + (p.role !== 'B' ? ' 굵은 글씨는 그 시즌 보직의 핵심 기록이에요.' : ''), 'muted small'));
         C.records.sides(p.role).forEach(function (side, i) {
           var rows = S.records.filter(function (r) { return recMode === 'reg' || C.records.used(recBlock(r, 'post', side), side); });
@@ -2677,6 +2759,7 @@
       recSrc().records.forEach(function (x) { if (x.season === recSeason) r = x; });
       if (!r) { go('records'); return; }
       add(rootEl, el('h1', seasonCaption(r.season, r.year) + ' 상세'));
+      if (rankSeasons().indexOf(r.season) >= 0) button(rootEl, '이 시즌 개인 순위표', 'season-ranks', function () { openRankSeason(r.season, 'season'); }, 'btn');
       add(rootEl, el('p', rowTeam(r) + ' · ' + r.age + '세 · 종합 ' + r.ovr + (r.prole ? ' · ' + roleLabel(r.prole) : '') + (r.position && r.role !== 'P' ? ' · ' + posLabel(r.position) : ''), 'muted'));
       C.records.sides(r.role).forEach(function (side) {
         var blk = side === 'P' ? 'pit' : 'bat', tag = r.role === 'TW' ? (side === 'P' ? ' · 투구' : ' · 타격') : '';
@@ -2855,9 +2938,10 @@
       });
     }
 
+    var REC_VIEWS = ['records', 'season', 'bookRanks', 'bookHistory'];
     var VIEWS = {
       start: viewStart, make: viewMake, type: viewType, home: viewHome, confirmReset: viewConfirmReset, grade: viewGrade, draft: viewDraft,
-      event: viewEvent, play: viewPlay, eventResult: viewEventResult, seasonEnd: viewSeasonEnd, seasonLeaders: viewLeaderboards, seasonLeaderHistory: viewLeaderHistory, standings: viewStandings, leaders: viewLeaderboards, leaderHistory: viewLeaderHistory, news: viewNews, records: viewRecords, season: viewSeason, error: viewError,
+      event: viewEvent, play: viewPlay, eventResult: viewEventResult, seasonEnd: viewSeasonEnd, seasonLeaders: viewLeaderboards, seasonLeaderHistory: viewLeaderHistory, bookRanks: viewLeaderboards, bookHistory: viewLeaderHistory, standings: viewStandings, leaders: viewLeaderboards, leaderHistory: viewLeaderHistory, news: viewNews, records: viewRecords, season: viewSeason, error: viewError,
       retireAsk: viewRetireAsk, career: viewCareer, perks: perksView, stocks: function(){ if(C.stocks&&C.stocks.ready())stocksView(); else perksView(); }, legends: function () { viewLegends(false); }, hall: viewHall
     };
     function render() {
@@ -2868,9 +2952,9 @@
       if (view === 'play' && !live) view = state && pendingOf() ? 'event' : 'home';
       if (state && !state.player.typeFixed && ['type', 'error', 'confirmReset'].indexOf(view) < 0) view = 'type';
       if (state && view === 'home' && state.stage === 'draft') view = 'draft';
-      if (legendSel && view !== 'records' && view !== 'season') legendSel = null;   // 역대 선수 기록은 기록실·시즌 상세에서만
-      if (!state && ['start', 'make', 'error', 'legends', 'hall'].concat(legendSel ? ['records', 'season'] : []).indexOf(view) < 0) view = 'start';
-      if (state && state.stage === 'retired' && ['career', 'perks', 'stocks', 'records', 'season', 'legends', 'hall', 'error', 'confirmReset'].indexOf(view) < 0) view = 'career';
+      if (legendSel && REC_VIEWS.indexOf(view) < 0) legendSel = null;   // 역대 선수 기록은 기록실·시즌 상세에서만
+      if (!state && ['start', 'make', 'error', 'legends', 'hall'].concat(legendSel ? REC_VIEWS : []).indexOf(view) < 0) view = 'start';
+      if (state && state.stage === 'retired' && ['career', 'perks', 'stocks', 'records', 'season', 'bookRanks', 'bookHistory', 'legends', 'hall', 'error', 'confirmReset'].indexOf(view) < 0) view = 'career';
       if (rootEl.style) rootEl.style.maxWidth=view==='play'&&live&&live.defenseMode?'1120px':'';
       (VIEWS[view] || viewStart)();
       add(rootEl, el('p', 'v' + (o.version || ''), 'ver'));

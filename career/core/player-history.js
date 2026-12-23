@@ -15,7 +15,7 @@
   var CORE_P=P.filter(function(k){return !['war','eraPlus','fip'].includes(k);});
   var ESS_B=['g','pa','ab','h','d2','d3','hr','rbi','sb','bb','hbp','sf','so'];
   var ESS_P=['g','outs','w','l','sv','hld','er','so','bb','h'];
-  var MAX_SEASONS=44, MAX_ARCHIVE=145000, MAX_RAW=400000, MAX_ROWS=1800, MAX_PACKET=55000, CHUNK=1500, codec=null;
+  var MAX_SEASONS=44, SOFT_ARCHIVE=145000, MAX_ARCHIVE=300000, MAX_RAW=400000, MAX_ROWS=1800, MAX_PACKET=55000, CHUNK=1500, codec=null;
   function configure(c){codec=c;}
   function keys(side){return side==='P'?P:B;}
   function validId(v){return typeof v==='string'&&v.length>0&&v.length<=100&&!/[\x00-\x1f\x7f]/.test(v)&&!['me','__proto__','constructor','prototype'].includes(v);}
@@ -110,9 +110,10 @@
       if(seen.has(p[0]))return;seen.add(p[0]);var copy=p.slice();copy[3]=p[3].slice();out.push(copy);
     });
     var size=out.reduce(function(n,p){return n+packetSize(p);},0);
-    // Oldest first; preserve advanced stats for recent seasons when possible.
+    // Oldest first; preserve advanced stats for recent seasons when possible. Compact above the soft size, drop boards only above the budget.
+    var soft=Math.min(SOFT_ARCHIVE,budget);
     ['c','e'].forEach(function(mode){
-      for(var i=0;i<out.length&&size>budget;i++){
+      for(var i=0;i<out.length&&size>soft;i++){
         var old=out[i],next=compact(old,mode);
         size+=packetSize(next)-packetSize(old);out[i]=next;
       }
@@ -143,6 +144,54 @@
     var matches=rows.filter(function(r){return r[0]===side&&r[1]===id;});
     if(matches.length!==1)return null;
     var r=matches[0];return {season:p[0],team:r[2],stats:stats(side,r[3]),source:'virtual',done:true,compact:!!p[4]};
+  }
+  // 은퇴 선수와 함께 남기는 시즌별 순위표: { v, b: 시즌 묶음, n: 이름표 [원래 크기, 조각] }. 이름표는 선수 번호 → 이름.
+  var MAX_NAMES=20000, NAME_MAX=40;
+  function validName(v){return typeof v==='string'&&v.length>0&&v.length<=NAME_MAX&&!/[\x00-\x1f\x7f]/.test(v);}
+  function archive(history,nameOf){
+    if(!codec)return null;
+    // 순위표 화면에 나오는 항목은 핵심 기록(e)에 다 있고 고급 지표는 다시 계산하므로 가장 작은 형식으로 둔다
+    var names=[],seen=new Set(),packets=clean(history,999).map(function(p){return compact(p,'e');}).filter(function(p){
+      var rows=decodePacket(p);if(!rows)return false;
+      rows.forEach(function(r){
+        if(seen.has(r[1])||names.length>=MAX_NAMES)return;seen.add(r[1]);
+        var n=nameOf(r[1],r[0],p[1]);if(validName(n))names.push([r[1],n]);
+      });return true;
+    });
+    if(!packets.length)return null;
+    var raw=codec.encode(JSON.stringify(names));if(raw.length>2*MAX_RAW)return null;
+    return {v:2,b:packets,n:[raw.length,b64(codec.deflate(raw)).match(new RegExp('.{1,'+CHUNK+'}','g'))]};
+  }
+  // 저장된 묶음 검증. 모양이 어긋나면 null
+  function openArchive(v){
+    if(!codec||!v||typeof v!=='object'||!Array.isArray(v.n)||!Number.isInteger(v.n[0])||v.n[0]<2||v.n[0]>2*MAX_RAW||!Array.isArray(v.n[1]))return null;
+    var packets=clean(v.b,999),names=new Map();if(!packets.length)return null;
+    if(v.n[1].length>200||!v.n[1].every(function(s){return typeof s==='string'&&s.length<=CHUNK&&/^[A-Za-z0-9+/=]+$/.test(s);}))return null;
+    try{
+      var raw=codec.inflate(bytes(v.n[1].join('')),v.n[0]+1);if(raw.length!==v.n[0])return null;
+      var list=JSON.parse(codec.decode(raw));if(!Array.isArray(list)||list.length>MAX_NAMES)return null;
+      list.forEach(function(x){if(Array.isArray(x)&&validId(x[0])&&validName(x[1]))names.set(x[0],x[1]);});
+    }catch(e){return null;}
+    return {packets:packets,names:names,seasons:packets.map(function(p){return p[0];})};
+  }
+  // 한 시즌 순위표. o: { row 내 시즌 기록, own 내 팀 이름, games 팀당 경기 수, advanced 고급 지표 계산 }. 팀은 이름으로 구분한다.
+  function archiveBoard(a,no,o){
+    var p=a&&a.packets.find(function(x){return x[0]===no;}),rows=p&&decodePacket(p);if(!rows)return null;
+    var out={games:o.games,teams:Object.create(null),bat:[],pit:[],league:p[1]};
+    ['B','P'].forEach(function(side){
+      var list=side==='P'?out.pit:out.bat,used=new Set();
+      rows.forEach(function(r){
+        if(r[0]!==side)return;
+        var s=stats(side,r[3]);Object.keys(s).forEach(function(k){used.add(k);});
+        out.teams[r[2]]=o.games;list.push({id:r[1],historyId:r[1],name:a.names.get(r[1])||'이름 없음',team:r[2],stats:s});
+      });
+      if(o.advanced)(side==='P'?['eraPlus','war']:['wrcPlus','war']).forEach(function(k){used.add(k);});
+      var mine=o.row&&o.row[side==='P'?'pit':'bat'];
+      // 다른 선수에게 없는 항목은 내 선수에게도 넣지 않는다(시즌 중 순위표와 같은 열)
+      if(mine&&mine.g>0&&o.own){out.teams[o.own]=o.games;list.push({id:'me',name:null,team:o.own,stats:stats(side,Array.from(used,function(k){return mine[k];}),Array.from(used))});}
+    });
+    if(o.advanced)o.advanced(out);
+    return out;
   }
   function actualRows(doc,id,side,cutoff){
     if(!doc||doc.schema!=='sig-kbo-career-history-v1'||!Number.isInteger(cutoff)||!/^k\d+-[bp]$/.test(id))return [];
@@ -194,5 +243,5 @@
     if(Number.isFinite(s.war))s.war=Math.round(s.war*100)/100;
     return decorate(s,side,record);
   }
-  return {configure:configure,clean:clean,snapshot:snapshot,read:read,actualRows:actualRows,series:series,decorate:decorate,total:total};
+  return {configure:configure,clean:clean,snapshot:snapshot,read:read,archive:archive,openArchive:openArchive,archiveBoard:archiveBoard,actualRows:actualRows,series:series,decorate:decorate,total:total};
 });
