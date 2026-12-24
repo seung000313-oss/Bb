@@ -44,7 +44,7 @@ test('both settings screens register the rendering switch, including the hosted 
  for(const id of ['viewRender3D','settingsRender3D']){
   assert.ok(html.includes("n9RenderToggle('"+id+"'"));assert.ok(html.includes("n9BindRenderToggle(el.querySelector('#"+id+"'))"));
  }
- assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=14"/);
+ assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=15"/);
 });
 test('3D player drawing is only taken while the 3D engine is actually on',()=>{
  const line=html.match(/const N9E3=\{[^\n]*\};/)[0];
@@ -90,7 +90,7 @@ test('infinity castle room: requested distances, stepped walls, valid drawing an
  let n=0,bad=0,ink=0;const see=(q,col)=>{n++;if(col==='#15100d')ink++;assert.notEqual(col,'#c62a22');if(q.length<2||!q.every(v=>v.length>=3&&v.every(Number.isFinite))||!/^#[0-9a-f]{6}$/.test(col))bad++};
  const o=[[-90,0,5],[0,0,-24],[90,0,5],[5,0,135]],g={poly:see,line:see,pt:()=>null,ctx:{},w:1000,all:true,mark(){},outline:o};
  for(const f of ['roof','back','ground','wall'])c.draw(f,g);assert.ok(n>5000);assert.equal(bad,0);assert.ok(ink>200);
- assert.match(html,/groups\.push\(\['스페셜 구장',ids\]\)/);assert.match(read('sw.js'),/stadium-concept-infinity-castle\.js\?v=13\.1/);assert.match(src,/forceSinglePass: key === 'floor'/);
+ assert.match(html,/groups\.push\(\['스페셜 구장',ids\]\)/);assert.match(read('sw.js'),/stadium-concept-infinity-castle\.js\?v=13\.6/);assert.match(src,/forceSinglePass: key === 'floor'/);
 });
 test('special parks: four themed fields with valid fences, drawing and offline cache',()=>{
  const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);
@@ -102,5 +102,32 @@ test('special parks: four themed fields with valid fences, drawing and offline c
   let n=0,bad=0,marks=0;const see=(q,col)=>{n++;if(q.length<2||!q.every(v=>v.length>=3&&v.every(Number.isFinite))||!/^#[0-9a-f]{6}$/.test(col))bad++};
   for(const hideHome of [false,true])for(const f of ['roof','back','ground','wall'])s.draw(f,{poly:see,line:see,pt:()=>null,ctx:{},w:1000,all:true,hideHome,mark(m){if(m==='fieldMarks')marks++},outline:[[-90,0,5],[0,0,-24],[90,0,5],[5,0,135]]});
   assert.ok(n>800,p.id+n);assert.equal(bad,0,p.id);assert.equal(marks,2)}
- assert.match(read('sw.js'),/stadium-concept-specials\.js\?v=13\.1/);
+ assert.match(read('sw.js'),/stadium-concept-specials\.js\?v=13\.6/);
+});
+test('infinity castle: homers bounce off every wall and never pass through the jutting rooms',()=>{
+ const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);
+ for(const f of ['assets/stadium-architecture.js','assets/stadium-concept-infinity-castle.js'])vm.runInContext(read(f),box);
+ const c=box.NineInfinityCastle,phys=require('../assets/ground-physics.js');assert.equal(c.stadium.th.pole,'#0b0a0a');
+ let landed=0,n=0;
+ for(let th=-44;th<=44;th+=2)for(const y of [2,9,20,40]){
+  const a=th*Math.PI/180,q=d=>[d*Math.sin(a),y,d*Math.cos(a)];let d=60;while(!c.solid(...q(d))&&d<260)d+=.05;
+  assert.ok(d<260,`벽이 없는 방향 ${th}도 ${y}m`);n++;
+  const r=phys.rebound({p:q(d-.06),v:[28*Math.sin(a),-4,28*Math.cos(a)],solid:c.solid,skew:true,wallE:.42});
+  for(const [,x,h,z] of r.S)assert.ok(h<.01||!c.solid(x,h,z),`${th}도 ${y}m에서 관통`);
+  if(r.land!=null)landed++;
+ }
+ assert.ok(landed>n*.8);
+ for(let x=-95;x<=95;x+=1.5)for(let z=20;z<=125;z+=1.5){if(Math.abs(x)>z)continue;const [a,b]=c.keepOut(x,z);assert.ok(!c.solid(a,1,b)||Math.hypot(x,z)<1,`야수가 벽 안에 있음 ${x},${z}`)}
+});
+test('pole homers drop back onto the field in both renderers and the 3D ball stays visible',()=>{
+ const phys=require('../assets/ground-physics.js'),r=phys.rebound({p:[70,14,70],v:[-7,-2,-6]});
+ assert.ok(r.land>0&&r.S.every(s=>s[2]>=0));assert.ok(Math.hypot(r.S.at(-1)[1],r.S.at(-1)[3])<Math.hypot(70,70));
+ assert.match(html,/const r=h\.res==='HR'&&n9Rebound\(h\);if\(r&&tt>=r\.t0\)return NineGround\.at/);
+ assert.match(html,/if\(flyOut\(h\)&&!h\.err&&u>=1\)return n9GloveBall\(h,tt\)/);
+ assert.match(html,/WALLX\.solid\(q\[0\],q\[1\],q\[2\]\)/);assert.match(src,/const BALL_PX = 2\.\d/);assert.match(src,/function flushBalls\(\)/);
+});
+test('3D runners use the running clips in every scene, not only when the pose says run',()=>{
+ assert.match(src,/function moveOf\(/);assert.match(src,/'run_sprint'/);assert.match(src,/name: 'throw'|=== 'throw'/);
+ assert.match(html,/const n9SlideClip=/);assert.match(html,/function n9ThrowNow\(/);
+ assert.match(read('assets/stadium-concept-specials.js'),/id:'moon-base'[^\n]*pitchPlus:15/);assert.match(html,/velo\+=PARK\.pitchPlus\|\|0/);
 });

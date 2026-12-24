@@ -29,10 +29,10 @@ const knots=(()=>{
   const l=i?a[i]+E:-45, r=i<a.length-2?a[i+1]-E:45;for(const t of [l,r]){const [d,h]=wallAt(t);out.push([t,d,h])}}
  return out;
 })();
-const stadium={
+const stadium={walled:true,
  id,name:'무한성',city:'가상 구장',shape:'poly',unit:'m',scale:1,knots,labels:[-45,-26,-9,0,17.3,45],
  feat:'무한성 안에 생긴 아주 큰 다다미방 구장. 좌측 폴 92m, 중앙 126m, 우측 폴 99m인 사각형 방에 다른 방들이 직각으로 밀고 들어와 펜스 거리와 높이가 자리마다 달라요. 좌측 벽은 12m로 높고 우측은 낮아요. 라인과 베이스, 타석은 검은 먹으로 거칠게 그은 붓 획이에요.',
- th:{sky:'dome',skyColors:['#120805','#2a160c','#4a2a15'],roof:'#2a1710',far:'#150b06',seats:['#5b2a22','#4b221c','#3c1b17'],dots:'mix',fence:'#33190f',pad:'#e2a24a',pole:'#ffd27a',board:'center',bg:[],special:[],
+ th:{sky:'dome',skyColors:['#120805','#2a160c','#4a2a15'],roof:'#2a1710',far:'#150b06',seats:['#5b2a22','#4b221c','#3c1b17'],dots:'mix',fence:'#33190f',pad:'#e2a24a',pole:'#0b0a0a',board:'center',bg:[],special:[],
   turf:{square:true,rubber:'#15100d',grass:'#9a7a42',dirt:'#8f6b3c',inner:'#b99a5e',mound:'#c9a969'}}
 };
 A.add({[id]:{
@@ -88,6 +88,26 @@ const SHELL=[[-BACK,V,1,0,U+BACK,0,1,0,1],[U,V,0,-1,V+BACK,0,2,1,0],[U,-BACK,-1,
  .map(([u,v,du,dv,len,y0,k,nu,nv])=>{const p=[];split(0,y0,len,TOP-y0,k*11.3,p);
   return{u,v,du,dv,nu,nv,p:p.map(([x,y,w,h,s])=>{const r=hash(s+.17);return{x,y,w,h,s,rot:Math.floor(hash(s+.41)*4),
    o:r<.30?5+r*12:y>30&&r>.66?-3-6*(r-.66)*3:0}}).sort((a,b)=>b.o-a.o)}});
+// 공이 들어갈 수 없는 곳인지: 외야로 밀고 들어온 방, 사방의 벽(방마다 깊이가 다르다), 천장
+function solid(x,y,z){
+ const u=(x+z)*R2, v=(z-x)*R2;
+ if(y>=TOP)return true;
+ for(const b of BLOCKS)if(y<b[4]&&u>=b[0]&&u<=b[1]&&v>=b[2]&&v<=b[3])return true;
+ if(u<U-3.2&&v<V-3.2&&u>3.2-BACK&&v>3.2-BACK)return false;
+ const deep=(f,s,out)=>{if(out<-3.2)return false;if(y<(f===SHELL[0]?LH:f===SHELL[1]?RH:0))return out>=0;const q=f.p.find(q=>s>=q.x&&s<q.x+q.w&&y>=q.y&&y<q.y+q.h);return out>=(q?q.o:0)};
+ return deep(SHELL[0],u+BACK,v-V)||deep(SHELL[1],V-v,u-U)||deep(SHELL[2],U-u,-BACK-v)||deep(SHELL[3],v+BACK,-BACK-u);
+}
+// 사람이 방 안으로 들어가지 않게 가장 가까운 앞면으로 밀어낸다
+function keepOut(x,z,m=.6){
+ let u=(x+z)*R2, v=(z-x)*R2, moved=false;
+ if(u>RF-m){u=RF-m;moved=true}if(v>LF-m){v=LF-m;moved=true}   // 좌우 외야 벽
+ for(const [u0,u1,v0,v1] of BLOCKS){
+  if(u<=u0-m||u>=u1+m||v<=v0-m||v>=v1+m)continue;
+  const c=[[u-u0+m,u0-m,v],[v-v0+m,u,v0-m]];if(u1<RF)c.push([u1+m-u,u1+m,v]);if(v1<LF)c.push([v1+m-v,u,v1+m]);
+  c.sort((a,b)=>a[0]-b[0]);[,u,v]=c[0];moved=true;
+ }
+ return moved?[(u-v)*R2,(u+v)*R2]:[x,z];
+}
 function shell(g){
  const eye=g.eye;
  for(const f of SHELL){
@@ -228,5 +248,5 @@ function draw(phase,g){
  if(phase==='ground')ground(g);
  if(phase==='wall'){g.mark('solid');walls(g);g.mark('wall')}
 }
-root.NineInfinityCastle=Object.freeze({stadium,has:v=>v===id,draw,plan,wallAt,brush:Object.freeze({shade,hash,stroke,inkLine})});
+root.NineInfinityCastle=Object.freeze({stadium,has:v=>v===id,draw,plan,wallAt,solid,keepOut,brush:Object.freeze({shade,hash,stroke,inkLine})});
 })(globalThis);

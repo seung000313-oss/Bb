@@ -3302,7 +3302,7 @@ function ofGround(K,th,r0,t0,vh,y0,vy0){const fr=fence(th),hw=wallH(th),g=9.81,d
     if(!roll){y+=vy*dt;vy-=g*dt;if(y<=0){y=0;vy=-vy*K.gE;vh*=K.gF;nb++;if(vy<1.2){vy=0;roll=true}}}
     else{const a=Math.abs(vh)-K.gRoll*g*dt;vh=a>0?Math.sign(vh)*a:0}
     r+=vh*dt;t+=dt;
-    if(vh>0&&r>=fr-0.35){if(y>hw){over=true;tOver=t;S.push([t,r,y]);for(let k=1;k<=12;k++)S.push([t+k*dt,r+vh*dt*k,Math.max(0,y+vy*dt*k-4.9*(dt*k)**2)]);break}
+    if(vh>0&&r>=fr-0.35){if(y>hw&&!(PARK&&PARK.walled)){over=true;tOver=t;S.push([t,r,y]);for(let k=1;k<=12;k++)S.push([t+k*dt,r+vh*dt*k,Math.max(0,y+vy*dt*k-4.9*(dt*k)**2)]);break}
       r=fr-0.35;if(!wall)wallContact=[t,th,y];vh=-vh*K.wE;if(!roll)vy*=0.7;if(!wall)wallB=roll?9:nb;wall=true}
     S.push([t,r,y]);if(roll&&Math.abs(vh)<0.15)break}
   return{S,wall,over,tOver,wallB,wallContact}}
@@ -3382,7 +3382,7 @@ function bipJudge(q,pw,ct,sf,K,R,N){
     const sd=Math.sign(th)||1,pw=(PARK&&(PARK.th.special||[]).includes('pesky')&&th>0)?K.poleWP:K.poleW;
     if(Math.abs(th)>=44-pw&&yAt<poleH(sd)-0.5){o.th=44.8*sd;o.pole=Math.max(hw+0.6,yAt);o.dist=fence(o.th)-0.4;return o}
     const rim=rimAt(th),yR=phyBat(v,Math.min(la,83),rim.r/(K.phyD*cy)).yAt*K.phyA;
-    if(yR>rim.h){o.outPark=true;o.rim=rim;if(bayRF(th)){o.splash=true;o.dist=Math.max(dist,bnd(th)+22)}else o.dist=Math.max(dist,rim.r+12)}
+    if(yR>rim.h&&!(PARK&&PARK.walled)){o.outPark=true;o.rim=rim;if(bayRF(th)){o.splash=true;o.dist=Math.max(dist,bnd(th)+22)}else o.dist=Math.max(dist,rim.r+12)}
     return o}
   if(blk)dist=fr-0.4;
   const L=P(Math.min(dist,fr-0.5),th);

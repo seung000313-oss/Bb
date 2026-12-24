@@ -152,8 +152,8 @@ const parks=[];
 
 /* ───────── 달 기지 ───────── */
 {
- const P={...base,id:'moon-base',name:'달 기지',carry:1.3,knots:[[-45,122,2.6],[-30,138,2.6],[-15,147,2.6],[0,150,2.6],[15,147,2.6],[30,138,2.6],[45,122,2.6]],labels:[-45,-22,0,22,45],
-  feat:'지구가 떠오르는 달 표면의 구장. 중력이 약해 타구가 약 30% 더 날아가지만, 펜스도 좌우 122m, 중앙 150m로 훨씬 멀어요. 외야가 아주 넓어서 외야수의 주력이 중요해요.',
+ const P={...base,id:'moon-base',name:'달 기지',carry:1.27,pitchPlus:15,knots:[[-45,122,2.6],[-30,138,2.6],[-15,147,2.6],[0,150,2.6],[15,147,2.6],[30,138,2.6],[45,122,2.6]],labels:[-45,-22,0,22,45],
+  feat:'지구가 떠오르는 달 표면의 구장. 중력이 약해 타구가 약 27% 더 날아가지만, 펜스도 좌우 122m, 중앙 150m로 훨씬 멀어요. 공기가 없어 공이 느려지지 않는 만큼 투구가 15km/h 빨라요. 외야가 아주 넓어서 외야수의 주력이 중요해요.',
   th:th({sky:'night',skyColors:['#02030a','#05070f','#0c1020'],far:'#4d5058',seats:['#3d4555','#343b49','#2b313d'],fence:'#3a404c',pad:'#ff9d3c',pole:'#ff9d3c',turf:{grass:'#74777f',dirt:'#5b5e68',inner:'#82858d',mound:'#a0a3ab',rubber:'#ffffff'}})};
  const recipe={material:'steel',seat:'#4a566c',ribbon:'#6fd8ff',horizon:['#6d7079','#4a4d55'],bowl:bowl(),boards:[{a0:-16,w:44,h:15,y:20,o:20,kind:'video',col:'#8f97a6',screen:'#0b1220',strip:'#1d4a66',title:'달 기지'}]};
  function crater(k,x,z,r,far){k.fill(disc(x,z,r,18),'#8b8e96');k.fill(disc(x+r*.05,z-r*.07,r*.84,18),'#5e616a');k.fill(disc(x-r*.08,z-r*.16,r*.6,16),'#6c6f78')}

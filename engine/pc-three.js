@@ -11,7 +11,7 @@ import { RenderPass } from './vendor/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from './vendor/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from './vendor/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
-import * as Players from './pc-players.js?v=13';
+import * as Players from './pc-players.js?v=14';
 
 const KEY = 'n9_render_3d';
 const supportMedia = window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
@@ -615,7 +615,9 @@ function makeRig() {
 // 모바일의 먼 선수: 부품을 하나씩 그리지 않고 모양별로 모아 한 번에 그린다(선수 13명도 그리기 호출 5번)
 const batches = [], tmpC = new THREE.Color();
 function batch(geo, n) {
-  const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), n); m.frustumCulled = false; m.count = 0; m.setColorAt(0, tmpC.set(0xffffff)); scene.add(m); batches.push(m); return m;
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, diffuseColor.rgb, 0.5);\n#include <opaque_fragment>') };   // 그늘에서도 유니폼 색이 회색으로 죽지 않게
+  const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; m.setColorAt(0, tmpC.set(0xffffff)); scene.add(m); batches.push(m); return m;
 }
 let liteB = null, blob = null;
 function liteRig(grp) {
@@ -645,10 +647,10 @@ function pace() {
   paceN = 0; paceSum = 0;
 }
 
-function segInto(m, a, b, r, rz, material) {
+function segInto(m, a, b, r, rz, material, ax) {   // ax: 넓은 쪽 방향(없으면 화면 가로)
   vY.subVectors(b, a); const L = vY.length(); if (L < 1e-4) { m.visible = false; return }
   vY.divideScalar(L);
-  vX.copy(camR); vX.addScaledVector(vY, -vX.dot(vY)); if (vX.lengthSq() < 1e-6) vX.set(0, 0, 1); vX.normalize();
+  vX.copy(ax || camR); vX.addScaledVector(vY, -vX.dot(vY)); if (vX.lengthSq() < 1e-6) vX.set(0, 0, 1); vX.normalize();
   vZ.crossVectors(vX, vY);
   tmpM.makeBasis(vX.multiplyScalar(r), vY.multiplyScalar(L), vZ.multiplyScalar(rz == null ? r : rz));
   tmpM.setPosition((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
@@ -664,45 +666,75 @@ function sphInto(m, p, r, material, sy) {
   tmpM.makeScale(r, r * (sy || 1), r); tmpM.setPosition(p.x, p.y, p.z); m.matrix.copy(tmpM); m.material = material; m.visible = true;
 }
 
-const STRIDE = 3.7;   // 달리기 자료 한 바퀴(두 걸음)에 나아가는 거리(m)
-const runPrev = new Map(), v3t = new THREE.Vector3();
+// 달리기: 실제로 움직인 방향·속도·거리로 동작 자료를 고르고 걸음을 맞춘다. 한 바퀴(두 걸음)에 나아가는 거리는 속도에 비례한다
+const RUN_ON = 1.7, SPRINT_ON = 5.2, runPrev = new Map(), v3t = new THREE.Vector3();
+function moveOf(sid, base) {
+  const now = performance.now(), m = runPrev.get(sid), dt = m ? (now - m.at) / 1000 : 0, d = m ? v3t.copy(base).sub(m.p).setY(0).length() : 0;
+  if (!m || dt > 0.6 || d > 4) { const n = { p: base.clone(), d: null, v: 0, ph: 0, at: now, sprint: false, on: false, fresh: true }; runPrev.set(sid, n); return n }
+  if (dt > 0) {
+    m.v += (Math.min(10, d / dt) - m.v) * (m.fresh ? 1 : Math.min(1, dt * 14)); m.fresh = false;
+    if (d > 0.004) { v3t.normalize(); if (!m.d) m.d = v3t.clone(); else { m.d.lerp(v3t, Math.min(1, 0.12 + dt * 9)); if (m.d.lengthSq() < 1e-3) m.d.copy(v3t); m.d.normalize() } }
+    m.sprint = m.v > (m.sprint ? SPRINT_ON - 0.7 : SPRINT_ON); m.on = m.v > (m.on ? RUN_ON * 0.6 : RUN_ON);
+    m.ph += d / (m.sprint ? Math.min(4.6, Math.max(3, m.v * 0.56)) : Math.min(3.6, Math.max(1.7, m.v * 0.68)));
+    m.p.copy(base); m.at = now;
+  }
+  if (runPrev.size > 40) for (const [k, v] of runPrev) if (now - v.at > 3000) runPrev.delete(k);
+  return m;
+}
+// 선수는 모았다가 프레임 끝에 그린다. 모델 자리는 투수·타자·포수, 주자, 공을 쫓는 야수, 가까운 순으로 준다
+let rigQueue = [];
 function rig(cur, J, u, o) {
   if (!frameOpen || !J) return;
+  const wp = cur.wp, sid = cur.sid || '', main = /^(bat|pitch)$/.test(cur.pose || '') || (!sid && (cur.mask || (o && o.mask)));
+  rigQueue.push({ cur, J, u, o, k: main ? -1e6 : camera.position.distanceTo(G(wp[0], 1, wp[2], vA)) - (/^(R|HR)/.test(sid) ? 14 : 0) - (o && o.glow ? 12 : 0) - (cur.motion ? 8 : 0) });
+}
+let holds = [], balls = [], heldK = 0, ballPrev = null; const heldOff = new THREE.Vector3();   // 공을 쥔 야수의 글러브·던지는 손 자리
+function flushRigs() { const q = rigQueue; rigQueue = []; q.sort((a, b) => a.k - b.k); for (const r of q) drawPlayer(r.cur, r.J, r.u, r.o); flushBalls() }
+// 야수 몸 앞에 멈춘 공은 글러브(던지기 직전에는 던지는 손) 안에 둔다. 날아오고 떠나는 공은 그대로 둔다
+function flushBalls() {
+  const list = balls, H = holds; balls = []; holds = []; const now = performance.now();
+  if (!list.length) { ballPrev = null; heldK = 0; return }
+  const b = list[0], dt = ballPrev ? (now - ballPrev.at) / 1000 : 0, still = ballPrev && dt > 0 && dt < 0.3 && b.p.distanceTo(ballPrev.p) / dt < 2.2; let near = null, nd = 1.7;
+  for (const h of H) { const d = Math.hypot(h.base.x - b.p.x, h.base.z - b.p.z); if (d < nd && b.p.y > 0.25 && b.p.y < 2.6) { nd = d; near = h } }
+  ballPrev = { p: b.p.clone(), at: now };
+  heldK = near && still ? Math.min(1, heldK + dt * 12) : Math.max(0, heldK - dt * 8);
+  if (near && still) { const q = near.throwing ? near.hand : near.glove; if (q.y > -50) heldOff.copy(q).sub(b.p); else heldOff.set(0, 0, 0) }
+  if (heldK > 0) b.p.addScaledVector(heldOff, heldK);   // 손을 떠난 뒤에는 벌어진 만큼을 잠깐 동안 줄인다
+  for (const x of list) putBall(x.p, x.scale, x.trail);
+}
+const jBlend = new Map();   // 도형 선수: 자세가 바뀌면 0.2초 동안 이어 붙인다
+function drawPlayer(cur, J, u, o) {
   o = o || {}; u = u || {};
   const f = o.facing || 1, body = cur.body || {}, bw = body.w || 1, bh = body.h || 1;
   const wp = cur.wp, base = G(wp[0], wp[1] || 0, wp[2], vA.clone());
   // 선수가 보는 방향(등번호·VRM 몸 방향): 타자는 홈플레이트 쪽, 포수는 외야 쪽, 나머지는 홈 쪽. 달리는 선수는 정하지 않음
   blobShadow(base, 0.42 * bw);
-  let fwd = null; const runner = cur.pose === 'run' || /^(R|HR)/.test(cur.sid || '');
+  let fwd = null; const runner = cur.pose === 'run' || /^(R|HR)/.test(cur.sid || ''), mv = cur.sid ? moveOf(cur.sid, base) : null, lying = !!cur.lying;
   if (cur.pose === 'bat') fwd = new THREE.Vector3(wp[0] > 0 ? 1 : -1, 0, 0);
-  else if (cur.mask || o.mask) fwd = new THREE.Vector3(0, 0, 1);
+  else if (cur.face) { fwd = new THREE.Vector3(-cur.face[0], 0, cur.face[1]); if (fwd.lengthSq() < 1e-4) fwd = null; else fwd.normalize() }
+  else if ((cur.mask || o.mask) && !(mv && mv.on)) fwd = new THREE.Vector3(0, 0, 1);
   else if (!runner) { fwd = new THREE.Vector3(wp[0], 0, -wp[2]); if (fwd.lengthSq() < 1e-4) fwd = null; else fwd.normalize() }
-  if (cur.sid && !runner && !cur.motion) {   // 뛰는 야수: 실제로 움직인 방향과 거리로 달리기 동작을 쓴다
-    const now = performance.now(), m = runPrev.get('f' + cur.sid), d = m ? v3t.copy(base).sub(m.p).setY(0).length() : 0, dt = m ? (now - m.at) / 1000 : 0;
-    if (m && dt > 0 && dt < 0.25 && d < 4) {
-      m.v += (Math.min(9, d / dt) - m.v) * Math.min(1, dt * 12); m.run += d; if (d > 1e-3) m.d.lerp(v3t.normalize(), 0.35).normalize(); m.p.copy(base); m.at = now;
-      if (m.v > 2.2) { fwd = m.d.clone(); cur.motion = { name: 'run_sprint', seg: 'loop', t: m.run / STRIDE, mirror: false, glove: true } }
-    } else if (!m || dt >= 0.25 || d >= 4) runPrev.set('f' + cur.sid, { p: base.clone(), d: new THREE.Vector3(0, 0, 1), v: 0, run: 0, at: now });
-  }
-  if (cur.sid && runner) {   // 달리는 선수: 이전 위치에서 움직인 방향
-    const prev = runPrev.get(cur.sid);
-    if (prev && prev.p.distanceToSquared(base) > 1e-5 && prev.p.distanceToSquared(base) < 4) prev.d.lerp(v3t.copy(base).sub(prev.p).setY(0).normalize(), 0.35).normalize();
-    if (prev) { const d = prev.p.distanceTo(base); prev.run = (prev.run || 0) + (d < 4 ? d : 0); prev.p.copy(base); prev.at = performance.now(); if (prev.d.lengthSq() > 0.5) fwd = prev.d.clone() }
-    else runPrev.set(cur.sid, { p: base.clone(), d: new THREE.Vector3(), at: performance.now() });
-    if (cur.motion && cur.motion.seg === 'loop') cur.motion.t = (prev && prev.run || 0) / STRIDE;   // 발이 미끄러지지 않게 실제 이동 거리로 걸음을 맞춘다
-    if (runPrev.size > 40) for (const [k, v] of runPrev) if (performance.now() - v.at > 3000) runPrev.delete(k);
-  }
+  if (mv && mv.fresh && runner && (cur.pose === 'run' || cur.hint)) return;   // 장면이 바뀐 첫 프레임: 달리는 방향을 아직 모른다
+  if (mv && (cur.motion && cur.motion.seg !== 'loop' || lying)) { if (mv.d && !cur.face && runner) fwd = mv.d.clone() }   // 슬라이딩·송구: 자료 시점은 게임이 정한다
+  else if (mv && mv.on && mv.d) { fwd = mv.d.clone(); cur.motion = { name: mv.sprint && !(/^HR/.test(cur.sid) && mv.v < 6.5) ? 'run_sprint' : 'run_jog', seg: 'loop', t: mv.ph, mirror: !runner && !!cur.who && cur.who.hand === 'L', glove: !runner } }
+  else if (mv) { cur.motion = null; if (runner && !fwd) { fwd = v3t.set(wp[0], 0, 18.4 - wp[2]).clone(); if (fwd.lengthSq() < 0.5) fwd.set(0, 0, 1); fwd.normalize() } }   // 멈춘 주자는 투수 쪽을 본다
   const backSeen = fwd && fwd.dot(camD) > 0.35 && cur.pose !== 'bat';
   const plateTex = backSeen && cur.who ? numberTex(numberOf(cur.who), u.cap || u.trim || '#1d2a4a') : null;
-  // 달리는 선수(주루·슬라이딩): 게임 관절의 앞뒤(x)를 달리는 방향에, 깊이를 그 옆(카메라 쪽)에 둔다
-  const rAx = runner && fwd ? fwd : null, rSd = rAx ? camD.clone().addScaledVector(rAx, -camD.dot(rAx)).setY(0) : null;
+  // 주자: 눕거나 달리는 자세는 게임 관절의 앞뒤(x)를 달리는 방향에 두고, 서 있는 자세는 x를 몸의 좌우에 둔다
+  const rAx = runner && fwd ? fwd : null, ahead = rAx && (lying || mv && mv.on), rSd = rAx ? (ahead ? camD.clone().addScaledVector(rAx, -camD.dot(rAx)).setY(0) : new THREE.Vector3(rAx.z, 0, -rAx.x)) : null;
   if (rSd) { if (rSd.lengthSq() < 1e-4) rSd.set(-rAx.z, 0, rAx.x); rSd.normalize() }
-  const P = rAx ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rAx, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rSd, depth); return p }
+  const P = rAx && ahead ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rAx, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rSd, depth); return p }
+    : rAx ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rSd, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rAx, -depth * 0.25); return p }
     : (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(camR, q[0] * S * f * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(camD, depth); return p };
+  let hold = null; if (!runner && cur.pose !== 'bat') holds.push(hold = { base, glove: new THREE.Vector3(0, -99, 0), hand: new THREE.Vector3(0, -99, 0), throwing: !!cur.motion && cur.motion.name === 'throw' && cur.motion.t < 0 });
+  if (runner && mv && !mv.on && !cur.motion && !lying && J.haT && cur.pose !== 'stand') J = { ...J, elT: [-0.15, 0.6], haT: [-0.16, 0.44], elG: [0.15, 0.6], haG: [0.16, 0.44] };   // 멈춘 주자는 팔을 내린다
   let pm = null;   // 투수·타자: 게임의 3차원 관절(신장 1.85m 기준)을 선수 키에 맞춰 넘긴다
   if (cur.pm) { const Q = {}; for (const [k, p] of Object.entries(cur.pm.J)) { const g = cur.pm.map(p); Q[k] = G(g[0], g[1], g[2]).sub(base).multiplyScalar(bh).add(base) }
     pm = { J: Q, hand: cur.pm.hand, batter: !!cur.pm.batter, t: cur.pm.t, look: new THREE.Vector3(0, 0, cur.pm.face) } }
-  if (Players.status() === 'ready' && Players.tryRig({ pm, J, u, o, P, camR, camD, base, fwd, dist: camera.position.distanceTo(base), scale: S * bh, who: cur.who, pose: cur.pose, key: cur.sid || cur.pose || (cur.mask || o.mask ? 'C' : ''), runner: !!rAx, runSid: runner, plate: plateTex, motion: cur.motion })) return;
+  if (Players.status() === 'ready' && Players.tryRig({ pm, J, u, o, P, camR, camD, base, fwd, dist: camera.position.distanceTo(base), scale: S * bh, who: cur.who, pose: cur.pose, key: cur.sid || cur.pose || (cur.mask || o.mask ? 'C' : ''), runner: !!rAx, runSid: runner, plate: plateTex, motion: cur.motion, hold })) return;
+  drawShape(cur, J, u, o, { P, base, fwd, f, bw, bh, plateTex, hold });
+}
+function drawShape(cur, J, u, o, { P, base, fwd, f, bw, bh, plateTex, hold }) {
   let R = rigPool[rigUsed]; if (!R) R = rigPool[rigUsed] = makeRig();
   rigUsed++;
   R.grp.visible = true; R.ci = 0; R.si = 0;
@@ -714,29 +746,51 @@ function rig(cur, J, u, o) {
   const seg = (a, b, wd, m, rz) => segInto(nextC(), a, b, wd * S * 0.5 * bw, rz, m);
   const ball = (p, r, m, sy) => sphInto(nextS(), p, r, m, sy);
 
-  const ftB = J.ftB || J.ftT, ftF = J.ftF || J.ftG, knB = J.knB || J.knT, knF = J.knF || J.knG;
-  const legs = [[knB, ftB, 0.07], [knF, ftF, -0.07]];
-  const hip = P(J.hip);
-  for (const [kn, ft, dz] of legs) {
-    if (!kn || !ft) continue;
-    const H = P(J.hip, dz * 0.6), K = P(kn, dz), F = P(ft, dz), M = K.clone().lerp(F, 0.45);
-    seg(H, K, 0.105, pants); seg(K, M, 0.088, pants); seg(M, F, 0.072, sock);
-    ball(K, 0.088 * S * 0.5 * bw, pants);
+  // 관절 점: 동작 자료가 있으면 자료의 3차원 관절, 없으면 게임의 2D 관절
+  const M3 = cur.motion && fwd ? Players.jointsAt(cur.motion) : null, solid = fwd && cur.pose !== 'bat', K = {};
+  const front = solid ? fwd.clone() : camR.clone().multiplyScalar(f), side = solid ? new THREE.Vector3(fwd.z, 0, -fwd.x) : camR.clone();
+  if (M3) {
+    const g = cur.motion.mirror ? 'R' : 'L', t = g === 'L' ? 'R' : 'L', at = q => base.clone().addScaledVector(side, q[0] * S * bw).addScaledVector(front, q[2] * S * bw).setY(base.y + q[1] * S * bh);
+    for (const [k, n] of [['hip', 'hip'], ['neck', 'neck'], ['head', 'head'], ['shT', 'sh' + t], ['elT', 'el' + t], ['haT', 'ha' + t], ['shG', 'sh' + g], ['elG', 'el' + g], ['haG', 'ha' + g], ['knT', 'kn' + t], ['ftT', 'ft' + t], ['knG', 'kn' + g], ['ftG', 'ft' + g]]) if (M3[n]) K[k] = at(M3[n]);
+    K.head.y += 0.03 * S;   // 자료의 머리 점은 목 끝이라 머리 가운데로 올린다
+    for (const [k, sd] of [['hT', t === 'L' ? 1 : -1], ['hG', g === 'L' ? 1 : -1]]) K[k] = K.hip.clone().addScaledVector(side, sd * 0.09 * bw);
+  } else {
+    const ds = { ftT: 0.07, knT: 0.07, ftG: -0.07, knG: -0.07, shG: 0.09, elG: 0.09, haG: 0.09, shT: -0.09, elT: -0.09, haT: -0.09, shB: 0.09, elB: 0.09, shF: -0.09, elF: -0.09, ftB: 0.07, knB: 0.07, ftF: -0.07, knF: -0.07 };
+    for (const k in J) if (Array.isArray(J[k])) K[k] = P(J[k], ds[k] || 0);
+    K.hT = P(J.hip, 0.042); K.hG = P(J.hip, -0.042);
+  }
+  if (cur.sid) {   // 자세가 바뀌는 순간(출발·정지·송구·슬라이딩)을 이어 붙인다
+    const now = performance.now(), key = M3 ? cur.motion.name : 'J', L = jBlend.get(cur.sid), B = L && now - L.at < 250 ? L : { key, from: null, t: 0, k: null };
+    if (B.key !== key) { B.from = B.k; B.t = now; B.key = key }
+    if (B.from) { const w = Math.min(1, (now - B.t) / 200), e = w * w * (3 - 2 * w); if (w >= 1) B.from = null; else for (const k in K) if (B.from[k]) K[k].lerpVectors(vB.copy(B.from[k]).add(base), K[k].clone(), e) }
+    B.k = Object.fromEntries(Object.entries(K).map(([k, v]) => [k, v.clone().sub(base)])); B.at = now; jBlend.set(cur.sid, B);
+    if (jBlend.size > 40) for (const [k, v] of jBlend) if (now - v.at > 3000) jBlend.delete(k);
+  }
+  if (hold && K.haG && K.haT) { hold.glove.copy(K.haG); hold.hand.copy(K.haT) }
+  const legs = [[K.hT, K.knB || K.knT, K.ftB || K.ftT], [K.hG, K.knF || K.knG, K.ftF || K.ftG]];
+  const hip = K.hip;
+  for (const [H, Kn, F] of legs) {
+    if (!Kn || !F) continue;
+    const M = Kn.clone().lerp(F, 0.45);
+    seg(H, Kn, 0.105, pants); seg(Kn, M, 0.088, pants); seg(M, F, 0.072, sock);
+    ball(Kn, 0.088 * S * 0.5 * bw, pants);
     F.y = Math.max(F.y, 0.06);
-    const heel = F.clone().addScaledVector(camR, -0.05 * f * bw), toe = F.clone().addScaledVector(camR, 0.16 * f * bw); heel.y = toe.y = Math.max(0.05, F.y - 0.01);
+    // 발끝: 뒤로 찬 발은 정강이에 직각으로 떨어진다
+    const shin = F.clone().sub(Kn).normalize(), td = M3 ? front.clone().addScaledVector(shin, -front.dot(shin)) : front.clone(); if (td.lengthSq() < 0.05) td.set(0, 1, 0); td.normalize();
+    const heel = F.clone().addScaledVector(td, -0.05 * bw), toe = F.clone().addScaledVector(td, 0.16 * bw); if (!M3) heel.y = toe.y = Math.max(0.05, F.y - 0.01); else { heel.y = Math.max(0.05, heel.y); toe.y = Math.max(0.05, toe.y) }
     ellInto(nextS(), heel, toe, 0.05 * bw, 0.045, shoe);
   }
   // 몸통
-  const s1 = J.shB || J.shT, s2 = J.shF || J.shG;
+  const s1 = K.shB || K.shT, s2 = K.shF || K.shG;
   if (s1 && s2) {
-    const mq = [(s1[0] + s2[0]) / 2, (s1[1] + s2[1]) / 2], M = P(mq);
+    const M = s1.clone().add(s2).multiplyScalar(0.5), wide = M3 ? s1.clone().sub(s2) : side;
     const tw = (J.shF ? 0.076 : 0.09) * S * bw;
     const chest = hip.clone().lerp(M, 1.04);
-    segInto(R.torso, hip.clone().lerp(M, 0.08), chest, tw * 0.92, tw * 0.62, jersey);
+    segInto(R.torso, hip.clone().lerp(M, 0.08), chest, tw * 0.92, tw * 0.62, jersey, wide);
     ball(chest, tw * 1.0, jersey, 0.42);
     ball(hip, tw * 0.86, pants, 0.55);
     const bl = hip.clone().lerp(M, 0.06), bh2 = hip.clone().lerp(M, 0.13);
-    segInto(nextC(), bl, bh2, tw * 0.9, tw * 0.6, belt);
+    segInto(nextC(), bl, bh2, tw * 0.9, tw * 0.6, belt, wide);
     // 등번호(등이 카메라 쪽일 때만): 몸통 위쪽 가운데, 카메라 쪽으로 살짝 띄운 판
     if (plateTex) {
       const c = hip.clone().lerp(M, 0.68).addScaledVector(camD, -tw * 0.66), pw = tw * 1.25;
@@ -745,39 +799,38 @@ function rig(cur, J, u, o) {
       R.plate.matrix.copy(tmpM); R.plate.material.map = plateTex; R.plate.material.needsUpdate = R.plate.userData.t !== plateTex; R.plate.userData.t = plateTex; R.plate.visible = true;
     } else R.plate.visible = false;
     // 목·머리
-    const nk = P(J.neck || [mq[0], mq[1] + 0.03]), hd = P(J.head);
+    const nk = K.neck || M.clone().setY(M.y + 0.03 * S), hd = K.head;
     seg(chest, nk, 0.06, skinD);
     const hr = 0.072 * S * bh;
     ball(hd, hr * 0.92, skin, 1.12);
-    for (const sd of [-1, 1]) ball(hd.clone().addScaledVector(camR, sd * hr * 0.9).setY(hd.y - hr * 0.05), hr * 0.22, skinD, 1.3);   // 귀
+    for (const sd of [-1, 1]) ball(hd.clone().addScaledVector(side, sd * hr * 0.9).setY(hd.y - hr * 0.05), hr * 0.22, skinD, 1.3);   // 귀
     // 모자·헬멧(카메라 반대쪽으로 챙)
     const hm = (o.helmet ? toon(u.helmet || u.cap || '#1d1d1d', { parametricRimColorFactor: new THREE.Color(0xffffff).multiplyScalar(0.55) }) : capM);
     if (!o.mask) {
       tmpM.makeScale(hr * 1.06, hr * 0.95, hr * 1.06); tmpM.setPosition(hd.x, hd.y + hr * 0.12, hd.z); R.cap.matrix.copy(tmpM); R.cap.material = hm; R.cap.visible = true;
-      const bf = hd.clone().addScaledVector(camR, hr * 0.9 * f); bf.y = hd.y + hr * 0.18;
+      const bf = hd.clone().addScaledVector(front, hr * 0.9); bf.y = hd.y + hr * 0.18;
       tmpM.makeScale(hr * 0.75, hr * 0.5, hr * 0.75); tmpM.setPosition(bf.x, bf.y, bf.z); R.brim.matrix.copy(tmpM); R.brim.material = hm; R.brim.visible = true;
-      if (o.helmet) ball(hd.clone().addScaledVector(camR, -f * hr * 0.85).setY(hd.y - hr * 0.1), hr * 0.42, hm, 1.2);   // 귀 덮개
+      if (o.helmet) for (const sd of [-1, 1]) ball(hd.clone().addScaledVector(side, sd * hr * 0.8).setY(hd.y - hr * 0.1), hr * 0.42, hm, 1.2);   // 귀 덮개
     } else { R.cap.visible = false; R.brim.visible = false; ball(hd, hr * 1.05, toon('#2a2a2a'), 1.1) }
     // 팔
-    const arm = (sh, el, ha, glove, dz) => {
-      if (!sh || !el || !ha) return;
-      const A = P(sh, dz), B = P(el, dz), C = P(ha, dz);
+    const arm = (A, B, C, glove) => {
+      if (!A || !B || !C) return;
       const SL = A.clone().lerp(B, 0.62);
       seg(A, SL, 0.078, sleeve); seg(SL, B, 0.06, skin); seg(B, C, 0.052, skin);
       ball(A, 0.082 * S * 0.5 * bw, sleeve); ball(B, 0.05 * S * 0.5 * bw, skin);
       if (glove) { const tip = C.clone().addScaledVector(B.clone().sub(C).normalize(), -(o.mitt ? 0.11 : 0.08) * S); ellInto(nextS(), C, tip, (o.mitt ? 0.06 : 0.045) * S * bw, (o.mitt ? 0.07 : 0.05) * S * bw, mitt) }
       else ball(C, 0.032 * S * bw, skin, 1.15);
     };
-    if (J.shB) arm(J.shB, J.elB, J.ha, false, 0.09);
-    if (J.shF) arm(J.shF, J.elF, J.ha, false, -0.09);
-    else { arm(J.shG, J.elG, J.haG, true, 0.09); arm(J.shT, J.elT, J.haT, false, -0.09) }
+    if (K.shB) arm(K.shB, K.elB, K.ha, false);
+    if (K.shF) arm(K.shF, K.elF, K.ha, false);
+    else { arm(K.shG, K.elG, K.haG, !/^(R|HR)/.test(cur.sid || '')); arm(K.shT, K.elT, K.haT, false) }   // 주자는 글러브를 끼지 않는다
     // 배트
     if (J.bat != null && o.bat && J.ha) {
       const H = P(J.ha, -0.04), dir = new THREE.Vector3().addScaledVector(camR, Math.cos(J.bat) * f); dir.y = Math.sin(J.bat); dir.normalize();
       const knob = H.clone().addScaledVector(dir, -0.05 * S), mid = H.clone().addScaledVector(dir, 0.18 * S), tip = H.clone().addScaledVector(dir, 0.5 * S);
       seg(knob, mid, 0.022, batM); seg(mid, tip, 0.036, batM);
     }
-  } else { ball(P(J.head || [0, 0.89]), 0.13, skin) }
+  } else { ball(K.head || P([0, 0.89]), 0.13, skin) }
   // 하이라이트 원(타구를 쫓는 야수)
   if (o.glow) { tmpM.makeTranslation(base.x, 0.03, base.z); R.ring.matrix.copy(tmpM); R.ring.visible = true } else R.ring.visible = false;
   for (let i = R.ci; i < R.cyl.length; i++) R.cyl[i].visible = false;
@@ -786,15 +839,32 @@ function rig(cur, J, u, o) {
   R.grp.updateMatrixWorld(true);
 }
 
-function ball(p, scale) {
-  if (!frameOpen) return;
+const ballEdge = new THREE.MeshBasicMaterial({ color: 0x10131a, side: THREE.BackSide });
+// 공: 2D와 같이 화면에서 최소 크기를 지킨다. 먼 공은 실제 크기로 그리면 1픽셀보다 작아 사라져 보인다.
+// 땅에 묻히지 않게 반지름만큼 올리고, 글러브나 몸에 닿은 공이 가려지지 않게 카메라 쪽으로 조금 당겨 그린다(보이는 자리는 같다)
+const BALL_PX = 2.7;
+function ball(p, scale, trail) {
+  if (!frameOpen || !(p && Number.isFinite(p[0] + p[1] + p[2])) || p[1] < -50) return;
+  balls.push({ p: G(p[0], p[1], p[2]), scale, trail });
+}
+let trailMesh = null;
+function putTrail(pts, r) {   // 날아가는 공의 꼬리(가까운 순서)
+  if (!trailMesh) { trailMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false }), 8); trailMesh.frustumCulled = false; scene.add(trailMesh) }
+  trailMesh.count = 0; if (pts) for (const [i, p] of pts.slice(0, 8).entries()) { const k = r * (1 - (i + 1) / 9), q = G(p[0], Math.max(p[1], k), p[2], vA); tmpM.makeScale(k, k, k); tmpM.setPosition(q.x, q.y, q.z); trailMesh.setMatrixAt(trailMesh.count++, tmpM) }
+  trailMesh.instanceMatrix.needsUpdate = true;
+}
+function putBall(pos, scale, trail) {
   let m = ballPool[ballUsed];
-  if (!m) { m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.4 })); m.castShadow = true; scene.add(m); ballPool[ballUsed] = m }
+  if (!m) { const g = new THREE.SphereGeometry(1, 16, 12); m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.5 })); m.castShadow = true; const e = new THREE.Mesh(g, ballEdge); m.add(e); m.userData.edge = e; scene.add(m); ballPool[ballUsed] = m }
   ballUsed++;
-  const r = BALL_R * Math.max(1, (scale || 2) * 0.7) * (cineCam.on && cineCam.k === 'hr' ? 2.2 : 1);   // 홈런 시네마틱에선 먼 공도 보이게
-  m.scale.setScalar(r); G(p[0], p[1], p[2], m.position); m.visible = true;
-  blobShadow(vA.set(m.position.x, 0, m.position.z), 0.09 + Math.min(0.2, m.position.y * 0.01));
-  if (ballUsed === 1) { lastBall.copy(m.position); lastBallAt = 1 }
+  m.position.copy(pos); if (ballUsed === 1) { lastBall.copy(m.position); lastBallAt = 1 }
+  const d = Math.max(0.3, camera.position.distanceTo(m.position)), px = d * 2 * Math.tan(camera.fov * D2R / 2) / (lastH || 800);   // 화면 1픽셀에 해당하는 길이(m)
+  const r = Math.max(BALL_R * Math.max(1, (scale || 2) * 0.7), BALL_PX * px * (cineCam.on && cineCam.k === 'hr' ? 1.5 : 1));
+  m.position.y = Math.max(m.position.y, r);
+  blobShadow(vA.set(m.position.x, 0, m.position.z), Math.max(r * 0.9, 0.09 + Math.min(0.2, m.position.y * 0.01)));
+  const pull = Math.min(d * 0.25, scale > 2.5 ? 0.55 : 0), k = (d - pull) / d;
+  m.position.lerp(camera.position, 1 - k); m.scale.setScalar(r * k); m.userData.edge.scale.setScalar(1 + Math.min(0.35, 0.8 * px / r)); m.visible = true;
+  if (trail) putTrail(heldK > 0 ? null : trail, r);
 }
 
 // ---------- 시네마틱(3D 전용) ----------
@@ -842,19 +912,20 @@ function begin(s) {
   // Pull only the roof out of raised in-play shots; spectator/exterior views retain it.
   if (indoorRoof) { indoorRoof.visible = true; if (s.fieldCamera && camera.position.y > 18) { roofRay.set(camera.position, DOWN); indoorRoof.updateMatrixWorld(); indoorRoof.visible = !roofRay.intersectObject(indoorRoof, true).length } }   // 카메라가 지붕 위로 나가면 지붕을 감춘다
   skyMesh.position.copy(camera.position);
-  frameOpen = true; rigUsed = 0; ballUsed = 0; if (blob) blob.count = 0; Players.beginFrame();
+  frameOpen = true; rigQueue = []; holds = []; balls = []; rigUsed = 0; ballUsed = 0; if (blob) blob.count = 0; Players.beginFrame();
 }
 function end() {
   if (!frameOpen) return;
+  flushRigs();
   frameOpen = false;
   for (let i = rigUsed; i < rigPool.length; i++) rigPool[i].grp.visible = false;
   for (let i = ballUsed; i < ballPool.length; i++) ballPool[i].visible = false;
-  if (!ballUsed) lastBallAt = 0;   // 이번 프레임에 공이 없으면 시네마틱은 홈을 본다
+  if (!ballUsed) { lastBallAt = 0; if (trailMesh) trailMesh.count = 0 }   // 이번 프레임에 공이 없으면 시네마틱은 홈을 본다
   Players.endFrame();
   if (LITE) { liteFlush(); pace() }
   try { if (composer) composer.render(); else renderer.render(scene, camera) } catch (e) { console.error('[3D] 렌더 실패, 2D로 돌아갑니다', e); E.failed = true; hide(); announce() }
 }
-function hide() { frameOpen = false; if (glCanvas) glCanvas.style.display = 'none'; if (badge) badge.style.display = 'none' }
+function hide() { frameOpen = false; rigQueue = []; if (glCanvas) glCanvas.style.display = 'none'; if (badge) badge.style.display = 'none' }
 
 E.on = wanted();
 ensureReady();

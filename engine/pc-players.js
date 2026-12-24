@@ -11,7 +11,7 @@ import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from './vendor/three-vrm.module.min.js';
 
 const BASE = new URL('./models/', import.meta.url);
-let maxNear = 4;       // 가까운 선수 몇 명까지 VRM으로 그릴지(투수·타자·포수 + 1)
+let maxNear = 6;       // 가까운 선수 몇 명까지 VRM으로 그릴지(투수·타자·포수를 먼저, 남는 자리는 주자·공 잡는 야수)
 const NEAR_M = 34;        // 카메라에서 이 거리(m) 안의 선수만 VRM
 const KINDS = ['normal', 'slim', 'sturdy', 'heavy'];   // buildBand 0 마름=slim, 1 보통=normal, 2 건장=sturdy, 3 뚱뚱=heavy
 let state = 'idle', sceneRef = null, cfg = null, frame = 0, others = 0, last = 0, motionSrc = null;
@@ -80,7 +80,7 @@ const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Q
 export const status = () => state;
 
 const okName = n => typeof n === 'string' && /^(lite\/)?[\w-]+\.vrm$/i.test(n);
-let lite = false; export const setLite = v => { lite = !!v; maxNear = lite ? 3 : 4 };   // 모바일: 투수·타자·포수와 아주 가까운 선수만 모델로, 외곽선 없이
+let lite = false; export const setLite = v => { lite = !!v; maxNear = lite ? 4 : 6 };   // 모바일은 4명까지, 외곽선 없이
 export function boot(scene) {
   if (state !== 'idle') return;
   sceneRef = scene; state = 'loading';
@@ -95,11 +95,19 @@ export function boot(scene) {
     const first = await makeInst(firstKind); if (!first) { state = 'none'; return }
     pools[firstKind].push(first); motionSrc = first.vrm; state = 'ready';
     for (const k of KINDS) if (bufs[k] && k !== firstKind) { pending[k] = true; makeInst(k).then(i => { if (i) pools[k].push(i) }).finally(() => { pending[k] = false }) }   // 체형마다 하나씩 미리(가까운 선수가 도형으로 보이는 틈 줄이기)
+    setTimeout(prewarm, 2500);
     for (const [name, m] of Object.entries(c.motions || {})) loadMotion(name, m).catch(e => console.warn('[3D] 동작 불러오기 실패', name, e));
   }).catch(e => { console.warn('[3D] 선수 모델 불러오기 실패, 기본 선수로 그립니다', e); state = 'none' });
 }
 const haveKind = k => bufs[k] ? k : (FALLBACK[k] || []).find(x => bufs[x]) || KINDS.find(x => bufs[x]);
 
+// 나머지 자리도 한 명씩 틈을 두고 미리 채운다(주루·홈런 장면에서 가까운 선수가 잠깐 도형으로 보이지 않게)
+async function prewarm() {
+  if (state !== 'ready') return; const total = KINDS.reduce((n, k) => n + pools[k].length, 0), k = KINDS.filter(k => bufs[k]).sort((a, b) => pools[a].length - pools[b].length)[0];
+  if (!k || total >= maxNear + 1) return;
+  if (!pending[k]) { pending[k] = true; try { const i = await makeInst(k); if (i) pools[k].push(i); else return } catch (e) { return } finally { pending[k] = false } }
+  setTimeout(prewarm, 1200);
+}
 async function makeInst(kind) {
   const loader = new GLTFLoader(); loader.register(p => new VRMLoaderPlugin(p));
   const gltf = await loader.parseAsync(bufs[kind].slice(0), BASE.href);
@@ -223,7 +231,7 @@ async function loadMotion(name, m) {
   if (!m || !okMotion(m.file)) return;
   const r = await fetch(new URL(m.file, BASE)); if (!r.ok) return;
   const d = await r.json(); if (!d || !d.tracks || !(d.duration > 0) || !(d.hipsH > 0)) return;
-  data[name] = { d, info: { mark: +m.mark || (d.marks && d.marks.right) || 0.5, start: +m.start || 0, end: m.end != null ? +m.end : 1, hipsH: +m.hipsH || 0, loop: !!m.loop } };
+  data[name] = { d, joints: null, info: { mark: +m.mark || (d.marks && d.marks.right) || 0.5, start: +m.start || 0, end: m.end != null ? +m.end : 1, hipsH: +m.hipsH || 0, loop: !!m.loop } };
 }
 const data = {};
 function clipFor(I, name, mirror) {
@@ -253,6 +261,37 @@ function clipTime(c, m) {
   return r * dur;
 }
 export const motions = () => Object.keys(data);
+// 모델 자리가 없는 선수(먼 야수·주자)도 같은 동작 자료로 움직이게, 자료의 관절 위치를 모델에서 한 번 뽑아 둔다.
+// 좌표는 [왼쪽 +, 위 +, 앞 +], 키를 1로 맞춘 값. 자료나 모델이 없으면 null
+const JB = { hip: 'hips', neck: 'neck', head: 'head', shL: 'leftUpperArm', elL: 'leftLowerArm', haL: 'leftHand', shR: 'rightUpperArm', elR: 'rightLowerArm', haR: 'rightHand', knL: 'leftLowerLeg', ftL: 'leftFoot', knR: 'rightLowerLeg', ftR: 'rightFoot' };
+// 동작 전체에서 가장 낮은 발 높이(키 1 기준). 자료와 모델의 다리 길이가 달라 생기는 뜸을 이만큼 내린다
+const footLow = (I, sc) => { let d = Infinity; for (const s of ['left', 'right']) for (const [n, r] of [['Foot', I.footY], ['Toes', I.toeY]]) { const b = I.vrm.humanoid.getNormalizedBoneNode(s + n); if (b) d = Math.min(d, b.getWorldPosition(v1).y - I.root.position.y - r * sc) } return d };
+function clipLow(I, clip, sc) {
+  if (clip.low == null) { let d = Infinity; for (let i = 0; i < 24; i++) { I.action.time = clip.clip.duration * i / 24; I.mixer.update(0); I.root.updateMatrixWorld(true); d = Math.min(d, footLow(I, sc)) } clip.low = Number.isFinite(d) ? d / sc : 0 }
+  return clip.low * sc;
+}
+function bake(name) {
+  const src = data[name], I = KINDS.flatMap(k => pools[k]).find(i => i.seen !== frame); if (!src || !I) return null;   // 이번 프레임에 그린 모델은 건드리지 않는다
+  const c = clipFor(I, name, false); if (!c) return null;
+  const n = Math.max(24, Math.ceil(c.clip.duration * 30)), out = [], h = I.vrm.humanoid, sc = 1 / I.headY;
+  I.mixer.stopAllAction(); restPose(I); I.root.position.set(0, 0, 0); I.root.quaternion.identity(); I.root.scale.setScalar(sc);
+  const act = I.mixer.clipAction(c.clip); act.play();
+  for (let i = 0; i <= n; i++) {
+    act.time = Math.min(c.clip.duration - 1e-4, c.clip.duration * i / n); I.mixer.update(0); I.root.updateMatrixWorld(true);
+    const J = { low: footLow(I, sc) }; for (const [k, b] of Object.entries(JB)) { const o = h.getNormalizedBoneNode(b); if (o) J[k] = o.getWorldPosition(new THREE.Vector3()).toArray() }
+    out.push(J);
+  }
+  const low = Math.min(...out.map(J => J.low)); for (const J of out) { delete J.low; for (const k in J) J[k][1] -= low }
+  I.mixer.stopAllAction(); I.action = null; I.raw = I.prev = I.fade = null; restPose(I);
+  return src.joints = out;
+}
+export function jointsAt(m) {
+  const src = m && data[m.name]; if (!src) return null;
+  const S = src.joints || bake(m.name); if (!S) return null;
+  const x = clipTime({ clip: { duration: src.d.duration }, info: src.info }, m) / src.d.duration * (S.length - 1), i = Math.min(S.length - 2, Math.floor(x)), u = x - i, out = {};
+  for (const k in S[0]) { const kk = m.mirror ? k.replace(/[LR]$/, c => c === 'L' ? 'R' : 'L') : k, a = S[i][kk], b = S[i + 1][kk]; out[k] = a.map((v, j) => (v + (b[j] - v) * u) * (m.mirror && j === 0 ? -1 : 1)) }
+  return out;
+}
 
 export function beginFrame() { others = 0; frame++ }
 export function endFrame() {
@@ -264,7 +303,7 @@ function grab(kind, key) {
   const free = pools[got].filter(i => i.seen !== frame), I = free.find(i => i.key === key) || free.find(i => i.seen !== frame - 1) || free[0];   // 같은 선수는 같은 모델을 이어 쓴다(동작 이어 붙이기)
   if (I) { if (I.key !== key) { I.key = key; I.prev = null; I.fade = null } return I }
   const total = KINDS.reduce((n, k) => n + pools[k].length, 0);
-  if (!pending[got] && total < maxNear * 2 && pools[got].length < maxNear) { pending[got] = true; makeInst(got).then(i => { if (i) pools[got].push(i) }).finally(() => { pending[got] = false }) }
+  if (!pending[got] && total < maxNear + 2 && pools[got].length < maxNear) { pending[got] = true; makeInst(got).then(i => { if (i) pools[got].push(i) }).finally(() => { pending[got] = false }) }
   // 이 체형을 불러오는 동안은 쉬고 있는 다른 체형으로 그린다
   for (const k of [...(FALLBACK[got] || []), ...KINDS]) { const o = pools[k].find(i => i.seen < frame - 1); if (o) { o.key = key; o.prev = null; o.fade = null; return o } }
   return null;
@@ -281,9 +320,9 @@ function aim(I, name, d) {
 
 // ctx: { J, u, o, P(관절→3D 점), camR, camD, base, fwd(선수가 보는 방향, 없으면 null), dist, scale(키 m, heightBand 반영), who(선수 자료), plate(등번호 텍스처 또는 null), motion }
 export function tryRig(ctx) {
-  // 투수·타자·포수는 늘 모델로 그린다. 나머지는 자리(모바일 1명·PC 2명)가 남을 때만(먼 선수부터 그려서, 안 그러면 내야수가 타자 자리를 차지한다)
+  // 투수·타자·포수는 늘 모델로 그린다. 나머지는 자리가 남을 때만(엔진이 주자·공 잡는 야수부터 넘긴다)
   const main = /^(bat|pitch|C)$/.test(ctx.pose || ctx.key || '');
-  if (state !== 'ready' || ctx.dist > (lite && !main ? 18 : NEAR_M) || !main && others >= maxNear - 2) return false;
+  if (state !== 'ready' || ctx.dist > (lite && !main ? 26 : NEAR_M) || !main && others >= maxNear - 1) return false;
   const J = ctx.J, s1 = J.shB || J.shT, s2 = J.shF || J.shG; if (!s1 || !s2 || !J.hip || !J.head) return false;
   const kind = pickKind(ctx.who), I = grab(kind, ctx.key || ctx.pose || ''); if (!I) return false;
   if (!main) others++; I.seen = frame;
@@ -315,12 +354,13 @@ export function tryRig(ctx) {
   const clip = ctx.motion && clipFor(I, ctx.motion.name, !!ctx.motion.mirror);
   if (clip) {   // 동작 자료: 발 위치에 세우고 보는 방향만 맞춘 뒤 게임이 정한 시점의 자세를 쓴다
     I.root.position.copy(ctx.base); const yaw = Math.atan2(want.x, want.z); I.root.quaternion.setFromAxisAngle(v1.set(0, 1, 0), yaw);
-    if (!I.action || I.action.getClip() !== clip.clip) { I.mixer.stopAllAction(); I.action = I.mixer.clipAction(clip.clip); I.action.play(); I.raw = null }
+    if (!I.action || I.action.getClip() !== clip.clip) { I.mixer.stopAllAction(); I.action = I.mixer.clipAction(clip.clip); I.action.play(); I.raw = null; clipLow(I, clip, sc) }
     // 믹서는 값이 그대로면 뼈에 다시 쓰지 않는다. 직전 프레임의 보정(이어 붙이기·IK)이 남지 않게 자료 자세를 먼저 되돌린다
     const NB = bonesOf(I), hipsB = nb('hips'); if (I.raw) { NB.forEach((b, i) => b.quaternion.copy(I.raw.q[i])); hipsB.position.copy(I.raw.p) }
     I.action.time = clipTime(clip, ctx.motion); I.mixer.update(0);
     I.raw = I.raw || { q: NB.map(() => new THREE.Quaternion()), p: new THREE.Vector3() }; NB.forEach((b, i) => I.raw.q[i].copy(b.quaternion)); I.raw.p.copy(hipsB.position);
     I.root.updateMatrixWorld(true);
+    I.root.position.y -= clipLow(I, clip, sc); I.root.updateMatrixWorld(true);
     crossfade(I, ctx.motion);
     ground(I, sc, false);
     // 글러브(던지지 않는 손)
@@ -328,7 +368,8 @@ export function tryRig(ctx) {
     I.glove.left.visible = !!gl && !L; I.glove.right.visible = !!gl && L;
     I.bat.visible = false;
   } else {
-    if (I.action) { I.mixer.stopAllAction(); I.action = null; I.raw = I.prev = I.fade = null; restPose(I) }
+    if (I.action) { I.mixer.stopAllAction(); I.action = null; I.raw = null; if (main) I.prev = I.fade = null; restPose(I) }
+    I.root.quaternion.setFromAxisAngle(v1.set(0, 1, 0), main ? 0 : Math.atan2(want.x, want.z));
     // 엉덩이를 관절 점에 맞춘다
     I.root.position.set(0, 0, 0); I.root.updateMatrixWorld(true);
     const hb = nb('hips'); hb.position.copy(I.restHips);
@@ -374,6 +415,10 @@ export function tryRig(ctx) {
     I.root.updateMatrixWorld(true);
     let low = Infinity; for (const sn of ['leftFoot', 'rightFoot']) { const f = nb(sn); if (f) low = Math.min(low, f.getWorldPosition(v1).y) }
     if (low < 0.07) { I.root.position.y += 0.07 - low; I.root.updateMatrixWorld(true) }
+    if (!main) {   // 달리기·송구 자료와 이어 붙일 수 있게 자리는 루트에, 엉덩이 높이는 뼈에 나눠 둔다
+      const W = hb.getWorldPosition(new THREE.Vector3()); I.root.position.copy(ctx.base); I.root.updateMatrixWorld(true); hb.position.copy(hb.parent.worldToLocal(W)); I.root.updateMatrixWorld(true);
+      crossfade(I, { name: 'J', seg: 'J', t: 0 }); ground(I, sc, false);
+    }
     // 글러브·배트(세계 좌표에 따로 둔다)
     I.glove.left.visible = gloveHand === 'left'; I.glove.right.visible = gloveHand === 'right';
     I.bat.visible = false;
@@ -388,6 +433,7 @@ export function tryRig(ctx) {
 }
 function finish(I, ctx) {   // 글러브 낀 손의 손가락은 숨기고(글러브 가죽을 뚫지 않게), 등번호를 붙인다
   for (const s of ['left', 'right']) { const on = I.glove[s].visible; if (I['gl' + s] !== on) { I['gl' + s] = on; for (const f of FING) I.vrm.humanoid.getRawBoneNode(s + f + segs(f)[0])?.scale.setScalar(on ? 0.05 : 1) } }
+  if (ctx.hold) for (const [k, s] of [['glove', I.glove.left.visible ? 'left' : 'right'], ['hand', I.glove.left.visible ? 'right' : 'left']]) { const h = I.vrm.humanoid.getNormalizedBoneNode(s + 'Hand'), l = I.vrm.humanoid.getNormalizedBoneNode(s + 'LowerArm'); if (h && l) { h.getWorldPosition(ctx.hold[k]); v3.copy(ctx.hold[k]).sub(l.getWorldPosition(v2)).normalize(); ctx.hold[k].addScaledVector(v3, 0.1) } }   // 공을 쥔 자리(엔진이 공을 붙인다)
   if (ctx.plate) { I.plate.material.map = ctx.plate; I.plate.material.needsUpdate = I.plate.userData.tex !== ctx.plate; I.plate.userData.tex = ctx.plate; I.plate.visible = true } else I.plate.visible = false;
   return true;
 }

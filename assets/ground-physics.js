@@ -54,5 +54,28 @@ function pickup(S,defs){
  }
  return best;
 }
-return{track,at,pickup};
+// 벽·폴대·지붕에 맞은 공. solid(x,y,z)가 참인 곳에는 들어가지 않는다. 축마다 따로 움직여 막힌 축만 되튄다.
+// skew: 벽이 1루선·3루선과 나란한(45도 돌아간) 구장. 돌려주는 값은 at()과 같은 [시간,x,y,z] 목록과 땅에 처음 닿는 시각
+function rebound({p,v,solid=()=>false,skew=false,wallE=.44,time=5}){
+ const R=Math.SQRT1_2,to=(x,z)=>skew?[(x+z)*R,(z-x)*R]:[x,z],back=(a,b)=>skew?[(a-b)*R,(a+b)*R]:[a,b],hit=(a,y,b)=>{const[x,z]=back(a,b);return solid(x,y,z)};
+ let [a,b]=to(p[0],p[2]),[va,vb]=to(v[0],v[2]),y=Math.max(0,p[1]),vy=v[1],t=0,land=null,contact=null,roll=false;const S=[[0,p[0],y,p[2]]],n=4,h=dt/n;
+ const bounce=(e,s)=>{contact??=t;return[-e,s]};
+ for(let i=1;i<=Math.round(time/dt);i++){
+  for(let j=0;j<n;j++){
+   const drag=Math.exp(-.12*h);va*=drag;vb*=drag;
+   if(roll){const s=Math.hypot(va,vb),k=s>0?Math.max(0,s-(.16*g+s*.3)*h)/s:0;va*=k;vb*=k}
+   else vy-=g*h;
+   if(hit(a+va*h,y,b)){const[e,s]=bounce(wallE,.86);va*=e;vb*=s;vy*=s}else a+=va*h;
+   if(hit(a,y,b+vb*h)){const[e,s]=bounce(wallE,.86);vb*=e;va*=s;vy*=s}else b+=vb*h;
+   if(!roll){const ny=y+vy*h;
+    if(ny<=0||hit(a,ny,b)){if(ny<=0){land??=t;y=0}contact??=t;const up=vy>0;vy*=-.46;va*=.74;vb*=.74;if(!up&&Math.abs(vy)<.7){vy=0;if(ny<=0)roll=true}}
+    else y=ny}
+   t+=h;
+  }
+  const[x,z]=back(a,b);S.push([i*dt,x,y,z]);
+  if(roll&&Math.hypot(va,vb)<.08)break;
+ }
+ return{S,land,contact};
+}
+return{track,at,pickup,rebound};
 });
