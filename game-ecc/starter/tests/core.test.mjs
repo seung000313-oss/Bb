@@ -5,6 +5,7 @@ import { createMatch, peekCpuKick, saveTurn, shootTurn, turnOf, winnerOf } from 
 import { REACT, keeperPose } from '../core/pose.mjs';
 import { makeRng } from '../core/rng.mjs';
 import { applyResult, cleanSave, emptySave, parseSave } from '../core/save.mjs';
+import { cssClash } from '../tools/guard.mjs';
 import { BOTS, loadData, playMatch } from '../tools/sim.mjs';
 
 const data = loadData(), B = data.balance, limits = { opponents: data.opponents.length, maxRounds: B.rules.maxRounds };
@@ -110,4 +111,8 @@ test('해금은 마지막 상대에서 멈추고 진 경기는 연승을 끊는�
   for (let i = 0; i < 9; i++) s = applyResult({ ...s, match: { opp: s.unlocked } }, 'me', limits);
   assert.deepEqual([s.unlocked, s.streak, s.best], [4, 9, 9]);
   s = applyResult({ ...s, match: { opp: 0 } }, 'cpu', limits); assert.deepEqual([s.streak, s.best, s.losses], [0, 9, 1]);
+});
+test('구조 검사: CSS 파일끼리 같은 이름을 따로 정의하면 잡는다', () => {
+  assert.equal(cssClash([['a.css', '.card{color:red}'], ['b.css', '.card{color:blue}']]).length, 1);
+  assert.deepEqual(cssClash([['a.css', '.card{color:red}'], ['b.css', '.page .card{color:blue}@media (max-width:400px){.card{margin:0}}']]), []);
 });

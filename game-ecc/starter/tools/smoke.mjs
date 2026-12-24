@@ -14,7 +14,8 @@ const id = JSON.parse(fs.readFileSync(path.join(ROOT, 'game.config.json'), 'utf8
 fs.rmSync(SHOTS, { recursive: true, force: true }); fs.mkdirSync(SHOTS);
 const site = await serve(path.join(ROOT, 'dist'));
 const browser = await chromium.launch();
-const SIZES = [['phone', 390, 844, true], ['small', 320, 568, true], ['landscape', 844, 390, true], ['desktop', 1280, 800, false]];
+// bar는 주소창이 보이는 휴대폰이다. 앱으로 설치한 화면만 보면 아래쪽 버튼이 잘리는 것을 놓친다
+const SIZES = [['phone', 390, 844, true], ['bar', 390, 664, true], ['small', 320, 568, true], ['landscape', 844, 390, true], ['desktop', 1280, 800, false]];
 const phase = (p) => p.evaluate(() => document.body.dataset.phase);
 const until = (p, names, timeout = 15000) => p.waitForFunction((n) => n.includes(document.body.dataset.phase), names, { timeout });
 
@@ -27,6 +28,7 @@ async function fits(page, label, need) { // 버튼이 작거나, 화면 밖이�
     const box = document.querySelector('#panel').getBoundingClientRect();
     if (box.width && (box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight)) out.push('창이 화면 밖');
     for (const b of document.querySelectorAll('button')) { const r = b.getBoundingClientRect(); if (r.width && r.height < 44) out.push('작은 버튼: ' + b.textContent); if (r.width && (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1)) out.push('버튼 글자 넘침: ' + b.textContent); }
+    const ids = [...document.querySelectorAll('[id]')].map((e) => e.id); for (const i of new Set(ids)) if (ids.indexOf(i) !== ids.lastIndexOf(i)) out.push('같은 id: ' + i);
     for (const act of need) {
       const b = document.querySelector(`[data-act="${act}"]`); if (!b) { out.push('없는 버튼: ' + act); continue; }
       b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);

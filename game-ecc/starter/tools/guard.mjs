@@ -26,8 +26,22 @@ export function checkFile(root, file, cfg) {
   }
   return out;
 }
+// 한 화면에 같이 실리는 CSS 파일들이 같은 이름을 따로 정의하면, 나중에 더한 화면이 먼저 있던 화면의 모양을 물려받는다
+export function cssClash(files) { // files: [이름, 내용]. '.이름 {'처럼 이름 하나만으로 모양을 정한 것을 센다. 쉼표로 묶은 공통 모양과 @media 안의 조정은 뺀다
+  const own = new Map();
+  for (const [name, text] of files) {
+    const flat = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@[\w-]+[^{;]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+    for (const m of flat.matchAll(/([^{}]+)\{[^{}]*\}/g)) { const c = /^\.([\w-]+)$/.exec(m[1].trim())?.[1]; if (c) (own.get(c) ?? own.set(c, new Set()).get(c)).add(name); }
+  }
+  return [...own].filter(([, f]) => f.size > 1).map(([c, f]) => `.${c}를 ${[...f].join(', ')}에서 따로 정의한다. 한쪽 이름을 바꾼다`);
+}
+function sheets(root) { // index.html이 불러오는 이 게임의 CSS
+  const html = path.join(root, 'index.html'); if (!fs.existsSync(html)) return [];
+  const list = [...fs.readFileSync(html, 'utf8').matchAll(/href="((?!https?:)[^"]+\.css)"/g)].map((m) => path.join(root, m[1])).filter((f) => fs.existsSync(f));
+  return cssClash(list.map((f) => [path.relative(root, f), fs.readFileSync(f, 'utf8')]));
+}
 export function checkAll(root) {
   const cfg = JSON.parse(fs.readFileSync(path.join(root, 'game.config.json'), 'utf8'));
   const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])) : []);
-  return [...['core', 'app', 'data', 'tools'].flatMap((d) => walk(path.join(root, d))), path.join(root, 'index.html'), path.join(root, 'manifest.json')].flatMap((f) => checkFile(root, f, cfg));
+  return [...['core', 'app', 'data', 'tools'].flatMap((d) => walk(path.join(root, d))), path.join(root, 'index.html'), path.join(root, 'manifest.json')].flatMap((f) => checkFile(root, f, cfg)).concat(sheets(root));
 }
