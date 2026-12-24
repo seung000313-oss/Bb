@@ -1,5 +1,6 @@
-// 그리기만 한다. 공과 골키퍼 위치는 core/physics.mjs에서 받는다.
+// 그리기만 한다. 공과 골키퍼 위치는 core/physics.mjs, 자세는 core/pose.mjs에서 받는다.
 import { ballAt, keeperAt } from '../core/physics.mjs';
+import { keeperPose } from '../core/pose.mjs';
 
 export function createRenderer(canvas, B) {
   const g = canvas.getContext('2d');
@@ -58,24 +59,18 @@ export function createRenderer(canvas, B) {
     const a = at(-gw, 0, Z), b = at(-gw, gh, Z), c = at(gw, gh, Z), d = at(gw, 0, Z);
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.lineTo(d.x, d.y); g.stroke();
   }
-  function person(hand, color, active, time) {
-    // 손 위치(hand)가 판정 기준이다. 몸은 손에서 거꾸로 그린다.
-    const reach = Math.min(1, Math.abs(hand.x) / 1.6), dir = Math.sign(hand.x) || 1;
-    const bob = active ? 0 : Math.sin(time * 5) * 0.03;
-    const hip = { x: hand.x - dir * reach * 0.95, y: 0.85 + bob - reach * 0.15 + Math.max(0, hand.y - 1.2) * 0.5 * reach };
-    const neck = { x: hip.x + (hand.x - hip.x) * 0.55 * reach, y: hip.y + 0.58 * (1 - reach * 0.55) };
+  function person({ hip, neck, head: top, feet, hands }, color) {
     const p = (o) => at(o.x, Math.max(0.05, o.y), Z - 0.1);
     const limb = (a, b, w, c) => { g.strokeStyle = c; g.lineWidth = w * S; g.lineCap = 'round'; line(p(a), p(b)); };
     const sh = at(hip.x, 0, Z - 0.1);
     g.fillStyle = '#0005'; g.beginPath(); g.ellipse(sh.x, sh.y, S * 0.6, S * 0.1, 0, 0, 7); g.fill();
-    for (const k of [-1, 1]) limb(hip, { x: hip.x - dir * reach * 0.75 + k * 0.24, y: 0.05 + reach * (k > 0 ? 0.5 : 0.1) }, 0.19, '#20303f');
+    for (const f of feet) limb(hip, f, 0.19, '#20303f');
     limb(hip, neck, 0.42, color);
-    for (const k of [-1, 1]) {
-      const h = active ? { x: hand.x, y: hand.y + k * 0.13 } : { x: k * 0.62, y: 1.0 + bob };
+    for (const h of hands) {
       limb(neck, h, 0.14, color);
       const q = p(h); g.fillStyle = '#fff'; g.beginPath(); g.arc(q.x, q.y, S * 0.13, 0, 7); g.fill();
     }
-    const head = p({ x: neck.x + (hand.x - hip.x) * 0.12, y: neck.y + 0.42 - reach * 0.1 });
+    const head = p(top);
     g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(head.x, head.y, S * 0.17, 0, 7); g.fill();
     g.fillStyle = '#2b211b'; g.beginPath(); g.arc(head.x, head.y - S * 0.03, S * 0.175, Math.PI, 0); g.fill();
   }
@@ -105,7 +100,8 @@ export function createRenderer(canvas, B) {
     };
     const behind = after > 0 && (v.outcome === 'goal' || v.outcome === 'miss');
     if (behind) drawBall();
-    person(v.kick ? keeperAt(v.dive, t, B) : { x: 0, y: B.keeper.homeY }, v.mine ? '#ffd166' : v.color, !!(v.kick && v.dive && t > v.dive.t), v.time);
+    const dive = v.kick ? v.dive : null;
+    person(keeperPose(keeperAt(dive, t, B), dive ? t - dive.t : -1, v.time), v.mine ? '#ffd166' : v.color);
     if (!behind) drawBall();
     if (v.aim) {
       const a = at(v.aim.x, v.aim.y, Z), r = 14 + Math.sin(v.time * 6) * 2;

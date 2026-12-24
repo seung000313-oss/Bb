@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ballAt, flightTime, keeperAt, resolve } from '../core/physics.mjs';
 import { createMatch, peekCpuKick, saveTurn, shootTurn, turnOf, winnerOf } from '../core/match.mjs';
+import { REACT, keeperPose } from '../core/pose.mjs';
 import { makeRng } from '../core/rng.mjs';
 import { applyResult, cleanSave, emptySave, parseSave } from '../core/save.mjs';
 import { BOTS, loadData, playMatch } from '../tools/sim.mjs';
@@ -45,6 +46,19 @@ test('골키퍼는 늦게 뛰면 덜 간다', () => {
   assert.deepEqual(keeperAt({ x: 3, y: 1, t: 0.4 }, 0.3, B), { x: 0, y: B.keeper.homeY });
   assert(keeperAt({ x: 3, y: 1, t: 0.1 }, 0.4, B).x > keeperAt({ x: 3, y: 1, t: 0.3 }, 0.4, B).x);
 });
+test('동작: 뛰는 동안 관절이 건너뛰지 않고 손이 도중에 멈추지 않는다', () => {
+  const dt = 1 / 240, joints = (p) => [p.hip, p.neck, p.head, ...p.feet, ...p.hands];
+  for (const x of [-3, -0.6, 0.6, 3]) for (const y of [0.3, 1, 2.2]) {
+    const dive = { x, y, t: 0.1 }, end = dive.t + Math.hypot(x, y - B.keeper.homeY) / B.keeper.speed;
+    const pose = (t) => keeperPose(keeperAt(dive, t, B), t - dive.t);
+    for (let t = 0; t < end + 0.2; t += dt) {
+      const a = joints(pose(t)), b = joints(pose(t + dt));
+      const v = a.map((p, i) => Math.hypot(p.x - b[i].x, p.y - b[i].y) / dt);
+      assert(Math.max(...v) < 30, `(${x}, ${y}) ${t.toFixed(3)}초: 관절 속도 ${Math.max(...v).toFixed(0)}m/s`);
+      if (t > dive.t + REACT && t < end - dt) assert(Math.min(v[5], v[6]) > 2, `(${x}, ${y}) ${t.toFixed(3)}초: 손이 멈춤`);
+    }
+  }
+});
 test('승부 판정: 조기 종료, 서든데스, 최대 라운드', () => {
   const w = (me, cpu) => winnerOf({ me: L(me), cpu: L(cpu) }, B.rules);
   assert.equal(w('ooo', 'xxx'), 'me'); assert.equal(w('ooo', 'xx'), null); assert.equal(w('xxx', 'ooo'), 'cpu');
@@ -73,6 +87,19 @@ test('저장값 검증: 조작된 값은 버리고 터지지 않는다', () => {
   for (const j of junk) assert.deepEqual(parseSave(j, limits), emptySave(), String(j).slice(0, 40));
   assert.equal({}.wins, undefined);
   assert.equal(parseSave('{"wins":3,"settings":{"sound":false}}', limits).settings.sound, false);
+});
+test('저장값 검증: 어느 항목의 종류가 달라도 읽히고 종류가 유지된다', () => {
+  const kind = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+  const base = { ...emptySave(), match: createMatch({ seed: 1, opp: 0 }) };
+  const paths = [...Object.keys(base).map((k) => [k]), ...['settings', 'match'].flatMap((k) => Object.keys(base[k]).map((j) => [k, j]))];
+  for (const path of paths) for (const bad of [null, {}, [], [null], 'x', '<b>', -1, 1e99, true]) {
+    const raw = structuredClone(base), last = path.at(-1);
+    (path.length > 1 ? raw[path[0]] : raw)[last] = bad;
+    const out = parseSave(JSON.stringify(raw), limits), where = `${path.join('.')} = ${JSON.stringify(bad)}`;
+    for (const [k, v] of Object.entries(emptySave())) if (k !== 'match') assert.equal(kind(out[k]), kind(v), where);
+    for (const k of ['sound', 'calm']) assert.equal(typeof out.settings[k], 'boolean', where);
+    if (out.match) assert(Array.isArray(out.match.me) && Array.isArray(out.match.cpu), where);
+  }
 });
 test('같은 경기의 결과를 두 번 저장해도 전적은 한 번만 는다', () => {
   const once = applyResult({ ...emptySave(), match: { opp: 0 } }, 'me', limits);
