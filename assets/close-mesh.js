@@ -97,6 +97,8 @@ function slim(J){
  }
  return o;
 }
+// 얼굴 방향: 가슴이 어디를 향하든 앞(투수는 홈)을 보되, 목이 돌아가는 만큼(약 80도)만 따라간다. 가슴이 등 쪽으로 넘어가도 끊기지 않는다
+function gaze(chest){const yaw=Math.atan2(chest[0],chest[2]),lim=80*RAD,y=yaw-lim*Math.tanh(yaw/lim);return[Math.sin(y),0,Math.cos(y)]}
 function hull(P){
  P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const run=Q=>{const h=[];for(const p of Q){while(h.length>1){const a=h[h.length-2],b=h[h.length-1];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])<=0)h.pop();else break}h.push(p)}h.pop();return h};
  return run(P).concat(run(P.slice().reverse()));
@@ -254,7 +256,7 @@ function figure(ctx,J0,pr,opt){
 
  // ── 머리: 턱으로 갈수록 좁아지는 타원체 위에 머리카락·모자를 같은 식으로 얹는다
  {
-  const hd=mix(J.neck,J.head,.56),hr=.0625;let fz=opt.batter?[0,0,1]:unit(add(mul(ring[8].f,.6*(dot(ring[8].f,[0,0,1])<0&&!gear?-1:1)),[0,0,.4]));if(opt.face)fz=opt.face;
+  const hd=mix(J.neck,J.head,.56),hr=.0625;const fz=opt.face||(opt.batter?[0,0,1]:gaze(ring[8].f));
   const hx=unit(cross(UP,fz)),fs=opt.hand==='L'?-1:1,facing=dot(fz,eye);
   const dir=(la,az)=>add([0,Math.sin(la),0],mul(add(mul(fz,Math.cos(az)),mul(hx,Math.sin(az))),Math.cos(la)));
   const surf=(la,az,k=1)=>{const n=dir(la,az),w=(1-.20*Math.max(0,-n[1])**1.4)*.95*k*hr;return add(hd,[n[0]*w,n[1]*hr*1.16*k,n[2]*w])};
@@ -330,5 +332,5 @@ function paint(ctx,x,y,h,J,U,face=1,look=null,back=false){
  return figure(ctx,P,p=>({x:x+h*sx*p[0],y:y-h*p[1],z:-sx*p[2]}),{U:{...U,shoe:'#1b2228',belt:'#1d1d1d',jersey:U.jersey||'#f4efdc',pants:U.pants||'#e6e2dd',cap:U.cap||U.trim||'#242f39',sock:U.sock||U.cap||'#242f39',trim:U.trim||'#1d3557'},
   look:look?.verifiedSkin?look:{skin:'#dca585',skinD:'#c88d6e',hair:look?.hair||'#231c18',beard:'none',len:'short'},gear:swap?'R':'L',back,face:[0,0,1],hand:'R'});
 }
-root.CloseMesh=Object.freeze({MIN_CATCH,MIN_PITCH,MIN_BAT,geometry,paint,figure,faceLight,tone});
+root.CloseMesh=Object.freeze({MIN_CATCH,MIN_PITCH,MIN_BAT,geometry,paint,figure,gaze,faceLight,tone});
 })(globalThis);

@@ -408,6 +408,8 @@ function slim(J){
  }
  return o;
 }
+// 얼굴 방향: 가슴이 어디를 향하든 앞(투수는 홈)을 보되, 목이 돌아가는 만큼(약 80도)만 따라간다. 가슴이 등 쪽으로 넘어가도 끊기지 않는다
+function gaze(chest){const yaw=Math.atan2(chest[0],chest[2]),lim=80*RAD,y=yaw-lim*Math.tanh(yaw/lim);return[Math.sin(y),0,Math.cos(y)]}
 function hull(P){
  P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const run=Q=>{const h=[];for(const p of Q){while(h.length>1){const a=h[h.length-2],b=h[h.length-1];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])<=0)h.pop();else break}h.push(p)}h.pop();return h};
  return run(P).concat(run(P.slice().reverse()));
@@ -565,7 +567,7 @@ function figure(ctx,J0,pr,opt){
 
  // ── 머리: 턱으로 갈수록 좁아지는 타원체 위에 머리카락·모자를 같은 식으로 얹는다
  {
-  const hd=mix(J.neck,J.head,.56),hr=.0625;let fz=opt.batter?[0,0,1]:unit(add(mul(ring[8].f,.6*(dot(ring[8].f,[0,0,1])<0&&!gear?-1:1)),[0,0,.4]));if(opt.face)fz=opt.face;
+  const hd=mix(J.neck,J.head,.56),hr=.0625;const fz=opt.face||(opt.batter?[0,0,1]:gaze(ring[8].f));
   const hx=unit(cross(UP,fz)),fs=opt.hand==='L'?-1:1,facing=dot(fz,eye);
   const dir=(la,az)=>add([0,Math.sin(la),0],mul(add(mul(fz,Math.cos(az)),mul(hx,Math.sin(az))),Math.cos(la)));
   const surf=(la,az,k=1)=>{const n=dir(la,az),w=(1-.20*Math.max(0,-n[1])**1.4)*.95*k*hr;return add(hd,[n[0]*w,n[1]*hr*1.16*k,n[2]*w])};
@@ -641,7 +643,7 @@ function paint(ctx,x,y,h,J,U,face=1,look=null,back=false){
  return figure(ctx,P,p=>({x:x+h*sx*p[0],y:y-h*p[1],z:-sx*p[2]}),{U:{...U,shoe:'#1b2228',belt:'#1d1d1d',jersey:U.jersey||'#f4efdc',pants:U.pants||'#e6e2dd',cap:U.cap||U.trim||'#242f39',sock:U.sock||U.cap||'#242f39',trim:U.trim||'#1d3557'},
   look:look?.verifiedSkin?look:{skin:'#dca585',skinD:'#c88d6e',hair:look?.hair||'#231c18',beard:'none',len:'short'},gear:swap?'R':'L',back,face:[0,0,1],hand:'R'});
 }
-root.CloseMesh=Object.freeze({MIN_CATCH,MIN_PITCH,MIN_BAT,geometry,paint,figure,faceLight,tone});
+root.CloseMesh=Object.freeze({MIN_CATCH,MIN_PITCH,MIN_BAT,geometry,paint,figure,gaze,faceLight,tone});
 })(globalThis);
 function drawPM(J,map,opt){const project=opt.project||pt;CloseMesh.figure(ctx,J,p=>project(map(p)),opt)}   // 매끈한 선수 그림: assets/close-mesh.js
 function pmShadow(w,r){const c=pt(w);if(!c)return;ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(c.x,c.y,c.k*r,c.k*r*.3,0,0,7);ctx.fill()}
@@ -960,6 +962,28 @@ function n9DefaultBatForm(b){
   return {...FM_DEF.b,width:.05*style,hands:-.02*style,
     kick:[.075*Math.max(0,style),-.45,.11],batAng:.12*style,follow:.53*style}
 }
+function batterPose(b,bun){const hand=curH(b),side=hand==='R'?-1:1;let J,fT=-.8;
+  // v4.3: 스윙은 지금 자세(_bt)에서 바로 이어지고, 버튼을 누른 순간(=판정 시점) 뒤 SW초 안에 컨택 자세에 닿도록 압축 → 판정과 화면의 컨택 타이밍 일치
+  const SW=0.07;
+  {const sw=st.swingAt>0&&NOW-st.swingAt<1.4,tg=bun&&!sw?1:0,dt=Math.min(.1,Math.max(0,NOW-(st._bwT||NOW)));st._bwT=NOW;st._bw=st._bw??tg;st._bw+=(tg-st._bw)*(1-Math.exp(-dt*(sw?30:11)))}   // v7.1: 번트 진입·해제를 연속 보간(배트 기준점·각도 유지)
+  if(st.swingAt>0&&NOW-st.swingAt<1.4){
+    const e=NOW-st.swingAt,t0=st._bt??-.3;
+    // 컨택에서 시간 미분을 1로 맞춰, 임팩트 직전에 배트가 멈추지 않게 한다.
+    const w=clamp(e/SW,0,1);
+    fT=e<SW?t0*(1-fmSm(w))+SW*w*w*(w-1):e-SW
+  }else if(st.mode==='windup'){
+    fT=st._bt=-.8+clamp(1-(st.until-NOW)/(st.pitch?.wind||WIND),0,1)*.5
+  }else if(st.mode==='flight'&&st.pitch){
+    fT=st._bt=-.3+clamp((NOW-st.fs)/st.pitch.D,0,1)*.15
+  }else if(st.fs&&st.pitch&&(st.mode==='post'||st.mode==='inplay')&&NOW-st.fs<st.pitch.D+.7){
+    fT=-.15-.65*ease(clamp((NOW-st.fs-st.pitch.D)/.6,0,1))
+  }else st._bt=-.8;
+  // Owned/custom forms take precedence over the default stat-driven batting profile.
+  const form=fmPick(b,'b')||n9DefaultBatForm(b);
+  J=fmFrame('bat',fT,hand,form);
+  if(st._bw>0.002)J=lerpPJ(J,buntPJ(hand),ease(clamp(st._bw,0,1)));
+  return{J,hand}}
+const batterMap=hand=>{const side=hand==='R'?-1:1;return p=>[side*0.95-(p[0]+side*0.93)*PM_S,p[1]*PM_S,0.75+p[2]*PM_S]};   // v4.0: 스탠스를 홈플레이트 쪽으로 0.15(신장 비) 당김
 
 const JB_P={back:[-0.6,-0.45,0.26],fwd:[0.26,0.05,0.12],lat:[0.12,0.02,0.12],stride:0.38,shift:0.39,drop:0.04};
 </script>

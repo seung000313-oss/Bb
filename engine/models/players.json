@@ -1,13 +1,10 @@
 {
-  "_설명": "models는 체형별 VRM(slim 마름·normal 보통·sturdy 건장·heavy 뚱뚱, 선수키우기 buildBand와 같은 4구간). 파일이 없는 체형은 가까운 모델에 굵기 보정을 더해 대신 그린다. mobile은 휴대폰·태블릿용 가벼운 모델(tools/build_lite_models.py로 원본에서 만듦). bulk는 체형별 뼈 굵기 배율(예: {\"sturdy\": {\"upperArm\": 1.05}}). motions는 tools/mixamo-convert.html로 Mixamo FBX를 바꾼 자료(motions/*.json)이고, mark는 공 놓기·맞히기 시점, start·end는 쓸 구간(모두 0~1 비율), hipsH는 엉덩이 높이 기준(cm)을 바로잡을 때 쓴다.",
+  "_설명": "models는 체형별 VRM(slim 마름·normal 보통·sturdy 건장·heavy 뚱뚱, 선수키우기 buildBand와 같은 4구간). 파일이 없는 체형은 가까운 모델에 굵기 보정을 더해 대신 그린다. mobile은 휴대폰·태블릿용 가벼운 모델(tools/build_lite_models.py로 원본에서 만듦). bulk는 체형별 뼈 굵기 배율(예: {\"sturdy\": {\"upperArm\": 1.05}}). motions는 tools/mixamo-convert.html로 Mixamo FBX를 바꾼 자료(motions/*.json)이고, 투수·타자는 자료 대신 2D와 같은 관절(fmFrame)을 따른다. mark는 던지기 시점, start·end는 쓸 구간(모두 0~1 비율), hipsH는 엉덩이 높이 기준(cm)을 바로잡을 때 쓴다.",
   "models": { "slim": "body_slim.vrm", "normal": "body_normal.vrm", "sturdy": "body_sturdy.vrm", "heavy": "body_heavy.vrm" },
   "mobile": { "slim": "lite/body_slim.vrm", "normal": "lite/body_normal.vrm", "sturdy": "lite/body_sturdy.vrm", "heavy": "lite/body_heavy.vrm" },
   "bulk": {},
   "motions": {
-    "pitch": { "file": "motions/pitch.json", "mark": 0.395, "start": 0.05, "end": 0.62 },
     "bat_idle": { "file": "motions/bat_idle.json" },
-    "swing_contact": { "file": "motions/swing_contact.json", "mark": 0.55, "end": 0.67, "hipsH": 95 },
-    "swing_power": { "file": "motions/swing_power.json", "mark": 0.367, "end": 0.56 },
     "run_jog": { "file": "motions/run_jog.json" },
     "run_sprint": { "file": "motions/run_sprint.json" },
     "slide": { "file": "motions/slide.json" },

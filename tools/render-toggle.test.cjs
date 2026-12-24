@@ -44,7 +44,7 @@ test('both settings screens register the rendering switch, including the hosted 
  for(const id of ['viewRender3D','settingsRender3D']){
   assert.ok(html.includes("n9RenderToggle('"+id+"'"));assert.ok(html.includes("n9BindRenderToggle(el.querySelector('#"+id+"'))"));
  }
- assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=11"/);
+ assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=12"/);
 });
 test('3D player drawing is only taken while the 3D engine is actually on',()=>{
  const line=html.match(/const N9E3=\{[^\n]*\};/)[0];
@@ -52,12 +52,16 @@ test('3D player drawing is only taken while the 3D engine is actually on',()=>{
  assert.equal(r,'false,true,false');
  assert.match(src,/figures: true,/);
 });
-test('3D swing keeps turning after contact until the follow-through ends',()=>{
- const src=html.slice(html.indexOf('function n9SwingClock()'));const code=src.slice(0,src.indexOf('\n}')+2);
- const at=e=>vm.runInNewContext(code+';n9SwingClock()',{NOW:10+e,st:{swingAt:10,_sw3:-.4},windup:false,flight:false,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),lerp:(a,b,t)=>a+(b-a)*t,fmSm:t=>t*t*(3-2*t)});
- const t=[0,.035,.07,.2,.4,.57].map(at);t.slice(1).forEach((v,i)=>assert.ok(v>t[i]));assert.ok(Math.abs(t[2])<1e-9);assert.ok(t[5]>=.49);
- const c=JSON.parse(read('engine/models/players.json')).motions.swing_power,d=JSON.parse(read('engine/models/motions/swing_power.json')).duration;
- assert.ok((c.end-c.mark)*d>=.5,'motion data must cover the follow-through');
+test('3D pitcher and batter follow the same joints as the 2D drawing, including saved forms',()=>{
+ assert.match(html,/N9E3\.cur\.pm=\{\.\.\.pitcherPose\(o\.pit\)/);assert.match(html,/const q=batterPose\(b,bun\);N9E3\.cur\.pm=/);
+ assert.match(html,/function pitcherPM\([^\n]*pitcherPose\(pit\)/);assert.match(html,/function batterPM\([^\n]*batterPose\(b,bun\)/);
+ const m=JSON.parse(read('engine/models/players.json')).motions;assert.ok(m.run_sprint&&m.bat_idle);for(const v of Object.values(m))assert.ok(fs.existsSync(path.join(__dirname,'..','engine/models',v.file)));
+});
+test('the head never flips to the far side while the chest turns past the back',()=>{
+ const box={Math,Object,Map,Set,Array,Number};box.globalThis=box;box.window=box;vm.createContext(box);vm.runInContext(read('assets/close-mesh.js'),box);
+ const yaw=d=>{const r=d*Math.PI/180,g=box.CloseMesh.gaze([Math.sin(r),0,Math.cos(r)]);return Math.atan2(g[0],g[2])*180/Math.PI};
+ for(let d=-170;d<170;d++){assert.ok(Math.abs(yaw(d+1)-yaw(d))<2);assert.ok(Math.abs(yaw(d)-d)<=81)}
+ assert.ok(Math.abs(yaw(0))<1e-9);assert.ok(Math.abs(yaw(120))<=120);
 });
 test('recording the 2D park for 3D restores the drawing globals, even when drawing fails',()=>{
  const a=html.indexOf('function n9E3Mark('),code=html.slice(a,html.indexOf('function n9E3Park()',a));

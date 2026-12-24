@@ -21,7 +21,7 @@ if (/\bAndroid\b/i.test(navigator.userAgent) || navigator.userAgentData?.platfor
 }
 </style>
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v13.2</title>
+<title>시그니처 나인 v13.3</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -858,7 +858,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v13.2</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v13.3</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -945,7 +945,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <script src="assets/stadium-concept-specials.js?v=13.1"></script>
 <script src="assets/ground-physics.js?v=10.3"></script>
 <script src="assets/defense-pose.js?v=10.3"></script>
-<script src="assets/close-mesh.js?v=13.2"></script>
+<script src="assets/close-mesh.js?v=13.3"></script>
 <script src="assets/traits.js?v=12.6"></script>
 <script src="assets/draft.js?v=10.3&amp;draft=11"></script>
 <script src="assets/draft-ui.js?v=10.5.3&amp;draft=11"></script>
@@ -2729,7 +2729,8 @@ function n9DeliveryPhase(elapsed,p){
   const x=e/p.hold;
   return .25*Math.sin(Math.PI*x)**2;
 }
-function pitcherPM(wp,u,pit,height){const kind=['over','three','side','under'].includes(pit&&pit.arm)?pit.arm:'over',hand=pit&&pit.hand==='L'?'L':'R';let J,T=null;
+// 투수·타자의 지금 관절. 2D 그림과 3D 모델이 함께 쓴다(고유 폼·팔 각도·시점이 같다)
+function pitcherPose(pit){const kind=['over','three','side','under'].includes(pit&&pit.arm)?pit.arm:'over',hand=pit&&pit.hand==='L'?'L':'R';let J,T=null;
   if(st.mode==='windup'){const w=st.pitch?.wind||WIND;T=st.pitch?.rhythm?-.9*(1-n9DeliveryPhase(w-(st.until-NOW),st.pitch)):-clamp(st.until-NOW,0,w)}
   else if(st.fs&&['flight','post','inplay'].includes(st.mode))T=NOW-st.fs;
   const form=pitchForm(pit);
@@ -2739,8 +2740,11 @@ function pitcherPM(wp,u,pit,height){const kind=['over','three','side','under'].i
     J={...J};
     for(const k of ['an'+left,'kn'+left,'toe'+left])J[k]=[J[k][0],lerp(J[k][1],base[k][1],w),J[k][2]];
   }
+  return{J,hand,t:T??-.9}}
+const pitcherMap=wp=>p=>[wp[0]+p[0]*PM_S,wp[1]+p[1]*PM_S,wp[2]-p[2]*PM_S];
+function pitcherPM(wp,u,pit,height){const{J,hand}=pitcherPose(pit);
   pmShadow([wp[0],wp[1]+.01,wp[2]-.6],.55);
-  drawPM(J,p=>[wp[0]+p[0]*PM_S,wp[1]+p[1]*PM_S,wp[2]-p[2]*PM_S],{closeMesh:typeof CloseMesh!=='undefined'&&height>=CloseMesh.MIN_PITCH,glove:hand==='R'?'L':'R',U:pmUni(u),look:lookOf(pit)})}
+  drawPM(J,pitcherMap(wp),{closeMesh:typeof CloseMesh!=='undefined'&&height>=CloseMesh.MIN_PITCH,glove:hand==='R'?'L':'R',U:pmUni(u),look:lookOf(pit)})}
 /* 3D 번트 자세(우타 기준, 좌타는 좌우 반전): 상체를 투수 쪽으로 돌리고 배트를 홈플레이트 위로 수평에 가깝게 */
 const BUNT_PJ={};
 function buntPJ(hand){hand=hand==='L'?'L':'R';if(BUNT_PJ[hand])return BUNT_PJ[hand];const J=motJ('bat',-.8,'R'),o={};for(const k in J)o[k]=J[k].slice();
@@ -2757,7 +2761,7 @@ function n9DefaultBatForm(b){
   return {...FM_DEF.b,width:.05*style,hands:-.02*style,
     kick:[.075*Math.max(0,style),-.45,.11],batAng:.12*style,follow:.53*style}
 }
-function batterPM(b,u,bun,height){const hand=curH(b),side=hand==='R'?-1:1;let J,fT=-.8;
+function batterPose(b,bun){const hand=curH(b),side=hand==='R'?-1:1;let J,fT=-.8;
   // v4.3: 스윙은 지금 자세(_bt)에서 바로 이어지고, 버튼을 누른 순간(=판정 시점) 뒤 SW초 안에 컨택 자세에 닿도록 압축 → 판정과 화면의 컨택 타이밍 일치
   const SW=0.07;
   {const sw=st.swingAt>0&&NOW-st.swingAt<1.4,tg=bun&&!sw?1:0,dt=Math.min(.1,Math.max(0,NOW-(st._bwT||NOW)));st._bwT=NOW;st._bw=st._bw??tg;st._bw+=(tg-st._bw)*(1-Math.exp(-dt*(sw?30:11)))}   // v7.1: 번트 진입·해제를 연속 보간(배트 기준점·각도 유지)
@@ -2777,9 +2781,11 @@ function batterPM(b,u,bun,height){const hand=curH(b),side=hand==='R'?-1:1;let J,
   const form=fmPick(b,'b')||n9DefaultBatForm(b);
   J=fmFrame('bat',fT,hand,form);
   if(st._bw>0.002)J=lerpPJ(J,buntPJ(hand),ease(clamp(st._bw,0,1)));
-  const X=p=>side*0.95-(p+side*0.93)*PM_S;   // v4.0: 스탠스를 홈플레이트 쪽으로 0.15(신장 비) 당김
+  return{J,hand}}
+const batterMap=hand=>{const side=hand==='R'?-1:1;return p=>[side*0.95-(p[0]+side*0.93)*PM_S,p[1]*PM_S,0.75+p[2]*PM_S]};   // v4.0: 스탠스를 홈플레이트 쪽으로 0.15(신장 비) 당김
+function batterPM(b,u,bun,height){const{J,hand}=batterPose(b,bun),side=hand==='R'?-1:1;
   pmShadow([side*0.95,.01,0.75],.5);
-  drawPM(J,p=>[X(p[0]),p[1]*PM_S,0.75+p[2]*PM_S],{closeMesh:typeof CloseMesh!=='undefined'&&height>=CloseMesh.MIN_BAT,batter:true,hand,U:pmUni(u),look:lookOf(b)})}
+  drawPM(J,batterMap(hand),{closeMesh:typeof CloseMesh!=='undefined'&&height>=CloseMesh.MIN_BAT,batter:true,hand,U:pmUni(u),look:lookOf(b)})}
 
 function n9Motion(name,seg,t,mirror,opt){if(N9E3.cur)N9E3.cur.motion={name,seg,t,mirror:!!mirror,...(opt||{})}}   // PC 3D: VRM 동작 자료 시점(엔진에 자료가 없으면 무시)
 function n9BaseRunStep(distance){return Math.max(0,distance)/.9}
@@ -2806,9 +2812,7 @@ function figVisual(wp,u,o){const f=pt(wp);if(!f)return;const tp=pt([wp[0],wp[1]+
     ctx.fillStyle=u.cap||u.trim;ctx.beginPath();ctx.arc(f.x,f.y-H*0.92,Math.max(1.2,w*0.42),0,7);ctx.fill();return}
   if(o.pose==='pitch'&&h>=14&&!N9E3.fig){pitcherPM(wp,u,o.pit,h);return}
   let J=READY,facing=1;
-  if(o.pose==='pitch'&&N9E3.fig){   // PC 3D 투구: 공을 놓는 순간(0초)을 게임의 릴리스에 맞춘다
-    const T=st.mode==='windup'?-.98*(1-n9DeliveryPhase((st.pitch?.wind||WIND)-(st.until-NOW),st.pitch)):st.fs&&['flight','post','inplay'].includes(st.mode)&&NOW-st.fs<.85?NOW-st.fs:-.98;
-    n9Motion('pitch','rel',T,o.pit?.hand==='L',{glove:1,arm:o.pit?.arm})}
+  if(o.pose==='pitch'&&N9E3.cur)N9E3.cur.pm={...pitcherPose(o.pit),map:pitcherMap(wp),face:-1};   // 3D: 2D와 같은 관절을 모델에 넘긴다
   if(o.pose==='pitch'){const pit=o.pit;facing=pit&&pit.hand==='L'?-1:1;const arm=pit?pit.arm:'over';
     if(st.mode==='windup'){const w=st.pitch?.wind||WIND,u=n9DeliveryPhase(w-(st.until-NOW)+(st.pitch?.rhythm?0:LEAD),st.pitch);J=chainJ(x=>{
       const v=clamp(x,0,1),j=pitchPose(arm,v,'wind');
@@ -2857,15 +2861,6 @@ function catcherJ(f,h,back){
 }
 
 
-/* PC 3D 타격 시점(초, 맞히는 순간=0). 투구 동안 천천히 장전하고, 버튼을 누르면 0.07초 만에 컨택에 닿는다(2D와 같은 판정 시점) */
-function n9SwingClock(){
-  const SW=.07,e=NOW-st.swingAt;
-  if(st.swingAt>0&&e>=0&&e<1.1){const w=clamp(e/SW,0,1),a=st._sw3??-.4;return e<SW?a*(1-fmSm(w)):Math.min(e-SW,.5)}   // 맞힌 뒤 배트가 어깨 뒤로 넘어갈 때까지
-  let t=-.85+.03*Math.sin(NOW*2.2);
-  if(st.mode==='windup')t=lerp(-.85,-.5,clamp(1-(st.until-NOW)/(st.pitch?.wind||WIND),0,1));
-  else if(st.mode==='flight'&&st.pitch)t=lerp(-.5,-.27,clamp((NOW-st.fs)/st.pitch.D,0,1));
-  return st._sw3=t;
-}
 function batter(b,u){const side=curH(b)==='R'?-1:1;if(N9E3.fig){N9E3.cur={wp:[side*.95,0,.75],body:n9Body(b),who:b,pose:'bat'};try{return batterVisual(b,u)}finally{N9E3.cur=null}}return n9Draw(b,[side*.95,0,.75],()=>batterVisual(b,u))}
 function batterVisual(b,u){const side=curH(b)==='R'?-1:1;const wp=[side*0.95,0,0.75];const f=pt(wp),tp=pt([wp[0],1.85,wp[2]]);if(!f||!tp)return;
   const h=f.y-tp.y;let J;
@@ -2883,7 +2878,7 @@ function batterVisual(b,u){const side=curH(b)==='R'?-1:1;const wp=[side*0.95,0,0
   else{const bob=Math.sin(NOW*2.2)*.008;J={...BB.stance,ha:[BB.stance.ha[0],BB.stance.ha[1]+bob],bat:BB.stance.bat+Math.sin(NOW*2.2)*.05}}
   if(st._bw2>0.002)J=lerpJ(J,BAT.bunt,ease(clamp(st._bw2,0,1)));
   J=springJ('B',J,1.3,0.68);
-  if(N9E3.fig&&!(st._bw2>0.002))n9Motion('swing_power','rel',n9SwingClock(),curH(b)==='L',{bat:1,face:'mound'});
+  if(N9E3.cur){const q=batterPose(b,bun);N9E3.cur.pm={...q,batter:true,map:batterMap(q.hand),face:1}}
   const pc=pt([0,0.8,0.2]),fc=pc?(pc.x>f.x?1:-1):-side;   // 화면에서 홈플레이트 쪽을 보게(마운드 카메라에서도 배트 방향이 맞도록)
   drawRig(f.x,f.y,h,J,u,{facing:fc,bat:true,helmet:true,look:lookOf(b)})}
 
@@ -8512,7 +8507,7 @@ requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
 <script src="assets/pixface.js?v=10.3&amp;career-kit=1&amp;widget=1"></script>
-<script type="module" src="engine/pc-three.js?v=11"></script>
+<script type="module" src="engine/pc-three.js?v=12"></script>
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=12.1"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>

@@ -11,7 +11,7 @@ import { RenderPass } from './vendor/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from './vendor/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from './vendor/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
-import * as Players from './pc-players.js?v=10';
+import * as Players from './pc-players.js?v=11';
 
 const KEY = 'n9_render_3d';
 const supportMedia = window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
@@ -683,7 +683,6 @@ function rig(cur, J, u, o) {
       if (m.v > 2.2) { fwd = m.d.clone(); cur.motion = { name: 'run_sprint', seg: 'loop', t: m.run / STRIDE, mirror: false, glove: true } }
     } else if (!m || dt >= 0.25 || d >= 4) runPrev.set('f' + cur.sid, { p: base.clone(), d: new THREE.Vector3(0, 0, 1), v: 0, run: 0, at: now });
   }
-  if (cur.motion && cur.motion.face === 'mound') fwd = new THREE.Vector3(0, 0, 1);   // 타격 동작 자료는 투수를 보는 쪽이 앞
   if (cur.sid && runner) {   // 달리는 선수: 이전 위치에서 움직인 방향
     const prev = runPrev.get(cur.sid);
     if (prev && prev.p.distanceToSquared(base) > 1e-5 && prev.p.distanceToSquared(base) < 4) prev.d.lerp(v3t.copy(base).sub(prev.p).setY(0).normalize(), 0.35).normalize();
@@ -699,7 +698,10 @@ function rig(cur, J, u, o) {
   if (rSd) { if (rSd.lengthSq() < 1e-4) rSd.set(-rAx.z, 0, rAx.x); rSd.normalize() }
   const P = rAx ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rAx, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rSd, depth); return p }
     : (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(camR, q[0] * S * f * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(camD, depth); return p };
-  if (Players.status() === 'ready' && Players.tryRig({ J, u, o, P, camR, camD, base, fwd, dist: camera.position.distanceTo(base), scale: S * bh, who: cur.who, pose: cur.pose, key: cur.sid || cur.pose || (cur.mask || o.mask ? 'C' : ''), runner: !!rAx, runSid: runner, plate: plateTex, motion: cur.motion })) return;
+  let pm = null;   // 투수·타자: 게임의 3차원 관절(신장 1.85m 기준)을 선수 키에 맞춰 넘긴다
+  if (cur.pm) { const Q = {}; for (const [k, p] of Object.entries(cur.pm.J)) { const g = cur.pm.map(p); Q[k] = G(g[0], g[1], g[2]).sub(base).multiplyScalar(bh).add(base) }
+    pm = { J: Q, hand: cur.pm.hand, batter: !!cur.pm.batter, t: cur.pm.t, look: new THREE.Vector3(0, 0, cur.pm.face) } }
+  if (Players.status() === 'ready' && Players.tryRig({ pm, J, u, o, P, camR, camD, base, fwd, dist: camera.position.distanceTo(base), scale: S * bh, who: cur.who, pose: cur.pose, key: cur.sid || cur.pose || (cur.mask || o.mask ? 'C' : ''), runner: !!rAx, runSid: runner, plate: plateTex, motion: cur.motion })) return;
   let R = rigPool[rigUsed]; if (!R) R = rigPool[rigUsed] = makeRig();
   rigUsed++;
   R.grp.visible = true; R.ci = 0; R.si = 0;
