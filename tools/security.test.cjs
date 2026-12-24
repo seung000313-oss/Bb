@@ -114,3 +114,12 @@ test('record file upload accepts only small JSON files',()=>{
   assert.match(ok(f('rec.json','image/png',100),J,T,2000000),/종류/);
   assert.match(ok(f('rec.json','application/json',2000001),J,T,2000000),/너무 커요/);
 });
+
+test('saved values of the wrong shape fall back to defaults instead of breaking startup',()=>{
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8'),line=html.match(/const LS=\{get\(k,d\)[^\n]*/)[0];
+ const get=(raw,d)=>require('node:vm').runInNewContext(line+';JSON.stringify(LS.get("k",D))',{localStorage:{getItem:()=>raw},D:d});
+ for(const raw of ['{','{}','-1','1e308','"x"','null','true',''])assert.equal(get(raw,['a']),'["a"]',raw);
+ for(const raw of ['[]','-1','"x"','null'])assert.equal(get(raw,{a:1}),'{"a":1}',raw);
+ assert.equal(get('["b"]',['a']),'["b"]');assert.equal(get('false',true),'false');assert.equal(get('{"b":2}',null),'{"b":2}');
+ assert.match(html,/LS\.get\('dny_specials',JSON/);assert.match(html,/LS\.get\('dny_specials_seen',DEFAULT/);
+});

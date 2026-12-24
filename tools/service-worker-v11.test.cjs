@@ -63,3 +63,10 @@ test('existing account and editor requests stay outside the game cache',async()=
   assert.equal(await x.trigger('fetch',x.req('https://example.org/account')),undefined);
   assert.equal(x.writes.length,0);
 });
+test('offline list uses the same asset tags as the page, so an old file is never served beside a new page',()=>{
+  const read=f=>fs.readFileSync(require('node:path').join(__dirname,'..',f),'utf8').replace(/&amp;/g,'&');
+  const tags=s=>new Map([...s.matchAll(/["'](assets\/[\w./-]+\.(?:js|css))\?([^"']+)["']/g)].map(m=>[m[1],m[2]]));
+  const page=tags(read('index.html')),list=tags(read('sw.js'));let n=0;
+  for(const [f,v] of list)if(page.has(f)){n++;assert.equal(v,page.get(f),f)}
+  assert.ok(n>20);
+});
