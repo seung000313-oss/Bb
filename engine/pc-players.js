@@ -300,7 +300,7 @@ export function tryRig(ctx) {
     G.drape.visible = !!look.len && look.len !== 'short' && look.style !== 'shaved'; if (G.drape.visible) { G.drape.userData.long.visible = look.len === 'long'; G.drape.userData.curly.visible = look.style === 'curly' }
     G.specs.visible = !!look.glasses;
     for (const g of Object.values(I.glove)) { g.userData.field.visible = !catcher; g.userData.mitt.visible = catcher }
-    I.suit.mode(batter ? 1 : 0) }
+    I.suit.mode(batter ? 1 : 0, catcher) }
   const sc = ctx.scale / I.headY; I.root.scale.setScalar(sc); I.root.quaternion.identity();
   // 몸통 방향: 위 = 엉덩이→어깨 중간, 옆 = 어깨선, 앞 = 둘의 외적(선수가 보는 쪽으로 맞춤)
   const hip = P(J.hip), A = P(s1), B = P(s2), mid = A.clone().add(B).multiplyScalar(0.5);
@@ -594,26 +594,30 @@ function paintSuit(vrm, mats) {
   const E = eye.y - chin, band = eye.y + E * 0.50, B = [9, -9, 9, -9]; for (const [x, y, z] of pts) if (Math.abs(y - band) < 0.022) { B[0] = Math.min(B[0], x); B[1] = Math.max(B[1], x); B[2] = Math.min(B[2], z); B[3] = Math.max(B[3], z) }
   const head = { o: hd, eye: eye.y - hd.y, chin: chin - hd.y, E, top: top - hd.y, rx: (B[1] - B[0]) / 2, rz: (B[3] - B[2]) / 2, cz: (B[3] + B[2]) / 2 - hd.z, front: front - hd.z, ex: Math.abs(eye.x) };
   const C = () => ({ value: new THREE.Color() }), N = v => ({ value: v }), sock = an.y + (kn.y - an.y) * 0.50;
-  const U = { uJersey: C(), uTrim: C(), uSock: C(), uPin: C(), uPinA: N(0), uCuff: C(), uCuffA: N(0), uStripe: C(), uStripeA: N(0), uHair: C(), uChin: C(), uBeard: N(0), uHairA: N(1), uBat: N(0), uLip: C(),
+  const U = { ...OUT, uPants: C(), uSlv: C(), uSlvA: N(0), uJersey: C(), uTrim: C(), uSock: C(), uPin: C(), uPinA: N(0), uCuff: C(), uCuffA: N(0), uStripe: C(), uStripeA: N(0), uHair: C(), uChin: C(), uBeard: N(0), uHairA: N(1), uBat: N(0), uLip: C(),
     uArm: N(new THREE.Vector4(ua.x, la.x, sleeve, ha.x)), uArmY: N(ua.y), uLeg: N(new THREE.Vector4(sock, y0, dy, an.y)), uCut: { value: cuts }, uNeck: N(nk.y), uCol: N(new THREE.Vector2(nk.y + 0.03, 0.28)),
     uHead: N(new THREE.Vector4(hd.z + head.cz, eye.y, chin, head.rx)), uHd2: N(new THREE.Vector4(head.rz, front, band, E)) };
   const COL = 'float nk=vB.y-uCol.x-uCol.y*min(vB.z,.03)+1.7*max(vB.z-.03,0.); if(abs(vB.x)<uArm.x*.75&&nk>0.) discard;\n';   // 셔츠 깃을 잘라 둥근 목 유니폼으로
-  const DECL = 'varying vec3 vB;\nuniform vec3 uJersey,uTrim,uSock,uPin,uCuff,uStripe,uHair,uChin,uLip; uniform float uPinA,uCuffA,uStripeA,uBeard,uHairA,uBat,uArmY,uNeck; uniform vec2 uCol; uniform vec4 uArm,uLeg,uHead,uHd2; uniform vec4 uCut[' + CUTS + '];\nvec4 legCut(float y){ float t=clamp((y-uLeg.y)/uLeg.z,0.,' + (CUTS - 1.001) + '); int i=int(t); return mix(uCut[i],uCut[i+1],fract(t)); }\n';
+  const DECL = 'varying vec3 vB;\nuniform vec3 uJersey,uPants,uSlv,uTrim,uSock,uPin,uCuff,uStripe,uHair,uChin,uLip; uniform float uSlvA,uPinA,uCuffA,uStripeA,uBeard,uHairA,uBat,uArmY,uNeck; uniform vec2 uCol; uniform vec4 uArm,uLeg,uHead,uHd2; uniform vec4 uCut[' + CUTS + '];\nvec4 legCut(float y){ float t=clamp((y-uLeg.y)/uLeg.z,0.,' + (CUTS - 1.001) + '); int i=int(t); return mix(uCut[i],uCut[i+1],fract(t)); }\n';
   // 양말: 무릎 아래 절반은 바지통을 종아리 굵기로 조이고 양말색으로 칠한다
   const VERT = 'vB = position;\n#ifdef SUIT_LEG\n { float k=1.-smoothstep(uLeg.x-.012,uLeg.x+.012,vB.y); vec4 c=legCut(vB.y); float s=aLeg, r=mix(.038,.052,smoothstep(uLeg.w,uLeg.x,vB.y)); vec2 o=vec2(s*c.x,c.y); transformed.xz=mix(transformed.xz,o+(transformed.xz-o)*min(vec2(1.),vec2(r,r*1.12)/c.zw),k); }\n#endif\n';
   const FRAG = `vec4 suit = vec4(0.); { float ax=abs(vB.x), aa=length(fwidth(vB))*.7+1e-5;
   #define LN(d,w) (1.-smoothstep((w)-aa,(w)+aa,(d)))
   #ifdef SUIT_TOP
     bool arm=ax>uArm.x+.03; float g=arm?atan(vB.y-uArmY,vB.z)*.055:atan(vB.x,vB.z)*.125;
+    vec3 base=arm?mix(uJersey,uSlv,uSlvA):uJersey;
     suit=vec4(uPin,uPinA*.8*LN(abs(fract(g/.024)-.5)*.024,.0014));
     if(!arm&&vB.z>0.){ suit=mix(suit,vec4(uTrim,1.),LN(abs(vB.x-.004),.0055)); }
     if(ax<uArm.x*.75) suit=mix(suit,vec4(uTrim,1.),smoothstep(-.009-aa,-.009+aa,nk)*(1.-smoothstep(.025,.04,vB.z)));
-    suit=mix(suit,vec4(uCuff,1.),uCuffA*smoothstep(uArm.z-.022-aa,uArm.z-.022+aa,ax));
+    suit=mix(suit,vec4(uCuff,1.),uCuffA*smoothstep(uArm.z-.068-aa,uArm.z-.068+aa,ax));
   #endif
   #ifdef SUIT_LEG
-    vec4 c=legCut(vB.y);
+    vec3 base=uPants; vec4 c=legCut(vB.y);
     if(ax>c.x) suit=vec4(uStripe,uStripeA*LN(abs(vB.z-c.y),.010));
     suit=mix(suit,vec4(uSock,1.),1.-smoothstep(uLeg.x-aa,uLeg.x+aa,vB.y));
+  #endif
+  #ifndef SUIT_SKIN
+    suit=vec4(mix(base,suit.rgb,suit.a),1.);
   #endif
   #ifdef SUIT_SKIN
     float y=vB.y,E=uHd2.w; vec3 q=vec3(vB.x,y,vB.z-uHead.x);
@@ -641,20 +645,42 @@ function paintSuit(vrm, mats) {
     m.onBeforeCompile = (s, r) => { old.call(m, s, r); Object.assign(s.uniforms, U);
       s.vertexShader = head0 + (def === 'SUIT_LEG' ? 'attribute float aLeg;\n' : '') + s.vertexShader.replace('void main() {', DECL + 'void main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT);
       if (def === 'SUIT_TOP') s.fragmentShader = s.fragmentShader.replace('void main() {', (m.isOutline ? DECL : '') + 'void main() {\n' + COL);
-      if (!m.isOutline) s.fragmentShader = head0 + s.fragmentShader.replace('void main() {', DECL + 'void main() {').replace('// #include <color_fragment>', FRAG + (def === 'SUIT_SKIN' ? 'diffuseColor.rgb=mix(diffuseColor.rgb,suit.rgb,suit.a);' : `{ float f=1.;
+      if (!m.isOutline) s.fragmentShader = head0 + s.fragmentShader.replace('void main() {', DECL + 'void main() {').replace('// #include <color_fragment>', FRAG + (def === 'SUIT_SKIN' ? 'gCloth=suit; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),suit.a);' : `{ float f=1.;
   #ifdef USE_MAP
     f=.35+.65*dot(sampledDiffuseColor.rgb,vec3(.333));
   #endif
-    diffuseColor.rgb=mix(diffuseColor.rgb,suit.rgb*f,suit.a); }`)).replace('material.shadingShift = shadingShiftFactor;', 'material.shadeColor=mix(material.shadeColor,suit.rgb*.6,suit.a); material.shadingShift = shadingShiftFactor;') };
+    gCloth=vec4(suit.rgb*f,1.); diffuseColor.rgb=vec3(1.); }`)).replace('material.shadingShift = shadingShiftFactor;', 'material.shadeColor=mix(material.shadeColor,vec3(.6),suit.a); material.shadingShift = shadingShiftFactor;').replace('void postCorrection() {', CLOTH + 'void postCorrection() {').replace('#include <tonemapping_fragment>', CLOTH_END) };
     m.customProgramCacheKey = () => key.call(m) + '|' + tag; m.needsUpdate = true;
   } };
   patch(mats.tops, 'SUIT_TOP'); patch([...mats.bottoms, ...mats.socks], 'SUIT_LEG'); patch(mats.skin.filter(m => !face.includes(m)), 'SUIT_SKIN'); patch(face, 'SUIT_SKIN SUIT_FACE');
-  return { head, mode: v => { U.uBat.value = v }, set(u, look) {
+  return { head, mode: (v, gear) => { U.uBat.value = v; U.uSlvA.value = gear ? 1 : 0 }, set(u, look) {
     const c = (k, hex) => U[k].value.set(hex), L = look || {}, trim = u.trim || '#1d3557';
-    c('uTrim', trim); c('uSock', u.sock || trim); c('uHair', L.hair || '#211b17'); c('uChin', L.beard === 'stubble' && L.beardC || L.chin || L.hair || '#211b17');
+    c('uJersey', u.jersey || '#f4f1ea'); c('uPants', u.pants || '#eceae4'); c('uSlv', u.sleeve || trim); c('uTrim', trim); c('uSock', u.sock || trim); c('uHair', L.hair || '#211b17'); c('uChin', L.beard === 'stubble' && L.beardC || L.chin || L.hair || '#211b17');
     for (const [k, v] of [['uPin', u.kit2026 ? u.pin : null], ['uCuff', u.cuff], ['uStripe', u.sideStripe]]) { U[k + 'A'].value = v ? 1 : 0; if (v) c(k, v) }
     U.uBeard.value = BEARD[L.beard] || 0; U.uHairA.value = L.style === 'shaved' ? 0 : 1;
   } };
+}
+
+// ===== 천 색 =====
+// 유니폼·모자 색은 2D와 같아야 한다. 조명에서는 밝기만 얻어 2D와 같은 폭의 명암으로 바꾸고, 색은 원래 값을 쓴다.
+// PC는 화면 전체에 색보정과 ACES 톤매핑이 걸리므로 pc-three.js의 flatColor처럼 거꾸로 계산해 넣는다(모바일은 그대로 출력).
+const OUT = { uOut: { value: new THREE.Vector4(1, 1, 1, 1) }, uFlat: { value: 0 } };   // 노출, 채도, 대비, 기준 밝기
+export function setOutput({ exposure, sat, con, light, flat }) { OUT.uOut.value.set(exposure, sat, con, light); OUT.uFlat.value = flat ? 1 : 0 }
+const CLOTH = `uniform vec4 uOut; uniform float uFlat; vec4 gCloth=vec4(0.); float gGloss=0.;
+float acesInv(float y){ y=clamp(y,0.,.94); float a=1.-.983729*y,b=.0245786-.432951*y,k=-.000090537-.238081*y; return (-b+sqrt(max(0.,b*b-4.*a*k)))/(2.*a); }
+vec3 clothOut(float light){
+  float l=light/uOut.w, s=mix(.66,1.03,smoothstep(.30,1.,l)); vec3 c=gCloth.rgb*pow(s,2.2); c=mix(c,vec3(1.),gGloss*smoothstep(.95,1.7,l));
+  if(uFlat>.5) return min(c,vec3(1.));
+  c=inverse(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602))*min(c,vec3(.78));
+  c=inverse(mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777))*vec3(acesInv(c.r),acesInv(c.g),acesInv(c.b))*.6/uOut.x;
+  c=(c-.18)/uOut.z+.18; float g=dot(c,vec3(.2126,.7152,.0722)); return vec3(g)+(c-g)/uOut.y;
+}
+`;
+const LUM = 'vec3(.2126,.7152,.0722)', CLOTH_END = `float gL=dot(gl_FragColor.rgb,${LUM});\n#include <tonemapping_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,clothOut(gL),gCloth.a);\n`;
+function clothMat(m, gloss) {   // 모자·헬멧·챙
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, OUT);
+    s.fragmentShader = CLOTH + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\ngCloth=vec4(diffuseColor.rgb,1.); gGloss=${gloss ? '.75' : '0.'}; diffuseColor.rgb=vec3(1.);`).replace('#include <tonemapping_fragment>', CLOTH_END) };
+  m.customProgramCacheKey = () => 'cloth' + (gloss ? 1 : 0); return m;
 }
 
 // ===== 장비 =====
@@ -676,7 +702,7 @@ function seamTex() {   // 모자: 여섯 조각 봉제선, 바람구멍, 테두�
 const mixN = (a, b, t) => a + (b - a) * t, stepN = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k) };
 function makeGear({ rx, rz, cz, eye, chin, E, top, front, ex, fz }) {
   const toon = (c, o) => new THREE.MeshToonMaterial({ color: c, side: THREE.DoubleSide, ...o }), turn = fz > 0 ? 0 : Math.PI;
-  const capMat = toon(0x1d2a4a, { map: seamTex() }), brimMat = toon(0x1d2a4a), underMat = toon(0x1d2a4a), helmetMat = new THREE.MeshPhongMaterial({ color: 0x1d2a4a, specular: 0x55585e, shininess: 70, side: THREE.DoubleSide }), pad = new THREE.MeshToonMaterial({ color: 0x2f4256 }), hairMat = toon(0x1c1613), specMat = toon(0x20242a);
+  const capMat = clothMat(toon(0x1d2a4a, { map: seamTex() })), brimMat = clothMat(toon(0x1d2a4a)), underMat = clothMat(toon(0x1d2a4a)), helmetMat = clothMat(new THREE.MeshPhongMaterial({ color: 0x1d2a4a, specular: 0x55585e, shininess: 70, side: THREE.DoubleSide }), true), pad = new THREE.MeshToonMaterial({ color: 0x2f4256 }), hairMat = toon(0x1c1613), specMat = toon(0x20242a);
   const shadow = o => { o.traverse(m => { if (m.isMesh) m.castShadow = true }); o.visible = false; return o }, TAU = Math.PI * 2, D = Math.PI / 180;
   const add = (g, geo, mat) => { const m = new THREE.Mesh(geo, mat); g.add(m); return m };
   // 둥근 껍데기: az 0이 앞. rim(az) 높이에서 꼭대기까지, 허리(eq) 아래로는 살짝 오므린다
@@ -758,7 +784,7 @@ function makeGlove(d) {
 }
 
 function tint(I, u, look) {
-  const L = look || {}, key = [u.jersey, u.pants, u.cap, u.trim, u.sock, u.brim, u.cuff, u.sideStripe, u.kit2026 && u.pin, L.skin, L.hair, L.beard, L.beardC, L.chin, L.style, L.glasses].join('|'); if (key === I.tint) return; I.tint = key;
+  const L = look || {}, key = [u.jersey, u.pants, u.cap, u.trim, u.sock, u.brim, u.cuff, u.sideStripe, u.sleeve, u.kit2026 && u.pin, L.skin, L.hair, L.beard, L.beardC, L.chin, L.style, L.glasses].join('|'); if (key === I.tint) return; I.tint = key;
   const set = (list, hex) => { if (!hex) return; const c = new THREE.Color(hex).multiplyScalar(0.86); for (const m of list) { if (m.color) m.color.copy(c); if (m.shadeColorFactor) m.shadeColorFactor.copy(c).multiplyScalar(0.62) } };
   // 피부: 모델 그림의 평균 살색을 빼고 선수 피부색을 넣는다. 구장 조명이 밝아 0.6배로 낮춰야 2D와 비슷하게 보인다
   const skin = new THREE.Color(L.skin || '#e2ae88'), k = new THREE.Color(skin.r / 0.95, skin.g / 0.80, skin.b / 0.70).multiplyScalar(0.6);
