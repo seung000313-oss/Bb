@@ -246,10 +246,22 @@ function figure(ctx,J0,pr,opt){
     const c=add(ha,mul(eye,opt.back?0:.05));chain([{p:add(c,add(mul(right,-.012),mul(top,-.018))),r:.062,c:'#845631'},{p:add(c,mul(top,.012)),r:.066,c:'#845631'}]);
     if(!opt.back){const m=at(c,.047);if(m){const g=ctx.createRadialGradient(m.x,m.y,m.r*.1,m.x,m.y,m.r);g.addColorStop(0,'#3c2616');g.addColorStop(1,'#6a4627');ctx.fillStyle=g;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,TAU);ctx.fill();ctx.strokeStyle='#bc8c57';ctx.lineWidth=Math.max(.7,H*.007);ctx.stroke()}}});continue}
   if(mitt)job(depth(ha)-.03*unitZ,()=>{
-   const c=U.glove,w=unit(cross(d,Math.abs(dot(d,eye))>.9?UP:eye)),palm=add(ha,mul(d,.018)),dark='rgba(40,22,8,.5)';
-   chain([{p:add(palm,mul(w,.018)),r:.020,c},{p:add(palm,add(mul(w,.052),mul(d,.038))),r:.0145,c}]);
-   chain([{p:palm,r:.039,c},{p:add(palm,add(mul(d,.052),mul(w,-.008))),r:.037,c}]);
-   if(near)for(const k of [-.026,-.006,.014])stroke([add(add(palm,mul(eye,.036)),add(mul(d,.038),mul(w,k*.8))),add(add(palm,mul(eye,.028)),add(mul(d,.083),mul(w,k)))],dark,.004);
+   // 글러브: 손가락 넷·엄지·포켓·그물을 손목 방향 기준의 3차원 좌표로 놓는다(d 손끝, w 엄지, n 손바닥)
+   const c=U.glove,f=ring[8].f,ref=add(UP,mul(f,.45)),w=unit(sub(ref,mul(d,dot(ref,d)))),chi=dot(cross(f,UP),sub(J.shR,J.shL))<0?-1:1,n=mul(cross(d,w),(s==='L'?1:-1)*chi);
+   const q=(a,b,k)=>add(ha,add(mul(d,a),add(mul(w,b),mul(n,k)))),open=dot(n,eye),dk='#5f3d20',lt='#c4935c';
+   const F=[0,1,2,3].map(i=>[q(.022,-.031+.020*i,-.004),q(.064,-.044+.0275*i,-.008),q([.092,.103,.106,.100][i],-.043+.0265*i,.020)]),T=[q(.004,.032,.002),q(.040,.069,.002),q(.080,.074,.024)];
+   const finger=(P,r)=>chain([{p:P[0],r:r[0],c},{p:P[1],r:r[1],c},{p:P[2],r:r[2],c}],near?.55:.35),fingers=()=>{for(const i of (dot(w,eye)>0?[0,1,2,3]:[3,2,1,0]))finger(F[i],[.0165,.0158,.0128])};
+   const web=()=>{const A=[mix(F[3][0],F[3][1],.7),F[3][1],F[3][2]],B=[mix(T[0],T[1],.6),T[1],T[2]],P=[A[0],A[1],A[2],B[2],B[1],B[0]].map(p=>pr(p));if(P.some(p=>!p))return;
+    ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=tone(c,open>0?.55:.74);ctx.fill();if(near){for(const t of [.25,.6,.95])stroke([mix(A[1],A[2],t),mix(B[1],B[2],t)],lt,.0052);stroke([mix(A[1],B[1],.5),mix(A[2],B[2],.5)],lt,.0045)}};
+   const palm=()=>chain([{p:q(-.008,.002,0),r:.031,c},{p:q(.022,.004,-.004),r:.0385,c},{p:q(.040,.006,-.004),r:.036,c}],.7);
+   if(open>0){web();fingers();palm();finger(T,[.0205,.0180,.0135]);
+    // 포켓: 바깥은 밝은 가죽 테두리, 안으로 갈수록 어둡다
+    const m=pr(q(.044,.012,.030)),O=(k,h)=>seqN(22,i=>pr(q(.043+.040*k*Math.cos(i/22*TAU),.011+.043*k*Math.sin(i/22*TAU),h)));
+    const fill=(P,z)=>{if(P.some(p=>!p))return 0;ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=z;ctx.fill();return 1};
+    if(open>.12&&m){const R=H*.045,g=ctx.createRadialGradient(m.x-R*.2,m.y-R*.3,R*.08,m.x,m.y,R);g.addColorStop(0,'#2f1c0e');g.addColorStop(.55,'#4e3018');g.addColorStop(1,'#7b4f2a');if(fill(O(1,.030),g)&&near){ctx.strokeStyle=lt;ctx.lineWidth=Math.max(.6,H*.0048);ctx.stroke()}}
+   }else{finger(T,[.0205,.0180,.0135]);web();palm();fingers();
+    if(near){for(let i=0;i<3;i++)stroke([mix(F[i][0],F[i+1][0],.5),mix(F[i][1],F[i+1][1],.5)].map(p=>add(p,mul(n,-.013))),'rgba(40,22,8,.55)',.0042);stroke([F[0][1],F[1][1],F[2][1],F[3][1]].map((p,i)=>add(mix(p,F[i][2],.35),mul(n,-.013))),lt,.0036)}}
+   chain([{p:q(-.030,0,0),r:.0245,c:dk,flat:1},{p:q(-.016,0,0),r:.0275,c:dk}],.6);
   });
   else job(depth(ha)-(opt.batter?.030:.012)*unitZ,()=>chain([{p:wr,r:.0215,c:opt.batter?'#f2f2f2':skin},{p:add(ha,mul(d,.006)),r:.0255,c:opt.batter?'#f2f2f2':skin}],.8,opt.batter?0:1));
  }

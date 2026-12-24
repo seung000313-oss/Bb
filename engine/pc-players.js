@@ -728,7 +728,7 @@ function makeGear({ rx, rz, cz, eye, chin, E, top, front, ex, fz }) {
 
 // 글러브: T 자세 기준(손가락 바깥 x, 손바닥 아래 -y, 엄지 앞 +z)으로 만들어 손 뼈에 붙인다.
 // 손가락 네 개와 엄지가 손바닥 쪽으로 휘고, 사이를 안쪽 가죽과 그물(웹)이 잇는다. 색은 2D 글러브와 같다
-const GLOVE_MAT = new THREE.MeshToonMaterial({ color: 0x8a5a2b, side: THREE.DoubleSide }), GLOVE_IN = new THREE.MeshToonMaterial({ color: 0x5d3a1a, side: THREE.DoubleSide }), LACE = new THREE.MeshToonMaterial({ color: 0xc99a5c });
+const GLOVE_MAT = new THREE.MeshStandardMaterial({ color: 0xb8783c, roughness: 0.55, side: THREE.DoubleSide }), GLOVE_IN = new THREE.MeshStandardMaterial({ color: 0x6e4522, roughness: 0.8, side: THREE.DoubleSide }), LACE = new THREE.MeshToonMaterial({ color: 0xc99a5c });
 function makeGlove(d) {
   const g = new THREE.Group(), field = new THREE.Group(), mitt = new THREE.Group(), P = (x, y, z) => new THREE.Vector3(d * x, y, z);
   const put = (to, geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; to.add(m); return m };
@@ -737,11 +737,11 @@ function makeGlove(d) {
   const stall = (to, c, r0, r1, flat) => { const n = 12, F = [], up = new THREE.Vector3(0, 1, 0); for (let i = 0; i <= n; i++) { const t = i / n, p = c.getPoint(t), tg = c.getTangent(t), s = new THREE.Vector3().crossVectors(tg, up).normalize(), u = new THREE.Vector3().crossVectors(s, tg); F.push([p, s, u, mixN(r0, r1, t) * (t > 0.8 ? Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.8) / 0.2, 2))) : 1)]) }
     put(to, gridGeo(12, n, (a, v) => { const [p, s, u, r] = F[Math.round(v * n)], w = a * Math.PI * 2; return [p.x + s.x * Math.cos(w) * r + u.x * Math.sin(w) * r * flat, p.y + s.y * Math.cos(w) * r + u.y * Math.sin(w) * r * flat, p.z + s.z * Math.cos(w) * r + u.z * Math.sin(w) * r * flat] }, true), GLOVE_MAT) };
   const Q = (a, b, c) => new THREE.QuadraticBezierCurve3(P(...a), P(...b), P(...c));
-  const fing = [Q([0.045, 0.006, -0.052], [0.15, 0.012, -0.085], [0.215, -0.050, -0.078]), Q([0.055, 0.010, -0.026], [0.17, 0.018, -0.042], [0.245, -0.044, -0.036]), Q([0.055, 0.012, 0.002], [0.18, 0.020, 0.002], [0.258, -0.040, 0.008]), Q([0.055, 0.010, 0.030], [0.17, 0.018, 0.046], [0.246, -0.040, 0.052])], thumb = Q([0.015, 0.000, 0.046], [0.085, -0.004, 0.118], [0.178, -0.052, 0.124]);
-  fing.forEach((c, i) => stall(field, c, 0.021, [0.0165, 0.0165, 0.0170, 0.0170][i], 0.72)); stall(field, thumb, 0.025, 0.018, 0.78);
-  el(field, 0.050, 0.002, -0.004, 0.062, 0.024, 0.060);
+  const fing = [Q([0.045, 0.006, -0.052], [0.155, 0.022, -0.088], [0.205, -0.078, -0.076]), Q([0.055, 0.010, -0.026], [0.178, 0.030, -0.044], [0.236, -0.074, -0.036]), Q([0.055, 0.012, 0.002], [0.188, 0.032, 0.002], [0.248, -0.070, 0.008]), Q([0.055, 0.010, 0.030], [0.178, 0.028, 0.048], [0.236, -0.068, 0.054])], thumb = Q([0.015, 0.000, 0.046], [0.085, 0.004, 0.124], [0.172, -0.086, 0.120]);
+  fing.forEach((c, i) => stall(field, c, 0.0235, 0.0185, 0.95)); stall(field, thumb, 0.031, 0.021, 0.95);
+  el(field, 0.046, 0.004, -0.004, 0.062, 0.034, 0.064); el(field, 0.030, -0.016, 0.044, 0.040, 0.024, 0.026); el(field, 0.034, -0.014, -0.050, 0.040, 0.022, 0.020);
   // 안쪽: 새끼손가락에서 엄지까지 이어지는 오목한 가죽
-  const rail = [...fing, thumb], inAt = (u, v) => { const k = u * 4, i = Math.min(3, Math.floor(k)), f = k - i, a = rail[i].getPoint(v * 0.94), b = rail[i + 1].getPoint(v * 0.94), p = a.lerp(b, f), sag = Math.sin(u * Math.PI) * Math.sin(Math.min(1, v * 1.05) * Math.PI) * 0.012; return [p.x, p.y - 0.0135 + sag * (i === 3 ? 0.4 : 1), p.z] };
+  const rail = [...fing, thumb], inAt = (u, v) => { const k = u * 4, i = Math.min(3, Math.floor(k)), f = k - i, a = rail[i].getPoint(v * 0.94), b = rail[i + 1].getPoint(v * 0.94), p = a.lerp(b, f), sag = Math.sin(u * Math.PI) * Math.sin(Math.min(1, v * 1.05) * Math.PI) * 0.016; return [p.x, p.y - 0.0165 + sag * (i === 3 ? 0.4 : 1), p.z] };
   put(field, gridGeo(20, 10, inAt), GLOVE_IN);
   // 그물: 검지와 엄지 사이 가죽띠
   const strip = (a, b, w, mat = GLOVE_MAT) => put(field, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, a.clone().lerp(b, 0.5).add(new THREE.Vector3(0, -0.004, 0)), b]), 8, w, 6), mat);

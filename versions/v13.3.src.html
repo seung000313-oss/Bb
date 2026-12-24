@@ -6428,11 +6428,12 @@ const fmFrame=(()=>{
    [-.06,-.152,-.043,.145,-90,20],[-.03,-.142,-.079,.169,-126,-10],
    [0,-.10,-.047,.222,-191,-12],[.03,-.077,-.006,.248,-254,1],
    [.075,-.044,.026,.252,-290,12],[.145,.018,.071,.232,-339,24],
-   [.24,.098,.10,.187,-402,26],[.4,.143,.129,.143,-457,12],
-   [.51,.124,.104,.17,-460,42],[.64,-.01,.025,.264,-452,79],
-   [.77,-.115,.026,.16,-435,65],[.9,-.131,.056,.123,-420,48]];
+   // 뒤로 넘긴 배트가 멈추지 않고 그대로 위로 돌아 준비 자세로 이어진다
+   [.24,.098,.086,.186,-393,3],[.352,.151,.118,.137,-438,37],
+   [.465,.084,.129,.182,-453,73],[.608,-.007,.057,.221,-449,88],
+   [.765,-.108,.029,.157,-430,64],[.9,-.131,.056,.123,-420,48]];
  function bat(t,p){
-   const ret=ramp(t,.4,.9),active=1-ret,r=lerpPJ(motJ('bat',Math.min(t,.4),'R'),motJ('bat',-.8,'R'),ret),
+   const ret=ramp(t,.2,.9),active=1-ret,r=lerpPJ(motJ('bat',Math.min(t,.4),'R'),motJ('bat',-.8,'R'),ret),
      load=1-ramp(t,-.27,-.045)+ret,land=ramp(t,-.37,-.15)*(1-ret),
      lift=ramp(t,-.8,-.64)*(1-ramp(t,-.31,-.15)),
      kick=pulse(t,p.kick)*lift, width=soft(p.width,.105), turn=ramp(t,-.145,.065)*active,
@@ -6455,7 +6456,7 @@ const fmFrame=(()=>{
     d=unit(leanV([Math.cos(ang)*Math.cos(el),Math.sin(el),Math.sin(ang)*Math.cos(el)])),
     l=unit(sub(j.shL,j.shR)),u=unit(spine),frontAxis=cross(l,u),
     g=add(mix(j.shL,j.shR,.5),add(mul(l,x+.045*twist),add(mul(u,y+soft(p.hands,.082)*load+.055*twist),mul(frontAxis,z)))),
-    q=ramp(t,-.17,-.005)*(1-ramp(t,.48,.76));
+    q=ramp(t,-.17,-.005)*(1-ramp(t,.40,.70));
    // 팔꿈치의 기준 방향을 가슴 앞에서 손 방향으로 평행 이동한다.
    function pole(v,s){
      const axis=unit(sub(g,j['sh'+s])),k=cross(frontAxis,axis);

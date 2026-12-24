@@ -57,6 +57,13 @@ test('3D pitcher and batter follow the same joints as the 2D drawing, including 
  assert.match(html,/function pitcherPM\([^\n]*pitcherPose\(pit\)/);assert.match(html,/function batterPM\([^\n]*batterPose\(b,bun\)/);
  const m=JSON.parse(read('engine/models/players.json')).motions;assert.ok(m.run_sprint&&m.bat_idle);for(const v of Object.values(m))assert.ok(fs.existsSync(path.join(__dirname,'..','engine/models',v.file)));
 });
+test('the bat keeps moving from contact back to the stance, for the default and every saved form',()=>{
+ const cut=(a,b)=>{const i=html.indexOf(a);return html.slice(i,html.indexOf(b,i))},box=vm.createContext({console,atob});
+ vm.runInContext('const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));'+read('assets/motion.js')+';'+cut('/* MOTD: assets/motion.js */','function drawPM(')+';'+cut('/* FORM_ENGINE_BEGIN','/* FORM_ENGINE_END */')+';this.F=fmFrame;this.D=FM_DEF;this.C=fmClean',box);
+ const forms=[['기본',box.D.b],...Object.entries(JSON.parse(read('data/forms.json')).name).filter(([,v])=>v.b).map(([n,v])=>[n,box.C(v.b,'b')])];
+ for(const [n,f] of forms)for(let t=.03;t<.7;t+=.02){const a=box.F('bat',t,'R',f).batT,b=box.F('bat',t+.02,'R',f).batT;
+  const v=Math.hypot(...a.map((x,i)=>x-b[i]))*1.85/.02;assert.ok(v>3,n+' '+t.toFixed(2)+' '+v.toFixed(1))}
+});
 test('the head never flips to the far side while the chest turns past the back',()=>{
  const box={Math,Object,Map,Set,Array,Number};box.globalThis=box;box.window=box;vm.createContext(box);vm.runInContext(read('assets/close-mesh.js'),box);
  const yaw=d=>{const r=d*Math.PI/180,g=box.CloseMesh.gaze([Math.sin(r),0,Math.cos(r)]);return Math.atan2(g[0],g[2])*180/Math.PI};
