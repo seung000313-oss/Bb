@@ -36,9 +36,9 @@ const FALLBACK = { slim: ['normal', 'sturdy'], normal: ['sturdy', 'slim'], sturd
 // 야구선수 체형(v12.2): VRoid 기본 골격은 다리가 길고 어깨·골반이 좁고 팔다리가 가늘다.
 // FRAME은 불러올 때 한 번 관절 위치를 옮긴다(leg·arm·torso 길이 배율, shoulder·pelvis는 한쪽 너비를 더하는 m). BUILD는 굵기 배율.
 const FRAME = {
-  slim: { leg: 0.97, arm: 1.14, torso: 1.05, shoulder: 0.05, pelvis: 0.012, head: 0.96, hand: 1.08 },
-  normal: { leg: 0.97, arm: 1.12, torso: 1.06, shoulder: 0.042, pelvis: 0.015, head: 0.94, hand: 1.12 },
-  sturdy: { leg: 0.97, arm: 1.16, torso: 1.06, shoulder: 0.052, pelvis: 0.019, head: 0.93, hand: 1.14 },
+  slim: { leg: 0.97, arm: 1.14, torso: 1.05, shoulder: 0.05, pelvis: 0.012, head: 1.12, hand: 1.08 },
+  normal: { leg: 0.97, arm: 1.12, torso: 1.06, shoulder: 0.042, pelvis: 0.015, head: 1.12, hand: 1.12 },
+  sturdy: { leg: 0.97, arm: 1.16, torso: 1.06, shoulder: 0.052, pelvis: 0.019, head: 1.02, hand: 1.14 },
   heavy: { leg: 0.95, arm: 1.05, torso: 1.04, shoulder: 0.045, pelvis: 0.024, head: 0.85, hand: 1.08 },
 };
 const BUILD = {

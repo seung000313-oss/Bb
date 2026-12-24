@@ -268,7 +268,8 @@ function figure(ctx,J0,pr,opt){
 
  // ── 머리: 턱으로 갈수록 좁아지는 타원체 위에 머리카락·모자를 같은 식으로 얹는다
  {
-  const hd=mix(J.neck,J.head,.56),hr=.0625;const fz=opt.face||(opt.batter?[0,0,1]:gaze(ring[8].f));
+  const big=opt.batter||opt.helmet,hr=big?.0675:.0625,hd=add(mix(J.neck,J.head,.56),[0,big?.004:0,0]);   // 헬멧 쓴 선수는 넓은 어깨에 맞춰 머리를 조금 키운다
+ const fz=opt.face||(opt.batter?[0,0,1]:gaze(ring[8].f));
   const hx=unit(cross(UP,fz)),fs=opt.hand==='L'?-1:1,facing=dot(fz,eye);
   const dir=(la,az)=>add([0,Math.sin(la),0],mul(add(mul(fz,Math.cos(az)),mul(hx,Math.sin(az))),Math.cos(la)));
   const surf=(la,az,k=1)=>{const n=dir(la,az),w=(1-.20*Math.max(0,-n[1])**1.4)*.95*k*hr;return add(hd,[n[0]*w,n[1]*hr*1.16*k,n[2]*w])};
