@@ -44,7 +44,7 @@ test('both settings screens register the rendering switch, including the hosted 
  for(const id of ['viewRender3D','settingsRender3D']){
   assert.ok(html.includes("n9RenderToggle('"+id+"'"));assert.ok(html.includes("n9BindRenderToggle(el.querySelector('#"+id+"'))"));
  }
- assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=15"/);
+ assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=16"/);
 });
 test('3D player drawing is only taken while the 3D engine is actually on',()=>{
  const line=html.match(/const N9E3=\{[^\n]*\};/)[0];
@@ -92,17 +92,28 @@ test('infinity castle room: requested distances, stepped walls, valid drawing an
  for(const f of ['roof','back','ground','wall'])c.draw(f,g);assert.ok(n>5000);assert.equal(bad,0);assert.ok(ink>200);
  assert.match(html,/groups\.push\(\['스페셜 구장',ids\]\)/);assert.match(read('sw.js'),/stadium-concept-infinity-castle\.js\?v=13\.6/);assert.match(src,/forceSinglePass: key === 'floor'/);
 });
-test('special parks: four themed fields with valid fences, drawing and offline cache',()=>{
+test('special parks: eight themed fields with valid fences, drawing and offline cache',()=>{
  const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);
  for(const f of ['assets/stadium-architecture.js','assets/stadium-concept-infinity-castle.js','assets/stadium-concept-specials.js'])vm.runInContext(read(f),box);
- const L=box.NineSpecialParks;assert.equal(L.map(s=>s.stadium.id).join(),'sea-temple,sky-island,moon-base,giant-desk');
+ const L=box.NineSpecialParks;assert.equal(L.map(s=>s.stadium.id).join(),'sea-temple,sky-island,moon-base,giant-desk,christmas-village,lava-crater,pyramid-desert,dino-jungle');
  for(const s of L){const p=s.stadium,k=p.knots;assert.ok(s.has(p.id)&&!s.has('jamsil'));assert.equal(k[0][0],-45);assert.equal(k.at(-1)[0],45);
   assert.ok(k.every((v,i)=>v.every(Number.isFinite)&&v[1]>=94&&v[1]<=150&&v[2]>=1&&v[2]<=12&&(!i||v[0]>k[i-1][0])),p.id);assert.ok(!p.carry||(p.carry>=.9&&p.carry<=1.3));
   for(const c of [p.th.turf.grass,p.th.turf.dirt,p.th.turf.mound,p.th.turf.rubber])assert.match(c,/^#[0-9a-f]{6}$/);
   let n=0,bad=0,marks=0;const see=(q,col)=>{n++;if(q.length<2||!q.every(v=>v.length>=3&&v.every(Number.isFinite))||!/^#[0-9a-f]{6}$/.test(col))bad++};
   for(const hideHome of [false,true])for(const f of ['roof','back','ground','wall'])s.draw(f,{poly:see,line:see,pt:()=>null,ctx:{},w:1000,all:true,hideHome,mark(m){if(m==='fieldMarks')marks++},outline:[[-90,0,5],[0,0,-24],[90,0,5],[5,0,135]]});
   assert.ok(n>800,p.id+n);assert.equal(bad,0,p.id);assert.equal(marks,2)}
- assert.match(read('sw.js'),/stadium-concept-specials\.js\?v=13\.6/);
+ assert.match(read('sw.js'),/stadium-concept-specials\.js\?v=13\.7/);
+});
+test('new special parks: no even-sided concave shapes for the 3D strip path, and fumbles stay inside the wall',()=>{
+ const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);
+ for(const f of ['assets/stadium-architecture.js','assets/stadium-concept-infinity-castle.js','assets/stadium-concept-specials.js'])vm.runInContext(read(f),box);
+ for(const s of box.NineSpecialParks.slice(4)){let even=0;const see=q=>{if(q.length>4&&q.length%2===0)even++};
+  for(const f of ['back','ground','wall'])s.draw(f,{poly:see,line(){},mark(){},outline:[[-90,0,5],[0,0,-24],[90,0,5],[5,0,135]]});assert.equal(even,0,s.stadium.id)}
+ const code=html.match(/function n9FumIn\(h\)\{[\s\S]*?\n\s+if\(r>1.*\n/)[0];
+ for(let a=0;a<360;a+=5)for(const th of [-44,-20,0,20,44])for(const d of [60,96,99.4]){
+  const t=th*Math.PI/180,k=a*Math.PI/180,h={land:[Math.sin(t)*d,0,Math.cos(t)*d],fum:{dx:Math.sin(k),dz:Math.abs(Math.cos(k))*.6+.4}};
+  vm.runInNewContext(code+'n9FumIn(h)',{h,Math,fence:()=>100,D2R:Math.PI/180});
+  for(let q=0;q<=5;q+=.25)assert.ok(Math.hypot(h.land[0]+h.fum.dx*q,h.land[2]+h.fum.dz*q)<100)}
 });
 test('infinity castle: homers bounce off every wall and never pass through the jutting rooms',()=>{
  const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);

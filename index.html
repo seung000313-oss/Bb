@@ -21,7 +21,7 @@ if (/\bAndroid\b/i.test(navigator.userAgent) || navigator.userAgentData?.platfor
 }
 </style>
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v13.6</title>
+<title>시그니처 나인 v13.7</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -860,7 +860,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <div id="boot">로딩 중..</div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v13.6</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v13.7</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -944,7 +944,7 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
 <script src="assets/stadium-concept-cheongna.js?v=10.3"></script>
 <script src="assets/stadium-concept-neon-hangar.js?v=10.3"></script>
 <script src="assets/stadium-concept-infinity-castle.js?v=13.6"></script>
-<script src="assets/stadium-concept-specials.js?v=13.6"></script>
+<script src="assets/stadium-concept-specials.js?v=13.7"></script>
 <script src="assets/ground-physics.js?v=13.6"></script>
 <script src="assets/defense-pose.js?v=10.3"></script>
 <script src="assets/close-mesh.js?v=13.4"></script>
@@ -3460,6 +3460,9 @@ function postPos(h,tt){if(h.play&&h.pick&&tt>h.pick.t&&h.how!=='GRD')return play
   if(!h.pick||tt<=h.pick.t){let i=1;while(i<S.length-1&&S[i][0]<tt)i++;const a=S[i-1],b=S[i],w=clamp((tt-a[0])/((b[0]-a[0])||1e-6),0,1);return P(lerp(a[1],b[1],w),h.th,lerp(a[2],b[2],w)+0.04)}
   const from=P(h.pick.r,h.th),bi=h.res==='3B'?3:h.res==='2B'?2:1,to=bi===3?[0,0,0]:BASES[bi],t0=h.pick.t+0.3,dur=Math.max(0.4,Math.hypot(to[0]-from[0],to[2]-from[2])/BAL.thrV);   // 잡은 뒤 다음 베이스로 송구
   if(tt<t0)return[from[0],1.0,from[2]];const v=clamp((tt-t0)/dur,0,1);return[lerp(from[0],to[0],v),1.3+Math.min(2.5,dur*1.6)*v*(1-v),lerp(from[2],to[2],v)]}
+// 실책으로 튄 공이 담장을 뚫고 구르지 않게 한다: 5m 굴렀을 때 담장을 넘으면 홈 쪽으로 튀게 한다
+function n9FumIn(h){const L=h.land,f=h.fum;if(!L||!f)return;const x=L[0]+f.dx*5,z=L[2]+f.dz*5,r=Math.hypot(L[0],L[2]);
+  if(r>1&&Math.hypot(x,z)>fence(Math.atan2(x,z)/D2R)-.6){f.dx=-L[0]/r;f.dz=-L[2]/r}}
 function hitBall(){const q=n9BallRaw();if(WALLX?.keepOut&&st.hit.res!=='HR'&&WALLX.solid(q[0],q[1],q[2])){const w=WALLX.keepOut(q[0],q[2],.15);return[w[0],q[1],w[1]]}return q}   // 튀어나온 방 안으로 공이 들어가지 않게 한다
 function n9BallRaw(){const h=st.hit,tt=NOW-st.hitT0,u=clamp(tt/h.T,0,1),t=h.thr;
   if(h.force?.chase?.active)return n9ChaseBall(h.force.chase);
@@ -4244,7 +4247,7 @@ function startHit(o){if(o.res==='HR'&&!o.pole&&!o.ipr&&!o.groundPath&&!(o.dist>f
   if(o.res==='HR')o.fielder=null;if(o.iff==null&&G)o.iff=iffOK(o);
   const physicalPlay=!!o.groundPath&&o.how==='GO'&&G,physicalEx=physicalPlay?mkThrow(o):0;
   if(o.err==null&&G)o.err=errRoll(o);if(o.err&&physicalPlay){o.force=null;o.thr=o.thr2=o.thr3=null;o.te=null;}    // 인필드 플라이 선언은 포구 실패 판정보다 먼저
-  let ex=o.how==='BUNT'&&o.force&&o.thr?Math.max(0,(o.thr2||o.thr).t1+0.5-o.T)+(o.te?1.3:0):0;if(o.err){const a=R()*Math.PI*2;o.fum={dx:Math.sin(a),dz:Math.abs(Math.cos(a))*0.6+0.4};ex=1.2}else if(o.how!=='BUNT')ex=physicalPlay?physicalEx:mkThrow(o);   // 파울 플라이 등 착지점 없는 타구(화면 정지 원인) 보정
+  let ex=o.how==='BUNT'&&o.force&&o.thr?Math.max(0,(o.thr2||o.thr).t1+0.5-o.T)+(o.te?1.3:0):0;if(o.err){const a=R()*Math.PI*2;o.fum={dx:Math.sin(a),dz:Math.abs(Math.cos(a))*0.6+0.4};n9FumIn(o);ex=1.2}else if(o.how!=='BUNT')ex=physicalPlay?physicalEx:mkThrow(o);   // 파울 플라이 등 착지점 없는 타구(화면 정지 원인) 보정
 try{if(o.how==='BUNT'||o.how==='FF'||o.drag)sfxBat('foul');else sfxBat(o.res==='HR'?'hr':'hit',o.ev)}catch(e){}if(o.how!=='BUNT'&&!o.drag)markPitch('X','타격');else markPitch('X','번트');if(o.res==='2B'||o.res==='3B')ex=Math.max(ex,1.0);if(reb)ex=Math.max(ex,reb.t0+reb.show-o.T);if(o.post&&o.res!=='OUT'&&o.res!=='HR')ex=Math.max(ex,(o.pick?o.pick.t+1.0:o.post[o.post.length-1][0]+0.4)-o.T);st.hit=o;st.hitT0=NOW;st.hitVisualT0=NOW;st.mode='inplay';st.until=NOW+o.T+Math.max(0.45,ex);st.camMode='field';st.ballAnim='hit';st.cp=[0,32,-34];st.cl=[0,0,52];recordContact(o,st.hitT0);showPinfo();playInit(o)}
 
 // list = 득점한 주자들 {b:타자, p:출루 당시 투수} → 실점/자책점은 그 주자를 내보낸 투수에게
@@ -8555,7 +8558,7 @@ requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
 <script src="assets/pixface.js?v=10.3&amp;career-kit=1&amp;widget=1"></script>
-<script type="module" src="engine/pc-three.js?v=15"></script>
+<script type="module" src="engine/pc-three.js?v=16"></script>
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=12.1"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>

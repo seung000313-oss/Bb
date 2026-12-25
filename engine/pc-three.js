@@ -306,7 +306,7 @@ function buildStadium(park) {
   if (night) sunLight.position.set(-30, 110, -60); else sunLight.position.set(-80, 120, 20);
   sunLight.target.position.set(0, 0, 40);
   const station = !!park.station, exposure = renderer.toneMappingExposure, indoor = sky === 'dome' || sky === 'roof';
-  if (gradePass) { const u = gradePass.uniforms; u.sat.value = station ? 1 : 1.12; u.con.value = station ? 1 : 1.05; if (station) { u.warm.value = 0; bloomPass.strength = night ? 0.04 : 0 } }
+  if (gradePass) { const u = gradePass.uniforms; u.sat.value = station ? 1 : 1.12; u.con.value = station ? 1 : 1.05; if (station) { u.warm.value = 0; bloomPass.strength = night && th.bloom !== 0 ? 0.04 : 0 } }
   Players.setOutput({ exposure, sat: gradePass ? gradePass.uniforms.sat.value : 1, con: gradePass ? gradePass.uniforms.con.value : 1, flat: LITE, light: (sunLight.intensity + fillLight.intensity * 0.4 + hemi.intensity * 0.6) / Math.PI });   // 유니폼 색을 2D와 맞추는 기준
   const { root: built, boards } = buildStructures(park, exposure); stadium.add(built);
 
