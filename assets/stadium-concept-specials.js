@@ -272,8 +272,8 @@ const ridge=(g,r,n,h,c,seed,cap)=>{for(let i=0;i<n;i++){const a=-94+188*i/(n-1),
 
 /* ───────── 크리스마스 마을 ───────── */
 {
- const P={...base,id:'christmas-village',name:'크리스마스 마을',carry:.98,knots:steps([[-45,96,-31,104,4],[-31,102,-16,108,6.5],[-16,118,16,118,3.4],[16,107,30,102,7],[30,104,45,95,4.5]]),labels:[-45,-23,0,23,45],
-  feat:'눈 덮인 산골 마을의 성탄절 밤 구장. 담장이 커다란 선물 상자라 높이가 3.4m에서 7m까지 달라요. 찬 공기 때문에 타구가 약 2% 덜 날아가요. 좌측 폴 96m, 중앙 113m, 우측 폴 95m예요.',
+ const P={...base,id:'christmas-village',name:'크리스마스 마을',knots:steps([[-45,96,-31,103,3],[-31,100,-16,106,4.2],[-16,116,16,116,2.6],[16,105,30,100,4.6],[30,103,45,95,3.2]]),labels:[-45,-23,0,23,45],
+  feat:'눈 덮인 산골 마을의 성탄절 밤 구장. 담장이 커다란 선물 상자라 높이가 2.6m에서 4.6m까지 달라요. 좌우중간은 가깝고 가운데는 깊숙이 들어가 있어요. 좌측 폴 96m, 중앙 111m, 우측 폴 95m예요.',
   th:th({sky:'night',bloom:0,skyColors:['#0a1334','#1b3768','#6585b4'],far:'#cbdaea',seats:['#a8323a','#8f2a32','#2f6b4c'],fence:'#a8323a',pad:'#f6d27a',pole:'#e0434a',turf:{grass:'#2f7a55',dirt:'#a9674a',inner:'#37865f',mound:'#c0815f',rubber:'#ffffff'}})};
  const recipe={material:'timber',seat:'#a8323a',ribbon:'#f6d27a',horizon:['#b9cbe0','#8ea8c8'],bowl:bowl(),boards:[{a0:-29,w:36,h:13,y:20,o:20,kind:'video',col:'#7a4a30',screen:'#10233f',strip:'#a8323a',title:'메리 크리스마스'}]};
  const SNOW='#dbe6f0', LAMP=['#ffd76a','#ff6b6b','#7fe0a0','#7fc4ff'];
@@ -317,7 +317,7 @@ const ridge=(g,r,n,h,c,seed,cap)=>{for(let i=0;i<n;i++){const a=-94+188*i/(n-1),
    if(!g.hideHome){boxLines(g,'#ffffff',.07);poly(homeShape(1.38),'#e0434a');poly(homeShape(1.1),'#ffffff')}
   },
   wall(g){segs(P).filter(s=>!s.jump).forEach((s,i)=>{const [c,k]=[['#c23b42','#f6d27a'],['#2c7d58','#e4ebf0'],['#7a4a30','#f6d27a'],['#3c6fb4','#e4ebf0'],['#c23b42','#e4ebf0']][i],f=plain(g,s,c,i===2?SNOW:null,4),n=i===2?12:Math.round(f.L/11);
-    if(i===2){for(let j=0;j<24;j++)g.poly([f.at((j+.04)/24,.2,.1),f.at((j+.96)/24,.2,.1),f.at((j+.96)/24,s.h-.3,.1),f.at((j+.04)/24,s.h-.3,.1)],shade('#8a5638',.9+.2*hash(j)));g.line(seq(49,j=>f.at(j/48,2.5+.5*Math.cos(j*Math.PI/3),.3)),'#2c5d45',1.6);for(let j=0;j<48;j++){const p=f.at((j+.5)/48,2.4+.5*Math.cos((j+.5)*Math.PI/3),.4),r=Math.hypot(p[0],p[2]);g.poly(oval(card(r,Math.atan2(p[0],p[2])/D,p[1]),0,0,.26,.26,8),LAMP[j%4])}return}
+    if(i===2){for(let j=0;j<24;j++)g.poly([f.at((j+.04)/24,.2,.1),f.at((j+.96)/24,.2,.1),f.at((j+.96)/24,s.h-.3,.1),f.at((j+.04)/24,s.h-.3,.1)],shade('#8a5638',.9+.2*hash(j)));g.line(seq(49,j=>f.at(j/48,1.75+.4*Math.cos(j*Math.PI/3),.3)),'#2c5d45',1.6);for(let j=0;j<48;j++){const p=f.at((j+.5)/48,1.65+.4*Math.cos((j+.5)*Math.PI/3),.4),r=Math.hypot(p[0],p[2]);g.poly(oval(card(r,Math.atan2(p[0],p[2])/D,p[1]),0,0,.26,.26,8),LAMP[j%4])}return}
     g.poly([f.at(0,s.h),f.at(1,s.h),f.at(1,s.h,-7),f.at(0,s.h,-7)],shade(c,1.12));
     for(let j=0;j<n;j++){const m=(j+.5)/n,w=.75/f.L;g.line([f.at(j/n,0,.12),f.at(j/n,s.h,.12)],shade(c,.72),2);g.poly([f.at(m-w,0,.15),f.at(m+w,0,.15),f.at(m+w,s.h,.15),f.at(m-w,s.h,.15)],k);for(const q of [-1,1])g.poly([f.at(m,s.h,.3),f.at(m+q*2.2/f.L,s.h+1.7,.3),f.at(m+q*2.8/f.L,s.h+.2,.3)],shade(k,q>0?.86:1))}
     g.poly([f.at(0,s.h*.62,.2),f.at(1,s.h*.62,.2),f.at(1,s.h*.62+.8,.2),f.at(0,s.h*.62+.8,.2)],shade(k,.95))})}
@@ -416,8 +416,8 @@ const ridge=(g,r,n,h,c,seed,cap)=>{for(let i=0;i<n;i++){const a=-94+188*i/(n-1),
 
 /* ───────── 공룡 밀림 ───────── */
 {
- const P={...base,id:'dino-jungle',name:'공룡 밀림',carry:1.01,knots:steps([[-45,97,-22,111,3.4],[-22,112,10,118,2.8],[10,112,27,105,5],[27,103,45,94,8]]),labels:[-45,-33,-6,18,45],
-  feat:'공룡이 사는 밀림 속 구장. 좌측은 통나무 울타리로 97m, 중앙은 쓰러진 나무로 112m예요. 우측 폴은 94m로 짧지만 8m 높이의 공룡 갈비뼈가 담장이라 낮은 타구는 막혀요.',
+ const P={...base,id:'dino-jungle',name:'공룡 밀림',carry:1.04,knots:steps([[-45,97,-22,111,3.4],[-22,112,10,118,2.8],[10,112,27,105,5],[27,103,45,94,8]]),labels:[-45,-33,-6,18,45],
+  feat:'공룡이 사는 밀림 속 구장. 덥고 습한 공기 덕분에 타구가 약 4% 더 날아가요. 좌측은 통나무 울타리로 97m, 중앙은 쓰러진 나무로 112m예요. 우측 폴은 94m로 짧지만 8m 높이의 공룡 갈비뼈가 담장이라 낮은 타구는 막혀요.',
   th:th({sky:'day',skyColors:['#4f9fa8','#a5d6c0','#f6efc4'],far:'#4f8a52',seats:['#6b5a3c','#5d4e34','#50432c'],fence:'#6b4a2e',pad:'#f2e6c4',pole:'#f7a53c',turf:{grass:'#3d8445',dirt:'#8c5b3a',inner:'#4a9350',mound:'#a6714a',rubber:'#fff8e8'}})};
  const recipe={material:'timber',seat:'#7a6238',ribbon:'#f7a53c',horizon:['#8fc29a','#5a9a62'],bowl:bowl(),boards:[{a0:-8,w:38,h:13,y:19,o:20,kind:'video',col:'#5d4128',screen:'#12301f',strip:'#7a9a3c',title:'공룡 밀림'}]};
  const BONE='#efe4c8';
