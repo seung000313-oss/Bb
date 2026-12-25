@@ -28,6 +28,12 @@ async function fits(page, label, need) { // 버튼이 작거나, 화면 밖이�
     const box = document.querySelector('#panel').getBoundingClientRect();
     if (box.width && (box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight)) out.push('창이 화면 밖');
     for (const b of document.querySelectorAll('button')) { const r = b.getBoundingClientRect(); if (r.width && r.height < 44) out.push('작은 버튼: ' + b.textContent); if (r.width && (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1)) out.push('버튼 글자 넘침: ' + b.textContent); }
+    // 창 안의 칸은 서로 겹치지 않고 내용이 칸을 넘지 않는다. 낮은 가로 화면에서 칸이 눌리면 여기서 걸린다. 떠 있는 장식과 스크롤되는 칸은 뺀다
+    const rows = [...document.querySelectorAll('#panel>*')].filter((e) => e.getClientRects().length && getComputedStyle(e).position !== 'absolute').map((e) => [e, e.getBoundingClientRect()]), nm = (e) => e.className || e.tagName;
+    rows.forEach(([e, r], i) => {
+      if (getComputedStyle(e).overflowY === 'visible' && [...e.children].some((c) => getComputedStyle(c).position !== 'absolute' && c.getBoundingClientRect().bottom > r.bottom + 3)) out.push('창의 칸이 넘침: ' + nm(e));
+      for (const [f, o] of rows.slice(i + 1)) if (r.left < o.right - 1 && o.left < r.right - 1 && r.top < o.bottom - 1 && o.top < r.bottom - 1) out.push(`창의 칸이 겹침: ${nm(e)} ${nm(f)}`);
+    });
     const ids = [...document.querySelectorAll('[id]')].map((e) => e.id); for (const i of new Set(ids)) if (ids.indexOf(i) !== ids.lastIndexOf(i)) out.push('같은 id: ' + i);
     for (const act of need) {
       const b = document.querySelector(`[data-act="${act}"]`); if (!b) { out.push('없는 버튼: ' + act); continue; }

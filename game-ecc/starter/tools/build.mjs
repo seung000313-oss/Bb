@@ -4,12 +4,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { syntax } from './guard.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url)), DIST = path.join(ROOT, 'dist');
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'game.config.json'), 'utf8'));
 const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
 const files = ['index.html', 'manifest.json', 'icon.svg', ...['app', 'core', 'data', 'assets'].filter((d) => fs.existsSync(path.join(ROOT, d))).flatMap(walk)]
   .filter((f) => !['app/sw.template.js', 'data/targets.json'].includes(f) && !path.basename(f).startsWith('.')).sort();
+
+for (const f of [...files, 'app/sw.template.js'].filter((v) => /\.m?js$/.test(v))) { const wrong = syntax(fs.readFileSync(path.join(ROOT, f), 'utf8')); if (wrong) { console.error(`${f}: 문법 오류 ${wrong}`); process.exit(1); } } // 틀린 파일이 있으면 앞서 만든 dist를 그대로 둔다
 
 const tpl = fs.readFileSync(path.join(ROOT, 'app/sw.template.js'), 'utf8');
 const h = createHash('sha256').update(tpl);

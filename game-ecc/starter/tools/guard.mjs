@@ -1,16 +1,25 @@
 // 구조 규칙 검사. 편집 훅(game-ecc 플러그인)과 관문(gate.mjs)이 같이 쓴다.
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const IMPURE = /\b(document|window|localStorage|sessionStorage|navigator|fetch|setTimeout|setInterval|requestAnimationFrame|performance)\b|\bMath\.random\b|\bDate\b/;
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:])\/\/.*$/gm, '$1');
 
+export function syntax(text) { // 문법이 틀리면 그 이유를 돌려준다. 실행하지 않고 읽기만 한다
+  const r = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: text, encoding: 'utf8' });
+  return r.status === 0 ? '' : r.stderr?.match(/SyntaxError.*/)?.[0] ?? `검사 실패 ${r.error?.message ?? ''}`;
+}
+// 막 시작해 아직 그려지지 않은 움직임을 멈추면 다시 켜도 첫 장면에 굳는다. 멈칫하는 연출은 pending이 아닌 것만 멈춘다
+export const freezes = (text) => { const s = strip(text); return /\bgetAnimations\(/.test(s) && /\.pause\(/.test(s) && !/\.pending\b/.test(s); };
 export function checkFile(root, file, cfg) {
   const rel = path.relative(root, file).split(path.sep).join('/'), out = [];
   if (rel.startsWith('..') || /^(dist|node_modules|\.shots)\//.test(rel) || !fs.existsSync(file)) return out;
   if (/^(core|app|tools)\/.*\.m?js$/.test(rel)) {
     const text = fs.readFileSync(file, 'utf8'), lines = text.split('\n').length, max = cfg.budget?.maxFileLines ?? 500;
     if (lines > max) out.push(`${rel}: ${lines}줄. ${max}줄을 넘으면 기능별로 파일을 나눈다`);
+    const wrong = syntax(text); if (wrong) out.push(`${rel}: 문법 오류 ${wrong}`);
+    if (rel.startsWith('app/') && freezes(text)) out.push(`${rel}: getAnimations로 찾은 움직임을 멈출 때 a.pending인 것은 뺀다`);
     if (rel.startsWith('core/')) {
       strip(text).split('\n').forEach((l, i) => {
         const m = IMPURE.exec(l);
