@@ -2191,7 +2191,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
     ctx.font=`${fs}px "Black Han Sans"`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(1.5,fs/6);ctx.strokeStyle='rgba(0,0,0,.6)';
     const tx=parkMeters(PARK?realD(c):fence(c));ctx.strokeText(tx,p.x,p.y);ctx.fillStyle='#fff';ctx.fillText(tx,p.x,p.y)}   // 거리 표기는 모두 m(ft 구장은 m = ft × 0.3048, 0.5m 단위)
   // 폴 (페스키 폴은 짧고 낮게)
-  for(const s of [-1,1]){const a=45*s,hp=(sp.includes('pesky')&&s>0)?14:26;const b=pt(P(fence(a),a,0)),t=pt(P(fence(a),a,hp));if(b&&t){ctx.save();ctx.strokeStyle=ultra?'#d076ff':th.pole;ctx.lineWidth=Math.max(1.5,t.k*0.35);
+  if(!th.ownPole)for(const s of [-1,1]){const a=45*s,hp=(sp.includes('pesky')&&s>0)?14:26;const b=pt(P(fence(a),a,0)),t=pt(P(fence(a),a,hp));if(b&&t){ctx.save();ctx.strokeStyle=ultra?'#d076ff':th.pole;ctx.lineWidth=Math.max(1.5,t.k*0.35);
     if(ultra){ctx.shadowColor='#b63aff';ctx.shadowBlur=13;ctx.lineWidth=Math.max(2.5,t.k*.42)}
     ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(t.x,t.y);ctx.stroke();
     if(ultra){ctx.shadowBlur=0;ctx.strokeStyle='#f0bcff';ctx.lineWidth=Math.max(1,t.k*.12);ctx.stroke()}

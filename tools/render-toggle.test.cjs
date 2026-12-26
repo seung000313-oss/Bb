@@ -115,6 +115,20 @@ test('new special parks: no even-sided concave shapes for the 3D strip path, and
   vm.runInNewContext(code+'n9FumIn(h)',{h,Math,fence:()=>100,D2R:Math.PI/180});
   for(let q=0;q<=5;q+=.25)assert.ok(Math.hypot(h.land[0]+h.fum.dx*q,h.land[2]+h.fum.dz*q)<100)}
 });
+test('special parks: 3D uses its own solid models, and candy canes and obelisks stand in for the foul poles',()=>{
+ const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);
+ for(const f of ['assets/stadium-architecture.js','assets/stadium-concept-infinity-castle.js','assets/stadium-concept-specials.js'])vm.runInContext(read(f),box);
+ const L=box.NineSpecialParks,models=src.slice(src.indexOf('const PARK_MODELS'),src.indexOf('function buildForms('));
+ for(const s of L)assert.ok(models.includes(`'${s.stadium.id}'(B) {`),s.stadium.id);
+ assert.match(src,/if \(drawn\(it\)\) return;/);assert.match(src,/if \(!th\.ownPole\)/);assert.match(html,/if\(!th\.ownPole\)/);
+ assert.equal(L.filter(s=>s.stadium.th.ownPole).map(s=>s.stadium.id).join(),'christmas-village,pyramid-desert');
+ // 폴대 대신 선 모형은 파울 라인 위, 높이 26m 이상
+ for(const s of L.filter(s=>s.stadium.th.ownPole))for(const side of [-1,1]){let top=0;const see=q=>{for(const v of q)if(Math.abs(Math.atan2(v[0],v[2])*180/Math.PI-side*45)<1.2&&Math.hypot(v[0],v[2])<98)top=Math.max(top,v[1])};
+  for(const f of ['back','ground','wall'])s.draw(f,{poly:see,line:see,mark(){},outline:[[-90,0,5],[0,0,-24],[90,0,5],[5,0,135]]});assert.ok(top>=26,s.stadium.id+side+' '+top)}
+ // 선물 상자: 이웃한 색이 겹치지 않고 놓인 방향이 제각각
+ const g=L.find(s=>s.stadium.id==='christmas-village').stadium.gifts;assert.equal(g.length,12);assert.ok(new Set(g.map(v=>v[5])).size>=6);g.forEach((v,i)=>i&&assert.notEqual(v[5],g[i-1][5]));
+ const turn=g.map(([a,r,b,q])=>{const p=(t,d)=>[Math.sin(t*Math.PI/180)*d,Math.cos(t*Math.PI/180)*d],[x,z]=p(a,r),[u,w]=p(b,q);return Math.round((Math.atan2(w-z,u-x)*180/Math.PI+(a+b)/2)*10)/10});assert.ok(Math.max(...turn)-Math.min(...turn)>12,turn.join());
+});
 test('infinity castle: homers bounce off every wall and never pass through the jutting rooms',()=>{
  const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);
  for(const f of ['assets/stadium-architecture.js','assets/stadium-concept-infinity-castle.js'])vm.runInContext(read(f),box);
