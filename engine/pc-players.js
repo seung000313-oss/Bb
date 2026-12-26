@@ -236,6 +236,17 @@ async function loadMotion(name, m) {
   data[name] = { d, joints: null, info: { mark: +m.mark || (d.marks && d.marks.right) || 0.5, start: +m.start || 0, end: m.end != null ? +m.end : 1, hipsH: +m.hipsH || 0, loop: !!m.loop } };
 }
 const data = {};
+// 초당 30장 자료를 직선으로 이으면 장마다 속도가 꺾여 손발이 떨린다. 앞뒤 장까지 보고 곡선으로 이어 네 배 촘촘하게 만든다
+function dense(t, v, n) {
+  const c = t.length, m = 4, T = [], V = []; if (c < 4) return [t, v];
+  const loop = Array.from({ length: n }, (_, k) => Math.abs(Math.abs(v[k]) - Math.abs(v[(c - 1) * n + k]))).every(d => d < 0.02), at = i => i < 0 ? (loop ? c - 1 + i : 0) : i >= c ? (loop ? i - c + 1 : c - 1) : i;
+  for (let i = 0; i < c - 1; i++) {
+    const P = [i - 1, i, i + 1, i + 2].map(j => Array.from({ length: n }, (_, k) => v[at(j) * n + k]));
+    if (n === 4) for (const j of [0, 2, 3]) { const b = j === 3 ? P[2] : P[1]; if (P[j].reduce((x, y, k) => x + y * b[k], 0) < 0) P[j] = P[j].map(x => -x) }
+    for (let j = 0; j < m; j++) { const f = j / m, o = P[1].map((b, k) => { const a = P[0][k], d = P[2][k], e = P[3][k]; return b + 0.5 * f * (d - a + f * (2 * a - 5 * b + 4 * d - e + f * (3 * (b - d) + e - a))) }); if (n === 4) { const l = Math.hypot(...o) || 1; for (let k = 0; k < 4; k++) o[k] /= l } T.push(t[i] + (t[i + 1] - t[i]) * f); V.push(...o) }
+  }
+  T.push(t[c - 1]); for (let k = 0; k < n; k++) V.push(v[(c - 1) * n + k]); return [T, V];
+}
 function clipFor(I, name, mirror) {
   const key = name + (mirror ? '_L' : ''), cache = I.clips || (I.clips = {}); if (cache[key]) return cache[key];
   const src = data[name]; if (!src) return null;
@@ -246,11 +257,11 @@ function clipFor(I, name, mirror) {
     const node = h.getNormalizedBoneNode(mirror ? SWAP(bone) : bone); if (!node) continue;
     if (t.q && t.t) {
       const v = t.q.slice(); for (let i = 0; i < v.length; i += 4) { if (mirror) { v[i + 1] = -v[i + 1]; v[i + 2] = -v[i + 2] } if (v0) { v[i] = -v[i]; v[i + 2] = -v[i + 2] } }
-      tracks.push(new THREE.QuaternionKeyframeTrack(node.name + '.quaternion', t.t, v));
+      tracks.push(new THREE.QuaternionKeyframeTrack(node.name + '.quaternion', ...dense(t.t, v, 4)));
     }
     if (t.p && t.pt && bone === 'hips') {
       const v = t.p.map((x, i) => { let y = x * scale; if (i % 3 === 1) y += 0; if (mirror && i % 3 === 0) y = -y; if (v0 && i % 3 !== 1) y = -y; return y });
-      tracks.push(new THREE.VectorKeyframeTrack(node.name + '.position', t.pt, v));
+      tracks.push(new THREE.VectorKeyframeTrack(node.name + '.position', ...dense(t.pt, v, 3)));
     }
   }
   return cache[key] = { clip: new THREE.AnimationClip(key, src.d.duration, tracks), info: src.info };

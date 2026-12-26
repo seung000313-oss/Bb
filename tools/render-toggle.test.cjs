@@ -9,7 +9,7 @@ function fixture({search='',saved=null,desktop=true,fail=false,webgl=true}={}){
  let opens=0, hides=0;
  const c={location:{search},document:{title:'시그니처 나인'},window:{WebGL2RenderingContext:webgl?function(){}:undefined,matchMedia:()=>media,dispatchEvent:()=>{}},URLSearchParams,Event,console:{warn(){}},
  localStorage:{getItem:()=>saved,setItem:(key,v)=>{assert.equal(key,'n9_render_3d');saved=v}},
- init:()=>{opens++;return !fail},begin(){},rig(){},ball(){},end(){},hide:()=>{hides++}};
+ init:()=>{opens++;return !fail},begin(){},rig(){},ball(){},end(){},clearCamera(){},hide:()=>{hides++}};
  vm.runInNewContext(init+tail,c);
  return {e:c.window.N9Engine3D,media,opens:()=>opens,hides:()=>hides,saved:()=>saved};
 }
@@ -44,7 +44,7 @@ test('both settings screens register the rendering switch, including the hosted 
  for(const id of ['viewRender3D','settingsRender3D']){
   assert.ok(html.includes("n9RenderToggle('"+id+"'"));assert.ok(html.includes("n9BindRenderToggle(el.querySelector('#"+id+"'))"));
  }
- assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=16"/);
+ assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=17"/);
 });
 test('3D player drawing is only taken while the 3D engine is actually on',()=>{
  const line=html.match(/const N9E3=\{[^\n]*\};/)[0];
@@ -141,4 +141,27 @@ test('3D runners use the running clips in every scene, not only when the pose sa
  assert.match(src,/function moveOf\(/);assert.match(src,/'run_sprint'/);assert.match(src,/name: 'throw'|=== 'throw'/);
  assert.match(html,/const n9SlideClip=/);assert.match(html,/function n9ThrowNow\(/);
  assert.match(read('assets/stadium-concept-specials.js'),/id:'moon-base'[^\n]*pitchPlus:15/);assert.match(html,/velo\+=PARK\.pitchPlus\|\|0/);
+});
+test('3D motion runs on the game clock and a player keeps the same body model while on screen',()=>{
+ const pl=read('engine/pc-players.js');
+ assert.match(html,/N9Engine3D\.begin\(\{W,H,DPR,now:NOW/);assert.match(src,/Players\.setClock\(clock\)/);
+ assert.match(src,/Players\.holding\(/);assert.match(pl,/export (?:const|function) holding/);
+ const dense=vm.runInNewContext(pl.slice(pl.indexOf('function dense('),pl.indexOf('\n}',pl.indexOf('function dense('))+2)+';dense');
+ const t=[...Array(31)].map((_,i)=>i/30),v=t.flatMap(x=>[Math.sin(x*6.2832),0,0]),[T,V]=dense(t,v,3);
+ assert.equal(T.length,121);for(let i=0;i<T.length;i++)assert.ok(Math.abs(V[i*3]-Math.sin(T[i]*6.2832))<.002);
+});
+test('broadcast cameras move out of walls and stay put when nothing blocks them',()=>{
+ const a=src.indexOf('const CELL = 4'),b=src.indexOf('// ---------- 시네마틱(3D 전용)');
+ const c=vm.runInNewContext('let clock=0;'+src.slice(a,b)+`;({set(T){const cells=new Map();T.forEach((t,k)=>{const x=[t[0],t[3],t[6]].map(v=>Math.floor(v/CELL)),z=[t[2],t[5],t[8]].map(v=>Math.floor(v/CELL));for(let i=Math.min(...x);i<=Math.max(...x);i++)for(let j=Math.min(...z);j<=Math.max(...z);j++){const q=i*4096+j;if(!cells.has(q))cells.set(q,[]);cells.get(q).push(k)}});camGrid={cells,T:new Float32Array(T.flat())}},clearCamera,ok:(p,t)=>camClear([-p[0],p[1],p[2]],[-t[0],t[1],t[2]]),tick(d){clock+=d}})`);
+ c.set([[-30,0,-10,30,0,-10,30,9,-10],[-30,0,-10,30,9,-10,-30,9,-10]]);   // 홈 뒤 10m의 높이 9m 벽
+ const t=[0,1,18],free=[0,5,-4],hid=[0,5,-14];
+ c.clearCamera(free,t,'a').forEach((v,i)=>assert.ok(Math.abs(v-free[i])<1e-9));
+ assert.equal(c.ok(hid,t),false);assert.equal(c.ok(c.clearCamera(hid,t,'b'),t),true);
+ let q;for(let i=0;i<60;i++){c.tick(1/60);q=c.clearCamera([0,5,-4-i*.2],t,'c');assert.equal(c.ok(q,t),true,`벽에 막힘 ${i}`)}
+ assert.match(html,/clearCamera\(st\.cp\.slice\(\),st\.cl\.slice\(\),st\._camS\)/);
+});
+test('every stadium structure gets a material, edges and gap shading, and the depth pass never returns NaN',()=>{
+ assert.match(src,/surfaced\(m\)/);assert.match(src,/new DepthPass\(\)/);
+ for(const k of ['brick','wood','metal','concrete','glass','leaf','snow','rock','pad'])assert.match(src,new RegExp('K\\.'+k+'\\b'));
+ assert.match(src,/dot\(n, n\) > 0\. \? normalize\(n\)/);   // 화면 가장자리에서 0 벡터를 정규화하면 화면 전체가 꺼진다
 });

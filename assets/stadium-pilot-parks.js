@@ -147,8 +147,8 @@ NineParkArchitecture.add({
       },
       {
         "type": "brickline",
-        "a": 36,
-        "o": 48,
+        "a": 30,
+        "o": 58.5,
         "w": 48,
         "h": 2.9,
         "y": 32,

@@ -996,7 +996,7 @@ function batterPose(b,bun){const hand=curH(b),side=hand==='R'?-1:1;let J,fT=-.8;
   const form=fmPick(b,'b')||n9DefaultBatForm(b);
   J=fmFrame('bat',fT,hand,form);
   if(st._bw>0.002)J=lerpPJ(J,buntPJ(hand),ease(clamp(st._bw,0,1)));
-  return{J,hand}}
+  return{J,hand,t:fT}}
 const batterMap=hand=>{const side=hand==='R'?-1:1;return p=>[side*0.95-(p[0]+side*0.93)*PM_S,p[1]*PM_S,0.75+p[2]*PM_S]};   // v4.0: 스탠스를 홈플레이트 쪽으로 0.15(신장 비) 당김
 
 const JB_P={back:[-0.6,-0.45,0.26],fwd:[0.26,0.05,0.12],lat:[0.12,0.02,0.12],stride:0.38,shift:0.39,drop:0.04};
