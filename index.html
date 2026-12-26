@@ -2734,7 +2734,7 @@ function n9DeliveryPhase(elapsed,p){
 // 투수·타자의 지금 관절. 2D 그림과 3D 모델이 함께 쓴다(고유 폼·팔 각도·시점이 같다)
 function pitcherPose(pit){const kind=['over','three','side','under'].includes(pit&&pit.arm)?pit.arm:'over',hand=pit&&pit.hand==='L'?'L':'R';let J,T=null;
   if(st.mode==='windup'){const w=st.pitch?.wind||WIND;T=st.pitch?.rhythm?-.9*(1-n9DeliveryPhase(w-(st.until-NOW),st.pitch)):-clamp(st.until-NOW,0,w)}
-  else if(st.fs&&['flight','post','inplay'].includes(st.mode))T=NOW-st.fs;
+  else if(st.fs&&['flight','post','inplay'].includes(st.mode)){T=NOW-st.fs;T+=(st.fsLag||0)*clamp(1-T/.4,0,1)}   // 공을 놓는 프레임에서 자세가 한 번 멈추지 않게, 늦게 바뀐 만큼 이어서 흐른다
   const form=pitchForm(pit);
   J=fmFrame(kind,T??-.9,hand,form);
   if(st.mode==='windup'&&st.pitch?.rhythm==='set'&&T<-.38){
@@ -2783,7 +2783,7 @@ function batterPose(b,bun){const hand=curH(b),side=hand==='R'?-1:1;let J,fT=-.8;
   const form=fmPick(b,'b')||n9DefaultBatForm(b);
   J=fmFrame('bat',fT,hand,form);
   if(st._bw>0.002)J=lerpPJ(J,buntPJ(hand),ease(clamp(st._bw,0,1)));
-  return{J,hand}}
+  return{J,hand,t:fT}}
 const batterMap=hand=>{const side=hand==='R'?-1:1;return p=>[side*0.95-(p[0]+side*0.93)*PM_S,p[1]*PM_S,0.75+p[2]*PM_S]};   // v4.0: 스탠스를 홈플레이트 쪽으로 0.15(신장 비) 당김
 function batterPM(b,u,bun,height){const{J,hand}=batterPose(b,bun),side=hand==='R'?-1:1;
   pmShadow([side*0.95,.01,0.75],.5);
@@ -4995,7 +4995,7 @@ function cleaningReload(){if(MODE==='pvp'||NET.on||pvHold||!G||G.over||careerPla
   try{sessionStorage.setItem('dny_reload',JSON.stringify({to:'resume',mode:MODE,minor:MINOR}))}catch(e){return}
   $('#boot').classList.remove('off');flushSaves().then(()=>location.reload())}
 function update(){if(pvHold)return;if(st.tA2&&NOW>=st.tA2.t0){st.tA=st.tA2;st.tA2=null}if(st.cutNext&&NOW>=st.cutNext.at){st.cut=Object.assign(st.cutNext.cut,{t0:NOW});st.camMode='field';st.cutNext=null}/* v9.4 폭투 홈인 컷씬 시작 */cleaningCheck();if(!G)return;
-  if(NET.on&&!NET.host){if(st.mode==='windup'&&NOW>=st.until){st.mode='flight';st.fs=NOW;sfxWhoosh('pitch')}else if(st.mode==='flight'&&humanBat()&&!st.swung&&!NET.took&&(NOW-st.fs)/st.pitch.D>1.12){NET.took=true;netSend({t:'take'})}return}
+  if(NET.on&&!NET.host){if(st.mode==='windup'&&NOW>=st.until){st.mode='flight';st.fs=NOW;st.fsLag=clamp(NOW-st.until,0,.05);sfxWhoosh('pitch')}else if(st.mode==='flight'&&humanBat()&&!st.swung&&!NET.took&&(NOW-st.fs)/st.pitch.D>1.12){NET.took=true;netSend({t:'take'})}return}
   if(G.halt)return;
   if(anyOpen())return;
   if(st.mode==='inplay'&&st.hit?.force?.chase){_wN=NOW;n9TickChase(st.hit)}
@@ -5005,7 +5005,7 @@ function update(){if(pvHold)return;if(st.tA2&&NOW>=st.tA2.t0){st.tA=st.tA2;st.tA
     if(!G.careerBaseRunning&&!G.stealReq&&B[0]&&!B[1]&&daedo(B[0].b)&&R()<(hasTrait(B[0].b,'바람의아들')?0.5:0.25)){G.stealReq=1;G.stealAI=false;G.stealAuto=true;updateHUD();myBanner(hasTrait(B[0].b,'대도')?'대도 — 자동 도루 스타트':'바람의아들 — 자동 도루 스타트','strike',`${n9LineupName(B[0].b)} · 다음 투구에 스타트(견제사 없음)`)}}
   if(st.mode==='ready'&&!MINOR&&!humanBat()&&st._stp!==G.paP.length+'|'+G.bases.map(Boolean)){st._stp=G.paP.length+'|'+G.bases.map(Boolean);if(!G.stealReq){const v=stealFrom();if(v){G.stealReq=v;G.stealAuto=v===1&&G.bases[0]&&daedo(G.bases[0].b);G.stealAI=true}}}
   if(st.mode==='ready'&&aiPitch()){if(!st._aiT)st._aiT=NOW+0.9;else if(NOW>=st._aiT){st._aiT=0;startPitch()}}
-  if(st.mode==='windup'&&NOW>=st.until){st.mode='flight';st.fs=NOW;sfxWhoosh('pitch')}
+  if(st.mode==='windup'&&NOW>=st.until){st.mode='flight';st.fs=NOW;st.fsLag=clamp(NOW-st.until,0,.05);sfxWhoosh('pitch')}
   else if(st.mode==='flight'){const t=(NOW-st.fs)/st.pitch.D;
     if(aiBat()&&!st.swung&&!st.buntNext){if(!st._ai)st._ai=aiPlan();if(st._ai.sw&&NOW>=st.fs+st.pitch.D+st._ai.dt){doSwing(true);if(st.mode!=='flight')return}}   // 타격 처리됐으면 같은 프레임에서 도착 판정(스트라이크·헛스윙)을 하지 않음
     if(st.buntNext&&!st.swung&&t>=0.96){resolveBunt();return}if(t>1.12&&st.mode==='flight'){if(MODE==='pvp'&&NET.on&&NET.host&&!humanBat()&&!st.swung&&!NET.dec&&t<6)return;st.whiff?whiffStrike():judgeTake()}}
@@ -5172,14 +5172,14 @@ function n9E3Capture(){
   finally{N9E3.cap=null;[poly,polyS,pt,ctx,W,H]=old}
   return items}
 function n9E3Park(){const own=(G?.careerBackdrop||[]).join(',');if(N9E3.pkRef!==PARK||N9E3.pkOwn!==own||!N9E3.pk){N9E3.pkRef=PARK;N9E3.pkOwn=own;const th=PARK?PARK.th:{};N9E3.pk={key:(PARK&&PARK.id||'none')+':'+PK_R.length+':'+(PK_R[90]||0).toFixed(2)+':'+own,th,items:n9E3Capture(),station:!!(globalThis.NineNeonHangar?.has(PARK?.id)||specialParks.some(s=>s.has(PARK?.id))),sky:n9ParkSky(th),dirt:PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.dirt||null,far:(PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.horizon||[])[1]||th.far||'#123623',wall:Array.from({length:181},(_,i)=>{const a=45+i*1.5,b=a>180?a-360:a,r=Math.abs(b)<84?bnd(b):globalThis.NineParkArchitecture?.rearRoute?.(bnd)?.(a)??19;return[a,r]}),r:PK_R.length?PK_R.slice():Array.from({length:181},(_,i)=>fence(-45+i*0.5)),h:PK_H.slice()}}return N9E3.pk}
-function n9E3Begin(runnerView=false){window.N9Engine3D.begin({W,H,DPR,cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()},cine:n9E3Cine(),fieldCamera:runnerView||st.camMode==='field'})}
+function n9E3Begin(runnerView=false){window.N9Engine3D.begin({W,H,DPR,now:NOW,cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()},cine:n9E3Cine(),fieldCamera:runnerView||st.camMode==='field'})}
 function n9E3Cine(){if(!N9E3.fig)return null;const h=st.hit;if(h&&h.res==='HR'&&st.mode==='inplay'&&NOW-st.hitT0<(n9Rebound(h)?99:h.T+0.6))return{k:'hr',u:(NOW-st.hitT0)/h.T,side:G&&curH(curBatter())==='L'?-1:1};if(st.cineK&&st.mode==='post'&&NOW-st.cineK<1.6)return{k:'k',u:(NOW-st.cineK)/1.6};return null}   // PC 3D 시네마틱(3D 선수 전용. 2D 선수는 게임 카메라와 화면이 맞아야 한다): 홈런은 공을 따라가고 삼진은 투수를 앞에서 잡는다
 function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElementById('plist');if(pl){const o=(st.mode==='windup'||(st.mode==='flight'&&!st.swung))?'0.3':'1';if(pl.style.opacity!==o)pl.style.opacity=o}}ctx.setTransform(DPR,0,0,DPR,0,0);if(E3)ctx.clearRect(0,0,W,H);
   const fieldT=G?fieldTeam():{uni:uniOf('',' #e8483f'.trim())},batT=G?batTeam():{uni:uniOf('','#2f7df6')};
   const HR_SIDE=!N9E3.fig&&n9HrBatCam(),POV=n9RunnerView(),MC=!POV&&!HR_SIDE&&moundCam();
   if(HR_SIDE)n9HrBatCamera(curBatter());
   else if(POV){
-    lookAt(POV.p,POV.t,Math.min(W*.86,H*.83),.48);
+    lookAt(E3?window.N9Engine3D.clearCamera(POV.p,POV.t,'pov'):POV.p,POV.t,Math.min(W*.86,H*.83),.48);
     if(E3)n9E3Begin(true);
     else if(POV.move)drawScene();
     else{const key='runner|'+(POV.extra||'normal')+'|'+W+'x'+H+'|'+parkBoardTitle()+'|'+parkBoardScore()+'|'+(G.careerBackdrop||[]).join(',');
@@ -5193,10 +5193,11 @@ function render(){if(!ctx)return;const E3=n9E3Frame();{const pl=document.getElem
     else if(st.hit){const v=n9BattedBallCamera(st.hit,hitBall(),NOW-st.hitT0);tl=v.target;tp=v.camera}   // 파울 플라이도 일반 플라이와 같은 카메라(포수 뒤편 그래픽 포함)
     else if(st.tA&&st.tA.wpCam&&NOW-st.tA.t0<Math.max(st.tA.dur+0.7,st.tA.hold||0)){const sd=st.tA.wpCam;tl=[sd*1.5,0,16];tp=[sd*3,20,-32]}   // v9.4 폭투: 홈 뒤에서 내야 전체(빠진 공·포수·주자)
     else if(st.tA&&NOW-st.tA.t0<st.tA.dur+0.7){const c=st.tA.covTo;tl=[c[0],0.4,c[2]];tp=[c[0]*0.45,9,c[2]-16]}   // 견제·도루 장면: 공을 던진 베이스를 중심으로
-    for(let i=0;i<3;i++){st.cl[i]=lerp(st.cl[i],tl[i],0.08);st.cp[i]=lerp(st.cp[i],tp[i],0.08)}
-    lookAt(st.cp.slice(),st.cl.slice(),Math.min(W*0.95,H*0.8),0.5);if(E3)n9E3Begin();else drawScene()}   // 파울 플라이: v10.6부터 홈 뒤 관중석·백네트가 구장 그림에 들어 있음
+    {const dt=clamp(NOW-(st._camT??NOW-1/60),0,.1),k=1-Math.exp(-dt*5);st._camT=NOW;const sc=cutOn()?st.cut:st.hit||st.tA||0,cutTo=st._camS!==sc&&Math.hypot(...tp.map((v,i)=>v-st.cp[i]))>6;st._camS=sc;if(cutTo){st.cl=tl.slice();st.cp=tp.slice()}   // 장면이 바뀌면 중계처럼 화면을 바로 넘긴다(먼 자리로 날아가며 구조물을 뚫지 않게)
+    for(let i=0;i<3;i++){st.cl[i]=lerp(st.cl[i],tl[i],k);st.cp[i]=lerp(st.cp[i],tp[i],k)}}   // 화면 갱신 간격이 달라도 같은 속도로 따라간다
+    lookAt(E3?window.N9Engine3D.clearCamera(st.cp.slice(),st.cl.slice(),st._camS):st.cp.slice(),st.cl.slice(),Math.min(W*0.95,H*0.8),0.5);if(E3)n9E3Begin();else drawScene()}   // 파울 플라이: v10.6부터 홈 뒤 관중석·백네트가 구장 그림에 들어 있음
   const objs=[];const isField=!!POV||st.camMode==='field';const hu=st.hit?clamp((NOW-st.hitT0)/st.hit.T,0,1):0;
-  const crouch=st.mode==='flight'?1:st.mode==='windup'?ease(clamp(1-(st.until-NOW)/(st.pitch?.wind||WIND),0,1)):0;
+  const crouchTo=st.mode==='flight'?1:st.mode==='windup'?ease(clamp(1-(st.until-NOW)/(st.pitch?.wind||WIND),0,1)):0,crouchDt=NOW-(st._crT??-9);st._cr=crouchDt>=0&&crouchDt<.3?lerp(st._cr||0,crouchTo,1-Math.exp(-crouchDt*16)):crouchTo;st._crT=NOW;const crouch=st._cr;
   const tt=st.hit?NOW-st.hitT0:0,thr=st.hit&&st.hit.thr,tA=st.tA&&NOW-st.tA.t0+(st.tA.pre||0)>=0&&NOW-st.tA.t0<Math.max(st.tA.dur+0.7,st.tA.hold||0)?st.tA:null,ta=tA?NOW-tA.t0:0;
   const pFld=isField&&!!tA?.pcov||isField&&st.hit&&(tracksHit(st.hit,'P')||st.hit.force?.move.P||thr?.cov==='P'||st.hit.thr2?.cov==='P'||st.hit.thr3?.cov==='P'||!!st.hit.play?.mv?.P);
   const pCut=isField&&cutOn()&&st.cut.k==='home'&&!!(st.cut.wp||(st.cut.thr&&!st.cut.hs));   // v9.4 홈 송구 컷씬: 투수는 컷씬에서 홈 커버·백업

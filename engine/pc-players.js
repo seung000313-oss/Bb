@@ -78,6 +78,8 @@ const CHAIN = [['leftUpperArm', 'leftLowerArm'], ['leftLowerArm', 'leftHand'], [
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), m4 = new THREE.Matrix4();
 
 export const status = () => state;
+// 동작은 게임 시계로 잰다. 화면 갱신 시각과 게임 시각을 섞으면 걸음 속도가 프레임마다 흔들려 떨린다
+let clock = null; export const setClock = t => { clock = t }; const nowS = () => clock == null ? performance.now() / 1000 : clock;
 
 const okName = n => typeof n === 'string' && /^(lite\/)?[\w-]+\.vrm$/i.test(n);
 let lite = false; export const setLite = v => { lite = !!v; maxNear = lite ? 4 : 6 };   // 모바일은 4명까지, 외곽선 없이
@@ -282,33 +284,57 @@ function bake(name) {
     out.push(J);
   }
   const low = Math.min(...out.map(J => J.low)); for (const J of out) { delete J.low; for (const k in J) J[k][1] -= low }
-  I.mixer.stopAllAction(); I.action = null; I.raw = I.prev = I.fade = null; restPose(I);
+  I.mixer.stopAllAction(); I.action = I.act2 = null; I.raw = I.prev = I.fade = null; restPose(I);
   return src.joints = out;
 }
 export function jointsAt(m) {
   const src = m && data[m.name]; if (!src) return null;
   const S = src.joints || bake(m.name); if (!S) return null;
-  const x = clipTime({ clip: { duration: src.d.duration }, info: src.info }, m) / src.d.duration * (S.length - 1), i = Math.min(S.length - 2, Math.floor(x)), u = x - i, out = {};
-  for (const k in S[0]) { const kk = m.mirror ? k.replace(/[LR]$/, c => c === 'L' ? 'R' : 'L') : k, a = S[i][kk], b = S[i + 1][kk]; out[k] = a.map((v, j) => (v + (b[j] - v) * u) * (m.mirror && j === 0 ? -1 : 1)) }
+  const x = clipTime({ clip: { duration: src.d.duration }, info: src.info }, m) / src.d.duration * (S.length - 1), i = Math.min(S.length - 2, Math.floor(x)), u = x - i, out = {}, n = S.length - 1, loop = m.seg === 'loop' && n > 3, P = S[i ? i - 1 : loop ? n - 1 : 0], N = S[i + 2 <= n ? i + 2 : loop ? 1 : n];
+  for (const k in S[0]) { const kk = m.mirror ? k.replace(/[LR]$/, c => c === 'L' ? 'R' : 'L') : k, a = S[i][kk], b = S[i + 1][kk], p = P[kk], q = N[kk]; out[k] = a.map((v, j) => (v + 0.5 * u * (b[j] - p[j] + u * (2 * p[j] - 5 * v + 4 * b[j] - q[j] + u * (3 * (v - b[j]) + q[j] - p[j])))) * (m.mirror && j === 0 ? -1 : 1)) }
+  const o2 = m.mix && m.mix.w > 0 ? jointsAt({ ...m.mix, seg: 'loop', mirror: m.mirror }) : null; if (o2) for (const k in out) if (o2[k]) out[k] = out[k].map((v, j) => v + (o2[k][j] - v) * m.mix.w);
   return out;
+}
+// 모션 매칭: 지금 두 발의 자리와 움직임에 가장 가까운 걸음(0~1)을 자료에서 찾는다. f = { L, R: 발 자리, vL, vR: 초당 움직임 }, [왼쪽, 위, 앞] 키 1 기준
+export function matchPhase(name, f, mirror, cps) {
+  let best = null, bc = Infinity; const n = 40, at = i => jointsAt({ name, seg: 'loop', t: i / n, mirror });
+  for (let i = 0; i < n; i++) {
+    const a = at(i), b = a && at(i + 1); if (!a || !a.ftL) return null; let c = 0;
+    for (const s of ['L', 'R']) for (let j = 0; j < 3; j++) { const p = a['ft' + s][j], v = (b['ft' + s][j] - p) * n * cps, w = j === 1 ? 1.5 : 1; c += w * (p - f[s][j]) ** 2 + (f['v' + s] ? 0.012 * w * (v - f['v' + s][j]) ** 2 : 0) }
+    if (c < bc) { bc = c; best = i / n }
+  }
+  return best;
+}
+// 전력 질주를 조깅의 같은 걸음에 맞추는 차이(왼발이 닿는 때를 일치시킨다)
+let sync = null;
+export function syncPhase() {
+  if (sync != null) return sync; const n = 40, A = [], B = []; for (let i = 0; i < n; i++) { const a = jointsAt({ name: 'run_jog', seg: 'loop', t: i / n }), b = jointsAt({ name: 'run_sprint', seg: 'loop', t: i / n }); if (!a || !b) return 0; A.push(a); B.push(b) }
+  let bc = Infinity; for (let o = 0; o < n; o++) { let c = 0; for (let i = 0; i < n; i++) for (const k of ['ftL', 'ftR', 'knL', 'knR', 'haL', 'haR']) for (let j = 0; j < 3; j++) c += (A[i][k][j] - B[(i + o) % n][k][j]) ** 2; if (c < bc) { bc = c; sync = o / n } }
+  return sync;
 }
 
 export function beginFrame() { others = 0; frame++ }
 export function endFrame() {
-  const now = performance.now() / 1000, dt = last ? Math.min(0.1, now - last) : 0; last = now;
-  for (const k of KINDS) for (const I of pools[k]) { if (I.seen !== frame) { I.root.visible = false; I.bat.visible = false; I.prev = null } else I.vrm.update(dt) }
+  const now = nowS(), dt = last ? Math.max(0, Math.min(0.1, now - last)) : 0; last = now;
+  for (const k of KINDS) for (const I of pools[k]) { if (I.seen !== frame) { I.root.visible = false; I.bat.visible = false; I.prev = I.pmS = null } else I.vrm.update(dt) }
 }
-function grab(kind, key) {
+// 한 선수는 화면에 있는 동안 같은 모델을 끝까지 쓴다. 모델을 프레임마다 다시 고르면 체형이 번갈아 바뀌어 떨려 보인다
+const all = () => KINDS.flatMap(k => pools[k]);
+export const holding = key => all().some(i => i.key === key && i.seen >= frame - 1);
+function grab(kind, key, main) {
   const got = haveKind(kind); if (!got) return null;
-  const free = pools[got].filter(i => i.seen !== frame), I = free.find(i => i.key === key) || free.find(i => i.seen !== frame - 1) || free[0];   // 같은 선수는 같은 모델을 이어 쓴다(동작 이어 붙이기)
-  if (I) { if (I.key !== key) { I.key = key; I.prev = null; I.fade = null } return I }
-  const total = KINDS.reduce((n, k) => n + pools[k].length, 0);
+  const take = I => { if (I.key !== key) { I.key = key; I.prev = I.fade = I.pmS = I.swap = I.swapL = null } return I };
+  const mine = all().find(i => i.key === key && i.seen === frame - 1) || pools[got].find(i => i.key === key && i.seen < frame); if (mine) return take(mine);
+  const idle = pools[got].find(i => i.seen < frame - 1); if (idle) return take(idle);
+  const total = all().length;
   if (!pending[got] && total < maxNear + 2 && pools[got].length < maxNear) { pending[got] = true; makeInst(got).then(i => { if (i) pools[got].push(i) }).finally(() => { pending[got] = false }) }
-  // 이 체형을 불러오는 동안은 쉬고 있는 다른 체형으로 그린다
-  for (const k of [...(FALLBACK[got] || []), ...KINDS]) { const o = pools[k].find(i => i.seen < frame - 1); if (o) { o.key = key; o.prev = null; o.fade = null; return o } }
-  return null;
+  // 이 체형을 불러오는 동안은 쉬고 있는 다른 체형으로 그린다. 투수·타자·포수만 다른 선수의 모델을 넘겨받을 수 있다
+  for (const k of [...(FALLBACK[got] || []), ...KINDS]) { const o = pools[k].find(i => i.seen < frame - 1); if (o) return take(o) }
+  const o = main && all().find(i => i.seen < frame && !/^(bat|pitch|C)$/.test(i.key)); return o ? take(o) : null;
 }
 
+// 몸이 옆으로 돌면 좌우 팔다리의 점이 겹친다. 확실히(6cm) 넘어갔을 때만 좌우를 바꿔, 팔다리가 번갈아 뒤집히지 않게 한다
+const sideOf = (was, d) => was == null ? d > 0 : was ? d > -0.06 : d > 0.06;
 function setWorldQ(bone, qw) { bone.parent.getWorldQuaternion(q1); bone.quaternion.copy(q1.invert().multiply(qw)); bone.updateMatrixWorld(true) }
 function aim(I, name, d) {
   const bone = I.vrm.humanoid.getNormalizedBoneNode(name), r = I.rest[name]; if (!bone || !r || d.lengthSq() < 1e-8) return;
@@ -322,9 +348,9 @@ function aim(I, name, d) {
 export function tryRig(ctx) {
   // 투수·타자·포수는 늘 모델로 그린다. 나머지는 자리가 남을 때만(엔진이 주자·공 잡는 야수부터 넘긴다)
   const main = /^(bat|pitch|C)$/.test(ctx.pose || ctx.key || '');
-  if (state !== 'ready' || ctx.dist > (lite && !main ? 26 : NEAR_M) || !main && others >= maxNear - 1) return false;
+  if (state !== 'ready' || ctx.dist > (lite && !main ? 26 : NEAR_M) + (holding(ctx.key) ? 3 : 0) || !main && others >= maxNear - 1) return false;
   const J = ctx.J, s1 = J.shB || J.shT, s2 = J.shF || J.shG; if (!s1 || !s2 || !J.hip || !J.head) return false;
-  const kind = pickKind(ctx.who), I = grab(kind, ctx.key || ctx.pose || ''); if (!I) return false;
+  const kind = pickKind(ctx.who), I = grab(kind, ctx.key || ctx.pose || '', main); if (!I) return false;
   if (!main) others++; I.seen = frame;
   setBulk(I, bulkOf(kind, I.kind));
   const P0 = ctx.P, h = I.vrm.humanoid, nb = n => h.getNormalizedBoneNode(n);
@@ -350,17 +376,20 @@ export function tryRig(ctx) {
   if (fwd.dot(want) < 0) { side.negate(); fwd.negate() }
   const upO = new THREE.Vector3().crossVectors(fwd, side);
   const qBody = new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(side, upO, fwd));
-  if (ctx.pm) { poseJoints(I, ctx, sc); return finish(I, ctx) }
+  if (ctx.pm) { blendPM(I, ctx); poseJoints(I, ctx, sc); return finish(I, ctx) }
   const clip = ctx.motion && clipFor(I, ctx.motion.name, !!ctx.motion.mirror);
   if (clip) {   // 동작 자료: 발 위치에 세우고 보는 방향만 맞춘 뒤 게임이 정한 시점의 자세를 쓴다
     I.root.position.copy(ctx.base); const yaw = Math.atan2(want.x, want.z); I.root.quaternion.setFromAxisAngle(v1.set(0, 1, 0), yaw);
-    if (!I.action || I.action.getClip() !== clip.clip) { I.mixer.stopAllAction(); I.action = I.mixer.clipAction(clip.clip); I.action.play(); I.raw = null; clipLow(I, clip, sc) }
+    const M2 = ctx.motion.mix, clip2 = M2 && clipFor(I, M2.name, !!ctx.motion.mirror);
+    if (!I.action || I.action.getClip() !== clip.clip) { I.mixer.stopAllAction(); I.act2 = null; I.action = I.mixer.clipAction(clip.clip); I.action.setEffectiveWeight(1).play(); I.raw = null; clipLow(I, clip, sc) }
+    if (clip2 && (!I.act2 || I.act2.getClip() !== clip2.clip)) { I.mixer.stopAllAction(); const a = I.action; I.action = I.mixer.clipAction(clip2.clip); I.action.setEffectiveWeight(1).play(); clipLow(I, clip2, sc); I.act2 = I.action; I.action = a; a.play(); I.raw = null }
+    if (I.act2) { const w = clip2 ? M2.w : 0; I.action.setEffectiveWeight(1 - w); I.act2.setEffectiveWeight(w); if (clip2) I.act2.time = clipTime(clip2, { ...M2, seg: 'loop' }) }   // 조깅과 전력 질주를 같은 걸음에 맞춰 속도만큼 섞는다
     // 믹서는 값이 그대로면 뼈에 다시 쓰지 않는다. 직전 프레임의 보정(이어 붙이기·IK)이 남지 않게 자료 자세를 먼저 되돌린다
     const NB = bonesOf(I), hipsB = nb('hips'); if (I.raw) { NB.forEach((b, i) => b.quaternion.copy(I.raw.q[i])); hipsB.position.copy(I.raw.p) }
     I.action.time = clipTime(clip, ctx.motion); I.mixer.update(0);
     I.raw = I.raw || { q: NB.map(() => new THREE.Quaternion()), p: new THREE.Vector3() }; NB.forEach((b, i) => I.raw.q[i].copy(b.quaternion)); I.raw.p.copy(hipsB.position);
     I.root.updateMatrixWorld(true);
-    I.root.position.y -= clipLow(I, clip, sc); I.root.updateMatrixWorld(true);
+    I.root.position.y -= clip2 ? clipLow(I, clip, sc) * (1 - M2.w) + clipLow(I, clip2, sc) * M2.w : clipLow(I, clip, sc); leanBy(I, ctx); I.root.updateMatrixWorld(true);
     crossfade(I, ctx.motion);
     ground(I, sc, false);
     // 글러브(던지지 않는 손)
@@ -368,7 +397,7 @@ export function tryRig(ctx) {
     I.glove.left.visible = !!gl && !L; I.glove.right.visible = !!gl && L;
     I.bat.visible = false;
   } else {
-    if (I.action) { I.mixer.stopAllAction(); I.action = null; I.raw = null; if (main) I.prev = I.fade = null; restPose(I) }
+    if (I.action) { I.mixer.stopAllAction(); I.action = I.act2 = null; I.raw = null; if (main) I.prev = I.fade = null; restPose(I) }
     I.root.quaternion.setFromAxisAngle(v1.set(0, 1, 0), main ? 0 : Math.atan2(want.x, want.z));
     // 엉덩이를 관절 점에 맞춘다
     I.root.position.set(0, 0, 0); I.root.updateMatrixWorld(true);
@@ -391,7 +420,7 @@ export function tryRig(ctx) {
     } else {
       const arms = [[J.shG, J.elG, J.haG, 'glove'], [J.shT, J.elT, J.haT]];
       const lsh = (nb('leftUpperArm') || hb).getWorldPosition(new THREE.Vector3());
-      let [l, r] = arms; if (P(l[0]).distanceTo(lsh) > P(r[0]).distanceTo(lsh)) [l, r] = [r, l];
+      let [l, r] = arms; if (I.swap = sideOf(I.swap, P(l[0]).distanceTo(lsh) - P(r[0]).distanceTo(lsh))) [l, r] = [r, l];
       for (const [arm, sn] of [[l, 'left'], [r, 'right']]) if (arm[1] && arm[2]) { tgt[sn] = [P(arm[2]), P(arm[1])]; if (arm[3] === 'glove' && !ctx.runSid) gloveHand = sn }
       if (ctx.o && ctx.o.mitt) gloveHand = 'left';
     }
@@ -406,7 +435,7 @@ export function tryRig(ctx) {
     if (gloveHand && ctx.o && ctx.o.mitt) { const F = nb(gloveHand + 'Hand').getWorldPosition(new THREE.Vector3()).sub(nb(gloveHand + 'LowerArm').getWorldPosition(new THREE.Vector3())).normalize().multiplyScalar(0.4); F.y += 0.8; setWorldQ(nb(gloveHand + 'Hand'), handQ(gloveHand, F.normalize(), fwd).multiply(I.q0)); I.root.updateMatrixWorld(true) }   // 포수 미트는 투수에게 안쪽을 보인다
     // 다리: 무릎이 옆(왼쪽) 방향으로 더 나간 쪽이 왼다리
     const legs = [[J.knB || J.knT, J.ftB || J.ftT], [J.knF || J.knG, J.ftF || J.ftG]].filter(l => l[0] && l[1]);
-    if (legs.length === 2 && P(legs[0][0]).dot(side) < P(legs[1][0]).dot(side)) legs.reverse();
+    if (legs.length === 2 && (I.swapL = sideOf(I.swapL, P(legs[1][0]).dot(side) - P(legs[0][0]).dot(side)))) legs.reverse();
     legs.forEach(([kn, ft], i) => { const sn = i === 0 ? 'left' : 'right', K = P(kn), F = P(ft); hinge(I, sn + 'UpperLeg', sn + 'LowerLeg', K.clone().sub(hip), F.clone().sub(K), v1.set(0, 0, -1), v2.copy(fwd).negate(), Rs) });
     for (const sn of ['left', 'right']) { const f = nb(sn + 'Foot'); if (f) setWorldQ(f, q3.setFromAxisAngle(v1.set(0, 1, 0), Math.atan2(fwd.x, fwd.z) + (sn === 'left' ? 0.25 : -0.25)).multiply(I.q0)) }
     if (J.neck) aim(I, 'neck', P(J.head).sub(P(J.neck)));
@@ -417,7 +446,7 @@ export function tryRig(ctx) {
     if (low < 0.07) { I.root.position.y += 0.07 - low; I.root.updateMatrixWorld(true) }
     if (!main) {   // 달리기·송구 자료와 이어 붙일 수 있게 자리는 루트에, 엉덩이 높이는 뼈에 나눠 둔다
       const W = hb.getWorldPosition(new THREE.Vector3()); I.root.position.copy(ctx.base); I.root.updateMatrixWorld(true); hb.position.copy(hb.parent.worldToLocal(W)); I.root.updateMatrixWorld(true);
-      crossfade(I, { name: 'J', seg: 'J', t: 0 }); ground(I, sc, false);
+      leanBy(I, ctx); crossfade(I, { name: (ctx.jkey || 'J') + (I.swap ? 'a' : '') + (I.swapL ? 'l' : ''), seg: 'J', t: 0 }); ground(I, sc, false);
     }
     // 글러브·배트(세계 좌표에 따로 둔다)
     I.glove.left.visible = gloveHand === 'left'; I.glove.right.visible = gloveHand === 'right';
@@ -434,6 +463,7 @@ export function tryRig(ctx) {
 function finish(I, ctx) {   // 글러브 낀 손의 손가락은 숨기고(글러브 가죽을 뚫지 않게), 등번호를 붙인다
   for (const s of ['left', 'right']) { const on = I.glove[s].visible; if (I['gl' + s] !== on) { I['gl' + s] = on; for (const f of FING) I.vrm.humanoid.getRawBoneNode(s + f + segs(f)[0])?.scale.setScalar(on ? 0.05 : 1) } }
   if (ctx.hold) for (const [k, s] of [['glove', I.glove.left.visible ? 'left' : 'right'], ['hand', I.glove.left.visible ? 'right' : 'left']]) { const h = I.vrm.humanoid.getNormalizedBoneNode(s + 'Hand'), l = I.vrm.humanoid.getNormalizedBoneNode(s + 'LowerArm'); if (h && l) { h.getWorldPosition(ctx.hold[k]); v3.copy(ctx.hold[k]).sub(l.getWorldPosition(v2)).normalize(); ctx.hold[k].addScaledVector(v3, 0.1) } }   // 공을 쥔 자리(엔진이 공을 붙인다)
+  if (ctx.feet) for (const [k, s] of [['L', 'left'], ['R', 'right']]) { const f = I.vrm.humanoid.getNormalizedBoneNode(s + 'Foot'); if (f) f.getWorldPosition(ctx.feet[k]) }   // 다음 동작을 고를 때 견줄 발 자리
   if (ctx.plate) { I.plate.material.map = ctx.plate; I.plate.material.needsUpdate = I.plate.userData.tex !== ctx.plate; I.plate.userData.tex = ctx.plate; I.plate.visible = true } else I.plate.visible = false;
   return true;
 }
@@ -444,7 +474,7 @@ function restPose(I) { for (const b of bonesOf(I)) b.quaternion.identity(); I.vr
 // ctx.pm = { J: 관절 이름 → 3D 점, hand, batter, look: 얼굴이 향할 방향 }
 function poseJoints(I, ctx, sc) {
   const h = I.vrm.humanoid, nb = n => h.getNormalizedBoneNode(n), J = ctx.pm.J, V = () => new THREE.Vector3(), at = n => nb(n).getWorldPosition(V()), S = ['left', 'right'], K = { left: 'L', right: 'R' };
-  if (I.action) { I.mixer.stopAllAction(); I.action = null } I.raw = I.prev = I.fade = null;
+  if (I.action) { I.mixer.stopAllAction(); I.action = I.act2 = null } I.raw = I.prev = I.fade = null;
   restPose(I); I.root.position.set(0, 0, 0); I.root.quaternion.identity(); I.root.updateMatrixWorld(true);
   const pel = J.hipL.clone().add(J.hipR).multiplyScalar(0.5), mid = J.shL.clone().add(J.shR).multiplyScalar(0.5), up = mid.clone().sub(pel).normalize(), Y = new THREE.Vector3(0, 1, 0);
   const frame = (l, u) => { const x = l.clone().addScaledVector(u, -l.dot(u)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, u, V().crossVectors(x, u))) };
@@ -480,11 +510,12 @@ function poseJoints(I, ctx, sc) {
     I.bat.position.copy(J.batK).add(off); I.bat.quaternion.setFromUnitVectors(v1.set(0, 1, 0), dir); I.bat.scale.setScalar(ctx.scale / 1.85); I.bat.visible = true;
   } else {
     // 글러브: 두 손을 모은 동안은 손가락을 세우고 안쪽이 공 쥔 손을 보게, 벌린 뒤에는 앞(홈)을 보게 한다
-    const L = ctx.pm.hand === 'L', gl = L ? 'right' : 'left', th = L ? 'left' : 'right', set = 1 - ramp(J.haL.distanceTo(J.haR) / unit, 0.09, 0.24);
+    const L = ctx.pm.hand === 'L', gl = L ? 'right' : 'left', th = L ? 'left' : 'right', set0 = 1 - ramp(J.haL.distanceTo(J.haR) / unit, 0.06, 0.36), sdt = nowS() - (I.setAt ?? -9);
+    const set = I.set = sdt >= 0 && sdt < 0.3 ? I.set + (set0 - I.set) * (1 - Math.exp(-sdt * 14)) : set0; I.setAt = nowS();   // 공을 글러브에서 꺼내는 손이 튀지 않게
     const Fa = at(gl + 'Hand').sub(at(gl + 'LowerArm')).normalize(), side = at(th + 'UpperArm').sub(at(gl + 'UpperArm')).normalize();
     const Q1 = handQ(gl, Fa.clone().multiplyScalar(0.45).addScaledVector(Y, 0.75).normalize(), side.clone().multiplyScalar(0.75).addScaledVector(chestF, -0.65)), Q2 = handQ(gl, Fa, ctx.pm.look.clone().addScaledVector(chestF, 0.6).addScaledVector(side, 0.35));
     put(gl + 'Hand', Q2.slerp(Q1, set)); curl(I, gl, 0.15, false); curl(I, th, 0.55 - 0.3 * ramp(ctx.pm.t || 0, 0, 0.12), false);
-    if (set > 0) {   // 두 손을 모은 동안 공 쥔 손은 글러브 안에 있다
+    if (set > 0.01) {   // 두 손을 모은 동안 공 쥔 손은 글러브 안에 있다
       const m = nb(gl + 'Hand').getWorldQuaternion(new THREE.Quaternion()).multiply(I.q0i), k = gl === 'left' ? 1 : -1, pocket = at(gl + 'Hand').add(new THREE.Vector3(k * 0.115, -0.045, 0.02).multiplyScalar(unit / 1.85).applyQuaternion(m)), dir = pocket.clone().sub(J['el' + K[th]]).normalize();
       ik3(I, th + 'UpperArm', th + 'LowerArm', th + 'Hand', T[th].clone().lerp(pocket.addScaledVector(dir, -0.085 * unit / 1.85), set), J['el' + K[th]], fwdA); curl(I, th, 0.55, false);
     }
@@ -509,21 +540,53 @@ function ik3(I, U, Lw, E, T, pole, restB) {
   I.root.updateMatrixWorld(true);
 }
 
-// 동작이 바뀌거나 시점이 건너뛰면 직전 자세에서 0.3초 동안 이어 붙인다
-const FADE = 0.3;
-const bonesOf = I => I.bones || (I.bones = Object.keys(I.vrm.humanoid.humanBones).map(n => I.vrm.humanoid.getNormalizedBoneNode(n)).filter(Boolean));
+// 동작이 바뀌거나 시점이 건너뛰면 직전 자세와의 차이를 남겨 두었다가 서서히 없앤다(새 동작은 멈추지 않고 계속 흐른다).
+// 체중이 먼저 옮겨 가도록 골반·다리 차이를 먼저 없애고, 몸통, 팔 순서로 따라온다
+const FADE = [0.24, 0.32, 0.4], bonesOf = I => I.bones || (I.bones = Object.keys(I.vrm.humanoid.humanBones).filter(n => I.vrm.humanoid.getNormalizedBoneNode(n)).map(n => { const b = I.vrm.humanoid.getNormalizedBoneNode(n); b.userData.lag = /Leg|Foot|Toes|hips/.test(n) ? 0 : /spine|hest|neck|head/.test(n) ? 1 : 2; return b }));
+export const soft = k => { k = Math.max(0, Math.min(1, k)); return k * k * k * (k * (k * 6 - 15) + 10) };
 function crossfade(I, m) {
-  const h = I.vrm.humanoid, now = performance.now() / 1000, N = bonesOf(I), hips = h.getNormalizedBoneNode('hips');
-  const jump = m.seg === 'rel' && I.lastM && I.lastM.seg === 'rel' && (m.t < I.lastM.t - 0.2 || m.t > I.lastM.t + 0.6);
-  if (I.prev && I.lastM && (I.lastM.name !== m.name || jump)) I.fade = { from: I.prev, at: now };
+  const h = I.vrm.humanoid, now = nowS(), N = bonesOf(I), hips = h.getNormalizedBoneNode('hips');
+  const jump = m.seg === 'rel' && I.lastM && I.lastM.seg === 'rel' && (m.t < I.lastM.t - 0.2 || m.t > I.lastM.t + 0.6), cut = I.prev && I.lastM && (I.lastM.name !== m.name || jump);
   I.lastM = { name: m.name, seg: m.seg, t: m.t };
+  if (cut) I.fade = { at: now, q: N.map((b, i) => I.prev.q[i].clone().multiply(q1.copy(b.quaternion).invert())), p: I.prev.p.clone().sub(hips.position) };
   if (I.fade) {
-    const k = Math.min(1, (now - I.fade.at) / FADE), w = k * k * (3 - 2 * k);
-    if (k >= 1) I.fade = null;
-    else { N.forEach((b, i) => { q1.copy(I.fade.from.q[i]); b.quaternion.copy(q1.slerp(b.quaternion, w)) }); hips.position.lerpVectors(I.fade.from.p, v1.copy(hips.position), w); I.root.updateMatrixWorld(true) }
+    const t = now - I.fade.at; if (t < 0 || t >= FADE[2]) I.fade = null;
+    else { const w = FADE.map(d => 1 - soft(t / d)); N.forEach((b, i) => { b.quaternion.premultiply(q1.identity().slerp(I.fade.q[i], w[b.userData.lag])) }); hips.position.addScaledVector(I.fade.p, w[0]); I.root.updateMatrixWorld(true) }
   }
-  const P = I.prev && (!I.fade || I.prev !== I.fade.from) ? I.prev : { q: N.map(() => new THREE.Quaternion()), p: new THREE.Vector3() };
+  const P = I.prev || { q: N.map(() => new THREE.Quaternion()), p: new THREE.Vector3() };
   N.forEach((b, i) => P.q[i].copy(b.quaternion)); P.p.copy(hips.position); I.prev = P;
+}
+// 속도가 바뀌거나 방향을 트는 만큼 몸을 기울인다(출발은 앞으로, 정지는 뒤로, 회전은 안쪽으로). 발은 제자리에 둔다
+function leanBy(I, ctx) {
+  const l = ctx.lean; if (!l || l.lengthSq() < 1e-6) return;
+  q1.setFromAxisAngle(v1.set(l.z, 0, -l.x).normalize(), Math.atan(l.length())); I.root.quaternion.premultiply(q1); I.root.updateMatrixWorld(true);
+}
+// 투수·타자: 투구 뒤 준비 자세로 돌아가거나 다음 동작으로 건너뛸 때, 골반이 먼저 옮겨 가고 두 발은 번갈아 들어 딛는다
+const PM_LAG = { pel: [0, 0.75], hipL: [0, 0.75], hipR: [0, 0.75], knL: [0, 0.85], knR: [0, 0.85], neck: [0.08, 0.9], head: [0.08, 0.9], shL: [0.08, 0.9], shR: [0.08, 0.9] }, PM_FADE = 0.62;
+function blendPM(I, ctx) {
+  const pm = ctx.pm, now = nowS(), M = I.pmS, J = pm.J, t = pm.t || 0, dt = M ? now - M.at : 0, live = M && M.who === ctx.who && dt >= 0 && dt < 0.3;
+  let off = live ? M.off : null, t0 = live ? M.t0 : 0, first = live ? M.first : 'L';
+  if (live && (t < M.t - 0.12 - 2.5 * dt || t > M.t + 0.3 + 2.5 * dt)) {
+    off = {}; for (const k in J) if (M.out[k]) off[k] = M.out[k].clone().sub(J[k]); t0 = now;
+    first = off.anL && off.anR && off.anR.lengthSq() > off.anL.lengthSq() ? 'R' : 'L';
+  }
+  if (off) {
+    const u = (now - t0) / PM_FADE; if (u >= 1) off = null;
+    else for (const k in J) {
+      const d = off[k]; if (!d) continue; const foot = /^(an|toe)/.test(k), W = foot ? (k.endsWith(first) ? [0, 0.52] : [0.4, 0.95]) : PM_LAG[k] || [0.12, 1], x = (u - W[0]) / (W[1] - W[0]);
+      J[k].addScaledVector(d, 1 - soft(x)); if (foot && x > 0 && x < 1) J[k].y += Math.sin(Math.PI * x) * Math.min(0.12, 0.35 * Math.hypot(d.x, d.z));
+    }
+  }
+  const out = live ? M.out : {}; for (const k in J) (out[k] || (out[k] = new THREE.Vector3())).copy(J[k]);
+  I.pmS = { who: ctx.who, at: now, t, off, t0, first, out };
+  shiftWeight(ctx);
+}
+// 발을 든 만큼 반대쪽(디딘) 발 위로 골반을 옮긴다. 손과 배트 자리는 그대로여서 맞히는 순간은 달라지지 않는다
+function shiftWeight(ctx) {
+  const J = ctx.pm.J, u = ctx.scale, g = ctx.base ? ctx.base.y : 0, up = p => ramp((p.y - g) / u, 0.062, 0.12), l = up(J.anL), r = up(J.anR), w = (ctx.pm.batter ? 0.34 : 0.16) * (r - l);
+  if (Math.abs(w) < 1e-3) return;
+  const d = v2.copy(J.anL).sub(J.anR).setY(0).multiplyScalar(0.5 * w), m = 0.09 * u; if (d.length() > m) d.setLength(m);
+  for (const [k, f] of [['pel', 1], ['hipL', 1], ['hipR', 1], ['knL', 0.5], ['knR', 0.5], ['neck', 0.55], ['shL', 0.55], ['shR', 0.55], ['head', 0.45]]) if (J[k]) J[k].addScaledVector(d, f);
 }
 // 신발 바닥을 땅에 맞춘다. stick이면 뜬 발도 내리고, 아니면(주루) 묻힌 발만 올린다
 function ground(I, sc, stick) {
@@ -576,7 +639,10 @@ function ik2(I, sn, T, pole, fwd, Rs) {
   const S = U.getWorldPosition(new THREE.Vector3()), E0 = Lw.getWorldPosition(new THREE.Vector3()), H0 = Hd.getWorldPosition(new THREE.Vector3());
   const L1 = S.distanceTo(E0), L2 = E0.distanceTo(H0), to = T.clone().sub(S); let d = to.length(); if (d < 1e-4) return; const u = to.divideScalar(d);
   d = Math.min(Math.max(d, Math.abs(L1 - L2) + 1e-3), L1 + L2 - 1e-3);
-  const pp = pole.clone().sub(S); pp.addScaledVector(u, -pp.dot(u)); if (pp.lengthSq() < 1e-8) pp.set(0, -1, 0).addScaledVector(u, -u.y); pp.normalize();
+  const pp = pole.clone().sub(S); pp.addScaledVector(u, -pp.dot(u));
+  // 팔이 거의 펴져 팔꿈치 방향이 흐릿하면 몸 뒤쪽을 섞는다(좌우로 뒤집히며 튀지 않게)
+  { const w = 0.09 - pp.length(); if (w > 0) { const n = fwd.clone().negate().setY(-0.35); n.addScaledVector(u, -n.dot(u)); if (n.lengthSq() > 1e-4) pp.addScaledVector(n.normalize(), w * 1.4) } }
+  if (pp.lengthSq() < 1e-8) pp.set(0, -1, 0).addScaledVector(u, -u.y); pp.normalize();
   const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
   const E = S.clone().addScaledVector(u, a).addScaledVector(pp, hh), Hn = S.clone().addScaledVector(u, d);
   hinge(I, sn + 'UpperArm', sn + 'LowerArm', E.clone().sub(S), Hn.sub(E), new THREE.Vector3(0, 0, 1), fwd, Rs);
