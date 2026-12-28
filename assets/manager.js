@@ -3342,6 +3342,10 @@ function bipJudge(q,pw,ct,sf,K,R,N){
 
   if(dist<50&&bestIF&&bestIF.m>-5&&R()<K.ifDive)return{th,dist,type,res:'OUT',how:type==='fb'?'IF':'LO',fielder:bestIF.k,great:true,T:hang,h:apex,ev,la};
 
+
+  if(G&&!blk&&type==='fb'&&dist<39&&bestIF&&bestIF.m>2.2&&bestF.k===bestIF.k)
+    return{th,dist,type,res:'OUT',how:'IF',fielder:bestIF.k,T:hang,h:apex,ev,la,err:true,routineDrop:true};
+
   const sc=K.phyD/K.phyT*cy,vhL=Math.max(4,(PF.vxL||15)*sc),vyL=Math.abs(PF.vyL||12);
   const G0=blk?ofGround(K,th,fr-0.35,hang,-vhL*K.wE,Math.max(0.3,yAt),-vyL*0.5):ofGround(K,th,dist,hang,vhL,0.001,-vyL);
   const line=Math.abs(th)>=K.lineTh;
