@@ -16,7 +16,7 @@
   var VW = { mode: 'key', speed: 1, stop: false }, timer = 0, held = false, want = '', order = '', note = '';
   try { var vw0 = JSON.parse(window.localStorage.getItem(VIEWKEY) || '{}') || {}; if (HELP.hasOwnProperty(vw0.mode)) VW.mode = vw0.mode; if (T.watch.speeds.indexOf(vw0.speed) >= 0) VW.speed = vw0.speed; VW.stop = vw0.stop === true; } catch (e) { }
   var V = fresh();
-  function fresh() { return { tab: 'home', sub: {}, msg: '', give: [], get: [], tc: '', result: null, ev: null, stop: '', seen: '', confirm: '', reply: null, tool: '', busy: '', pre: null, pos: '', auto: false, scene: false }; }
+  function fresh() { return { tab: 'home', sub: {}, msg: '', give: [], get: [], tc: '', result: null, ev: null, stop: '', seen: '', confirm: '', reply: null, tool: '', busy: '', pre: null, pos: '', auto: false, scene: false, sceneWas: null }; }
 
   // ---- DOM 도우미 ----
   function el(tag, text, cls) { var e = doc.createElement(tag); if (text != null) e.textContent = String(text); if (cls) e.className = cls; return e; }
@@ -98,7 +98,7 @@
   // 자동 진행: 한 타석을 정하고 바로 저장한 뒤, 보기로 한 장면이면 경기 화면으로 재생하고 아니면 문자로 보여 준다
   function vsave() { write(VIEWKEY, VW); }
   function loop(ms) { clearTimeout(timer); if (V.auto && m && !m.done && VW.mode !== 'text' && !V.scene) timer = setTimeout(turn, ms != null ? ms / VW.speed : (VW.mode === 'full' ? 500 : T.watch.wait * 1000) / VW.speed); }
-  function quiet() { clearTimeout(timer); V.auto = false; V.scene = false; held = false; want = order = note = ''; Watch.leave(); over(false); }
+  function quiet() { clearTimeout(timer); V.auto = false; V.scene = false; V.sceneWas = null; held = false; want = order = note = ''; Watch.leave(); over(false); }
   function over(v) { if (!host) return; if (v) host.setAttribute('data-over', '1'); else host.removeAttribute('data-over'); host.style.visibility = v || !(V.scene || Watch.on() && VW.mode === 'full' && m && !m.done) ? '' : 'hidden'; }
   function idle() { return locked || !host || host.style.display === 'none' || !m || m.done; }
   function turn(force) {
@@ -114,19 +114,19 @@
     if (!Watch.ready()) { V.stop = '경기 화면을 열 수 없어 문자중계로 보여 줘요'; VW.mode = 'text'; V.auto = false; over(false); return false; }
     var full = VW.mode === 'full', was = out.was, B = was.bases.map(function (b, i) { return b ? i + 1 : 0; }).filter(Boolean);
     try {
-      Watch.enter(pre, { get: function (id) { return w.players[id]; }, club: function (id) { return club[id]; } }); V.scene = true; Watch.speed(VW.speed); Watch.pause(false); over(false); hud();
+      Watch.enter(pre, { get: function (id) { return w.players[id]; }, club: function (id) { return club[id]; } }); V.sceneWas = was; V.scene = true; Watch.speed(VW.speed); Watch.pause(false); over(false); hud();
       Watch.play({ pre: pre, post: JSON.parse(JSON.stringify(m)), out: out, last: full ? 0 : T.watch.last[e.hl], text: { t: word(e) + (e.walk ? ', 끝내기!' : ''), sub: (e.great ? '호수비 ' : '') + (e.runs ? '+' + e.runs + '점' : '') }, title: full ? null : { t: was.inn + '회' + (was.half ? '말' : '초') + ' ' + was.outs + '사', sub: (B.length ? B.join(', ') + '루' : '주자 없음') + ' · ' + name(e.id) } }, function () { shown(e); });
-    } catch (err) { console.error(err); V.scene = false; Watch.leave(); VW.mode = 'text'; V.auto = false; over(false); V.stop = '경기 화면을 열 수 없어 문자중계로 보여 줘요'; return false; }
+    } catch (err) { console.error(err); V.scene = false; V.sceneWas = null; Watch.leave(); VW.mode = 'text'; V.auto = false; over(false); V.stop = '경기 화면을 열 수 없어 문자중계로 보여 줘요'; return false; }
     return true;
   }
   function shown(e) {
-    if (idle() && !(m && m.done)) return; V.scene = false; V.stop = ''; if (m.done) { quiet(); after(e, true); return; }
+    if (idle() && !(m && m.done)) return; V.scene = false; V.sceneWas = null; V.stop = ''; if (m.done) { quiet(); after(e, true); return; }
     if (VW.mode !== 'full') Watch.pause(true); over(false); after(e, true); var f = want; want = ''; hud(); if (f) ask(f);
   }
   // 경기 화면에서 누른 작전: 타석이 끝난 뒤 창을 열고, 창을 닫으면 이어 간다
   function ask(f) {
     if (V.scene) { want = want === f ? '' : f; hud(); return; }
-    var s = mySide(), off = m.half === s; if (f === 'ph' && !off || f === 'pr' && (!off || !m.bases.some(Boolean))) { note = '공격이 끝나 취소했어요'; hud(); return; }
+    var s = mySide(), off = m.half === s; if ((f === 'ph' || f === 'pr') && !off || (f === 'tp' || f === 'def') && off || f === 'pr' && !m.bases.some(Boolean)) { note = (f === 'tp' || f === 'def') ? '수비가 끝나 취소했어요' : off ? '주자가 없어 취소했어요' : '공격이 끝나 취소했어요'; hud(); return; }
     clearTimeout(timer); Watch.pause(true); if (VW.mode === 'full') over(true);
     if (f === 'tp') penSheet(s); else if (f === 'def') defSheet(s); else if (f === 'ph') benchSheet(s, m.t[s].i % 9, '대타'); else if (f === 'pr') runSheet(s); else if (f === 'view') viewSheet(); if (sheet) held = V.auto;
   }
@@ -139,12 +139,12 @@
   function speedUp() { var l = T.watch.speeds; VW.speed = l[(l.indexOf(VW.speed) + 1) % l.length]; vsave(); Watch.speed(VW.speed); hud(); if (!V.scene) { render(); loop(); } }
   // 경기 화면 하단 바
   function hud() {
-    var b = Watch.bar(); if (!Watch.on() || !b || !m) return; empty(b); var s = mySide(), off = (V.scene ? V.half : m.half) === s, f = doc.activeElement && doc.activeElement.getAttribute('data-act');
+    var b = Watch.bar(); if (!Watch.on() || !b || !m) return; empty(b); var s = mySide(), phase = V.scene && V.sceneWas ? V.sceneWas : m, off = phase.half === s, f = doc.activeElement && doc.activeElement.getAttribute('data-act');
     var p = add(b, el('p', V.bad ? '저장하지 못했어요. 기기의 저장 공간을 확인해 주세요' : want ? '이 타석이 끝나면 열려요' : order === 'bunt' ? '다음 타석에 번트를 대요' : order === 'walk' ? '다음 타자를 고의4구로 내보내요' : note, 'w-note')); p.setAttribute('role', 'status');
     var r = box(b, 'div', 'w-row'), q = function (l, act, fn, cls, on, dis) { var x = btn(r, l, act, fn, 'btn ' + (cls || 'gray')); if (on != null) x.setAttribute('aria-pressed', on ? 'true' : 'false'); if (dis) x.disabled = true; return x; };
     q(V.auto ? '일시정지' : '이어 보기', 'w:play', function () { play(!V.auto); }, 'primary'); q(VW.speed + '배속', 'w:speed', speedUp); if (V.scene) q('장면 넘기기', 'w:skip', function () { Watch.pause(false); Watch.skip(); }); q('보기 방식', 'w:view', function () { ask('view'); }, 'gray', V.scene ? want === 'view' : null);
     r = box(b, 'div', 'w-row'); var o = function (k) { return function () { order = order === k ? '' : k; hud(); }; };
-    if (off) { q('대타', 'w:ph', function () { ask('ph'); }, 'gold', want === 'ph', !m.t[s].bench.length); q('대주자', 'w:pr', function () { ask('pr'); }, 'gray', want === 'pr', !m.t[s].bench.length); q('번트', 'w:bunt', o('bunt'), 'gray', order === 'bunt'); }
+    if (off) { q('대타', 'w:ph', function () { ask('ph'); }, 'gold', want === 'ph', !m.t[s].bench.length); q('대주자', 'w:pr', function () { ask('pr'); }, 'gray', want === 'pr', !m.t[s].bench.length || !phase.bases.some(Boolean)); q('번트', 'w:bunt', o('bunt'), 'gray', order === 'bunt', phase.outs > 1 || !phase.bases.some(Boolean)); }
     else { q('투수 교체', 'w:tp', function () { ask('tp'); }, 'gold', want === 'tp'); q('고의4구', 'w:walk', o('walk'), 'gray', order === 'walk'); q('수비 바꾸기', 'w:def', function () { ask('def'); }, 'gray', want === 'def'); }
     if (f) { var again = [].find.call(b.querySelectorAll('[data-act]'), function (x) { return x.getAttribute('data-act') === f; }); if (again) again.focus({ preventScroll: true }); }
   }

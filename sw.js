@@ -21,7 +21,7 @@ self.addEventListener('fetch',e=>{
   e.waitUntil(network.then(res=>{
     if(res.ok||(!same&&res.type==='opaque')){const copy=res.clone();return cache.then(c=>c.put(key,copy));}
   }).catch(()=>{}));
-  if(r.mode==='navigate'||entry||(same&&/player-db|\.html?$|\/$/.test(u.pathname))){
+  if(r.mode==='navigate'||entry||(same&&/player-db|\.html?$|\/$|\/assets\/manager\.js$/.test(u.pathname))){
     e.respondWith(network.catch(()=>lookup()));return;
   }
   e.respondWith(lookup().catch(()=>null).then(hit=>hit||network));
