@@ -233,9 +233,42 @@ async function loadMotion(name, m) {
   if (!m || !okMotion(m.file)) return;
   const r = await fetch(new URL(m.file, BASE)); if (!r.ok) return;
   const d = await r.json(); if (!d || !d.tracks || !(d.duration > 0) || !(d.hipsH > 0)) return;
+  if (name === 'slide' && d.tracks.hips && d.tracks.hips.pt) d.tracks.hips.pt.forEach((t, i) => { const u = t / d.duration; d.tracks.hips.p[i * 3 + 2] -= 140 * soft(u / 0.36) * (1 - soft((u - 0.5) / 0.4)) });   // 엉덩이가 아니라 뻗은 발이 베이스에 닿게 한다
   data[name] = { d, joints: null, info: { mark: +m.mark || (d.marks && d.marks.right) || 0.5, start: +m.start || 0, end: m.end != null ? +m.end : 1, hipsH: +m.hipsH || 0, loop: !!m.loop } };
 }
 const data = {};
+// 헤드퍼스트 슬라이딩: 받아 둔 자료가 없어 열 가지 자세로 만든다. 방향은 [왼쪽, 위, 앞], 엉덩이는 [높이, 앞](cm), 몸통은 앞으로 숙인 각도
+// 순서: 달리다 뛰어듦(0~.42, .42에 손이 베이스에 닿음) → 엎드려 있음 → 무릎·한 발을 짚고 일어남
+const DIVE = [
+  { t: 0, hip: [93, 0], b: 18, n: 8, ua: [[.35, -.8, -.5], [-.35, -.6, .7]], fa: [[.1, -.3, .95], [-.05, .3, .95]], ul: [[.05, -.75, .66], [-.05, -.95, -.3]], ll: [[0, -.98, -.2], [0, -.35, -.94]] },
+  { t: .09, hip: [82, 2], b: 48, n: 25, ua: [[.35, -.45, .8], [-.35, -.35, .85]], fa: [[0, -.1, 1], [0, 0, 1]], ul: [[.08, -.85, .5], [-.08, -.6, -.8]], ll: [[0, -.8, -.6], [0, -.1, -1]] },
+  { t: .18, hip: [50, -14], b: 80, n: 40, ua: [[.3, .02, 1], [-.3, .05, 1]], fa: [[.05, -.1, 1], [-.05, -.05, 1]], ul: [[.12, -.3, -1], [-.12, -.12, -1]], ll: [[.05, -.1, -1], [-.05, .15, -1]] },
+  { t: .26, hip: [21, -38], b: 80, n: 45, ua: [[.35, -.12, 1], [-.35, -.1, 1]], fa: [[.05, -.16, 1], [-.05, -.14, 1]], ul: [[.16, -.06, -1], [-.16, -.04, -1]], ll: [[.08, .18, -1], [-.08, .3, -1]] },
+  { t: .42, hip: [16, -80], b: 83, n: 48, ua: [[.38, -.1, 1], [-.38, -.1, 1]], fa: [[.05, -.18, 1], [-.05, -.18, 1]], ul: [[.18, -.03, -1], [-.18, -.03, -1]], ll: [[.1, .1, -1], [-.1, .16, -1]] },
+  { t: .54, hip: [16, -80], b: 82, n: 40, ua: [[.4, -.12, 1], [-.5, -.12, .85]], fa: [[.05, -.18, 1], [.05, -.2, 1]], ul: [[.18, -.03, -1], [-.18, -.03, -1]], ll: [[.1, .02, -1], [-.1, .02, -1]] },
+  { t: .68, hip: [46, -66], b: 66, n: 35, ua: [[.35, -.75, .55], [-.35, -.75, .55]], fa: [[-.05, -.95, .3], [.05, -.95, .3]], ul: [[.12, -.95, .3], [-.12, -1, .1]], ll: [[.03, -.12, -1], [-.03, -.12, -1]] },
+  { t: .81, hip: [58, -44], b: 38, n: 12, ua: [[.3, -.8, .5], [-.3, -.95, .1]], fa: [[-.1, -.7, .7], [.05, -.9, .4]], ul: [[.12, -.3, .95], [-.12, -.98, -.2]], ll: [[0, -1, -.05], [-.03, -.35, -.94]] },
+  { t: .91, hip: [79, -16], b: 20, n: 5, ua: [[.25, -.95, .15], [-.25, -.95, .1]], fa: [[.05, -.9, .4], [-.05, -.9, .4]], ul: [[.1, -.8, .6], [-.1, -.95, -.1]], ll: [[0, -.95, -.35], [0, -.8, -.6]] },
+  { t: 1, hip: [94, 0], b: 2, n: 0, ua: [[.22, -1, 0], [-.22, -1, 0]], fa: [[.1, -.97, .2], [-.1, -.97, .2]], ul: [[.08, -1, .03], [-.08, -1, .03]], ll: [[.02, -1, -.03], [-.02, -1, -.03]] },
+];
+function makeDive() {
+  const dur = 1.533, X = new THREE.Vector3(1, 0, 0), V = a => new THREE.Vector3(...a).normalize(), turn = d => new THREE.Quaternion().setFromAxisAngle(X, d * Math.PI / 180), tracks = { hips: { pt: [], p: [], t: [], q: [] } };
+  const put = (n, t, q) => { const k = tracks[n] || (tracks[n] = { t: [], q: [] }), l = k.q.length; if (l && k.q[l - 4] * q.x + k.q[l - 3] * q.y + k.q[l - 2] * q.z + k.q[l - 1] * q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); k.t.push(t); k.q.push(q.x, q.y, q.z, q.w) };
+  for (const f of DIVE) {
+    const t = f.t * dur; tracks.hips.pt.push(t); tracks.hips.p.push(0, f.hip[0], f.hip[1]); put('hips', t, turn(f.b));
+    const bow = -f.n * 0.3; put('chest', t, turn(bow)); put('neck', t, turn(-f.n * 0.55)); put('head', t, turn(-f.n * 0.6));
+    // 팔다리: 부모를 따라 돈 뼈를 정한 방향으로 가장 짧게 돌린다
+    [['left', 0, 1], ['right', 1, -1]].forEach(([s, i, sd]) => {
+      for (const [a, b, da, db, rest, par] of [['UpperArm', 'LowerArm', f.ua[i], f.fa[i], [sd, 0, 0], f.b + bow], ['UpperLeg', 'LowerLeg', f.ul[i], f.ll[i], [0, -1, 0], f.b]]) {
+        const p = turn(par), r = new THREE.Vector3(...rest), w = new THREE.Quaternion().setFromUnitVectors(r.clone().applyQuaternion(p), V(da)).multiply(p), w2 = new THREE.Quaternion().setFromUnitVectors(r.clone().applyQuaternion(w), V(db)).multiply(w);
+        put(s + a, t, p.clone().invert().multiply(w)); put(s + b, t, w.clone().invert().multiply(w2));
+      }
+      put(s + 'Foot', t, turn(f.t > 0.12 && f.t < 0.75 ? 55 : 0));   // 엎드리면 발끝을 뒤로 편다
+    });
+  }
+  data.dive = { d: { name: 'dive', duration: dur, hipsH: 94.5, tracks }, joints: null, info: { mark: 0.5, start: 0, end: 1, hipsH: 0, loop: false, low: 0 } };
+}
+makeDive();
 // 초당 30장 자료를 직선으로 이으면 장마다 속도가 꺾여 손발이 떨린다. 앞뒤 장까지 보고 곡선으로 이어 네 배 촘촘하게 만든다
 function dense(t, v, n) {
   const c = t.length, m = 4, T = [], V = []; if (c < 4) return [t, v];
@@ -264,7 +297,7 @@ function clipFor(I, name, mirror) {
       tracks.push(new THREE.VectorKeyframeTrack(node.name + '.position', ...dense(t.pt, v, 3)));
     }
   }
-  return cache[key] = { clip: new THREE.AnimationClip(key, src.d.duration, tracks), info: src.info };
+  return cache[key] = { clip: new THREE.AnimationClip(key, src.d.duration, tracks), info: src.info, low: src.info.low };
 }
 // ctx.motion: { name, seg: 'rel'(공 놓기·맞히기 기준 초) | 'pre'(시작~공 놓기·맞히기) | 'post'(그 뒤~끝) | 'loop'(반복, t는 바퀴 수) | 'clock'(반복, t는 초), t, mirror }
 function clipTime(c, m) {
@@ -294,7 +327,7 @@ function bake(name) {
     const J = { low: footLow(I, sc) }; for (const [k, b] of Object.entries(JB)) { const o = h.getNormalizedBoneNode(b); if (o) J[k] = o.getWorldPosition(new THREE.Vector3()).toArray() }
     out.push(J);
   }
-  const low = Math.min(...out.map(J => J.low)); for (const J of out) { delete J.low; for (const k in J) J[k][1] -= low }
+  const low = src.info.low ?? Math.min(...out.map(J => J.low)); for (const J of out) { delete J.low; for (const k in J) J[k][1] -= low }
   I.mixer.stopAllAction(); I.action = I.act2 = null; I.raw = I.prev = I.fade = null; restPose(I);
   return src.joints = out;
 }

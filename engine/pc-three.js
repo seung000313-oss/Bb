@@ -1513,7 +1513,7 @@ function drawPlayer(cur, J, u, o) {
   if (cur.pm) { const Q = {}; for (const [k, p] of Object.entries(cur.pm.J)) { const g = cur.pm.map(p); Q[k] = G(g[0], g[1], g[2]).sub(base).multiplyScalar(bh).add(base) }
     pm = { J: Q, hand: cur.pm.hand, batter: !!cur.pm.batter, t: cur.pm.t, look: new THREE.Vector3(0, 0, cur.pm.face) } }
   { const L = pm && pm.J.anL, Rr = pm && pm.J.anR; blobShadow(L && Rr ? vB.set((L.x + Rr.x) / 2, base.y, (L.z + Rr.z) / 2) : base, 0.42 * bw) }   // 두 발 가운데
-  const feet = mv && fwd ? { L: new THREE.Vector3(), R: new THREE.Vector3() } : null, lean = mv && !lying && !(cur.motion && cur.motion.name === 'slide') ? mv.lean : null;
+  const feet = mv && fwd ? { L: new THREE.Vector3(), R: new THREE.Vector3() } : null, lean = mv && !lying && !(cur.motion && /^(slide|dive)$/.test(cur.motion.name)) ? mv.lean : null;
   if (Players.status() === 'ready' && Players.tryRig({ feet, lean, jkey: pose, pm, J, u, o, P, camR, camD, base, fwd, dist: camera.position.distanceTo(base), scale: S * bh, who: cur.who, pose: cur.pose, key: cur.sid || cur.pose || (cur.mask || o.mask ? 'C' : ''), runner: !!rAx, runSid: runner, plate: plateTex, motion: cur.motion, hold })) { if (feet) keepFeet(mv, feet.L, feet.R, base, fwd, S * bh); return }
   drawShape(cur, J, u, o, { mv, lean, pose, P, base, fwd, f, bw, bh, plateTex, hold });
 }
@@ -1627,7 +1627,7 @@ function drawShape(cur, J, u, o, { mv, lean, pose, P, base, fwd, f, bw, bh, plat
 const ballEdge = new THREE.MeshBasicMaterial({ color: 0x10131a, side: THREE.BackSide });
 // 공: 2D와 같이 화면에서 최소 크기를 지킨다. 먼 공은 실제 크기로 그리면 1픽셀보다 작아 사라져 보인다.
 // 땅에 묻히지 않게 반지름만큼 올리고, 글러브나 몸에 닿은 공이 가려지지 않게 카메라 쪽으로 조금 당겨 그린다(보이는 자리는 같다)
-const BALL_PX = 2.7;
+const BALL_PX = 2.3;
 function ball(p, scale, trail) {
   if (!frameOpen || !(p && Number.isFinite(p[0] + p[1] + p[2])) || p[1] < -50) return;
   balls.push({ p: G(p[0], p[1], p[2]), scale, trail });
@@ -1644,7 +1644,7 @@ function putBall(pos, scale, trail) {
   ballUsed++;
   m.position.copy(pos); if (ballUsed === 1) { lastBall.copy(m.position); lastBallAt = 1 }
   const d = Math.max(0.3, camera.position.distanceTo(m.position)), px = d * 2 * Math.tan(camera.fov * D2R / 2) / (lastH || 800);   // 화면 1픽셀에 해당하는 길이(m)
-  const r = Math.max(BALL_R * Math.max(1, (scale || 2) * 0.7), BALL_PX * px * (cineCam.on && cineCam.k === 'hr' ? 1.5 : 1));
+  const r = Math.max(BALL_R * Math.max(1, (scale || 2) * 0.48), BALL_PX * px * (cineCam.on && cineCam.k === 'hr' ? 1.5 : 1));
   m.position.y = Math.max(m.position.y, r);
   blobShadow(vA.set(m.position.x, 0, m.position.z), Math.max(r * 0.9, 0.09 + Math.min(0.2, m.position.y * 0.01)));
   const pull = Math.min(d * 0.25, scale > 2.5 ? 0.55 : 0), k = (d - pull) / d;

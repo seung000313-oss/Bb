@@ -194,3 +194,12 @@ test('film finish runs after tone mapping, and phones skip the heavy passes',()=
  for(const k of ['normalMap','roughnessMap','metalnessMap'])assert.match(src,new RegExp(k));
  assert.match(src,/stadiumResources\.forEach\(r => r\.kept \|\| r\.dispose\(\)\)/);   // 계속 쓰는 질감을 구장 전환 때 버리면 안 된다
 });
+test('slides mix head-first and feet-first by situation, stay fixed within a play, and never mark the ball',()=>{
+ const f=html.slice(html.indexOf('const SLIDE_HEAD='),html.indexOf('const slideJ='));
+ const sty=vm.runInNewContext('const spK=()=>0,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));'+f+';n9SlideSty');
+ const rate=k=>{let n=0;for(let i=0;i<4000;i++)n+=sty({name:'주자'+i%9},k,i*1.37)==='head';return n/4000};
+ for(const [k,v] of [['steal',.6],['extra',.45],['force',.12],['home',.35],['back',1]])assert.ok(Math.abs(rate(k)-v)<.04,`${k} ${rate(k)}`);
+ assert.equal(sty({name:'가'},'steal',12.34),sty({name:'가'},'steal',12.34));
+ assert.match(html,/name:sty==='head'\?'dive':'slide'/);assert.match(read('engine/pc-players.js'),/data\.dive = /);
+ assert.doesNotMatch(html,/n9BuntMarks/);
+});

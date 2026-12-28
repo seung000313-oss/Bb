@@ -16,7 +16,7 @@ function scene(){
  const lerp=(a,b,t)=>a+(b-a)*t, clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
  const ease=x=>x*x*(3-2*x),bagDistance=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
  function pathAt(g){const z=g/BL;if(z<=2)return [19.4*(2-z),0,19.4*z];return [-19.4*(z-2),0,38.8-19.4*(z-2)]};
- `+section('function lookAt(', 'function clipNear(')+section('const n9RunnerViewScenes=','function setPitchCam('),ctx);
+ `+'const spK=()=>0;'+section('const SLIDE_HEAD=','const slideJ=')+section('function lookAt(', 'function clipNear(')+section('const n9RunnerViewScenes=','function setPitchCam('),ctx);
  return q=>vm.runInContext(q,ctx);
 }
 test('pre-pitch runner and pitcher stay in frame in narrow view, with no motion for a held lead',()=>{
