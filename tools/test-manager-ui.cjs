@@ -44,9 +44,21 @@ async function watch(browser, base, mode, seed) {
     // 멈추면 1분이 지나도 그대로, 이어 보면 이어진다
     await page.evaluate(() => bar('w:play').click()); const a = await n(), s0 = await page.evaluate(() => NOW); await run(60000); assert.equal(await n(), a); assert.ok(await page.evaluate((t) => NOW - t < 0.1, s0), '멈춘 시계'); await page.evaluate(() => bar('w:play').click()); await run(1500); assert.ok(await page.evaluate((t) => NOW - t > 1 && NOW - t < 2.5, s0), '이어 본 시계');
     // 작전은 타석이 끝난 뒤 열리고, 고르면 이어진다
-    const kind = await page.evaluate(() => { const k = bar('w:tp') ? 'tp' : 'ph'; bar('w:' + k).click(); return k; }); assert.equal(await page.evaluate(() => !!q('close')), false, '타석 중에는 열리지 않는다');
-    for (let i = 0; i < 60 && !await page.evaluate(() => !!q('close')); i++) await run(1000); assert.ok(await page.evaluate(() => !!q('close')), '타석 뒤에 열린다'); assert.equal(await page.evaluate(() => document.querySelector('#managerHost').style.visibility), ''); const b = await n(); await run(20000); assert.equal(await n(), b, '고르는 동안 멈춘다');
-    await page.evaluate(() => document.querySelector('#managerHost').shadowRoot.querySelector('[data-act^="ch:"]').click()); assert.equal(await page.evaluate(() => live().log.some((e) => e.k === 'sub')), true, kind); await run(40000); assert.ok(await n() > b, '고른 뒤 이어진다');
+    let kind = await page.evaluate(() => { const k = bar('w:tp') ? 'tp' : 'ph'; bar('w:' + k).click(); return k; }); assert.equal(await page.evaluate(() => !!q('close')), false, '타석 중에는 열리지 않는다');
+    // 타석 종료 시 공수가 바뀌어 예약이 취소될 수 있으므로 새 공수에서 다시 요청한다.
+    for (let i = 0; i < 60 && !await page.evaluate(() => !!q('close')); i++) {
+      await run(1000);
+      const retry = await page.evaluate(() => { if(q('close'))return ''; const k=bar('w:tp')?'tp':'ph', b=bar('w:'+k);if(b && b.getAttribute('aria-pressed')!=='true' && !b.disabled){b.click();return k;}return ''; });
+      if(retry) kind=retry;
+    } assert.ok(await page.evaluate(() => !!q('close')), '타석 뒤에 열린다'); assert.equal(await page.evaluate(() => document.querySelector('#managerHost').style.visibility), ''); const b = await n(); await run(20000); assert.equal(await n(), b, '고르는 동안 멈춘다');
+    if (kind === 'tp') {
+      const before = await page.evaluate(() => JSON.stringify(live()));
+      await page.evaluate(() => { const r=document.querySelector('#managerHost').shadowRoot; r.querySelectorAll('[data-act^="tac-pit:"]')[1].click(); q('tac-pos:C').click(); Array.from(r.querySelectorAll('[data-act^="tac-bat:"][data-act$=":bench"]')).at(-1).click(); });
+      assert.equal(await page.evaluate(() => JSON.stringify(live())),before,'예약 중 원본 경기 상태 불변');
+      await page.evaluate(() => q('tac-cancel').click()); assert.equal(await page.evaluate(() => JSON.stringify(live())),before,'취소 시 원본 경기 상태 불변');
+      await page.evaluate(() => { bar('w:tp').click(); const r=document.querySelector('#managerHost').shadowRoot; r.querySelectorAll('[data-act^="tac-pit:"]')[1].click(); q('tac-pos:C').click(); Array.from(r.querySelectorAll('[data-act^="tac-bat:"][data-act$=":bench"]')).at(-1).click(); q('tac-apply').click(); });
+    } else await page.evaluate(() => document.querySelector('#managerHost').shadowRoot.querySelector('[data-act^="ch:"]').click());
+    assert.equal(await page.evaluate(() => live().log.some((e) => e.k === 'sub')), true, kind); await run(40000); assert.ok(await n() > b, '고른 뒤 이어진다');
     // 장면 도중 새로고침: 정해진 결과가 남고 이어서 볼 수 있다
     const c = await page.evaluate(() => localStorage.getItem('dny-manager:live')); await boot(); assert.equal(await page.evaluate(() => localStorage.getItem('dny-manager:live')), c); assert.equal(await page.evaluate(() => localStorage.getItem('dny_live_v1')), '{"keep":1}', '관전 중 새로고침해도 본게임 저장은 그대로'); await page.evaluate(() => { q('auto').click(); RUN(3000); for (let i = 0; i < 3 && VWSPEED() !== '4배속'; i++) bar('w:speed').click(); function VWSPEED() { return bar('w:speed').textContent; } });
     // 번트와 고의4구를 틈나는 대로 낸다
@@ -90,7 +102,12 @@ async function play(browser, base, [size, width, height, mobile]) {
   // 직접 지휘: 경기 중 새로고침해도 이어진다
   await tap('tab:home'); await look('경기전'); await tap('view:text'); await tap('play'); await look('경기'); for (let i = 0; i < 6; i++) await tap('pa'); const live = await page.evaluate(() => localStorage.getItem('dny-manager:live'));
   await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.ManagerMode && document.querySelector('#stMg')); await open(); assert.equal(await page.evaluate(() => localStorage.getItem('dny-manager:live')), live, '새로고침 뒤 경기가 이어진다'); assert.ok(await has('pa'));
-  let changed = false, moments = 0; for (let i = 0; i < 200 && await has('pa'); i++) { if (!changed && await has('tp')) { await tap('tp'); await look('투수교체'); await first('ch:'); changed = true; } await tap(i % 3 ? 'mom' : 'half'); if (await page.locator('#managerHost .mg-stop').count() && !moments++) await look('승부처'); }
+  let changed = false, moments = 0; for (let i = 0; i < 200 && await has('pa'); i++) { if (!changed && await has('tp')) { await tap('tp'); await look('투수교체'); const before=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem('dny-manager:live'))));
+      await page.locator('#managerHost [data-act^="tac-pit:"]').nth(1).click(); await tap('tac-pos:C');
+      await page.locator('#managerHost [data-act^="tac-bat:"][data-act$=":bench"]').last().click();
+      assert.equal(await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem('dny-manager:live')))),before,'예약 중 저장 불변'); await tap('tac-cancel');
+      assert.equal(await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem('dny-manager:live')))),before,'취소 시 저장 불변');
+      await tap('tp'); await page.locator('#managerHost [data-act^="tac-pit:"]').nth(1).click(); await tap('tac-pos:C'); await page.locator('#managerHost [data-act^="tac-bat:"][data-act$=":bench"]').last().click(); await tap('tac-apply'); changed = true; } await tap(i % 3 ? 'mom' : 'half'); if (await page.locator('#managerHost .mg-stop').count() && !moments++) await look('승부처'); }
   assert.ok(changed, '투수를 바꿀 수 있다'); await look('경기결과'); assert.equal((await saved()).day, 1); await tap('next');
   await tap('d6'); await idle(); await tap('dn'); await idle(); await look('위임뒤홈'); await tap('tab:league'); await tap('lg:lead'); await look('개인기록'); await tap('tab:roster'); await tap('ros:hurt'); await look('부상'); await tap('tab:home');
   await tap('dall'); await tap('dall'); await idle(); assert.equal((await saved()).phase, 'post'); await look('가을야구'); await tap('dall'); await idle(); assert.equal((await saved()).phase, 'review'); await look('결산');

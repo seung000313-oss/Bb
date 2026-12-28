@@ -20,7 +20,17 @@
     const get = (id) => W.players[id];
     const engine = { plateAppearance: o.engine.plateAppearance, advance: o.engine.advance, park: o.park || (() => {}) };
     const mx = M.make({ T, get, engine, rng: mk, pitches: o.pitches });
-    const use = (w) => { W = w; return w; };
+    const enriched = new WeakSet(), originals = new Map(o.data.players.map((p) => [p.id, p]));
+    const use = (w) => {
+      W = w;
+      for (const p of Object.values(w.players)) {
+        const d = originals.get(p.id);
+        if (!enriched.has(p) && !p.isP && d && !d.isP && d.name === p.name && Array.isArray(d.positions)) {
+          p.positions = d.positions.slice(); if (d.fieldGames) p.fieldGames = JSON.parse(JSON.stringify(d.fieldGames)); if (d.positionSources) p.positionSources = Object.assign({}, d.positionSources); enriched.add(p);
+        }
+      }
+      return w;
+    };
     const list = (w, c) => Object.values(w.players).filter((p) => p.club === c);
     const isGone = (w, id) => !w.players[id];
 
@@ -78,10 +88,10 @@
     function arrange(w, c) { const on = S.pickActive(T, list(w, c)); list(w, c).forEach((p) => { p.lv = on.has(p) ? 1 : 2; }); }
     function staff(w, c) { Object.assign(w.clubs[c], S.autoStaff(T, arms(w, c))); }
     function fill(w, c) {   // 1군에 빠진 자리가 있으면 2군에서 채운다. 올린 선수를 돌려준다.
-      const up = [], R = T.roster, all = list(w, c), on = () => all.filter(S.ready), need = () => { const a = on(); return a.filter((p) => p.isP).length < R.arms - 1 ? (p) => p.isP : !a.some((p) => p.pos === 'C') ? (p) => p.pos === 'C' : a.filter((p) => !p.isP).length < 14 ? (p) => !p.isP : null; };
+      const up = [], R = T.roster, all = list(w, c), on = () => all.filter(S.ready), need = () => { const a = on(); return a.filter((p) => p.isP).length < R.arms - 1 ? (p) => p.isP : !a.some((p) => P.familiar(p, 'C')) ? (p) => P.familiar(p, 'C') : a.filter((p) => !p.isP).length < 14 ? (p) => !p.isP : null; };
       for (let i = 0; i < 12; i++) { const f = need(); if (!f || all.filter((p) => p.lv === 1).length >= R.active) break; const pool = all.filter((p) => p.lv === 2 && !p.inj && f(p)).sort((a, b) => (a.lock > 0) - (b.lock > 0) || ovr(T, b) - ovr(T, a)); if (!pool.length) break; pool[0].lv = 1; pool[0].lock = 0; up.push(pool[0]); }
       const a = on();   // 등록 인원이 꽉 차 필요한 자리를 못 올리는 경우: 남는 쪽을 내린다
-      if (!a.some((p) => p.pos === 'C') || a.filter((p) => p.isP).length < R.minArms || a.filter((p) => !p.isP).length < R.minBats) { arrange(w, c); }
+      if (!a.some((p) => P.familiar(p, 'C')) || a.filter((p) => p.isP).length < R.minArms || a.filter((p) => !p.isP).length < R.minBats) { arrange(w, c); }
       return up;
     }
     function fixStaff(w, c) {
@@ -271,12 +281,12 @@
     function trim(w, c) { let l = list(w, c).sort((a, b) => worth(a) - worth(b)); const G = {}; l.forEach((p) => { G[groupOf(p)] = (G[groupOf(p)] || 0) + 1; }); for (const p of l.slice()) { const g = groupOf(p); if (list(w, c).length <= 41 && payroll(w, c) <= w.clubs[c].budget) break; if (G[g] <= DEPTH[g] || p.inj && p.inj.d > 60) continue; if (list(w, c).length <= 33) break; G[g]--; p.club = ''; p.lv = 2; p.yr = 0; delete p.from; } }
     const worth = (p) => value(T, p) - p.sal / 40000;
     // 내 구단이 최소 인원을 못 채워 개막이 막히지 않게, 부족한 자리만 최저 연봉 육성선수로 채운다
-    function emergency(w) { if (w.phase !== 'market') return []; use(w); const rng = rngOf(w, 'em'), got = [], R = T.roster, need = () => { const ok = list(w, w.me).filter((p) => !p.inj); return !ok.some((p) => p.pos === 'C') ? 'C' : ok.filter((p) => p.isP && p.role === 'SP').length < 5 ? 'SP' : ok.filter((p) => p.isP).length < R.arms ? 'RP' : ok.filter((p) => !p.isP).length < 14 ? ['IF', 'OF'][got.length % 2] : list(w, w.me).length < R.min ? 'RP' : ''; };
+    function emergency(w) { if (w.phase !== 'market') return []; use(w); const rng = rngOf(w, 'em'), got = [], R = T.roster, need = () => { const ok = list(w, w.me).filter((p) => !p.inj); return !ok.some((p) => P.familiar(p, 'C')) ? 'C' : ok.filter((p) => p.isP && p.role === 'SP').length < 5 ? 'SP' : ok.filter((p) => p.isP).length < R.arms ? 'RP' : ok.filter((p) => !p.isP).length < 14 ? ['IF', 'OF'][got.length % 2] : list(w, w.me).length < R.min ? 'RP' : ''; };
       for (let i = 0, g; i < 30 && list(w, w.me).length < R.max && (g = need()); i++) { const p = trainee(w, w.me, rng, g); got.push(p.name); } if (got.length) push(w, '육성선수 등록: ' + got.join(', ')); return got; }
     // 시즌 중 포수가 모두 다치면 육성선수 포수를 바로 올린다. 자리가 없으면 컴퓨터 구단은 한 명을 내보내고, 내 구단은 알리기만 한다
     function needCatcher(w, rng) {
       ids.forEach((c) => {
-        const l = list(w, c); if (l.some((p) => p.pos === 'C' && !p.isP && !p.inj)) return;
+        const l = list(w, c); if (l.some((p) => P.familiar(p, 'C') && !p.isP && !p.inj)) return;
         if (l.length >= T.roster.max) { if (c === w.me) { if (!w.mail.length || w.mail[0].t !== '뛸 포수가 없어요') note(w, 'hurt', '뛸 포수가 없어요', '보유 인원이 가득 찼어요. 한 명을 방출하면 육성선수 포수를 올려요.'); return; } const out = l.filter((p) => !p.inj && p.lv === 2).sort((a, b) => worth(a) - worth(b))[0]; if (!out) return; drop(w, c, out.id); out.club = ''; out.lv = 2; out.yr = 0; }
         const q = trainee(w, c, rng, 'C'); if (c === w.me) note(w, 'up', '육성선수 포수 등록', q.name + ' 선수를 급히 올렸어요. 뛸 수 있는 포수가 모두 다쳤어요.', { p: q.id });
         if (c !== w.me || w.auto.roster) fill(w, c); else if (l.filter((p) => p.lv === 1).length < T.roster.active) q.lv = 1;

@@ -50,6 +50,29 @@
     }
     function movePos(m, s, a, b) { const l = m.t[s].line; if (m.done || !l[a] || !l[b]) return false; [l[a].pos, l[b].pos] = [l[b].pos, l[a].pos]; return true; }
 
+    // 경기 중 변경안: 타순은 잠금, 수비 위치만 교환한다. 원본은 검증 성공까지 변경하지 않는다.
+    function previewPlan(m, s, plan) {
+      if (!m || m.done || (s !== 0 && s !== 1) || m.half === s || !plan || !Array.isArray(plan.line)) return { ok: false, error: '수비 교체가 가능한 타석 사이에 다시 시도하세요.' };
+      const t = m.t[s], line = plan.line, positions = t.line.map(x => x.pos);
+      if (line.length !== t.line.length || line.some(x => !x || typeof x.id !== 'string' || typeof x.pos !== 'string') || new Set(line.map(x => x.id)).size !== line.length || new Set(line.map(x => x.pos)).size !== line.length || line.some(x => !positions.includes(x.pos))) return { ok: false, error: '선수와 수비 위치는 중복될 수 없어요.' };
+      if (line.some((x, i) => x.id !== t.line[i].id && (!t.bench.includes(x.id) || !get(x.id) || get(x.id).isP || get(x.id).inj))) return { ok: false, error: '교체된 선수는 다시 출전할 수 없어요.' };
+      const p = plan.pitcher;
+      if (p !== t.p && (!t.pen.includes(p) || !get(p) || !get(p).isP || get(p).inj)) return { ok: false, error: '현재 불펜에서 교체 가능한 투수를 고르세요.' };
+      const next = JSON.parse(JSON.stringify(m));
+      if (p !== t.p && !swapPitcher(next, s, p)) return { ok: false, error: '투수 교체를 진행할 수 없어요.' };
+      for (let i = 0; i < line.length; i++) {
+        if (line[i].id !== t.line[i].id && !swapBat(next, s, i, line[i].id)) return { ok: false, error: '야수 교체를 진행할 수 없어요.' };
+        next.t[s].line[i].pos = line[i].pos;
+      }
+      // 포지션만 바꾼 것은 타순이나 방출 기록에 영향을 주지 않는다.
+      return { ok: true, value: next };
+    }
+    function applyPlan(m, s, plan) {
+      const r = previewPlan(m, s, plan);
+      if (r.ok) Object.assign(m, r.value);
+      return r;
+    }
+
     // 지금 상황에서 코치가 권하는 구원 투수
     function relief(m, s) {
       const t = m.t[s], L = lead(m, s), pool = freshPen(t), all = pool.length ? pool : t.pen.slice().sort((a, b) => get(a).fat - get(b).fat).slice(0, 2);
@@ -218,7 +241,7 @@
       return '';
     }
     function auto(m, side) { let g = 0; while (!m.done && g++ < 2000) { coach(m, 0); coach(m, 1); step(m); } return m; }
-    return { step, coach, auto, swapPitcher, swapBat, movePos, relief, hookReason, pinch, plat, defense, moment, over, freshPen };
+    return { step, coach, auto, swapPitcher, swapBat, movePos, previewPlan, applyPlan, relief, hookReason, pinch, plat, defense, moment, over, freshPen };
   }
   return { create, make, isHit };
 });

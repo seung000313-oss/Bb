@@ -12,7 +12,7 @@ const bundle = fs.readFileSync(path.join(root, 'assets/manager.js'), 'utf8');
 function harness(side, half, postHalf, bases = [null,null,null], outs = 0) {
   const calls = []; let done;
   const bar = {children:[], get firstChild(){return this.children[0]}, removeChild(x){this.children.splice(this.children.indexOf(x),1)}, querySelectorAll(){return []}};
-  const Watch = {ready:()=>true, enter(){}, speed(){}, pause(){}, on:()=>true, bar:()=>bar, play(_, cb){done=cb}, leave(){}};
+  const Watch = {ready:()=>true, enter(){}, speed(){}, pause(){}, on:()=>true, bar:()=>bar, play(_, cb){done=cb}, skip(){done()}, leave(){}};
   const m = {half:postHalf, bases, outs:0, done:false,t:[{club:'a',bench:['x'],i:0},{club:'b',bench:['y'],i:0}]};
   const w = {me:side?'b':'a',players:{}};
   const V = {auto:true,scene:false,sceneWas:null};
@@ -40,4 +40,13 @@ test('without runners and with two outs, unavailable offense actions are disable
 });
 test('manager hotfix remains network-first without changing cache version',()=>{
   const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');assert.match(sw,/assets\\\/manager\\\.js\$/);assert.match(sw,/network\.catch\(\(\)=>lookup\(\)\)/);
+});
+
+test('explicitly paused defense replay opens tactics at the resolved PA boundary, without resuming',()=>{
+ const h=harness(0,1,1,[{id:'runner'},null,null]);h.context.V.auto=false;
+ h.buttons()['w:def'].fn();assert.deepEqual(h.calls,['def']);assert.equal(h.context.V.scene,false);assert.equal(h.context.held,false);assert.equal(h.context.V.auto,false);
+});
+test('explicitly paused defense replay cannot change pitcher after half switches',()=>{
+ const h=harness(0,1,0,[{id:'runner'},null,null]);h.context.V.auto=false;
+ h.buttons()['w:tp'].fn();assert.deepEqual(h.calls,[]);assert.equal(h.context.V.auto,false);assert.ok(h.buttons()['w:ph']);
 });

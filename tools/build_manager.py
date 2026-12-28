@@ -28,7 +28,26 @@ def spread(text, n):
 def league():
     base = BC.league()
     births = json.loads(BC.read('career/data/kbo-birthyears-2026.json'))['byCard']
-    db = {p.get('dbId'): p for p in json.loads(BC.read('data/player-db.json'))['players']}
+    raw_players = json.loads(BC.read('data/player-db.json'))['players']
+    db = {p.get('dbId'): p for p in raw_players}
+    fielding = json.loads(BC.read('manager/data/fielding-2026.json'))['byPlayerId']
+    overrides = json.loads(BC.read('data/kbo-field-positions.json'))
+    # Candidate history must match the official KBO player ID; never guess by a name.
+    history = {}
+    for card in raw_players:
+        pid = card.get('playerId')
+        if not pid or card.get('isP') or card.get('verified') is not True or not card.get('games'):
+            continue
+        try: year = 2000 + int(card['name'][1:3])
+        except (ValueError, KeyError, TypeError): continue
+        if base['season'] - 5 <= year <= base['season'] and card.get('pos') in SPEED and card.get('pos') != 'DH':
+            history.setdefault(str(pid), {}).setdefault(card['pos'], []).append(year)
+    for key, positions in overrides.items():
+        year, pid = key.split(':', 1)
+        if base['season'] - 5 <= int(year) <= base['season']:
+            for field in positions:
+                if field in SPEED and field != 'DH':
+                    history.setdefault(pid, {}).setdefault(field, []).append(int(year))
     players, no_age = [], 0
     for p in base['players']:
         raw = db.get(p['rankCardKey'], {})
@@ -46,6 +65,14 @@ def league():
             if not pos or pos == 'DH':
                 pick = ['C'] if reg == '포수' else ['LF', 'CF', 'RF'] if '외야' in reg else ['2B', '3B', 'SS', '1B'] if '내야' in reg else ['LF']
                 pos = pick[spread(p['name'] + p['club'], len(pick))]
+            pid = str((birth or {}).get('playerId') or raw.get('playerId') or '')
+            known = fielding.get(pid, {})
+            hist = history.get(pid, {})
+            source = {pos: '기존 주포지션'}
+            source.update({k: '과거 확인 카드/포지션 ' + ','.join(map(str, sorted(set(years)))) for k, years in hist.items()})
+            source.update({k: '2026 수비 출전 기록' for k in known})
+            q.update(positions=[pos] + [k for k in SPEED if k != pos and k in source and k != 'DH'],
+                     fieldGames=known, positionSources=source)
             q.update(pos=pos, contact=p['contact'], power=p['power'],
                      speed=p.get('speed') or max(25, min(90, SPEED[pos] + spread('spd' + p['name'], 19) - 9)))
         players.append(q)

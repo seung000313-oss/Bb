@@ -60,3 +60,16 @@
 @media (prefers-reduced-motion:reduce){.mg-field .ball,.mg-field .dot{animation:none}}
 :host([data-over]){overflow:hidden!important;background:none!important}:host([data-over]) .mg-back{background:rgba(0,0,0,.35)}:host([data-over]) .mg-shell{background:none!important;min-height:0}:host([data-over]) .mg-shell>:not(.mg-back){visibility:hidden}
 :host([data-theme=excel]) .mg-nav .career-bottom-tab{color:#fff!important}:host([data-theme=excel]) .mg-nav .career-bottom-tab.on{box-shadow:inset 0 3px 0 #fff}
+
+/* FM에서 착안한 일괄 전술판: 야구 다이아몬드, 위치별 카드, 예약/적용. */
+.mg-tactics{max-width:980px!important}
+.mg-tac-status{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;padding:10px;border:1px solid #6faa91;background:#173f38;color:#e1ffed;border-radius:8px;font-size:13px}
+.mg-tac-grid{display:grid;grid-template-columns:1fr minmax(175px,.75fr);gap:12px;align-items:start}
+.mg-tac-field{position:relative;aspect-ratio:360/350;background:linear-gradient(140deg,#14372e,#225144);overflow:hidden;border-radius:10px;min-width:0}
+.mg-tac-diamond{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mg-tac-pos{position:absolute;transform:translate(-50%,-50%);width:26%;max-width:128px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #7ba996;background:#102d29;color:#e9fff1;border-radius:5px;padding:3px;cursor:pointer;box-shadow:0 3px 6px #0005}
+.mg-tac-pos span{color:#8cc8af;font-size:10px}.mg-tac-pos b{font-size:13px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mg-tac-pos small{font-size:10px;color:#b9d8ce}
+.mg-tac-pos.pending{border-color:#e9ac55}.mg-tac-pos.selected{border:2px solid #ffda77;box-shadow:0 0 0 2px #ffe4a244}
+.mg-tac-choices{min-width:0;max-height:430px;overflow:auto;overscroll-behavior:contain}.mg-tac-choices h3{margin-top:0}.mg-tac-choice{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:4px;width:100%;min-height:50px;padding:7px;border:0;border-bottom:1px solid var(--k-line);background:transparent;color:inherit;font:inherit;cursor:pointer;overflow-wrap:anywhere}.mg-tac-choice b{font-size:15px}.mg-tac-choice span{font-size:12px;color:var(--k-muted)}.mg-tac-choice.selected{background:var(--k-pick);box-shadow:inset 3px 0 var(--k-hi)}
+.mg-tac-review{border-top:1px solid var(--k-line);margin-top:10px}.mg-tac-review p{font-size:13px}.mg-tac-actions{position:sticky;bottom:-8px;background:var(--k-card,var(--k-input));padding:6px 0;z-index:2}.mg-tac-actions .btn.primary{flex:2 1 40%}
+@media(max-width:680px){.mg-tac-grid{grid-template-columns:1fr}.mg-tac-field{width:100%;max-width:460px;margin:auto}.mg-tac-choices{max-height:210px;min-height:0;overflow:auto}.mg-tac-choices h3{position:sticky;top:0;background:var(--k-card,var(--k-input));z-index:1}}

@@ -76,7 +76,7 @@
     const R = T.roster, arms = ok.filter((p) => p.isP), bats = ok.filter((p) => !p.isP);
     add(arms.filter((p) => p.role === 'SP'), 6); add(arms.filter((p) => p.role !== 'SP'), R.arms - 6); add(arms, Math.max(0, R.arms - out.size));
     const n = R.active - out.size;
-    add(bats.filter((p) => p.pos === 'C'), 2); add(bats.filter((p) => ['SS', '2B', '3B'].includes(p.pos)), 5); add(bats.filter((p) => ['CF', 'LF', 'RF'].includes(p.pos)), 4);
+    add(bats.filter((p) => P.familiar(p, 'C')), 2); add(bats.filter((p) => ['SS', '2B', '3B'].some((pos) => P.familiar(p, pos))), 5); add(bats.filter((p) => ['CF', 'LF', 'RF'].some((pos) => P.familiar(p, pos))), 4);
     add(bats, Math.max(0, R.active - R.arms - (out.size - (R.active - n))));
     return out;
   }
@@ -86,7 +86,7 @@
     if (all.length < R.min) return '보유 선수가 ' + R.min + '명보다 적어져요';
     if (ok.filter((p) => p.isP).length < R.minArms) return '던질 수 있는 투수가 ' + R.minArms + '명보다 적어져요';
     if (ok.filter((p) => !p.isP).length < R.minBats) return '뛸 수 있는 야수가 ' + R.minBats + '명보다 적어져요';
-    if (!ok.some((p) => p.pos === 'C')) return '뛸 수 있는 포수가 없어져요';
+    if (!ok.some((p) => P.familiar(p, 'C'))) return '뛸 수 있는 포수가 없어져요';
     return '';
   }
 
