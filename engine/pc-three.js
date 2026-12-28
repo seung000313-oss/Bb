@@ -12,13 +12,18 @@ import { UnrealBloomPass } from './vendor/addons/postprocessing/UnrealBloomPass.
 import { Pass, FullScreenQuad } from './vendor/addons/postprocessing/Pass.js';
 import { ShaderPass } from './vendor/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
-import * as Players from './pc-players.js?v=15';
+import * as Players from './pc-players.js?v=16';
 
 const KEY = 'n9_render_3d';
 const supportMedia = window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
 const LITE = !supportMedia.matches;
 const S = 1.85;                       // 2D 포즈 단위 1.0 = 선수 키 1.85m (drawRig와 같은 기준)
 const BALL_R = 0.0366;
+// 실제 구장의 설계 좌표는 그대로 보존하고 곡선·텍스처·픽셀 해상도만 조절.
+let quality = 'normal';
+const QA = () => ({low:{curve:.7,tex:1,aniso:2,arc:1.5},normal:{curve:1,tex:LITE?1:2,aniso:LITE?2:8,arc:1},high:{curve:LITE?1.5:2,tex:2,aniso:16,arc:.25}}[quality]);
+function graphicsQuality(){const q=window.N9Graphics?.().quality;return ['low','normal','high'].includes(q)?q:'normal'}
+function renderDpr(s){const cap=LITE?STEPS[step]:3;return Math.min(s.DPR,quality==='normal'&&LITE?cap:quality==='low'?1:quality==='high'&&LITE?2.25:3)}
 
 const PC_EDITION = (() => { try { return new URLSearchParams(location.search).get('pc') === '1' } catch (e) { return false } })();
 function wanted() {
@@ -43,6 +48,17 @@ const E = {
   figures: true,   // 3D 선수(v12.2부터 켬). index.html의 N9E3.figures와 같은 값이어야 한다
   enabled() { return this.ready && this.on && !this.failed },
   begin, rig, ball, end, hide, clearCamera,
+  // Career uses the SAME WebGL renderer and context. Copy before its buffer is presented.
+  renderInto(spec, target, submit) {
+    if (!this.enabled() || !target || typeof target.drawImage !== 'function' || typeof submit !== 'function') return false;
+    try {
+      begin(spec); if (!frameOpen) return false;
+      submit(this);
+      if (!end()) return false;
+      target.drawImage(glCanvas, 0, 0, spec.W, spec.H);
+      return true;
+    } catch (e) { hide(); console.warn('[3D] 수비 화면 렌더 실패, 2D 유지', e); return false }
+  },
   lite: LITE,
   supported() { return typeof window.WebGL2RenderingContext === 'function' },
   setEnabled(v) {
@@ -287,7 +303,7 @@ function canvasTex(w, h, paint, rep) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = LITE ? 2 : 8;
+  t.anisotropy = Math.min(QA().aniso,renderer?.capabilities.getMaxAnisotropy()||1);
   if (rep) t.repeat.set(rep[0], rep[1]);
   return t;
 }
@@ -295,7 +311,7 @@ function rand(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>
 
 // PBR 질감 한 벌: 색 그림과 값 그림을 함께 그린다. 값 그림은 R=높이(노멀 맵으로 바꾼다), G=거칠기, B=금속성이다
 function pbr(w, h, paint, power) {
-  const q = LITE ? 1 : 2, W = w * q, H = h * q, col = canvasTex(W, H, () => {}), dat = document.createElement('canvas'); dat.width = W; dat.height = H; const a = col.image.getContext('2d'), b = dat.getContext('2d', { willReadFrequently: true });
+  const q = QA().tex, W = w * q, H = h * q, col = canvasTex(W, H, () => {}), dat = document.createElement('canvas'); dat.width = W; dat.height = H; const a = col.image.getContext('2d'), b = dat.getContext('2d', { willReadFrequently: true });
   a.scale(q, q); b.scale(q, q); paint(a, b, w, h, (y, r, m = 0, k = 1) => `rgba(${y * 255 | 0},${r * 255 | 0},${m * 255 | 0},${k})`);
   const orm = new THREE.CanvasTexture(dat); orm.wrapS = orm.wrapT = THREE.RepeatWrapping; orm.anisotropy = col.anisotropy; stadiumResources.add(orm);
   return { map: col, normalMap: reliefTex(orm, power * q, true), roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1 };
@@ -328,7 +344,7 @@ function dirtTex() {   // 고른 결(갈퀴 자국), 스파이크 자국, 잔돌
 }
 // 잔디·흙 질감은 구장이 바뀌어도 같다. 한 번 만들어 계속 쓴다(흑백 구장은 색을 고치므로 따로 만든다)
 const keptSets = new Map();
-function kept(name, mono, make) { if (mono) return make(); let v = keptSets.get(name); if (!v) { keptSets.set(name, v = make()); for (const t of [v.map, v.normalMap, v.roughnessMap]) t.kept = true } return v }
+function kept(name, mono, make) { if (mono) return make(); const key=quality+":"+name; let v = keptSets.get(key); if (!v) { keptSets.set(key, v = make()); for (const t of [v.map, v.normalMap, v.roughnessMap]) t.kept = true } return v }
 // 넓은 얼룩: 6m 타일이 되풀이돼 보이지 않게 실제 자리로 닳은 곳·젖은 곳을 섞는다
 const GROUND_NOISE = 'varying vec2 vG; float gh(vec2 p){ p = fract(p * vec2(.1031, .1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y); }\nfloat gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), f.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), f.x), f.y); }\n';
 function worn(m, turf) {
@@ -340,7 +356,7 @@ function worn(m, turf) {
   m.customProgramCacheKey = () => 'worn' + !!turf; return m;
 }
 function crowdTex(colors) {
-  const q = LITE ? 1 : 2; return canvasTex(512 * q, 256 * q, (g, w, h) => {
+  const q = QA().tex; return canvasTex(512 * q, 256 * q, (g, w, h) => {
     g.scale(q, q); w /= q; h /= q; const r = rand(23); g.fillStyle = colors[0] || '#33405c'; g.fillRect(0, 0, w, h);
     const rows = 16, rh = h / rows;
     for (let y = 0; y < rows; y++) {
@@ -503,13 +519,13 @@ function buildStadium(park) {
     field(flatMesh([...wall.map(([a, d]) => polar(d, a)), ...wall.slice().reverse().map(([a, d]) => polar(Math.max(4, d - (a <= 85 || a >= 275 ? 4.6 : 3.2)), a))], trackDirt, 0.004));
   }
   // 페어 지역 잔디(줄무늬)
-  const fair = [[0, 0]]; for (let a = -45; a <= 45; a += 1) fair.push(polar(R(a), a));
+  const fair = [[0, 0]]; for (let a = -45; a <= 45; a += QA().arc) fair.push(polar(R(a), a));
   field(flatMesh(fair, grass, 0.0));
   // 워닝 트랙
-  const track = []; for (let a = -45; a <= 45; a += 1) track.push(polar(R(a), a)); for (let a = 45; a >= -45; a -= 1) track.push(polar(R(a) - 4.6, a));
+  const track = []; for (let a = -45; a <= 45; a += QA().arc) track.push(polar(R(a), a)); for (let a = 45; a >= -45; a -= QA().arc) track.push(polar(R(a) - 4.6, a));
   field(flatMesh(track, trackDirt, 0.006));
   // 내야 흙: 마운드 중심 반지름 29m 원과 파울선 사이
-  const inf = [[0, 0]]; for (let a = -45; a <= 45; a += 1.5) { const s = Math.sin(a * D2R), c = Math.cos(a * D2R), d = 18.4 * c + Math.sqrt(29 * 29 - (18.4 * s) ** 2); inf.push(polar(d, a)) }
+  const inf = [[0, 0]]; for (let a = -45; a <= 45; a += quality==="high"?.5:1.5) { const s = Math.sin(a * D2R), c = Math.cos(a * D2R), d = 18.4 * c + Math.sqrt(29 * 29 - (18.4 * s) ** 2); inf.push(polar(d, a)) }
   field(flatMesh(inf, dirt, 0.008));
   // 내야 잔디(베이스 안쪽)
   if (!park.dirt) field(flatMesh([[0, e * 1.6], [k - e, k], [0, 2 * k - e * 1.3], [-(k - e), k]], grass, 0.012));
@@ -537,12 +553,12 @@ function buildStadium(park) {
   // 펜스
   const fence = new THREE.BufferGeometry(), fp = [], fi = [];
   const fuv = []; let flen = 0, prevF = null;
-  let n = 0; for (let a = -45; a <= 45; a += 0.5) { const [x, z] = polar(R(a), a), h = (th.special || []).includes('screen') && Hh(a) > 5 ? 3 : Hh(a); if (prevF) flen += Math.hypot(x - prevF[0], z - prevF[1]); prevF = [x, z]; fp.push(-x, 0, z, -x, h, z); fuv.push(flen / 40, 0, flen / 40, 1); if (n) fi.push(2 * n - 2, 2 * n - 1, 2 * n, 2 * n - 1, 2 * n + 1, 2 * n); n++ }
+  let n = 0; for (let a = -45; a <= 45; a += quality==="high"?.25:.5) { const [x, z] = polar(R(a), a), h = (th.special || []).includes('screen') && Hh(a) > 5 ? 3 : Hh(a); if (prevF) flen += Math.hypot(x - prevF[0], z - prevF[1]); prevF = [x, z]; fp.push(-x, 0, z, -x, h, z); fuv.push(flen / 40, 0, flen / 40, 1); if (n) fi.push(2 * n - 2, 2 * n - 1, 2 * n, 2 * n - 1, 2 * n + 1, 2 * n); n++ }
   fence.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fence.setAttribute('uv', new THREE.Float32BufferAttribute(fuv, 2)); fence.setIndex(fi); fence.computeVertexNormals();
   const fSet = fenceTex(th.fence || '#1f5f43'), fenceMap = fSet.map; if (mono) fadeTex(fenceMap, mono);
   // 금속이 비칠 주변(하늘)을 한 번 구워 쓴다. 그늘에서도 광고판 색이 읽히게 제 색을 조금 스스로 낸다
   const fm = new THREE.Mesh(fence, parkTextureMaterial(fenceMap, { ...fSet, side: THREE.DoubleSide, normalScale: new THREE.Vector2(0.9, 0.9), envMap: station ? null : skyLight(park, exposure), envMapIntensity: night ? 0.5 : 0.8, emissive: new THREE.Color(1, 1, 1), emissiveMap: fenceMap, emissiveIntensity: 0.3 })); fm.castShadow = true; fm.receiveShadow = true; if (!station) stadium.add(fm);
-  const padPts = []; for (let a = -45; a <= 45; a += 0.5) { const [x, z] = polar(R(a), a); padPts.push(new THREE.Vector3(-x, Hh(a) + 0.06, z)) }
+  const padPts = []; for (let a = -45; a <= 45; a += quality==="high"?.25:.5) { const [x, z] = polar(R(a), a); padPts.push(new THREE.Vector3(-x, Hh(a) + 0.06, z)) }
   if (!turf) stadium.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(padPts), 180, 0.08, 5, false), mat(th.pad || '#ffe066', { emissive: new THREE.Color(th.pad || '#ffe066'), emissiveIntensity: 0.25 })));
   // 폴
   if (!th.ownPole) [-45, 45].forEach(a => { const [x, z] = polar(R(a), a), p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 22, 8), mat(th.pole || '#ffe066', { emissive: new THREE.Color(th.pole || '#ffe066'), emissiveIntensity: 0.3 })); G(x, 11, z, p.position); stadium.add(p) });
@@ -582,7 +598,7 @@ function buildStadium(park) {
   // 접지 음영: 담장 밑, 마운드 둘레, 베이스 밑의 틈을 어둡게(그림자가 없는 모바일에서도 바닥에 붙어 보이게)
   if (!station) {
     const P = [], C = [], I = [], strip = (pts, deep, a) => { pts.forEach(([x, z, nx, nz], i) => { const k = P.length / 3; P.push(-x, 0.022, z, -(x + nx * deep * 0.3), 0.022, z + nz * deep * 0.3, -(x + nx * deep), 0.022, z + nz * deep); for (const v of [a, a * 0.45, 0]) C.push(0, 0, 0, v); if (i) I.push(k - 3, k, k - 2, k - 2, k, k + 1, k - 2, k + 1, k - 1, k - 1, k + 1, k + 2) }) };
-    const rim = []; for (let a = -45; a <= 45; a += 1) { const [x, z] = polar(R(a), a), d = Math.hypot(x, z) || 1; rim.push([x, z, -x / d, -z / d]) } strip(rim, 1.7, 0.5);
+    const rim = []; for (let a = -45; a <= 45; a += QA().arc) { const [x, z] = polar(R(a), a), d = Math.hypot(x, z) || 1; rim.push([x, z, -x / d, -z / d]) } strip(rim, 1.7, 0.5);
     strip((park.wall || []).filter(([, d]) => d > 2).map(([a, d]) => { const [x, z] = polar(d, a); return [x, z, -x / d, -z / d] }), 1.5, 0.45);
     const ring = (x, z, r, deep, a, n = 28) => { const o = []; for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2, c = Math.cos(t), q = Math.sin(t); o.push([x + c * r, z + q * r, c, q]) } strip(o, deep, a) };
     ring(0, 18.4, 2.7, 0.5, 0.16); for (const [x, z] of [[k, k], [0, 2 * k], [-k, k]]) ring(x, z, 0.2, 0.22, 0.4, 16);
@@ -769,7 +785,7 @@ function softBox(w, h, d, b) {
 // 스페셜 구장 8곳의 2D 풍경·담장은 홈을 바라보는 평면 그림이다. 3D에서는 그 그림을 쓰지 않고 같은 자리·같은 색의 입체 모델을 만든다.
 // 빛은 한쪽에서 오고, 그림자는 구장을 만들 때 한 번만 구워 둔다(모바일에서도 쓴다). 모델은 구장마다 한 덩어리로 합쳐 한 번에 그린다
 const F = { glow: 0, brick: 1, wood: 2, metal: 3, stone: 4, glass: 5, leaf: 6, snow: 7, rock: 8, bark: 10, paint: 11, skin: 12, marble: 13, cloud: 14, sand: 15, earth: 16 };
-const seg = n => Math.max(5, Math.round(n * (LITE ? 0.6 : 1))), v3 = (x, y, z) => new THREE.Vector3(x, y, z), mixv = (a, b, t) => a + (b - a) * t, step01 = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) };
+const seg = n => Math.max(5, Math.round(n * (LITE ? 0.6 : 1)*QA().curve)), v3 = (x, y, z) => new THREE.Vector3(x, y, z), mixv = (a, b, t) => a + (b - a) * t, step01 = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) };
 const hash1 = x => { const v = Math.sin(x * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v) }, hash3 = (x, y, z) => hash1(x + y * 57.3 + z * 131.9);
 function noise3(x, y, z) { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = t => t * t * (3 - 2 * t), u = f(x - X), v = f(y - Y), w = f(z - Z), m = mixv, h = (i, j, k) => hash3(X + i, Y + j, Z + k); return m(m(m(h(0, 0, 0), h(1, 0, 0), u), m(h(0, 1, 0), h(1, 1, 0), u), v), m(m(h(0, 0, 1), h(1, 0, 1), u), m(h(0, 1, 1), h(1, 1, 1), u), v), w) * 2 - 1 }
 const tone = (c, k) => { const n = parseInt(c.slice(1), 16), f = s => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * k))).toString(16).padStart(2, '0'); return '#' + f(16) + f(8) + f(0) }, blend = (a, b, t) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), f = s => Math.round(mixv((p >> s) & 255, (q >> s) & 255, t)).toString(16).padStart(2, '0'); return '#' + f(16) + f(8) + f(0) };
@@ -1460,7 +1476,7 @@ function keepFeet(m, L, R, base, fwd, k) {
 let rigQueue = [];
 function rig(cur, J, u, o) {
   if (!frameOpen || !J) return;
-  const wp = cur.wp, sid = cur.sid || ''; playersAt.push([-wp[0], wp[2]]); const main = /^(bat|pitch)$/.test(cur.pose || '') || (!sid && (cur.mask || (o && o.mask)));
+  const wp = cur.wp, sid = cur.sid || ''; if (!(o && o.umpire)) playersAt.push([-wp[0], wp[2]]); const main = /^(bat|pitch)$/.test(cur.pose || '') || !!(o && o.mitt);
   rigQueue.push({ cur, J, u, o, k: main ? -1e6 : camera.position.distanceTo(G(wp[0], 1, wp[2], vA)) - (/^(R|HR)/.test(sid) ? 14 : 0) - (o && o.glow ? 12 : 0) - (cur.motion ? 8 : 0) - (sid && Players.holding(sid) ? 4 : 0) });
 }
 let holds = [], balls = [], heldK = 0, ballPrev = null; const heldOff = new THREE.Vector3();   // 공을 쥔 야수의 글러브·던지는 손 자리
@@ -1483,7 +1499,7 @@ function drawPlayer(cur, J, u, o) {
   const f = o.facing || 1, body = cur.body || {}, bw = body.w || 1, bh = body.h || 1;
   const wp = cur.wp, base = G(wp[0], wp[1] || 0, wp[2], vA.clone());
   // 선수가 보는 방향(등번호·VRM 몸 방향): 타자는 홈플레이트 쪽, 포수는 외야 쪽, 나머지는 홈 쪽. 달리는 선수는 정하지 않음
-  let fwd = null; const runner = cur.pose === 'run' || /^(R|HR)/.test(cur.sid || ''), mv = cur.sid ? moveOf(cur.sid, base) : null, lying = !!cur.lying;
+  let fwd = null; const runner = cur.pose === 'run' || /^(R|HR)/.test(cur.sid || ''), mv = cur.sid && !o.umpire ? moveOf(cur.sid, base) : null, lying = !!cur.lying;
   if (cur.pose === 'bat') fwd = new THREE.Vector3(wp[0] > 0 ? 1 : -1, 0, 0);
   else if (cur.face) { fwd = new THREE.Vector3(-cur.face[0], 0, cur.face[1]); if (fwd.lengthSq() < 1e-4) fwd = null; else fwd.normalize() }
   else if ((cur.mask || o.mask) && !(mv && mv.on)) fwd = new THREE.Vector3(0, 0, 1);
@@ -1503,10 +1519,10 @@ function drawPlayer(cur, J, u, o) {
   // 주자: 눕거나 달리는 자세는 게임 관절의 앞뒤(x)를 달리는 방향에 두고, 서 있는 자세는 x를 몸의 좌우에 둔다
   const rAx = runner && fwd ? fwd : null, ahead = rAx && (lying || mv && mv.on), rSd = rAx ? (ahead ? camD.clone().addScaledVector(rAx, -camD.dot(rAx)).setY(0) : new THREE.Vector3(rAx.z, 0, -rAx.x)) : null;
   if (rSd) { if (rSd.lengthSq() < 1e-4) rSd.set(-rAx.z, 0, rAx.x); rSd.normalize() }
-  const P = rAx && ahead ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rAx, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rSd, depth); return p }
+  const P = (o.umpire || o.mitt) && fwd ? (q, depth) => { const p=base.clone(); if(!q)return p; p.addScaledVector(new THREE.Vector3(fwd.z,0,-fwd.x), q[0]*S*bw); p.y+=q[1]*S*bh; if(depth)p.addScaledVector(fwd, -depth*.22); return p } : rAx && ahead ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rAx, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rSd, depth); return p }
     : rAx ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rSd, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rAx, -depth * 0.25); return p }
     : (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(camR, q[0] * S * f * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(camD, depth); return p };
-  let hold = null; if (!runner && cur.pose !== 'bat') holds.push(hold = { base, glove: new THREE.Vector3(0, -99, 0), hand: new THREE.Vector3(0, -99, 0), throwing: !!cur.motion && cur.motion.name === 'throw' && cur.motion.t < 0 });
+  let hold = null; if (!runner && cur.pose !== 'bat' && !o.umpire) holds.push(hold = { base, glove: new THREE.Vector3(0, -99, 0), hand: new THREE.Vector3(0, -99, 0), throwing: !!cur.motion && cur.motion.name === 'throw' && cur.motion.t < 0 });
   if (runner && mv && !mv.on && !cur.motion && !lying && J.haT && cur.pose !== 'stand') J = { ...J, elT: [-0.15, 0.6], haT: [-0.16, 0.44], elG: [0.15, 0.6], haG: [0.16, 0.44] };   // 멈춘 주자는 팔을 내린다
   const pose = 'J' + f + (mv ? '#' + poseCut(mv, J) : '');
   let pm = null;   // 투수·타자: 게임의 3차원 관절(신장 1.85m 기준)을 선수 키에 맞춰 넘긴다
@@ -1559,6 +1575,7 @@ function drawShape(cur, J, u, o, { mv, lean, pose, P, base, fwd, f, bw, bh, plat
     const M = Kn.clone().lerp(F, 0.45);
     seg(H, Kn, 0.105, pants); seg(Kn, M, 0.088, pants); seg(M, F, 0.072, sock);
     ball(Kn, 0.088 * S * 0.5 * bw, pants);
+    if(o.mitt){const off=front.clone().multiplyScalar(.045);seg(Kn.clone().add(off),F.clone().add(off),.102,toon('#20252b'),.06);ball(Kn.clone().add(off),.057*S*bw,toon('#343b45'),.72);}
     F.y = Math.max(F.y, 0.06);
     // 발끝: 뒤로 찬 발은 정강이에 직각으로 떨어진다
     const shin = F.clone().sub(Kn).normalize(), td = M3 ? front.clone().addScaledVector(shin, -front.dot(shin)) : front.clone(); if (td.lengthSq() < 0.05) td.set(0, 1, 0); td.normalize();
@@ -1573,6 +1590,7 @@ function drawShape(cur, J, u, o, { mv, lean, pose, P, base, fwd, f, bw, bh, plat
     const chest = hip.clone().lerp(M, 1.04);
     segInto(R.torso, hip.clone().lerp(M, 0.08), chest, tw * 0.92, tw * 0.62, jersey, wide);
     ball(chest, tw * 1.0, jersey, 0.42);
+    if(o.mitt||o.umpire&&o.mask){const A=hip.clone().lerp(M,.17).addScaledVector(front,tw*.63),B=M.clone().addScaledVector(front,tw*.63);segInto(nextC(),A,B,tw*.91,tw*.28,toon('#252b34'),side);for(let i=1;i<4;i++){const q=A.clone().lerp(B,i/4);ball(q,tw*.82,toon('#343a43'),.13)}}
     ball(hip, tw * 0.86, pants, 0.55);
     const bl = hip.clone().lerp(M, 0.06), bh2 = hip.clone().lerp(M, 0.13);
     segInto(nextC(), bl, bh2, tw * 0.9, tw * 0.6, belt, wide);
@@ -1608,7 +1626,7 @@ function drawShape(cur, J, u, o, { mv, lean, pose, P, base, fwd, f, bw, bh, plat
     };
     if (K.shB) arm(K.shB, K.elB, K.ha, false);
     if (K.shF) arm(K.shF, K.elF, K.ha, false);
-    else { arm(K.shG, K.elG, K.haG, !/^(R|HR)/.test(cur.sid || '')); arm(K.shT, K.elT, K.haT, false) }   // 주자는 글러브를 끼지 않는다
+    else { arm(K.shG, K.elG, K.haG, !o.umpire && !/^(R|HR)/.test(cur.sid || '')); arm(K.shT, K.elT, K.haT, false) }   // 주자는 글러브를 끼지 않는다
     // 배트
     if (J.bat != null && o.bat && J.ha) {
       const H = P(J.ha, -0.04), dir = new THREE.Vector3().addScaledVector(camR, Math.cos(J.bat) * f); dir.y = Math.sin(J.bat); dir.normalize();
@@ -1644,11 +1662,13 @@ function putBall(pos, scale, trail) {
   ballUsed++;
   m.position.copy(pos); if (ballUsed === 1) { lastBall.copy(m.position); lastBallAt = 1 }
   const d = Math.max(0.3, camera.position.distanceTo(m.position)), px = d * 2 * Math.tan(camera.fov * D2R / 2) / (lastH || 800);   // 화면 1픽셀에 해당하는 길이(m)
-  const r = Math.max(BALL_R * Math.max(1, (scale || 2) * 0.48), BALL_PX * px * (cineCam.on && cineCam.k === 'hr' ? 1.5 : 1));
+  const hr = cineCam.on && cineCam.k === "hr";
+  const r = hr ? Math.max(BALL_R,Math.min(BALL_R*1.7,.5*px)) : Math.max(BALL_R * Math.max(1, (scale || 2) * 0.48), BALL_PX * px);
+  m.material.emissiveIntensity=hr?.10:.55;
   m.position.y = Math.max(m.position.y, r);
   blobShadow(vA.set(m.position.x, 0, m.position.z), Math.max(r * 0.9, 0.09 + Math.min(0.2, m.position.y * 0.01)));
-  const pull = Math.min(d * 0.25, scale > 2.5 ? 0.55 : 0), k = (d - pull) / d;
-  m.position.lerp(camera.position, 1 - k); m.scale.setScalar(r * k); m.userData.edge.scale.setScalar(1 + Math.min(0.35, 0.8 * px / r)); m.visible = true;
+  const pull = hr ? 0 : Math.min(d * 0.25, scale > 2.5 ? 0.55 : 0), k = (d - pull) / d;
+  m.position.lerp(camera.position, 1 - k); m.scale.setScalar(r * k); m.userData.edge.scale.setScalar(hr ? 1.02 : 1 + Math.min(0.35, 0.8 * px / r)); m.visible = true;
   if (trail) putTrail(heldK > 0 ? null : trail, r);
 }
 
@@ -1741,7 +1761,11 @@ let lastW = 0, lastH = 0, lastD = 0;
 function begin(s) {
   if (!renderer) return;
   if (glCanvas.style.display === 'none') { glCanvas.style.display = 'block'; paceT = 0; badge.style.display = 'block' }
-  const { W, H, cam } = s, DPR = LITE ? Math.min(s.DPR, STEPS[step]) : s.DPR;
+  const q=graphicsQuality();
+  if(q!==quality){for(const v of keptSets.values())for(const t of new Set([v.map,v.normalMap,v.roughnessMap])){if(t){t.kept=false;t.dispose()}}keptSets.clear();quality=q;stadiumKey='';step=0;paceN=0;paceT=0;paceSum=0;lastD=0}
+  const { W, H, cam } = s, DPR = renderDpr(s);
+  const shadowOn=!LITE&&quality!=='low';
+  renderer.shadowMap.enabled=shadowOn;sunLight.castShadow=shadowOn;
   if (W !== lastW || H !== lastH || DPR !== lastD) { renderer.setPixelRatio(DPR); renderer.setSize(W, H, false); if (composer) { composer.setPixelRatio(DPR); composer.setSize(W, H) } lastW = W; lastH = H; lastD = DPR }
   clock = Number.isFinite(s.now) ? s.now : performance.now() / 1000; Players.setClock(clock);
   const pk = s.park || {};
@@ -1771,9 +1795,9 @@ function end() {
   for (let i = ballUsed; i < ballPool.length; i++) ballPool[i].visible = false;
   if (!ballUsed) { lastBallAt = 0; if (trailMesh) trailMesh.count = 0 }   // 이번 프레임에 공이 없으면 시네마틱은 홈을 본다
   Players.endFrame();
-  if (LITE) { liteFlush(); pace() }
-  if (composer) { const f = finishPass.uniforms; f.px.value.set(1 / (lastW * lastD || 1), 1 / (lastH * lastD || 1)); f.frame.value = calmMotion ? 0 : Math.floor(performance.now() / 1000 * 24) % 997; f.look.value = flatLook ? 0.5 : 1; beamPass.enabled = beamU.count.value > 0 }
-  try { if (composer) composer.render(); else renderer.render(scene, camera) } catch (e) { console.error('[3D] 렌더 실패, 2D로 돌아갑니다', e); E.failed = true; hide(); announce() }
+  if (LITE) { liteFlush(); if(quality==='normal'&&(window.N9Graphics?.().fps||60)>30)pace() }
+  if (composer) { const f = finishPass.uniforms; f.px.value.set(1 / (lastW * lastD || 1), 1 / (lastH * lastD || 1)); f.frame.value = calmMotion ? 0 : Math.floor(performance.now() / 1000 * 24) % 997; f.look.value = flatLook ? 0.5 : 1; beamPass.enabled = quality!=='low' && beamU.count.value > 0; bloomPass.enabled=quality!=='low' }
+  try { if (composer) composer.render(); else renderer.render(scene, camera); return true } catch (e) { console.error('[3D] 렌더 실패, 2D로 돌아갑니다', e); E.failed = true; hide(); announce(); return false }
 }
 function hide() { frameOpen = false; rigQueue = []; if (glCanvas) glCanvas.style.display = 'none'; if (badge) badge.style.display = 'none' }
 

@@ -54,6 +54,31 @@ function pickup(S,defs){
  }
  return best;
 }
+// Only call an error when a routine infield interception would beat the runner
+// comfortably, but the observed pickup lost meaningful time. Fast runners and
+// balls outside the normal infield range remain legitimate hits.
+function routineMiss(S,defs,actual,runnerTime,throwTime){
+ if(!actual||!Number.isFinite(runnerTime))return null;
+ let miss=null;
+ for(const f of defs){
+  // A small ordinary-effort envelope, not a fictional sprint across the field.
+  const speed=Math.min(6.0,f.speed*1.12+.35),reaction=Math.max(.12,f.reaction-.06);
+  for(let j=1;j<S.length;j++){
+   const a=S[j],last=S[j-1],ballSpeed=Math.hypot(a[1]-last[1],a[3]-last[3])/Math.max(.001,a[0]-last[0]);
+   if(ballSpeed>25)continue; // hard-hit balls and sharp hops need more than ordinary effort
+   if(a[0]+.70>=actual.t||a[0]>=runnerTime||a[0]<reaction||a[2]>.9)continue;
+   if(Math.hypot(a[1],a[3])>42)continue;
+   const d=Math.hypot(a[1]-f.x,a[3]-f.z);
+   if(d>3.0||d>speed*(a[0]-reaction)+.45)continue;
+   const land=[a[1],0,a[3]],outAt=a[0]+throwTime(f.k,land);
+   if(outAt+.42>=runnerTime)continue;
+   const q={k:f.k,t:a[0],land,pocketY:clamp(a[2]+.08,.15,1.18),speed,reaction};
+   if(!miss||q.t<miss.t)miss=q;
+   break;
+  }
+ }
+ return miss;
+}
 // 벽·폴대·지붕에 맞은 공. solid(x,y,z)가 참인 곳에는 들어가지 않는다. 축마다 따로 움직여 막힌 축만 되튄다.
 // skew: 벽이 1루선·3루선과 나란한(45도 돌아간) 구장. 돌려주는 값은 at()과 같은 [시간,x,y,z] 목록과 땅에 처음 닿는 시각
 function rebound({p,v,solid=()=>false,skew=false,wallE=.44,time=5}){
@@ -77,5 +102,5 @@ function rebound({p,v,solid=()=>false,skew=false,wallE=.44,time=5}){
  }
  return{S,land,contact};
 }
-return{track,at,pickup,rebound};
+return{track,at,pickup,rebound,routineMiss};
 });

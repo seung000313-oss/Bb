@@ -30,6 +30,7 @@ test('career defense uses the same distance-based sprint as the runner POV',()=>
  run('const N9E3={on:false}; const READY={}; const MO={READY}; let ctx; let last; const canvas={save(){},restore(){},translate(){},scale(){}}; function n9DefenseLook(){} function n9Body(){} function uniOf(){return {}} function drawRig(x,y,height,j){last={j,mesh:false}} function n9DefenseMesh(x,y,height,j,uni,opts){last={j,mesh:true,helmet:opts.baseRunner}} const window={};'+
   read('function runJ(ph','const lerpJ=')+
   read('function n9BaseRunStep(', '// Steal POV:')+
+  (h.includes('function n9DefensePose(')?read('function n9DefensePose(', 'function n9Defense3DRig('):'')+
   read('window.n9DrawDefenseRig=function','/* ===== v3.0'));
  for(const d of [0,.3,.9,3.7,8.5]){
   a.equal(run(`window.n9DrawDefenseRig(canvas,100,100,80,{kind:'run',offense:true,step:128,runnerDistance:${d}});last.mesh&&last.helmet`),true);

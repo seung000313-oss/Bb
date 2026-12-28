@@ -391,7 +391,7 @@ function aim(I, name, d) {
 // ctx: { J, u, o, P(관절→3D 점), camR, camD, base, fwd(선수가 보는 방향, 없으면 null), dist, scale(키 m, heightBand 반영), who(선수 자료), plate(등번호 텍스처 또는 null), motion }
 export function tryRig(ctx) {
   // 투수·타자·포수는 늘 모델로 그린다. 나머지는 자리가 남을 때만(엔진이 주자·공 잡는 야수부터 넘긴다)
-  const main = /^(bat|pitch|C)$/.test(ctx.pose || ctx.key || '');
+  const main = /^(bat|pitch|C)$/.test(ctx.pose || ctx.key || '') || !!ctx.o?.mitt;
   if (state !== 'ready' || ctx.dist > (lite && !main ? 26 : NEAR_M) + (holding(ctx.key) ? 3 : 0) || !main && others >= maxNear - 1) return false;
   const J = ctx.J, s1 = J.shB || J.shT, s2 = J.shF || J.shG; if (!s1 || !s2 || !J.hip || !J.head) return false;
   const kind = pickKind(ctx.who), I = grab(kind, ctx.key || ctx.pose || '', main); if (!I) return false;
@@ -403,8 +403,8 @@ export function tryRig(ctx) {
   const P = (q, extra) => { if (!q) return P0(q); let z = 0; for (const k in J) if (J[k] === q) { z = DT[k] || 0; break } return P0(q, -z * ctx.scale + (extra || 0)) };
   I.root.visible = true;
   tint(I, ctx.u || {}, (ctx.o && ctx.o.look) || null);
-  { const G = I.gear, catcher = !!(ctx.o && ctx.o.mitt), batter = ctx.pose === 'bat', helm = batter || !!ctx.runSid, Lb = ctx.pm ? ctx.pm.hand === 'L' : batter ? (ctx.o && ctx.o.facing) < 0 : ctx.who && ctx.who.hand === 'L', look = ctx.o && ctx.o.look || {};
-    G.cap.visible = !catcher && !helm; G.helmet.visible = catcher || helm; G.mask.visible = catcher; G.chest.visible = catcher; G.shin.left.visible = G.shin.right.visible = catcher;
+  { const G = I.gear, catcher = !!(ctx.o && ctx.o.mitt), plateUmp = !!(ctx.o && ctx.o.umpire && ctx.o.mask), batter = ctx.pose === 'bat', helm = batter || !!ctx.runSid, Lb = ctx.pm ? ctx.pm.hand === 'L' : batter ? (ctx.o && ctx.o.facing) < 0 : ctx.who && ctx.who.hand === 'L', look = ctx.o && ctx.o.look || {};
+    G.cap.visible = !catcher && !helm; G.helmet.visible = catcher || helm; G.mask.visible = catcher || plateUmp; G.chest.visible = catcher || plateUmp; G.shin.left.visible = G.shin.right.visible = catcher;
     G.shell.none.visible = catcher; G.shell.left.visible = helm && !catcher && !Lb; G.shell.right.visible = helm && !catcher && Lb; G.helmBrim.visible = !catcher;
     G.drape.visible = !!look.len && look.len !== 'short' && look.style !== 'shaved'; if (G.drape.visible) { G.drape.userData.long.visible = look.len === 'long'; G.drape.userData.curly.visible = look.style === 'curly' }
     G.specs.visible = !!look.glasses;
@@ -465,7 +465,7 @@ export function tryRig(ctx) {
       const arms = [[J.shG, J.elG, J.haG, 'glove'], [J.shT, J.elT, J.haT]];
       const lsh = (nb('leftUpperArm') || hb).getWorldPosition(new THREE.Vector3());
       let [l, r] = arms; if (I.swap = sideOf(I.swap, P(l[0]).distanceTo(lsh) - P(r[0]).distanceTo(lsh))) [l, r] = [r, l];
-      for (const [arm, sn] of [[l, 'left'], [r, 'right']]) if (arm[1] && arm[2]) { tgt[sn] = [P(arm[2]), P(arm[1])]; if (arm[3] === 'glove' && !ctx.runSid) gloveHand = sn }
+      for (const [arm, sn] of [[l, 'left'], [r, 'right']]) if (arm[1] && arm[2]) { tgt[sn] = [P(arm[2]), P(arm[1])]; if (arm[3] === 'glove' && !ctx.runSid && !ctx.o?.umpire) gloveHand = sn }
       if (ctx.o && ctx.o.mitt) gloveHand = 'left';
     }
     for (const sn of ['left', 'right']) if (tgt[sn]) ik2(I, sn, tgt[sn][0], tgt[sn][1], fwd, Rs);
@@ -492,6 +492,9 @@ export function tryRig(ctx) {
       const W = hb.getWorldPosition(new THREE.Vector3()); I.root.position.copy(ctx.base); I.root.updateMatrixWorld(true); hb.position.copy(hb.parent.worldToLocal(W)); I.root.updateMatrixWorld(true);
       leanBy(I, ctx); crossfade(I, { name: (ctx.jkey || 'J') + (I.swap ? 'a' : '') + (I.swapL ? 'l' : ''), seg: 'J', t: 0 }); ground(I, sc, false);
     }
+    // Officials keep the eyes and mask trained on their bag throughout the call and sidestep.
+    // Apply after any pose crossfade, which must not make the head look in the movement direction.
+    if(ctx.o?.umpire && ctx.fwd){const hd=nb('head');if(hd){const yaw=Math.atan2(ctx.fwd.x,ctx.fwd.z);setWorldQ(hd,q3.setFromAxisAngle(v1.set(0,1,0),yaw).multiply(q2.setFromAxisAngle(v2.set(1,0,0),.12)).multiply(I.q0));I.root.updateMatrixWorld(true)}}
     // 글러브·배트(세계 좌표에 따로 둔다)
     I.glove.left.visible = gloveHand === 'left'; I.glove.right.visible = gloveHand === 'right';
     I.bat.visible = false;
@@ -900,7 +903,10 @@ function makeGear({ rx, rz, cz, eye, chin, E, top, front, ex, fz }) {
   cage.scale.set(rx * 1.2, brow - chin + E * 0.25, rz * 1.3); cage.position.set(0, (brow + chin) / 2 - E * 0.05, cz);
   for (const m of [cap, helmet, drape, specs, mask]) { const inner = m.children.slice(), w = new THREE.Group(); w.rotation.y = turn; w.add(...inner); m.add(w) }
   // 가슴 보호대: 앞쪽 반구를 납작하게
-  const chest = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14, 0, Math.PI, 0, Math.PI), pad); chest.scale.set(0.17, 0.25, 0.07); chest.rotation.y = turn;
+  const chest = new THREE.Group(), armor = new THREE.Group(); chest.add(armor); armor.rotation.y=turn;
+  const plate=add(armor,new THREE.SphereGeometry(1,32,24,0,Math.PI,0,Math.PI),pad); plate.scale.set(.17,.25,.07);
+  const seam=toon(0x303841); for(let i=0;i<5;i++){const y=.16-i*.075,w=.145-(i>2?(i-2)*.013:0), panel=add(armor,new THREE.SphereGeometry(1,24,12),i%2?seam:pad);panel.position.set(0,y,.025);panel.scale.set(w,.035,.047);}
+  for(const sign of [-1,1]){const shoulder=add(armor,new THREE.SphereGeometry(1,16,10),pad);shoulder.position.set(sign*.145,.145,.005);shoulder.scale.set(.065,.09,.045);const strap=add(armor,new THREE.BoxGeometry(.027,.18,.013),seam);strap.position.set(sign*.11,.10,-.018);strap.rotation.z=sign*.17;}
   // 정강이 보호대: 앞이 둥근 통과 무릎 덮개(길이는 붙일 때 맞춤)
   const shin = {}; for (const sn of ['left', 'right']) { const gS = new THREE.Group(), tube = add(gS, new THREE.CylinderGeometry(0.072, 0.06, 1, 12), pad), kc = add(gS, new THREE.SphereGeometry(0.075, 12, 8), pad); kc.position.y = 0.5; kc.scale.set(1, 0.9, 0.8); gS.userData.tube = tube; gS.userData.kc = kc; shin[sn] = shadow(gS) }
   const belt = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.042, 28, 1, true), toon(0x16181c)); shadow(belt);
