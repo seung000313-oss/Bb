@@ -44,7 +44,7 @@ test('both settings screens register the rendering switch, including the hosted 
  for(const id of ['viewRender3D','settingsRender3D']){
   assert.ok(html.includes("n9RenderToggle('"+id+"'"));assert.ok(html.includes("n9BindRenderToggle(el.querySelector('#"+id+"'))"));
  }
- assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=17"/);
+ assert.match(read('versions/next.html'),/src="\.\.\/engine\/pc-three\.js\?v=18"/);
 });
 test('3D player drawing is only taken while the 3D engine is actually on',()=>{
  const line=html.match(/const N9E3=\{[^\n]*\};/)[0];
@@ -178,4 +178,19 @@ test('every stadium structure gets a material, edges and gap shading, and the de
  assert.match(src,/surfaced\(m\)/);assert.match(src,/new DepthPass\(\)/);
  for(const k of ['brick','wood','metal','concrete','glass','leaf','snow','rock','pad'])assert.match(src,new RegExp('K\\.'+k+'\\b'));
  assert.match(src,/dot\(n, n\) > 0\. \? normalize\(n\)/);   // 화면 가장자리에서 0 벡터를 정규화하면 화면 전체가 꺼진다
+});
+test('the sun crosses the sky with the innings, and night or special parks keep a fixed light',()=>{
+ const a=src.indexOf('function moveSun('),f=src.slice(a,src.indexOf('\n}',a)+2);
+ const V=()=>({x:0,y:0,z:0,set(x,y,z){this.x=x;this.y=y;this.z=z;return this},copy(v){return this.set(v.x,v.y,v.z)},add(v){return this.set(this.x+v.x,this.y+v.y,this.z+v.z)},multiplyScalar(k){return this.set(this.x*k,this.y*k,this.z*k)},normalize(){return this.multiplyScalar(1/Math.hypot(this.x,this.y,this.z))}});
+ const run=(mode,day)=>{const c={sunMode:mode,sunT:null,sunAt:0,clock:0,D2R:Math.PI/180,sunDir:V(),formU:{uKey:{value:V().set(.4,.7,-.5)}},surfaceU:{uSun:{value:V()}},sunLight:{position:V(),target:{position:V()}},Math};vm.runInNewContext(f+`;moveSun(${day})`,c);return [c.sunDir.x,c.sunDir.y,c.sunDir.z]};
+ for(const m of ['day','dusk']){const s=run(m,0),e=run(m,1);assert.ok(e[1]<s[1]-.1,`${m} 해가 낮아지지 않음`);assert.ok(e[1]>.3);assert.ok(Math.hypot(e[0]-s[0],e[2]-s[2])>.3)}
+ for(const m of ['lamp','fixed'])assert.deepEqual(run(m,0),run(m,1));
+ assert.match(html,/day:G\?/);
+});
+test('film finish runs after tone mapping, and phones skip the heavy passes',()=>{
+ const at=k=>{const i=src.indexOf(k);assert.ok(i>0,k);return i};
+ assert.ok(at('new OutputPass()')<at('new ShaderPass(FinishShader)'));   // 앞에서 색을 바꾸면 유니폼 색이 2D와 달라진다
+ assert.match(src,/shadowMap\.type = THREE\.PCFShadowMap/);assert.match(src,/new BeamPass\(/);assert.match(src,/prefers-reduced-motion/);
+ for(const k of ['normalMap','roughnessMap','metalnessMap'])assert.match(src,new RegExp(k));
+ assert.match(src,/stadiumResources\.forEach\(r => r\.kept \|\| r\.dispose\(\)\)/);   // 계속 쓰는 질감을 구장 전환 때 버리면 안 된다
 });
