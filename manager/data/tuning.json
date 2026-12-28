@@ -49,6 +49,13 @@
     ]
   },
   "growth": { "_note": "시즌이 끝나면 한 번. rate는 잠재력까지 남은 몫 중 채우는 비율, drop은 나이에 따른 하락.", "rate": [[19, 0.24], [21, 0.26], [24, 0.27], [27, 0.2], [29, 0.08], [31, 0]], "drop": [[30, 0], [32, 0.8], [34, 1.9], [36, 3.2], [40, 6]], "sd": 1.7, "play": 0.35, "retire": [[34, 0], [36, 0.12], [38, 0.35], [40, 0.65], [43, 1]], "retireOvr": 47 },
+  "training": {
+    "_note": "시즌 중 개인 훈련/출전 경험: 실측값이 아닌 게임 밸런스. 경기일에만 누적, 7일마다 성공 판정, 시즌 성장 8회/경기 경험 성장 3회, 잠재력과 개별 스탯 상한. 2군도 훈련 가능.",
+    "statDays": 7, "maxGain": 8, "maxPassive": 3, "passiveAge": 25, "passiveGap": 3, "passiveXP": 10,
+    "fat": { "bat": 62, "pit": 48, "stat": 1.5, "position": 2 },
+    "age": [[19, 1.2], [23, 1.1], [27, 0.86], [32, 0.52], [40, 0.25]],
+    "position": { "base": 22, "perPenalty": 4, "catcher": 16, "oldAge": 26, "oldPerYear": 1 }
+  },
   "draft": { "rounds": 4, "pool": 48, "show": 12, "ovr": [43, 4.5], "pot": [61, 8.5], "potMax": 92, "blur": 7, "college": 0.3 },
   "board": { "start": 55, "champ": 30, "final": 16, "post": 8, "perRank": 6, "miss": -7, "fire": 0, "max": 100 },
   "save": { "maxBytes": 1600000, "maxDepth": 9, "maxArray": 4000, "maxString": 300, "maxKeys": 1200 },

@@ -73,3 +73,32 @@
 .mg-tac-choices{min-width:0;max-height:430px;overflow:auto;overscroll-behavior:contain}.mg-tac-choices h3{margin-top:0}.mg-tac-choice{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:4px;width:100%;min-height:50px;padding:7px;border:0;border-bottom:1px solid var(--k-line);background:transparent;color:inherit;font:inherit;cursor:pointer;overflow-wrap:anywhere}.mg-tac-choice b{font-size:15px}.mg-tac-choice span{font-size:12px;color:var(--k-muted)}.mg-tac-choice.selected{background:var(--k-pick);box-shadow:inset 3px 0 var(--k-hi)}
 .mg-tac-review{border-top:1px solid var(--k-line);margin-top:10px}.mg-tac-review p{font-size:13px}.mg-tac-actions{position:sticky;bottom:-8px;background:var(--k-card,var(--k-input));padding:6px 0;z-index:2}.mg-tac-actions .btn.primary{flex:2 1 40%}
 @media(max-width:680px){.mg-tac-grid{grid-template-columns:1fr}.mg-tac-field{width:100%;max-width:460px;margin:auto}.mg-tac-choices{max-height:210px;min-height:0;overflow:auto}.mg-tac-choices h3{position:sticky;top:0;background:var(--k-card,var(--k-input));z-index:1}}
+
+/* 선수단 뎁스: 실제 수비 포지션 위의 추천 라인업과 클릭 가능한 후보 카드. */
+.mg-depth-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:14px}.mg-depth-head h3{margin:0 0 6px}
+.mg-depth-field{position:relative;width:100%;max-width:670px;height:clamp(360px,56vw,430px);margin:10px auto 18px;background:radial-gradient(ellipse at 50% 30%,#326b55,#183c34 73%);overflow:hidden;border-radius:10px;border:1px solid #569780;box-sizing:border-box}
+.mg-depth-diamond{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;opacity:.9}
+.mg-depth-slot{position:absolute;transform:translate(-50%,-50%);width:30%;max-width:156px;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 3px;color:#f3faf1;background:#102e29;border:1px solid #7da58f;border-radius:5px;font:inherit;cursor:pointer;box-shadow:0 3px 6px #0005;text-align:center}
+.mg-depth-slot span{font-size:10px;line-height:1.15;color:#bfe2ca;max-width:100%;white-space:nowrap}.mg-depth-slot b{font-size:15px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mg-depth-slot small{font-size:10px;line-height:1.2;color:#d7ecdb;max-width:100%}
+.mg-depth-slot.farm{border:1px dashed #ded9ad;background:#48533b}.mg-depth-slot.caution{border-color:#edbd66}.mg-depth-slot.vacant{background:#25433bd0;border-style:dashed;opacity:.8;cursor:default}.mg-depth-slot.vacant b{color:#e9d9b8}
+.mg-depth-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;margin:12px 0 18px}.mg-depth-group{min-width:0;border:1px solid var(--k-line);border-radius:8px;padding:7px;background:var(--k-input)}
+.mg-depth-group-title{display:flex;align-items:center;justify-content:space-between;gap:4px;border-bottom:1px solid var(--k-line);padding:3px 3px 6px;color:var(--k-title)}.mg-depth-group-title small{font-size:12px;color:var(--k-muted)}
+.mg-depth-first,.mg-depth-bench{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:start;gap:0 5px}.mg-depth-first+.mg-depth-bench{border-top:1px solid var(--k-line);margin-top:3px}.mg-depth-bench>.mg-depth-player:not(:first-of-type){grid-column:2}.mg-depth-kind{font-size:11px;color:var(--k-muted);line-height:1.3;align-self:start;padding-top:13px}
+.mg-depth-player{min-width:0;width:100%;min-height:44px;padding:4px 2px;background:none;border:0;color:inherit;display:flex;align-items:center;text-align:left;gap:4px;font:inherit;cursor:pointer}.mg-depth-player+.mg-depth-player{border-top:1px solid var(--k-line)}
+.mg-depth-ident{display:flex;flex-direction:column;min-width:0;gap:2px;flex:1}.mg-depth-name{display:flex;align-items:center;gap:4px;min-width:0}.mg-depth-name b{font-weight:normal;font-size:14px;overflow-wrap:anywhere}.mg-depth-ident small{font-size:11px;color:var(--k-muted);overflow-wrap:anywhere}
+.mg-depth-stat{flex:none;text-align:right;display:flex;flex-direction:column;max-width:36%}.mg-depth-stat b{font-size:16px;font-weight:normal}.mg-depth-stat small{font-size:10px;overflow-wrap:anywhere}
+.mg-depth-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0 12px}.mg-depth-summary>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:61px;gap:3px;border:1px solid var(--k-line);border-radius:6px;background:var(--k-input);text-align:center}.mg-depth-summary b{font-size:20px;font-weight:normal;color:var(--k-title)}.mg-depth-summary span{font-size:11px;color:var(--k-muted)}
+.mg-pitch-group{border-top:1px solid var(--k-line);margin-top:14px;padding-top:2px}.mg-pitch-group:first-of-type{margin-top:0}.mg-pitch-group .mg-depth-head{margin-top:10px}.mg-pitch-group .mg-prow:first-child{border-top:0}.mg-pitch-group .mg-name{flex-wrap:wrap}
+@media(max-width:360px){.mg-depth-field{height:360px}.mg-depth-slot{padding:4px 1px;gap:1px;min-height:57px}.mg-depth-slot b{font-size:13px}.mg-depth-slot span,.mg-depth-slot small{font-size:9px}.mg-depth-summary span{font-size:10px}}
+
+/* 개별 훈련 · 기존 테마 토큰과 터치 타깃 유지 */
+.mg-training-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.mg-training-overview>div{display:flex;flex-direction:column;gap:4px;border:1px solid var(--k-line);border-radius:7px;padding:8px 6px;min-width:0}
+.mg-training-overview span{color:var(--k-muted);font-size:12px;overflow-wrap:anywhere}.mg-training-overview b{color:var(--k-title);font-size:18px;font-weight:normal}
+.mg-training-panel{margin:14px 0;padding:10px 0;border-top:1px solid var(--k-line);border-bottom:1px solid var(--k-line)}
+.mg-training-summary{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--k-pick);border-radius:6px;padding:8px;margin-bottom:6px}
+.mg-training-summary b{font-weight:normal}.mg-training-group{padding:10px 0;border-top:1px solid var(--k-line)}
+.mg-training-group h4{font-weight:normal;color:var(--k-title);margin:0;font-size:15px}
+.mg-training-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(68px,auto);gap:8px}
+.mg-training-controls .mg-select{min-width:0;width:100%}.mg-training-controls .btn{padding:6px 12px}
+@media(max-width:420px){.mg-training-overview span{font-size:11px}.mg-training-overview b{font-size:16px}.mg-training-controls .mg-select{font-size:14px}}

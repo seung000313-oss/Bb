@@ -25,14 +25,14 @@
   // 수비 자리와 맞지 않는 정도(0 = 제자리, 4 = 처음 서는 자리)
   // 실제 기록 기반 다중 포지션. 출전 경험은 없던 자리의 수비 페널티를 줄인다.
   // 50이닝은 숙련 기준(게임 내 설정), 포지션 사용 자격 제한은 아니다.
-  const familiar = (p, pos) => p.pos === pos || (!p.isP && FIELD.includes(pos) && Array.isArray(p.positions) && p.positions.includes(pos));
+  const familiar = (p, pos) => p.pos === pos || (!p.isP && FIELD.includes(pos) && ((Array.isArray(p.positions) && p.positions.includes(pos)) || (Array.isArray(p.trainedPositions) && p.trainedPositions.includes(pos))));
   function misfit(T, p, pos) {
     if (pos === 'DH' || p.pos === pos) return 0;
     const f = T.fit[p.pos], defaultPenalty = f && f[pos] !== undefined ? f[pos] : pos === 'C' ? T.fit.otherC : T.fit.other;
     if (!familiar(p, pos)) return defaultPenalty;
     const outs = p.fieldGames && p.fieldGames[pos] && p.fieldGames[pos].outs;
     const games = p.fieldGames && p.fieldGames[pos] && p.fieldGames[pos].games;
-    const experience = Number.isFinite(outs) ? outs >= 150 ? 0.15 : outs >= 30 ? 0.6 : 1.35 : Number.isFinite(games) ? games >= 20 ? 0.4 : games >= 5 ? 0.85 : 1.35 : 0.85;
+    const experience = Number.isFinite(outs) ? outs >= 150 ? 0.15 : outs >= 30 ? 0.6 : 1.35 : Number.isFinite(games) ? games >= 20 ? 0.4 : games >= 5 ? 0.85 : 1.35 : (p.trainedPositions || []).includes(pos) ? 0.7 : 0.85;
     return Math.min(defaultPenalty, experience);
   }
   const isStar = (T, p) => ovr(T, p) >= 70;

@@ -14,10 +14,17 @@
   const pick = (o, keys) => { const r = {}; if (o && typeof o === 'object') keys.forEach((k) => { if (typeof o[k] === 'number' && o[k] > 0) r[k] = Math.min(20000, Math.round(o[k])); }); return r; };
   const arr = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
 
-  function player(x, id, clubs) {
+  function player(x, id, clubs, T) {
     const isP = x.isP === true, p = { id, name: text(x.name, 20) || fail('name'), club: clubs.has(x.club) ? x.club : '', isP, hand: ['L', 'R', 'S'].includes(x.hand) ? x.hand : 'R', age: int(x.age, 16, 50), pot: int(x.pot, 1, 99), sal: int(x.sal, 0, 1e6), yr: int(x.yr, 0, 9), lv: x.lv === 1 ? 1 : 2, fat: num(x.fat, 0, 100, 0) };
     if (isP) Object.assign(p, { pos: 'P', role: x.role === 'SP' ? 'SP' : 'RP', control: num(x.control, 1, 99), stuff: num(x.stuff, 1, 99), velo: num(x.velo, 110, 170), stamina: num(x.stamina, 1, 100), ars: arr(x.ars, 8).filter((a) => /^[a-z]{2}$/.test(a)) });
     else Object.assign(p, { pos: P.FIELD.includes(x.pos) ? x.pos : fail('pos'), contact: num(x.contact, 1, 99), power: num(x.power, 1, 99), speed: num(x.speed, 1, 99) });
+    if (!isP) { const a = [...new Set(arr(x.trainedPositions, 8).filter((pos) => P.FIELD.includes(pos) && pos !== p.pos))]; if (a.length) { p.trainedPositions = a; p.positions = [p.pos].concat(a); } }
+    const tr = x.train, validStats = isP ? ['control','stuff','velo','stamina'] : ['contact','power','speed'];
+    if (tr && typeof tr === 'object' && tr.club === p.club && clubs.has(tr.club) && (tr.kind === 'stat' && validStats.includes(tr.target) || tr.kind === 'position' && !isP && P.FIELD.includes(tr.target) && tr.target !== p.pos)) {
+      const goal = tr.kind === 'stat' ? T.training.statDays : int(tr.goal,T.training.position.base,65,T.training.position.base), done = tr.kind === 'position' && (p.trainedPositions || []).includes(tr.target);
+      p.train = { club:tr.club,kind:tr.kind,target:tr.target,goal,days:done ? goal : int(tr.days,0,goal-1,0) }; if (done) p.train.done = 1;
+    }
+    if (x.dev && typeof x.dev === 'object') { const d=x.dev, gain=int(d.gain,0,T.training.maxGain,0); p.dev = { y:int(d.y,2000,2300,2000), gain, passive:int(d.passive,0,Math.min(gain,T.training.maxPassive),0), xp:num(d.xp,0,T.training.passiveXP,0), last:text(d.last,100) }; }
     if (x.inj && typeof x.inj === 'object') p.inj = { n: text(x.inj.n, 30), d: int(x.inj.d, 1, 400), m: int(x.inj.m, 1, 400) };
     ['pain', 'soft', 'lock', 'out', 'fa'].forEach((k) => { if (typeof x[k] === 'number' && x[k] > 0) p[k] = int(x[k], 0, 60); });
     if (clubs.has(x.from)) p.from = x.from;
@@ -30,7 +37,7 @@
     if (x.v !== 1 || !clubs.has(x.me) || !PHASES.includes(x.phase)) fail('shape');
     const w = { v: 1, seed: text(x.seed, 40), n: int(x.n, 0, 1e9), year: int(x.year, 2000, 2300), phase: x.phase, day: int(x.day, 0, 200), me: x.me, clubs: {}, players: {}, trust: int(x.trust, 0, 100), nid: int(x.nid, 1, 1e9), pn: int(x.pn, 0, 99, 0), warned: x.warned ? 1 : 0, goal: int(x.goal, 1, 10, 5), auto: { line: !x.auto || x.auto.line !== false, roster: !x.auto || x.auto.roster !== false } };
     if (!x.players || typeof x.players !== 'object') fail('players');
-    Object.keys(x.players).forEach((id) => { if (!idOk(id)) fail('id'); w.players[id] = player(x.players[id], id, clubs); });
+    Object.keys(x.players).forEach((id) => { if (!idOk(id)) fail('id'); w.players[id] = player(x.players[id], id, clubs, T); });
     const has = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(w.players, id), of = (c, isP) => (id) => has(id) && w.players[id].club === c && w.players[id].isP === isP, uniq = (l) => l.filter((v, i) => l.indexOf(v) === i);
     api.ids.forEach((c) => {
       const k = x.clubs && x.clubs[c] || fail('club'), arm = of(c, true), bat = of(c, false), pos = new Set(), seen = new Set();
@@ -48,7 +55,7 @@
     w.res = arr(x.res, 5).filter((g) => g && clubs.has(g.h) && clubs.has(g.a)).map((g) => Object.assign({ h: g.h, a: g.a, hs: int(g.hs, 0, 99), as: int(g.as, 0, 99), inn: int(g.inn, 1, 40, 9) }, g.k && api.STAGE[g.k] ? { k: g.k, n: int(g.n, 1, 9) } : {}));
     ['prev', 'final'].forEach((k) => { if (Array.isArray(x[k])) { const l = uniq(x[k].filter((c) => clubs.has(c))); if (l.length === 10) w[k] = l; } });
     if (w.phase === 'market') { const f = x.fa || fail('fa'); w.fa = { d: int(f.d, 0, 9), mine: {}, bids: {} }; Object.keys(f.mine || {}).forEach((id) => { if (has(id) && !w.players[id].club) w.fa.mine[id] = { y: int(f.mine[id].y, 1, 6), s: int(f.mine[id].s, T.money.min, 1e6) }; }); Object.keys(f.bids || {}).forEach((id) => { if (has(id) && !w.players[id].club) w.fa.bids[id] = arr(f.bids[id], 5).filter((b) => b && clubs.has(b.c)).map((b) => ({ c: b.c, y: int(b.y, 1, 6), s: int(b.s, T.money.min, 1e6) })); }); }
-    if (w.phase === 'draft') { const d = x.draft || fail('draft'); w.draft = { at: int(d.at, 0, 39), order: arr(d.order, 40).filter((c) => clubs.has(c)), pool: arr(d.pool, 60).map((p) => (idOk(p && p.id) ? player(p, p.id, clubs) : fail('pool'))), picks: arr(d.picks, 40).filter((p) => p && clubs.has(p.c)).map((p) => ({ c: p.c, n: text(p.n, 20), id: text(p.id, 24) })) }; if (w.draft.order.length !== T.draft.rounds * 10 || w.draft.order[w.draft.at] !== w.me || w.draft.pool.length < 40 - w.draft.at) fail('draft'); }
+    if (w.phase === 'draft') { const d = x.draft || fail('draft'); w.draft = { at: int(d.at, 0, 39), order: arr(d.order, 40).filter((c) => clubs.has(c)), pool: arr(d.pool, 60).map((p) => (idOk(p && p.id) ? player(p, p.id, clubs, T) : fail('pool'))), picks: arr(d.picks, 40).filter((p) => p && clubs.has(p.c)).map((p) => ({ c: p.c, n: text(p.n, 20), id: text(p.id, 24) })) }; if (w.draft.order.length !== T.draft.rounds * 10 || w.draft.order[w.draft.at] !== w.me || w.draft.pool.length < 40 - w.draft.at) fail('draft'); }
     if (['post', 'review'].includes(w.phase)) {
       const s = x.post || fail('post'); if (!w.final) fail('final');
       const idx = (v) => (v === null ? null : int(v, 0, 4)); w.post = { seeds: arr(s.seeds, 5).filter((c) => clubs.has(c)), champ: clubs.has(s.champ) ? s.champ : null, series: arr(s.series, 4).map((r, i) => ({ k: r && ['WC', 'SPO', 'PO', 'KS'][i] === r.k ? r.k : fail('series'), hi: idx(r.hi), lo: idx(r.lo), w: [int(r.w[0], 0, 4), int(r.w[1], 0, 4)], games: arr(r.games, 7).map((g) => ({ n: int(g.n, 1, 7), home: clubs.has(g.home) ? g.home : fail('g'), away: clubs.has(g.away) ? g.away : fail('g'), hs: int(g.hs, 0, 99), as: int(g.as, 0, 99) })), done: r.done === true, winner: idx(r.winner) })) };
