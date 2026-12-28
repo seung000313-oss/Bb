@@ -837,8 +837,9 @@ let drag={x:0,y:0,id:null},kick={x:0,y:0,to:0}, mode='of',S={},keys=new Set(),he
  }
  function n9DefenseOfficials(){
   if(!careerLink)return [];
-  const homePlay=(S.phase==='throw'||S.phase==='done')&&S.to&&D(S.to,HOME)<.3,loose=mode==='c'&&S.caughtAt!=null&&!S.clean;
-  const want=homePlay||loose?1:0,dt=clamp(elapsed-visualShiftAt,0,.1);visualShiftAt=elapsed;visualShift=mix(visualShift,want,1-Math.exp(-dt*9));const shift=visualShift,defs=[['HP',P(.60+1.85*shift,-3.1+.2*shift),HOME],['1',P(ONE.x+3.5,ONE.z+3),ONE],['2',P(TWO.x+2.6,TWO.z+4.5),TWO],['3',P(THREE.x-3.5,THREE.z+3),THREE]];
+  const homeThrow=(S.phase==='throw'||S.phase==='done')&&S.to&&D(S.to,HOME)<.3;
+  const homeRunner=mode!=='c'&&S.phase!=='ready'&&PL?.kind!=='liner'&&S.runners?.some(r=>r.id==='3'&&!S.out?.has(r.id)&&D(r.p,HOME)<=13);
+  const homePlay=!!(homeThrow||homeRunner),dt=clamp(elapsed-visualShiftAt,0,.1);visualShiftAt=elapsed;visualShift=homePlay?mix(visualShift,1,1-Math.exp(-dt*9)):0;const shift=visualShift,defs=[['HP',P(2.45*shift,-2.55-.35*shift),homePlay?HOME:MOUND],['1',P(ONE.x+3.5,ONE.z+3),ONE],['2',P(TWO.x+2.6,TWO.z+4.5),TWO],['3',P(THREE.x-3.5,THREE.z+3),THREE]];
   // In catcher first person the plate umpire and catcher both stand behind the eye, outside the view.
   return defs.filter(([id])=>!(mode==='c'&&id==='HP')).map(([id,p,target])=>({p,c:'#17191e',n:'',lookType:'umpire',slot:'U'+id,faceTo:target,official:{plate:id==='HP',shift,call:visualCalls.get(id)?.call,age:elapsed-(visualCalls.get(id)?.at??-100)}}));
  }

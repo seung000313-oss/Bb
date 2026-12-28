@@ -40,6 +40,15 @@ for(const [entry,mobile] of [['index.html',false],['mobile/index.html',true]]) {
   const v=t.q.visualQA();assert.equal(v.officials.find(x=>x.slot==='U2').official.call,'out');assert.ok(v.officials.filter(x=>x.slot!=='U2').every(x=>!x.official.call));
   assert.ok(v.officials.every(x=>x.p.z>x.faceTo.z));
  });
+ test(entry+' plate umpire centred and looking at mound until an actual home play',()=>{
+  const t=boot(entry,mobile);t.inspect('setTimeout=()=>1;Math.random=()=>0');t.init('if');
+  const hp=()=>t.q.visualQA().officials.find(x=>x.slot==='UHP'),normal=()=>{let a=hp();assert.equal(a.p.x,0);assert.equal(a.p.z,-2.55);assert.equal(a.faceTo.x,0);assert.equal(a.faceTo.z,18)};
+  normal();
+  t.inspect("S.phase='throw';S.to=P(21,20);S.runners=[];elapsed=1");normal();
+  t.inspect("S.to=P(0,0);elapsed=2");for(let i=0;i<12;i++){t.inspect('elapsed+=.1');hp()}assert.ok(hp().p.x>2);assert.equal(hp().faceTo.z,0);
+  t.inspect("S.phase='ready';S.to=null;elapsed+=.1");normal();
+  t.inspect("S.phase='ball';S.runners=[{id:'3',p:P(-3,2)}];elapsed+=.1");for(let i=0;i<12;i++){t.inspect('elapsed+=.1');hp()}assert.ok(hp().p.x>2);assert.equal(hp().faceTo.z,0);
+ });
  test(entry+' actual liner double play outcome stays unchanged and visual call tracks first base',()=>{
   const t=boot(entry,mobile);t.inspect('setTimeout=()=>1;Math.random=()=>0');
   t.receive({type:'n9-defense-init',run:'a'.repeat(32),mode:'if',scenario:'liner_dp',pos:'SS'});

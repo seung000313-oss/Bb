@@ -12982,19 +12982,26 @@ function n9UmpLegCall(h,tt,b){
 }
 function n9UmpireActors(objs,HR_SIDE,isField,tA){
   if(!G)return;
-  const cut=cutOn()&&st.cut?.k==='home'?st.cut:null,wp=!!(st.wpRun&&NOW-st.wpRun.t0<st.wpRun.end+1.2)||!!tA?.wpCam,shift=wp||!!cut||!!(isField&&st.hit&&st.hit.force?.legs?.some(l=>l.base===3));
-  const desired=shift?1:0,dt=clamp(NOW-(st._n9UmpT??NOW),0,.1);st._n9UmpT=NOW;st._n9UmpShift=lerp(st._n9UmpShift??desired,desired,1-Math.exp(-dt*9));
-  const w=st._n9UmpShift,plate=[.60+1.85*w,0,-3.1+.2*w],h=isField?st.hit:null,tt=h?NOW-st.hitT0:0;
+  const cut=cutOn()&&st.cut?.k==='home'?st.cut:null,h=isField?st.hit:null,tt=h?NOW-st.hitT0:0;
+  // The umpire stays on the catcher-pitcher centreline until a runner actually approaches home.
+  // A loose pitch with only advances to second/third is not a home-plate play.
+  const wp=st.wpRun,wpHome=!!(wp&&wp.list?.some(r=>r.j<0&&NOW-wp.t0>=r.s+Math.max(0,4*BL-13-r.g0)/r.v&&NOW-wp.t0<=r.T+1.2));
+  const forceHome=!!h?.force?.legs?.some(l=>l.base===3);
+  const relayHome=!!(h?.play?.legs?.some(l=>l.b&&bagDistance(l.b,[0,0,0])<3&&tt>=l.t0&&tt<=l.t1+1.3)&&h?.play?.R?.some(r=>r?.d===3));
+  const approachingHome=!!(h?.res!=='HR'&&h?.play?.R?.some(r=>r?.d===3&&r.K?.length&&tt>=r.K.at(-1)[0]-13/Math.max(1,r.v||5)&&tt<=r.K.at(-1)[0]+1.2));
+  const shift=!!(cut||wpHome||forceHome||relayHome||approachingHome);
+  const dt=clamp(NOW-(st._n9UmpT??NOW),0,.1);st._n9UmpT=NOW;
+  st._n9UmpShift=shift?lerp(st._n9UmpShift??0,1,1-Math.exp(-dt*9)):0;
+  const w=st._n9UmpShift,plate=[2.45*w,0,-2.55-.35*w];
   const banner=n9UmpBannerState,valid=banner&&banner.game===G&&banner.fs===st.fs&&NOW-banner.at>=0&&NOW-banner.at<1.3;
   let home=n9UmpLegCall(h,tt,3);
   if(cut){const last=cut.runs?.at(-1),at=cut.hs?cut.call:last?last.t+(cut.d0||13)/last.v+.12:NaN;if(Number.isFinite(at)&&NOW-cut.t0>=at)home={kind:cut.hs&&!cut.safe?'out':'safe',age:NOW-cut.t0-at};}
   if(!home&&valid)home={kind:banner.kind,age:NOW-banner.at};
-  // Movement uses a sidestep on the first-base side; gaze is always anchored to the judged bag.
-  // In particular, moving toward first-base foul territory must not rotate the plate ump away from home.
+  // The normal stance faces the mound; only home plays use the first-base-side slot and home gaze.
   const add=(p,J,id,target,mask=false)=>{if(HR_SIDE&&!n9HrActorVisible(p))return;const c=toC(p);if(!c||c[2]<=0)return;
     const dx=target[0]-p[0],dz=target[2]-p[2],d=Math.hypot(dx,dz)||1,face=[dx/d,dz/d];
     objs.push({z:c[2],d:()=>fig(p,N9_UMP_UNI,{J,sid:id,umpire:true,face,mask})});};
-  add(plate,n9UmpPose(shift?N9_UMP_REST:N9_UMP_READY,home?.kind,home?.age), 'UHP',[0,0,0],true);
+  add(plate,n9UmpPose(shift?N9_UMP_REST:N9_UMP_READY,home?.kind,home?.age), 'UHP',shift?[0,0,0]:[0,0,18.4],true);
   for(let b=0;b<3;b++){
     const p=N9_UMP_BASE[b],target=BASES[b];let call=n9UmpLegCall(h,tt,b);
     if(tA&&typeof tA.safe==='boolean'&&tA.covTo&&bagDistance(tA.covTo,target)<3&&NOW-tA.t0>=tA.dur)call={kind:tA.safe?'safe':'out',age:NOW-tA.t0-tA.dur};
