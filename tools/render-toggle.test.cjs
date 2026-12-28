@@ -203,3 +203,14 @@ test('slides mix head-first and feet-first by situation, stay fixed within a pla
  assert.match(html,/name:sty==='head'\?'dive':'slide'/);assert.match(read('engine/pc-players.js'),/data\.dive = /);
  assert.doesNotMatch(html,/n9BuntMarks/);
 });
+test('a negative step swaps which foot stands away from the plate without moving the other forms',()=>{
+ const cut=(a,b)=>{const i=html.indexOf(a);return html.slice(i,html.indexOf(b,i))};
+ const c=vm.createContext({atob,Buffer,console});
+ vm.runInContext('const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));'+read('assets/motion.js')+';'+cut('/* MOTD: assets/motion.js */','function drawPM(')+';'+cut('/* FORM_ENGINE_BEGIN','/* FORM_ENGINE_END */')+';this.F=fmFrame;this.D=FM_DEF;this.C=fmClean',c);
+ const lee=c.C(JSON.parse(read('data/forms.json')).name['이정후'].b,'b');assert.ok(lee.step<0);
+ const gap=(f,t)=>{const J=c.F('bat',t,'R',f);return J.anR[0]-J.anL[0]};
+ assert.ok(gap(lee,-.8)>.12,'뒷발이 바깥이어야 함');assert.ok(gap({...lee,step:.17},-.8)<-.12);
+ let last=null;for(let t=-.8;t<=.9;t+=.01){const J=c.F('bat',t,'R',lee),K=c.F('bat',t,'R',{...lee,step:.17});
+  for(const k of ['shL','shR','haL','haR','batT'])assert.ok(Math.hypot(J[k][0]-K[k][0],J[k][2]-K[k][2])<.01,`상체 ${k}가 달라짐 ${t.toFixed(2)}`);
+ for(const k of ['anL','anR','knL','knR']){assert.ok(J[k].every(Number.isFinite));if(last)assert.ok(Math.hypot(...J[k].map((v,i)=>v-last[k][i]))<.06,`${k} 튐 ${t.toFixed(2)}`)}last=J}
+});

@@ -720,7 +720,7 @@ function uniOf(name,fallback){for(const [re,u] of UNIS)if(re.test(name||''))retu
 
 /* FORM_ENGINE_BEGIN — 고유 폼(투구·타격) 엔진. 고유 폼 스튜디오(studio/forms)가 이 구간을 그대로 복사해 쓴다. 기본 폼과 조정안은 같은 제약을 거친다.
    좌표: 신장=1, y 위, 투수는 +z가 홈 쪽, 타자는 +z가 투수 쪽(우투·우타 기준, 좌는 motJ가 x를 뒤집음) */
-const FM_SPEC={"p":{"back":[[-0.8,0],[-0.6,0.2],[0.05,0.4]],"fwd":[[0,0.6],[-0.2,0.3],[0.05,0.4]],"lat":[[-0.4,0.4],[-0.3,0.3],[0.05,0.4]],"stride":[[-0.15,0.45]],"shift":[[-0.1,0.45]],"drop":[[0,0.15]],"kick":[[-0.15,0.25],[-0.85,-0.45],[0.06,0.3]],"slot":[[-0.9,0.5]],"glove":[[-0.2,0.25]],"tempo":[[-0.6,0.6]],"pause":[[0,3]]},"b":{"width":[[-0.12,0.2]],"open":[[-0.15,0.2]],"hands":[[-0.15,0.15]],"batAng":[[-0.8,0.8]],"kick":[[0,0.25],[-0.7,-0.2],[0.05,0.25]],"crouch":[[0,0.12]],"lean":[[-0.35,0.35]],"follow":[[-0.5,0.8]],"front":[[0,1]],"step":[[0,0.3]]}};
+const FM_SPEC={"p":{"back":[[-0.8,0],[-0.6,0.2],[0.05,0.4]],"fwd":[[0,0.6],[-0.2,0.3],[0.05,0.4]],"lat":[[-0.4,0.4],[-0.3,0.3],[0.05,0.4]],"stride":[[-0.15,0.45]],"shift":[[-0.1,0.45]],"drop":[[0,0.15]],"kick":[[-0.15,0.25],[-0.85,-0.45],[0.06,0.3]],"slot":[[-0.9,0.5]],"glove":[[-0.2,0.25]],"tempo":[[-0.6,0.6]],"pause":[[0,3]]},"b":{"width":[[-0.12,0.2]],"open":[[-0.15,0.2]],"hands":[[-0.15,0.15]],"batAng":[[-0.8,0.8]],"kick":[[0,0.25],[-0.7,-0.2],[0.05,0.25]],"crouch":[[0,0.12]],"lean":[[-0.35,0.35]],"follow":[[-0.5,0.8]],"front":[[0,1]],"step":[[-0.3,0.3]]}};
 const FM_DEF={p:{back:[0,-0.25,0.17],fwd:[0,0.05,0.12],lat:[0,0,0.12],stride:0,shift:0,drop:0,kick:[0,-0.7,0.14],slot:0,glove:0,tempo:0,pause:0},
   b:{width:0,open:0,hands:0,batAng:0,kick:[0,-0.45,0.1],crouch:0,lean:0,follow:0,front:0,step:0}};
 // 값 검사: 아는 키만, 유한한 숫자만, 범위 안으로. 쓸모없으면 null
@@ -860,19 +860,19 @@ const fmFrame=(()=>{
      lift=ramp(t,-.8,-.64)*(1-ramp(t,-.31,-.15)),
      kick=pulse(t,p.kick)*lift, width=soft(p.width,.105), turn=ramp(t,-.145,.065)*active,
      j={pel:[r.pel[0],r.pel[1]-.036-soft(p.crouch,.062)*(1-.38*turn),r.pel[2]-width*.38]};
-   // 배트를 몸 앞으로 내밀고 있다가 활을 당기듯 뒤로 뺀다 / 활짝 연 앞발을 반쯤 끌어와 멈췄다가 투수 쪽으로 딛는다
+   // 배트를 몸 앞으로 내밀고 있다가 활을 당기듯 뒤로 뺀다 / 활짝 연 앞발을 반쯤 끌어와 멈췄다가 투수 쪽으로 딛는다(음수면 두 발 자리를 바꿔 뒷발을 바깥에 둔다)
    const show=(p.front||0)*(1-ramp(t,-.60,-.36)+ret),wide=(p.step||0)*(1-.55*ramp(t,-.78,-.52)-.45*ramp(t,-.40,-.20)+ret),
-     hop=(p.step||0)*(.19*fmG(t,-.65,.05)+.13*fmG(t,-.30,.05));
+     hop=Math.abs(p.step||0)*(.19*fmG(t,-.65,.05)+.13*fmG(t,-.30,.05));
    hips(j,rot(sub(r.hipL,r.hipR),up,-wide*1.5));
-   const front=[.8+soft(p.open,.081)*(1-land)+wide,.057+(p.step?.012:.047)*lift+.8*kick+hop,.195+.159*land-.048*lift-.10*wide],
-     back=[.8-.038*turn,.057+.059*turn,-.198-width+.058*turn],
+   const front=[.8+soft(p.open,.081)*(1-land)+Math.max(0,wide),.057+(p.step?.012:.047)*lift+.8*kick+hop,.195+.159*land-.048*lift-.10*Math.abs(wide)],
+     back=[.8-.038*turn+Math.max(0,-(p.step||0)),.057+.059*turn,-.198-width+.058*turn],
      toe=mix([-.94,-.32,0],[-.25,-.88,.43],turn);
    legs(j,front,back,[-.92+.46*turn,0,.46+.52*turn],[-1,0,-.36+1.54*turn],
      [-.72+.14*land,-.31-.8*lift,.66+.10*land],toe);
    const lean=soft(p.lean,.205)*(1-.55*turn),twist=soft(p.follow,.55)*ramp(t,.01,.21)*active;
    const leanV=v=>rot(v,[0,0,1],lean);
    const spine=leanV(sub(r.neck,r.pel));
-   torso(j,spine,rot(leanV(sub(r.shL,r.shR)),unit(spine),twist*.32-wide*.7));
+   torso(j,spine,rot(leanV(sub(r.shL,r.shR)),unit(spine),twist*.32-Math.abs(wide)*.7));
    const [x,y,z,az,elev]=curve(t,swing).map((v,i)=>v+([.015,-.030,.255,112,46][i]-v)*show),ang=(az-42*twist)*rad,
     el=elev*rad+soft(p.batAng,.58)*load+.28*twist,
     d=unit(leanV([Math.cos(ang)*Math.cos(el),Math.sin(el),Math.sin(ang)*Math.cos(el)])),
@@ -1108,7 +1108,7 @@ const KN={p:[['상체',[
   ['kick',0,'앞발 들기',cmF,'kick','높이 들면 체중 이동이 커져 장타가 늘지만 타이밍 맞추기가 어렵다. 낮게 두면 토탭.',VIS],
   ['kick',1,'└ 드는 시점',sec,'kick','언제 가장 높이 드는지. 늦을수록 공을 오래 보고 짧게 들었다 놓는다.',VIS],
   ['kick',2,'└ 든 길이',wid,'kick','앞발을 들고 머무는 길이.',VIS],
-  ['step',null,'두 번 딛기',cmF,'open','앞발을 활짝 열고 섰다가 안으로 반쯤 끌어와 멈춘 뒤, 투수 쪽으로 한 번 더 딛는다.',VIS]]]]};
+  ['step',null,'두 번 딛기',cmF,'open','앞발을 활짝 열고 섰다가 안으로 반쯤 끌어와 멈춘 뒤, 투수 쪽으로 한 번 더 딛는다. 음수면 두 발 자리를 바꿔 뒷발을 바깥에 둔다.',VIS]]]]};
 const get=(k,i)=>i==null?P[k]:P[k][i],put=(k,i,v)=>{if(i==null)P[k]=v;else P[k][i]=v};
 const lim=(k,i)=>FM_SPEC[type][k][i==null?0:i];
 function stepOf(k,i){const r=lim(k,i);return +((r[1]-r[0])/200).toPrecision(2)}

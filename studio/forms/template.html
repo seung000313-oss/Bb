@@ -283,7 +283,7 @@ const KN={p:[['상체',[
   ['kick',0,'앞발 들기',cmF,'kick','높이 들면 체중 이동이 커져 장타가 늘지만 타이밍 맞추기가 어렵다. 낮게 두면 토탭.',VIS],
   ['kick',1,'└ 드는 시점',sec,'kick','언제 가장 높이 드는지. 늦을수록 공을 오래 보고 짧게 들었다 놓는다.',VIS],
   ['kick',2,'└ 든 길이',wid,'kick','앞발을 들고 머무는 길이.',VIS],
-  ['step',null,'두 번 딛기',cmF,'open','앞발을 활짝 열고 섰다가 안으로 반쯤 끌어와 멈춘 뒤, 투수 쪽으로 한 번 더 딛는다.',VIS]]]]};
+  ['step',null,'두 번 딛기',cmF,'open','앞발을 활짝 열고 섰다가 안으로 반쯤 끌어와 멈춘 뒤, 투수 쪽으로 한 번 더 딛는다. 음수면 두 발 자리를 바꿔 뒷발을 바깥에 둔다.',VIS]]]]};
 const get=(k,i)=>i==null?P[k]:P[k][i],put=(k,i,v)=>{if(i==null)P[k]=v;else P[k][i]=v};
 const lim=(k,i)=>FM_SPEC[type][k][i==null?0:i];
 function stepOf(k,i){const r=lim(k,i);return +((r[1]-r[0])/200).toPrecision(2)}
