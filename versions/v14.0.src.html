@@ -38,7 +38,7 @@ if (/\bAndroid\b/i.test(navigator.userAgent) || navigator.userAgentData?.platfor
 </style>
 <link rel="stylesheet" href="../assets/player-db-editor.css?v=1">
 <link rel="manifest" href="../manifest.json"><meta name="theme-color" content="#0f3b40">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="시그니처 나인">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="시그니처 나인">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png?v=d817a9a87">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/icon-32.png?v=d817a9a87">
 <link rel="icon" type="image/svg+xml" sizes="any" href="../icons/icon.svg?v=d817a9a87">
@@ -855,6 +855,11 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #dsB{top:30px;width:88px;min-height:44px}
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #pad.on~#zoomZ{top:auto;bottom:6px;right:calc(clamp(78px,25dvh,100px) + 13px)}
 }
+</style>
+<style id="n9Frame">
+/* 홈 화면 앱 상단 흐림을 막는 구조: 문서는 스크롤하지 않고, 화면 전체를 덮는 불투명 고정 틀(#app) 하나에 상단 막대와 본문을 담는다(시그니처 스포츠와 같은 구조) */
+html,body{overscroll-behavior:none}
+html body>#app{position:fixed!important;inset:0;margin:0 auto}
 </style>
 </head>
 <body>
