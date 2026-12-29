@@ -12,6 +12,33 @@ const draw=(f=false,a=null)=>{calls.length=0;const queue=[];n9UmpireActors(queue
 function facesBags(crew){for(let i=0;i<4;i++){const target=i===0?[0,0,0]:BASES[i-1],p=crew[i].p,face=crew[i].o.face,dx=target[0]-p[0],dz=target[2]-p[2],d=Math.hypot(dx,dz);assert(Math.abs((dx*face[0]+dz*face[1])/d-1)<1e-10);assert(Math.abs(Math.hypot(...face)-1)<1e-10)}}
 let c=draw();facesBags(c);assert.equal(c.length,4);assert.equal(c[0].o.sid,'UHP');assert.deepEqual(Array.from(c[0].p),[0,0,-2.55]);assert.deepEqual(Array.from(c[0].o.face),[0,1]);for(let i=0;i<3;i++){assert(c[i+1].p[2]>BASES[i][2]);assert(sandbox.bagDistance(c[i+1].p,BASES[i])>4);}
 n9UmpBanner('STRIKE','strike');sandbox.NOW=10.4;c=draw();assert(c[0].o.J.haT[1]>.85);
+// Use the live pitch-judging callbacks and markPitch, not a guessed zone or UI class.
+const start=src.indexOf('function judgeTake()'),end=src.indexOf('function walk(hbp',start);
+const ms=src.indexOf('function markPitch('),me=src.indexOf('function renderPList()',ms);
+vm.runInContext(src.slice(ms,me)+src.slice(start,end),sandbox);
+const bat={st:{pa:0,ab:0,k:0}},pit={st:{k:0,outs:0}},team={tk:.55};
+Object.assign(sandbox,{fieldTeam:()=>({pitcher:pit}),batTeam:()=>team,curBatter:()=>bat,n9LineupName:()=>'',sfxMitt:()=>{},sfxThud:()=>{},walkProtect:()=>{},looseThird:()=>false,kFirst:()=>false,stealRes:()=>false,wpAdv:()=>{},log:()=>{},renderPList:()=>{},finishPitch:(t,cls)=>n9UmpBanner(t,cls)});
+function pitch(kind,strikes=0){
+ sandbox.NOW+=3;sandbox.st.fs+=1;sandbox.G.balls=0;sandbox.G.strikes=strikes;sandbox.G.outs=0;sandbox.G.paP=[];sandbox.st.pitch={calledZone:kind==='called',zone:kind==='called',velo:140};
+ vm.runInContext(kind==='called'||kind==='ball'?'judgeTake()':'whiffStrike()',sandbox);sandbox.NOW+=.4;return draw()[0].o.J;
+}
+const ready=draw()[0].o.J;
+const called=pitch('called');assert(called.haT[1]>.9);
+const swing=pitch('swing');assert.deepEqual(swing,vm.runInContext('N9_UMP_READY',sandbox));
+const ball=pitch('ball');assert.deepEqual(ball,vm.runInContext('N9_UMP_READY',sandbox));
+const k=pitch('called',2),out=pitch('swing',2);assert(k.haT[0]<-.3);assert(out.haT[1]>.99);assert.notDeepEqual(out,k);
+sandbox.NOW+=3;sandbox.st.fs+=1;n9UmpBanner('파울','foul');sandbox.NOW+=.4;assert.deepEqual(draw()[0].o.J,vm.runInContext('N9_UMP_READY',sandbox));
+n9UmpBanner('교체 요청','strike');assert.deepEqual(draw()[0].o.J,vm.runInContext('N9_UMP_READY',sandbox));
+assert.equal(n9UmpLegCall({force:{legs:[{base:1,t1:1,callAt:null,out:false}]}},1.4,1),null);
+assert.equal(n9UmpLegCall({te:{i:0},force:{legs:[{base:1,t1:1,out:true}]}},1.4,1),null);
+const safeLate={force:{legs:[{base:0,t1:1,out:false}],reach:[2]}};
+assert.equal(n9UmpLegCall(safeLate,1.4,0),null);assert.equal(n9UmpLegCall(safeLate,2.3,0).kind,'safe');
+const caught={res:'OUT',how:'FO',fielder:'CF',T:2};
+assert.equal(vm.runInContext('n9UmpCatchCall',sandbox)(caught,2.4,1).kind,'out');
+assert.equal(vm.runInContext('n9UmpCatchCall',sandbox)({...caught,err:true},2.4,1),null);
+// Restore game clock for the previous stance and wild-pitch regression cases.
+sandbox.NOW=10;
+
 sandbox.st.cut={k:'home',hs:1,safe:true,t0:10,call:.2};for(let i=0;i<10;i++){sandbox.NOW=10.4+i*.1;c=draw(true);facesBags(c)}assert(c[0].p[0]>2);assert(c[0].o.face[0]<-.5);assert(c[0].o.face[1]>.5);
 // Ordinary pitches, strike calls, non-home steals and loose pitches cannot move the umpire.
 function normal(crew){assert.deepEqual(Array.from(crew[0].p),[0,0,-2.55]);assert.deepEqual(Array.from(crew[0].o.face),[0,1]);}

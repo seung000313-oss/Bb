@@ -1484,19 +1484,16 @@ function rig(cur, J, u, o) {
   const defender= /^F|^CD/.test(sid)&&!o?.umpire&&!/^R/.test(sid);
   rigQueue.push({ cur, J, u, o, k: main ? -1e6 : (quality==='high'&&defender?-1000:0) + camera.position.distanceTo(G(wp[0], 1, wp[2], vA)) - (/^(R|HR)/.test(sid) ? 14 : 0) - (o && o.glow ? 12 : 0) - (cur.motion ? 8 : 0) - (sid && Players.holding(sid) ? 4 : 0) });
 }
-let holds = [], balls = [], heldK = 0, ballPrev = null; const heldOff = new THREE.Vector3();   // 공을 쥔 야수의 글러브·던지는 손 자리
-function flushRigs() { const q = rigQueue; rigQueue = []; q.sort((a, b) => a.k - b.k); for (const r of q) drawPlayer(r.cur, r.J, r.u, r.o); flushBalls() }
-// 야수 몸 앞에 멈춘 공은 글러브(던지기 직전에는 던지는 손) 안에 둔다. 날아오고 떠나는 공은 그대로 둔다
-function flushBalls() {
-  const list = balls, H = holds; balls = []; holds = []; const now = clock * 1000;
-  if (!list.length) { ballPrev = null; heldK = 0; return }
-  const b = list[0], dt = ballPrev ? (now - ballPrev.at) / 1000 : 0, still = ballPrev && dt > 0 && dt < 0.3 && b.p.distanceTo(ballPrev.p) / dt < 2.2; let near = null, nd = 1.7;
-  for (const h of H) { const d = Math.hypot(h.base.x - b.p.x, h.base.z - b.p.z); if (d < nd && b.p.y > 0.25 && b.p.y < 2.6) { nd = d; near = h } }
-  ballPrev = { p: b.p.clone(), at: now };
-  heldK = near && still ? Math.min(1, heldK + dt * 12) : Math.max(0, heldK - dt * 8);
-  if (near && still) { const q = near.throwing ? near.hand : near.glove; if (q.y > -50) heldOff.copy(q).sub(b.p); else heldOff.set(0, 0, 0) }
-  if (heldK > 0) b.p.addScaledVector(heldOff, heldK);   // 손을 떠난 뒤에는 벌어진 만큼을 잠깐 동안 줄인다
-  for (const x of list) putBall(x.p, x.scale, x.trail);
+let holds=[],balls=[],heldK=0;
+function flushRigs(){const q=rigQueue;rigQueue=[];q.sort((a,b)=>a.k-b.k);for(const r of q)drawPlayer(r.cur,r.J,r.u,r.o);flushBalls()}
+function flushBalls(){
+ const list=balls,H=holds;balls=[];holds=[];heldK=0;
+ for(const b of list){
+  const cue=b.cue,h=cue&&H.find(x=>x.sid===cue.sid);
+  if(h&&cue.w>0){let p=h[cue.hand];if(cue.transfer!=null&&h.glove.y>-50&&h.hand.y>-50)p=h.glove.clone().lerp(h.hand,cue.transfer);
+   if(p&&p.y>-50){b.p.lerp(p,cue.w);heldK=cue.w}}
+  putBall(b.p,b.scale,b.trail);
+ }
 }
 const jBlend = new Map();   // 도형 선수: 자세가 바뀌면 0.2초 동안 이어 붙인다
 function drawPlayer(cur, J, u, o) {
@@ -1528,7 +1525,7 @@ function drawPlayer(cur, J, u, o) {
   const P = fieldAxis ? (q, depth) => { const p=base.clone(); if(!q)return p; p.addScaledVector(new THREE.Vector3(fwd.z,0,-fwd.x), q[0]*S*bw); p.y+=q[1]*S*bh; if(depth)p.addScaledVector(fwd, -depth*.22); return p } : rAx && ahead ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rAx, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rSd, depth); return p }
     : rAx ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rSd, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rAx, -depth * 0.25); return p }
     : (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(camR, q[0] * S * f * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(camD, depth); return p };
-  let hold = null; if (!runner && cur.pose !== 'bat' && !o.umpire) holds.push(hold = { base, glove: new THREE.Vector3(0, -99, 0), hand: new THREE.Vector3(0, -99, 0), throwing: !!cur.motion && cur.motion.name === 'throw' && cur.motion.t < 0 });
+  let hold = null; if (!runner && cur.pose !== 'bat' && !o.umpire) holds.push(hold = { base,sid:cur.sid,catchCue:o.catchCue?{...o.catchCue,target:o.catchCue.target?G(...o.catchCue.target):null}:null, glove: new THREE.Vector3(0, -99, 0), hand: new THREE.Vector3(0, -99, 0), throwing: !!cur.motion && cur.motion.name === 'throw' && cur.motion.t < 0 });
   if (runner && mv && !mv.on && !cur.motion && !lying && J.haT && cur.pose !== 'stand') J = { ...J, elT: [-0.15, 0.6], haT: [-0.16, 0.44], elG: [0.15, 0.6], haG: [0.16, 0.44] };   // 멈춘 주자는 팔을 내린다
   const pose = 'J' + f + (mv ? '#' + poseCut(mv, J) : '');
   let pm = null;   // 투수·타자: 게임의 3차원 관절(신장 1.85m 기준)을 선수 키에 맞춰 넘긴다
@@ -1573,7 +1570,15 @@ function drawShape(cur, J, u, o, { mv, lean, pose, P, base, fwd, f, bw, bh, plat
     if (jBlend.size > 40) for (const [k, v] of jBlend) if (clock - v.at > 3) jBlend.delete(k);
   }
   if (mv && fwd) { const a = K.ftT || K.ftB, b = K.ftG || K.ftF; if (a && b) { const l = v3u.subVectors(a, b).dot(v3t.set(fwd.z, 0, -fwd.x)) > 0, ml = M3 ? !!cur.motion.mirror : l; keepFeet(mv, ml ? a : b, ml ? b : a, base, fwd, S * bh) } }
-  if (hold && K.haG && K.haT) { hold.glove.copy(K.haG); hold.hand.copy(K.haT) }
+  if (hold && K.haG && K.haT) {
+    const cue=hold.catchCue;
+    if(cue?.target&&cue.reach&&K.shG&&K.elG){const v=cue.target.clone().sub(K.haG);
+      if(v.length()>.24)v.setLength(.24);v.multiplyScalar(cue.reach);
+      K.haG.add(v);K.elG.addScaledVector(v,.45);
+    }
+    hold.glove.copy(K.haG).addScaledVector(K.haG.clone().sub(K.elG).normalize(),.04*S);
+    hold.hand.copy(K.haT);
+  }
   const legs = [[K.hT, K.knB || K.knT, K.ftB || K.ftT], [K.hG, K.knF || K.knG, K.ftF || K.ftG]];
   const hip = K.hip;
   for (const [H, Kn, F] of legs) {
@@ -1651,10 +1656,11 @@ function drawShape(cur, J, u, o, { mv, lean, pose, P, base, fwd, f, bw, bh, plat
 const ballEdge = new THREE.MeshBasicMaterial({ color: 0x10131a, side: THREE.BackSide });
 // 공: 2D와 같이 화면에서 최소 크기를 지킨다. 먼 공은 실제 크기로 그리면 1픽셀보다 작아 사라져 보인다.
 // 땅에 묻히지 않게 반지름만큼 올리고, 글러브나 몸에 닿은 공이 가려지지 않게 카메라 쪽으로 조금 당겨 그린다(보이는 자리는 같다)
-const BALL_PX = 2.3;
-function ball(p, scale, trail) {
+const BALL_PX = .65;
+function n9VisualBallRadius(px){return Math.max(BALL_R,Math.min(BALL_R*1.35,BALL_PX*px))}
+function ball(p, scale, trail,cue) {
   if (!frameOpen || !(p && Number.isFinite(p[0] + p[1] + p[2])) || p[1] < -50) return;
-  balls.push({ p: G(p[0], p[1], p[2]), scale, trail });
+  balls.push({p:G(p[0],p[1],p[2]),scale,trail,cue});
 }
 let trailMesh = null;
 function putTrail(pts, r) {   // 날아가는 공의 꼬리(가까운 순서)
@@ -1669,12 +1675,11 @@ function putBall(pos, scale, trail) {
   m.position.copy(pos); if (ballUsed === 1) { lastBall.copy(m.position); lastBallAt = 1 }
   const d = Math.max(0.3, camera.position.distanceTo(m.position)), px = d * 2 * Math.tan(camera.fov * D2R / 2) / (lastH || 800);   // 화면 1픽셀에 해당하는 길이(m)
   const hr = cineCam.on && cineCam.k === "hr";
-  const r = hr ? Math.max(BALL_R,Math.min(BALL_R*1.7,.5*px)) : Math.max(BALL_R * Math.max(1, (scale || 2) * 0.48), BALL_PX * px);
-  m.material.emissiveIntensity=hr?.10:.55;
+  const r = hr ? BALL_R : n9VisualBallRadius(px);
+  m.material.emissiveIntensity=hr?.08:.14;
   m.position.y = Math.max(m.position.y, r);
-  blobShadow(vA.set(m.position.x, 0, m.position.z), Math.max(r * 0.9, 0.09 + Math.min(0.2, m.position.y * 0.01)));
-  const pull = hr ? 0 : Math.min(d * 0.25, scale > 2.5 ? 0.55 : 0), k = (d - pull) / d;
-  m.position.lerp(camera.position, 1 - k); m.scale.setScalar(r * k); m.userData.edge.scale.setScalar(hr ? 1.02 : 1 + Math.min(0.35, 0.8 * px / r)); m.visible = true;
+  blobShadow(vA.set(m.position.x, 0, m.position.z), Math.max(r*.85,.04));
+  m.scale.setScalar(r); m.userData.edge.scale.setScalar(1.045); m.visible = true;
   if (trail) putTrail(heldK > 0 ? null : trail, r);
 }
 

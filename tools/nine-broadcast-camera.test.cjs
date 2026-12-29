@@ -36,5 +36,5 @@ test('park wall collision chooses another seat and true HR retains pilot view',(
  const h={res:'HR',land:[0,0,115],T:5};assert.equal(shot(h,2).key,undefined);
 });
 test('actual render integrates real-time smoothing and keeps WebGL collision correction',()=>{
- assert.match(source,/broadcast=v/);assert.match(source,/1-Math.exp\(-dt\*8\)/);assert.match(source,/n9BroadcastEyeClear\(st.cp,st.cl\)/);assert.match(source,/clearCamera\(st.cp.slice\(\),st.cl.slice\(\),st._camS\)/);
+ assert.match(source,/broadcast=v/);assert.match(source,/1-Math.exp\(-dt\*\(broadcast\?\.wide\?5:8\)\)/);assert.match(source,/n9BroadcastEyeClear\(st.cp,st.cl\)/);assert.match(source,/clearCamera\(st.cp.slice\(\),st.cl.slice\(\),st._camS\)/);
 });

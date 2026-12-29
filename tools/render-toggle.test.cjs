@@ -149,7 +149,7 @@ test('pole homers drop back onto the field in both renderers and the 3D ball sta
  assert.ok(r.land>0&&r.S.every(s=>s[2]>=0));assert.ok(Math.hypot(r.S.at(-1)[1],r.S.at(-1)[3])<Math.hypot(70,70));
  assert.match(html,/const r=h\.res==='HR'&&n9Rebound\(h\);if\(r&&tt>=r\.t0\)return NineGround\.at/);
  assert.match(html,/if\(flyOut\(h\)&&!h\.err&&u>=1\)return n9GloveBall\(h,tt\)/);
- assert.match(html,/WALLX\.solid\(q\[0\],q\[1\],q\[2\]\)/);assert.match(src,/const BALL_PX = 2\.\d/);assert.match(src,/function flushBalls\(\)/);
+ assert.match(html,/WALLX\.solid\(q\[0\],q\[1\],q\[2\]\)/);assert.match(src,/const BALL_PX = \.65/);assert.match(src,/function flushBalls\(\)/);
 });
 test('3D runners use the running clips in every scene, not only when the pose says run',()=>{
  assert.match(src,/function moveOf\(/);assert.match(src,/'run_sprint'/);assert.match(src,/name: 'throw'|=== 'throw'/);

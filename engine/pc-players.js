@@ -546,7 +546,21 @@ function plantFeet(I,ctx,sc){
 }
 function finish(I, ctx) {   // 글러브 낀 손의 손가락은 숨기고(글러브 가죽을 뚫지 않게), 등번호를 붙인다
   for (const s of ['left', 'right']) { const on = I.glove[s].visible; if (I['gl' + s] !== on) { I['gl' + s] = on; for (const f of FING) I.vrm.humanoid.getRawBoneNode(s + f + segs(f)[0])?.scale.setScalar(on ? 0.05 : 1) } }
-  if (ctx.hold) for (const [k, s] of [['glove', I.glove.left.visible ? 'left' : 'right'], ['hand', I.glove.left.visible ? 'right' : 'left']]) { const h = I.vrm.humanoid.getNormalizedBoneNode(s + 'Hand'), l = I.vrm.humanoid.getNormalizedBoneNode(s + 'LowerArm'); if (h && l) { h.getWorldPosition(ctx.hold[k]); v3.copy(ctx.hold[k]).sub(l.getWorldPosition(v2)).normalize(); ctx.hold[k].addScaledVector(v3, 0.1) } }   // 공을 쥔 자리(엔진이 공을 붙인다)
+  if(ctx.hold){
+    const sn=I.glove.left.visible?'left':I.glove.right.visible?'right':null;
+    const cue=ctx.hold.catchCue,h=I.vrm.humanoid,nb=n=>h.getNormalizedBoneNode(n),at=n=>nb(n).getWorldPosition(new THREE.Vector3());
+    const grip=()=>{const d=sn==='left'?1:-1,q=nb(sn+'Hand').getWorldQuaternion(new THREE.Quaternion()).multiply(I.q0i);return at(sn+'Hand').add(new THREE.Vector3(d*.115,-.038,.012).multiplyScalar(ctx.scale/1.85).applyQuaternion(q))};
+    if(sn){
+      if(cue?.target&&cue.reach>0&&ctx.fwd){
+        let delta=cue.target.clone().sub(grip());if(delta.length()>.24)delta.setLength(.24);
+        const T=at(sn+'Hand').addScaledVector(delta,cue.reach);
+        ik3(I,sn+'UpperArm',sn+'LowerArm',sn+'Hand',T,at(sn+'LowerArm'),new THREE.Vector3(0,0,-1));
+        I.root.updateMatrixWorld(true);
+      }
+      ctx.hold.glove.copy(grip());
+      ctx.hold.hand.copy(at((sn==='left'?'right':'left')+'Hand'));
+    }
+  }
   if (ctx.feet) for (const [k, s] of [['L', 'left'], ['R', 'right']]) { const f = I.vrm.humanoid.getNormalizedBoneNode(s + 'Foot'); if (f) f.getWorldPosition(ctx.feet[k]) }   // 다음 동작을 고를 때 견줄 발 자리
   if (ctx.plate) { I.plate.material.map = ctx.plate; I.plate.material.needsUpdate = I.plate.userData.tex !== ctx.plate; I.plate.userData.tex = ctx.plate; I.plate.visible = true } else I.plate.visible = false;
   return true;
