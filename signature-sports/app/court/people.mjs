@@ -1,4 +1,5 @@
 // 관절이 있는 인물. 관절 위치를 코트 좌표(m)로 구한 뒤 카메라로 옮겨 그린다. 공을 든 손은 판정이 준 공 위치에 닿는다.
+import { applySlideRig } from '../play/slide-rig.mjs';
 import { newLocomotion,updateLocomotion,gaitFoot } from '../play/locomotion.mjs';
 import { armPose } from '../../core/eleven/contact.mjs';
 import { inkOn } from '../ui.mjs';
@@ -24,6 +25,10 @@ export function movePose(o,a,want,dt){
  if(want.kickSide)o.kickSide=want.kickSide<0?-1:1;
  if(want.plantSide)o.supportSide=want.plantSide<0?-1:1;
  o.supportBlend+=((want.plantSide?1:0)-o.supportBlend)*k(19);
+ // Dedicated ground-level football rig blend; basketball's pose path is unchanged.
+ if(want.slideBlend!=null)o.slideLead=want.slideLead<0?-1:1;
+ if(want.slideBlend||o.slideBlend)o.slideBlend=(o.slideBlend||0)+((want.slideBlend||0)-(o.slideBlend||0))*k(29);
+ if(o.slideBlend>.08)for(const anchor of o.plant)anchor.on=false;
  for(const n of ['lift','up','low','lean','joy','kick','roll','slip','twist','cross','armSide','spread','armSpread','armTuck','armWide','weightShift'])
   o[n]+=((want[n]||0)-o[n])*k(n==='lift'||n==='kick'||n==='twist'||n==='cross'?26:n==='joy'?7:14);
 }
@@ -58,7 +63,7 @@ export function buildRig(a,o,size,{hold=null,both=false,guard=false,sport='five'
     const anchor=o.plant[i],ground=.035*H,maxR=.485*H,
       support=o.supportBlend>.35&&s===o.supportSide,
       stableIdle=L.speed<.23&&o.run<.20,
-      contact=!touch&&z0<.025&&!flat&&(support||Math.abs(o.kick)<.07&&(G.stance||stableIdle))&&(Math.abs(o.twist)<.55||support);
+      contact=!touch&&z0<.025&&!flat&&!(sport==='eleven'&&o.slideBlend>.08)&&(support||Math.abs(o.kick)<.07&&(G.stance||stableIdle))&&(Math.abs(o.twist)<.55||support);
     // Each visual tick admits/retires a world-space foot anchor once. Drawing the same
     // state with GPU, Canvas fallback, replay, or camera resize never advances anchors.
     const epoch=L.tick,room=Math.sqrt(Math.max(0,maxR*maxR-(hip[2]-ground)**2));
@@ -118,9 +123,10 @@ export function buildRig(a,o,size,{hold=null,both=false,guard=false,sport='five'
     t = reach(S, t, 0.345 * H);
     return { S, elbow: bend(S, t, 0.175 * H, [R[0] * s * 0.7 - F[0] * 0.5, R[1] * s * 0.7 - F[1] * 0.5, -0.5]), t };
   });
-  const football=sport==='eleven',build=clamp((a.h-176)/42,0,1),strength=clamp(((football?a.r?.power:a.r?.rebound)??70)/100,.3,1),broad=(football?.94:1.08)*(0.88+build*.09+strength*.14)*(Number.isFinite(width)?width:1);
+  const football=sport==='eleven',build=clamp((a.h-176)/42,0,1),strength=clamp(((football?a.r?.power:a.r?.rebound)??70)/100,.3,1),broad=(football?.88:1.08)*(0.88+build*.09+strength*.14)*(Number.isFinite(width)?width:1);
   const headAt=at(0,lean+.02*H,.945*H-low*1.3+bob);
-  return {H,F,R,at,legs,arms,hipZ,lean,sh,headAt,football,broad};
+  const rig={H,F,R,at,legs,arms,hipZ,lean,sh,headAt,football,broad};
+  return football&&o.slideBlend>1e-5?applySlideRig(a,o,rig,bend):rig;
 }
 export function drawPerson(g,cam,a,o,kit,opts={}) {
   const rig=buildRig(a,o,cam.c.size,{...opts,width:kit.width}),{H,F,at,legs,arms,hipZ,lean,sh,headAt,football,broad}=rig,P=p=>cam.at(...p);
@@ -129,24 +135,33 @@ export function drawPerson(g,cam,a,o,kit,opts={}) {
   const seg=(a,b,ra,rb,c)=>(high?cylinder:tube)(g,cam,a,b,ra*H,rb*H,c,8);
   const lin=(a,b,k)=>a.map((n,i)=>lerp(n,b[i],k));
   const leg = l => {
-    const hem=lin(l.hip,l.knee,.68), sock=lin(l.knee,l.foot,football?.11:.68);
-    seg(l.hip,hem,.060*broad,.053*broad,kit.short);seg(hem,l.knee,.043,.036,kit.skin);cap(l.knee,.028*H,.028*H,kit.skin);
-    seg(l.knee,sock,.035,.032,kit.skin);seg(sock,l.foot,.039,.026,kit.sock||'#e8eced');
-    if(detail && football)seg(lin(l.knee,l.foot,.14),lin(l.knee,l.foot,.2),.041,.04,kit.trim);
-    seg(l.foot,l.toe,.039,.034,kit.shoe);cap(l.toe,.035*H,.025*H,kit.shoe);
-    if(detail){let z=l.toe.map((n,i)=>i===2?n-.013*H:n);seg(lin(l.foot,l.toe,.28),z,.037,.029,shade(kit.shoe,-.65));}
+    const hem=lin(l.hip,l.knee,football?.54:.68), sock=lin(l.knee,l.foot,football?.045:.68);
+    seg(l.hip,hem,(football?.063:.060)*broad,(football?.055:.053)*broad,kit.short);seg(hem,l.knee,football?.048:.043,.036,kit.skin);cap(l.knee,.028*H,.028*H,kit.skin);
+    seg(l.knee,sock,.035,.032,kit.skin);
+    if(football){
+      const calf=lin(l.knee,l.foot,.32),ankle=lin(l.knee,l.foot,.83);
+      seg(sock,calf,.035,.042,kit.sock||'#e8eced');seg(calf,ankle,.042,.031,kit.sock||'#e8eced');seg(ankle,l.foot,.031,.025,kit.sock||'#e8eced');
+      if(detail){seg(lin(l.knee,l.foot,.06),lin(l.knee,l.foot,.115),.040,.040,kit.trim);seg(lin(l.knee,l.foot,.15),lin(l.knee,l.foot,.175),.039,.040,kit.trim);}
+      seg(l.foot,l.toe,.033,.026,kit.shoe);cap(l.toe,.027*H,.016*H,kit.shoe);
+      if(detail){const sole=shade(kit.shoe,-.65),bottom=p=>p.map((n,i)=>i===2?n-.014*H:n);seg(bottom(lin(l.foot,l.toe,.10)),bottom(lin(l.foot,l.toe,.94)),.025,.022,sole);for(const k of [.20,.72,.91]){const pt=bottom(lin(l.foot,l.toe,k));cap(pt,.012*H,.012*H,sole);} }
+    }else{
+      seg(sock,l.foot,.039,.026,kit.sock||'#e8eced');
+      seg(l.foot,l.toe,.039,.034,kit.shoe);cap(l.toe,.035*H,.025*H,kit.shoe);
+      if(detail){let z=l.toe.map((n,i)=>i===2?n-.013*H:n);seg(lin(l.foot,l.toe,.28),z,.037,.029,shade(kit.shoe,-.65));}
+    }
   };
   const arm = m => {
-    const sleeve=lin(m.S,m.elbow,football?.44:.05);
-    if(football){seg(m.S,sleeve,.045*broad,.04*broad,kit.main);}else{cap(m.S,.035*H*broad,.035*H*broad,kit.skin);}if(football)seg(lin(m.S,m.elbow,.38),sleeve,.044,.04,kit.trim);
+    const sleeve=lin(m.S,m.elbow,football?.51:.05);
+    if(football){seg(m.S,sleeve,.045*broad,.04*broad,kit.main);}else{cap(m.S,.035*H*broad,.035*H*broad,kit.skin);}if(football)seg(lin(m.S,m.elbow,.45),sleeve,.044,.04,kit.trim);
     seg(sleeve,m.elbow,.039*broad,.03,kit.skin);cap(m.elbow,.023*H,.023*H,kit.skin);seg(m.elbow,m.t,.03,.024,kit.skin);cap(m.t,(kit.glove?.035:.025)*H,(kit.glove?.037:.030)*H,kit.glove||kit.skin);
   };
   const ax=cam.c.side?0:1,fx=F[ax],screenFace=F[1-ax],mean=m=>(m.S[ax]+m.t[ax])/2-(ax===0?a.x:a.y),back=fx<0;
   const torso = () => {
-    const rings=[[.078, .047,0,hipZ],[.091,.057,lean*.48,hipZ+(sh-hipZ)*.30],[.115,.066,lean*.78,hipZ+(sh-hipZ)*.72],[.105,.051,lean,sh]].map(([r,f,c,z])=>Array.from({length:8},(_,i)=>at(Math.cos(i*TAU/8)*r*H*broad,c+Math.sin(i*TAU/8)*f*H,z)));
+    const proportions=football?[[.074,.048,0,hipZ],[.084,.053,lean*.48,hipZ+(sh-hipZ)*.30],[.107,.061,lean*.78,hipZ+(sh-hipZ)*.72],[.101,.050,lean,sh]]:[[.078,.047,0,hipZ],[.091,.057,lean*.48,hipZ+(sh-hipZ)*.30],[.115,.066,lean*.78,hipZ+(sh-hipZ)*.72],[.105,.051,lean,sh]];
+    const rings=proportions.map(([r,f,c,z])=>Array.from({length:8},(_,i)=>at(Math.cos(i*TAU/8)*r*H*broad,c+Math.sin(i*TAU/8)*f*H,z)));
     // at() reverses x/y orientation, so reverse every ring for outward faces.
     if(high)loft(g,cam,rings.map(row=>row.reverse()),kit.main);else {
-      const p0=at(0,0,hipZ),p1=at(0,lean,sh);tube(g,cam,p0,p1,.095*H*broad,.116*H*broad,kit.main);
+      const p0=at(0,0,hipZ),p1=at(0,lean,sh);tube(g,cam,p0,p1,(football?.080:.095)*H*broad,(football?.105:.116)*H*broad,kit.main);
     }
     const waist=at(0,0,hipZ), near=back?-1:1;
     if(detail) {
@@ -154,9 +169,10 @@ export function drawPerson(g,cam,a,o,kit,opts={}) {
       const collar=at(0,lean+near*.036*H,sh+.004*H);cap(collar,.045*H,.019*H,kit.trim);
     }
     const n=at(0,lean*.63+near*.064*H,hipZ+(sh-hipZ)*.54), q=P(n);
+    if(football&&fx>.45&&detail){const crest=P(at(-.045*H*broad,lean*.88+.055*H,sh-.07*H));g.fillStyle=kit.trim;g.beginPath();g.moveTo(crest[0]-H*px*.014,crest[1]-H*px*.017);g.lineTo(crest[0]+H*px*.014,crest[1]-H*px*.017);g.lineTo(crest[0]+H*px*.012,crest[1]+H*px*.01);g.lineTo(crest[0],crest[1]+H*px*.021);g.lineTo(crest[0]-H*px*.012,crest[1]+H*px*.01);g.closePath();g.fill();}
     if(Math.abs(fx)>.45 && H*px>26){g.fillStyle=kit.ink;g.font=`700 ${Math.max(7,.13*H*px)}px BHS, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(a.no,q[0],q[1]);}
   };
-  const q = P(headAt), r = 0.069 * H * q[2];
+  const q = P(headAt), r = (football?.063:.069) * H * q[2];
   const head = () => {
     seg(at(0, lean, sh),headAt,.037,.045,kit.skin);
     ellipse(g,q[0],q[1],r*.93,r*1.08,kit.skin,.70);

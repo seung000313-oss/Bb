@@ -6,7 +6,7 @@ import { assets, historyTable } from './home.mjs';
 import { face } from '../face.mjs';
 
 const go = (app, label = '계속') => foot(button('next', label, () => app.act({ type: 'next' }), { main: true }));
-const small = (app) => { const { pack, c } = app, t = teamOf(pack, c); return h('header', { class: 'stage', style: band(t.kit) }, h('span', { class: 'bigno', 'aria-hidden': 'true' }, c.p.no), h('p', null, `${c.p.name} · 종합 ${Math.round(myOvr(c, pack))}`), face(c.p.look, homeKit(t.kit), c.p.no)); };
+const small = (app) => { const { pack, c } = app, t = teamOf(pack, c); return h('header', { class: 'stage', style: band(t.kit) }, h('span', { class: 'bigno', 'aria-hidden': 'true' }, c.p.no), h('p', null, `${c.p.name} · 종합 ${Math.round(myOvr(c, pack))}`), face(c.p.look,homeKit(t.kit),c.p.no,{sport:pack.id,pos:c.p.pos,height:c.p.h})); };
 
 function event(app) {
   const { c, pack } = app, e = pack.events.find((x) => x.id === c.card.id), done = c.card.pick != null;
@@ -16,7 +16,7 @@ function event(app) {
 function clutch(app) {
   const { c, pack, w } = app, g = c.card.game, us = teamOf(pack, c), them = teamOf(pack, c, c.card.opp), d = w.diff(g), n = g.log.length, P = pack.sport.play, S = c.season.post, left = Math.max(0, Math.ceil((P.possessions - n) / 2));
   const unit = pack.id === 'eleven' ? '골' : '점', say = d > 0 ? `${d}${unit} 앞서 있다` : d < 0 ? `${-d}${unit} 뒤져 있다` : '동점이다';
-  mount('clutch', h('div', { class: 'versus' }, h('div', { style: band(them.kit) }, h('b', null, them.name)), h('div', { style: band(us.kit) }, h('b', null, us.name), face(c.p.look, homeKit(us.kit), c.p.no))),
+  mount('clutch', h('div', { class: 'versus' }, h('div', { style: band(them.kit) }, h('b', null, them.name)), h('div', { style: band(us.kit) }, h('b', null, us.name), face(c.p.look,homeKit(us.kit),c.p.no,{sport:app.sport,pos:c.p.pos,height:c.p.h}))),
     h('section', { class: 'story' }, c.card.playoff ? h('p', { class: 'lastline' }, `${w.post} ${w.round(pack, S.round)} · ${w.series(S)}`) : lastLine(c), h('h1', null, say), h('p', null, left ? `공격 ${left}번, 수비 ${Math.max(0, Math.floor((P.possessions - n) / 2))}번이 남았다. 여기서부터 네가 뛴다.` : '연장이다. 여기서부터 네가 뛴다.'), h('p', { class: 'say' }, app.rival())),
     foot(button('auto', '맡기기', () => app.act({ type: 'auto' })), button('play', n ? '이어서 뛰기' : '직접 뛰기', app.playClutch, { main: true })));
 }
@@ -30,7 +30,7 @@ export function clutchResult(app, { game, res, us, them, base, next, label, who 
 }
 function playoff(app) {
   const { c, pack, w } = app, P = c.season.post, t = pack.teams[P.opp], us = pack.teams[c.team], N = finalRound(pack);
-  mount('playoff', h('div', { class: 'versus' }, h('div', { style: band(t.kit) }, h('b', null, t.name)), h('div', { style: band(us.kit) }, h('b', null, us.name), face(c.p.look, homeKit(us.kit), c.p.no))),
+  mount('playoff', h('div', { class: 'versus' }, h('div', { style: band(t.kit) }, h('b', null, t.name)), h('div', { style: band(us.kit) }, h('b', null, us.name), face(c.p.look,homeKit(us.kit),c.p.no,{sport:app.sport,pos:c.p.pos,height:c.p.h}))),
     h('section', { class: 'story' }, h('p', { class: 'lastline' }, `정규 시즌 ${w.record(c.season)}, ${w.rank(pack, c, c.season.rank)}`), h('h1', null, `${w.post} ${w.round(pack, P.round)}`), h('p', null, w.postRule),
       h('ol', { class: 'rounds' }, Array.from({ length: N + 1 }, (_, i) => { const r = P.results[i]; return h('li', { class: r ? 'past' : i === P.round ? 'now' : '' }, h('span', null, w.round(pack, i)), h('b', null, r ? w.postRow(pack.teams[r[0]].name, r) : i === P.round ? t.name : '')); }))), go(app, w.startPost));
 }
@@ -52,7 +52,7 @@ function trait(app) {
 }
 function draft(app) {
   const { c, pack, w } = app, d = c.card, t = pack.teams[d.team];
-  mount('draft', h('div', { class: 'final win', style: band(t.kit) }, h('p', null, w.draft.head), h('h1', null, w.draft.big(d, t)), face(c.p.look, homeKit(t.kit), c.p.no), h('p', { class: 'say' }, `${t.name} · ${d.years}년 · 연봉 ${app.money(d.pay)}`),d.bonus!=null&&h('p',null,`계약금 ${app.money(d.bonus)}`)),
+  mount('draft', h('div', { class: 'final win', style: band(t.kit) }, h('p', null, w.draft.head), h('h1', null, w.draft.big(d, t)), face(c.p.look,homeKit(t.kit),c.p.no,{sport:pack.id,pos:c.p.pos,height:c.p.h}), h('p', { class: 'say' }, `${t.name} · ${d.years}년 · 연봉 ${app.money(d.pay)}`),d.bonus!=null&&h('p',null,`계약금 ${app.money(d.bonus)}`)),
     h('section', null, h('p', null, w.draft.text(d, t))), go(app, '프로에 간다'));
 }
 function offers(app) {
@@ -67,7 +67,7 @@ function retire(app) {
 }
 function done(app) {
   const { c, pack } = app, l = c.card, t = pack.teams[c.team] ?? teamOf(pack, c), n = l.count;
-  mount('done', h('div', { class: 'final win', style: band(t.kit) }, h('p', null, `${c.p.name} · ${posOf(pack, c.p.pos).label} · ${typeName(pack, c.p.type)}`), face(c.p.look, homeKit(t.kit), c.p.no), h('h1', null, l.grade), h('p', null, `${l.text}. 평가 ${l.score}점`)),
+  mount('done', h('div', { class: 'final win', style: band(t.kit) }, h('p', null, `${c.p.name} · ${posOf(pack, c.p.pos).label} · ${typeName(pack, c.p.type)}`), face(c.p.look,homeKit(t.kit),c.p.no,{sport:pack.id,pos:c.p.pos,height:c.p.h}), h('h1', null, l.grade), h('p', null, `${l.text}. 평가 ${l.score}점`)),
     h('dl', { class: 'line' }, [['시즌', l.seasons], ['최고 종합', Math.round(l.peak)], [pack.id === 'eleven' ? '챔피언스컵' : '우승', n.ring || 0], ...(pack.id === 'eleven' ? [['리그 우승', n.title || 0]] : []), ['MVP', n.mvp || 0], ['올스타', n.star || 0], ...pack.lineLabels.slice(0, 3).map(([k, x]) => [`통산 ${x}`, l.tot[k].toLocaleString('ko-KR')])].map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b)))),
     historyTable(app, c.hist), foot(button('keep', '명예의 전당에 남기기', app.finish, { main: true })));
 }

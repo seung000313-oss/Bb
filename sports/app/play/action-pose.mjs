@@ -1,3 +1,4 @@
+import { slideAmount } from '../../core/eleven/slide.mjs';
 // Read-only translation from action state into rig targets. Progress is phase-normalized;
 // movement/ball contact decisions remain exclusively in the playing core.
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -41,7 +42,10 @@ export function actionPose(a,sport,w,baseAngle=w.ang){
     // Core kick action begins at actual release: extension already occurs; do not replay a
     // wind-up after the ball has left. Shoot-charge supplies the preceding wind-up.
     support();w.followThrough=1-t;w.kick=.94*Math.pow(1-t,.75);w.twist=side*.40*(1-t);w.spread=.48*(1-t);w.lean=.33*(1-t);break;
-   case 'tackle':w.slip=Math.max(w.slip||0,.65*pulse);w.kick=.7*pulse;break;
+   case 'tackle':
+     if(A.slide){w.slideBlend=slideAmount(t);w.slideLead=side;w.ang=Number.isFinite(A.heading)?A.heading:baseAngle;w.fast=true;w.low=.22*pulse;w.kick=0;}
+     else{support();w.low=.20+.26*pulse;w.kick=.28*pulse;w.spread=.25*pulse;}
+     break;
    case 'armSpread':w.armWide=pulse;w.spread=.55*pulse;break;
    case 'armBlock':w.armSpread=side*pulse;w.spread=.55*pulse;w.lean=.20*pulse;break;
    case 'wallGuard':w.armTuck=1;w.low=.45;w.spread=.18;break;

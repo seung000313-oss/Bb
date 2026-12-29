@@ -210,19 +210,30 @@ export function rigGeometry(M,cam,a,o,kit,opts){
  const cloth=(c)=>[c,7],skin=[kit.skin,8],shoe=[kit.shoe,9],sock=cloth(kit.sock||'#eeeeec');
  const tube=(a,b,r,s,c,m=7)=>M.tube(a,b,r*H,s*H,c,n,m),scale=x=>x.map(r=>r*H);
  for(const l of legs){
-  const hem=mix(l.hip,l.knee,.68),skinStart=mix(l.hip,l.knee,.73),sockT=football?.11:.68,sockStart=mix(l.knee,l.foot,sockT),sockLip=mix(l.knee,l.foot,Math.min(.94,sockT+.055));
-  // Slightly taper through the short hem and knee; joined surfaces eliminate ball-joint seams.
-  M.limb([l.hip,mix(l.hip,l.knee,.62),hem,skinStart,l.knee,sockStart,sockLip,l.foot],scale([.058*broad,.054*broad,.052*broad,.043,.036,.033,.036,.026]),[cloth(kit.short),cloth(C(kit.short,.97)),skin,skin,skin,cloth(C(kit.sock||'#eeeeec',.96)),sock],n);
-  M.limb([l.foot,mix(l.foot,l.toe,.30),mix(l.foot,l.toe,.86),l.toe],scale([.027,.043,.035,.023]),[shoe,shoe,[C(kit.shoe,.94),9]],n);
+  if(football){
+    const hem=mix(l.hip,l.knee,.54),skinStart=mix(l.hip,l.knee,.59),sockStart=mix(l.knee,l.foot,.045),sockLip=mix(l.knee,l.foot,.11),calf=mix(l.knee,l.foot,.32);
+    M.limb([l.hip,hem,skinStart,l.knee,sockStart,sockLip,calf,l.foot],scale([.061*broad,.055*broad,.047,.035,.035,.040,.042,.025]),[cloth(kit.short),skin,skin,skin,cloth(kit.trim||kit.sock||'#eee'),sock,sock],n);
+    M.limb([l.foot,mix(l.foot,l.toe,.28),mix(l.foot,l.toe,.86),l.toe],scale([.024,.033,.027,.016]),[shoe,shoe,[C(kit.shoe,.72),9]],n);
+    // Low profile football boots have a thin dark outsole; studs are tiny geometry only at near LOD.
+    const sole=p=>add(p,[0,0,-.012*H]),ink=C(kit.shoe,.40);
+    if(H*visible[2]>225){M.tube(sole(mix(l.foot,l.toe,.08)),sole(mix(l.foot,l.toe,.92)),.022*H,.018*H,ink,6,9);
+    for(const f of [.18,.64,.86]){const p=sole(mix(l.foot,l.toe,f));M.sphere(add(p,[0,0,-.009*H]),.008*H,.008*H,.009*H,ink,2,4,9);}}
+  }else{
+    const hem=mix(l.hip,l.knee,.68),skinStart=mix(l.hip,l.knee,.73),sockT=.68,sockStart=mix(l.knee,l.foot,sockT),sockLip=mix(l.knee,l.foot,Math.min(.94,sockT+.055));
+    M.limb([l.hip,mix(l.hip,l.knee,.62),hem,skinStart,l.knee,sockStart,sockLip,l.foot],scale([.058*broad,.054*broad,.052*broad,.043,.036,.033,.036,.026]),[cloth(kit.short),cloth(C(kit.short,.97)),skin,skin,skin,cloth(C(kit.sock||'#eeeeec',.96)),sock],n);
+    M.limb([l.foot,mix(l.foot,l.toe,.30),mix(l.foot,l.toe,.86),l.toe],scale([.027,.043,.035,.023]),[shoe,shoe,[C(kit.shoe,.94),9]],n);
+  }
  }
  for(const arm of arms){
-  const e=mix(arm.S,arm.elbow,football?.44:.08),sleeveEnd=mix(arm.S,arm.elbow,football?.49:.14),root=mix(arm.S,at(0,lean,sh-.024*H),.27);
-  if(football)M.limb([root,arm.S,mix(arm.S,arm.elbow,.36),e,sleeveEnd,arm.elbow,arm.t],scale([.043*broad,.047*broad,.044*broad,.040*broad,.038,.029,.023]),[cloth(kit.main),cloth(kit.main),cloth(C(kit.main,.96)),skin,skin,skin],n);
+  const e=mix(arm.S,arm.elbow,football?.51:.08),sleeveEnd=mix(arm.S,arm.elbow,football?.56:.14),root=mix(arm.S,at(0,lean,sh-.024*H),.27);
+  if(football)M.limb([root,arm.S,mix(arm.S,arm.elbow,.43),e,sleeveEnd,arm.elbow,arm.t],scale([.043*broad,.047*broad,.044*broad,.040*broad,.038,.029,.023]),[cloth(kit.main),cloth(kit.main),cloth(C(kit.main,.96)),cloth(kit.trim||kit.main),skin,skin],n);
   else M.limb([root,arm.S,e,sleeveEnd,arm.elbow,arm.t],scale([.039*broad,.042*broad,.047*broad,.044*broad,.029,.023]),[skin,skin,skin,skin,skin],n);
   const hr=(kit.glove?.036:.026)*H;M.sphere(arm.t,hr*.92,hr*.86,hr*1.10,kit.glove||kit.skin,big?4:3,n,kit.glove?9:8);
  }
- const rings=[[.078,.047,0,hipZ],[.091,.057,lean*.48,hipZ+(sh-hipZ)*.30],[.115,.066,lean*.78,hipZ+(sh-hipZ)*.72],[.108,.057,lean*.93,sh-.024*H],[.088,.044,lean,sh],[.058,.035,lean,sh+.008*H]].map(([r,f,c,z])=>Array.from({length:n},(_,i)=>at(Math.cos(i*TAU/n)*r*H*broad,c+Math.sin(i*TAU/n)*f*H,z)).reverse());M.loft(rings,kit.main,7);if(H*visible[2]>31)jerseyNo(M,a,R,kit);
- tube(at(0,lean,sh),at(0,lean,sh+.016*H),.058,.05,kit.trim||kit.main);tube(at(0,lean,sh),headAt,.037,.043,kit.skin,8);M.sphere(headAt,.067*H,.061*H,.082*H,kit.skin,big?7:4,n,8);
+ const proportions=football?[[.074,.048,0,hipZ],[.084,.053,lean*.48,hipZ+(sh-hipZ)*.30],[.107,.061,lean*.78,hipZ+(sh-hipZ)*.72],[.101,.054,lean*.93,sh-.024*H],[.084,.042,lean,sh],[.056,.035,lean,sh+.008*H]]:[[.078,.047,0,hipZ],[.091,.057,lean*.48,hipZ+(sh-hipZ)*.30],[.115,.066,lean*.78,hipZ+(sh-hipZ)*.72],[.108,.057,lean*.93,sh-.024*H],[.088,.044,lean,sh],[.058,.035,lean,sh+.008*H]];
+ const rings=proportions.map(([r,f,c,z])=>Array.from({length:n},(_,i)=>at(Math.cos(i*TAU/n)*r*H*broad,c+Math.sin(i*TAU/n)*f*H,z)).reverse());M.loft(rings,kit.main,7);if(H*visible[2]>31)jerseyNo(M,a,R,kit);
+ if(football&&big){const z=sh-.065*H,crest=(x,y)=>at((-0.043+x)*H*broad,lean*.88+.061*H,z+y*H);M.quad(crest(-.015,.015),crest(.015,.015),crest(.013,-.009),crest(-.013,-.009),kit.trim||kit.ink,7);M.tri(crest(-.013,-.009),crest(.013,-.009),crest(0,-.025),kit.trim||kit.ink,7);}
+ tube(at(0,lean,sh),at(0,lean,sh+.016*H),.058,.05,kit.trim||kit.main);tube(at(0,lean,sh),headAt,.037,.043,kit.skin,8);M.sphere(headAt,(football?.061:.067)*H,(football?.059:.061)*H,.082*H,kit.skin,big?7:4,n,8);
  const hair=kit.style||'unknown';
  if(hair!=='shaved'){
    const tall=['afro','curl'].includes(hair)?.066:['buzz','fade'].includes(hair)?.027:.041;

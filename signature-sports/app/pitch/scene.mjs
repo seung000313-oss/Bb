@@ -35,7 +35,7 @@ export function createScene(cam, T, kits) {
   function pose(s, p) {
     const b = s.ball, v = hyp(p.vx, p.vy), w = { ang: v > 0.9 ? Math.atan2(p.vy, p.vx) : b.owner === p.id ? Math.atan2(p.dir.y, p.dir.x) : Math.atan2(b.y - p.y, b.x - p.x), low: 0.12, fast:b.owner===p.id,phase:s.phase};
     const k = kicks.get(p.id); if (k != null) { w.kick=Math.max(0,1-k/.32);w.followThrough=Math.max(0,1-k/.32); w.fast = true; w.ang = Math.atan2(p.dir.y, p.dir.x); } if (s.charge?.by === p.id) { w.kick=-.75;w.anticipation=1;w.plantSide=-1;w.kickSide=1;w.weightShift=-.6;w.low=.4; w.ang = Math.atan2(p.dir.y, p.dir.x); }
-    if (p.slide > 0) { w.slip = 0.95; w.kick = 0.9; w.fast = true; } else if (p.stun > 0.25) w.low = 1.4; else if (p.burst > 0) w.low = 0.8;
+    if (p.action?.slide) { w.fast=true; } else if (p.stun > 0.25) w.low = 1.4; else if (p.burst > 0) w.low = 0.8;
     if(keeper(p)&&!p.dive){const close=far(p,b)<23;w.low=close?.82:.24;w.spread=close?.76:.25;w.lean=close?.54:.1;if(b.owner===p.id&&b.handHeld){w.up=.23;w.low=.22;w.spread=.1;w.lean=0;}}
     if(!p.dive)diveOrigins.delete(p.id);else if(!diveOrigins.has(p.id))diveOrigins.set(p.id,p.x);
     if(p.dive){
@@ -82,7 +82,8 @@ export function createScene(cam, T, kits) {
       if(field.seen(0,1)||field.seen(LEN,1))list.push({y:-.1,f:()=>field.flags(g)});list.sort((p,q)=>p.y-q.y).forEach(p=>p.f());
     }
     for (const p of pops) { const q = cam.at(p.x, p.y, p.z), k = p.t / p.life; g.strokeStyle = p.ok ? '#8ff0b4' : '#fff'; g.globalAlpha = 1 - k; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, r0 = q[2] * (0.5 + k), r1 = r0 + q[2] * 0.5 * (1 - k); g.moveTo(q[0] + Math.cos(a) * r0, q[1] + Math.sin(a) * r0); g.lineTo(q[0] + Math.cos(a) * r1, q[1] + Math.sin(a) * r1); } g.stroke(); g.globalAlpha = 1; }
-    const top = cam.at(me.x, me.y, (me.h / 100) * size + 0.35), marked = s.phase === 'live' && !s.out && !(pen && b.kind !== 'spot') && !outside(top); if (marked) { drawMark(g, top[0], top[1]); if (o.tag) name(g, me.name, top[0], top[1] - 14); }
+    const poseMe=poses.get(me),headHeight=(me.h/100)*size*((1-(poseMe?.slideBlend||0))+(poseMe?.slideBlend||0)*.49);
+    const top = cam.at(me.x, me.y,headHeight+0.35), marked = s.phase === 'live' && !s.out && !(pen && b.kind !== 'spot') && !outside(top); if (marked) { drawMark(g, top[0], top[1]); if (o.tag) name(g, me.name, top[0], top[1] - 14); }
     const c = s.charge; if (c?.by === me.id) { drawMeter(g, cam, cam.at(me.x, me.y, 1.1), c, T.shot.good); if (Math.abs(o.aim[0]) > 0.3) aim(g, Math.sign(o.aim[0]) * T.pitch.goalHalf * T.shot.corner); }
     if (pen && s.p[s.pen.by].team && b.kind === 'spot' && Math.abs(o.aim[0]) > 0.3) { const q = cam.at(me.x + Math.sign(o.aim[0]) * 2.4, me.y, 1); arrow(g, q[0], q[1], Math.sign(o.aim[0])); }
     motionDebug(g,poses.get(me));if(o.map)map(g,s,o.map);

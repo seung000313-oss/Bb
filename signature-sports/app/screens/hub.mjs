@@ -46,24 +46,25 @@ const hubBack = (app) => () => hub(app);
 export function hall(app) {
   const { save, packs } = app;
   mount('hall', h('header', { class: 'plain' }, h('h1', null, '명예의 전당'), h('p', null, save.hall.length ? '은퇴한 선수가 평가 점수 순서로 남습니다.' : '아직 은퇴한 선수가 없습니다. 첫 커리어를 끝까지 가 보세요.')),
-    h('ol', { class: 'halllist' }, save.hall.map((e) => { const p = packs[e.sport], t = p.teams[e.team]; return h('li', null, face(e.look, t?.kit, e.no), h('div', null, h('b', null, e.name), h('span', null, `${WORDS[e.sport].game} ${posOf(p, e.pos).label} · ${typeName(p, e.type)}`), h('span', null, `${e.seasons}시즌 · 최고 ${Math.round(e.peak)} · 우승 ${e.rings} · MVP ${e.mvp}`)), h('div', { class: 'grade' }, h('b', null, e.score), h('span', null, e.grade))); })),
+    h('ol', { class: 'halllist' }, save.hall.map((e) => { const p = packs[e.sport], t = p.teams[e.team]; return h('li', null, face(e.look,t?.kit,e.no,{sport:e.sport,pos:e.pos}), h('div', null, h('b', null, e.name), h('span', null, `${WORDS[e.sport].game} ${posOf(p, e.pos).label} · ${typeName(p, e.type)}`), h('span', null, `${e.seasons}시즌 · 최고 ${Math.round(e.peak)} · 우승 ${e.rings} · MVP ${e.mvp}`)), h('div', { class: 'grade' }, h('b', null, e.score), h('span', null, e.grade))); })),
     foot(button('back', '돌아가기', hubBack(app), { main: true })));
 }
 
 const NAMES = ['한도윤', '서강민', '이지호', '박시우', '최하람', '정유찬', '강태오', '윤재하', '임서준', '오세진', '문가온', '배주원'];
-const pickOf = (n) => Math.floor(Math.random() * n), randomLook = () => Object.fromEntries(Object.entries(LOOK).map(([k, n]) => [k, k === 'beard' ? 0 : k === 'color' ? pickOf(3) : pickOf(n)]));
+const pickOf = (n) => Math.floor(Math.random() * n), randomLook = sport => Object.fromEntries(Object.entries(LOOK).map(([k, n]) => [k, k === 'beard' ? 0 : k === 'color' ? pickOf(3) : sport==='eleven'&&k==='band'?0:pickOf(n)]));
 let form = null;
 export function create(app) {
   const { pack } = app, S = pack.sport;
-  if (form?.sport !== app.sport) form = { sport: app.sport, name: NAMES[pickOf(NAMES.length)], no: 1 + pickOf(app.sport === 'five' ? 45 : 30), ...app.w.defaults, look: randomLook() };
+  if (form?.sport !== app.sport) form = { sport: app.sport, name: NAMES[pickOf(NAMES.length)], no: 1 + pickOf(app.sport === 'five' ? 45 : 30), ...app.w.defaults, look: randomLook(app.sport) };
   const draw = () => create(app), set = (o) => () => { form = { ...form, ...o }; draw(); }, pos = posOf(pack, form.pos);
   const input = h('input', { id: 'pname', value: form.name, maxlength: 10, autocomplete: 'off', enterkeyhint: 'done', on: { input: (e) => { form.name = e.target.value; }, keydown: (e) => { if (e.key === 'Enter') e.target.blur(); } } });
   const no = h('input', { id: 'pno', type: 'text', inputmode: 'numeric', value: form.no, maxlength: 2, on: { input: (e) => { const v = Number(e.target.value.replace(/\D/g, '')); form.no = Math.min(99, v || 0); }, change: () => draw() } });
   const step = (k, names, label) => h('div', { class: 'stepper' }, h('span', null, label), button(`${k}-`, '‹', () => { form.look = { ...form.look, [k]: (form.look[k] + LOOK[k] - 1) % LOOK[k] }; draw(); }, { aria: `${label} 이전` }), h('b', null, typeof names === 'function' ? names(form.look[k]) : names[form.look[k]]), button(`${k}+`, '›', () => { form.look = { ...form.look, [k]: (form.look[k] + 1) % LOOK[k] }; draw(); }, { aria: `${label} 다음` }));
   const dot = (list) => (i) => h('i', { class: 'swatch', style: { background: list[i] } });
-  const high = h('input', { id: 'ph', type: 'range', min: pos.height - 12, max: pos.height + 12, value: form.h, on: { input: (e) => { form.h = Number(e.target.value); document.getElementById('phv').textContent = `${form.h}cm`; } } });
+  const portraitFace=()=>face(form.look,app.sport==='eleven'?['#21634c','#f1eee3']:['#f2641e','#ffffff'],form.no,{sport:app.sport,full:true,height:form.h,pos:form.pos});
+  const high = h('input', { id: 'ph', type: 'range', min: pos.height - 12, max: pos.height + 12, value: form.h, on: { input: (e) => { form.h = Number(e.target.value); document.getElementById('phv').textContent = `${form.h}cm`;if(app.sport==='eleven')document.querySelector('.portrait .face')?.replaceWith(portraitFace()); } } });
   mount('create', h('header', { class: 'plain' }, h('h1', null, `${app.w.game} 선수 만들기`)),
-    h('section', { class: 'looks' }, h('div', { class: 'portrait' }, face(form.look, ['#f2641e', '#ffffff'], form.no), button('dice', '무작위', () => { form = { ...form, name: NAMES[pickOf(NAMES.length)], look: randomLook() }; draw(); }, { class: 'line' })),
+    h('section', { class: 'looks' }, h('div', { class: 'portrait' }, portraitFace(), button('dice', '무작위', () => { form = { ...form, name: NAMES[pickOf(NAMES.length)], look: randomLook(app.sport) }; draw(); }, { class: 'line' })),
       h('div', { class: 'steppers' }, step('skin', dot(SKIN), '피부'), step('hair', HAIRS, '머리'), step('color', dot(HAIR), '머리색'), step('beard', BEARDS, '수염'), step('band', BANDS, '머리띠'))),
     h('section', { class: 'fields' }, h('label', { for: 'pname' }, '이름', input), h('label', { for: 'pno' }, '등번호', no), h('label', { for: 'ph', class: 'wide' }, h('span', null, '키 ', h('b', { id: 'phv' }, `${form.h}cm`)), high)),
     h('section', null, h('h2', null, '포지션'), h('div', { class: 'seg' }, S.positions.filter((p) => !p.hidden).map((p) => button(`pos-${p.id}`, p.id, set({ pos: p.id, h: p.height, type: S.typesByPos[p.id].includes(form.type) ? form.type : S.typesByPos[p.id][0] }), { on: p.id === form.pos, aria: p.label }))), h('p', { class: 'say' }, pos.label)),

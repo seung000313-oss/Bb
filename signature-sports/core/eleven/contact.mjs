@@ -2,6 +2,7 @@
 // World units are metres. Art can read armPose to match its rig to the collision geometry.
 import {clamp,far,hyp} from './pitch.mjs';
 import {isKeeper} from './keeper.mjs';
+import {slidePhase} from './slide.mjs';
 const add=(a,b)=>({x:a.x+b.x,y:a.y+b.y,z:a.z+b.z});
 const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z});
 const mul=(v,k)=>({x:v.x*k,y:v.y*k,z:v.z*k});
@@ -17,10 +18,21 @@ export function armPose(p,side){
  const support=kind==='tackle'&&p.slide>0;
  const extend=reach||spread?pulse(p):0;
  const lift=kind==='wallJump'?.24*pulse(p):0;
- const shoulder={x:p.x+R.x*side*.115*H,y:p.y+R.y*side*.115*H,z:.81*H+lift};
- const elbow=add(shoulder,{x:R.x*side*H*(tuck?-.045:.065+extend*.13)+F.x*H*(tuck?.09:.02+extend*.045),y:R.y*side*H*(tuck?-.045:.065+extend*.13)+F.y*H*(tuck?.09:.02+extend*.045),z:-H*(tuck?.13:.145-extend*.12)});
- const wrist=add(elbow,{x:R.x*side*H*(tuck?-.075:.025+extend*.14)+F.x*H*(tuck?.015:.04+extend*.09),y:R.y*side*H*(tuck?-.075:.025+extend*.14)+F.y*H*(tuck?.015:.04+extend*.09),z:-H*(tuck?.09:.10-extend*.1)});
+ let shoulder={x:p.x+R.x*side*.115*H,y:p.y+R.y*side*.115*H,z:.81*H+lift};
+ let elbow=add(shoulder,{x:R.x*side*H*(tuck?-.045:.065+extend*.13)+F.x*H*(tuck?.09:.02+extend*.045),y:R.y*side*H*(tuck?-.045:.065+extend*.13)+F.y*H*(tuck?.09:.02+extend*.045),z:-H*(tuck?.13:.145-extend*.12)});
+ let wrist=add(elbow,{x:R.x*side*H*(tuck?-.075:.025+extend*.14)+F.x*H*(tuck?.015:.04+extend*.09),y:R.y*side*H*(tuck?-.075:.025+extend*.14)+F.y*H*(tuck?.015:.04+extend*.09),z:-H*(tuck?.09:.10-extend*.1)});
  // An active deliberate extension is illegal; a balancing/support arm or tucked arm is natural.
+ const slide=slidePhase(p);
+ if(slide){
+   // Natural bracing arm follows the low slide body; no invisible upright capsule
+   // remains in the air. Heading is locked at slide initiation, matching the rig.
+   const angle=p.action.heading??Math.atan2(F.y,F.x),fx=Math.cos(angle),fy=Math.sin(angle),rx=-fy,ry=fx,
+    lead=side===(p.action.side||1),pt=(r,f,z)=>({x:p.x+H*(rx*r+fx*f),y:p.y+H*(ry*r+fy*f),z:H*z}),
+    blend=(a,b)=>({x:a.x+(b.x-a.x)*slide,y:a.y+(b.y-a.y)*slide,z:a.z+(b.z-a.z)*slide});
+   shoulder=blend(shoulder,pt(side*.105,-.18,.37));
+   elbow=blend(elbow,pt(side*.19,lead?-.06:-.28,lead?.38:.21));
+   wrist=blend(wrist,pt(side*(lead?.15:.20),lead?.03:-.34,lead?.45:.072));
+ }
  return {shoulder,elbow,wrist,illegal:(reach||spread)&&extend>.28&&!support,deliberate:reach,radius:.055*H};
 }
 // Return closest distance of two finite segments, including time fraction along swept ball.
@@ -33,7 +45,7 @@ export function segmentContact(a,b,c,d){
 }
 function bodyHit(p,a,b){
  const H=(p.h||180)/100,lift=p.action?.kind==='wallJump'?.24*pulse(p):0;
- const u={x:p.x,y:p.y,z:(p.action?.kind==='wallJump'||p.action?.kind==='wallGuard'?.15:.38)*H+lift},v={x:p.x,y:p.y,z:.94*H+lift},hit=segmentContact(a,b,u,v);
+ let u={x:p.x,y:p.y,z:(p.action?.kind==='wallJump'||p.action?.kind==='wallGuard'?.15:.38)*H+lift},v={x:p.x,y:p.y,z:.94*H+lift};const slide=slidePhase(p);if(slide){const angle=p.action.heading??Math.atan2(p.dir?.y??0,p.dir?.x??1);u={x:p.x,y:p.y,z:u.z+(H*.12-u.z)*slide};v.x-=Math.cos(angle)*H*.28*slide;v.y-=Math.sin(angle)*H*.28*slide;v.z+=(H*.48-v.z)*slide;}const hit=segmentContact(a,b,u,v);
  return hit.d<.135*H+radius?hit:null;
 }
 export function armContact(s,a,b){

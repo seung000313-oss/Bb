@@ -16,7 +16,7 @@ export const band = (kit) => ({ '--team': kit[0], '--trim': kit[1], '--on': inkO
 /** 팀 색 머리띠: 등번호가 크게 깔리고 얼굴과 이름이 얹힌다 */
 export function topBand(pack, c, right) {
   const t = teamOf(pack, c), n = c.p;
-  return h('header', { class: 'band', style: band(t.kit) }, h('span', { class: 'bigno', 'aria-hidden': 'true' }, n.no), face(n.look, homeKit(t.kit), n.no),
+  return h('header', { class: 'band', style: band(t.kit) }, h('span', { class: 'bigno', 'aria-hidden': 'true' }, n.no), face(n.look,homeKit(t.kit),n.no,{sport:pack.id,pos:n.pos,height:n.h}),
     h('div', { class: 'who' }, h('h1', null, n.name), h('p', null, `${t.name} · ${posOf(pack, n.pos).label}`), h('p', null, `${stageName(c)} · ${n.age}세`)), right);
 }
 export const chip = (kit, label) => h('span', { class: 'teamchip', style: { '--team': kit[0], '--trim': kit[1] } }, label);

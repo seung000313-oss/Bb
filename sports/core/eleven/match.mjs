@@ -181,9 +181,15 @@ export function checkAdvantage(s){
   if(s.ball.owner>=0&&s.p[s.ball.owner].team!==v.team){say(s,'advantageRecall',{team:v.team});stop(s,v.restart);}
 }
 function tackle(s, d, lunge) {
-  const a = own(s), K = s.T.tackle; const manual=d.id===s.human,enemyVsHuman=a?.id===s.human&&d.team===1;d.reach = K.cool*(manual?.66:enemyVsHuman?1.6:1); if (lunge) d.slide = 0.3;
+  const a = own(s), K = s.T.tackle; const manual=d.id===s.human,enemyVsHuman=a?.id===s.human&&d.team===1;d.reach = K.cool*(manual?.66:enemyVsHuman?1.6:1); if (lunge) { d.slide = 0.3;
+    const dx=(a?.x??d.x+d.dir.x)-d.x,dy=(a?.y??d.y+d.dir.y)-d.y;
+    const heading=Math.hypot(dx,dy)>.1?Math.atan2(dy,dx):Math.atan2(d.dir.y,d.dir.x);
+    const lead=Math.sign(-Math.sin(heading)*d.dir.x+Math.cos(heading)*d.dir.y)||((d.id%2)?1:-1);
+    setAction(d,'tackle',.68,lead);d.action.slide=true;d.action.heading=heading;
+    d.action.slideSpeed=clamp(Math.hypot(d.vx,d.vy)*.68+1.4,1.4,4.4);
+  }
   if (d.dismissed||!a || a.team === d.team || far(a, d) > (lunge ? K.lunge : K.range)+(manual?(lunge?.22:.28):enemyVsHuman?-.16:0) || (isKeeper(a)&&s.ball.handHeld) || (s.set && s.set.by === a.id)) { if (lunge) d.stun = K.lungeStun * 0.6; return; }
-  setAction(d,'tackle',lunge?0.44:0.26,Math.sign(a.x-d.x)||1);
+  if(!lunge)setAction(d,'tackle',.26,Math.sign(a.x-d.x)||1);
   // A missed late/behind lunge in contact range is a direct free kick (inside the box, penalty).
   const back=(a.dir.x*(d.x-a.x)+a.dir.y*(d.y-a.y))/(far(a,d)||1);
   if(s.mode==='match'&&far(a,d)<1.2&&s.rng.chance(clamp((lunge?0.065:0.015)+(back<-0.25?0.07:0)+(75-d.r.defend)*0.0015,0.005,0.25))){
@@ -309,6 +315,12 @@ export function step(s, inp, dt = DT) {
     let r=p===me&&!(waiting&&(s.set.reset?s.t>s.set.ready+3:s.t-s.set.at>6))?user(s,p,inp,dt):has?drivenByAi(s,p,dt):null;
     if(waiting&&s.ball.owner===p.id){p.vx=p.vy=0;continue;}
     if (s.phase !== 'live') return s;
+    // Glide from existing running momentum, then stop on turf friction. This is
+    // a bounded follow-through after the unchanged tackle verdict, not a reach boost.
+    if(p.action?.slide&&p.slide>0){
+      const v=p.action.slideSpeed*Math.pow(clamp(p.slide/.3,0,1),1.55),ang=p.action.heading;
+      drive(p,Math.cos(ang)*v,Math.sin(ang)*v,20,dt);continue;
+    }
     if (p.burst > 0) { p.burst -= dt; drive(p, p.bx * max * (p.burstScale||T.skill.boost), p.by * max * (p.burstScale||T.skill.boost), 28, dt); continue; }
     if (r) { const m = max * r[0] * (b.owner === p.id ? T.move.ball + (p.r.dribble - 75) * 0.002 : 1), q = r[1], l = q ? Math.max(1, hyp(q.x, q.y)) : 1; q ? drive(p, (q.x / l) * m, (q.y / l) * m, T.move.accel, dt) : drive(p, 0, 0, T.move.accel * 0.8, dt); } else seek(p, p.go.x, p.go.y, max * p.go.v, T.move.accel, dt);
   }
