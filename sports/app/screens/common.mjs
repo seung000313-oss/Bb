@@ -1,5 +1,7 @@
 import { averages, half, minutesOf, myOvr, played, seedRank, table, teamPower } from './rules.mjs';
 import { button, h, homeKit, inkOn, mixHex, signed } from '../ui.mjs';
+import { keeperOverall } from '../../core/career/player.mjs';
+import { keeperRatings } from '../../core/eleven/keeper.mjs';
 import { face } from '../face.mjs';
 export { averages, half, minutesOf, myOvr, played, seedRank, table, teamPower };
 
@@ -23,3 +25,11 @@ export const lastLine = (c) => (c.last && c.last.games ? h('p', { class: 'lastli
 export const statBar = (label, v, from = v) => h('div', { class: 'stat' }, h('span', null, label), h('i', { class: 'bar' }, h('i', { style: { width: `${Math.max(2, ((v - 20) / 79) * 100)}%` } })), h('b', null, Math.round(v)), from !== v && h('em', { class: v > from ? 'up' : 'down' }, signed(Math.round((v - from) * 10) / 10)));
 export const foot = (...b) => h('footer', { class: 'foot' }, b);
 export { button };
+
+// Keeper values use explicit game ratings when present, otherwise the engine's same estimate.
+export const GK_LABELS={reflex:'반사신경',catch:'캐치',clear:'걷어내기',buildUp:'빌드업'};
+export function keeperOfRow(pack,team,rowIndex){const row=team.players[rowIndex];if(pack.id!=='eleven'||!row||pack.sport.positions[row[1]]?.id!=='GK')return null;const r=Object.fromEntries(pack.sport.stats.map((s,i)=>[s.id,row[4+i]]));return keeperRatings(r,team.identities?.[rowIndex]?.gk);}
+export const keeperOfPlayer=(pack,p)=>pack.id==='eleven'&&p.pos==='GK'?keeperRatings(p.st,p.gk):null;
+export const keeperBars=gk=>gk?Object.entries(GK_LABELS).map(([k,label])=>statBar(label,gk[k])):null;
+
+export const keeperScoreOfRow=(pack,team,i)=>{const gk=keeperOfRow(pack,team,i);return gk?Math.round(keeperOverall({},gk)):null;};

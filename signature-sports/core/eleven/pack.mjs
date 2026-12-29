@@ -1,4 +1,5 @@
 // 축구 종목 묶음. 공용 육성 규칙(core/career)이 요구하는 것을 모두 여기서 채운다.
+import {keeperRatings} from './keeper.mjs';
 import { makeRng } from '../rng.mjs';
 import { overlay } from '../career/pack.mjs';
 import { effects } from '../career/player.mjs';
@@ -35,7 +36,7 @@ const pick = (rng, l) => l[Math.floor(rng.next() * l.length)];
 function lineup(roster) {
   const used = new Set(), out = [];
   for (let i = 0; i < 11; i++) {
-    const free = roster.filter((p) => !used.has(p.id)), P = SLOT_POS[i], same = free.filter((p) => p.pos === P), l = same.length ? same : free.filter((p) => p.pos !== 'GK' || P === 'GK'), best = l.reduce((a, b) => (b.ovr > a.ovr ? b : a)); used.add(best.id); out.push(best);
+    const free = roster.filter((p) => !used.has(p.id)), P = SLOT_POS[i], same = free.filter((p) => p.pos === P), l = same.length ? same : free.filter((p) => p.pos !== 'GK' || P === 'GK'), rating=p=>P==='GK'?Object.values(keeperRatings(p.st,p.gk)).reduce((a,b)=>a+b,0)/4:p.ovr,best=l.reduce((a,b)=>rating(b)>rating(a)?b:a); used.add(best.id); out.push(best);
   } return out;
 }
 function school(c, pack, n, tag) { // 아마추어 동료와 상대. 나이에 맞는 수준으로 만든다.
@@ -44,9 +45,9 @@ function school(c, pack, n, tag) { // 아마추어 동료와 상대. 나이에 �
 }
 /** 승부처에 설 스물두 명. 내 선수는 같은 자리에서 가장 약한 동료의 자리를 맡는다. */
 export function squadOf(c, pack) {
-  const am = c.stage === 'am', opp = c.card.opp, seat = (p) => ({ r: p.st, h: p.h, name: p.name, no: p.no }), up = c.card.playoff ? pack.sport.season.playoffTough : 0; // 컵은 단판이라 상대가 주축을 다 내보낸 힘을 능력치에 바로 더한다
+  const am = c.stage === 'am', opp = c.card.opp, seat = (p) => ({ r: p.st, h: p.h, name: p.name, no: p.no,gk:p.pos==='GK'?keeperRatings(p.st,p.gk):null }), up = c.card.playoff ? pack.sport.season.playoffTough : 0; // 컵은 단판이라 상대가 주축을 다 내보낸 힘을 능력치에 바로 더한다
   const foe = (p) => ({ ...seat(p), r: Object.fromEntries(Object.entries(p.st).map(([k, v]) => [k, Math.min(99, v + up)])) });
   const ours = am ? school(c, pack, c.amTeam, 1) : lineup(leagueNow(c, pack)[c.team].roster), theirs = am ? school(c, pack, opp, 2) : lineup(leagueNow(c, pack)[opp].roster);
   let slot = -1; SLOT_POS.forEach((id, i) => { if (id === c.p.pos && (slot < 0 || ours[i].ovr < ours[slot].ovr)) slot = i; });
-  return { me: { r: c.p.st, h: c.p.h, name: c.p.name, no: c.p.no, look: c.p.look }, slot, mates: ours.filter((_, i) => i !== slot).map(seat), foes: theirs.map(foe), eff: effects(c.p, pack), ovr: myOvr(c, pack), year: yearOf(c) };
+  return { me: { r: c.p.st, h: c.p.h, name: c.p.name, no: c.p.no, look: c.p.look,gk:c.p.pos==='GK'?keeperRatings(c.p.st,c.p.gk):null }, slot, mates: ours.filter((_, i) => i !== slot).map(seat), foes: theirs.map(foe), eff: effects(c.p, pack), ovr: myOvr(c, pack), year: yearOf(c) };
 }

@@ -18,7 +18,7 @@ function sport(app, id) {
   return h('section', { class: `sport ${id}` }, field(id), h('div', { class: 'sportbody' },
     c ? h('div', { class: 'mine' }, face(c.p.look, t.kit, c.p.no), h('div', null, h('h2', null, w.name), h('p', null, h('b', null, c.p.name), ` · ${t.name} ${posOf(pack, c.p.pos).label}`), h('p', null, `${stageName(c)} · 종합 ${Math.round(myOvr(c, pack))}`))) : h('div', null, h('h2', null, w.name), h('p', null, w.pitch)),
     h('div', { class: 'two' }, button(`play-${id}`, '경기하기', () => app.openSport(id), { main: true, note: live ? '하던 경기 있음' : null }), button(`career-${id}`, c ? '키우기 이어서' : '선수 키우기', () => { app.sport = id; c ? app.career() : create(app); }, { main: true, class: 'alt' })),
-    button(`quick-${id}`, w.clutch, () => { app.sport = id; app.quick(); }, { class: 'text' })));
+    h('div',{class:'sport-secondary'},button(`manager-${id}`,save.managers?.[id]?'감독 모드 이어서':'감독 모드',()=>app.manager(id),{class:'text'}),button(`quick-${id}`,w.clutch,()=>{app.sport=id;app.quick();},{class:'text'}))));
 }
 export function hub(app) {
   const { save } = app;

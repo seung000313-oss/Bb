@@ -11,8 +11,10 @@ export function allowed(e, c, pack) {
   for (const k of STATUS) { if (w[`${k}Min`] != null && c.s[k] < w[`${k}Min`]) return false; if (w[`${k}Max`] != null && c.s[k] > w[`${k}Max`]) return false; }
   return !(w.losing && c.season.w >= c.season.l) && !(w.winning && c.season.w <= c.season.l);
 }
+// A single career may see any narrative at most five times; old saves keep prior counts.
+export const CAREER_EVENT_REPEAT_LIMIT = 5;
 export function pickEvent(c, pack, rng) {
-  const list = pack.events.filter((e) => allowed(e, c, pack) && !c.season.used.includes(e.id));
+  const list = pack.events.filter((e) => allowed(e, c, pack) && !c.season.used.includes(e.id) && (c.seen[e.id] || 0) < CAREER_EVENT_REPEAT_LIMIT);
   const w = list.map((e) => (e.weight || 1) / (1 + (c.seen[e.id] || 0) * 2.5) ** 1.5);
   let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0;
   while (i < list.length - 1 && (r -= w[i]) > 0) i++;

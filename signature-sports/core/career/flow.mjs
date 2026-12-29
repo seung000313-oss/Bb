@@ -5,6 +5,7 @@ import { averages, awardsOf, endSeries, finalRound, leagueNow, minutesOf, myLine
 import { choose, pickEvent } from './events.mjs';
 import { draftOf, legacyOf, offersOf, traitChoices } from './deals.mjs';
 import { winChance } from './league.mjs';
+import { achievedIncentive, ageAssets, bonusTerms, credit, signContract, walletMove } from './assets.mjs';
 
 export const CAREER_VERSION = 1;
 export function newCareer(seed, form, pack) {
@@ -48,8 +49,10 @@ function summarize(c, pack, rng) {
   const perf = clamp(0.5 + (S.cw - S.cl) * (pro ? 0.08 : 0.2) + (min / pack.sport.minutesByRank[0] - 0.72) * 0.43 + (P?.done === 'champion' ? 0.12 : 0), 0, 1);
   const g = seasonGrowth(rng, c.p, perf, S.focus, pack), ovr0 = round1(myOvr(c, pack));
   bump(c, { fame: aw.reduce((n, a) => n + (a.id === 'mvp' ? 14 : a.id === 'ring' ? 8 : a.id === 'star' ? 6 : 3), pro ? -2 : 1), coach: Math.round((perf - 0.5) * 12), cond: 40 });
-  const pay = c.con?.pay || 0; c.earn = round1(c.earn + pay);
-  const row = { no: S.no, age: c.p.age, pro, team: c.team, am: c.stage === 'am' ? c.amTeam : -1, gp: S.gp, w: S.w, l: S.l, ...(S.d == null ? {} : { d: S.d }), rank: pro ? S.rank || seedRank(c, pack) : 0, avg, min, ovr: ovr0, aw, post: P ? (P.done === 'champion' ? finalRound(pack) + 1 : P.round) : -1, pay, cw: S.cw + (P?.cw || 0), cl: S.cl + (P?.cl || 0) };
+  const pay = c.con?.pay || 0, incentive = achievedIncentive(c); if (pay || incentive) credit(c, pay + incentive);
+  // Finance is lazily added, so old careers remain valid without a migration rewrite.
+  const rent = c.wallet ? ageAssets(c, rng) : 0;
+  const row = { no: S.no, age: c.p.age, pro, team: c.team, am: c.stage === 'am' ? c.amTeam : -1, gp: S.gp, w: S.w, l: S.l, ...(S.d == null ? {} : { d: S.d }), rank: pro ? S.rank || seedRank(c, pack) : 0, avg, min, ovr: ovr0, aw, post: P ? (P.done === 'champion' ? finalRound(pack) + 1 : P.round) : -1, pay, ...(incentive ? {incentive} : {}), ...(rent ? {rent} : {}), cw: S.cw + (P?.cw || 0), cl: S.cl + (P?.cl || 0) };
   c.hist.push(row);
   const was = c.p.age; c.p = g.player; const ovr1 = round1(myOvr(c, pack)); c.peak = Math.max(c.peak, ovr1);
   c.card = { row, delta: g.delta, from: ovr0, to: ovr1, board: S.board || null, sup: c.p.sup && was === 18 };
@@ -70,7 +73,7 @@ function advance(c, pack, rng) { // 결산 뒤 남은 일을 하나씩 꺼낸다
   if (!q) { if (c.stage === 'pro') c.pro++; newSeason(c, pack, rng); c.phase = 'block'; return; }
   c.phase = q;
   if (q === 'trait' || q === 'sig') { const ids = traitChoices(c, pack, rng, q === 'sig'); if (!ids.length) return advance(c, pack, rng); c.card = { ids }; }
-  if (q === 'draft') c.card = draftOf(c, pack, rng, c.draftPerf ?? 0.5);
+  if (q === 'draft') { c.card = draftOf(c, pack, rng, c.draftPerf ?? 0.5); Object.assign(c.card, bonusTerms(c.card.pay, pack)); }
   if (q === 'offers') c.card = { list: offersOf(c, pack, rng) };
   if (q === 'retire') c.card = { must: mustRetire(c, pack) };
 }
@@ -82,6 +85,11 @@ function endClutch(c, pack, rng) {
 
 /** 지금 단계에서 할 수 없는 행동은 무시하고 원래 상태를 그대로 돌려준다. 그래서 두 번 눌러도 한 번만 적용된다. */
 export function act(c0, a, pack) {
+  if (a.type === 'quickSeason') return quickSeason(c0, pack, a.focus);
+  if (a.type === 'buyAsset' || a.type === 'sellAsset') {
+    if (!['block','summary'].includes(c0.phase) || c0.stage !== 'pro') return c0;
+    const c = structuredClone(c0); return walletMove(c,a.id,a.type === 'buyAsset') ? c : c0;
+  }
   const c = structuredClone(c0), rng = makeRng(c.rng), key = `${c.phase}:${a.type}`;
   const B = pack.career.block, done = () => { c.rng = rng.state; return c; };
   switch (key) {
@@ -107,8 +115,8 @@ export function act(c0, a, pack) {
       if (c.phase === 'sig') c.p.sig = a.id; else c.p.traits.push(a.id);
       advance(c, pack, rng); return done();
     }
-    case 'draft:next': { const d = c.card; c.stage = 'pro'; c.team = d.team; c.con = { years: d.years, pay: d.pay }; c.pick = d.pick; c.pro = 0; c.s.coach = 45; advance(c, pack, rng); return done(); }
-    case 'offers:pick': { const o = c.card.list[a.i]; if (!o) return c0; if (o.team !== c.team) { c.s.coach = 50; c.s.chem = 45; } c.team = o.team; c.con = { years: o.years, pay: o.pay }; advance(c, pack, rng); return done(); }
+    case 'draft:next': { const d = c.card; c.stage = 'pro'; c.team = d.team; signContract(c, d, pack); c.pick = d.pick; c.pro = 0; c.s.coach = 45; advance(c, pack, rng); return done(); }
+    case 'offers:pick': { const o = c.card.list[a.i]; if (!o) return c0; if (o.team !== c.team) { c.s.coach = 50; c.s.chem = 45; } c.team = o.team; signContract(c, o, pack); advance(c, pack, rng); return done(); }
     case 'retire:decide': {
       if (!a.yes && c.card.must) return c0;
       if (a.yes) { c.queue = []; c.phase = 'done'; c.card = legacyOf(c, pack); } else advance(c, pack, rng);
@@ -116,4 +124,19 @@ export function act(c0, a, pack) {
     }
     default: return c0;
   }
+}
+
+// Quick mode removes normal-season narrative/clutch interruptions, preserving generated games, injuries, growth and final playoff event.
+export function quickSeason(c0, pack, focus) {
+  if(c0.phase !== 'block') return c0;
+  let c=c0;
+  for(let i=0;i<90;i++) {
+    if(c.phase==='block') {const group=pack.sport.groups.some(g=>g.id===focus)?focus:pack.sport.groups[0].id;c=act(c,{type:'train',id:c.s.cond<45||focus==='rest'?'rest':group},pack);}
+    else if(c.phase==='event') {const n=structuredClone(c),r=makeRng(n.rng),id=n.card?.id;if(id){n.season.used=n.season.used.filter(x=>x!==id);if(n.seen[id]>1)n.seen[id]--;else delete n.seen[id];}afterBlock(n,pack,r);n.rng=r.state;c=n;}
+    else if(c.phase==='playoff') {const final=c.season.post.round===finalRound(pack);c=act(c,{type:'next'},pack);if(final)return c;}
+    else if(c.phase==='clutch') c=act(c,{type:'auto'},pack);
+    else if(c.phase==='clutchEnd') c=act(c,{type:'next'},pack);
+    else return c;
+  }
+  return c;
 }

@@ -1,0 +1,547 @@
+{
+  "schema": 1,
+  "ratingStatus": "game estimates from old game stats plus bounded observational proxies, not measured GK abilities",
+  "retrieved": "2026-12-29",
+  "players": [
+    {
+      "team": "ARS",
+      "row": 0,
+      "name": "다비드 라야",
+      "base": {
+        "reflex": 85,
+        "catch": 85,
+        "clear": 85,
+        "buildUp": 73
+      },
+      "delta": {
+        "reflex": 2,
+        "catch": 2,
+        "clear": 1,
+        "buildUp": 1
+      },
+      "estimate": {
+        "reflex": 87,
+        "catch": 87,
+        "clear": 86,
+        "buildUp": 74
+      },
+      "observations": {
+        "pl2025_26": {
+          "source": "https://www.premierleague.com/en/news/4604681/202526-premier-league-golden-glove-which-goalkeeper-has-kept-the-most-clean-sheets",
+          "cleanSheets": 19,
+          "appearances": 37
+        },
+        "ucl2026_27_partial": {
+          "source": "https://www.uefa.com/uefachampionsleague/clubs/players/250171278--david-raya/statistics/",
+          "minutes": 450,
+          "saves": 14,
+          "goalsConceded": 7,
+          "claims": 11,
+          "highClaims": 5,
+          "punches": 1,
+          "clearances": [
+            3,
+            3
+          ],
+          "passes": [
+            116,
+            157
+          ],
+          "shortPasses": [
+            10,
+            11
+          ],
+          "mediumPasses": [
+            73,
+            74
+          ],
+          "longPasses": [
+            33,
+            72
+          ]
+        },
+        "ucl2025_26_match_analysis": {
+          "source": "https://www.uefa.com/uefachampionsleague/news/02a4-20613d6ced6c-05ab6c30bf3f-1000--champions-league-performance-insights-why-goalkeepers-can/",
+          "saves": 5,
+          "combinedXG": 1.57
+        }
+      }
+    },
+    {
+      "team": "MCI",
+      "row": 0,
+      "name": "잔루이지 돈나룸마",
+      "base": {
+        "reflex": 80,
+        "catch": 81,
+        "clear": 82,
+        "buildUp": 72
+      },
+      "delta": {
+        "reflex": 5,
+        "catch": 1,
+        "clear": 2,
+        "buildUp": 4
+      },
+      "estimate": {
+        "reflex": 85,
+        "catch": 82,
+        "clear": 84,
+        "buildUp": 76
+      },
+      "observations": {
+        "pl2025_26": {
+          "source": "https://www.premierleague.com/en/news/4673186/2025-26-premier-league-statistics-leaders-including-most-goal-contributions-chances-created-dribbles-duels",
+          "savePct": 72.12,
+          "goalsPrevented": 5.7
+        },
+        "ucl2026_27_partial": {
+          "source": "https://www.uefa.com/uefachampionsleague/clubs/players/250078922--gianluigi-donnarumma/statistics/",
+          "minutes": 540,
+          "saves": 16,
+          "goalsConceded": 11,
+          "claims": 9,
+          "highClaims": 3,
+          "punches": 8,
+          "clearances": [
+            4,
+            4
+          ],
+          "passes": [
+            185,
+            214
+          ],
+          "shortPasses": [
+            19,
+            20
+          ],
+          "mediumPasses": [
+            121,
+            122
+          ],
+          "longPasses": [
+            45,
+            72
+          ]
+        }
+      }
+    },
+    {
+      "team": "BHA",
+      "row": 0,
+      "name": "바르트 페르브뤼헌",
+      "base": {
+        "reflex": 89,
+        "catch": 88,
+        "clear": 87,
+        "buildUp": 73
+      },
+      "delta": {
+        "reflex": 3,
+        "catch": 0,
+        "clear": 0,
+        "buildUp": 0
+      },
+      "estimate": {
+        "reflex": 92,
+        "catch": 88,
+        "clear": 87,
+        "buildUp": 73
+      },
+      "observations": {
+        "pl2025_26": {
+          "source": "https://www.premierleague.com/en/news/4673186/2025-26-premier-league-statistics-leaders-including-most-goal-contributions-chances-created-dribbles-duels",
+          "goalsPrevented": 5.5
+        }
+      }
+    },
+    {
+      "team": "CHE",
+      "row": 0,
+      "name": "에밀리아노 마르티네스",
+      "base": {
+        "reflex": 77,
+        "catch": 78,
+        "clear": 79,
+        "buildUp": 72
+      },
+      "delta": {
+        "reflex": 1,
+        "catch": 0,
+        "clear": 0,
+        "buildUp": 0
+      },
+      "estimate": {
+        "reflex": 78,
+        "catch": 78,
+        "clear": 79,
+        "buildUp": 72
+      },
+      "observations": {
+        "pl2025_26": {
+          "source": "https://www.premierleague.com/en/news/4673186/2025-26-premier-league-statistics-leaders-including-most-goal-contributions-chances-created-dribbles-duels",
+          "savePct": 70.68,
+          "sourceClub": "Aston Villa"
+        }
+      }
+    },
+    {
+      "team": "CRY",
+      "row": 0,
+      "name": "딘 헨더슨",
+      "base": {
+        "reflex": 77,
+        "catch": 78,
+        "clear": 79,
+        "buildUp": 71
+      },
+      "delta": {
+        "reflex": 2,
+        "catch": 0,
+        "clear": 0,
+        "buildUp": 0
+      },
+      "estimate": {
+        "reflex": 79,
+        "catch": 78,
+        "clear": 79,
+        "buildUp": 71
+      },
+      "observations": {
+        "pl2025_26_partial": {
+          "matchesWeek": 21,
+          "goalsPrevented": 3.9,
+          "savePct": 70.9,
+          "source": "https://www.premierleague.com/en/news/4536312/which-premier-league-players-are-leading-the-stats-charts"
+        }
+      }
+    },
+    {
+      "team": "EVE",
+      "row": 0,
+      "name": "조던 픽포드",
+      "base": {
+        "reflex": 82,
+        "catch": 83,
+        "clear": 83,
+        "buildUp": 73
+      },
+      "delta": {
+        "reflex": 2,
+        "catch": 0,
+        "clear": 0,
+        "buildUp": 0
+      },
+      "estimate": {
+        "reflex": 84,
+        "catch": 83,
+        "clear": 83,
+        "buildUp": 73
+      },
+      "observations": {
+        "pl2025_26": {
+          "source": "https://www.premierleague.com/en/news/4673186/2025-26-premier-league-statistics-leaders-including-most-goal-contributions-chances-created-dribbles-duels",
+          "goalsPrevented": 3.6
+        }
+      }
+    },
+    {
+      "team": "BAY",
+      "row": 0,
+      "name": "마누엘 노이어",
+      "base": {
+        "reflex": 82,
+        "catch": 81,
+        "clear": 80,
+        "buildUp": 72
+      },
+      "delta": {
+        "reflex": 3,
+        "catch": 0,
+        "clear": 2,
+        "buildUp": 2
+      },
+      "estimate": {
+        "reflex": 85,
+        "catch": 81,
+        "clear": 82,
+        "buildUp": 74
+      },
+      "observations": {
+        "ucl2026_27_partial": {
+          "source": "https://www.uefa.com/uefachampionsleague/clubs/players/97923--manuel-neuer/statistics/",
+          "minutes": 270,
+          "saves": 6,
+          "goalsConceded": 2,
+          "claims": 2,
+          "highClaims": 0,
+          "punches": 2,
+          "clearances": [
+            3,
+            3
+          ],
+          "passes": [
+            74,
+            95
+          ],
+          "shortPasses": [
+            5,
+            5
+          ],
+          "mediumPasses": [
+            49,
+            50
+          ],
+          "longPasses": [
+            20,
+            40
+          ]
+        },
+        "ucl2025_26_match_analysis": {
+          "source": "https://www.uefa.com/uefachampionsleague/news/02a4-20613d6ced6c-05ab6c30bf3f-1000--champions-league-performance-insights-why-goalkeepers-can/",
+          "saves": 9,
+          "combinedXG": 1.05
+        }
+      }
+    },
+    {
+      "team": "MUN",
+      "row": 0,
+      "name": "세너 라먼스",
+      "base": {
+        "reflex": 77,
+        "catch": 79,
+        "clear": 81,
+        "buildUp": 73
+      },
+      "delta": {
+        "reflex": 4,
+        "catch": 1,
+        "clear": 1,
+        "buildUp": 1
+      },
+      "estimate": {
+        "reflex": 81,
+        "catch": 80,
+        "clear": 82,
+        "buildUp": 74
+      },
+      "observations": {
+        "pl2025_26": {
+          "source": "https://www.premierleague.com/en/news/4673186/2025-26-premier-league-statistics-leaders-including-most-goal-contributions-chances-created-dribbles-duels",
+          "goalsPrevented": 6.5,
+          "saves": 79
+        },
+        "ucl2026_27_partial": {
+          "source": "https://www.uefa.com/uefachampionsleague/clubs/players/250118908/statistics/",
+          "minutes": 540,
+          "saves": 17,
+          "goalsConceded": 11,
+          "claims": 11,
+          "highClaims": 8,
+          "punches": 0,
+          "clearances": [
+            4,
+            4
+          ],
+          "passes": [
+            155,
+            208
+          ],
+          "shortPasses": [
+            11,
+            12
+          ],
+          "mediumPasses": [
+            104,
+            107
+          ],
+          "longPasses": [
+            40,
+            89
+          ]
+        }
+      }
+    },
+    {
+      "team": "MUN",
+      "row": 11,
+      "name": "칼 달로",
+      "base": {
+        "reflex": 71,
+        "catch": 71,
+        "clear": 70,
+        "buildUp": 66
+      },
+      "delta": {
+        "reflex": 1,
+        "catch": 0,
+        "clear": 0,
+        "buildUp": 0
+      },
+      "estimate": {
+        "reflex": 72,
+        "catch": 71,
+        "clear": 70,
+        "buildUp": 66
+      },
+      "observations": {
+        "pl2025_26": {
+          "source": "https://www.premierleague.com/en/news/4673186/2025-26-premier-league-statistics-leaders-including-most-goal-contributions-chances-created-dribbles-duels",
+          "savePct": 70.0,
+          "sourceClub": "Leeds United"
+        }
+      }
+    },
+    {
+      "team": "NEW",
+      "row": 11,
+      "name": "닉 포프",
+      "base": {
+        "reflex": 71,
+        "catch": 71,
+        "clear": 70,
+        "buildUp": 66
+      },
+      "delta": {
+        "reflex": 2,
+        "catch": 0,
+        "clear": 0,
+        "buildUp": 0
+      },
+      "estimate": {
+        "reflex": 73,
+        "catch": 71,
+        "clear": 70,
+        "buildUp": 66
+      },
+      "observations": {
+        "pl2025_26_partial": {
+          "matchesWeek": 21,
+          "savePct": 72.6,
+          "source": "https://www.premierleague.com/en/news/4536312/which-premier-league-players-are-leading-the-stats-charts"
+        }
+      }
+    },
+    {
+      "team": "NFO",
+      "row": 0,
+      "name": "마츠 셀스",
+      "base": {
+        "reflex": 79,
+        "catch": 80,
+        "clear": 82,
+        "buildUp": 73
+      },
+      "delta": {
+        "reflex": 4,
+        "catch": 0,
+        "clear": 0,
+        "buildUp": 0
+      },
+      "estimate": {
+        "reflex": 83,
+        "catch": 80,
+        "clear": 82,
+        "buildUp": 73
+      },
+      "observations": {
+        "pl2025_26": {
+          "source": "https://www.premierleague.com/en/news/4673186/2025-26-premier-league-statistics-leaders-including-most-goal-contributions-chances-created-dribbles-duels",
+          "savePct": 70.9,
+          "goalsPrevented": 3.6
+        }
+      }
+    },
+    {
+      "team": "RMA",
+      "row": 0,
+      "name": "티보 쿠르투아",
+      "base": {
+        "reflex": 79,
+        "catch": 79,
+        "clear": 80,
+        "buildUp": 73
+      },
+      "delta": {
+        "reflex": 1,
+        "catch": 1,
+        "clear": 1,
+        "buildUp": 0
+      },
+      "estimate": {
+        "reflex": 80,
+        "catch": 80,
+        "clear": 81,
+        "buildUp": 73
+      },
+      "observations": {
+        "ucl2026_27_partial": {
+          "source": "https://www.uefa.com/uefachampionsleague/clubs/players/250011668--thibaut-courtois/statistics/",
+          "minutes": 540,
+          "saves": 20,
+          "goalsConceded": 10,
+          "claims": 6,
+          "highClaims": 3,
+          "punches": 3,
+          "clearances": [
+            4,
+            5
+          ],
+          "passes": [
+            170,
+            225
+          ],
+          "shortPasses": [
+            23,
+            23
+          ],
+          "mediumPasses": [
+            128,
+            128
+          ],
+          "longPasses": [
+            19,
+            74
+          ]
+        }
+      }
+    },
+    {
+      "team": "SUN",
+      "row": 0,
+      "name": "로빈 루프스",
+      "base": {
+        "reflex": 81,
+        "catch": 82,
+        "clear": 83,
+        "buildUp": 73
+      },
+      "delta": {
+        "reflex": 1,
+        "catch": 2,
+        "clear": 0,
+        "buildUp": 0
+      },
+      "estimate": {
+        "reflex": 82,
+        "catch": 84,
+        "clear": 83,
+        "buildUp": 73
+      },
+      "observations": {
+        "pl2025_26": {
+          "source": "https://www.premierleague.com/en/news/4673186/2025-26-premier-league-statistics-leaders-including-most-goal-contributions-chances-created-dribbles-duels",
+          "savePct": 70.13
+        },
+        "pl2025_26_partial": {
+          "matchesWeek": 11,
+          "catches": 17,
+          "savePct": 79.17,
+          "saves": 39,
+          "source": "https://www.premierleague.com/es/news/4461663/premier-league-stats-leaders-including-best-passers-and-most-clinical-forwards-2025-26"
+        }
+      }
+    }
+  ]
+}

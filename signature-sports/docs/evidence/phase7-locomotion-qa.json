@@ -1,0 +1,1377 @@
+{
+  "phase7-base-five100": {
+    "revision": "phase3-independent",
+    "n": 100,
+    "mode": "five",
+    "lengths": {
+      "five": 1,
+      "eleven": 3
+    },
+    "tests": {
+      "five": {
+        "attempted": 100,
+        "completed": 100,
+        "failed": [],
+        "seconds": 15.16,
+        "wins": 41,
+        "draws": 0,
+        "losses": 59,
+        "score": {
+          "mean": 19.68,
+          "min": 9,
+          "p50": 19,
+          "p90": 28,
+          "max": 31
+        },
+        "byMetric": {
+          "pts": {
+            "mean": 19.68,
+            "min": 9,
+            "p50": 19,
+            "p90": 28,
+            "max": 31
+          },
+          "poss": {
+            "mean": 26.37,
+            "min": 21,
+            "p50": 26,
+            "p90": 30,
+            "max": 35
+          },
+          "tov": {
+            "mean": 6.38,
+            "min": 2,
+            "p50": 6,
+            "p90": 10,
+            "max": 11
+          },
+          "attempts": {
+            "mean": 16.92,
+            "min": 12,
+            "p50": 17,
+            "p90": 20,
+            "max": 23
+          },
+          "reb": {
+            "mean": 9.92,
+            "min": 5,
+            "p50": 10,
+            "p90": 12,
+            "max": 16
+          },
+          "ast": {
+            "mean": 4.62,
+            "min": 0,
+            "p50": 4,
+            "p90": 7,
+            "max": 10
+          },
+          "steps": {
+            "mean": 16634.67,
+            "min": 15721,
+            "p50": 16434,
+            "p90": 17466,
+            "max": 21100
+          },
+          "inboundSteps": {
+            "mean": 1170.1,
+            "min": 673,
+            "p50": 1154,
+            "p90": 1470,
+            "max": 1897
+          },
+          "fullCourtTurns": {
+            "mean": 29.23,
+            "min": 23,
+            "p50": 29,
+            "p90": 33,
+            "max": 38
+          },
+          "farHoopTurns": {
+            "mean": 13.42,
+            "min": 10,
+            "p50": 13,
+            "p90": 16,
+            "max": 18
+          },
+          "continuityChecks": {
+            "mean": 281.5,
+            "min": 220,
+            "p50": 280,
+            "p90": 320,
+            "max": 350
+          },
+          "backcourtEvents": {
+            "mean": 0.1,
+            "min": 0,
+            "p50": 0,
+            "p90": 1,
+            "max": 1
+          },
+          "bonusFouls": {
+            "mean": 0.01,
+            "min": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 1
+          },
+          "actualPoss": {
+            "mean": 23,
+            "min": 18,
+            "p50": 23,
+            "p90": 27,
+            "max": 30
+          },
+          "tips": {
+            "mean": 1.08,
+            "min": 1,
+            "p50": 1,
+            "p90": 1,
+            "max": 3
+          },
+          "tipHome": {
+            "mean": 0.48,
+            "min": 0,
+            "p50": 0,
+            "p90": 1,
+            "max": 2
+          },
+          "tipAway": {
+            "mean": 0.6,
+            "min": 0,
+            "p50": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "tipClockSeconds": {
+            "mean": 0.486,
+            "min": 0.44999999999999996,
+            "p50": 0.44999999999999996,
+            "p90": 0.44999999999999996,
+            "max": 1.3499999999999999
+          }
+        },
+        "sampledState": {
+          "samples": 54092,
+          "pairs": 2434140,
+          "nearPairs": 65,
+          "events": {
+            "tipToss": 216,
+            "tipJump": 216,
+            "tipTap": 108,
+            "tipCatch": 108,
+            "end": 2923,
+            "cross": 5443,
+            "ankle": 1970,
+            "help": 2819,
+            "pass": 3886,
+            "catch": 3844,
+            "fake": 2646,
+            "gather": 3917,
+            "jump": 1717,
+            "release": 1830,
+            "make": 779,
+            "inboundReady": 1476,
+            "inboundPass": 1476,
+            "miss": 1051,
+            "reboundStart": 992,
+            "rebound": 992,
+            "reach": 2354,
+            "bite": 661,
+            "foul": 475,
+            "block": 75,
+            "freeThrow": 260
+          },
+          "outcomes": {
+            "tip": 108,
+            "make": 731,
+            "miss": 896,
+            "foul": 475,
+            "clock": 303,
+            "steal": 214,
+            "block": 65,
+            "strip": 104,
+            "intercept": 17,
+            "backcourt": 10
+          }
+        },
+        "ot": 6,
+        "ppp": 0.7463026166097838,
+        "truePossessionPPP": 0.8556521739130435
+      }
+    },
+    "legacy": null
+  },
+  "phase7-cand-five100": {
+    "revision": "phase3-independent",
+    "n": 100,
+    "mode": "five",
+    "lengths": {
+      "five": 1,
+      "eleven": 3
+    },
+    "tests": {
+      "five": {
+        "attempted": 100,
+        "completed": 100,
+        "failed": [],
+        "seconds": 21.52,
+        "wins": 52,
+        "draws": 0,
+        "losses": 48,
+        "score": {
+          "mean": 20.38,
+          "min": 5,
+          "p50": 20,
+          "p90": 29,
+          "max": 35
+        },
+        "byMetric": {
+          "pts": {
+            "mean": 20.38,
+            "min": 5,
+            "p50": 20,
+            "p90": 29,
+            "max": 35
+          },
+          "poss": {
+            "mean": 27.29,
+            "min": 20,
+            "p50": 27,
+            "p90": 32,
+            "max": 36
+          },
+          "tov": {
+            "mean": 6.57,
+            "min": 2,
+            "p50": 7,
+            "p90": 10,
+            "max": 12
+          },
+          "attempts": {
+            "mean": 17.55,
+            "min": 12,
+            "p50": 18,
+            "p90": 20,
+            "max": 27
+          },
+          "reb": {
+            "mean": 10.17,
+            "min": 5,
+            "p50": 10,
+            "p90": 13,
+            "max": 17
+          },
+          "ast": {
+            "mean": 4.75,
+            "min": 1,
+            "p50": 5,
+            "p90": 8,
+            "max": 11
+          },
+          "steps": {
+            "mean": 16798.58,
+            "min": 15492,
+            "p50": 16468,
+            "p90": 18070,
+            "max": 24461
+          },
+          "inboundSteps": {
+            "mean": 1207.26,
+            "min": 668,
+            "p50": 1200,
+            "p90": 1557,
+            "max": 1740
+          },
+          "fullCourtTurns": {
+            "mean": 30.1,
+            "min": 21,
+            "p50": 29,
+            "p90": 35,
+            "max": 46
+          },
+          "farHoopTurns": {
+            "mean": 13.74,
+            "min": 10,
+            "p50": 13,
+            "p90": 16,
+            "max": 23
+          },
+          "continuityChecks": {
+            "mean": 289.4,
+            "min": 200,
+            "p50": 280,
+            "p90": 330,
+            "max": 410
+          },
+          "backcourtEvents": {
+            "mean": 0.1,
+            "min": 0,
+            "p50": 0,
+            "p90": 1,
+            "max": 1
+          },
+          "bonusFouls": {
+            "mean": 0.03,
+            "min": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 1
+          },
+          "actualPoss": {
+            "mean": 23.76,
+            "min": 18,
+            "p50": 24,
+            "p90": 28,
+            "max": 33
+          },
+          "tips": {
+            "mean": 1.16,
+            "min": 1,
+            "p50": 1,
+            "p90": 2,
+            "max": 5
+          },
+          "tipHome": {
+            "mean": 0.48,
+            "min": 0,
+            "p50": 0,
+            "p90": 1,
+            "max": 3
+          },
+          "tipAway": {
+            "mean": 0.68,
+            "min": 0,
+            "p50": 1,
+            "p90": 1,
+            "max": 4
+          },
+          "tipClockSeconds": {
+            "mean": 0.522,
+            "min": 0.44999999999999996,
+            "p50": 0.44999999999999996,
+            "p90": 0.8999999999999999,
+            "max": 2.25
+          }
+        },
+        "sampledState": {
+          "samples": 54568,
+          "pairs": 2455560,
+          "nearPairs": 79,
+          "events": {
+            "tipToss": 232,
+            "tipJump": 232,
+            "tipTap": 116,
+            "tipCatch": 116,
+            "end": 3010,
+            "help": 2795,
+            "cross": 5358,
+            "ankle": 1898,
+            "fake": 2584,
+            "gather": 3850,
+            "foul": 472,
+            "release": 1871,
+            "miss": 1059,
+            "freeThrow": 232,
+            "inboundReady": 1506,
+            "pass": 3848,
+            "inboundPass": 1506,
+            "catch": 3802,
+            "bite": 602,
+            "jump": 1682,
+            "make": 812,
+            "reboundStart": 1017,
+            "rebound": 1017,
+            "reach": 2390,
+            "block": 94
+          },
+          "outcomes": {
+            "tip": 116,
+            "foul": 472,
+            "make": 773,
+            "steal": 233,
+            "clock": 300,
+            "miss": 901,
+            "strip": 98,
+            "block": 81,
+            "intercept": 26,
+            "backcourt": 10
+          }
+        },
+        "ot": 10,
+        "ppp": 0.7467936973250274,
+        "truePossessionPPP": 0.8577441077441077
+      }
+    },
+    "legacy": null
+  },
+  "phase7-base-five10long": {
+    "revision": "phase3-independent",
+    "n": 10,
+    "mode": "five",
+    "lengths": {
+      "five": 12,
+      "eleven": 5
+    },
+    "tests": {
+      "five": {
+        "attempted": 10,
+        "completed": 10,
+        "failed": [],
+        "seconds": 17.54,
+        "wins": 1,
+        "draws": 0,
+        "losses": 9,
+        "score": {
+          "mean": 216.2,
+          "min": 204,
+          "p50": 215,
+          "p90": 234,
+          "max": 234
+        },
+        "byMetric": {
+          "pts": {
+            "mean": 216.2,
+            "min": 204,
+            "p50": 215,
+            "p90": 234,
+            "max": 234
+          },
+          "poss": {
+            "mean": 228.4,
+            "min": 217,
+            "p50": 229,
+            "p90": 239,
+            "max": 239
+          },
+          "tov": {
+            "mean": 37.7,
+            "min": 31,
+            "p50": 38,
+            "p90": 46,
+            "max": 46
+          },
+          "attempts": {
+            "mean": 171.4,
+            "min": 165,
+            "p50": 172,
+            "p90": 179,
+            "max": 179
+          },
+          "reb": {
+            "mean": 105.8,
+            "min": 96,
+            "p50": 109,
+            "p90": 115,
+            "max": 115
+          },
+          "ast": {
+            "mean": 50,
+            "min": 42,
+            "p50": 52,
+            "p90": 58,
+            "max": 58
+          },
+          "steps": {
+            "mean": 192017.8,
+            "min": 188963,
+            "p50": 192230,
+            "p90": 194753,
+            "max": 194753
+          },
+          "inboundSteps": {
+            "mean": 8957.7,
+            "min": 7570,
+            "p50": 9038,
+            "p90": 9894,
+            "max": 9894
+          },
+          "fullCourtTurns": {
+            "mean": 251.7,
+            "min": 240,
+            "p50": 251,
+            "p90": 260,
+            "max": 260
+          },
+          "farHoopTurns": {
+            "mean": 122.7,
+            "min": 117,
+            "p50": 123,
+            "p90": 128,
+            "max": 128
+          },
+          "continuityChecks": {
+            "mean": 2507,
+            "min": 2390,
+            "p50": 2500,
+            "p90": 2590,
+            "max": 2590
+          },
+          "backcourtEvents": {
+            "mean": 0.5,
+            "min": 0,
+            "p50": 0,
+            "p90": 2,
+            "max": 2
+          },
+          "bonusFouls": {
+            "mean": 12.4,
+            "min": 8,
+            "p50": 13,
+            "p90": 17,
+            "max": 17
+          },
+          "actualPoss": {
+            "mean": 214.9,
+            "min": 206,
+            "p50": 217,
+            "p90": 225,
+            "max": 225
+          },
+          "tips": {
+            "mean": 1,
+            "min": 1,
+            "p50": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "tipHome": {
+            "mean": 0.5,
+            "min": 0,
+            "p50": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "tipAway": {
+            "mean": 0.5,
+            "min": 0,
+            "p50": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "tipClockSeconds": {
+            "mean": 0.45,
+            "min": 0.44999999999999996,
+            "p50": 0.44999999999999996,
+            "p90": 0.44999999999999996,
+            "max": 0.44999999999999996
+          }
+        },
+        "sampledState": {
+          "samples": 62793,
+          "pairs": 2825685,
+          "nearPairs": 137,
+          "events": {
+            "tipToss": 20,
+            "tipJump": 20,
+            "tipTap": 10,
+            "tipCatch": 10,
+            "end": 2517,
+            "cross": 5424,
+            "ankle": 1650,
+            "help": 2559,
+            "pass": 3334,
+            "catch": 3313,
+            "fake": 2499,
+            "gather": 3653,
+            "jump": 1825,
+            "release": 1867,
+            "make": 804,
+            "inboundReady": 1110,
+            "inboundPass": 1110,
+            "miss": 1063,
+            "reboundStart": 1058,
+            "rebound": 1058,
+            "bite": 597,
+            "reach": 1931,
+            "foul": 411,
+            "freeThrow": 513,
+            "block": 94
+          },
+          "outcomes": {
+            "tip": 10,
+            "make": 741,
+            "miss": 886,
+            "foul": 411,
+            "strip": 116,
+            "steal": 197,
+            "block": 87,
+            "clock": 43,
+            "backcourt": 5,
+            "intercept": 21
+          }
+        },
+        "ot": 0,
+        "ppp": 0.946584938704028,
+        "truePossessionPPP": 1.0060493252675664
+      }
+    },
+    "legacy": null
+  },
+  "phase7-cand-five10long": {
+    "revision": "phase3-independent",
+    "n": 10,
+    "mode": "five",
+    "lengths": {
+      "five": 12,
+      "eleven": 5
+    },
+    "tests": {
+      "five": {
+        "attempted": 10,
+        "completed": 10,
+        "failed": [],
+        "seconds": 18.68,
+        "wins": 1,
+        "draws": 0,
+        "losses": 9,
+        "score": {
+          "mean": 206.5,
+          "min": 188,
+          "p50": 207,
+          "p90": 228,
+          "max": 228
+        },
+        "byMetric": {
+          "pts": {
+            "mean": 206.5,
+            "min": 188,
+            "p50": 207,
+            "p90": 228,
+            "max": 228
+          },
+          "poss": {
+            "mean": 229.1,
+            "min": 223,
+            "p50": 227,
+            "p90": 240,
+            "max": 240
+          },
+          "tov": {
+            "mean": 39.1,
+            "min": 31,
+            "p50": 40,
+            "p90": 43,
+            "max": 43
+          },
+          "attempts": {
+            "mean": 174.1,
+            "min": 165,
+            "p50": 175,
+            "p90": 181,
+            "max": 181
+          },
+          "reb": {
+            "mean": 107.8,
+            "min": 95,
+            "p50": 109,
+            "p90": 121,
+            "max": 121
+          },
+          "ast": {
+            "mean": 45.1,
+            "min": 35,
+            "p50": 48,
+            "p90": 53,
+            "max": 53
+          },
+          "steps": {
+            "mean": 191168.8,
+            "min": 189295,
+            "p50": 191320,
+            "p90": 192915,
+            "max": 192915
+          },
+          "inboundSteps": {
+            "mean": 8855.3,
+            "min": 7803,
+            "p50": 8851,
+            "p90": 9545,
+            "max": 9545
+          },
+          "fullCourtTurns": {
+            "mean": 251.1,
+            "min": 245,
+            "p50": 252,
+            "p90": 261,
+            "max": 261
+          },
+          "farHoopTurns": {
+            "mean": 122.9,
+            "min": 117,
+            "p50": 125,
+            "p90": 127,
+            "max": 127
+          },
+          "continuityChecks": {
+            "mean": 2501,
+            "min": 2440,
+            "p50": 2510,
+            "p90": 2600,
+            "max": 2600
+          },
+          "backcourtEvents": {
+            "mean": 0.6,
+            "min": 0,
+            "p50": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "bonusFouls": {
+            "mean": 10.1,
+            "min": 5,
+            "p50": 10,
+            "p90": 15,
+            "max": 15
+          },
+          "actualPoss": {
+            "mean": 215.7,
+            "min": 207,
+            "p50": 215,
+            "p90": 225,
+            "max": 225
+          },
+          "tips": {
+            "mean": 1,
+            "min": 1,
+            "p50": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "tipHome": {
+            "mean": 0.5,
+            "min": 0,
+            "p50": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "tipAway": {
+            "mean": 0.5,
+            "min": 0,
+            "p50": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "tipClockSeconds": {
+            "mean": 0.45,
+            "min": 0.44999999999999996,
+            "p50": 0.44999999999999996,
+            "p90": 0.44999999999999996,
+            "max": 0.44999999999999996
+          }
+        },
+        "sampledState": {
+          "samples": 62535,
+          "pairs": 2814075,
+          "nearPairs": 168,
+          "events": {
+            "tipToss": 20,
+            "tipJump": 20,
+            "tipTap": 10,
+            "tipCatch": 10,
+            "end": 2511,
+            "help": 2544,
+            "cross": 5396,
+            "ankle": 1645,
+            "fake": 2436,
+            "gather": 3629,
+            "foul": 363,
+            "release": 1870,
+            "miss": 1091,
+            "freeThrow": 437,
+            "inboundReady": 1079,
+            "pass": 3232,
+            "inboundPass": 1079,
+            "catch": 3205,
+            "bite": 598,
+            "jump": 1806,
+            "make": 779,
+            "reboundStart": 1078,
+            "rebound": 1078,
+            "reach": 1925,
+            "block": 103
+          },
+          "outcomes": {
+            "tip": 10,
+            "foul": 363,
+            "make": 729,
+            "miss": 918,
+            "strip": 125,
+            "steal": 197,
+            "block": 94,
+            "clock": 48,
+            "intercept": 21,
+            "backcourt": 6
+          }
+        },
+        "ot": 0,
+        "ppp": 0.9013531209079004,
+        "truePossessionPPP": 0.9573481687528975
+      }
+    },
+    "legacy": null
+  },
+  "phase7-base-eleven100": {
+    "revision": "phase3-independent",
+    "n": 100,
+    "mode": "eleven",
+    "lengths": {
+      "five": 1,
+      "eleven": 3
+    },
+    "tests": {
+      "eleven": {
+        "attempted": 100,
+        "completed": 100,
+        "failed": [],
+        "seconds": 71.17,
+        "wins": 45,
+        "draws": 20,
+        "losses": 35,
+        "score": {
+          "mean": 3.89,
+          "min": 0,
+          "p50": 4,
+          "p90": 7,
+          "max": 8
+        },
+        "byMetric": {
+          "shots": {
+            "mean": 14.24,
+            "min": 2,
+            "p50": 14,
+            "p90": 21,
+            "max": 27
+          },
+          "on": {
+            "mean": 8.5,
+            "min": 0,
+            "p50": 8,
+            "p90": 13,
+            "max": 17
+          },
+          "pass": {
+            "mean": 144.7,
+            "min": 49,
+            "p50": 155,
+            "p90": 168,
+            "max": 178
+          },
+          "ok": {
+            "mean": 122.41,
+            "min": 39,
+            "p50": 131,
+            "p90": 143,
+            "max": 154
+          },
+          "won": {
+            "mean": 37.05,
+            "min": 9,
+            "p50": 38,
+            "p90": 50,
+            "max": 55
+          },
+          "corner": {
+            "mean": 1.86,
+            "min": 0,
+            "p50": 2,
+            "p90": 4,
+            "max": 6
+          },
+          "off": {
+            "mean": 0.02,
+            "min": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 1
+          },
+          "steps": {
+            "mean": 23081.08,
+            "min": 21876,
+            "p50": 23058,
+            "p90": 23675,
+            "max": 24262
+          },
+          "cardEvents": {
+            "mean": 0.39,
+            "min": 0,
+            "p50": 0,
+            "p90": 1,
+            "max": 2
+          },
+          "handEvents": {
+            "mean": 0,
+            "min": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 0
+          },
+          "gkActions": {
+            "mean": 7.37,
+            "min": 0,
+            "p50": 8,
+            "p90": 12,
+            "max": 18
+          },
+          "advantageEvents": {
+            "mean": 0.29,
+            "min": 0,
+            "p50": 0,
+            "p90": 1,
+            "max": 3
+          },
+          "handballs": {
+            "mean": 0,
+            "min": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 0
+          },
+          "wallSet": {
+            "mean": 0.05,
+            "min": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 1
+          },
+          "wallBlocks": {
+            "mean": 0,
+            "min": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 0
+          }
+        },
+        "sampledState": {
+          "samples": 76838,
+          "pairs": 17746386,
+          "nearPairs": 222,
+          "events": {
+            "pass": 14470,
+            "touch": 16681,
+            "miss": 4892,
+            "charge": 1696,
+            "shot": 1424,
+            "goal": 389,
+            "tackle": 1942,
+            "win": 3705,
+            "block": 300,
+            "skill": 1157,
+            "beat": 693,
+            "save": 453,
+            "whistle": 607,
+            "clear": 150,
+            "end": 197,
+            "wide": 226,
+            "gkCatch": 284,
+            "foul": 119,
+            "card": 39,
+            "wallSet": 5,
+            "armContact": 71,
+            "advantage": 25,
+            "advantageRecall": 4
+          },
+          "outcomes": {
+            "knockon": 978,
+            "marseille": 288,
+            "corner": 186,
+            "goalkick": 286,
+            "stepover": 18,
+            "phantom": 380,
+            "free": 82,
+            "cruyff": 186,
+            "throw": 32,
+            "penalty": 21
+          }
+        },
+        "conversion": 0.2731741573033708,
+        "passAccuracy": 0.8459571527297858,
+        "midgameSaveChecks": 100
+      }
+    },
+    "legacy": null
+  },
+  "phase7-cand-eleven100": {
+    "revision": "phase3-independent",
+    "n": 100,
+    "mode": "eleven",
+    "lengths": {
+      "five": 1,
+      "eleven": 3
+    },
+    "tests": {
+      "eleven": {
+        "attempted": 100,
+        "completed": 100,
+        "failed": [],
+        "seconds": 82.31,
+        "wins": 49,
+        "draws": 22,
+        "losses": 29,
+        "score": {
+          "mean": 3.89,
+          "min": 0,
+          "p50": 4,
+          "p90": 6,
+          "max": 8
+        },
+        "byMetric": {
+          "shots": {
+            "mean": 13.14,
+            "min": 1,
+            "p50": 14,
+            "p90": 18,
+            "max": 24
+          },
+          "on": {
+            "mean": 7.89,
+            "min": 1,
+            "p50": 8,
+            "p90": 12,
+            "max": 16
+          },
+          "pass": {
+            "mean": 134.66,
+            "min": 23,
+            "p50": 146,
+            "p90": 168,
+            "max": 177
+          },
+          "ok": {
+            "mean": 114.2,
+            "min": 17,
+            "p50": 124,
+            "p90": 142,
+            "max": 155
+          },
+          "won": {
+            "mean": 33.69,
+            "min": 4,
+            "p50": 36,
+            "p90": 43,
+            "max": 53
+          },
+          "corner": {
+            "mean": 1.57,
+            "min": 0,
+            "p50": 1,
+            "p90": 3,
+            "max": 6
+          },
+          "off": {
+            "mean": 0.03,
+            "min": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 1
+          },
+          "steps": {
+            "mean": 23014.09,
+            "min": 21780,
+            "p50": 23074,
+            "p90": 23693,
+            "max": 24247
+          },
+          "cardEvents": {
+            "mean": 0.29,
+            "min": 0,
+            "p50": 0,
+            "p90": 1,
+            "max": 2
+          },
+          "handEvents": {
+            "mean": 0,
+            "min": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 0
+          },
+          "gkActions": {
+            "mean": 6.46,
+            "min": 0,
+            "p50": 7,
+            "p90": 11,
+            "max": 17
+          },
+          "advantageEvents": {
+            "mean": 0.31,
+            "min": 0,
+            "p50": 0,
+            "p90": 1,
+            "max": 3
+          },
+          "handballs": {
+            "mean": 0,
+            "min": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 0
+          },
+          "wallSet": {
+            "mean": 0.05,
+            "min": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 1
+          },
+          "wallBlocks": {
+            "mean": 0,
+            "min": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 0
+          }
+        },
+        "sampledState": {
+          "samples": 76613,
+          "pairs": 17676141,
+          "nearPairs": 195,
+          "events": {
+            "pass": 13466,
+            "touch": 15444,
+            "miss": 4274,
+            "win": 3369,
+            "tackle": 1757,
+            "skill": 1081,
+            "beat": 658,
+            "foul": 108,
+            "advantage": 30,
+            "charge": 1548,
+            "shot": 1314,
+            "save": 389,
+            "whistle": 544,
+            "goal": 389,
+            "block": 256,
+            "wide": 235,
+            "gkCatch": 257,
+            "armContact": 52,
+            "clear": 121,
+            "end": 198,
+            "wallSet": 5,
+            "card": 29,
+            "advantageRecall": 1
+          },
+          "outcomes": {
+            "knockon": 912,
+            "phantom": 351,
+            "marseille": 270,
+            "corner": 157,
+            "penalty": 21,
+            "goalkick": 276,
+            "throw": 28,
+            "stepover": 30,
+            "cruyff": 176,
+            "free": 62
+          }
+        },
+        "conversion": 0.2960426179604262,
+        "passAccuracy": 0.8480617852368929,
+        "midgameSaveChecks": 100
+      }
+    },
+    "legacy": null
+  },
+  "phase7-cand-cache-five100": {
+    "revision": "phase3-independent",
+    "n": 100,
+    "mode": "five",
+    "lengths": {
+      "five": 1,
+      "eleven": 3
+    },
+    "tests": {
+      "five": {
+        "attempted": 100,
+        "completed": 100,
+        "failed": [],
+        "seconds": 22.31,
+        "wins": 52,
+        "draws": 0,
+        "losses": 48,
+        "score": {
+          "mean": 20.38,
+          "min": 5,
+          "p50": 20,
+          "p90": 29,
+          "max": 35
+        },
+        "byMetric": {
+          "pts": {
+            "mean": 20.38,
+            "min": 5,
+            "p50": 20,
+            "p90": 29,
+            "max": 35
+          },
+          "poss": {
+            "mean": 27.29,
+            "min": 20,
+            "p50": 27,
+            "p90": 32,
+            "max": 36
+          },
+          "tov": {
+            "mean": 6.57,
+            "min": 2,
+            "p50": 7,
+            "p90": 10,
+            "max": 12
+          },
+          "attempts": {
+            "mean": 17.55,
+            "min": 12,
+            "p50": 18,
+            "p90": 20,
+            "max": 27
+          },
+          "reb": {
+            "mean": 10.17,
+            "min": 5,
+            "p50": 10,
+            "p90": 13,
+            "max": 17
+          },
+          "ast": {
+            "mean": 4.75,
+            "min": 1,
+            "p50": 5,
+            "p90": 8,
+            "max": 11
+          },
+          "steps": {
+            "mean": 16798.58,
+            "min": 15492,
+            "p50": 16468,
+            "p90": 18070,
+            "max": 24461
+          },
+          "inboundSteps": {
+            "mean": 1207.26,
+            "min": 668,
+            "p50": 1200,
+            "p90": 1557,
+            "max": 1740
+          },
+          "fullCourtTurns": {
+            "mean": 30.1,
+            "min": 21,
+            "p50": 29,
+            "p90": 35,
+            "max": 46
+          },
+          "farHoopTurns": {
+            "mean": 13.74,
+            "min": 10,
+            "p50": 13,
+            "p90": 16,
+            "max": 23
+          },
+          "continuityChecks": {
+            "mean": 289.4,
+            "min": 200,
+            "p50": 280,
+            "p90": 330,
+            "max": 410
+          },
+          "backcourtEvents": {
+            "mean": 0.1,
+            "min": 0,
+            "p50": 0,
+            "p90": 1,
+            "max": 1
+          },
+          "bonusFouls": {
+            "mean": 0.03,
+            "min": 0,
+            "p50": 0,
+            "p90": 0,
+            "max": 1
+          },
+          "actualPoss": {
+            "mean": 23.76,
+            "min": 18,
+            "p50": 24,
+            "p90": 28,
+            "max": 33
+          },
+          "tips": {
+            "mean": 1.16,
+            "min": 1,
+            "p50": 1,
+            "p90": 2,
+            "max": 5
+          },
+          "tipHome": {
+            "mean": 0.48,
+            "min": 0,
+            "p50": 0,
+            "p90": 1,
+            "max": 3
+          },
+          "tipAway": {
+            "mean": 0.68,
+            "min": 0,
+            "p50": 1,
+            "p90": 1,
+            "max": 4
+          },
+          "tipClockSeconds": {
+            "mean": 0.522,
+            "min": 0.44999999999999996,
+            "p50": 0.44999999999999996,
+            "p90": 0.8999999999999999,
+            "max": 2.25
+          }
+        },
+        "sampledState": {
+          "samples": 54568,
+          "pairs": 2455560,
+          "nearPairs": 79,
+          "events": {
+            "tipToss": 232,
+            "tipJump": 232,
+            "tipTap": 116,
+            "tipCatch": 116,
+            "end": 3010,
+            "help": 2795,
+            "cross": 5358,
+            "ankle": 1898,
+            "fake": 2584,
+            "gather": 3850,
+            "foul": 472,
+            "release": 1871,
+            "miss": 1059,
+            "freeThrow": 232,
+            "inboundReady": 1506,
+            "pass": 3848,
+            "inboundPass": 1506,
+            "catch": 3802,
+            "bite": 602,
+            "jump": 1682,
+            "make": 812,
+            "reboundStart": 1017,
+            "rebound": 1017,
+            "reach": 2390,
+            "block": 94
+          },
+          "outcomes": {
+            "tip": 116,
+            "foul": 472,
+            "make": 773,
+            "steal": 233,
+            "clock": 300,
+            "miss": 901,
+            "strip": 98,
+            "block": 81,
+            "intercept": 26,
+            "backcourt": 10
+          }
+        },
+        "ot": 10,
+        "ppp": 0.7467936973250274,
+        "truePossessionPPP": 0.8577441077441077
+      }
+    },
+    "legacy": null
+  }
+}

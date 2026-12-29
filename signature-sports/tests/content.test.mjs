@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { act, newCareer } from '../core/career/flow.mjs';
 import { autoAction } from '../core/career/auto.mjs';
+import { CAREER_EVENT_REPEAT_LIMIT, pickEvent } from '../core/career/events.mjs';
 import { makeRng } from '../core/rng.mjs';
 import { FORM, FORM11, loadEleven, loadPack } from './helpers.mjs';
 
@@ -32,3 +33,15 @@ test(`${pack.id}: 시드 24개의 커리어가 서로 다르고, 모든 이벤�
   if (process.env.SHOW) console.log({ years: years / 24, met: met / 24, max, counts: [...ev.values()].sort((a, b) => a - b).join(' ') });
 });
 }
+
+// Historical saves may retain counts above the cap; new picks must respect it.
+test('narrative lifetime cap excludes exhausted events without altering season uniqueness or legacy counts', () => {
+  const pack = loadPack(), c = newCareer(1, FORM, pack), rng = makeRng(7);
+  const events = [{id:'fresh',weight:1},{id:'near',weight:20},{id:'capped',weight:999},{id:'legacy',weight:999}];
+  const testPack = {...pack, events};
+  c.seen = {near:CAREER_EVENT_REPEAT_LIMIT-1,capped:CAREER_EVENT_REPEAT_LIMIT,legacy:CAREER_EVENT_REPEAT_LIMIT+1};
+  c.season.used = ['fresh'];
+  assert.equal(pickEvent(c,testPack,rng),'near');
+  c.seen.near++;const before=structuredClone(c);
+  assert.equal(pickEvent(c,testPack,rng),null);assert.deepEqual(c,before);
+});

@@ -16,3 +16,63 @@
 [data-sport=eleven] #pad{display:grid;grid-template-columns:78px 108px;align-items:end;gap:10px}[data-sport=eleven] #pad button{width:78px;height:78px;font-size:19px}[data-sport=eleven] #pad [data-pad=c]{grid-area:1/2;justify-self:end}[data-sport=eleven] #pad [data-pad=b]{grid-area:2/1}[data-sport=eleven] #pad [data-pad=a]{grid-area:2/2;width:108px;height:108px;font-size:28px}[data-sport=eleven].left #pad{grid-template-columns:108px 78px}[data-sport=eleven].left #pad [data-pad=c]{grid-area:1/1;justify-self:start}[data-sport=eleven].left #pad [data-pad=b]{grid-area:2/2}[data-sport=eleven].left #pad [data-pad=a]{grid-area:2/1}[data-sport=eleven] #hint{bottom:auto;top:calc(72px + env(safe-area-inset-top));max-width:calc(100% - 190px);font-size:14px}[data-sport=eleven] #call{top:calc(134px + env(safe-area-inset-top))}[data-sport=eleven] #call.small{top:calc(140px + env(safe-area-inset-top))}[data-sport=eleven] #banner{top:calc(190px + env(safe-area-inset-top))}#pips{font-size:14px;line-height:1.2}
 @media (orientation:landscape) and (max-height:520px){[data-sport=eleven] #hint{top:58px;bottom:auto;max-width:46%}[data-sport=eleven] #banner{top:112px}[data-sport=eleven] #call,[data-sport=eleven] #call.small{top:100px}[data-sport=eleven] #pad button{width:70px;height:70px}[data-sport=eleven] #pad [data-pad=a]{width:96px;height:96px}#board{height:46px;left:auto;right:auto;width:min(560px,calc(100% - 24px));margin-inline:auto;left:0;right:0}#pauseBtn{height:46px}.team output{flex:none;font-size:24px}#clock{font-size:18px}#banner{top:60px;padding:5px 14px 7px}#banner b{font-size:19px}#hint{bottom:12px;max-width:calc(100% - 480px)}#pad button{width:76px;height:76px;font-size:20px}#pad [data-pad=a]{width:98px;height:98px;font-size:27px}}
 @media (prefers-reduced-motion:reduce){#call{animation:none}}
+
+/* Reserve bottom corners for independent movement/action channels. */
+#court,#stage{touch-action:none;overscroll-behavior:none;}
+#pad{right:calc(12px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));gap:8px;}
+.left #pad{left:calc(12px + env(safe-area-inset-left));right:auto;}
+#pad button{font-size:20px;box-shadow:0 2px 8px #0006;min-width:44px;min-height:44px;}
+#pad button:focus-visible{outline:3px solid #ffdf8c;outline-offset:3px}
+[data-theme=arena] #board{background:#151a20;border:1px solid #65727e}[data-theme=arena] #pad [data-pad=a]{background:#f2aa55}
+[data-theme=pitch] #board{background:#123c30;border:1px solid #d5e0cf}[data-theme=pitch] #pad [data-pad=a]{background:#91daa8;color:#123629}
+[data-sport=eleven] #pad{grid-template-columns:72px 94px;gap:7px;align-items:end}
+[data-sport=eleven] #pad button{width:72px;height:72px;font-size:17px}
+[data-sport=eleven] #pad [data-pad=a]{width:94px;height:94px;font-size:25px}
+[data-sport=eleven] #pad [data-pad=d]{grid-area:1/1;background:#294235e6;justify-self:end}
+[data-sport=eleven].left #pad{grid-template-columns:94px 72px}
+[data-sport=eleven].left #pad [data-pad=d]{grid-area:1/2;justify-self:start}
+@media (max-width:420px) and (orientation:portrait){
+ #pad{gap:6px;}#pad button{width:68px;height:68px;font-size:18px}#pad [data-pad=a]{width:88px;height:88px;font-size:24px}
+ [data-sport=eleven] #pad{grid-template-columns:60px 78px;}
+ [data-sport=eleven].left #pad{grid-template-columns:78px 60px;}
+ [data-sport=eleven] #pad button{width:60px;height:60px;font-size:16px}
+ [data-sport=eleven] #pad [data-pad=a]{width:78px;height:78px;font-size:23px}
+ [data-sport=eleven] #hint{max-width:calc(100% - 24px);top:calc(68px + env(safe-area-inset-top));font-size:13px}
+ #hint{bottom:calc(120px + env(safe-area-inset-bottom))}
+}
+@media (orientation:landscape) and (max-height:520px){
+ #board{width:min(510px,calc(100% - 72px));top:calc(4px + env(safe-area-inset-top));}
+ #pad{bottom:calc(8px + env(safe-area-inset-bottom));}
+ [data-sport=eleven] #pad{grid-template-columns:62px 84px;gap:6px;}
+ [data-sport=eleven].left #pad{grid-template-columns:84px 62px;}
+ [data-sport=eleven] #pad button{width:62px;height:62px;font-size:16px;}
+ [data-sport=eleven] #pad [data-pad=a]{width:84px;height:84px;font-size:24px;}
+ [data-sport=eleven] #hint{top:calc(54px + env(safe-area-inset-top));max-width:52%;}
+ [data-sport=eleven] #banner{top:calc(108px + env(safe-area-inset-top));}
+ #hint{max-width:calc(100% - 48px);bottom:calc(112px + env(safe-area-inset-bottom));font-size:13px}
+}
+@media (max-height:350px) and (orientation:landscape){#pad button{width:52px;height:52px;}#pad [data-pad=a]{width:72px;height:72px;}[data-sport=eleven] #pad button{width:52px;height:52px}[data-sport=eleven] #pad [data-pad=a]{width:72px;height:72px;}}
+#pause>div{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#pauseSettings{border-top:1px solid #a7b1bd;margin-top:12px;padding-top:8px;}
+.pause-setting{display:grid;gap:6px;margin:8px 0;}
+.pause-setting strong{font-size:13px;text-align:left;}
+.pause-options{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.pause-options button{min-height:44px;border:1px solid #8a949f;background:#f6f7f8;color:#15242f;font:600 13px system-ui;padding:4px;white-space:normal}
+.pause-options button[aria-pressed=true]{background:#16232f;color:#fff;border-color:#16232f}
+.pause-settings-note{font-size:12px;color:#485666;margin:8px 0;}
+@media(max-height:520px) and (orientation:landscape){#pause>div{width:min(560px,calc(100% - 36px));padding:12px 14px}#pause>div .btn{min-height:44px;margin-top:6px}#pauseSettings{padding-top:4px}.pause-setting{grid-template-columns:93px 1fr;align-items:center;margin:4px 0}}
+/* Landscape settings: navigation buttons left, 2-column settings right; no hidden footer on mobile. */
+@media (orientation:landscape) and (max-height:450px) and (min-width:640px){
+ #pause>div:has(#pauseSettings:not([hidden])){width:min(800px,calc(100% - 28px));display:grid;grid-template-columns:minmax(154px,23%) minmax(0,1fr);grid-template-rows:repeat(7,auto);column-gap:14px;row-gap:4px;padding:10px 12px;align-content:start}
+ #pause>div:has(#pauseSettings:not([hidden]))>h2,#pause>div:has(#pauseSettings:not([hidden]))>p,#pause>div:has(#pauseSettings:not([hidden]))>button{grid-column:1;margin:0}
+ #pause>div:has(#pauseSettings:not([hidden]))>h2{font-size:20px;line-height:1.1}
+ #pause>div:has(#pauseSettings:not([hidden]))>#pauseNote{font-size:12px;line-height:1.25}
+ #pause>div:has(#pauseSettings:not([hidden]))>button{min-height:44px;font-size:14px;padding:4px 6px;}
+ #pause>div:has(#pauseSettings:not([hidden]))>#pauseGo{font-size:17px}
+ #pauseSettings:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:2;grid-row:1/span 7;gap:4px 8px;align-content:start;border-top:0;border-left:1px solid #a7b1bd;padding-top:0;padding-left:12px;margin:0}
+ #pauseSettings .pause-setting{display:grid;grid-template-columns:1fr;gap:2px;margin:0;min-width:0}
+ #pauseSettings .pause-setting strong{font-size:12px;line-height:14px}
+ #pauseSettings .pause-options button{min-height:44px;font-size:12px;line-height:1.2;padding:2px}
+ #pauseSettings .pause-settings-note{grid-column:1/-1;font-size:11px;line-height:14px;margin:0}
+ #pauseResetScreen{grid-column:1/-1;font-size:13px!important;min-height:44px!important;margin:0!important;padding:4px!important}
+}

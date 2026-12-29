@@ -3,6 +3,8 @@ import { autoRun } from '../core/career/auto.mjs';
 import { makeRng } from '../core/rng.mjs';
 import { fivePack, squadOf as fiveSquad } from '../core/five/pack.mjs';
 import { elevenPack, squadOf as elevenSquad } from '../core/eleven/pack.mjs';
+import { withLegends, withDepth } from '../core/eleven/legends.mjs';
+import { openManager } from './screens/manager.mjs';
 import { retireTo } from '../core/save.mjs';
 import { setSound, sfx } from './audio.mjs';
 import { createCourt } from './court/game.mjs';
@@ -20,20 +22,20 @@ import { WORDS } from './words.mjs';
 
 const json = (p) => fetch(p).then((r) => { if (!r.ok) throw Error(`${p} ${r.status}`); return r.json(); });
 const failed = () => { mount('failed', h('div', { class: 'boot' }, h('p', null, '게임 파일을 받지 못했습니다. 연결을 확인해 주세요.'), button('retry', '다시 시도', () => location.reload(), { main: true }))); return new Promise(() => {}); }; // 여기서 멈추고 다시 받기를 기다린다
-const files = ['data/five/tuning.json', 'data/five/league.json', 'data/five/moments.json', 'data/five/traits.json', 'data/names.json', 'data/career.json', 'data/events.json', ...['tuning', 'league', 'moments', 'traits', 'career', 'events'].map((f) => `data/eleven/${f}.json`)];
+const files = ['data/five/tuning.json', 'data/five/league.json', 'data/five/moments.json', 'data/five/traits.json', 'data/names.json', 'data/career.json', 'data/events.json', ...['tuning', 'league', 'moments', 'traits', 'career', 'events'].map((f) => `data/eleven/${f}.json`), 'data/eleven/legends.json', 'data/five/depth.json', 'data/five/legends.json', 'data/eleven/pl-fixtures.json', 'data/five/nba-fixtures.json','data/five/historical-seasons.json'];
 const [tuning, league, moments, traits, names, career, events, ...E] = await Promise.all(files.map(json)).catch(failed);
-const packs = { five: fivePack({ tuning, league, moments, traits, names, career, events }), eleven: elevenPack({ tuning: E[0], league: E[1], moments: E[2], traits: E[3], names, career, own: E[4], events: [...events, ...E[5]] }) }, squads = { five: fiveSquad, eleven: elevenSquad };
+const packs = { five: withDepth({...fivePack({ tuning, league, moments, traits, names, career, events }), calendar:E[10]}, E[7], {teams:[...E[8].teams,...E[11].playableTeams]}), eleven: withLegends({...elevenPack({ tuning: E[0], league: E[1], moments: E[2], traits: E[3], names, career, own: E[4], events: [...events, ...E[5]] }),calendar:E[9]}, E[6]) }, squads = { five: fiveSquad, eleven: elevenSquad };
 const query = new URLSearchParams(location.search), pace = Math.min(8, Math.max(1, Number(query.get('pace')) || 1)); // 자동 검사용 배속
 const randomSeed = () => (Number(query.get('seed')) || crypto.getRandomValues(new Uint32Array(1))[0]) >>> 0;
 const loaded = load(packs);
 
 const early = () => performance.now() - shown.at < 280 / pace; // 화면이 바뀌자마자 온 두 번째 누름은 앞 화면을 누른 것이다
 const app = {
-  packs, sport: 'five', save: loaded.save, say: toast, early, hide: hideScreen, get pack() { return packs[this.sport]; }, get w() { return WORDS[this.sport]; }, money: (v) => app.w.money(v),
+  packs, sport: 'five', save: loaded.save, say: toast, early, hide: hideScreen, get pack() { return packs[this.sport]; }, get matchPack() { return this.pack.exhibition ?? this.pack; }, get w() { return WORDS[this.sport]; }, money: (v) => app.w.money(v),
   get c() { return this.save.careers[this.sport]; }, set c(v) { this.save = { ...this.save, careers: { ...this.save.careers, [this.sport]: v } }; },
   teach() { if (!app.save.taught[app.sport]) app.save = { ...app.save, taught: { ...app.save.taught, [app.sport]: true } }; },
   persist() { if (stale) return; if (!store(app.save, packs)) toast('이 기기에 저장할 수 없습니다. 창을 닫으면 기록이 사라집니다.', 5000); },
-  hub: () => hub(app), settings: (back) => settings(app, back),
+  hub: () => hub(app), manager(id) { app.sport = id; openManager(app, randomSeed); }, settings: (back) => settings(app, back),
   start(form) { app.c = newCareer(randomSeed(), form, app.pack); resetChoice(); app.persist(); app.career(); },
   career() {
     shown.at = performance.now(); const { c, pack } = app; if (!c) return hub(app);
@@ -41,7 +43,7 @@ const app = {
     if (c.phase === 'clutchEnd') return clutchResult(app, { game: c.card.game, res: c.card.res, us: teamOf(pack, c), them: teamOf(pack, c, c.card.opp), base: app.w.base(c.card.game, c.stage === 'am'), next: () => app.act({ type: 'next' }) });
     return CARDS[c.phase](app);
   },
-  act(a) { if (early()) return; const c = act(app.c, a, app.pack); if (c === app.c) return; app.c = c; app.persist(); if (c.phase === 'summary' || c.phase === 'trait' || c.phase === 'sig') sfx('up'); app.career(); },
+  act(a, next) { if (early()) return; const c = act(app.c, a, app.pack); if (c === app.c) return; app.c = c; app.persist(); if (c.phase === 'summary' || c.phase === 'trait' || c.phase === 'sig') sfx('up'); if (next) next(); else app.career(); },
   /** 이번 시즌의 남은 구간을 자동으로 끝낸다. 결정이 필요한 곳에서 멈춘다. */
   skip(focus) { if (early()) return; app.c = autoRun(app.c, app.pack, (c) => !['block', 'event', 'clutch', 'clutchEnd', 'playoff'].includes(c.phase), focus, makeRng(app.c.rng ^ 0x5bd1e995)); app.persist(); app.career(); },
   rival() { return app.w.rival([...squads[app.sport](app.c, app.pack).foes].slice(0, app.sport === 'five' ? 1 : 11).sort((a, b) => threat(b) - threat(a))[0]); },
@@ -61,9 +63,11 @@ const app = {
   finish() { if (early()) return; app.save = retireTo(app.save, app.sport, app.pack); app.persist(); app.hub(); toast('명예의 전당에 이름을 남겼습니다.'); },
 };
 const threat = (f) => Object.values(f.r).reduce((a, b) => a + b, 0);
-const stage = createStage(pace), courts = { five: createCourt(stage, packs.five.data), eleven: createPitch(stage, packs.eleven.data) };
+const stage = createStage(pace,settings=>{app.save={...app.save,settings};app.persist();}), courts = { five: createCourt(stage, packs.five.data), eleven: createPitch(stage, packs.eleven.data) };
+app.replay = stage.replay;
 addGames(app, { seed: randomSeed, courts });
 let stale = false;
+document.body.dataset.theme = app.save.settings.theme ?? 'classic';
 setSound(app.save.settings.sound);
 // 같은 저장을 두 창에서 쓰면 서로 덮어쓴다. 다른 창이 저장하면 이 창은 쓰기를 멈춘다.
 addEventListener('storage', (e) => { if (e.key === KEY && !stale) { stale = true; toast('다른 창에서 이어서 하고 있습니다. 이 창은 새로고침해야 저장됩니다.', 60000); } });

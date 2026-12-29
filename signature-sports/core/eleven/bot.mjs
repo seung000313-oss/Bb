@@ -10,7 +10,7 @@ export const BOTS = {
 export const newMind = () => ({ t: 0, plan: null, err: null, wait: 0 });
 export function botInput(s, bot, rng, m, dt, only = null) {
   const inp = { mx: 0, my: 0, a: false, b: false, c: false, to: -1, sw: false }, p = s.p[s.me], h = s.ball.owner >= 0 ? s.p[s.ball.owner] : null;
-  if (s.phase !== 'live') return inp;
+  if (s.phase !== 'live'||p.dismissed) return inp;
   if (h === p) {
     if (s.charge) { m.err ??= rng.normal(0, bot.timing); inp.a = s.charge.t < s.charge.ideal + m.err; return inp; }
     if ((m.t -= dt) <= 0) {
@@ -23,8 +23,9 @@ export function botInput(s, bot, rng, m, dt, only = null) {
   }
   m.plan = null; m.t = Math.min(m.t, 0.22 * bot.think);
   if (!h || h.team === p.team) { const q = p.go, d = far(p, q) || 1; inp.mx = ((q.x - p.x) / d) * Math.min(1, d); inp.my = ((q.y - p.y) / d) * Math.min(1, d); return inp; }
+  if(p.go?.role==='set-piece-distance'||(far(p,h)>4.5&&['back-line','mark','recover','cover','compact'].includes(p.go?.role))){const q=p.go,d=far(p,q)||1;inp.mx=(q.x-p.x)/d*Math.min(1,d);inp.my=(q.y-p.y)/d*Math.min(1,d);m.wait=0;return inp;}
   const g = goalOf(1 - p.team), l = far(h, g) || 1, gap = ahead(h.team, h.y) < 25 ? 1 : 1.3, x = h.x + h.vx * (0.25 - bot.react) + ((g.x - h.x) / l) * gap - p.x, y = h.y + h.vy * (0.25 - bot.react) + ((g.y - h.y) / l) * gap - p.y, n = Math.max(0.6, hyp(x, y));
   inp.mx = x / n; inp.my = y / n;
-  if (far(p, h) < s.T.tackle.lunge - 0.25 && p.reach <= 0 && p.stun <= 0) { if ((m.wait += dt) > bot.react) { m.wait = 0; inp.a = rng.chance(bot.tackle); } } else m.wait = 0;
+  if (!(s.set&&s.set.by===h.id) && far(p, h) < s.T.tackle.lunge - 0.25 && p.reach <= 0 && p.stun <= 0) { if ((m.wait += dt) > bot.react) { m.wait = 0; inp.a = rng.chance(bot.tackle); } } else m.wait = 0;
   return inp;
 }

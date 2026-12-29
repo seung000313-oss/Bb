@@ -3,7 +3,7 @@ import { makeRng } from '../rng.mjs';
 import { clamp, effects, overall, round1 } from './player.mjs';
 import { buildLeague, half, rateOf, seedOf, standings, strength, winChance } from './league.mjs';
 
-export const myOvr = (c, pack) => overall(c.p.st, c.p.pos, pack);
+export const myOvr = (c, pack) => overall(c.p.st, c.p.pos, pack,c.p.gk);
 export const yearOf = (c) => Math.max(0, c.p.age - START_AGE);
 const START_AGE = 16; // 리그 0년째의 내 나이
 let memo = { key: '', league: null };

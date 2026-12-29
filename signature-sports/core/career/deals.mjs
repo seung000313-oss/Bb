@@ -2,6 +2,7 @@
 import { clamp, round1 } from './player.mjs';
 import { leagueNow, myOvr } from './season.mjs';
 import { strength } from './league.mjs';
+import { bonusTerms } from './assets.mjs';
 
 export function payFor(ovr, pack) { const P = pack.career.pay; return round1(clamp(P.min + clamp((ovr - P.from) / P.span, 0, 1) ** P.pow * P.max, P.min, P.max)); }
 
@@ -31,7 +32,7 @@ export function offersOf(c, pack, rng) {
   const out = [];
   if (c.s.coach >= 30) out.push(make(c.team, 0.95 + c.s.coach * 0.002, long, '남는다'));
   out.push(make(strong.i, 0.8, Math.max(1, long - 1), '우승에 도전한다'), make(weak.i, 1.18, long, '팀의 중심이 된다'));
-  return out;
+  return out.map(o => ({...o, ...bonusTerms(o.pay, pack)}));
 }
 
 const fits = (t, p) => (!t.types || t.types.includes(p.type)) && (!t.pos || t.pos.includes(p.pos));

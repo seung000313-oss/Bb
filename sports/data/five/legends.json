@@ -1,0 +1,3089 @@
+{
+  "note": "NBA official All-NBA season selections and NBA 75th Anniversary Team confirm the real named players. These are curated exhibition squads, not official era teams. Gameplay ratings, heights, age, and jersey numbers are estimates/representations; early pre-1979 threes are hypothetical modern-rule adaptations, not recorded three-point statistics. No photos or logos. No duplicate players among historical squads. Historical versions may coexist with modern players in separate exhibition teams.",
+  "sources": [
+    "https://www.nba.com/news/history-all-nba-teams",
+    "https://www.nba.com/nba-75-anniversary-team",
+    "https://www.nba.com/news/history-nba-legends",
+    "https://www.nba.com/all-decade-team-best-players-2010s"
+  ],
+  "teams": [
+    {
+      "id": "nba-era-foundation",
+      "name": "1950–60년대 올스타",
+      "legend": true,
+      "kind": "era",
+      "era": "1950s–1960s",
+      "east": true,
+      "kit": [
+        "#265a57",
+        "#e7bf68"
+      ],
+      "source": "https://www.nba.com/news/history-all-nba-teams",
+      "sources": [
+        "https://www.nba.com/news/history-all-nba-teams",
+        "https://www.nba.com/nba-75-anniversary-team",
+        "https://www.nba.com/news/history-nba-legends"
+      ],
+      "ratingSource": "fictional-game-estimate",
+      "ageHeightNumberSource": "exhibition estimates; not verified historical measurements/jersey",
+      "players": [
+        [
+          "Bob Cousy",
+          0,
+          28,
+          185,
+          64,
+          85,
+          80,
+          98,
+          94,
+          88,
+          74,
+          52,
+          14
+        ],
+        [
+          "Jerry West",
+          1,
+          27,
+          191,
+          86,
+          96,
+          91,
+          90,
+          91,
+          90,
+          88,
+          62,
+          44
+        ],
+        [
+          "Elgin Baylor",
+          2,
+          27,
+          196,
+          65,
+          92,
+          96,
+          75,
+          87,
+          89,
+          78,
+          91,
+          22
+        ],
+        [
+          "Bob Pettit",
+          3,
+          28,
+          206,
+          48,
+          88,
+          94,
+          69,
+          68,
+          77,
+          84,
+          97,
+          9
+        ],
+        [
+          "Wilt Chamberlain",
+          4,
+          27,
+          216,
+          30,
+          72,
+          99,
+          83,
+          67,
+          88,
+          96,
+          99,
+          13
+        ],
+        [
+          "Oscar Robertson",
+          0,
+          28,
+          196,
+          72,
+          91,
+          93,
+          98,
+          94,
+          87,
+          82,
+          81,
+          1
+        ],
+        [
+          "Sam Jones",
+          1,
+          28,
+          193,
+          77,
+          91,
+          86,
+          74,
+          83,
+          88,
+          78,
+          64,
+          24
+        ],
+        [
+          "John Havlicek",
+          2,
+          26,
+          196,
+          69,
+          89,
+          91,
+          84,
+          84,
+          92,
+          91,
+          76,
+          17
+        ],
+        [
+          "Dolph Schayes",
+          3,
+          28,
+          203,
+          55,
+          91,
+          85,
+          78,
+          68,
+          71,
+          80,
+          94,
+          4
+        ],
+        [
+          "Bill Russell",
+          4,
+          27,
+          208,
+          28,
+          60,
+          87,
+          80,
+          60,
+          83,
+          99,
+          99,
+          6
+        ]
+      ],
+      "identities": [
+        {
+          "id": "nba-era-bob-cousy",
+          "name": "Bob Cousy",
+          "jobs": [
+            "PG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1960-61",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Bob Cousy",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-jerry-west",
+          "name": "Jerry West",
+          "jobs": [
+            "SG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1966-67",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Jerry West",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-elgin-baylor",
+          "name": "Elgin Baylor",
+          "jobs": [
+            "SF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1961-62",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Elgin Baylor",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-bob-pettit",
+          "name": "Bob Pettit",
+          "jobs": [
+            "PF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1963-64",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Bob Pettit",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-wilt-chamberlain",
+          "name": "Wilt Chamberlain",
+          "jobs": [
+            "C"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1966-67",
+            "allNBA": 1,
+            "awardPosition": "C",
+            "officialName": "Wilt Chamberlain",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-oscar-robertson",
+          "name": "Oscar Robertson",
+          "jobs": [
+            "PG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1966-67",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Oscar Robertson",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-sam-jones",
+          "name": "Sam Jones",
+          "jobs": [
+            "SG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1966-67",
+            "allNBA": 2,
+            "awardPosition": "G",
+            "officialName": "Sam Jones",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-john-havlicek",
+          "name": "John Havlicek",
+          "jobs": [
+            "SF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1967-68",
+            "allNBA": 2,
+            "awardPosition": "F",
+            "officialName": "John Havlicek",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-dolph-schayes",
+          "name": "Dolph Schayes",
+          "jobs": [
+            "PF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1960-61",
+            "allNBA": 2,
+            "awardPosition": "F",
+            "officialName": "Dolph Schayes",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-bill-russell",
+          "name": "Bill Russell",
+          "jobs": [
+            "C"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1964-65",
+            "allNBA": 1,
+            "awardPosition": "C",
+            "officialName": "Bill Russell",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        }
+      ]
+    },
+    {
+      "id": "nba-era-1970",
+      "name": "1970년대 올스타",
+      "legend": true,
+      "kind": "era",
+      "era": "1970s",
+      "east": false,
+      "kit": [
+        "#b06d39",
+        "#f0e6c7"
+      ],
+      "source": "https://www.nba.com/news/history-all-nba-teams",
+      "sources": [
+        "https://www.nba.com/news/history-all-nba-teams",
+        "https://www.nba.com/nba-75-anniversary-team",
+        "https://www.nba.com/news/history-nba-legends"
+      ],
+      "ratingSource": "fictional-game-estimate",
+      "ageHeightNumberSource": "exhibition estimates; not verified historical measurements/jersey",
+      "players": [
+        [
+          "Nate Archibald",
+          0,
+          27,
+          185,
+          72,
+          89,
+          89,
+          97,
+          96,
+          96,
+          70,
+          48,
+          1
+        ],
+        [
+          "George Gervin",
+          1,
+          27,
+          201,
+          76,
+          94,
+          96,
+          69,
+          89,
+          89,
+          75,
+          69,
+          44
+        ],
+        [
+          "Julius Erving",
+          2,
+          27,
+          201,
+          72,
+          89,
+          99,
+          83,
+          90,
+          94,
+          90,
+          83,
+          6
+        ],
+        [
+          "Elvin Hayes",
+          3,
+          28,
+          206,
+          38,
+          87,
+          94,
+          55,
+          61,
+          75,
+          91,
+          98,
+          11
+        ],
+        [
+          "Kareem Abdul-Jabbar",
+          4,
+          28,
+          218,
+          30,
+          96,
+          99,
+          80,
+          69,
+          75,
+          94,
+          96,
+          33
+        ],
+        [
+          "Walt Frazier",
+          0,
+          28,
+          193,
+          66,
+          92,
+          89,
+          93,
+          92,
+          88,
+          96,
+          72,
+          10
+        ],
+        [
+          "Pete Maravich",
+          1,
+          27,
+          196,
+          87,
+          93,
+          88,
+          92,
+          97,
+          88,
+          67,
+          58,
+          7
+        ],
+        [
+          "Rick Barry",
+          2,
+          28,
+          201,
+          84,
+          95,
+          90,
+          89,
+          88,
+          82,
+          80,
+          75,
+          24
+        ],
+        [
+          "Billy Cunningham",
+          3,
+          27,
+          198,
+          65,
+          84,
+          92,
+          78,
+          80,
+          86,
+          83,
+          89,
+          32
+        ],
+        [
+          "Dave Cowens",
+          4,
+          27,
+          206,
+          35,
+          83,
+          94,
+          82,
+          66,
+          84,
+          97,
+          97,
+          18
+        ]
+      ],
+      "identities": [
+        {
+          "id": "nba-era-nate-archibald",
+          "name": "Nate Archibald",
+          "jobs": [
+            "PG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1974-75",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Tiny Archibald",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-george-gervin",
+          "name": "George Gervin",
+          "jobs": [
+            "SG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1978-79",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "George Gervin",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-julius-erving",
+          "name": "Julius Erving",
+          "jobs": [
+            "SF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1977-78",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Julius Erving",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-elvin-hayes",
+          "name": "Elvin Hayes",
+          "jobs": [
+            "PF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1976-77",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Elvin Hayes",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-kareem-abdul-jabbar",
+          "name": "Kareem Abdul-Jabbar",
+          "jobs": [
+            "C"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1976-77",
+            "allNBA": 1,
+            "awardPosition": "C",
+            "officialName": "Kareem Abdul-Jabbar",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-walt-frazier",
+          "name": "Walt Frazier",
+          "jobs": [
+            "PG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1974-75",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Walt Frazier",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-pete-maravich",
+          "name": "Pete Maravich",
+          "jobs": [
+            "SG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1976-77",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Pete Maravich",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-rick-barry",
+          "name": "Rick Barry",
+          "jobs": [
+            "SF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1974-75",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Rick Barry",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-billy-cunningham",
+          "name": "Billy Cunningham",
+          "jobs": [
+            "PF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1970-71",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Billy Cunningham",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-dave-cowens",
+          "name": "Dave Cowens",
+          "jobs": [
+            "C"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1975-76",
+            "allNBA": 2,
+            "awardPosition": "C",
+            "officialName": "Dave Cowens",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        }
+      ]
+    },
+    {
+      "id": "nba-era-1980",
+      "name": "1980년대 올스타",
+      "legend": true,
+      "kind": "era",
+      "era": "1980s",
+      "east": true,
+      "kit": [
+        "#432b78",
+        "#f3b96e"
+      ],
+      "source": "https://www.nba.com/news/history-all-nba-teams",
+      "sources": [
+        "https://www.nba.com/news/history-all-nba-teams",
+        "https://www.nba.com/nba-75-anniversary-team",
+        "https://www.nba.com/news/history-nba-legends"
+      ],
+      "ratingSource": "fictional-game-estimate",
+      "ageHeightNumberSource": "exhibition estimates; not verified historical measurements/jersey",
+      "players": [
+        [
+          "Magic Johnson",
+          0,
+          27,
+          206,
+          70,
+          86,
+          93,
+          99,
+          94,
+          81,
+          83,
+          84,
+          32
+        ],
+        [
+          "Clyde Drexler",
+          1,
+          27,
+          201,
+          76,
+          87,
+          97,
+          84,
+          89,
+          96,
+          88,
+          79,
+          22
+        ],
+        [
+          "Larry Bird",
+          2,
+          28,
+          206,
+          96,
+          98,
+          91,
+          94,
+          88,
+          70,
+          83,
+          93,
+          33
+        ],
+        [
+          "Charles Barkley",
+          3,
+          27,
+          198,
+          70,
+          87,
+          98,
+          84,
+          85,
+          86,
+          83,
+          99,
+          34
+        ],
+        [
+          "Moses Malone",
+          4,
+          28,
+          208,
+          29,
+          76,
+          97,
+          58,
+          59,
+          75,
+          86,
+          99,
+          2
+        ],
+        [
+          "Isiah Thomas",
+          0,
+          27,
+          185,
+          74,
+          92,
+          88,
+          97,
+          97,
+          93,
+          85,
+          58,
+          11
+        ],
+        [
+          "Sidney Moncrief",
+          1,
+          27,
+          193,
+          72,
+          84,
+          92,
+          82,
+          86,
+          91,
+          99,
+          70,
+          4
+        ],
+        [
+          "Dominique Wilkins",
+          2,
+          27,
+          203,
+          76,
+          91,
+          99,
+          64,
+          87,
+          92,
+          77,
+          82,
+          21
+        ],
+        [
+          "Kevin McHale",
+          3,
+          28,
+          208,
+          58,
+          93,
+          97,
+          60,
+          58,
+          68,
+          94,
+          85,
+          35
+        ],
+        [
+          "Robert Parish",
+          4,
+          28,
+          213,
+          31,
+          77,
+          94,
+          55,
+          59,
+          72,
+          91,
+          95,
+          0
+        ]
+      ],
+      "identities": [
+        {
+          "id": "nba-era-magic-johnson",
+          "name": "Magic Johnson",
+          "jobs": [
+            "PG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1987-88",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Magic Johnson",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-clyde-drexler",
+          "name": "Clyde Drexler",
+          "jobs": [
+            "SG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1987-88",
+            "allNBA": 2,
+            "awardPosition": "G",
+            "officialName": "Clyde Drexler",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-larry-bird",
+          "name": "Larry Bird",
+          "jobs": [
+            "SF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1987-88",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Larry Bird",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-charles-barkley",
+          "name": "Charles Barkley",
+          "jobs": [
+            "PF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1987-88",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Charles Barkley",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-moses-malone",
+          "name": "Moses Malone",
+          "jobs": [
+            "C"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1984-85",
+            "allNBA": 1,
+            "awardPosition": "C",
+            "officialName": "Moses Malone",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-isiah-thomas",
+          "name": "Isiah Thomas",
+          "jobs": [
+            "PG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1985-86",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Isiah Thomas",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-sidney-moncrief",
+          "name": "Sidney Moncrief",
+          "jobs": [
+            "SG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1985-86",
+            "allNBA": 2,
+            "awardPosition": "G",
+            "officialName": "Sidney Moncrief",
+            "nba75": false
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-dominique-wilkins",
+          "name": "Dominique Wilkins",
+          "jobs": [
+            "SF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1985-86",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Dominique Wilkins",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-kevin-mchale",
+          "name": "Kevin McHale",
+          "jobs": [
+            "PF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1986-87",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Kevin McHale",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-robert-parish",
+          "name": "Robert Parish",
+          "jobs": [
+            "C"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1988-89",
+            "allNBA": 3,
+            "awardPosition": "C",
+            "officialName": "Robert Parish",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        }
+      ]
+    },
+    {
+      "id": "nba-era-1990",
+      "name": "1990년대 올스타",
+      "legend": true,
+      "kind": "era",
+      "era": "1990s",
+      "east": false,
+      "kit": [
+        "#942c49",
+        "#f1e7ca"
+      ],
+      "source": "https://www.nba.com/news/history-all-nba-teams",
+      "sources": [
+        "https://www.nba.com/news/history-all-nba-teams",
+        "https://www.nba.com/nba-75-anniversary-team",
+        "https://www.nba.com/news/history-nba-legends"
+      ],
+      "ratingSource": "fictional-game-estimate",
+      "ageHeightNumberSource": "exhibition estimates; not verified historical measurements/jersey",
+      "players": [
+        [
+          "John Stockton",
+          0,
+          30,
+          185,
+          86,
+          87,
+          79,
+          99,
+          92,
+          80,
+          94,
+          53,
+          12
+        ],
+        [
+          "Michael Jordan",
+          1,
+          29,
+          198,
+          84,
+          99,
+          99,
+          89,
+          97,
+          96,
+          99,
+          79,
+          23
+        ],
+        [
+          "Scottie Pippen",
+          2,
+          28,
+          203,
+          78,
+          86,
+          94,
+          93,
+          89,
+          91,
+          99,
+          88,
+          33
+        ],
+        [
+          "Karl Malone",
+          3,
+          29,
+          206,
+          42,
+          95,
+          98,
+          80,
+          70,
+          78,
+          91,
+          96,
+          32
+        ],
+        [
+          "Hakeem Olajuwon",
+          4,
+          29,
+          213,
+          36,
+          96,
+          99,
+          78,
+          81,
+          80,
+          99,
+          96,
+          34
+        ],
+        [
+          "Gary Payton",
+          0,
+          28,
+          193,
+          76,
+          90,
+          89,
+          91,
+          91,
+          88,
+          99,
+          62,
+          20
+        ],
+        [
+          "Reggie Miller",
+          1,
+          29,
+          201,
+          99,
+          95,
+          83,
+          72,
+          82,
+          80,
+          72,
+          59,
+          31
+        ],
+        [
+          "Grant Hill",
+          2,
+          26,
+          203,
+          74,
+          88,
+          97,
+          92,
+          92,
+          94,
+          85,
+          82,
+          5
+        ],
+        [
+          "Dennis Rodman",
+          3,
+          29,
+          201,
+          40,
+          63,
+          73,
+          64,
+          60,
+          78,
+          98,
+          99,
+          91
+        ],
+        [
+          "David Robinson",
+          4,
+          28,
+          216,
+          40,
+          91,
+          98,
+          75,
+          69,
+          89,
+          98,
+          97,
+          50
+        ]
+      ],
+      "identities": [
+        {
+          "id": "nba-era-john-stockton",
+          "name": "John Stockton",
+          "jobs": [
+            "PG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1993-94",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "John Stockton",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-michael-jordan",
+          "name": "Michael Jordan",
+          "jobs": [
+            "SG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1995-96",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Michael Jordan",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-scottie-pippen",
+          "name": "Scottie Pippen",
+          "jobs": [
+            "SF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1995-96",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Scottie Pippen",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-karl-malone",
+          "name": "Karl Malone",
+          "jobs": [
+            "PF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1995-96",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Karl Malone",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-hakeem-olajuwon",
+          "name": "Hakeem Olajuwon",
+          "jobs": [
+            "C"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1996-97",
+            "allNBA": 1,
+            "awardPosition": "C",
+            "officialName": "Hakeem Olajuwon",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-gary-payton",
+          "name": "Gary Payton",
+          "jobs": [
+            "PG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1997-98",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Gary Payton",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-reggie-miller",
+          "name": "Reggie Miller",
+          "jobs": [
+            "SG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1994-95",
+            "allNBA": 3,
+            "awardPosition": "G",
+            "officialName": "Reggie Miller",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-grant-hill",
+          "name": "Grant Hill",
+          "jobs": [
+            "SF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1996-97",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Grant Hill",
+            "nba75": false
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-dennis-rodman",
+          "name": "Dennis Rodman",
+          "jobs": [
+            "PF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1994-95",
+            "allNBA": 3,
+            "awardPosition": "F",
+            "officialName": "Dennis Rodman",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-david-robinson",
+          "name": "David Robinson",
+          "jobs": [
+            "C"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "1994-95",
+            "allNBA": 1,
+            "awardPosition": "C",
+            "officialName": "David Robinson",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        }
+      ]
+    },
+    {
+      "id": "nba-era-2000",
+      "name": "2000년대 올스타",
+      "legend": true,
+      "kind": "era",
+      "era": "2000s",
+      "east": true,
+      "kit": [
+        "#2b4a7b",
+        "#e3e6ef"
+      ],
+      "source": "https://www.nba.com/news/history-all-nba-teams",
+      "sources": [
+        "https://www.nba.com/news/history-all-nba-teams",
+        "https://www.nba.com/nba-75-anniversary-team",
+        "https://www.nba.com/news/history-nba-legends"
+      ],
+      "ratingSource": "fictional-game-estimate",
+      "ageHeightNumberSource": "exhibition estimates; not verified historical measurements/jersey",
+      "players": [
+        [
+          "Steve Nash",
+          0,
+          30,
+          191,
+          98,
+          96,
+          85,
+          99,
+          96,
+          84,
+          69,
+          52,
+          13
+        ],
+        [
+          "Kobe Bryant",
+          1,
+          28,
+          198,
+          89,
+          98,
+          97,
+          84,
+          95,
+          90,
+          94,
+          72,
+          24
+        ],
+        [
+          "Paul Pierce",
+          2,
+          28,
+          201,
+          90,
+          92,
+          90,
+          82,
+          85,
+          77,
+          85,
+          73,
+          34
+        ],
+        [
+          "Tim Duncan",
+          3,
+          29,
+          211,
+          45,
+          93,
+          98,
+          78,
+          66,
+          70,
+          99,
+          96,
+          21
+        ],
+        [
+          "Shaquille O'Neal",
+          4,
+          28,
+          216,
+          20,
+          57,
+          99,
+          73,
+          48,
+          73,
+          96,
+          99,
+          32
+        ],
+        [
+          "Jason Kidd",
+          0,
+          29,
+          193,
+          84,
+          80,
+          79,
+          99,
+          93,
+          89,
+          96,
+          83,
+          5
+        ],
+        [
+          "Allen Iverson",
+          1,
+          27,
+          183,
+          79,
+          94,
+          95,
+          86,
+          99,
+          99,
+          84,
+          55,
+          3
+        ],
+        [
+          "Carmelo Anthony",
+          2,
+          27,
+          203,
+          87,
+          96,
+          95,
+          70,
+          88,
+          82,
+          72,
+          78,
+          15
+        ],
+        [
+          "Dirk Nowitzki",
+          3,
+          28,
+          213,
+          96,
+          99,
+          89,
+          72,
+          75,
+          70,
+          78,
+          85,
+          41
+        ],
+        [
+          "Yao Ming",
+          4,
+          28,
+          229,
+          38,
+          92,
+          96,
+          75,
+          61,
+          58,
+          89,
+          92,
+          11
+        ]
+      ],
+      "identities": [
+        {
+          "id": "nba-era-steve-nash",
+          "name": "Steve Nash",
+          "jobs": [
+            "PG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2004-05",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Steve Nash",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-kobe-bryant",
+          "name": "Kobe Bryant",
+          "jobs": [
+            "SG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2005-06",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Kobe Bryant",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-paul-pierce",
+          "name": "Paul Pierce",
+          "jobs": [
+            "SF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2008-09",
+            "allNBA": 2,
+            "awardPosition": "F",
+            "officialName": "Paul Pierce",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-tim-duncan",
+          "name": "Tim Duncan",
+          "jobs": [
+            "PF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2006-07",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Tim Duncan",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-shaquille-o-neal",
+          "name": "Shaquille O'Neal",
+          "jobs": [
+            "C"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2003-04",
+            "allNBA": 1,
+            "awardPosition": "C",
+            "officialName": "Shaquille O’Neal",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-jason-kidd",
+          "name": "Jason Kidd",
+          "jobs": [
+            "PG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2003-04",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Jason Kidd",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-allen-iverson",
+          "name": "Allen Iverson",
+          "jobs": [
+            "SG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2004-05",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Allen Iverson",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-carmelo-anthony",
+          "name": "Carmelo Anthony",
+          "jobs": [
+            "SF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2008-09",
+            "allNBA": 3,
+            "awardPosition": "F",
+            "officialName": "Carmelo Anthony",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-dirk-nowitzki",
+          "name": "Dirk Nowitzki",
+          "jobs": [
+            "PF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2006-07",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Dirk Nowitzki",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-yao-ming",
+          "name": "Yao Ming",
+          "jobs": [
+            "C"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2008-09",
+            "allNBA": 2,
+            "awardPosition": "C",
+            "officialName": "Yao Ming",
+            "nba75": false
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        }
+      ]
+    },
+    {
+      "id": "nba-era-2010",
+      "name": "2010년대 올스타",
+      "legend": true,
+      "kind": "era",
+      "era": "2010s",
+      "east": false,
+      "kit": [
+        "#13466d",
+        "#f0ac49"
+      ],
+      "source": "https://www.nba.com/news/history-all-nba-teams",
+      "sources": [
+        "https://www.nba.com/news/history-all-nba-teams",
+        "https://www.nba.com/nba-75-anniversary-team",
+        "https://www.nba.com/news/history-nba-legends",
+        "https://www.nba.com/all-decade-team-best-players-2010s"
+      ],
+      "ratingSource": "fictional-game-estimate",
+      "ageHeightNumberSource": "exhibition estimates; not verified historical measurements/jersey",
+      "players": [
+        [
+          "Stephen Curry",
+          0,
+          28,
+          188,
+          99,
+          98,
+          91,
+          92,
+          98,
+          92,
+          76,
+          59,
+          30
+        ],
+        [
+          "James Harden",
+          1,
+          28,
+          196,
+          97,
+          93,
+          96,
+          95,
+          98,
+          88,
+          77,
+          78,
+          13
+        ],
+        [
+          "LeBron James",
+          2,
+          29,
+          206,
+          88,
+          94,
+          99,
+          97,
+          94,
+          94,
+          95,
+          89,
+          23
+        ],
+        [
+          "Giannis Antetokounmpo",
+          3,
+          25,
+          211,
+          68,
+          80,
+          99,
+          87,
+          89,
+          95,
+          97,
+          96,
+          34
+        ],
+        [
+          "Dwight Howard",
+          4,
+          26,
+          211,
+          27,
+          65,
+          97,
+          56,
+          57,
+          85,
+          99,
+          99,
+          12
+        ],
+        [
+          "Chris Paul",
+          0,
+          29,
+          183,
+          88,
+          97,
+          88,
+          99,
+          98,
+          86,
+          94,
+          63,
+          3
+        ],
+        [
+          "Dwyane Wade",
+          1,
+          28,
+          193,
+          75,
+          93,
+          99,
+          89,
+          95,
+          94,
+          94,
+          72,
+          9
+        ],
+        [
+          "Kevin Durant",
+          2,
+          27,
+          211,
+          97,
+          99,
+          95,
+          85,
+          91,
+          83,
+          86,
+          82,
+          35
+        ],
+        [
+          "Anthony Davis",
+          3,
+          25,
+          208,
+          75,
+          87,
+          96,
+          74,
+          75,
+          87,
+          99,
+          96,
+          24
+        ],
+        [
+          "Nikola Jokić",
+          4,
+          24,
+          211,
+          87,
+          95,
+          97,
+          99,
+          88,
+          63,
+          81,
+          97,
+          15
+        ]
+      ],
+      "identities": [
+        {
+          "id": "nba-era-stephen-curry",
+          "name": "Stephen Curry",
+          "jobs": [
+            "PG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2018-19",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Stephen Curry",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-james-harden",
+          "name": "James Harden",
+          "jobs": [
+            "SG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2018-19",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "James Harden",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-lebron-james",
+          "name": "LeBron James",
+          "jobs": [
+            "SF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2016-17",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "LeBron James",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-giannis-antetokounmpo",
+          "name": "Giannis Antetokounmpo",
+          "jobs": [
+            "PF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2018-19",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Giannis Antetokounmpo",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-dwight-howard",
+          "name": "Dwight Howard",
+          "jobs": [
+            "C"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams"
+          ],
+          "historical": {
+            "season": "2011-12",
+            "allNBA": 1,
+            "awardPosition": "C",
+            "officialName": "Dwight Howard",
+            "nba75": false
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-chris-paul",
+          "name": "Chris Paul",
+          "jobs": [
+            "PG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2013-14",
+            "allNBA": 1,
+            "awardPosition": "G",
+            "officialName": "Chris Paul",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-dwyane-wade",
+          "name": "Dwyane Wade",
+          "jobs": [
+            "SG"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2010-11",
+            "allNBA": 2,
+            "awardPosition": "G",
+            "officialName": "Dwyane Wade",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-kevin-durant",
+          "name": "Kevin Durant",
+          "jobs": [
+            "SF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2013-14",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Kevin Durant",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-anthony-davis",
+          "name": "Anthony Davis",
+          "jobs": [
+            "PF"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams",
+            "https://www.nba.com/nba-75-anniversary-team",
+            "https://www.nba.com/news/history-nba-legends"
+          ],
+          "historical": {
+            "season": "2014-15",
+            "allNBA": 1,
+            "awardPosition": "F",
+            "officialName": "Anthony Davis",
+            "nba75": true
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        },
+        {
+          "id": "nba-era-nikola-joki",
+          "name": "Nikola Jokić",
+          "jobs": [
+            "C"
+          ],
+          "source": "https://www.nba.com/news/history-all-nba-teams",
+          "sources": [
+            "https://www.nba.com/news/history-all-nba-teams"
+          ],
+          "historical": {
+            "season": "2018-19",
+            "allNBA": 1,
+            "awardPosition": "C",
+            "officialName": "Nikola Jokić",
+            "nba75": false
+          },
+          "estimated": [
+            "age",
+            "heightCM",
+            "no",
+            "three",
+            "mid",
+            "finish",
+            "pass",
+            "handle",
+            "speed",
+            "defense",
+            "rebound"
+          ],
+          "roleAssignment": "game slot inferred from NBA G/F/C and playing profile, not official award sub-position"
+        }
+      ]
+    }
+  ]
+}

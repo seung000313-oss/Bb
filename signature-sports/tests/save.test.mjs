@@ -19,7 +19,31 @@ for (const [pack, form, seed] of [[loadPack(), FORM, 21], [loadEleven(), FORM11,
     c = act(n % 3 ? c : back, autoAction(c, pack, rng), pack);
   }
   assert.deepEqual(cleanCareer(copy(c), pack), c); assert(big < MAX_SAVE_BYTES / 6, `저장 크기 ${big}`);
-  for (const p of ['block', 'event', 'clutch', 'clutchEnd', 'playoff', 'summary', 'draft', 'offers', 'retire']) assert(seen.has(p), `${p} 단계를 못 봤다`);
+  // Qualification is a sporting outcome, not a save-format invariant for every career seed.
+  // Keep original Eleven seed 23 for deterministic ordinary-career coverage; qualifying
+  // seed 1 below independently exercises all postseason save branches without forcing wins.
+  const required = ['block', 'event', 'clutch', 'clutchEnd', 'summary', 'draft', 'offers', 'retire'];
+  if (pack.id === 'five') required.push('playoff');
+  for (const p of required) assert(seen.has(p), `${p} 단계를 못 봤다`);
+});
+test('eleven: 실제 진출한 시드 1의 플레이오프를 저장·복원해 동일한 결과까지 이어간다', () => {
+  const p = pack11, rng = makeRng(8), seen = new Set();
+  let c = newCareer(1, FORM11, p), n = 0;
+  // Actual career decisions and match results qualify naturally; no forged scores or flags.
+  while (c.phase !== 'playoff' && c.phase !== 'done' && n++ < 2000) {
+    const next = act(c, autoAction(c, p, rng), p); assert.notEqual(next, c, c.phase); c = next;
+  }
+  assert.equal(c.phase, 'playoff', '시드 1은 실제 시즌을 통해 플레이오프에 진출해야 한다');
+  assert(c.season.post && c.stage === 'pro');
+  assert.equal(c.season.post.round, 0);
+  let steps = 0;
+  while (c.phase !== 'summary' && steps++ < 200) {
+    seen.add(c.phase); const back = cleanCareer(copy(c), p); assert.deepEqual(back, c, `${c.phase} postseason 저장`);
+    const action = autoAction(c, p, rng), actual = act(c, action, p), restored = act(back, action, p);
+    assert.notEqual(actual, c, c.phase); assert.deepEqual(restored, actual, `${c.phase} postseason 이어하기`); c = restored;
+  }
+  assert.equal(c.phase, 'summary'); assert(c.card.row.post >= 0); assert.deepEqual(cleanCareer(copy(c), p), c);
+  for (const phase of ['playoff','clutch','clutchEnd']) assert(seen.has(phase), `${phase} postseason 단계 미검증`);
 });
 test('조작한 저장값은 통째로 거르고 앱은 빈 상태로 열린다', () => {
   const c = autoRun(newCareer(3, FORM, pack), pack, (x) => x.pro >= 2 && x.phase === 'event');

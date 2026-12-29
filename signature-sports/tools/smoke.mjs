@@ -14,7 +14,7 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url)), SHOTS = path.join(R
 const id = JSON.parse(fs.readFileSync(path.join(ROOT, 'game.config.json'), 'utf8')).id;
 if (!process.argv[2]) fs.rmSync(SHOTS, { recursive: true, force: true }); fs.mkdirSync(SHOTS, { recursive: true });
 const site = await serve(path.join(ROOT, 'dist'));
-const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch({ channel: 'msedge' }));
+const browser = process.env.SPORTS_CHROME_EXECUTABLE ? await chromium.launch({ executablePath: process.env.SPORTS_CHROME_EXECUTABLE, args: ['--no-sandbox'] }) : await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch({ channel: 'msedge' }));
 const SIZES = [['phone', 390, 844, true], ['small', 320, 568, true], ['landscape', 844, 390, true], ['desktop', 1280, 800, false]];
 const phase = (p) => p.evaluate(() => document.body.dataset.phase);
 const until = (p, names, timeout = 15000) => p.waitForFunction((n) => n.includes(document.body.dataset.phase), names, { timeout });
