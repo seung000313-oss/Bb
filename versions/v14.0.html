@@ -11777,7 +11777,48 @@ function buildPlay(h,pl){if(!pl||!G)return null;const B=G.bases,b=curBatter(),T=
         if(r2.cover!==cut){p.legs=p.legs.concat([{a:[from[0],1.3,from[2]],b:[r2.cov[0],1.25,r2.cov[2]],t0,t1,arc:Math.min(1.6,dd/14)}]);if(p.mv[cut])p.mv[cut].throwAt=t0;
           p.mv[r2.cover]=Object.assign({},p.mv[r2.cover]||{},{to:r2.cov,start:0.3,v:r2.cover==='C'?5.5:6.8,catchAt:t1,tag:true});held=r2.cover;p.chk=true;end=Math.max(end,t1+0.5)}}}
     p.tgt=tgt;p.held=held;p.close=tgt===3&&held===cover&&arrL!=null&&Math.abs(lastT-arrL)<0.8;end=Math.max(end,lastT+0.5)}
-  p.end=end+0.35;return p}
+  n9ReachableRelayCutoffs(p);
+  p.end=Math.max(end,(p.legs.at(-1)?.t1??0)+.5)+0.35;return p}
+// A cut-off is not a base itself: let the receiver meet the throw along its
+// lane before the scheduled catch. Keep the existing result, runner timeline,
+// throw start/end times and base destinations; never snap the player to the ball.
+function n9ReachableRelayCutoffs(p){
+ const L=p.legs||[],moves=p.mv||{};
+ for(let i=0;i<L.length;i++){
+   const l=L[i],next=L[i+1],receiver=Object.entries(moves).find(([k,m])=>!m.tag&&m.to&&m.catchAt!=null&&Math.abs(m.catchAt-l.t1)<.001&&bagDistance(m.to,l.b)<.1);
+   if(!receiver)continue;
+   const [k,m]=receiver;
+   // A standard base receiver has to stay at its bag; only the intermediate
+   // relay point or deliberate cutoff-only return can be moved.
+   if(!next&&!(p.held===k||p.tgt>=0))continue;
+   const from=m.from||FP[k],range=Math.max(0,runS(l.t1-m.start,m.v)-.22),d=bagDistance(from,m.to);
+   if(d<=range+.22)continue;
+   const q=m.to.slice(),bag=p.tgt===3?HOME:BASES[p.tgt],dest=next?.b||bag;
+   let target=null;
+   if(dest){
+     // First reachable position on the inward throw lane. Reserving a few
+     // centimetres gives the receiver time to plant the last foot.
+     for(let n=1;n<=100;n++){
+       const u=n/100,pt=[lerp(q[0],dest[0],u),0,lerp(q[2],dest[2],u)];
+       if(bagDistance(from,pt)<=range+1e-6){target=pt;break}
+     }
+   }
+   // No lane intersection: receive at the closest physically reachable
+   // point toward the intended relay, and use the matching release point.
+   if(!target)target=[lerp(from[0],q[0],Math.min(1,range/Math.max(.001,d))),0,lerp(from[2],q[2],Math.min(1,range/Math.max(.001,d)))];
+   m.to=target;
+   l.b=[target[0],l.b[1],target[2]];
+   l.arc=Math.min(2.4,bagDistance(l.a,l.b)/12);
+   // Noncompetitive return to cutoff: if the original point was almost the
+   // pickup, its tiny flight duration is no longer valid. Cap speed at 32m/s.
+   // A real base contest retains the existing arrival time unchanged.
+   if(!next&&p.held===k){
+     l.t1=Math.max(l.t1,l.t0+bagDistance(l.a,l.b)/32,.001+l.t0);
+     m.catchAt=l.t1;
+   }
+   if(next&&bagDistance(next.a,q)<.1){next.a=[target[0],next.a[1],target[2]];next.arc=Math.min(2.4,bagDistance(next.a,next.b)/12)}
+ }
+}
 // 중계 송구 중 공 위치
 /* v9.0 실책(포구 실책·1루 악송구) 뒤 빠진 공을 주워 가장 앞서 진루하는 주자의 베이스로 송구(멀면 중계). 결과는 그대로(세이프)라 송구는 주자보다 0.1초 이상 늦게 닿게 맞춤 */
 function errRelay(p,h,pl){let rest,tPick,pk;
