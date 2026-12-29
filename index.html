@@ -21,7 +21,7 @@ if (/\bAndroid\b/i.test(navigator.userAgent) || navigator.userAgentData?.platfor
 }
 </style>
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v14.1</title>
+<title>시그니처 나인 v14.2</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -1048,7 +1048,7 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
 </div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v14.1</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v14.2</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -3087,7 +3087,8 @@ function n9FieldMesh(wp,u,J,h,o){
  return true;
 }
 function figVisual(wp,u,o){const f=pt(wp);if(!f)return;const tp=pt([wp[0],wp[1]+1.85,wp[2]]);if(!tp)return;
-  const h=f.y-tp.y;if(h<9&&!N9E3.fig&&!o.catchCue&&!(o.sid?.startsWith('F')&&N9_GRAPHICS.quality==='high')){const H=Math.max(h,5),w=Math.max(2,H*0.3);   // 멀리 있는 선수: 작은 실루엣(유니폼·모자·다리)
+  const h=f.y-tp.y;if(!N9E3.fig&&(!Number.isFinite(h)||h<=0))return; // near-camera inverted billboard: 2D only
+  if(h<9&&!N9E3.fig&&!o.catchCue&&!(o.sid?.startsWith('F')&&N9_GRAPHICS.quality==='high')){const H=Math.max(h,5),w=Math.max(2,H*0.3);   // 멀리 있는 선수: 작은 실루엣(유니폼·모자·다리)
     ctx.fillStyle=u.pants||'#ddd';ctx.fillRect(f.x-w*0.5,f.y-H*0.45,w*0.42,H*0.45);ctx.fillRect(f.x+w*0.08,f.y-H*0.45,w*0.42,H*0.45);
     ctx.fillStyle=u.jersey||u.trim;ctx.fillRect(f.x-w*0.6,f.y-H*0.85,w*1.2,H*0.42);
     ctx.fillStyle=u.cap||u.trim;ctx.beginPath();ctx.arc(f.x,f.y-H*0.92,Math.max(1.2,w*0.42),0,7);ctx.fill();return}
@@ -3186,16 +3187,16 @@ function batterVisual(b,u){const side=curH(b)==='R'?-1:1;const wp=[side*0.95,0,0
   drawRig(f.x,f.y,h,J,u,{facing:fc,bat:true,helmet:true,look:lookOf(b)})}
 
 // Regulation baseball radius ~36.6 mm; only sub-pixel visibility is enhanced.
-function n9BallVisualRadius(k){return Math.max(.65,.0366*k)}
+function n9BallVisualRadius(k,held=0){const r=Math.max(1.05,.0366*k*1.12);return lerp(r,Math.max(.8,.0366*k),clamp(held,0,1))}
 let n9CatchScreen=null;
 function ball(p,scale,spin,trail,cue){if(N9E3.fig){window.N9Engine3D.ball(p,scale,trail,cue);return}let q=pt(p);if(!q)return;
   if(cue&&n9CatchScreen?.sid===cue.sid){let a=n9CatchScreen[cue.hand];if(cue.transfer!=null&&n9CatchScreen.glove&&n9CatchScreen.hand)a={x:lerp(n9CatchScreen.glove.x,n9CatchScreen.hand.x,cue.transfer),y:lerp(n9CatchScreen.glove.y,n9CatchScreen.hand.y,cue.transfer)};if(a)q={...q,x:lerp(q.x,a.x,cue.w),y:lerp(q.y,a.y,cue.w)}}
 const sh=pt([p[0],0.01,p[2]]);const hy=Math.max(0,p[1]),sk=1+hy*0.05;
   if(sh){ctx.fillStyle=`rgba(0,0,0,${0.35/(1+hy*0.12)})`;ctx.beginPath();ctx.ellipse(sh.x,sh.y,Math.min(W*0.04,Math.max(1.5,sh.k*0.0366)),Math.min(W*0.016,Math.max(.8,sh.k*0.014)),0,0,7);ctx.fill()}
-  const r=Math.min(n9BallVisualRadius(q.k),W*.012);   // 카메라 바로 앞을 지나는 공이 화면을 가릴 만큼 커지지 않게
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill();
+  const r=Math.min(n9BallVisualRadius(q.k,cue?.w||0),W*.012);   // 카메라 바로 앞을 지나는 공이 화면을 가릴 만큼 커지지 않게
+  ctx.save();if(st.ballAnim==='hit')ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill();
   if(r>5){ctx.save();if(spin){ctx.translate(q.x,q.y);ctx.rotate(spin);ctx.translate(-q.x,-q.y)}ctx.strokeStyle='#e03131';ctx.lineWidth=Math.max(1,r*0.12);ctx.beginPath();ctx.arc(q.x-r*0.9,q.y,r*0.7,-0.9,0.9);ctx.stroke();ctx.beginPath();ctx.arc(q.x+r*0.9,q.y,r*0.7,Math.PI-0.9,Math.PI+0.9);ctx.stroke();ctx.restore()}
-  ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=Math.min(.65,r*.22);ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.stroke()}
+  if(r>2.1){ctx.strokeStyle='rgba(0,0,0,.24)';ctx.lineWidth=Math.min(.5,r*.16);ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.stroke()}ctx.restore()}
 
 /* ================= 게임 상태 ================= */
 let G=null;
@@ -4467,22 +4468,28 @@ function playDraw(objs,p,tt,uni,hrSide=false){const b=curBatter(),side=curH(b)==
     if(o.i<0&&(hrSide||st.hit?.n9RetireRoute))continue; // actual swing or separate retirement route owns this batter
     if(o.i>=0&&!G.bases[o.i])continue;if(g>=4*BL-0.01&&tt>end+0.9&&!r.out)continue;if(r.out&&tt>end+1.1)continue;   // 태그 아웃된 주자는 잠시 뒤 퇴장
     const toT=o.i>=0?r.d===p.tgt:(!r.out&&!r.trot&&p.tgt<3&&gF>=BL*(p.tgt+1)-0.1);
-    const sS=gF-3.6,slide=p.tgt>=1&&last!=null&&!!p.held&&toT&&Math.abs(last-end)<1.0&&g>sS&&tt<end+0.95,who=o.i>=0?G.bases[o.i].b:b;
-    let gg=g,SJ=null,SM=null;if(slide){const x=clamp((g-sS)/3.6,0,1),sty=n9SlideSty(who,p.tgt===3?'home':st.hit?.dp||st.hit?.how==='GO'?'force':'extra',st.hitT0);gg=sS+slideD(x);SJ=slideJ(sty,x,g*0.9);if(tt>end+0.45)SJ=lerpJ(SJ,PB,ease(clamp((tt-end-0.45)/0.45,0,1)));if(N9E3.fig)SM=n9SlideClip(x,(tt-end-.35)/.75,sty)}   // 일어나기
+    const sS=gF-3.6,homeArrival=gF>=4*BL-.01?kfTime(r.K,4*BL):end,
+      homeSlide=p.tgt===3&&last!=null&&!!p.held&&toT&&gF>=4*BL-.01&&Math.abs(last-homeArrival)<1,
+      slide=homeSlide?g>sS:p.tgt>=1&&last!=null&&!!p.held&&toT&&Math.abs(last-end)<1.0&&g>sS&&tt<end+0.95,who=o.i>=0?G.bases[o.i].b:b,
+      slideEnd=homeSlide?homeArrival:end;
+    let gg=g,SJ=null,SM=null;if(slide){const x=clamp((g-sS)/3.6,0,1),sty=n9SlideSty(who,p.tgt===3?'home':st.hit?.dp||st.hit?.how==='GO'?'force':'extra',st.hitT0);gg=sS+slideD(x);SJ=slideJ(sty,x,g*0.9);if(tt>slideEnd+0.45)SJ=lerpJ(SJ,PB,ease(clamp((tt-slideEnd-0.45)/0.45,0,1)));if(N9E3.fig)SM=n9SlideClip(x,(tt-slideEnd-.35)/.75,sty)}   // 일어나기
     let q=o.i<0&&!r.out&&gF>=2*BL-.01?n9RoundFirstPoint(gg):pathAt(gg);if(o.i<0&&g<1.2){const w=g/1.2;q=[lerp(side*0.85,q[0],w),0,lerp(0,q[2],w)]}
     const elapsed=Math.max(0,tt-end),pastHome=g>=4*BL-.01&&elapsed>0,
-      v=runV(who),activeHome=!slide&&!r.out&&!r.trot&&(o.i<0||r.scores)&&gF>=4*BL-.01&&g>=g1-.01;
+      v=runV(who),activeHome=!homeSlide&&!slide&&!r.out&&!r.trot&&(o.i<0||r.scores)&&gF>=4*BL-.01&&g>=g1-.01;
     let poseDist=g,speed=Math.abs(g-g1)/.06;
     if(activeHome){
       if(pastHome){const z=n9HomeRunout(elapsed,v);q=n9HomeRunoutPoint(z.d);poseDist=4*BL+z.d;speed=z.speed}
       else q=n9RoundThirdPoint(gg);
-    }else if(g>=4*BL-.01){
+    }else if(homeSlide&&g>=4*BL-.01){q=HOME.slice();poseDist=4*BL;speed=0} // keep home contact fixed while the runner rises
+    else if(g>=4*BL-.01){
       const d=Math.min(3,elapsed*3);q=[-d*.3,0,-d*.9];
       if(pastHome){poseDist=4*BL+elapsed*3;speed=elapsed<.9?3:0}
     }
     let fc=trotFace(g);if(g<g1-.01)fc=-fc;
+    const homeFace=homeSlide&&g>sS?[-BASES[2][0]/BL,-BASES[2][2]/BL]:null;
+    if(homeFace){const a=toC(q),b2=toC([q[0]+homeFace[0],0,q[2]+homeFace[1]]);if(a&&b2)fc=b2[0]<a[0]?-1:1}
     const sid=o.i<0?'RB':'R'+o.i,J=SJ||(activeHome?n9HomeApproachPose(poseDist,speed,v):n9RunnerPose(poseDist,speed,v)),look=lookOf(who);
-    if(!hrSide||n9HrActorVisible(q))objs.push({z:toC(q)[2],d:()=>fig(q,uni,{sid,J,facing:fc,look,motion:SM})})}}
+    if(!hrSide||n9HrActorVisible(q))objs.push({z:toC(q)[2],d:()=>fig(q,uni,{sid,J,facing:fc,look,motion:SM,face:homeFace,lying:!!homeFace&&tt<slideEnd+.9})})}}
 function bobble(o){const d=0.45,F=o.force;if(!F||!F.legs.length||o.err||o.bobble||!F.legs.every(l=>!l.tag))return false;   // 한 번 더듬고도 아웃(시간 여유가 있는 타구만)
     if(F.legs.every(l=>l.t1+d<=F.reach[l.base]-0.05)){o.bobble={t:o.T,d};for(const l of F.legs){l.t0+=d;l.t1+=d}for(const k in F.move)for(const m of F.move[k])if(m.start>=o.T-0.05){m.start+=d;m.end+=d;if(m.catchAt!=null)m.catchAt+=d}else if(m.catchAt!=null&&m.catchAt>o.T)m.catchAt+=d;st.until+=d;return true}return false}
 function n9PlanThird(o){
@@ -4579,7 +4586,8 @@ function n9RetiredRunnerAt(route,t){
 }
 function n9InitRetiredRunner(h){
   const route=n9RetiredRunnerRoute(h,curBatter(),!!G.bases[0]);
-  if(route){h.n9RetireRoute=route;st.until=Math.max(st.until,st.hitT0+route.end+.05)}
+  if(route)h.n9RetireRoute=route; // Render-only: never wait for the dugout exit.
+  n9OutPresentationDeadline(h)
 }
 function n9DrawRetiredRunner(objs,h,t,team){
   const route=h.n9RetireRoute,q=n9RetiredRunnerAt(route,t);if(!q)return;
@@ -4690,12 +4698,12 @@ function n9HomeRunnerFrame(c,r,u){
   const a=toC(q),b=toC([q[0]+dx/len,0,q[2]+dz/len]),facing=b&&a&&b[0]<a[0]?-1:1;
   const finish=r.down?1.75:1.15;
   alpha=1-ease(clamp((over-finish+.13)/.13,0,1));
-  return {J,q,facing,alpha,motion};
+  return {J,q,facing,alpha,motion,face:[dx/len,dz/len],lying:!!r.slide&&over<.99};
 }
 function cutHomeObjs(objs,uni,fuNi){const c=st.cut,tc=NOW-c.t0,D0=c.d0||13;
   c.runs.forEach((r,ri)=>{const f=n9HomeRunnerFrame(c,r,tc-r.t);if(!f)return;
-    const {q,J,facing,alpha,motion}=f,look=r.n?lookOf(r.appearance||{name:r.n,team:r.tm}):null;
-    objs.push({z:toC(q)[2],d:()=>{ctx.save();ctx.globalAlpha*=alpha;try{fig(q,uni,{J,facing,look,...(N9E3.fig?{sid:'RH'+ri,hint:true,motion}:null)})}finally{ctx.restore()}}});
+    const {q,J,facing,alpha,motion,face,lying}=f,look=r.n?lookOf(r.appearance||{name:r.n,team:r.tm}):null;
+    objs.push({z:toC(q)[2],d:()=>{ctx.save();ctx.globalAlpha*=alpha;try{fig(q,uni,{J,facing,look,...(N9E3.fig?{sid:'RH'+ri,hint:true,motion,face,lying}:null)})}finally{ctx.restore()}}});
   });
   const last=c.runs[c.runs.length-1],tArr=last.t+D0/last.v,ta=tArr-0.15+(c.bd||0),fl=c.bf||0.95;   // ta: 공이 포수 미트에 닿는 시각
   let cp=c.thr?[-0.55,0,0.65]:[1.4,0,-0.9],catchJ=c.thr&&tc>tArr-0.35?MO.REACHLOW:MO.READY;
@@ -4827,7 +4835,7 @@ function applyHit(){const h=st.hit;if(h.how==='BUNT')return applyBunt(h);
   if(G.walkoff)txt='끝내기 '+txt.replace('!!','').replace('!','')+'!';
   log(`${n9LineupName(b)}: ${txt}${h.great?' (호수비)':''}${runs?` +${runs}점`:''}`);
   if(!sub&&h.how==='IFH')sub=h.play&&h.play.ifThrow?(h.play.ifRunThr?'1루는 포기, 주자 쪽으로 송구':'송구보다 한발 빨랐다'):'송구도 못 했다';if(!sub&&h.bobble)sub='한 번 더듬었지만 침착하게 아웃';if(h.runOut)sub=(sub?sub+' · ':'')+'추가 진루 시도 주자 아웃';
-  try{if(h.res==='HR'&&!h.err&&!h.iff)cutHR(h,b,B);else if(runs)cutHome(h,sc)}catch(e){console.error(e)}   // 홈런 트롯·홈인 컷신
+  try{if(h.res==='HR'&&!h.err&&!h.iff)cutHR(h,b,B);else if(runs&&!(h.plan?.kind==='fo'&&h.play&&h.n9PreviewCount))cutHome(h,sc)}catch(e){console.error(e)}   // 홈런 트롯·홈인 컷신
   finishPitch(txt,cls,true,sub)}
 const n4=h=>!!(h.plan&&h.plan.n===4)||!h.plan;
 // 타석별 투구 위치 (네이버 PTS 문자중계 스타일): 스트라이크·헛스윙·파울=노랑, 볼=초록, 타격=하늘색
@@ -4896,11 +4904,11 @@ function walk(hbp,ibb){const b=curBatter(),p=fieldTeam().pitcher,B=G.bases,sc=[]
   if(B[0]){if(B[1]){if(B[2])sc.push(B[2]);B[2]=B[1]}B[1]=B[0]}B[0]={b,p};
   if(sc.length)score(sc,b,true);const nm=hbp?'몸에 맞는 공':ibb?'고의사구':'볼넷';
   log(`${n9LineupName(b)}: ${nm}${sc.length?' (밀어내기 +1점)':''}`);finishPitch(G.walkoff?`끝내기 ${nm}!`:(hbp?nm+'!':nm),hbp?'k':'ball',true,sc.length?'밀어내기 +1점':(hbp?'사구 · 1루 진루':''))}
-function finishPitch(txt,cls,paEnd,sub){st.cineK=cls==='k'&&paEnd&&!/출루/.test(txt)?NOW:0;if(paEnd)try{paLogPush(txt)}catch(e){console.error(e)}if(st.wpNote){sub=st.wpNote+(sub?' · '+sub:'');st.wpNote=''}st.mode='post';st.paEnd=paEnd;st.until=NOW+(paEnd?1.6:0.95);if(cutOn())st.until=Math.max(st.until,st.cut.t0+st.cut.dur+0.45);
+function finishPitch(txt,cls,paEnd,sub){const quietOut=st.mode==='inplay'&&!!st.hit?.n9PreviewCount;st.cineK=cls==='k'&&paEnd&&!/출루/.test(txt)?NOW:0;if(paEnd)try{paLogPush(txt)}catch(e){console.error(e)}if(st.wpNote){sub=st.wpNote+(sub?' · '+sub:'');st.wpNote=''}st.mode='post';st.paEnd=paEnd;st.until=NOW+(paEnd?1.6:0.95);if(cutOn())st.until=Math.max(st.until,st.cut.t0+st.cut.dur+0.45);
   if(cutOn()&&st.cut.hs&&NOW-st.cut.t0<0.1){const d=st.cut.call+0.35;st.hudHold=NOW+d;setTimeout(()=>{st.hudHold=0;showBanner(txt,cls,sub);showPinfo();updateHUD()},d*1000);return}   // 홈스틸 컷신: SAFE/OUT 뒤에 판정 표시
   if(st.tA&&NOW-st.tA.t0<0.1&&!st.tA.pk){let d=st.tA2?Math.max(st.tA.dur,st.tA2.t0+st.tA2.dur-NOW):st.tA.dur;if(st.tA.wpCam){if(st.wpRun)d=Math.max(d,st.wpRun.t0+st.wpRun.end-NOW+0.3);if(st.cutNext)d=Math.max(d,st.cutNext.at-NOW+st.cutNext.cut.dur)}   // v9.4 폭투: 주자 진루·홈인 컷씬이 끝난 뒤 판정 표시
     st.until=Math.max(st.until,NOW+d+1.0);st.hudHold=NOW+d;setTimeout(()=>{st.hudHold=0;showBanner(txt,cls,sub);showPinfo();updateHUD()},d*1000);return}   // 도루: 포수 송구가 주자에게 닿은 뒤 판정 표시
-  showBanner(txt,cls,sub);showPinfo();updateHUD()}
+  showBanner(txt,cls,sub,false,quietOut);showPinfo();updateHUD()}
 /* 렌더링 품질과 표시 프레임. 게임 시계·판정·네트워크 갱신과는 별개다. */
 const N9_GRAPHICS_KEY='dny_graphics_v1';
 function n9NormalizeGraphics(o){return {quality:['low','normal','high'].includes(o?.quality)?o.quality:'normal',fps:[30,60,120].includes(o?.fps)?o.fps:60}}
@@ -4917,7 +4925,7 @@ function n9SetGraphics(o){const prev=N9_GRAPHICS.quality;N9_GRAPHICS=n9Normalize
 function n9GraphicsRows(id){return `<div id="${id}" class="n9-graphics-options" style="width:100%;grid-column:1/-1">
   <div class="row"><span class="lbl" style="width:auto;flex:1">화질</span><div class="seg" aria-label="화질">${[['low','저화질'],['normal','일반화질'],['high','고화질']].map(([k,n])=>`<button data-quality="${k}" class="${N9_GRAPHICS.quality===k?'on':''}" aria-pressed="${N9_GRAPHICS.quality===k}">${n}</button>`).join('')}</div></div>
   <div class="row"><span class="lbl" style="width:auto;flex:1">프레임</span><div class="seg" aria-label="목표 프레임">${[30,60,120].map(k=>`<button data-fps="${k}" class="${N9_GRAPHICS.fps===k?'on':''}" aria-pressed="${N9_GRAPHICS.fps===k}">${k} FPS</button>`).join('')}</div></div>
-  <p class="note">목표 프레임은 화면 주사율·기기 성능에 따라 달라요. 고화질은 구장·선수의 디테일을 높이고, 120 FPS에서는 화면 효과의 계산량을 줄여요.</p></div>`}
+  <p class="note">목표 프레임은 화면 주사율·기기 성능에 따라 달라요. 고화질은 구장·선수의 디테일을 유지하고, 기기 성능에 맞춰 렌더 해상도를 조절해요.</p></div>`}
 function n9BindGraphics(el){if(!el)return;el.onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.quality)n9SetGraphics({...N9_GRAPHICS,quality:b.dataset.quality});else if(b.dataset.fps)n9SetGraphics({...N9_GRAPHICS,fps:+b.dataset.fps});else return;
   el.querySelectorAll('button').forEach(b=>{const on=b.dataset.quality?b.dataset.quality===N9_GRAPHICS.quality:+b.dataset.fps===N9_GRAPHICS.fps;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});}}
@@ -5491,11 +5499,11 @@ setInterval(()=>{try{if(!SND.ctx)return;bgmTick();const live=!!(G&&!G.over&&MODE
   if(live){const sp=!!(G.bases[1]||G.bases[2]),late=G.inning>=G.innings-1&&Math.abs(tot(G.away)-tot(G.home))<=2;crowdLevel((sp?0.6:0)+(late?0.4:0));
     if(st.mode==='ready'&&!G.halt&&performance.now()-SND.lastChant>(sp?3600:6500)){SND.lastChant=performance.now();crowdChant(sp)}}}catch(e){}},60);
 /* --- 게임 이벤트 → 소리 --- */
-function sndBanner(t,cls){if(!SND.ctx)return;t=String(t||'');
+function sndBanner(t,cls,quietOut=false){if(!SND.ctx)return;t=String(t||'');
   const hr=cls==='hr'||/홈런|스플래시/.test(t),err=/실책/.test(t);
   if(hr){umpCall('홈런!');crowdCheer(1,5);sfxFanfare();SND.pend=0}
   else{if(t==='STRIKE'||t==='헛스윙!')umpCall('스트라이크!');else if(t==='BALL'||/볼넷|고의사구/.test(t))umpCall('볼!');else if(t==='파울'){umpCall('파울!');if(sndOK('crowd'))staPlay('ooh',0.35)}
-    else if(/삼진/.test(t)){umpCall('스트라이크! 아웃!');crowdCheer(0.3,1.2)}else if(cls==='out'||/아웃|병살|삼중살/.test(t))umpCall('아웃!');
+    else if(/삼진/.test(t)){umpCall('스트라이크! 아웃!');crowdCheer(0.3,1.2)}else if(!quietOut&&(cls==='out'||/아웃|병살|삼중살/.test(t)))umpCall('아웃!');
     if(SND.pend>0){crowdCheer(Math.min(1,0.55+0.12*SND.pend),2.8+SND.pend*0.4);SND.pend=0}}
   if(err)crowdBoo();if(/몸에 맞는 공/.test(t))crowdMurmur();if(t==='CHANGE!')sfxJingle('change');if(t==='투수 교체')sfxJingle('organ');if(/끝내기/.test(t))crowdCheer(1,6)}
 function sndModal(){const o=SND.on,row=(k,l)=>`<div class="row"><span class="lbl" style="width:auto;flex:1">${l}</span><button class="btn sm ${o[k]?'gold':'gray'}" data-k="${k}">${o[k]?'켜짐':'꺼짐'}</button></div>`;
@@ -5589,7 +5597,7 @@ function n9BroadcastEyeClear(p,t){
  }
  return true;
 }
-function n9BroadcastCompose(subject,ball,context,key,contest){
+function n9BroadcastCompose(subject,ball,context,key,contest,seatInset=0){
  // Wider continuous broadcast dolly. The ball is the primary subject as it
  // travels, with the receiving fielder/runner contributing only nearby context.
  const valid=p=>p&&p.every(Number.isFinite)&&p[1]>-10;
@@ -5602,6 +5610,12 @@ function n9BroadcastCompose(subject,ball,context,key,contest){
  // One stable direction from the home-side of the action, never flip the
  // side of the camera merely because the next receiver changed.
  let camera=[target[0]*.72+5.5,rise,Math.max(-8,target[2]-offset)];
+ // Deep HR camera stays on the field side before collision fallback.
+ if(seatInset>0){
+   camera[2]=Math.max(2.5,camera[2]);
+   const cr=Math.hypot(camera[0],camera[2]),ca=Math.atan2(camera[0],camera[2])*180/Math.PI,cap=Math.max(7,bnd(ca)-seatInset);
+   if(cr>cap)camera=[camera[0]*cap/cr,camera[1],camera[2]*cap/cr];
+ }
  if(!n9BroadcastEyeClear(camera,target)){
    // In narrow and special parks gently pull the seat inward before relying
    // on the existing triangle obstruction solver in the WebGL renderer.
@@ -5616,7 +5630,7 @@ function n9BroadcastCompose(subject,ball,context,key,contest){
 }
 // Fit the actual in-flight ball and nearby participants to the damped camera,
 // not merely the desired seat. Widen only when needed; restore gradually.
-function n9BroadcastFit(p,t,fl,points){
+function n9BroadcastFit(p,t,fl,points,padY=.43){
  let f=t.map((v,i)=>v-p[i]),len=Math.hypot(...f)||1;f=f.map(v=>v/len);
  let r=[f[2],0,-f[0]],rl=Math.hypot(...r)||1;r=r.map(v=>v/rl);
  const u=[f[1]*r[2]-f[2]*r[1],f[2]*r[0]-f[0]*r[2],f[0]*r[1]-f[1]*r[0]];
@@ -5625,31 +5639,42 @@ function n9BroadcastFit(p,t,fl,points){
    const d=q.map((v,i)=>v-p[i]),z=dot(d,f);if(z<.5||i>0&&z<len*.58)continue;
    const x=Math.abs(dot(d,r)),y=Math.abs(dot(d,u));
    if(x>.001)fl=Math.min(fl,W*.43*z/x);
-   if(y>.001)fl=Math.min(fl,H*.43*z/y);
+   if(y>.001)fl=Math.min(fl,H*padY*z/y);
  }
  return Math.max(20,fl);
 }
+// HR uses the same travelling field director as an extra-base hit.
+// Keep the ground/outfield in shot; only the last part extends past the
+// fence. Physical trajectory, scoring and the subsequent trot are untouched.
+function n9HomerBroadcast(h,b,age){
+ const valid=b&&b.every(Number.isFinite)&&b[1]>-50;
+ const q=valid?b:h.land||[0,1,100],land=h.land||q,th=Number.isFinite(h.th)?h.th:Math.atan2(land[0],land[2])*180/Math.PI,
+       ang=th*Math.PI/180,wallR=fence(clamp(th,-45,45)),r=bagDistance(q,[0,0,0]);
+ const wall=[Math.sin(ang)*wallR,typeof wallH==='function'?Math.max(1.5,wallH(th)):2.6,Math.cos(ang)*wallR];
+ const fielder=['LF','CF','RF'].includes(h.fielder)?h.fielder:['LF','CF','RF'].sort((a,b)=>bagDistance(FP[a],wall)-bagDistance(FP[b],wall))[0];
+ const subject=n9BroadcastFielder(h,fielder,age,FP[fielder]);
+ const nearWall=Math.abs(r-wallR)<24;
+ const v=n9BroadcastCompose(subject,q,wall,'hr-flight',false,11);
+ if(q[1]>22)v.target[1]+=Math.min(3.2,(q[1]-22)*.12);
+ // Add only a small distance-based change to the shared framing, never
+ // rotate into a separate sky-only telephoto shot.
+ const excess=clamp((Math.hypot(land[0],land[2])-wallR)/48,0,1);
+ v.fl*=1.06-.11*excess;
+ // Compose with a strip of actual turf even at the apex. At the fence,
+ // use the real wall height, not a synthetic ball target.
+ if(valid){
+   const groundR=Math.min(r,wallR-3),s=groundR/Math.max(.001,r);
+   v.points.push([q[0]*s,0,q[2]*s]);
+   if(nearWall)v.points.push(wall);
+ }
+ return {...v,hr:true,fielder};
+}
 function n9BattedBallCamera(h,b,age){
  if(h.force?.chase){const p=n9ChasePoint(BL/2);return {target:[p[0],.8,p[2]],camera:[p[0]-18.5,11,p[2]-18.5],key:'rundown'}}
- // Preserve both the original long-fly HR tracking and the separate side-bat cut.
- if(h.res==='HR'&&!h.ipr){const aim=b[1]<-10&&h.land?h.land:b;return pilotFieldCamera(aim,age,false)}
+ // After the brief batting-angle shot, track the ball as an extra-base hit.
+ if(h.res==='HR'&&!h.ipr)return n9HomerBroadcast(h,b,age);
  if(!h.land||!(h.fielder||h.pick?.k))return n9BroadcastCompose(h.land||[0,0,20],b,null,'ball',false);
  const legs=n9BroadcastLegs(h);
- // A caught fly is still live during a tag-up/appeal/relay. Only after all
- // actual play is over may the same wide broadcast shot pan toward the
- // retired batter. Pace the transfer by world distance; no new camera cut.
- const retired=h.n9RetireRoute;
- if(retired?.kind==='fly'){
-   const deadAt=Math.max(h.T+.55,h.n9Retouch?.end||0,...legs.map(l=>l.t1+.55),...(h.play?.R||[]).filter(Boolean).map(r=>kfEnd(r.K)+.2));
-   if(age>=deadAt&&retired.end>deadAt+.75){
-     const run=n9RetiredRunnerAt(retired,Math.min(age,retired.end-.001)),start=b[1]>=0?b:h.land;
-     if(run&&start){
-       const initial=n9RetiredRunnerAt(retired,deadAt)?.p||run.p,duration=clamp(bagDistance(start,initial)/22,1.2,3.1);
-       const w=ease(clamp((age-deadAt)/duration,0,1)),q=[lerp(start[0],run.p[0],w),lerp(Math.max(0,start[1]),.85,w),lerp(start[2],run.p[2],w)];
-       return n9BroadcastCompose(q,q,null,'retired-batter',false);
-     }
-   }
- }
  let active=-1;
  for(let i=0;i<legs.length;i++){
    const l=legs[i],arrivalLead=Math.max(.10,(l.t1-l.t0)*.68);
@@ -5812,7 +5837,7 @@ function n9E3Capture(){
   return items}
 function n9BuildEnginePark(own){const th=PARK?PARK.th:{};return {key:(PARK&&PARK.id||'none')+':'+PK_R.length+':'+(PK_R[90]||0).toFixed(2)+':'+own,th,items:n9E3Capture(),station:!!(globalThis.NineNeonHangar?.has(PARK?.id)||specialParks.some(s=>s.has(PARK?.id))),sky:n9ParkSky(th),dirt:PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.dirt||null,far:(PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.horizon||[])[1]||th.far||'#123623',wall:Array.from({length:181},(_,i)=>{const a=45+i*1.5,b=a>180?a-360:a,r=Math.abs(b)<84?bnd(b):globalThis.NineParkArchitecture?.rearRoute?.(bnd)?.(a)??19;return[a,r]}),r:PK_R.length?PK_R.slice():Array.from({length:181},(_,i)=>fence(-45+i*0.5)),h:PK_H.slice()}}
 function n9E3Park(){const own=(G?.careerBackdrop||[]).join(',');if(N9E3.pkRef!==PARK||N9E3.pkOwn!==own||!N9E3.pk){N9E3.pkRef=PARK;N9E3.pkOwn=own;N9E3.pk=n9BuildEnginePark(own)}return N9E3.pk}
-function n9E3Begin(runnerView=false){window.N9Engine3D.begin({W,H,DPR,now:NOW,cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()},cine:n9E3Cine(),fieldCamera:runnerView||st.camMode==='field',day:G?((G.inning||1)-1+(G.half?.5:0)+Math.min(2,G.outs||0)/6)/9:0})}
+function n9E3Begin(runnerView=false){window.N9Engine3D.begin({W,H,DPR,now:NOW,cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()},cine:n9E3Cine(),hrFlight:st._camShot==='hr-flight'&&st.hit?.res==='HR'&&!st.hit.ipr&&!cutOn(),fieldCamera:runnerView||st.camMode==='field',day:G?((G.inning||1)-1+(G.half?.5:0)+Math.min(2,G.outs||0)/6)/9:0})}
 // Officials remain outside the running lanes. Calls are sampled from authoritative game events.
 const N9_UMP_UNI={jersey:'#17191e',pants:'#24272e',sleeve:'#17191e',sock:'#151619',cap:'#111318',trim:'#545962'};
 const N9_UMP_BASE=[[22.9,0,22.4],[2.6,0,43.3],[-22.9,0,22.4]];
@@ -5863,7 +5888,7 @@ function n9UmpLegCall(h,tt,b){
   const p=h.play,target=b===3?[0,0,0]:BASES[b];
   if(!call&&p&&!h.te&&!h.force?.chase){const leg=(p.legs||[]).filter(l=>l.b&&bagDistance(l.b,target)<3).at(-1),r=(p.R||[]).find(r=>r&&r.d===b),bat=p.bat,k=bat?.K?.at(-1),atBase=!!k&&Math.abs(k[1]-(b+1)*27.4)<2;
     const runner=r||(atBase||b===0&&bat?.outRun?bat:null);
-    if(leg&&runner&&Number.isFinite(leg.t1)){const at=runner.out?leg.t1:Math.max(leg.t1,runner.K?.at(-1)?.[0]||0),age=tt-at;if(age>=0&&age<1.3)call={kind:runner.out?'out':'safe',age};}}
+    if(leg&&runner&&Number.isFinite(leg.t1)){const at=runner.out?Math.max(leg.t1,runner.K?.find(k=>k[1]>=(b+1)*27.44-.02)?.[0]||leg.t1):Math.max(leg.t1,runner.K?.find(k=>k[1]>=(b+1)*27.44-.02)?.[0]||runner.K?.at(-1)?.[0]||0),age=tt-at;if(age>=0&&age<1.3)call={kind:runner.out?'out':'safe',age};}}
   if(!call&&b===0&&h.how==='IFH'&&h.play?.ifThrow&&Number.isFinite(h.play.legs?.[0]?.t1)){
     const age=tt-h.play.legs[0].t1;if(age>=0&&age<1.3)call={kind:'safe',age};
   }
@@ -5903,10 +5928,10 @@ function n9UmpireActors(objs,HR_SIDE,isField,tA){
     add(p,n9UmpPose(N9_UMP_REST,call?.kind,call?.age),'U'+(b+1),target);
   }
 }
-function n9E3Cine(){if(!N9E3.fig)return null;const h=st.hit;if(h&&h.res==='HR'&&st.mode==='inplay'&&NOW-st.hitT0<(n9Rebound(h)?99:h.T+0.6))return{k:'hr',u:(NOW-st.hitT0)/h.T,side:G&&curH(curBatter())==='L'?-1:1};if(st.cineK&&st.mode==='post'&&NOW-st.cineK<1.6)return{k:'k',u:(NOW-st.cineK)/1.6};return null}   // PC 3D 시네마틱(3D 선수 전용. 2D 선수는 게임 카메라와 화면이 맞아야 한다): 홈런은 공을 따라가고 삼진은 투수를 앞에서 잡는다
+function n9E3Cine(){if(!N9E3.fig)return null;if(st.cineK&&st.mode==='post'&&NOW-st.cineK<1.6)return{k:'k',u:(NOW-st.cineK)/1.6};return null}   // PC 3D 시네마틱(3D 선수 전용. 2D 선수는 게임 카메라와 화면이 맞아야 한다): 홈런은 공을 따라가고 삼진은 투수를 앞에서 잡는다
 function render(){if(!ctx)return;n9CatchScreen=null;const E3=n9E3Frame();{const pl=document.getElementById('plist');if(pl){const o=(st.mode==='windup'||(st.mode==='flight'&&!st.swung))?'0.3':'1';if(pl.style.opacity!==o)pl.style.opacity=o}}ctx.setTransform(DPR,0,0,DPR,0,0);if(E3)ctx.clearRect(0,0,W,H);
   const fieldT=G?fieldTeam():{uni:uniOf('',' #e8483f'.trim())},batT=G?batTeam():{uni:uniOf('','#2f7df6')};
-  const HR_SIDE=!N9E3.fig&&n9HrBatCam(),POV=n9RunnerView(),MC=!POV&&!HR_SIDE&&moundCam();
+  const HR_SIDE=n9HrBatCam(),POV=n9RunnerView(),MC=!POV&&!HR_SIDE&&moundCam();
   if(HR_SIDE)n9HrBatCamera(curBatter());
   else if(POV){
     lookAt(E3?window.N9Engine3D.clearCamera(POV.p,POV.t,'pov'):POV.p,POV.t,Math.min(W*.86,H*.83),.48);
@@ -5926,7 +5951,7 @@ function render(){if(!ctx)return;n9CatchScreen=null;const E3=n9E3Frame();{const 
     const dt=clamp(NOW-(st._camT??NOW-1/60),0,.1),k=1-Math.exp(-dt*(broadcast?.wide?5:8));st._camT=NOW;
     {
     const sc=cutOn()?st.cut:st.hit||st.tA||0,shot=broadcast?.key||'',newPlay=st._camWorld!==sc,changed=newPlay||st._camShot!==shot;
-    const cutTo=(broadcast?.wide?newPlay:changed)&&Math.hypot(...tp.map((v,i)=>v-st.cp[i]))>9;
+    const cutTo=(broadcast?.hr&&newPlay)||(broadcast?.wide?newPlay:changed)&&Math.hypot(...tp.map((v,i)=>v-st.cp[i]))>9;
     st._camWorld=sc;if(newPlay||changed&&!broadcast?.wide)st._camS={scene:sc,shot:broadcast?.wide?'tracking':shot};st._camShot=shot;
     const desiredFl=broadcast?.fl||Math.min(W*.95,H*.8);
     // Only the first pitch→field transition can cut; receiver changes are
@@ -5941,10 +5966,10 @@ function render(){if(!ctx)return;n9CatchScreen=null;const E3=n9E3Frame();{const 
     }else if(broadcast?.key&&broadcast.fl&&!n9BroadcastEyeClear(st.cp,st.cl)){st.cp=tp.slice();st.cl=tl.slice();st._camFl=desiredFl}}
     const eye=E3?window.N9Engine3D.clearCamera(st.cp.slice(),st.cl.slice(),st._camS):st.cp.slice();
     if(broadcast?.wide){
-      const fit=n9BroadcastFit(eye,st.cl,st._camFl,broadcast.points);
+      const fit=n9BroadcastFit(eye,st.cl,st._camFl,broadcast.points,broadcast.hr?.33:.43);
       // Context enters the frame by easing the lens, not by a zoom snap.
       st._camFl=lerp(st._camFl,fit,1-Math.exp(-dt*3));
-      st._camFl=n9BroadcastFit(eye,st.cl,st._camFl,broadcast.points.slice(0,1));
+      st._camFl=n9BroadcastFit(eye,st.cl,st._camFl,broadcast.points.slice(0,1),broadcast.hr?.33:.43);
     }
     lookAt(eye,st.cl.slice(),st._camFl,0.5);if(E3)n9E3Begin();else drawScene()}   // 파울 플라이: v10.6부터 홈 뒤 관중석·백네트가 구장 그림에 들어 있음
   const objs=[];const isField=!!POV||st.camMode==='field';const hu=st.hit?clamp((NOW-st.hitT0)/st.hit.T,0,1):0;
@@ -6084,7 +6109,7 @@ function render(){if(!ctx)return;n9CatchScreen=null;const E3=n9E3Frame();{const 
   if(!isField&&G&&!MC)batter(curBatter(),batT.uni);
   if(!G||['ready','windup','idle'].includes(st.mode))dsApply();drawZoom(MC&&!isField&&!!G);try{placeToday(MC&&!isField&&!!G)}catch(e){}
   renderContactFeedback();
-  $('#camlabel').textContent=HR_SIDE?'타격 앵글':POV?'주자 시점':isField?'FIELD CAM':MC?'MOUND CAM':'PITCH CAM'}
+  $('#camlabel').textContent=HR_SIDE?'타격 앵글':POV?'주자 시점':isField&&st._camShot==='hr-flight'?'홈런 추적':isField?'FIELD CAM':MC?'MOUND CAM':'PITCH CAM'}
 let _rsz=0,N9_PAUSE=null,N9_POFF=0,N9_TAC=false;   // PC Esc 작전 창: 열린 동안 경기 시계(NOW)를 세우고 update만 건너뜀, 창이 닫히면 이어서
 function frame(ts){if(N9_TAC&&!anyOpen()){N9_TAC=false;N9_PAUSE=null}if(N9_PAUSE!=null)N9_POFF=ts/1000-N9_PAUSE;NOW=ts/1000-N9_POFF;if(++_rsz%15===0){const r=cv.getBoundingClientRect();if(r.width>0&&(Math.abs(r.width-W)>1||Math.abs(r.height-H)>1))resize()}try{if(N9_PAUSE==null){n9AimHold();update()}if(n9RenderDue(ts)&&ts-n9DefenseRenderAt>500){render();if(N9E3.on)window.N9Engine3D.end();}syncButtons();spd2Sync();syncBunt();n9ChaseUI();n9PlayOutHUD()}catch(e){console.error(e)}try{netTick()}catch(e){console.error(e)}requestAnimationFrame(frame)}
 function resize(){const r=cv.getBoundingClientRect();W=Math.max(200,r.width);H=Math.max(200,r.height);DPR=n9GraphicsDpr(W,H,window.devicePixelRatio||1,matchMedia("(pointer:coarse)").matches,N9_GRAPHICS.quality);N9_RENDER_NEXT=null;
@@ -6195,7 +6220,7 @@ let CARDH={k:'',h:0};
 function cardLock(){const a=$('#cardP'),b=$('#cardB');if(!a||!b)return;const k=innerWidth+'x'+innerHeight+'|'+document.body.className.replace(/\bminor\b/,'');
   if(CARDH.k!==k){CARDH={k,h:0};a.style.minHeight=b.style.minHeight=''}
   const h=Math.max(a.offsetHeight,b.offsetHeight);if(h>CARDH.h){CARDH.h=h;a.style.minHeight=b.style.minHeight=h+'px';if(typeof resize==='function')resize()}}
-function showBanner(t,cls,sub,loc){n9UmpBanner(t,cls);if(NET.on&&NET.host&&!loc&&MODE!=='cpu'&&!pvHold)netSend({t:'ban',a:[t,cls,sub||'']});const el=$('#banner');el.className='';void el.offsetWidth;const te=el.querySelector('.t');te.textContent=t;el.querySelector('.s').textContent=sub||'';el.className='show '+cls;try{sndBanner(t,cls)}catch(e){}}
+function showBanner(t,cls,sub,loc,quietOut=false){n9UmpBanner(t,cls);if(NET.on&&NET.host&&!loc&&MODE!=='cpu'&&!pvHold)netSend({t:'ban',a:quietOut?[t,cls,sub||'',false,true]:[t,cls,sub||'']});const el=$('#banner');el.className='';void el.offsetWidth;const te=el.querySelector('.t');te.textContent=t;el.querySelector('.s').textContent=sub||'';el.className='show '+cls;try{sndBanner(t,cls,quietOut)}catch(e){}}
 function myBanner(t,cls,sub){showBanner(t,cls,sub,true)}   // 내 화면에만(PvP 상대에게 보내지 않음)
 // Local visual feedback, derived from the native event/clock; no game-state mutations.
 let hitReadout=null, lastEventText='';
@@ -8315,7 +8340,7 @@ function n9FinishChase(h){
   if(L.out||d.answer==='back'||F.n9GroundChase)r.kind='fc';
   else r.kind=F.firstAt+(h.bobble?.d||0)<F.reach[0]?'sac':'hit';
   r.label=L.out?'협살 태그 아웃 · 야수선택':d.answer==='back'?'3루 귀루 성공 · 야수선택':'협살 탈출 · 홈인'+(F.n9GroundChase?' · 야수선택':r.kind==='sac'?' · 스퀴즈 성공':' · 번트 안타');
-  st.until=NOW+Math.max(.8,...r.routes.filter(q=>q!==track).map(q=>q.finish-L.callAt+.2));
+  st.until=NOW+Math.max(.8,...r.routes.filter(q=>q!==track).map(q=>q.finish-L.callAt+.2));n9OutPresentationDeadline(h)
 }
 function n9TickChase(h){
   const d=h?.force?.chase;
@@ -8455,13 +8480,56 @@ function n9RetouchRunners(objs,t,tt,team){
     if(q)objs.push({z:q[2],d:()=>fig(p,team.uni,{sid:'R'+r.i,player:who,look:lookOf(who),J,facing:trotFace(g-.01)*(tt>=r.turn?-1:1)})});
   }
 }
-// 연출 중에는 성립한 아웃만 미리 전광판에 표시한다. 실제 아웃·기록은 applyHit가 끝날 때 한 번 갱신.
+// Presentation-only calls on the authoritative play timeline. A tag happens
+// when the runner actually reaches the mitt/base, not when a throw arrives.
+// Stationary keyframes after arrival are not part of the contest.
+function n9TagContactAt(h,leg,runner,base){
+  const K=runner?.K;
+  return Math.max(leg.t1,K?.length?kfTime(K,BL*(base+1)):leg.t1)
+}
+function n9TimedOutCalls(h,outs){
+  if(!h||outs>=3)return [];
+  const calls=[],add=(at,label,base)=>{if(Number.isFinite(at)&&at>=0)calls.push({at,label,base})};
+  if(h.iff||h.res==='OUT'&&!h.err&&!h.routineDrop&&['FO','IF','LO','FF'].includes(h.how))
+    add(h.T,h.iff?'인필드 플라이':h.how==='LO'?'직선타 포구':'뜬공 포구',null);
+  if(!h.iff&&!h.err){
+    const force=h.force?.legs||[],valid=h.te&&Number.isInteger(h.te.i)?force.slice(0,h.te.i):force;
+    for(const l of [...valid,...(h.n9Retouch?.legs||[])]){
+      const at=Object.hasOwn(l,'callAt')?l.callAt:l.t1;
+      if(l.out===true){const name=l.base===3?'홈':(l.base+1)+'루';add(at,name+(l.tag?' 태그':h.n9Retouch?.legs?.includes(l)?' 귀루 어필':' 포스'),l.base)}
+    }
+    // Extra-base and tag-up decisions come from the exact committed runPlan.
+    // ErrRelay is never credited with a fictitious tag merely because it
+    // happened to throw towards a base.
+    const pl=h.plan,p=h.play,tag=pl?.kind!=='err'&&pl?.out;
+    if(tag&&p&&tag.d>=0&&!h.force?.chase){
+      const target=tag.d===3?[0,0,0]:BASES[tag.d],leg=(p.legs||[]).filter(l=>l.b&&bagDistance(l.b,target)<3).at(-1);
+      const r=tag.i===-1?p.bat:p.R?.[tag.i];
+      if(leg&&r?.out)add(n9TagContactAt(h,leg,r,tag.d),(tag.d===3?'홈':(tag.d+1)+'루')+' 태그',tag.d);
+    }
+  }
+  return calls.sort((a,b)=>a.at-b.at).slice(0,3-outs)
+}
+function n9OutPresentationDeadline(h){
+  const calls=n9TimedOutCalls(h,G.outs);if(!calls.length||h.force?.chase&&!h.force.chase.closed)return;
+  const last=calls.at(-1).at;
+  h.n9OutBase=G.outs;
+  // Third out closes the field play; stale trailing runner/return trajectories
+  // cannot keep the inning alive. Otherwise all live legs and legal advances
+  // remain in their original timeline, with a short buffer before applyHit.
+  if(G.outs+calls.length>=3){st.until=st.hitT0+last+.72;return}
+  st.until=Math.max(st.until,st.hitT0+last+.72);
+}
 function n9PlayOutHUD(){
-  const h=st.mode==='inplay'&&G&&st.hit,f=h&&(h.n9Retouch||h.force?.result&&h.force);
-  if(!f)return;
-  const age=NOW-st.hitT0;
-  const timed=f.legs.filter(l=>l.out&&l.callAt!=null&&age>=l.callAt).length;
-  const outs=Math.min(3,G.outs+timed+(h.n9Retouch&&age>=h.T?1:0));
+  const h=st.mode==='inplay'&&G&&st.hit;if(!h)return;
+  const age=NOW-st.hitT0,calls=n9TimedOutCalls(h,G.outs),timed=calls.filter(c=>age>=c.at);
+  if(!calls.length)return;
+  if(timed.length>(h.n9PreviewCount||0)){
+    h.n9PreviewCount=timed.length;
+    const last=timed.at(-1);
+    showBanner(timed.length===3?'삼중살!':timed.length===2?'병살타!':'아웃!','out',last.label);
+  }
+  const outs=Math.min(3,G.outs+timed.length);
   const inn=document.getElementById('inn'),txt=(G.half?'▼':'▲')+G.inning+'회 '+outs+'아웃';
   if(inn&&inn.textContent!==txt){
     inn.textContent=txt;
@@ -9360,7 +9428,7 @@ requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&b.dataset.ready!=='1'&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
 <script src="assets/pixface.js?v=10.3&amp;career-kit=1&amp;widget=1"></script>
-<script type="module" src="engine/pc-three.js?v=14.1"></script>
+<script type="module" src="engine/pc-three.js?v=14.2"></script>
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=12.1"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>

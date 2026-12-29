@@ -2,11 +2,11 @@
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),path=require('path'),root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),engine=fs.readFileSync(path.join(root,'engine/pc-three.js'),'utf8'),players=fs.readFileSync(path.join(root,'engine/pc-players.js'),'utf8');
 const cut=(s,x,y)=>s.slice(s.indexOf(x),s.indexOf(y,s.indexOf(x)));
-const c=vm.createContext({});vm.runInContext('const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t*t*(3-2*t);'+cut(html,'function n9FieldContactCue','function hitBallAt')+cut(html,'function n9BallVisualRadius','let n9CatchScreen')+'const BALL_R=.0366,BALL_PX=.65;'+cut(engine,'function n9VisualBallRadius','function ball('),c);
+const c=vm.createContext({});vm.runInContext('const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t*t*(3-2*t),lerp=(a,b,t)=>a+(b-a)*t;'+cut(html,'function n9FieldContactCue','function hitBallAt')+cut(html,'function n9BallVisualRadius','let n9CatchScreen')+'const BALL_R=.0366,BALL_PX=1.05;'+cut(engine,'function n9VisualBallRadius','function ball('),c);
 const cue=c.n9FieldContactCue;
-test('regulation ball near and at all distances, no render-only pull toward camera',()=>{
- for(let i=1;i<=100;i++){const r=c.n9VisualBallRadius(i*.01);a.ok(r>=.0366&&r<=.0366*1.35);}
- a.equal(c.n9VisualBallRadius(.005),.0366);a.equal(c.n9BallVisualRadius(100),3.66);a.match(engine,/m\.scale\.setScalar\(r\);/);a.doesNotMatch(engine,/m\.position\.lerp\(camera\.position/);
+test('visual-only small brightness/size increase, exact physical radius while held',()=>{
+ for(let i=1;i<=100;i++){const r=c.n9VisualBallRadius(i*.01);a.ok(r>=.0366*1.12&&r<=.20);}
+ a.equal(c.n9VisualBallRadius(.005),.0366*1.12);a.ok(Math.abs(c.n9VisualBallRadius(.17)/.17-1.05)<1e-8);a.equal(c.n9VisualBallRadius(1),.20);a.equal(c.n9BallVisualRadius(100),.0366*100*1.12);a.equal(c.n9BallVisualRadius(100,1),3.66);a.equal(c.n9BallVisualRadius(1),1.05);a.match(engine,/lerp\(freeR,BALL_R,heldK\)/);a.match(engine,/transparent:false,opacity:1,depthWrite:true/);a.match(engine,/m\.scale\.setScalar\(r\);/);a.doesNotMatch(engine,/m\.position\.lerp\(camera\.position/);
 });
 test('6-4-3 explicit possession: glove, transfer to hand, airborne ball, then next glove',()=>{
  const h={res:'OUT',fielder:'SS',T:1,force:{legs:[{t0:1.4,t1:1.8,by:'SS',cov:'2B'},{t0:2.12,t1:2.48,by:'2B',cov:'1B'}]}};

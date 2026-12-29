@@ -114,7 +114,7 @@ const haveKind = k => bufs[k] ? k : (FALLBACK[k] || []).find(x => bufs[x]) || KI
 async function prewarm() {
   if (state !== 'ready') return; const total = KINDS.reduce((n, k) => n + pools[k].length, 0), k = KINDS.filter(k => bufs[k]).sort((a, b) => pools[a].length - pools[b].length)[0];
   if (!k || total + Object.values(pending).filter(Boolean).length >= maxNear + 2) return;
-  if (!pending[k]) { pending[k] = true; try { const i = await makeInst(k); if (i) pools[k].push(i); else return } catch (e) { return } finally { pending[k] = false } }
+  if (!Object.values(pending).some(Boolean)) { pending[k] = true; try { const i = await makeInst(k); if (i) pools[k].push(i); else return } catch (e) { return } finally { pending[k] = false } }
   scheduleWarm();
 }
 async function makeInst(kind) {
@@ -190,6 +190,7 @@ async function makeInst(kind) {
   const bat = new THREE.Mesh(BAT_GEO, new THREE.MeshToonMaterial({ color: 0xb98447 })); bat.visible = false; bat.castShadow = true; sceneRef.add(bat);
   const I = { kind, vrm, root, mats, rest, q0, q0i, headY, footY, toeY, restHips, key: '', mixer: new THREE.AnimationMixer(vrm.scene), action: null, plate, cap: gear.cap, gear, glove, bat, suit: I0.suit, tint: '', seen: -1, bulkKey: '', bulk: [] };
   hookBulk(I);
+  sceneRef.remove(root);
   return I;
 }
 
@@ -367,7 +368,7 @@ export function syncPhase() {
 export function beginFrame() { others = 0; frame++ }
 export function endFrame() {
   const now = nowS(), dt = last ? Math.max(0, Math.min(0.1, now - last)) : 0; last = now;
-  for (const k of KINDS) for (const I of pools[k]) { if (I.seen !== frame) { I.root.visible = false; I.bat.visible = false; I.prev = I.pmS = null } else I.vrm.update(dt) }
+  for (const k of KINDS) for (const I of pools[k]) { if (I.seen !== frame) { I.root.visible = false; I.bat.visible = false; I.prev = I.pmS = null; if(I.root.parent===sceneRef)sceneRef.remove(I.root) } else I.vrm.update(dt) }
 }
 // 한 선수는 화면에 있는 동안 같은 모델을 끝까지 쓴다. 모델을 프레임마다 다시 고르면 체형이 번갈아 바뀌어 떨려 보인다
 const all = () => KINDS.flatMap(k => pools[k]);
@@ -380,7 +381,7 @@ function grab(kind, key, main) {
   const mine = all().find(i => i.key === key && i.seen === frame - 1) || pools[got].find(i => i.key === key && i.seen < frame); if (mine) return take(mine);
   const idle = pools[got].find(i => i.seen < frame - 1); if (idle) return take(idle);
   const total = all().length;
-  if (!pending[got] && total + Object.values(pending).filter(Boolean).length < maxNear + 2 && pools[got].length < maxNear) { pending[got] = true; makeInst(got).then(i => { if (i) pools[got].push(i) }).finally(() => { pending[got] = false }) }
+  if (!Object.values(pending).some(Boolean) && total + Object.values(pending).filter(Boolean).length < maxNear + 2 && pools[got].length < maxNear) { pending[got] = true; makeInst(got).then(i => { if (i) pools[got].push(i) }).finally(() => { pending[got] = false }) }
   // 이 체형을 불러오는 동안은 쉬고 있는 다른 체형으로 그린다. 투수·타자·포수만 다른 선수의 모델을 넘겨받을 수 있다
   for (const k of [...(FALLBACK[got] || []), ...KINDS]) { const o = pools[k].find(i => i.seen < frame - 1); if (o) return take(o) }
   const o = (main||quality==='high') && all().find(i => i.seen < frame && !/^(bat|pitch|C)$/.test(i.key)); return o ? take(o) : null;
@@ -406,6 +407,9 @@ export function tryRig(ctx) {
   const J = ctx.J, s1 = J.shB || J.shT, s2 = J.shF || J.shG; if (!s1 || !s2 || !J.hip || !J.head) return false;
   const kind = pickKind(ctx.who), I = grab(kind, ctx.key || ctx.pose || '', main); if (!I) return false;
   if (!main) others++; I.seen = frame;
+  // A pooled hidden VRM can have hundreds of bones/meshes. Keep the prefab
+  // alive but detach it between uses so scene matrix traversal visits only actors.
+  if(I.root.parent!==sceneRef)sceneRef.add(I.root);
   setBulk(I, bulkOf(kind, I.kind));
   const P0 = ctx.P, h = I.vrm.humanoid, nb = n => h.getNormalizedBoneNode(n);
   // 2D 관절 → 3D: 인게임 근접 메시와 같은 깊이(G·F 쪽 팔다리가 카메라 쪽)

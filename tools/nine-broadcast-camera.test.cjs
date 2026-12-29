@@ -30,10 +30,10 @@ test('relay receiving actor comes from catchAt and to, not nearest ball or a gue
 test('every playable camera is finite and inside park boundary on 30/60/120 fps, both portrait and landscape',()=>{
  for(const [w,h] of [[390,700],[1280,720]])for(const fps of [30,60,120]){run(`W=${w};H=${h};parkRadius=100`);for(const play of [caseDP(),caseRelay()])for(let t=.25;t<6.2;t+=1/fps){const v=shot(play,t);assert.ok(v.camera.concat(v.target).every(Number.isFinite));assert.ok(v.camera[1]>2.5);assert.ok(Math.hypot(v.camera[0],v.camera[2])<=100);assert.ok(v.fl>0)}}
 });
-test('park wall collision chooses another seat and true HR retains pilot view',()=>{
+test('park wall collision chooses another seat and true HR uses separate live flight director',()=>{
  run('W=390;H=700;parkRadius=102;WALLX={solid:(x,y,z)=>x>12&&y>3&&z>50}');
  const v=shot(caseRelay(),2.7);assert.ok(run('n9BroadcastEyeClear('+JSON.stringify(v.camera)+','+JSON.stringify(v.target)+')'));
- const h={res:'HR',land:[0,0,115],T:5};assert.equal(shot(h,2).key,undefined);
+ const h={res:'HR',land:[0,0,115],T:5};assert.equal(shot(h,2).key,'hr-flight');
 });
 test('actual render integrates real-time smoothing and keeps WebGL collision correction',()=>{
  assert.match(source,/broadcast=v/);assert.match(source,/1-Math.exp\(-dt\*\(broadcast\?\.wide\?5:8\)\)/);assert.match(source,/n9BroadcastEyeClear\(st.cp,st.cl\)/);assert.match(source,/clearCamera\(st.cp.slice\(\),st.cl.slice\(\),st._camS\)/);
@@ -42,4 +42,40 @@ test('calmer field camera remains wide and 2.7m+ lower at the same ball position
  run('W=960;H=540;parkRadius=110;WALLX=null');
  const h=caseDP(),v=shot(h,1.5,[-12,0,31]);assert.ok(v.camera[1]<15);assert.ok(v.target[1]>.8&&v.camera[2]<v.target[2]-21);
  assert.ok(v.wide);assert.equal(v.key,'pickup:SS');
+});
+test('HR fly follows the same field camera and retains turf and fence context',()=>{
+ run('W=960;H=540;parkRadius=110;WALLX=null');
+ for(const th of [-36,0,37]){
+   const rad=th*Math.PI/180,h={res:'HR',type:'fb',th,land:[Math.sin(rad)*125,0,Math.cos(rad)*125],T:4.5};
+   let prev=null;
+   for(let i=0;i<120;i++){
+     const u=i/119,r=18+u*107,b=[Math.sin(rad)*r,2+36*Math.sin(Math.PI*u*.9),Math.cos(rad)*r],v=shot(h,.5+u*4,b);
+     assert.equal(v.key,'hr-flight');assert.ok(v.hr&&v.wide);assert.deepEqual(Array.from(v.points[0]),b);
+     assert.ok(v.camera.concat(v.target).every(Number.isFinite));
+     assert.ok(v.camera[1]>=7&&v.camera[1]<30);
+     assert.ok(v.target[1]<b[1]||b[1]<3);
+     assert.ok(v.points.some(p=>p[1]===0));
+     if(Math.abs(r-110)<24)assert.ok(v.points.some(p=>Math.abs(Math.hypot(p[0],p[2])-110)<.1));
+     if(prev)assert.ok(Math.hypot(...v.camera.map((n,i)=>n-prev[i]))<5);
+     prev=Array.from(v.camera);
+   }
+ }
+});
+test('HR approach matches regular extra-base framing at equal ball and outfield positions',()=>{
+ run('W=960;H=540;parkRadius=110;WALLX=null');
+ const b=[0,20,82],h={res:'HR',type:'fb',th:0,fielder:'CF',land:[0,0,123],T:4.5};
+ const hr=shot(h,2,b),normal=run('n9BroadcastCompose([0,0,90],[0,20,82],null,"pickup:CF",false)');
+ assert.ok(Math.hypot(...hr.camera.map((n,i)=>n-normal.camera[i]))<8);
+ assert.ok(Math.abs(hr.fl/normal.fl-1)<.13);
+ const low=shot({...h,la:18},2,b),high=shot({...h,la:48},2,b);
+ assert.deepEqual(low,high); // flight position, not a dedicated angle switch
+ const far=shot({...h,land:[0,0,160]},2,b);
+ assert.ok(far.fl<=hr.fl);
+});
+test('3D engine does not append a trial badge',()=>{
+ const engine=fs.readFileSync(require('node:path').join(__dirname,'../engine/pc-three.js'),'utf8');
+ assert.doesNotMatch(engine,/3D 엔진 시험판|PC판 · 시험판|badge\.style/);
+});
+test('inverted screen-space 2D billboard near a moving camera cannot draw negative-radius ellipses',()=>{
+ assert.match(source,/if\(!N9E3\.fig&&\(!Number\.isFinite\(h\)\|\|h<=0\)\)return;/);
 });
