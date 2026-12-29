@@ -7,7 +7,7 @@ let playwright; try { playwright = require('playwright'); } catch (e) { playwrig
 // 자동 검사 서버는 BB_CHROME(명령 이름이나 경로)의 크롬을 쓴다
 const CHROME = process.env.BB_CHROME ? require('node:child_process').execFileSync('which', [process.env.BB_CHROME], { encoding: 'utf8' }).trim() : '';
 const ROOT = path.resolve(__dirname, '..'), SHOTS = process.env.SHOTS || '', TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
-const SIZES = [['phone', 390, 844, true], ['small', 320, 640, true], ['land', 844, 390, true], ['pc', 1280, 800, false]].filter((s) => !process.env.ONLY || process.env.ONLY === 'size' || process.env.ONLY === s[0]);
+const SIZES = [['phone', 390, 844, true], ['small', 320, 640, true], ['land', 844, 390, true], ['tablet', 768, 1024, true], ['ipadland', 1024, 768, true], ['pc', 1280, 800, false]].filter((s) => !process.env.ONLY || process.env.ONLY === 'size' || process.env.ONLY === s[0]);
 const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 
 // ---- 관전 검사 ----
@@ -98,7 +98,7 @@ async function play(browser, base, [size, width, height, mobile]) {
   await tap('tab:market'); await tap('mk:trade'); const T = page.locator('#managerHost .mg-two > div'); await T.nth(0).locator('button').nth(2).click(); await T.nth(1).locator('button').nth(3).click(); await tap('propose'); await look('트레이드');
   await tap('tab:roster'); await look('선수단'); await first('pl:'); await look('선수상세'); await tap('close');
   await tap('tab:home'); while (await has('cday')) await tap('cday'); await tap('fill'); await tap('open'); assert.equal((await saved()).phase, 'season'); await look('홈');
-  await tap('tab:home'); await look('타순'); await tap('dn:0'); assert.equal((await saved()).auto.line, false); await tap('who:3'); await look('타자교체'); await first('ch:'); await tap('tac:staff'); await look('투수진'); await first('next:');
+  await tap('tab:tactic'); await look('전술메뉴'); await tap('tab:home'); await look('타순'); await tap('dn:0'); assert.equal((await saved()).auto.line, false); await tap('who:3'); await look('타자교체'); await first('ch:'); await tap('tac:staff'); await look('투수진'); await first('next:');
   // Actual group assignment and simultaneous stat/position training from the manager UI.
   await tap('tab:roster'); await tap('ros:training'); await $('train-group').selectOption('contact');
   const groupRows=page.locator('#managerHost [data-act^="train-group-member:"]');
@@ -139,6 +139,6 @@ async function play(browser, base, [size, width, height, mobile]) {
   await new Promise((r) => server.listen(0, '127.0.0.1', r)); const browser = await playwright.chromium.launch(CHROME ? { executablePath: CHROME } : {}), base = 'http://127.0.0.1:' + server.address().port; let fail = 0;
   const one = async (l, f) => { const t = Date.now(); try { console.log('통과', l, await f(), ((Date.now() - t) / 1000).toFixed(1) + '초'); } catch (e) { fail++; console.error('실패', l, e && e.stack || e); } };
   try { if (process.env.ONLY !== 'size') await Promise.all([['full', 1395], ['key', 1392], ['crit', 1390]].filter((x) => !process.env.ONLY || process.env.ONLY === x[0]).map((x) => one('관전 ' + x[0], () => watch(browser, base, x[0], +process.env.SEED || x[1]))));
-    await Promise.all(SIZES.map(async (s) => { const t = Date.now(); try { await play(browser, base, s); console.log('통과', s[0], s[1] + 'x' + s[2], ((Date.now() - t) / 1000).toFixed(1) + '초'); } catch (e) { fail++; console.error('실패', s[0], e && e.stack || e); } })); } finally { await browser.close(); server.close(); }
+    for (const s of SIZES) { const t = Date.now(); try { await play(browser, base, s); console.log('통과', s[0], s[1] + 'x' + s[2], ((Date.now() - t) / 1000).toFixed(1) + '초'); } catch (e) { fail++; console.error('실패', s[0], e && e.stack || e); } } } finally { await browser.close(); server.close(); }
   process.exit(fail ? 1 : 0);
 })();

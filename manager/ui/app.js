@@ -9,8 +9,8 @@
   var A = C.world.make({ tuning: DATA.tuning, league: globalThis.CareerCore.league, rng: create, engine: engine, data: DATA.league, park: function (id) { return real.enginePark(parks[id]); } });
   var T = A.T, MX = A.match, STAGE = A.STAGE;
   var POSK = { P: '투수', C: '포수', '1B': '1루수', '2B': '2루수', '3B': '3루수', SS: '유격수', LF: '좌익수', CF: '중견수', RF: '우익수', DH: '지명타자' };
-  var HAND = { L: '좌', R: '우', S: '양' }, TABS = [['home', '홈'], ['roster', '선수단'], ['community', '커뮤니티'], ['market', '이적시장'], ['league', '리그']];
-  var host = null, shell = null, main = null, nav = null, sheet = null, w = null, m = null, run = 0, tabId = '', locked = false, lastFocus = null;
+  var HAND = { L: '좌', R: '우', S: '양' }, TABS = [['home', '홈'], ['roster', '선수단'], ['tactic', '전술'], ['community', '커뮤니티'], ['market', '이적시장'], ['league', '리그']];
+  var host = null, shell = null, main = null, nav = null, barContext = null, sheet = null, w = null, m = null, run = 0, tabId = '', locked = false, lastFocus = null;
   // 관전 방식: 전체(모든 타석을 경기 화면으로) · 주요(득점·실점·실책·호수비) · 핵심(승부처) · 문자중계
   var MODES = [['full', '전체'], ['key', '주요'], ['crit', '핵심'], ['text', '문자중계']], HELP = { full: '모든 타석을 경기 화면으로 봐요. 작전은 아래 버튼으로 내려요.', key: '득점, 실점, 실책, 호수비 같은 장면만 경기 화면으로 봐요. 나머지는 문자중계로 이어져요.', crit: '승부가 갈리는 타석만 경기 화면으로 봐요. 나머지는 문자중계로 이어져요.', text: '한 타석씩 글로만 봐요.' };
   var VW = { mode: 'key', speed: 1, stop: false }, timer = 0, held = false, want = '', order = '', note = '';
@@ -179,7 +179,10 @@
     if (V.bad) para(card(main), V.bad, 'warn').setAttribute('role', 'alert');
     if (locked) lockView(); else if (!w) startView(); else if (V.busy) busyView(); else if (m) matchView(); else if (V.result) resultView();
     else if (w.phase === 'review') reviewView(); else if (w.phase === 'fired') firedView(); else { if (V.msg) { var p = para(main, V.msg, 'mg-msg'); p.setAttribute('role', 'status'); } VIEW[V.tab](); }
-    var show = wide && !m && !V.result && !V.busy && ['review', 'fired'].indexOf(w.phase) < 0; nav.style.display = show ? '' : 'none'; main.classList.toggle('mg-live', !!m);
+    var show = wide && !m && !V.result && !V.busy && ['review', 'fired'].indexOf(w.phase) < 0;
+    nav.style.display = show ? '' : 'none'; shell.classList.toggle('mg-with-nav', !!show); main.classList.toggle('mg-live', !!m);
+    main.setAttribute('data-view', show ? V.tab : 'stage');
+    if (barContext) barContext.textContent = w && !locked ? club[w.me].short + ' · ' + w.year + ' 시즌' : '';
     [].forEach.call(nav.children, function (b, i) { var on = TABS[i][0] === V.tab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     host.scrollTop = top ? 0 : y; V.msg = '';
     if (lastFocus) { var f = [].find.call(main.querySelectorAll('[data-act]'), function (e) { return e.getAttribute('data-act') === lastFocus; }); if (f && !f.disabled) f.focus({ preventScroll: true }); }
@@ -366,8 +369,14 @@
 
     if(s==='pit') { pitcherDepth(c,all); return; }
     var l = s === 'hurt' ? hurt.sort(function (a, b) { return (a.inj ? a.inj.d : 0) - (b.inj ? b.inj.d : 0); }) : all.filter(function (p) { return !p.isP; }).sort(function (a, b) { return a.lv - b.lv || byOvr(a, b); });
-    if(s==='bat') { depthField(c,depthBats(all));add(c,el('h3','전체 야수 · '+l.length+'명')); }
-    if (!l.length) para(c, s==='hurt'?'다친 선수가 없어요.':'보유 야수가 없어요.'); var g = box(c, 'div', 'mg-list'); l.forEach(function (p) { prow(g, p); });
+    if(s==='bat') {
+      var work = box(c,'div','mg-roster-workspace'), depth=box(work,'div','mg-roster-depth'), allList=box(work,'div','mg-roster-list');
+      depthField(depth,depthBats(all));
+      add(allList,el('h3','전체 야수 · '+l.length+'명'));
+      c = allList;
+    }
+    if (!l.length) para(c, s==='hurt'?'다친 선수가 없어요.':'보유 야수가 없어요.');
+    var g = box(c, 'div', 'mg-list mg-roster-players'); l.forEach(function (p) { prow(g, p); });
   };
 
   // ---- 감독모드 커뮤니티 (선수키우기와 동일한 글/댓글 생성기) ----
@@ -629,8 +638,9 @@
     var apply=btn(b,'훈련반 적용','train-group-apply',function(){if(m||locked)return;var why=A.setTrainingGroup(w,g.id,Array.from(selected),leader||null);if(why){msg.textContent=why;return;}act(function(){return g.label+' 훈련반 편성 완료';});},'btn primary mg-wide');b.insertBefore(apply,list);
   }
   function trainingRoster(c, all) {
-    trainingGroupRoster(c,all);
-    var p = card(c, '개별 훈련 계획'), active = all.map(function (x) { return { p:x, i:A.trainingInfo(w,x.id) }; });
+    var work=box(c,'div','mg-training-workspace'), left=box(work,'div'), right=box(work,'div');
+    trainingGroupRoster(left,all);
+    var p = card(right, '개별 훈련 계획'), active = all.map(function (x) { return { p:x, i:A.trainingInfo(w,x.id) }; });
     var n = active.filter(function (x) { return [x.i.stat,x.i.position].some(function(t){return t&&(t.status==='active'||t.status==='paused');}); }).length;
     var h = box(p, 'div', 'mg-training-overview');
     [['훈련 배정', n + '명'], ['시즌 성장', active.reduce(function (v,x) { return v + (x.i.seasonGain || 0); },0)+'회'], ['포지션 습득', active.reduce(function (v,x) { return v + (x.i.learned || []).length; },0)+'개']].forEach(function (v) { var e=box(h,'div'); add(e,el('span',v[0])); add(e,el('b',v[1])); });
@@ -794,7 +804,7 @@
   // ---- 열고 닫기 ----
   function build() {
     host = doc.createElement('div'); host.id = 'managerHost'; host.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:var(--sn-android-nav-bottom, 0px);z-index:9500;overflow-y:auto;-webkit-overflow-scrolling:touch');
-    var sr = host.attachShadow({ mode: 'open' }), st = doc.createElement('style'); st.textContent = CSS; sr.appendChild(st); shell = box(sr, 'div', 'career-shell mg-shell'); var bar = box(shell, 'div', 'career-bar'); btn(bar, '← 시작 화면', 'exit', close, 'btn gray'); add(bar, el('b', '감독모드'));
+    var sr = host.attachShadow({ mode: 'open' }), st = doc.createElement('style'); st.textContent = CSS; sr.appendChild(st); shell = box(sr, 'div', 'career-shell mg-shell'); var bar = box(shell, 'div', 'career-bar'); btn(bar, '← 시작 화면', 'exit', close, 'btn gray'); add(bar, el('b', '감독모드')); barContext=add(bar,el('span','','mg-bar-context'));
     main = box(shell, 'main', 'career-app'); nav = box(shell, 'nav', 'career-bottom-nav mg-nav'); nav.setAttribute('aria-label', '감독모드 메뉴'); TABS.forEach(function (t) { btn(nav, t[1], 'tab:' + t[0], function () { go(t[0]); }, 'career-bottom-tab'); });
     shell.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet) { e.stopPropagation(); closeSheet(); } }); doc.body.appendChild(host);
     doc.addEventListener('visibilitychange', function () { if (!doc.hidden && !idle()) resume(); });

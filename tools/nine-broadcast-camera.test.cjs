@@ -38,3 +38,8 @@ test('park wall collision chooses another seat and true HR retains pilot view',(
 test('actual render integrates real-time smoothing and keeps WebGL collision correction',()=>{
  assert.match(source,/broadcast=v/);assert.match(source,/1-Math.exp\(-dt\*\(broadcast\?\.wide\?5:8\)\)/);assert.match(source,/n9BroadcastEyeClear\(st.cp,st.cl\)/);assert.match(source,/clearCamera\(st.cp.slice\(\),st.cl.slice\(\),st._camS\)/);
 });
+test('calmer field camera remains wide and 2.7m+ lower at the same ball position',()=>{
+ run('W=960;H=540;parkRadius=110;WALLX=null');
+ const h=caseDP(),v=shot(h,1.5,[-12,0,31]);assert.ok(v.camera[1]<15);assert.ok(v.target[1]>.8&&v.camera[2]<v.target[2]-21);
+ assert.ok(v.wide);assert.equal(v.key,'pickup:SS');
+});

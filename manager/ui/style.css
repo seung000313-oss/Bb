@@ -119,3 +119,80 @@
 .mg-cap-summary{padding:10px;border:1px solid #788793;border-radius:6px;margin:8px 0 12px;display:grid;gap:5px}.mg-cap-summary>b{font-size:17px}.mg-cap-summary .mg-row{margin:0}
 .mg-fa-quota{padding:8px;border-radius:4px;background:#243648;color:#f1f5fa;font-size:13px;font-weight:700}
 .mg-fa-rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}.mg-fa-rules>div{border:1px solid #798896;border-radius:4px;padding:8px 5px;display:grid;gap:3px;font-size:11px;text-align:center}.mg-fa-grade{display:inline-flex;align-items:center;justify-content:center;border:1px solid currentColor;border-radius:4px;padding:1px 5px;font:800 12px/1.4 system-ui,sans-serif;white-space:nowrap}.mg-fa-grade.grade-A{background:#f4c966;color:#3b2500}.mg-fa-grade.grade-B{background:#a6d2e5;color:#173241}.mg-fa-grade.grade-C{background:#c7d3c4;color:#2f4931}.mg-fa-cost{font-size:11px;white-space:normal;line-height:1.4}.mg-fa-protect{display:flex;align-items:center;gap:10px;padding:10px 8px;min-height:44px;border-bottom:1px solid #71818d;font-size:13px}.mg-fa-protect input{width:18px;height:18px;flex:none}
+
+/* v14.1: 같은 감독모드 기능을 두 화면 구조로 배치한다.
+   세로 스마트폰은 하단 메뉴, 태블릿/PC는 왼쪽 관리 메뉴와 넓은 작업 공간.
+   좁은 가로폰은 하단 메뉴를 유지하여 세로 공간이 줄지 않게 한다. */
+.mg-shell{--mg-header-h:64px;min-height:100%;overflow-x:clip}
+.mg-shell .career-bar{max-width:100%;width:100%;padding:8px max(12px,env(safe-area-inset-left));min-height:60px;border-bottom:1px solid var(--k-line)}
+.mg-shell .career-bar b{flex:0 1 auto;white-space:nowrap}
+.mg-bar-context{margin-left:auto;font-size:12px;color:var(--k-muted);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.mg-shell .career-app{max-width:100%;min-width:0;margin:0 auto;min-height:calc(100dvh - 60px);padding:8px 12px calc(76px + env(safe-area-inset-bottom,0px))}
+.mg-shell main[data-view=stage]{padding-bottom:24px}
+.mg-shell .career-app .card{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.mg-shell .mg-nav{width:100%;max-width:100%;grid-auto-columns:minmax(0,1fr)}
+.mg-shell .mg-nav .career-bottom-tab{font-size:clamp(11px,3.3vw,15px);padding:4px 1px;white-space:normal;overflow-wrap:normal;line-height:1.15}
+.mg-shell .mg-nav .career-bottom-tab.on{background:var(--k-pick)}
+.mg-shell .scroll{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+.mg-shell .scroll table{width:100%;font-variant-numeric:tabular-nums}
+.mg-shell .scroll th,.mg-shell .scroll td{white-space:nowrap}
+.mg-shell .mg-list,.mg-shell .mg-cols,.mg-shell .mg-cols>div,.mg-roster-workspace>div,.mg-training-workspace>div{min-width:0}
+.mg-shell .mg-chips .btn{white-space:normal;overflow-wrap:normal;min-height:44px}
+.mg-shell .mg-name{flex-wrap:wrap}
+.mg-shell .mg-card{min-width:0}
+.mg-shell .mg-stat{font-variant-numeric:tabular-nums}
+.mg-shell .mg-sheet{max-width:720px;scrollbar-gutter:stable}
+.mg-shell .mg-sheet .mg-profile-grid{min-width:0}
+.mg-shell .mg-roster-list>h3{margin:12px 0 4px}
+.mg-shell .mg-training-workspace>div>.card{margin:8px 0}
+.mg-shell .mg-training-members{scrollbar-gutter:stable}
+@media(max-width:719px),(max-height:480px) and (max-width:959px){
+  .mg-shell .career-app{width:min(100%,640px)}
+  .mg-shell .career-bar{padding:8px 12px}
+  .mg-shell .mg-cols{display:block}
+  .mg-shell .mg-list{display:block}
+  .mg-shell .mg-roster-depth>.mg-depth-field{margin-inline:auto}
+  .mg-shell .mg-roster-workspace{display:block}
+  .mg-shell .mg-training-workspace{display:block}
+  .mg-shell .mg-live .mg-pad{position:sticky;top:auto;bottom:0}
+  .mg-shell .mg-live .mg-cols,.mg-shell .mg-live .mg-cols>div{display:contents}
+}
+@media(min-width:720px) and (min-height:481px){
+  .mg-shell{display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;align-items:start;min-height:100dvh}
+  .mg-shell.mg-with-nav{grid-template-columns:clamp(132px,17vw,184px) minmax(0,1fr)}
+  .mg-shell .career-bar{grid-column:1/-1;grid-row:1;position:sticky;top:0;z-index:7;padding-inline:20px;width:100%;max-width:none}
+  .mg-shell .career-app{grid-row:2;grid-column:1/-1;width:100%;max-width:1500px;padding:12px 16px 24px}
+  .mg-shell.mg-with-nav .career-app{grid-column:2}
+  .mg-shell .mg-nav{grid-row:2;grid-column:1;position:sticky;top:60px;bottom:auto;left:auto;transform:none;display:grid;grid-auto-flow:row;grid-auto-rows:minmax(48px,auto);grid-auto-columns:minmax(0,1fr);gap:4px;padding:12px 8px;width:100%;max-width:none;height:calc(100dvh - 60px - var(--sn-android-nav-bottom,0px));align-content:start;overflow-y:auto;background:var(--k-bar);border-top:0;border-right:1px solid var(--k-line)}
+  .mg-shell .mg-nav .career-bottom-tab{font-size:16px;min-height:48px;text-align:left;padding:8px 12px;border-radius:4px;white-space:nowrap}
+  .mg-shell .mg-nav .career-bottom-tab.on{box-shadow:inset 3px 0 0 var(--k-title);background:var(--k-pick)}
+  .mg-shell .mg-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .mg-shell main[data-view=stage]{max-width:1260px}
+  .mg-shell .mg-sheet{width:min(100% - 32px,720px);max-height:88dvh}
+  .mg-shell .mg-tactics{width:min(100% - 32px,980px)}
+  .mg-shell .mg-card,.mg-shell .card{border-radius:8px}
+  .mg-shell .mg-depth-field{height:400px}
+  .mg-shell .mg-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 12px}
+  .mg-shell .mg-roster-players{display:block}
+  .mg-shell .mg-leads{grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
+  .mg-shell .mg-live .mg-pad{top:72px}
+  .mg-shell .mg-grid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+}
+@media(min-width:720px) and (max-width:1023px) and (min-height:481px){
+  .mg-shell.mg-with-nav main .mg-cols{display:block}
+  .mg-shell .mg-depth-field{height:390px}
+  .mg-shell.mg-with-nav .mg-roster-workspace{display:block}
+}
+@media(min-width:1024px) and (min-height:481px){
+  .mg-shell .career-app{padding-inline:24px}
+  .mg-shell .mg-roster-workspace{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:20px;align-items:start}
+  .mg-shell .mg-roster-list{border-left:1px solid var(--k-line);padding-left:16px}
+  .mg-shell .mg-training-workspace{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px;align-items:start}
+  .mg-shell .mg-depth-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+  .mg-shell main[data-view=tactic]>section{max-width:850px}
+  .mg-shell main[data-view=community]>section{max-width:960px}
+  .mg-shell .mg-live .mg-cols{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}
+}
+@media(max-width:360px){.mg-shell .career-bar{gap:6px;padding-inline:8px}.mg-shell .career-bar .btn{padding-inline:8px;font-size:12px}.mg-shell .career-bar b{font-size:16px}.mg-bar-context{font-size:11px}.mg-shell .career-app{padding-inline:8px}}
+:host([data-theme=excel]) .mg-shell .mg-nav .career-bottom-tab.on{box-shadow:inset 0 3px 0 #fff}
+@media(min-width:720px) and (min-height:481px){:host([data-theme=excel]) .mg-shell .mg-nav .career-bottom-tab.on{box-shadow:inset 3px 0 0 #fff}}

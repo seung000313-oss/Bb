@@ -900,6 +900,7 @@ const fmFrame=(()=>{
    [-.355,-.17,-.78,-.65,-.46,-.87,-.28],[-.265,.36,-.27,-.96,-.54,-.25,-.86],
    [-.195,.53,.04,-.89,-.64,.54,-.56]];
  function pitch(t,p,kind){
+   const defaultDrive=p===FM_DEF.p;
    const ret=ramp(t,.65,1.2),active=1-ret,start=ramp(t,-.9,-.65)*active,
      r=lerpPJ(motJ(kind,Math.min(.65,t),'R'),motJ(kind,-.9,'R'),ret),
      low=kind==='under',push=ramp(t,-.56,-.095)*active,plant=ramp(t,-.54,-.153)*active,
@@ -911,24 +912,37 @@ const fmFrame=(()=>{
    // continues forward into the braced front leg while the back foot recovers.
    // Compact envelopes are zero at release; the computed ball release is unchanged.
    const drive=transfer(t,-.63,-.36,-.19,-.015),brace=transfer(t,.035,.14,.31,.59);
+   // v14.1 default delivery: drive toward the plate, absorb stride contact,
+   // then rotate over a firm lead leg. Compact C1 envelopes keep the exact
+   // release joint coordinates and all saved/custom deliveries unchanged.
+   const stepDrive=defaultDrive?transfer(t,-.44,-.26,-.16,-.015):0,
+     landing=defaultDrive?transfer(t,-.205,-.15,-.105,-.015):0,
+     firm=defaultDrive?transfer(t,.012,.105,.24,.47):0,
+     rearTurn=defaultDrive?transfer(t,.012,.12,.30,.65):0;
+   j.pel[2]+=.040*stepDrive+.016*landing+.034*firm;
+   j.pel[1]+=-.006*stepDrive-.020*landing+.030*firm;
    j.pel[2]+=.032*drive+.026*brace;
    j.pel[1]-=.015*drive+.009*brace;
-   hips(j,rot(sub(r.hipL,r.hipR),up,.075*drive));
+   hips(j,rot(sub(r.hipL,r.hipR),up,.075*drive+.080*stepDrive-.105*rearTurn));
    const [lx,ly,lz,kx,kz]=curve(t,[
      [-.9,.016,.057,.192,-1,.25],[-.73,.023,.281,.092,-1,.22],
      [-.625,.046,.335,.094,-1,.33],[-.49,.05,.233,.274,-.94,.61],
      [-.35,.008,.168,.52,-.55,1],[-.24,-.012,.112,.733,-.13,1],
      [-.15,-.018,.057,.829,-.03,1],[.37,-.018,.057,.829,-.02,1],
      [.65,.082,.057,.86,.35,1],[.94,.084,.057,.56,-.4 ,.89],[1.2,.016,.057,.192,-1,.25]]);
-   const [rx,ry,rz]=curve(t,[[-.9,-.016,.057,-.043],[-.45,-.016,.057,-.043],[-.26,-.016,.057,-.043],
+   // Reparameterize the release-to-recovery arc instead of teleporting
+   // the trailing foot. Peak advance ~70 ms, tapering out before replant.
+   const rearT=t+(defaultDrive?.075*transfer(t,0,.15,.32,.65):0);
+   const [rx,ry,rz]=curve(rearT,[[ -.9,-.016,.057,-.043],[-.45,-.016,.057,-.043],[-.26,-.016,.057,-.043],
      [-.15,-.023,.085,.068],[-.08,-.04,.1,.177],[0,-.057,.156,.298],[.15,-.11,.321,.374],
      [.27,-.167,.344,.435],[.44,-.27,.235,.644],[.65,-.224,.057,.826],[.76,-.221,.057,.81],
      [.97,-.121,.157,.263],[1.2,-.016,.057,-.043]]);
-   const L=[lx,Math.max(.057,ly+soft(kick,.131)),lz+step*plant],
+   const contactPull=defaultDrive?.016*transfer(t,-.28,-.20,-.174,-.15):0;
+   const L=[lx,Math.max(.057,ly+soft(kick,.131)-contactPull),lz+step*plant],
      R=[rx,ry,rz+(.38*shift+.62*step)*ramp(t,-.43,-.1)*active ],
-     pivot=ramp(t,-.26,.06)*active,back=ramp(t, .22,.63)*active,
+     pivot=ramp(rearT,-.26,.06)*active,back=ramp(rearT, .22,.63)*active,
      lift=ramp(t,-.9,-.73)*(1-ramp(t,-.365,-.152));
-   legs(j,L,R,[kx,0,kz],[-1+.95*back,0,.26+1.48*pivot],
+   legs(j,L,R,[kx,0,kz],[-1+.95*back,0,.26+1.48*pivot+.20*rearTurn],
      [kx+.31*plant,-.36-.9*lift,kz],[-1+.89*pivot,-.34-1.38*(pivot-back),.15+.84*pivot]);
    const x=soft(pulse(t,p.back)+pulse(t,p.fwd),low?.17:.29)*start,
      z=-soft(pulse(t,p.lat),.235)*start,tilt=v=>rot(rot(v,[1,0,0],x),[0,0,1],z);
@@ -938,7 +952,7 @@ const fmFrame=(()=>{
      const q=ramp(t,-.22,-.1)*(1-ramp(t,.145,.33));
      spine=mix(spine,curve(t,[[-.22,-.02,.3,-.042],[-.1,-.106,.27,.03],[-.052,-.134,.223,.146],[0,-.053,.178,.246],[.09,.109,.164,.245],[.27,.19,.144,.2]]),q)
    }
-   let u=unit(tilt(add(spine,[0,0,.018*brace-.012*drive])));
+   let u=unit(tilt(add(spine,[0,0,.018*brace-.012*drive+.026*firm])));
    if(u[1]<.56)u=add(mul(unit([u[0],0,u[2]]),Math.sqrt(1-.56*.56)),[0,.56,0]);
    torso(j,u,tilt(axis));
    const side=unit(sub(j.shL,j.shR)),front=cross(side,u);
@@ -1065,7 +1079,7 @@ const hand=()=>type==='p'?(card&&card.hand==='L'?'L':'R'):(card&&card.hand==='S'
 const kind=()=>card?card.arm:'over';
 const RANGE={p:[-0.9,1.2],b:[-0.8,0.9]};
 function base(T){return fmFrame(type==='p'?kind():'bat',T,hand(),baseForm)}
-function studioForm(Q){return fmClean(Q,type)||(type==='b'?n9DefaultBatForm(card):Q)}
+function studioForm(Q){return fmClean(Q,type)||(type==='b'?n9DefaultBatForm(card):FM_DEF.p)}
 function adj(T,Q){return fmFrame(type==='p'?kind():'bat',T,hand(),Q||drawForm||P)}
 const pose=(T,k)=>k==='a'?adj(T):base(T);
 const B=()=>hand()==='L'?'L':'R',F=()=>hand()==='L'?'R':'L';

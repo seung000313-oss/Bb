@@ -23,7 +23,54 @@ const BALL_R = 0.0366;
 let quality = 'normal';
 const QA = () => ({low:{curve:.7,tex:1,aniso:2,arc:1.5},normal:{curve:1,tex:LITE?1:2,aniso:LITE?2:8,arc:1},high:{curve:LITE?1.5:2,tex:2,aniso:16,arc:.25}}[quality]);
 function graphicsQuality(){const q=window.N9Graphics?.().quality;return ['low','normal','high'].includes(q)?q:'normal'}
-function renderDpr(s){const cap=LITE?STEPS[step]:3;return Math.min(s.DPR,quality==='normal'&&LITE?cap:quality==='low'?1:quality==='high'&&LITE?2.25:3)}
+// High refresh: preserve full player/park meshes and materials. Remove duplicate
+// supersampling and reduce only the offscreen effect resolution, not game/UI DPI.
+let fastRefresh=false, fieldMotion=false, lastShadow=NaN;
+const REFRESH_SCALE=[1,.9,.8,.72];let refreshStep=0,pressure=0,relief=0,perfFrames=0,timerGL=null,timerExt=null,timerPending=null;
+function n9FrameBudget(s,fast=fastRefresh){const base=Math.min(s.DPR,quality==='normal'&&LITE?STEPS[step]:quality==='low'?1:quality==='high'&&LITE?2.25:3);return fast?Math.min(base,Math.max(1,(window.devicePixelRatio||1)),Math.sqrt(2200000/Math.max(1,s.W*s.H)))*REFRESH_SCALE[refreshStep]:base}
+function n9AdjustRefresh(ms){
+ // Hysteresis: sample real GPU time when available (CPU submit time only if
+ // timer queries unsupported). A 60Hz screen alone must never reduce quality.
+ // Four sustained over-budget samples to lower, 16 comfortably fast to raise.
+ if(!Number.isFinite(ms)||ms<0)return false;
+ const old=refreshStep;
+ if(ms>11.5){pressure++;relief=0;if(pressure>=4){refreshStep=Math.min(REFRESH_SCALE.length-1,refreshStep+1);pressure=0}}
+ else if(ms<5.5){relief++;pressure=0;if(relief>=16){refreshStep=Math.max(0,refreshStep-1);relief=0}}
+ else{pressure=0;relief=0}
+ return old!==refreshStep
+}
+function resetRefresh(){
+ refreshStep=0;pressure=relief=perfFrames=0;
+ if(timerPending&&timerGL){timerGL.deleteQuery(timerPending);timerPending=null}
+}
+function perfBegin(){
+ if(!fastRefresh||quality!=='high')return null;
+ perfFrames++;
+ if(!timerGL){timerGL=renderer.getContext();timerExt=timerGL.getExtension('EXT_disjoint_timer_query_webgl2')}
+ if(timerExt&&timerPending&&timerGL.getQueryParameter(timerPending,timerGL.QUERY_RESULT_AVAILABLE)){
+   if(!timerGL.getParameter(timerExt.GPU_DISJOINT_EXT)&&n9AdjustRefresh(timerGL.getQueryParameter(timerPending,timerGL.QUERY_RESULT)/1e6))lastD=0;
+   timerGL.deleteQuery(timerPending);timerPending=null;
+ }
+ if(!timerExt||timerPending||perfFrames<24||perfFrames%12)return null;
+ const q=timerGL.createQuery();if(!q)return null;timerGL.beginQuery(timerExt.TIME_ELAPSED_EXT,q);return q
+}
+function perfEnd(q,elapsed){
+ if(q){timerGL.endQuery(timerExt.TIME_ELAPSED_EXT);timerPending=q}
+ else if(fastRefresh&&quality==='high'&&!timerExt&&perfFrames>=24&&!(perfFrames%12)&&n9AdjustRefresh(elapsed))lastD=0;
+}
+function renderDpr(s){return n9FrameBudget(s)}
+function configureRefresh(on){
+ if(on===fastRefresh)return;
+ fastRefresh=on;resetRefresh();lastD=0;lastShadow=NaN;
+ if(!composer)return;
+ // 3K still has ample spatial precision for native 1080p broadcast; avoid 4K
+ // shadow bandwidth when the target doubles. Restore 4K at 30/60 settings.
+ const shadowSize=on?3072:4096;
+ if(sunLight.shadow.mapSize.x!==shadowSize){sunLight.shadow.map?.dispose();sunLight.shadow.map=null;sunLight.shadow.mapSize.set(shadowSize,shadowSize)}
+ // FinishShader already provides FXAA. The multisampled HDR/depth targets are
+ // particularly expensive when doing several full-screen ping-pong passes.
+ for(const rt of [composer.renderTarget1,composer.renderTarget2]){const samples=on?0:4;if(rt.samples!==samples){rt.samples=samples;rt.dispose()}}
+}
 
 const PC_EDITION = (() => { try { return new URLSearchParams(location.search).get('pc') === '1' } catch (e) { return false } })();
 function wanted() {
@@ -44,7 +91,7 @@ if (PC_EDITION) document.title = document.title.replace(/^시그니처 나인/, 
 
 const E = {
   ready: false, on: false, failed: false,
-  stats() { return renderer && { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, step, dpr: renderer.getPixelRatio(), players:Players.renderStats(), procedural:rigUsed } },
+  stats() { return renderer && { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, step, dpr: renderer.getPixelRatio(), players:Players.renderStats(), procedural:rigUsed,fastRefresh,refreshStep,msaa:composer?.renderTarget1.samples??0,shadowUpdates,shadowSize:sunLight?.shadow.mapSize.x,sceneMs:lastSceneMs } },
   figures: true,   // 3D 선수(v12.2부터 켬). index.html의 N9E3.figures와 같은 값이어야 한다
   enabled() { return this.ready && this.on && !this.failed },
   begin, rig, ball, end, hide, clearCamera,
@@ -74,6 +121,7 @@ const E = {
 window.N9Engine3D = E;
 
 let composer, bloomPass, gradePass, beamPass, finishPass, skyMesh, fillLight, renderer, scene, camera, glCanvas, badge, stadium = null, stadiumKey = '', sunLight, hemi, fieldGroup;
+let shadowUpdates=0,lastSceneMs=0;
 let flatLook = false, frameOpen = false, rigUsed = 0, ballUsed = 0, indoorRoof = null;
 const rigPool = [], ballPool = [];
 const matCache = new Map();
@@ -151,12 +199,13 @@ function init() {
   stage.insertBefore(glCanvas, cv);
   stage.style.isolation = 'isolate';           // 3D 캔버스를 2D 캔버스·HUD 아래에 두기 위한 쌓임 맥락
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.info.autoReset=false;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = !LITE;
   renderer.shadowMap.type = THREE.PCFShadowMap;   // r187에서 PCFSoft는 없어져 반지름(radius)으로 부드럽게
   glCanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); E.failed = true; hide(); announce() });
-  glCanvas.addEventListener('webglcontextrestored', () => { E.failed = false; stadiumKey = ''; /* 구워 둔 그림자·하늘은 사라졌으므로 구장을 다시 만든다 */ announce() });   // 휴대폰은 앱을 오가면 그래픽 자원을 회수했다가 돌려준다
+  glCanvas.addEventListener('webglcontextrestored', () => { E.failed = false; timerPending=null;timerGL=timerExt=null;resetRefresh();lastShadow=NaN;stadiumKey = ''; /* 구워 둔 그림자·하늘은 사라졌으므로 구장을 다시 만든다 */ announce() });   // 휴대폰은 앱을 오가면 그래픽 자원을 회수했다가 돌려준다
 
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(40, 1, 0.25, 2000);
@@ -178,7 +227,7 @@ function init() {
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new DepthPass());
   beamPass = new BeamPass(); composer.addPass(beamPass);
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.55, 0.92); composer.addPass(bloomPass);
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.55, 0.92); const bloomSize=bloomPass.setSize.bind(bloomPass);bloomPass.setSize=(w,h)=>bloomSize(fastRefresh?Math.max(2,w>>1):w,fastRefresh?Math.max(2,h>>1):h);composer.addPass(bloomPass);
   gradePass = new ShaderPass(GradeShader); composer.addPass(gradePass);
   composer.addPass(new OutputPass());
   finishPass = new ShaderPass(FinishShader); composer.addPass(finishPass);
@@ -200,9 +249,9 @@ let sceneDepth = null;
 const calmMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 class DepthPass extends ShaderPass {
   constructor() {
-    super({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, inv: { value: new THREE.Matrix4() }, px: { value: new THREE.Vector2() }, scale: { value: 1 }, toPrev: { value: new THREE.Matrix4() }, toWorld: { value: new THREE.Matrix4() }, blur: { value: 0 }, keep: { value: Array.from({ length: 16 }, () => new THREE.Vector3(0, -999, 0)) } },
+    super({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, inv: { value: new THREE.Matrix4() }, px: { value: new THREE.Vector2() }, scale: { value: 1 }, toPrev: { value: new THREE.Matrix4() }, toWorld: { value: new THREE.Matrix4() }, blur: { value: 0 }, taps: { value: 16 }, keep: { value: Array.from({ length: 16 }, () => new THREE.Vector3(0, -999, 0)) } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-      fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse, tDepth; uniform mat4 inv, toPrev, toWorld; uniform vec2 px; uniform float scale, blur; uniform vec3 keep[16];
+      fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse, tDepth; uniform mat4 inv, toPrev, toWorld; uniform vec2 px; uniform float scale, blur; uniform int taps; uniform vec3 keep[16];
 vec3 at(vec2 u){ u = clamp(u, px * .5, 1. - px * .5); vec4 p = inv * vec4(vec3(u, texture2D(tDepth, u).r) * 2. - 1., 1.); return p.xyz / p.w; }
 vec3 nearer(vec3 a, vec3 b){ if (dot(a, a) < 1e-12) return b; if (dot(b, b) < 1e-12) return a; return abs(a.z) < abs(b.z) ? a : b; }
 vec3 moved(vec3 c, float depth){
@@ -218,8 +267,8 @@ void main(){
   vec2 X = vec2(px.x, 0.), Y = vec2(0., px.y); vec3 r = at(vUv + X), l = at(vUv - X), t = at(vUv + Y), b = at(vUv - Y);
   vec3 n = cross(nearer(r - p, p - l), nearer(t - p, p - b)); n = dot(n, n) > 0. ? normalize(n) : vec3(0., 0., 1.); if (n.z < 0.) n = -n;
   float R = mix(.55, 1.6, smoothstep(10., 90., z)), rad = clamp(R * scale / z, 2.5, 46.), sum = 0.;
-  for (int i = 0; i < 16; i++) { float a = float(i) * 2.39996, q = sqrt((float(i) + .5) / 16.); vec3 v = at(vUv + vec2(cos(a), sin(a)) * q * rad * px) - p; float d = dot(v, v); sum += max(0., dot(v, n) - .02 - z * .0016) / (d + .06) * R * (1. - smoothstep(R * R * .6, R * R * 2.5, d)); }
-  float ao = 1. - min(.5, sum / 16. * .95) * (1. - smoothstep(160., 400., z));
+  for (int i = 0; i < 16; i++) { if(i>=taps)break; float a = float(i) * 2.39996, q = sqrt((float(i) + .5) / float(taps)); vec3 v = at(vUv + vec2(cos(a), sin(a)) * q * rad * px) - p; float d = dot(v, v); sum += max(0., dot(v, n) - .02 - z * .0016) / (d + .06) * R * (1. - smoothstep(R * R * .6, R * R * 2.5, d)); }
+  float ao = 1. - min(.5, sum / float(taps) * .95) * (1. - smoothstep(160., 400., z));
   float gap = max(max(r.z, l.z), max(t.z, b.z)) - p.z, rim = smoothstep(.02, .07, gap / z) * step(1.2, gap) * .3;   // 앞에 선 물체 바로 뒤쪽
   gl_FragColor.rgb = c.rgb * ao * (1. - rim);
 }` });
@@ -229,7 +278,7 @@ void main(){
     const u = this.uniforms; sceneDepth = u.tDepth.value = read.depthTexture; u.inv.value.copy(camera.projectionMatrixInverse); u.px.value.set(1 / read.width, 1 / read.height); u.scale.value = camera.projectionMatrix.elements[5] * read.height / 2;
     // 화면이 바뀐 순간(먼 거리 이동·큰 회전)과 멈춘 카메라에는 걸지 않는다. 초당 장 수가 달라도 흐림 길이는 약 1/110초 분량이다
     this.now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); camera.getWorldDirection(vZ); const dt = clock - this.at, jump = !this.last || dt <= 0 || dt > 0.12 || this.eye.distanceTo(camera.position) > 120 * dt + 0.5 || this.look.dot(vZ) < 0.985;
-    u.blur.value = jump || calmMotion ? 0 : Math.min(1, 0.009 / dt); if (u.blur.value) u.toPrev.value.copy(this.now).invert().premultiply(this.last);
+    u.taps.value=fastRefresh?8:16;u.blur.value = jump || calmMotion || fieldMotion || fastRefresh ? 0 : Math.min(1, 0.009 / dt); if (u.blur.value) u.toPrev.value.copy(this.now).invert().premultiply(this.last);
     u.toWorld.value.copy(camera.matrixWorld); u.keep.value.forEach((v, i) => { const p = playersAt[i]; p ? v.set(-p[0], 0, p[1]) : v.set(0, -999, 0) }); if (lastBallAt) u.keep.value[15].copy(lastBall).setY(lastBall.y - 1.2);
     if (dt) { this.last = (this.last || new THREE.Matrix4()).copy(this.now); this.eye.copy(camera.position); this.look.copy(vZ); this.at = clock }
     super.render(r, write, read, ...rest);
@@ -242,8 +291,8 @@ class BeamPass extends Pass {
   constructor() {
     super(); this.needsSwap = false; this.half = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
     const vertexShader = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-    this.fog = new THREE.ShaderMaterial({ vertexShader, depthTest: false, depthWrite: false, uniforms: { ...beamU, tDepth: { value: null }, inv: { value: new THREE.Matrix4() }, cam: { value: new THREE.Matrix4() } },
-      fragmentShader: `varying vec2 vUv; uniform sampler2D tDepth; uniform mat4 inv, cam; uniform vec3 lamp[${LAMPS}], aim[${LAMPS}], tint; uniform int count; uniform float power, time;
+    this.fog = new THREE.ShaderMaterial({ vertexShader, depthTest: false, depthWrite: false, uniforms: { ...beamU, tDepth: { value: null }, inv: { value: new THREE.Matrix4() }, cam: { value: new THREE.Matrix4() }, taps: { value: 12 } },
+      fragmentShader: `varying vec2 vUv; uniform sampler2D tDepth; uniform mat4 inv, cam; uniform vec3 lamp[${LAMPS}], aim[${LAMPS}], tint; uniform int count, taps; uniform float power, time;
 float h3(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 void main(){
@@ -251,9 +300,9 @@ void main(){
   float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), sum = 0.;
   for (int i = 0; i < ${LAMPS}; i++) { if (i >= count) break;
     vec3 L = lamp[i], A = aim[i], m = o - L; float b = dot(m, e), c = dot(m, m) - 105. * 105., d = b * b - c; if (d <= 0.) continue; d = sqrt(d);
-    float t0 = max(0., -b - d), t1 = min(far, -b + d); if (t1 <= t0) continue; float dt = (t1 - t0) / 12.;
+    float t0 = max(0., -b - d), t1 = min(far, -b + d); if (t1 <= t0) continue; float dt = (t1 - t0) / float(taps);
     vec3 S = normalize(cross(A, vec3(0., 1., 0.))), U = cross(S, A);
-    for (int k = 0; k < 12; k++) { vec3 p = o + e * (t0 + (float(k) + jit) * dt), v = p - L; float r = length(v); v /= max(r, .01); float ca = dot(v, A), in1 = smoothstep(${Math.cos(BEAM).toFixed(4)}, ${Math.cos(BEAM * 0.55).toFixed(4)}, ca); if (in1 <= 0.) continue;
+    for (int k = 0; k < 12; k++) { if(k>=taps)break; vec3 p = o + e * (t0 + (float(k) + jit) * dt), v = p - L; float r = length(v); v /= max(r, .01); float ca = dot(v, A), in1 = smoothstep(${Math.cos(BEAM).toFixed(4)}, ${Math.cos(BEAM * 0.55).toFixed(4)}, ca); if (in1 <= 0.) continue;
       vec2 g = vec2(dot(v, S), dot(v, U)) / max(ca, .1); float rays = .1 + 1.5 * smoothstep(.42, .78, n3(vec3(g * 12., float(i) * 7.)));   // 등이 여러 개라 빛이 여러 갈래로 나뉜다
       sum += in1 * rays * (.55 + .9 * n3(p * .045 + vec3(time * .05, 0., time * .03))) * (1. - smoothstep(35., 105., r)) * smoothstep(2., 22., length(p - o)) / (7. + r * r * .02) * dt; }
   }
@@ -263,9 +312,9 @@ void main(){
       fragmentShader: 'varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = vec3(0.); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) c += texture2D(t, vUv + vec2(x, y) * px * 1.3).rgb * (x == 0 ? 2. : 1.) * (y == 0 ? 2. : 1.); gl_FragColor = vec4(c / 16., 1.); }' });
     this.quad = new FullScreenQuad(this.fog);
   }
-  setSize(w, h) { const a = Math.max(1, w >> 1), b = Math.max(1, h >> 1); this.half.setSize(a, b); this.mix.uniforms.px.value.set(1 / a, 1 / b) }
+  setSize(w, h) { const shift=fastRefresh?2:1,a = Math.max(1, w >> shift), b = Math.max(1, h >> shift); this.half.setSize(a, b); this.mix.uniforms.px.value.set(1 / a, 1 / b) }
   render(r, write, read) {
-    if (!sceneDepth) return; const u = this.fog.uniforms; u.tDepth.value = sceneDepth; u.inv.value.copy(camera.projectionMatrixInverse); u.cam.value.copy(camera.matrixWorld); u.time.value = clock % 1000;
+    if (!sceneDepth) return; const u = this.fog.uniforms; u.taps.value=fastRefresh?6:12;u.tDepth.value = sceneDepth; u.inv.value.copy(camera.projectionMatrixInverse); u.cam.value.copy(camera.matrixWorld); u.time.value = clock % 1000;
     r.setRenderTarget(this.half); this.quad.material = this.fog; this.quad.render(r); const auto = r.autoClear; r.autoClear = false; r.setRenderTarget(read); this.quad.material = this.mix; this.quad.render(r); r.autoClear = auto;
   }
 }
@@ -663,6 +712,9 @@ function buildStadium(park) {
   indoorRoof = stadium.getObjectByName('indoor-roof') || null;
   fieldGroup.add(stadium);
   blockers(stadium);
+  // Bake static transforms once; only camera and animated players update each frame.
+  stadium.updateMatrixWorld(true);stadium.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
+  lastShadow=NaN;
 }
 
 // ---------- 2D 구장에서 받아 적은 구조물 ----------
@@ -1773,7 +1825,8 @@ function begin(s) {
   if (!renderer) return;
   if (glCanvas.style.display === 'none') { glCanvas.style.display = 'block'; paceT = 0; badge.style.display = 'block' }
   const q=graphicsQuality(); Players.setQuality(q);
-  if(q!==quality){for(const v of keptSets.values())for(const t of new Set([v.map,v.normalMap,v.roughnessMap])){if(t){t.kept=false;t.dispose()}}keptSets.clear();quality=q;stadiumKey='';step=0;paceN=0;paceT=0;paceSum=0;lastD=0}
+  if(q!==quality){for(const v of keptSets.values())for(const t of new Set([v.map,v.normalMap,v.roughnessMap])){if(t){t.kept=false;t.dispose()}}keptSets.clear();quality=q;resetRefresh();stadiumKey='';step=0;paceN=0;paceT=0;paceSum=0;lastD=0}
+  configureRefresh(!LITE&&(window.N9Graphics?.().fps||60)===120);fieldMotion=!!s.fieldCamera;
   const { W, H, cam } = s, DPR = renderDpr(s);
   const shadowOn=!LITE&&quality!=='low';
   renderer.shadowMap.enabled=shadowOn;sunLight.castShadow=shadowOn;
@@ -1782,6 +1835,10 @@ function begin(s) {
   const pk = s.park || {};
   if (pk.key !== stadiumKey) { stadiumKey = pk.key; dayNow = +s.day || 0; buildStadium(pk) }
   moveSun(s.day); if (s.board) drawBoard(s.board);
+  // Shadow maps are independent of the main camera and expensive to regenerate.
+  // At a 120 Hz target retain 60 Hz moving shadows, with immediate refresh on a cut or rebuild.
+  renderer.shadowMap.autoUpdate=!fastRefresh;
+  if(shadowOn&&(!fastRefresh||!Number.isFinite(lastShadow)||clock<lastShadow||clock-lastShadow>=1/60-1e-5)){renderer.shadowMap.needsUpdate=true;lastShadow=clock;shadowUpdates++}
   // 카메라: 2D 투영(초점거리 fl 픽셀, 화면 중심 높이 cy)과 똑같이 맞춘다
   G(cam.p[0], cam.p[1], cam.p[2], camera.position);
   camera.up.set(-cam.u[0], cam.u[1], cam.u[2]);
@@ -1808,7 +1865,7 @@ function end() {
   Players.endFrame();
   if (LITE) { liteFlush(); if(quality==='normal'&&(window.N9Graphics?.().fps||60)>30)pace() }
   if (composer) { const f = finishPass.uniforms; f.px.value.set(1 / (lastW * lastD || 1), 1 / (lastH * lastD || 1)); f.frame.value = calmMotion ? 0 : Math.floor(performance.now() / 1000 * 24) % 997; f.look.value = flatLook ? 0.5 : 1; beamPass.enabled = quality!=='low' && beamU.count.value > 0; bloomPass.enabled=quality!=='low' }
-  try { if (composer) composer.render(); else renderer.render(scene, camera); return true } catch (e) { console.error('[3D] 렌더 실패, 2D로 돌아갑니다', e); E.failed = true; hide(); announce(); return false }
+  try { const started=performance.now(),q=perfBegin();renderer.info.reset();try{if (composer) composer.render(); else renderer.render(scene, camera)}finally{lastSceneMs=performance.now()-started;perfEnd(q,lastSceneMs)}return true } catch (e) { console.error('[3D] 렌더 실패, 2D로 돌아갑니다', e); E.failed = true; hide(); announce(); return false }
 }
 function hide() { frameOpen = false; rigQueue = []; if (glCanvas) glCanvas.style.display = 'none'; if (badge) badge.style.display = 'none' }
 
