@@ -181,7 +181,7 @@ test('배포판 빌드: 결과 동일, 실명 라벨 키 없음, 캐시·저장�
   const sw = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8');
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.webmanifest'), 'utf8'));
   assert.ok(!html.includes('"real":'));
-  assert.match(sw, /const CACHE='sig-alias-v2\.3'/);
+  assert.match(sw, /const CACHE='sig-alias-v2\.3-community'/);
   assert.ok(!/dny-/.test(sw) && !/dny-/.test(html), '실명판 캐시 이름 없음');
   assert.match(sw, /k\.startsWith\(PREFIX\)/, '배포판 캐시만 지운다');
   assert.equal(manifest.scope, './');
