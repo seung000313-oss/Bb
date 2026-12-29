@@ -190,6 +190,20 @@ def make(db, current, parks, park_ids, strip_name, player_row, draft):
         years[y] = {'schema':'sig-alias-league','version':1,'season':y,'clubs':yr_clubs,'players':players}
 
     players_26 = years[2026]['players']
+    # Card presence by stable identity is a lower-bound appearance-season proxy,
+    # not the KBO's official 145-day service record. Future engine increments it
+    # only for modeled active seasons; old historical cards themselves stay intact.
+    seasons_by_player = collections.defaultdict(list)
+    for sy, yr in years.items():
+        for row in yr['players']:
+            if row.get('games', 0) > 0:
+                seasons_by_player[row['id']].append(sy)
+    for row in players_26:
+        if not row.get('foreignCategory'):
+            observed = seasons_by_player.get(row['id'], [])
+            row['enteredYear'] = min(observed) if observed else 2026
+            row['serviceSeasons'] = len(observed)
+            row['serviceSource'] = 'estimated-card-appearances'
     # Stale card IDs or ambiguous identities should stop the release build rather
     # than silently making a foreign player exempt from the quota.
     detected = {(p['sourceTeam'],p['name'],p['isP']) for p in players_26 if p.get('foreignCategory')}

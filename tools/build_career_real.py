@@ -890,8 +890,9 @@ def build_bundle():
     ff = re.sub(r"^export\s+", "", ff, flags=re.M)
     parts.append('(function(){\n'+ff+'\nwindow.CareerCore.playerHistory.configure({encode:strToU8,decode:strFromU8,deflate:deflateSync,inflate:function(data,limit){return inflateSync(data,{out:new Uint8Array(limit)});}});})();')
     parts.append('var ENGINE_REAL = ' + BA.js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
+    parts.append(BA.js_for_script(read('signature-sports/app/reaction-stickers.js'), 'reaction-stickers').rstrip() + ';')
     for rel in ('career/engine/sim.js', 'career/adapters/alias.js', 'career/adapters/real.js', 'career/ui/flow.js',
-                'career/ui/art.js', 'career/ui/play.js', 'career/ui/real-art.js', 'career/ui/hall-relief.js', 'career/ui/real-play.js', 'career/ui/app.js'):
+                'career/ui/art.js', 'career/ui/play.js', 'career/ui/real-art.js', 'career/ui/hall-relief.js', 'career/ui/real-play.js', 'manager/ui/profile.js', 'career/ui/app.js'):
         parts.append(BA.js_for_script(patched(rel), rel).rstrip() + ';')
     ab, ab_parks, us_pool = abroad()
     park_ids = {'c%02d' % (i + 1): CLUBS[t][3] for i, t in enumerate(CLUBS)}

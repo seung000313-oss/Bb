@@ -26,7 +26,7 @@ with sync_playwright() as p:
    if pg.evaluate("!!CareerReal.flow"):break
    pg.wait_for_timeout(100)
   else:raise AssertionError(('Flow unavailable',errors))
-  fixture=pg.evaluate("""async()=>{const F=CareerReal.flow, A=CareerReal.adapter;let st=F.newCareer({name:'검증타자',role:'B',position:'SS',prole:'SP',number:7,debutYear:2027,look:{skin:0,hair:0,hairColor:0,beard:0,eyes:0},seed:42});F.chooseType(st,st.player.recommendedType);for(let i=0;i<40&&st.stage==='hs';i++){const r=F.step(st);if(r.kind==='event'){const q=st.hs.pending;await F.resolvePending(st,['position_add','position_change','abroad_us','abroad_jp'].includes(q.id)?'no':undefined);}}F.runDraft(st);F.enterPro(st,7);localStorage.setItem(A.storageKey,F.save(st));return {name:st.player.name,year:F.yearOf(st),team:F.myTeam(st),key:A.storageKey};}""")
+  fixture=pg.evaluate("""async()=>{const F=CareerReal.flow, A=CareerReal.adapter;let st=F.newCareer({name:'한도윤',role:'B',position:'SS',prole:'SP',number:7,debutYear:2027,look:{skin:0,hair:0,hairColor:0,beard:0,eyes:0},seed:42});F.chooseType(st,st.player.recommendedType);for(let i=0;i<40&&st.stage==='hs';i++){const r=F.step(st);if(r.kind==='event'){const q=st.hs.pending;await F.resolvePending(st,['position_add','position_change','abroad_us','abroad_jp'].includes(q.id)?'no':undefined);}}F.runDraft(st);F.enterPro(st,7);localStorage.setItem(A.storageKey,F.save(st));return {name:st.player.name,year:F.yearOf(st),team:F.myTeam(st),key:A.storageKey};}""")
   pg.reload(wait_until='domcontentloaded')
   for _ in range(120):
    if pg.evaluate("typeof CareerReal!=='undefined'&&typeof CareerReal.open==='function'"):break
@@ -41,7 +41,7 @@ with sync_playwright() as p:
   stories=lambda:root.locator('[data-act=news-story]')
   assert stories().count()>0
   article_text=count.inner_text();pg.screenshot(path=str(args.out/f'{w}-articles.png'))
-  search.fill('검증타자');assert stories().count()>0;assert '0개'!=count.inner_text()
+  search.fill('한도윤');assert stories().count()>0;assert '0개'!=count.inner_text()
   search.fill('절대없는검증단어xyz');assert stories().count()==0;assert '검색 결과가 없습니다' in root.locator('.career-feed-empty').inner_text()
   click('news-feed-clear');assert stories().count()>0
   click('news-story');assert root.locator('.career-article-page').count()==1
@@ -84,11 +84,31 @@ with sync_playwright() as p:
   click('news-story-back');assert root.locator(f'[data-story="{id}"]').count()==1
   restored=pg.evaluate("document.getElementById('careerHost').scrollTop");assert abs(restored-top)<5,(top,restored)
   # Search non-title text from a visible comment, not merely the title.
-  item=root.locator('.career-post-comment-preview span').first
-  token=item.inner_text().split()[0] if item.count() else ''
+  item=root.locator('.career-post-comment-preview > span').first
+  token=item.inner_text().split()[0] if item.count() and item.inner_text().strip() else ''
   if token:
    search.fill(token);assert stories().count()>0
    click('news-feed-clear')
+  # Image-only comment: locate the live generated post, decode the original SVG,
+  # inspect the comment's siblings and capture the actual game UI.
+  foundSticker=False
+  for i in range(min(stories().count(),20)):
+   stories().nth(i).click()
+   imgs=root.locator('.career-comments img[data-sticker]')
+   if imgs.count():
+    img=imgs.first;img.scroll_into_view_if_needed();img.evaluate('(e)=>e.decode()')
+    assert img.evaluate("(e)=>e.naturalWidth>0&&e.naturalHeight>0&&!!e.alt&&!e.parentElement.querySelector('p:not(.career-story-meta)')")
+    pg.screenshot(path=str(args.out/f'{w}-standalone-sticker.png'));foundSticker=True
+   click('news-story-back')
+   if foundSticker:break
+  assert foundSticker,'no standalone sticker in the first 20 generated posts'
+  # Find a substantive discussion from the live candidate, rather than choosing a fabricated example.
+  for i in range(min(stories().count(),20)):
+   stories().nth(i).click()
+   rows=root.locator('.career-comments li')
+   if rows.count() and any(len(t.strip())>=42 for t in rows.all_inner_texts()):
+    pg.screenshot(path=str(args.out/f'{w}-discussion.png'));click('news-story-back');break
+   click('news-story-back')
   assert pg.evaluate(f"localStorage.getItem({json.dumps(fixture['key'])})")==before,'viewing news changed career save'
   assert root.evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
   assert not errors,errors

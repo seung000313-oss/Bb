@@ -8,7 +8,7 @@
   'use strict';
   const { clamp, interp, ovr, misfit, FIELD } = P;
   const fit = (p) => !p.inj && !(p.role === undefined && p.isP);
-  const ready = (p) => !p.inj && p.lv === 1;
+  const ready = (p) => !p.inj && !p.foreignReturnDay && p.lv === 1;
 
   // 오늘 실제로 낼 수 있는 능력: 피로와 조기 복귀를 뺀 값
   function eff(T, p) {
@@ -72,7 +72,7 @@
   }
   // 1군 30명 고르기: 선발 6, 불펜 7, 야수 17(포수 2명 이상)
   function pickActive(T, all) {
-    const ok = all.filter((p) => !p.inj && !(p.lock > 0 && p.lv === 2)), by = (a, b) => ovr(T, b) - ovr(T, a), out = new Set(), add = (l, n) => l.slice().sort(by).filter((p) => !out.has(p)).slice(0, n).forEach((p) => out.add(p));
+    const ok = all.filter((p) => !p.inj && !p.foreignReturnDay && !(p.lock > 0 && p.lv === 2)), by = (a, b) => ovr(T, b) - ovr(T, a), out = new Set(), add = (l, n) => l.slice().sort(by).filter((p) => !out.has(p)).slice(0, n).forEach((p) => out.add(p));
     const R = T.roster, arms = ok.filter((p) => p.isP), bats = ok.filter((p) => !p.isP);
     add(arms.filter((p) => p.role === 'SP'), 6); add(arms.filter((p) => p.role !== 'SP'), R.arms - 6); add(arms, Math.max(0, R.arms - out.size));
     const n = R.active - out.size;

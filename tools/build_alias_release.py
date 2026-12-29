@@ -21,7 +21,7 @@ import alias_engine  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'alias'
 VERSION = '2.3'
-CACHE = 'sig-alias-v' + VERSION + '-community'
+CACHE = 'sig-alias-v' + VERSION + '-market-community-r3'
 CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy', 'salary', 'perks']
 TITLE = '시그니처 나인 배포판'
 
@@ -256,7 +256,7 @@ h2{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:20px;mar
 .career-story-back{min-height:44px}
 .career-comments li.reply{margin-left:8px;padding-left:14px;border-left:2px solid var(--k-line)}
 .career-reply-label{font-size:11px;color:var(--k-muted)}
-.career-comment-reaction{display:inline-block;margin:4px 5px 0 0;font-size:14px}
+.career-comment-sticker{display:block;width:96px;height:96px;object-fit:contain;margin:4px 0;background:transparent;flex:none}.career-comment-sticker.preview{width:48px;height:48px;margin:0}.career-post-comment-preview:has(img){align-items:center}.career-story-by{display:flex;gap:8px;flex-wrap:wrap;white-space:pre-wrap}.career-post-foot{white-space:pre-wrap}
 .career-story-page .career-comments li>p{overflow-wrap:anywhere;word-break:break-word}
 @media(max-width:360px){.career-feed-layout{flex:1 1 100%;justify-content:stretch}.career-feed-layout .btn{flex:1}.career-post-foot{flex-wrap:wrap}}
 @media(min-width:900px){#app[data-view=news],.career-app[data-view=news],.career-shell:has(>.career-app[data-view=news])>.career-bar{max-width:740px}#app[data-view=news]>.career-bottom-nav,.career-app[data-view=news]>.career-bottom-nav{width:min(100%,740px)}.career-feed-panel .career-story strong{font-size:17px}.career-feed-panel .career-post-row{padding:10px 8px}.career-feed-panel .career-post-feed{padding:13px 14px}.career-feed-panel .career-post-preview{font-size:14px}}
@@ -390,6 +390,8 @@ def build_files():
     scripts.append(js_for_script(flow, 'flow'))
     scripts.append(js_for_script(read('career/ui/art.js'), 'art'))
     scripts.append(js_for_script(read('career/ui/play.js'), 'play'))
+    scripts.append(js_for_script(read('signature-sports/app/reaction-stickers.js'), 'reaction-stickers'))
+    scripts.append(js_for_script(read('manager/ui/profile.js'), 'profile'))
     scripts.append(js_for_script(read_alias('career/ui/app.js'), 'app'))
     blobs = {
         'career-tuning': json.loads(read('career/data/tuning.json')),

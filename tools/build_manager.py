@@ -13,6 +13,7 @@ import zlib
 import alias_engine
 import build_alias_release as BA
 import build_career_real as BC
+from build_career_kbo import FOREIGN_BY_CARD, FIXED
 
 ROOT = BC.ROOT
 LEAGUE = ROOT / 'manager/data/league.json'
@@ -55,6 +56,9 @@ def league():
         no_age += not birth
         q = {'id': p['id'], 'name': p['name'], 'club': p['club'], 'isP': p['isP'], 'hand': p['hand'],
              'age': base['season'] + 1 - birth['birthYear'] if birth else 28}
+        f = FOREIGN_BY_CARD.get((next(c['short'] for c in base['clubs'] if c['id'] == p['club']), p['name'], p['isP']))
+        if f:
+            q.update(foreignCategory=f[0], foreignStatus=f[1], foreignStartYear=f[2])
         if p['isP']:
             ars = list(dict.fromkeys(PITCH.get(a['n'].replace('YP', '').replace('MS', '')) for a in p['arsenal']))
             q.update(pos='P', role=p['role'], control=p['control'], stuff=p['stuff'], velo=p['velo'], stamina=p['stamina'],
@@ -75,6 +79,29 @@ def league():
                      fieldGames=known, positionSources=source)
             q.update(pos=pos, contact=p['contact'], power=p['power'],
                      speed=p.get('speed') or max(25, min(90, SPEED[pos] + spread('spd' + p['name'], 19) - 9)))
+        players.append(q)
+    shorts = {c['short']: c['id'] for c in base['clubs']}
+    for name, src, dst, is_p in FIXED:
+        hits = [q for q in players if q['name'] == name and q['club'] == shorts[src] and q['isP'] == is_p]
+        if len(hits) == 1:
+            hits[0]['openingClub'] = shorts[dst]
+    # The two requested future scenario moves have no 2026 card. Retain the
+    # last available game card as a fictional 2027 scenario rather than
+    # invent a historical 2026 registration.
+    for name,src,dst,is_p in [('고종욱','KIA','키움',False),('박성웅','한화','KT',True)]:
+        if any(q['name']==name and q['isP']==is_p for q in players): continue
+        rows = [q for q in raw_players if q.get('isP')==is_p and q.get('name','').endswith(' '+name) and q.get('team','').endswith(src)]
+        if not rows: continue
+        raw = max(rows,key=lambda x:int(x['name'][1:3]))
+        y = 2000 + int(raw['name'][1:3])
+        x = BC.player_row(raw,'fix_'+str(raw.get('playerId') or spread(name,99999)),shorts[src])
+        q = {k:x[k] for k in ('id','name','club','isP','hand')}
+        q.update(age=min(43,28+base['season']-y),openingClub=shorts[dst],scenarioOnly=2027)
+        if is_p:
+            q.update(pos='P',role=x['role'],control=x['control'],stuff=x['stuff'],velo=x['velo'],stamina=x['stamina'],ars=list(dict.fromkeys(PITCH.get(a['n'].replace('YP','').replace('MS','')) for a in x['arsenal'] if PITCH.get(a['n'].replace('YP','').replace('MS','')))) or ['ff','sl'])
+        else:
+            pos=x.get('pos') if x.get('pos') in SPEED else 'LF'
+            q.update(pos=pos,positions=[pos],contact=x['contact'],power=x['power'],speed=x.get('speed') or SPEED[pos])
         players.append(q)
     if no_age > 20:
         sys.exit('나이를 모르는 선수가 너무 많습니다: %d' % no_age)
@@ -99,6 +126,7 @@ def bundle(data):
     parts.append('var CSS = ' + BC.json_js(BC.shadow_css() + BC.read('manager/ui/style.css')) + ';')
     parts.append('var WATCH_CSS = ' + BC.json_js(BC.read('manager/ui/watch.css')) + ';')
     parts.append(js('manager/ui/watch.js'))
+    parts.append(js('manager/ui/profile.js'))
     parts.append(js('manager/ui/app.js'))
     parts.append('})(window);')
     return '\n'.join(parts) + '\n'

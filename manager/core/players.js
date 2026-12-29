@@ -44,8 +44,8 @@
     return round(T, interp(T.money.curve, o + up) * age);
   }
   function round(T, v) { return Math.max(T.money.min, Math.round(v / 100) * 100); }
-  const service = (p) => Math.max(0, p.age - (p.isP ? 20 : 21));
-  const freeAgent = (T, p) => service(p) >= T.money.controlYears;
+  const service = (p) => Number.isFinite(p.service) ? p.service : Math.max(0, p.age - (p.isP ? 20 : 21));
+  const freeAgent = (T, p) => !p.foreignCategory && (p.faCount ? service(p) - (p.lastFAService || 0) >= 4 : service(p) >= (p.college ? 7 : T.money.controlYears));
   function yearly(T, p) {   // 보류권 선수의 재계약 금액: 시장가의 절반에서 연차가 쌓일수록 시장가로
     const k = freeAgent(T, p) ? 1 : clamp(T.money.control + service(p) / T.money.controlYears * 0.35, 0.4, 0.9);
     return round(T, market(T, p) * k);
@@ -90,7 +90,7 @@
     let name = '';
     for (let i = 0; i < 40 && (!name || used.has(name)); i++) name = rng.pick(N.last) + rng.pick(N.a) + rng.pick(N.b);
     used.add(name);
-    const p = { id, name, club: '', isP, hand: rng.chance(isP ? 0.28 : 0.42) ? 'L' : 'R', age: college ? 23 : 19, sal: T.money.min, yr: 3, lv: 2, fat: 0 };
+    const p = { id, name, club: '', isP, hand: rng.chance(isP ? 0.28 : 0.42) ? 'L' : 'R', age: college ? 23 : 19, college, service: 0, sal: T.money.min, yr: 3, lv: 2, fat: 0 };
     const target = clamp(rng.normal(D.ovr[0], D.ovr[1]) + (college ? 4 : 0), 32, 62);
     if (isP) {
       Object.assign(p, { role: rng.chance(0.6) ? 'SP' : 'RP', pos: 'P', control: 55, stuff: 55, velo: clamp(Math.round(rng.normal(144, 4)), 134, 157), stamina: 50 });
@@ -106,5 +106,32 @@
     p.pot = Math.round(clamp(rng.normal(D.pot[0], D.pot[1]), ovr(T, p) + 2, D.potMax));
     return p;
   }
-  return { POS, FIELD, clamp, interp, hash, ovr, misfit, familiar, isStar, market, yearly, freeAgent, service, maxYears, value, bundle, round, grow, retires, rookie, shift };
+  // Fictional overseas candidates: choose the registered surname explicitly, never infer it by whitespace.
+  // Japanese surnames precede the given name; Western names follow it. IDs identify players independently.
+  const OVERSEAS_NAMES = {
+    US: [['잭','조던','브랜던','크리스','루크','타일러','코디','라이언','닉','제이크'],['밀러','콜린스','브룩스','리드','워커','하워드','그린','윌슨','파커','스콧','헤이스','모건','베넷','로웰','카터']],
+    DO: [['카를로스','루이스','호세','미겔','안드레스','하비에르','마누엘','라파엘'],['델가도','산토스','모랄레스','카브레라','로사리오','멘도사','페냐','로하스','메디나','소토','바르가스','아리아스']],
+    JP: [['하야토','료','코지','타쿠미','유우키','렌','마사토','케이타'],['나카무라','이시카와','마츠다','하라다','스즈키','야마모토','후지모토','타카하시','이노우에','모리타','카토','사사키']],
+    TW: [['젠하오','웨이팅','이항','쥔하오','즈웨이','이룽'],['린','천','리','왕','황','장','우','쉬','뤄']],
+    AU: [['잭','리암','샘','조시','윌','애런','벤','네이선'],['클라크','스미스','오코너','리처즈','테일러','킹','캠벨','힐','머피','켈리']]
+  };
+  function foreignCandidate(T,rng,id,category,isP,year) {
+    const nation = rng.pick(category === 'asia' ? ['JP','JP','JP','TW','AU'] : ['US','US','US','DO']);
+    const [first,last] = OVERSEAS_NAMES[nation], given=rng.pick(first), surname=rng.pick(last);
+    const p=rookie(T,rng,id,new Set());
+    if (p.isP !== isP) {
+      p.isP=isP;
+      if(isP){['contact','power','speed'].forEach(k=>delete p[k]);Object.assign(p,{pos:'P',role:'SP',control:75,stuff:79,velo:150,stamina:82,ars:['ff','sl','ch','cu']});}
+      else{['control','stuff','velo','stamina','ars','role'].forEach(k=>delete p[k]);Object.assign(p,{pos:rng.pick(['1B','LF','CF','RF','3B']),contact:69,power:72,speed:58});}
+    }
+    if(isP){p.role=category==='asia'&&rng.chance(.45)?'RP':'SP';p.stamina=p.role==='SP'?80:45;p.ars=['ff','sl',rng.pick(['ch','cu','fs','fk','fc'])];p.velo=clamp(Math.round(rng.normal(category==='asia'?146:150,3)),138,159);p.control=72;p.stuff=76;}else{p.pos=rng.pick(['1B','LF','CF','RF','3B','2B']);p.contact=68;p.power=category==='asia'?65:73;p.speed=clamp(rng.int(43,78),30,90);}
+    const target=clamp(rng.normal(category==='asia'?64:73,5),52,87);
+    for(let j=0;j<4;j++)shift(T,p,target-ovr(T,p));
+    Object.assign(p,{name:surname,fullName:['JP','TW'].includes(nation)?surname+' '+given:given+' '+surname,foreignCategory:category,foreignNation:nation,foreignStatus:'candidate',foreignStartYear:year,foreignYears:0,foreignGenerated:true,age:rng.int(24,34),service:0,college:false,club:'',pot:Math.min(95,Math.round(ovr(T,p)+rng.int(0,6))),yr:0});
+    if(category==='asia')p.asiaLeague=nation==='AU'?'ABL':nation==='TW'?'CPBL':'NPB';
+    p.foreignUSD=Math.round(clamp((ovr(T,p)-(category==='asia'?45:50))* (category==='asia'?8500:28500),category==='asia'?80000:350000,category==='asia'?200000:1000000)/10000)*10000;
+    p.sal=Math.round(p.foreignUSD*.14/100)*100; // game fixed conversion: KRW 1,400/USD; no live FX claim.
+    return p;
+  }
+  return { POS, FIELD, clamp, interp, hash, ovr, misfit, familiar, isStar, market, yearly, freeAgent, service, maxYears, value, bundle, round, grow, retires, rookie, foreignCandidate, shift };
 });

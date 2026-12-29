@@ -909,9 +909,74 @@
         });
       });
     }
+    // Profile ratings use the same current OVR formula as the career player.
+    // NPC potential is stored only for generated future players; historical-card PA is
+    // therefore labelled as a neutral development projection, not as observed scouting data.
+    function scoutPlayer(raw,year){
+      if(!raw)return null;
+      var p=Object.assign({},raw);p.stats=Object.assign({},raw.stats||{});
+      ['contact','power','speed','control','stuff','velo','stamina'].forEach(function(k){if(Number.isFinite(raw[k]))p.stats[k]=raw[k];});
+      if(!Number.isFinite(p.stats.speed)&&p.isP!==true&&!['P','SP','RP'].includes(p.role)&&Number.isFinite(T.adapter.defaultSpeed))p.stats.speed=T.adapter.defaultSpeed;
+      if(!Number.isFinite(p.age)&&Number.isInteger(year)&&Number.isInteger(raw.birthYear))p.age=year-raw.birthYear;
+      return p;
+    }
+    function scoutOvr(p){
+      var type=root.SignaturePlayerProfile.side(p), keys=type==='TW'?['contact','power','speed','control','stuff','velo']:type==='P'?['control','stuff','velo']:['contact','power','speed'];
+      if(!p.stats||!keys.every(function(k){return Number.isFinite(p.stats[k]);}))return null;
+      return C.create.overall(Object.assign({},p,{role:type}),T,true);
+    }
+    function scoutProjection(p,current){
+      var coeff=Number.isFinite(p.potential)&&p.potential<=2?p.potential:0.85;
+      var value=root.SignaturePlayerProfile.projectedPeak(current,p.age,coeff,T,C.growth.ageBase,p);
+      return Number.isFinite(value)?{value:value,kind:'estimated',label:'예상 정점 OVR (성장계수 '+coeff.toFixed(2)+'×)'}:null;
+    }
+    function ownPitches(st,no){
+      var row=(st.records||[]).find(function(r){return r.season===no;});
+      if(no!==st.seasonNo||st.stage==='retired')return row?C.records.pitchMix(row.pitches):[];
+      var parts=st.season&&st.season.eng&&st.season.eng.parts||[], tally={};
+      parts.forEach(function(pt){Object.keys(pt.pitches||{}).forEach(function(k){var x=pt.pitches[k];if(x&&Number.isFinite(x.n)&&x.n>0&&Number.isFinite(x.v)){if(!tally[k])tally[k]={n:0,v:0};tally[k].n+=x.n;tally[k].v+=x.v;}});});
+      return C.records.pitchMix(tally);
+    }
+    function scoutCard(parent,d){
+      if(!root.SignaturePlayerProfile)return;
+      var st=leaderState()||state, summary=leaderSummary(), currentYear=state&&F.yearOf?F.yearOf(state):null, year=summary&&summary.year!=null?summary.year:currentYear, historical=!!summary, no=summary&&summary.seasonNo||st&&st.seasonNo, raw=null, pool=[];
+      if(!st)return;
+      if(historical&&year!=null&&typeof o.newsSnapshots==='function'&&(summary.league==='kbo'||!summary.league)&&(!legendSel||year<=2026)){
+        try{var snaps=o.newsSnapshots(!legendSel&&state?state:st,year),snap=snaps&&snaps.current,club=snap&&snap.clubs&&snap.clubs.find(function(c){return c.id===d.team||c.name===d.team;});pool=club&&Array.isArray(snap.players)?snap.players.filter(function(q){return q.club===club.id;}):[];}catch(e){}
+      }else if(!historical){
+        if(d.team&&typeof F.profileRoster==='function')pool=F.profileRoster(st,d.team)||[];
+        else if(d.team&&typeof A.roster==='function')try{pool=A.roster(d.team);}catch(e){}
+      }
+      if(d.me){
+        if(historical){var rec=(st.records||[]).find(function(r){return r.season===no;}),owner=!legendSel&&state?state.player:st.player;if(rec&&rec.stats){raw=Object.assign({},rec,{name:d.name,id:'me',potential:owner&&owner.potential,superProspect:owner&&owner.superProspect});}}
+        else raw=Object.assign({},st.player,{id:'me'});
+      }else{
+        raw=pool.find(function(q){return q.id===d.id&&(!d.side||!!q.isP===(d.side==='P'));});
+        if(!raw&&d.historyId&&pool.length){
+          var suffix=d.side==='P'?'-p':'-b',hid=d.historyId,ids=!legendSel&&state&&bookView()?rowIds(d):[hid];
+          var candidates=pool.filter(function(q){return (!d.side||!!q.isP===(d.side==='P'))&&(ids.includes(q.id)||hid==='future:'+q.id||hid==='local:kbo:'+q.id||[q.officialPlayerId,q.playerId].some(function(n){return n&&/^\d+$/.test(n)&&hid==='k'+n+suffix;}));});
+          if(candidates.length===1)raw=candidates[0];
+        }
+      }
+      // Preserve historical record identity. Never substitute a current homonym by name.
+      if(!raw){add(parent,el('p','이 시즌의 선수 능력치 원자료는 저장되어 있지 않아요. 아래 확인된 성적은 볼 수 있어요.','muted small'));return;}
+      var player=scoutPlayer(raw,year),team=pool.map(function(q){return scoutPlayer(q,year);});
+      var ownRec=historical&&(st.records||[]).find(function(r){return r.season===no;}),ownTeam=historical?(ownRec&&ownRec.team):st.stage==='pro'&&typeof F.myTeam==='function'?F.myTeam(st):st.player&&st.player.teamId;
+      if(d.team&&ownTeam&&(ownTeam===d.team||historical&&ownRec&&ownRec.teamLabel===d.team)&&!team.some(function(q){return q.id==='me';})){
+        var ownRow=historical&&ownRec&&ownRec.stats?Object.assign({},ownRec,{name:st.player.name,potential:st.player.potential,superProspect:st.player.superProspect}):!historical?st.player:null;
+        if(ownRow)team.push(scoutPlayer(Object.assign({},ownRow,{id:'me'}),year));
+      }
+      root.SignaturePlayerProfile.render(parent,{doc:doc,player:player,team:team,teamName:d.team?rankTeamName(d.team):st.stage==='hs'?'고교':'소속 없음',current:scoutOvr(player),ovr:scoutOvr,project:scoutProjection,teamComparable:!!d.team&&pool.length>0,pitchObserved:d.me?ownPitches(st,no):null,firstShare:T.pitches.firstShare,potentialNote:'예측은 저장 성장계수(미기록이면 0.85배), 나이별 기본 성장 및 상위 능력치 둔화만 반영한 중립 성장 예측입니다. 실제 경기 성적·이벤트·부상은 예측하지 않아요.'});
+    }
+    function viewMyScout(){
+      button(rootEl,'‹ 선수 홈','my-scout-back',function(){go('home');},'btn ghost');
+      scoutCard(rootEl,{me:true,id:'me',name:state.player.name,team:state.stage==='pro'?curTeam():null,side:state.player.role});
+    }
     function profile(p) {
       var box = add(rootEl, el('div', null, 'profile-head'));
-      add(box, el('h1', p.name + ' #' + p.number));
+      var nameHead=add(box,el('h1'));
+      if(root.SignaturePlayerProfile){var link=button(nameHead,p.name+' #'+p.number,'my-player-profile',function(){go('myScout');},'career-player-link');link.style.cssText='font:inherit;color:inherit;padding:0;background:none;border:0;text-align:left;cursor:pointer;';link.setAttribute('aria-label',p.name+' 선수 프로필');}
+      else nameHead.textContent=p.name+' #'+p.number;
       var where = state.stage === 'hs' ? '고교 ' + state.hs.grade + '학년' : whereOf(p);
       add(box, el('p', where + ' · ' + p.age + '세 · ' + roleLine(p), 'muted'));
       add(box, el('p', styleLine(p), 'muted small style-line'));
@@ -2576,7 +2641,7 @@
         var starCell=tr.lastChild, first=add(tr,el('td',null,r.me?'l career-leader-own':'l'));
         if(C.playerHistory&&typeof o.playerHistoryIdentity==='function'){
           var nameLink=button(first,r.name,'leader-player-detail',function(){leaderDetail={id:r.id,historyId:r.historyId,side:side,name:r.name,team:r.team,me:r.me};go(bookView()?'bookHistory':previousLeaderView()?'seasonLeaderHistory':'leaderHistory');},'career-player-link');
-          nameLink.setAttribute('aria-label',r.name+' 통산 기록');
+          nameLink.setAttribute('aria-label',r.name+' 선수 프로필 및 통산 기록');
         }else first.textContent=r.name;
         add(first,el('small',rankTeamName(r.team)+(r.me?' · 내 선수':''),'career-leader-team'));
         if(!r.me&&canFollow())starButton(starCell,rowIds(r),r.name,'leader-star');
@@ -2709,6 +2774,7 @@
       var page=add(rootEl,el('section',null,'career-leader-room career-player-history')), d=leaderDetail;
       button(page,'‹ 개인 순위표','leader-history-back',function(){go(leaderListView());},'btn sm ghost');
       if(!d||!C.playerHistory){add(page,el('p','선수 기록을 확인할 수 없어요.','muted'));return;}
+      scoutCard(page,d);
       add(page,el('h1',d.name+' 통산 기록'));
       add(page,el('p',rankTeamName(d.team)+' · '+(d.side==='P'?'투수':'타자')+(d.me?' · 내 선수':''),'muted'));
       var summary=leaderSummary(), board=summary?summary.board:F.seasonRanks(state), raw=board&&(d.side==='P'?board.pit:board.bat).find(function(r){return r.id===d.id;});
@@ -2957,7 +3023,17 @@
       return {ctx:ctx,list:newsCache.story[k]};
     }
     function nCount(v){return Number.isFinite(Number(v))?Number(v).toLocaleString('ko-KR'):'0';}
-    function countWords(x){return (x.up?(x.board==='sns'?'마음 ':'추천 ')+nCount(x.up)+' · ':'')+'댓글 '+nCount((x.comments||[]).length)+' · 조회 '+nCount(x.views);}
+    function countWords(x){return (x.up?(x.board==='sns'?'마음 ':'추천 ')+nCount(x.up)+'   ':'')+'댓글 '+nCount((x.comments||[]).length)+'   조회 '+nCount(x.views);}
+    function hasSticker(c){return c&&root.SignatureReactionStickers&&root.SignatureReactionStickers.has(c.sticker);}
+    function reaction(parent,c,preview){
+      if(hasSticker(c)){
+        var img=add(parent,el('img',null,'career-comment-sticker'+(preview?' preview':'')));
+        img.setAttribute('src',root.SignatureReactionStickers.src(c.sticker));
+        img.setAttribute('alt',root.SignatureReactionStickers.describe(c.sticker));
+        img.setAttribute('width',preview?'48':'96');img.setAttribute('height',preview?'48':'96');
+        img.setAttribute('data-sticker',c.sticker);
+      }else if(c&&typeof c.text==='string'&&c.text.trim())add(parent,el(preview?'span':'p',c.text));
+    }
     var THREAD_LABEL={poll:'투표',question:'질문',numbers:'기록',counter:'반론',tactics:'전술',season:'시즌',compare:'비교',watch:'관전',debate:'토론',note:'메모',caution:'주의',summary:'정리',short:'짧은 글',whatif:'가상 토론',fan:'응원',long:'장문'};
     var TALK_LABEL={official:'오피셜',rumor:'찌라시',review:'선수 평가',discussion:'토론',question:'질문',reaction:'반응',analysis:'분석',joke:'잡담',daily:'일상',other:'잡담'};
     function kindLabel(k){return TALK_LABEL[k]||k||'게시글';}
@@ -2979,7 +3055,7 @@
         if(feed){
           add(b,el('span',x.body||'','career-post-preview'));
           var comment=(x.comments||[])[0];
-          if(comment&&comment.text){var prev=add(b,el('span',null,'career-post-comment-preview'));add(prev,el('b',comment.author||''));add(prev,el('span',comment.text));}
+          if(comment&&(hasSticker(comment)||comment.text)){var prev=add(b,el('span',null,'career-post-comment-preview'));add(prev,el('b',comment.author||''));reaction(prev,comment,true);}
         }
         var foot=add(b,el('span',null,'career-post-foot'));if(!feed)add(foot,el('span',x.author||''));add(foot,el('span',countWords(x)));
       }else{
@@ -3004,7 +3080,7 @@
       add(mast,el('h2',talk?'야구 커뮤니티':'야구 뉴스룸'));
       add(mast,el('span','게임 속 가상 '+(talk?'게시글':'기사'),'career-fiction-tag'));
       var searchRow=add(panel,el('div',null,'career-feed-search-row'));
-      var q=add(searchRow,el('input',null,'career-news-search'));q.setAttribute('type','search');q.setAttribute('placeholder','선수·팀·검색어');q.setAttribute('aria-label',talk?'커뮤니티 검색':'기사 검색');q.setAttribute('data-act','news-feed-search');q.value=f.query;
+      var q=add(searchRow,el('input',null,'career-news-search'));q.setAttribute('type','search');q.setAttribute('placeholder','선수, 구단, 검색어');q.setAttribute('aria-label',talk?'커뮤니티 검색':'기사 검색');q.setAttribute('data-act','news-feed-search');q.value=f.query;
       var clearButton=button(searchRow,'지우기','news-feed-clear',function(){q.value='';f.query='';resetResults();q.focus();},'btn ghost');
       var tools=add(panel,el('div',null,'career-feed-tools')),layouts=null;
       function select(parent,label,act,choices,selected,cb){
@@ -3049,7 +3125,7 @@
         var list=matches(),total=list.length;
         if(f.start>=total){f.start=0;f.count=20;}
         var end=Math.min(total,f.start+f.count),shown=list.slice(f.start,end);
-        count.textContent=(talk?'게시글 ':'기사 ')+nCount(total)+'개'+(total?' · '+nCount(f.start+1)+'–'+nCount(end):'');
+        count.textContent=(talk?'게시글 ':'기사 ')+nCount(total)+'개'+(total?'  ('+nCount(f.start+1)+'–'+nCount(end)+')':'');
         clearButton.disabled=!f.query;
         if(!shown.length){add(box,el('p',f.query?'검색 결과가 없습니다.':'이 시즌에는 해당 글이 없습니다.','career-feed-empty'));return;}
         shown.forEach(function(x,i){renderNewsRow(box,x,talk,ctx,f.layout==='feed',i);});
@@ -3068,7 +3144,7 @@
       var a=add(rootEl,el('article',null,'career-story-page career-article-page'));
       var meta=add(a,el('p',null,'career-story-meta'));add(meta,el('span',x.section,'career-news-tag'));add(meta,el('span','게임 속 가상 기사','career-fiction-tag'));
       add(a,el('h2',x.title));if(x.sub)add(a,el('p',x.sub,'career-story-deck'));
-      add(a,el('p','시그니처 베이스볼'+(x.date?' · '+x.date:''),'small muted career-story-by'));
+      add(a,el('p','시그니처 베이스볼'+(x.date?'   '+x.date:''),'small muted career-story-by'));
       (x.paras||[]).forEach(function(t){add(a,el('p',t));});
       if(x.table){
         add(a,el('h3',x.table.title));var dl=add(a,el('dl',null,'career-story-table'));
@@ -3079,18 +3155,17 @@
       var a=add(rootEl,el('article',null,'career-story-page career-talk-'+x.board));
       var meta=add(a,el('p',null,'career-story-meta'));add(meta,el('span',x.threadType&&THREAD_LABEL[x.threadType]||kindLabel(x.type),'career-news-tag '+x.type));add(meta,el('span',x.boardName));verdict(meta,x);add(meta,el('span','게임 속 가상 게시글','career-fiction-tag'));
       add(a,el('h2',x.title));
-      add(a,el('p',x.author+' · '+countWords(x),'small muted career-story-by'));
+      var by=add(a,el('p',null,'small muted career-story-by'));add(by,el('span',x.author));add(by,el('span',countWords(x)));
       String(x.body||'').split('\n').forEach(function(t){if(t)add(a,el('p',t));});
       add(a,el('h3','댓글 '+nCount((x.comments||[]).length)));
       var ul=add(a,el('ul',null,'career-comments'));
       (x.comments||[]).forEach(function(c){
         var nested=!!(c.reply||c.parentId||c.depth>0),li=add(ul,el('li',null,nested?'reply':null)),head=add(li,el('p',null,'career-story-meta'));
-        if(nested)add(head,el('span','↳ 답글','career-reply-label'));
+        if(nested)add(head,el('span','답글','career-reply-label'));
         add(head,el('span',c.author||''));
         if(c.up)add(head,el('span','추천 '+nCount(c.up)));
         if(c.late)add(head,el('span','나중에 달린 댓글'));
-        add(li,el('p',c.text));
-        if(c.emoji&&String(c.text).indexOf(c.emoji)<0)add(li,el('span',c.emoji,'career-comment-reaction'));
+        reaction(li,c,false);
 
       });
     }
@@ -3241,7 +3316,7 @@
 
     var REC_VIEWS = ['records', 'season', 'bookRanks', 'bookHistory'];
     var VIEWS = {
-      start: viewStart, make: viewMake, type: viewType, home: viewHome, confirmReset: viewConfirmReset, grade: viewGrade, draft: viewDraft,
+      start: viewStart, make: viewMake, type: viewType, home: viewHome, myScout: viewMyScout, confirmReset: viewConfirmReset, grade: viewGrade, draft: viewDraft,
       event: viewEvent, play: viewPlay, eventResult: viewEventResult, seasonEnd: viewSeasonEnd, seasonLeaders: viewLeaderboards, seasonLeaderHistory: viewLeaderHistory, bookRanks: viewLeaderboards, bookHistory: viewLeaderHistory, standings: viewStandings, leaders: viewLeaderboards, leaderHistory: viewLeaderHistory, news: viewNews, records: viewRecords, season: viewSeason, error: viewError,
       retireAsk: viewRetireAsk, career: viewCareer, perks: perksView, stocks: function(){ if(C.stocks&&C.stocks.ready())stocksView(); else perksView(); }, legends: function () { viewLegends(false); }, hall: viewHall
     };

@@ -49,8 +49,8 @@ test('FA: 예산·인원·기간을 지키고 답은 하루 뒤에 온다', () =
 });
 
 test('트레이드: 불공정한 제안과 규칙 위반을 막고, 성사되면 양쪽이 바뀐다', () => {
-  const w = season(), by = (c) => A.list(w, c).filter((p) => !p.inj).sort((a, b) => A.value(b) - A.value(a)), mine = by('c03'), their = by('c01'); assert.ok(!A.propose(w, 'c01', [mine.at(-1).id], [their[0].id]).ok); assert.ok(A.tradeCheck(w, 'c03', [mine[0].id], [mine[1].id])); assert.ok(A.tradeCheck(w, 'c01', [mine[0].id, mine[0].id], [their[0].id])); assert.ok(A.tradeCheck(w, 'c01', mine.slice(0, 4).map((p) => p.id), [their[0].id]));
-  const give = mine[0].id, get = their.find((p) => A.tradeCheck(w, 'c01', [give], [p.id]) === '' && ((v) => v.in >= v.out)(A.tradeValue(w, 'c01', [give], [p.id]))); assert.ok(get); assert.ok(A.propose(w, 'c01', [give], [get.id]).ok); assert.equal(w.players[give].club, 'c01'); assert.equal(get.club, 'c03'); sane(w); reload(w);
+  const w = season(), by = (c) => A.list(w, c).filter((p) => !p.inj&&!A.isForeign(p)).sort((a, b) => A.value(b) - A.value(a)), mine = by('c03'), their = by('c01'); assert.ok(!A.propose(w, 'c01', [mine.at(-1).id], [their[0].id]).ok); assert.ok(A.tradeCheck(w, 'c03', [mine[0].id], [mine[1].id])); assert.ok(A.tradeCheck(w, 'c01', [mine[0].id, mine[0].id], [their[0].id])); assert.ok(A.tradeCheck(w, 'c01', mine.slice(0, 4).map((p) => p.id), [their[0].id]));
+  const pair = mine.flatMap(g=>their.map(p=>[g,p])).find(([g,p])=>A.tradeCheck(w,'c01',[g.id],[p.id])===''&&((v)=>v.in>=v.out)(A.tradeValue(w,'c01',[g.id],[p.id]))); assert.ok(pair); const give=pair[0].id,get=pair[1]; assert.ok(A.propose(w, 'c01', [give], [get.id]).ok); assert.equal(w.players[give].club, 'c01'); assert.equal(get.club, 'c03'); sane(w); reload(w);
   w.day = 125; assert.ok(!A.canTrade(w)); assert.ok(A.propose(w, 'c01', [get.id], [give]).rule);
 });
 
