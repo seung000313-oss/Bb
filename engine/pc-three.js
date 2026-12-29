@@ -1469,13 +1469,18 @@ function pcBatchMesh(key,geo,material,count,shadow){
  }
  return rec
 }
+// MToon screen-coordinate extrusion assumes an individual mesh model-view matrix.
+// Instanced outlines use a bounded local-space shell instead, avoiding near-camera
+// vertex explosion while keeping matching opaque geometry in batches.
+let pcOutlineMat=null;const pcOutlineScale=new THREE.Vector3(1.025,1.025,1.025);
+function pcOutline(){return pcOutlineMat||(pcOutlineMat=new THREE.MeshBasicMaterial({color:0x272735,side:THREE.BackSide,depthWrite:true}))}
 function pcFlush(){
  pcBatchFrame++;pcBatchParts=pcBatchDraws=0;const groups=new Map();
  const add=(p,m,shadow)=>{const k=p.geo.uuid+'|'+m.uuid;let g=groups.get(k);if(!g){g={geo:p.geo,material:m,list:[],shadow};groups.set(k,g)}g.list.push(p.matrix)};
- for(let i=0;i<rigUsed;i++)for(const p of rigPool[i].parts)if(p.visible&&p.material){pcBatchParts++;add(p,p.material,true);add(p,outline(),false)}
+ for(let i=0;i<rigUsed;i++)for(const p of rigPool[i].parts)if(p.visible&&p.material){pcBatchParts++;add(p,p.material,true);add(p,pcOutline(),false)}
  for(const [k,g] of groups){const rec=pcBatchMesh(k,g.geo,g.material,g.list.length,g.shadow),mesh=rec.mesh;
   mesh.count=g.list.length;mesh.visible=true;rec.last=pcBatchFrame;
-  g.list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.needsUpdate=true;pcBatchDraws++;
+  g.list.forEach((m,i)=>mesh.setMatrixAt(i,g.shadow?m:tmpM.copy(m).scale(pcOutlineScale)));mesh.instanceMatrix.needsUpdate=true;pcBatchDraws++;
  }
  for(const [k,rec] of pcBatches)if(rec.last!==pcBatchFrame){
   rec.mesh.visible=false;rec.mesh.count=0;
