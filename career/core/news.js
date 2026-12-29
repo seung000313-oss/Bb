@@ -767,7 +767,13 @@
   function articles(o){var list=newArticles(o,baseArticles(o),factCatalog(o));return list.map(function(x){return metadata(o,x);});}
   function community(o){var list=newThreads(o,baseCommunity(o),factCatalog(o));return list.map(function(x){return metadata(o,x);});}
   function search(items,query){var tokens=normalized(safe(query,150)).split(' ').filter(Boolean);if(!tokens.length)return (items||[]).slice();return (items||[]).filter(function(x){var a=x.searchText||searchable(x),compact=a.replace(/\s/g,'');return tokens.every(function(t){return a.includes(t)||compact.includes(t);});});}
+  // Manager mode reuses the exact board register, per-topic comments and image-only stickers.
+  // Its facts come from its own save, not an invented career player.
+  function managerFeed(o,talk){
+    var catalog=factCatalog(o).filter(function(f){return !f.own&&f.topic.indexOf('own')!==0;});
+    return (talk?newThreads(o,[],catalog):newArticles(o,[],catalog)).map(function(x){return metadata(o,x);});
+  }
   function diversity(){return {topics:Object.keys(TALK).length,boards:Object.keys(BOARDS).length,threadForms:3,articleForms:2,topicUtterances:Object.values(TALK).reduce(function(n,x){return n+x.length;},0),stickers:STICKERS.length,replyTemplates:Object.values(REPLIES).reduce(function(n,x){return n+x.length;},0)};}
 
-  return {search:search,diversity:diversity,articles:articles,community:community,season:season,josa:josa,BOARDS:BOARDS,build:build,clean:clean,interest:interest,readKey:readKey,select:select,choices:choices};
+  return {managerFeed:managerFeed,search:search,diversity:diversity,articles:articles,community:community,season:season,josa:josa,BOARDS:BOARDS,build:build,clean:clean,interest:interest,readKey:readKey,select:select,choices:choices};
 });

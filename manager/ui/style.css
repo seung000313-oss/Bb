@@ -102,3 +102,17 @@
 .mg-training-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(68px,auto);gap:8px}
 .mg-training-controls .mg-select{min-width:0;width:100%}.mg-training-controls .btn{padding:6px 12px}
 @media(max-width:420px){.mg-training-overview span{font-size:11px}.mg-training-overview b{font-size:16px}.mg-training-controls .mg-select{font-size:14px}}
+
+/* 감독모드 커뮤니티 */
+.mg-community-filter .mg-select,.mg-community-search{flex:1;min-width:0;max-width:100%;font-size:14px}
+.mg-community-post{width:100%;text-align:left;background:none;color:inherit;display:flex;flex-direction:column;gap:6px;padding:13px 2px;border:0;border-bottom:1px solid #ffffff1a;border-radius:0;overflow-wrap:anywhere;white-space:normal;cursor:pointer}
+.mg-community-post strong{font-size:16px;line-height:1.45}
+.mg-post-preview{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;font-size:14px;line-height:1.5;opacity:.82}
+.mg-community-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.mg-comment{padding:12px 0;border-top:1px solid #ffffff1a}
+.mg-comment.reply{margin-left:18px;padding-left:10px;border-left:2px solid #ffffff24}
+.mg-comment-sticker{display:block;object-fit:contain;margin-top:8px}
+
+.mg-training-members{max-height:min(320px,42vh);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}.mg-training-members label{cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px}.mg-training-members input[type=checkbox]{flex:0 0 22px;width:22px;height:22px;accent-color:var(--mg-accent,#a8e9ef)}
+
+.mg-training-members label>div{flex:1;text-align:left}.mg-training-members label>div p{text-align:left}

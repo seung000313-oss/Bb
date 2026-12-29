@@ -18,6 +18,9 @@
     const isP = x.isP === true, p = { id, name: text(x.name, 20) || fail('name'), club: clubs.has(x.club) ? x.club : '', isP, hand: ['L', 'R', 'S'].includes(x.hand) ? x.hand : 'R', age: int(x.age, 16, 50), pot: int(x.pot, 1, 99), sal: int(x.sal, 0, 1e6), yr: int(x.yr, 0, 9), lv: x.lv === 1 ? 1 : 2, fat: num(x.fat, 0, 100, 0) };
     if(['ordinary','asia'].includes(x.foreignCategory)){p.foreignCategory=x.foreignCategory;p.foreignStatus=['active','candidate','released','priorRelease','temporaryExpired','temporary'].includes(x.foreignStatus)?x.foreignStatus:'active';p.foreignStartYear=int(x.foreignStartYear,1980,2300,2026);p.foreignYears=int(x.foreignYears,0,30,1);p.foreignUSD=int(x.foreignUSD,0,6000000,0);if(x.foreignGenerated===true){p.foreignGenerated=true;p.fullName=text(x.fullName,40);p.foreignNation=['US','DO','JP','TW','AU'].includes(x.foreignNation)?x.foreignNation:'';if(['NPB','CPBL','ABL'].includes(x.asiaLeague))p.asiaLeague=x.asiaLeague;}if(typeof x.foreignTempFor==='string'&&/^[a-z0-9_]{1,24}$/i.test(x.foreignTempFor))p.foreignTempFor=x.foreignTempFor;if(x.foreignReturnDay)p.foreignReturnDay=int(x.foreignReturnDay,0,300);}
     if(Number.isFinite(x.service))p.service=int(x.service,0,35);if(x.college===true)p.college=true;if(x.generatedReserve===true)p.generatedReserve=true;if(x.openingFixed)p.openingFixed=1;
+    if(x.draftYear===2027&&Number.isInteger(x.draftPick)&&x.draftPick>=1&&x.draftPick<=110&&id==='draft27_'+x.draftPick&&clubs.has(x.draftClub)){
+      p.draftYear=2027;p.draftPick=x.draftPick;p.draftRound=int(x.draftRound,1,11);p.draftClub=x.draftClub;p.draftSchool=text(x.draftSchool,60);if(x.returningPro===true)p.returningPro=true;
+    }
     ['faFirstGrade','faGrade'].forEach(k=>{if(['A','B','C'].includes(x[k]))p[k]=x[k];});
     ['faCount','lastFAService'].forEach(k=>{if(Number.isFinite(x[k]))p[k]=int(x[k],0,35);});if(Number.isFinite(x.faOldSalary))p.faOldSalary=int(x.faOldSalary,0,1e6);['faSignedYear','lastDomesticMove'].forEach(k=>{if(x[k])p[k]=int(x[k],2000,2300);});
     if(Array.isArray(x.salaryHistory))p.salaryHistory=arr(x.salaryHistory,3).filter(Number.isFinite).map(v=>int(v,0,1e6));
@@ -25,11 +28,16 @@
     if (isP) Object.assign(p, { pos: 'P', role: x.role === 'SP' ? 'SP' : 'RP', control: num(x.control, 1, 99), stuff: num(x.stuff, 1, 99), velo: num(x.velo, 110, 170), stamina: num(x.stamina, 1, 100), ars: arr(x.ars, 8).filter((a) => /^[a-z]{2}$/.test(a)) });
     else Object.assign(p, { pos: P.FIELD.includes(x.pos) ? x.pos : fail('pos'), contact: num(x.contact, 1, 99), power: num(x.power, 1, 99), speed: num(x.speed, 1, 99) });
     if (!isP) { const a = [...new Set(arr(x.trainedPositions, 8).filter((pos) => P.FIELD.includes(pos) && pos !== p.pos))]; if (a.length) { p.trainedPositions = a; p.positions = [p.pos].concat(a); } }
-    const tr = x.train, validStats = isP ? ['control','stuff','velo','stamina'] : ['contact','power','speed'];
-    if (tr && typeof tr === 'object' && tr.club === p.club && clubs.has(tr.club) && (tr.kind === 'stat' && validStats.includes(tr.target) || tr.kind === 'position' && !isP && P.FIELD.includes(tr.target) && tr.target !== p.pos)) {
-      const goal = tr.kind === 'stat' ? T.training.statDays : int(tr.goal,T.training.position.base,65,T.training.position.base), done = tr.kind === 'position' && (p.trainedPositions || []).includes(tr.target);
-      p.train = { club:tr.club,kind:tr.kind,target:tr.target,goal,days:done ? goal : int(tr.days,0,goal-1,0) }; if (done) p.train.done = 1;
+    const validStats=isP?['control','stuff','velo','stamina']:['contact','power','speed'];
+    function readPlan(tr){
+      if(!tr||typeof tr!=='object'||tr.club!==p.club||!clubs.has(tr.club)||!(tr.kind==='stat'&&validStats.includes(tr.target)||tr.kind==='position'&&!isP&&P.FIELD.includes(tr.target)&&tr.target!==p.pos))return null;
+      const goal=tr.kind==='stat'?T.training.statDays:int(tr.goal,T.training.position.base,65,T.training.position.base),done=tr.kind==='position'&&(p.trainedPositions||[]).includes(tr.target);
+      const out={club:tr.club,kind:tr.kind,target:tr.target,goal,days:done?goal:int(tr.days,0,goal-1,0)};
+      if(done)out.done=1;if(tr.kind==='stat'&&tr.leader===true)out.leader=true;out.sessions=int(tr.sessions,out.days,100000,out.days);out.cycles=tr.kind==='stat'?int(tr.cycles,0,100000,0):0;return out;
     }
+    const tr=readPlan(x.train),pt=readPlan(x.positionTrain);
+    if(tr)p.train=tr;
+    if(pt&&pt.kind==='position'&&(!tr||tr.kind!=='position'))p.positionTrain=pt;
     if (x.dev && typeof x.dev === 'object') { const d=x.dev, gain=int(d.gain,0,T.training.maxGain,0); p.dev = { y:int(d.y,2000,2300,2000), gain, passive:int(d.passive,0,Math.min(gain,T.training.maxPassive),0), xp:num(d.xp,0,T.training.passiveXP,0), last:text(d.last,100) }; }
     if (x.inj && typeof x.inj === 'object') p.inj = { n: text(x.inj.n, 30), d: int(x.inj.d, 1, 400), m: int(x.inj.m, 1, 400) };
     ['pain', 'soft', 'lock', 'out', 'fa'].forEach((k) => { if (typeof x[k] === 'number' && x[k] > 0) p[k] = int(x[k], 0, 60); });
@@ -44,6 +52,8 @@
     const w = { v: 1, seed: text(x.seed, 40), n: int(x.n, 0, 1e9), year: int(x.year, 2000, 2300), phase: x.phase, day: int(x.day, 0, 200), me: x.me, clubs: {}, players: {}, trust: int(x.trust, 0, 100), nid: int(x.nid, 1, 1e9), pn: int(x.pn, 0, 99, 0), warned: x.warned ? 1 : 0, goal: int(x.goal, 1, 10, 5), auto: { line: !x.auto || x.auto.line !== false, roster: !x.auto || x.auto.roster !== false } };
     if (!x.players || typeof x.players !== 'object') fail('players');
     Object.keys(x.players).forEach((id) => { if (!idOk(id)) fail('id'); w.players[id] = player(x.players[id], id, clubs, T); });
+    const leaders=new Set();
+    Object.values(w.players).forEach(p=>{const t=p.train;if(t?.leader){const key=p.club+'|'+t.target;if(t.kind!=='stat'||p.club!==w.me||leaders.has(key))delete t.leader;else leaders.add(key);}});
     const has = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(w.players, id), of = (c, isP) => (id) => has(id) && w.players[id].club === c && w.players[id].isP === isP, uniq = (l) => l.filter((v, i) => l.indexOf(v) === i);
     api.ids.forEach((c) => {
       const k = x.clubs && x.clubs[c] || fail('club'), arm = of(c, true), bat = of(c, false), pos = new Set(), seen = new Set();

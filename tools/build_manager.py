@@ -107,7 +107,16 @@ def league():
         sys.exit('나이를 모르는 선수가 너무 많습니다: %d' % no_age)
     pids = {'c%02d' % (i + 1): BC.CLUBS[t][3] for i, t in enumerate(BC.CLUBS)}   # 본게임 경기 화면의 구장 id
     clubs = [dict({k: c[k] for k in ('id', 'name', 'short', 'color', 'park')}, pid=pids[c['id']]) for c in base['clubs']]
-    return {'schema': 'sig-manager-league', 'version': 1, 'season': base['season'], 'clubs': clubs, 'players': players}
+    # 2027 지명은 선수키우기와 같은 검증 원본을 사용한다. 구단·순번은 실제, 능력치는 런타임 게임 추정.
+    official = json.loads(BC.read('career/data/kbo-draft-2027.json'))['players']
+    if len(official) != 110 or sorted(row['pick'] for row in official) != list(range(1, 111)):
+        sys.exit('2027 지명 명단은 순번 1~110이 모두 있어야 합니다.')
+    draft = []
+    for row in official:
+        if row['team'] not in shorts or row['position'] not in ('P','IF','OF','C','1B','2B','3B','SS','LF','CF','RF'):
+            sys.exit('2027 지명 자료의 구단 또는 포지션 오류: %s' % row['pick'])
+        draft.append(dict(row, club=shorts[row['team']]))
+    return {'schema': 'sig-manager-league', 'version': 1, 'season': base['season'], 'clubs': clubs, 'players': players, 'draft2027': draft}
 
 
 def bundle(data):
@@ -117,7 +126,7 @@ def bundle(data):
     parts = ['/* 시그니처 나인 감독모드 묶음 — 자동 생성(tools/build_manager.py). 직접 고치지 말고 manager/ 를 고친 뒤 다시 빌드한다. */',
              '(function (window) {', 'if (window.ManagerMode) return;',
              'var page = window, globalThis = {};   // 선수키우기 묶음의 전역 이름과 겹치지 않게 이 안에서만 쓴다']
-    for rel in ('career/core/rng.js', 'career/core/league.js', 'career/core/save.js', 'career/engine/sim.js',
+    for rel in ('career/core/rng.js', 'career/core/league.js', 'career/core/save.js', 'career/core/news.js', 'career/engine/sim.js',
                 'manager/core/players.js', 'manager/core/squad.js', 'manager/core/match.js', 'manager/core/world.js',
                 'manager/core/save.js'):
         parts.append(js(rel))

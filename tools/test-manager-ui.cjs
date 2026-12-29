@@ -98,7 +98,27 @@ async function play(browser, base, [size, width, height, mobile]) {
   await tap('tab:market'); await tap('mk:trade'); const T = page.locator('#managerHost .mg-two > div'); await T.nth(0).locator('button').nth(2).click(); await T.nth(1).locator('button').nth(3).click(); await tap('propose'); await look('트레이드');
   await tap('tab:roster'); await look('선수단'); await first('pl:'); await look('선수상세'); await tap('close');
   await tap('tab:home'); while (await has('cday')) await tap('cday'); await tap('fill'); await tap('open'); assert.equal((await saved()).phase, 'season'); await look('홈');
-  await tap('tab:tactic'); await look('타순'); await tap('dn:0'); assert.equal((await saved()).auto.line, false); await tap('who:3'); await look('타자교체'); await first('ch:'); await tap('tac:staff'); await look('투수진'); await first('next:'); await tap('tab:league'); await look('순위');
+  await tap('tab:home'); await look('타순'); await tap('dn:0'); assert.equal((await saved()).auto.line, false); await tap('who:3'); await look('타자교체'); await first('ch:'); await tap('tac:staff'); await look('투수진'); await first('next:');
+  // Actual group assignment and simultaneous stat/position training from the manager UI.
+  await tap('tab:roster'); await tap('ros:training'); await $('train-group').selectOption('contact');
+  const groupRows=page.locator('#managerHost [data-act^="train-group-member:"]');
+  assert.ok(await groupRows.count()>=2);
+  const leaders=[await groupRows.nth(0).getAttribute('data-act'),await groupRows.nth(1).getAttribute('data-act')].map(x=>x.split(':')[1]);
+  for(const id of leaders) await $('train-group-member:'+id).check();
+  await $('train-group-leader').selectOption(leaders[0]); await tap('train-group-apply');
+  assert.equal((await saved()).players[leaders[0]].train.leader,true);
+  assert.equal((await saved()).players[leaders[1]].train.target,'contact');
+  await look('훈련반'); await tap('training:'+leaders[0]); await $('train-target:position').selectOption({index:0}); await tap('train-assign:position');
+  assert.equal((await saved()).players[leaders[0]].train.target,'contact'); assert.ok((await saved()).players[leaders[0]].positionTrain); await look('동시훈련');
+  await tap('train-cancel:position'); assert.equal((await saved()).players[leaders[0]].positionTrain,undefined); assert.ok((await saved()).players[leaders[0]].train.leader);
+  await tap('close');
+  // Community is read-only, uses real manager-save facts, and keeps the old club notices.
+  var beforeCommunity=JSON.stringify(await saved()); await tap('tab:community'); await look('커뮤니티');
+  assert.ok(await page.locator('#managerHost .mg-community-post').count()); await first('com-story:'); await look('커뮤니티댓글'); await tap('close');
+  await page.locator('#managerHost .mg-community-search').fill('검색결과없음123'); await tap('com-search'); assert.equal(await page.locator('#managerHost .mg-community-post').count(),0);
+  await page.locator('#managerHost .mg-community-search').fill(''); await tap('com-search'); await tap('com-mode:article'); assert.ok(await page.locator('#managerHost .mg-community-post').count());
+  await tap('com-mode:mail'); assert.ok(await page.locator('#managerHost .mg-mail').count()); assert.equal(JSON.stringify(await saved()),beforeCommunity,'커뮤니티 조회가 세이브를 바꾸지 않음');
+  await tap('tab:league'); await look('순위');
   // 직접 지휘: 경기 중 새로고침해도 이어진다
   await tap('tab:home'); await look('경기전'); await tap('view:text'); await tap('play'); await look('경기'); for (let i = 0; i < 6; i++) await tap('pa'); const live = await page.evaluate(() => localStorage.getItem('dny-manager:live'));
   await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.ManagerMode && document.querySelector('#stMg')); await open(); assert.equal(await page.evaluate(() => localStorage.getItem('dny-manager:live')), live, '새로고침 뒤 경기가 이어진다'); assert.ok(await has('pa'));

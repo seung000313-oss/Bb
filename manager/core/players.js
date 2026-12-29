@@ -106,6 +106,21 @@
     p.pot = Math.round(clamp(rng.normal(D.pot[0], D.pot[1]), ovr(T, p) + 2, D.potMax));
     return p;
   }
+  // Official 2027 picks: factual identity, club, school and pick; all unobserved game ratings are modeled.
+  function officialRookie(T,rng,row) {
+    const star=row.star||{},isVet=row.returningPro===true, college=/대(?:학교)?$/.test(row.school||'')&&!isVet;
+    const pos=star.position||(row.position==='P'?(rng.chance(.50)?'SP':'RP'):row.position==='IF'?rng.pick(['1B','2B','3B','SS']):row.position==='OF'?rng.pick(['LF','CF','RF']):row.position);
+    const isP=pos==='SP'||pos==='RP',bias=clamp(9-row.round,-4,8),base=46+bias+rng.int(-5,6);
+    const p={id:'draft27_'+row.pick,name:row.name,club:row.club,isP,hand:star.hand|| (rng.chance(isP?.28:.42)?'L':'R'),
+      age:Number.isInteger(row.age)?row.age:college?22:19,college,service:0,sal:T.money.min,yr:3,lv:2,fat:0,openingFixed:1,
+      draftYear:2027,draftRound:row.round,draftPick:row.pick,draftClub:row.club,draftSchool:row.school||'',returningPro:isVet};
+    if(isP)Object.assign(p,{pos:'P',role:pos,control:clamp(base+rng.int(-5,6),34,80),stuff:clamp(base+rng.int(-5,6),34,80),velo:rng.int(136,151)+(bias>4?1:0),stamina:pos==='SP'?rng.int(66,82):rng.int(42,60),ars:['ff','sl','ch']});
+    else Object.assign(p,{pos,positions:[pos],contact:clamp(base+rng.int(-5,6),34,80),power:clamp(base+rng.int(-8,9),31,82),speed:clamp(54+(['SS','CF','2B'].includes(pos)?9:0)+rng.int(-12,15),32,90)});
+    if(isVet){p.yr=1;if(isP){p.control=Math.max(62,p.control+12);p.stuff=Math.max(62,p.stuff+12);}else{p.contact=Math.max(63,p.contact+12);p.power=Math.max(67,p.power+15);}}
+    for(const [k,v] of Object.entries(star.ratings||row.ratings||{}))if(Object.hasOwn(p,k)&&Number.isFinite(v)&&['contact','power','speed','control','stuff','stamina','velo'].includes(k))p[k]=clamp(Math.round(v),20,k==='velo'?160:99);
+    p.pot=isVet?Math.round(ovr(T,p)):Math.max(Math.ceil(ovr(T,p)),star.potential||clamp(base+rng.int(11,27)+(bias>4?rng.int(0,6):0),55,96));
+    return p;
+  }
   // Fictional overseas candidates: choose the registered surname explicitly, never infer it by whitespace.
   // Japanese surnames precede the given name; Western names follow it. IDs identify players independently.
   const OVERSEAS_NAMES = {
@@ -133,5 +148,5 @@
     p.sal=Math.round(p.foreignUSD*.14/100)*100; // game fixed conversion: KRW 1,400/USD; no live FX claim.
     return p;
   }
-  return { POS, FIELD, clamp, interp, hash, ovr, misfit, familiar, isStar, market, yearly, freeAgent, service, maxYears, value, bundle, round, grow, retires, rookie, foreignCandidate, shift };
+  return { POS, FIELD, clamp, interp, hash, ovr, misfit, familiar, isStar, market, yearly, freeAgent, service, maxYears, value, bundle, round, grow, retires, rookie, officialRookie, foreignCandidate, shift };
 });

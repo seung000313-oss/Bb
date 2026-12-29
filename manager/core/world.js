@@ -75,6 +75,13 @@
         delete p.scenarioOnly;w.players[p.id] = p;
       });
       ids.forEach((id) => { w.clubs[id] = { id, w: 0, l: 0, d: 0, rs: 0, ra: 0, ri: 0, rot: [], cl: null, su: [], line: [], form: [], dead: 0, budget: 0, bump: 1 }; });
+      // The start screen is the 2027 offseason, so the completed real draft is already assigned.
+      // Do not retroactively alter existing career saves; later drafts continue using generated players.
+      if(w.year===2027)for(const row of (o.data.draft2027||[])){
+        const p=P.officialRookie(T,mk(w.seed+'|official-draft-2027|'+row.pick),row);
+        if(w.players[p.id]||!ids.includes(p.club))throw new Error('2027 draft identity');
+        w.players[p.id]=p;
+      }
       // The source DB contains major-league cards only. In the fictional
       // 2027+ career add a modest farm/reserve group, never label them real
       // 2026 registrations. This gives the actual 35-man protection rule a
@@ -85,6 +92,7 @@
       ids.forEach((id) => list(w, id).filter((p) => P.freeAgent(T, p) && !p.openingFixed && p.yr === 1 && ovr(T, p) >= T.fa.marketMin && P.hash('fa' + p.id + seed) < 0.32).slice(0, 2).forEach((p) => leave(w, p)));
       openMarket(w, rng);
       ids.forEach((id) => { arrange(w, id); staff(w, id); w.clubs[id].line = autoLine(w, id); });
+      if(w.year===2027&&(o.data.draft2027||[]).length){const signed=list(w,w.me).filter(p=>p.draftYear===2027);note(w,'rookie','2027 신인 지명 명단',signed.map(p=>p.name+'('+p.draftRound+'R)').join(', '));}
       note(w, 'goal', '감독 취임', '스토브리그 5일 동안 FA, 외국인 계약, 트레이드로 전력을 보강하세요. 협상이 끝나면 시즌이 열려요.');
       return w;
     }
@@ -149,7 +157,8 @@
     const statKeys = (p) => p.isP ? ['control', 'stuff', 'velo', 'stamina'] : ['contact', 'power', 'speed'];
     const devNow = (w,p) => p.dev && p.dev.y === w.year ? p.dev : { y: w.year, gain: 0, passive: 0, xp: 0, last: '' };
     const devFor = (w,p) => p.dev = devNow(w,p);
-    const currentPlan = (w,p) => p.train && p.train.club === w.me && p.club === w.me ? p.train : null;
+    const currentPlans = (w,p) => p && p.club===w.me ? [p.train,p.positionTrain].filter((t)=> t && t.club===w.me) : [];
+    const currentPlan = (w,p,kind) => currentPlans(w,p).find(t=>!kind||t.kind===kind)||null;
     const paused = (p) => !!(p.inj || p.pain || p.soft || p.fat >= (p.isP ? T.training.fat.pit : T.training.fat.bat));
     function targetValue(p, key) { // 단일 능력치 증가도 현재 잠재력을 뚫지 못한다.
       if (!statKeys(p).includes(key)) return null;
@@ -171,24 +180,44 @@
       return { allowed, reason, stats: statKeys(p).map((k) => ({ id: k, label: TRAIN_STATS[k][0], available: d.gain < T.training.maxGain && targetValue(p,k) !== null })), positions: p.isP ? [] : P.FIELD.filter((k) => !P.familiar(p,k)).map((k) => ({ id: k, label: TRAIN_POS[k], days: positionDays(p,k) })) };
     }
     function trainingInfo(w,id) {
-      const p = w.players[id], t = p && currentPlan(w,p), d = p ? devNow(w,p) : {gain:0,last:''}, learned = p ? (p.trainedPositions || []).slice() : [];
-      if (!t) return { kind:'none', target:null, progress:0, due:0, status:'idle', label:'개별 훈련 미설정', seasonGain:d.gain, learned, last:d.last || null };
-      const goal = t.goal || 1;
-      const complete = !!t.done || (t.kind === 'position' ? P.familiar(p,t.target) : d.gain >= T.training.maxGain || targetValue(p,t.target) === null);
-      const status = complete ? 'complete' : paused(p) || w.phase !== 'season' ? 'paused' : 'active';
-      const label = t.kind === 'stat' ? TRAIN_STATS[t.target][0] + ' 훈련' : TRAIN_POS[t.target] + ' 포지션 훈련';
-      return { kind:t.kind, target:t.target, progress:complete ? 100 : clamp(Math.floor(t.days / goal * 100),0,100), due:complete ? 0 : Math.max(0,goal-t.days), status, label, seasonGain:d.gain, learned, last:d.last || null };
+      const p=w.players[id],d=p?devNow(w,p):{gain:0,last:''},learned=p?(p.trainedPositions||[]).slice():[];
+      function info(t) {
+        if(!t)return null;
+        const goal=t.goal||1, complete=!!t.done || (t.kind==='position'?P.familiar(p,t.target):d.gain>=T.training.maxGain || targetValue(p,t.target)===null);
+        const status=complete?'complete':paused(p)||w.phase!=='season'?'paused':'active';
+        const label=t.kind==='stat'?TRAIN_STATS[t.target][0]+' 훈련':TRAIN_POS[t.target]+' 포지션 훈련';
+        const reason=status==='paused'?(p.inj?'부상':p.pain?'통증':p.soft?'조기 복귀 회복':w.phase!=='season'?'시즌 외':'피로'):'';
+        return {kind:t.kind,target:t.target,progress:complete?100:clamp(Math.floor(t.days/goal*100),0,100),due:complete?0:Math.max(0,goal-t.days),status,label,reason,sessions:Math.max(t.days||0,t.sessions||0),cycles:t.cycles||0,leader:t.kind==='stat'&&t.leader===true};
+      }
+      const stat=info(currentPlan(w,p,'stat')),position=info(currentPlan(w,p,'position'));
+      return Object.assign({},stat||position||{kind:'none',target:null,progress:0,due:0,status:'idle',label:'개별 훈련 미설정'}, {stat,position,seasonGain:d.gain,learned,last:d.last||null});
     }
     function setTraining(w,id,kind,target) {
-      const opts = trainingOptions(w,id), p = w.players[id];
-      if (!opts.allowed) return opts.reason;
-      if (kind === 'none') { delete p.train; return ''; }
-      if (!['stat','position'].includes(kind)) return '훈련 종류를 확인해 주세요';
-      const old = currentPlan(w,p);
-      if (old && old.kind === kind && old.target === target) return ''; // 지정만으로 난수·능력·진척도 변화 없음
-      const row = (kind === 'stat' ? opts.stats : opts.positions).find((x) => x.id === target);
-      if (!row || row.available === false) return kind === 'stat' ? '이 능력은 더 올릴 수 없어요(잠재력·시즌 훈련 한도)' : '훈련할 수 있는 수비 포지션을 선택해 주세요';
-      p.train = { club:w.me, kind,target,days:0,goal:kind === 'stat' ? T.training.statDays : row.days };
+      const opts=trainingOptions(w,id),p=w.players[id];
+      if(!opts.allowed)return opts.reason;
+      if(kind==='none'){delete p.train;delete p.positionTrain;return '';}
+      if(!['stat','position'].includes(kind))return '훈련 종류를 확인해 주세요';
+      const old=currentPlan(w,p,kind);
+      if(target===null){if(p.train&&p.train.kind===kind)delete p.train;if(p.positionTrain&&p.positionTrain.kind===kind)delete p.positionTrain;return '';}
+      if(old&&old.target===target)return '';
+      const row=(kind==='stat'?opts.stats:opts.positions).find(x=>x.id===target);
+      if(!row||row.available===false)return kind==='stat'?'이 능력은 더 올릴 수 없어요(잠재력·시즌 훈련 한도)':'훈련할 수 있는 수비 포지션을 선택해 주세요';
+      if(p.train&&p.train.kind==='position'){p.positionTrain=p.train;delete p.train;}
+      p[kind==='stat'?'train':'positionTrain']={club:w.me,kind,target,days:0,sessions:0,cycles:0,goal:kind==='stat'?T.training.statDays:row.days};
+      return '';
+    }
+    function trainingGroups(w) {
+      return Object.keys(TRAIN_STATS).map(key=>{
+        const members=list(w,w.me).filter(p=>currentPlan(w,p,'stat')?.target===key);
+        return {id:key,label:TRAIN_STATS[key][0],members:members.map(p=>p.id),leader:members.find(p=>currentPlan(w,p,'stat').leader)?.id||null};
+      });
+    }
+    function setTrainingGroup(w,key,ids,leader) {
+      if(w.phase!=='season')return '정규시즌에 훈련반을 편성할 수 있어요';
+      if(!Object.hasOwn(TRAIN_STATS,key)||!Array.isArray(ids)||new Set(ids).size!==ids.length||leader&&!ids.includes(leader))return '훈련반 대상과 반장을 확인해 주세요';
+      for(const id of ids){const p=w.players[id],old=currentPlan(w,p,'stat');if(!p||p.club!==w.me||!statKeys(p).includes(key)||old?.target!==key&&!trainingOptions(w,id).stats.some(x=>x.id===key&&x.available))return '훈련 가능한 우리 팀 선수만 선택해 주세요';}
+      for(const p of list(w,w.me)){const t=currentPlan(w,p,'stat');if(t?.target===key&&!ids.includes(p.id))setTraining(w,p.id,'stat',null);}
+      for(const id of ids){setTraining(w,id,'stat',key);const t=currentPlan(w,w.players[id],'stat');if(id===leader)t.leader=true;else delete t.leader;}
       return '';
     }
     function trainGain(w,p,key,passive) {
@@ -218,27 +247,28 @@
       }
     }
     function trainingDay(w) {
-      const D=T.training;
-      list(w,w.me).forEach((p) => {
-        const t=currentPlan(w,p); if (!t || t.done) return;
-        const d=devFor(w,p);
-        if (t.kind==='position' && P.familiar(p,t.target) || t.kind==='stat' && (d.gain>=D.maxGain || targetValue(p,t.target)===null)) return;
-        if (paused(p)) return;
-        // 경기 뒤 회복까지 마친 건강한 선수에게만 경기일 1회 진행. UI 재열기/재지정은 훈련 효과 없음.
-        p.fat=clamp(Math.round((p.fat+D.fat[t.kind])*10)/10,0,100);
-        if (++t.days<t.goal) return;
-        if (t.kind==='position') {
-          p.trainedPositions=[...new Set((p.trainedPositions || []).concat(t.target))];
-          p.positions=[...new Set((p.positions || [p.pos]).concat(t.target))];
-          p.positionSources=Object.assign({},p.positionSources,{[t.target]:'감독모드 포지션 훈련'}); t.done=1;
-          d.last=TRAIN_POS[t.target]+' 수비 가능 포지션 추가';
-          note(w,'train',p.name+' 포지션 훈련 완료',d.last,{p:p.id});
-        } else {
-          t.days=0;
-          const rng=mk(w.seed+'|training|'+w.year+'|'+w.day+'|'+p.id), chance=clamp((0.30+Math.min(24,Math.max(0,p.pot-ovr(T,p)))*0.011)*interp(D.age,p.age)*(p.lv===2?1.1:1),0.08,0.75);
-          if (!rng.chance(chance) || !trainGain(w,p,t.target,false)) d.last='개별 훈련: 이번에는 성장하지 않았어요';
+      const D=T.training;let sessions=0,cycles=0,gains=0,blocked=0;
+      list(w,w.me).forEach(p=>{
+        if(!currentPlans(w,p).length)return;
+        const d=devFor(w,p),plans=currentPlans(w,p).filter(t=>!t.done&&!(t.kind==='position'?P.familiar(p,t.target):d.gain>=D.maxGain||targetValue(p,t.target)===null));
+        if(paused(p)){blocked+=plans.length;return;}
+        // 두 과정은 같은 경기일에 각각 진척되며 피로 부담은 합산한다.
+        p.fat=clamp(Math.round((p.fat+plans.reduce((n,t)=>n+D.fat[t.kind],0))*10)/10,0,100);
+        for(const t of plans){
+          t.sessions=Math.max(t.days||0,t.sessions||0)+1;sessions++;
+          if(++t.days<t.goal)continue;
+          if(t.kind==='position'){
+            p.trainedPositions=[...new Set((p.trainedPositions||[]).concat(t.target))];
+            p.positions=[...new Set((p.positions||[p.pos]).concat(t.target))];
+            p.positionSources=Object.assign({},p.positionSources,{[t.target]:'감독모드 포지션 훈련'});t.done=1;
+            d.last=TRAIN_POS[t.target]+' 수비 가능 포지션 추가';note(w,'train',p.name+' 포지션 훈련 완료',d.last,{p:p.id});
+          }else{
+            t.days=0;t.cycles=(t.cycles||0)+1;cycles++;
+            const rng=mk(w.seed+'|training|'+w.year+'|'+w.day+'|'+p.id),chance=clamp((0.30+Math.min(24,Math.max(0,p.pot-ovr(T,p)))*0.011)*interp(D.age,p.age)*(p.lv===2?1.1:1),0.08,0.75),boost=t.leader===true?0.05:0;
+            if(!rng.chance(Math.min(.80,chance+boost))||!trainGain(w,p,t.target,false))d.last='개별 훈련: 이번에는 성장하지 않았어요';else gains++;
+          }
         }
-      });
+      });return {sessions,cycles,gains,blocked};
     }
 
     // ---- 경기 반영 ----
@@ -272,7 +302,7 @@
         w.res = out.games; w.day++;
         const gap = w.day < sched(w).length ? Math.round((dateAt(w.year, w.day) - dateAt(w.year, i)) / DAY) : 3;
         rest(w, 1, gap > 1); if (gap > 1) rest(w, gap - 1, true);
-        trainingDay(w); foreignRest(w); secondRegistration(w);
+        out.training=trainingDay(w); foreignRest(w); secondRegistration(w);
         needCatcher(w, rng); if (w.day % 6 === 0) recall(w);
         if (canTrade(w)) { rivalTrades(w, rng); if (w.day % T.trade.offerEvery === 9 && rng.chance(.4)) offer(w, rng); }
         else if (w.offers.length) w.offers = [];
@@ -325,7 +355,7 @@
         if(!isForeign(p)&&p.club&&line&&((p.isP?(line.outs||0)>=150:(line.pa||0)>=150)||p.lv===1))p.service=P.service(p)+1;
         const played = p.isP ? clamp(((p.q || {}).outs || 0) / (p.role === 'SP' ? 360 : 150), 0, 1) : clamp(((p.b || {}).pa || 0) / 420, 0, 1), d = P.grow(T, rng, p, played);
         if (p.club === w.me && Math.abs(d) >= 3) up.push([p.name, d]);
-        p.salaryHistory=(p.salaryHistory||[]).concat(p.sal).slice(-3);delete p.openingFixed;delete p.faSignedYear; delete p.b; delete p.q; delete p.dev; if (p.train && p.train.done) delete p.train; delete p.soft; delete p.pain; p.fat = 0; p.lock = 0; if (p.inj) { p.inj.d -= 140; if (p.inj.d <= 0) delete p.inj; }
+        p.salaryHistory=(p.salaryHistory||[]).concat(p.sal).slice(-3);delete p.openingFixed;delete p.faSignedYear; delete p.b; delete p.q; delete p.dev; if (p.train && p.train.done) delete p.train; if(p.positionTrain&&p.positionTrain.done)delete p.positionTrain; delete p.soft; delete p.pain; p.fat = 0; p.lock = 0; if (p.inj) { p.inj.d -= 140; if (p.inj.d <= 0) delete p.inj; }
         if (P.retires(T, rng, p) || !p.club && (p.out = (p.out || 0) + 1) >= 2) { if (p.club === w.me || ovr(T, p) >= 68) gone.push(p.name); delete w.players[p.id]; }
       });
       const lastRank = {}; w.final.forEach((c, i) => { lastRank[c] = i; });
@@ -340,7 +370,7 @@
     }
     function slim(p, l) { return p.isP ? { g: l.g || 0, outs: l.outs || 0, w: l.w || 0, l: l.l || 0, sv: l.sv || 0, hld: l.hld || 0, so: l.so || 0, er: l.er || 0 } : { g: l.g || 0, avg: +AVG(l).toFixed(3), ops: +OPS(l).toFixed(3), hr: l.hr || 0, rbi: l.rbi || 0, sb: l.sb || 0 }; }
     function jobs(w) { return (w.prev || w.final || ids).slice().reverse().filter((c) => c !== w.me).slice(0, 3); }
-    function takeJob(w, c) { if (w.phase !== 'fired' || !jobs(w).includes(c)) return false; Object.values(w.players).forEach((p) => { delete p.train; }); w.me = c; w.trust = T.board.start; w.auto = { line: true, roster: true }; w.offers = []; w.talks = {}; startDraft(w); note(w, 'goal', '새 구단 부임', '신인 지명부터 팀을 다시 만들어 보세요.'); return true; }
+    function takeJob(w, c) { if (w.phase !== 'fired' || !jobs(w).includes(c)) return false; Object.values(w.players).forEach((p) => { delete p.train;delete p.positionTrain; }); w.me = c; w.trust = T.board.start; w.auto = { line: true, roster: true }; w.offers = []; w.talks = {}; startDraft(w); note(w, 'goal', '새 구단 부임', '신인 지명부터 팀을 다시 만들어 보세요.'); return true; }
 
     // ---- 신인 지명 ----
     function startDraft(w) {
@@ -385,7 +415,7 @@
     function retireForeign(w,p,reason) {
       const from=p.club;
       if(from)drop(w,from,p.id);
-      delete p.train; p.club='';p.lv=2;p.yr=0;p.foreignStatus=reason||'released';delete p.fa;delete p.from;delete p.foreignTempFor;delete p.foreignReturnDay;
+      delete p.train;delete p.positionTrain; p.club='';p.lv=2;p.yr=0;p.foreignStatus=reason||'released';delete p.fa;delete p.from;delete p.foreignTempFor;delete p.foreignReturnDay;
     }
     function foreignRenew(w,c,id,usd) {
       const p=w.players[id],k=w.clubs[c];
@@ -496,7 +526,7 @@
         const fee=round===1?40000:round===2?30000:round===3?20000:10000;if(marketFunds(w,c)<fee)continue;
         const opts=ids.filter(k=>k!==c).flatMap(k=>exposed.get(k).filter(p=>p.club===k&&p.lastDomesticMove!==w.year&&list(w,k).length>T.roster.min&&!S.shortage(T,list(w,k).filter(q=>q!==p))&&reserveBenefit(w,c,p)>.5)).sort((a,b)=>reserveBenefit(w,c,b)-reserveBenefit(w,c,a));
         if(!opts.length)continue;
-        const p=opts[0],from=p.club;drop(w,from,p.id);delete p.train;p.club=c;p.lv=2;p.lastDomesticMove=w.year;
+        const p=opts[0],from=p.club;drop(w,from,p.id);delete p.train;delete p.positionTrain;p.club=c;p.lv=2;p.lastDomesticMove=w.year;
         if(round<=2)p.secondDuty={year:w.year,days:round===1?50:30,registered:0};
         w.clubs[c].marketPaid=(w.clubs[c].marketPaid||0)+fee;w.clubs[from].marketReceived=(w.clubs[from].marketReceived||0)+fee;
         out.push({id:p.id,from,to:c,round});push(w,'2차 드래프트 '+round+'R: '+p.name+' '+from+' → '+c+' ('+fee.toLocaleString('ko-KR')+'만원)');
@@ -524,7 +554,7 @@
       const league=eligible.indexOf(p)+1, club=eligible.filter(q=>(q.club||q.from)===(p.club||p.from)).indexOf(p)+1;
       return club<=3&&league<=30?'A':club<=10&&league<=60?'B':'C';
     }
-    function leave(w,p) { delete p.train; p.faGrade=faGrade(w,p);p.faOldSalary=p.sal;p.from=p.club; p.club='';p.fa=1;p.lv=2;p.yr=0;delete p.out; }
+    function leave(w,p) { delete p.train;delete p.positionTrain; p.faGrade=faGrade(w,p);p.faOldSalary=p.sal;p.from=p.club; p.club='';p.fa=1;p.lv=2;p.yr=0;delete p.out; }
     const marketFunds=(w,c)=>Math.max(0,Math.round(w.clubs[c].budget*.8)+(w.clubs[c].marketReceived||0)-(w.clubs[c].marketPaid||0));
     const faCashMax=(p)=>Math.round((p.faOldSalary||p.sal)*(p.faGrade==='A'?3:p.faGrade==='B'?2:1.5));
     const faExternalAllowed=(w,p,c)=>!p.fa||!p.from||p.from===c||(w.clubs[c].faExternal||0)<(w.fa.limit||3)&&marketFunds(w,c)>=faCashMax(p);
@@ -541,7 +571,7 @@
       const cash=Math.round(sal*(grade==='A'?(cand?2:3):grade==='B'?(cand?1:2):1.5));
       kin.marketPaid=(kin.marketPaid||0)+cash;kin0.marketReceived=(kin0.marketReceived||0)+cash;
       kin.faExternal=(kin.faExternal||0)+1;
-      if(cand){drop(w,c,cand.id);delete cand.train;cand.club=from;cand.lv=2;cand.lock=0;cand.lastDomesticMove=w.year;push(w,'FA 보상선수: '+cand.name+' '+c+' → '+from+' / '+grade+'등급 / '+cash+'만원');}
+      if(cand){drop(w,c,cand.id);delete cand.train;delete cand.positionTrain;cand.club=from;cand.lv=2;cand.lock=0;cand.lastDomesticMove=w.year;push(w,'FA 보상선수: '+cand.name+' '+c+' → '+from+' / '+grade+'등급 / '+cash+'만원');}
       else push(w,'FA 보상금: '+p.name+' '+grade+'등급 / '+cash+'만원');
       note(w,'faComp','FA '+grade+'등급 보상',p.name+' 영입: '+(cand?cand.name+' 및 ':'')+cash.toLocaleString('ko-KR')+'만원');
     }
@@ -579,7 +609,7 @@
     const unbid = (w, id) => { if (w.fa) delete w.fa.mine[id]; };
     // 수락 가능성(0~1): 경쟁 제안과 오늘의 기준으로 어림한 값. 화면에는 말로 보여 준다
     function chance(w, id, y, s) { const p = w.players[id], u = appeal(w, p, w.me, { y, s }), need = T.fa.accept[Math.min(w.fa.d, T.fa.days - 1)], pr = powerRank(w), best = Math.max(0, ...((w.fa.bids[id] || []).map((b) => appeal(w, p, b.c, b, (4.5 - pr.indexOf(b.c)) / 9)))); return clamp(0.5 + (u - Math.max(need, best + 0.03)) * 5, 0, 1); }
-    function join(w, p, c, y, s) { delete p.train; p.club = c; p.yr = y; p.sal = s; p.lv = 2; p.lock = 0; delete p.fa; delete p.from; delete p.out; }
+    function join(w, p, c, y, s) { delete p.train;delete p.positionTrain; p.club = c; p.yr = y; p.sal = s; p.lv = 2; p.lock = 0; delete p.fa; delete p.from; delete p.out; }
     function marketDay(w) {
       if (w.phase !== 'market') return []; use(w); const rng = rngOf(w, 'fa'), F = T.fa, need = F.accept[Math.min(w.fa.d, F.days - 1)], pr = powerRank(w), pw = (c) => (4.5 - pr.indexOf(c)) / 9, out = [];
       Object.keys(w.fa.bids).forEach((id) => w.fa.bids[id].forEach((b) => { if (rng.chance(0.35)) { const s = P.round(T, b.s * (1.03 + rng.next() * 0.09)); if (w.clubs[b.c].budget - payroll(w, b.c) >= s) b.s = s; } }));
@@ -648,7 +678,7 @@
     const signCost = (w, p) => P.round(T, P.market(T, p) * T.fa.waiverMul);
     function release(w, id) {
       const p = w.players[id]; if (!p || p.club !== w.me || !['season', 'market'].includes(w.phase)) return '지금은 방출할 수 없어요'; if(isForeign(p))return foreignCut(w,w.me,id); const why = S.shortage(T, list(w, w.me).filter((x) => x !== p)); if (why) return why;
-      w.clubs[w.me].dead += p.sal; delete p.train; p.from=p.club; p.club = ''; p.lv = 2; p.yr = 0; delete p.fa; drop(w, w.me, id); push(w, p.name + ' 방출'); return '';
+      w.clubs[w.me].dead += p.sal; delete p.train;delete p.positionTrain; p.from=p.club; p.club = ''; p.lv = 2; p.yr = 0; delete p.fa; drop(w, w.me, id); push(w, p.name + ' 방출'); return '';
     }
     function drop(w, c, id) { const k = w.clubs[c]; k.rot = k.rot.filter((x) => x !== id); k.su = k.su.filter((x) => x !== id); if (k.cl === id) k.cl = null; if (k.next === id) delete k.next; k.line = k.line.filter((x) => x.id !== id); }
     function level(w, id, lv) {   // 1·2군 이동
@@ -678,7 +708,7 @@
       return { ok: false, r, msg: r >= 0.85 ? '조금 모자란다는 답이 왔어요' : r >= 0.5 ? '우리가 내준 선수로는 부족하대요' : '협상할 생각이 없다고 해요', stop: t.until > w.day ? 1 : 0 };
     }
     function swap(w, c, give, get0) {
-      const A = give.map((id) => w.players[id]), B = get0.map((id) => w.players[id]); A.forEach((p) => { p.lastDomesticMove=w.year;delete p.train; drop(w, w.me, p.id); p.club = c; p.lv = p.inj ? 2 : 1; p.lock = 0; }); B.forEach((p) => { p.lastDomesticMove=w.year;delete p.train; drop(w, c, p.id); p.club = w.me; p.lv = 2; p.lock = 0; });
+      const A = give.map((id) => w.players[id]), B = get0.map((id) => w.players[id]); A.forEach((p) => { p.lastDomesticMove=w.year;delete p.train;delete p.positionTrain; drop(w, w.me, p.id); p.club = c; p.lv = p.inj ? 2 : 1; p.lock = 0; }); B.forEach((p) => { p.lastDomesticMove=w.year;delete p.train;delete p.positionTrain; drop(w, c, p.id); p.club = w.me; p.lv = 2; p.lock = 0; });
       arrange(w, c); staff(w, c); if (w.auto.roster) arrange(w, w.me); else B.forEach((p) => { if (!p.inj && list(w, w.me).filter((x) => x.lv === 1).length < T.roster.active) p.lv = 1; }); fill(w, w.me); fixStaff(w, w.me); if (w.auto.line) w.clubs[w.me].line = autoLine(w, w.me);
       w.offers = w.offers.filter((x) => !x.get.concat(x.give).some((id) => give.includes(id) || get0.includes(id))); if (w.fa) Object.keys(w.fa.mine).forEach((id) => { if (w.players[id].club) delete w.fa.mine[id]; });
       push(w, '트레이드: ' + A.map((p) => p.name).join(', ') + ' ↔ ' + B.map((p) => p.name).join(', ')); note(w, 'trade', '트레이드 성사', B.map((p) => p.name).join(', ') + ' 합류, ' + A.map((p) => p.name).join(', ') + ' 이적');
@@ -691,10 +721,10 @@
     function answer(w, id, yes) { const i = w.offers.findIndex((x) => x.id === id); if (i < 0) return '이미 끝난 제안이에요'; const x = w.offers[i]; if (yes) { const why = tradeCheck(w, x.c, x.get, x.give); if (why) return why; swap(w, x.c, x.get, x.give); } w.offers = w.offers.filter((y) => y.id !== id); return ''; }
     function rivalTrades(w, rng) {   // 다른 구단끼리의 트레이드
       if((w.aiTradeCount||0)>=3||!rng.chance(T.trade.aiPerSeason/100/4))return; const [a, b] = rng.shuffle(ids.filter((c) => c !== w.me)), A = list(w, a).filter((p) => !isForeign(p) && !p.inj && ovr(T, p) > 50 && needMul(w, b, p, []) >= 1.1), B = list(w, b).filter((p) => !isForeign(p) && !p.inj && ovr(T, p) > 50 && needMul(w, a, p, []) >= 1.1);
-      for (const p of rng.shuffle(A)) { const q = B.find((x) => Math.abs(value(T, x) / value(T, p) - 1) < 0.12 && groupOf(x) !== groupOf(p)); if (!q) continue; const la = list(w, a).filter((x) => x !== p).concat(q), lb = list(w, b).filter((x) => x !== q).concat(p); if (S.shortage(T, la) || S.shortage(T, lb)) return; delete p.train; delete q.train; drop(w, a, p.id); drop(w, b, q.id); p.club = b; q.club = a; [p, q].forEach((x) => { x.lv = 1; }); [a, b].forEach((c) => { arrange(w, c); staff(w, c); }); w.aiTradeCount=(w.aiTradeCount||0)+1;p.lastDomesticMove=w.year;q.lastDomesticMove=w.year;push(w,'트레이드: '+p.name+' ↔ '+q.name);note(w, 'rival', '타 구단 트레이드', p.name + ' ↔ ' + q.name, { a, b2: b }); return; }
+      for (const p of rng.shuffle(A)) { const q = B.find((x) => Math.abs(value(T, x) / value(T, p) - 1) < 0.12 && groupOf(x) !== groupOf(p)); if (!q) continue; const la = list(w, a).filter((x) => x !== p).concat(q), lb = list(w, b).filter((x) => x !== q).concat(p); if (S.shortage(T, la) || S.shortage(T, lb)) return; delete p.train;delete p.positionTrain; delete q.train;delete q.positionTrain; drop(w, a, p.id); drop(w, b, q.id); p.club = b; q.club = a; [p, q].forEach((x) => { x.lv = 1; }); [a, b].forEach((c) => { arrange(w, c); staff(w, c); }); w.aiTradeCount=(w.aiTradeCount||0)+1;p.lastDomesticMove=w.year;q.lastDomesticMove=w.year;push(w,'트레이드: '+p.name+' ↔ '+q.name);note(w, 'rival', '타 구단 트레이드', p.name + ' ↔ ' + q.name, { a, b2: b }); return; }
     }
 
-    return { T, ids, STAGE, use, create, list, payroll, room, reserved, cap, power, powerRank, value: (p) => value(T, p), ovr: (p) => ovr(T, p), market: (p) => P.market(T, p), maxYears: (p) => P.maxYears(T, p), dateText, dateAt, canTrade, games, mine, sched, bats, arms, autoLine, arrange, staff, fixStaff, fill, starter, lineFor, team, startMatch, openMatch, matchSeed, playDay, table, leaders, closeYear, jobs, takeJob, board, draftPick, draftAuto, pool, rivals, bid, unbid, chance, marketDay, openSeason, sign, signCost, canSign, emergency, coachMarket, release, level, early, tradeCheck, tradeValue, propose, answer, offer, groupOf, trainingInfo, trainingOptions, setTraining, match: mx, OPS, ERA, AVG, S, P, isGone, isForeign, foreignQuota, foreignCandidates, foreignRenew, foreignCut, foreignSign, foreignRefresh, foreignCoach, secondDraft, faGrade, marketFunds };
+    return { T, ids, STAGE, use, create, list, payroll, room, reserved, cap, power, powerRank, value: (p) => value(T, p), ovr: (p) => ovr(T, p), market: (p) => P.market(T, p), maxYears: (p) => P.maxYears(T, p), dateText, dateAt, canTrade, games, mine, sched, bats, arms, autoLine, arrange, staff, fixStaff, fill, starter, lineFor, team, startMatch, openMatch, matchSeed, playDay, table, leaders, closeYear, jobs, takeJob, board, draftPick, draftAuto, pool, rivals, bid, unbid, chance, marketDay, openSeason, sign, signCost, canSign, emergency, coachMarket, release, level, early, tradeCheck, tradeValue, propose, answer, offer, groupOf, trainingInfo, trainingOptions, setTraining, trainingGroups, setTrainingGroup, match: mx, OPS, ERA, AVG, S, P, isGone, isForeign, foreignQuota, foreignCandidates, foreignRenew, foreignCut, foreignSign, foreignRefresh, foreignCoach, secondDraft, faGrade, marketFunds };
   }
   return { make, STAGE };
 });

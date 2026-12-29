@@ -64,3 +64,35 @@ test('기존 세이브 보존, 학습 포지션/훈련 목표 필드 검증, 2�
  ret=reload(c);let q=ret.players[p.id];assert.deepEqual(q.trainedPositions,['C']);assert.equal(q.train,undefined);assert.equal(q.dev.gain,T.training.maxGain);assert.equal(q.dev.passive,T.training.maxPassive);assert.ok(P.familiar(q,'C'));assert.ok(!P.familiar(q,'P'));
  c=clone(w);for(const x of Object.values(c.players)){delete x.train;delete x.dev;delete x.trainedPositions;}ret=reload(c);assert.equal(A.trainingInfo(ret,p.id).kind,'none');
 });
+test('두 훈련 동시 진척·독립 해제·세이브와 구버전 포지션 계획 이행',()=>{
+ const w=season('dual-training'),p=pick(w,p=>!p.isP&&p.lv===2);w.auto.roster=false;
+ p.age=21;p.pot=99;p.fat=0; const pos=A.trainingOptions(w,p.id).positions[0].id;
+ p.train={club:w.me,kind:'position',target:pos,days:3,goal:30};
+ assert.equal(A.setTraining(w,p.id,'stat','contact'),'');
+ assert.equal(A.trainingInfo(w,p.id).position.due,27);
+ A.playDay(w);let i=A.trainingInfo(w,p.id);assert.equal(i.stat.due,6);assert.equal(i.position.due,26);
+ const r=reload(w);assert.deepEqual(A.trainingInfo(r,p.id),i);
+ assert.equal(A.setTraining(r,p.id,'stat',null),'');assert.equal(A.trainingInfo(r,p.id).stat,null);assert.equal(A.trainingInfo(r,p.id).position.due,26);
+ assert.equal(A.setTraining(r,p.id,'position',null),'');assert.equal(A.trainingInfo(r,p.id).kind,'none');
+});
+test('훈련반 일괄 편성·반장 1명·진척 유지·잘못된 선수 보호',()=>{
+ const w=season('training-group');w.auto.roster=false;
+ const [p,q]=A.list(w,w.me).filter(x=>!x.isP&&x.lv===2);const other=A.list(w,A.ids.find(c=>c!==w.me))[0];
+ for(const x of [p,q]){x.pot=99;x.age=21;x.fat=0;}
+ const pos=A.trainingOptions(w,p.id).positions[0].id;assert.equal(A.setTraining(w,p.id,'position',pos),'');
+ assert.equal(A.setTrainingGroup(w,'contact',[p.id,q.id],p.id),'');
+ A.playDay(w);const i=A.trainingInfo(w,p.id);assert.equal(i.stat.leader,true);assert.equal(i.stat.due,6);
+ assert.equal(A.setTrainingGroup(w,'contact',[p.id,q.id],q.id),'');assert.equal(A.trainingInfo(w,p.id).stat.due,6);assert.equal(A.trainingInfo(w,p.id).stat.leader,false);assert.equal(A.trainingInfo(w,q.id).stat.leader,true);
+ const before=JSON.stringify(w);assert.ok(A.setTrainingGroup(w,'contact',[p.id,other.id],p.id));assert.equal(JSON.stringify(w),before);
+ const r=reload(w);assert.deepEqual(A.trainingGroups(r),A.trainingGroups(w));
+ assert.equal(A.setTrainingGroup(r,'contact',[q.id],q.id),'');assert.equal(A.trainingInfo(r,p.id).stat,null);assert.equal(A.trainingInfo(r,p.id).position.due,i.position.due);
+});
+test('일주일 위임 경로 6경기, 성장 판정 후 초기화돼도 누적 진척도 보존',()=>{
+  const w=season('weekly-progress');w.auto.roster=false;w.auto.line=false;
+  const p=pick(w,p=>!p.isP&&p.lv===2);p.age=20;p.pot=99;p.fat=0;p.contact=40;
+  assert.equal(A.setTraining(w,p.id,'stat','contact'),'');const pos=A.trainingOptions(w,p.id).positions[0].id;assert.equal(A.setTraining(w,p.id,'position',pos),'');
+  // 주간 위임에서 실제로 실행하는 playDay를 6회 반복; 1회 선행으로 7일 판정 발생.
+  A.playDay(w);let total=0;for(let j=0;j<6;j++){const result=A.playDay(w);total+=result.training.sessions;}
+  const i=A.trainingInfo(w,p.id);assert.equal(w.day,7);assert.equal(i.stat.sessions,7);assert.equal(i.stat.cycles,1);assert.equal(i.stat.progress,0);assert.equal(i.position.sessions,7);assert.ok(i.position.progress>0);assert.equal(total,12);
+  const r=reload(w);assert.equal(A.trainingInfo(r,p.id).stat.sessions,7);assert.equal(A.trainingInfo(r,p.id).stat.cycles,1);
+});
