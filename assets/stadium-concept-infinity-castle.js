@@ -33,7 +33,7 @@ const stadium={walled:true,
  id,name:'무한성',city:'가상 구장',shape:'poly',unit:'m',scale:1,knots,labels:[-45,-26,-9,0,17.3,45],
  feat:'무한성 안에 생긴 아주 큰 다다미방 구장. 좌측 폴 92m, 중앙 126m, 우측 폴 99m인 사각형 방에 다른 방들이 직각으로 밀고 들어와 펜스 거리와 높이가 자리마다 달라요. 좌측 벽은 12m로 높고 우측은 낮아요. 라인과 베이스, 타석은 검은 먹으로 거칠게 그은 붓 획이에요.',
  th:{sky:'dome',skyColors:['#120805','#2a160c','#4a2a15'],roof:'#2a1710',far:'#150b06',seats:['#5b2a22','#4b221c','#3c1b17'],dots:'mix',fence:'#33190f',pad:'#e2a24a',pole:'#0b0a0a',board:'center',bg:[],special:[],
-  turf:{square:true,rubber:'#15100d',grass:'#9a7a42',dirt:'#8f6b3c',inner:'#b99a5e',mound:'#c9a969'}}
+  turf:{square:true,rubber:'#15100d',grass:'#9a7a42',dirt:'#9a7a42',inner:'#9a7a42',mound:'#a28048'}}
 };
 A.add({[id]:{
  material:'timber',seat:'#6a2c26',ribbon:'#d9923c',horizon:['#2c170c','#160b06'],
@@ -203,10 +203,7 @@ function paintGround(g){
  const P=4.5;plank(-FOUL,V-P,U,V,true);plank(U-P,-FOUL,U,V,false);plank(-FOUL,-FOUL,U,-FOUL+P*.8,true);plank(-FOUL,-FOUL,-FOUL+P*.8,V,false);
  for(const [a,b,c,d] of BLOCKS){poly([W(a-P,c-P),W(b+(b<RF?P:0),c-P),W(b+(b<RF?P:0),d),W(a-P,d)],'#6f492a');
   line([W(a-P,d),W(a-P,c-P),W(b+(b<RF?P:0),c-P)],'#8a5a30',1.2);line([W(a-P*.5,d),W(a-P*.5,c-P*.5),W(b+(b<RF?P*.5:0),c-P*.5)],'#4a2d18',1)}
- // 내야: 오래 묵은 다다미, 베이스 안쪽은 새 다다미
- const I=[-4.6,B+6.9];mats(g,I[0],I[0],I[1],I[1],(I[1]-I[0])/8,[T.dirt,shade(T.dirt,.9)],'#5f4526',H);
- const e=2.4;mats(g,e,e,B-e,B-e,(B-2*e)/4,[T.inner,shade(T.inner,.9)],'#7d6136',H);
- line([W(e,e),W(B-e,e),W(B-e,B-e),W(e,B-e),W(e,e)],'#6b4a28',1.4);line([W(I[0],I[0]),W(I[1],I[0]),W(I[1],I[1]),W(I[0],I[1]),W(I[0],I[0])],'#6b4a28',1.4);
+ // v14: 내·외야 모두 하나의 다다미 격자. 베이스와 먹선만 경기 구역을 알려준다.
  // 마운드: 반 장짜리 다다미 단
  const c=18.4*R2,m=(k,col)=>poly([W(c-k,c-k),W(c+k,c-k),W(c+k,c+k),W(c-k,c+k)],col);m(2.6,'#6b4a28');m(2.4,shade(T.mound,.86));m(1.5,T.mound);
  g.mark('fieldMarks');

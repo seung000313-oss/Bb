@@ -742,7 +742,8 @@ const fmFrame=(()=>{
   ortho=(a,n)=>unit(plane(a,n),unit(plane(Math.abs(n[1])<.85?up:[1,0,0],n))),
   rot=(a,n,t)=>add(add(mul(a,Math.cos(t)),mul(cross(n,a),Math.sin(t))),mul(n,dot(n,a)*(1-Math.cos(t)))),
   soft=(x,b)=>b*Math.tanh(x/b), ramp=(t,a,b)=>fmSm((t-a)/(b-a)),
-  pulse=(t,p)=>p[0]*fmG(t,p[1],p[2]);
+  pulse=(t,p)=>p[0]*fmG(t,p[1],p[2]),
+  transfer=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d));
  // 단조 3차 보간. 정점에서 과도하게 꺾이거나 키 사이로 튀어나오지 않는다.
  function curve(t,keys){
    let i=0;while(i<keys.length-2&&keys[i+1][0]<t)i++;
@@ -860,6 +861,11 @@ const fmFrame=(()=>{
      lift=ramp(t,-.8,-.64)*(1-ramp(t,-.31,-.15)),
      kick=pulse(t,p.kick)*lift, width=soft(p.width,.105), turn=ramp(t,-.145,.065)*active,
      j={pel:[r.pel[0],r.pel[1]-.036-soft(p.crouch,.062)*(1-.38*turn),r.pel[2]-width*.38]};
+   // Load into trail hip, then brace the front leg after contact. The exact impact
+   // pose, hand grip and foot targets at t=0 remain the original engine pose.
+   const trailLoad=transfer(t,-.75,-.49,-.25,-.07),frontBrace=transfer(t,.035,.13,.28,.53);
+   j.pel[2]+=-.033*trailLoad+.024*frontBrace;
+   j.pel[1]-=.012*trailLoad+.008*frontBrace;
    // 배트를 몸 앞으로 내밀고 있다가 활을 당기듯 뒤로 뺀다 / 활짝 연 앞발을 반쯤 끌어와 멈췄다가 투수 쪽으로 딛는다
    const show=(p.front||0)*(1-ramp(t,-.60,-.36)+ret),wide=(p.step||0)*(1-.55*ramp(t,-.78,-.52)-.45*ramp(t,-.40,-.20)+ret),
      hop=(p.step||0)*(.19*fmG(t,-.65,.05)+.13*fmG(t,-.30,.05));
@@ -901,7 +907,13 @@ const fmFrame=(()=>{
      kick=pulse(t,p.kick)*ramp(t,-.9,-.745)*(1-ramp(t,-.43,-.23)),
      j={pel:[r.pel[0],r.pel[1]-.014+.033*fmG(t,.006,.062)+.05*(low?1:0)*fmG(t,.18,.31)-.066*fmG(t,-.156,.089)-soft(p.drop,.07)*push,
        r.pel[2]+push*(.38*shift+.62*step)]};
-   hips(j,sub(r.hipL,r.hipR));
+   // Pelvis leads on stride, the lead knee absorbs landing, then the trunk
+   // continues forward into the braced front leg while the back foot recovers.
+   // Compact envelopes are zero at release; the computed ball release is unchanged.
+   const drive=transfer(t,-.63,-.36,-.19,-.015),brace=transfer(t,.035,.14,.31,.59);
+   j.pel[2]+=.032*drive+.026*brace;
+   j.pel[1]-=.015*drive+.009*brace;
+   hips(j,rot(sub(r.hipL,r.hipR),up,.075*drive));
    const [lx,ly,lz,kx,kz]=curve(t,[
      [-.9,.016,.057,.192,-1,.25],[-.73,.023,.281,.092,-1,.22],
      [-.625,.046,.335,.094,-1,.33],[-.49,.05,.233,.274,-.94,.61],
@@ -926,7 +938,7 @@ const fmFrame=(()=>{
      const q=ramp(t,-.22,-.1)*(1-ramp(t,.145,.33));
      spine=mix(spine,curve(t,[[-.22,-.02,.3,-.042],[-.1,-.106,.27,.03],[-.052,-.134,.223,.146],[0,-.053,.178,.246],[.09,.109,.164,.245],[.27,.19,.144,.2]]),q)
    }
-   let u=unit(tilt(spine));
+   let u=unit(tilt(add(spine,[0,0,.018*brace-.012*drive])));
    if(u[1]<.56)u=add(mul(unit([u[0],0,u[2]]),Math.sqrt(1-.56*.56)),[0,.56,0]);
    torso(j,u,tilt(axis));
    const side=unit(sub(j.shL,j.shR)),front=cross(side,u);

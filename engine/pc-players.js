@@ -11,8 +11,15 @@ import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from './vendor/three-vrm.module.min.js';
 
 const BASE = new URL('./models/', import.meta.url);
-let maxNear = 6;       // 가까운 선수 몇 명까지 VRM으로 그릴지(투수·타자·포수를 먼저, 남는 자리는 주자·공 잡는 야수)
-const NEAR_M = 34;        // 카메라에서 이 거리(m) 안의 선수만 VRM
+let maxNear = 6;
+let quality='normal', warmTimer=null;       // 가까운 선수 몇 명까지 VRM으로 그릴지(투수·타자·포수를 먼저, 남는 자리는 주자·공 잡는 야수)
+const NEAR_M = 34;
+export function lodPolicy(q,mobile){
+ return q==='high'?{count:18,range:Infinity,mainRange:Infinity}:q==='low'?{count:mobile?2:3,range:mobile?13:19,mainRange:26}:{count:mobile?4:6,range:mobile?26:NEAR_M,mainRange:NEAR_M};
+}
+export function setQuality(q){q=['low','normal','high'].includes(q)?q:'normal';if(q===quality)return;quality=q;maxNear=lodPolicy(q,lite).count;if(state==='ready')scheduleWarm(0);}
+function scheduleWarm(ms=1200){if(warmTimer!==null)clearTimeout(warmTimer);warmTimer=setTimeout(()=>{warmTimer=null;prewarm()},ms);}
+        // 카메라에서 이 거리(m) 안의 선수만 VRM
 const KINDS = ['normal', 'slim', 'sturdy', 'heavy'];   // buildBand 0 마름=slim, 1 보통=normal, 2 건장=sturdy, 3 뚱뚱=heavy
 let state = 'idle', sceneRef = null, cfg = null, frame = 0, others = 0, last = 0, motionSrc = null;
 const bufs = {}, pools = { normal: [], slim: [], sturdy: [], heavy: [] }, pending = {};
@@ -82,7 +89,7 @@ export const status = () => state;
 let clock = null; export const setClock = t => { clock = t }; const nowS = () => clock == null ? performance.now() / 1000 : clock;
 
 const okName = n => typeof n === 'string' && /^(lite\/)?[\w-]+\.vrm$/i.test(n);
-let lite = false; export const setLite = v => { lite = !!v; maxNear = lite ? 4 : 6 };   // 모바일은 4명까지, 외곽선 없이
+let lite = false; export const setLite = v => { lite = !!v; maxNear = lodPolicy(quality,lite).count };   // 모바일은 4명까지, 외곽선 없이
 export function boot(scene) {
   if (state !== 'idle') return;
   sceneRef = scene; state = 'loading';
@@ -97,7 +104,7 @@ export function boot(scene) {
     const first = await makeInst(firstKind); if (!first) { state = 'none'; return }
     pools[firstKind].push(first); motionSrc = first.vrm; state = 'ready';
     for (const k of KINDS) if (bufs[k] && k !== firstKind) { pending[k] = true; makeInst(k).then(i => { if (i) pools[k].push(i) }).finally(() => { pending[k] = false }) }   // 체형마다 하나씩 미리(가까운 선수가 도형으로 보이는 틈 줄이기)
-    setTimeout(prewarm, 2500);
+    scheduleWarm(2500);
     for (const [name, m] of Object.entries(c.motions || {})) loadMotion(name, m).catch(e => console.warn('[3D] 동작 불러오기 실패', name, e));
   }).catch(e => { console.warn('[3D] 선수 모델 불러오기 실패, 기본 선수로 그립니다', e); state = 'none' });
 }
@@ -106,9 +113,9 @@ const haveKind = k => bufs[k] ? k : (FALLBACK[k] || []).find(x => bufs[x]) || KI
 // 나머지 자리도 한 명씩 틈을 두고 미리 채운다(주루·홈런 장면에서 가까운 선수가 잠깐 도형으로 보이지 않게)
 async function prewarm() {
   if (state !== 'ready') return; const total = KINDS.reduce((n, k) => n + pools[k].length, 0), k = KINDS.filter(k => bufs[k]).sort((a, b) => pools[a].length - pools[b].length)[0];
-  if (!k || total >= maxNear + 1) return;
+  if (!k || total + Object.values(pending).filter(Boolean).length >= maxNear + 2) return;
   if (!pending[k]) { pending[k] = true; try { const i = await makeInst(k); if (i) pools[k].push(i); else return } catch (e) { return } finally { pending[k] = false } }
-  setTimeout(prewarm, 1200);
+  scheduleWarm();
 }
 async function makeInst(kind) {
   const loader = new GLTFLoader(); loader.register(p => new VRMLoaderPlugin(p));
@@ -364,17 +371,19 @@ export function endFrame() {
 }
 // 한 선수는 화면에 있는 동안 같은 모델을 끝까지 쓴다. 모델을 프레임마다 다시 고르면 체형이 번갈아 바뀌어 떨려 보인다
 const all = () => KINDS.flatMap(k => pools[k]);
+// Aggregate render diagnostics only; no player identity or saved data.
+export const renderStats = () => ({state, pooled:all().length, active:all().filter(i=>i.seen===frame&&i.root.visible).length, defenders:all().filter(i=>i.seen===frame&&i.root.visible&&/^(F|CD)/.test(i.key||'')).length});
 export const holding = key => all().some(i => i.key === key && i.seen >= frame - 1);
 function grab(kind, key, main) {
   const got = haveKind(kind); if (!got) return null;
-  const take = I => { if (I.key !== key) { I.key = key; I.prev = I.fade = I.pmS = I.swap = I.swapL = null } return I };
+  const take = I => { if (I.key !== key) { I.key = key; I.prev = I.fade = I.pmS = I.swap = I.swapL = I.planted = null } return I };
   const mine = all().find(i => i.key === key && i.seen === frame - 1) || pools[got].find(i => i.key === key && i.seen < frame); if (mine) return take(mine);
   const idle = pools[got].find(i => i.seen < frame - 1); if (idle) return take(idle);
   const total = all().length;
-  if (!pending[got] && total < maxNear + 2 && pools[got].length < maxNear) { pending[got] = true; makeInst(got).then(i => { if (i) pools[got].push(i) }).finally(() => { pending[got] = false }) }
+  if (!pending[got] && total + Object.values(pending).filter(Boolean).length < maxNear + 2 && pools[got].length < maxNear) { pending[got] = true; makeInst(got).then(i => { if (i) pools[got].push(i) }).finally(() => { pending[got] = false }) }
   // 이 체형을 불러오는 동안은 쉬고 있는 다른 체형으로 그린다. 투수·타자·포수만 다른 선수의 모델을 넘겨받을 수 있다
   for (const k of [...(FALLBACK[got] || []), ...KINDS]) { const o = pools[k].find(i => i.seen < frame - 1); if (o) return take(o) }
-  const o = main && all().find(i => i.seen < frame && !/^(bat|pitch|C)$/.test(i.key)); return o ? take(o) : null;
+  const o = (main||quality==='high') && all().find(i => i.seen < frame && !/^(bat|pitch|C)$/.test(i.key)); return o ? take(o) : null;
 }
 
 // 몸이 옆으로 돌면 좌우 팔다리의 점이 겹친다. 확실히(6cm) 넘어갔을 때만 좌우를 바꿔, 팔다리가 번갈아 뒤집히지 않게 한다
@@ -392,7 +401,8 @@ function aim(I, name, d) {
 export function tryRig(ctx) {
   // 투수·타자·포수는 늘 모델로 그린다. 나머지는 자리가 남을 때만(엔진이 주자·공 잡는 야수부터 넘긴다)
   const main = /^(bat|pitch|C)$/.test(ctx.pose || ctx.key || '') || !!ctx.o?.mitt;
-  if (state !== 'ready' || ctx.dist > (lite && !main ? 26 : NEAR_M) + (holding(ctx.key) ? 3 : 0) || !main && others >= maxNear - 1) return false;
+  const lod=lodPolicy(quality,lite);
+  if (state !== 'ready' || ctx.dist > (main?lod.mainRange:lod.range) + (holding(ctx.key) ? 3 : 0) || !main && others >= maxNear - 1) return false;
   const J = ctx.J, s1 = J.shB || J.shT, s2 = J.shF || J.shG; if (!s1 || !s2 || !J.hip || !J.head) return false;
   const kind = pickKind(ctx.who), I = grab(kind, ctx.key || ctx.pose || '', main); if (!I) return false;
   if (!main) others++; I.seen = frame;
@@ -420,7 +430,7 @@ export function tryRig(ctx) {
   if (fwd.dot(want) < 0) { side.negate(); fwd.negate() }
   const upO = new THREE.Vector3().crossVectors(fwd, side);
   const qBody = new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(side, upO, fwd));
-  if (ctx.pm) { blendPM(I, ctx); poseJoints(I, ctx, sc); return finish(I, ctx) }
+  if (ctx.pm) { I.planted=null; blendPM(I, ctx); poseJoints(I, ctx, sc); return finish(I, ctx) }
   const clip = ctx.motion && clipFor(I, ctx.motion.name, !!ctx.motion.mirror);
   if (clip) {   // 동작 자료: 발 위치에 세우고 보는 방향만 맞춘 뒤 게임이 정한 시점의 자세를 쓴다
     I.root.position.copy(ctx.base); const yaw = Math.atan2(want.x, want.z); I.root.quaternion.setFromAxisAngle(v1.set(0, 1, 0), yaw);
@@ -436,11 +446,13 @@ export function tryRig(ctx) {
     I.root.position.y -= clip2 ? clipLow(I, clip, sc) * (1 - M2.w) + clipLow(I, clip2, sc) * M2.w : clipLow(I, clip, sc); leanBy(I, ctx); I.root.updateMatrixWorld(true);
     crossfade(I, ctx.motion);
     ground(I, sc, false);
+    plantFeet(I,ctx,sc);
     // 글러브(던지지 않는 손)
     const L = !!ctx.motion.mirror, gl = ctx.o && (ctx.o.mitt || ctx.motion.glove);
     I.glove.left.visible = !!gl && !L; I.glove.right.visible = !!gl && L;
     I.bat.visible = false;
   } else {
+    I.planted=null;
     if (I.action) { I.mixer.stopAllAction(); I.action = I.act2 = null; I.raw = null; if (main) I.prev = I.fade = null; restPose(I) }
     I.root.quaternion.setFromAxisAngle(v1.set(0, 1, 0), main ? 0 : Math.atan2(want.x, want.z));
     // 엉덩이를 관절 점에 맞춘다
@@ -506,6 +518,31 @@ export function tryRig(ctx) {
     }
   }
   return finish(I, ctx);
+}
+// Keep low cleats at their last world-space contact during the loaded stance.
+ // The correction is bounded, decays on lift, and never changes player/ball position.
+function plantFeet(I,ctx,sc){
+ const m=ctx.motion, now=nowS();
+ if(!m||/slide|dive/.test(m.name)||!ctx.base){I.planted=null;return;}
+ const h=I.vrm.humanoid,at=n=>h.getNormalizedBoneNode(n).getWorldPosition(new THREE.Vector3());
+ const prev=I.planted,dt=prev?now-prev.at:0;
+ const valid=prev&&dt>0&&dt<.14&&ctx.base.distanceTo(prev.base)<.95;
+ const next={at:now,base:ctx.base.clone(),feet:{}};
+ for(const s of ['left','right']){
+  const n=s+'Foot',p=at(n),clearance=p.y-I.footY*sc-ctx.base.y,old=valid?prev.feet[s]:null;
+  const contact=clearance<.045*ctx.scale && (!old||Math.abs(p.y-old.raw.y)<.075);
+  let anchor=contact&&old?.contact?old.anchor.clone():p.clone();
+  const d=anchor.clone().sub(p); d.y=0;
+  if(d.length()>.23*ctx.scale){anchor=p.clone();d.set(0,0,0);}
+  const w=contact?1-ramp(clearance,0,.045*ctx.scale):0;
+  if(w>.01&&d.lengthSq()>1e-6){
+   const target=p.clone().addScaledVector(d,w);
+   target.y=Math.max(target.y,I.footY*sc+ctx.base.y);
+   ik3(I,s+'UpperLeg',s+'LowerLeg',n,target,at(s+'LowerLeg'),new THREE.Vector3(0,0,-1));
+  }
+  next.feet[s]={contact,anchor,raw:p};
+ }
+ I.planted=next;
 }
 function finish(I, ctx) {   // 글러브 낀 손의 손가락은 숨기고(글러브 가죽을 뚫지 않게), 등번호를 붙인다
   for (const s of ['left', 'right']) { const on = I.glove[s].visible; if (I['gl' + s] !== on) { I['gl' + s] = on; for (const f of FING) I.vrm.humanoid.getRawBoneNode(s + f + segs(f)[0])?.scale.setScalar(on ? 0.05 : 1) } }
@@ -630,7 +667,7 @@ function blendPM(I, ctx) {
 }
 // 발을 든 만큼 반대쪽(디딘) 발 위로 골반을 옮긴다. 손과 배트 자리는 그대로여서 맞히는 순간은 달라지지 않는다
 function shiftWeight(ctx) {
-  const J = ctx.pm.J, u = ctx.scale, g = ctx.base ? ctx.base.y : 0, up = p => ramp((p.y - g) / u, 0.062, 0.12), l = up(J.anL), r = up(J.anR), w = (ctx.pm.batter ? 0.34 : 0.16) * (r - l);
+  const J = ctx.pm.J, u = ctx.scale, g = ctx.base ? ctx.base.y : 0, up = p => ramp((p.y - g) / u, 0.062, 0.12), l = up(J.anL), r = up(J.anR), w = (ctx.pm.batter ? 0.40 : 0.22) * (r - l);
   if (Math.abs(w) < 1e-3) return;
   const d = v2.copy(J.anL).sub(J.anR).setY(0).multiplyScalar(0.5 * w), m = 0.09 * u; if (d.length() > m) d.setLength(m);
   for (const [k, f] of [['pel', 1], ['hipL', 1], ['hipR', 1], ['knL', 0.5], ['knR', 0.5], ['neck', 0.55], ['shL', 0.55], ['shR', 0.55], ['head', 0.45]]) if (J[k]) J[k].addScaledVector(d, f);

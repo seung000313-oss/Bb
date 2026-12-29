@@ -1,0 +1,40 @@
+'use strict';
+const {test}=require('node:test'), assert=require('node:assert/strict'), vm=require('node:vm'), fs=require('node:fs');
+const source=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+const slice=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)));
+const ctx=vm.createContext({console});
+vm.runInContext(`
+ let W=960,H=540,WALLX=null,parkRadius=110; const bnd=th=> Math.abs(th)>90?12:parkRadius;
+ const FP={P:[0,0,18.4], C:[0,0,-1.3], '1B':[16.5,0,24],'2B':[8,0,34],SS:[-8.5,0,33],'3B':[-16.5,0,23],CF:[0,0,90],RF:[38,0,68],LF:[-38,0,68]};
+ const BASES=[[19.4,0,19.4],[0,0,38.8],[-19.4,0,19.4]],BL=27.44;
+ const BAL={ofV:7,ifReact:.15,ofReact:.15}, INFIELDERS=['P','C','1B','2B','SS','3B'];
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t),bagDistance=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]),fence=()=>parkRadius;
+ const runS=(t,v,acc=.45)=>t<=0?0:t<acc?v*t*t/(2*acc):v*(t-acc/2);
+ const flyOut=h=>h.res==='OUT'&&h.type==='fb',tracksHit=(h,k)=>h.fielder===k;
+ const P=(r,a)=>[r*Math.sin(a*Math.PI/180),0,r*Math.cos(a*Math.PI/180)];
+ const kfAt=(K,t)=>K.at(-1)[1],pathAt=g=>[0,0,38.8],playRunners=(p,t)=>p.R.filter(Boolean).map(r=>({g:r.K.at(-1)[1]}));
+ const n9ChasePoint=g=>[-10,0,10];
+ `+slice('function playMover(', '// 화면: 주자')+slice('function pilotFieldCamera(','// Career steal:'),ctx);
+const run=code=>vm.runInContext(code,ctx);
+function caseDP(){return {res:'OUT',type:'gb',how:'GO',T:1.2,land:[-12,0,31],fielder:'SS',
+ force:{reach:[4.1,2.5,0,0],move:{},legs:[{by:'SS',cov:'2B',base:1,from:[-12,0,31],to:[0,1.25,38.8],t0:1.45,t1:1.9},{by:'2B',cov:'1B',base:0,from:[0,0,38.8],to:[19.4,1.25,19.4],t0:2.15,t1:2.85}]}}}
+function caseRelay(){return {res:'2B',type:'ld',T:2.0,land:[16,0,88],fielder:'CF',pick:{k:'CF',land:[17,0,97],t:3.2},
+ play:{R:[{K:[[0,28],[6,82]]}],mv:{'2B':{to:[11,0,65],v:7,start:.2,catchAt:4.4,throwAt:4.8},SS:{to:[0,0,39],v:7,start:.2,catchAt:5.9}},legs:[{a:[17,1,97],b:[11,1,65],t0:3.5,t1:4.4},{a:[11,1,65],b:[0,1,39],t0:4.8,t1:5.9}]}}}
+const shot=(h,t,b=h.land)=>run('n9BattedBallCamera('+JSON.stringify(h)+','+JSON.stringify(b)+','+t+')');
+test('actual force timeline director visits shortstop, second and first sequentially at both speeds',()=>{
+ const h=caseDP();for(const speed of [1,2]){const keys=[];for(let t=0;t<3.3;t+=speed/30){const k=shot(h,t).key;if(k&&k!==keys.at(-1))keys.push(k)}assert.deepEqual(keys,['pickup:SS','receive:0:2B','receive:1:1B'])}
+});
+test('relay receiving actor comes from catchAt and to, not nearest ball or a guessed position',()=>{
+ const h=caseRelay();assert.equal(shot(h,2.5).key,'pickup:CF');assert.equal(shot(h,4.25).key,'receive:0:2B');assert.equal(shot(h,5.7).key,'receive:1:SS');
+});
+test('every playable camera is finite and inside park boundary on 30/60/120 fps, both portrait and landscape',()=>{
+ for(const [w,h] of [[390,700],[1280,720]])for(const fps of [30,60,120]){run(`W=${w};H=${h};parkRadius=100`);for(const play of [caseDP(),caseRelay()])for(let t=.25;t<6.2;t+=1/fps){const v=shot(play,t);assert.ok(v.camera.concat(v.target).every(Number.isFinite));assert.ok(v.camera[1]>2.5);assert.ok(Math.hypot(v.camera[0],v.camera[2])<=100);assert.ok(v.fl>0)}}
+});
+test('park wall collision chooses another seat and true HR retains pilot view',()=>{
+ run('W=390;H=700;parkRadius=102;WALLX={solid:(x,y,z)=>x>12&&y>3&&z>50}');
+ const v=shot(caseRelay(),2.7);assert.ok(run('n9BroadcastEyeClear('+JSON.stringify(v.camera)+','+JSON.stringify(v.target)+')'));
+ const h={res:'HR',land:[0,0,115],T:5};assert.equal(shot(h,2).key,undefined);
+});
+test('actual render integrates real-time smoothing and keeps WebGL collision correction',()=>{
+ assert.match(source,/broadcast=v/);assert.match(source,/1-Math.exp\(-dt\*8\)/);assert.match(source,/n9BroadcastEyeClear\(st.cp,st.cl\)/);assert.match(source,/clearCamera\(st.cp.slice\(\),st.cl.slice\(\),st._camS\)/);
+});

@@ -44,7 +44,7 @@ test('both settings screens register the rendering switch, including the hosted 
  for(const id of ['viewRender3D','settingsRender3D']){
   assert.ok(html.includes("n9RenderToggle('"+id+"'"));assert.ok(html.includes("n9BindRenderToggle(el.querySelector('#"+id+"'))"));
  }
- const entry=html.match(/src="(engine\/pc-three\.js\?v=[0-9]+)"/)[1];assert.ok(read('versions/next.html').includes('src="../'+entry+'"'));
+ const entry=html.match(/src="(engine\/pc-three\.js\?v=[0-9]+(?:\.[0-9]+)*)"/)[1];assert.ok(read('versions/next.html').includes('src="../'+entry+'"'));
 });
 test('3D player drawing is only taken while the 3D engine is actually on',()=>{
  const line=html.match(/const N9E3=\{[^\n]*\};/)[0];
@@ -90,7 +90,7 @@ test('infinity castle room: requested distances, stepped walls, valid drawing an
  let n=0,bad=0,ink=0;const see=(q,col)=>{n++;if(col==='#15100d')ink++;assert.notEqual(col,'#c62a22');if(q.length<2||!q.every(v=>v.length>=3&&v.every(Number.isFinite))||!/^#[0-9a-f]{6}$/.test(col))bad++};
  const o=[[-90,0,5],[0,0,-24],[90,0,5],[5,0,135]],g={poly:see,line:see,pt:()=>null,ctx:{},w:1000,all:true,mark(){},outline:o};
  for(const f of ['roof','back','ground','wall'])c.draw(f,g);assert.ok(n>5000);assert.equal(bad,0);assert.ok(ink>200);
- assert.match(html,/groups\.push\(\['스페셜 구장',ids\]\)/);assert.match(read('sw.js'),/stadium-concept-infinity-castle\.js\?v=13\.6/);assert.match(src,/forceSinglePass: key === 'floor'/);
+ assert.match(html,/groups\.push\(\['스페셜 구장',ids\]\)/);assert.ok(read('sw.js').includes(html.match(/assets\/stadium-concept-infinity-castle\.js\?v=[^"]+/)[0]));assert.match(src,/forceSinglePass: key === 'floor'/);
 });
 test('special parks: eight themed fields with valid fences, drawing and offline cache',()=>{
  const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);

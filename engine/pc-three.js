@@ -12,7 +12,7 @@ import { UnrealBloomPass } from './vendor/addons/postprocessing/UnrealBloomPass.
 import { Pass, FullScreenQuad } from './vendor/addons/postprocessing/Pass.js';
 import { ShaderPass } from './vendor/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
-import * as Players from './pc-players.js?v=16';
+import * as Players from './pc-players.js?v=14.0';
 
 const KEY = 'n9_render_3d';
 const supportMedia = window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
@@ -44,7 +44,7 @@ if (PC_EDITION) document.title = document.title.replace(/^시그니처 나인/, 
 
 const E = {
   ready: false, on: false, failed: false,
-  stats() { return renderer && { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, step, dpr: renderer.getPixelRatio() } },
+  stats() { return renderer && { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, step, dpr: renderer.getPixelRatio(), players:Players.renderStats(), procedural:rigUsed } },
   figures: true,   // 3D 선수(v12.2부터 켬). index.html의 N9E3.figures와 같은 값이어야 한다
   enabled() { return this.ready && this.on && !this.failed },
   begin, rig, ball, end, hide, clearCamera,
@@ -347,13 +347,15 @@ const keptSets = new Map();
 function kept(name, mono, make) { if (mono) return make(); const key=quality+":"+name; let v = keptSets.get(key); if (!v) { keptSets.set(key, v = make()); for (const t of [v.map, v.normalMap, v.roughnessMap]) t.kept = true } return v }
 // 넓은 얼룩: 6m 타일이 되풀이돼 보이지 않게 실제 자리로 닳은 곳·젖은 곳을 섞는다
 const GROUND_NOISE = 'varying vec2 vG; float gh(vec2 p){ p = fract(p * vec2(.1031, .1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y); }\nfloat gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), f.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), f.x), f.y); }\n';
-function worn(m, turf) {
+function worn(m, turf, track = false) {
+  const terrainQuality = quality, terrainLite = LITE;
   m.onBeforeCompile = sh => {
     sh.vertexShader = 'varying vec2 vG;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = (modelMatrix * vec4(position, 1.)).xz + 700.;');
-    sh.fragmentShader = GROUND_NOISE + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + (LITE ? 'float wA = gn(vG * .16), wB = .5;\n' : 'float wA = gn(vG * .09) * .6 + gn(vG * .31) * .4, wB = gn(vG * 1.3);\n') + (turf ? 'float wear = smoothstep(.6, .85, wA * .8 + wB * .2); diffuseColor.rgb *= .9 + .2 * wA; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.32, 1.04, .8), wear * .55);' : 'float wear = smoothstep(.52, .8, wA); diffuseColor.rgb *= (.92 + .16 * wB) * (1. - .16 * wear);'))
+    sh.fragmentShader = GROUND_NOISE + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + (terrainLite ? 'float wA = gn(vG * .16), wB = .5;\n' : 'float wA = gn(vG * .09) * .6 + gn(vG * .31) * .4, wB = gn(vG * 1.3);\n') + (turf ? 'float wear = smoothstep(.6, .85, wA * .8 + wB * .2); diffuseColor.rgb *= .9 + .2 * wA; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.32, 1.04, .8), wear * .55);' : 'float wear = smoothstep(.52, .8, wA); diffuseColor.rgb *= (.92 + .16 * wB) * (1. - .16 * wear);'))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (terrainQuality === 'low' ? '' : 'float footprint = max(length(dFdx(vG)),length(dFdy(vG))); float detailFade = 1.-smoothstep(.025,.12,footprint); float micro = gn(vG * ' + (turf ? 'vec2(25.,42.)' : 'vec2(38.,38.)') + '); diffuseColor.rgb *= 1. + (micro-.5)*detailFade*' + (turf ? '.19' : track ? '.25' : '.16') + ';'))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (wA - .5) * .1' + (turf ? ' + wear * .1' : ' - wear * .1') + ', .3, 1.);');
   };
-  m.customProgramCacheKey = () => 'worn' + !!turf; return m;
+  m.customProgramCacheKey = () => 'worn14:' + terrainQuality + ':' + terrainLite + ':' + !!turf + ':' + track; return m;
 }
 function crowdTex(colors) {
   const q = QA().tex; return canvasTex(512 * q, 256 * q, (g, w, h) => {
@@ -502,8 +504,8 @@ function buildStadium(park) {
   let step = 0; const field = m => { m.renderOrder = -9 + 0.1 * step++; stadium.add(m) };
   // 모바일은 화면을 가장 많이 덮는 바닥을 가볍게: 흙은 색+노멀, 잔디는 색만. 담장은 PC와 같이 네 장을 모두 쓴다
   const soil = { ...(LITE ? { normalMap: dSet.normalMap, roughness: 0.93 } : dSet), normalScale: new THREE.Vector2(0.75, 0.75) }, ground3 = (t, o, turf) => worn(parkTextureMaterial(t, o), turf);
-  const grass = paint(ground3(gTex, LITE ? { roughness: 0.88 } : { ...gSet, normalScale: new THREE.Vector2(0.6, 0.6) }, true));
-  const dirt = paint(ground3(dTex, { ...soil, color: dirtTone })), trackDirt = paint(ground3(dTex, soil)), moundDirt = parkTextureMaterial(dTex, { ...soil, color: park.dirt ? dirtTone.clone().multiplyScalar(1.6) : dirtTone });
+  const grass = paint(ground3(gTex, LITE && quality !== 'high' ? { roughness: 0.88 } : { ...gSet, normalScale: new THREE.Vector2(0.42, 0.55) }, true));
+  const dirt = paint(ground3(dTex, { ...soil, color: dirtTone })), trackDirt = paint(worn(parkTextureMaterial(dTex, { ...soil, color: new THREE.Color(String(park.key).startsWith('oracle:') ? '#937f68' : '#d9ae87'), roughness: 0.99, normalScale: new THREE.Vector2(.42,.42) }), false, true)), moundDirt = parkTextureMaterial(dTex, { ...soil, color: park.dirt ? dirtTone.clone().multiplyScalar(1.6) : dirtTone });
   const chalk = mat('#f4f4ef', { roughness: 0.6 });
 
   // 바깥 바닥(파울 지역 잔디)
@@ -530,12 +532,14 @@ function buildStadium(park) {
   // 내야 잔디(베이스 안쪽)
   if (!park.dirt) field(flatMesh([[0, e * 1.6], [k - e, k], [0, 2 * k - e * 1.3], [-(k - e), k]], grass, 0.012));
   // 홈 주변 흙
-  const homeC = []; for (let a = 0; a < 360; a += 10) homeC.push([Math.sin(a * D2R) * 4.0, Math.cos(a * D2R) * 4.0]);
+  const homeC = []; for (let a = 0; a < 360; a += quality === 'high' ? 3 : 8) homeC.push([Math.sin(a * D2R) * 4.0, Math.cos(a * D2R) * 4.0]);
   field(flatMesh(homeC, dirt, 0.014));
   }
   // 마운드
   const turf = th.turf;   // 스페셜 구장: 마운드 색과 투수판 색이 구장마다 다르고, 무한성은 네모난 단이다
-  const mound = new THREE.Mesh(turf && turf.square ? new THREE.CylinderGeometry(2.1, 3.4, 0.25, 4) : new THREE.CylinderGeometry(1.0, 2.74, 0.25, 40), station ? new THREE.MeshBasicMaterial({ color: flatColor(new THREE.Color(turf ? turf.mound : '#120a1a'), exposure), toneMapped: false }) : moundDirt);
+  const moundGeo = turf && turf.square ? new THREE.CylinderGeometry(2.1, 3.4, 0.25, 4) : station ? new THREE.CylinderGeometry(1.0, 2.74, 0.25, 40) : new THREE.LatheGeometry([[2.74,-.125],[2.68,-.115],[2.32,-.08],[1.75,.015],[1.18,.10],[1.0,.125],[0,.125]].map(([r,y])=>new THREE.Vector2(r,y)), quality === 'high' ? 96 : quality === 'normal' ? 64 : 32);
+  if (!station) { const pos = moundGeo.attributes.position, uv = moundGeo.attributes.uv; for(let i=0;i<uv.count;i++) uv.setXY(i,pos.getX(i)/6,(pos.getZ(i)+18.4)/6); uv.needsUpdate=true; }
+  const mound = new THREE.Mesh(moundGeo, station ? new THREE.MeshBasicMaterial({ color: flatColor(new THREE.Color(turf ? turf.mound : '#090a0c'), exposure), toneMapped: false }) : moundDirt);
   G(0, 0.125, 18.4, mound.position); mound.receiveShadow = true; stadium.add(mound);
   if (station && !LITE) { const m = new THREE.ShadowMaterial({ opacity: 0.34, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), o = new THREE.Mesh(mound.geometry, m); o.position.copy(mound.position); o.renderOrder = -1.4; o.receiveShadow = true; stadiumResources.add(m); stadium.add(o) }
   const rubber = new THREE.Mesh(softBox(0.61, 0.03, 0.15, 0.008), turf ? mat(turf.rubber, { roughness: 0.9 }) : chalk); G(0, 0.26, 18.4, rubber.position); stadium.add(rubber);
@@ -559,7 +563,7 @@ function buildStadium(park) {
   // 금속이 비칠 주변(하늘)을 한 번 구워 쓴다. 그늘에서도 광고판 색이 읽히게 제 색을 조금 스스로 낸다
   const fm = new THREE.Mesh(fence, parkTextureMaterial(fenceMap, { ...fSet, side: THREE.DoubleSide, normalScale: new THREE.Vector2(0.9, 0.9), envMap: station ? null : skyLight(park, exposure), envMapIntensity: night ? 0.5 : 0.8, emissive: new THREE.Color(1, 1, 1), emissiveMap: fenceMap, emissiveIntensity: 0.3 })); fm.castShadow = true; fm.receiveShadow = true; if (!station) stadium.add(fm);
   const padPts = []; for (let a = -45; a <= 45; a += quality==="high"?.25:.5) { const [x, z] = polar(R(a), a); padPts.push(new THREE.Vector3(-x, Hh(a) + 0.06, z)) }
-  if (!turf) stadium.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(padPts), 180, 0.08, 5, false), mat(th.pad || '#ffe066', { emissive: new THREE.Color(th.pad || '#ffe066'), emissiveIntensity: 0.25 })));
+  if (!turf) stadium.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(padPts), quality === 'high' ? 360 : quality === 'normal' ? 180 : 90, 0.08, quality === 'high' ? 8 : 5, false), mat(th.pad || '#ffe066', { emissive: new THREE.Color(th.pad || '#ffe066'), emissiveIntensity: 0.25 })));
   // 폴
   if (!th.ownPole) [-45, 45].forEach(a => { const [x, z] = polar(R(a), a), p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 22, 8), mat(th.pole || '#ffe066', { emissive: new THREE.Color(th.pole || '#ffe066'), emissiveIntensity: 0.3 })); G(x, 11, z, p.position); stadium.add(p) });
 
@@ -623,7 +627,7 @@ function buildStadium(park) {
       const d = R(angle) + 26, bw = positions.length > 1 ? 26 : THREE.MathUtils.clamp((th.boardW || 9) * 3.78, 28, 50);
       const bh = THREE.MathUtils.clamp(th.boardH || 15, 12, 18), y = 22 + bh / 2;
       const face = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), faceMaterial);
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 1.6, bh + 1.6, 1.2), mat('#1b1f27', { roughness: 0.7 }));
+      const frame = new THREE.Mesh(softBox(bw + 1.6, bh + 1.6, 1.2, quality === 'high' ? .14 : .07), mat('#1b1f27', { roughness: 0.7 }));
       const g = new THREE.Group(), [x, z] = polar(d, angle);
       G(x, 0, z, g.position); g.rotation.y = Math.PI - angle * D2R;
       frame.position.set(0, y, 0); face.position.set(0, y, 0.62);
@@ -779,7 +783,7 @@ function reliefTex(t, power, red) {   // red: 값 그림의 R만 높이로 쓴�
 // 모서리를 깎은 상자(베이스·더그아웃)
 function softBox(w, h, d, b) {
   b = Math.min(b, w * 0.3, h * 0.3, d * 0.3); const s = new THREE.Shape(), x = w / 2 - b, y = h / 2 - b; s.moveTo(-x, -y); s.lineTo(x, -y); s.lineTo(x, y); s.lineTo(-x, y); s.closePath();
-  return new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: LITE ? 1 : 2, steps: 1 }).translate(0, 0, -(d / 2 - b));
+  return new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: quality === 'high' ? 3 : LITE ? 1 : 2, steps: 1 }).translate(0, 0, -(d / 2 - b));
 }
 // ---------- 스페셜 구장 입체 모델 ----------
 // 스페셜 구장 8곳의 2D 풍경·담장은 홈을 바라보는 평면 그림이다. 3D에서는 그 그림을 쓰지 않고 같은 자리·같은 색의 입체 모델을 만든다.
@@ -1477,7 +1481,8 @@ let rigQueue = [];
 function rig(cur, J, u, o) {
   if (!frameOpen || !J) return;
   const wp = cur.wp, sid = cur.sid || ''; if (!(o && o.umpire)) playersAt.push([-wp[0], wp[2]]); const main = /^(bat|pitch)$/.test(cur.pose || '') || !!(o && o.mitt);
-  rigQueue.push({ cur, J, u, o, k: main ? -1e6 : camera.position.distanceTo(G(wp[0], 1, wp[2], vA)) - (/^(R|HR)/.test(sid) ? 14 : 0) - (o && o.glow ? 12 : 0) - (cur.motion ? 8 : 0) - (sid && Players.holding(sid) ? 4 : 0) });
+  const defender= /^F|^CD/.test(sid)&&!o?.umpire&&!/^R/.test(sid);
+  rigQueue.push({ cur, J, u, o, k: main ? -1e6 : (quality==='high'&&defender?-1000:0) + camera.position.distanceTo(G(wp[0], 1, wp[2], vA)) - (/^(R|HR)/.test(sid) ? 14 : 0) - (o && o.glow ? 12 : 0) - (cur.motion ? 8 : 0) - (sid && Players.holding(sid) ? 4 : 0) });
 }
 let holds = [], balls = [], heldK = 0, ballPrev = null; const heldOff = new THREE.Vector3();   // 공을 쥔 야수의 글러브·던지는 손 자리
 function flushRigs() { const q = rigQueue; rigQueue = []; q.sort((a, b) => a.k - b.k); for (const r of q) drawPlayer(r.cur, r.J, r.u, r.o); flushBalls() }
@@ -1504,7 +1509,7 @@ function drawPlayer(cur, J, u, o) {
   else if (cur.face) { fwd = new THREE.Vector3(-cur.face[0], 0, cur.face[1]); if (fwd.lengthSq() < 1e-4) fwd = null; else fwd.normalize() }
   else if ((cur.mask || o.mask) && !(mv && mv.on)) fwd = new THREE.Vector3(0, 0, 1);
   else if (!runner) { fwd = new THREE.Vector3(wp[0], 0, -wp[2]); if (fwd.lengthSq() < 1e-4) fwd = null; else fwd.normalize() }
-  if (mv && mv.fresh && runner && (cur.pose === 'run' || cur.hint)) return;   // 장면이 바뀐 첫 프레임: 달리는 방향을 아직 모른다
+  if (mv && mv.fresh && runner && !fwd) { fwd=new THREE.Vector3(wp[0],0,18.4-wp[2]).normalize(); if(fwd.lengthSq()<.1)fwd.set(0,0,1) };   // 장면이 바뀐 첫 프레임: 달리는 방향을 아직 모른다
   if (mv && (cur.motion && cur.motion.seg !== 'loop' || lying)) { if (mv.d && !cur.face && runner) fwd = mv.d.clone() }   // 슬라이딩·송구: 자료 시점은 게임이 정한다
   else if (mv && mv.on && mv.d) {
     fwd = mv.d.clone(); const mirror = !runner && !!cur.who && cur.who.hand === 'L';
@@ -1519,7 +1524,8 @@ function drawPlayer(cur, J, u, o) {
   // 주자: 눕거나 달리는 자세는 게임 관절의 앞뒤(x)를 달리는 방향에 두고, 서 있는 자세는 x를 몸의 좌우에 둔다
   const rAx = runner && fwd ? fwd : null, ahead = rAx && (lying || mv && mv.on), rSd = rAx ? (ahead ? camD.clone().addScaledVector(rAx, -camD.dot(rAx)).setY(0) : new THREE.Vector3(rAx.z, 0, -rAx.x)) : null;
   if (rSd) { if (rSd.lengthSq() < 1e-4) rSd.set(-rAx.z, 0, rAx.x); rSd.normalize() }
-  const P = (o.umpire || o.mitt) && fwd ? (q, depth) => { const p=base.clone(); if(!q)return p; p.addScaledVector(new THREE.Vector3(fwd.z,0,-fwd.x), q[0]*S*bw); p.y+=q[1]*S*bh; if(depth)p.addScaledVector(fwd, -depth*.22); return p } : rAx && ahead ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rAx, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rSd, depth); return p }
+  const fieldAxis=(o.umpire || o.mitt || (!runner&&/^F|^CD/.test(cur.sid||'')))&&fwd;
+  const P = fieldAxis ? (q, depth) => { const p=base.clone(); if(!q)return p; p.addScaledVector(new THREE.Vector3(fwd.z,0,-fwd.x), q[0]*S*bw); p.y+=q[1]*S*bh; if(depth)p.addScaledVector(fwd, -depth*.22); return p } : rAx && ahead ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rAx, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rSd, depth); return p }
     : rAx ? (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(rSd, q[0] * S * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(rAx, -depth * 0.25); return p }
     : (q, depth) => { const p = base.clone(); if (!q) return p; p.addScaledVector(camR, q[0] * S * f * bw); p.y += q[1] * S * bh; if (depth) p.addScaledVector(camD, depth); return p };
   let hold = null; if (!runner && cur.pose !== 'bat' && !o.umpire) holds.push(hold = { base, glove: new THREE.Vector3(0, -99, 0), hand: new THREE.Vector3(0, -99, 0), throwing: !!cur.motion && cur.motion.name === 'throw' && cur.motion.t < 0 });
@@ -1761,7 +1767,7 @@ let lastW = 0, lastH = 0, lastD = 0;
 function begin(s) {
   if (!renderer) return;
   if (glCanvas.style.display === 'none') { glCanvas.style.display = 'block'; paceT = 0; badge.style.display = 'block' }
-  const q=graphicsQuality();
+  const q=graphicsQuality(); Players.setQuality(q);
   if(q!==quality){for(const v of keptSets.values())for(const t of new Set([v.map,v.normalMap,v.roughnessMap])){if(t){t.kept=false;t.dispose()}}keptSets.clear();quality=q;stadiumKey='';step=0;paceN=0;paceT=0;paceSum=0;lastD=0}
   const { W, H, cam } = s, DPR = renderDpr(s);
   const shadowOn=!LITE&&quality!=='low';
