@@ -16,7 +16,7 @@ const five = {
   rival: (f) => `상대: ${f.name} ${f.no}번, ${f.h}cm`, box: (x) => `${x.pts}점(야투 ${x.fga}개 중 ${x.fgm}개), 도움 ${x.ast}, 막아 낸 수비 ${x.stops}번`,
   logNote: (r, me) => (r.side === 'off' ? (r.by ? '동료가 던졌다' : r.zone ? `${me ?? '내'} ${{ three: '3점', mid: '중거리', rim: '골밑' }[r.zone]}` : '') : r.zone ? { three: '3점 시도', mid: '중거리 시도', rim: '골밑 시도' }[r.zone] : ''),
   line: (pack, avg) => pack.lineLabels.slice(0, 3).map(([k, l]) => `${l} ${avg[k].toFixed(1)}`).join(' · '), stat: (k, avg) => avg[k].toFixed(1), total: (k) => `통산 ${k}`, record: (S) => `${S.w}승 ${S.l}패`, lookLast: '머리띠',
-  clutch: '승부처 한 판', help: '드래그 이동 · 동료 터치 패스 · 초록 영역에서 슛 해제 · 방향별 개인기 · 수비 점프/스틸', keys: '방향키 이동, 스페이스 슛·점프, X 제치기·뺏기, 1~4 패스, Esc 멈춤',
+  clutch: '승부처 한 판', help: '드래그 이동 · 패스 ↑로빙 ↓바운드 · 방향별 개인기 · 블록/스틸/밀착', keys: '방향키 이동, 스페이스 슛·블록, X 개인기·스틸, C 패스·밀착, 1~4 패스, Esc 멈춤',
   defaults: { pos: 'SG', type: 'shooter', h: 196 },
 };
 const eleven = {
@@ -27,11 +27,11 @@ const eleven = {
   postRule: '단판 · 승부처', series: () => '단판', startPost: '경기 시작', noPost: '챔피언스컵에 나가지 못했다', postRow: (t, r) => `${t} ${r[1] > r[2] ? '승' : '패'}`,
   draft: { head: '첫 프로 계약', big: (d, t) => t.name, text: () => '입단 테스트 통과' },
   money: (v) => (v >= 100 ? `${(v / 100).toFixed(v >= 1000 ? 0 : 1)}억 유로` : `${Math.round(v * 100).toLocaleString('ko-KR')}만 유로`),
-  kinds: { off: { goal: '골', wide: '빗나감', save: '막힘', block: '걸림', lost: '뺏김', out: '아웃', offside: '오프사이드', clock: '시간 끝' }, def: { goal: '실점', wide: '방어', save: '선방', block: '막음', lost: '뺏음', out: '걷어 냄', offside: '오프사이드', clock: '방어' } },
+  kinds: { off: { pass:'패스 성공', goal: '골', wide: '빗나감', save: '막힘', block: '걸림', lost: '뺏김', out: '아웃', offside: '오프사이드', clock: '시간 끝' }, def: { goal: '실점', wide: '방어', save: '선방', block: '막음', lost: '뺏음', out: '걷어 냄', offside: '오프사이드', clock: '방어' } },
   pts: () => '', tie: '연장 후 팀 전력 판정', diff: elevenDiff, base: (g) => g.seed % 2, rival: (f) => `상대: ${f.name} ${f.no}번`, box: (x) => `슛 ${x.shots}번, 골 ${x.goal}, 도움 ${x.assist}, 직접 끊은 공격 ${x.win}번`,
-  logNote: (r, me) => (r.side === 'off' ? (r.mine && r.shot ? `${me ?? '내'} 슛` : r.assist ? `${me ?? '내'} 도움` : r.shot ? '동료의 슛' : '') : r.stop ? '직접 끊었다' : ''),
+  logNote: (r, me) => (r.side === 'off' ? (r.kind==='pass' ? '패스 연결' : r.mine && r.shot ? `${me ?? '내'} 슛` : r.assist ? `${me ?? '내'} 도움` : r.shot ? '동료의 슛' : '') : r.stop ? '직접 끊었다' : ''),
   line: (pack, avg, gp) => `${gp}경기 · ${pack.lineLabels.slice(0, 3).map(([k, l]) => `${l} ${Math.round(avg[k] * gp)}`).join(' · ')}`, stat: (k, avg, gp) => String(Math.round(avg[k] * gp)), record: (S) => `${S.w}승 ${S.d || 0}무 ${S.l}패`,
-  help: '드래그 이동 · 패스 ↑로빙 ↓스루 ↔크로스 · 초록 영역에서 슛 해제/↓감아차기 · 질주·방향별 개인기', keys: '방향키 이동, 스페이스 슛·뺏기, X 패스·바꾸기, C 개인기, Shift 질주, Esc 멈춤',
+  help: '드래그 이동 · 패스 ↑로빙 ↓스루 ↔크로스 · 초록 영역에서 슛 해제/↓감아차기 · 질주·방향별 개인기', keys: '방향키 이동, 스페이스 슛·슬라이딩 태클, X 패스·바꾸기, C 개인기·몸싸움, Shift 질주, Esc 멈춤',
   defaults: { pos: 'ST', type: 'finisher', h: 183 },
 };
 export const WORDS = { five, eleven };

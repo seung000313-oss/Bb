@@ -28,3 +28,21 @@
  .s-hub .title{grid-column:1/-1}.land{display:grid;place-items:center;border-bottom:0;border-right:3px solid var(--line)}.mapw{width:min(100%,calc((100dvh - 84px)*var(--r)))}
  .sports{border-top:3px solid var(--line);overflow-y:auto;max-width:none}
 }
+
+/* 나인 저장 실황: 마을과 기존 카드 색상·동선을 유지한다. */
+.sport.nine{display:block}
+.nine-main-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nine-main-head .enter{min-height:44px;display:inline-flex;align-items:center;font-weight:700}
+.nine-saves{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+.nine-save{min-width:0;display:flex;flex-direction:column;gap:4px;padding:9px 10px;min-height:66px;color:var(--text);background:var(--ground);border:1.5px solid var(--line);text-decoration:none;overflow-wrap:anywhere}
+.nine-save:hover,.nine-save:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.nine-save-label{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:13px;font-weight:700}
+.nine-save-state{font-size:11px;border:1px solid var(--line);padding:2px 5px;white-space:nowrap;color:var(--blue)}
+.nine-save strong{font-size:15px;line-height:1.3}.nine-save-detail,.nine-save-extra{font-size:12px;line-height:1.35;color:var(--soft)}
+/* Football and basketball use the same live-save card and existing mode actions. */
+.sport .sport-save.btn{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;width:100%;border-radius:0;font-weight:400;text-align:left;padding:9px 10px;color:var(--text);background:var(--ground);border:1.5px solid var(--line)}
+.sport .sport-save.btn:active:not(:disabled){transform:translateY(1px)}
+.sport .sport-save .nine-save-label{font-weight:700}
+.sport .sport-save .nine-save-detail,.sport .sport-save .nine-save-extra{font-weight:400;white-space:normal}
+.sport .nine-main-head .btn.enter{align-items:center;justify-content:center;color:var(--blue);text-decoration:underline;white-space:nowrap;padding-inline:0}
+.sport-quick{display:flex;justify-content:center}.sport-quick .btn{text-decoration:underline;min-height:44px}

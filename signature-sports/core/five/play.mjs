@@ -29,7 +29,22 @@ export function createPlay({ side, scene, off, def, eff, clutch, seed, team = fa
     const o = s.off[i], g = i ? T.help.sag : T.move.gap + (scene.slack || 0), d = Math.max(0.1, near(o, { x: 0, y: T.court.hoopY }));
     return actor(i, 1, [o.x - (o.x * g) / d, clamp(o.y - ((o.y - T.court.hoopY) * g) / d + (scene.transition && i !== 4 ? 1.7 : 0), 0.5, T.court.length - 2)], w);
   });
-  if (side === 'def') s.ai = foePlan(s);
+  if(scene.objective&&!team) {
+    s.objective=scene.objective;s.goalMate=scene.goalMate??null;
+    // These are pre-existing opportunities, not pre-awarded baskets: the actual
+    // engine still determines the result after the user's input.
+    scene.guards.forEach((spot,i)=>Object.assign(s.def[i],{x:spot[0],y:spot[1]}));
+    if(s.objective==='shot'||s.objective==='pass'){
+      s.def[0].stun=.55;
+      if(s.goalMate){
+        const target=s.off[s.goalMate];
+        // Defense is recovering from a prior rotation, not frozen: nearby
+        // defenders have staggered first steps rather than instantly closing.
+        for(const d of s.def)if(d===s.def[s.goalMate]||near(d,target)<5.0)d.stun=d===s.def[s.goalMate]?1.0:.65;
+      }
+    }
+  }
+  if (side === 'def') {s.ai = foePlan(s); if(s.objective==='defense')Object.assign(s.ai,{want:'rim',wait:.15,next:1.2,fakes:0,look:99});}
   if(full)fullcourtInit(s,full);
   return s;
 }
@@ -121,7 +136,7 @@ export function shotOutlook(s) {
 export function passOutlook(s, i) {
   const T = s.T, a = s.off[0], b = s.off[i], o = outlook(s, b), len = near(a, b), fly = len / T.pass.speed;
   const d = s.def[i], v = T.move.defBase + d.r.defense * T.move.defPer + d.r.speed * T.move.defPerSpeed;
-  const run = Math.max(0, fly - T.help.close + 0.08 + T.shot.idealCatch) * v * 0.8;
+  const run = Math.max(0, fly - T.help.close + 0.08 + T.shot.idealCatch - d.stun) * v * 0.8;
   const gap = Math.max(0.75, o.gap - run), contest = contestOf(gap, gap < 1.3, d.r.defense, T);
   let lane = 9;
   for (const e of s.def) { const k = clamp(((e.x - a.x) * (b.x - a.x) + (e.y - a.y) * (b.y - a.y)) / (len * len || 1), 0, 1); if (k > 0.12 && k < 0.97) lane = Math.min(lane, hyp(e.x - a.x - (b.x - a.x) * k, e.y - a.y - (b.y - a.y) * k)); }
@@ -166,6 +181,7 @@ function release(s, err) {
   act(a, s.shot.motion, 0.65); if (blocked && b) act(b, 'block', 0.6);
   say(s, 'release', { grade }); if (blocked) say(s, 'block');
   s.result = { pts: (made ? pts : 0) + ft.filter(Boolean).length, kind: foul ? 'foul' : blocked ? 'block' : made ? 'make' : 'miss', fgm: made ? 1 : 0, fga: foul && !made ? 0 : 1, ftm: ft.filter(Boolean).length, fta:awarded,lastFtMade:ft.at(-1)??null,foulBy:foul?b.key:-1,foulType:foul?'shooting':null, by: a.id, zone, three: s.shot.three, p, grade, contest: o.contest, gap: o.gap, assist: made && a.id !== 0 && s.side === 'off', early: err < 0, key: a.key, help: made && s.feed && s.feed.key !== a.key && s.t - s.feed.t < 4.5 ? s.feed.key : -1, stop: !foul && blocked ? b.key : -1 };
+  if(s.objective){s.result.objective=s.objective;s.result.objectiveSuccess=s.objective==='shot'?made&&a.id===0:s.objective==='pass'?s.passCaught===s.goalMate:!made;}
   s.ft = ft; s.ftAt = 0;
   s.ftFlights=ft.map(m=>makeFlight({x:0,y:T.court.hoopY+4.23},2.22,m,s.rng,T.court));
   if (s.team && ((!made&&!foul)||(foul&&ft.at(-1)===false))) {
@@ -232,6 +248,10 @@ function freeThrowAim(s,inp,dt){
 }
 function finish(s,result,ball=ballPos(s)){
   if(s.fullCourt){result={...result,court:buildSnapshot(s,result,ball),gameUsed:s.gameUsed};}
+  if(s.objective){
+    const ok=s.objective==='shot'?result.kind==='make'&&result.by===0:s.objective==='pass'?s.passCaught===s.goalMate:result.kind!=='make';
+    result={...result,objective:s.objective,objectiveSuccess:ok};
+  }
   s.out=result;s.phase='dead';s.deadT=0;s.frozenBall=s.fullCourt?ball:null;say(s,'end',{kind:result.kind});
 }
 const lost=(s,kind)=>{
@@ -262,17 +282,28 @@ function nonShootingFoul(s,d,a){
   if(!ft.at(-1)){const f=s.ftFlights.at(-1),landing=flightAt(f,f.T+.62),groups=[s.off,s.def];const team=s.rng.chance(.22)?0:1;let i=0,best=-Infinity;for(const q of groups[team]){const n=q.r.rebound+(q.h-195)*.3-near(q,landing)*2;if(n>best){best=n;i=q.id;}}s.rebound={team,key:groups[team][i].key,i,target:landing,after:.62,t:0,afterFree:true};Object.assign(s.result,{reboundTeam:team,reboundKey:s.rebound.key});}
   nextFreeThrow(s);if(s.ftSetup)s.ftSetup.from=foulBall;return true;
 }
+export function stealChanceFor(s,d,a){
+ const D=s.T.defend,gap=near(a,d),user=isMe(s,d)&&s.side==='def',controlled=isMe(s,a)&&s.side==='off';
+ const range=D.stealRange+(user?.18:0);
+ if(s.holder!==0||s.phase!=='live'||gap>=range)return 0;
+ // Reach window depends on exposed dribble, range, ball-handler skill and body alignment.
+ const exposed=.5+.5*Math.abs(Math.cos(a.dribbleT*(7+hyp(a.vx,a.vy)*.4)));
+ const proximity=clamp(1-(gap-.65)*.48,.58,1.15);
+ const p=D.stealBase+(d.r.defense-a.r.handle)*D.stealPer+(a.burst>0?D.stealMove:0)+E(s,d,'steal');
+ const base=user?p*1.65+.105:controlled?p*.48:p;
+ return clamp(base*proximity*(.78+.22*exposed),.015,user?.68:.48);
+}
 function stealAttempt(s,d,a){
-  const D=s.T.defend;d.stealCool=D.stealCool;act(d,'steal',.35);d.reachIntent=.35;say(s,'reach');
-  const gap=near(a,d),p=D.stealBase+(d.r.defense-a.r.handle)*D.stealPer+(a.burst>0?D.stealMove:0)+E(s,d,'steal');
-  if(s.holder===0&&gap<D.stealRange&&s.phase==='live'&&s.rng.chance(clamp(p,.03,.6))){lost(s,'steal');return true;}
+  const D=s.T.defend;d.stealCool=D.stealCool*(s.side==='def'?.8:1.15);act(d,'steal',.35);d.reachIntent=.35;say(s,'reach');
+  const gap=near(a,d),p=stealChanceFor(s,d,a);
+  if(p>0&&s.rng.chance(p)){lost(s,'steal');return true;}
   if(s.fullCourt&&s.holder===0&&gap<1.08&&s.phase==='live'&&s.rng.chance(clamp((.14+(80-d.r.defense)*.004)*(s.regulation ? .75 : 1),s.regulation ? .03 : .04,.24)))return nonShootingFoul(s,d,a);
-  d.stun=D.stealStun;return false;
+  d.stun=D.stealStun*(s.side==='def'?.76:1);return false;
 }
 function inboundStep(s,inp,dt){
   const R=s.restart,T=s.T,a=s.off[R.by];R.t+=dt;
-  for(let i=1;i<5;i++){const p=s.off[i],d=s.def[i],side=i%2?1:-1,ty=R.at.y>14?clamp(R.at.y-3-(i%3)*2.2,7,25):clamp(R.at.y+2+(i%2)*2.5,2,13);seek(p,side*(3.8+(i%2)*.5),ty,3.5,T,dt);seek(d,p.x*.9,p.y-1.2,3.5,T,dt);}
-  seek(s.def[0],clamp(a.x*.9,-6.9,6.9),clamp(a.y-2,.8,T.court.length-.8),3.5,T,dt);
+  for(let i=1;i<5;i++){const p=s.off[i],d=s.def[i],side=i%2?1:-1,ty=R.at.y>14?clamp(R.at.y-3-(i%3)*2.2,7,25):clamp(R.at.y+2+(i%2)*2.5,2,13);seek(p,side*(3.8+(i%2)*.5),ty,3.5,T,dt);seek(d,p.x*.9,p.y-(R.spaced?2.8:1.2),R.spaced?4.6:3.5,T,dt);}
+  seek(s.def[0],clamp(a.x*.9,-6.9,6.9),clamp(a.y-(R.spaced?3.6:2),.8,T.court.length-.8),R.spaced?4.6:3.5,T,dt);
   if(R.phase==='retrieve'){
     const q={x:clamp(R.ball.x,-7.2,7.2),y:clamp(R.ball.y,.4,T.court.length-.4)};
     seek(a,q.x,q.y,4.8,T,dt);R.vz=(R.vz||0)-9.8*dt;R.ball.z=Math.max(.13,R.ball.z+R.vz*dt);if(R.ball.z<=.13)R.vz=0;
@@ -281,10 +312,14 @@ function inboundStep(s,inp,dt){
     seek(a,R.at.x,R.at.y,4.4,T,dt);const k=Math.min(1,dt*15);R.ball.x+=(a.x-R.ball.x)*k;R.ball.y+=(a.y-R.ball.y)*k;R.ball.z+=(1.15-R.ball.z)*k;
     if(near(a,R.at)<.16){R.phase='ready';R.ready=0;a.vx=a.vy=0;say(s,'inboundReady');}
   }else if(R.phase==='ready'){
-    R.ready+=dt;const k=Math.min(1,dt*15);R.ball.x+=(a.x-R.ball.x)*k;R.ball.y+=(a.y-R.ball.y)*k;R.ball.z+=(1.35-R.ball.z)*k;
+    R.ready+=dt;
+    if(s.side==='off'&&R.ready>=3&&!R.spaced){
+      R.spaced=true;say(s,'inboundReset');
+    }
+    const k=Math.min(1,dt*15);R.ball.x+=(a.x-R.ball.x)*k;R.ball.y+=(a.y-R.ball.y)*k;R.ball.z+=(1.35-R.ball.z)*k;
     const opts=[1,2,3,4].sort((i,j)=>(near(s.off[i],a)*.05+(passOutlook(s,i).risky?2:0))-(near(s.off[j],a)*.05+(passOutlook(s,j).risky?2:0)));
-    const i=inp.pass>=1&&inp.pass<=4?inp.pass:(inp.shoot||inp.move||s.side==='def'&&R.ready>.55)?opts[0]:0;
-    if(i){s.holder=0;throwPass(s,i);s.inboundPass=true;s.restart=null;say(s,'inboundPass');return;}
+    const i=inp.pass>=1&&inp.pass<=4?inp.pass:(inp.shoot||inp.move||s.side==='def'&&R.ready>.55||R.spaced&&R.ready>=4.05)?opts[0]:0;
+    if(i){s.holder=0;throwPass(s,i,inp.passStyle);s.inboundPass=true;s.restart=null;say(s,'inboundPass');return;}
     if(R.ready>=5){lost(s,'inboundClock');return;}
   }
   separateAll(s);return s;
@@ -296,7 +331,7 @@ function crossover(s, a, mx, my, moveType) {
   a.burst = cfg[0]; a.bx = cfg[1]; a.by = cfg[2]; a.burstScale=cfg[3]; a.cool = D.cool * (1 - E(s, a, 'quick')) * (kind === 'spin' ? 1.25 : 1);
   act(a, kind, cfg[0]+0.15, side);
   say(s, 'cross', { by: a.id, motion: kind });
-  if (near(a, d) < D.stripRange && s.rng.chance(clamp(D.stripBase + (d.r.defense - a.r.handle) * D.stripPer - E(s, a, 'secure'), 0.01, 0.2))) return lost(s, 'strip');
+  if (near(a, d) < D.stripRange && s.rng.chance(clamp((D.stripBase + (d.r.defense - a.r.handle) * D.stripPer - E(s, a, 'secure'))*(s.side==='off'?.55:1), 0.005, 0.16))) return lost(s, 'strip');
   if (near(a, d) < 2.4) {
     const fresh = D.repeat ** s.moves * (kind === 'stepback' ? 0.82 : kind === 'spin' ? 1.05 : 1);
     d.stun = Math.max(d.stun, clamp((D.stunBase + (a.r.handle - d.r.defense) * D.stunPer + E(s, a, 'ankle')) * fresh + s.rng.normal(0, D.stunSd), 0, 0.95));
@@ -311,15 +346,26 @@ function pumpFake(s) {
   if (d.jump < 0 && d.stun <= 0 && near(s.off[0], d) < 2.3 && s.rng.chance(clamp(T.shot.fakeBite * 0.5 ** s.fakes + (75 - d.r.defense) * 0.004 + E(s, s.off[0], 'sell'), 0.05, 0.85))) { d.jump = 0; say(s, 'bite'); }
   s.fakes++;
 }
-function throwPass(s, i) {
+export function bestPassTarget(s){
+ if(s.goalMate&&s.objective==='pass')return s.goalMate;
+ return [1,2,3,4].sort((i,j)=>{
+  const value=k=>{const o=passOutlook(s,k),p=s.off[k];return (o.risky?-3:0)+Math.min(o.lane,3)*.15-o.contest*1.5+p.r[SKILL[o.zone]]*.012-hoopDist(p,s.T.court)*.075;};
+  return value(j)-value(i);
+ })[0];
+}
+function throwPass(s, i, request) {
   const T = s.T, a = s.off[0], b = s.off[i], P = T.pass;
-  const pass = { from: { x: a.x, y: a.y }, to: { x: b.x, y: b.y }, speed: P.speed, i, t: 0, cut: -1 };
+  const style=['lob','bounce'].includes(request)?request:'chest',pass = { from: { x: a.x, y: a.y }, to: { x: b.x, y: b.y }, speed: P.speed*(style==='lob'?.68:style==='bounce'?.85:1), style, i, t: 0, cut: -1 };
+  s.chosenPass=i;
   const len = Math.max(0.5, near(a, b));
   for (const d of s.def) { // 길목에 선 수비가 있으면 끊길 수 있다
     const k = clamp(((d.x - a.x) * (b.x - a.x) + (d.y - a.y) * (b.y - a.y)) / (len * len), 0, 1), px = a.x + (b.x - a.x) * k, py = a.y + (b.y - a.y) * k;
-    if (k > 0.12 && k < 0.97 && hyp(d.x - px, d.y - py) < P.steal && s.rng.chance(clamp(P.base + (d.r.defense - a.r.pass) * P.per - E(s, a, 'vision'), 0.05, 0.9) * (s.team ? P.team : 1))) { pass.cut = k; pass.thief = d.id; break; }
+    const height=passAt(pass,k*passTime(pass)).z;
+    const reach=P.steal*(style==='bounce'?.82:style==='lob'?.95:1);
+    const risk=(s.team ? P.team : 1)*(s.side==='off'?.72:1.08)*(style==='bounce'?.72:style==='lob'?.76:1);
+    if (k > 0.12 && k < 0.97 && height<d.h/100+.62 && hyp(d.x - px, d.y - py) < reach && s.rng.chance(clamp(P.base + (d.r.defense - a.r.pass) * P.per - E(s, a, 'vision'), 0.05, 0.9) * risk)) { pass.cut = k; pass.thief = d.id; break; }
   }
-  s.pass = pass; s.holder = -1; s.phase = 'pass'; s.feed = { key: a.key, t: s.t }; say(s, 'pass');
+  s.pass = pass; s.holder = -1; s.phase = 'pass'; s.feed = { key: a.key, t: s.t }; say(s, 'pass',{style});
 }
 
 function foePlan(s) { // 상대 공격수의 성향. 시작할 때 정해 두고 상황에 맞춰 쓴다.
@@ -401,7 +447,7 @@ function offBall(s, dt) {
     else if (s.helper === i) { tx = h.x * 0.55; ty = C.hoopY + Math.max(0.5, (h.y - C.hoopY) * 0.55); if (s.phase === 'gather' && s.shot.by === 0 && s.shot.t > 0.2 && d.jump < 0 && near(h, d) < 1.7) d.jump = 0; }
     else { const l = Math.max(0.5, hoopDist(a, C)), k = Math.min(0.45, H.sag / l); tx = a.x * (1 - k) + (h.x - a.x) * 0.06; ty = a.y + (C.hoopY - a.y) * k; }
     const rot=tacticalDefense(s,i,{x:tx,y:ty});tx=rot.x;ty=rot.y;if(s.defTactic?.style==='defense'){tx*=.91;ty=Math.max(.6,ty-.35);}
-    seek(d, tx, ty, d.jump >= 0 ? 0.6 : target ? max * 1.05 : max * 0.9, T, dt);
+    seek(d, tx, ty, d.jump >= 0 ? 0.6 : d.stun>0 ? max*.14 : target ? max * 1.05 : max * 0.9, T, dt);
   }
 }
 
@@ -462,17 +508,21 @@ export function step(s, inp, dt = DT) {
     } else if (a.burst > 0) { a.burst -= dt; drive(a, a.bx * T.dribble.burst, a.by * T.dribble.burst + (ball.my||0) * 0.4, max * T.dribble.burst * (a.burstScale||1), T, dt); } else drive(a, ball.mx || 0, ball.my || 0, max, T, dt);
     if (s.phase === 'live') {
       if (ball.move && a.cool <= 0) { crossover(s, a, ball.mx || 0, ball.my || 0, ball.moveType); if (s.phase === 'dead') return s; }
-      if (ball.pass >= 1 && ball.pass <= 4) throwPass(s, ball.pass); else if (ball.shoot) startGather(s, a, ball.shootType);
+      if (ball.pass >= 1 && ball.pass <= 4) throwPass(s, ball.pass,ball.passStyle); else if (ball.shoot) startGather(s, a, ball.shootType);
     }
   }
   if (guard) {
     const l = Math.max(0.3, hoopDist(a, T.court)), g = Math.min(M.gap, l * 0.6), tx = a.x - (a.x * g) / l, ty = a.y - ((a.y - T.court.hoopY) * g) / l;
     const max = (M.defBase + d.r.defense * M.defPer + d.r.speed * M.defPerSpeed) * (d.jump >= 0 ? 0.12 : d.stun > 0 ? 0.15 : 1) * (1 + (s.eff.lateral || 0));
-    const dx = tx - d.x, dy = ty - d.y, q = Math.max(1, hyp(dx, dy) / 0.6), k = T.defend.assist;
-    drive(d, (inp.mx || 0) + (dx / q) * k, (inp.my || 0) + (dy / q) * k, max, T, dt);
+    const dx = tx - d.x, dy = ty - d.y, q = Math.max(1, hyp(dx, dy) / .85);
+    // Holding body-up helps to approach the ballhandler's basket-side shoulder.
+    // Manual directional input remains authoritative; no teleport or automatic steal.
+    const k=guard.guard?.95:T.defend.assist;
+    d.bodyUp=!!guard.guard;
+    drive(d, (inp.mx || 0)*(guard.guard?.68:1) + dx/q*k, (inp.my || 0)*(guard.guard?.68:1) + dy/q*k, max, T, dt);
   } else {
     onBall(s,dt);
-    if(s.fullCourt&&s.phase==='live'&&s.holder===0&&d.stealCool<=0&&d.stun<=0&&d.jump<0&&near(a,d)<.93&&s.rng.chance(dt*(s.regulation ? .20 : .45))){if(stealAttempt(s,d,a))return s;}
+    if(s.fullCourt&&s.phase==='live'&&s.holder===0&&d.stealCool<=0&&d.stun<=0&&d.jump<0&&near(a,d)<.93&&s.rng.chance(dt*(s.regulation ? .13 : .28))){if(stealAttempt(s,d,a))return s;}
   }
   if(s.team&&(!s.fullCourt||a.y<12.5))cuts(s,dt);
   offBall(s, dt);
@@ -484,7 +534,7 @@ export function step(s, inp, dt = DT) {
     if (s.pass.t >= T1 && s.team) {
       const inbound=s.inboundPass,from=passAt(s.pass,s.pass.t);handOver(s,s.pass.i);say(s,'catch');
       if(inbound){s.inboundPass=false;s.frontEstablished=s.off[0].y<13.85;s.backcourt=8;s.receive={from,t:0,duration:.18};}
-    } else if (s.pass.t >= T1) { s.holder = s.pass.i; s.phase = 'caught'; s.catchAt = s.t; say(s, 'catch'); }
+    } else if (s.pass.t >= T1) { s.holder = s.pass.i; s.phase = 'caught'; s.catchAt = s.t; s.passCaught=s.pass.i;say(s, 'catch'); }
   } else if (s.phase === 'caught' && s.t - s.catchAt >= 0.08) {
     startGather(s, s.off[s.holder]); s.shot.auto = clamp(s.rng.normal(0, 0.05), -0.14, 0.14);
   } else if (s.phase === 'gather') {

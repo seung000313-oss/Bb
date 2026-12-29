@@ -14,11 +14,11 @@ export function createInput(stage, pad, onTap) {
   const keyDir = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
   const keys = { Space: 'a', KeyX: 'b', KeyC: 'c', ShiftLeft: 'd', ShiftRight: 'd' }, pressed = new Map(), keyHeld = new Set();
   const controller={id:null,blocked:true,axes:[0,0],buttons:[false,false,false,false],pending:[false,false,false,false]};
-  let live = false, aPulse = false, passStyle = null, shotStyle = null, skill = null, sensitivity = 'normal';
+  let live = false, aPulse = false, passStyle = null, shotStyle = null, skill = null, moveType=null, sensitivity = 'normal';
   const clear = () => {
     st.stick = null; st.mx = st.my = 0; st.a = st.b = st.c = st.d = false; st.pass = 0; st.keys.clear(); keyHeld.clear(); pressed.clear();
-    aPulse = false; passStyle = shotStyle = skill = null;controller.id=null;controller.blocked=true;controller.axes=[0,0];controller.buttons.fill(false);controller.pending.fill(false);
-    for (const b of pad.querySelectorAll('button')) b.classList.remove('down');
+    aPulse = false; passStyle = shotStyle = skill = moveType = null;controller.id=null;controller.blocked=true;controller.axes=[0,0];controller.buttons.fill(false);controller.pending.fill(false);
+    for (const b of pad.querySelectorAll('button')) {b.classList.remove('down','released');delete b.dataset.gesture;delete b.dataset.gestureDir;}
   };
   const capture = (el, id) => { try { el.setPointerCapture(id); } catch { /* pointer already released */ } };
   stage.addEventListener('pointerdown', (e) => {
@@ -45,29 +45,59 @@ export function createInput(stage, pad, onTap) {
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
   const isFootball = () => typeof document !== 'undefined' && document.body.dataset.sport === 'eleven';
   function held(name) { return [...pressed.values()].some(v => v.name === name) || [...keyHeld].some(k => keys[k] === name); }
-  function classify(name, dx, dy) {
-    if (!isFootball() || Math.hypot(dx, dy) < 17) return;
-    if (name === 'a' && Math.abs(dy) > Math.abs(dx) && dy > 0) shotStyle = 'finesse';
-    if (name === 'b') passStyle = Math.abs(dx) > Math.abs(dy) ? 'cross' : dy < 0 ? 'lob' : 'through';
+  const defensive=()=>document.body.dataset.play?.startsWith('def-');
+  const direction=(dx,dy)=>Math.hypot(dx,dy)<17?null:Math.abs(dx)>Math.abs(dy)?dx<0?'←':'→':dy<0?'↑':'↓';
+  function classify(name,dx,dy,def=defensive()){
+    const dir=direction(dx,dy);if(!dir||def)return null;
+    if(isFootball()){
+      if(name==='a'&&dir==='↓')return{dir,label:'컨트롤 슛',key:'shotStyle',value:'finesse'};
+      if(name==='b')return{dir,label:dir==='↑'?'로빙 패스':dir==='↓'?'스루 패스':'크로스',key:'passStyle',value:dir==='↑'?'lob':dir==='↓'?'through':'cross'};
+    }else{
+      if(name==='c')return{dir,label:dir==='↓'?'바운드 패스':'로빙 패스',key:'passStyle',value:dir==='↓'?'bounce':'lob'};
+      if(name==='b')return{dir,label:dir==='↑'?'스핀무브':dir==='↓'?'스텝백':'크로스오버',key:'moveType',value:dir==='↑'?'spin':dir==='↓'?'stepback':'cross'};
+    }
+    return null;
+  }
+  function preview(el,v,dx,dy,commit=false){
+    const q=classify(v.name,dx,dy,v.def);
+    if(!q)return;
+    el.dataset.gesture=q.label;el.dataset.gestureDir=q.dir;
+    if(commit||q.key==='shotStyle'){
+      if(q.key==='shotStyle')shotStyle=q.value;
+      else if(q.key==='passStyle')passStyle=q.value;
+      else if(q.key==='moveType')moveType=q.value;
+    }
+  }
+  function pulse(el){
+    el.classList.remove('released');void el.offsetWidth;el.classList.add('released');
+    const token=el._pulseToken={};
+    setTimeout(()=>{if(el._pulseToken!==token||el.classList.contains('down'))return;el.classList.remove('released');delete el.dataset.gesture;delete el.dataset.gestureDir;},420);
   }
   function press(el, name) {
     if (!el) return;
     el.addEventListener('pointerdown', (e) => {
       if (!live || e.button || held(name)) return; e.preventDefault(); st.touched = true; el.classList.add('down');
-      pressed.set(e.pointerId, { name, x: e.clientX, y: e.clientY }); capture(el, e.pointerId);
+      delete el.dataset.gesture;delete el.dataset.gestureDir;el.classList.remove('released');pressed.set(e.pointerId, { name, x:e.clientX,y:e.clientY,def:defensive() });capture(el,e.pointerId);
       if (name === 'a') { st.a = true; aPulse = true; }
       else if (name === 'd') st.d = true;
       // Basketball move and football skill are immediate; football pass waits until its swipe is resolved.
-      else if (name === 'c' || (name === 'b' && !isFootball())) st[name] = true;
+      else if ((name==='c'&&isFootball())||(name==='b'&&!isFootball()&&defensive())) st[name]=true;
     });
-    el.addEventListener('pointermove', (e) => { const v = pressed.get(e.pointerId); if (v?.name === name && name === 'a') classify(name, e.clientX - v.x, e.clientY - v.y); });
+    el.addEventListener('pointermove',(e)=>{const v=pressed.get(e.pointerId);if(v?.name===name)preview(el,v,e.clientX-v.x,e.clientY-v.y);});
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, (e) => {
       const v = pressed.get(e.pointerId); if (v?.name !== name) return;
       pressed.delete(e.pointerId); el.classList.remove('down');
-      if (type === 'pointerup') { classify(name, e.clientX - v.x, e.clientY - v.y); if (name === 'b' && isFootball()) st.b = true; }
+      if(type==='pointerup'){
+        if(v.def===defensive()) {
+          preview(el,v,e.clientX-v.x,e.clientY-v.y,true);
+          if(name==='b'&&(isFootball()||!v.def))st.b=true;
+          if(name==='c'&&!isFootball()&&!v.def)st.c=true;
+        }
+        pulse(el);
+      } else {delete el.dataset.gesture;delete el.dataset.gestureDir;}
       if (name === 'a' || name === 'd') st[name] = held(name);
       // Cancels never leave pending taps.
-      if (type !== 'pointerup') { if (name === 'a') { aPulse = false; shotStyle = null; } if (name === 'b') { st.b=false;passStyle=null; } if (name === 'c') st.c=false; }
+      if (type !== 'pointerup') { if (name === 'a') { aPulse = false; shotStyle = null; } if (name === 'b') { st.b=false;passStyle=null; } if (name==='c')st.c=false;moveType=null; }
     });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
@@ -76,7 +106,7 @@ export function createInput(stage, pad, onTap) {
     if (!live || e.ctrlKey || e.metaKey || e.altKey) return;
     if (keyDir[e.code]) { st.keys.add(e.code); st.touched = true; e.preventDefault(); }
     const n = keys[e.code]; if (n) {
-      e.preventDefault(); if (e.repeat) return; keyHeld.add(e.code); st.touched = true;
+      e.preventDefault(); if (e.repeat) return; keyHeld.add(e.code); st.touched = true;pad.querySelector('[data-pad='+n+']')?.classList.add('down');
       if (n === 'a') { st.a = true; aPulse = true; } else if (n === 'd') st.d = true; else st[n] = true;
       // Keep the previous Shift = X basketball shortcut, while football Shift is sprint.
       if (n === 'd' && !isFootball()) st.b = true;
@@ -84,7 +114,7 @@ export function createInput(stage, pad, onTap) {
     if (!e.repeat) { const k = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (k) { st.pass = Number(k[1]); st.touched = true; } }
   });
   addEventListener('keyup', (e) => {
-    st.keys.delete(e.code); keyHeld.delete(e.code); const n = keys[e.code]; if (n === 'a' || n === 'd') st[n] = held(n);
+    st.keys.delete(e.code); keyHeld.delete(e.code); const n=keys[e.code];if(n==='a'||n==='d')st[n]=held(n);if(n&&!held(n)){const el=pad.querySelector('[data-pad='+n+']');if(el){el.classList.remove('down');pulse(el);}}
   });
   addEventListener('blur', clear);
   document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
@@ -105,8 +135,8 @@ export function createInput(stage, pad, onTap) {
   }
   function take() {
     const [mx, my] = aim();
-    const o = { mx, my, a: st.a || aPulse || controller.buttons[0] || controller.pending[0], b: st.b||controller.pending[1], c: st.c||controller.pending[2], pass: st.pass, sprint: st.d||controller.buttons[3], ...(passStyle && { passStyle }), ...(shotStyle && { shotStyle }), ...(skill && { skill }) };
-    controller.pending.fill(false);aPulse = false; st.b = st.c = false; st.pass = 0; passStyle = skill = null; if (!st.a) shotStyle = null;
+    const o = { mx, my, a: st.a || aPulse || controller.buttons[0] || controller.pending[0], b: st.b||controller.pending[1], c:st.c||controller.pending[2],cHeld:held('c')||controller.buttons[2], pass: st.pass, sprint: st.d||controller.buttons[3], ...(passStyle && { passStyle }), ...(shotStyle && { shotStyle }), ...(skill && { skill }),...(moveType&&{moveType}) };
+    controller.pending.fill(false);aPulse = false; st.b = st.c = false; st.pass = 0; passStyle = skill = moveType = null; if (!st.a) shotStyle = null;
     return o;
   }
   function aim() { pollGamepad();let { mx, my } = st;if(!st.stick&&!st.keys.size){mx+=controller.axes[0];my+=controller.axes[1];} for (const k of st.keys) { mx += keyDir[k][0]; my += keyDir[k][1]; } const d = Math.hypot(mx, my); return d > 1 ? [mx / d, my / d] : [mx, my]; }

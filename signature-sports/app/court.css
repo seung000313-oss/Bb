@@ -76,3 +76,16 @@
  #pauseSettings .pause-settings-note{grid-column:1/-1;font-size:11px;line-height:14px;margin:0}
  #pauseResetScreen{grid-column:1/-1;font-size:13px!important;min-height:44px!important;margin:0!important;padding:4px!important}
 }
+
+/* Physical press and release feedback, with the gesture shown at the thumb anchor. */
+#pad button{position:relative;transition:transform .09s ease-out,filter .09s ease-out,box-shadow .09s ease-out;}
+#pad button.down{transform:scale(.84);filter:brightness(1.35);box-shadow:inset 0 5px 12px #0008,0 0 0 4px #d5ffde90;}
+#pad button.released{animation:padRelease .27s ease-out;}
+@keyframes padRelease{0%{transform:scale(.86);filter:brightness(1.4)}50%{transform:scale(1.09);filter:brightness(1.2)}100%{transform:scale(1);filter:none}}
+#pad button[data-gesture]::before{content:attr(data-gesture-dir);position:absolute;left:50%;top:-25px;transform:translateX(-50%);font:700 28px/1 system-ui;color:#ffe58f;text-shadow:0 1px 5px #000;pointer-events:none}
+#pad button[data-gesture]::after{content:attr(data-gesture);position:absolute;bottom:calc(100% + 27px);left:50%;transform:translateX(-50%);padding:4px 7px;border-radius:5px;background:#0a1926eb;color:#fff;font:700 13px/1.2 system-ui;white-space:nowrap;border:1px solid #fff9;pointer-events:none}
+[data-sport=eleven][data-play^=def] #pad [data-pad=a]{font-size:18px}
+[data-sport=eleven][data-play^=def] #pad [data-pad=c]{background:#315b79e8;border-color:#b8d8ee}
+@media (prefers-reduced-motion:reduce){#pad button{transition:none}#pad button.released{animation:none}#pad button.down{transform:none}}
+@media (max-height:350px) and (orientation:landscape){[data-sport=eleven][data-play^=def] #pad [data-pad=a]{font-size:13px}}
+[data-sport=eleven][data-play^=def] #pad [data-pad=a]{white-space:normal;word-break:keep-all;padding:5px}

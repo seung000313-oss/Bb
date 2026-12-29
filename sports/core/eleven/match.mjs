@@ -38,14 +38,14 @@ export function place(s, n) {
     if(p.dismissed){park(p);continue;}
     const q = first ? slotAt(p.team,isKeeper(p)?0:p.slot, { x: 0, y: LEN / 2 }, false) : null;
     if (first) { p.x = q.x; p.y = !isKeeper(p) ? toY(p.team, Math.max(54, ahead(p.team, q.y) * 0.72 + 22)) : toY(p.team, 101); p.vx = p.vy = 0; p.dir = { x: 0, y: p.team ? 1 : -1 }; }
-    p.stun = p.burst = p.slide = p.again = 0; p.dive = null; p.action=null;
+    p.stun = p.burst = p.slide = p.again = 0; p.controlGuardUntil=0; p.dive = null; p.action=null;
   }
   Object.assign(b, { x: n.x, y: n.y, z: 0, vx: 0, vy: 0, vz: 0, kind: 'loose', to: -1, off: [], air: false, spin:0,restartBy:-1,restart:null,indirect:false,handHeld:false,handTime:0,backPass:null,rehandleBy:-1 }); s.shot = null; s.charge = null; s.lastPass=null;
   const pick = n.kind === 'goalkick' ? 0 : first || n.kind==='penalty' ? 9 : n.kind === 'corner' ? (n.x * (n.team ? -1 : 1) < 0 ? 8 : 10) : null;
   let who=pick===0?keeperFor(s,n.team):pick==null?null:s.p[n.team*11+pick];
   if(who?.dismissed)who=null;
   if (!who) for (const p of s.p) if (!p.dismissed&&p.team === n.team && p.slot && (!who || far(p, n) < far(who, n))) who = p;
-  if (s.mode === 'match' && n.team === 0 && who.slot) s.me = who.id;
+  if (s.mode === 'match' && n.team === 0) s.me = who.id;
   Object.assign(who, { x: n.x, y: n.y, vx: 0, vy: 0 }); b.owner = b.last = who.id; const g = goalOf(n.team), l = far(who, g) || 1; who.dir = n.kind === 'throw' ? { x: -Math.sign(n.x), y: 0 } : { x: (g.x - who.x) / l, y: (g.y - who.y) / l };
   s.set = { kind:n.kind, team:n.team, until:s.t+(n.kind==='corner'?4:1.4), at:s.t, by:who.id, x:n.x,y:n.y, direct:n.kind==='free'?n.direct!==false:!!n.direct };
   if(n.kind==='penalty'){
@@ -55,6 +55,17 @@ export function place(s, n) {
   protectRestart(s);
   s.fresh = ['throw','goalkick','corner'].includes(n.kind); s.mind = { t: n.kind === 'corner' ? 1 : 0.7, plan: null }; s.phase = 'live'; s.next = null; s.held = 0;
   for (const t of [0, 1]) s.line[t] = offsideLine(s, t); plan(s);
+}
+function resetKeeperKick(s,p){
+  // A broadcast cut is signalled to the real renderer; move opponents only at this dead-ball reset.
+  place(s,{kind:'goalkick',team:0,x:clamp(p.x,-5,5),y:toY(0,99.5)});
+  s.set.reset=true;s.set.ready=s.t+.55;s.set.at=s.t;
+  for(const q of s.p)if(q.team===1&&!q.dismissed&&q.y>80){
+    q.y=80-Math.abs(q.x)*.08;q.vx=q.vy=0;
+  }
+  const outlets=s.p.filter(q=>q.team===0&&q!==p&&q.slot&&!q.dismissed).sort((a,b)=>far(a,p)-far(b,p)).slice(0,2);
+  outlets.forEach((q,i)=>{q.x=i?9:-9;q.y=91-i*1.8;q.vx=q.vy=0;});
+  s.tick=0;protectRestart(s);say(s,'goalKickReset',{by:s.set.by});
 }
 export function protectRestart(s) {
   if(!s.set||s.ball.owner!==s.set.by)return;
@@ -68,6 +79,7 @@ export function protectRestart(s) {
       if(depth<16.55 && Math.abs(p.x)<20.2){p.y=toY(n.team,20.3);p.vy=0;}
       if(depth<11.05){p.y=toY(n.team,20.3);p.vy=0;}
     } else if(p.team===n.team)continue;
+    if(n.kind==='goalkick'&&n.reset&&p.team!==n.team&&p.y>80){p.y=80;p.vy=0;}
     const dx=p.x-n.x,dy=p.y-n.y, d=hyp(dx,dy);
     if(d<d0){const ux=d>0.1?dx/d:Math.sign(p.x||1),uy=d>0.1?dy/d:n.team?-1:1;p.x=clamp(n.x+ux*d0,-WID,WID);p.y=clamp(n.y+uy*d0,0.3,LEN-0.3);p.vx=p.vy=0;}
   }
@@ -143,11 +155,13 @@ function take(s, p, clean = true) { // 공을 잡는다
   if(b.handHeld){setAction(p,'gkCatch',.42);say(s,'gkCatch',{by:p.id});} s.skillN = 0;
   s.mind = { t: (p.slot ? 0.16 + s.longBuild*0.28:0.9+s.longBuild*0.35) * s.lv[p.team].think * s.rng.range(0.7, 1.3), plan: null }; if (clean) say(s, 'touch', { by: p.id });
   if (s.mode === 'match' && p.team === 0 && !p.dismissed) s.me = p.id;
+  if(p.team===0&&s.human>=0&&(s.mode==='match'||p.id===s.star))p.controlGuardUntil=s.t+.65;
 }
 /** 뺏기 한 번. 뒤에서 들어가거나 상대가 막 제친 직후면 잘 안 된다. */
 export function tackleOdds(s, d, a) {
   const K = s.T.tackle, away = (a.dir.x * (d.x - a.x) + a.dir.y * (d.y - a.y)) / (far(a, d) || 1);
-  return clamp((K.base + ((d.r.defend+(d.r.physical??d.r.power)*0.15) - (a.r.dribble+(a.r.balance??a.r.dribble)*0.15)) * K.per - (away < -0.3 ? K.behind : 0) - (a.burst > 0 || a.action?.kind==='knockon' ? K.burst : 0) + (s.charge?.by === a.id ? 0.12 : 0) + E(s, d, 'steal') + (d.id === s.star ? s.T.play.grip : 0) - E(s, a, 'keep')) * s.lv[d.team].tackle, 0.04, 0.85);
+  const human=d.id===s.human,enemyVsHuman=d.team===1&&a.id===s.human,guard=enemyVsHuman&&s.t<(a.controlGuardUntil||0);
+  return clamp((K.base+(human?.24:enemyVsHuman?-.20-(guard?.12:0):0) + ((d.r.defend+(d.r.physical??d.r.power)*0.15) - (a.r.dribble+(a.r.balance??a.r.dribble)*0.15)) * K.per - (away < -0.3 ? K.behind : 0) - (a.burst > 0 || a.action?.kind==='knockon' ? K.burst : 0) + (s.charge?.by === a.id ? 0.12 : 0) + E(s, d, 'steal') + (d.id === s.star ? s.T.play.grip : 0) - E(s, a, 'keep')) * s.lv[d.team].tackle, 0.025, 0.92);
 }
 export function refereeFoul(s,d,a,{card=null,allowAdvantage=true,playingBall=true}={}){
   const inside=Math.abs(a.x)<s.T.pitch.boxHalf&&ahead(a.team,a.y)<s.T.pitch.boxDepth;
@@ -167,8 +181,8 @@ export function checkAdvantage(s){
   if(s.ball.owner>=0&&s.p[s.ball.owner].team!==v.team){say(s,'advantageRecall',{team:v.team});stop(s,v.restart);}
 }
 function tackle(s, d, lunge) {
-  const a = own(s), K = s.T.tackle; d.reach = K.cool; if (lunge) d.slide = 0.3;
-  if (d.dismissed||!a || a.team === d.team || far(a, d) > (lunge ? K.lunge : K.range) || (isKeeper(a)&&s.ball.handHeld) || (s.set && s.set.by === a.id)) { if (lunge) d.stun = K.lungeStun * 0.6; return; }
+  const a = own(s), K = s.T.tackle; const manual=d.id===s.human,enemyVsHuman=a?.id===s.human&&d.team===1;d.reach = K.cool*(manual?.66:enemyVsHuman?1.6:1); if (lunge) d.slide = 0.3;
+  if (d.dismissed||!a || a.team === d.team || far(a, d) > (lunge ? K.lunge : K.range)+(manual?(lunge?.22:.28):enemyVsHuman?-.16:0) || (isKeeper(a)&&s.ball.handHeld) || (s.set && s.set.by === a.id)) { if (lunge) d.stun = K.lungeStun * 0.6; return; }
   setAction(d,'tackle',lunge?0.44:0.26,Math.sign(a.x-d.x)||1);
   // A missed late/behind lunge in contact range is a direct free kick (inside the box, penalty).
   const back=(a.dir.x*(d.x-a.x)+a.dir.y*(d.y-a.y))/(far(a,d)||1);
@@ -178,7 +192,7 @@ function tackle(s, d, lunge) {
   }
   if (s.rng.chance(tackleOdds(s, d, a))) {
     say(s, 'tackle', { by: d.id, on: a.id }); a.stun = clamp(0.52-(a.r.balance??(a.r.dribble+a.r.power)/2)*0.003,0.12,0.42);
-    if (s.rng.chance(K.clean)) take(s, d); else { const t = Math.atan2(d.dir.y, d.dir.x) + s.rng.range(-1, 1), v = s.rng.range(4, 9); s.ball.last = d.id; kick(s, a, Math.cos(t) * v, Math.sin(t) * v, 0, 'loose'); s.ball.last = d.id; d.again = 0; }
+    if (s.rng.chance(manual?Math.min(.91,K.clean+.23):enemyVsHuman?K.clean*.70:K.clean)) take(s, d); else { const t = Math.atan2(d.dir.y, d.dir.x) + s.rng.range(-1, 1), v = s.rng.range(4, 9); s.ball.last = d.id; kick(s, a, Math.cos(t) * v, Math.sin(t) * v, 0, 'loose'); s.ball.last = d.id; d.again = 0; }
   } else { d.stun = lunge ? K.lungeStun : K.stun * 0.6; say(s, 'miss', { by: d.id }); }
 }
 export function skillName(p,x,y,requested) {
@@ -241,14 +255,26 @@ export { isOff, chance, passOutlook, pressure, decide, meet, own as holder };
 function user(s, p, inp, dt) { // 조작 선수. 반환값은 [속도 배율, 방향]
   const T = s.T, has = s.ball.owner === p.id, stick = hyp(inp.mx || 0, inp.my || 0) > 0.12;
   if (!has) {
-    if (own(s)?.team !== p.team && inp.a && p.reach <= 0 && p.stun <= 0) tackle(s, p, true);
+    const enemy=own(s),body=inp.cHeld===true;
+    if (enemy&&enemy.team!==p.team&&inp.a&&p.reach<=0&&p.stun<=0) tackle(s,p,true);
+    if(enemy&&enemy.team!==p.team&&body&&!s.set&&!s.ball.handHeld&&!isKeeper(p)){
+      const dx=enemy.x+enemy.vx*.1-p.x,dy=enemy.y+enemy.vy*.1-p.y,gap=hyp(dx,dy)||1,ux=dx/gap,uy=dy/gap;
+      if(gap<T.tackle.range+.28&&p.reach<=0&&p.stun<=0)tackle(s,p,false);
+      if(s.ball.owner===enemy.id){
+        // Steer toward the attacker's projected position, but respect an intentional retreat.
+        const dot=(inp.mx||0)*ux+(inp.my||0)*uy,weight=!stick?1:dot>=-.15?.65:0;
+        const z=clamp((gap-.75)/1.4,0,1);
+        s.hold=s.t+.2;
+        return [1.10,{x:(inp.mx||0)*(1-weight)+ux*z*weight,y:(inp.my||0)*(1-weight)+uy*z*weight}];
+      }
+    }
     s.call = own(s)?.team === p.team && !!inp.b; if(s.ball.to===p.id&&s.ball.owner<0)return null;return stick?[inp.sprint?1.19:1,{x:inp.mx,y:inp.my}]:[0,null];
   }
   const c = s.charge;
-  if (c) { c.t += dt; if (!inp.a || c.t >= c.end) letGo(s, p, c.t - c.ideal, Math.abs(inp.mx || 0) > 0.3 ? Math.sign(inp.mx) : null); return [T.move.charge * 0.6, stick ? { x: inp.mx, y: inp.my } : null]; }
+  if (c) { c.style=inp.shotStyle||c.style;c.t += dt; if (!inp.a || c.t >= c.end) letGo(s, p, c.t - c.ideal, Math.abs(inp.mx || 0) > 0.3 ? Math.sign(inp.mx) : null); return [T.move.charge * 0.6, stick ? { x: inp.mx, y: inp.my } : null]; }
   if (s.set?.kind!=='penalty' && inp.to >= 0 && inp.to !== p.id && s.p[inp.to]?.team === p.team&&!s.p[inp.to].dismissed) { const q = s.p[inp.to]; doPass(s,p,q,stylePass(s,p,q,bestPass(s,p,q),inp.passStyle),cornerKick(s)||crossing(p,q)||inp.passStyle==='cross'); return [0, null]; }
   if (inp.b && s.set?.kind!=='penalty') { const o = passTarget(s, p, inp.mx, inp.my) || passTarget(s, p, 0, p.team ? 1 : -1); if (o) { doPass(s,p,o.q,stylePass(s,p,o.q,o.o,inp.passStyle),cornerKick(s)||crossing(p,o.q)||inp.passStyle==='cross'); return [0, null]; } }
-  if (inp.a && !cornerKick(s) && s.set?.kind!=='throw' && !(s.set?.kind==='free'&&!s.set.direct)) { beginShot(s,p,inp.shotStyle); return [T.move.charge, null]; }
+  if (inp.a && s.set?.kind!=='goalkick'&&!s.ball.handHeld && !cornerKick(s) && s.set?.kind!=='throw' && !(s.set?.kind==='free'&&!s.set.direct)) { beginShot(s,p,inp.shotStyle); return [T.move.charge, null]; }
   if (inp.c) skill(s,p,inp.mx||0,inp.my||0,inp.skill);
   return [inp.sprint?1.19:1, stick ? { x: inp.mx, y: inp.my } : null];
 }
@@ -262,8 +288,14 @@ export function step(s, inp, dt = DT) {
   if (s.phase === 'over') return s;
   s.t += dt;
   if (s.phase === 'dead') { s.dead -= dt; for (const p of s.p) { if(p.dismissed)continue; if (p.dive) dive(s, p, dt); else drive(p, p.vx * 0.9, p.vy * 0.9, 9, dt); } moveBall(s, dt); if (b.kind === 'shot' && s.shot?.goal) net(s); if (s.dead <= 0) { if (s.clock <= 0 || s.mode === 'clutch') s.phase = 'over'; else place(s, s.next); } return s; }
+  // The 3-second fast release window applies to a player-controlled keeper only.
+  const g=own(s),humanKeeper=inp&&s.mode==='match'&&g?.team===0&&isKeeper(g);
+  if(humanKeeper&&!inp.b&&!(inp.to>=0)&&((s.set?.kind==='goalkick'&&!s.set.reset&&s.t-s.set.at>=3)||(b.handHeld&&!s.set&&inKeeperBox(g)&&b.handTime>=3&&b.handTime<3.14))){
+    resetKeeperKick(s,g);return s;
+  }
+  if(s.set?.reset&&s.t<s.set.ready){protectRestart(s);return s;}
   if(!s.set||b.owner!==s.set.by){const elapsed=Math.min(s.clock,dt);s.clock=Math.max(0,s.clock-dt);for(const p of s.p)if(!p.dismissed)p.played=(p.played||0)+elapsed;}
-  if (--s.tick <= 0) { s.tick = 6; for (const t of [0, 1]) s.line[t] = offsideLine(s, t); plan(s); if (s.mode === 'match') choose(s); }
+  if (--s.tick <= 0) { s.tick = 6; for (const t of [0, 1]) s.line[t] = offsideLine(s, t); plan(s); if (s.mode === 'match'&&!(inp?.cHeld&&own(s)?.team===1)) choose(s); }
   if (s.fresh && b.owner<0) s.fresh=false;
   if (s.mode === 'match' && inp?.sw) swap(s);
   const h = own(s),me=inp?s.p[s.me]:null;s.human=me?.id??-1;s.longFatigue=clamp(s.energy+(s.startClock-s.clock)/Math.max(1,s.duration)*0.5,0,1); if (h) { s.stat[h.team].hold += dt; s.held += dt; }
@@ -274,7 +306,7 @@ export function step(s, inp, dt = DT) {
     if (p.dive) { dive(s, p, dt); continue; }
     const lv = s.lv[p.team], tired = 1 - T.move.tired * s.energy * (1.45 - p.r.power / 100), max = maxSpeed(p, T) * (p.team ? lv.speed : 1) * tired * (1 + E(s, p, 'speed')) * (p.stun > 0 ? 0.14 : 1), has = b.owner === p.id;
     const waiting=has&&s.set?.by===p.id;if(s.set?.kind==='penalty'&&p===keeperFor(s,1-s.set.team)){p.vx=p.vy=0;continue;}if(s.wall?.ids.includes(p.id)&&(s.set||s.wall.flight===b.flight&&s.t-s.wall.release<.65)){p.vx=p.vy=0;continue;}
-    let r=p===me&&!(waiting&&s.t-s.set.at>6)?user(s,p,inp,dt):has?drivenByAi(s,p,dt):null;
+    let r=p===me&&!(waiting&&(s.set.reset?s.t>s.set.ready+3:s.t-s.set.at>6))?user(s,p,inp,dt):has?drivenByAi(s,p,dt):null;
     if(waiting&&s.ball.owner===p.id){p.vx=p.vy=0;continue;}
     if (s.phase !== 'live') return s;
     if (p.burst > 0) { p.burst -= dt; drive(p, p.bx * max * (p.burstScale||T.skill.boost), p.by * max * (p.burstScale||T.skill.boost), 28, dt); continue; }
@@ -287,7 +319,7 @@ export function step(s, inp, dt = DT) {
     const dist=0.42+stride*(0.48-(a.r.dribble-50)*0.003)+sprint+(a.action?.kind==='knockon'?0.32:0);
     if(!restarting){const tx=a.x+a.dir.x*dist,ty=a.y+a.dir.y*dist,k=Math.min(1,dt*24);b.x+=(tx-b.x)*k;b.y+=(ty-b.y)*k;b.z=a.action?.kind==='flickLob'?Math.max(0,0.56*Math.sin(Math.PI*clamp(a.action.t/a.action.duration,0,1))):0;}
     else{b.x=s.set.x;b.y=s.set.y;b.z=0;}
-    for (const d of s.p) if (!restarting&&!b.handHeld && !d.dismissed&&d.team !== a.team && d.slot && d !== me && d.reach <= 0 && d.stun <= 0 && far(a, d) < T.tackle.range) { d.reach = T.ai.tackleEvery * s.rng.range(0.6, 1.4) / s.lv[d.team].tackle; if (s.rng.chance(0.55)) { tackle(s, d, false); break; } }
+    for (const d of s.p) if (!restarting&&!b.handHeld && !d.dismissed&&d.team !== a.team && d.slot && d !== me && d.reach <= 0 && d.stun <= 0 && far(a, d) < T.tackle.range) { const againstPlayer=d.team===1&&a===me;if(againstPlayer&&(s.held<.5||s.t<(a.controlGuardUntil||0)))continue; d.reach = T.ai.tackleEvery * s.rng.range(0.6, 1.4) / s.lv[d.team].tackle*(againstPlayer?1.55:1); if (s.rng.chance(againstPlayer?.33:.55)) { tackle(s, d, false); break; } }
     if (s.phase!=='live')return s;
     if(own(s)&&isKeeper(a)&&b.handHeld&&!restarting){
       b.handTime=(b.handTime||0)+dt;b.z=.95;b.x=a.x+a.dir.x*.3;b.y=a.y+a.dir.y*.3;

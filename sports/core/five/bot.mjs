@@ -27,6 +27,8 @@ export function botInput(s, bot, rng, m, dt, only = null) {
     if (s.phase === 'gather' && s.shot.by === 0) { m.err ??= rng.normal(0, bot.timing); inp.shoot = s.shot.t < s.shot.ideal + m.err; return inp; }
     if (s.phase !== 'live') return inp;
     const a=s.off[0],d=s.def[0],C=T.court;
+    if(!only&&s.objective==='pass'){inp.pass=s.goalMate;return inp;}
+    if(!only&&s.objective==='shot'){inp.shoot=true;return inp;}
     if(s.fullCourt&&a.y>13.7){inp.mx=clampForCourt(-a.x*.12+(d.x>a.x?-.32:.32),-.65,.65);inp.my=-1;inp.move=s.backcourt<2&&a.cool<=0;return inp;}
     if (!m.side) m.side = d.x > a.x ? -1 : rng.chance(0.5) ? 1 : -1;
     if ((m.think -= dt) <= 0) {

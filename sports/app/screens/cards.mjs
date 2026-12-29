@@ -25,7 +25,7 @@ export function clutchResult(app, { game, res, us, them, base, next, label, who 
   mount('clutchEnd', h('div', { class: `final ${res.win ? 'win' : 'loss'}`, style: band(us.kit) }, h('h1', null, res.win ? '이겼다' : res.draw ? '비겼다' : '졌다'), h('p', { class: 'score' }, h('span', null, us.name), h('b', null, a), h('i', null, ':'), h('b', null, b), h('span', null, them.name)), res.tie && h('p', null, res.draw ? '연장까지 승부가 나지 않았다' : w.tie)),
     h('section', null, h('h2', null, res.star ? '네가 끝낸 경기' : '네 기록'), h('p', { class: 'say' }, w.box(x))),
     app.replay?.available&&h('section',null,h('div',{class:'rows'},button('clutch-replay','장면 리플레이',()=>app.replay.open()))),
-    h('ol', { class: 'log' }, game.log.map((r) => { const good = (r.pts > 0) === (r.side === 'off'); return h('li', { class: good ? 'good' : 'bad' }, h('span', null, r.side === 'off' ? '공격' : '수비'), h('b', null, `${w.kinds[r.side][r.kind]}${r.pts && w.pts(r.pts) ? ` ${w.pts(r.pts)}` : ''}`), h('span', null, w.logNote(r, me))); })),
+    h('ol', { class: 'log' }, game.log.map((r) => { const judged = r.objectiveSuccess ?? r.taskSuccess, good = judged ?? ((r.pts > 0) === (r.side === 'off')); const goal = r.objective==='pass' ? (good?'패스 성공':'패스 실패')+' · ' : ''; return h('li', { class: good ? 'good' : 'bad' }, h('span', null, r.side === 'off' ? '공격' : '수비'), h('b', null, `${goal}${w.kinds[r.side][r.kind] ?? r.kind}${r.pts && w.pts(r.pts) ? ` ${w.pts(r.pts)}` : ''}`), h('span', null, judged==null ? w.logNote(r, me) : (good?'목표 성공':'목표 실패'))); })),
     foot(button('next', label || '계속', next, { main: true })));
 }
 function playoff(app) {

@@ -112,11 +112,11 @@ export function createScene(cam, court, ourColor) {
     const C=cam.c,tall=C.h>C.w,top=tall?112:83,bot=C.h-(tall?166:103),edgeX=tall?31:64,used=[];
     return [1,2,3,4].map(i=>{
       const a=fiveWorld(s,s.off[i]),q=cam.at(a.x,a.y,(a.h/100)*C.size+.35),f=cam.at(a.x,a.y,1),visible=q[2]>0&&q[0]>edgeX&&q[0]<C.w-edgeX&&q[1]>top&&q[1]<bot;
-      if(visible)return{i,x:q[0],y:q[1],bx:f[0],by:f[1],u:q[2],open:passOutlook(s,i).open,edge:false};
+      if(visible)return{i,x:q[0],y:q[1],bx:f[0],by:f[1],u:q[2],open:s.objective==='pass'?s.goalMate===i&&passOutlook(s,i).open:passOutlook(s,i).open,edge:false};
       // Off-screen teammate marker is also the original pass target hit region.
       let x=clamp(q[0],edgeX,C.w-edgeX),y=clamp(q[1],top,Math.max(top+12,bot)),dir=Math.atan2(q[1]-y,q[0]-x);
       for(let l=0;l<4&&used.some(p=>Math.hypot(p.x-x,p.y-y)<27);l++){if(y+30<bot)y+=30;else if(y-30>top)y-=30;else x=clamp(x+32,edgeX,C.w-edgeX);}
-      used.push({x,y});return{i,x,y,bx:x,by:y,u:24,open:passOutlook(s,i).open,edge:true,dir,no:s.off[i].no};
+      used.push({x,y});return{i,x,y,bx:x,by:y,u:24,open:s.objective==='pass'?s.goalMate===i&&passOutlook(s,i).open:passOutlook(s,i).open,edge:true,dir,no:s.off[i].no};
     });
   }
   function minimap(g,s,mine,b){

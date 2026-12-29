@@ -1,18 +1,31 @@
 import { cleanName, LOOK } from '../../core/save.mjs';
 import { BANDS, BEARDS, HAIR, HAIRS, SKIN, face } from '../face.mjs';
+import { sportStatus } from '../sport-status.mjs';
+import { nineStatusPanel, NINE_KEYS } from '../nine-status.mjs';
 import { LINKS } from '../config.mjs';
 import { button, h, mount } from '../ui.mjs';
 import { WORDS } from '../words.mjs';
 import { foot, myOvr, posOf, stageName, teamOf, typeName } from './common.mjs';
 import { villageMap } from './village.mjs';
 
-/** 종목 카드. 경기와 선수 키우기가 나란히 있다. */
+/** Existing mode handlers are preserved; the same compact save cards as Nine replace duplicate buttons. */
 function sport(app, id) {
-  const { save, packs } = app, w = WORDS[id], pack = packs[id], c = save.careers[id], t = c && teamOf(pack, c), p = save.play[id], live = p?.live || p?.cupLive;
+  const { save, packs } = app, w = WORDS[id], pack = packs[id], c = save.careers[id], p = save.play[id], live = p?.live || p?.cupLive;
+  const state=sportStatus(save,pack);
+  const card=(mode,label,run)=>{
+    const s=state[mode];
+    return button(`${mode}-${id}`,[
+      h('span',{class:'nine-save-label'},label,h('span',{class:'nine-save-state'},s?.state||(s?.active?'경기 중':s?'이어서':'시작하기'))),
+      h('strong',null,s?.headline||'진행 중인 기록 없음'),
+      s&&h('span',{class:'nine-save-detail'},s.detail),
+      s?.extra&&h('span',{class:'nine-save-extra'},s.extra),
+      s?.next&&h('span',{class:'nine-save-detail'},s.next)
+    ],run,{class:'nine-save sport-save'});
+  };
   return h('section', { class: `sport ${id}` },
-    c ? h('div', { class: 'mine' }, face(c.p.look, t.kit, c.p.no), h('div', null, h('h2', null, w.name), h('p', null, h('b', null, c.p.name), ` · ${t.name} ${posOf(pack, c.p.pos).label}`), h('p', null, `${stageName(c)} · 종합 ${Math.round(myOvr(c, pack))}`))) : h('div', null, h('h2', null, w.name), h('p', null, w.pitch)),
-    h('div', { class: 'two' }, button(`play-${id}`, '경기하기', () => app.openSport(id), { main: true, note: live ? '하던 경기 있음' : null }), button(`career-${id}`, c ? '키우기 이어서' : '선수 키우기', () => { app.sport = id; c ? app.career() : create(app); }, { main: true, class: 'alt' })),
-    h('div',{class:'sport-secondary'},button(`manager-${id}`,save.managers?.[id]?'감독 모드 이어서':'감독 모드',()=>app.manager(id),{class:'text'}),button(`quick-${id}`,w.clutch,()=>{app.sport=id;app.quick();},{class:'text'})));
+    h('div',{class:'nine-main-head'},h('div',null,h('h2',null,w.name),h('p',null,w.pitch)),button(`play-${id}`,'경기하기',()=>app.openSport(id),{class:'text enter',note:live?'이어하기':null})),
+    h('div',{class:'nine-saves','data-sport-saves':id},card('career','선수키우기',()=>{app.sport=id;c?app.career():create(app);}),card('manager','감독모드',()=>app.manager(id))),
+    h('div',{class:'sport-quick'},button(`quick-${id}`,w.clutch,()=>{app.sport=id;app.quick();},{class:'text'})));
 }
 const nine = (props, ...kids) => h('a', { href: LINKS.nine, ...props }, ...kids);
 /** 첫 화면은 스포츠 마을이다. 경기장을 누르면 바로 경기로 가고, 나머지 모드는 카드에 있다. */
@@ -20,7 +33,13 @@ export function hub(app) {
   const { save } = app, tag = (id, label, aria, run) => button(`go-${id}`, h('span', null, label), run, { class: 'tag', aria });
   mount('hub', h('header', { class: 'title' }, h('h1', null, '시그니처 스포츠'), h('nav', null, button('hall', '명예의 전당', () => hall(app), { class: 'text', note: save.hall.length ? String(save.hall.length) : null }), button('settings', '설정', () => app.settings(hubBack(app)), { class: 'text' }))),
     villageMap({ nine: nine({ class: 'btn tag', 'data-act': 'go-nine', 'aria-label': '야구장, 나인 들어가기' }, h('span', null, '야구장')), eleven: tag('eleven', '축구장', '축구장, 일레븐 경기하기', () => app.openSport('eleven')), five: tag('five', '농구장', '농구장, 파이브 경기하기', () => app.openSport('five')), hall: tag('hall', '전당', '명예의 전당 보기', () => hall(app)) }),
-    h('div', { class: 'sports' }, h('p', { class: 'say' }, '경기장을 누르면 바로 들어가요.'), nine({ class: 'sport nine', 'data-act': 'nine' }, h('div', null, h('h2', null, '나인'), h('p', null, '야구. 3D 경기, 선수 키우기, 감독모드')), h('b', { class: 'enter' }, '들어가기')), sport(app, 'eleven'), sport(app, 'five')));
+    h('div', { class: 'sports' }, h('p', { class: 'say' }, '경기장을 누르면 바로 들어가요.'), h('section',{class:'sport nine'},h('div',{class:'nine-main-head'},h('div',null,h('h2',null,'나인'),h('p',null,'야구. 3D 경기')),nine({class:'enter','data-act':'nine'},'들어가기')),nineStatusPanel()), sport(app, 'eleven'), sport(app, 'five')));
+}
+function refreshNine(){const panel=document.querySelector('[data-nine-saves]');if(panel)panel.replaceWith(nineStatusPanel());}
+if(typeof window!=='undefined'){
+  window.addEventListener('storage',e=>{if(e.key===null||NINE_KEYS.includes(e.key))refreshNine();});
+  window.addEventListener('pageshow',refreshNine);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNine();});
 }
 const hubBack = (app) => () => hub(app);
 

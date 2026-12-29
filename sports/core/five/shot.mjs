@@ -53,5 +53,6 @@ export function flightAt(f, t) {
 export const passTime = (p) => hyp(p.to.x - p.from.x, p.to.y - p.from.y) / p.speed;
 export function passAt(p, t) {
   const k = clamp(t / passTime(p), 0, 1);
-  return { x: p.from.x + (p.to.x - p.from.x) * k, y: p.from.y + (p.to.y - p.from.y) * k, z: 1.35 + Math.sin(k * Math.PI) * 0.35 };
+  const z=p.style==='lob'?1.35+Math.sin(k*Math.PI)*1.9:p.style==='bounce'?0.15+1.2*Math.abs(2*k-1):1.35+Math.sin(k*Math.PI)*.35;
+  return { x: p.from.x + (p.to.x - p.from.x) * k, y: p.from.y + (p.to.y - p.from.y) * k, z };
 }

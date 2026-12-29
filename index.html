@@ -8727,8 +8727,9 @@ window.addEventListener('resize',resize);try{new ResizeObserver(()=>{const r=cv.
 resize();updateHUD();loadForms();loadDefaultDB().then(()=>{$('#boot').classList.add('off');if(!PlayerDB.managed){
     overlay('<h3>선수 DB를 열 수 없습니다</h3><p>'+esc(PlayerDB.error)+'</p><button class="btn" id="retryDB">다시 시도</button>',el=>el.querySelector('#retryDB').onclick=()=>location.reload());return
   }updateHUD();showStart();recFromHash();
-  if(new URLSearchParams(location.search).get('mode')==='career'){
-    const open=()=>document.querySelector('#stCa')?.click();
+  const modeLink=new URLSearchParams(location.search).get('mode');
+  if(modeLink==='career'||modeLink==='manager'){
+    const open=()=>document.querySelector(modeLink==='career'?'#stCa':'#stMg')?.click();
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});else open();
     return; // 일반 경기·PvP의 이어하기 팝업만 건너뛴다. 저장 데이터는 지우지 않는다.
   }
