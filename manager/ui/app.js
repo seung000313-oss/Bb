@@ -477,7 +477,8 @@
   var GROUPS = [['', '모든 자리'], ['SP', '선발'], ['RP', '불펜'], ['C', '포수'], ['IF', '내야수'], ['OF', '외야수']];
   VIEW.market = function () {
     if (w.phase === 'draft') { para(card(main, '이적시장'), '신인 지명이 끝나면 이적시장이 열려요.'); return; }
-    var s = V.sub.market || (w.phase === 'market' ? 'fa' : 'trade'), c = card(main, '이적시장'); para(c, '연봉 예산 ' + eok(w.clubs[w.me].budget) + ' · 여유 ' + eok(A.room(w, w.me)) + (A.reserved(w) ? ' (제안 중인 금액 ' + eok(A.reserved(w)) + ' 제외)' : '') + ' · 선수 ' + A.list(w, w.me).length + '/' + T.roster.max + '명');
+    var s = V.sub.market || (w.phase === 'market' ? 'fa' : 'trade'), c = card(main, '이적시장'), info=A.capInfo(w,w.me);
+    var capBox=box(c,'div','mg-cap-summary'); add(capBox,el('span','국내 연봉 상위 '+info.count+'/40인','muted small'));add(capBox,el('b',eok(info.total)+' / '+eok(info.budget)));meter(capBox,'상한 사용',info.total,info.budget,'hi').lastChild.textContent=Math.round(info.total/Math.max(1,info.budget)*100)+'%';para(capBox,'여유 '+eok(info.room)+(A.reserved(w)?' · 제안 반영 '+eok(info.projected):'')+' · 보유 '+A.list(w,w.me).length+'/'+T.roster.max+'명','small');btn(capBox,'상한 산정 내역','cap-ledger',function(){capSheet();},'btn gray mg-small');
     chips(c, 'mk', [['fa', w.phase === 'market' && w.fa.d < T.fa.days ? 'FA' : '미계약'], ['foreign','외국인 계약'], ['trade', '트레이드'], ['offer', '제안함 ' + w.offers.length], ['log', '이적 기록']], s, function (v) { V.sub.market = v; }); ({ fa: faView, foreign: foreignView, trade: tradeView, offer: offerView, log: logView })[s](c);
   };
   function usd(v) { return '$'+Math.round(v||0).toLocaleString('en-US'); }
@@ -520,23 +521,53 @@
     });
   }
   function logView(c) { var k=w.clubs[w.me];para(c,'시즌 이적 보상·양도금 지출 '+won(k.marketPaid||0)+' / 수입 '+won(k.marketReceived||0)+' / 이적예산 잔액 '+won(A.marketFunds(w,w.me)),'muted small'); if (!w.moves.length) para(c, '아직 이적 기록이 없어요.'); w.moves.forEach(function (x) { para(c, x.y + ' ' + x.d + ' · ' + x.t, 'mg-line'); }); }
+  function capSheet(){
+    var info=A.capInfo(w,w.me);openSheet('국내 연봉 상한',function(b){
+      para(b,'상위 '+info.count+'명 합계 '+won(info.total)+' / 구단 상한 '+won(info.budget));
+      para(b,'리그 상한 '+won(info.leagueCap)+' · 전체 국내 연봉 '+won(info.domestic)+' · 방출선수 연봉 부담 '+won(info.dead),'muted small');
+      para(b,'외국인·아시아쿼터 및 당해 신인 제외. 제안 반영 합계 '+won(info.projected)+'. 게임 내 연봉 기준.','muted small');
+      var rows=info.players.map(function(id){return w.players[id];});
+      table(b,['순위','선수','연봉'],rows.map(function(p,i){return [i+1,p.name,won(p.sal)];}));
+    });
+  }
+  function faProtectionSheet(grade){
+    var terms=A.faProtection(w,w.me,grade), selected=new Set(terms.selected), max=Math.min(terms.count,terms.eligible.length);
+    openSheet(grade+'등급 보호선수 '+terms.count+'인',function(b){
+      para(b,'자동 제외: 외국인·당해 신인·당해 FA 및 보상 이적·2차 드래프트 선수','muted small');
+      var count=para(b,'','mg-bid'), ls=box(b,'div','mg-list'), err=para(b,'','warn');err.setAttribute('role','alert');
+      var inputs=[];terms.eligible.forEach(function(p){var line=box(ls,'label','mg-fa-protect'),ch=doc.createElement('input');ch.type='checkbox';ch.setAttribute('data-act','fa-protect-player:'+p.id);ch.checked=selected.has(p.id);add(line,ch);add(line,el('span',p.name+' · '+p.pos+' · OVR '+Math.round(A.ovr(p))));inputs.push([p.id,ch]);ch.addEventListener('change',function(){if(ch.checked){if(selected.size>=max){ch.checked=false;err.textContent='기존 보호선수를 먼저 해제하세요.';return;}selected.add(p.id);}else selected.delete(p.id);mark();});});
+      var r=box(b,'div','mg-row');btn(r,'코치 추천','fa-protect-auto',function(){selected=new Set(terms.eligible.slice(0,max).map(function(p){return p.id;}));inputs.forEach(function(row){row[1].checked=selected.has(row[0]);});mark();},'btn gray');
+      var saveBtn=btn(r,'보호명단 확정','fa-protect-save',function(){var why=A.setFaProtection(w,grade,Array.from(selected));if(why){err.textContent=why;return;}closeSheet();act(function(){return grade+'등급 보호명단을 저장했어요';});},'btn primary');
+      function mark(){count.textContent='선택 '+selected.size+' / '+max+'명';saveBtn.disabled=selected.size!==max;err.textContent='';}mark();
+    });
+  }
+  function faCompText(f){if(!f)return '';if(!f.external)return '원소속 구단 재계약 · 보상 없음';return f.count?f.count+'인 보호 · 선수 1명 + '+won(f.withPlayer)+' 또는 현금 '+won(f.cash):'현금 '+won(f.cash)+' · 보상선수 없음';}
   function faView(c) {
-    var nego = w.phase === 'market' && w.fa.d < T.fa.days, l = A.pool(w).filter(function (p) { return !V.pos || A.groupOf(p) === V.pos; }).slice(0, 40);
-    para(c, nego ? '선수를 누르면 기간과 연봉을 정해 제안할 수 있어요. 답은 하루를 넘길 때 와요.' : A.canSign(w) ? '어느 구단과도 계약하지 않은 선수예요. 올해까지 1년 계약으로 바로 데려와요.' : '지금은 영입할 수 없어요.', 'muted small');
-    select(c, 'fpos', '자리 고르기', GROUPS, V.pos, function (v) { V.pos = v; render(); }); if (!l.length) para(c, '조건에 맞는 선수가 없어요.');
-    var g = box(c, 'div', 'mg-list'); l.forEach(function (p) { var my = nego && w.fa.mine[p.id], r = nego ? A.rivals(w, p) : { n: 0 }; prow(g, p, (nego ? '희망 ' + eok(A.market(p)) : '연봉 ' + eok(A.signCost(w, p))) + (p.faGrade ? ' · '+p.faGrade+'등급' : '') + (p.from === w.me ? ' · 우리 팀 출신' : '') + (r.n ? ' · 경쟁 ' + r.n + '팀' : '') + (my ? ' · 제안 중' : ''), 'fa:' + p.id, function () { if (nego) bidSheet(p.id); else playerSheet(p.id); }, my ? true : null); });
-    if (nego) btn(c, '하루 넘기기', 'day', function () { act(function () { return faResult(A.marketDay(w)); }); }, 'btn primary mg-main');
+    var nego=w.phase==='market'&&w.fa.d<T.fa.days, all=A.pool(w), grade=V.sub.faGrade||'all', cnt=function(g){return all.filter(function(p){return g==='none'?!p.fa:p.fa&&p.faGrade===g;}).length;}, k=w.clubs[w.me];
+    var limit=w.fa?.limit||k.faLimit||3;para(c,'타 구단 FA 영입 '+(k.faExternal||0)+'/'+limit+'명 · 보상금 예산 '+won(A.marketFunds(w,w.me)),'mg-fa-quota');
+    var rules=box(c,'div','mg-fa-rules');[['A','20인 보호','200% + 선수 / 300%'],['B','25인 보호','100% + 선수 / 200%'],['C','선수 보상 없음','150%']].forEach(function(x){var r=box(rules,'div');add(r,el('b',x[0]+'등급','mg-fa-grade grade-'+x[0]));add(r,el('span',x[1]));add(r,el('small',x[2]));});
+    if(w.phase==='market'){var pr=box(c,'div','mg-row');btn(pr,'A등급 보호명단','fa-protect-A',function(){faProtectionSheet('A');},'btn gray mg-small');btn(pr,'B등급 보호명단','fa-protect-B',function(){faProtectionSheet('B');},'btn gray mg-small');}
+    chips(c,'fa-grade',[['all','전체 FA '+(cnt('A')+cnt('B')+cnt('C'))],['A','A '+cnt('A')],['B','B '+cnt('B')],['C','C '+cnt('C')],['none','미계약 '+cnt('none')]],grade,function(v){V.sub.faGrade=v;});
+    select(c,'fpos','자리 고르기',GROUPS,V.pos,function(v){V.pos=v;render();});
+    var l=all.filter(function(p){return (grade==='none'?!p.fa:!!p.fa&&(grade==='all'||p.faGrade===grade))&&(!V.pos||A.groupOf(p)===V.pos);});
+    if(!l.length)para(c,'조건에 맞는 선수가 없어요.');
+    var g=box(c,'div','mg-list');l.forEach(function(p){
+      var my=nego&&w.fa.mine[p.id],r=nego?A.rivals(w,p):{n:0},f=A.faTerms(w,p,w.me);
+      var row=prow(g,p,(nego?'희망 ':'연봉 ')+eok(nego?A.market(p):A.signCost(w,p))+(p.from?' · '+cname(p.from):'')+(r.n?' · 경쟁 '+r.n+'팀':'')+(my?' · 제안 중':''),'fa:'+p.id,function(){if(nego)bidSheet(p.id);else playerSheet(p.id);},my?true:null);
+      if(f){var badge=el('i',f.grade,'mg-fa-grade grade-'+f.grade);row.querySelector('.mg-name').appendChild(badge);add(row.querySelector('.mg-info'),el('span',faCompText(f),'mg-fa-cost small'));}
+    });
+    if(nego)btn(c,'하루 넘기기','day',function(){act(function(){return faResult(A.marketDay(w));});},'btn primary mg-main');
   }
   function odds(v) { return v >= 0.75 ? ['받아들일 가능성이 높아요', 'ok'] : v >= 0.45 ? ['반반이에요', 'mid'] : v >= 0.2 ? ['가능성이 낮아요', 'bad'] : ['거의 받아들이지 않을 조건이에요', 'bad']; }
   function bidSheet(id) {
     var p = w.players[id], mk = A.market(p), my = w.fa.mine[id], y = my ? my.y : A.maxYears(p), s = my ? my.s : mk, r = A.rivals(w, p);
-    openSheet(p.name + ' FA 제안', function (b) {
-      if(globalThis.SignaturePlayerProfile)globalThis.SignaturePlayerProfile.render(b,{player:p,teamComparable:false,team:[],current:A.ovr(p),potential:p.pot,ovr:A.ovr,firstShare:DATA.engine.pitches.firstShare,teamName:'FA',doc:doc});else abil(b,p); if(p.faGrade&&p.from!==w.me)para(b,'FA '+p.faGrade+'등급 · '+(p.faGrade==='A'?'20명 보호 / 보상선수+직전연봉 200% 또는 300%':p.faGrade==='B'?'25명 보호 / 보상선수+직전연봉 100% 또는 200%':'직전연봉 150% 금전 보상')); para(b, '희망 연봉 ' + won(mk) + ' · 최대 ' + A.maxYears(p) + '년' + (r.n ? ' · 경쟁 ' + r.n + '팀, 연 ' + eok(r.lo) + '~' + eok(r.hi) + ' 정도로 알려짐' : ' · 아직 경쟁 구단 없음'));
+    openSheet(p.name + (p.fa?' FA 제안':' 미계약 제안'), function (b) {
+      if(globalThis.SignaturePlayerProfile)globalThis.SignaturePlayerProfile.render(b,{player:p,teamComparable:false,team:[],current:A.ovr(p),potential:p.pot,ovr:A.ovr,firstShare:DATA.engine.pitches.firstShare,teamName:'FA',doc:doc});else abil(b,p); var fainfo=A.faTerms(w,p,w.me);if(fainfo)para(b,'FA '+fainfo.grade+'등급 · '+fainfo.number+'번째 FA · 직전 연봉 '+won(fainfo.salary)+' / '+faCompText(fainfo),'mg-fa-quota'); para(b, '희망 연봉 ' + won(mk) + ' · 최대 ' + A.maxYears(p) + '년' + (r.n ? ' · 경쟁 ' + r.n + '팀, 연 ' + eok(r.lo) + '~' + eok(r.hi) + ' 정도로 알려짐' : ' · 아직 경쟁 구단 없음'));
       var f = box(b, 'div', 'mg-form'); add(f, el('span', '계약 기간')); var ys = box(f, 'div', 'mg-chips'); for (var i = 1; i <= A.maxYears(p); i++) (function (n) { btn(ys, n + '년', 'by:' + n, function () { y = n; mark(); }, 'btn mg-chip'); })(i);
       var lb = el('label', '연봉'), rg = doc.createElement('input'); rg.type = 'range'; rg.min = Math.max(T.money.min, Math.round(mk * 0.6 / 100) * 100); rg.max = Math.max(T.money.min + 3000, Math.round(mk * 1.6 / 100) * 100); rg.step = 100; rg.value = s; rg.setAttribute('data-act', 'bs'); rg.className = 'mg-range'; lb.appendChild(rg); f.appendChild(lb);
       var st = box(f, 'div', 'mg-row'); [-10000, -1000, 1000, 10000].forEach(function (d) { btn(st, (d > 0 ? '+' : '-') + (Math.abs(d) === 10000 ? '1억' : '1천만'), 'bd:' + d, function () { rg.value = +rg.value + d; mark(); }, 'btn mg-small gray'); });
       var out = add(b, el('p', '', 'mg-bid')), od = add(b, el('p', '')), err = add(b, el('p', '', 'warn')); err.setAttribute('role', 'alert'); rg.addEventListener('input', mark);
-      function mark() { s = +rg.value; var free = A.room(w, w.me) + (my ? my.s : 0), o = s > free ? ['연봉 여유 ' + eok(free) + '보다 많아요. 다른 선수를 정리하거나 금액을 낮춰 주세요', 'bad'] : odds(A.chance(w, id, y, s)); out.textContent = y + '년, 해마다 ' + won(s) + ' (총 ' + won(s * y) + ')'; od.textContent = o[0]; od.className = o[1]; [].forEach.call(ys.children, function (q, i) { q.classList.toggle('on', i + 1 === y); q.setAttribute('aria-pressed', i + 1 === y ? 'true' : 'false'); }); } mark();
+      function mark() { s = +rg.value; var why=A.faExternalReason(w,p,w.me), o = why?[why,'bad']:!A.bidFits(w,p,s)?['국내 상위 40인 상한을 초과해요','bad']:odds(A.chance(w, id, y, s)); out.textContent = y + '년, 해마다 ' + won(s) + ' (총 ' + won(s * y) + ') · 상한 반영 증가 '+won(A.bidDelta(w,p,s)); od.textContent = o[0]; od.className = o[1]; [].forEach.call(ys.children, function (q, i) { q.classList.toggle('on', i + 1 === y); q.setAttribute('aria-pressed', i + 1 === y ? 'true' : 'false'); }); } mark();
       btn(b, my ? '제안 고치기' : '제안 보내기', 'bid', function () { var why = A.bid(w, id, y, s); if (why) { err.textContent = why; return; } closeSheet(); act(function () { return p.name + ' 선수에게 제안했어요. 하루를 넘기면 답이 와요.'; }); }, 'btn primary mg-main'); if (my) btn(b, '제안 거두기', 'unbid', function () { closeSheet(); act(function () { A.unbid(w, id); return '제안을 거뒀어요'; }); }, 'btn gray mg-wide');
     });
   }
@@ -662,7 +693,7 @@
         if (p.inj && A.S.canEarly(T, p)) btn(r, '일찍 복귀시키기', 'early', function () { twice('early', '한동안 능력이 떨어지고 다시 다칠 확률이 ' + T.injury.earlyMul + '배예요. 한 번 더 누르면 복귀해요.', function () { tryIt(function () { return A.early(w, id); }, p.name + ' 조기 복귀. 1군으로 올리면 뛸 수 있어요.'); }); }, 'btn gold');
         if (A.canTrade(w) && w.phase !== 'post' && !A.isForeign(p)) btn(r, '트레이드에 넣기', 'tradeit', function () { if (V.give.indexOf(id) < 0) { if (V.give.length >= T.trade.max) V.give.shift(); V.give.push(id); } V.reply = null; V.sub.market = 'trade'; closeSheet(); go('market'); }, 'btn gray');
         if (w.phase !== 'post') btn(r, '방출하기', 'cut', function () { twice('cut', '올해 연봉 ' + won(p.sal) + '은 예산에 그대로 남아요. 한 번 더 누르면 방출해요.', function () { tryIt(function () { return A.release(w, id); }, p.name + ' 방출'); }); }, 'btn danger');
-      } else if (!p.club && !A.isForeign(p) && A.canSign(w)) btn(b, '연봉 ' + won(A.signCost(w, p)) + '에 데려오기', 'sign', function () { tryIt(function () { return A.sign(w, id); }, p.name + ' 영입. 선수단에서 1군으로 올려 주세요.'); }, 'btn primary mg-main');
+      } else if (!p.club && !A.isForeign(p) && A.canSign(w)) {var f0=A.faTerms(w,p,w.me);if(f0)para(b,'FA '+f0.grade+'등급 · '+faCompText(f0),'mg-fa-quota');btn(b, '연봉 ' + won(A.signCost(w, p)) + '에 데려오기', 'sign', function () { tryIt(function () { return A.sign(w, id); }, p.name + ' 영입. 선수단에서 1군으로 올려 주세요.'); }, 'btn primary mg-main');}
       if (mine) trainingPanel(b,p);
       if (p.hist && p.hist.length) { add(b, el('h3', '지난 시즌')); table(b, p.isP ? ['연도', '구단', '경기', '이닝', '승', '패', '세', '홀', 'ERA', '종합'] : ['연도', '구단', '경기', '타율', '홈런', '타점', '도루', 'OPS', '종합'], p.hist.slice().reverse().map(function (h) { return p.isP ? [h.y, cname(h.c), h.g, ip(h.outs), h.w, h.l, h.sv, h.hld, (h.er * 27 / Math.max(1, h.outs)).toFixed(2), h.o] : [h.y, cname(h.c), h.g, rate(h.avg), h.hr, h.rbi, h.sb, rate(h.ops), h.o]; })); }
     });

@@ -17,7 +17,7 @@
     "test:eleven": "node --test \"tools/eleven-*.test.cjs\" \"tools/eleven-*.test.mjs\" && node tools/test-five-motion.mjs && node tools/test-five-transition.mjs",
     "test:sports": "npm --prefix signature-sports test && node signature-sports/tools/guard.mjs && npm --prefix signature-sports run check",
     "test:nine-ui": "node tools/test-nine-hit-labels.cjs && node tools/test-nine-landscape.cjs && node tools/test-nine-match-ux.cjs",
-    "test:manager": "node --test tools/manager-core.test.cjs tools/manager-tactics.test.cjs tools/manager-positions.test.cjs tools/manager-watch-phase.test.cjs tools/manager-training.test.cjs tools/manager-depth.test.cjs tools/manager-draft-2027.test.cjs && python3 tools/build_manager.py --check",
+    "test:manager": "node --test tools/manager-core.test.cjs tools/manager-tactics.test.cjs tools/manager-positions.test.cjs tools/manager-watch-phase.test.cjs tools/manager-training.test.cjs tools/manager-depth.test.cjs tools/manager-draft-2027.test.cjs tools/manager-market-2026.test.cjs tools/manager-fa-cap.test.cjs && python3 tools/build_manager.py --check",
     "test:manager-ui": "node tools/test-manager-ui.cjs",
     "sim:manager": "node tools/sim/manager-sim.cjs",
     "build:manager": "python3 tools/build_manager.py",
