@@ -16,7 +16,7 @@ with sync_playwright() as p:
  for w,h in [(390,844),(1440,900)]:
   ctx=browser.new_context(viewport={'width':w,'height':h},has_touch=w<500,is_mobile=w<500,device_scale_factor=1,service_workers='block');pg=ctx.new_page();errors=[]
   pg.on('pageerror',lambda e:errors.append(str(e)));pg.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
-  pg.goto(base+'/index.html',wait_until='domcontentloaded')
+  pg.goto(base+'/index.html?engine=2d',wait_until='domcontentloaded')
   for _ in range(120):
    if pg.evaluate("typeof CareerReal!=='undefined'&&typeof CareerReal.open==='function'"):break
    pg.wait_for_timeout(100)

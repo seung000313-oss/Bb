@@ -34,7 +34,7 @@ const SPY = () => {   // 타석이 끝날 때마다 화면 상태와 저장된 �
 async function watch(browser, base, mode, seed) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }); await ctx.route((u) => u.hostname !== '127.0.0.1', (r) => r.abort());
   const page = await ctx.newPage(), errors = []; page.on('pageerror', (e) => errors.push(String(e.stack || e))); page.on('console', (x) => { if (x.type() === 'error' && !/ERR_FAILED|404/.test(x.text())) errors.push(x.text()); }); await page.addInitScript(CLOCK);
-  const boot = async () => { await page.goto(base + '/index.html', { waitUntil: 'load' }); await page.evaluate((s) => { RUN(1000); const r = Math.random, d = Date.now; Math.random = () => 0.5; Date.now = () => s; try { document.querySelector('#stMg').click(); } finally { Math.random = r; Date.now = d; } }, seed); await page.evaluate(SPY); };
+  const boot = async () => { await page.goto(base + '/index.html?engine=2d', { waitUntil: 'load' }); await page.evaluate((s) => { RUN(1000); const r = Math.random, d = Date.now; Math.random = () => 0.5; Date.now = () => s; try { document.querySelector('#stMg').click(); } finally { Math.random = r; Date.now = d; } }, seed); await page.evaluate(SPY); };
   await boot(); await page.evaluate((k) => {
     localStorage.setItem('dny_live_v1', '{"keep":1}'); document.querySelector('#managerHost').shadowRoot.querySelector('[data-act^="pick:"]').click(); while (q('cday')) q('cday').click(); q('fill').click(); q('open').click(); q('view:' + k).click(); q('play').click();
   }, mode);
@@ -75,7 +75,7 @@ async function play(browser, base, [size, width, height, mobile]) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: 'block' });
   await ctx.route((u) => u.hostname !== '127.0.0.1', (r) => r.abort());
   const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(process.env.CI ? 30000 : 8000); page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(base + '/index.html', { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.ManagerMode && document.querySelector('#stMg'));
+  await page.goto(base + '/index.html?engine=2d', { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.ManagerMode && document.querySelector('#stMg'));
   const open = () => page.evaluate((seed) => { const r = Math.random, d = Date.now; Math.random = () => 0.5; Date.now = () => seed; try { document.querySelector('#stMg').click(); } finally { Math.random = r; Date.now = d; } }, 1000 + width);   // 리그 시드를 고정해 같은 경기를 다시 본다
   let n = 0;
   const look = async (label) => {

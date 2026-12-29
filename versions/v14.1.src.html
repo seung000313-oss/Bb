@@ -856,6 +856,148 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #pad.on~#zoomZ{top:auto;bottom:6px;right:calc(clamp(78px,25dvh,100px) + 13px)}
 }
 </style>
+<style id="n9WideHUD">
+/* Large-screen match HUD; phone and Excel layouts remain untouched.
+   Keep the score, field, player information and controls in distinct regions. */
+@media (min-width:700px) and (min-height:600px){
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]{
+  --hud-gap:10px;--hud-rk:30px;--hud-control:56px;--hud-pitch:56px;
+  max-width:1680px;min-height:0;gap:var(--hud-gap);
+  padding:max(8px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px))
+    max(8px,var(--sn-android-nav-bottom,0px),env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
+ }
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.top{padding:6px 12px;gap:10px;min-width:0;border-radius:10px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .logo{font-size:26px;line-height:1.2}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .logo span{font-size:15px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] nav{gap:5px;flex-shrink:0}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] nav button{min-height:48px;min-width:52px;font-size:15px;padding:6px 10px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #moreMenu button{font-size:15px;min-height:48px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.board{display:grid;grid-template-columns:minmax(0,1fr) 72px 66px;grid-template-areas:"line count bases";align-items:center;gap:10px;min-height:86px;padding:8px 10px;border-radius:10px;min-width:0;isolation:auto}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .lsw{grid-area:line;min-width:0;width:100%;overflow-x:auto}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .ls{font-size:16px;line-height:1.12;font-variant-numeric:tabular-nums}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .ls :is(td,th){padding:4px 3px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .ls th{font-size:12px;font-weight:600}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .ls .tn{min-width:98px;max-width:155px;padding-left:8px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .ls .in{min-width:27px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .ls .rk{width:var(--hud-rk);min-width:var(--hud-rk);max-width:var(--hud-rk);padding-inline:1px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .ls .rk1{right:calc(3 * var(--hud-rk));font-weight:800;font-size:18px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .ls th.rk1{font-size:12px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .ls .rk2{right:calc(2 * var(--hud-rk))}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .ls .rk3{right:var(--hud-rk)}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .count{grid-area:count;font:700 14px/17px system-ui,sans-serif;gap:4px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .count div{display:flex;align-items:center;gap:3px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .dot{width:13px;height:13px;border-radius:50%;margin:0}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .bases{grid-area:bases;position:relative;width:66px;height:56px;border-radius:8px;background:#101923;border:1px solid #465766}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .bases i{width:17px;height:17px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #b2{left:24px!important;top:7px!important}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #b1{left:43px!important;top:26px!important}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #b3{left:5px!important;top:26px!important}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #n9RunnerActions button{min-height:48px;min-width:48px;font-size:15px;line-height:1.15;padding:6px 3px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.stage{min-width:0;min-height:0;border-radius:10px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] :is(.camlabel,#inn,#modeTag){font-size:14px;padding:4px 8px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #plist{top:42px;left:10px;font-size:13px;max-width:44%;padding:6px 8px;line-height:1.5}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #plist .pk{width:20px;height:20px;font-size:13px;line-height:18px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pinfo{top:40px;font-size:16px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pinfo b{font-size:23px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #dsB{min-height:44px;width:128px;top:90px;font-size:15px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #zoomZ{width:128px;height:160px;top:142px;bottom:auto;right:10px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #spd2{min-height:44px;font-size:15px;bottom:12px;top:auto;left:12px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pad{inset:auto 12px 12px;gap:8px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pad .pbtns{grid-template-columns:repeat(4,var(--hud-pitch));gap:6px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pad .pbtns button{width:var(--hud-pitch);height:var(--hud-pitch);font-size:16px;line-height:1.08}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pad .pbtns button small{font-size:10px;max-width:50px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pad #trajB{min-height:44px;font-size:14px;padding:5px 12px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pad .joy{width:132px;height:132px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pad .joy .knob{width:48px;height:48px;margin:-24px 0 0 -24px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pad.on~#zoomZ{top:142px;bottom:auto;right:10px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .today{font-size:13px;line-height:1.35;padding:6px 9px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .today b{font-size:14px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup{min-width:0;gap:8px;padding:8px;border-radius:10px;align-content:start}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .card{padding:10px 12px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .lb{font-size:14px;line-height:1.6;padding-right:74px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .lb .tg{font:600 11px/1.5 system-ui,sans-serif;padding:0 5px;cursor:pointer}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .nm{font-size:23px;line-height:1.14;padding-bottom:4px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .sub{font-size:15px;line-height:1.35}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .n9-card-mobile{font-size:14px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .hexes{top:36px;right:10px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .card:has(.hexes) :is(.nm,.sub){padding-right:56px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .bar{height:8px;margin-top:8px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl{gap:8px;padding:0;min-width:0}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>.btn{min-height:48px;font-size:17px;min-width:0;line-height:1.15;white-space:normal;padding:6px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnPitch,
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnSwing{min-height:var(--hud-control);font-size:21px;letter-spacing:0}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnPitch.ready{animation:none;border-color:var(--gold)}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>.btn:not(:disabled):active{transform:translateY(1px)}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #careerPlayBar{gap:8px;font-size:14px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #careerPlayBar>.btn{min-height:48px;font-size:15px;padding:5px 10px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #sn-records{border-radius:8px;min-width:0;color:inherit}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #sn-records summary{padding:12px;font:650 15px system-ui,sans-serif;min-height:46px;cursor:pointer}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #sn-records #side{font-size:14px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #sn-records .sst{font-size:13px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #mgWatch{font-size:14px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #mgWatch .btn{min-height:48px;font-size:15px}
+ html:not([data-theme="excel"]):has(#app[data-n9-live]) #modal .panel{max-width:min(680px,calc(100vw - 32px));padding:18px}
+ html:not([data-theme="excel"]):has(#app[data-n9-live]) #mdp h3{font-size:24px}
+ html:not([data-theme="excel"]):has(#app[data-n9-live]) #mdp .tacg{gap:8px}
+ html:not([data-theme="excel"]):has(#app[data-n9-live]) #mdp .tacg .btn{min-height:62px;font-size:18px;padding:8px}
+ html:not([data-theme="excel"]):has(#app[data-n9-live]) #mdp .row>.btn{min-height:48px;font-size:16px}
+ html:not([data-theme="excel"]):has(#app[data-n9-live]) #mdp .xbtn{width:44px;height:44px}
+}
+/* Desktop and broad tablet: fixed game field left; actions, cards, records right. */
+@media (min-width:900px) and (min-height:600px) and (orientation:landscape), (min-width:900px) and (min-height:600px) and (pointer:fine){
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]{--hud-rail:clamp(308px,28vw,400px);display:grid;grid-template-columns:minmax(0,1fr) var(--hud-rail);grid-template-rows:auto auto auto auto minmax(0,1fr)}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.top{grid-area:1/1/2/-1}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.board{grid-area:2/1/3/2;position:relative;flex-wrap:nowrap}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #n9RunnerActions{position:absolute;inset:0 auto auto calc(100% + var(--hud-gap));width:var(--hud-rail);height:100%;align-items:center;transform:none;z-index:1;gap:6px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.stage{grid-area:3/1/6/2}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup{grid-area:2/2/4/3;grid-template-columns:minmax(0,1fr);align-self:start;min-height:0;overflow:auto;overscroll-behavior:contain}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]:has(#n9RunnerActions:not([hidden]))>.matchup{grid-row-start:3}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .vs{display:none}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl{grid-area:4/2/5/3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-self:start}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnPitch{grid-column:1;grid-row:1}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnSwing{grid-column:2;grid-row:1}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnTactic{grid-column:1;grid-row:2}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnBunt{grid-column:2;grid-row:2}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl:has(#btnBunt:not(.show))>#btnTactic{grid-column:1/-1}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl:has(#btnBunt:not(.show))>#btnSwing{grid-column:2}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .sn-guide{grid-row:3;grid-column:1/-1;font-size:12px;gap:4px;line-height:1.25}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #careerPlayBar{grid-row:4;grid-column:1/-1}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #sn-records{display:block;grid-area:5/2/6/3;align-self:start;min-height:0;max-height:100%;overflow:auto;background:#1a2531;border:1px solid #465766}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #sn-records #side{display:block;padding:0 10px 8px}
+}
+@media (min-width:900px) and (min-height:600px) and (pointer:coarse){
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .sn-guide{display:none}
+}
+/* Portrait tablet: uninterrupted large vertical field and horizontal controls. */
+@media (min-width:700px) and (max-width:899px) and (min-height:600px), (min-width:900px) and (min-height:600px) and (orientation:portrait) and (pointer:coarse){
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]{display:grid;grid-template-columns:minmax(0,1fr) clamp(134px,18vw,180px);grid-template-rows:auto auto minmax(0,1fr) auto auto;max-width:none}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.board{grid-area:2/1/3/-1;grid-template-areas:"line count bases" "run run run"}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #n9RunnerActions{grid-area:run;position:static;width:auto;transform:none;min-width:0}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.top{grid-area:1/1/2/-1}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.stage{grid-area:3/1/4/-1}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup{grid-area:4/1/5/-1;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);padding:4px;gap:5px;align-items:stretch}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .card{padding:7px 10px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .nm{font-size:21px;padding-bottom:1px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .bar{margin-top:4px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.matchup .vs{display:block;font-size:16px;text-align:center}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl{grid-area:5/1/6/2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-self:start}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) body.mgw #app[data-n9-live]>.ctrl{grid-column:1/-1}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnPitch{grid-column:1/2;grid-row:1}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnSwing{grid-column:2/3;grid-row:1}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnTactic{grid-column:3/4;grid-row:1}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnBunt{grid-column:4/5;grid-row:1;min-height:56px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl:has(#btnBunt:not(.show))>#btnTactic{grid-column:3/5}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#careerPlayBar{grid-row:2;grid-column:1/-1}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] .sn-guide{display:none}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #sn-records{position:relative;display:block;grid-area:5/2/6/3;align-self:start;background:#1a2531;border:1px solid #465766;min-height:56px;max-height:none;overflow:visible}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #sn-records summary{min-height:54px;padding:8px;font-size:14px;line-height:1.25;word-break:keep-all}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #sn-records[open] #side{position:absolute;right:0;bottom:calc(100% + 8px);z-index:12;width:min(420px,calc(100vw - 20px));max-height:45dvh;overflow:auto;background:#1a2531;border:1px solid #465766;border-radius:8px;padding:12px}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #sn-records #side{display:block;padding:0 10px 8px}
+}
+@media (min-width:700px) and (min-height:600px) and (max-height:710px){
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pad.on~#zoomZ{right:152px;bottom:12px;top:auto}
+}
+</style>
 <style id="n9Frame">
 /* 홈 화면 앱 상단 흐림을 막는 구조: 문서는 스크롤하지 않고, 화면 전체를 덮는 불투명 고정 틀(#app) 하나에 상단 막대와 본문을 담는다(시그니처 스포츠와 같은 구조) */
 html,body{overscroll-behavior:none}
@@ -872,6 +1014,13 @@ html body>#app{position:fixed!important;inset:0;margin:0 auto}
 #boot .opening-en{font-size:clamp(11px,2.6vw,18px);letter-spacing:.36em;font-weight:700}
 #boot .opening-status{margin-top:14px;font-size:12px;letter-spacing:.06em;color:#e7e7d0}
 #boot .opening-line{width:70px;height:2px;background:#e6c56b33;overflow:hidden}
+#boot .opening-actions{display:grid;justify-items:center;gap:8px;margin-top:12px}
+#boot .opening-actions[hidden]{display:none}
+#boot .opening-enter{background:#f6cf68;color:#17242a;border:1px solid #f6cf68;border-radius:6px;font:inherit;font-weight:800;padding:13px 30px;min-height:48px;cursor:pointer;letter-spacing:0}
+#boot .opening-auto{background:transparent;color:inherit;border:0;font:inherit;font-size:12px;padding:10px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+#boot .opening-enter:focus-visible,#boot .opening-auto:focus-visible{outline:3px solid #ffffff;outline-offset:4px}
+#boot[data-ready="1"] .opening-line{display:none}
+#boot[data-ready="1"]{cursor:pointer}
 #boot .opening-line i{display:block;width:32%;height:100%;background:#e6c56b;animation:n9OpeningLoad 1.3s ease-in-out infinite}
 @keyframes n9OpeningReveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes n9OpeningBall{from{transform:translateY(-16px) rotate(-25deg);opacity:0}to{transform:translateY(0) rotate(0);opacity:1}}
@@ -882,7 +1031,7 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
 </style>
 </head>
 <body>
-<div id="boot" role="status" aria-live="polite">
+<div id="boot" aria-label="시그니처 나인 오프닝">
   <svg class="opening-art" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs><linearGradient id="n9Sky" x2="0" y2="1"><stop stop-color="#061013"/><stop offset="1" stop-color="#214644"/></linearGradient><linearGradient id="n9Grass" x2="0" y2="1"><stop stop-color="#153a32"/><stop offset="1" stop-color="#081719"/></linearGradient><radialGradient id="n9Lamp"><stop stop-color="#fff7ca" stop-opacity=".85"/><stop offset="1" stop-color="#fff7ca" stop-opacity="0"/></radialGradient></defs>
     <rect width="1000" height="700" fill="url(#n9Sky)"/><path d="M0 340Q500 215 1000 340V700H0Z" fill="#0a2025"/><path d="M0 358Q500 253 1000 358M0 383Q500 280 1000 383M0 410Q500 306 1000 410" fill="none" stroke="#577673" stroke-width="12" opacity=".45"/>
@@ -893,7 +1042,8 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
    <svg class="opening-ball" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#f8ecd0" stroke="#c3b99c" stroke-width="2"/><g fill="none" stroke="#bd4038" stroke-linecap="round"><path d="M11 10Q39 32 11 54M53 10Q25 32 53 54" stroke-width="2"/><path d="m16 16-5 3m10 4-6 2m9 4-6 1m6 5-6-1m3 7-6-2m1 10-5-3M48 16l5 3m-10 4 6 2m-9 4 6 1m-6 5 6-1m-3 7 6-2m-1 10 5-3" stroke-width="1.6"/></g></svg>
    <div class="opening-brand">시그니처 <b>나인</b></div>
    <div class="opening-en">SIGNATURE NINE</div>
-   <div class="opening-status">경기 준비 중</div><div class="opening-line" aria-hidden="true"><i></i></div>
+   <div class="opening-status" role="status" aria-live="polite">경기 준비 중</div><div class="opening-line" aria-hidden="true"><i></i></div>
+   <div class="opening-actions" hidden><button type="button" id="openingEnter" class="opening-enter">클릭하여 시작</button><button type="button" id="openingAuto" class="opening-auto">다음부터 자동으로 시작</button></div>
   </div>
 </div>
 <div id="app">
@@ -4808,7 +4958,7 @@ function placeToday(mc){const P=$('#todayP'),B=$('#todayB');if(!P||!B)return;
 function teamErr(){try{const t=fieldTeam();if(t)t.E=(t.E||0)+1}catch(e){}}
 function teamBB(t){const hs=new Set([...(t.lineup||[]),...(t.bench||[]),...((t.used||[]).filter(p=>p&&p.pc==null))]);let n=0;hs.forEach(b=>{if(b&&b.st)n+=(b.st.bb||0)+(b.st.hbp||0)});return n}
 function lsScroll(){const w=$('#lsw');if(!w)return;const ls=$('#ls');if(ls&&!ls._bg){ls._bg=1;try{const bg=getComputedStyle(ls).backgroundColor;ls.style.setProperty('--lsbg',bg)}catch(e){}}if(!G)return;const c=w.querySelector('th.cur');if(!c)return;const tn=w.querySelector('th.tn');
-  const L=(tn?tn.offsetWidth:0),Rw=88,x=c.offsetLeft,vw=w.clientWidth-L-Rw;
+  const L=(tn?tn.offsetWidth:0),Rw=[...w.querySelectorAll('th.rk')].reduce((n,e)=>n+e.offsetWidth,0)||88,x=c.offsetLeft,vw=w.clientWidth-L-Rw;
   if(x-L<w.scrollLeft||x+c.offsetWidth>w.scrollLeft+L+vw)w.scrollLeft=Math.max(0,x-L-Math.max(0,vw-c.offsetWidth*2))}
 /* 오늘 기록 칸(경기 화면 아래 좌우): 왼쪽 투수, 오른쪽 타자. 타석 결과는 타석이 끝날 때 b.st.log에 한 단어씩 쌓음 */
 function paWord(d,txt){if(d.k)return'삼진';
@@ -5002,6 +5152,7 @@ function showStartSettings(){
     <section class="st-group" aria-labelledby="settingsScreenTitle"><h4 id="settingsScreenTitle">화면·음향</h4>
       <button type="button" class="btn st-item" id="settingsTheme">테마 설정</button>
       <button type="button" class="btn st-item" id="settingsSound">음향 설정</button>
+      <button type="button" class="btn st-item" id="settingsOpening"><span>오프닝 진입</span><small aria-live="polite">${n9OpeningManual()?'클릭하여 시작':'자동으로 시작'}</small></button>
       <button type="button" class="btn st-item" id="settingsLU"><span>라인업 표시</span><small aria-live="polite">${LU_VIEW()==='card'?'카드형':'목록형'}</small></button>
       <button type="button" class="btn st-item" id="settingsStat"><span>인게임 능력치 표시</span><small>타자 ${STATL[STATV().b]} · 투수 ${STATL[STATV().p]}</small></button>
       <button type="button" class="btn st-item" id="settingsMatchCard">경기 선수 카드 항목 설정</button>
@@ -5025,6 +5176,7 @@ function showStartSettings(){
     el.querySelector('#settingsVersion').textContent=document.querySelector('.logo .ver').textContent;
     el.querySelector('#settingsRefresh').onclick=e=>freshReload(e.currentTarget);
     el.querySelector('#settingsSound').onclick=sndModal;
+    el.querySelector('#settingsOpening').onclick=e=>{LS.set('dny_opening_entry',n9OpeningManual()?'auto':'click');e.currentTarget.querySelector('small').textContent=n9OpeningManual()?'클릭하여 시작':'자동으로 시작'};
     el.querySelector('#settingsStat').onclick=()=>{statViewModal();const mo=new MutationObserver(()=>{if(!$('#modal').classList.contains('on')){mo.disconnect();showStartSettings();$('#settingsStat')?.focus({preventScroll:true})}});mo.observe($('#modal'),{attributes:true})};
     el.querySelector('#settingsMatchCard').onclick=n9MatchCardSettings;
     n9BindLandscapeToggle(el.querySelector('#settingsLandscape'));
@@ -9046,8 +9198,9 @@ $('#dsB').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagatio
   c.addEventListener('pointermove',e=>{if(dn)zoomAim(e)});['pointerup','pointercancel'].forEach(t=>c.addEventListener(t,()=>dn=false))}
 /* ===== v5.5: PC 우측 패널 · 특성 설명 팝업 · 팝업 닫기(X) · 예상 궤적 · 빠른 진행 ===== */
 const WIDE=window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
+const N9_HUD_WIDE=window.matchMedia('(min-width:700px) and (min-height:600px)');
 $('#sn-records').addEventListener('toggle',renderSide);
-let sideT=0;function renderSide(){const el=$('#side');if(!WIDE.matches||!$('#sn-records').open)return;if(!G){el.innerHTML='<div class="sideE">경기를 시작하면 라인업과 오늘 기록이 여기에 보여요.</div>';return}
+let sideT=0;function renderSide(){const el=$('#side');if(!(WIDE.matches||N9_HUD_WIDE.matches)||!$('#sn-records').open)return;if(!G){el.innerHTML='<div class="sideE">경기를 시작하면 라인업과 오늘 기록이 여기에 보여요.</div>';return}
   const now=performance.now();if(now-sideT<250){clearTimeout(renderSide._t);renderSide._t=setTimeout(renderSide,260);return}sideT=now;
   const cur=curBatter(),fp=fieldTeam().pitcher;
   el.innerHTML=`<div class="sideH">${esc(n9TeamName(G.away.name))} <b>${tot(G.away)}</b> : <b>${tot(G.home)}</b> ${esc(n9TeamName(G.home.name))} <small>${halfTxt()} · ${G.outs}아웃</small></div>`+
@@ -9057,6 +9210,7 @@ let sideT=0;function renderSide(){const el=$('#side');if(!WIDE.matches||!$('#sn-
    `<div class="row"><button class="btn sm" data-sb="bat">타자 상세</button><button class="btn sm" data-sb="pit">투수 상세</button></div>`;
   el.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>boxModal(b.dataset.sb))}
 WIDE.addEventListener&&WIDE.addEventListener('change',()=>{renderSide();try{resize()}catch(e){}});
+N9_HUD_WIDE.addEventListener&&N9_HUD_WIDE.addEventListener('change',()=>{renderSide();try{resize()}catch(e){}});
 /* 특성 설명 팝업: 마우스를 올리거나 터치 → 아무 곳이나 누르면 닫힘 */
 function tipShow(svg,x,y){const t=svg.getAttribute('data-t');if(!t)return;const tp=$('#ttip'),legacy=t==='career-legacy-unique',label=legacy?svg.getAttribute('data-cu-label'):t,desc=legacy?svg.getAttribute('data-cu-tip'):TDESC(t);
   tp.innerHTML=`<b>${esc(label||t)}</b>${legacy||UNIQUE_T.includes(t)?' <small class="tuq">고유 기술</small>':''}<div>${esc(desc||'')}</div>${TRESTRICT[t]&&TRESTRICT[t].pos?`<small class="trs">제한: ${TRESTRICT[t].pos.map(p=>posK(p)).join('·')}</small>`:''}`;
@@ -9156,10 +9310,32 @@ window.addEventListener('keyup',e=>{N9_HELD.delete(e.key)});window.addEventListe
 window.addEventListener('resize',resize);try{new ResizeObserver(()=>{const r=cv.getBoundingClientRect();if(Math.abs(r.width-W)>0.5||Math.abs(r.height-H)>0.5)resize()}).observe(cv)}catch(e){}
 ['#cardP','#cardB'].forEach(id=>$(id).addEventListener('click',e=>{const more=e.target.closest('[data-n9-more]');if(more){n9CardDetail(more.dataset.n9More);return}if(G&&e.target.closest('.nm,.hexes')){const o=id==='#cardP'?fieldTeam().pitcher:curBatter(),n=cardTraitEntries(o).length;if(n>1){T_IDX[o.name]=((T_IDX[o.name]||0)+1)%n;updateHUD();if(o.careerLock&&e.target.closest('.hexes')){const svg=$(id).querySelector('.hexf svg.hexi');if(svg){const r=svg.getBoundingClientRect();tipShow(svg,r.left+r.width/2,r.top)}}return}}if(G?.careerEvent){const shown=typeof G.careerCardRt==='boolean'?G.careerCardRt:(st.cardRt||currentPitchRatings(fieldTeam().pitcher).dk);G.careerCardRt=!shown}else st.cardRt=!st.cardRt;updateHUD()}));cv=$('#cv');ctx=cv.getContext('2d');bg=document.createElement('canvas');bgctx=bg.getContext('2d');
 const n9OpeningStart=performance.now();
-const n9OpeningDone=async()=>{let fresh=false;try{fresh=!sessionStorage.getItem('dny_opened')&&!sessionStorage.getItem('dny_reload')}catch(e){}
-  if(fresh&&!location.search&&!location.hash&&!liveInfo()&&!rsGet()&&!(matchMedia('(prefers-reduced-motion: reduce)').matches)){await new Promise(r=>setTimeout(r,Math.max(0,850-(performance.now()-n9OpeningStart))))}
+function n9OpeningManual(){return LS.get('dny_opening_entry','click')!=='auto'}
+function n9OpeningFresh(){
+  let fresh=true;try{fresh=!sessionStorage.getItem('dny_opened')&&!sessionStorage.getItem('dny_reload')}catch(e){}
+  // PC launch is a normal entry, but game deep links, in-app handoffs and saves must not wait for a click.
+  const params=new URLSearchParams(location.search),ordinary=[...params.keys()].every(k=>k==='pc');
+  return fresh&&ordinary&&!location.hash&&!liveInfo()&&!rsGet()&&!window.INAPP?.inApp;
+}
+const n9OpeningDone=async(managed=true)=>{
+  const boot=$('#boot'),fresh=managed&&n9OpeningFresh()&&!boot.classList.contains('off');
+  if(fresh&&n9OpeningManual()){
+    boot.dataset.ready='1';boot.querySelector('.opening-status').textContent='준비 완료';
+    const actions=boot.querySelector('.opening-actions'),enter=$('#openingEnter'),auto=$('#openingAuto');actions.hidden=false;
+    const app=$('#app');app.inert=true;
+    await new Promise(resolve=>{
+      const finish=e=>{e?.stopPropagation();boot.removeEventListener('click',finish);enter.removeEventListener('click',finish);auto.removeEventListener('click',automatic);observer.disconnect();resolve()};
+      const automatic=e=>{LS.set('dny_opening_entry','auto');finish(e)};
+      const observer=new MutationObserver(()=>{if(boot.classList.contains('off'))finish()});observer.observe(boot,{attributes:true,attributeFilter:['class']});
+      boot.addEventListener('click',finish);enter.addEventListener('click',finish);auto.addEventListener('click',automatic);
+      enter.focus({preventScroll:true});
+    });
+    actions.hidden=true;delete boot.dataset.ready;app.inert=false;if(boot.contains(document.activeElement))document.activeElement.blur();
+  }else if(fresh&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    await new Promise(r=>setTimeout(r,Math.max(0,850-(performance.now()-n9OpeningStart))));
+  }
   try{sessionStorage.setItem('dny_opened','1')}catch(e){}$('#boot').classList.add('off')};
-resize();updateHUD();loadForms();loadDefaultDB().then(async()=>{await n9OpeningDone();if(!PlayerDB.managed){
+resize();updateHUD();loadForms();loadDefaultDB().then(async()=>{await n9OpeningDone(PlayerDB.managed);if(!PlayerDB.managed){
     overlay('<h3>선수 DB를 열 수 없습니다</h3><p>'+esc(PlayerDB.error)+'</p><button class="btn" id="retryDB">다시 시도</button>',el=>el.querySelector('#retryDB').onclick=()=>location.reload());return
   }updateHUD();showStart();recFromHash();
   const modeLink=new URLSearchParams(location.search).get('mode');
@@ -9181,7 +9357,7 @@ resize();updateHUD();loadForms();loadDefaultDB().then(async()=>{await n9OpeningD
   });cloudInit();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{bgKey=''});
 requestAnimationFrame(frame);
-setTimeout(()=>{const b=$('#boot');if(b&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
+setTimeout(()=>{const b=$('#boot');if(b&&b.dataset.ready!=='1'&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
 <script src="../assets/pixface.js?v=10.3&amp;career-kit=1&amp;widget=1"></script>
 <script type="module" src="../engine/pc-three.js?v=14.1"></script>

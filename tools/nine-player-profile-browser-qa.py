@@ -10,7 +10,7 @@ with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=args.chrome,args=['--no-sandbox','--disable-dev-shm-usage'])
  for w,h in [(390,844),(1280,800)]:
   for mode in ['career','manager']:
-   ctx=browser.new_context(viewport={'width':w,'height':h},has_touch=w<500,is_mobile=w<500,device_scale_factor=1,service_workers='block');pg=ctx.new_page();errors=[];pg.on('pageerror',lambda e:errors.append(str(e)));pg.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort());pg.goto(base+'/index.html',wait_until='domcontentloaded')
+   ctx=browser.new_context(viewport={'width':w,'height':h},has_touch=w<500,is_mobile=w<500,device_scale_factor=1,service_workers='block');pg=ctx.new_page();errors=[];pg.on('pageerror',lambda e:errors.append(str(e)));pg.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort());pg.goto(base+'/index.html?engine=2d',wait_until='domcontentloaded')
    pg.wait_for_function("typeof CareerReal!=='undefined'&&typeof ManagerMode!=='undefined'",timeout=20000)
    if mode=='career':
     pg.evaluate('CareerReal.open()');pg.wait_for_function('!!CareerReal.flow')

@@ -58,7 +58,7 @@ class Page {
     await this.send('Network.setBlockedURLs',{urls:['https://fonts.googleapis.com/*','https://fonts.gstatic.com/*','https://www.gstatic.com/firebasejs/*']});
     await this.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
     await this.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-    await this.send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('dny_tut_done','1'); localStorage.setItem('dny_snd','{\"all\":0}');"});
+    await this.send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('dny_opening_entry',JSON.stringify('auto')); localStorage.setItem('dny_tut_done','1'); localStorage.setItem('dny_snd','{\"all\":0}');"});
     await this.send('Page.navigate',{url});
     await this.wait('!!document.querySelector("#stMa")','start page');
     await this.click('#stMa');

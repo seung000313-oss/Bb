@@ -27,6 +27,7 @@ def run(browser,url,size,tag,capture):
     ctx=browser.new_context(viewport={'width':size[0],'height':size[1]},service_workers='block',has_touch=size[0]!=1280)
     ctx.route('**/*',lambda route:route.continue_() if route.request.url.startswith('http://127.0.0.1:') else route.abort())
     pg=ctx.new_page();errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
+    pg.add_init_script("try{localStorage.setItem('dny_opening_entry',JSON.stringify('auto'))}catch(e){}")
     pg.goto(url,wait_until='domcontentloaded')
     pg.wait_for_function("window.ManagerMode && document.querySelector('#stMg')")
     pg.evaluate("""()=>{const r=Math.random,d=Date.now;Math.random=()=>.5;Date.now=()=>1390;try{document.querySelector('#stMg').click()}finally{Math.random=r;Date.now=d}}""")
