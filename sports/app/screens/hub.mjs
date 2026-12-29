@@ -4,26 +4,23 @@ import { LINKS } from '../config.mjs';
 import { button, h, mount } from '../ui.mjs';
 import { WORDS } from '../words.mjs';
 import { foot, myOvr, posOf, stageName, teamOf, typeName } from './common.mjs';
+import { villageMap } from './village.mjs';
 
-const lines = { // 종목마다 자기 경기장 선을 배경으로 쓴다
-  five: ['M200 0v44a60 60 0 0 1-120 0V0', 'M20 0v30a122 122 0 0 0 240 0V0', 'M116 10h48', 'M140 104a24 24 0 1 0 .1 0'],
-  nine: ['M140 118L44 22a136 136 0 0 1 192 0z', 'M140 118l-40-40 40-40 40 40z', 'M140 84a7 7 0 1 0 .1 0'],
-  eleven: ['M0 60h280', 'M140 28a32 32 0 1 0 .1 0', 'M70 0v26h140V0', 'M70 120V94h140v26'],
-};
-const field = (id) => h('svg', { viewBox: '0 0 280 120', class: 'lines', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMid slice' }, lines[id].map((d) => h('path', { d })));
-
-/** 직접 만든 종목 카드. 경기와 선수 키우기가 나란히 있다. */
+/** 종목 카드. 경기와 선수 키우기가 나란히 있다. */
 function sport(app, id) {
   const { save, packs } = app, w = WORDS[id], pack = packs[id], c = save.careers[id], t = c && teamOf(pack, c), p = save.play[id], live = p?.live || p?.cupLive;
-  return h('section', { class: `sport ${id}` }, field(id), h('div', { class: 'sportbody' },
+  return h('section', { class: `sport ${id}` },
     c ? h('div', { class: 'mine' }, face(c.p.look, t.kit, c.p.no), h('div', null, h('h2', null, w.name), h('p', null, h('b', null, c.p.name), ` · ${t.name} ${posOf(pack, c.p.pos).label}`), h('p', null, `${stageName(c)} · 종합 ${Math.round(myOvr(c, pack))}`))) : h('div', null, h('h2', null, w.name), h('p', null, w.pitch)),
     h('div', { class: 'two' }, button(`play-${id}`, '경기하기', () => app.openSport(id), { main: true, note: live ? '하던 경기 있음' : null }), button(`career-${id}`, c ? '키우기 이어서' : '선수 키우기', () => { app.sport = id; c ? app.career() : create(app); }, { main: true, class: 'alt' })),
-    h('div',{class:'sport-secondary'},button(`manager-${id}`,save.managers?.[id]?'감독 모드 이어서':'감독 모드',()=>app.manager(id),{class:'text'}),button(`quick-${id}`,w.clutch,()=>{app.sport=id;app.quick();},{class:'text'}))));
+    h('div',{class:'sport-secondary'},button(`manager-${id}`,save.managers?.[id]?'감독 모드 이어서':'감독 모드',()=>app.manager(id),{class:'text'}),button(`quick-${id}`,w.clutch,()=>{app.sport=id;app.quick();},{class:'text'})));
 }
+const nine = (props, ...kids) => h('a', { href: LINKS.nine, ...props }, ...kids);
+/** 첫 화면은 스포츠 마을이다. 경기장을 누르면 바로 경기로 가고, 나머지 모드는 카드에 있다. */
 export function hub(app) {
-  const { save } = app;
+  const { save } = app, tag = (id, label, aria, run) => button(`go-${id}`, h('span', null, label), run, { class: 'tag', aria });
   mount('hub', h('header', { class: 'title' }, h('h1', null, '시그니처 스포츠'), h('nav', null, button('hall', '명예의 전당', () => hall(app), { class: 'text', note: save.hall.length ? String(save.hall.length) : null }), button('settings', '설정', () => app.settings(hubBack(app)), { class: 'text' }))),
-    h('div', { class: 'sports' }, h('a', { class: 'sport nine', href: LINKS.nine, 'data-act': 'nine' }, field('nine'), h('div', { class: 'sportbody' }, h('h2', null, '나인'), h('p', null, '야구. 3D 경기, 선수 키우기, 감독모드'), h('b', { class: 'enter' }, '들어가기'))), sport(app, 'eleven'), sport(app, 'five')));
+    villageMap({ nine: nine({ class: 'btn tag', 'data-act': 'go-nine', 'aria-label': '야구장, 나인 들어가기' }, h('span', null, '야구장')), eleven: tag('eleven', '축구장', '축구장, 일레븐 경기하기', () => app.openSport('eleven')), five: tag('five', '농구장', '농구장, 파이브 경기하기', () => app.openSport('five')), hall: tag('hall', '전당', '명예의 전당 보기', () => hall(app)) }),
+    h('div', { class: 'sports' }, h('p', { class: 'say' }, '경기장을 누르면 바로 들어가요.'), nine({ class: 'sport nine', 'data-act': 'nine' }, h('div', null, h('h2', null, '나인'), h('p', null, '야구. 3D 경기, 선수 키우기, 감독모드')), h('b', { class: 'enter' }, '들어가기')), sport(app, 'eleven'), sport(app, 'five')));
 }
 const hubBack = (app) => () => hub(app);
 
