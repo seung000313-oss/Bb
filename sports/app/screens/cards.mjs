@@ -1,3 +1,4 @@
+import { community } from './community.mjs';
 import { button, h, homeKit, mount, signed } from '../ui.mjs';
 import { band, chip, deltas, foot, lastLine, posOf, statBar, teamOf, topBand, typeName, myOvr } from './common.mjs';
 import { finalRound, oddsOf } from './rules.mjs';
@@ -41,7 +42,7 @@ function summary(app) {
     h('dl', { class: 'line' }, pack.lineLabels.map(([k, l]) => h('div', null, h('dt', null, l), h('dd', null, w.stat(k, row.avg, row.gp))))),
     h('section', null, h('h2', null, '성장'), sup && h('p', { class: 'say' }, '남다른 재능이 드러났다. 성장 폭이 다른 선수보다 크다.'), S.map((s) => statBar(s.label, c.p.st[s.id], Math.abs(delta[s.id]) < 0.05 ? c.p.st[s.id] : c.p.st[s.id] - delta[s.id]))),
     board && h('section',null,h('h2',null,'시즌 기록 상위 5명'),pack.lineLabels.filter(([k])=>board[k]?.length).map(([k,l])=>h('div',null,h('h3',null,l),h('table',{class:'rank'},h('tbody',null,board[k].map((r,i)=>h('tr',{class:r[3]?'me':''},h('td',null,i+1),h('td',null,r[0]),h('td',null,w.stat(k,{[k]:r[2]},pack.id==='eleven'?pack.sport.season.games:1))))))))),
-    c.stage==='pro'&&h('section',null,h('div',{class:'rows'},button('summary-assets','자산 관리',()=>assets(app,true)))),
+    h('section',null,h('div',{class:'rows'},button('summary-community','뉴스 · 커뮤니티',()=>community(app,{back:app.career})),c.stage==='pro'&&button('summary-assets','자산 관리',()=>assets(app,true)))),
     go(app, c.queue.length ? '계속' : '다음 시즌'));
 }
 function trait(app) {

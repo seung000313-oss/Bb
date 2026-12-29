@@ -1,3 +1,4 @@
+import { community } from './community.mjs';
 import { button, h, mount } from '../ui.mjs';
 import { averages, band, chip, foot, half, lastLine, minutesOf, myOvr, played, posOf, seedRank, stageName, statBar, table, teamOf, topBand, typeName, keeperOfPlayer, keeperBars } from './common.mjs';
 import { walletOf, careerAssets } from '../../core/career/assets.mjs';
@@ -5,7 +6,7 @@ import { leagueNow } from './rules.mjs';
 
 let choice = 'shoot';
 const meter = (label, v, note) => h('div', { class: `meter ${label === '체력' && v < 50 ? 'low' : ''}` }, h('span', null, label), h('b', null, Math.round(v)), h('i', null, h('i', { style: { width: `${v}%` } })), note && h('small', null, note));
-const tabs = (app, now) => h('nav', { class: 'tabs' }, [['home', '훈련', home], ['player', '선수', player], ['records', '기록', records], ['league', '순위', league], ['assets','자산',assets]].map(([id, label, f]) => button(`tab-${id}`, label, () => f(app), { on: id === now })), button('out', '나가기', app.hub));
+const tabs = (app, now) => h('nav', { class: 'tabs career-tabs' }, [['home', '훈련', home], ['player', '선수', player], ['records', '기록', records], ['league', '순위', league], ['assets','자산',assets], ['community','소식',(a)=>community(a,{tabs})]].map(([id, label, f]) => button(`tab-${id}`, label, () => f(app), { on: id === now })), button('out', '나가기', app.hub));
 
 export function home(app) {
   const c = app.c, { pack, w } = app, S = c.season, pro = c.stage === 'pro', avg = averages(c, pack), g = pack.sport.groups; if (choice !== 'rest' && !g.some((x) => x.id === choice)) choice = g[0].id;

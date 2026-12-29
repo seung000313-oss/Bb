@@ -2867,7 +2867,7 @@
       button(rootEl, '홈으로', 'back', function () { go(state ? 'home' : 'start'); });
     }
 
-    var newsSelect=null, newsCid=null, newsLatest=null, newsFilter='all', newsPage=0, newsCache=null, newsSettings=false, newsQuery='', newsTab='center', newsOpen=null, newsKind='all';
+    var newsSelect=null, newsCid=null, newsLatest=null, newsFilter='all', newsPage=0, newsCache=null, newsSettings=false, newsQuery='', newsTab='center', newsOpen=null, newsKind='all', newsFeed={main:null,talk:null}, newsReturn=null;
     // 고른 시즌의 명단과 소식 목록. 같은 해를 다시 그릴 때 명단을 새로 만들지 않는다.
     function newsNotices(year){
       if(!newsCache||newsCache.year!==year||newsCache.cid!==state.cid){
@@ -2888,7 +2888,7 @@
       var packet=RANKS&&(state.rankHistory||[]).filter(function(p){return p[0]===no;})[0];if(!packet)return null;
       try{
         var book=C.playerHistory.openArchive(C.playerHistory.archive([packet],rankNames(state))),sum=book&&rankSummary(no,book,recSrc());if(!sum)return null;
-        var games=Object.create(null),items=[],watch=[];sum.calendar.forEach(function(c){games[c.team]=c.g;});
+        var games=Object.create(null),items=[],watch=[],leaguePlayers=[];sum.calendar.forEach(function(c){games[c.team]=c.g;});
         // 미국·일본은 내 팀이 속한 리그만 본다
         var lg=(sum.teams[sum.own]||{}).league||'',rows={};
         ['B','P'].forEach(function(side){rows[side]=leadersFrom(sum.board,games,side,null,sum.own,sum.season).filter(function(r){return (sum.teams[r.team].league||'')===lg;});});
@@ -2898,25 +2898,37 @@
           items.push({key:m[1],side:m[0],label:m[2],name:top.name,me:top.me,team:rankLabelOf(sum,top.team),text:m[1]==='avg'?text.replace(/^0/,''):text,ids:top.me?[]:followIds(top.historyId)});
         });
         ['B','P'].forEach(function(side){(side==='B'?sum.board.bat:sum.board.pit).forEach(function(r){
-          if(r.id==='me'||!followed(followIds(r.historyId),prefs))return;
+          if(r.id==='me'||!r.name||!r.stats)return;
           var line=C.news.season(side,side==='B'?{bat:r.stats}:{pit:r.stats},C.records);
-          if(line.games>=10)watch.push({id:r.historyId,ids:followIds(r.historyId),name:r.name,team:r.team,line:line.line,short:line.short,plus:line.plus,year:sum.year});
+          if(line.games>=10){
+            var x={id:r.historyId||r.id,ids:followIds(r.historyId||r.id),name:r.name,team:rankLabelOf(sum,r.team),side:side,line:line.line,short:line.short,plus:line.plus,year:sum.year,table:line.table};
+            leaguePlayers.push(x);if(followed(x.ids,prefs))watch.push(x);
+          }
         });});
-        newsCache.lead={season:no,year:sum.year,league:(sum.season.abroad?leagueLabel(sum.season.abroad)+(lg?' '+lg:''):'국내 리그')+' 정규시즌',items:items,watch:watch};
+        newsCache.lead={season:no,year:sum.year,league:(sum.season.abroad?leagueLabel(sum.season.abroad)+(lg?' '+lg:''):'국내 리그')+' 정규시즌',items:items,watch:watch,leaguePlayers:leaguePlayers};
       }catch(e){newsCache.lead=null;}
       return newsCache.lead;
     }
     function rankLabelOf(sum,id){return sum.teams[id]?sum.teams[id].name:teamName(id)||id;}
     function newsContext(year,prefs){
       var got=newsNotices(year),latest=newsSelect===state.seasonNo,done=(state.records||[]).some(function(r){return r.season===newsSelect;});
-      var names=Object.create(null),live=null,s=state.season||{};
+      var names=Object.create(null),live=null,liveTeamRows=[],s=state.season||{};
       (typeof F.allTeams==='function'?F.allTeams(state):A.teams()).concat(got.snap.previous&&got.snap.previous.clubs||[],got.snap.current&&got.snap.current.clubs||[]).forEach(function(t){names[t.id]=t.name||t.short;});
       if(latest&&!done&&!(s.abroad&&!s.full)){
-        live=currentLine('reg');var mine=myRecord(),table=mine?F.standings(state):[],board=null;
+        live=currentLine('reg');var mine=myRecord(),table=mine?F.standings(state):[],board=null;liveTeamRows=table;
         var day=state.seasonNo+'|'+s.phase+'|'+s.day;
         if(newsCache.day!==day){
-          newsCache.day=day;newsCache.plus={};
-          try{board=(live.bat.g||live.pit.g)&&F.seasonRanks&&F.seasonRanks(state);}catch(e){board=null;}
+          newsCache.day=day;newsCache.plus={};newsCache.liveLeaguePlayers=[];
+          try{board=(live.bat.g||live.pit.g||(s.results&&s.results.length))&&F.seasonRanks&&F.seasonRanks(state);}catch(e){board=null;}
+          if(board)['B','P'].forEach(function(side){
+            ((side==='B'?board.bat:board.pit)||[]).forEach(function(r){
+              if(r.id==='me'||!r.name||!r.stats)return;
+              var ln=C.news.season(side,side==='B'?{bat:r.stats}:{pit:r.stats},C.records);
+              if(ln.games<10)return;
+              var id=r.historyId||r.id;if(typeof o.playerHistoryIdentity==='function')try{id=o.playerHistoryIdentity(state,r.id,side)||id;}catch(e){}
+              newsCache.liveLeaguePlayers.push({id:id,ids:followIds(id),name:r.name,team:names[r.team]||r.team,teamId:r.team,side:side,line:ln.line,short:ln.short,plus:ln.plus,year:year,table:ln.table});
+            });
+          });
           if(board)[['bat','wrcPlus'],['pit','eraPlus']].forEach(function(k){var me=(board[k[0]]||[]).filter(function(r){return r.id==='me';})[0];if(me&&Number.isFinite(me.stats[k[1]]))newsCache.plus[k[0]]=[k[1],me.stats[k[1]]];});
         }
         ['bat','pit'].forEach(function(k){var x=newsCache.plus[k];if(x)live[k][x[0]]=x[1];});
@@ -2924,48 +2936,140 @@
         if(mine)table=table.filter(function(r){return teamLeague(r.team)===teamLeague(mine.team);});
         if(mine){live.w=mine.w;live.d=mine.d;live.l=mine.l;live.rank=mine.w+mine.l>0?table.findIndex(function(r){return r.team===mine.team;})+1:0;}
       }
-      var lead=newsLeaders(done?newsSelect:latest?newsSelect-1:newsSelect,prefs);
+      var lead=newsLeaders(done?newsSelect:latest?newsSelect-1:newsSelect,prefs),leaguePlayers=done||!latest?(lead&&lead.leaguePlayers||[]):(newsCache.liveLeaguePlayers||[]);
       return {seasonNo:newsSelect,year:year,latest:latest,cid:state.cid,state:state,notices:got.notices,records:C.records,money:function(m){return won(m).replace(/억$/,'억원');},live:live,leaders:lead,watch:lead?lead.watch:[],
-        clubs:got.snap.current?got.snap.current.clubs||[]:A.teams(),teamName:function(id){return id&&names[id]||'';},
+        snapshot:got.snap.current||null,leaguePlayers:leaguePlayers,liveTeamRows:liveTeamRows.map(function(t,i){return Object.assign({rank:i+1},t);}),clubs:got.snap.current?got.snap.current.clubs||[]:A.teams(),teamName:function(id){return id&&names[id]||'';},
         rng:C.rng.createRng,follow:function(id){return !!id&&prefs.players.some(function(p){return p[0]===id;});}};
     }
-    function openStory(id){newsOpen=id;render();var host=doc.getElementById&&doc.getElementById('careerHost');if(host)host.scrollTop=0;var b=rootEl.querySelector('[data-act="news-story-back"]');if(b&&b.focus)b.focus({preventScroll:true});}
+    function newsScroller(){return doc.getElementById&&doc.getElementById('careerHost')||doc.scrollingElement||doc.documentElement;}
+    function newsScroll(top){var host=newsScroller();if(host)host.scrollTop=Math.max(0,top||0);}
+    function newsState(t){return newsFeed[t]||(newsFeed[t]={query:'',board:'all',type:'all',section:'all',team:'all',layout:t==='talk'?'feed':'list',start:0,count:20});}
+    function resetNewsFeed(){newsFeed={main:null,talk:null};newsReturn=null;newsOpen=null;newsKind='all';}
+    function openStory(id){
+      var h=newsScroller();newsReturn={id:id,top:h?h.scrollTop:0};newsOpen=id;render();newsScroll(0);
+      var b=rootEl.querySelector('[data-act="news-story-back"]');if(b&&b.focus)b.focus({preventScroll:true});
+    }
+    function storyData(year,prefs,talk){
+      var ctx=newsContext(year,prefs),key=[newsSelect,year,state.seasonNo,(state.season||{}).day,(state.season||{}).phase,(state.records||[]).length,prefs.players.map(function(p){return p[0];}).join('|')].join(':');
+      if(!newsCache.story||newsCache.story.key!==key)newsCache.story={key:key};
+      var k=talk?'talk':'main';
+      if(!newsCache.story[k])newsCache.story[k]=talk?C.news.community(ctx):C.news.articles(ctx);
+      return {ctx:ctx,list:newsCache.story[k]};
+    }
+    function nCount(v){return Number.isFinite(Number(v))?Number(v).toLocaleString('ko-KR'):'0';}
+    function countWords(x){return (x.up?(x.board==='sns'?'마음 ':'추천 ')+nCount(x.up)+' · ':'')+'댓글 '+nCount((x.comments||[]).length)+' · 조회 '+nCount(x.views);}
+    var THREAD_LABEL={poll:'투표',question:'질문',numbers:'기록',counter:'반론',tactics:'전술',season:'시즌',compare:'비교',watch:'관전',debate:'토론',note:'메모',caution:'주의',summary:'정리',short:'짧은 글',whatif:'가상 토론',fan:'응원',long:'장문'};
+    var TALK_LABEL={official:'오피셜',rumor:'찌라시',review:'선수 평가',discussion:'토론',question:'질문',reaction:'반응',analysis:'분석',joke:'잡담',daily:'일상',other:'잡담'};
+    function kindLabel(k){return TALK_LABEL[k]||k||'게시글';}
+    function verdict(parent,x){if(x.verdict)add(parent,el('span',{open:'확인 안 됨',hit:'사실로 확인',miss:'사실 아님'}[x.verdict]||'미확인','career-verdict '+x.verdict));}
+    function articleMeta(meta,x,talk,ctx){
+      if(talk){add(meta,el('span',x.threadType&&THREAD_LABEL[x.threadType]||kindLabel(x.type),'career-news-tag '+x.type));add(meta,el('span',x.boardName||C.news.BOARDS[x.board]||''));verdict(meta,x);}
+      else{add(meta,el('span',x.section,'career-news-tag'));if(x.date)add(meta,el('span',typeof x.date==='number'?x.date+'년':x.date));}
+      if((x.ids||[]).some(ctx.follow))add(meta,el('span','★ 관심 선수','career-story-star'));
+    }
+    function renderNewsRow(box,x,talk,ctx,feed,i){
+      var b=add(box,el('button',null,'career-story'+(talk?(feed?' career-post-feed':' career-post-row'):i===0?' lead':'')));
+      b.setAttribute('type','button');b.setAttribute('data-act','news-story');b.setAttribute('data-story',x.id);
+      b.addEventListener('click',function(){if(!busy)openStory(x.id);});
+      var meta=add(b,el('span',null,'career-story-meta'));
+      articleMeta(meta,x,talk,ctx);
+      if(talk&&feed)add(meta,el('span',x.author||'','career-post-author'));
+      add(b,el('strong',x.title));
+      if(talk){
+        if(feed){
+          add(b,el('span',x.body||'','career-post-preview'));
+          var comment=(x.comments||[])[0];
+          if(comment&&comment.text){var prev=add(b,el('span',null,'career-post-comment-preview'));add(prev,el('b',comment.author||''));add(prev,el('span',comment.text));}
+        }
+        var foot=add(b,el('span',null,'career-post-foot'));if(!feed)add(foot,el('span',x.author||''));add(foot,el('span',countWords(x)));
+      }else{
+        if(x.sub)add(b,el('span',x.sub,'career-story-deck-short'));
+        if(x.paras&&x.paras[0])add(b,el('span',x.paras[0],'career-story-sub'));
+      }
+    }
     function newsStories(year,prefs){
-      var talk=newsTab==='talk',ctx=newsContext(year,prefs),list=talk?C.news.community(ctx):C.news.articles(ctx),open=newsOpen&&list.filter(function(x){return x.id===newsOpen;})[0];
+      var talk=newsTab==='talk',f=newsState(newsTab),data=storyData(year,prefs,talk),ctx=data.ctx,all=data.list;
+      var open=newsOpen&&all.find(function(x){return x.id===newsOpen;});
       if(open){
-        button(rootEl,talk?'‹ 커뮤니티 목록':'‹ 주요 소식 목록','news-story-back',function(){var id=newsOpen;newsOpen=null;render();var b=Array.prototype.filter.call(rootEl.querySelectorAll('[data-act="news-story"]'),function(x){return x.getAttribute('data-story')===id;})[0];if(b&&b.focus)b.focus();},'btn sm ghost');
+        button(rootEl,talk?'‹ 커뮤니티 목록':'‹ 주요 소식 목록','news-story-back',function(){
+          var ret=newsReturn||{id:newsOpen,top:0};newsOpen=null;render();
+          var b=Array.prototype.filter.call(rootEl.querySelectorAll('[data-act="news-story"]'),function(x){return x.getAttribute('data-story')===ret.id;})[0];
+          if(b&&b.focus)b.focus({preventScroll:true});newsScroll(ret.top);
+        },'btn sm ghost career-story-back');
         (talk?postDetail:storyDetail)(open);return;
       }
       newsOpen=null;
-      if(talk){
-        var kinds=add(rootEl,el('div',null,'career-rank-filters'));
-        [['all','전체'],['official','오피셜'],['rumor','찌라시'],['review','선수 평가']].forEach(function(t){
-          var b=button(kinds,t[1],'news-talk-'+t[0],function(){newsKind=t[0];render();},'btn ghost');b.setAttribute('aria-pressed',String(newsKind===t[0]));
-        });
-        if(newsKind!=='all')list=list.filter(function(x){return x.type===newsKind;});
+      var panel=add(rootEl,el('section',null,'career-feed-panel'));
+      var mast=add(panel,el('header',null,'career-feed-mast'));
+      add(mast,el('h2',talk?'야구 커뮤니티':'야구 뉴스룸'));
+      add(mast,el('span','게임 속 가상 '+(talk?'게시글':'기사'),'career-fiction-tag'));
+      var searchRow=add(panel,el('div',null,'career-feed-search-row'));
+      var q=add(searchRow,el('input',null,'career-news-search'));q.setAttribute('type','search');q.setAttribute('placeholder','선수·팀·검색어');q.setAttribute('aria-label',talk?'커뮤니티 검색':'기사 검색');q.setAttribute('data-act','news-feed-search');q.value=f.query;
+      var clearButton=button(searchRow,'지우기','news-feed-clear',function(){q.value='';f.query='';resetResults();q.focus();},'btn ghost');
+      var tools=add(panel,el('div',null,'career-feed-tools')),layouts=null;
+      function select(parent,label,act,choices,selected,cb){
+        var wrap=add(parent,el('label',null,'career-feed-select'));add(wrap,el('span',label));
+        var sel=add(wrap,el('select'));sel.setAttribute('data-act',act);sel.setAttribute('aria-label',label);
+        choices.forEach(function(t){var opt=add(sel,el('option',t[1]));opt.value=t[0];});
+        sel.value=selected;sel.addEventListener('change',function(){if(!busy){cb(sel.value);resetResults();}});return sel;
       }
-      add(rootEl,el('p',talk?'게임이 만든 가상 게시글이에요. 실제 커뮤니티 글이 아니고, 찌라시는 틀릴 수 있어요.':'이 커리어의 기록으로 만든 게임 속 기사예요.','small muted'));
-      if(!list.length){add(rootEl,el('p',talk?'이 시즌에는 올라온 글이 없습니다.':'이 시즌에는 나온 기사가 없습니다.','card muted'));return;}
-      var box=add(rootEl,el('div',null,'career-news-list'));box.setAttribute('data-act',talk?'career-talk-list':'career-story-list');
-      list.forEach(function(x,i){
-        var b=add(box,el('button',null,'career-story'+(!talk&&i===0?' lead':'')));b.setAttribute('type','button');b.setAttribute('data-act','news-story');b.setAttribute('data-story',x.id);
-        b.addEventListener('click',function(){if(!busy)openStory(x.id);});
-        var meta=add(b,el('span',null,'career-story-meta'));
-        if(talk){add(meta,el('span',TALK_LABEL[x.type],'career-news-tag '+x.type));add(meta,el('span',x.boardName));verdict(meta,x);}
-        else{add(meta,el('span',x.section,'career-news-tag'));if(x.date)add(meta,el('span',x.date));}
-        if((x.ids||[]).some(ctx.follow))add(meta,el('span','★ 관심 선수','career-story-star'));
-        add(b,el('strong',x.title));
-        if(talk)add(b,el('span',(x.up?'추천 '+x.up+' · ':'')+'댓글 '+x.comments.length+' · 조회 '+x.views.toLocaleString('ko-KR'),'career-story-sub'));
-        else add(b,el('span',x.paras[0],'career-story-sub'));
-      });
+      var types=Array.from(new Set(all.map(function(x){return talk?x.type:x.section;}).filter(Boolean)));
+      if(talk){
+        var forms=Array.from(new Set(all.map(function(x){return x.threadType;}).filter(Boolean)));
+        var boards=Array.from(new Set(all.map(function(x){return x.board;}).filter(Boolean)));
+        if(boards.indexOf(f.board)<0)f.board='all';
+        if(types.indexOf(f.type)<0&&forms.indexOf(String(f.type).replace(/^form:/,''))<0)f.type='all';
+        select(tools,'게시판','news-board-select',[['all','전체 게시판']].concat(boards.map(function(b){return [b,C.news.BOARDS[b]||b];})),f.board,function(v){f.board=v;});
+        select(tools,'분류','news-talk-kind',[['all','전체 분류']].concat(types.map(function(k){return [k,kindLabel(k)];}),forms.map(function(k){return ['form:'+k,THREAD_LABEL[k]||k];})),f.type,function(v){f.type=v;newsKind=v;});
+        layouts=el('div',null,'career-feed-layout');layouts.setAttribute('role','group');layouts.setAttribute('aria-label','보기 형식');
+        [['feed','피드'],['list','목록']].forEach(function(k){
+          var b=button(layouts,k[1],'news-layout-'+k[0],function(){f.layout=k[0];Array.prototype.forEach.call(layouts.children,function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-act')==='news-layout-'+f.layout));});renderResults();},'btn ghost');b.setAttribute('aria-pressed',String(f.layout===k[0]));
+        });
+      }else{
+        if(types.indexOf(f.section)<0)f.section='all';
+        select(tools,'분야','news-section-select',[['all','전체 기사']].concat(types.map(function(k){return [k,k];})),f.section,function(v){f.section=v;});
+      }
+      var teamChoices=Array.from(new Set(all.reduce(function(a,x){return a.concat(x.teamIds||[]);},[]))).filter(function(id){return id&&ctx.teamName(id);});
+      if(teamChoices.length){
+        if(teamChoices.indexOf(f.team)<0)f.team='all';
+        select(tools,'구단','news-team-select',[['all','전체 구단']].concat(teamChoices.sort(function(a,b){return ctx.teamName(a).localeCompare(ctx.teamName(b));}).map(function(id){return [id,ctx.teamName(id)];})),f.team,function(v){f.team=v;});
+      }else f.team='all';
+      var countRow=add(panel,el('div',null,'career-feed-count-row')),count=add(countRow,el('p',null,'career-feed-count'));count.setAttribute('aria-live','polite');if(layouts)add(countRow,layouts);
+      var box=add(panel,el('div',null,'career-news-list '+(talk?'career-community-list':'career-article-list')));box.setAttribute('data-act',talk?'career-talk-list':'career-story-list');
+      var pages=add(panel,el('div',null,'career-feed-pages'));
+      function matches(){
+        var list=all.filter(function(x){if(f.team!=='all'&&(x.teamIds||[]).indexOf(f.team)<0)return false;return talk?(f.board==='all'||f.board===x.board)&&(f.type==='all'||f.type===x.type||f.type==='form:'+x.threadType):(f.section==='all'||f.section===x.section);});
+        if(typeof C.news.search==='function')return C.news.search(list,f.query);
+        var terms=String(f.query||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+        return terms.length?list.filter(function(x){var hay=JSON.stringify(x).toLowerCase();return terms.every(function(t){return hay.indexOf(t)>=0;});}):list;
+      }
+      function resetResults(){f.start=0;f.count=20;renderResults();}
+      function renderResults(){
+        while(box.firstChild)box.removeChild(box.firstChild);while(pages.firstChild)pages.removeChild(pages.firstChild);
+        var list=matches(),total=list.length;
+        if(f.start>=total){f.start=0;f.count=20;}
+        var end=Math.min(total,f.start+f.count),shown=list.slice(f.start,end);
+        count.textContent=(talk?'게시글 ':'기사 ')+nCount(total)+'개'+(total?' · '+nCount(f.start+1)+'–'+nCount(end):'');
+        clearButton.disabled=!f.query;
+        if(!shown.length){add(box,el('p',f.query?'검색 결과가 없습니다.':'이 시즌에는 해당 글이 없습니다.','career-feed-empty'));return;}
+        shown.forEach(function(x,i){renderNewsRow(box,x,talk,ctx,f.layout==='feed',i);});
+        if(f.start>0)button(pages,'이전 글','news-feed-prev',function(){f.start=Math.max(0,f.start-80);f.count=20;renderResults();newsScroll(0);},'btn ghost');
+        if(end<total)button(pages,f.count<80?'20개 더 보기':'다음 글','news-feed-more',function(){
+          var h=newsScroller(),top=h?h.scrollTop:0,oldEnd=end;
+          if(f.count<80){f.count+=20;renderResults();newsScroll(top);var next=box.children[oldEnd-f.start];if(next&&next.focus)next.focus({preventScroll:true});}
+          else{f.start=end;f.count=20;renderResults();newsScroll(0);}
+        },'btn ghost');
+      }
+      q.addEventListener('input',function(){f.query=String(q.value||'').slice(0,160);resetResults();});
+      q.addEventListener('search',function(){f.query=String(q.value||'').slice(0,160);resetResults();});
+      renderResults();
     }
-    var TALK_LABEL={official:'오피셜',rumor:'찌라시',review:'선수 평가'};
-    function verdict(parent,x){if(x.verdict)add(parent,el('span',{open:'확인 안 됨',hit:'사실로 확인',miss:'사실 아님'}[x.verdict],'career-verdict '+x.verdict));}
     function storyDetail(x){
-      var a=add(rootEl,el('article',null,'career-story-page'));
-      add(a,el('p',x.section,'career-news-tag'));add(a,el('h2',x.title));if(x.sub)add(a,el('p',x.sub,'career-story-deck'));
+      var a=add(rootEl,el('article',null,'career-story-page career-article-page'));
+      var meta=add(a,el('p',null,'career-story-meta'));add(meta,el('span',x.section,'career-news-tag'));add(meta,el('span','게임 속 가상 기사','career-fiction-tag'));
+      add(a,el('h2',x.title));if(x.sub)add(a,el('p',x.sub,'career-story-deck'));
       add(a,el('p','시그니처 베이스볼'+(x.date?' · '+x.date:''),'small muted career-story-by'));
-      x.paras.forEach(function(t){add(a,el('p',t));});
+      (x.paras||[]).forEach(function(t){add(a,el('p',t));});
       if(x.table){
         add(a,el('h3',x.table.title));var dl=add(a,el('dl',null,'career-story-table'));
         x.table.rows.forEach(function(r){var d=add(dl,el('div'));add(d,el('dt',r[0]));add(d,el('dd',r[1]));});
@@ -2973,22 +3077,28 @@
     }
     function postDetail(x){
       var a=add(rootEl,el('article',null,'career-story-page career-talk-'+x.board));
-      var meta=add(a,el('p',null,'career-story-meta'));add(meta,el('span',TALK_LABEL[x.type],'career-news-tag '+x.type));add(meta,el('span',x.boardName));verdict(meta,x);
+      var meta=add(a,el('p',null,'career-story-meta'));add(meta,el('span',x.threadType&&THREAD_LABEL[x.threadType]||kindLabel(x.type),'career-news-tag '+x.type));add(meta,el('span',x.boardName));verdict(meta,x);add(meta,el('span','게임 속 가상 게시글','career-fiction-tag'));
       add(a,el('h2',x.title));
-      add(a,el('p',x.author+' · 조회 '+x.views.toLocaleString('ko-KR')+(x.up?' · '+(x.board==='sns'?'마음 ':'추천 ')+x.up:''),'small muted career-story-by'));
-      x.body.split('\n').forEach(function(t){add(a,el('p',t));});
-      add(a,el('h3','댓글 '+x.comments.length));
+      add(a,el('p',x.author+' · '+countWords(x),'small muted career-story-by'));
+      String(x.body||'').split('\n').forEach(function(t){if(t)add(a,el('p',t));});
+      add(a,el('h3','댓글 '+nCount((x.comments||[]).length)));
       var ul=add(a,el('ul',null,'career-comments'));
-      x.comments.forEach(function(c){
-        var li=add(ul,el('li',null,c.reply?'reply':null)),h=add(li,el('p',null,'career-story-meta'));add(h,el('span',c.author));if(c.up)add(h,el('span','추천 '+c.up));if(c.late)add(h,el('span','나중에 달린 댓글'));
+      (x.comments||[]).forEach(function(c){
+        var nested=!!(c.reply||c.parentId||c.depth>0),li=add(ul,el('li',null,nested?'reply':null)),head=add(li,el('p',null,'career-story-meta'));
+        if(nested)add(head,el('span','↳ 답글','career-reply-label'));
+        add(head,el('span',c.author||''));
+        if(c.up)add(head,el('span','추천 '+nCount(c.up)));
+        if(c.late)add(head,el('span','나중에 달린 댓글'));
         add(li,el('p',c.text));
+        if(c.emoji&&String(c.text).indexOf(c.emoji)<0)add(li,el('span',c.emoji,'career-comment-reaction'));
+
       });
     }
     function viewNews() {
       if(!state||state.stage!=='pro'||!C.news||typeof o.newsSnapshots!=='function')return;
       var now=state.seasonNo;
       if(newsCid!==state.cid||newsLatest!==now){
-        newsCid=state.cid;newsLatest=now;newsSelect=now;newsFilter='all';newsPage=0;newsCache=null;newsSettings=false;newsQuery='';newsOpen=null;
+        newsCid=state.cid;newsLatest=now;newsSelect=now;newsFilter='all';newsPage=0;newsCache=null;newsSettings=false;newsQuery='';resetNewsFeed();
       }
       newsSelect=Math.max(1,Math.min(now,newsSelect||now));
       var y=calendarYear(), year=y==null?null:y-(now-newsSelect);
@@ -3005,9 +3115,9 @@
       if(!newsOpen){
         var panel=add(rootEl,el('div',null,'career-news-year'));
         panel.setAttribute('aria-label','시즌 선택');
-        button(panel,'◀','news-prev',function(){newsSelect--;newsPage=0;render();},'btn ghost').disabled=newsSelect<=1;
+        button(panel,'◀','news-prev',function(){newsSelect--;newsPage=0;resetNewsFeed();render();},'btn ghost').disabled=newsSelect<=1;
         add(panel,el('strong',seasonCaption(newsSelect,year)));
-        button(panel,'▶','news-next',function(){newsSelect++;newsPage=0;render();},'btn ghost').disabled=newsSelect>=now;
+        button(panel,'▶','news-next',function(){newsSelect++;newsPage=0;resetNewsFeed();render();},'btn ghost').disabled=newsSelect>=now;
       }
       if(newsTab!=='center'){newsStories(year,prefs);return;}
       var title=add(rootEl,el('div',null,'career-news-heading'));
