@@ -427,7 +427,7 @@ test('묶음 패치: 얼굴 부위 목록과 직접 플레이 옵션이 본게�
   assert.ok(!read('career/ui/app.js').includes('realArt'), '공용 원본은 그대로');
 });
 
-test('클리닝 타임: 선수키우기 직접 플레이 중에는 새로고침하지 않고 메모리만 정리한다', () => {
+test('클리닝 타임: 선수키우기와 일반 경기 모두 새로고침 없이 메모리만 정리한다', () => {
   const html = read('index.html');
   const src = (name) => { const i = html.indexOf('function ' + name + '('); assert.ok(i >= 0, name); return html.slice(i, html.indexOf('\nfunction ', i + 1)); };
   const calls = [];
@@ -438,13 +438,15 @@ test('클리닝 타임: 선수키우기 직접 플레이 중에는 새로고침�
   };
   ctx.CareerReal = ctx.window.CareerReal;
   vm.createContext(ctx);
-  vm.runInContext(src('careerPlayOn') + src('cleaningCheck'), ctx);
+  vm.runInContext([src('careerPlayOn'), src('cleaningCheck'), src('cleaningReload')].join('\n'), ctx);
   ctx.cleaningCheck();
   assert.deepEqual(calls.filter((c) => c === 'reload' || c === 'clean'), ['clean']);
   calls.length = 0; ctx.window.CareerReal.play.active = () => false; ctx.st._clnI = 9; ctx.G.inning = 10;
   ctx.cleaningCheck();
-  assert.ok(calls.includes('reload'));
-  assert.ok(src('cleaningReload').includes('careerPlayOn()'));
+  assert.deepEqual(calls.filter((c) => c === 'reload' || c === 'clean'), ['clean']);
+  calls.length = 0; ctx.cleaningReload();
+  assert.deepEqual(calls, ['clean']);
+  assert.ok(!src('cleaningReload').includes('location.reload'));
 });
 
 test('직접 플레이 점수판: 접전 안에서 이닝·점수가 매번 달라지고, 정해진 점수 차는 지킨다', () => {
