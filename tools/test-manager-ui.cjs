@@ -43,7 +43,7 @@ async function watch(browser, base, mode, seed) {
     }
     assert.fail('화면 준비 시간 초과: '+selector);
   }
-  const boot = async () => { await page.goto(base + '/index.html?engine=2d', { waitUntil: 'load' }); await readyFor('#stMg'); await page.evaluate((s) => { RUN(1000); const r = Math.random, d = Date.now; Math.random = () => 0.5; Date.now = () => s; try { document.querySelector('#stMg').click(); } finally { Math.random = r; Date.now = d; } }, seed); await readyFor('[data-act^="pick:"]',true); await page.evaluate(SPY); };
+  const boot = async (resume=false) => { await page.goto(base + '/index.html?engine=2d', { waitUntil: 'load' }); await readyFor('#stMg'); await page.evaluate((s) => { RUN(1000); const r = Math.random, d = Date.now; Math.random = () => 0.5; Date.now = () => s; try { document.querySelector('#stMg').click(); } finally { Math.random = r; Date.now = d; } }, seed); await readyFor(resume?'[data-act="auto"]':'[data-act^="pick:"]',true); await page.evaluate(SPY); };
   await boot(); await page.evaluate((k) => {
     localStorage.setItem('dny_live_v1', '{"keep":1}'); document.querySelector('#managerHost').shadowRoot.querySelector('[data-act^="pick:"]').click(); while (q('cday')) q('cday').click(); q('fill').click(); q('open').click(); q('view:' + k).click(); q('play').click();
   }, mode);
@@ -69,7 +69,7 @@ async function watch(browser, base, mode, seed) {
     } else await page.evaluate(() => document.querySelector('#managerHost').shadowRoot.querySelector('[data-act^="ch:"]').click());
     assert.equal(await page.evaluate(() => live().log.some((e) => e.k === 'sub')), true, kind); await run(40000); assert.ok(await n() > b, '고른 뒤 이어진다');
     // 장면 도중 새로고침: 정해진 결과가 남고 이어서 볼 수 있다
-    const c = await page.evaluate(() => localStorage.getItem('dny-manager:live')); await boot(); assert.equal(await page.evaluate(() => localStorage.getItem('dny-manager:live')), c); assert.equal(await page.evaluate(() => localStorage.getItem('dny_live_v1')), '{"keep":1}', '관전 중 새로고침해도 본게임 저장은 그대로'); await page.evaluate(() => { q('auto').click(); RUN(3000); for (let i = 0; i < 3 && VWSPEED() !== '4배속'; i++) bar('w:speed').click(); function VWSPEED() { return bar('w:speed').textContent; } });
+    const c = await page.evaluate(() => localStorage.getItem('dny-manager:live')); await boot(true); assert.equal(await page.evaluate(() => localStorage.getItem('dny-manager:live')), c); assert.equal(await page.evaluate(() => localStorage.getItem('dny_live_v1')), '{"keep":1}', '관전 중 새로고침해도 본게임 저장은 그대로'); await page.evaluate(() => { q('auto').click(); RUN(3000); for (let i = 0; i < 3 && VWSPEED() !== '4배속'; i++) bar('w:speed').click(); function VWSPEED() { return bar('w:speed').textContent; } });
     // 번트와 고의4구를 틈나는 대로 낸다
     await page.evaluate(() => { let k = 0; const go = () => { if (q('next')) return; k++; const b = bar('w:bunt') || k % 40 === 0 && bar('w:walk'); if (b && live() && b.getAttribute('aria-pressed') !== 'true') b.click(); setTimeout(go, 700); }; go(); });
   }
