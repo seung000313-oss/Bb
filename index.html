@@ -6448,8 +6448,97 @@ function renderContactFeedback(){
 function showPinfo(){const p=st.pitch;if(!p)return;$('#pinfo').innerHTML=`${esc(n9PlayerDisplayName(p))}<br><b>${p.velo}</b> km/h`;$('#pinfo').style.opacity=1}
 
 /* ================= 오버레이/모달 ================= */
-function overlay(html,bind){$('#ovp').innerHTML=html;$('#overlay').classList.add('on');bind&&bind($('#ovp'))}
-function closeOverlay(){$('#overlay').classList.remove('on')}
+// First-theme team setup and match-ready backdrop: photograph the selected
+// production park once, not a render loop or an unrelated stadium picture.
+const n9LobbyParkPictures=new Map(),n9LobbyPortrait=matchMedia('(max-width:720px)');
+let n9LobbyParkTimer=0,n9LobbyParkRevision=0;
+function n9LobbyParkClear(){
+  clearTimeout(n9LobbyParkTimer);n9LobbyParkRevision++;
+  const o=$('#overlay');if(!o)return;
+  o.style.removeProperty('--n9-first-bg');o.style.removeProperty('--n9-first-portrait');
+  delete o.dataset.n9LobbyPark;delete o.dataset.n9LobbyRenderer;
+}
+function n9LobbyParkStill(portrait,try3D){
+  // Match the approved cinematic composition, while keeping the 3D camera
+  // inside the field to avoid geometry clipping at compact parks.
+  const canvas=document.createElement('canvas'),camera={...cam},surface=[ctx,W,H,n9FieldView];
+  const w=portrait?560:1120,h=portrait?672:700;
+  canvas.width=w;canvas.height=h;
+  const c=canvas.getContext('2d');if(!c)return null;
+  const e=window.N9Engine3D;
+  let renderer='2d';
+  try{
+    ctx=c;W=w;H=h;n9FieldView={standardCamera:true,assets:[],score:''};
+    const target=portrait?[0,0,42]:[0,1,50];
+    try{
+      // Only reuse an active context; never change the user's 2D/3D setting or
+      // allocate a second WebGL renderer solely for a menu background.
+      if(try3D&&e?.enabled()){
+        lookAt(portrait?[0,13,5]:[-10,11,8],target,portrait?w*.82:w*.58,.48);
+        if(e.renderInto({
+          W:w,H:h,DPR:1,now:performance.now()/1000,cam:{...cam},
+          park:n9BuildEnginePark(''),board:{t:parkBoardTitle(),s:''},fieldCamera:true,day:0
+        },c,()=>{})){
+          // Guard against a clipped or blank view: an in-field shot should
+          // contain tonal variation. Tiny readback only, not a second 3D pass.
+          const probe=document.createElement('canvas');probe.width=16;probe.height=12;
+          const pc=probe.getContext('2d',{willReadFrequently:true});
+          pc.drawImage(canvas,0,0,16,12);
+          const pixels=pc.getImageData(0,0,16,12).data,tones=[];
+          for(let i=0;i<pixels.length;i+=4)tones.push(.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2]);
+          tones.sort((a,b)=>a-b);
+          if(tones[172]-tones[19]>=18)renderer='3d';
+        }
+      }
+    }catch(error){/* Use the production Canvas park on unsupported hardware. */}
+    finally{if(try3D&&e?.enabled())e.hide()}
+    // The Canvas park already clips polygons to the camera, so the original
+    // farther spectator angle (as used in its preview) remains safe here.
+    if(renderer==='2d'){
+      lookAt(portrait?[0,13,-17]:[-32,10,-14],portrait?[0,0,42]:[2,1,45],portrait?w*730/768:w*960/1440,.48);
+      c.clearRect(0,0,w,h);drawScene();
+    }
+    const src=canvas.toDataURL('image/webp',.83);
+    return src&&src!=='data:,'?{src,renderer}:null;
+  }catch(error){console.warn('Selected park backdrop unavailable',error);return null}
+  finally{[ctx,W,H,n9FieldView]=surface;Object.assign(cam,camera)}
+}
+function n9LobbyParkRefresh(){
+  const o=$('#overlay');if(!o)return;
+  clearTimeout(n9LobbyParkTimer);const revision=++n9LobbyParkRevision;
+  if(!o.classList.contains('on')||!o.querySelector('.mt,.n9-first-ready')||!PARK){
+    n9LobbyParkClear();return;
+  }
+  const id=PARK.id,portrait=n9LobbyPortrait.matches,try3D=!!window.N9Engine3D?.enabled();
+  // Jamsil is the existing approved cinematic asset, unaffected by this patch.
+  if(id==='jamsil'){n9LobbyParkClear();o.dataset.n9LobbyPark=id;o.dataset.n9LobbyRenderer='original';return}
+  const key=[id,portrait?'portrait':'wide',try3D?'3d':'2d',N9_GRAPHICS.quality].join(':');
+  const active=()=>revision===n9LobbyParkRevision&&PARK?.id===id&&o.classList.contains('on')&&!!o.querySelector('.mt,.n9-first-ready');
+  const apply=picture=>{
+    if(!active())return;
+    o.style.setProperty('--n9-first-bg',`url("${picture.src}")`);
+    o.style.setProperty('--n9-first-portrait',`url("${picture.src}")`);
+    o.dataset.n9LobbyPark=id;o.dataset.n9LobbyRenderer=picture.renderer;
+  };
+  if(n9LobbyParkPictures.has(key)){
+    const picture=n9LobbyParkPictures.get(key);n9LobbyParkPictures.delete(key);n9LobbyParkPictures.set(key,picture);apply(picture);return;
+  }
+  // Do not briefly show Jamsil (or the previous club) as the selected park.
+  // Coalesce quick changes before one capture, and cancel on leaving this view.
+  o.style.setProperty('--n9-first-bg','none');o.style.setProperty('--n9-first-portrait','none');
+  delete o.dataset.n9LobbyPark;delete o.dataset.n9LobbyRenderer;
+  n9LobbyParkTimer=setTimeout(()=>{
+    if(!active())return;
+    const picture=n9LobbyParkStill(portrait,try3D);
+    if(!picture||!active())return;
+    n9LobbyParkPictures.set(key,picture);
+    while(n9LobbyParkPictures.size>6)n9LobbyParkPictures.delete(n9LobbyParkPictures.keys().next().value);
+    apply(picture);
+  },100);
+}
+n9LobbyPortrait.addEventListener('change',()=>n9LobbyParkRefresh());
+function overlay(html,bind){$('#ovp').innerHTML=html;$('#overlay').classList.add('on');bind&&bind($('#ovp'));n9LobbyParkRefresh()}
+function closeOverlay(){$('#overlay').classList.remove('on');n9LobbyParkClear()}
 let n9DialogTrigger=null;
 function n9Focusable(el){return [...el.querySelectorAll('button:not(:disabled), input:not(:disabled):not([type=hidden]), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex="0"]')].filter(x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden'&&x.getAttribute('aria-disabled')!=='true')}
 function n9TacticRows(el){el.querySelectorAll('.it.click').forEach(row=>{row.tabIndex=0;row.setAttribute('role','button');row.addEventListener('keydown',e=>{if(e.target===row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();row.click()}})})}
@@ -6594,14 +6683,14 @@ function showMajorTeams(){setMinor(false);G=null;st.mode='idle';updateHUD();
       const rb=el.querySelector('#rd'+k);if(rb)rb.onclick=()=>{if(lk(i)||!NET.on)return showBanner('상대 연결 대기','ball','참가자가 들어오면 눌러요');
         NET.meReady=!NET.meReady;if(NET.meReady)pvReadySend();else netSend({t:'ready',v:0});rdyPaint()}});
     MT_REFRESH=i=>{if(!el.isConnected)return;if(S.club[i]){GRP_SEL[i]=grpOf(S.club[i]);el.querySelector('#g'+'AB'[i]).innerHTML=grpOpts(i)}refresh(i)};
-    MT_CFG=()=>{if(!el.isConnected)return;setI();fst();const ps=el.querySelector('#pkS');if(PARK)ps.value=PARK.id;el.querySelector('#pkN').textContent=PARK?PARK.name:'';updateHUD()};
+    MT_CFG=()=>{if(!el.isConnected)return;setI();fst();const ps=el.querySelector('#pkS');if(PARK)ps.value=PARK.id;el.querySelector('#pkN').textContent=PARK?PARK.name:'';updateHUD();n9LobbyParkRefresh()};
     MT_RDY=()=>{if(el.isConnected)rdyPaint()};rdyPaint();
     el.querySelector('#swAB').onclick=()=>{if(pvp)return;[S.club,S.names,S.rosters,GRP_SEL].forEach(a=>{const t=a[0];a[0]=a[1];a[1]=t});
       [0,1].forEach(i=>{el.querySelector('#g'+'AB'[i]).innerHTML=grpOpts(i);spApply(i);refresh(i)})};
     el.querySelector('#bRnd').onclick=()=>{const cs=clubs().filter(c=>CLUB_ROWS.get(c)&&CLUB_ROWS.get(c).length);if(cs.length<2)return;
       const a=cs[Math.floor(Math.random()*cs.length)];let b=a;while(b===a)b=cs[Math.floor(Math.random()*cs.length)];
       [a,b].forEach((c,i)=>{if(lk(i))return;GRP_SEL[i]=grpOf(c);S.names[i]=c;setClub(i,c);el.querySelector('#g'+'AB'[i]).innerHTML=grpOpts(i);refresh(i);unready(i);pvSendMine(i)})};
-    el.querySelector('#pkS').onchange=e=>{if(e.target.disabled)return;setPark(e.target.value);LS.set('dny_park',PARK.id);el.querySelector('#pkN').textContent=PARK?PARK.name:'';updateHUD();cfgSend()};
+    el.querySelector('#pkS').onchange=e=>{if(e.target.disabled)return;setPark(e.target.value);LS.set('dny_park',PARK.id);el.querySelector('#pkN').textContent=PARK?PARK.name:'';updateHUD();cfgSend();n9LobbyParkRefresh()};
     el.querySelector('#pkV').onclick=parkModal;
     st.parkPrev=true;st.camMode='field';st.hit=null;st.cut=null;st.tA=null;st.tA2=null;st.wpRun=null;st.cutNext=null;bgKey='';{const cvs=el.querySelector('#pkV canvas'),c2=cvs.getContext('2d'),tick=()=>{if(!cvs.isConnected||G){if(!G){st.camMode='pitch';bgKey=''}st.parkPrev=false;return}try{const W0=cv.width,H0=cv.height,a=cvs.width/cvs.height,h=Math.min(H0,W0/a),w=h*a;c2.drawImage(cv,(W0-w)/2,(H0-h)*0.55,w,h,0,0,cvs.width,cvs.height)}catch(e){}setTimeout(tick,300)};setTimeout(tick,120)}
     play.onclick=()=>{if(MODE==='pvp'){if(!NET.on)return pvpModal();if(!NET.host)return showBanner('호스트 대기 중','ball','방장이 경기를 시작해요');if(rdyOn&&!(NET.meReady&&NET.oppReady))return showBanner('준비 완료 대기','ball','두 팀 모두 준비 완료를 눌러야 해요')}
@@ -9637,7 +9726,7 @@ setTimeout(()=>{const b=$('#boot');if(b&&b.dataset.ready!=='1'&&!sessionStorage.
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=12.1"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>
-<script src="assets/career.js?v=14.2-first-theme-r2"></script>
+<script src="assets/career.js?v=14.2-first-theme-r3"></script>
 <script src="assets/manager.js?v=14.2-first-theme-r1"></script>
 </body>
 </html>

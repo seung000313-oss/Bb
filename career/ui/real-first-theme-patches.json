@@ -66,5 +66,17 @@
   [
     "      var ownTeam=(state.player.history||[]).filter(function(h){return h.season<=newsSelect;}).slice(-1)[0];\n      ownTeam=ownTeam&&ownTeam.team||state.player.teamId;\n      add(rootEl,el('h1','뉴스'));\n      var tabs=add(rootEl,el('div',null,'seg career-news-tabs'));tabs.setAttribute('role','group');tabs.setAttribute('aria-label','뉴스 종류');\n",
     "      var ownTeam=(state.player.history||[]).filter(function(h){return h.season<=newsSelect;}).slice(-1)[0];\n      ownTeam=ownTeam&&ownTeam.team||state.player.teamId;\n      add(rootEl,el('p','LEAGUE / NEWS','n9-career-eyebrow'));\n      add(rootEl,el('h1','뉴스'));\n      var tabs=add(rootEl,el('div',null,'seg career-news-tabs'));tabs.setAttribute('role','group');tabs.setAttribute('aria-label','뉴스 종류');\n"
+  ],
+  [
+    "      add(hero,el('h2',(ownedPropertyOnly?'부동산 평가액 ':'총 자산 ')+won(ownedPropertyOnly?sum0.property:sum0.total),'asset-hero-title'));",
+    "      var heroTitle=add(hero,el('h2',null,'asset-hero-title'));\n      add(heroTitle,el('span',ownedPropertyOnly?'부동산 평가액 ':'총 자산 ','asset-total-label'));\n      add(heroTitle,el('strong',won(ownedPropertyOnly?sum0.property:sum0.total),'asset-total-amount'));"
+  ],
+  [
+    "bar.style.flex=String(n);bar.style.background=['#a8ebee','#85a9cb','#e0b692'][j];",
+    "bar.style.flex=String(n);bar.style.background=['#a8ebee','#85a9cb','#e0b692'][j];bar.setAttribute('data-asset-class',['cash','stock','property'][j]);"
+  ],
+  [
+    "      var listings=add(rootEl,el('section'));",
+    "      var listings=add(rootEl,el('section',null,'asset-listings'));"
   ]
 ]
