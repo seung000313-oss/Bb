@@ -31,7 +31,7 @@ const eleven = {
   pts: () => '', tie: '연장 후 팀 전력 판정', diff: elevenDiff, base: (g) => g.seed % 2, rival: (f) => `상대: ${f.name} ${f.no}번`, box: (x) => `슛 ${x.shots}번, 골 ${x.goal}, 도움 ${x.assist}, 직접 끊은 공격 ${x.win}번`,
   logNote: (r, me) => (r.side === 'off' ? (r.kind==='pass' ? '패스 연결' : r.mine && r.shot ? `${me ?? '내'} 슛` : r.assist ? `${me ?? '내'} 도움` : r.shot ? '동료의 슛' : '') : r.stop ? '직접 끊었다' : ''),
   line: (pack, avg, gp) => `${gp}경기 · ${pack.lineLabels.slice(0, 3).map(([k, l]) => `${l} ${Math.round(avg[k] * gp)}`).join(' · ')}`, stat: (k, avg, gp) => String(Math.round(avg[k] * gp)), record: (S) => `${S.w}승 ${S.d || 0}무 ${S.l}패`,
-  help: '드래그 이동 · 패스 ↑로빙 ↓스루 ↔크로스 · 초록 영역에서 슛 해제/↓감아차기 · 질주·방향별 개인기', keys: '방향키 이동, 스페이스 슛·슬라이딩 태클, X 패스·바꾸기, C 개인기·몸싸움, Shift 질주, Esc 멈춤',
+  help: '드래그 이동 · 패스 ↑로빙 ↓스루 ↔크로스 · 초록 영역에서 슛 해제/↓감아차기 · 질주·방향별 개인기', keys: 'FC 온라인 기본형: 방향키 이동, E 질주, S 패스, W 스루패스, A 크로스, D 슛, Z+D 감아차기, Q+W 로빙 스루패스. Shift+방향 개인기/선수 전환, Ctrl+방향 치고 달리기. 수비 S 전환, D 압박, A 슬라이딩, Q 협력 수비, W 골키퍼 전진, C 견제. 전략형은 Q 전환/S 압박/D 태클/Z 협력 수비. 기존형 Space/X/C/Shift 선택 가능. Esc 일시정지.',
   defaults: { pos: 'ST', type: 'finisher', h: 183 },
 };
 export const WORDS = { five, eleven };

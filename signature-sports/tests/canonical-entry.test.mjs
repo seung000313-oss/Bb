@@ -15,7 +15,7 @@ test('sports village and main game cards navigate to the canonical standalone UR
 test('portal routes saved season modes to the canonical individual games', () => {
   assert.ok(hub.includes('clubLink(id,mode)'));
   assert.ok(!hub.includes('통합 경기'));
-  assert.ok(hub.includes("button('play-'+id,'확장 경기'"));
+  assert.ok(hub.includes("tile('play','경기'"));
 });
 
 test('per-game season center routes and standalone storage stay separate', async () => {
@@ -24,6 +24,20 @@ test('per-game season center routes and standalone storage stay separate', async
   const storage={getItem:k=>db.get(k),setItem(){throw Error('read only')}};
   assert.equal(standaloneCareerStatus('five',storage).headline,'Bob');
   assert.equal(standaloneCareerStatus('eleven',storage).headline,'Kim');
-  assert.equal(clubLink('five','manager'),'/Bb/sports/five/club/?mode=manager');
-  assert.equal(clubLink('eleven','career'),'/Bb/sports/eleven/club/?mode=career');
+  assert.equal(clubLink('five','manager'),'/Bb/sports/five/?mode=manager');
+  assert.equal(clubLink('eleven','career'),'/Bb/sports/eleven/?mode=career');
+});
+test('canonical deployed game pages boot the current shared match engine, not the old standalone', () => {
+  for(const id of ['five','eleven']){
+    const root=new URL('../../sports/'+id+'/',import.meta.url);
+    const live=readFileSync(new URL('index.html',root),'utf8');
+    const old=readFileSync(new URL('legacy.html',root),'utf8');
+    const alias=readFileSync(new URL('club/index.html',root),'utf8');
+    assert.ok(live.includes('data-sport="'+id+'"'));
+    assert.match(live,/<script type="module" src="\.\.\/app\/main\.mjs">/);
+    assert.match(live,/canonical-theme\.css/);
+    assert.match(alias,/<script type="module" src="\.\.\/\.\.\/app\/main\.mjs">/);
+    assert.doesNotMatch(live,/r42\/ui\.mjs|r17\/view\.js/);
+    assert.match(old,id==='five'?/r42\/ui\.mjs/:/r17\/view\.js/);
+  }
 });

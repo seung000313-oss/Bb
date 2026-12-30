@@ -263,6 +263,7 @@ function user(s, p, inp, dt) { // 조작 선수. 반환값은 [속도 배율, �
   if (!has) {
     const enemy=own(s),body=inp.cHeld===true;
     if (enemy&&enemy.team!==p.team&&inp.a&&p.reach<=0&&p.stun<=0) tackle(s,p,true);
+    if(enemy&&enemy.team!==p.team&&inp.standingTackle&&p.reach<=0&&p.stun<=0&&!s.set&&!s.ball.handHeld&&!isKeeper(p))tackle(s,p,false);
     if(enemy&&enemy.team!==p.team&&body&&!s.set&&!s.ball.handHeld&&!isKeeper(p)){
       const dx=enemy.x+enemy.vx*.1-p.x,dy=enemy.y+enemy.vy*.1-p.y,gap=hyp(dx,dy)||1,ux=dx/gap,uy=dy/gap;
       if(gap<T.tackle.range+.28&&p.reach<=0&&p.stun<=0)tackle(s,p,false);
@@ -274,7 +275,7 @@ function user(s, p, inp, dt) { // 조작 선수. 반환값은 [속도 배율, �
         return [1.10,{x:(inp.mx||0)*(1-weight)+ux*z*weight,y:(inp.my||0)*(1-weight)+uy*z*weight}];
       }
     }
-    s.call = own(s)?.team === p.team && !!inp.b; if(s.ball.to===p.id&&s.ball.owner<0)return null;return stick?[inp.sprint?1.19:1,{x:inp.mx,y:inp.my}]:[0,null];
+    s.call = own(s)?.team === p.team && !!inp.b; if(s.ball.to===p.id&&s.ball.owner<0)return null;return stick?[inp.jockey?.58:inp.sprint?1.19:1,{x:inp.mx,y:inp.my}]:[0,null];
   }
   const c = s.charge;
   if (c) { c.style=inp.shotStyle||c.style;c.t += dt; if (!inp.a || c.t >= c.end) letGo(s, p, c.t - c.ideal, Math.abs(inp.mx || 0) > 0.3 ? Math.sign(inp.mx) : null); return [T.move.charge * 0.6, stick ? { x: inp.mx, y: inp.my } : null]; }
@@ -284,7 +285,7 @@ function user(s, p, inp, dt) { // 조작 선수. 반환값은 [속도 배율, �
   if (inp.c) skill(s,p,inp.mx||0,inp.my||0,inp.skill);
   return [inp.sprint?1.19:1, stick ? { x: inp.mx, y: inp.my } : null];
 }
-const stylePass=(s,p,q,o,style)=>style==='through'?{...passOutlook(s,p,q,12),forceGround:true}:style==='lob'||style==='cross'?{...o,forceLob:true}:o;
+const stylePass=(s,p,q,o,style)=>style==='ground'?{...passOutlook(s,p,q,0),forceGround:true}:style==='through'?{...passOutlook(s,p,q,12),forceGround:true}:style==='lobThrough'?{...passOutlook(s,p,q,12),forceLob:true}:style==='lob'||style==='cross'?{...o,forceLob:true}:o;
 const cornerKick = (s) => s.set?.kind === 'corner' && s.ball.owner === s.set.by && s.held < 6 && hyp(s.ball.x, 0) > 28;
 const crossing = (p, q) => Math.abs(p.x) > 14 && ahead(p.team, p.y) < 26 && Math.abs(q.x) < 10 && ahead(p.team, q.y) < 17;
 
@@ -303,7 +304,13 @@ export function step(s, inp, dt = DT) {
   if(!s.set||b.owner!==s.set.by){const elapsed=Math.min(s.clock,dt);s.clock=Math.max(0,s.clock-dt);for(const p of s.p)if(!p.dismissed)p.played=(p.played||0)+elapsed;}
   if (--s.tick <= 0) { s.tick = 6; for (const t of [0, 1]) s.line[t] = offsideLine(s, t); plan(s); if (s.mode === 'match'&&!(inp?.cHeld&&own(s)?.team===1)) choose(s); }
   if (s.fresh && b.owner<0) s.fresh=false;
-  if (s.mode === 'match' && inp?.sw) swap(s);
+  if (s.mode === 'match' && (inp?.sw||inp?.switchDir)) swap(s,inp.switchDir?inp:null);
+  if(inp&&own(s)?.team===1&&!s.set&&!b.handHeld){
+    const enemy=own(s);
+    if(inp.keeperRush){const g=keeperFor(s,0);if(g&&!g.dive&&g.id!==s.me)Object.assign(g.go,{x:clamp(enemy.x,-WID,WID),y:clamp(enemy.y,1,LEN-1),v:1,role:'manual-rush'});}
+    if(inp.helpPress){const q=s.p.filter(p=>p.team===0&&p.slot&&!p.dismissed&&p.id!==s.me).sort((a,b)=>far(a,enemy)-far(b,enemy))[0];if(q)Object.assign(q.go,{x:enemy.x,y:enemy.y,v:1,role:'manual-help'});}
+    if((!inp.keeperRush&&s.p.some(p=>p.go.role==='manual-rush'))||(!inp.helpPress&&s.p.some(p=>p.go.role==='manual-help')))plan(s);
+  }
   const h = own(s),me=inp?s.p[s.me]:null;s.human=me?.id??-1;s.longFatigue=clamp(s.energy+(s.startClock-s.clock)/Math.max(1,s.duration)*0.5,0,1); if (h) { s.stat[h.team].hold += dt; s.held += dt; }
   for (const p of s.p) {
     if(p.dismissed)continue;
@@ -434,7 +441,9 @@ function choose(s) {
   const g = goalOf(1), cost = (p) => (h ? far(p, h) + (far(p, g) > far(h, g) + 1 ? 4 : 0) : meet(s, p).t * 7) + (p.stun > 0.2 ? 4 : 0); let best = s.p[s.me], v = cost(best) - (h ? 3.5 : 2.5);
   if (s.hold > s.t) return; for (const p of s.p) if (p.team === 0 && p.slot&&!p.dismissed) { const c = cost(p); if (c < v) { v = c; best = p; } } s.me = best.id;
 }
-function swap(s) { // 버튼으로 바꾸기: 공에 가까운 순서로 다음 선수
-  const h = own(s); if (h?.team === 0) return; const at = h || s.ball, l = s.p.filter((p) => p.team === 0 && p.slot&&!p.dismissed).sort((a, c) => far(a, at) - far(c, at)); s.me = (l[0].id === s.me ? l[1] : l[0]).id; s.hold = s.t + 1.6; say(s, 'switch', { to: s.me });
+function swap(s,dir=null) { // 버튼으로 바꾸기: 공에 가까운 순서로 다음 선수
+  const h = own(s); if (h?.team === 0) return; const at = h || s.ball, l = s.p.filter((p) => p.team === 0 && p.slot&&!p.dismissed).sort((a, c) => far(a, at) - far(c, at)); if(!l.length)return;let next=l[0].id===s.me?l[1]:l[0];
+  if(dir){const p=s.p[s.me],m=hyp(dir.mx||0,dir.my||0);if(m>.2){let score=-Infinity;for(const q of l){if(q.id===p.id)continue;const d=far(p,q)||1,v=((q.x-p.x)*dir.mx+(q.y-p.y)*dir.my)/(d*m)-d*.012;if(v>score&&v>0){score=v;next=q;}}}}
+  if(!next)return;s.me=next.id; s.hold = s.t + 1.6; say(s, 'switch', { to: s.me });
 }
 export const seatPos = (i) => SLOT_POS[i];

@@ -1,5 +1,5 @@
 // Independent five scope; no parent or sibling cache entries.
-const CACHE = 'signature-five-standalone-v2';
+const CACHE = 'signature-five-standalone-v3';
 const scope = new URL(self.registration.scope);
 const sharedBase=new URL('../',scope);
 const shared=['app/','core/','data/','assets/','shared/'].map(p=>new URL(p,sharedBase).pathname);

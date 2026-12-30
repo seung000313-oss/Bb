@@ -25,8 +25,8 @@ function sport(app, id) {
   return h('section', { class: `sport ${id}` },
     h('div',{class:'nine-main-head'},h('div',null,h('h2',null,w.name),h('p',null,w.pitch)),h('a',{href:LINKS[id],class:'enter','data-act':`enter-${id}`,'aria-label':`${w.game} 최신 본판 들어가기`},'들어가기')),
     h('div',{class:'nine-saves','data-sport-saves':id},
-      own&&h('a',{class:'nine-save sport-save',href:LINKS[id]},h('span',{class:'nine-save-label'},'선수키우기'),h('strong',null,own.headline),h('span',{class:'nine-save-detail'},own.detail)),
-      card('career','장기 선수 커리어'),card('manager','감독모드')));
+      own&&h('a',{class:'nine-save sport-save',href:LINKS[id]+'legacy.html'},h('span',{class:'nine-save-label'},'이전 게임 기록'),h('strong',null,own.headline),h('span',{class:'nine-save-detail'},own.detail)),
+      card('career','선수키우기'),card('manager','감독모드')));
 }
 const nine = (props, ...kids) => h('a', { href: LINKS.nine, ...props }, ...kids);
 /** 첫 화면은 스포츠 마을이다. 경기장을 누르면 바로 경기로 가고, 나머지 모드는 카드에 있다. */
@@ -35,10 +35,20 @@ export function hub(app) {
   if(['five','eleven'].includes(id)){
     app.sport=id;
     const w=WORDS[id],c=app.save.careers[id],p=app.save.play[id],live=p?.live||p?.cupLive;
-    return mount('hub',h('header',{class:'title'},h('h1',null,w.game),h('nav',null,h('a',{href:LINKS[id],class:'btn text'},'게임 메뉴'),button('settings','설정',()=>app.settings(hubBack(app)),{class:'text'}))),
-      h('section',{class:'sport '+id},h('div',{class:'nine-main-head'},h('div',null,h('h2',null,'시즌 관리'),h('p',null,w.pitch))),
-        h('div',{class:'rows'},button('career-'+id,'장기 선수 커리어',()=>c?app.career():create(app),{note:c?.p?.name||'시작하기'}),button('manager-'+id,'감독모드',()=>app.manager(id)),button('play-'+id,'확장 경기',()=>app.openSport(id),{note:live?'이어서 하기':null}),button('quick-'+id,w.clutch,()=>app.quick()),button('hall','명예의 전당',()=>hall(app))),
-        h('a',{href:LINKS.portal,class:'btn text'},'스포츠 메인')));
+    const state=sportStatus(app.save,app.pack), suffix=id==='five'?'FIVE':'ELEVEN', korean=id==='five'?'파이브':'일레븐';
+    const tile=(mode,label,run,note='')=>button(mode+'-'+id,h('strong',null,label),run,{note,class:'canonical-mode'});
+    return mount('hub',
+      h('header',{class:'canonical-top'},h('a',{href:LINKS.portal,class:'btn text'},'‹ 스포츠 메인'),h('nav',null,button('refresh','새로고침',()=>location.reload(),{class:'text'}),button('settings','설정',()=>app.settings(hubBack(app)),{class:'text'}))),
+      h('div',{class:'canonical-main'},
+        h('div',{class:'canonical-mast'},h('h1',null,'시그니처 ',h('em',null,korean)),h('p',null,'SIGNATURE '+suffix)),
+        h('nav',{class:'canonical-modes','aria-label':w.game+' 메뉴'},
+          tile('play','경기',()=>app.openSport(id),live?'이어서 하기':''),
+          tile('career','선수키우기',()=>c?app.career():create(app),state.career?.headline||''),
+          tile('manager','감독모드',()=>app.manager(id),state.manager?.headline||''),
+          tile('quick',w.clutch,()=>app.quick()),
+          h('div',{class:'canonical-secondary'},button('hall','명예의 전당',()=>hall(app),{class:'text'}),h('a',{href:LINKS[id]+'legacy.html',class:'btn text'},'이전 버전')))),
+      h('footer',{class:'canonical-footer'},h('span',null,'SIGNATURE SPORTS'),h('span',null,'2026 / 27')));
+
   }
   const { save } = app, tag = (id, label, aria, run) => button(`go-${id}`, h('span', null, label), run, { class: 'tag', aria });
   mount('hub', h('header', { class: 'title' }, h('h1', null, '시그니처 스포츠'), h('nav', null, button('hall', '명예의 전당', () => hall(app), { class: 'text', note: save.hall.length ? String(save.hall.length) : null }), button('refresh', '새로고침', () => location.reload(), { class: 'text' }))),

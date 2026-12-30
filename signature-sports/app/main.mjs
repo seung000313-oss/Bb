@@ -19,6 +19,7 @@ import { settings } from './screens/settings.mjs';
 import { KEY, load, store } from './store.mjs';
 import { button, h, hideScreen, mount, shown, toast } from './ui.mjs';
 import { WORDS } from './words.mjs';
+import { applyShellTheme } from './shell-theme.mjs';
 import { STANDALONE_KEYS } from './sport-status.mjs';
 
 const json = (p) => fetch(new URL('../'+p,import.meta.url)).then((r) => { if (!r.ok) throw Error(`${p} ${r.status}`); return r.json(); });
@@ -75,7 +76,7 @@ addEventListener('storage', (e) => { if (!document.documentElement.dataset.sport
 await document.fonts.load('20px BHS').catch(() => {});
 const dedicated = document.documentElement.dataset.sport;
 if (['five','eleven'].includes(dedicated)) {
-  app.sport=dedicated;
+  app.sport=dedicated;applyShellTheme(dedicated);
   const mode=query.get('mode');
   if(mode==='manager') app.manager(dedicated);
   else if(mode==='career') app.c?app.career():create(app);

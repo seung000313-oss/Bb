@@ -9,15 +9,20 @@ export function radialAxis(x=0,y=0,dead=.18){
   if(!Number.isFinite(x)||!Number.isFinite(y))return [0,0];
   const d=Math.hypot(x,y);if(d<=dead)return [0,0];const power=Math.min(1,(d-dead)/(1-dead))/d;return [x*power,y*power];
 }
+export const ELEVEN_KEYBOARD_KEY='signature-eleven:keyboard-layout:v1';
+export function elevenKeyboardLayout(){
+  try { const v=localStorage.getItem(ELEVEN_KEYBOARD_KEY); return ['fifa-basic','fifa-strategic','classic'].includes(v)?v:(v==='legacy'?'classic':'fifa-basic'); } catch { return 'fifa-basic'; }
+}
 export function createInput(stage, pad, onTap) {
   const st = { mx: 0, my: 0, a: false, b: false, c: false, d: false, pass: 0, keys: new Set(), stick: null, touched: false }, R = 46;
   const keyDir = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
   const keys = { Space: 'a', KeyX: 'b', KeyC: 'c', ShiftLeft: 'd', ShiftRight: 'd' }, pressed = new Map(), keyHeld = new Set();
   const controller={id:null,blocked:true,axes:[0,0],buttons:[false,false,false,false],pending:[false,false,false,false]};
+  const fifaHeld=new Map(); let fifaPulse={}, fifaPass=null, fifaShot=null;
   let live = false, aPulse = false, passStyle = null, shotStyle = null, skill = null, moveType=null, sensitivity = 'normal';
   const clear = () => {
     st.stick = null; st.mx = st.my = 0; st.a = st.b = st.c = st.d = false; st.pass = 0; st.keys.clear(); keyHeld.clear(); pressed.clear();
-    aPulse = false; passStyle = shotStyle = skill = moveType = null;controller.id=null;controller.blocked=true;controller.axes=[0,0];controller.buttons.fill(false);controller.pending.fill(false);
+    fifaHeld.clear();fifaPulse={};fifaPass=fifaShot=null; aPulse = false; passStyle = shotStyle = skill = moveType = null;controller.id=null;controller.blocked=true;controller.axes=[0,0];controller.buttons.fill(false);controller.pending.fill(false);
     for (const b of pad.querySelectorAll('button')) {b.classList.remove('down','released');delete b.dataset.gesture;delete b.dataset.gestureDir;}
   };
   const capture = (el, id) => { try { el.setPointerCapture(id); } catch { /* pointer already released */ } };
@@ -45,7 +50,7 @@ export function createInput(stage, pad, onTap) {
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
   const isFootball = () => typeof document !== 'undefined' && document.body.dataset.sport === 'eleven';
   function held(name) { return [...pressed.values()].some(v => v.name === name) || [...keyHeld].some(k => keys[k] === name); }
-  const defensive=()=>document.body.dataset.play?.startsWith('def-');
+  const defensive=()=>/^(def-|pen-def)/.test(document.body.dataset.play||'');
   const direction=(dx,dy)=>Math.hypot(dx,dy)<17?null:Math.abs(dx)>Math.abs(dy)?dx<0?'←':'→':dy<0?'↑':'↓';
   function classify(name,dx,dy,def=defensive()){
     const dir=direction(dx,dy);if(!dir||def)return null;
@@ -102,8 +107,38 @@ export function createInput(stage, pad, onTap) {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   for (const n of ['a', 'b', 'c', 'd']) press(pad.querySelector(`[data-pad=${n}]`), n);
+  const useFifa=()=>isFootball()&&elevenKeyboardLayout()!=='classic';
+  const editable=e=>e.target?.matches?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||e.target?.isContentEditable;
+  const modifier=name=>[...fifaHeld.values()].some(x=>x===name);
+  const fifaPad={shoot:'a',slide:'a',pass:'b',switch:'b',skill:'c',press:'c',standing:'c',sprint:'d'};
+  function fifaDown(e){
+    const k=e.code,def=defensive(),strategic=elevenKeyboardLayout()==='fifa-strategic';
+    if(e.metaKey||e.altKey||editable(e))return;
+    if(k.startsWith('Arrow')){
+      e.preventDefault();st.keys.add(k);st.touched=true;
+      if(!e.repeat&&modifier('shift')){if(def)fifaPulse.switchDir=true;else fifaPulse.skill=true;}
+      if(!e.repeat&&modifier('ctrl')&&!def){fifaPulse.skill=true;fifaPulse.skillName='knockon';}
+      return;
+    }
+    const role=({KeyE:'sprint',KeyD:def?(strategic?'standing':'press'):'shoot',KeyS:def?(strategic?'press':'switch'):'pass',KeyW:def?'keeper':'through',KeyA:def?'slide':'cross',KeyQ:def?(strategic?'switch':'help'):'q',KeyZ:def?(strategic?'help':'jockey'):'z',KeyC:def?'jockey':'control',ShiftLeft:'shift',ShiftRight:'shift',ControlLeft:'ctrl',ControlRight:'ctrl',Space:def?'slide':'shoot',KeyX:def?'switch':'pass',KeyV:def?'press':'skill'})[k];
+    if(!role || (e.ctrlKey&&!['ctrl','shift'].includes(role)))return;
+    e.preventDefault();if(e.repeat||fifaHeld.has(k))return;st.touched=true;fifaHeld.set(k,role);
+    if(fifaPad[role])pad.querySelector('[data-pad='+fifaPad[role]+']')?.classList.add('down');
+    if(role==='pass'||role==='through'||role==='cross'){
+      fifaPulse.b=true;fifaPass=role==='through'?(modifier('q')?'lobThrough':'through'):role==='cross'?'cross':'ground';
+    }
+    if(role==='shoot'){fifaPulse.a=true;fifaShot=modifier('z')?'finesse':null;}
+    if(role==='slide')fifaPulse.slide=true;
+    if(role==='standing')fifaPulse.standing=true;
+    if(role==='switch')fifaPulse.switch=true;
+    if(role==='skill')fifaPulse.skill=true;
+    if(role==='shift'&&st.keys.size){if(def)fifaPulse.switchDir=true;else fifaPulse.skill=true;}
+    if(role==='ctrl'&&st.keys.size&&!def){fifaPulse.skill=true;fifaPulse.skillName='knockon';}
+  }
   addEventListener('keydown', (e) => {
-    if (!live || e.ctrlKey || e.metaKey || e.altKey) return;
+    if(!live)return;
+    if(useFifa()){fifaDown(e);return;}
+    if (e.ctrlKey || e.metaKey || e.altKey || (isFootball()&&editable(e))) return;
     if (keyDir[e.code]) { st.keys.add(e.code); st.touched = true; e.preventDefault(); }
     const n = keys[e.code]; if (n) {
       e.preventDefault(); if (e.repeat) return; keyHeld.add(e.code); st.touched = true;pad.querySelector('[data-pad='+n+']')?.classList.add('down');
@@ -113,9 +148,13 @@ export function createInput(stage, pad, onTap) {
     }
     if (!e.repeat) { const k = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (k) { st.pass = Number(k[1]); st.touched = true; } }
   });
-  addEventListener('keyup', (e) => {
-    st.keys.delete(e.code); keyHeld.delete(e.code); const n=keys[e.code];if(n==='a'||n==='d')st[n]=held(n);if(n&&!held(n)){const el=pad.querySelector('[data-pad='+n+']');if(el){el.classList.remove('down');pulse(el);}}
+  addEventListener('keyup',(e)=>{
+    st.keys.delete(e.code);
+    const role=fifaHeld.get(e.code);
+    if(role){fifaHeld.delete(e.code);const n=fifaPad[role];if(n&&!modifier(role)&&!held(n)){const el=pad.querySelector('[data-pad='+n+']');if(el){el.classList.remove('down');pulse(el);}}return;}
+    keyHeld.delete(e.code); const n=keys[e.code];if(n==='a'||n==='d')st[n]=held(n);if(n&&!held(n)){const el=pad.querySelector('[data-pad='+n+']');if(el){el.classList.remove('down');pulse(el);}}
   });
+  document.addEventListener('focusin',e=>{if(isFootball()&&editable(e))clear();});
   addEventListener('blur', clear);
   document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
   // Standard gamepad: left stick / D-pad moves; A/× shoots or tackles, X/□ passes or crosses,
@@ -136,6 +175,11 @@ export function createInput(stage, pad, onTap) {
   function take() {
     const [mx, my] = aim();
     const o = { mx, my, a: st.a || aPulse || controller.buttons[0] || controller.pending[0], b: st.b||controller.pending[1], c:st.c||controller.pending[2],cHeld:held('c')||controller.buttons[2], pass: st.pass, sprint: st.d||controller.buttons[3], ...(passStyle && { passStyle }), ...(shotStyle && { shotStyle }), ...(skill && { skill }),...(moveType&&{moveType}) };
+    if(useFifa()){
+      const def=defensive();
+      Object.assign(o,{a:!!(o.a||(!def&&(fifaPulse.a||modifier('shoot')))||(def&&fifaPulse.slide)),b:!!(o.b||(!def&&fifaPulse.b)),c:!!(o.c||(!def&&fifaPulse.skill)),cHeld:!!(o.cHeld||(def&&modifier('press'))), ...(def&&fifaPulse.standing&&{standingTackle:true}),sprint:o.sprint||modifier('sprint'), ...(def&&fifaPulse.switch&&{switch:true}), ...(def&&fifaPulse.switchDir&&{switchDir:true}), ...(def&&modifier('keeper')&&{keeperRush:true}), ...(def&&modifier('help')&&{helpPress:true}), ...(def&&modifier('jockey')&&{jockey:true}), ...(!def&&fifaPass&&{passStyle:fifaPass}), ...(!def&&fifaShot&&{shotStyle:fifaShot}), ...(!def&&fifaPulse.skillName&&{skill:fifaPulse.skillName})});
+      fifaPulse={};fifaPass=null;if(!modifier('shoot'))fifaShot=null;
+    }
     controller.pending.fill(false);aPulse = false; st.b = st.c = false; st.pass = 0; passStyle = skill = moveType = null; if (!st.a) shotStyle = null;
     return o;
   }
