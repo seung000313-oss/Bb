@@ -1,5 +1,16 @@
 # Bb — 선수 DB 편집
 
+## 시그니처 스포츠 게임 실행 링크
+
+설치 없이 브라우저에서 바로 실행할 수 있습니다.
+
+| 사이트 | 링크 |
+| --- | --- |
+| 시그니처 스포츠 (통합 홈) | [실행하기](https://seung000313-oss.github.io/Bb/sports/) |
+| 시그니처 나인 (야구) | [실행하기](https://seung000313-oss.github.io/Bb/) |
+| 시그니처 파이브 (농구) | [실행하기](https://seung000313-oss.github.io/Bb/sports/five/) |
+| 시그니처 일레븐 (축구) | [실행하기](https://seung000313-oss.github.io/Bb/sports/eleven/) |
+
 사용자 데이터 보호 지침: [SECURITY.md](SECURITY.md) · [AI 작업용 보안 프롬프트](<Prompt/데이터 보안 프롬프트.md>). 운영 Firestore 규칙과 API 키 제한은 별도 게시·확인이 필요합니다.
 
 동네야구 3D v7.2에 서버 파일 기반 선수 DB 편집 기능을 추가했습니다.
