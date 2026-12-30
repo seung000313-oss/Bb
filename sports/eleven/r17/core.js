@@ -814,9 +814,13 @@ function apply(s){
    }
    return;
  }
- if(a.type==='switch'&&s.careerLock!==null){
+ if(['switch','switchDir'].includes(a.type)&&s.careerLock!==null){
    if(q?.t!==0){s.helpUntil=s.play+1.4;log(s,'동료 압박 요청','support')}
    return
+ }
+ if(a.type==='switchDir'&&q?.t!==0&&Math.hypot(a.aim.x,a.aim.y)>.1){
+   const v=norm(a.aim.x,a.aim.y),choices=s.byTeam[0].filter(u=>u!==p&&u.role!=='GK').map(u=>{const dx=u.x-p.x,dy=u.y-p.y,l=Math.hypot(dx,dy),cos=(dx*v.x+dy*v.y)/Math.max(.01,l);return{u,cos,score:l+(1-cos)*22}}).filter(x=>x.cos>.22).sort((a,b)=>a.score-b.score);
+   if(choices.length){s.selected=choices[0].u.i;s.switchUntil=s.play+1.6}return
  }
  if(a.type==='switch'&&q?.t!==0){
    const options=s.byTeam[0].slice(1).sort((u,v)=>d2(u,b)-d2(v,b));

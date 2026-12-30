@@ -1,0 +1,186 @@
+/* FIRST / Five: shared visual language with Nine, independent from its engine.
+   Images are static stills of Five's own 3D renderer. No render loop on the menu. */
+.five-first-title,.five-first-footer,.five-theme-choice{display:none}
+html[data-five-theme-picker] .desk-theme{display:none!important}
+.five-theme-choice:not([hidden]){display:inline-flex;align-items:center;gap:7px;font:600 12px/1.3 system-ui,sans-serif;white-space:nowrap}
+.five-theme-choice select{font:600 12px/1.3 system-ui,sans-serif;width:auto;min-height:38px}
+html[data-five-theme="first"]:not([data-broadcast-desk]){
+  --five-paper:#fff5d7;--five-gold:#f6cf68;--five-muted:#aebbb6;--five-ink:#081719;
+  --five-rule:#dce6ce24;--five-panel:#0f2426;
+  --paper:var(--five-paper);--mint:var(--five-gold);--dim:var(--five-muted);--rule:var(--five-rule);--dark:var(--five-ink);--bg:var(--five-panel);
+  --display:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",system-ui,sans-serif;
+  --face:var(--display);
+}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body{
+  color:var(--five-paper);background:var(--five-ink);font-family:var(--face);font-variant-numeric:tabular-nums;
+}
+html[data-five-theme="first"]:not([data-broadcast-desk]) :is(h1,h2,h3,h4){font-family:var(--display);font-weight:780;color:var(--five-paper);letter-spacing:-.035em}
+html[data-five-theme="first"]:not([data-broadcast-desk]) :is(button,select,input){font-family:var(--face);font-weight:620;color:var(--five-paper)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="0"]{
+ background:linear-gradient(100deg,#081719fa 0%,#081719df 38%,#081719b2 76%,#081719df),url("court-wide.webp") center/cover fixed no-repeat,var(--five-ink);
+}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="0"][data-screen="menu"]{
+  min-height:100dvh;
+  background:linear-gradient(0deg,#081719b3 0%,transparent 45%,#0817196e),linear-gradient(90deg,#081719fa 0%,#081719ed 29%,#08171988 62%,#08171928 100%),url("court-side.webp") center/cover no-repeat,var(--five-ink);
+}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="0"] header{background:none;border:0;border-bottom:1px solid var(--five-rule)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="0"][data-screen="menu"] header{display:none}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="0"][data-screen="menu"] main{
+ max-width:none;margin:0;padding:0;min-height:100dvh
+}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="0"][data-screen="menu"] #modeSelect{
+  display:flex;flex-direction:column;width:100%;max-width:none;min-height:100dvh;padding:clamp(20px,4vh,42px) clamp(23px,5.6vw,100px) max(22px,env(safe-area-inset-bottom));margin:0
+}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeMast{margin:0 0 12px}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .sports-entry-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .sports-return-link{
+ color:var(--five-paper);border:0;background:transparent;border-radius:0;padding:0;min-height:44px;font:650 13px/1.3 var(--face);text-decoration:none
+}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .sports-return-link span{font-size:22px;color:var(--five-paper);margin-right:6px}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .sports-return-link:hover{color:var(--five-gold);background:none}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .legacy-category{display:none}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .five-theme-choice span{color:var(--five-muted);font-size:12px}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .five-theme-choice select{
+ border:0;border-bottom:1px solid var(--five-rule);background:#081719cc;border-radius:0;min-height:44px;padding:4px 8px;color:var(--five-paper)
+}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeMast #modeTitle,
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeMast>p,
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .menuBottom{display:none}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .five-first-title{
+ display:block;color:var(--five-paper);font:850 clamp(36px,5.35vw,78px)/1.12 var(--display);letter-spacing:-.055em;
+ margin:clamp(55px,12vh,150px) 0 0
+}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .five-first-title em{font-style:normal;color:var(--five-gold)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .five-first-title small{display:block;color:var(--five-gold);font:800 12px/1.7 Arial,sans-serif;letter-spacing:.28em;margin:8px 0 14px}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles{display:grid;grid-template-columns:minmax(0,1fr);gap:1px;width:min(100%,490px);margin:10px 0 0;border:0}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button{
+  position:relative;display:flex;flex-direction:row;align-items:center;justify-content:space-between;text-align:left;gap:8px;
+  border:0;border-radius:0;box-shadow:none;background:radial-gradient(ellipse at 35% 100%,#f6cf6810,transparent 67%),linear-gradient(90deg,#f6cf6838,transparent 80%) bottom/100% 1px no-repeat;
+  min-height:clamp(51px,8.5vh,69px);padding:7px 22px;transition:transform .16s cubic-bezier(.2,.77,.3,1),color .12s,background-size .16s,text-shadow .16s;
+  transform-origin:left center;touch-action:manipulation;
+}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button :is(i,span){display:none}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button strong{font:800 clamp(23px,3vw,37px)/1.16 var(--display);color:var(--five-paper);letter-spacing:-.035em}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button[data-enter=nba] strong{color:var(--five-gold)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button::before{content:"/";position:absolute;left:0;font:900 28px Arial;color:var(--five-gold);opacity:0;transition:opacity .16s}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button::after{content:"→";color:var(--five-gold);font-size:24px;font-weight:400;opacity:0}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button[data-enter=nba]::before,
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button[data-enter=nba]::after,
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button:focus-visible::before,
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button:focus-visible::after{opacity:1}
+@media(hover:hover) and (pointer:fine){
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button:hover{background:radial-gradient(ellipse at 35% 100%,#f6cf6840,transparent 67%),linear-gradient(90deg,#f6cf68a8,transparent 80%) bottom/100% 2px no-repeat;transform:translateX(5px);text-shadow:0 0 14px #f6cf682f}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button:hover strong{color:var(--five-gold)}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button:hover::before,
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button:hover::after{opacity:1}
+}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button:active{background:radial-gradient(ellipse at 35% 100%,#f6cf684f,transparent 67%),linear-gradient(90deg,#f6cf68ca,transparent 80%) bottom/100% 2px no-repeat;transform:translateX(3px) scale(.975)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button:focus-visible{outline:2px solid var(--five-gold);outline-offset:3px}
+html[data-five-theme="first"]:not([data-broadcast-desk]) .five-first-footer{display:flex;align-items:center;justify-content:space-between;color:#a9b6b1;font:750 10px/1.2 Arial,sans-serif;letter-spacing:.09em;margin-top:auto;padding-top:26px}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="0"] :is(#setup,#practiceSetup){max-width:1130px;margin:auto;padding-top:22px}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="0"] #setupNav{border:0;color:var(--five-muted);padding-bottom:16px}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setupNav span{border:0;background:none;border-radius:0;color:var(--five-gold);padding:0}
+html[data-five-theme="first"]:not([data-broadcast-desk]) :is(#setup,#practiceSetup,dialog) h2{font-size:clamp(24px,4vw,39px);font-weight:800;color:var(--five-paper)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .lead .eyebrow{font:750 10px/1.2 var(--face);letter-spacing:.12em;color:var(--five-gold)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) :is(#setup,#practiceSetup,dialog) :is(button,input,select){
+  border:0;border-radius:0;background:#fff5d70b;color:var(--five-paper);box-shadow:none;text-shadow:none;min-height:42px
+}
+html[data-five-theme="first"]:not([data-broadcast-desk]) :is(#setup,#practiceSetup,dialog) :is(input,select){border-bottom:1px solid #b5c8aa44}
+html[data-five-theme="first"]:not([data-broadcast-desk]) :is(#setup,#practiceSetup,dialog) option{color:var(--five-paper);background:#132525}
+html[data-five-theme="first"]:not([data-broadcast-desk]) :is(#setup,#practiceSetup,dialog) button{transition:background .15s,color .15s,transform .12s}
+html[data-five-theme="first"]:not([data-broadcast-desk]) :is(#setup,#practiceSetup,dialog) button:hover:not(:disabled){color:var(--five-gold);background:#f6cf6815}
+html[data-five-theme="first"]:not([data-broadcast-desk]) :is(#setup,#practiceSetup,dialog) button:active:not(:disabled){transform:scale(.98)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) :is(#setup,#practiceSetup,dialog) button.primary{font:800 16px/1.3 var(--face);background:#f6cf6816;color:var(--five-gold);border-bottom:2px solid var(--five-gold);min-height:44px}
+html[data-five-theme="first"]:not([data-broadcast-desk]) :is(#setup,#practiceSetup,dialog) .modeBack{background:none;color:var(--five-muted);padding-inline:0}
+html[data-five-theme="first"]:not([data-broadcast-desk]) .modeBack::before{content:"‹ ";font-size:20px;font-weight:700}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .settings{max-width:100%;flex-wrap:wrap}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup #playbook{padding:9px 0;background:none;border:0;border-top:1px solid var(--five-rule);border-bottom:1px solid var(--five-rule)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #playbook>p,html[data-five-theme="first"]:not([data-broadcast-desk]) #setup #lineHint{display:none}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup #matchups{gap:clamp(17px,5vw,64px)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup #matchups article{background:transparent;border:0;border-radius:0}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .clubBand{background:linear-gradient(100deg,color-mix(in srgb,var(--club,#16396e) 35%,transparent),transparent);border-bottom:1px solid var(--five-rule);height:clamp(110px,17vh,156px)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .clubBand::after{display:none}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .clubBand::before{height:2px;opacity:.8}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .clubBand b{font-size:clamp(48px,7vw,69px);color:var(--five-paper)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .versus{background:var(--five-ink);border:0;color:var(--five-gold);transform:translateX(-50%);font:800 18px/1 Arial,sans-serif}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .pRow{border:0;border-top:1px solid var(--five-rule);background:none;border-radius:0;color:var(--five-paper);min-height:49px}
+html[data-five-theme="first"]:not([data-broadcast-desk]) .pRow .pName{font-family:var(--face);font-weight:650;color:var(--five-paper)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) .pRow .pName small{color:var(--five-muted)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .pRow:hover .pName{color:var(--five-gold)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .rulebar{background:none;border-color:var(--five-rule)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .subline{justify-content:flex-end}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #careerControls :is(#careerEntry,#careerHome){border:0;border-top:1px solid var(--five-rule);border-radius:0;background:none;padding:16px 0}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #careerControls #careerEntry>p{display:none}
+html[data-five-theme="first"]:not([data-broadcast-desk]) .careerColumns article{border:0;border-top:1px solid var(--five-rule);border-radius:0;background:none;padding:12px 0}
+html[data-five-theme="first"]:not([data-broadcast-desk]) .careerColumns h4{font-family:var(--face);font-weight:750;color:var(--five-gold)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) :is(#careerBrief,#seasonPanel){color:var(--five-paper)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #careerResults li{border:0;border-radius:0;background:#f6cf6810;color:var(--five-paper)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #careerHome .clubDesk{border-color:var(--five-rule)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #practiceSetup{max-width:760px!important}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #practiceSetup>p:not(#trainSummary){display:none}
+html[data-five-theme="first"]:not([data-broadcast-desk]) dialog{background:#081719;color:var(--five-paper);border:0;border-radius:0;box-shadow:0 20px 80px #0008;padding:clamp(16px,3vw,29px)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) dialog::backdrop{background:#050a0caa;backdrop-filter:none}
+html[data-five-theme="first"]:not([data-broadcast-desk]) dialog .dialogHead{border-bottom:1px solid var(--five-rule);padding-bottom:15px}
+html[data-five-theme="first"]:not([data-broadcast-desk]) dialog .dialogHead h2{font-size:clamp(23px,4vw,32px)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) dialog .dialogHead button{color:var(--five-muted);background:none}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #pool button{border-bottom:1px solid var(--five-rule);background:transparent}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #pool button.selected{border-bottom:2px solid var(--five-gold);background:#f6cf6818}
+html[data-five-theme="first"]:not([data-broadcast-desk]) dialog :is(td,th,.appearanceSample,#factCard){border-color:var(--five-rule);border-radius:0}
+html[data-five-theme="first"]:not([data-broadcast-desk]) dialog .appearanceSample{background:none}
+html[data-five-theme="first"]:not([data-broadcast-desk]) :is(button,input,select,summary,a):focus-visible{outline:2px solid var(--five-gold);outline-offset:2px}
+/* In-game geometry is intentionally unchanged; palette and press feedback only. */
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="1"] header,
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="1"] .bar{background:var(--five-ink);border-color:var(--five-rule);color:var(--five-paper)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="1"] :is(#broadcastScore,#broadcastScore b,#clock,#shot:not([data-urgent="1"])){background:#0c1b1d;border:0;border-radius:0;color:var(--five-gold)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="1"] :is(.bar button,#liveNav button,#timeoutTools button,#finalBtns button,#resume,#stopTape){border:0;border-radius:0;background:#fff5d714;box-shadow:none;color:var(--five-paper)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="1"] :is(.bar button,#liveNav button,#timeoutTools button,#finalBtns button,#resume,#stopTape):active{color:var(--five-gold);background:#f6cf6829}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="1"] :is(#actions button,#defenderSwitch button){font-family:var(--face);font-weight:750}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="1"] #actions button.down,
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="1"] #actions button:active{background:var(--five-gold);color:var(--five-ink);box-shadow:0 0 13px #f6cf6870}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="1"] :is(#momentCard,#rotateGate article,#scoreResult){border:0;border-radius:0;background:#081719ee;color:var(--five-paper)}
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="1"] #momentCard h2{font-family:var(--face);font-weight:780}
+html[data-five-theme="first"]:not([data-broadcast-desk]) #commentary{color:var(--five-muted)}
+@media(max-width:720px) and (orientation:portrait){
+ html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="0"][data-screen="menu"]{
+  background:linear-gradient(180deg,#081719aa 0%,#08171915 17%,#08171933 34%,#081719 59%),url("court-wide.webp") center top/auto 55vh no-repeat,var(--five-ink)
+ }
+ html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="0"][data-screen="menu"] #modeSelect{padding:max(14px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .five-first-title{font-size:clamp(35px,10vw,46px);margin-top:clamp(105px,28dvh,235px)}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles{width:100%;margin-top:5px}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button{padding:7px 19px;min-height:59px}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button strong{font-size:clamp(23px,6.15vw,32px)}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) .five-theme-choice>span{display:none}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .lead{align-items:flex-start}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .settings{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .settings .primary{grid-column:1/-1}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #setup #playbook{flex-wrap:wrap;gap:8px}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #setup #playbook label{width:100%;justify-content:space-between}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .careerColumns{grid-template-columns:minmax(0,1fr)}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #setup #matchups{gap:12px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="0"][data-screen="menu"] #modeSelect{padding:10px max(24px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .five-first-title{font-size:38px;margin-top:13px}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .five-first-title small{margin-top:3px;margin-bottom:7px}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeMast{margin-bottom:5px}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles{width:min(100%,390px);margin-top:0}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button{min-height:43px;padding:5px 20px}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #modeSelect .modeTiles button strong{font-size:23px}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) .five-first-footer{padding-top:10px}
+}
+@media(prefers-reduced-motion:reduce){html[data-five-theme="first"]:not([data-broadcast-desk]) :is(button,button::before,button::after){transition:none!important;animation:none!important;transform:none!important}}
+/* Keep the existing career gate authoritative over the responsive setup controls. */
+html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-screen="career"] #setup>.lead>.settings{display:none}
+@keyframes fiveFirstArrival{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+ html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-screen="menu"] #modeSelect>.modeMast,
+ html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-screen="match"] #setup,
+ html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-screen="career"] #setup,
+ html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-screen="practice"] #practiceSetup{animation:fiveFirstArrival .22s ease-out both}
+}
+@media(max-width:720px) and (orientation:portrait){
+ html[data-five-theme="first"]:not([data-broadcast-desk]) body[data-live="0"][data-screen="menu"]{background:linear-gradient(180deg,#081719aa 0%,#08171915 16%,#08171966 34%,#081719e9 54%,#081719 62%),url("court-wide.webp") center top/auto 55vh no-repeat,var(--five-ink)}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .clubBand b{font-size:clamp(34px,10vw,44px);letter-spacing:-2px}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .clubBand .jersey{width:39%;right:1%}
+ html[data-five-theme="first"]:not([data-broadcast-desk]) #setup .clubBand>div{position:relative;z-index:1}
+}

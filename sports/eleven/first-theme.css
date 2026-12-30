@@ -1,0 +1,160 @@
+/* Signature first theme: sports-specific pitch atmosphere, same dark/cream/gold system.
+   Existing broadcast-desk and legacy themes stay selectable. No touch layout or simulation changes. */
+html:not([data-broadcast-desk]):not([data-xi-legacy]){
+ --paper:#102322;--edge:#839c8b38;--ice:#c0cec5;--gold:#f6cf68;--ink:#081719;--blue:#8cbeb4;
+ color:#fff5d7;background:#081719;color-scheme:dark
+}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) body{
+ background:radial-gradient(ellipse at 85% 0,#1939324f,transparent 42%),#081719;color:#fff5d7;
+ font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',system-ui,sans-serif
+}
+.entryOptions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.entryOptions label,.keyboardPicker{display:grid;gap:4px;text-align:left;color:#c0cec5;font-size:12px}
+.entryOptions select,.keyboardPicker select{width:100%;min-width:0;min-height:40px;font:inherit;font-size:14px}
+.keyboardPicker{max-width:260px;margin:10px 0 18px}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .entrance{
+ min-height:100svh;overflow:hidden;isolation:isolate;
+ background:linear-gradient(90deg,#081719f9,#081719a8 48%,#08171955),linear-gradient(180deg,#0a1521 0,#091b21 44%,#0f3b2b 45%,#0a211c 100%)}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .entrance:before{
+ inset:46% -18% -43% 29%;border:2px solid #c0cec53d;transform:perspective(650px) rotateX(48deg);transform-origin:center top;
+ background:linear-gradient(to right,transparent calc(50% - 1px),#d9eee13d calc(50% - 1px),#d9eee13d calc(50% + 1px),transparent calc(50% + 1px)),repeating-linear-gradient(90deg,#225c3d8c 0 8%,#15472e80 8% 16%)}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .entrance:after{
+ top:47%;left:65%;width:25vw;min-width:150px;height:auto;aspect-ratio:1;border:1px solid #d9eee13d;
+ transform:perspective(500px) rotateX(61deg);transform-origin:center top
+}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .pick{
+ width:min(1120px,100%);max-width:none;padding:clamp(18px,4vw,48px);margin:auto;
+ display:grid;grid-template-columns:minmax(250px,1fr) minmax(240px,460px);column-gap:clamp(28px,5vw,100px);
+ align-items:start;text-align:left;background:transparent;border:0;border-radius:0;box-shadow:none
+}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .clubmark{grid-area:1/1;align-self:end}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .clubmark svg{width:50px;height:auto;margin:0 0 16px}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal{grid-area:2/1}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal h1{font:800 clamp(30px,5vw,59px)/1.18 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;color:#fff5d7;text-shadow:none;letter-spacing:-.055em;word-break:keep-all}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal small{color:#f6cf68;font:700 11px/2 system-ui,sans-serif;letter-spacing:.18em}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal i{color:#c0cec5;background:transparent;font:600 11px/1 system-ui,sans-serif}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .sports-entry-row{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0 10px}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .sports-entry-row :is(.sports-return-link,.desk-theme){border:0!important;border-radius:0;background:transparent;color:#c0cec5;padding:5px 0;font:650 13px/1.4 system-ui,sans-serif}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar{grid-area:1/2/6/3;display:flex;flex-direction:column;gap:0;margin:0}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button{
+ display:flex;align-items:flex-start;flex-direction:column;justify-content:center;position:relative;min-height:64px;padding:10px 12px 12px 21px;
+ background:linear-gradient(90deg,transparent,#f6cf6840 21%,#f6cf6814 70%,transparent) bottom left/100% 1px no-repeat,radial-gradient(ellipse at 26% 100%,#f6cf6817,transparent 68%) bottom/100% 23px no-repeat;
+ border:0;border-radius:0;box-shadow:none;outline:0;color:#fff5d7;text-align:left;font:750 clamp(21px,3vw,32px)/1.18 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;letter-spacing:-.035em;
+ transition:transform .14s,color .16s,text-shadow .18s,background-size .18s
+}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button:first-child{color:#f6cf68}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button::before{content:'/';position:absolute;left:0;top:12px;color:#f6cf68;opacity:0}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button:first-child::before,html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button:is(:hover,:focus-visible)::before{opacity:1}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar small{display:block;color:#c0cec5!important;font:500 11px/1.45 system-ui,sans-serif;letter-spacing:0}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button:active{transform:translateX(3px) scale(.978);color:#f6cf68;background-size:100% 2px,100% 35px;transition-duration:75ms}
+@media(hover:hover) and (pointer:fine){html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button:hover{transform:translateX(5px);background-size:100% 2px,100% 31px;color:#f6cf68;text-shadow:0 0 18px #f6cf6840;filter:none;outline:0}}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .prefBar{grid-area:3/1;margin:16px 0 0}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .entryOptions{grid-area:4/1;margin:12px 0}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .trustNote{grid-area:5/1;color:#c0cec5}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(.desk,.panel,.wide,.card,.j-page,.j-player,.j-badges,.j-list,.j-card,.legendPair,.legendLists>div){
+ border:0;border-bottom:1px solid #839c8b30;border-radius:0;background:#0b1c1b;box-shadow:none;color:#fff5d7
+}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .journey{--edge:#839c8b38;--paper:#0b1c1b;--text:#fff5d7;--chip:#172d28}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(.brand h1,.desk h2,.wide h2,.sectionHead h2,.journey h2,.journey h3){color:#fff5d7;font-weight:750;text-shadow:none;letter-spacing:-.035em}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(.brand em,.eyebrow,.cardTitle strong,.overall,.j-ovr,.active){color:#f6cf68}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(.desk,.wide,.journey,.entryOptions,.prefBar,.edition,.toolbar,.sports-entry-row) :is(button,select,input){
+ border:0;border-radius:0;box-shadow:none;background:#fff5d708;color:#fff5d7;
+ font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',system-ui,sans-serif
+}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(.desk,.wide,.journey,.entryOptions,.prefBar) :is(select,input){border-bottom:1px solid #839c8b55;background-color:#102322;min-height:38px}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(.desk,.wide,.journey,.entryOptions,.prefBar,.toolbar) select option{background:#132525;color:#fff5d7}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(.desk,.wide,.journey,.toolbar,.edition) :is(.start,.j-cream,button[aria-pressed=true],.j-pick){background:linear-gradient(0deg,#f6cf6815,transparent);color:#f6cf68;border:0;border-bottom:2px solid #f6cf68}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(.desk,.wide,.journey,.toolbar,.edition) button:not(:disabled):hover{color:#f6cf68;background-color:#f6cf6812}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(.desk,.wide,.journey,.toolbar,.edition) button:not(:disabled):active{transform:scale(.97)}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(button,select,input,a):focus-visible{outline:2px solid #f6cf68!important;outline-offset:2px}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) #lines button{border:0;border-radius:0;background:#fff5d708;color:#fff5d7;box-shadow:none}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) #lines button[aria-pressed=true]{color:#f6cf68;background:#f6cf6815;border-bottom:2px solid #f6cf68}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) #lines button[aria-pressed=true] :is(.role,.overall){color:#f6cf68}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(.hud,.quick){background:#081719;color:#c0cec5}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .journey p{color:#c0cec5;font-family:inherit}
+@media(max-width:640px) and (orientation:portrait){
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .pick{display:flex;flex-direction:column;width:100%;padding:20px 10px;gap:0}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .clubmark{align-self:flex-start}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .clubmark svg{width:36px;margin:0 0 8px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar{width:100%;margin:16px 0 12px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button{min-height:56px;font-size:22px;padding-block:7px 10px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(.prefBar,.entryOptions){width:100%;margin:8px 0}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal h1{font-size:34px}
+}
+@media(max-height:580px) and (orientation:landscape){
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .pick{padding:7px 16px;column-gap:24px;grid-template-columns:1fr 1fr;width:100%}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button{min-height:43px;padding-block:4px 6px;font-size:19px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button::before{top:5px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar small{font-size:10px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal h1{font-size:30px}
+}
+@media(prefers-reduced-motion:reduce){html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(.modebar button,.desk button,.wide button,.journey button){transition:none!important;transform:none!important}}
+/* Specific original IDs used higher-specificity button skins; bring them into this theme. */
+html:not([data-broadcast-desk]):not([data-xi-legacy]) #entrance .sports-return-link{background:transparent!important;border:0!important;border-radius:0!important;color:#c0cec5}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) #legendMenu{
+ background:linear-gradient(90deg,transparent,#f6cf6840 21%,#f6cf6814 70%,transparent) bottom left/100% 1px no-repeat,radial-gradient(ellipse at 26% 100%,#f6cf6817,transparent 68%) bottom/100% 23px no-repeat;color:#fff5d7
+}
+@media(hover:hover) and (pointer:fine){html:not([data-broadcast-desk]):not([data-xi-legacy]) #legendMenu:hover{background-size:100% 2px,100% 31px;color:#f6cf68}}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) #legendMenu:active{background-size:100% 2px,100% 35px;color:#f6cf68}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) #toMenu{border:0;background:transparent;border-radius:0;color:#c0cec5;box-shadow:none}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) :is(.brand h1,.desk h2,.wide h2,.sectionHead h2,.journey h2,.journey h3){font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',system-ui,sans-serif}
+/* Actual Eleven WebGL stadium still from the in-game local environment meshes. */
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .entrance{
+ display:block;background:linear-gradient(90deg,#081719f5 0%,#081719ca 36%,#08171950 77%,#08171936),linear-gradient(0deg,#081719a8,#08171905 60%),url("./stadium.webp") center/cover no-repeat #081719;
+ padding:0;min-height:100svh;overflow:auto
+}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .entrance:before,html:not([data-broadcast-desk]):not([data-xi-legacy]) .entrance:after{display:none}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .pick{
+ position:relative;width:100%;min-height:100svh;margin:0;display:flex;flex-direction:column;align-items:flex-start;padding:clamp(20px,5.5vw,72px);gap:0;max-width:none
+}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .clubmark{display:none}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal{margin-top:clamp(70px,9vh,110px);width:100%}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal h1{font-size:clamp(38px,5.6vw,76px);line-height:1.08}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal h1 em{font-style:normal;color:#f6cf68}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal small{font-size:11px;line-height:2.3}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal i{display:none}
+#entrance .desk-theme{display:none!important}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .sports-entry-row{
+ position:absolute;left:clamp(20px,5.5vw,72px);top:22px;margin:0
+}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar{width:min(100%,470px);margin:clamp(17px,3vh,30px) 0 10px}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button{min-height:clamp(49px,7.4vh,64px);font-size:clamp(24px,3.2vw,38px);padding:6px 16px 8px 22px;justify-content:center}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar small{display:none}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button::before{top:50%;transform:translateY(-50%)}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button:first-child::after{content:'→';position:absolute;right:8px;top:50%;transform:translateY(-50%);font:500 25px/1 system-ui;color:#f6cf68}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .entryOptions{
+ position:absolute;right:clamp(20px,5.5vw,72px);top:20px;display:flex;gap:15px;margin:0;width:auto
+}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .entryOptions label{display:flex;align-items:center;gap:8px;white-space:nowrap}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .entryOptions select{width:auto;min-height:35px}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .prefBar{width:min(100%,470px);margin:14px 0 8px}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .prefBar select{width:auto;min-height:34px}
+html:not([data-broadcast-desk]):not([data-xi-legacy]) .trustNote{margin-top:auto;min-height:1em;color:#c0cec5;font-size:11px}
+@media(max-width:640px) and (orientation:portrait){
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .entrance{background:linear-gradient(180deg,#08171980 0%,#08171926 24%,#081719 55%),url("./stadium-portrait.webp") center top/100% auto no-repeat #081719}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .pick{padding:20px 22px 18px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .sports-entry-row{top:12px;left:22px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal{margin-top:clamp(115px,25vh,220px)}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal h1{font-size:clamp(32px,9vw,43px)}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar{margin:16px 0 8px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button{min-height:47px;font-size:25px;padding-block:6px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .entryOptions{position:static;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .entryOptions label{display:grid;gap:4px;font-size:11px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .entryOptions select{width:100%}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .prefBar{margin-top:7px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .trustNote{margin-top:6px}
+}
+@media(max-height:580px) and (orientation:landscape){
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .pick{padding:12px 22px;display:grid;grid-template-columns:minmax(180px,1fr) minmax(230px,1fr);column-gap:20px;align-content:center}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal{grid-area:1/1;margin:52px 0 0}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .wordseal h1{font-size:clamp(25px,4.5vw,36px)}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .sports-entry-row{top:9px;left:22px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar{grid-area:1/2/4/3;margin:32px 0 0}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .modebar button{min-height:39px;font-size:22px;padding-block:3px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .entryOptions{grid-area:3/1;position:static;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .entryOptions label{display:grid;font-size:10px;gap:2px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .entryOptions select{width:100%;min-height:32px}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .prefBar{grid-area:2/1;margin:8px 0}
+ html:not([data-broadcast-desk]):not([data-xi-legacy]) .trustNote{grid-area:4/1;font-size:10px;margin:2px 0}
+}
+@media(max-width:870px){html:not([data-broadcast-desk]):not([data-xi-legacy]) .desk .tempoRow{grid-row:auto!important;grid-column:1/-1!important;margin:5px 0 0;align-items:center}}

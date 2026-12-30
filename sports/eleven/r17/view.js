@@ -1,7 +1,16 @@
 (()=>{'use strict';
 const E=globalThis.SF11Core,INPUT=globalThis.SF11Input,COMP=globalThis.SF11Competition,R=globalThis.SF11Season,C=globalThis.SF11Camera;
-const $=id=>document.getElementById(id),put=(id,value)=>{const el=$(id),str=String(value);if(el&&el.textContent!==str)el.textContent=str};
-const c=$('pitch'),paint=SF11Pitch.make(c),keys=INPUT.create(),teams=R.teams,fixtureState=COMP.load();
+const $=id=>document.getElementById(id),put=(id,value)=>{const el=$(id),str=String(value).replace(/ *·+ */g,' / ');if(el&&el.textContent!==str)el.textContent=str};
+const visualKey='signature-eleven:visual-theme:v1',visualSelect=$('visualTheme'),broadcastKey='signature-sports:broadcast-style:v1';
+if(visualSelect){
+ const visualApply=(v,save)=>{const legacy=v==='legacy',broadcast=v==='broadcast';document.documentElement.toggleAttribute('data-xi-legacy',legacy);document.documentElement.toggleAttribute('data-broadcast-desk',broadcast);visualSelect.value=broadcast?'broadcast':legacy?'legacy':'first';if(save)try{localStorage.setItem(visualKey,legacy?'legacy':'first');if(broadcast)localStorage.setItem(broadcastKey,'1');else localStorage.removeItem(broadcastKey)}catch{}};
+ addEventListener('storage',e=>{if(e.key===broadcastKey)visualApply(e.newValue==='1'?'broadcast':(localStorage.getItem(visualKey)||'first'),false)});
+ let selected='first';try{selected=localStorage.getItem(broadcastKey)==='1'?'broadcast':localStorage.getItem(visualKey)||'first'}catch{}visualApply(selected,false);
+ visualSelect.addEventListener('change',e=>visualApply(e.target.value,true));
+}
+const keyboardKey='signature-eleven:keyboard-layout:v1';
+const getKeyboardLayout=()=>{try{return ['fifa','fifa-strategic'].includes(localStorage.getItem(keyboardKey))?'fifa':'legacy'}catch{return'legacy'}};
+const c=$('pitch'),paint=SF11Pitch.make(c),keys=INPUT.create(getKeyboardLayout()),teams=R.teams,fixtureState=COMP.load();
 const legendTeams=globalThis.SF11LegendCatalog?.normalize(globalThis.SF11Legends)||[];
 const r3=SignatureReviewView.make({canvas:c,button:$('view'),sport:'eleven',W:1000,H:590}),sx=910/105,sy=506/68,px=x=>45+x*sx,py=y=>42+y*sy;
 const statLabels=['주력','패스','슈팅','수비','컨트롤','체력'];
@@ -422,31 +431,52 @@ function aim(){
  return{x:x*m/mag,y:y*m/mag}
 }
 function syncStick(){
- const a=aim(),k=INPUT.snapshot(keys),held=allowed()&&pressing(performance.now());
+ const a=aim(),k=INPUT.snapshot(keys,combat()),held=allowed()&&pressing(performance.now());
+ const contain=allowed()&&k.contain;
+ if(allowed()&&k.keeper&&!E.setPiece(S))S.keeperRush=Math.max(S.keeperRush,S.play+.22);
  if(held&&touchGesture)touchGesture.wasPressing=true;
- E.setStick(S,a.x,a.y,held||!!sprintHold||!!joy?.boost||k.sprint,k.jockey,k.help,held,!!joy)
+ E.setStick(S,a.x,a.y,held||!!sprintHold||!!joy?.boost||k.sprint,k.jockey,k.help,held||!!contain,!!joy)
 }
 function keyEvent(e,edge){
- if(e.altKey||e.ctrlKey||e.metaKey)return;
+ const arrow=/^Arrow(Left|Right|Up|Down)$/.test(e.code);
+ if(e.altKey||e.metaKey||e.ctrlKey&&!arrow)return;
+ const editing=e.target?.closest?.('input,textarea,select,[contenteditable=true]')||e.isComposing;
+ if(editing){if(edge==='up'&&keys.codes.has(e.code))INPUT.input(keys,'up',e.code,combat(),performance.now());return}
  if(edge==='down'&&e.code==='Escape'&&(live||replay||suspended)){e.preventDefault();if(!e.repeat)pause();return}
  if(!live||replay||portraitHold)return;
+ if(edge==='up'&&keys.codes.has(e.code)&&e.ctrlKey&&!arrow){INPUT.input(keys,'up',e.code,combat(),performance.now());return}
  if(edge==='down'&&/^Digit[1-4]$/.test(e.code)){e.preventDefault();setPlan(+e.code.at(-1)-1,true);return}
  if(e.code==='KeyX'||e.code==='KeyV'){
   e.preventDefault();if(edge==='down'&&!e.repeat)fireMove(e.code==='KeyX'?'skillDribble':'knockOn');return
  }
  if(!INPUT.active.has(e.code))return;e.preventDefault();
+ if(edge==='down'&&e.repeat)return;
  const piece=E.setPiece(S);
- if(piece?.t===0&&S.phase==='live'&&['KeyS','KeyA','KeyD'].includes(e.code)){
-  if(edge==='down'&&!e.repeat)E.command(S,e.code==='KeyS'?'restartShort':'restartLong',aim());
-  return
+ if(piece?.t===0&&S.phase==='live'&&['KeyS','KeyA','KeyD','KeyW'].includes(e.code)){
+  if(edge==='down'&&!e.repeat)E.command(S,e.code==='KeyS'||e.code==='KeyW'?'restartShort':'restartLong',aim());
+  if(edge==='up'&&keys.codes.has(e.code))INPUT.input(keys,'up',e.code,combat(),performance.now());return
  }
  if(S.ball.setFlight&&e.code==='KeyD'){
   if(edge==='down'&&!e.repeat)E.command(S,'aerialTap',aim());
-  return
+  if(edge==='up'&&keys.codes.has(e.code))INPUT.input(keys,'up',e.code,combat(),performance.now());return
  }
  const a=INPUT.input(keys,edge,e.code,combat(),performance.now(),aim());
  if(a&&S.phase==='live'&&a.name!=='pause')E.command(S,a.name,a.aim,a.power);
+ if(arrow&&edge==='down'&&!e.repeat&&allowed()&&!E.setPiece(S)){
+  if(e.ctrlKey&&combat()==='attack')fireMove('knockOn');
+  else if(e.shiftKey){if(combat()==='attack')fireMove('skillDribble');else E.command(S,'switchDir',aim())}
+ }
+ if(allowed())syncStick();
 }
+function applyKeyboardLayout(value,save=false){
+ keys.layout=['fifa','fifa-strategic'].includes(value)?'fifa':'legacy';clearInput();
+ if(save)try{localStorage.setItem(keyboardKey,keys.layout==='fifa'?'fifa-strategic':'fifa-basic')}catch{}
+ for(const id of ['keyboardTop','keyboardMode'])if($(id))$(id).value=keys.layout==='fifa'?'fifa-strategic':'fifa-basic';
+ put('keyboardDefense',keys.layout==='fifa'?'Q 선수 전환 / S 몸싸움 압박 / D 태클 / A 슬라이딩 / W 골키퍼 전진 / Z 협력 수비 / C 견제':'S 선수 전환 / D 태클(유지 시 압박) / A 슬라이딩 / W 골키퍼 전진 / Q 협력 수비 / C 견제');
+ put('keyboardSupport','Z 지원 요청 / Q 페인팅');
+}
+for(const id of ['keyboardTop','keyboardMode'])if($(id)){$(id).value=keys.layout==='fifa'?'fifa-strategic':'fifa-basic';$(id).addEventListener('change',e=>applyKeyboardLayout(e.target.value,true))}
+document.addEventListener('focusin',e=>{if(e.target?.closest?.('input,textarea,select,[contenteditable=true]')&&live)clearInput()});
 window.addEventListener('keydown',e=>keyEvent(e,'down'));window.addEventListener('keyup',e=>keyEvent(e,'up'));
 window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);
  const blur=()=>{if(live&&!portraitHold)pause();else if(replay)finishReplay();clearInput()};
@@ -928,7 +958,7 @@ function frame(ts){
 }
 window.SignatureEleven={
  snapshot:()=>({
-  version:'26.12-XI-R18',moments:S.moments?{index:S.moments.index+1,waiting:S.moments.waiting,results:S.moments.results.slice(),timeLeft:Math.max(0,S.moments.duration-S.play+S.moments.start)}:null,tempo,controls:{touch:touch(),rotate:portraitHold,portrait:portraitMatch,side:phaseStamp.side,held:touchGesture?.slot??null,press:!!S.held.press,sprint:!!S.held.sprint,sprintHeld:!!sprintHold,goalKick:!!goalKickHere(),header:E.headerWindow(S),skill:E.skillOf(S.p[S.selected]),epoch:phaseStamp.epoch},stage:!gates.hidden?'menu':!hub.hidden?'journey':'field',replays:clips.length,challenge:S.drill?{index:S.drill.index+1,title:S.drill.title,results:S.drill.results.slice()}:null,substitutions:S.subs.map(r=>r.map(e=>({minute:e.minute,on:e.on,off:e.off.name}))),pending:S.queueSubs.map(a=>a.map(x=>({...x}))),shapes:S.shapes.slice(),difficulty:S.level,score:[...S.score],restart:S.restartGate?{name:S.restartGate.name,side:S.restartGate.t,secondsLeft:Math.max(0,S.restartGate.until-S.time)}:null,phase:replay?'replay':suspended?'paused':S.phase==='final'?'final':paused?'paused':S.phase,time:S.play,selected:S.selected,
+  version:'26.12-XI-R18',moments:S.moments?{index:S.moments.index+1,waiting:S.moments.waiting,results:S.moments.results.slice(),timeLeft:Math.max(0,S.moments.duration-S.play+S.moments.start)}:null,tempo,controls:{touch:touch(),rotate:portraitHold,portrait:portraitMatch,side:phaseStamp.side,held:touchGesture?.slot??null,press:!!S.held.press,keyboard:keys.layout==='fifa'?'fifa-strategic':'fifa-basic',keeperRush:S.keeperRush,help:!!S.held.help,sprint:!!S.held.sprint,sprintHeld:!!sprintHold,goalKick:!!goalKickHere(),header:E.headerWindow(S),skill:E.skillOf(S.p[S.selected]),epoch:phaseStamp.epoch},stage:!gates.hidden?'menu':!hub.hidden?'journey':'field',replays:clips.length,challenge:S.drill?{index:S.drill.index+1,title:S.drill.title,results:S.drill.results.slice()}:null,substitutions:S.subs.map(r=>r.map(e=>({minute:e.minute,on:e.on,off:e.off.name}))),pending:S.queueSubs.map(a=>a.map(x=>({...x}))),shapes:S.shapes.slice(),difficulty:S.level,score:[...S.score],restart:S.restartGate?{name:S.restartGate.name,side:S.restartGate.t,secondsLeft:Math.max(0,S.restartGate.until-S.time)}:null,phase:replay?'replay':suspended?'paused':S.phase==='final'?'final':paused?'paused':S.phase,time:S.play,selected:S.selected,
   players:S.p.map(p=>({x:p.x,y:p.y,n:p.name,t:p.t,role:p.job||p.role,native:p.role,speed:p.speed,shot:p.shot,pass:p.pass,def:p.def,control:p.control??p.balance,accel:p.accel,physical:p.physical,balance:p.balance,fitness:p.fitness,ovr:p.ovr,minutes:p.record?.min||0,stamina:p.stam,playerID:p.uid,skill:E.skillOf(p),move:p.dMove??null})),
   ball:{...S.ball},stats:S.stats.map(o=>({...o})),link:{...S.link},matchMode:mode,plans:S.plans.slice(),career:careerProfile?{level:careerProfile.level,xp:careerProfile.xp,games:careerProfile.data.appearances}:null,
   camera:{mode:rendered3D?'3d':camMode,vertical:!!cam.raw?.vertical,x:cam.x,y:cam.y,zoom:cam.raw?.zoom,ball:cam.raw?C.map(cam,S.ball.x,S.ball.y,S.ball.z):null,selectedEdge:cam.raw?C.edge(cam,S.p[S.selected].x,S.p[S.selected].y):null}
@@ -963,12 +993,12 @@ function menu(){
  story=null;clearInput();route(gates);
  const latest=Object.values(fixtureState.leagues).filter(l=>l.round>0&&l.round<38).at(-1);
  const club=latest&&teams.find(t=>t.id===latest.club);
- put('leagueBlurb',club?club.name+' · '+(latest.round+1)+'R 계속':'20개 팀 · 홈과 원정 38라운드');
+ put('leagueBlurb',club?club.name+' / '+(latest.round+1)+'R 계속':'20개 팀 / 38라운드');
  if(club)$('leagueBlurb').dataset.continue=String(teams.indexOf(club));
  else delete $('leagueBlurb').dataset.continue;
- const saved=journey.active();if(saved){put('careerBlurb',saved.name+' · '+(17+saved.year)+'세 / '+(saved.retired?'은퇴':L.club(saved.team).name));return}
+ const saved=journey.active();if(saved){put('careerBlurb',saved.name+' / '+(17+saved.year)+'세 / '+(saved.retired?'은퇴':L.club(saved.team).name));return}
  const resumable=availableCareers()[0];
- put('careerBlurb',resumable?showName(resumable.p)+'  ·  '+resumable.f.data.appearances+'경기':'선수 한 명으로 뛰고 성장시키세요')
+ put('careerBlurb',resumable?showName(resumable.p)+' / '+resumable.f.data.appearances+'경기':'선수 커리어')
 }
 function enter(key,legacy=false){
  if(key==='career'&&!legacy){clubhouse();return}
@@ -997,6 +1027,6 @@ function clubhouse(){
 $('storyNext').onclick=clubhouse;
 $('toMenu').onclick=()=>story?clubhouse():menu();
 for(const el of document.querySelectorAll('[data-mode]'))el.onclick=()=>enter(el.dataset.mode);
-readSource();begin(false);menu();requestAnimationFrame(frame);
+readSource();begin(false);menu();applyKeyboardLayout(keys.layout);requestAnimationFrame(frame);
 })();
 
