@@ -1,0 +1,151 @@
+
+/* Existing career theme, only creation and selection feedback. */
+.career-app[data-view="start"] .field input{min-height:44px;box-sizing:border-box;width:100%}
+.career-app[data-view="start"] .row:has([data-act^="role-"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.career-app[data-view="start"] [data-act^="role-"]{min-height:48px;padding:8px 5px;word-break:keep-all;font-size:16px}
+.career-app[data-view="make"] .head{justify-content:center;gap:20px;padding:8px 0}
+.career-app[data-view="make"] .row:has([data-career-setup-choice]){gap:6px}
+.career-app[data-view="make"] [data-career-setup-choice]{min-height:44px;font-size:14px;box-sizing:border-box;position:relative}
+.career-app:is([data-view="make"],[data-view="type"]) button[aria-pressed="true"]{background:#e9c46a!important;color:#17202a!important;text-shadow:none!important;-webkit-text-stroke:0!important;border-color:#bd9b49!important;box-shadow:none!important;outline:2px solid #f7e3a7!important;outline-offset:-3px;font-weight:800}
+.career-app[data-view="make"] .career-setup-value{color:var(--k-title)!important;font-weight:700;min-height:42px}
+.career-app[data-view="make"] .career-look-value{color:var(--k-title);font-weight:800}
+.career-app[data-view="make"] .career-quick-choice:has(input:checked){outline:2px solid #e9c46a;outline-offset:-2px}
+.career-app[data-view="make"] .career-quick-choice:has(input:checked) b{color:var(--k-title)}
+.career-app:is([data-view="make"],[data-view="type"]) button[aria-pressed="true"]:focus-visible{outline:2px solid currentColor!important;outline-offset:2px}
+:host([data-theme="excel"]) .career-app:is([data-view="make"],[data-view="type"]) button[aria-pressed="true"]{background:#d9ead3!important;color:#174b31!important;border-color:#107c41!important;outline-color:#107c41!important}
+
+/* First proposal palette, existing career/manager screens and functions. */
+:host(:not([data-theme=excel])) .career-shell{background:#081719;color:#fff5d7}
+:host(:not([data-theme=excel])) .career-bar{background:#081719!important;border:0!important;color:#fff5d7;padding-top:13px;padding-bottom:13px}
+:host(:not([data-theme=excel])) .career-bar .btn{border:0!important;box-shadow:none!important;background:none!important;color:#c0cec5!important}
+:host(:not([data-theme=excel])) .career-app:is([data-view=start],[data-view=make],[data-view=type],.mg-choose-club){background:linear-gradient(180deg,#081719de,#081719f5 65%),var(--n9-first-portrait,none) center top/100% auto no-repeat #081719;color:#fff5d7}
+:host(:not([data-theme=excel])) .career-app:is([data-view=start],[data-view=make],[data-view=type],.mg-choose-club) h1{font-weight:900!important;font-size:clamp(27px,6vw,40px)!important;color:#fff5d7!important;letter-spacing:-.04em;text-align:left}
+:host(:not([data-theme=excel])) .career-app:is([data-view=start],[data-view=make],[data-view=type],.mg-choose-club) h2{color:#f6cf68!important;font-weight:700!important}
+:host(:not([data-theme=excel])) .career-app:is([data-view=start],[data-view=make],[data-view=type],.mg-choose-club) .muted{color:#b7c9c0!important}
+:host(:not([data-theme=excel])) .career-app[data-view=start] .row:has([data-act^=role-]){display:flex!important;flex-direction:column}
+:host(:not([data-theme=excel])) .career-app[data-view=start] [data-act^=role-]{width:100%;text-align:left;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff5d7!important;font-weight:800;font-size:26px!important;padding:14px 8px!important;min-height:56px}
+:host(:not([data-theme=excel])) .career-app[data-view=start] [data-act^=role-]:hover{color:#f6cf68!important}
+:host(:not([data-theme=excel])) .career-app[data-view=make] [data-career-setup-choice]{background:#18312e!important;color:#fff5d7!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+:host(:not([data-theme=excel])) .career-app[data-view=make] [data-career-setup-choice][aria-pressed=true]{background:#e9c46a!important;color:#17202a!important}
+:host(:not([data-theme=excel])) .career-app[data-view=make] .career-setup-value{background:#18312e!important;color:#fff5d7!important;border:0!important;border-radius:0!important}
+:host(:not([data-theme=excel])) .career-app:is([data-view=start],[data-view=make]) input:not([type=checkbox]){background:#18312e!important;color:#fff5d7!important;border:0!important;border-radius:0!important}
+:host(:not([data-theme=excel])) .career-app[data-view=make] .head{background:#18312e99;padding:15px 0}
+:host(:not([data-theme=excel])) .mg-choose-club>.card{background:none!important;border:0!important;box-shadow:none!important;padding:5px 0 12px!important}
+:host(:not([data-theme=excel])) .mg-choose-club .mg-club{background:#19352fa0!important;border:0!important;border-left:4px solid var(--n9-team,#456558)!important;border-radius:0!important;color:#fff5d7!important;box-shadow:none!important}
+:host(:not([data-theme=excel])) .mg-choose-club .mg-club b{font-size:18px!important;font-weight:800}
+:host(:not([data-theme=excel])) .mg-choose-club .mg-club span{color:#b7c9c0;font-size:12px}
+:host(:not([data-theme=excel])) .career-app[data-view=home]{background:#0b201e}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .card{background:#142b28!important;border-color:#2e4640!important;box-shadow:none!important}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .btn{box-shadow:none!important;border-radius:2px!important}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .btn.gold{background:#f6cf68!important;color:#10201c!important;text-shadow:none!important}
+:host(:not([data-theme=excel])) .career-bottom-nav{background:#081719!important}
+:host(:not([data-theme=excel])) .career-bottom-tab.on{color:#f6cf68!important}
+/* Same restrained editorial visual grammar as Nine's first lobby.
+   Layout changes apply exclusively to non-live career screens, never to game HUD. */
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]){
+ --k-bg:#081719;--k-app:#081719;--k-fg:#fff5d7;--k-title:#fff5d7;--k-stroke:transparent;--k-muted:#b5c6bc;--k-panel:#152c29;--k-tbl:#0e211f;--k-line:#29413d;--k-th:#b5c6bc;--k-hi:#f6cf68;--k-accent:#f6cf68;--k-input:#172b29;--k-bar:#081719;--k-pick:rgba(246,207,104,.13);--k-ver:#9eafa7;--k-same:#b5c6bc;
+ color:var(--k-fg);font-family:'Noto Sans KR',system-ui,sans-serif;background:#081719;box-sizing:border-box;padding:22px 22px 32px;min-height:calc(100dvh - 66px);
+}
+:host(:not([data-theme=excel])) .career-shell:has(.career-app:not([data-view=play])) .career-bar{padding:14px 18px 12px;color:#fff5d7;box-sizing:border-box;gap:12px}
+:host(:not([data-theme=excel])) .career-shell:has(.career-app:not([data-view=play])) .career-bar b{font-family:'Noto Sans KR',system-ui,sans-serif;font-size:16px;font-weight:700;color:#fff5d7;white-space:nowrap}
+:host(:not([data-theme=excel])) .career-app[data-career-nav=on]:not([data-view=play]){padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+:host(:not([data-theme=excel])) .career-app:is([data-view=start],[data-view=make],[data-view=type]){background:linear-gradient(180deg,#0817199c 0,#081719e5 178px,#081719 350px),var(--n9-first-portrait,none) center top/100% auto no-repeat #081719}
+:host(:not([data-theme=excel])) .career-app[data-view=home]{background:linear-gradient(180deg,#081719c9 0,#081719fa 220px,#081719 350px),var(--n9-first-portrait,none) center top/100% auto no-repeat #081719}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) .n9-career-eyebrow{font:750 10px/1.4 system-ui,sans-serif;letter-spacing:.19em;color:#f6cf68;margin:0 0 7px;text-transform:uppercase}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) h1{font-family:'Noto Sans KR',system-ui,sans-serif;letter-spacing:-.055em;font-size:clamp(27px,6.9vw,42px);font-weight:900;line-height:1.19;margin:2px 0 15px;color:#fff5d7!important;text-shadow:none!important;-webkit-text-stroke:0!important}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) :is(h2,h3,h4){font-family:'Noto Sans KR',system-ui,sans-serif;-webkit-text-stroke:0;text-shadow:none;color:#f6cf68;font-weight:750}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) h2{font-size:17px;margin:20px 0 7px}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) h3{font-size:15px}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) p{line-height:1.5}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) .muted{color:#b5c6bc!important}
+:host(:not([data-theme=excel])) .career-app:is([data-view=start],[data-view=make],[data-view=type]) .btn,:host(:not([data-theme=excel])) .career-app:is([data-view=home],[data-view=standings],[data-view=leaders],[data-view=news],[data-view=records],[data-view=season],[data-view=draft],[data-view=grade],[data-view=seasonEnd],[data-view=seasonLeaders],[data-view=bookRanks],[data-view=leaderHistory],[data-view=bookHistory],[data-view=seasonLeaderHistory]) .btn{background:#182f2c!important;color:#fff5d7!important;border:0!important;border-radius:0!important;box-shadow:none!important;text-shadow:none!important;-webkit-text-stroke:0!important;font-family:'Noto Sans KR',system-ui,sans-serif;min-height:40px;font-weight:600}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) .btn:focus-visible,:host(:not([data-theme=excel])) .career-app:not([data-view=play]) :is(input,select,button):focus-visible{outline:2px solid #f6cf68!important;outline-offset:2px}
+:host(:not([data-theme=excel])) .career-app:is([data-view=start],[data-view=make],[data-view=type]) .btn.ghost,:host(:not([data-theme=excel])) .career-app:is([data-view=home],[data-view=standings],[data-view=leaders],[data-view=news],[data-view=records],[data-view=season],[data-view=draft],[data-view=grade],[data-view=seasonEnd]) .btn.ghost{background:none!important;color:#b5c6bc!important}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) :is([data-career-setup-choice],.row.col .btn)[aria-pressed=true]{background:#e9c46a!important;color:#17202a!important;outline:2px solid #f7e3a7!important;outline-offset:-3px;font-weight:800!important}
+:host(:not([data-theme=excel])) .career-app:is([data-view=start],[data-view=make],[data-view=type],[data-view=home],[data-view=draft],[data-view=grade],[data-view=seasonEnd]) :is(.btn.primary,.btn.gold):not([aria-pressed=true]):not([aria-pressed=false]){background:none!important;color:#f6cf68!important;font-size:18px;min-height:46px;font-weight:800!important;text-align:left;border:0!important;box-shadow:none!important}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) :is([data-act=make-go],[data-act=type-go],[data-act=play],[data-act=finish],[data-act=enter],[data-act=draft-go],[data-act=grade-next],[data-act=next-season],[data-act=quick-season]){font-size:19px!important;font-weight:800!important}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) [data-act=make-go]::after,:host(:not([data-theme=excel])) .career-app:not([data-view=play]) [data-act=type-go]::after,:host(:not([data-theme=excel])) .career-app:not([data-view=play]) [data-act=play]::after,:host(:not([data-theme=excel])) .career-app:not([data-view=play]) [data-act=finish]::after,:host(:not([data-theme=excel])) .career-app:not([data-view=play]) [data-act=enter]::after,:host(:not([data-theme=excel])) .career-app:not([data-view=play]) [data-act=draft-go]::after,:host(:not([data-theme=excel])) .career-app:not([data-view=play]) [data-act=grade-next]::after,:host(:not([data-theme=excel])) .career-app:not([data-view=play]) [data-act=quick-season]::after{content:'  →';white-space:pre;font-weight:500}
+:host(:not([data-theme=excel])) .career-app[data-view=start] .row:has([data-act^=role-]){margin-top:10px;display:flex!important;gap:0;align-items:stretch}
+:host(:not([data-theme=excel])) .career-app[data-view=start] [data-act^=role-]{min-height:62px!important;position:relative;padding:12px 0!important;font-size:27px!important;background:none!important;color:#fff5d7!important;text-align:left}
+:host(:not([data-theme=excel])) .career-app[data-view=start] [data-act^=role-]::after{content:'→';position:absolute;right:8px;color:#f6cf68;font-size:19px;font-weight:500}
+:host(:not([data-theme=excel])) .career-app[data-view=start] [data-act^=role-]:hover{color:#f6cf68!important}
+:host(:not([data-theme=excel])) .career-app:is([data-view=start],[data-view=make],[data-view=type]) .field{margin:15px 0;font-size:14px;color:#fff5d7}
+:host(:not([data-theme=excel])) .career-app:is([data-view=start],[data-view=make],[data-view=type]) :is(.field input,.field select){min-height:46px!important;width:100%;box-sizing:border-box;background:#172c29!important;color:#fff5d7!important;border:0!important;border-radius:0!important;font-size:16px}
+:host(:not([data-theme=excel])) .career-app[data-view=make] .head{display:flex;justify-content:flex-start;gap:24px;background:none!important;padding:8px 0 16px}
+:host(:not([data-theme=excel])) .career-app[data-view=make] [data-career-setup-choice]{min-height:44px;padding:8px 11px}
+:host(:not([data-theme=excel])) .career-app[data-view=make] .row:has([data-career-setup-choice]){gap:6px;margin-bottom:9px}
+:host(:not([data-theme=excel])) .career-app[data-view=make] .career-quick-choice{background:none!important;padding:13px 0!important;border:0!important;border-top:1px solid #29413d!important;border-bottom:1px solid #29413d!important;border-radius:0!important;box-shadow:none!important}
+:host(:not([data-theme=excel])) .career-app[data-view=make] .looks .look{display:grid;grid-template-columns:minmax(68px,1fr) 44px minmax(66px,1.35fr) 44px;align-items:center;gap:5px;border-bottom:1px solid #29413d;margin:0;padding:6px 0}
+:host(:not([data-theme=excel])) .career-app[data-view=make] .looks .look .mini{height:44px;width:44px;padding:0;background:none!important;color:#f6cf68!important}
+:host(:not([data-theme=excel])) .career-app[data-view=make] .looks .look b{text-align:center;min-width:0;word-break:keep-all}
+:host(:not([data-theme=excel])) .career-app[data-view=type] [data-act=prospect-draw]{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border:0!important;background:none!important;border-bottom:1px solid #29413d!important;border-radius:0!important;padding:7px 0!important}
+:host(:not([data-theme=excel])) .career-app[data-view=type] .row.col .btn{text-align:left}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .profile-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(92px,34%);align-items:start;column-gap:16px;padding-bottom:16px}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .profile-head .n9-player-meta{min-width:0}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .profile-head .n9-player-meta h1{font-size:clamp(25px,6.6vw,40px);margin-bottom:10px;overflow-wrap:anywhere}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .profile-head .n9-player-meta p{margin:4px 0;overflow-wrap:anywhere}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .profile-rating{display:flex;flex-direction:column;align-items:center;gap:8px;margin:3px 0 0}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .profile-rating>.portrait{width:min(100%,112px);height:auto;aspect-ratio:1;border:0;border-radius:0}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .profile-rating .big{display:flex;flex-direction:column;gap:1px;text-align:center;font-size:14px;color:#b5c6bc;text-shadow:none;font-weight:650;margin:0}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .profile-rating .big .n9-rating-number{font-family:'Noto Sans KR',system-ui,sans-serif;font-size:44px;line-height:1;color:#f6cf68;letter-spacing:-.05em;font-weight:900;font-variant-numeric:tabular-nums}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .profile-head> :not(.profile-rating):not(.n9-player-meta){grid-column:1/-1}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .trait-slots{grid-column:1/-1;margin:14px 0 4px;gap:7px;justify-content:flex-start}
+:host(:not([data-theme=excel])) .career-app:is([data-view=home],[data-view=type],[data-view=grade],[data-view=seasonEnd]) :is(.stats,.status){gap:0 12px;margin:7px 0 15px}
+:host(:not([data-theme=excel])) .career-app:is([data-view=home],[data-view=type],[data-view=grade],[data-view=seasonEnd]) :is(.stats,.status) li{background:none!important;border:0!important;border-top:1px solid #29413d!important;border-radius:0!important;box-shadow:none!important;text-shadow:none!important;padding:9px 0 8px;min-width:0;color:#fff5d7!important}
+:host(:not([data-theme=excel])) .career-app:is([data-view=home],[data-view=type],[data-view=grade],[data-view=seasonEnd]) :is(.stats,.status) li span{font-size:12px;line-height:1.35;color:#b5c6bc!important}
+:host(:not([data-theme=excel])) .career-app:is([data-view=home],[data-view=type],[data-view=grade],[data-view=seasonEnd]) :is(.stats,.status) li b{font-family:'Noto Sans KR',system-ui,sans-serif;font-weight:800;font-size:clamp(17px,5vw,22px);color:#fff5d7;line-height:1.3;font-variant-numeric:tabular-nums}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .n9-career-section{display:block;color:#c0cec5;font-size:13px;margin:7px 0 4px;font-weight:750;letter-spacing:.015em}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .career-actions{border-top:1px solid #29413d;border-bottom:1px solid #29413d;padding:8px 0;margin:16px 0}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .career-actions .career-asset-action{align-items:flex-start;justify-content:center;padding-left:0;min-height:56px!important;background:none!important;color:#b5c6bc!important;font-size:13px}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .career-actions .career-asset-amount{font-size:clamp(11px,3.55vw,18px);color:#fff5d7;font-weight:800}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .career-actions .career-asset-amount.compact{font-size:clamp(9px,2.85vw,13px)}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .career-actions .btn.primary{text-align:right}
+:host(:not([data-theme=excel])) .career-app:is([data-view=home],[data-view=seasonEnd],[data-view=grade],[data-view=draft],[data-view=type])>.card:not(.cut):not(.hero){background:none!important;border:0!important;border-top:1px solid #29413d!important;border-radius:0!important;box-shadow:none!important;padding:15px 0!important}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .career-season-panel{background:none!important}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .career-season-head{align-items:flex-start}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .career-season-head h3{color:#f6cf68!important;font-size:16px!important}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .career-season-metrics div{border-top:1px solid #29413d}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .career-season-metrics dd{color:#fff5d7;font-size:18px;font-weight:800}
+:host(:not([data-theme=excel])) .career-app[data-view=home] .career-home-links{margin:18px 0 6px}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) .career-bottom-nav{background:#081719ed!important;border:0;border-top:1px solid #29413d;box-shadow:none;padding-top:4px}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) .career-bottom-tab{font-family:'Noto Sans KR',system-ui,sans-serif;color:#a5b8af;font-weight:600;font-size:13px;border:0!important;box-shadow:none!important;background:none!important;min-height:49px}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) .career-bottom-tab[aria-current=page]{color:#f6cf68!important;font-weight:800}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) .career-bottom-tab[aria-current=page]::after{content:'';position:absolute;bottom:5px;left:calc(50% - 9px);width:18px;height:2px;background:#f6cf68}
+:host(:not([data-theme=excel])) .career-app:is([data-view=standings],[data-view=leaders],[data-view=records],[data-view=season],[data-view=bookRanks],[data-view=bookHistory],[data-view=leaderHistory],[data-view=seasonLeaders],[data-view=seasonLeaderHistory]) table{border:0!important;background:var(--k-tbl)!important;box-shadow:none!important;font-variant-numeric:tabular-nums}
+:host(:not([data-theme=excel])) .career-app:is([data-view=standings],[data-view=leaders],[data-view=records],[data-view=season],[data-view=bookRanks],[data-view=bookHistory],[data-view=leaderHistory],[data-view=seasonLeaders],[data-view=seasonLeaderHistory]) :is(th,td){border-bottom:1px solid #29413d!important;border-right:0!important;padding-top:9px;padding-bottom:9px}
+:host(:not([data-theme=excel])) .career-app:is([data-view=standings],[data-view=leaders],[data-view=news],[data-view=records],[data-view=season],[data-view=bookRanks],[data-view=bookHistory],[data-view=seasonLeaders],[data-view=seasonLeaderHistory]) .seg{border:0!important;border-bottom:1px solid #29413d!important;border-radius:0!important;overflow:visible;background:none!important}
+:host(:not([data-theme=excel])) .career-app:is([data-view=standings],[data-view=leaders],[data-view=news],[data-view=records],[data-view=season],[data-view=bookRanks],[data-view=bookHistory],[data-view=seasonLeaders],[data-view=seasonLeaderHistory]) .seg button{position:relative;color:#b5c6bc!important;background:none!important;border:0!important;box-shadow:none!important}
+:host(:not([data-theme=excel])) .career-app:is([data-view=standings],[data-view=leaders],[data-view=news],[data-view=records],[data-view=season],[data-view=bookRanks],[data-view=bookHistory],[data-view=seasonLeaders],[data-view=seasonLeaderHistory]) .seg button:is(.on,[aria-pressed=true]){color:#f6cf68!important;font-weight:800}
+:host(:not([data-theme=excel])) .career-app:is([data-view=leaders],[data-view=news],[data-view=records],[data-view=season],[data-view=bookRanks],[data-view=seasonLeaders]) .seg button:is(.on,[aria-pressed=true])::after{content:'';position:absolute;left:25%;right:25%;bottom:1px;height:2px;background:#f6cf68}
+:host(:not([data-theme=excel])) .career-app:is([data-view=standings],[data-view=leaders],[data-view=news],[data-view=records],[data-view=season]) .career-rank-filters .btn[aria-pressed=true],:host(:not([data-theme=excel])) .career-app[data-view=news] .career-news-modes .btn[aria-pressed=true]{color:#f6cf68!important;background:none!important;box-shadow:inset 0 -2px 0 #f6cf68!important}
+:host(:not([data-theme=excel])) .career-app:is([data-view=leaders],[data-view=news],[data-view=records],[data-view=season],[data-view=bookRanks],[data-view=seasonLeaders]) :is(input,select,textarea){background:#172c29!important;color:#fff5d7!important;border:0!important;border-radius:0!important;min-height:44px}
+:host(:not([data-theme=excel])) .career-app[data-view=news] :is(.career-feed-panel,.career-feed-mast,.career-news-settings){background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+:host(:not([data-theme=excel])) .career-app[data-view=news] .career-feed-panel{padding-left:0;padding-right:0}
+:host(:not([data-theme=excel])) .career-app[data-view=news] .career-story strong{color:#fff5d7}
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) .ver{color:#9eafa7;font-size:11px;letter-spacing:.04em}
+@media(min-width:900px){
+ :host(:not([data-theme=excel])) .career-app:not([data-view=play]){max-width:780px;padding:24px 34px 48px}
+ :host(:not([data-theme=excel])) .career-app:is([data-view=news],[data-view=leaders],[data-view=standings],[data-view=records],[data-view=season],[data-view=bookRanks],[data-view=seasonLeaders],[data-view=bookHistory],[data-view=leaderHistory],[data-view=seasonLeaderHistory]){max-width:980px}
+ :host(:not([data-theme=excel])) .career-shell:has(.career-app:not([data-view=play])) .career-bar{max-width:780px;padding-inline:34px}
+ :host(:not([data-theme=excel])) .career-shell:has(.career-app:is([data-view=news],[data-view=leaders],[data-view=standings],[data-view=records],[data-view=season])) .career-bar{max-width:980px}
+ :host(:not([data-theme=excel])) .career-app:not([data-view=play]) .career-bottom-nav{width:min(100%,780px)}
+ :host(:not([data-theme=excel])) .career-app:is([data-view=news],[data-view=leaders],[data-view=standings]) .career-bottom-nav{width:min(100%,980px)}
+ :host(:not([data-theme=excel])) .career-app[data-view=home] .profile-head{grid-template-columns:minmax(0,1fr) 204px;gap:18px 32px}
+ :host(:not([data-theme=excel])) .career-app[data-view=home] .profile-rating{flex-direction:row;justify-content:flex-end;gap:18px}
+ :host(:not([data-theme=excel])) .career-app[data-view=home] .profile-rating>.portrait{width:112px}
+ :host(:not([data-theme=excel])) .career-app:is([data-view=home],[data-view=type]) .stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+ :host(:not([data-theme=excel])) .career-app[data-view=start] .field{max-width:420px}
+ :host(:not([data-theme=excel])) .career-app[data-view=start] .row:has([data-act^=role-]){max-width:450px}
+}
+@media(max-width:360px){
+ :host(:not([data-theme=excel])) .career-app:not([data-view=play]){padding-left:14px;padding-right:14px}
+ :host(:not([data-theme=excel])) .career-app[data-view=home] .profile-head{column-gap:10px}
+ :host(:not([data-theme=excel])) .career-app[data-view=make] .looks .look{grid-template-columns:minmax(52px,1fr) 40px minmax(54px,1.2fr) 40px}
+}
+@media(prefers-reduced-motion:no-preference){:host(:not([data-theme=excel])) .career-app:not([data-view=play])>.n9-career-eyebrow{animation:careerFirstIn .22s ease both}@keyframes careerFirstIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}}
+:host([data-theme=excel]) .n9-career-eyebrow{display:none}
+:host([data-theme=excel]) .n9-player-meta{display:contents}
+
+:host([data-theme=excel]) .n9-career-section{display:none}
+
+:host(:not([data-theme=excel])) .career-app:not([data-view=play]) :is([data-act=make-go],[data-act=type-go],[data-act=play],[data-act=finish],[data-act=enter],[data-act=draft-go],[data-act=grade-next],[data-act=next-season],[data-act=quick-season])::after{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;}

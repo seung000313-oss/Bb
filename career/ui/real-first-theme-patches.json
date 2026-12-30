@@ -1,0 +1,70 @@
+[
+  [
+    "    function recSrc() { return legendSel || { name: state.player.name, role: state.player.role, records: state.records }; }\n    function fail(e) { busy = false; last = { error: String(e && e.message || e) }; go('error'); }\n    function go(v) { if (v !== 'hall') hallSel = null; view = v; render(); }\n\n    function portrait(parent, look, size) {\n",
+    "    function recSrc() { return legendSel || { name: state.player.name, role: state.player.role, records: state.records }; }\n    function fail(e) { busy = false; last = { error: String(e && e.message || e) }; go('error'); }\n    function go(v) { if (v !== 'hall') hallSel = null; var old=view; view = v; render(); if(old!==v && v!=='play') { var tree=rootEl.getRootNode ? rootEl.getRootNode() : null; if(tree && tree.host && tree.host.getAttribute && tree.host.getAttribute('data-theme')!=='excel') tree.host.scrollTop=0; } }\n\n    function portrait(parent, look, size) {\n"
+  ],
+  [
+    "    // ---- 시작 ----\n    function viewStart() {\n      add(rootEl, el('h1', '선수 키우기'));\n      add(rootEl, el('p', '고1 열여섯 살부터 시작해 고교 성적으로 드래프트를 받고 프로에서 한 시즌씩 성장합니다.', 'muted'));\n      var label = add(rootEl, el('label', '선수 이름', 'field'));\n      var input = add(label, el('input'));\n",
+    "    // ---- 시작 ----\n    function viewStart() {\n      add(rootEl, el('p', '01 / 03', 'n9-career-eyebrow'));\n      add(rootEl, el('h1', '선수 키우기'));\n      add(rootEl, el('p', '고교에서 프로까지', 'muted'));\n      var label = add(rootEl, el('label', '선수 이름', 'field'));\n      var input = add(label, el('input'));\n"
+  ],
+  [
+    "          var on = m.form[t] && m.form[t].sc === x.sc && m.form[t].key === x.key;\n          var label = x.label + (t === 'p' && x.arm ? ' · ' + labelOf(ARM_L, x.arm) : '');\n          button(row, label, 'form-' + t + '-' + i, function () {\n            if (on) delete m.form[t];\n            else { m.form[t] = C.create.cleanFormRef(x); if (t === 'p' && m.form[t].arm) m.arm = m.form[t].arm; }\n            render();\n          }, on ? 'btn primary' : 'btn');\n        });\n        if (m.form[t]) button(add(rootEl, el('div', null, 'row')), '기본 폼으로', 'form-' + t + '-clear', function () { delete m.form[t]; render(); });\n",
+    "          var on = m.form[t] && m.form[t].sc === x.sc && m.form[t].key === x.key;\n          var label = x.label + (t === 'p' && x.arm ? ' · ' + labelOf(ARM_L, x.arm) : '');\n          var formButton = button(row, label, 'form-' + t + '-' + i, function () {\n            if (on) delete m.form[t];\n            else { m.form[t] = C.create.cleanFormRef(x); if (t === 'p' && m.form[t].arm) m.arm = m.form[t].arm; }\n            render();\n          }, on ? 'btn primary' : 'btn');\n          formButton.setAttribute('data-career-setup-choice','true');\n          formButton.setAttribute('aria-pressed', on ? 'true' : 'false');\n        });\n        if (m.form[t]) button(add(rootEl, el('div', null, 'row')), '기본 폼으로', 'form-' + t + '-clear', function () { delete m.form[t]; render(); });\n"
+  ],
+  [
+    "      list.forEach(function (x) {\n        var b = button(row, x.label, prefix + x.id, function () { onPick(x.id); render(); }, x.id === cur ? 'btn primary' : 'btn');\n        if (cosmetic) {\n          b.setAttribute('aria-pressed', x.id === cur ? 'true' : 'false');\n          b.setAttribute('style', 'min-height:44px' + (x.id === cur ? ';outline:2px solid #e9c46a;outline-offset:-2px;font-weight:800' : ''));\n        }\n      });\n    }\n",
+    "      list.forEach(function (x) {\n        var b = button(row, x.label, prefix + x.id, function () { onPick(x.id); render(); }, x.id === cur ? 'btn primary' : 'btn');\n        b.setAttribute('aria-pressed', x.id === cur ? 'true' : 'false');\n        b.setAttribute('data-career-setup-choice','true');\n      });\n    }\n"
+  ],
+  [
+    "    function viewMake() {\n      var m = make;\n      add(rootEl, el('h1', (F.cleanName(m.name) || '신인') + ' · ' + ROLE[m.role]));\n      var top = add(rootEl, el('div', null, 'head'));\n      portrait(top, m.look, 96);\n      bodyPreview(top, m);\n      if (F.debutYears) {\n",
+    "    function viewMake() {\n      var m = make;\n      add(rootEl, el('p', '02 / 03 · 선수 생성', 'n9-career-eyebrow'));\n      add(rootEl, el('h1', (F.cleanName(m.name) || '신인') + ' · ' + ROLE[m.role]));\n      var top = add(rootEl, el('div', null, 'head'));\n      portrait(top, m.look, 112);\n      bodyPreview(top, m);\n      if (F.debutYears) {\n"
+  ],
+  [
+    "        var yearControl = add(yearLabel, el('select'));\n        yearControl.setAttribute('data-act', 'debut-year');\n        for (var y = F.debutYears.min; y <= F.debutYears.max; y++) {\n          var opt = add(yearControl, el('option', y + '년' + (y >= 2027 ? ' · 가상 시즌' : '')));\n",
+    "        var yearControl = add(yearLabel, el('select'));\n        yearControl.setAttribute('data-act', 'debut-year');\n        yearControl.className='career-setup-value';\n        for (var y = F.debutYears.min; y <= F.debutYears.max; y++) {\n          var opt = add(yearControl, el('option', y + '년' + (y >= 2027 ? ' · 가상 시즌' : '')));\n"
+  ],
+  [
+    "      if (V10 && F.quickSeason) {\n        var choice = add(rootEl, el('label', null, 'card'));\n        choice.style.cssText = 'display:flex;align-items:flex-start;gap:10px;cursor:pointer';\n        var check = add(choice, el('input'));\n",
+    "      if (V10 && F.quickSeason) {\n        var choice = add(rootEl, el('label', null, 'card'));\n        choice.className=(choice.className||'')+' career-quick-choice';\n        choice.style.cssText = 'display:flex;align-items:flex-start;gap:10px;cursor:pointer';\n        var check = add(choice, el('input'));\n"
+  ],
+  [
+    "        button(row, '◀', 'look-' + l[0] + '-prev', function () { m.look[l[0]] = (m.look[l[0]] + opts.length - 1) % opts.length; render(); }, 'btn mini');\n        var cur = opts[m.look[l[0]]];\n        add(row, el('b', typeof cur === 'string' ? (m.look[l[0]] + 1) + ' / ' + opts.length : cur.label));\n        button(row, '▶', 'look-' + l[0], function () { m.look[l[0]] = (m.look[l[0]] + 1) % opts.length; render(); }, 'btn mini');\n      });\n",
+    "        button(row, '◀', 'look-' + l[0] + '-prev', function () { m.look[l[0]] = (m.look[l[0]] + opts.length - 1) % opts.length; render(); }, 'btn mini');\n        var cur = opts[m.look[l[0]]];\n        add(row, el('b', typeof cur === 'string' ? (m.look[l[0]] + 1) + ' / ' + opts.length : cur.label, 'career-look-value'));\n        button(row, '▶', 'look-' + l[0], function () { m.look[l[0]] = (m.look[l[0]] + 1) % opts.length; render(); }, 'btn mini');\n      });\n"
+  ],
+  [
+    "      var input = add(label, el('input'));\n      input.setAttribute('inputmode', 'numeric'); input.setAttribute('maxlength', '2'); input.setAttribute('data-act', 'number');\n      input.value = numberInput;\n      input.addEventListener('input', function () { numberInput = input.value; });\n",
+    "      var input = add(label, el('input'));\n      input.setAttribute('inputmode', 'numeric'); input.setAttribute('maxlength', '2'); input.setAttribute('data-act', 'number');\n      input.className='career-setup-value';\n      input.value = numberInput;\n      input.addEventListener('input', function () { numberInput = input.value; });\n"
+  ],
+  [
+    "    function viewType() {\n      var p = state.player;\n      add(rootEl, el('h1', p.name));\n      add(rootEl, el('p', ROLE[p.role] + ' · 종합 ' + F.ovr(state), 'muted'));\n",
+    "    function viewType() {\n      var p = state.player;\n      add(rootEl, el('p', '03 / 03 · 성장 방향', 'n9-career-eyebrow'));\n      add(rootEl, el('h1', p.name));\n      add(rootEl, el('p', ROLE[p.role] + ' · 종합 ' + F.ovr(state), 'muted'));\n"
+  ],
+  [
+    "    function profile(p) {\n      var box = add(rootEl, el('div', null, 'profile-head'));\n      var nameHead=add(box,el('h1'));\n      if(root.SignaturePlayerProfile){var link=button(nameHead,p.name+' #'+p.number,'my-player-profile',function(){go('myScout');},'career-player-link');link.style.cssText='font:inherit;color:inherit;padding:0;background:none;border:0;text-align:left;cursor:pointer;';link.setAttribute('aria-label',p.name+' 선수 프로필');}\n      else nameHead.textContent=p.name+' #'+p.number;\n      var where = state.stage === 'hs' ? '고교 ' + state.hs.grade + '학년' : whereOf(p);\n      add(box, el('p', where + ' · ' + p.age + '세 · ' + roleLine(p), 'muted'));\n      add(box, el('p', styleLine(p), 'muted small style-line'));\n      var physique = [HEIGHT_BANDS[p.heightBand], BUILD_BANDS[p.buildBand]].filter(Boolean);\n      if (physique.length) add(box, el('p', physique.join(' · '), 'muted small'));\n      traitSlots(box, p);\n      var rating = add(box, el('div', null, 'profile-rating'));\n      portrait(rating, p.look, 96);\n      add(rating, el('p', '종합 ' + F.ovr(state), 'big'));\n      var ch = state.records.filter(function (r) { return r.champ; }).length;\n      if (ch) trophies(box, champsOf(state.records), ch);\n",
+    "    function profile(p) {\n      var box = add(rootEl, el('div', null, 'profile-head'));\n      var meta=add(box,el('div',null,'n9-player-meta'));\n      var nameHead=add(meta,el('h1'));\n      if(root.SignaturePlayerProfile){var link=button(nameHead,p.name+' #'+p.number,'my-player-profile',function(){go('myScout');},'career-player-link');link.style.cssText='font:inherit;color:inherit;padding:0;background:none;border:0;text-align:left;cursor:pointer;';link.setAttribute('aria-label',p.name+' 선수 프로필');}\n      else nameHead.textContent=p.name+' #'+p.number;\n      var where = state.stage === 'hs' ? '고교 ' + state.hs.grade + '학년' : whereOf(p);\n      add(meta, el('p', where + ' · ' + p.age + '세 · ' + roleLine(p), 'muted'));\n      add(meta, el('p', styleLine(p), 'muted small style-line'));\n      var physique = [HEIGHT_BANDS[p.heightBand], BUILD_BANDS[p.buildBand]].filter(Boolean);\n      if (physique.length) add(meta, el('p', physique.join(' · '), 'muted small'));\n      var rating = add(box, el('div', null, 'profile-rating'));\n      portrait(rating, p.look, 96);\n      var ratingText=add(rating,el('p','종합 ','big'));\n      add(ratingText,el('strong',F.ovr(state),'n9-rating-number'));\n      traitSlots(box, p);\n      var ch = state.records.filter(function (r) { return r.champ; }).length;\n      if (ch) trophies(box, champsOf(state.records), ch);\n"
+  ],
+  [
+    "      if (state.stage === 'pro' && typeof p.salary === 'number') {add(box, el('p', '연봉 ' + won(p.salary) + contractNote(p), 'muted small salary')); incentiveProgress(box,p);}\n      if (p.moving) add(box, el('p', p.moving.to === 'home' ? '시즌이 끝나면 국내로 복귀' : '시즌이 끝나면 ' + leagueLabel(p.moving.to) + ' 진출', 'warn'));\n      statList(rootEl, p);\n      pitchList(rootEl, p);\n",
+    "      if (state.stage === 'pro' && typeof p.salary === 'number') {add(box, el('p', '연봉 ' + won(p.salary) + contractNote(p), 'muted small salary')); incentiveProgress(box,p);}\n      if (p.moving) add(box, el('p', p.moving.to === 'home' ? '시즌이 끝나면 국내로 복귀' : '시즌이 끝나면 ' + leagueLabel(p.moving.to) + ' 진출', 'warn'));\n      add(rootEl,el('h2','능력치','n9-career-section'));\n      statList(rootEl, p);\n      pitchList(rootEl, p);\n"
+  ],
+  [
+    "    }\n    function statusList() {\n      var st = add(rootEl, el('ul', null, 'status'));\n      Object.keys(STATUS).forEach(function (k) {\n",
+    "    }\n    function statusList() {\n      add(rootEl,el('h2','컨디션','n9-career-section'));\n      var st = add(rootEl, el('ul', null, 'status'));\n      Object.keys(STATUS).forEach(function (k) {\n"
+  ],
+  [
+    "      if (state.stage === 'draft') { go('draft'); return; }\n      var fast = state.quickMode === true, p = state.player;\n      profile(p);\n      if (!fast) { traitPick(); uniquePick(); }\n",
+    "      if (state.stage === 'draft') { go('draft'); return; }\n      var fast = state.quickMode === true, p = state.player;\n      add(rootEl,el('p',state.stage==='hs'?'선수 홈 · 고교':seasonCaption(state.seasonNo,calendarYear())+' · 선수 홈','n9-career-eyebrow'));\n      profile(p);\n      if (!fast) { traitPick(); uniquePick(); }\n"
+  ],
+  [
+    "    }\n    function viewStandings() {\n      add(rootEl, el('h1','팀 순위표'));\n      var s0=state.season, self=curTeam();\n",
+    "    }\n    function viewStandings() {\n      add(rootEl,el('p','LEAGUE / TEAM','n9-career-eyebrow'));\n      add(rootEl, el('h1','팀 순위표'));\n      var s0=state.season, self=curTeam();\n"
+  ],
+  [
+    "        button(page,bookSel.from==='season'?'‹ 시즌 상세':bookSel.from==='career'?'‹ 커리어 결산':'‹ 기록실','book-ranks-back',function(){if(bookSel.from==='season')recSeason=bookSel.no;go(bookSel.from);},'btn sm ghost');\n      }else if(previous)button(page,'‹ 시즌 결산','season-leaders-back',function(){go('seasonEnd');},'btn sm ghost');\n      add(page,el('h1',book?'시즌별 개인 순위표':previous?'직전 시즌 개인 순위표':'개인 순위표'));\n      if(book)bookSeasons(page);\n",
+    "        button(page,bookSel.from==='season'?'‹ 시즌 상세':bookSel.from==='career'?'‹ 커리어 결산':'‹ 기록실','book-ranks-back',function(){if(bookSel.from==='season')recSeason=bookSel.no;go(bookSel.from);},'btn sm ghost');\n      }else if(previous)button(page,'‹ 시즌 결산','season-leaders-back',function(){go('seasonEnd');},'btn sm ghost');\n      add(page,el('p','LEAGUE / PLAYER','n9-career-eyebrow'));\n      add(page,el('h1',book?'시즌별 개인 순위표':previous?'직전 시즌 개인 순위표':'개인 순위표'));\n      if(book)bookSeasons(page);\n"
+  ],
+  [
+    "      var ownTeam=(state.player.history||[]).filter(function(h){return h.season<=newsSelect;}).slice(-1)[0];\n      ownTeam=ownTeam&&ownTeam.team||state.player.teamId;\n      add(rootEl,el('h1','뉴스'));\n      var tabs=add(rootEl,el('div',null,'seg career-news-tabs'));tabs.setAttribute('role','group');tabs.setAttribute('aria-label','뉴스 종류');\n",
+    "      var ownTeam=(state.player.history||[]).filter(function(h){return h.season<=newsSelect;}).slice(-1)[0];\n      ownTeam=ownTeam&&ownTeam.team||state.player.teamId;\n      add(rootEl,el('p','LEAGUE / NEWS','n9-career-eyebrow'));\n      add(rootEl,el('h1','뉴스'));\n      var tabs=add(rootEl,el('div',null,'seg career-news-tabs'));tabs.setAttribute('role','group');tabs.setAttribute('aria-label','뉴스 종류');\n"
+  ]
+]

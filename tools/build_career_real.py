@@ -350,7 +350,10 @@ PATCHES = {
 
 def patched(rel):
     text = read(rel)
-    for old, new in PATCHES.get(rel, []):
+    patches = list(PATCHES.get(rel, []))
+    if rel == 'career/ui/app.js':
+        patches.extend(json.loads(read('career/ui/real-first-theme-patches.json')))
+    for old, new in patches:
         if text.count(old) != 1:
             sys.exit('실명판 고침 위치를 찾지 못했습니다: ' + rel)
         text = text.replace(old, new)
@@ -917,7 +920,8 @@ def build_bundle():
     stock_css = '.stk-tabs,.stk-seg,.stk-quick{display:flex;gap:6px;margin:6px 0}.stk-tabs .btn,.stk-seg .btn,.stk-quick .btn{flex:1;min-width:0;padding:6px 4px;font-size:13px}.stk-top .stk-big,.stk-head .stk-big{display:block;font-family:system-ui,sans-serif;font-size:26px;font-weight:700;margin:2px 0}.stk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:8px}.stk-grid div{display:flex;flex-direction:column;gap:1px}.stk-grid b{font-family:system-ui,sans-serif;font-size:14px}.stk-up,.stk-chg.stk-up{color:#ff5a5f}.stk-down,.stk-chg.stk-down{color:#4d8dff}.stk-list{padding:4px 8px}.stk-row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px;background:none;border:0;border-bottom:1px solid var(--k-line);color:inherit;text-align:left;font:inherit}.stk-row:last-child{border-bottom:0}.stk-name,.stk-px{display:flex;flex-direction:column;min-width:0}.stk-name small,.stk-px small{font-size:11px;opacity:.85}.stk-px{text-align:right;font-family:system-ui,sans-serif}.stk-name strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stk-chart{width:100%;height:auto;display:block;margin-top:8px}.stk-axis{display:flex;justify-content:space-between;font-size:11px;opacity:.8}.stk-step{display:flex;align-items:center;gap:6px;margin:6px 0}.stk-step input{width:110px;text-align:center;color:var(--k-fg);background:var(--k-input);border:1px solid var(--k-line);border-radius:6px;padding:6px}.btn.stk-buy{background:#e0464b;color:#fff;border-color:#8c1d21}.btn.stk-sell{background:#2f6fe0;color:#fff;border-color:#163d86}.stk-order .btn.stk-buy,.stk-order .btn.stk-sell{width:100%}'
     hall_css = ".legacy-menu .btn{flex:1 1 40%}.asset-back{margin:0 0 6px}" + read('career/ui/hall.css') + ".legend-stocks{margin:6px 0 0}.legend-stocks summary{cursor:pointer;padding:4px 0}.legend-stocks summary b{font-weight:700}.legend-stock-table td:first-child{text-align:left;white-space:nowrap}"
     parts.append('var CSS = ' + json_js(shadow_css()+property_css+stock_css+hall_css) + ';')
-    parts.append(OPEN.strip('\n'))
+    first_theme = json.dumps(read('career/ui/real-first-theme.css'), ensure_ascii=False)
+    parts.append(OPEN.strip('\n').replace('style.textContent = CSS;', 'style.textContent = CSS + ' + first_theme + ';'))
     parts.append('})();')
     return '\n'.join(parts) + '\n'
 
