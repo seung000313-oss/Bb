@@ -28,6 +28,8 @@
   const familiar = (p, pos) => p.pos === pos || (!p.isP && FIELD.includes(pos) && ((Array.isArray(p.positions) && p.positions.includes(pos)) || (Array.isArray(p.trainedPositions) && p.trainedPositions.includes(pos))));
   function misfit(T, p, pos) {
     if (pos === 'DH' || p.pos === pos) return 0;
+    // Completed position training grants full familiarity; historical experience alone may retain a penalty.
+    if (!p.isP && FIELD.includes(pos) && Array.isArray(p.trainedPositions) && p.trainedPositions.includes(pos)) return 0;
     const f = T.fit[p.pos], defaultPenalty = f && f[pos] !== undefined ? f[pos] : pos === 'C' ? T.fit.otherC : T.fit.other;
     if (!familiar(p, pos)) return defaultPenalty;
     const outs = p.fieldGames && p.fieldGames[pos] && p.fieldGames[pos].outs;

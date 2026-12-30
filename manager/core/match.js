@@ -109,7 +109,7 @@
     function pinch(m, s) {
       const t = m.t[s], slot = t.i % 9, x = t.line[slot];
       if (m.inn < 7 || lead(m, s) > 0 || lead(m, s) < -4 || !t.bench.length) return null;
-      const opp = get(m.t[1 - s].p), sc = (id) => S.batScore(T, get(id)) + plat(get(id), opp);
+      const opp = get(m.t[1 - s].p), sc = (id) => S.slotScore(T, get(id), x.pos, true) + plat(get(id), opp);
       const c = t.bench.filter((id) => !get(id).pain && P.misfit(T, get(id), x.pos) * T.defense.weight[x.pos] <= 2.6).sort((a, b) => sc(b) - sc(a))[0];
       return c && sc(c) > sc(x.id) + 5 ? c : null;
     }
@@ -145,9 +145,9 @@
       const H = T.watch, s = ev.h, was = b.score[s] - b.score[1 - s], now = m.score[s] - m.score[1 - s], turn = Math.sign(was) !== Math.sign(now), risp = !!(b.bases[1] || b.bases[2]);
       if (ev.walk || ev.runs && turn && (ev.i >= H.turnFrom || ev.runs >= H.bigRuns)) return 'crit';
       if (ev.i >= H.lateFrom && Math.abs(was) <= H.close && (ev.runs || risp && ev.end || ev.end && ev.dp || ev.res === 'E' && risp)) return 'crit';
-      return ev.runs || ev.res === 'E' || ev.great || ev.dp || ev.tp || ev.steal && !ev.steal.ok ? 'key' : '';
+      return ev.steal?.double || ev.runs || ev.res === 'E' || ev.great || ev.dp || ev.tp || ev.steal && !ev.steal.ok ? 'key' : '';
     }
-    // 한 타석. order: null | 'bunt' | 'walk'. 돌려주는 값은 화면이 그대로 보여 준다.
+    // 한 타석. order: null | 'bunt' | 'walk' | 'doubleSteal13'. 돌려주는 값은 화면이 그대로 보여 준다.
     // out(빈 객체)을 주면 인게임 화면이 그대로 재생할 자료를 담는다: 타석 전 상태, 공 목록, 타석 뒤 주자
     function step(m, order, out) {
       if (m.done) return null;
@@ -158,7 +158,24 @@
       const was = { inn: m.inn, half: s, outs: m.outs, bases: m.bases.slice(), score: m.score.slice() }, trace = []; if (out) Object.assign(out, { was, trace, ev, pc: def.pc[def.p] || 0 });
       // 도루
       const r1 = m.bases[0], St = T.steal;
-      if (!order && r1 && !m.bases[1] && m.outs < 2 && rng.chance(clamp(St.floor + Math.pow(Math.max(0, r1.speed - St.from) / 50, St.curve) * St.tryPer, 0, St.maxTry))) {
+      if (order === 'doubleSteal13' && r1 && !m.bases[1] && m.bases[2] && m.outs < 3) {
+        // 1루 주자는 2루로, 포수의 2루 송구를 이용해 3루 주자가 홈 쇄도.
+        // 홈 송구와 태그에서 승부가 나며, 독립적인 도루·득점 기록은 PA와 분리한다.
+        const r3 = m.bases[2], safe = rng.chance(clamp(.36 + (r3.speed - 50) * .006 + (r1.speed - 50) * .002, .12, .78));
+        m.bases = [null, r1, null]; inc(box(m.b,r1.id),'sb',1);
+        ev.steal = { id:r1.id, ok:true, homeId:r3.id, homeOk:safe, double:true };
+        if (safe) {
+          inc(box(m.b,r3.id),'sb',1); inc(box(m.b,r3.id),'r',1);
+          const charge=r3.pid||def.p;
+          if(!r3.ue && m.outs+(m.eo||0)<3)inc(box(m.q,charge),'er',1);
+          if(charge===def.sp)def.spR++;
+          m.score[s]++; m.runs[s][m.inn-1]=(m.runs[s][m.inn-1]||0)+1; m.last={charge}; checkLead(m,before,s);
+          if(s===1&&m.inn>=9&&m.score[1]>m.score[0]){def.pc[def.p]=(def.pc[def.p]||0)+1;ev.res='DS';ev.by=[];ev.sc=m.score.slice();if(out)out.bases=m.bases.slice();return close(m,ev,was);}
+        } else {
+          inc(box(m.b,r3.id),'cs',1);m.outs++;inc(box(m.q,def.p),'outs',1);
+          if(m.outs>=3){def.pc[def.p]=(def.pc[def.p]||0)+1;ev.res='CS';ev.by=[];if(out)out.bases=m.bases.slice();return close(m,ev,was);}
+        }
+      } else if (!order && r1 && !m.bases[1] && m.outs < 2 && rng.chance(clamp(St.floor + Math.pow(Math.max(0, r1.speed - St.from) / 50, St.curve) * St.tryPer, 0, St.maxTry))) {
         const good = rng.chance(clamp(St.base + (r1.speed - St.from) * St.per, 0.5, St.maxSafe));
         inc(box(m.b, r1.id), good ? 'sb' : 'cs', 1); ev.steal = { id: r1.id, ok: good };
         if (good) { m.bases[1] = r1; m.bases[0] = null; }
@@ -193,8 +210,8 @@
       let charge = def.p;
       adv.runs.forEach((x) => { inc(box(m.b, x.id), 'r', 1); const o = x.pid || def.p; if (!x.ue && !lost && r.res !== 'E') inc(box(m.q, o), 'er', 1); if (o === def.sp) def.spR++; charge = o; });
       m.outs += adv.outs; m.score[s] += runs; m.runs[s][m.inn - 1] = (m.runs[s][m.inn - 1] || 0) + runs;
-      m.last = { charge }; checkLead(m, before, s);
-      Object.assign(ev, { res: r.res, how: r.how || '', f: r.fielder || '', dist: Math.round(r.dist || 0), type: r.type || '', runs, dp: !!adv.dp, tp: !!adv.tp, sf: !!adv.sf, ibb: !!r.ibb, by: adv.runs.map((x) => x.id), sc: m.score.slice(), great: !!r.great }); if (out) out.bases = m.bases.slice();
+      m.last = { charge }; checkLead(m, ev.steal?.double && ev.steal.homeOk ? Math.sign(m.score[s] - runs - m.score[d]) : before, s);
+      Object.assign(ev, { looking: r.res === 'K' && (r.looking===true || trace.at(-1)?.k === 'S'), so: Q.so || 0, res: r.res, how: r.how || '', f: r.fielder || '', dist: Math.round(r.dist || 0), type: r.type || '', runs, dp: !!adv.dp, tp: !!adv.tp, sf: !!adv.sf, ibb: !!r.ibb, by: adv.runs.map((x) => x.id), sc: m.score.slice(), great: !!r.great }); if (out) out.bases = m.bases.slice();
       return close(m, ev, was);
     }
     // 경기마다 타선이 잘 맞는 날과 막히는 날(표준점수)

@@ -1,0 +1,11 @@
+'use strict';
+const test=require('node:test'), a=require('node:assert/strict');
+const P=require('../manager/core/players.js'),S=require('../manager/core/squad.js'),M=require('../manager/core/match.js'),T=require('../manager/data/tuning.json');
+const p=(id,pos,stat=65,fat=0,positions=[pos],extra={})=>({id,pos,positions,contact:stat,power:stat,speed:stat,fat,isP:false,hand:'R',...extra});
+const at=(line,pos)=>line.find(v=>v.pos===pos)?.id;
+test('confirmed shortstop beats unrelated 99-rated batter',()=>{const base=P.POS.map(pos=>p(pos,pos,pos==='SS'?55:pos==='DH'?90:65)).concat([p('super','3B',99)]);a.equal(at(S.autoLine(T,base,true),'SS'),'SS');});
+test('fresh 70 shortstop starts over tired 95',()=>{const base=P.POS.map(pos=>p(pos,pos,95,pos==='SS'?55:0)).concat([p('fresh','SS',70)]);a.equal(at(S.autoLine(T,base,true),'SS'),'fresh');});
+test('global assignment uses verified multi-position experience',()=>{const base=P.POS.filter(pos=>!['SS','2B'].includes(pos)).map(pos=>p(pos,pos,pos==='DH'?90:65)).concat([p('vers','SS',90,0,['SS','2B']),p('ss','SS',88),p('two','2B',55)]);const l=S.autoLine(T,base,true);a.equal(at(l,'SS'),'ss');a.equal(at(l,'2B'),'vers');a.equal(new Set(l.map(v=>v.id)).size,9);});
+test('manual lineup preserved; missing slot filled without mutating roster',()=>{const base=P.POS.map(pos=>p(pos,pos,65)), before=JSON.stringify(base),cur=base.map(v=>({id:v.id,pos:v.pos}));cur[3]={id:'gone',pos:'3B'};const l=S.patchLine(T,cur,base.concat([p('extra3','3B',70)]),true);a.equal(JSON.stringify(base),before);a.equal(new Set(l.map(v=>v.id)).size,9);a.equal(l[3].id,'extra3');a.deepEqual(l.slice(0,3),cur.slice(0,3));});
+test('short roster never introduces fake or duplicate players',()=>{const l=S.autoLine(T,[p('one','C'),p('two','LF')],true);a.equal(l.length,2);a.equal(new Set(l.map(v=>v.id)).size,2);a.equal(new Set(l.map(v=>v.pos)).size,2);});
+test('late pinch weighs defensive position along with bat and fatigue',()=>{const pool=[p('cur','SS',55),p('fast','SS',78),p('alien','3B',99),p('opp','P',65)],mx=M.make({T,get:id=>pool.find(v=>v.id===id),engine:{}});const m={inn:7,half:0,score:[0,1],t:[{i:0,line:[{pos:'SS',id:'cur'}],bench:['alien','fast']},{p:'opp'}]};a.equal(mx.pinch(m,0),'fast');m.inn=6;a.equal(mx.pinch(m,0),null);});

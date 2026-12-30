@@ -71,13 +71,13 @@ var Watch = (function () {
     var ev = o.out.ev, was = o.out.was; put(o.pre, was); G.halt = false; G.over = false; G.paP = []; G.balls = G.strikes = 0; var who = curBatter(), s = who.st; if (!s.lp) s.lp = Object.assign({}, s, { log: 0, lp: 0 });
     S = { out: o.out, pre: o.pre, post: o.post, text: o.text, list: pitches(o), i: 0, at: NOW + 0.6, done: done, failed: failed, over: false, stole: !ev.steal, call: null, g: G };
     if (o.last && !ev.steal) while (S.i < S.list.length - o.last) count(S.list[S.i++]);
-    st.tA = st.tA2 = st.cut = st.cutNext = st.wpRun = st.hit = st.pitch = null; st.wpNote = ''; st.hudHold = 0; st.buntNext = false; st.swung = st.whiff = false; st.mode = 'ready'; st.camMode = 'pitch'; st.ballAnim = null;
-    renderPList(); updateHUD(); if (o.title) { showBanner(o.title.t, 'ball', o.title.sub); S.at = NOW + 1.5; }
+    st.tA = st.tA2 = st.cut = st.cutNext = st.wpRun = st.hit = st.pitch = null; st.n9ManagerEarlyResult=null; st.wpNote = ''; st.hudHold = 0; st.buntNext = false; st.swung = st.whiff = false; st.mode = 'ready'; st.camMode = 'pitch'; st.ballAnim = null;
+    renderPList(); updateHUD(); 
   }
   // 엔진이 공을 남기지 않는 경우(번트·몸에 맞는 공·도루 실패로 끝난 이닝)는 결과에 맞는 공 하나를 만든다
   function pitches(o) {
     var ev = o.out.ev, l = o.out.trace.slice(), p = X.get(ev.p), v = p.velo, side = curH(curBatter()) === 'R' ? -1 : 1, one = function (k, x, y, h) { return { id: 'ff', x: x, y: y, v: v, k: k, dt: 0, h: h || null }; };
-    if (ev.ibb) return []; if (ev.res === 'CS') return [one('Q', 0.42, 1.1)]; if (ev.res === 'HBP') return l.concat(one('H', side * 0.55, 0.95));
+    if (ev.ibb) return []; if (ev.res === 'CS' || ev.res === 'DS') return [one('Q', 0.42, 1.1)]; if (ev.res === 'HBP') return l.concat(one('H', side * 0.55, 0.95));
     if (/^BUNT/.test(ev.how)) { var f = ev.how === 'BUNTX' ? 'C' : ev.f || 'P', th = f === 'C' ? 6 : f === '3B' ? -24 : 5, dist = f === 'C' ? 4 : 10; return [one('X', 0.02, 0.7, { type: 'gb', th: th, dist: dist, res: ev.res === '1B' ? '1B' : 'OUT', how: ev.res === '1B' ? 'IFH' : 'GO', fielder: f, h: 0.25, ev: 45, la: -20, bunt: true })]; }
     var z = l[l.length - 1]; if (!/^(K|BB)$/.test(ev.res) && !(z && z.k === 'X')) l.push(one('X', 0.05, 0.7, { type: 'gb', th: -14, dist: 34, res: 'OUT', how: 'GO', fielder: 'SS', T: 1.5, h: 0.8, ev: 110, la: 2 }));
     return l;
@@ -121,6 +121,7 @@ var Watch = (function () {
   }
   function stepFrame() {
     if (st.tA2 && NOW >= st.tA2.t0) { st.tA=st.tA2; st.tA2=null; }
+    if (S.stealFirstAt && NOW >= S.stealFirstAt) { S.stealFirstAt=0; G.bases=[null,S.stealFirst,G.bases[2]]; updateHUD(); }
     if (S.call && NOW >= S.call.at) { var f = S.call.fn; S.call = null; f(); }
     var c = S.cur, arr = st.mode === 'flight' ? st.fs + st.pitch.D : 0;
     if (st.mode === 'ready') { if (NOW >= S.at) next(); }
@@ -128,7 +129,7 @@ var Watch = (function () {
     else if (st.mode === 'flight') {
       if (/[WFX]/.test(c.k) && !st.swung && NOW >= arr + S.d) { st.swung = true; st.swingAt = NOW; if (c.k === 'X') return hit(c); sfxWhoosh('swing'); if (c.k === 'F') return foul(c); st.whiff = true; }
       if (NOW >= st.fs + st.pitch.D * 1.12 && (st.whiff || !/[WFX]/.test(c.k))) take(c);
-    } else if (st.mode === 'inplay') { if (NOW >= st.until) land(); }
+    } else if (st.mode === 'inplay') { if (NOW >= st.until) { n9PlayOutHUD(); land(); } }
     else if (st.mode === 'post' && NOW >= st.until && !S.call) {
       if (S.over) { var done = S.done; S = null; st.mode = 'ready'; st.camMode = 'pitch'; st.ballAnim = null; done(); return; }
       st.mode = 'ready'; st.camMode = 'pitch'; st.ballAnim = null; st.tA = null; st.hudHold = 0; S.at = NOW + 0.35; updateHUD();
@@ -142,29 +143,45 @@ var Watch = (function () {
   function lastOne() { return S.i >= S.list.length; }
   function take(c) {
     var ev = S.out.ev; if (c.k === 'H') sfxThud(); else sfxMitt(c.v);
-    if (c.k !== 'Q') count(c); if (!S.stole) return steal();
+    if (c.k !== 'Q') count(c); if (!S.stole) { if(/[BSW]/.test(c.k)&&!lastOne())showBanner(c.k==='B'?'볼':c.k==='S'?'스트라이크':'헛스윙',c.k==='B'?'ball':'strike','');return steal(); }
     if (lastOne() && /^(K|BB|HBP)$/.test(ev.res)) return end();
-    finishPitch(c.k === 'B' ? 'BALL' : c.k === 'S' ? 'STRIKE' : '헛스윙!', c.k === 'B' ? 'ball' : 'strike', false, '');
+    finishPitch(c.k === 'B' ? '볼' : c.k === 'S' ? '스트라이크' : '헛스윙', c.k === 'B' ? 'ball' : 'strike', false, '');
   }
   function foul(c) { sfxBat('foul'); count(c); st.ballAnim = 'foul'; st.foulT0 = NOW; st.foulDir = c.x >= 0 ? 1 : -1; finishPitch('파울', 'foul', false, ''); }
   function steal() {
-    var ev = S.out.ev, ok = ev.steal.ok, r = G.bases[0]; S.stole = true; stealAnim(0, 1, ok, r.b); st.mode = 'post'; st.paEnd = false; var t = st.tA.dur; st.until = NOW + t + 1.3;
-    S.call = { at: NOW + t, fn: function () { st.hudHold = 0; G.bases = [null, ok ? r : null, G.bases[2]]; if (!ok) G.outs++; S.over = ev.res === 'CS'; if (S.over) put(S.post, after()); showBanner(ok ? '도루 성공!' : '도루 실패!', ok ? 'hit' : 'out', X.get(ev.steal.id).name); updateHUD(); } };
+    var ev=S.out.ev, e=ev.steal, r=G.bases[0], r3=G.bases[2]; S.stole=true;
+    stealAnim(0,1,e.ok,r.b); st.mode='post'; st.paEnd=false; var t=st.tA.dur;
+    if(e.double&&r3){
+      homeDash(e.homeOk,r3.b); S.stealFirst=r; S.stealFirstAt=NOW+t; t=st.tA2.t0+st.tA2.dur-NOW;
+    }
+    st.until=NOW+t+1.3;
+    S.call={at:NOW+t,fn:function(){
+      st.hudHold=0;
+      if(e.double){
+        G.bases=[null,r,null];
+        if(e.homeOk){var bt=batTeam();bt.ls[G.inning-1]=(bt.ls[G.inning-1]||0)+1;SND.pend++;}
+        else G.outs++;
+      }else{G.bases=[null,e.ok?r:null,G.bases[2]];if(!e.ok)G.outs++;}
+      S.over=ev.res==='CS'||ev.res==='DS';if(S.over)put(S.post,after());
+      var label=e.double?(e.homeOk?'더블스틸 성공':'홈스틸 실패'):e.ok?'도루 성공':'도루 아웃';
+      if(ev.res==='DS'&&ev.walk)label='끝내기 '+label;
+      showBanner(label,(e.double?e.homeOk:e.ok)?'hit':'out',e.double&&e.homeOk?'+1점':'');updateHUD();
+    }};
   }
   function hit(c) {
-    var h = Object.assign({}, c.h), ev = S.out.ev; delete h.ipr; delete h.trait; h.great = !!ev.great; h.err = ev.res === 'E'; h.iff = false; st.buntNext = false;
+    var h = Object.assign({}, c.h), ev = S.out.ev; delete h.ipr; delete h.trait; h.great = !!ev.great; h.err = ev.res === 'E'; h.iff = false; st.buntNext = false; if(ev.res==='OUT'||ev.res==='SH')h.n9ManagerResult={text:S.text.t,sub:S.text.sub};
     if (h.bunt) { var f = FP[h.fielder], L = P(h.dist, h.th); h.land = L; h.T = 0.75 + Math.hypot(L[0] - f[0], L[2] - f[2]) / 6.4; }
     if (h.res === 'OUT' && !FP[h.fielder]) h.fielder = 'SS'; startHit(h);
   }
   // 타석이 끝난 순간의 상태. 이닝이 바뀌었어도 화면은 끝난 이닝에 머문다
-  function after() { var w = S.out.was, ev = S.out.ev; return { inn: w.inn, half: w.half, outs: ev.end ? 3 : ev.walk ? w.outs : S.post.outs, bases: S.out.bases }; }
+  function after() { var w = S.out.was, ev = S.out.ev; return { inn: w.inn, half: w.half, outs: ev.end ? 3 : S.post.outs, bases: S.out.bases }; }
   function land() {
     var h = st.hit, ev = S.out.ev, before = G.bases.slice(), b = curBatter(), sc = ev.by.map(function (id) { return { b: obj(id, b.team) }; });
-    if (ev.res === 'HR') cutHR(h, b, before); else if (sc.length) cutHome(h, sc); end();
+    st.n9ManagerEarlyResult=h.n9EarlyResult||null; if (ev.res === 'HR') cutHR(h, b, before); else if (sc.length) cutHome(h, sc); end();
   }
   function end() {
     var ev = S.out.ev, i = batTeam().idx, a = after(); SND.pend += ev.runs; put(S.post, a); batTeam().idx = i;
-    S.over = true; finishPitch(S.text.t + (ev.res === 'HR' ? '!!' : ''), ev.res === 'HR' ? 'hr' : /^([123]B|E)$/.test(ev.res) ? 'hit' : ev.res === 'K' ? 'k' : /^(BB|HBP)$/.test(ev.res) ? 'ball' : 'out', true, S.text.sub);
+    S.over = true; finishPitch(S.text.t, ev.res === 'HR' ? 'hr' : /^([123]B|E)$/.test(ev.res) ? 'hit' : ev.res === 'K' ? 'k' : /^(BB|HBP)$/.test(ev.res) ? 'ball' : 'out', true, S.text.sub);
   }
   function skip() { if (!S) return; var done = S.done, a = after(); st.cut = st.tA = st.tA2 = st.hit = null; st.hudHold = 0; st.ballAnim = null; st.camMode = 'pitch'; st.mode = 'ready'; put(S.post, a); S = null; updateHUD(); done(); }
 

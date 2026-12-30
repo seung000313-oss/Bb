@@ -23,14 +23,14 @@ test('개별 훈련은 감독이 지정만 해서는 성장하지 않고 실제 
  assert.ok(p.contact>first,'정상적인 성공 판정으로 성장'); assert.ok(A.trainingInfo(w,p.id).seasonGain<=T.training.maxGain);
  const r=reload(w); assert.equal(r.players[p.id].contact,p.contact); assert.deepEqual(A.trainingInfo(r,p.id),A.trainingInfo(w,p.id));
 });
-test('피로/부상은 훈련을 멈추며 포지션은 누적 완료 후 실제 수비 페널티 완화되고 재접속·이적 후 유지한다',()=>{
+test('피로/부상은 훈련을 멈추며 포지션은 누적 완료 후 실제 수비 페널티 해제되고 재접속·이적 후 유지한다',()=>{
  let w=season('position-course'),p=Object.values(w.players).find(p=>p.name==='구본혁'); if(p.club!==w.me)p=pick(w,p=>!p.isP&&p.lv===2&&p.positions.includes(p.pos));
  w.auto.roster=false; p.age=22; p.fat=0; const pos=A.trainingOptions(w,p.id).positions[0].id; const known=p.positions.slice(), source=clone(p.fieldGames||{});
- assert.equal(A.setTraining(w,p.id,'position',pos),''); const start=A.trainingInfo(w,p.id), pre=P.misfit(T,p,pos);
+ assert.equal(A.setTraining(w,p.id,'position',pos),''); const start=A.trainingInfo(w,p.id), pre=P.misfit(T,p,pos);assert.ok(pre>0);assert.ok(!P.familiar(p,pos));
  p.inj={n:'테스트',d:10,m:10};p.lv=2;A.playDay(w);assert.equal(A.trainingInfo(w,p.id).status,'paused');assert.equal(A.trainingInfo(w,p.id).due,start.due);delete p.inj;
  while(A.trainingInfo(w,p.id).status!=='complete'&&w.day<100)A.playDay(w);
- assert.equal(A.trainingInfo(w,p.id).status,'complete');assert.ok(P.familiar(p,pos));assert.ok(P.misfit(T,p,pos)<=pre);assert.ok(known.every(x=>p.positions.includes(x)));assert.deepEqual(p.fieldGames||{},source);assert.equal(p.positionSources[pos],'감독모드 포지션 훈련');
- let q=reload(w).players[p.id];assert.ok(q.trainedPositions.includes(pos));assert.ok(P.familiar(q,pos));assert.deepEqual(q.fieldGames||{},source);
+ assert.equal(A.trainingInfo(w,p.id).status,'complete');assert.ok(P.familiar(p,pos));assert.equal(P.misfit(T,p,pos),0); assert.equal(A.match.defense({t:[{line:[{id:p.id,pos}]}]},0),0);assert.ok(known.every(x=>p.positions.includes(x)));assert.deepEqual(p.fieldGames||{},source);assert.equal(p.positionSources[pos],'감독모드 포지션 훈련');
+ let q=reload(w).players[p.id];assert.ok(q.trainedPositions.includes(pos));assert.ok(P.familiar(q,pos));assert.equal(P.misfit(T,q,pos),0);assert.equal(A.match.defense({t:[{line:[{id:q.id,pos}]}]},0),0);assert.deepEqual(q.fieldGames||{},source);
  assert.equal(A.setTraining(w,p.id,'none'), '');assert.equal(A.trainingInfo(w,p.id).kind,'none');
 });
 test('개별 목표는 정확한 선수 종류·잠재력·시즌 상한·팀 소유권으로 제한된다',()=>{

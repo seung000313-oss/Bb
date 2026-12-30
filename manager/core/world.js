@@ -12,6 +12,125 @@
   const GROUP = { P: null, C: 'C', '1B': 'IF', '2B': 'IF', '3B': 'IF', SS: 'IF', LF: 'OF', CF: 'OF', RF: 'OF', DH: 'OF' }, DEPTH = { C: 2, IF: 6, OF: 5, SP: 6, RP: 8 };
   const groupOf = (p) => (p.isP ? p.role : GROUP[p.pos] || 'IF');
 
+
+  // 2027 KBO schedule structure (official notice 12278): opening 2, 43 three-game
+  // series, one 4-game series after the six-day All-Star break, then 9 makeup
+  // games. This is a generated fictional fixture list, not the published matchups.
+  const SERIES_FORMAT = 1, JAMSIL = ['c01','c02'], HOME_2027 = ['c02','c06','c07','c08','c10'];
+  function seriesOpenDay(y) {
+    if(y===2027)return Date.UTC(y,2,20);
+    const d=new Date(Date.UTC(y,2,28));while(d.getUTCDay()!==6)d.setUTCDate(d.getUTCDate()-1);return d.getTime();
+  }
+  function nextSeriesDay(t){return t+DAY*(new Date(t).getUTCDay()===1?1:0);}
+  function seriesCalendar(y){
+    const slots=[],dates=[],meta=[];let t=seriesOpenDay(y),breakIndex=-1;
+    for(let s=0;s<45;s++){
+      const d=new Date(t);let n=s===0?2:3;
+      // The first Friday in the July 7-13 window naturally follows a Thursday.
+      if(s&&breakIndex<0&&d.getUTCMonth()===6&&d.getUTCDate()>=7&&d.getUTCDate()<=13&&d.getUTCDay()===5){breakIndex=s;t+=6*DAY;n=4;}
+      slots.push(n);
+      for(let j=0;j<n;j++){dates.push(t+j*DAY);meta.push({length:n,game:j+1,makeup:false});}
+      t=nextSeriesDay(t+n*DAY);
+    }
+    for(let j=0;j<9;j++){dates.push(t);meta.push({length:1,game:1,makeup:true});t=nextSeriesDay(t+DAY);}
+    if(breakIndex<0||dates.length!==144)throw Error('invalid series calendar');
+    return {slots,breakIndex,dates,meta,next:t};
+  }
+  // Exactly nine perfect matchings of the 45 distinct opponent pairs.
+  function matchupRounds(rng,ids){
+    const a=rng.shuffle(ids),rounds=[];
+    for(let r=0;r<9;r++){rounds.push(Array.from({length:5},(_,i)=>[a[i],a[9-i]]));a.splice(1,0,a.pop());}
+    return rounds;
+  }
+  // Each team holds the better home split (9-7) against 4 or 5 opponents.
+  // One Jamsil host per slate; fix complementary LG/Doosan orientations first,
+  // then match the remaining edges to exact per-team home-majority quotas.
+  function majorityHomes(rng,ids,rounds,y){
+    const high=new Set(HOME_2027.every(id=>ids.includes(id))?HOME_2027:ids.slice(0,5));
+    const quota=new Map(ids.map(id=>[id,4+Number(high.has(id)===(y%2===1))]));
+    const shares=JAMSIL.every(id=>ids.includes(id)),cross=shares?rounds.map((r,i)=>({i,a:r.findIndex(p=>p.includes(JAMSIL[0])),b:r.findIndex(p=>p.includes(JAMSIL[1]))})).filter(q=>q.a!==q.b):[];
+    const patterns=shares?rng.shuffle(Array.from({length:1<<cross.length},(_,i)=>i).filter(n=>{let k=0;for(;n;n>>=1)k+=n&1;return k===4;})):[0];
+    for(const mask of patterns){
+      const left=new Map(quota),oriented=rounds.map(r=>r.map(()=>null)),edges=[];
+      const set=(r,i,h)=>{oriented[r][i]=h;left.set(h,left.get(h)-1);};
+      if(shares){
+        rounds.forEach((r,i)=>{const j=r.findIndex(p=>p.includes(JAMSIL[0])&&p.includes(JAMSIL[1]));if(j>=0)set(i,j,quota.get(JAMSIL[0])===5?JAMSIL[0]:JAMSIL[1]);});
+        cross.forEach((q,j)=>{const homeA=!!(mask&(1<<j)),a=rounds[q.i][q.a],b=rounds[q.i][q.b];set(q.i,q.a,homeA?JAMSIL[0]:a.find(x=>x!==JAMSIL[0]));set(q.i,q.b,homeA?b.find(x=>x!==JAMSIL[1]):JAMSIL[1]);});
+      }
+      if([...left.values()].some(n=>n<0))continue;
+      rounds.forEach((r,ri)=>r.forEach((p,pi)=>{if(oriented[ri][pi]===null)edges.push({ri,pi,p});}));
+      const slots=[];for(const [id,n] of left)for(let i=0;i<n;i++)slots.push(id);
+      if(slots.length!==edges.length)continue;
+      const used=slots.map(()=>-1);
+      function assign(e,seen){
+        for(let i=0;i<slots.length;i++){if(seen.has(i)||!edges[e].p.includes(slots[i]))continue;seen.add(i);
+          if(used[i]<0||assign(used[i],seen)){used[i]=e;return true;}
+        }return false;
+      }
+      if(edges.every((_,i)=>assign(i,new Set()))){used.forEach((e,i)=>{const x=edges[e];oriented[x.ri][x.pi]=slots[i];});return oriented;}
+    }
+    throw Error('unbalanced series home schedule');
+  }
+  function makeSeriesSchedule(rng,ids,y){
+    if(ids.length!==10)throw RangeError('series schedule requires 10 clubs');
+    const cal=seriesCalendar(y),rounds=matchupRounds(rng,ids),major=majorityHomes(rng,ids,rounds,y),breakCycle=Math.floor(cal.breakIndex/9),breakSlot=cal.breakIndex%9;
+    const pairDay=(r,flip)=>rounds[r].map((p,i)=>{const home=flip?p.find(x=>x!==major[r][i]):major[r][i];return [home,p.find(x=>x!==home)];});
+    function draw(){
+      const sequence=[],fullCycles=Array.from({length:9},(_,r)=>{
+        if(r===0)return new Set([0,breakCycle,rng.pick([1,2,3,4].filter(c=>c!==breakCycle))]);
+        return new Set(rng.shuffle([0,1,2,3,4]).slice(0,3));
+      });
+      for(let c=0;c<5;c++){
+        const pinned=c===0?0:c===breakCycle?breakSlot:-1,prev=sequence.at(-1)?.round;
+        let list=rng.shuffle(Array.from({length:9},(_,i)=>i));if(pinned>=0){const p=list.indexOf(0);[list[p],list[pinned]]=[list[pinned],list[p]];}
+        if(list[0]===prev){const p=list.findIndex((_,i)=>i>0&&i!==pinned);[list[0],list[p]]=[list[p],list[0]];}
+        list.forEach(r=>sequence.push({round:r,flip:!fullCycles[r].has(c)}));
+      }
+      let remain=rng.shuffle(Array.from({length:9},(_,i)=>i));if(remain[0]===sequence.at(-1).round)[remain[0],remain[1]]=[remain[1],remain[0]];
+      remain.forEach(r=>sequence.push({round:r,flip:true}));
+      return sequence;
+    }
+    const pack=rounds.map((_,r)=>[pairDay(r,false),pairDay(r,true)]),teamIndex=new Map(ids.map((id,i)=>[id,i]));
+    const numeric=pack.map(r=>r.map(d=>d.map(([h,a])=>[teamIndex.get(h),teamIndex.get(a)])));
+    function cost(sequence){
+      let total=0;const streak=new Int16Array(10);
+      for(let i=0;i<sequence.length;i++){const s=sequence[i],n=cal.slots[i]||1;
+        for(const [h,a] of numeric[s.round][Number(s.flip)]){
+          let H=Math.max(0,streak[h]),A=Math.max(0,-streak[a]);
+          for(let j=1;j<=n;j++){const x=H+j,z=A+j;total+=Math.max(0,x-6)**2+Math.max(0,z-6)**2+5*(Math.max(0,x-9)**3+Math.max(0,z-9)**3);}
+          streak[h]=H+n;streak[a]=-(A+n);
+        }
+      }
+      return total;
+    }
+    const dupAt=(q,i)=>i>0&&q[i-1].round===q[i].round||i+1<q.length&&q[i+1].round===q[i].round;
+    let best=null,bestCost=Infinity,current=null,currentCost=Infinity;
+    for(let n=0;n<12;n++){const q=draw(),c=cost(q);if(c<bestCost){best=q;bestCost=c;}if(c===0)break;}
+    current=best.map(s=>({...s}));currentCost=bestCost;
+    // Search only reversible fixture-order/venue changes, not gameplay. Each
+    // move preserves an intact series, its matching, and season totals.
+    for(let n=0;n<640&&bestCost>0;n++){
+      let i,j,flipMove=rng.chance(.3);
+      if(flipMove){
+        i=rng.int(0,44);if(i===0||i===cal.breakIndex)continue;
+        const options=current.map((s,k)=>k).filter(k=>k<45&&k!==0&&k!==cal.breakIndex&&current[k].round===current[i].round&&current[k].flip!==current[i].flip);
+        if(!options.length)continue;j=rng.pick(options);
+        current[i].flip=!current[i].flip;current[j].flip=!current[j].flip;
+      }else{
+        const x=rng.int(0,5),low=x*9;i=rng.int(low,low+8);j=rng.int(low,low+8);
+        if(i===j||i===0||j===0||i===cal.breakIndex||j===cal.breakIndex)continue;
+        [current[i],current[j]]=[current[j],current[i]];
+        if(dupAt(current,i)||dupAt(current,j)){[current[i],current[j]]=[current[j],current[i]];continue;}
+      }
+      const c=cost(current),temp=60*(1-n/640)+.5;
+      if(c<=currentCost||rng.chance(Math.exp((currentCost-c)/temp))){
+        currentCost=c;if(c<bestCost){best=current.map(s=>({...s}));bestCost=c;}
+      }else if(flipMove){current[i].flip=!current[i].flip;current[j].flip=!current[j].flip;}else [current[i],current[j]]=[current[j],current[i]];
+    }
+    const days=best.flatMap((s,i)=>Array.from({length:cal.slots[i]||1},()=>pack[s.round][Number(s.flip)].map(p=>p.slice())));
+    return {days,dates:cal.dates,meta:cal.meta};
+  }
+
   // o: { tuning, league(순위·일정·가을야구 규칙), rng(createRng), engine, park(clubId), data:{clubs,players}, pitches }
   function make(o) {
     const T = o.tuning, L = o.league, mk = o.rng, ids = o.data.clubs.map((c) => c.id);
@@ -75,7 +194,7 @@
 
     // ---- 새 게임 ----
     function create(me, seed) {
-      const w = { v: 1, seed: String(seed), n: 0, year: T.startYear, phase: 'market', day: 0, me, clubs: {}, players: {}, mail: [], trust: T.board.start, hist: [], champs: [], nid: 1, offers: [], talks: {}, auto: { line: true, roster: true }, moves: [] };
+      const w = { v: 1, seed: String(seed), n: 0, year: T.startYear, phase: 'market', day: 0, seriesSchedule: SERIES_FORMAT, me, clubs: {}, players: {}, mail: [], trust: T.board.start, hist: [], champs: [], nid: 1, offers: [], talks: {}, auto: { line: true, roster: true }, moves: [] };
       use(w); const rng = rngOf(w, 'new');
       o.data.players.forEach((d) => {
         if(d.scenarioOnly&&w.year<d.scenarioOnly)return;
@@ -115,16 +234,25 @@
     const push = (w, text) => { w.moves.unshift({ y: w.year, d: dateText(w), t: text }); if (w.moves.length > 60) w.moves.length = 60; };
 
     // ---- 달력 ----
-    function sched(w) { const key = w.seed + ':' + w.year; if (!schedCache[key]) { const days = L.makeSchedule(mk('sched' + key), ids, T.season.games).map((d) => d.map((g) => [g.home, g.away])); schedCache[key] = days; } return schedCache[key]; }
+    // A missing format marker is deliberately legacy: even a day-0 live match
+    // may already have been saved against the old deterministic schedule.
+    function fixture(w) {
+      const oldKey=w.seed+':'+w.year,series=w.seriesSchedule===SERIES_FORMAT&&ids.length===10&&T.season.games===144,key=oldKey+(series?':series1':':legacy');
+      if(!schedCache[key])schedCache[key]=series?makeSeriesSchedule(mk('sched'+oldKey+':series1'),ids,w.year):{days:L.makeSchedule(mk('sched'+oldKey),ids,T.season.games).map(d=>d.map(g=>[g.home,g.away]))};
+      return schedCache[key];
+    }
+    function sched(w){return fixture(w).days;}
+    function seasonDateAt(w,i){const f=fixture(w);return f.dates?f.dates[i]??dateAt(w.year,i,SERIES_FORMAT):dateAt(w.year,i);}
+    function seriesInfo(w,i=w.day){const m=fixture(w).meta?.[i];return m?{seriesLength:m.length,seriesGame:m.game,seriesMakeup:m.makeup}:{};}
     function openDay(y) { const d = new Date(Date.UTC(y, 2, 28)); while (d.getUTCDay() !== 6) d.setUTCDate(d.getUTCDate() - 1); return d.getTime(); }
     // 경기일 i의 날짜: 화~일 6연전, 월요일 휴식, 7월 중순 올스타 휴식기 5일
-    function dateAt(y, i) { let t = openDay(y), k = 0; for (; k < i; k++) { t += DAY; if (new Date(t).getUTCDay() === 1) t += DAY; const d = new Date(t); if (d.getUTCMonth() === 6 && d.getUTCDate() >= 10 && d.getUTCDate() <= 14) t += DAY * (15 - d.getUTCDate()); if (new Date(t).getUTCDay() === 1) t += DAY; } return t; }
-    function dateText(w) { if (w.phase === 'market') return '스토브리그'; if (w.phase === 'draft') return '신인 지명'; if (w.phase === 'post') return '가을야구'; if (w.phase !== 'season') return '시즌 종료'; const d = new Date(dateAt(w.year, Math.min(w.day, sched(w).length - 1))); return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일'; }
+    function dateAt(y, i, format) { if(format===SERIES_FORMAT){const c=seriesCalendar(y);if(i<c.dates.length)return c.dates[i];let t=c.next;for(let j=c.dates.length;j<i;j++)t=nextSeriesDay(t+DAY);return t;} let t = openDay(y), k = 0; for (; k < i; k++) { t += DAY; if (new Date(t).getUTCDay() === 1) t += DAY; const d = new Date(t); if (d.getUTCMonth() === 6 && d.getUTCDate() >= 10 && d.getUTCDate() <= 14) t += DAY * (15 - d.getUTCDate()); if (new Date(t).getUTCDay() === 1) t += DAY; } return t; }
+    function dateText(w) { if (w.phase === 'market') return '스토브리그'; if (w.phase === 'draft') return '신인 지명'; if (w.phase === 'post') return '가을야구'; if (w.phase !== 'season') return '시즌 종료'; const d = new Date(seasonDateAt(w, Math.min(w.day, sched(w).length - 1))); return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일'; }
     const mmdd = (t) => { const d = new Date(t); return String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
-    const canTrade = (w) => w.phase === 'market' || w.phase === 'season' && mmdd(dateAt(w.year, w.day)) <= T.season.deadline;
+    const canTrade = (w) => w.phase === 'market' || w.phase === 'season' && mmdd(seasonDateAt(w, w.day)) <= T.season.deadline;
     const games = (w) => (w.phase === 'season' ? sched(w)[w.day] || [] : []);
     function mine(w) {
-      if (w.phase === 'season') { const g = games(w).find((x) => x.includes(w.me)); return g ? { h: g[0], a: g[1], opp: g[0] === w.me ? g[1] : g[0], home: g[0] === w.me } : null; }
+      if (w.phase === 'season') { const g = games(w).find((x) => x.includes(w.me)); return g ? { h: g[0], a: g[1], opp: g[0] === w.me ? g[1] : g[0], home: g[0] === w.me, ...seriesInfo(w) } : null; }
       if (w.phase === 'post') { const g = L.postseasonNext(w.post); return g && (g.home === w.me || g.away === w.me) ? { h: g.home, a: g.away, opp: g.home === w.me ? g.away : g.home, home: g.home === w.me, k: g.k, n: g.n } : null; }
       return null;
     }
@@ -315,14 +443,14 @@
         const day = games(w), i = w.day;
         day.forEach(([h, a]) => { const g = m && m.t[1].club === h && m.t[0].club === a ? m : mx.auto(startMatch(w, h, a)); const hurt = apply(w, g, rng, true); out.games.push({ h, a, hs: g.score[1], as: g.score[0], inn: g.inn }); if (h === w.me || a === w.me) { out.mine = g; out.hurt = hurt; } });
         w.res = out.games; w.day++;
-        const gap = w.day < sched(w).length ? Math.round((dateAt(w.year, w.day) - dateAt(w.year, i)) / DAY) : 3;
+        const gap = w.day < sched(w).length ? Math.round((seasonDateAt(w, w.day) - seasonDateAt(w, i)) / DAY) : 3;
         rest(w, 1, gap > 1); if (gap > 1) rest(w, gap - 1, true);
         out.training=trainingDay(w); foreignRest(w); secondRegistration(w);
         needCatcher(w, rng); if (w.day % 6 === 0) recall(w);
         if (canTrade(w)) { rivalTrades(w, rng); if (w.day % T.trade.offerEvery === 9 && rng.chance(.4)) offer(w, rng); }
         else if (w.offers.length) w.offers = [];
         w.offers = w.offers.filter((x) => x.until > w.day && x.get.concat(x.give).every((id) => w.players[id])); Object.keys(w.talks).forEach((c) => { const t = w.talks[c]; if (t.until && t.until <= w.day) delete w.talks[c]; else if (!t.until) t.n = 0; });
-        if (!w.warned && w.phase === 'season' && canTrade(w) && w.day + 6 < sched(w).length && mmdd(dateAt(w.year, w.day + 6)) > T.season.deadline) { w.warned = 1; note(w, 'dead', '트레이드 마감이 다가와요', '7월 31일이 지나면 시즌이 끝날 때까지 트레이드를 할 수 없어요.'); }
+        if (!w.warned && w.phase === 'season' && canTrade(w) && w.day + 6 < sched(w).length && mmdd(seasonDateAt(w, w.day + 6)) > T.season.deadline) { w.warned = 1; note(w, 'dead', '트레이드 마감이 다가와요', '7월 31일이 지나면 시즌이 끝날 때까지 트레이드를 할 수 없어요.'); }
         if (w.day >= sched(w).length) startPost(w);
       } else if (w.phase === 'post') {
         const g = L.postseasonNext(w.post), mt = m || mx.auto(startMatch(w, g.home, g.away, true)); w.pn++;
@@ -376,7 +504,7 @@
       const lastRank = {}; w.final.forEach((c, i) => { lastRank[c] = i; });
       ids.forEach((c) => { const k = w.clubs[c]; k.dead = 0; k.budget = Math.round(clamp(k.budget * T.money.rank[lastRank[c]], T.money.budgetMin, cap(w.year + 1)) / 1000) * 1000; });
       const closingGrades=faGrades(w,true);
-      w.year++; w.day = 0;
+      w.year++; w.day = 0; w.seriesSchedule=SERIES_FORMAT;
       Object.values(w.players).forEach((p) => { if (!p.club) return; p.yr--; if (p.yr > 0) return; if(isForeign(p)){p.yr=0;return;} if (!P.freeAgent(T, p)) { p.yr = 1; p.sal = P.yearly(T, p); return; }
         if (p.club !== w.me && (rng.chance(Math.max(T.fa.retain,.88)) && payroll(w, p.club) < w.clubs[p.club].budget * T.fa.retainUnder || ovr(T, p) < T.fa.marketMin) || p.club === w.me && ovr(T, p) < T.fa.marketMin) { p.yr = 1; p.sal = P.round(T, P.market(T, p) * 0.95); return; } leave(w,p,closingGrades.get(p.id)); });
       w.prev = w.final; delete w.post; delete w.review; w.res = [];
@@ -664,7 +792,7 @@
       if (w.phase !== 'market') return '스토브리그가 아니에요'; use(w); const m = list(w, w.me); if (m.length > T.roster.max) return '보유 선수를 ' + T.roster.max + '명 이하로 줄여 주세요';
       const short = S.shortage(T, m); if (short) return short.replace('적어져요', '적어요').replace('없어져요', '없어요') + '. 이적시장에서 선수를 데려오거나 육성선수로 채워 주세요';
       while (w.fa.d < T.fa.days) marketDay(w); const rng = rngOf(w, 'season'); foreignCoach(w,w.me,rng); ids.forEach((c) => { if (c !== w.me) stock(w, c, rng); });
-      pool(w).forEach((p,i)=>{if(p.fa&&p.from){const c=p.from;if(list(w,c).length<T.roster.max&&fits(w,c,p,P.yearly(T,p))){signFA(w,p,c,1,P.yearly(T,p));}else{p.club='';p.lv=2;}}else if(i>=40)delete w.players[p.id];}); delete w.fa; w.phase = 'season'; w.day = 0; w.aiTradeCount=0; w.warned = 0; w.offers = []; w.talks = {};
+      pool(w).forEach((p,i)=>{if(p.fa&&p.from){const c=p.from;if(list(w,c).length<T.roster.max&&fits(w,c,p,P.yearly(T,p))){signFA(w,p,c,1,P.yearly(T,p));}else{p.club='';p.lv=2;}}else if(i>=40)delete w.players[p.id];}); delete w.fa; w.phase = 'season'; w.day = 0; w.seriesSchedule=SERIES_FORMAT; w.aiTradeCount=0; w.warned = 0; w.offers = []; w.talks = {};
       ids.forEach((c) => { Object.assign(w.clubs[c], { w: 0, l: 0, d: 0, rs: 0, ra: 0, ri: 0, form: [] }); list(w, c).forEach((p) => { p.lock = 0; p.fat = 0; }); if (c !== w.me || w.auto.roster) arrange(w, c); if (c !== w.me) staff(w, c); else { fill(w, c); fixStaff(w, c); } });
       if (w.auto.line) w.clubs[w.me].line = autoLine(w, w.me); w.goal = GOALS[powerRank(w).indexOf(w.me)]; w.res = [];
       note(w, 'goal', w.year + ' 시즌 구단 목표', (w.goal <= 2 ? '정규시즌 2위 이상' : w.goal <= 5 ? '가을야구 진출(' + w.goal + '위 이상)' : w.goal + '위 이상') + '. 시즌이 끝나면 구단 신뢰에 반영돼요.'); return '';
@@ -759,7 +887,7 @@
       for (const p of rng.shuffle(A)) { const q = B.find((x) => Math.abs(value(T, x) / value(T, p) - 1) < 0.12 && groupOf(x) !== groupOf(p)); if (!q) continue; const la = list(w, a).filter((x) => x !== p).concat(q), lb = list(w, b).filter((x) => x !== q).concat(p); if (S.shortage(T, la) || S.shortage(T, lb)||capSum(w,la)>Math.max(limit(w,a),payroll(w,a))||capSum(w,lb)>Math.max(limit(w,b),payroll(w,b))) return; delete p.train;delete p.positionTrain; delete q.train;delete q.positionTrain; drop(w, a, p.id); drop(w, b, q.id); p.club = b; q.club = a; [p, q].forEach((x) => { x.lv = 1; }); [a, b].forEach((c) => { arrange(w, c); staff(w, c); }); w.aiTradeCount=(w.aiTradeCount||0)+1;p.lastDomesticMove=w.year;q.lastDomesticMove=w.year;push(w,'트레이드: '+p.name+' ↔ '+q.name);note(w, 'rival', '타 구단 트레이드', p.name + ' ↔ ' + q.name, { a, b2: b }); return; }
     }
 
-    return { T, ids, STAGE, use, create, list, payroll, room, reserved, cap, power, powerRank, value: (p) => value(T, p), ovr: (p) => ovr(T, p), market: (p) => P.market(T, p), maxYears: (p) => P.maxYears(T, p), dateText, dateAt, canTrade, games, mine, sched, bats, arms, autoLine, arrange, staff, fixStaff, fill, starter, lineFor, team, startMatch, openMatch, matchSeed, playDay, table, leaders, closeYear, jobs, takeJob, board, draftPick, draftAuto, pool, rivals, bid, unbid, chance, marketDay, openSeason, sign, signCost, canSign, emergency, coachMarket, release, level, early, tradeCheck, tradeValue, propose, answer, offer, groupOf, trainingInfo, trainingOptions, setTraining, trainingGroups, setTrainingGroup, match: mx, OPS, ERA, AVG, S, P, isGone, isForeign, foreignQuota, foreignCandidates, foreignRenew, foreignCut, foreignSign, foreignRefresh, foreignCoach, secondDraft, faGrade, faTerms, faExternalReason, faProtection, setFaProtection, capInfo, bidFits, bidDelta, marketFunds };
+    return { T, ids, STAGE, use, create, list, payroll, room, reserved, cap, power, powerRank, value: (p) => value(T, p), ovr: (p) => ovr(T, p), market: (p) => P.market(T, p), maxYears: (p) => P.maxYears(T, p), dateText, dateAt, seasonDateAt, seriesInfo, canTrade, games, mine, sched, bats, arms, autoLine, arrange, staff, fixStaff, fill, starter, lineFor, team, startMatch, openMatch, matchSeed, playDay, table, leaders, closeYear, jobs, takeJob, board, draftPick, draftAuto, pool, rivals, bid, unbid, chance, marketDay, openSeason, sign, signCost, canSign, emergency, coachMarket, release, level, early, tradeCheck, tradeValue, propose, answer, offer, groupOf, trainingInfo, trainingOptions, setTraining, trainingGroups, setTrainingGroup, match: mx, OPS, ERA, AVG, S, P, isGone, isForeign, foreignQuota, foreignCandidates, foreignRenew, foreignCut, foreignSign, foreignRefresh, foreignCoach, secondDraft, faGrade, faTerms, faExternalReason, faProtection, setFaProtection, capInfo, bidFits, bidDelta, marketFunds };
   }
-  return { make, STAGE };
+  return { make, STAGE, makeSeriesSchedule, seriesCalendar };
 });
