@@ -71,7 +71,24 @@ test('offline list uses the same asset tags as the page, so an old file is never
   assert.ok(n>20);
 });
 
-test('hotfix pre-caches the exact PC renderer and uses a distinct cache revision',async()=>{const x=load();await x.trigger('install');assert(x.manifest().includes('engine/pc-three.js?v=14.2'));assert.match(source,/dny-v14\.2-broadcast-r17-font-recovery/);});
+test('hotfix pre-caches the exact PC renderer and uses a distinct cache revision',async()=>{const x=load();await x.trigger('install');assert(x.manifest().includes('engine/pc-three.js?v=14.2'));assert.match(source,/dny-v14\.2-broadcast-r18-cleaning-stability/);});
 test('first theme stadium stills and mode scripts are available offline',async()=>{const x=load();await x.trigger('install');for(const path of ['stadium.webp','stadium-portrait.webp','assets/career.js?v=14.2-first-theme-r4','assets/manager.js?v=14.2-manager-pinch-sync-r1','assets/postseason.js?v=14.2-first-theme-r1'])assert(x.manifest().includes(path),path);});
 
 test('Nine never intercepts sibling sports pages or assets',async()=>{const x=load();await x.trigger('install');for(const path of ['sports/','sports/five/index.html','sports/eleven/r17/view.js','sports/shared/broadcast-desk.js','/unrelated-site/index.html'])assert.equal(await x.trigger('fetch',x.req(path)),undefined,path);assert.equal(x.writes.length,0);});
+test('cleaning time never navigates, truncates records or replaces the game, including manager compatibility hook',()=>{
+  const page=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+  const block=page.slice(page.indexOf('function memClean(){'),page.indexOf('function update(){'));
+  assert.ok(block.includes('function cleaningCheck()')&&block.includes('function cleaningReload()'));
+  for(const mode of ['game','bat','pitch','cpu','pvp']){
+    const G={inning:1,over:false,log:Array.from({length:300},(_,i)=>i),outs:0,bases:[null,null,null]};
+    const ctx={G,MODE:mode,NET:{on:mode==='pvp'},pvHold:false,PHY_C:new Map(Array.from({length:1300},(_,i)=>[i,i])),LOOKC:new Map([['x',1]]),PF_CACHE:new Map(Array.from({length:130},(_,i)=>[i,i])),SPR:{stale:{t:0},recent:{t:9}},NOW:10,bgKey:'cached',st:{},window:{},console,showBanner(...a){ctx.banners.push(a)},banners:[],setTimeout(){throw Error('cleaning must not schedule navigation')},location:{reload(){throw Error('cleaning must not reload')}}};
+    vm.createContext(ctx);vm.runInContext(block,ctx);
+    const before=G.log.slice();
+    for(let i=1;i<=10;i++){G.inning=i;ctx.cleaningCheck();ctx.cleaningCheck()}
+    assert.strictEqual(ctx.G,G);assert.equal(ctx.banners.length,3);assert.deepEqual(ctx.banners.map(a=>a[3]),[true,true,true]);
+    assert.deepEqual(G.log,before);assert.equal(ctx.LOOKC.size,0);assert.equal(ctx.PF_CACHE.size,0);
+    assert.equal(ctx.PHY_C.size,mode==='pvp'?1300:0);assert.equal(ctx.SPR.stale,undefined);
+    ctx.cleaningReload();assert.deepEqual(G.log,before);
+    G.over=true;G.inning=13;ctx.cleaningCheck();assert.equal(ctx.banners.length,3);
+  }
+});
