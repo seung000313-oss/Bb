@@ -8,10 +8,13 @@ let choice = 'shoot';
 const meter = (label, v, note) => h('div', { class: `meter ${label === '체력' && v < 50 ? 'low' : ''}` }, h('span', null, label), h('b', null, Math.round(v)), h('i', null, h('i', { style: { width: `${v}%` } })), note && h('small', null, note));
 const tabs = (app, now) => h('nav', { class: 'tabs career-tabs' }, [['home', '훈련', home], ['player', '선수', player], ['records', '기록', records], ['league', '순위', league], ['assets','자산',assets], ['community','소식',(a)=>community(a,{tabs})]].map(([id, label, f]) => button(`tab-${id}`, label, () => f(app), { on: id === now })), button('out', '나가기', app.hub));
 
+let confirmReroll=null;
 export function home(app) {
   const c = app.c, { pack, w } = app, S = c.season, pro = c.stage === 'pro', avg = averages(c, pack), g = pack.sport.groups; if (choice !== 'rest' && !g.some((x) => x.id === choice)) choice = g[0].id;
   const row = (id, label, text, side) => button(`train-${id}`, h('span', null, h('b', null, label), h('small', null, text)), () => { choice = id; home(app); }, { on: choice === id, note: side });
+  const initial=!pro&&c.p.age===16&&!c.hist.length&&S.block===0;
   mount('home', topBand(pack, c, h('div', { class: 'ovr' }, h('b', null, Math.round(myOvr(c, pack))), h('span', null, '종합'))),
+    initial&&h('section',{class:'prospect'},h('h2',null,c.p.sup?'슈퍼 유망주':'일반 유망주'),c.p.sup&&h('p',{class:'say'},'첫 고교 승부처 직접 플레이에 성공하면 능력치 하나가 크게 성장합니다.'),confirmReroll===c.seed?h('div',{class:'pair'},button('reroll-cancel','유지',()=>{confirmReroll=null;home(app);}),button('reroll-confirm','새 선수 생성',()=>{confirmReroll=null;app.rerollProspect();},{class:'danger'})):button('reroll-prospect','다시 생성',()=>{confirmReroll=c.seed;home(app);},{class:'text'})),
     h('div', { class: 'season' }, h('div', null, h('b', null, played(c) ? w.record(S) : '개막'), h('span', null, pro ? (played(c) ? w.rank(pack, c, seedRank(c, pack)) : w.open(pack, c)) : '학교 대회')), h('ol', { class: 'track', 'aria-label': `${S.block + 1}번째 구간` }, S.plan.map((_, i) => h('li', { class: i < S.block ? 'past' : i === S.block ? 'now' : '' }, i + 1))), S.gp > 0 && h('p', null, w.line(pack, avg, S.gp))),
     h('div', { class: 'meters' }, meter('체력', c.s.cond, c.s.cond < 50 ? '훈련 효과가 줄고 다치기 쉽다' : null), meter('신뢰', c.s.coach, `출전 ${Math.round(minutesOf(c, pack))}분`), meter('호흡', c.s.chem), meter('인기', c.s.fame)),
     h('section', null, h('h2', null, `${S.block + 1}번째 구간, 무엇을 할까`), lastLine(c), h('div', { class: 'rows' }, g.map((x) => row(x.id, x.label, x.desc, x.stats.map((k) => Math.round(c.p.st[k])).join(' · '))), row('rest', '쉬기', '체력을 채운다', `체력 ${Math.round(c.s.cond)}`))),
@@ -21,7 +24,7 @@ export function home(app) {
 function player(app) {
   const c = app.c, { pack } = app, T = pack.traits, mine = [...c.p.traits, c.p.sig].filter(Boolean).map((id) => T.find((t) => t.id === id));
   mount('player', topBand(pack, c, h('div', { class: 'ovr' }, h('b', null, Math.round(myOvr(c, pack))), h('span', null, '종합'))),
-    h('section', null, h('h2', null, '능력치'), pack.sport.stats.map((s) => statBar(s.label, c.p.st[s.id], Math.abs(c.season.start[s.id] - c.p.st[s.id]) < 0.05 ? c.p.st[s.id] : c.season.start[s.id])), keeperBars(keeperOfPlayer(pack,c.p)), h('p', { class: 'say' }, `${typeName(pack, c.p.type)} · ${c.p.h}cm`)),
+    h('section', null, h('h2', null, '능력치'), c.p.sup&&h('p',{class:'say'},'슈퍼 유망주'), pack.sport.stats.map((s) => statBar(s.label, c.p.st[s.id], Math.abs(c.season.start[s.id] - c.p.st[s.id]) < 0.05 ? c.p.st[s.id] : c.season.start[s.id])), keeperBars(keeperOfPlayer(pack,c.p)), h('p', { class: 'say' }, `${typeName(pack, c.p.type)} · ${c.p.h}cm`)),
     h('section', null, h('h2', null, '특성'), mine.length ? h('ul', { class: 'traits' }, mine.map((t) => h('li', { class: t.sig ? 'sig' : '' }, h('b', null, t.label), h('span', null, t.desc)))) : h('p', { class: 'say' }, `종합 ${pack.career.traits.at[0]}에 닿으면 첫 특성을 고릅니다.`)),
     c.con && h('section', null, h('h2', null, '계약'), h('p', { class: 'say' }, `${pack.teams[c.team].name}, 남은 ${c.con.years}년, 연봉 ${app.money(c.con.pay)}`),c.con.bonus!=null&&h('p',{class:'say'},`계약금 ${app.money(c.con.bonus)}`),c.con.incentive&&h('p',{class:'say'},`인센티브: ${pack.lineLabels.find(([k])=>k===c.con.incentive.key)?.[1]??c.con.incentive.key} ${c.con.incentive.target}${c.con.incentive.total?' 이상':' 평균 이상'} · ${app.money(c.con.incentive.amount)}`)), tabs(app, 'player'));
 }

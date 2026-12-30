@@ -267,3 +267,6 @@ h3{font-size:16px;margin:12px 0 2px}.sr{position:absolute;width:1px;height:1px;o
  .manager-competition-page .competition-heading{padding:4px 0}
  .manager-competition-page .competition-winner{padding:4px 8px}
 }
+
+/* Breakout feedback stays readable on both the original and cream-on-black shell. */
+#toast[data-toast-tone=prospect]{background:#122827;color:#f8edce;border:1px solid #c49f54;}

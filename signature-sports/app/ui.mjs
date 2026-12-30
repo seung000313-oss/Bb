@@ -27,7 +27,7 @@ export function mount(phase, ...nodes) {
 }
 export const hideScreen = () => { root().hidden = true; root().replaceChildren(); };
 let timer = 0;
-export function toast(text, ms = 2600) { const t = document.getElementById('toast'); t.textContent = text; t.hidden = false; clearTimeout(timer); timer = setTimeout(() => { t.hidden = true; }, ms); }
+export function toast(text, ms = 2600, tone = '') { const t = document.getElementById('toast');if(tone==='prospect')t.dataset.toastTone=tone;else delete t.dataset.toastTone;t.textContent = text; t.hidden = false; clearTimeout(timer); timer = setTimeout(() => { t.hidden = true; }, ms); }
 export const signed = (v) => (v > 0 ? `+${v}` : `${v}`.replace('-', '−'));
 /** 바닥색 위에 놓을 글자색 */
 export function inkOn(hex) { const n = parseInt(hex.slice(1), 16), l = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); return l > 150 ? '#14181d' : '#ffffff'; }

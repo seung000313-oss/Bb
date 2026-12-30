@@ -39,7 +39,9 @@ const app = {
   teach() { if (!app.save.taught[app.sport]) app.save = { ...app.save, taught: { ...app.save.taught, [app.sport]: true } }; },
   persist() { if (stale) return; if (!(app.account?.active?app.account.persist(app.save):store(app.save, packs))) toast('이 기기에 저장할 수 없습니다. 창을 닫으면 기록이 사라집니다.', 5000); },
   hub: () => hub(app), manager(id) { app.sport = id; openManager(app, randomSeed); }, settings: (back) => settings(app, back),
-  start(form) { app.c = newCareer(randomSeed(), form, app.pack); resetChoice(); app.persist(); app.career(); },
+  rerollProspect(){const c=app.c;if(!c||c.phase!=='block'||c.stage!=='am'||c.p.age!==16||c.hist.length||c.season.block!==0)return;
+    const {name,no,pos,type,h,look}=c.p;app.start({name,no,pos,type,h,look},(crypto.getRandomValues(new Uint32Array(1))[0]>>>0));},
+  start(form,seed=randomSeed()) { app.c = newCareer(seed, form, app.pack); resetChoice(); app.persist(); app.career(); },
   career() {
     shown.at = performance.now(); const { c, pack } = app; if (!c) return hub(app);
     if (c.phase === 'block') return home(app);
@@ -53,7 +55,7 @@ const app = {
   playClutch() {
     const { c, pack } = app; if (c.phase !== 'clutch' || early()) return; hideScreen();
     courts[app.sport].open({ mode: 'clutch', exit: app.career, game: c.card.game, squad: squads[app.sport](c, pack), us: teamOf(pack, c), them: teamOf(pack, c, c.card.opp), base: app.w.base(c.card.game, c.stage === 'am'), taught: app.save.taught[app.sport], settings: app.save.settings,
-      commit(out) { app.c = act(app.c, { type: 'possession', out }, app.pack); app.teach(); app.persist(); return app.c.card.game; }, done: () => app.career() });
+      commit(out) {const prev=app.c.p.prospect?.hs;app.c=act(app.c,{type:'possession',out},app.pack);app.teach();app.persist();if(prev!=='earned'&&app.c.p.prospect?.hs==='earned'){const a=app.c.p.prospect.hsAward,label=app.pack.sport.stats.find(s=>s.id===a.stat)?.label??({reflex:'반사신경',catch:'캐치',clear:'걷어내기',buildUp:'빌드업'}[a.stat]);app.say('슈퍼 유망주 급성장: '+label+' +'+a.gain,2600,'prospect');}return app.c.card.game; }, done: () => app.career() });
   },
   /** 저장과 상관없는 연습 한 판. 리그 주전 한 명으로 뛴다. */
   quick() {

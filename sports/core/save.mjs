@@ -43,6 +43,7 @@ export const cleanName = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f\u2
 
 function schema(pack) {
   const S = pack.sport, stats = S.stats.map((s) => s.id), T = pack.teams.length - 1, keys = pack.lineLabels.map((l) => l[0]), ev = pack.events.map((e) => e.id);
+  const burstStat=one([...stats,...(pack.id==='eleven'?['reflex','catch','clear','buildUp']:[])]),burst=obj({stat:burstStat,gain:num(10,14)}),prospect=obj({v:int(1,1),hs:one(['pending','earned','missed','skipped']),hsAward:opt(burst),pro:list(obj({season:int(1,3),stat:burstStat,gain:num(10,14)}),3)});
   const team = int(0, T), opp = int(0, Math.max(T, pack.amTeams.length - 1)), n = num(-1e6, 1e6), st = full(stats, num(0, 99)), traits = pack.traits.map((t) => t.id);
   const award = obj({ id: text(12), label: text(20), key: opt(one(keys)) });
   const incentive = obj({key: one(keys),target:num(0,9999),amount:num(0,500),total:bool}), terms={bonus:opt(num(0,500)),incentive:opt(incentive)};
@@ -57,9 +58,9 @@ function schema(pack) {
   const board = map(keys, list(row(text(40), int(-1, T), num(0, 200), bool), 5));
   const cards = {
     event: obj({ id: one(ev), pick: opt(int(0, 5)), good: opt(bool), text: opt(text(200)), delta: opt(list(row(text(12), n), 8)) }),
-    clutch: obj({ opp, playoff: bool, game: pack.clutch.clean, res: maybe(() => null) }),
-    clutchEnd: obj({ opp, playoff: bool, game: pack.clutch.clean, res: obj({ win: bool, star: bool, tie: bool, draw: opt(bool), box: map(pack.clutch.boxKeys, int(0, 99)) }) }),
-    summary: obj({ row: rowOf, delta: full(stats, num(-99, 99)), from: num(0, 99), to: num(0, 99), board: maybe(board), sup: bool }),
+    clutch: obj({ opp, playoff: bool, game: pack.clutch.clean,breakout:opt(bool), res: maybe(() => null) }),
+    clutchEnd: obj({ opp, playoff: bool, game: pack.clutch.clean,breakout:opt(bool), res: obj({ win: bool, star: bool, tie: bool, draw: opt(bool), box: map(pack.clutch.boxKeys, int(0, 99)) }) }),
+    summary: obj({ row: rowOf, delta: full(stats, num(-99, 99)), from: num(0, 99), to: num(0, 99), board: maybe(board), sup: bool,breakout:opt(burst) }),
     trait: obj({ ids: list(one(traits), 5, 1) }), sig: obj({ ids: list(one(traits), 5, 1) }),
     draft: obj({ pick: maybe(int(1, 60)), team, years: int(1, 6), pay: num(0, 500), ...terms }),
     offers: obj({ list: list(obj({ team, pay: num(0, 500), years: int(1, 6), note: text(40), rank: int(1, 20), power: num(0, 99), ...terms }), 5, 1) }),
@@ -67,7 +68,7 @@ function schema(pack) {
   };
   const base = obj({
     v: int(1, 1), sport: one([pack.id]), seed: int(0, 0xffffffff), rng: int(0, 0xffffffff),
-    p: obj({ name: text(NAME_MAX), no: int(0, 99), pos: one(S.positions.map((p) => p.id)), type: one(S.types.map((t) => t.id)), look, h: int(140, 240), age: int(16, 60), st, gk:opt(gkStats), pot: num(0.3, 1.6), sup: bool, traits: list(one(traits), 6), sig: maybe(one(traits)) }),
+    p: obj({ name: text(NAME_MAX), no: int(0, 99), pos: one(S.positions.map((p) => p.id)), type: one(S.types.map((t) => t.id)), look, h: int(140, 240), age: int(16, 60), st, gk:opt(gkStats), pot: num(0.3, 1.6), sup: bool,prospect:opt(prospect), traits: list(one(traits), 6), sig: maybe(one(traits)) }),
     s: full(['coach', 'fame', 'chem', 'cond'], num(0, 100)), stage: one(['am', 'pro']), pro: int(0, 40), team: int(-1, T), amTeam: int(0, pack.amTeams.length - 1), con: maybe(obj({ years: int(0, 6), pay: num(0, 500), ...terms })),
     wallet: opt(obj({cash:num(0,1e6),assets:map(ASSET_IDS,num(0,1e6)),income:num(0,1e6)})),
     season: obj({
@@ -84,6 +85,8 @@ export function cleanCareer(raw, pack) {
   try {
     const { base, cards } = schema(pack), c = base(raw), S = c.season;
     c.card = cards[c.phase](own(raw, 'card'));
+    if(c.p.prospect){const p=c.p.prospect,allowed=pack.id==='eleven'&&c.p.pos==='GK'?['reflex','catch','clear','buildUp']:pack.sport.stats.map(x=>x.id);
+      if(!c.p.sup||(p.hs==='earned')!==!!p.hsAward||p.hsAward&&!allowed.includes(p.hsAward.stat)||p.pro.some((x,i)=>!allowed.includes(x.stat)||(i&&x.season<=p.pro[i-1].season)))bad('유망주 기록');}
     if (c.stage === 'pro' && (c.team < 0 || !c.con)) bad('소속 없음');
     if (S.block > S.plan.length || (c.phase === 'block' && S.block >= S.plan.length)) bad('구간');
     if (!pack.sport.typesByPos[c.p.pos].includes(c.p.type) || (c.p.sig && !pack.traits.find((t) => t.id === c.p.sig).sig)) bad('유형');

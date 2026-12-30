@@ -32,6 +32,7 @@ export function newSeason(c, pack, rng) {
   const S = pack.sport.season, am = c.stage === 'am', blocks = am ? S.amBlocks : S.blocks, cl = am ? S.amClutches : S.clutches;
   const plan = Array.from({ length: blocks }, (_, i) => (i < cl ? 'clutch' : 'event'));
   for (let i = plan.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [plan[i], plan[j]] = [plan[j], plan[i]]; }
+  if(am&&c.p.age===16&&c.p.prospect?.hs==='pending'){const first=plan.indexOf('clutch');if(first>0)[plan[0],plan[first]]=[plan[first],plan[0]];}
   c.season = { no: c.hist.length + 1, block: 0, plan, w: 0, l: 0, gp: 0, sum: Object.fromEntries(pack.lineLabels.map(([k]) => [k, 0])), focus: {}, cw: 0, cl: 0, out: 0, post: null, used: [], start: { ...c.p.st }, ...(S.draw ? { d: 0 } : {}) };
 }
 function addGames(c, pack, rng, n) { // 뛴 경기의 기록을 더한다
