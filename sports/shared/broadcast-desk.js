@@ -2,7 +2,8 @@
   'use strict';
   const button = document.querySelector('.desk-theme');
   if (!button) return;
-  const key = 'signature-sports:broadcast-style:v1';
+  const sport = /\/five(?:\/|$)/.test(location.pathname) ? 'five' : /\/eleven(?:\/|$)/.test(location.pathname) ? 'eleven' : 'sports';
+  const key = 'signature-' + sport + ':broadcast-style:v2';
   const apply = (on) => {
     document.documentElement.toggleAttribute('data-broadcast-desk', on);
     button.setAttribute('aria-pressed', String(on));

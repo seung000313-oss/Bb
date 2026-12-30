@@ -3,7 +3,7 @@
   'use strict';
   const root=document.documentElement, choice=document.querySelector('#fiveTheme'), legacy=document.querySelector('.desk-theme');
   if(!choice||!legacy)return;
-  const key='signature-five:first-theme:v1', deskKey='signature-sports:broadcast-style:v1';
+  const key='signature-five:first-theme:v1', deskKey='signature-five:broadcast-style:v2';
   let base='first';
   try{if(localStorage.getItem(key)==='classic')base='classic'}catch{}
   const sync=()=>{root.dataset.fiveTheme=base;choice.value=root.hasAttribute('data-broadcast-desk')?'desk':base;};

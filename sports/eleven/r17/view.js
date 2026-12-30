@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const E=globalThis.SF11Core,INPUT=globalThis.SF11Input,COMP=globalThis.SF11Competition,R=globalThis.SF11Season,C=globalThis.SF11Camera;
 const $=id=>document.getElementById(id),put=(id,value)=>{const el=$(id),str=String(value).replace(/ *·+ */g,' / ');if(el&&el.textContent!==str)el.textContent=str};
-const visualKey='signature-eleven:visual-theme:v1',visualSelect=$('visualTheme'),broadcastKey='signature-sports:broadcast-style:v1';
+const visualKey='signature-eleven:visual-theme:v1',visualSelect=$('visualTheme'),broadcastKey='signature-eleven:broadcast-style:v2';
 if(visualSelect){
  const visualApply=(v,save)=>{const legacy=v==='legacy',broadcast=v==='broadcast';document.documentElement.toggleAttribute('data-xi-legacy',legacy);document.documentElement.toggleAttribute('data-broadcast-desk',broadcast);visualSelect.value=broadcast?'broadcast':legacy?'legacy':'first';if(save)try{localStorage.setItem(visualKey,legacy?'legacy':'first');if(broadcast)localStorage.setItem(broadcastKey,'1');else localStorage.removeItem(broadcastKey)}catch{}};
  addEventListener('storage',e=>{if(e.key===broadcastKey)visualApply(e.newValue==='1'?'broadcast':(localStorage.getItem(visualKey)||'first'),false)});
