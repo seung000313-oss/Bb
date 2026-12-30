@@ -4571,7 +4571,6 @@ var Watch = (function () {
   // ---- 한 타석 재생 ----
   // o: { pre 타석 전 상태, post 타석 뒤 상태, out 재생 자료, last 보여 줄 마지막 공 수(0이면 전부), title, text:{t,sub} }
   function play(o, done, failed) {
-    last = 0; // never reuse a timestamp from an earlier scene or text-only match
     var ev = o.out.ev, was = o.out.was; put(o.pre, was); G.halt = false; G.over = false; G.paP = []; G.balls = G.strikes = 0; var who = curBatter(), s = who.st; if (!s.lp) s.lp = Object.assign({}, s, { log: 0, lp: 0 });
     S = { out: o.out, pre: o.pre, post: o.post, text: o.text, list: pitches(o), i: 0, at: NOW + 0.6, done: done, failed: failed, over: false, stole: !ev.steal, call: null, g: G };
     if (o.last && !ev.steal) while (S.i < S.list.length - o.last) count(S.list[S.i++]);
@@ -4607,10 +4606,12 @@ var Watch = (function () {
     return d-advance;
   }
   function tick() {
-    if (!S || S.g !== G) { last=0; return; }
-    var r=performance.now()/1000, correction=clockStep(r,last,speed); last=r;
-    N9_POFF+=correction; NOW-=correction;
-    if (document.hidden || anyOpen()) return;
+    var r=performance.now()/1000, d=last?Math.max(0,r-last):0, correction=clockStep(r,last,speed); last=r;
+    N9_POFF+=correction;
+    // Keep the established ordinary-frame replay cadence; only a genuinely
+    // long frame needs its current NOW corrected immediately.
+    if(d>0.5)NOW-=correction;
+    if (!S || S.g !== G || document.hidden || anyOpen()) return;
     try {
       if (!Number.isFinite(NOW)||st.mode==='ready'&&!Number.isFinite(S.at)||st.mode!=='ready'&&!Number.isFinite(st.until)||st.mode==='flight'&&(!st.pitch||!Number.isFinite(st.pitch.D)||st.pitch.D<=0))throw Error('관전 시간 정보 오류');
       stepFrame();
@@ -4710,7 +4711,7 @@ var Watch = (function () {
   }
 
   return { ready: ready, enter: enter, leave: leave, play: play, skip: skip, put: put, bar: function () { return bar; },
-    pause: function (v) { if (!on) return; if (v) { if (N9_PAUSE == null) N9_PAUSE = NOW; last=0; } else { N9_PAUSE = null; last=0; } }, speed: function (v) { speed = v; }, on: function () { return on; }, busy: function () { return !!S; },
+    pause: function (v) { if (!on) return; if (v) { if (N9_PAUSE == null) N9_PAUSE = NOW; } else if (N9_PAUSE != null) { N9_PAUSE = null; last=0; } }, speed: function (v) { speed = v; }, on: function () { return on; }, busy: function () { return !!S; },
     hud: function () { updateHUD(); }, banner: function (t, s) { showBanner(t, 'strike', s || ''); } };
 })();;
 /* Shared read-only, original baseball scouting profile. No network, no save mutation. */
