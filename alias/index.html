@@ -10331,6 +10331,7 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       var side = ev.moment && ev.moment.side || (state.player.role === 'P' ? 'P' : 'B');
       return side === 'P' ? '마운드에 오른다' : '타석에 들어선다';
     }
+    var trainingChoicePending = null;
     function viewEvent() {
       var pend = pendingOf(), ev = pend && (F.eventOf ? F.eventOf(state, pend.id) : F.eventById(pend.id));
       if (!ev) { go('home'); return; }
@@ -10356,7 +10357,17 @@ return {BAL,bipJudge,bVals,pVals,lgOf,wobaOf,enginePark,setLG:v=>{LGE=v},LG_KBO}
       add(card, el('p', evText(ev.text)));
       if (ev.kind === 'choice') {
         var cr = add(card, el('div', null, 'row'));
-        ev.choices.forEach(function (c, i) { button(cr, c.label, 'choice-' + c.id, function () { resolve(c.id); }, i === 0 ? 'btn primary' : 'btn gray'); });
+        // Keep the two original choices prominent; expose the optional detailed
+        // attribute drills in their own menu rather than overwhelming the event.
+        var targeted=ev.choices.filter(function(c){return /^n9stat_/.test(c.id);});
+        if(targeted.length&&trainingChoicePending===pend){
+          add(cr,el('p','집중 훈련할 능력치를 선택하세요.','muted small'));
+          targeted.forEach(function(c){button(cr,c.label,'choice-'+c.id,function(){trainingChoicePending=null;resolve(c.id);},'btn gray');});
+          button(cr,'돌아가기','training-menu-back',function(){trainingChoicePending=null;render();},'btn ghost');
+        }else {
+          ev.choices.filter(function(c){return !/^n9stat_/.test(c.id);}).forEach(function(c,i){button(cr,c.label,'choice-'+c.id,function(){trainingChoicePending=null;resolve(c.id);},i===0?'btn primary':'btn gray');});
+          if(targeted.length)button(cr,'세부 능력치 집중 훈련','choice-n9-training-menu',function(){trainingChoicePending=pend;render();},'btn gray');
+        }
         return;
       }
       if (ev.kind === 'play' && PLAY && typeof F.liveMoment === 'function') {

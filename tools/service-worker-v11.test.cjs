@@ -71,8 +71,8 @@ test('offline list uses the same asset tags as the page, so an old file is never
   assert.ok(n>20);
 });
 
-test('hotfix pre-caches the exact PC renderer and uses a distinct cache revision',async()=>{const x=load();await x.trigger('install');assert(x.manifest().includes('engine/pc-three.js?v=14.2'));assert.match(source,/dny-v14\.2-broadcast-r18-cleaning-stability/);});
-test('first theme stadium stills and mode scripts are available offline',async()=>{const x=load();await x.trigger('install');for(const path of ['stadium.webp','stadium-portrait.webp','assets/career.js?v=14.2-first-theme-r4','assets/manager.js?v=14.2-manager-pinch-sync-r1','assets/postseason.js?v=14.2-first-theme-r1'])assert(x.manifest().includes(path),path);});
+test('hotfix pre-caches the exact PC renderer and uses a distinct cache revision',async()=>{const x=load();await x.trigger('install');assert(x.manifest().includes('engine/pc-three.js?v=14.2'));assert.match(source,/dny-v14\.2-stat-r2/);});
+test('first theme stadium stills and mode scripts are available offline',async()=>{const x=load();await x.trigger('install');for(const path of ['stadium.webp','stadium-portrait.webp','assets/career.js?v=14.2-stat-r2','assets/manager.js?v=14.2-stat-r2','assets/stat-profile.js?v=1','assets/stat-profile-registry.js?v=1','assets/stat-profile-ui.js?v=1','assets/stat-profile.css?v=1','assets/player-db-runtime.js?v=14.2-stat-r1','assets/ground-physics.js?v=14.2-stat-r1','assets/postseason.js?v=14.2-first-theme-r1'])assert(x.manifest().includes(path),path);});
 
 test('Nine never intercepts sibling sports pages or assets',async()=>{const x=load();await x.trigger('install');for(const path of ['sports/','sports/five/index.html','sports/eleven/r17/view.js','sports/shared/broadcast-desk.js','/unrelated-site/index.html'])assert.equal(await x.trigger('fetch',x.req(path)),undefined,path);assert.equal(x.writes.length,0);});
 test('cleaning time never navigates, truncates records or replaces the game, including manager compatibility hook',()=>{

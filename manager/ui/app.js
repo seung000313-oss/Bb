@@ -5,7 +5,7 @@
   var C = globalThis.ManagerCore, SAVE = 'dny-manager:save', LIVE = 'dny-manager:live', TAB = 'dny-manager:tab', VIEWKEY = 'dny-manager:view', doc = document;
   var real = (0, eval)(ENGINE_REAL), create = globalThis.CareerCore.rng.createRng, parks = {}, club = {};
   DATA.league.clubs.forEach(function (c) { parks[c.id] = c.park; club[c.id] = c; });
-  if(window.SignatureStatProfile?.lookup)DATA.league.players.forEach(function(p){var c=club[p.club],team=c&&c.short;if(!team)return;var matched=window.SignatureStatProfile.lookup(p,{year:2026,team:team,role:p.isP?'P':'B'});if(matched)p.statProfile=matched;});
+  if(typeof window!=='undefined'&&window.SignatureStatProfile?.lookup)DATA.league.players.forEach(function(p){var c=club[p.club],team=c&&c.short;if(!team)return;var matched=window.SignatureStatProfile.lookup(p,{year:2026,team:team,role:p.isP?'P':'B'});if(matched)p.statProfile=matched;});
   var engine = globalThis.CareerEngine.create({ real: real, tuning: DATA.engine, league: DATA.league });
   var A = C.world.make({ tuning: DATA.tuning, league: globalThis.CareerCore.league, rng: create, engine: engine, data: DATA.league, park: function (id) { return real.enginePark(parks[id]); } });
   var T = A.T, MX = A.match, STAGE = A.STAGE;
@@ -59,7 +59,7 @@
     var t = { BB:'볼넷',HBP:'몸에 맞는 공','1B':'안타','2B':'2루타','3B':'3루타',E:'실책 출루',SH:'희생번트 성공',CS:'도루 아웃',DS:'더블스틸 성공',SB:'도루 성공',HS:'홈스틸 성공',HX:'홈스틸 실패',WP:'폭투 득점',RUNDOWN:'런다운 아웃' }[e.res];
     if(e.res==='K') t=e.looking?'루킹 삼진':'헛스윙 삼진';
     else if(e.res==='HR')t=e.ipr?'그라운드 홈런':(['솔로 홈런','투런 홈런','쓰리런 홈런','그랜드슬램'][Math.max(0,Math.min(3,e.runs-1))]);
-    else if(e.res==='OUT')t=e.how==='BUNTX'?'희생번트 실패':e.sf?'희생타':(e.how==='GO'||e.how==='GB'||e.type==='gb')?'땅볼 아웃':'뜬공 아웃';
+    else if(e.res==='OUT')t=e.tp===true?'삼중살':e.dp===true?'병살타':e.how==='BUNTX'?'희생번트 실패':e.sf?'희생타':(e.how==='GO'||e.how==='GB'||e.type==='gb')?'땅볼 아웃':'뜬공 아웃';
     else if(e.res==='1B'&&(e.how==='IFH'||e.how==='BUNT'))t='내야안타';
     else if(e.res==='CS'&&e.steal?.double)t='홈스틸 실패';
     return (e.walk?'끝내기 ':'')+(t||'');
@@ -283,8 +283,8 @@
   function prow(p, x, right, act2, fn, on) {
     var r = btn(p, '', act2 || 'pl:' + x.id, fn || function () { playerSheet(x.id); }, 'mg-prow mg-tap' + (on ? ' on' : '')), i = box(r, 'span', 'mg-info'), st = status(x), t = box(i, 'span', 'mg-name'); add(t, el('b', x.name)); if (x.club === w.me && !right) add(t, el('i', x.lv === 1 ? '1군' : '2군', 'mg-tag' + (x.lv === 1 ? ' on' : '')));
     add(i, el('span', brief(x) + ' · ' + (right || statText(x)), 'muted small')); if (on != null) r.setAttribute('aria-pressed', on ? 'true' : 'false');
-    var o = box(r, 'span', 'mg-ovr'), cur=Math.round(A.ovr(x)), score=add(o,el('b',cur));if(window.SignatureStatProfile)score.style.color=window.SignatureStatProfile.color(cur);
-    if(x.club===w.me&&!right&&Number.isFinite(x.pot)){var pr=box(o,'span','small'),val=Math.round(x.pot);add(pr,el('span','잠재 '));var pot=add(pr,el('b',val));pot.style.fontSize='13px';if(window.SignatureStatProfile)pot.style.color=window.SignatureStatProfile.color(val);}
+    var o = box(r, 'span', 'mg-ovr'), cur=Math.round(A.ovr(x)), score=add(o,el('b',cur));if(typeof window!=='undefined'&&window.SignatureStatProfile)score.style.color=window.SignatureStatProfile.color(cur);
+    if(x.club===w.me&&!right&&Number.isFinite(x.pot)){var pr=box(o,'span','small'),val=Math.round(x.pot);add(pr,el('span','잠재 '));var pot=add(pr,el('b',val));pot.style.fontSize='13px';if(typeof window!=='undefined'&&window.SignatureStatProfile)pot.style.color=window.SignatureStatProfile.color(val);}
     add(o, el('span', st[0], 'small ' + st[1])); return r;
   }
   function byOvr(a, b) { return A.ovr(b) - A.ovr(a); }
@@ -337,7 +337,7 @@
     add(n,el('b',player.name)); add(n,el('i',player.lv===1?'1군':'2군','mg-tag'+(player.lv===1?' on':'')));
     var fit=pos==='DH'?'지명타자':player.pos===pos?'주포지션':'가능 포지션';
     add(l,el('small', fit+(assigned?' · '+POSK[assigned]+' 주전':'')));
-    var k=box(r,'span','mg-depth-stat'); var depthScore=Math.round(A.ovr(player)),depthRating=add(k,el('b',depthScore));if(window.SignatureStatProfile)depthRating.style.color=window.SignatureStatProfile.color(depthScore); add(k,el('small',player.soft&&!player.inj&&!player.pain?'조기 복귀':st[0],st[1]));
+    var k=box(r,'span','mg-depth-stat'); var depthScore=Math.round(A.ovr(player)),depthRating=add(k,el('b',depthScore));if(typeof window!=='undefined'&&window.SignatureStatProfile)depthRating.style.color=window.SignatureStatProfile.color(depthScore); add(k,el('small',player.soft&&!player.inj&&!player.pain?'조기 복귀':st[0],st[1]));
     return r;
   }
   function depthField(c,l) {

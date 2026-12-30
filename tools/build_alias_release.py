@@ -22,7 +22,7 @@ import alias_engine  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'alias'
 VERSION = '2.3'
-CACHE = 'sig-alias-v' + VERSION + '-stat-r1'
+CACHE = 'sig-alias-v' + VERSION + '-stat-r2'
 CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy', 'salary', 'perks']
 TITLE = '시그니처 나인 배포판'
 

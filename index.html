@@ -5154,7 +5154,7 @@ function applyHit(){const h=st.hit;if(h.how==='BUNT')return applyBunt(h);
   if(h.n9Retouch)return applyRetouch(h);
   if(h.force?.applied||h.force?.chase&&!h.force.chase.closed)return;
   if(h.how==='FF'&&h.err){if(G.paP&&G.paP.length){const q=G.paP[G.paP.length-1];q.k='S'}if(G.strikes<2)G.strikes++;return finishPitch('파울','foul',false,'파울 플라이 포구 실패')}   // 파울 플라이를 놓치면 파울
-  const bt=batTeam(),pit=fieldTeam().pitcher,b=curBatter(),B=G.bases,me={b,p:pit};b.st.pa++;let sc=[],txt,cls='out',sub='',rbi=true;
+  const outsBefore=G.outs,bt=batTeam(),pit=fieldTeam().pitcher,b=curBatter(),B=G.bases,me={b,p:pit};b.st.pa++;let sc=[],txt,cls='out',sub='',rbi=true;
   const hrS=st.pitch&&!st.pitch.stealDone?st.pitch.steal:0,hrRun=hrS===12?[0,1]:(hrS===1||hrS===13)?[0]:hrS===2?[1]:[];if(st.pitch)st.pitch.stealDone=true;   // 히트앤드런(도루 스타트한 주자)
   const run=hrRun.filter(i=>B[i]);
   if(h.res==='OUT'&&!h.err){const fp=fieldTeam().lineup.find(x=>x&&x.pos===h.fielder);if(fp)fp.defOk=true}
@@ -5204,7 +5204,7 @@ function applyHit(){const h=st.hit;if(h.how==='BUNT')return applyBunt(h);
   log(`${n9LineupName(b)}: ${txt}${h.great?' (호수비)':''}${runs?` +${runs}점`:''}`);
   if(!sub&&h.how==='IFH')sub=h.play&&h.play.ifThrow?(h.play.ifRunThr?'1루는 포기, 주자 쪽으로 송구':'송구보다 한발 빨랐다'):'송구도 못 했다';if(!sub&&h.bobble)sub='한 번 더듬었지만 침착하게 아웃';if(h.runOut)sub=(sub?sub+' · ':'')+'추가 진루 시도 주자 아웃';
   try{if(h.res==='HR'&&!h.err&&!h.iff)cutHR(h,b,B);else if(runs&&!(h.plan?.kind==='fo'&&h.play&&h.n9PreviewCount))cutHome(h,sc)}catch(e){console.error(e)}   // 홈런 트롯·홈인 컷신
-  finishPitch(txt,cls,true,sub)}
+  finishPitch(txt,cls,true,sub,Math.max(0,Math.min(3,G.outs)-outsBefore))}
 const n4=h=>!!(h.plan&&h.plan.n===4)||!h.plan;
 // 타석별 투구 위치 (네이버 PTS 문자중계 스타일): 스트라이크·헛스윙·파울=노랑, 볼=초록, 타격=하늘색
 function markPitch(k,lbl){if(!G||!st.pitch)return;G.paP=G.paP||[];const p=st.pitch;
@@ -5277,7 +5277,10 @@ function n9ResultCaption(raw,cls,ctx={}){
   const source=String(raw||'').trim(),walk=/^끝내기(?:\s|$)/.test(source);
   const t=source.replace(/^끝내기\s*/,'').replace(/[!！]+/g,'').trim(),wp=String(ctx.wp||'');
   let v='',detail='';
-  if(ctx.paEnd===false&&wp&&(['볼','BALL','STRIKE','스트라이크','헛스윙','파울'].includes(t))){
+  // Actual outs made by this batted play, or all confirmed timed calls. Never use potential/planned outs alone.
+  if(cls==='out'&&ctx.outsMade===3)v='삼중살';
+  else if(cls==='out'&&ctx.outsMade===2)v='병살타';
+  if(!v&&ctx.paEnd===false&&wp&&(['볼','BALL','STRIKE','스트라이크','헛스윙','파울'].includes(t))){
     v=/폭투\s*\+\d+점|폭투 득점/.test(wp)?'폭투 득점':/더블스틸 (?:성공|홈인)/.test(wp)?'더블스틸 성공':/홈스틸 성공/.test(wp)?'홈스틸 성공':/홈스틸 실패|홈 쇄도 아웃/.test(wp)?'홈스틸 실패':/도루사|선행주자 아웃/.test(wp)?'도루 아웃':/도루 성공/.test(wp)?'도루 성공':'';
     if(v)detail=t==='BALL'?'볼':t==='STRIKE'?'스트라이크':t;
   }
@@ -5310,12 +5313,12 @@ function n9ResultCaption(raw,cls,ctx={}){
     else if(/파울/.test(t)&&cls==='foul')v='파울';
     else v=t; // rare unlisted actual play: never mislabel a pickoff as a batted-ball out.
   }
-  if(/병살|삼중살/.test(t)&&!detail)detail=t.includes('삼중살')?'삼중살':'병살';
+  if(/병살|삼중살/.test(t)&&!detail&&v!=='병살타'&&v!=='삼중살')detail=t.includes('삼중살')?'삼중살':'병살';
   const scoring=['안타','내야안타','2루타','3루타','실책 출루','볼넷','몸에 맞는 공','폭투 득점','솔로 홈런','투런 홈런','쓰리런 홈런','그랜드슬램','그라운드 홈런','희생타','희생번트 성공','홈스틸 성공','더블스틸 성공'];
   return {text:(walk||ctx.walkoff&&scoring.includes(v)?'끝내기 ':'')+v,detail};
 }
-function finishPitch(txt,cls,paEnd,sub){const early=G?.manager&&st.n9ManagerEarlyResult || st.mode==='inplay'&&st.hit?.n9EarlyResult;st.n9ManagerEarlyResult=null;
-  const raw=txt,wp=st.wpNote||'',wasStrike=G?.paP?.at(-1)?.lbl==='스트라이크',normalized=G?.manager?{text:txt,detail:''}:n9ResultCaption(txt,cls,{wp,paEnd,looking:wasStrike,walkoff:G?.walkoff});txt=normalized.text;
+function finishPitch(txt,cls,paEnd,sub,outsMade){const early=G?.manager&&st.n9ManagerEarlyResult || st.mode==='inplay'&&st.hit?.n9EarlyResult;st.n9ManagerEarlyResult=null;
+  const raw=txt,wp=st.wpNote||'',wasStrike=G?.paP?.at(-1)?.lbl==='스트라이크',normalized=G?.manager?{text:txt,detail:''}:n9ResultCaption(txt,cls,{wp,paEnd,looking:wasStrike,walkoff:G?.walkoff,outsMade});txt=normalized.text;
   const quietOut=!!early&&early.text===txt&&early.cls===cls;st.cineK=cls==='k'&&paEnd&&!/출루/.test(raw)&&/삼진/.test(txt)?NOW:0;if(paEnd)try{paLogPush(raw)}catch(e){console.error(e)}
   if(wp){sub=wp+(sub?' · '+sub:'');st.wpNote=''}
   if(normalized.detail&&!String(sub||'').includes(normalized.detail))sub=(sub?sub+' · ':'')+normalized.detail;
@@ -8779,7 +8782,7 @@ function drawBuntRunners(objs,result,tt,team,chase){
 function applyBunt(h){
   if(h.force.applied||h.force.chase&&!h.force.chase.closed)return;
   h.force.applied=true;
-  const b=curBatter(),pit=fieldTeam().pitcher,slots=[{b,p:pit},...G.bases],res=h.force.result;
+  const outsBefore=G.outs,b=curBatter(),pit=fieldTeam().pitcher,slots=[{b,p:pit},...G.bases],res=h.force.result;
   b.st.pa++;
   if(res.kind==='sac')b.st.sh++;else b.st.ab++;
   if(res.kind==='hit'){b.st.h++;batTeam().hits++;pit.st.h++}
@@ -8791,7 +8794,7 @@ function applyBunt(h){
   const runs=sc.length?`+${sc.length}점`:'';
   const label=G.walkoff&&res.kind==='hit'?'끝내기 '+res.label+'!':res.label;
   st.buntNext=false;log(`${n9LineupName(b)}: ${label}${runs?' '+runs:''}`);
-  finishPitch(label,res.kind==='sac'||res.kind==='hit'?'hit':'out',true,runs);
+  finishPitch(label,res.kind==='sac'||res.kind==='hit'?'hit':'out',true,runs,Math.max(0,Math.min(3,G.outs)-outsBefore));
 }
 
 // 비포스 스퀴즈: 3루 주자 뒤에 2루 주자가 없고 홈 커버가 먼저 된 경우. x는 3루에서 홈 방향의 거리(m).
@@ -8984,7 +8987,7 @@ function n9PlanRetouch(h,B,outs,launched){
 function applyRetouch(h){
   const t=h.n9Retouch;if(t.applied)return;
   t.applied=true;
-  const b=curBatter(),pit=fieldTeam().pitcher,p=n9Fielder(h.fielder);
+  const outsBefore=G.outs,b=curBatter(),pit=fieldTeam().pitcher,p=n9Fielder(h.fielder);
   if(p)p.defOk=true;
   b.st.pa++;b.st.ab++;
   G.outs+=t.total;pit.st.outs+=t.total;
@@ -8993,7 +8996,7 @@ function applyRetouch(h){
   h.fieldNo=[h.fielder,...t.legs.flatMap(l=>l.cov?[l.cov]:[])].map(k=>FIELD_NUMBER[k]).filter(Boolean).join('–');
   log(n9LineupName(b)+': '+t.label);
   const note=t.legs.map(l=>(l.base+1)+'루 '+(l.out?'귀루 실패':'귀루 성공')).join(' · ');
-  finishPitch(t.label,'out',true,note);
+  finishPitch(t.label,'out',true,note,Math.max(0,Math.min(3,G.outs)-outsBefore));
 }
 function n9RetouchRunners(objs,t,tt,team){
   for(const r of t.runners){
@@ -9052,16 +9055,16 @@ function n9EarlyOutResult(h,calls){
   if(G.half===1&&G.inning>=G.innings&&G.bases?.some(Boolean))return null;
   if(h.iff)return h.err?'인필드 플라이 — 낙구, 타자 아웃':'인필드 플라이 아웃';
   if(h.err||h.res!=='OUT'||h.how==='BUNT')return null;
-  if(h.n9Retouch)return h.n9Retouch.label||null;
+  if(h.n9Retouch)return Number.isInteger(h.n9Retouch.total)&&h.n9Retouch.total!==calls.length?null:h.n9Retouch.label||null;
   if(h.force){
     const z=h.force,legs=z.legs||[];
-    if((z.n9Third||z.n9GroundChase)&&z.result)return z.result.label||null;
+    if((z.n9Third||z.n9GroundChase)&&z.result)return z.result.retired?.length===calls.length?z.result.label||null:null;
     if(legs.length===calls.length&&legs.every(l=>l.out===true))return n9GroundOutLabel(legs);
     return null;
   }
   if(h.how==='FO'){
     const pl=h.plan?.kind==='fo'&&planOK(h.plan)?h.plan:null;
-    if(pl?.out)return '플라이 아웃 · 태그업 아웃!';
+    if(pl?.out)return calls.length===2?'플라이 아웃 · 태그업 아웃!':null;
     // A sacrifice fly must wait for the actual run, not pretend it was a plain flyout.
     if(pl?.sf||!pl&&G.outs<2&&G.bases?.[2])return null;
     return '플라이 아웃';
@@ -9079,8 +9082,11 @@ function n9PlayOutHUD(){
     h.n9PreviewCount=timed.length;
     if(timed.length===calls.length&&!h.n9EarlyResult){
       const raw=G.manager?h.n9ManagerResult?.text:n9EarlyOutResult(h,calls);
-      if(raw){
-        const result=G.manager?{text:raw,detail:''}:n9ResultCaption(raw,'out');
+      const expected=G.manager?raw==='삼중살'?3:raw==='병살타'?2:0:0;
+      // Manager's committed result and the on-screen confirmed timeline must agree for an early multi-out banner.
+      // If animation cannot represent every out, the authoritative commit displays it later, once.
+      if(raw&&(!expected||timed.length===expected)){
+        const result=G.manager?{text:raw,detail:''}:n9ResultCaption(raw,'out',{outsMade:timed.length});
         const sub=(h.great?(POSK[h.fielder]||'야수')+(h.fp?' 펜스 플레이 호수비! ':' 호수비! '):'')+(h.trait?'⬢'+h.trait:'')+(result.detail?' '+result.detail:'');
         h.n9EarlyResult={text:result.text,cls:'out'};showBanner(result.text,'out',G.manager?h.n9ManagerResult?.sub:sub);
       }
@@ -9994,8 +10000,8 @@ setTimeout(()=>{const b=$('#boot');if(b&&b.dataset.ready!=='1'&&!sessionStorage.
 <script src="assets/nine-career-widget.js?v=2"></script>
 <link rel="stylesheet" href="assets/stat-profile.css?v=1">
 <script src="assets/stat-profile-ui.js?v=1"></script>
-<script src="assets/career.js?v=14.2-stat-r1"></script>
-<script src="assets/manager.js?v=14.2-stat-r1"></script>
+<script src="assets/career.js?v=14.2-stat-r2"></script>
+<script src="assets/manager.js?v=14.2-stat-r2"></script>
 <script>window.NINE_PROGRESS_ENABLED=true;</script>
 <script src="assets/progress-sync.js?v=14.2-progress-r2"></script>
 </body>
