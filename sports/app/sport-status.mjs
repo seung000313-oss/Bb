@@ -42,3 +42,30 @@ function managerSummary(m,pack){
 export function sportStatus(save,pack){
   return {career:careerSummary(save.careers?.[pack.id],pack),manager:managerSummary(save.managers?.[pack.id],pack)};
 }
+
+// Standalone career records use distinct existing storage keys; read-only summary.
+export const STANDALONE_KEYS=['signature-five-halfspace-career-v3','signature-five-halfspace-career-v2','signature-eleven:journeys:v1'];
+export function standaloneCareerStatus(id,storage){
+  try{
+    storage=storage??globalThis.localStorage;
+    const read=k=>{const raw=storage.getItem(k);return raw&&raw.length<2000000?JSON.parse(raw):null};
+    if(id==='eleven'){
+      const q=read(STANDALONE_KEYS[2]);
+      if(q?.v!==1||!Array.isArray(q.profiles))return null;
+      const p=q.profiles.find(x=>x?.id===q.preferred)||q.profiles[0];
+      if(!p||typeof p.name!=='string')return null;
+      return {headline:p.name.slice(0,30),detail:`${17+(Number.isInteger(p.year)?p.year:0)}세 / ${Array.isArray(p.ledger)?p.ledger.length:0}경기`};
+    }
+    if(id==='five'){
+      const q=read(STANDALONE_KEYS[0])||read(STANDALONE_KEYS[1]);
+      if(!q||typeof q!=='object'||Array.isArray(q))return null;
+      const rows=Object.entries(q).filter(([k,v])=>v&&typeof v==='object'&&Number.isFinite(v.games));
+      if(!rows.length)return null;
+      rows.sort((a,b)=>b[1].games-a[1].games);
+      const [k,p]=rows[0];
+      const label=typeof p.bio?.name==='string'?p.bio.name:k.startsWith('mypath:')?k.slice(7):/^\d+$/.test(k)?'저장된 선수':k;
+      return {headline:label.slice(0,30),detail:`${rows.length}명 / ${Math.max(0,p.games)}경기`};
+    }
+  }catch{}
+  return null;
+}

@@ -29,7 +29,7 @@ function teamSelect(app,seed) {
       h('section',null,h('h2',null,'구단 선택'),h('input',{type:'search',class:'manager-search',placeholder:'구단 이름','aria-label':'구단 검색',value:state.filter,on:{change:e=>{state.filter=e.target.value;render();}}}),
         h('div',{class:'teamgrid'},teams.map(([t,i])=>button(`manager-start-${i}`,chip(t.kit,t.name),()=>{const m=newManager(seed(),i,pack,{calendar:state.calendar,competitions:true});if(m){storeManager(app,m);openManager(app,seed);}},{ note:official?'공식 일정':null }))),
         teams.length===0&&h('p',{class:'say'},'해당하는 구단이 없습니다.')),
-      foot(button('back','스포츠 메인으로',app.hub,{main:true})));
+      foot(button('back','게임 메뉴로',app.hub,{main:true})));
   }
   render();
 }
@@ -187,7 +187,7 @@ export function openManager(app, seed) {
     mount('manager',h('header',{class:'manager-top',style:band(team.kit)},h('div',null,h('p',null,`${app.w.name} · 감독 모드`),h('h1',null,team.name),h('p',null,`시즌 ${m.year+1} · ${m.calendar==='official'?(m.year===0?'2026/27 공식 일정':'가상 미래 일정'):'가상 리그'} · ${m.phase==='season'?'정규시즌':m.phase==='post'?'포스트시즌':'시즌 결산'}`)),h('div',{class:'balance'},h('span',null,'구단 예산'),h('b',null,money(m.budget)))),
       h('nav',{class:'manager-nav','aria-label':'감독 메뉴'},Object.entries(labels).map(([id,l])=>button(`manager-tab-${id}`,l,()=>tab(id),{on:state.tab===id}))),
       pages[state.tab](),
-      foot(button('manager-home','스포츠 메인으로',app.hub,{main:true})));
+      foot(button('manager-home','게임 메뉴로',app.hub,{main:true})));
   }
   draw();
 }

@@ -1,8 +1,8 @@
 import { cleanName, LOOK } from '../../core/save.mjs';
 import { BANDS, BEARDS, HAIR, HAIRS, SKIN, face } from '../face.mjs';
-import { sportStatus } from '../sport-status.mjs';
+import { sportStatus, standaloneCareerStatus } from '../sport-status.mjs';
 import { nineStatusPanel, NINE_KEYS } from '../nine-status.mjs';
-import { LINKS } from '../config.mjs';
+import { LINKS, clubLink } from '../config.mjs';
 import { button, h, mount } from '../ui.mjs';
 import { WORDS } from '../words.mjs';
 import { foot, myOvr, posOf, stageName, teamOf, typeName } from './common.mjs';
@@ -10,30 +10,40 @@ import { villageMap } from './village.mjs';
 
 /** Existing mode handlers are preserved; the same compact save cards as Nine replace duplicate buttons. */
 function sport(app, id) {
-  const { save, packs } = app, w = WORDS[id], pack = packs[id], c = save.careers[id], p = save.play[id], live = p?.live || p?.cupLive;
+  const { save, packs } = app, w = WORDS[id], pack = packs[id];
   const state=sportStatus(save,pack);
-  const card=(mode,label,run)=>{
+  const own=standaloneCareerStatus(id);
+  const card=(mode,label)=>{
     const s=state[mode];
-    return button(`${mode}-${id}`,[
+    return h('a',{class:'nine-save sport-save',href:clubLink(id,mode),'data-act':`${mode}-${id}`},
       h('span',{class:'nine-save-label'},label,h('span',{class:'nine-save-state'},s?.state||(s?.active?'경기 중':s?'이어서':'시작하기'))),
       h('strong',null,s?.headline||'진행 중인 기록 없음'),
       s&&h('span',{class:'nine-save-detail'},s.detail),
       s?.extra&&h('span',{class:'nine-save-extra'},s.extra),
-      s?.next&&h('span',{class:'nine-save-detail'},s.next)
-    ],run,{class:'nine-save sport-save'});
+      s?.next&&h('span',{class:'nine-save-detail'},s.next));
   };
   return h('section', { class: `sport ${id}` },
     h('div',{class:'nine-main-head'},h('div',null,h('h2',null,w.name),h('p',null,w.pitch)),h('a',{href:LINKS[id],class:'enter','data-act':`enter-${id}`,'aria-label':`${w.game} 최신 본판 들어가기`},'들어가기')),
-    h('div',{class:'nine-saves','data-sport-saves':id},card('career','통합 선수키우기',()=>{app.sport=id;c?app.career():create(app);}),card('manager','통합 감독모드',()=>app.manager(id))),
-    h('div',{class:'sport-quick'},button(`play-${id}`,'통합 경기',()=>app.openSport(id),{class:'text',note:live?'이어하기':null}),button(`quick-${id}`,'통합 '+w.clutch,()=>{app.sport=id;app.quick();},{class:'text'})));
+    h('div',{class:'nine-saves','data-sport-saves':id},
+      own&&h('a',{class:'nine-save sport-save',href:LINKS[id]},h('span',{class:'nine-save-label'},'선수키우기'),h('strong',null,own.headline),h('span',{class:'nine-save-detail'},own.detail)),
+      card('career','장기 선수 커리어'),card('manager','감독모드')));
 }
 const nine = (props, ...kids) => h('a', { href: LINKS.nine, ...props }, ...kids);
 /** 첫 화면은 스포츠 마을이다. 경기장을 누르면 바로 경기로 가고, 나머지 모드는 카드에 있다. */
 export function hub(app) {
+  const id=document.documentElement.dataset.sport;
+  if(['five','eleven'].includes(id)){
+    app.sport=id;
+    const w=WORDS[id],c=app.save.careers[id],p=app.save.play[id],live=p?.live||p?.cupLive;
+    return mount('hub',h('header',{class:'title'},h('h1',null,w.game),h('nav',null,h('a',{href:LINKS[id],class:'btn text'},'게임 메뉴'),button('settings','설정',()=>app.settings(hubBack(app)),{class:'text'}))),
+      h('section',{class:'sport '+id},h('div',{class:'nine-main-head'},h('div',null,h('h2',null,'시즌 관리'),h('p',null,w.pitch))),
+        h('div',{class:'rows'},button('career-'+id,'장기 선수 커리어',()=>c?app.career():create(app),{note:c?.p?.name||'시작하기'}),button('manager-'+id,'감독모드',()=>app.manager(id)),button('play-'+id,'확장 경기',()=>app.openSport(id),{note:live?'이어서 하기':null}),button('quick-'+id,w.clutch,()=>app.quick()),button('hall','명예의 전당',()=>hall(app))),
+        h('a',{href:LINKS.portal,class:'btn text'},'스포츠 메인')));
+  }
   const { save } = app, tag = (id, label, aria, run) => button(`go-${id}`, h('span', null, label), run, { class: 'tag', aria });
-  mount('hub', h('header', { class: 'title' }, h('h1', null, '시그니처 스포츠'), h('nav', null, button('hall', '명예의 전당', () => hall(app), { class: 'text', note: save.hall.length ? String(save.hall.length) : null }), button('settings', '설정', () => app.settings(hubBack(app)), { class: 'text' }))),
+  mount('hub', h('header', { class: 'title' }, h('h1', null, '시그니처 스포츠'), h('nav', null, button('hall', '명예의 전당', () => hall(app), { class: 'text', note: save.hall.length ? String(save.hall.length) : null }), button('refresh', '새로고침', () => location.reload(), { class: 'text' }))),
     villageMap({ nine: nine({ class: 'btn tag', 'data-act': 'go-nine', 'aria-label': '야구장, 나인 들어가기' }, h('span', null, '야구장')), eleven: h('a',{href:LINKS.eleven,class:'btn tag','data-act':'go-eleven','aria-label':'축구장, 일레븐 최신 본판 들어가기'},h('span',null,'축구장')), five: h('a',{href:LINKS.five,class:'btn tag','data-act':'go-five','aria-label':'농구장, 파이브 최신 본판 들어가기'},h('span',null,'농구장')), hall: tag('hall', '전당', '명예의 전당 보기', () => hall(app)) }),
-    h('div', { class: 'sports' }, h('p', { class: 'say' }, '경기장을 누르면 최신 본판으로 이동합니다. 통합 모드 기록은 여기서 이어갈 수 있습니다.'), h('section',{class:'sport nine'},h('div',{class:'nine-main-head'},h('div',null,h('h2',null,'나인'),h('p',null,'야구. 3D 경기')),nine({class:'enter','data-act':'nine'},'들어가기')),nineStatusPanel()), sport(app, 'eleven'), sport(app, 'five')));
+    h('div', { class: 'sports' },  h('section',{class:'sport nine'},h('div',{class:'nine-main-head'},h('div',null,h('h2',null,'나인'),h('p',null,'야구. 3D 경기')),nine({class:'enter','data-act':'nine'},'들어가기')),nineStatusPanel()), sport(app, 'eleven'), sport(app, 'five')));
 }
 function refreshNine(){const panel=document.querySelector('[data-nine-saves]');if(panel)panel.replaceWith(nineStatusPanel());}
 if(typeof window!=='undefined'){
@@ -45,8 +55,9 @@ const hubBack = (app) => () => hub(app);
 
 export function hall(app) {
   const { save, packs } = app;
-  mount('hall', h('header', { class: 'plain' }, h('h1', null, '명예의 전당'), h('p', null, save.hall.length ? '은퇴한 선수가 평가 점수 순서로 남습니다.' : '아직 은퇴한 선수가 없습니다. 첫 커리어를 끝까지 가 보세요.')),
-    h('ol', { class: 'halllist' }, save.hall.map((e) => { const p = packs[e.sport], t = p.teams[e.team]; return h('li', null, face(e.look,t?.kit,e.no,{sport:e.sport,pos:e.pos}), h('div', null, h('b', null, e.name), h('span', null, `${WORDS[e.sport].game} ${posOf(p, e.pos).label} · ${typeName(p, e.type)}`), h('span', null, `${e.seasons}시즌 · 최고 ${Math.round(e.peak)} · 우승 ${e.rings} · MVP ${e.mvp}`)), h('div', { class: 'grade' }, h('b', null, e.score), h('span', null, e.grade))); })),
+  const id=document.documentElement.dataset.sport, records=id?save.hall.filter(e=>e.sport===id):save.hall;
+  mount('hall', h('header', { class: 'plain' }, h('h1', null, '명예의 전당'), h('p', null, records.length ? '은퇴한 선수가 평가 점수 순서로 남습니다.' : '아직 은퇴한 선수가 없습니다. 첫 커리어를 끝까지 가 보세요.')),
+    h('ol', { class: 'halllist' }, records.map((e) => { const p = packs[e.sport], t = p.teams[e.team]; return h('li', null, face(e.look,t?.kit,e.no,{sport:e.sport,pos:e.pos}), h('div', null, h('b', null, e.name), h('span', null, `${WORDS[e.sport].game} ${posOf(p, e.pos).label} · ${typeName(p, e.type)}`), h('span', null, `${e.seasons}시즌 · 최고 ${Math.round(e.peak)} · 우승 ${e.rings} · MVP ${e.mvp}`)), h('div', { class: 'grade' }, h('b', null, e.score), h('span', null, e.grade))); })),
     foot(button('back', '돌아가기', hubBack(app), { main: true })));
 }
 

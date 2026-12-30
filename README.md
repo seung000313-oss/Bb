@@ -6,10 +6,12 @@
 
 | 사이트 | 링크 |
 | --- | --- |
-| 시그니처 스포츠 (통합 홈) | [실행하기](https://seung000313-oss.github.io/Bb/sports/) |
+| 시그니처 스포츠 (포털) | [실행하기](https://seung000313-oss.github.io/Bb/sports/) |
 | 시그니처 나인 (야구) | [실행하기](https://seung000313-oss.github.io/Bb/) |
 | 시그니처 파이브 (농구) | [실행하기](https://seung000313-oss.github.io/Bb/sports/five/) |
 | 시그니처 일레븐 (축구) | [실행하기](https://seung000313-oss.github.io/Bb/sports/eleven/) |
+
+포털은 세 종목의 실행 링크와 읽기 전용 경기·선수·감독 기록을 보여줍니다. 실제 게임과 시즌 진행은 각각 나인, 파이브, 일레븐의 전용 경로에서 실행됩니다. 파이브와 일레븐의 감독모드 및 장기 커리어는 개별 게임 메뉴의 시즌 관리에서 이어갈 수 있습니다. 기존 저장 키와 설치 URL은 변경하지 않습니다. 서비스 워커와 테마 설정은 종목별로 분리되어 있습니다.
 
 사용자 데이터 보호 지침: [SECURITY.md](SECURITY.md) · [AI 작업용 보안 프롬프트](<Prompt/데이터 보안 프롬프트.md>). 운영 Firestore 규칙과 API 키 제한은 별도 게시·확인이 필요합니다.
 

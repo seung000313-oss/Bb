@@ -14,13 +14,14 @@ import { createStage } from './play/stage.mjs';
 import { CARDS, clutchResult } from './screens/cards.mjs';
 import { teamOf } from './screens/common.mjs';
 import { home, resetChoice } from './screens/home.mjs';
-import { hub } from './screens/hub.mjs';
+import { hub, create } from './screens/hub.mjs';
 import { settings } from './screens/settings.mjs';
 import { KEY, load, store } from './store.mjs';
 import { button, h, hideScreen, mount, shown, toast } from './ui.mjs';
 import { WORDS } from './words.mjs';
+import { STANDALONE_KEYS } from './sport-status.mjs';
 
-const json = (p) => fetch(p).then((r) => { if (!r.ok) throw Error(`${p} ${r.status}`); return r.json(); });
+const json = (p) => fetch(new URL('../'+p,import.meta.url)).then((r) => { if (!r.ok) throw Error(`${p} ${r.status}`); return r.json(); });
 const failed = () => { mount('failed', h('div', { class: 'boot' }, h('p', null, '게임 파일을 받지 못했습니다. 연결을 확인해 주세요.'), button('retry', '다시 시도', () => location.reload(), { main: true }))); return new Promise(() => {}); }; // 여기서 멈추고 다시 받기를 기다린다
 const files = ['data/five/tuning.json', 'data/five/league.json', 'data/five/moments.json', 'data/five/traits.json', 'data/names.json', 'data/career.json', 'data/events.json', ...['tuning', 'league', 'moments', 'traits', 'career', 'events'].map((f) => `data/eleven/${f}.json`), 'data/eleven/legends.json', 'data/five/depth.json', 'data/five/legends.json', 'data/eleven/pl-fixtures.json', 'data/five/nba-fixtures.json','data/five/historical-seasons.json'];
 const [tuning, league, moments, traits, names, career, events, ...E] = await Promise.all(files.map(json)).catch(failed);
@@ -70,9 +71,18 @@ let stale = false;
 document.body.dataset.theme = app.save.settings.theme ?? 'classic';
 setSound(app.save.settings.sound);
 // 같은 저장을 두 창에서 쓰면 서로 덮어쓴다. 다른 창이 저장하면 이 창은 쓰기를 멈춘다.
-addEventListener('storage', (e) => { if (e.key === KEY && !stale) { stale = true; toast('다른 창에서 이어서 하고 있습니다. 이 창은 새로고침해야 저장됩니다.', 60000); } });
+addEventListener('storage', (e) => { if (!document.documentElement.dataset.sport && document.body.dataset.phase==='hub' && (e.key===KEY || STANDALONE_KEYS.includes(e.key))) { app.save=load(packs).save; hub(app); return; } if (e.key === KEY && !stale) { stale = true; toast('다른 창에서 이어서 하고 있습니다. 이 창은 새로고침해야 저장됩니다.', 60000); } });
 await document.fonts.load('20px BHS').catch(() => {});
-hub(app);
+const dedicated = document.documentElement.dataset.sport;
+if (['five','eleven'].includes(dedicated)) {
+  app.sport=dedicated;
+  const mode=query.get('mode');
+  if(mode==='manager') app.manager(dedicated);
+  else if(mode==='career') app.c?app.career():create(app);
+  else if(mode==='play') app.openSport(dedicated);
+  else if(mode==='quick') app.quick();
+  else hub(app);
+} else { hub(app); addEventListener('pageshow',e=>{if(e.persisted&&document.body.dataset.phase==='hub'){app.save=load(packs).save;hub(app);}}); }
 if (loaded.broken) toast('저장된 기록을 읽지 못했습니다. 원본은 이 기기에 따로 남겨 두었습니다.', 6000);
 if (query.has('debug')) window.__game = { app, stage, courts };
 

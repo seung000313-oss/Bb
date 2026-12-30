@@ -8,7 +8,7 @@ export async function openRosterArchive(back,sport='eleven'){
  const title=h('header',{class:'plain'},h('h1',null,'역대 선수 등록명단'),h('p',null,'프리미어리그의 시즌별 공식 등록 선수입니다.'));
  mount('archive',title,h('p',null,'자료를 불러오는 중입니다.'),foot(button('archive-back','뒤로',back,{main:true})));
  try{
-  const r=await fetch('data/eleven/historical-seasons.json');if(!r.ok)throw Error('archive');const data=await r.json();
+  const r=await fetch(new URL('../../data/eleven/historical-seasons.json',import.meta.url));if(!r.ok)throw Error('archive');const data=await r.json();
   if(token!==request||document.body.dataset.phase!=='archive')return;
   let season=data.seasons.length-1,team=0,filter='';
   const draw=()=>{
@@ -30,7 +30,7 @@ async function openNbaArchive(back){
  const footer=()=>foot(button('archive-back','뒤로',back,{main:true}));
  mount('archive',h('header',{class:'plain'},h('h1',null,'역대 NBA 기록')),h('p',null,'자료를 불러오는 중입니다.'),footer());
  try{
-  const res=await fetch('data/five/historical-seasons.json');if(!res.ok)throw Error('archive');const data=await res.json();
+  const res=await fetch(new URL('../../data/five/historical-seasons.json',import.meta.url));if(!res.ok)throw Error('archive');const data=await res.json();
   if(token!==request||document.body.dataset.phase!=='archive')return;
   let year=data.seasons.length-1,team=0,filter='';
   const draw=()=>{
