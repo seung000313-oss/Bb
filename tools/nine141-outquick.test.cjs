@@ -5,11 +5,12 @@ const c=vm.createContext({});
 vm.runInContext(`
 const BL=27.44,BASES=[[19.4,0,19.4],[0,0,38.8],[-19.4,0,19.4]],HOME=[0,0,0],bagDistance=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
-let NOW=0,G={outs:0,inning:1,half:0},st={mode:'inplay',hit:null,hitT0:100,until:100};
+const NET={on:false},POSK={};const planOK=()=>true;
+let NOW=0,G={outs:0,inning:1,half:0,innings:9,bases:[null,null,null]},st={mode:'inplay',hit:null,hitT0:100,until:100};
 const inn={textContent:''},events=[],dots=Array.from({length:3},()=>({classList:{toggle(){}}}));
 const document={getElementById:()=>inn,querySelectorAll:()=>dots};
 function showBanner(t,c,s){events.push({t,c,s})}
-`+cut('function kfAt(K,t)','function buildPlay(')+cut('function n9TagContactAt(', '/* 선수 교체 실행')+`
+`+cut('function kfAt(K,t)','function buildPlay(')+cut('function n9GroundOutLabel(', 'function applyGroundPlay(')+cut('function n9TagContactAt(', '/* 선수 교체 실행')+`
 globalThis.api={calls:n9TimedOutCalls,deadline:n9OutPresentationDeadline,hud:n9PlayOutHUD,configure:(h,o,until=100)=>{G.outs=o;st.hit=h;st.until=until;NOW=100;events.length=0;inn.textContent='';},
  now:t=>NOW=100+t,observed:()=>({outs:G.outs,text:inn.textContent,banners:events.slice(),until:st.until}),st};
 `,c);
@@ -18,7 +19,7 @@ test('ordinary ground and caught fly display the exact out without advancing G.o
  for(const h of [{res:'OUT',how:'GO',T:1,force:{legs:[{base:0,out:true,t1:2.4}]}},{res:'OUT',how:'FO',T:4}]){
   q.configure(h,0);const t=q.calls(h,0)[0].at;
   q.now(t-.01);q.hud();a.equal(q.observed().banners.length,0);
-  q.now(t+.01);q.hud();a.equal(q.observed().banners.length,1);a.match(q.observed().text,/1아웃/);a.equal(q.observed().outs,0);
+  q.now(t+.01);q.hud();a.equal(q.observed().banners.length,1);a.equal(q.observed().banners[0].t,h.how==='GO'?'땅볼 아웃':'플라이 아웃');a.match(q.observed().text,/1아웃/);a.equal(q.observed().outs,0);
   q.hud();a.equal(q.observed().banners.length,1);q.deadline(h);a.ok(q.observed().until>=100+t+.72-1e-8);
  }
 });
@@ -44,3 +45,6 @@ test('retirement motion remains available but no complete dugout run or dead-bal
  a.doesNotMatch(cut('function n9InitRetiredRunner(', 'function n9DrawRetiredRunner'),/route\.end/);
  a.doesNotMatch(cut('function n9BattedBallCamera(', '// Career steal:'),/retired-batter/);
 });
+
+test('double play draws only the existing final label, not a generic OUT on the first leg',()=>{const h={res:'OUT',how:'GO',T:1,force:{legs:[{base:1,out:true,t1:2.2},{base:0,out:true,t1:3.4}]}};q.configure(h,0);q.now(2.3);q.hud();a.equal(q.observed().banners.length,0);a.match(q.observed().text,/1아웃/);q.now(3.4);q.hud();a.equal(q.observed().banners.length,1);a.equal(q.observed().banners[0].t,'병살타!');});
+test('commit does not reanimate a result already presented and unresolved results retain normal path',()=>{const x=cut('function finishPitch(', '/* 렌더링 품질');a.match(x,/early.text===txt&&early.cls===cls/);a.match(x,/if\(quietOut\).*else showBanner\(txt,cls,sub\)/s);a.doesNotMatch(cut('function n9PlayOutHUD(', '/* 선수 교체 실행'),/['"]아웃!['"]/);});

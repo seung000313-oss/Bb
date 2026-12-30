@@ -50,8 +50,8 @@ test('measured high-mode resolution scaling applies at 30 and 60 as well as 120'
  for(const fps of [30,60,120]){calc('targetFps='+fps+';resetRefresh()');calc('n9AdjustRefresh(40);n9AdjustRefresh(40);n9AdjustRefresh(40)');assert.equal(calc('refreshStep'),1);}
 });
 test('PC 3D fallback batches exact parts and silhouettes; all visible VRMs retained',()=>{
- assert.match(engine,/function pcFlush\(/);assert.match(engine,/add\(p,p.material,true\);add\(p,outline\(\),false\)/);
- assert.match(engine,/mesh.setMatrixAt\(i,m\)/);assert.match(engine,/playerFrustum.intersectsSphere\(playerSphere\)/);
+ assert.match(engine,/pcOutlineScale=new THREE.Vector3\(1.025,1.025,1.025\)/);assert.match(engine,/function pcFlush\(/);assert.match(engine,/add\(p,p.material,true\);add\(p,pcOutline\(\),false\)/);
+ assert.match(engine,/mesh.setMatrixAt\(i,g.shadow\?m:tmpM.copy\(m\).scale\(pcOutlineScale\)\)/);assert.match(engine,/playerFrustum.intersectsSphere\(playerSphere\)/);
  const players=fs.readFileSync(path.join(root,'engine/pc-players.js'),'utf8');assert.match(players,/q==='high'\?\{count:18,range:Infinity,mainRange:Infinity\}/);
  assert.match(players,/sceneRef.remove\(I.root\)/);assert.match(players,/sceneRef.add\(I.root\)/);
 });

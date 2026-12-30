@@ -7,14 +7,14 @@ function load(){
   const cachesByKey=new Map([['dny-v10.9',new Map()],['dny-v11.1',new Map()],['sig-alias-v1.9',new Map()],['other-game',new Map()]]);
   const norm=k=>new URL(typeof k==='string'?k:k.url,base).href;
   const handlers={};
-  vm.runInNewContext(source,{URL,location:new URL(base),fetch:r=>network(r),self:{registration:{scope:base},addEventListener:(n,f)=>handlers[n]=f,skipWaiting:()=>{},clients:{claim:()=>{}}},caches:{
+  vm.runInNewContext(source,{URL,Request:class {constructor(url,opts){this.url=new URL(url,base).href;this.cache=opts.cache}},location:new URL(base),fetch:r=>network(r),self:{registration:{scope:base},addEventListener:(n,f)=>handlers[n]=f,skipWaiting:()=>{},clients:{claim:()=>{}}},caches:{
     keys:async()=>[...cachesByKey.keys()],
     delete:async k=>{removed.push(k);return cachesByKey.delete(k);},
     open:async k=>{
       if(!cachesByKey.has(k))cachesByKey.set(k,new Map());
       const map=cachesByKey.get(k);
       return {
-        addAll:async paths=>{manifest=[...paths];for(const path of paths)map.set(norm(path),new Response('installed:'+path));},
+        addAll:async paths=>{manifest=paths.map(p=>typeof p==='string'?p:p.url.slice(base.length));for(const path of manifest)map.set(norm(path),new Response('installed:'+path));},
         match:async path=>map.get(norm(path))?.clone(),
         put:async(path,res)=>{writes.push(norm(path));map.set(norm(path),res.clone());}
       };
@@ -70,3 +70,5 @@ test('offline list uses the same asset tags as the page, so an old file is never
   for(const [f,v] of list)if(page.has(f)){n++;assert.equal(v,page.get(f),f)}
   assert.ok(n>20);
 });
+
+test('hotfix pre-caches the exact PC renderer and uses a distinct cache revision',async()=>{const x=load();await x.trigger('install');assert(x.manifest().includes('engine/pc-three.js?v=14.2'));assert.match(source,/dny-v14\.2-broadcast-r3/);});
