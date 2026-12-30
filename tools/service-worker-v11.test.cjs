@@ -71,7 +71,7 @@ test('offline list uses the same asset tags as the page, so an old file is never
   assert.ok(n>20);
 });
 
-test('hotfix pre-caches the exact PC renderer and uses a distinct cache revision',async()=>{const x=load();await x.trigger('install');assert(x.manifest().includes('engine/pc-three.js?v=14.2'));assert.match(source,/dny-v14\.2-broadcast-r13-sport-isolation/);});
+test('hotfix pre-caches the exact PC renderer and uses a distinct cache revision',async()=>{const x=load();await x.trigger('install');assert(x.manifest().includes('engine/pc-three.js?v=14.2'));assert.match(source,/dny-v14\.2-broadcast-r14-doubleplay-runner/);});
 test('first theme stadium stills and mode scripts are available offline',async()=>{const x=load();await x.trigger('install');for(const path of ['stadium.webp','stadium-portrait.webp','assets/career.js?v=14.2-first-theme-r4','assets/manager.js?v=14.2-manager-pinch-r1','assets/postseason.js?v=14.2-first-theme-r1'])assert(x.manifest().includes(path),path);});
 
 test('Nine never intercepts sibling sports pages or assets',async()=>{const x=load();await x.trigger('install');for(const path of ['sports/','sports/five/index.html','sports/eleven/r17/view.js','sports/shared/broadcast-desk.js','/unrelated-site/index.html'])assert.equal(await x.trigger('fetch',x.req(path)),undefined,path);assert.equal(x.writes.length,0);});
