@@ -196,3 +196,6 @@
 @media(max-width:360px){.mg-shell .career-bar{gap:6px;padding-inline:8px}.mg-shell .career-bar .btn{padding-inline:8px;font-size:12px}.mg-shell .career-bar b{font-size:16px}.mg-bar-context{font-size:11px}.mg-shell .career-app{padding-inline:8px}}
 :host([data-theme=excel]) .mg-shell .mg-nav .career-bottom-tab.on{box-shadow:inset 0 3px 0 #fff}
 @media(min-width:720px) and (min-height:481px){:host([data-theme=excel]) .mg-shell .mg-nav .career-bottom-tab.on{box-shadow:inset 3px 0 0 #fff}}
+
+/* Five equal destinations on touch layouts; tactics remains in the home panel. */
+@media(max-width:719px),(max-height:480px){.mg-shell .mg-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.mg-shell .mg-nav .career-bottom-tab{min-width:0;white-space:nowrap;font-size:clamp(11px,3.5vw,15px);padding-inline:0}}

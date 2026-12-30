@@ -25,7 +25,7 @@ function draftPoolClean(p){   // 저장값·상대 패킷은 믿지 않는다: �
 function draftPoolLabel(p){
   const d=draftPoolDefault(),parts=['KBO '+(p.from===d.from&&p.to===d.to?'전체':p.from===p.to?p.from:p.from+'~'+p.to)];
   if(p.mlb)parts.push('MLB');if(p.npb)parts.push('NPB');if(p.allstar)parts.push('올스타');
-  return parts.join(' · ');
+  return parts.join(' / ');
 }
 function draftCatalogue(pool){
   pool=draftPoolClean(pool);
@@ -184,7 +184,7 @@ function draftScreen(state){
     const text=pvp?(state.opponent?'상대 선발 명단을 준비 중입니다.':'상대가 선수를 선택 중입니다.'):state.opponent?'양쪽 스쿼드가 완성됐습니다.':'COM이 선수를 선택 중입니다.';
     content='<p class="draft-status" role="status">'+text+'</p><ol class="draft-summary">'+draft.picks.map(p=>'<li>'+esc(draftName(p.card.row,p.team))+' <small>'+DRAFT_POS[p.pos]+' · '+esc(typeof n9TeamName==='function'?n9TeamName(p.team):p.team)+'</small></li>').join('')+'</ol>';
   }
-  overlay('<section class="draft-ui"><div class="draft-head"><h3>144-0-0 드래프트</h3><button type="button" class="btn sm gray" id="draftCancel">취소</button></div>'+
+  overlay('<section class="draft-ui"><div class="draft-head"><h3>11인 드래프트</h3><button type="button" class="btn sm gray" id="draftCancel">취소</button></div>'+
     '<div class="draft-track"><span>'+ (ready?'스쿼드 완성':'라운드 '+(round?.no||1)+'/'+BaseballDraft.SIZE)+'</span><span>타자 '+draft.bat+'/'+BaseballDraft.BAT.length+'</span><span>투수 '+draft.pit+'/'+BaseballDraft.ARMS.length+'</span></div>'+
     '<p class="draft-needs">필수 포지션 '+(missing||'충족')+(state.pool?' · 범위 '+esc(draftPoolLabel(state.pool)):'')+'</p>'+
     (round?'<div class="draft-roll" role="status"><div><small>연도</small><b id="draftYear">'+(state.phase==='pick'?round.year:'—')+'</b></div><div><small>구단</small><b id="draftClub">'+(state.phase==='pick'?esc(draftClubName(round.team)):'—')+'</b></div></div>':'')+

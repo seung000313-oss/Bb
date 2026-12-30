@@ -9,7 +9,7 @@
   var A = C.world.make({ tuning: DATA.tuning, league: globalThis.CareerCore.league, rng: create, engine: engine, data: DATA.league, park: function (id) { return real.enginePark(parks[id]); } });
   var T = A.T, MX = A.match, STAGE = A.STAGE;
   var POSK = { P: '투수', C: '포수', '1B': '1루수', '2B': '2루수', '3B': '3루수', SS: '유격수', LF: '좌익수', CF: '중견수', RF: '우익수', DH: '지명타자' };
-  var HAND = { L: '좌', R: '우', S: '양' }, TABS = [['home', '홈'], ['roster', '선수단'], ['tactic', '전술'], ['community', '커뮤니티'], ['market', '이적시장'], ['league', '리그']];
+  var HAND = { L: '좌', R: '우', S: '양' }, TABS = [['home', '홈'], ['roster', '선수단'], ['community', '커뮤니티'], ['market', '이적시장'], ['league', '리그']];
   var host = null, shell = null, main = null, nav = null, barContext = null, sheet = null, w = null, m = null, run = 0, tabId = '', locked = false, lastFocus = null;
   // 관전 방식: 전체(모든 타석을 경기 화면으로) · 주요(득점·실점·실책·호수비) · 핵심(승부처) · 문자중계
   var MODES = [['full', '전체'], ['key', '주요'], ['crit', '핵심'], ['text', '문자중계']], HELP = { full: '모든 타석을 경기 화면으로 봐요. 작전은 아래 버튼으로 내려요.', key: '득점, 실점, 실책, 호수비 같은 장면만 경기 화면으로 봐요. 나머지는 문자중계로 이어져요.', crit: '승부가 갈리는 타석만 경기 화면으로 봐요. 나머지는 문자중계로 이어져요.', text: '한 타석씩 글로만 봐요.' };

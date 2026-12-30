@@ -13,7 +13,7 @@
 <style>:root{--gold:#ffd23f;--blue:#2f7df6;--red:#e8483f}
 button{font-family:inherit;cursor:pointer}
 .board{display:flex;gap:6px;padding:5px 8px;align-items:center;background:#0a2629}
-.count{display:flex;flex-direction:column;gap:1px;font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;font-size:11px;line-height:12px}
+.count{display:flex;flex-direction:column;gap:1px;font-family:'Black Han Sans','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',system-ui,sans-serif;font-size:11px;line-height:12px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#28393c;margin-left:2px;border:1px solid #000;vertical-align:-1px}
 .dot.b.on{background:#3ddc84;box-shadow:0 0 5px #3ddc84}
 .dot.s.on{background:#ffd23f;box-shadow:0 0 5px #ffd23f}
@@ -25,10 +25,10 @@ button{font-family:inherit;cursor:pointer}
 .card{background:linear-gradient(#174a50,#0f3438);border:2px solid #000;border-radius:10px;padding:4px 7px;min-width:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
 .ctrl{display:flex;gap:8px;padding:7px 8px calc(8px + env(safe-area-inset-bottom))}
 .pbtns{display:grid;grid-template-columns:repeat(3,46px);gap:5px;align-content:end}
-.pbtns button{width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(10,20,30,.7);color:#fff;font:13px 'Black Han Sans',sans-serif;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.pbtns button{width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(10,20,30,.7);color:#fff;font:13px 'Black Han Sans','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',sans-serif;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .pbtns button small{font:8px sans-serif;opacity:.85;white-space:nowrap;max-width:42px;overflow:hidden}
 .pbtns button.on{background:#ffd23f;color:#1a1a1a;border-color:#fff;box-shadow:0 0 8px #ffd23f}
-.btn{font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;border:2px solid #000;border-radius:12px;color:#fff;font-size:17px;padding:9px 14px;background:linear-gradient(#4a96ff,#1f5fd0);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 0 #000;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+.btn{font-family:'Black Han Sans','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',system-ui,sans-serif;border:2px solid #000;border-radius:12px;color:#fff;font-size:17px;padding:9px 14px;background:linear-gradient(#4a96ff,#1f5fd0);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 0 #000;text-shadow:0 2px 0 rgba(0,0,0,.45)}
 .btn:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 1px 0 #000}
 .btn:disabled{filter:grayscale(1) brightness(.6)}
 #btnPitch{font-size:22px;background:linear-gradient(#63e89a,#1f9d55);-webkit-text-stroke:1px #0b4a25;padding:8px 14px}
@@ -39,14 +39,14 @@ button{font-family:inherit;cursor:pointer}
 .btn.red{background:linear-gradient(#ff6b5b,#c92a2a)}
 .btn.gold{background:linear-gradient(#ffe066,#ff9f1c);-webkit-text-stroke:1px #6b2c00}
 .btn.sm{font-size:14px;padding:6px 10px;border-radius:9px}
-.title{font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;font-size:46px;text-align:center;color:#ffe066;-webkit-text-stroke:2px #5a2a00;text-shadow:0 4px 0 #5a2a00,0 8px 14px rgba(0,0,0,.5);line-height:1}
+.title{font-family:'Black Han Sans','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',system-ui,sans-serif;font-size:46px;text-align:center;color:#ffe066;-webkit-text-stroke:2px #5a2a00;text-shadow:0 4px 0 #5a2a00,0 8px 14px rgba(0,0,0,.5);line-height:1}
 .title small{display:block;font-size:16px;color:#fff;-webkit-text-stroke:0;text-shadow:0 2px 0 #000;margin-top:6px;letter-spacing:4px}
-h3{font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;font-weight:normal;margin:0 0 8px;font-size:20px;color:#ffe066;-webkit-text-stroke:.6px #5a2a00}
-h4{font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;font-weight:normal;margin:12px 0 5px;font-size:15px;color:#9fe0e6}
+h3{font-family:'Black Han Sans','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',system-ui,sans-serif;font-weight:normal;margin:0 0 8px;font-size:20px;color:#ffe066;-webkit-text-stroke:.6px #5a2a00}
+h4{font-family:'Black Han Sans','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',system-ui,sans-serif;font-weight:normal;margin:12px 0 5px;font-size:15px;color:#9fe0e6}
 .seg{display:flex;border:2px solid #000;border-radius:9px;overflow:hidden}
-.seg button{flex:1;font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;background:#123c41;color:#9cc;border:0;padding:7px 0;font-size:15px}
+.seg button{flex:1;font-family:'Black Han Sans','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',system-ui,sans-serif;background:#123c41;color:#9cc;border:0;padding:7px 0;font-size:15px}
 .seg button.on{background:linear-gradient(#ffe066,#ff9f1c);color:#3a1a00}
-.big{font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;font-size:58px;text-align:center;-webkit-text-stroke:2px #000;text-shadow:0 5px 0 #000;color:#ffe066;line-height:1.1}
+.big{font-family:'Black Han Sans','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',system-ui,sans-serif;font-size:58px;text-align:center;-webkit-text-stroke:2px #000;text-shadow:0 5px 0 #000;color:#ffe066;line-height:1.1}
 :root,:host{--k-bg:#061517;--k-fg:#fff;--k-app:linear-gradient(#0f3b40,#082427);--k-title:#ffe066;--k-stroke:#5a2a00;--k-muted:#9fd0d5;--k-panel:#0a2629;--k-tbl:#061719;--k-line:#143a40;--k-th:#8fc3c9;--k-hi:#ffd23f;--k-input:#06222a;--k-bar:#082427;--k-pick:rgba(255,224,102,.14);--k-ver:#6f8f93;--k-same:#8aa6aa}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--k-bg);color:var(--k-fg);font-family:'Do Hyeon',system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}

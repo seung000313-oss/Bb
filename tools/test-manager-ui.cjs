@@ -98,7 +98,7 @@ async function play(browser, base, [size, width, height, mobile]) {
   await tap('tab:market'); await tap('mk:trade'); const T = page.locator('#managerHost .mg-two > div'); await T.nth(0).locator('button').nth(2).click(); await T.nth(1).locator('button').nth(3).click(); await tap('propose'); await look('트레이드');
   await tap('tab:roster'); await look('선수단'); await first('pl:'); await look('선수상세'); await tap('close');
   await tap('tab:home'); while (await has('cday')) await tap('cday'); await tap('fill'); await tap('open'); assert.equal((await saved()).phase, 'season'); await look('홈');
-  await tap('tab:tactic'); await look('전술메뉴'); await tap('tab:home'); await look('타순'); await tap('dn:0'); assert.equal((await saved()).auto.line, false); await tap('who:3'); await look('타자교체'); await first('ch:'); await tap('tac:staff'); await look('투수진'); await first('next:');
+  assert.equal(await has('tab:tactic'),0); assert.equal(await page.locator('#managerHost .mg-nav button').count(),5); assert.equal(await has('tac:line'),1); await look('홈 전술 및 타순'); await tap('dn:0'); assert.equal((await saved()).auto.line, false); await tap('who:3'); await look('타자교체'); await first('ch:'); await tap('tac:staff'); await look('투수진'); await first('next:');
   // Actual group assignment and simultaneous stat/position training from the manager UI.
   await tap('tab:roster'); await tap('ros:training'); await $('train-group').selectOption('contact');
   const groupRows=page.locator('#managerHost [data-act^="train-group-member:"]');
