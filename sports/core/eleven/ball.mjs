@@ -1,6 +1,6 @@
 // 공의 움직임, 패스, 슛, 골키퍼. 화면은 여기서 정한 위치를 그대로 그린다.
 import { releaseWall } from './setpiece.mjs';
-import {keeperRatings,isKeeper,keeperFor} from './keeper.mjs';
+import {keeperRatings,isKeeper,keeperFor,keeperPreparation} from './keeper.mjs';
 import { ahead, clamp, far, goalOf, hyp, lane, maxSpeed } from './pitch.mjs';
 
 const G = 9.8, sig = (v) => 1 / (1 + Math.exp(-v));
@@ -85,7 +85,7 @@ function interceptFraction(p,gk){const depth=ahead(p.team,p.y),guard=ahead(p.tea
 const keeperOf=(s,team)=>keeperFor(s,1-team); // team이 상대할 골키퍼
 /** 골키퍼가 그 지점을 막을 확률 */
 function saveChance(s, gk, x, z, t, soft = 0) {
-  const K=s.T.keeper,r=keeperRatings(gk.r,gk.gk),react=K.react*clamp(1-(r.reflex-75)*.008,.72,1.35),reach=K.reach+Math.max(0,t-react)*(K.dive+(r.reflex-70)*K.divePer);
+  const K=s.T.keeper,r=keeperRatings(gk.r,gk.gk),ready=keeperPreparation(s,gk),react=K.react*clamp(1-(r.reflex-75)*.008,.72,1.35)*(1-.38*ready),reach=K.reach+.70*ready+Math.max(0,t-react)*(K.dive+(r.reflex-70)*K.divePer);
   return clamp(sig((reach - Math.abs(x - gk.x)) * K.soft) - Math.max(0, z - 1.5) * 0.22 - soft+(s.mode==='match'?0.055+clamp((t-0.6)*0.18,0,0.05):0),K.min,K.max);
 }
 /** 지금 때리면 골이 될 확률의 어림값. AI, 봇, 화면이 같이 쓴다. */
@@ -113,7 +113,7 @@ export function shoot(s, p, grade, aim = null, head = false, style = 'normal') {
   const reveal=penalty||s.pen?0:lateReveal(s,p,grade,d,head),it=t*(1-(1-interceptFraction(p,gk))*reveal),ix=s.ball.x+(spin?v*(Math.sin(ang+spin*it)-Math.sin(ang))/spin:Math.cos(ang)*v*it),iz=reveal?Math.max(0,z0+vz*it-.5*G*it*it):zt;
   const save = on && s.rng.chance(s.pen ? (Math.abs(cx - s.pen.guess * 2.3) < 1.7 ? s.T.keeper.guess : 0.04) : penalty ? (Math.abs(cx - (s.rng.chance(0.5)?-2.3:2.3))<1.55?0.56:0.08) : saveChance(s, gk, ix, iz, it, E(s, p, 'finish') * (d < 17 ? 1 : 0.4)));
   s.shot = { by: p.id, team: p.team, xg, on, save, cx, zt, t, grade, press, d, head, t0: s.t, style: finesse?'finesse':'normal' };
-  gk.dive = { x: save ? (penalty||s.pen?cx:ix) : on ? cx * 0.62 + gk.x * 0.38 : gk.x + clamp(cx - gk.x, -2.2, 2.2) * 0.7, z: Math.min(2.2,penalty||s.pen?zt:iz), t: 0, wait:T.keeper.react*clamp(1-(keeperRatings(gk.r,gk.gk).reflex-75)*.008,.72,1.35),end:Math.max(T.keeper.react+.08,penalty||s.pen?t:it) };
+  gk.dive = { x: save ? (penalty||s.pen?cx:ix) : on ? cx * 0.62 + gk.x * 0.38 : gk.x + clamp(cx - gk.x, -2.2, 2.2) * 0.7, z: Math.min(2.2,penalty||s.pen?zt:iz), t: 0, wait:T.keeper.react*clamp(1-(keeperRatings(gk.r,gk.gk).reflex-75)*.008,.72,1.35)*(1-.38*keeperPreparation(s,gk)),end:Math.max(T.keeper.react+.08,penalty||s.pen?t:it) };
   if (s.pen && !save) gk.dive.x = s.pen.guess * 2.4;
   const st = s.stat[p.team]; st.shots++; st.xg += xg; p.sh++; if (on) { st.on++; }
   say(s, 'shot', { by: p.id, grade, on });

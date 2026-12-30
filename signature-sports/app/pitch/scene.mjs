@@ -36,7 +36,7 @@ export function createScene(cam, T, kits) {
     const b = s.ball, v = hyp(p.vx, p.vy), w = { ang: v > 0.9 ? Math.atan2(p.vy, p.vx) : b.owner === p.id ? Math.atan2(p.dir.y, p.dir.x) : Math.atan2(b.y - p.y, b.x - p.x), low: 0.12, fast:b.owner===p.id,phase:s.phase};
     const k = kicks.get(p.id); if (k != null) { w.kick=Math.max(0,1-k/.32);w.followThrough=Math.max(0,1-k/.32); w.fast = true; w.ang = Math.atan2(p.dir.y, p.dir.x); } if (s.charge?.by === p.id) { w.kick=-.75;w.anticipation=1;w.plantSide=-1;w.kickSide=1;w.weightShift=-.6;w.low=.4; w.ang = Math.atan2(p.dir.y, p.dir.x); }
     if (p.action?.slide) { w.fast=true; } else if (p.stun > 0.25) w.low = 1.4; else if (p.burst > 0) w.low = 0.8;
-    if(keeper(p)&&!p.dive){const close=far(p,b)<23;w.low=close?.82:.24;w.spread=close?.76:.25;w.lean=close?.54:.1;if(b.owner===p.id&&b.handHeld){w.up=.23;w.low=.22;w.spread=.1;w.lean=0;}}
+    if(keeper(p)&&!p.dive){const close=far(p,b)<23;w.low=close?.82:.24;w.spread=close?.76:.25;w.lean=close?.54:.1;if(p.keeperPrepared>0){const ready=clamp(p.keeperPrepared,0,1);w.low+=.35*ready;w.spread=Math.min(1.05,w.spread+.20*ready);w.lean+=.12*ready;}if(b.owner===p.id&&b.handHeld){w.up=.23;w.low=.22;w.spread=.1;w.lean=0;}}
     if(!p.dive)diveOrigins.delete(p.id);else if(!diveOrigins.has(p.id))diveOrigins.set(p.id,p.x);
     if(p.dive){
       // UEFA Raya/Safonov observed phases: low wide set, push with one foot, reach,

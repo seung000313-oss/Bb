@@ -54,14 +54,16 @@ test('hand-held 3-second path resets, opponent keeper rules remain unchanged',()
  let cut=false;for(let i=0;i<186;i++){step(s,blank);cut ||= s.events.some(e=>e.type==='goalKickReset');}assert(cut&&s.set.reset&&!s.ball.handHeld);
 });
 const squad={me:side11(78)[9],mates:side11(78).filter((_,i)=>i!==9),foes:side11(78),slot:9,eff:{}};
-test('career scenes now expose immediate shoot, pass, defense tasks with true outcome and save roundtrip',()=>{
+test('career scenes expose contextual actions and resolve the entire team attack before save',()=>{
  for(const scene of data.moments.scenes){
   let c=createClutch({seed:7819,diff:0,scenes:[scene.id]});if(scene.side==='def')c=commit(c,{kind:'lost',pts:0});
-  const s=makePlay(c,squad,data),p=s.p[s.me],h=s.p[s.ball.owner];assert(s.clock<=7);
-  if(s.task==='shoot'){assert.equal(h,p);assert(p.y<=16);assert(s.p.filter(q=>q.team===1&&q.slot).every(q=>q.y>=p.y+5));}
-  else if(s.task==='pass'){assert.equal(h,p);assert(far(p,s.p[s.taskTarget])<13);let n=0;
-   stepPlay(s,{...blank,to:s.taskTarget});while(!s.out&&n++<900)stepPlay(s,blank);
-   assert(s.out&&s.out.kind==='pass'&&s.out.taskSuccess,JSON.stringify(s.out)); c=commit(c,s.out);assert.equal(cleanClutch(c,data).log[0].taskSuccess,true);
-  }else {assert(h.team===1);assert(far(p,h)<2);let n=0;while(!s.out&&n++<450)stepPlay(s,{...blank,cHeld:true});assert(s.out);}
+  const s=makePlay(c,squad,data),p=s.p[s.me],h=s.p[s.ball.owner];assert(s.clock>=7&&s.clock<=24);
+  if(s.task==='shoot'){assert.equal(h,p);assert(p.y<=29);}
+  else if(s.task==='pass'){assert.equal(h,p);assert(far(p,s.p[s.taskTarget])<46);
+   stepPlay(s,{...blank,to:s.taskTarget,passStyle:['wing','left'].includes(scene.id)?'cross':scene.id==='through'?'through':'ground'});
+  }else assert(h.team===1);
+  let n=0;while(!s.out&&n++<2400)stepPlay(s,s.task==='defend'?{...blank,cHeld:true}:blank);
+  assert(s.out&&s.out.kind!=='pass',scene.id);
+  c=commit(c,s.out);assert.deepEqual(cleanClutch(c,data),c);
  }
 });

@@ -58,7 +58,7 @@ const app = {
   /** 저장과 상관없는 연습 한 판. 리그 주전 한 명으로 뛴다. */
   quick() {
     const { pack, sport, w } = app, r = makeRng(randomSeed()), n = pack.teams.length, team = Math.floor(r.next() * n), opp = (team + 1 + Math.floor(r.next() * (n - 1))) % n, look = { skin: 1, hair: 1, color: 0, beard: 0, band: 0 }, p = newCareer(1, { name: '연습', no: 0, ...w.defaults, look }, pack);
-    const row = pack.teams[team].players[sport === 'five' ? Math.floor(r.next() * 3) : 8 + Math.floor(r.next() * 3)], ids = pack.sport.stats.map((s) => s.id), pos = pack.sport.positions[row[1]].id, game = pack.clutch.create(r, false);
+    const row = pack.teams[team].players[sport === 'five' ? Math.floor(r.next() * 3) : 8 + Math.floor(r.next() * 3)], ids = pack.sport.stats.map((s) => s.id), pos = pack.sport.positions[row[1]].id, game = pack.clutch.create(r, false,pos);
     const c = { ...p, stage: 'pro', team, card: { opp }, p: { ...p.p, name: row[0], no: row.at(-1), pos, h: row[3], age: 16, st: Object.fromEntries(ids.map((k, i) => [k, row[4 + i]])), look: null } }, us = pack.teams[team], them = pack.teams[opp], base = w.base(game, false); let now = game;
     hideScreen(); courts[sport].open({ mode: 'clutch', exit: app.hub, who: row[0], game, squad: squads[sport](c, pack), us, them, base, taught: app.save.taught[sport], settings: app.save.settings, commit(out) { now = pack.clutch.commit(now, out); if (!app.save.taught[sport]) { app.teach(); app.persist(); } return now; },
       done(g) { const v = pack.clutch.verdict(g), box = pack.clutch.box(g), draw = v === 'tie' && sport === 'eleven'; clutchResult(app, { game: g, res: { win: v === 'win', tie: v === 'tie', draw, star: v === 'win' && pack.clutch.star(box), box }, us, them, base, next: app.hub, label: '첫 화면으로', who: row[0] }); } });

@@ -4,10 +4,11 @@ import { integrateMotion } from '../locomotion.mjs';
 import {armContact,wallContact} from './contact.mjs';
 import {makeWall,holdWall,holdPenaltyGuard} from './setpiece.mjs';
 import { dogsoCard } from './rules.mjs';
-import { keeperRatings,inKeeperBox,canHandle,isKeeper,keeperFor } from './keeper.mjs';
+import { keeperRatings,inKeeperBox,canHandle,isKeeper,keeperFor,careerKeeper } from './keeper.mjs';
 import { makeRng } from '../rng.mjs';
 import { ahead, clamp, far, goalOf, hyp, LEN, maxSpeed, offsideLine, SLOT_POS, slotAt, toY, WID } from './pitch.mjs';
 import { decide, meet, plan, threat } from './ai.mjs';
+import { keeperTarget } from './tactics.mjs';
 import { aerial, chance, doPass, E, gradeOf, kick, meter, moveBall, passOutlook, pressure, say, shoot, setAction } from './ball.mjs';
 
 export const DT = 1 / 60;
@@ -262,6 +263,19 @@ function user(s, p, inp, dt) { // 조작 선수. 반환값은 [속도 배율, �
   const T = s.T, has = s.ball.owner === p.id, stick = hyp(inp.mx || 0, inp.my || 0) > 0.12;
   if (!has) {
     const enemy=own(s),body=inp.cHeld===true;
+    if(careerKeeper(s,p)){
+      const ball=enemy||s.ball,ready=!!(inp.cHeld||inp.a||inp.jockey),rush=!!(inp.keeperRush||(inp.sprint&&!stick));
+      const q=keeperTarget(s,p,ball),speed=hyp(p.vx,p.vy);
+      // Holding the ready control sets the feet before the strike. Rushing or
+      // running at speed cannot receive the full planted-stance advantage.
+      const target=(!rush&&speed<2.2)?(ready?1:.36):0;
+      p.keeperPrepared=clamp((p.keeperPrepared||0)+(target-(p.keeperPrepared||0))*Math.min(1,dt*(target>.36?5.5:4.2)),0,1);
+      if(stick)return [ready?.52:inp.sprint?1.19:.9,{x:inp.mx,y:inp.my}];
+      if(!enemy||enemy.team===p.team){if(s.ball.to===p.id)return null;}
+      const aim=rush&&enemy?.team!==p.team?{x:clamp(ball.x,-12,12),y:clamp(ball.y+1.8,LEN-15,LEN-1)}:q;
+      const dx=aim.x-p.x,dy=aim.y-p.y,d=hyp(dx,dy)||1;
+      return [rush?1.05:ready?.46:.62,{x:dx/d*Math.min(1,d/.8),y:dy/d*Math.min(1,d/.8)}];
+    }
     if (enemy&&enemy.team!==p.team&&inp.a&&p.reach<=0&&p.stun<=0) tackle(s,p,true);
     if(enemy&&enemy.team!==p.team&&inp.standingTackle&&p.reach<=0&&p.stun<=0&&!s.set&&!s.ball.handHeld&&!isKeeper(p))tackle(s,p,false);
     if(enemy&&enemy.team!==p.team&&body&&!s.set&&!s.ball.handHeld&&!isKeeper(p)){

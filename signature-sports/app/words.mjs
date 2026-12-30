@@ -27,11 +27,11 @@ const eleven = {
   postRule: '단판 · 승부처', series: () => '단판', startPost: '경기 시작', noPost: '챔피언스컵에 나가지 못했다', postRow: (t, r) => `${t} ${r[1] > r[2] ? '승' : '패'}`,
   draft: { head: '첫 프로 계약', big: (d, t) => t.name, text: () => '입단 테스트 통과' },
   money: (v) => (v >= 100 ? `${(v / 100).toFixed(v >= 1000 ? 0 : 1)}억 유로` : `${Math.round(v * 100).toLocaleString('ko-KR')}만 유로`),
-  kinds: { off: { pass:'패스 성공', goal: '골', wide: '빗나감', save: '막힘', block: '걸림', lost: '뺏김', out: '아웃', offside: '오프사이드', clock: '시간 끝' }, def: { goal: '실점', wide: '방어', save: '선방', block: '막음', lost: '뺏음', out: '걷어 냄', offside: '오프사이드', clock: '방어' } },
+  kinds: { off: { corner:'코너킥 획득',penalty:'페널티킥 획득',clear:'공격 종료',pass:'패스 성공', goal: '골', wide: '빗나감', save: '막힘', block: '걸림', lost: '뺏김', out: '아웃', offside: '오프사이드', clock: '시간 끝' }, def: { corner:'상대 코너킥',penalty:'페널티킥 허용',clear:'걷어 냄',goal: '실점', wide: '방어', save: '선방', block: '막음', lost: '뺏음', out: '걷어 냄', offside: '오프사이드', clock: '방어' } },
   pts: () => '', tie: '연장 후 팀 전력 판정', diff: elevenDiff, base: (g) => g.seed % 2, rival: (f) => `상대: ${f.name} ${f.no}번`, box: (x) => `슛 ${x.shots}번, 골 ${x.goal}, 도움 ${x.assist}, 직접 끊은 공격 ${x.win}번`,
   logNote: (r, me) => (r.side === 'off' ? (r.kind==='pass' ? '패스 연결' : r.mine && r.shot ? `${me ?? '내'} 슛` : r.assist ? `${me ?? '내'} 도움` : r.shot ? '동료의 슛' : '') : r.stop ? '직접 끊었다' : ''),
   line: (pack, avg, gp) => `${gp}경기 · ${pack.lineLabels.slice(0, 3).map(([k, l]) => `${l} ${Math.round(avg[k] * gp)}`).join(' · ')}`, stat: (k, avg, gp) => String(Math.round(avg[k] * gp)), record: (S) => `${S.w}승 ${S.d || 0}무 ${S.l}패`,
-  help: '드래그 이동 · 패스 ↑로빙 ↓스루 ↔크로스 · 초록 영역에서 슛 해제/↓감아차기 · 질주·방향별 개인기', keys: 'FC 온라인 기본형: 방향키 이동, E 질주, S 패스, W 스루패스, A 크로스, D 슛, Z+D 감아차기, Q+W 로빙 스루패스. Shift+방향 개인기/선수 전환, Ctrl+방향 치고 달리기. 수비 S 전환, D 압박, A 슬라이딩, Q 협력 수비, W 골키퍼 전진, C 견제. 전략형은 Q 전환/S 압박/D 태클/Z 협력 수비. 기존형 Space/X/C/Shift 선택 가능. Esc 일시정지.',
+  help: '드래그 이동 · 패스 ↑로빙 ↓스루 ↔크로스 · 초록 영역에서 슛 해제/↓감아차기 · 질주·방향별 개인기', keys: 'FC 온라인 기본형: 방향키 이동, E 질주, S 패스, W 스루패스, A 크로스, D 슛, Z+D 감아차기, Q+W 로빙 스루패스. Shift+방향 개인기/선수 전환, Ctrl+방향 치고 달리기. 수비 S 전환, D 압박, A 슬라이딩, Q 협력 수비, W 골키퍼 전진, C 견제. 전략형은 Q 전환/S 압박/D 태클/Z 협력 수비. 기존형 Space/X/C/Shift 선택 가능. 골키퍼 승부처는 D(전략형 S) 또는 C 선방 준비, W 전진. Esc 일시정지.',
   defaults: { pos: 'ST', type: 'finisher', h: 183 },
 };
 export const WORDS = { five, eleven };

@@ -5,7 +5,7 @@ import { overlay } from '../career/pack.mjs';
 import { effects } from '../career/player.mjs';
 import { leagueNow, myOvr, yearOf } from '../career/season.mjs';
 import { seedOf } from '../career/league.mjs';
-import { autoClutch, boxOf, cleanClutch, commit, createClutch, verdict } from './clutch.mjs';
+import { autoClutch, boxOf, cleanClutch, commit, createClutch, roleScenes, backgroundDiff, verdict } from './clutch.mjs';
 import { cleanGame } from './game.mjs';
 import { guardOf, LINE, lineOf, valueOf } from './line.mjs';
 import { SLOT_POS } from './pitch.mjs';
@@ -21,7 +21,8 @@ export function elevenPack({ tuning, league, moments, traits, names, career, own
     match: { clean: (v) => cleanGame(v, pack) },
     clutch: {
       star: (b) => b.goal + b.assist + (b.win >= 2 ? 1 : 0) >= 1, boxKeys: ['goal', 'assist', 'shots', 'stops', 'win'], box: boxOf, commit, clean: (v) => cleanClutch(v, data), verdict: (g) => verdict(g, tuning.play),
-      create(rng, playoff) {
+      create(rng, playoff, position) {
+        if(position){const seed=(rng.next()*2**32)>>>0,plan=roleScenes(position,seed,data);return createClutch({seed,diff:pick(rng,playoff?moments.cupDiffs:moments.diffs)+backgroundDiff(plan.sides,seed,tuning.play),playoff,...plan});}
         const of = (side) => { const l = moments.scenes.filter((s) => s.side === side).map((s) => s.id); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
         const o = of('off'), d = of('def');
         return createClutch({ seed: rng.next() * 2 ** 32, diff: pick(rng, playoff ? moments.cupDiffs : moments.diffs), playoff, scenes: o.flatMap((id, i) => [id, d[i % d.length]]) });

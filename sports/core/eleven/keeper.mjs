@@ -9,3 +9,7 @@ export const inKeeperBox=(p)=>Math.abs(p.x)<=20.16&&ahead(1-p.team,p.y)<=16.5&&a
 export const isKeeper=p=>!p.slot||!!p.emergencyKeeper;
 export const keeperFor=(s,team)=>s.p.find(p=>p.team===team&&!p.dismissed&&isKeeper(p));
 export const canHandle=(s,p)=>!p.dismissed&&isKeeper(p)&&inKeeperBox(p)&&s.ball.backPass!==p.team&&s.ball.rehandleBy!==p.id;
+
+// Preparation is transient and applies only to the human career keeper's defensive scene.
+export const careerKeeper=(s,p)=>s.mode==='clutch'&&s.side==='def'&&s.star===p.id&&isKeeper(p);
+export const keeperPreparation=(s,p)=>careerKeeper(s,p)?clamp(p.keeperPrepared||0,0,1):0;

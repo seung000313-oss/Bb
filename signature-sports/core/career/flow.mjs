@@ -27,7 +27,7 @@ function afterBlock(c, pack, rng) { // 구간이 끝난 뒤 갈 곳
 function openClutch(c, pack, rng, playoff) {
   const opp = playoff ? c.season.post.opp : c.stage === 'am' ? Math.floor(rng.next() * pack.amTeams.length) : (c.team + 1 + Math.floor(rng.next() * (pack.teams.length - 1))) % pack.teams.length;
   const same = c.stage === 'am' && opp === c.amTeam ? (opp + 1) % pack.amTeams.length : opp;
-  c.card = { opp: same, playoff, game: pack.clutch.create(rng, playoff), res: null }; c.phase = 'clutch';
+  c.card = { opp: same, playoff, game: pack.clutch.create(rng, playoff,c.p.pos), res: null }; c.phase = 'clutch';
 }
 function closeClutch(c, pack, rng, v) {
   const C = pack.career.clutch, box = pack.clutch.box(c.card.game), P = c.season.post, po = c.card.playoff;

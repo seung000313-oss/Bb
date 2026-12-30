@@ -5,7 +5,7 @@
     { "id": "speed", "label": "스피드" }, { "id": "defend", "label": "수비" }, { "id": "power", "label": "체력" }
   ],
   "positions": [
-    { "id": "GK", "label": "골키퍼", "height": 190, "hidden": true, "w": { "shot": 0, "pass": 0.08, "dribble": 0.02, "speed": 0.02, "defend": 0.83, "power": 0.05 } },
+    { "id": "GK", "label": "골키퍼", "height": 190, "w": { "shot": 0, "pass": 0.08, "dribble": 0.02, "speed": 0.02, "defend": 0.83, "power": 0.05 } },
     { "id": "CB", "label": "중앙 수비수", "height": 187, "w": { "shot": 0.01, "pass": 0.13, "dribble": 0.04, "speed": 0.16, "defend": 0.54, "power": 0.12 } },
     { "id": "FB", "label": "측면 수비수", "height": 180, "w": { "shot": 0.03, "pass": 0.18, "dribble": 0.13, "speed": 0.22, "defend": 0.32, "power": 0.12 } },
     { "id": "CM", "label": "미드필더", "height": 179, "w": { "shot": 0.13, "pass": 0.35, "dribble": 0.2, "speed": 0.09, "defend": 0.12, "power": 0.11 } },

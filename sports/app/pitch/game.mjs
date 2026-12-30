@@ -1,6 +1,6 @@
 // 축구장 진행: 선수 키우기의 승부처, 일반 경기, 승부차기가 같은 고리를 쓴다.
 import { DT, step, stepPen } from '../../core/eleven/match.mjs';
-import { diffOf, makePlay, stepPlay, verdict } from '../../core/eleven/clutch.mjs';
+import { diffOf, makePlay, stepPlay, verdict, sideAt } from '../../core/eleven/clutch.mjs';
 import { commitPen, open as openGame, openPen, penScore, scoreOf, snap } from '../../core/eleven/game.mjs';
 import { clamp, LEN } from '../../core/eleven/pitch.mjs';
 import { sfx } from '../audio.mjs';
@@ -10,7 +10,7 @@ import { createCamera } from './camera.mjs';
 import { createScene } from './scene.mjs';
 
 const NEXT = { corner: ['코너킥', '상대 코너킥'], throw: ['우리 스로인', '상대 스로인'], goalkick: ['골킥', '상대 골킥'], free: ['우리 프리킥', '상대 프리킥'], penalty:['우리 페널티킥','상대 페널티킥'] };
-const CALL = { off: { pass:['패스 성공','good'],goal: ['골!', 'good'], wide: ['빗나갔다', 'bad'], save: ['막혔다', 'bad'], block: ['걸렸다', 'bad'], lost: ['뺏겼다', 'bad'], out: ['아웃', 'bad'], offside: ['오프사이드', 'bad'], clock: ['시간 끝', 'bad'] }, def: { goal: ['실점', 'bad'], wide: ['넘겼다', 'good'], save: ['선방', 'good'], block: ['막았다', 'good'], lost: ['뺏었다', 'good'], out: ['걷어 냈다', 'good'], offside: ['오프사이드', 'good'], clock: ['버텼다', 'good'] } };
+const CALL = { off: { corner:['코너킥 획득','good'],penalty:['페널티킥 획득','good'],clear:['공격 종료','bad'],pass:['패스 성공','good'],goal: ['골!', 'good'], wide: ['빗나갔다', 'bad'], save: ['막혔다', 'bad'], block: ['걸렸다', 'bad'], lost: ['뺏겼다', 'bad'], out: ['아웃', 'bad'], offside: ['오프사이드', 'bad'], clock: ['시간 끝', 'bad'] }, def: { corner:['상대 코너킥','bad'],penalty:['페널티킥 허용','bad'],clear:['걷어 냈다','good'],goal: ['실점', 'bad'], wide: ['넘겼다', 'good'], save: ['선방', 'good'], block: ['막았다', 'good'], lost: ['뺏었다', 'good'], out: ['걷어 냈다', 'good'], offside: ['오프사이드', 'good'], clock: ['시간 끝', 'bad'] } };
 
 export function createPitch(stage, data) {
   const { g, input, pace } = stage, cam = createCamera(), T = data.tuning; let run = null, scene = null;
@@ -29,14 +29,14 @@ export function createPitch(stage, data) {
   function next() {
     const r = run, m = r.game; Object.assign(r, { state: 'intro', wait: 0, acc: 0, slow: 1, to: -1, from: m }); if (r.mode !== 'clutch') r.mode = m.phase === 'pens' ? 'pens' : 'match';
     const s = r.s = r.mode === 'clutch' ? makePlay(m, r.squad, data) : r.mode === 'pens' ? openPen(m, r.pack) : openGame(m, r.pack); input.clear(); input.st.touched = false; input.live = true; document.body.dataset.play = s.p[s.ball.owner >= 0 ? s.ball.owner : s.ball.last].team ? 'def-live':'off-live'; scene.reset(s); stage.begin(); cam.c.quality=stage.quality; scene.draw(g, s, 0, look(true)); document.body.dataset.phase = 'court'; stage.call(''); buttons(); hud();
-    if (r.mode === 'clutch') { const n = m.log.length, P = T.play, off = s.side === 'off'; stage.banner((n >= P.possessions ? '연장' : `${off ? '공격' : '수비'} ${Math.floor(n / 2) + 1} / ${P.possessions / 2}`) + (r.who ? ` · ${r.who}` : ''), s.task==='pass'?'패스':s.task==='shoot'?'슈팅':'수비',''); } else if (r.mode === 'pens') { const us = s.p[s.pen.by].team === 0; stage.banner('승부차기', us ? '우리 슛' : '상대 슛',''); } else stage.banner(m.part ? '후반' : '전반', m.turn ? '경기 재개' : '킥오프','');
+    if (r.mode === 'clutch') { const n = m.log.length, P = T.play, off = s.side === 'off'; stage.banner((n >= P.possessions ? '연장' : `${off ? '공격' : '수비'} ${Array.from({length:n+1},(_,i)=>sideAt(m,i)).filter(v=>v===s.side).length} / ${Array.from({length:P.possessions},(_,i)=>sideAt(m,i)).filter(v=>v===s.side).length}`) + (r.who ? ` / ${r.who}` : ''), s.scene?.label||(s.task==='pass'?'패스':s.task==='shoot'?'슈팅':'수비'),''); } else if (r.mode === 'pens') { const us = s.p[s.pen.by].team === 0; stage.banner('승부차기', us ? '우리 슛' : '상대 슛',''); } else stage.banner(m.part ? '후반' : '전반', m.turn ? '경기 재개' : '킥오프','');
   }
   /** 공을 누가 가졌는지에 따라 단추의 뜻이 바뀐다 */
-  function buttons() { const r = run, s = r.s, b = s.ball, t = b.owner >= 0 ? s.p[b.owner].team : s.p[b.last].team; if (r.mode === 'pens') return stage.pads(s.p[s.pen.by].team ? '' : '슛'); if(t===0&&(s.set?.kind==='goalkick'||b.handHeld))return stage.pads('',b.handHeld?'던지기':'골킥','',''); if (t === 0) { if (b.owner === s.me || r.mode === 'match') stage.pads('슛','패스','개인기','질주'); else stage.pads('', '달라기','','질주'); } else stage.pads('슬라이딩 태클',r.mode==='match'?'전환':'','몸싸움','질주'); }
+  function buttons() { const r = run, s = r.s, b = s.ball, t = b.owner >= 0 ? s.p[b.owner].team : s.p[b.last].team; if (r.mode === 'pens') return stage.pads(s.p[s.pen.by].team ? '' : '슛'); if(t===0&&(s.set?.kind==='goalkick'||b.handHeld))return stage.pads('',b.handHeld?'던지기':'골킥','',''); if (t === 0) { if (b.owner === s.me || r.mode === 'match') stage.pads('슛','패스','개인기','질주'); else stage.pads('', '달라기','','질주'); } else if(r.mode==='clutch'&&s.p[s.me].slot===0)stage.pads('','','선방 준비','전진');else stage.pads('슬라이딩 태클',r.mode==='match'?'전환':'','몸싸움','질주'); }
   function hud() {
     const r = run, m = r.game, s = r.s; if (r.mode === 'clutch') {
       const log = m.log, f = (side) => log.filter((x) => x.side === side).reduce((v, x) => v + x.pts, 0), P = T.play, n = log.length, after = r.state === 'after' ? 1 : 0; stage.score(r.base + Math.max(0, m.diff) + f('off'), r.base + Math.max(0, -m.diff) + f('def')); stage.clock(Math.ceil(s.clock), s.clock < 4);
-      const over = n >= P.possessions && !(n === P.possessions && after), from = over ? P.possessions + Math.floor((n - P.possessions - after) / P.overtime) * P.overtime : 0; stage.pips(Array.from({ length: over ? P.overtime : P.possessions }, (_, k) => { const i = from + k, x = log[i]; return `${i % 2 ? 'def' : 'off'} ${x ? ((x.taskSuccess??((x.pts > 0) === (x.side === 'off'))) ? 'good' : 'bad') : i === n ? 'now' : ''}`; })); return;
+      const over = n >= P.possessions && !(n === P.possessions && after), from = over ? P.possessions + Math.floor((n - P.possessions - after) / P.overtime) * P.overtime : 0; stage.pips(Array.from({ length: over ? P.overtime : P.possessions }, (_, k) => { const i = from + k, x = log[i]; return `${sideAt(m,i)} ${x ? ((x.taskSuccess??((x.pts > 0) === (x.side === 'off'))) ? 'good' : 'bad') : i === n ? 'now' : ''}`; })); return;
     }
     if (r.mode === 'pens') { const { s: a } = penScore(m), [x, y] = scoreOf(m); stage.score(x, y); stage.clock(`${a[0]} : ${a[1]}`); stage.pips([], '승부차기'); return; }
     const [x, y] = scoreOf(r.from); stage.score(x + s.stat[0].goals, y + s.stat[1].goals); const min = m.part * 45 + (1 - s.clock / (m.len * 60)) * 45; stage.clock(`${Math.min((m.part + 1) * 45, Math.floor(min))}′`, s.clock < 10); const p = m.part ? '후반' : '전반'; if (r.part !== p) { r.part = p; stage.pips([], p); }
