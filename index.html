@@ -1029,6 +1029,175 @@ html body>#app{position:fixed!important;inset:0;margin:0 auto}
 html[data-theme="excel"] #boot .opening-art{opacity:.25}
 html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .opening-en,html[data-theme="excel"] #boot .opening-status{color:#107c41}
 </style>
+<style id="n9-first-design">
+/* First cinematic proposal: flat, text-led hierarchy and actual stadium stills. */
+:root{--n9-first-bg:url('stadium.webp');--n9-first-portrait:url('stadium-portrait.webp');--n9-paper:#fff5d7;--n9-gold:#f6cf68;--n9-muted:#c0cec5}
+#overlay:has(.sn-start),#overlay:has(.mh),#overlay:has(.mt),#overlay:has(.n9-first-ready),#overlay:has(.n9-first-post){background:linear-gradient(100deg,#081719c9,#08171991),var(--n9-first-bg) center/cover no-repeat #081719;align-items:stretch;justify-content:stretch;padding:0}
+#overlay:has(.sn-start) #ovp,#overlay:has(.mh) #ovp,#overlay:has(.mt) #ovp,#overlay:has(.n9-first-ready) #ovp,#overlay:has(.n9-first-post) #ovp{width:100%!important;max-width:none!important;max-height:100%!important;margin:0;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;padding:20px clamp(24px,8.4vw,108px) !important;overflow:auto;color:var(--n9-paper);animation:n9FirstIn .32s ease both}
+@keyframes n9FirstIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+#ovp:has(.sn-start) .title,#ovp .mh .title,#ovp .mt h3,#ovp .n9-first-ready .title,#ovp .n9-first-post .title{color:var(--n9-paper)!important;text-shadow:none!important;text-align:left;letter-spacing:-.045em;border:0!important;padding:0!important;margin:0!important;font-family:'Noto Sans KR',system-ui,sans-serif!important;font-weight:900!important}
+#ovp .n9-step{display:block;font:800 10px/1.4 system-ui;letter-spacing:.18em;color:var(--n9-gold);margin-bottom:2px}
+#ovp:has(.sn-start)>.title{font-size:clamp(42px,6.2vw,80px)!important;margin:14vh 0 21px!important}
+#ovp:has(.sn-start) .title b{color:var(--n9-gold)}
+#ovp:has(.sn-start) .title small{display:block;color:var(--n9-gold)!important;letter-spacing:.25em;font:700 12px/1.8 system-ui;text-shadow:none!important}
+#ovp:has(.sn-start) .sn-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#ovp:has(.sn-start) .sn-top a,#ovp:has(.sn-start) .sn-top button{color:var(--n9-paper)!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;font-size:13px}
+#ovp:has(.sn-start) .sn-start{max-width:460px;display:flex;flex-direction:column;gap:0;margin:0}
+#ovp:has(.sn-start) .sn-pair{display:flex;flex-direction:column;gap:0}
+#ovp:has(.sn-start) .sn-start .btn:not(.startm-sub .btn){display:flex;flex-direction:column;align-items:flex-start;text-align:left;justify-content:center;min-height:58px;padding:12px 8px 12px 28px!important;background:none!important;border:0!important;border-radius:0;box-shadow:none!important;color:var(--n9-paper)!important;font:800 clamp(23px,3.2vw,38px)/1.1 'Noto Sans KR',sans-serif!important;position:relative}
+#ovp:has(.sn-start) .sn-start .btn:hover,#ovp:has(.sn-start) #stMa{color:var(--n9-gold)!important}
+#ovp:has(.sn-start) #stMa:before,#ovp:has(.sn-start) .sn-start .btn:hover:before{content:'/';position:absolute;left:0;font-weight:1000;color:var(--n9-gold)}
+#ovp:has(.sn-start) #stMa:after{content:'→';position:absolute;right:5px;color:var(--n9-gold);font-size:21px}
+#ovp:has(.sn-start) .sn-start .btn small,#ovp .sn-kicker{display:none!important}
+#ovp:has(.sn-start) .startm-sub{position:relative;margin-top:40px;max-width:none;display:flex;justify-content:space-between;align-items:center}
+#ovp .n9-other{margin-left:auto;position:relative;color:var(--n9-muted);font-size:13px}
+#ovp .n9-other summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;justify-content:flex-end}
+#ovp .n9-other[open] .n9-other-list{background:#112827;position:absolute;bottom:100%;right:0;z-index:50;padding:8px;min-width:155px}
+#ovp .n9-other-list .btn,#ovp .n9-other-list .sn-install summary{background:none!important;border:0!important;box-shadow:none!important;color:var(--n9-paper)!important;min-height:44px;text-align:left}
+#ovp .n9-other-list .sn-install-pop{bottom:100%;top:auto!important;right:0;left:auto!important}
+#ovp .n9-version{font-size:11px;color:var(--n9-muted);font-weight:800;letter-spacing:.1em}
+#ovp .mh,#ovp .mt,#ovp .n9-first-post{width:100%;max-width:1100px;margin:auto;min-height:calc(100dvh - 40px);color:var(--n9-paper);display:flex;flex-direction:column}
+#ovp .mh-top,#ovp .mt-top{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;border:0!important;background:none!important;margin:0 0 18px}
+#ovp .mh-top .title,#ovp .mt h3,#ovp .n9-first-post h3{font-size:clamp(27px,4vw,48px)!important}
+#ovp .mh-ic{background:none!important;color:var(--n9-paper)!important;border:0!important;box-shadow:none!important;min-height:44px;width:44px}
+#ovp .mh .acc-strip,#ovp .mh .accstrip,#ovp .mh [class*="acc-strip"]{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+#ovp .mh-two{order:8;display:flex;justify-content:flex-start;gap:18px;margin-top:auto;align-items:flex-start}
+#ovp .mh-card{border:0!important;box-shadow:none!important;color:var(--n9-muted)!important;background:none!important;font:700 13px/1.4 system-ui!important;padding:8px 0;min-height:44px;text-align:left;width:auto}
+#ovp .mh-card small{display:inline;color:var(--n9-gold)!important;font-size:11px;margin-left:4px}
+#ovp #gbWrap{order:9}
+#ovp .mh-h,#ovp .n9-label{font:700 14px/1.35 system-ui;color:var(--n9-muted)!important;text-align:left;border:0!important;margin:10px 0 7px;letter-spacing:.02em}
+#ovp .modes{display:grid;grid-template-columns:1fr;gap:0;max-width:460px;alignment-baseline:initial}
+#ovp .modes button{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--n9-paper)!important;font-size:clamp(24px,3vw,34px)!important;font-weight:800;text-align:left;min-height:56px;padding:6px 0 6px 22px!important;position:relative}
+#ovp .modes button small{display:none!important}
+#ovp .modes button i{color:var(--n9-muted);opacity:.8;line-height:1;margin-left:auto}
+#ovp .modes button i svg{width:20px;height:20px}
+#ovp .modes button.on{color:var(--n9-gold)!important}
+#ovp .modes button.on i{color:var(--n9-gold)}
+#ovp .modes button.on:before{content:'/';position:absolute;left:0;color:var(--n9-gold);font-weight:1000}
+#ovp .md2,#ovp .mt .seg,#ovp .n9-first-post .seg{border:0!important;background:none!important;gap:6px;display:flex}
+#ovp .md2 button,#ovp .mt .seg button,#ovp .n9-first-post .seg button{border:0!important;border-radius:0!important;padding:8px 5px!important;background:none!important;color:var(--n9-muted)!important;font-size:clamp(16px,4.3vw,21px)!important;font-weight:800;min-height:44px;box-shadow:none!important;white-space:nowrap;position:relative}
+#ovp .md2 button.on,#ovp .mt .seg button.on,#ovp .n9-first-post .seg button.on{color:var(--n9-gold)!important}
+#ovp .md2 button.on:before{content:'/';color:var(--n9-gold);margin-right:2px}
+#ovp .mt .seg button.on:after,#ovp .n9-first-post .seg button.on:after{content:'';position:absolute;bottom:2px;left:calc(50% - 7px);width:14px;height:2px;background:var(--n9-gold)}
+#ovp .mh .status,#ovp .n9-first-post .status{background:none!important;border:0!important;color:var(--n9-muted)!important;font-size:12px}
+#ovp .playbar{order:10;background:none!important;border:0!important;box-shadow:none!important;position:relative!important;padding:0!important;margin:12px 0 0;justify-content:flex-end}
+#ovp .playbar .btn,#ovp .n9-first-ready #go,#ovp .n9-first-post #psGo{width:auto!important;flex:none!important;background:none!important;color:var(--n9-gold)!important;border:0!important;box-shadow:none!important;border-radius:0!important;min-height:46px;padding:8px 4px!important;text-align:right;font-weight:900!important}
+#ovp .playbar .btn:after,#ovp .n9-first-ready #go:after,#ovp .n9-first-post #psGo:after{content:'  →';white-space:pre}
+#ovp .mt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,1.05fr) minmax(0,1fr);gap:clamp(14px,4vw,52px);align-items:start}
+#ovp .mt-col{background:none!important;border:0!important;padding:0;gap:8px}
+#ovp .mt-team{background:none!important;color:var(--n9-paper)!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0;min-height:44px;text-align:left;font-weight:800;font-size:18px}
+#ovp .mt-team.on,#ovp .mt-team.on em{color:var(--n9-gold)!important}
+#ovp .mt-team em{background:none!important;color:var(--n9-muted)!important}
+#ovp .mt-logo{display:grid;justify-items:center;gap:5px;min-height:0;padding:25px 0 9px!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+#ovp .mt-logo-img{height:76px;width:76px;background:none!important;display:grid;place-items:center}
+#ovp .mt-logo-img .mt-ini{width:64px;height:64px;display:grid;place-items:center;font-size:21px;border-radius:50%;border:0!important;box-shadow:none!important}
+#ovp .mt-logo-nm{font-size:clamp(20px,3vw,30px)!important;font-weight:900!important;color:var(--n9-paper)!important;line-height:1.1;word-break:keep-all;text-align:center}
+#ovp .mt-logo-yr{font:500 12px system-ui;color:var(--n9-muted)!important}
+#ovp .mt-br{background:none!important;border:0!important;color:var(--n9-paper)!important;min-height:0;padding:2px 0}
+#ovp .mt-br-r{border:0;padding:3px 0}
+#ovp .mt-br-r span{color:var(--n9-muted)}
+#ovp .mt select,#ovp .n9-first-post select{color:var(--n9-paper)!important;background:#b0c4ce0a!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-height:44px;font-size:14px}
+#ovp .mt select option,#ovp .n9-first-post select option{background:#132525;color:var(--n9-paper)}
+#ovp .mt .btn.sm,#ovp .n9-first-post .btn.sm{border:0!important;box-shadow:none!important;background:none!important;border-radius:0!important;color:var(--n9-muted)!important;text-align:left;padding:8px 0!important;min-height:43px;font-size:13px}
+#ovp .mt .mt-col button[id^=bE]{color:var(--n9-gold)!important}
+#ovp .mt .mt-col button[id^=bE]:after,#ovp .mt .mt-col button[data-ars]:after{content:'  →';white-space:pre}
+#ovp .mt-mid{padding:0;gap:8px}
+#ovp .mt .seg button{display:flex;flex-direction:column;gap:0;align-items:center;font-size:23px!important;padding:2px 0!important}
+#ovp .mt .seg button small{font-size:11px;font-weight:400}
+#ovp .mt-pv{border:0!important;background:none!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+#ovp .mt-pv canvas{max-height:205px;object-fit:cover;width:100%}
+#ovp .mt-pv span{color:var(--n9-paper)!important;font-weight:700}
+#ovp .mt .playbar{margin-top:auto}
+#ovp .n9-first-ready{width:100%;max-width:690px;margin:auto;min-height:calc(100dvh - 40px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--n9-paper)}
+#ovp .n9-first-ready .title{text-align:center;font-size:clamp(27px,6vw,51px)!important;margin-top:14px!important}
+#ovp .n9-first-ready .n9-ready-kicker{letter-spacing:.04em;color:var(--n9-muted);font-size:13px}
+#ovp .n9-first-versus{display:grid;grid-template-columns:1fr 42px 1fr;align-items:center;width:100%;gap:6px;margin:22px 0 32px}
+#ovp .n9-first-versus strong{display:block;font-size:clamp(22px,5vw,38px);font-weight:900;letter-spacing:-.05em;color:var(--n9-paper)}
+#ovp .n9-first-versus i{font:italic 900 24px system-ui;color:var(--n9-gold)}
+#ovp .n9-first-versus small{color:var(--n9-muted);font-size:12px}
+#ovp .n9-first-ready .row{justify-content:center}
+#ovp .n9-first-post .row{margin:5px 0;gap:8px}
+#ovp .n9-first-post .row:has([data-c]){min-height:43px}
+#ovp .n9-first-post .note{color:var(--n9-muted)}
+#ovp .n9-first-post details{color:var(--n9-muted);font-size:12px;margin:12px 0;line-height:1.55}
+#ovp .n9-first-post .n9-post-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#ovp .n9-first-post input[type=radio]{accent-color:var(--n9-gold)}
+#ovp .n9-first-post label:has(input:checked){color:var(--n9-gold)}
+#ovp button:focus-visible,#ovp select:focus-visible{outline:2px solid var(--n9-gold)!important;outline-offset:2px}
+@media(max-width:720px){
+ #overlay:has(.sn-start),#overlay:has(.mh),#overlay:has(.mt),#overlay:has(.n9-first-ready),#overlay:has(.n9-first-post){background:linear-gradient(0deg,#081719 44%,#081719cf 56%,#08171945 100%),var(--n9-first-portrait,var(--n9-first-bg)) center top/100% auto no-repeat #081719}
+ #overlay:has(.sn-start){background:linear-gradient(0deg,#081719 26%,#081719dd 39%,#08171925 77%,#081719a3 100%),var(--n9-first-portrait,var(--n9-first-bg)) center top/100% auto no-repeat #081719}
+ #overlay:has(.sn-start) #ovp,#overlay:has(.mh) #ovp,#overlay:has(.mt) #ovp,#overlay:has(.n9-first-ready) #ovp,#overlay:has(.n9-first-post) #ovp{padding:16px 22px!important}
+ #ovp:has(.sn-start)>.title{margin-top:clamp(100px,38vh,345px)!important;font-size:clamp(34px,10vw,47px)!important}
+ #ovp:has(.sn-start) .sn-start .btn:not(.startm-sub .btn){font-size:27px!important;min-height:65px}
+ #ovp:has(.sn-start) .startm-sub{margin-top:34px}
+ #ovp .mh,#ovp .mt,#ovp .n9-first-post,#ovp .n9-first-ready{min-height:calc(100dvh - 32px)}
+ #ovp .mh-top,#ovp .mt-top{grid-template-columns:42px 1fr auto;margin-bottom:10px;gap:8px}
+ #ovp .mh-top .title,#ovp .mt h3,#ovp .n9-first-post h3{font-size:28px!important}
+ #ovp .mh-two{flex-direction:column;gap:0;align-items:flex-start}
+ #ovp .mh-two .mh-card{min-height:38px}
+ #ovp .mh #md2w{margin-top:11vh}
+ #ovp .mh .playbar{margin:0;margin-top:-43px}
+ #ovp .mh .playbar .btn{font-size:22px!important}
+ #ovp .mt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ #ovp .mt-grid .mt-mid{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:1fr 1fr;gap:5px;align-items:center}
+ #ovp .mt-mid .n9-label,#ovp .mt-mid .seg{grid-column:1/-1}
+ #ovp .mt-mid .mt-pv{grid-column:2;grid-row:3/6}
+ #ovp .mt-logo{padding:10px 0 5px!important}
+ #ovp .mt-logo-img{height:58px;width:58px}
+ #ovp .mt-logo-img .mt-ini{width:55px;height:55px;font-size:20px}
+ #ovp .mt-logo-nm{font-size:19px!important}
+ #ovp .mt .mt-col{gap:7px}
+ #ovp .mt .mt-col .btn.sm{min-height:42px;font-size:13px!important}
+ #ovp .mt .mt-mid .btn.sm{min-height:36px}
+ #ovp .mt-pv canvas{max-height:124px}
+ #ovp .mt .playbar{margin-top:auto}
+ #ovp .n9-first-post .seg button{font-size:17px!important}
+}
+@media(max-height:480px) and (min-width:721px){#ovp:has(.sn-start)>.title{margin-top:8px!important;font-size:42px!important}#ovp:has(.sn-start) .sn-start .btn:not(.startm-sub .btn){min-height:40px}#ovp .mt-logo{padding:0!important}#ovp .mt-pv canvas{max-height:96px}}
+@media(prefers-reduced-motion:reduce){#ovp{animation:none!important}}
+@media(max-width:720px){#overlay:has(.sn-start),#overlay:has(.mh),#overlay:has(.mt),#overlay:has(.n9-first-ready),#overlay:has(.n9-first-post){background-position:center,center 65px!important;background-color:#071221!important;background-size:cover,100% auto!important}}
+/* Restore unframed account controls and the first proposal's calm exposure. */
+#ovp .mh .accbar{border:0!important;background:none!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:0 0 10px!important;min-height:42px}
+#ovp .mh .accbtn{background:none!important;border:0!important;box-shadow:none!important;color:var(--n9-muted)!important;border-radius:0!important;min-height:42px}
+#ovp .mh .accw{font-family:'Noto Sans KR',sans-serif!important;color:var(--n9-muted)!important;font-size:16px!important}
+#ovp .mh .accw b{color:var(--n9-paper)!important}
+#ovp .mh .md2 button:not(.on){color:var(--n9-paper)!important}
+#ovp .mt-mid .btn.sm{color:var(--n9-muted)!important}
+#ovp .mt select,#ovp .n9-first-post select{background:rgba(155,180,190,.08)!important}
+@media(min-width:721px){
+ #overlay:has(.sn-start){background:linear-gradient(90deg,#081719f5 0%,#081719ca 33%,#08171944 80%),linear-gradient(0deg,#08171993,#08171905 65%),var(--n9-first-bg) center/cover no-repeat #081719}
+ #overlay:has(.mh),#overlay:has(.mt),#overlay:has(.n9-first-ready),#overlay:has(.n9-first-post){background:linear-gradient(100deg,#081719d9,#081719a6),var(--n9-first-bg) center/cover no-repeat #081719}
+ #overlay:has(.sn-start) #ovp{padding:20px 5.5vw!important}
+ #ovp:has(.sn-start)>.title{font-size:clamp(45px,5.35vw,72px)!important;margin-top:13vh!important}
+ #ovp:has(.sn-start) .sn-start{max-width:445px}
+ #ovp:has(.sn-start) .startm-sub{position:absolute;bottom:28px;left:5.5vw;right:5.5vw;max-width:none}
+ #ovp .mt-mid #bRnd,#ovp .mt-mid #swAB{align-self:stretch}
+ #ovp .mt-mid{display:grid;grid-template-columns:1fr 1fr}
+ #ovp .mt-mid>*{grid-column:1/-1}
+ #ovp .mt-mid #bRnd{grid-column:1}
+ #ovp .mt-mid #swAB{grid-column:2;text-align:right}
+}
+@media(max-width:720px){
+ #overlay:has(.sn-start){background:linear-gradient(180deg,#071221 0%,#07122100 20%,#07122100 39%,#081719 64%),linear-gradient(0deg,#08171993,#08171900 76%),var(--n9-first-portrait) center 65px/100% auto no-repeat #071221;background-position:center,center,center 65px!important;background-size:cover,cover,100% auto!important}
+ #overlay:has(.mh),#overlay:has(.mt),#overlay:has(.n9-first-ready),#overlay:has(.n9-first-post){background:linear-gradient(180deg,#071221 0%,#07122116 16%,#0817191a 28%,#081719 52%),linear-gradient(0deg,#081719cc,#0817196e),var(--n9-first-portrait) center 65px/100% auto no-repeat #071221;background-position:center,center,center 65px!important;background-size:cover,cover,100% auto!important}
+ #ovp .mh-top,#ovp .mt-top{margin-bottom:6px}
+ #ovp .mh .mh-h{margin-top:5px}
+ #ovp .mh #md2w{margin-top:12vh}
+ #ovp .mh .accbar{margin-bottom:7px!important}
+ #ovp .mt .mt-top{margin-bottom:6px}
+ #ovp .mt .mt-col{gap:5px}
+ #ovp .mt .playbar .btn{font-size:22px!important}
+}
+@media(max-width:720px){
+ #ovp .mh,#ovp .mt,#ovp .n9-first-post{min-height:calc(100dvh - 56px)}
+ #ovp .mh .playbar{margin-top:-43px;margin-bottom:5px}
+ #ovp .mt .playbar{margin-bottom:6px}
+ #overlay:has(.sn-start){background:linear-gradient(180deg,#071221 0,#071221 45px,#07122100 145px,#07122100 39%,#081719 64%),linear-gradient(0deg,#08171993,#08171924 76%),var(--n9-first-portrait) center 65px/100% auto no-repeat #071221;background-position:center,center,center 65px!important;background-size:cover,cover,100% auto!important}
+ #overlay:has(.mh),#overlay:has(.mt),#overlay:has(.n9-first-ready),#overlay:has(.n9-first-post){background:linear-gradient(180deg,#071221 0,#071221 45px,#07122116 135px,#0817191a 28%,#081719 52%),linear-gradient(0deg,#081719cc,#0817196e),var(--n9-first-portrait) center 65px/100% auto no-repeat #071221;background-position:center,center,center 65px!important;background-size:cover,cover,100% auto!important}
+}
+
+</style>
 </head>
 <body>
 <div id="boot" aria-label="시그니처 나인 오프닝">
@@ -1139,7 +1308,7 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
 <script src="assets/traits.js?v=12.6"></script>
 <script src="assets/draft.js?v=10.3&amp;draft=11"></script>
 <script src="assets/draft-ui.js?v=10.5.3&amp;draft=11"></script>
-<script src="assets/postseason.js?v=10.3"></script>
+<script src="assets/postseason.js?v=14.2-first-theme-r1"></script>
 <script src="assets/umpire-voice.js?v=1"></script>
 <link rel="stylesheet" href="assets/gacha.css?v=10.1">
 <script>
@@ -5083,7 +5252,7 @@ function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_
      </div>
     </details>
    </div>
-   <div class="title">시그니처 나인<small>SIGNATURE NINE</small></div>
+   <div class="title">시그니처 <b>나인</b><small>SIGNATURE NINE</small></div>
    <div class="startm sn-start">
     <button class="btn gold sn-main" id="stMa"><span class="sn-kicker">모든 기능</span>메이저 모드<small>구장·와일드카드·특성·작전·PvP·가을야구</small></button>
     <div class="sn-pair">
@@ -5097,6 +5266,11 @@ function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_
      <button class="btn gray" id="stEx"><svg class="sn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg>게임 종료</button>
     </div>
    </div>`,el=>{
+    const top=el.querySelector('.sn-top'),secondary=el.querySelector('.startm-sub'),install=el.querySelector('.sn-install'),settings=el.querySelector('#stSettings');
+    top.appendChild(settings);
+    const other=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('div'),version=document.createElement('span');
+    other.className='n9-other';summary.textContent='기타 메뉴 ···';list.className='n9-other-list';version.className='n9-version';version.textContent=document.querySelector('.ver')?.textContent||'v14.2';
+    other.append(summary,list);list.append(install,el.querySelector('#stInv'),el.querySelector('#stEx'));secondary.append(version,other);
     el.querySelector('#stMi').onclick=()=>askTut(()=>{setMinor(true);showMinorSetup()});
     el.querySelector('#stMa').onclick=()=>askTut(()=>{setMinor(false);showMajorSetup()});
     el.querySelector('#stCa').onclick=()=>{if(window.CareerReal&&CareerReal.open)CareerReal.open();else modal('<h3>선수키우기 모드</h3><p class="note">불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>')};
@@ -6330,12 +6504,12 @@ function showMajorSetup(){return showMajorHome()}
 function showMajorHome(){setMinor(false);G=null;try{spApply(0);spApply(1)}catch(e){}try{buildStands()}catch(e){}st.mode='idle';st.camMode='pitch';st.ballAnim=null;bgKey='';updateHUD();
   const owned=SPECIALS.filter(x=>typeof spOwned!=='function'||spOwned(x.name)).length,psOn=typeof psActive==='function'&&psActive();
   overlay(`<div class="mh">
-  <div class="mh-top"><button type="button" class="mh-ic" id="bHome" aria-label="시작 화면으로">${n9Ic('home')}</button><div class="title">시그니처 나인<small>SIGNATURE NINE</small></div><button type="button" class="mh-ic" id="bMenu" aria-label="메뉴">${n9Ic('menu')}</button></div>
+  <div class="mh-top"><button type="button" class="mh-ic" id="bHome" aria-label="시작 화면으로">${n9Ic('back')}</button><div class="title"><small class="n9-step">01 / 03</small>메이저 모드</div><button type="button" class="mh-ic" id="bMenu" aria-label="메뉴">${n9Ic('menu')}</button></div>
   ${typeof accStripHtml==='function'?accStripHtml():''}
   <div class="mh-two"><button type="button" class="mh-card" id="sn-banners" aria-expanded="false" aria-controls="gbWrap">선수 영입<small>SPECIAL</small></button>
    <button type="button" class="mh-card" id="bReg">와일드카드 도감<small>(${owned}/${SPECIALS.length})</small></button></div>
   <div id="gbWrap">${typeof bannerStripHtml==='function'?bannerStripHtml():''}</div>
-  <h4 class="mh-h">플레이 방식</h4><div class="modes" id="mdS">${MODES.map(([k,ic,n,d])=>`<button data-m="${k}" class="${MAJ_PICKED&&MODE===k?'on':''}"><i>${ic}</i>${n}<small>${d}</small></button>`).join('')}</div>
+  <h4 class="mh-h">플레이 방식</h4><div class="modes" id="mdS">${MODES.map(([k,ic,n,d])=>`<button data-m="${k}" class="${MAJ_PICKED&&MODE===k?'on':''}"><i>${ic}</i><span>${n}</span><small>${d}</small></button>`).join('')}</div>
   <div id="md2w" ${MAJ_PICKED?'':'hidden'}><h4 class="mh-h">경기 종류</h4><div class="seg md2" id="md2">
    <button data-k="normal">일반</button><button data-k="draft">11인 드래프트</button><button data-k="ps">가을야구${psOn?' (이어하기)':''}</button></div>
    <div class="status" id="mdI">${modeInfo()}</div></div>
@@ -6385,8 +6559,8 @@ function showMajorTeams(){setMinor(false);G=null;st.mode='idle';updateHUD();
    <button class="btn sm" id="bE${k}" ${lk(i)}>라인업/타순</button><button class="btn sm gray" data-ars="${i}" ${lk(i)}>선수 편집</button>
    ${rdyOn?`<button class="btn sm mt-rdy" id="rd${k}" ${lk(i)}>준비 완료</button>`:''}${lk(i)?`<p class="mt-lockn">${i===1?'참가자':'방장'}이 정해요</p>`:''}</div>`};
   overlay(`<div class="mt">
-  <div class="mt-top"><button type="button" class="mh-ic" id="bBack" aria-label="이전 화면으로">${n9Ic('back')}</button><h3>팀 · 경기 설정</h3><span class="mt-mode">${esc((MODES.find(m=>m[0]===MODE)||[])[2]||'')}${MAJ_KIND==='draft'?' · 11인 드래프트':''}</span></div>
-  <div class="mt-grid">${col(0)}<div class="mt-mid">
+  <div class="mt-top"><button type="button" class="mh-ic" id="bBack" aria-label="이전 화면으로">${n9Ic('back')}</button><h3><small class="n9-step">02 / 03</small>팀 · 경기 설정</h3><span class="mt-mode">${esc((MODES.find(m=>m[0]===MODE)||[])[2]||'')}${MAJ_KIND==='draft'?' · 11인 드래프트':''}</span></div>
+  <div class="mt-grid">${col(0)}<div class="mt-mid"><h4 class="n9-label">경기 설정</h4>
    <div class="seg" id="sgI"><button data-v="3" ${hostOnly}>3<small>이닝</small></button><button data-v="6" ${hostOnly}>6<small>이닝</small></button><button data-v="9" ${hostOnly}>9<small>이닝</small></button></div>
    <select id="pkS" aria-label="구장 선택" ${hostOnly}>${PARK_GROUPS.map(([g,ids])=>`<optgroup label="${g}">${ids.map(id=>PARKS.find(p=>p.id===id)).filter(Boolean).map(p=>`<option value="${p.id}" ${PARK&&PARK.id===p.id?'selected':''}>${esc(n9PlayerDisplayName(p))}</option>`).join('')}</optgroup>`).join('')}</select>
    <button type="button" class="mt-pv" id="pkV" aria-label="구장 정보 보기"><canvas width="240" height="300"></canvas><span id="pkN">${esc(PARK?PARK.name:'')}</span></button>
@@ -6536,10 +6710,9 @@ function regModal(){if(LU_VIEW()==='card'&&typeof cardHtml==='function')return s
 
 function showReveal(draft=false){const tm=[G.away,G.home];
   if(draft){overlay('<div class="row"><button class="btn gold" id="go">경기 시작!</button></div>',el=>el.querySelector('#go').onclick=()=>{closeOverlay();G.halt=false;st.mode='ready';updateHUD()});return}
-  overlay(`<div class="title" style="font-size:34px">경기 준비<small>${esc(PARK.name)}</small></div>
-   ${tm.map(t=>`<div class="jrow"><span class="n">${esc(n9TeamName(t.name))}</span>${MINOR?'':`<span>스페셜 선발 ${t.spAppeared.length}/${SP_MAX}</span>`}</div>`).join('')}
-   <p class="note center">구장: ${esc(PARK.name)} — ${esc(parkDescription(PARK))}</p>
-   <div class="row"><button class="btn gold" id="go" style="font-size:24px">경기 시작!</button></div>`,el=>el.querySelector('#go').onclick=()=>{
+  overlay(`<div class="n9-first-ready"><div class="n9-ready-kicker">03 / 03 · ${esc(PARK.name)} · ${G.innings}이닝</div><div class="title">경기 준비</div>
+   <div class="n9-first-versus">${tm.map((t,i)=>`${i?'<i>VS</i>':''}<div><strong>${esc(n9TeamName(t.name))}</strong>${MINOR?'':`<small>스페셜 선발 ${t.spAppeared.length}/${SP_MAX}</small>`}</div>`).join('')}</div>
+   <div class="row"><button class="btn gold" id="go" style="font-size:24px">경기 시작!</button></div></div>`,el=>el.querySelector('#go').onclick=()=>{
      closeOverlay();if(MODE!=='bat'){G.halt=false;st.mode='ready';updateHUD();netTick();showBanner(halfTxt(),'ball',`${n9TeamName(batTeam().name)} 공격`);return}overlay(`<div class="big">${halfTxt()}</div><p class="center" style="font-size:18px">${esc(n9TeamName(batTeam().name))} 공격 — 폰을 ${esc(n9TeamName(batTeam().name))}에게!</p><div class="row"><button class="btn gold" id="ok" style="font-size:22px">준비 완료</button></div>`,
      e2=>e2.querySelector('#ok').onclick=()=>{closeOverlay();G.halt=false;st.mode='ready';updateHUD()})})}
 function showChange(){if(MODE!=='bat'){const game=G;showBanner('CHANGE!','ball',`${halfTxt()} ${n9TeamName(batTeam().name)} 공격`);setTimeout(()=>{if(G&&G===game&&!pvHold&&!G.over&&G.halt&&st.mode==='idle'){G.halt=false;st.mode='ready';bgKey='';updateHUD()}},1500);return}overlay(`<div class="big">CHANGE!</div><p class="center" style="font-family:'Black Han Sans','Noto Sans KR',system-ui,sans-serif;font-size:22px;color:#ffe066">${halfTxt()} ${esc(n9TeamName(batTeam().name))} 공격</p>
@@ -9464,7 +9637,7 @@ setTimeout(()=>{const b=$('#boot');if(b&&b.dataset.ready!=='1'&&!sessionStorage.
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=12.1"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>
-<script src="assets/career.js?v=13.9-manager-training-community-r4"></script>
-<script src="assets/manager.js?v=14.1-responsive"></script>
+<script src="assets/career.js?v=14.2-first-theme-r1"></script>
+<script src="assets/manager.js?v=14.2-first-theme-r1"></script>
 </body>
 </html>

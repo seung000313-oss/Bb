@@ -116,16 +116,13 @@ function psDiceTeams(){const pool=[];clubs().forEach(c=>{const ys=clubGroups(c).
   showBanner('🎲 팀 랜덤','ball',pk.map(x=>psTeamLabel(x.c)).join(' · '));return true}
 function psSetup(){if(psActive())return psBracket();const gs=psGroups();
   if(!PSD.teams.some(Boolean)){const k=gs.find(g=>/2026 KBO/.test(g))||gs[0];const cs=clubs().filter(c=>clubGroups(c).includes(k)).slice(0,5);PSD.teams=[0,1,2,3,4].map(i=>cs[i]||'');PSD.grp=PSD.teams.map(()=>k)}
-  overlay(`<div class="title" style="font-size:30px">🍂 가을야구<small>KBO 포스트시즌</small></div>
-   <p class="note">순위 = 고른 순서(1~5위). 5팀이면 와일드카드 결정전부터, 4팀은 준플레이오프, 3팀은 플레이오프, 2팀은 한국시리즈만 해요. 내 팀을 고르면 나머지는 COM이 맡아요. (경기 모드 · 드래프트 없음)</p>
+  overlay(`<div class="n9-first-post"><div class="mt-top"><button type="button" class="mh-ic" id="psBk" aria-label="돌아가기">←</button><h3 class="title"><small class="n9-step">02 / 03</small>가을야구</h3><span class="mt-mode">KBO 포스트시즌</span></div><h4 class="n9-label">진출 순위 · 내 팀 선택</h4>
    ${[0,1,2,3,4].map(i=>`<div class="row"><label class="lbl" style="width:auto"><input type="radio" name="psme" value="${i}" ${PSD.me===i?'checked':''}> ${i+1}위</label><select data-g="${i}" style="flex:1;min-width:0"><option value="">카테고리 ▾</option>${gs.map(g=>`<option ${g===PSD.grp[i]?'selected':''}>${esc(g)}</option>`).join('')}</select><select data-c="${i}" style="flex:1.3;min-width:0">${psClubOpts(PSD.grp[i],PSD.teams[i])}</select></div>`).join('')}
-   <p class="note">● 표시 = 내가 직접 할 팀</p>
+   <details><summary>대회 규칙</summary><p class="note">순위 = 고른 순서(1~5위). 5팀이면 와일드카드 결정전부터, 4팀은 준플레이오프, 3팀은 플레이오프, 2팀은 한국시리즈만 해요. 선택한 팀을 직접 맡아요. (경기 모드 · 드래프트 없음)</p></details><div class="row"><button class="btn sm" id="psDiceT">팀 랜덤</button><button class="btn sm" id="psDice">순위 섞기</button></div><h4 class="n9-label">경기 방식</h4>
    <div class="row"><span class="lbl">방식</span><div class="seg" id="psM"><button data-v="full">풀리그</button><button data-v="final">파이널</button></div></div>
    <div class="status" id="psMI"></div>
    <div class="row"><span class="lbl">이닝</span><div class="seg" id="psI"><button data-v="3">3이닝</button><button data-v="6">6이닝</button><button data-v="9">9이닝</button></div></div>
-   <div class="row"><button class="btn sm" id="psDiceT">🎲 주사위 (팀 랜덤)</button><button class="btn sm" id="psDice">🎲 주사위 (순위 섞기)</button></div>
-   <div class="row"><button class="btn gold" id="psGo" style="font-size:22px">가을야구 시작</button></div>
-   <div class="row"><button class="btn sm gray" id="psPvp">⚔ PvP로 하기 (최대 5명)</button><button class="btn sm gray" id="psBk">← 돌아가기</button></div>`,el=>{
+   <div class="n9-post-foot"><button class="btn sm gray" id="psPvp">PvP로 하기 (최대 5명)</button><button class="btn gold" id="psGo" style="font-size:22px">가을야구 시작</button></div></div>`,el=>{
     const mi=()=>{el.querySelector('#psMI').innerHTML=PSD.mode==='final'?'파이널: 시리즈마다 두 팀이 동률로 최종전까지 왔다고 보고 그 경기만 해요 (예: 플레이오프 2:2 → 5차전 단판).':'풀리그: 모든 경기를 해요. 내 팀 경기는 직접, COM끼리 경기는 시뮬레이션으로 결과만 나와요.';
       el.querySelectorAll('#psM button').forEach(b=>b.classList.toggle('on',b.dataset.v===PSD.mode))};mi();
     el.querySelector('#psM').onclick=e=>{const b=e.target.closest('button');if(b){PSD.mode=b.dataset.v;mi()}};
