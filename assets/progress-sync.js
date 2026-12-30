@@ -71,7 +71,7 @@
     const obj=inspect(new TextDecoder('utf-8',{fatal:true}).decode(bytes));check(obj.v===1&&obj.mode===mode,'클라우드 세이브 형식 오류');
     return validate(mode,obj.values);
   }
-  function session({storage,request,active,uid,validateNative}){
+  function session({storage,request,documentName,active,uid,validateNative}){
     check(/^[a-zA-Z0-9_-]{1,128}$/.test(uid),'로그인이 필요합니다');
     const alive=()=>check(active(),'로그인 계정이 변경되었습니다.');
     const path=mode=>'/progress/'+mode;
@@ -90,8 +90,18 @@
       if(same(local,remote))return 'same';
       const fields=await encode(mode,local);alive();check(same(snapshot(storage,mode),local),'이 기기의 기록이 변경되었습니다. 다시 비교해 주세요.');
       if(remote){try{storage.setItem(backupKey(uid,mode,'cloud'),JSON.stringify(remote));}catch(e){throw Error('기기 공간 부족으로 기존 계정 기록을 백업하지 못했습니다. 덮어쓰지 않았습니다.');}}
-      const q=updated?'currentDocument.updateTime='+encodeURIComponent(updated):'currentDocument.exists=false';
-      const r=await request(path(mode)+'?'+q,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})});alive();
+      // PATCH URL timestamps can be parsed as version 0 by Firestore emulator/REST.
+      // The commit Write precondition is part of the atomic request body, never a separate comparison.
+      let r;
+      if(updated){
+        check(typeof documentName==='function','클라우드 저장 설정이 없습니다.');
+        const name=documentName(mode);
+        check(typeof name==='string'&&name.endsWith('/documents/users/'+uid+'/progress/'+mode),'클라우드 저장 경로 오류');
+        r=await request(':commit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:[{update:{name,fields},currentDocument:{updateTime:updated}}]})});
+      }else{
+        r=await request(path(mode)+'?currentDocument.exists=false',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})});
+      }
+      alive();
       if([409,412].includes(r.status))throw Error('다른 기기에서 기록이 바뀌었습니다. 다시 비교해 주세요.');
       if(r.status===400){const er=await r.json();alive();if(['FAILED_PRECONDITION','ALREADY_EXISTS','ABORTED'].includes(er?.error?.status))throw Error('다른 기기에서 기록이 바뀌었습니다. 다시 비교해 주세요.');}
       check(r.ok,r.status===403?'계정 저장 권한이 아직 설정되지 않았습니다.':'클라우드 저장 실패. 기기 기록은 유지됩니다.');
@@ -124,7 +134,7 @@
       return ['careerHost','managerHost'].every(id=>{const h=document.getElementById(id);return !h||h.style.display==='none';})&&(typeof G==='undefined'||!G||G.over);
     }
     if(!safeScreen()){modal('<h3>진행 기록 동기화</h3><p>경기를 마친 뒤 메인 화면에서 이용해 주세요.</p><button class="btn" id="ps-close">닫기</button>',el=>el.querySelector('#ps-close').onclick=closeModal);return;}
-    const session=S.session({storage:root.localStorage,uid,active:()=>accActive(uid,epoch)&&safeScreen(),request:(path,opts)=>fsRequest(uid,path,opts),validateNative:(mode,values)=>{
+    const session=S.session({storage:root.localStorage,uid,active:()=>accActive(uid,epoch)&&safeScreen(),request:(path,opts)=>fsRequest(uid,path,opts),documentName:mode=>`projects/${FB_CONFIG.projectId}/databases/${FS_DB}/documents/users/${uid}/progress/${mode}`,validateNative:(mode,values)=>{
       if(mode==='manager'&&root.ManagerMode?.validateProgress)return root.ManagerMode.validateProgress(values);
       if(mode==='career'&&root.CareerReal?.validateProgress)return root.CareerReal.validateProgress(values[0]);
       return true;

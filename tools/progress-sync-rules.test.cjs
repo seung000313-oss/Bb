@@ -24,10 +24,14 @@ async function expect(uid,method,path,fields,status){const r=await request(uid,m
  await expect('psalicetest','PATCH',doc,{...fields(),encoding:{stringValue:'other'}},403);
  await expect('psalicetest','PATCH',doc,{...fields(),payload:{stringValue:'abc'}},403);
  await expect('psalicetest','PATCH',doc,{...fields(),payload:{bytesValue:Buffer.alloc(850001).toString('base64')}},403);
- await expect('psalicetest','PATCH',doc+'?currentDocument.updateTime='+encodeURIComponent(j.updateTime),fields(),200);
- const stale=await request('psalicetest','PATCH',doc+'?currentDocument.updateTime='+encodeURIComponent(j.updateTime),fields());assert.ok([400,409,412].includes(stale.status));
+ const commit=(uid,version,values)=>fetch(base+':commit',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token(uid)},body:JSON.stringify({writes:[{update:{name:'projects/demo-bb-security/databases/default/documents'+doc,fields:values},currentDocument:{updateTime:version}}]})});
+ const versioned={...fields(),payload:{bytesValue:'ZGVm'}};
+ const updated=await commit('psalicetest',j.updateTime,versioned);assert.equal(updated.status,200);
+ const denied=await commit('psbobtest',(await updated.json()).writeResults[0].updateTime,fields());assert.equal(denied.status,403);
+ const stale=await commit('psalicetest',j.updateTime,fields());assert.ok([400,409,412].includes(stale.status));assert.equal((await stale.json()).error.status,'FAILED_PRECONDITION');
+ const after=await expect('psalicetest','GET',doc,null,200);assert.deepEqual((await after.json()).fields,versioned);
  await expect('psalicetest','PATCH',manager,fields('manager'),200);
  await expect('psalicetest','PATCH','/users/psalicetest/progress/other',fields('other'),403);
  await expect('psalicetest','DELETE',doc,null,403);
- console.log('17 progress-rule access, fields, size, version and owner checks (local emulator only).');
+ console.log('19 progress-rule access, fields, size, version and owner checks (local emulator only).');
 })().catch(e=>{console.error(e.message);process.exitCode=1;});

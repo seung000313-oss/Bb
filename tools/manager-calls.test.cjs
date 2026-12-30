@@ -30,6 +30,6 @@ test('1st/3rd command is separate from ordinary 1st/2nd and requires both runner
  vm.createContext(c);vm.runInContext(src,c);
  assert.equal(c.stealPick(),13);assert.equal(c.G.stealReq,0);
  c.G.stealReq=13;c.G.bases=[{}, {}, {}];assert.equal(c.stealPick(),0);
- c.G.stealReq=13;c.G.bases=[{},null,{}];c.NET.on=true;assert.equal(c.stealPick(),0);
+ c.G.stealReq=13;c.G.bases=[{},null,{}];c.NET.on=true;assert.equal(c.stealPick(),13); // all modes, including PvP; host validates runner occupancy
  c.NET.on=false;c.G.stealReq=12;c.G.bases=[{},{b:{}},null];assert.equal(c.stealPick(),12);
 });

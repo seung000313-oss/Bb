@@ -12,16 +12,24 @@ const no=()=>({ok:false,status:404,json:async()=>({error:{status:'NOT_FOUND',mes
 function cloud(){
   const docs=new Map();let rev=0,calls=0;
   const req=uid=>async(path,opt)=>{
-    ++calls;const mode=path.match(/^\/progress\/(career|manager)/)?.[1];assert.ok(mode);
+    ++calls;
+    if(path===':commit'){
+      assert.equal(opt.method,'POST');const {writes}=JSON.parse(opt.body);assert.equal(writes.length,1);
+      const write=writes[0], match=write.update.name.match(/^projects\/demo-bb-security\/databases\/default\/documents\/users\/([A-Za-z0-9_-]+)\/progress\/(career|manager)$/);
+      assert.ok(match);assert.equal(match[1],uid);const key=uid+'/'+match[2], val=docs.get(key);
+      if(!val||write.currentDocument.updateTime!==val.updateTime)return {ok:false,status:400,json:async()=>({error:{status:'FAILED_PRECONDITION'}})};
+      docs.set(key,{fields:write.update.fields,updateTime:'2026-12-30T12:00:'+String(++rev).padStart(2,'0')+'Z'});return {ok:true,status:200};
+    }
+    const mode=path.match(/^\/progress\/(career|manager)/)?.[1];assert.ok(mode);
     const key=uid+'/'+mode, val=docs.get(key);
     if(!opt)return val?{ok:true,status:200,json:async()=>structuredClone(val)}:no();
     const q=new URLSearchParams(path.split('?')[1]);
-    if(q.get('currentDocument.exists')==='false'&&val||q.has('currentDocument.updateTime')&&q.get('currentDocument.updateTime')!==val?.updateTime)return {ok:false,status:412};
+    assert.equal(q.get('currentDocument.exists'),'false');assert.equal(q.has('currentDocument.updateTime'),false);if(val)return {ok:false,status:412};
     const body=JSON.parse(opt.body);docs.set(key,{fields:body.fields,updateTime:'2026-12-30T12:00:'+String(++rev).padStart(2,'0')+'Z'});return {ok:true,status:200};
   };
   return {req,docs,calls:()=>calls};
 }
-function client(storage,c,uid='A',active=()=>true){return S.session({storage,request:c.req(uid),uid,active});}
+function client(storage,c,uid='A',active=()=>true){return S.session({storage,request:c.req(uid),documentName:mode=>'projects/demo-bb-security/databases/default/documents/users/'+uid+'/progress/'+mode,uid,active});}
 test('career: two devices, explicitly upload and restore; local previous snapshot retained',async()=>{
   const a=new Store(),b=new Store(),c=cloud(),aa=client(a,c),bb=client(b,c);put(a,'career',career('선수1'));put(b,'career',career('선수2'));
   assert.equal(c.calls(),0);await aa.upload(await aa.compare('career'));const q=await bb.compare('career');assert.deepEqual(q.remote,career('선수1'));await bb.download(q);

@@ -25,11 +25,13 @@ export async function unpackSave(payload,encoding,packs){
   const r=parseSave(decoder.decode(a),packs);if(r.broken)throw err('invalid-record');return r.save;
 }
 export function firestoreSports({projectId,auth,packs,fetcher=fetch}){
-  const url=uid=>'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(projectId)+'/databases/default/documents/users/'+encodeURIComponent(uid)+'/sportsSaves/integrated';
+  const baseURL='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(projectId)+'/databases/default/documents';
+  const docPath=uid=>'/users/'+encodeURIComponent(uid)+'/sportsSaves/integrated';
+  const url=uid=>baseURL+docPath(uid);
   async function request(uid,suffix,opts,signal){
     const u=auth.currentUser;if(!u||u.uid!==uid)throw err('account-changed');
     const token=await u.getIdToken();if(signal?.aborted||auth.currentUser?.uid!==uid)throw err('account-changed');
-    const response=await fetcher(url(uid)+suffix,{...opts,cache:'no-store',signal,headers:{...opts?.headers,Authorization:'Bearer '+token}});
+    const response=await fetcher(suffix===':commit'?baseURL+suffix:url(uid)+suffix,{...opts,cache:'no-store',signal,headers:{...opts?.headers,Authorization:'Bearer '+token}});
     if(signal?.aborted||auth.currentUser?.uid!==uid)throw err('account-changed');return response;
   }
   return {
@@ -38,11 +40,13 @@ export function firestoreSports({projectId,auth,packs,fetcher=fetch}){
       const save=await unpackSave(f.payload?.bytesValue,f.encoding?.stringValue,packs);return {save,rev,updateTime:d.updateTime};
     },
     async put(uid,save,base,signal){const p=await packSave(save),rev=(base?.rev||0)+1;
-      const pre=base?'currentDocument.updateTime='+encodeURIComponent(base.updateTime):'currentDocument.exists=false';
-      const res=await request(uid,'?'+pre,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{schema:{integerValue:'1'},rev:{integerValue:String(rev)},encoding:{stringValue:p.encoding},payload:{bytesValue:p.payload}}})},signal);
+      const pre=base?{updateTime:base.updateTime}:{exists:false};
+      const fields={schema:{integerValue:'1'},rev:{integerValue:String(rev)},encoding:{stringValue:p.encoding},payload:{bytesValue:p.payload}};
+      const name='projects/'+projectId+'/databases/default/documents'+docPath(uid);
+      const res=await request(uid,':commit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:[{update:{name,fields},currentDocument:pre}]})},signal);
       if([409,412].includes(res.status))throw err('conflict');
       if(!res.ok){const j=await res.json().catch(()=>({}));if(j.error?.status==='FAILED_PRECONDITION'||j.error?.status==='ALREADY_EXISTS')throw err('conflict');throw err(res.status===403?'permission-denied':res.status===401?'unauthenticated':'network');}
-      const d=await res.json();if(!d.updateTime)throw err('invalid-record');return {save,rev,updateTime:d.updateTime};
+      const d=await res.json(),updateTime=d.writeResults?.[0]?.updateTime;if(!updateTime)throw err('invalid-record');return {save,rev,updateTime};
     }
   };
 }
