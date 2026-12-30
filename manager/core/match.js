@@ -46,7 +46,10 @@
       const run = m.half === s ? m.bases.findIndex((b) => b && b.id === x.id) : -1, up = m.half === s && t.i % 9 === slot;
       t.bench.splice(i, 1); t.out.push([x.id, x.pos]); m.log.push({ i: m.inn, h: m.half, k: 'sub', s, x: run >= 0 ? 'R' : up ? 'H' : 'F', id, o: x.id });
       if (run >= 0) m.bases[run] = Object.assign({}, m.bases[run], { id, speed: S.eff(T, get(id)).speed });
-      t.line[slot] = { id, pos: x.pos }; return true;
+      t.line[slot] = { id, pos: x.pos };
+      // 공격 중 교체된 선수는 다음 수비 이닝 전까지 수비 미출장 상태다.
+      if (m.half === s) t.line[slot].offField = true;
+      return true;
     }
     function movePos(m, s, a, b) { const l = m.t[s].line; if (m.done || !l[a] || !l[b]) return false; [l[a].pos, l[b].pos] = [l[b].pos, l[a].pos]; return true; }
 
@@ -109,8 +112,9 @@
     function pinch(m, s) {
       const t = m.t[s], slot = t.i % 9, x = t.line[slot];
       if (m.inn < 7 || lead(m, s) > 0 || lead(m, s) < -4 || !t.bench.length) return null;
-      const opp = get(m.t[1 - s].p), sc = (id) => S.slotScore(T, get(id), x.pos, true) + plat(get(id), opp);
-      const c = t.bench.filter((id) => !get(id).pain && P.misfit(T, get(id), x.pos) * T.defense.weight[x.pos] <= 2.6).sort((a, b) => sc(b) - sc(a))[0];
+      const opp = get(m.t[1 - s].p), sc = (id) => S.slotScore(T, get(id), 'DH', true) + plat(get(id), opp);
+      // 대타의 당장 타격 능력에는 아직 서지 않은 수비 위치를 감점하지 않는다.
+      const c = t.bench.filter((id) => !get(id).pain).sort((a, b) => sc(b) - sc(a) || P.misfit(T,get(a),x.pos)-P.misfit(T,get(b),x.pos))[0];
       return c && sc(c) > sc(x.id) + 5 ? c : null;
     }
     function plat(b, p) { const L = T.platoon; return b.hand === 'S' ? L.switch : b.hand === p.hand ? L.same : L.opp; }
@@ -226,6 +230,8 @@
         else if (m.inn >= 9 && m.score[0] !== m.score[1] || m.inn >= max) m.done = true;
         else { m.half = 0; m.inn++; }
       }
+      // 새 수비 이닝이 실제 시작되면 그 팀의 대타·대주자 면제를 해제한다.
+      if (!m.done && m.half !== was.half) m.t[1 - m.half].line.forEach(x => { delete x.offField; });
       ev.done = m.done; ev.hl = highlight(was, ev, m); m.log.push(ev);
       if (m.log.length > 60) m.log.splice(0, m.log.length - 60);
       if (m.done) decide(m);

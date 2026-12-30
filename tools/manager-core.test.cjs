@@ -144,3 +144,22 @@ test('기존 시즌 일정과 저장된 경기 유지, 새 시즌부터 3연전 
   // Old market can be resumed safely because openSeason has not yet fixed any game.
   const older=A.create('c03','series-upgrade');delete older.seriesSchedule;const updated=open(reload(older));assert.equal(updated.seriesSchedule,1);assert.equal(A.mine(updated).seriesLength,2);
 });
+
+test('대타·대주자의 수비 대기는 저장 후 유지되고 다음 수비 이닝 시작에만 해제된다', () => {
+  const w = season(), m = A.openMatch(w), s = m.half, t = m.t[s];
+  const slot = t.line.findIndex(x => x.pos !== 'DH' && t.bench.some(id=>!A.P.familiar(w.players[id],x.pos)));
+  assert.ok(slot >= 0);
+  t.i=slot;const p=t.bench.find(id=>!A.P.familiar(w.players[id],t.line[slot].pos));
+  assert.ok(MX.swapBat(m,s,slot,p)); assert.equal(t.line[slot].offField,true);
+  assert.equal(m.log.at(-1).x,'H');
+  const loaded=save.loadMatch(JSON.stringify(m),w,A); assert.ok(loaded.ok,loaded.error);assert.equal(loaded.value.t[s].line[slot].offField,true);
+  const legacy=clone(m);delete legacy.t[s].line[slot].offField;
+  const migrated=save.loadMatch(JSON.stringify(legacy),w,A);assert.ok(migrated.ok);assert.equal(migrated.value.t[s].line[slot].offField,true);
+  MX.step(m,'walk');assert.equal(m.half,s);assert.equal(t.line[slot].offField,true);
+  const b=m.bases[0],runner=t.bench[0];assert.equal(b.id,p);
+  assert.ok(MX.swapBat(m,s,slot,runner));assert.equal(t.line[slot].offField,true);assert.equal(m.log.at(-1).x,'R');
+  for(let n=0;m.half===s&&n<70;n++)MX.step(m);assert.notEqual(m.half,s);assert.equal(t.line[slot].offField,undefined);
+  const use=save.loadMatch(JSON.stringify(m),w,A);assert.ok(use.ok);assert.equal(use.value.t[s].line[slot].offField,undefined);
+  const def=MX.defense(m,s);const player=w.players[runner],pos=t.line[slot].pos;
+  if(A.P.misfit(T,player,pos)>0){player.trainedPositions=[...(player.trainedPositions||[]),pos];assert.ok(MX.defense(m,s)<def);}
+});

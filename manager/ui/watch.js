@@ -21,7 +21,8 @@ var Watch = (function () {
   window.addEventListener('keydown', function (e) { if (on && !(e.target && e.target.closest && e.target.closest('#mgWatch,#managerHost'))) { if (e.key !== 'Tab') e.stopImmediatePropagation(); } }, true);
 
   // ---- 들어가고 나오기 ----
-  function row(p) { return p.isP ? { name: p.name, hand: p.hand === 'L' ? 'L' : 'R', arm: 'over', velo: p.velo, control: p.control, stuff: p.stuff, stamina: p.stamina, role: p.role === 'SP' ? 'SP' : 'RP', traitSlots: [], arsenal: (p.ars || ['ff']).map(function (k) { return { n: NAMES[k] || '포심', v: p.velo, u: 50 }; }) } : { name: p.name, pos: p.pos, hand: p.hand, contact: p.contact, power: p.power, nat: p.nat && p.nat.length ? p.nat.slice() : [p.pos], traitSlots: [] }; }
+  function natural(p) { return [...new Set([p.pos].concat(p.positions || [], p.trainedPositions || [], p.nat || []))]; }
+  function row(p) { return p.isP ? { name: p.name, hand: p.hand === 'L' ? 'L' : 'R', arm: 'over', velo: p.velo, control: p.control, stuff: p.stuff, stamina: p.stamina, role: p.role === 'SP' ? 'SP' : 'RP', traitSlots: [], arsenal: (p.ars || ['ff']).map(function (k) { return { n: NAMES[k] || '포심', v: p.velo, u: 50 }; }) } : { name: p.name, pos: p.pos, hand: p.hand, contact: p.contact, power: p.power, nat: natural(p), traitSlots: [] }; }
   function obj(id, club) { var p = X.get(id), o = ids[id]; if (!o) { o = ids[id] = p.isP ? mkP(row(p)) : mkH(row(p)); o.team = club; if (!p.isP) o.speed0 = p.speed; } return o; }
   function enter(m, ctx) {
     X = ctx; hooks(); if (on && seed === m.seed) return;
@@ -55,7 +56,7 @@ var Watch = (function () {
     var g = [G.away, G.home];
     G.inning = at.inn; G.half = at.half; G.outs = at.outs;
     [0, 1].forEach(function (s) {
-      var t = m.t[s], c = X.club(t.club).short, b = g[s]; b.lineup = t.line.map(function (x) { var o = obj(x.id, c); o.pos = x.pos; bat(o, m.b[x.id]); return o; }); b.pitcher = obj(t.p, c); b.idx = t.i % 9; b.hits = m.hits[s]; b.E = (m.err || [0, 0])[s]; b.ls = m.runs[s].slice(0, at.inn).map(function (v) { return v || 0; });
+      var t = m.t[s], c = X.club(t.club).short, b = g[s]; b.lineup = t.line.map(function (x) { var o = obj(x.id, c); o.pos = x.pos; o.nat = natural(X.get(x.id)); var pending = x.offField || (m.half !== at.half && S && S.pre.t[s].line.some(function(v){return v.id===x.id && v.offField;})); if (at.half === s && pending) o.offField = true; else delete o.offField; bat(o, m.b[x.id]); return o; }); b.pitcher = obj(t.p, c); b.idx = t.i % 9; b.hits = m.hits[s]; b.E = (m.err || [0, 0])[s]; b.ls = m.runs[s].slice(0, at.inn).map(function (v) { return v || 0; });
       if (at.half >= s) b.ls[at.inn - 1] = b.ls[at.inn - 1] || 0; else b.ls.length = Math.min(b.ls.length, at.inn - 1);
       b.pitchLog = t.arms.map(function (a) { var o = obj(a.id, c), q = m.q[a.id] || {}; o.pc = t.pc[a.id] || 0; Object.assign(o.st, { outs: q.outs || 0, h: q.h || 0, r: q.er || 0, er: q.er || 0, k: q.so || 0, bb: (q.bb || 0) + (q.hbp || 0), hr: q.hr || 0 }); return o; });
     });

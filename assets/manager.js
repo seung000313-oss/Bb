@@ -3273,7 +3273,10 @@ var page = window, globalThis = {};   // 선수키우기 묶음의 전역 이름
       const run = m.half === s ? m.bases.findIndex((b) => b && b.id === x.id) : -1, up = m.half === s && t.i % 9 === slot;
       t.bench.splice(i, 1); t.out.push([x.id, x.pos]); m.log.push({ i: m.inn, h: m.half, k: 'sub', s, x: run >= 0 ? 'R' : up ? 'H' : 'F', id, o: x.id });
       if (run >= 0) m.bases[run] = Object.assign({}, m.bases[run], { id, speed: S.eff(T, get(id)).speed });
-      t.line[slot] = { id, pos: x.pos }; return true;
+      t.line[slot] = { id, pos: x.pos };
+      // 공격 중 교체된 선수는 다음 수비 이닝 전까지 수비 미출장 상태다.
+      if (m.half === s) t.line[slot].offField = true;
+      return true;
     }
     function movePos(m, s, a, b) { const l = m.t[s].line; if (m.done || !l[a] || !l[b]) return false; [l[a].pos, l[b].pos] = [l[b].pos, l[a].pos]; return true; }
 
@@ -3336,8 +3339,9 @@ var page = window, globalThis = {};   // 선수키우기 묶음의 전역 이름
     function pinch(m, s) {
       const t = m.t[s], slot = t.i % 9, x = t.line[slot];
       if (m.inn < 7 || lead(m, s) > 0 || lead(m, s) < -4 || !t.bench.length) return null;
-      const opp = get(m.t[1 - s].p), sc = (id) => S.slotScore(T, get(id), x.pos, true) + plat(get(id), opp);
-      const c = t.bench.filter((id) => !get(id).pain && P.misfit(T, get(id), x.pos) * T.defense.weight[x.pos] <= 2.6).sort((a, b) => sc(b) - sc(a))[0];
+      const opp = get(m.t[1 - s].p), sc = (id) => S.slotScore(T, get(id), 'DH', true) + plat(get(id), opp);
+      // 대타의 당장 타격 능력에는 아직 서지 않은 수비 위치를 감점하지 않는다.
+      const c = t.bench.filter((id) => !get(id).pain).sort((a, b) => sc(b) - sc(a) || P.misfit(T,get(a),x.pos)-P.misfit(T,get(b),x.pos))[0];
       return c && sc(c) > sc(x.id) + 5 ? c : null;
     }
     function plat(b, p) { const L = T.platoon; return b.hand === 'S' ? L.switch : b.hand === p.hand ? L.same : L.opp; }
@@ -3453,6 +3457,8 @@ var page = window, globalThis = {};   // 선수키우기 묶음의 전역 이름
         else if (m.inn >= 9 && m.score[0] !== m.score[1] || m.inn >= max) m.done = true;
         else { m.half = 0; m.inn++; }
       }
+      // 새 수비 이닝이 실제 시작되면 그 팀의 대타·대주자 면제를 해제한다.
+      if (!m.done && m.half !== was.half) m.t[1 - m.half].line.forEach(x => { delete x.offField; });
       ev.done = m.done; ev.hl = highlight(was, ev, m); m.log.push(ev);
       if (m.log.length > 60) m.log.splice(0, m.log.length - 60);
       if (m.done) decide(m);
@@ -4473,11 +4479,13 @@ var page = window, globalThis = {};   // 선수키우기 묶음의 전역 이름
     const has = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(w.players, id), id = (v) => (has(v) ? v : fail('mid')), g = api.mine(w); if (!g || x.v !== 1 || arr(x.t, 2).length !== 2) fail('match');
     const m = { v: 1, seed: text(x.seed, 80), n: int(x.n, 0, 5000), post: x.post === true, inn: int(x.inn, 1, 40), half: x.half ? 1 : 0, outs: int(x.outs, 0, 2), score: [int(x.score[0], 0, 99), int(x.score[1], 0, 99)], hits: [int(x.hits[0], 0, 99), int(x.hits[1], 0, 99)], err: [0, 1].map((s) => int((x.err || [])[s], 0, 99, 0)), eo: int(x.eo, 0, 30, 0), runs: [0, 1].map((s) => arr(x.runs[s], 40).map((v) => int(v, 0, 60, 0))), done: x.done === true, last: x.last && has(x.last.charge) ? { charge: x.last.charge } : null, b: {}, q: {}, log: [] };
     m.bases = [0, 1, 2].map((i) => { const b = x.bases[i]; if (!b) return null; const r = { id: id(b.id), speed: num(b.speed, 1, 120), pid: id(b.pid) }; if (b.ue === true) r.ue = true; return r; }); ['wc', 'lc'].forEach((k) => { m[k] = x[k] && has(x[k].id) ? { s: x[k].s ? 1 : 0, id: x[k].id } : null; });
-    m.t = x.t.map((t, s) => { if (t.club !== (s ? g.h : g.a)) fail('club'); const line = arr(t.line, 9).map((l) => ({ id: id(l.id), pos: P.POS.includes(l.pos) ? l.pos : fail('pos') })); if (line.length !== 9 || new Set(line.map((l) => l.id)).size !== 9 || new Set(line.map((l) => l.pos)).size !== 9) fail('line'); const pc = {}; Object.keys(t.pc || {}).forEach((k) => { pc[id(k)] = int(t.pc[k], 0, 400); });
+    m.t = x.t.map((t, s) => { if (t.club !== (s ? g.h : g.a)) fail('club'); const line = arr(t.line, 9).map((l) => ({ id: id(l.id), pos: P.POS.includes(l.pos) ? l.pos : fail('pos'), ...(s === m.half && l.offField === true ? {offField:true} : {}) })); if (line.length !== 9 || new Set(line.map((l) => l.id)).size !== 9 || new Set(line.map((l) => l.pos)).size !== 9) fail('line'); const pc = {}; Object.keys(t.pc || {}).forEach((k) => { pc[id(k)] = int(t.pc[k], 0, 400); });
       return { club: t.club, line, i: int(t.i, 0, 400), p: id(t.p), sp: id(t.sp), cl: has(t.cl) ? t.cl : null, su: arr(t.su, 2).filter(has), bench: arr(t.bench, 30).map(id), out: arr(t.out, 30).map((o) => [id(o[0]), P.POS.includes(o[1]) ? o[1] : 'DH']), pen: arr(t.pen, 30).map(id), arms: arr(t.arms, 30).map((a) => ({ id: id(a.id), lead: int(a.lead, -99, 99), inn: int(a.inn, 1, 40), on: int(a.on, 0, 3, 0) })), pc, spR: int(t.spR, 0, 99), tired: null }; });
     if (m.t.some((t) => t.arms.some((a) => !w.players[a.id].isP) || !w.players[t.p].isP || t.line.some((l) => w.players[l.id].isP))) fail('type');
     Object.keys(x.b || {}).forEach((k) => { m.b[id(k)] = pick(x.b[k], BAT); }); Object.keys(x.q || {}).forEach((k) => { m.q[id(k)] = pick(x.q[k], PIT); });
     m.log = arr(x.log, 60).filter((e) => e && has(e.id)).map((e) => { const r = { i: int(e.i, 1, 40), h: e.h ? 1 : 0, k: e.k === 'sub' ? 'sub' : 'pa', id: e.id }; if (r.k === 'sub') { r.s = e.s ? 1 : 0; r.x = ['P', 'R', 'H', 'F'].includes(e.x) ? e.x : 'F'; if (has(e.o)) r.o = e.o; } else { r.p = has(e.p) ? e.p : e.id; ['res', 'how', 'f', 'type'].forEach((k) => { r[k] = text(e[k], 8); }); ['runs', 'dist', 'outs0'].forEach((k) => { r[k] = int(e[k], 0, 300, 0); }); ['dp', 'tp', 'sf', 'ibb', 'end', 'walk', 'done', 'great'].forEach((k) => { r[k] = e[k] === true; }); r.hl = ['crit', 'key'].includes(e.hl) ? e.hl : ''; r.by = arr(e.by, 4).filter(has); r.on = [0, 1, 2].map((i) => (has((e.on || [])[i]) ? e.on[i] : null)); if (Array.isArray(e.sc)) r.sc = [int(e.sc[0], 0, 99, 0), int(e.sc[1], 0, 99, 0)]; if (e.looking === true) r.looking = true; if (Number.isFinite(e.so)) r.so = int(e.so,0,100,0); if (e.steal && has(e.steal.id)) { r.steal = { id: e.steal.id, ok: e.steal.ok === true }; if(e.steal.double && has(e.steal.homeId))Object.assign(r.steal,{double:true,homeId:e.steal.homeId,homeOk:e.steal.homeOk===true}); } } return r; });
+    // 구버전 세이브는 현재 공격 이닝의 교체 기록으로 대타/대주자 면제를 복구한다.
+    if (!m.done) for (const e of m.log) if (e.k === 'sub' && e.s === m.half && e.i === m.inn && e.h === m.half && e.x !== 'P') { const l = m.t[m.half].line.find(v => v.id === e.id); if (l) l.offField = true; }
     if (m.done) { const d = x.dec || {}; m.dec = d.tie ? { tie: true } : { w: id(d.w), l: id(d.l), hld: arr(d.hld, 10).filter(has) }; if (has(d.sv)) m.dec.sv = d.sv; } return m;
   }
   function raw(str, T) {
@@ -4696,7 +4704,8 @@ var Watch = (function () {
   window.addEventListener('keydown', function (e) { if (on && !(e.target && e.target.closest && e.target.closest('#mgWatch,#managerHost'))) { if (e.key !== 'Tab') e.stopImmediatePropagation(); } }, true);
 
   // ---- 들어가고 나오기 ----
-  function row(p) { return p.isP ? { name: p.name, hand: p.hand === 'L' ? 'L' : 'R', arm: 'over', velo: p.velo, control: p.control, stuff: p.stuff, stamina: p.stamina, role: p.role === 'SP' ? 'SP' : 'RP', traitSlots: [], arsenal: (p.ars || ['ff']).map(function (k) { return { n: NAMES[k] || '포심', v: p.velo, u: 50 }; }) } : { name: p.name, pos: p.pos, hand: p.hand, contact: p.contact, power: p.power, nat: p.nat && p.nat.length ? p.nat.slice() : [p.pos], traitSlots: [] }; }
+  function natural(p) { return [...new Set([p.pos].concat(p.positions || [], p.trainedPositions || [], p.nat || []))]; }
+  function row(p) { return p.isP ? { name: p.name, hand: p.hand === 'L' ? 'L' : 'R', arm: 'over', velo: p.velo, control: p.control, stuff: p.stuff, stamina: p.stamina, role: p.role === 'SP' ? 'SP' : 'RP', traitSlots: [], arsenal: (p.ars || ['ff']).map(function (k) { return { n: NAMES[k] || '포심', v: p.velo, u: 50 }; }) } : { name: p.name, pos: p.pos, hand: p.hand, contact: p.contact, power: p.power, nat: natural(p), traitSlots: [] }; }
   function obj(id, club) { var p = X.get(id), o = ids[id]; if (!o) { o = ids[id] = p.isP ? mkP(row(p)) : mkH(row(p)); o.team = club; if (!p.isP) o.speed0 = p.speed; } return o; }
   function enter(m, ctx) {
     X = ctx; hooks(); if (on && seed === m.seed) return;
@@ -4730,7 +4739,7 @@ var Watch = (function () {
     var g = [G.away, G.home];
     G.inning = at.inn; G.half = at.half; G.outs = at.outs;
     [0, 1].forEach(function (s) {
-      var t = m.t[s], c = X.club(t.club).short, b = g[s]; b.lineup = t.line.map(function (x) { var o = obj(x.id, c); o.pos = x.pos; bat(o, m.b[x.id]); return o; }); b.pitcher = obj(t.p, c); b.idx = t.i % 9; b.hits = m.hits[s]; b.E = (m.err || [0, 0])[s]; b.ls = m.runs[s].slice(0, at.inn).map(function (v) { return v || 0; });
+      var t = m.t[s], c = X.club(t.club).short, b = g[s]; b.lineup = t.line.map(function (x) { var o = obj(x.id, c); o.pos = x.pos; o.nat = natural(X.get(x.id)); var pending = x.offField || (m.half !== at.half && S && S.pre.t[s].line.some(function(v){return v.id===x.id && v.offField;})); if (at.half === s && pending) o.offField = true; else delete o.offField; bat(o, m.b[x.id]); return o; }); b.pitcher = obj(t.p, c); b.idx = t.i % 9; b.hits = m.hits[s]; b.E = (m.err || [0, 0])[s]; b.ls = m.runs[s].slice(0, at.inn).map(function (v) { return v || 0; });
       if (at.half >= s) b.ls[at.inn - 1] = b.ls[at.inn - 1] || 0; else b.ls.length = Math.min(b.ls.length, at.inn - 1);
       b.pitchLog = t.arms.map(function (a) { var o = obj(a.id, c), q = m.q[a.id] || {}; o.pc = t.pc[a.id] || 0; Object.assign(o.st, { outs: q.outs || 0, h: q.h || 0, r: q.er || 0, er: q.er || 0, k: q.so || 0, bb: (q.bb || 0) + (q.hbp || 0), hr: q.hr || 0 }); return o; });
     });
@@ -5903,11 +5912,11 @@ var Watch = (function () {
     var me = m.t[s], r2 = box(pad, 'div', 'mg-row'); if (off !== s) { btn(r2, '투수 교체', 'tp', function () { ask('tp'); }, 'btn gold'); btn(r2, '고의4구', 'ibb', function () { stepOne('walk'); }, 'btn gray'); btn(r2, '전술 지시판', 'def', function () { ask('def'); }, 'btn gray'); }
     else { btn(r2, '대타', 'ph', function () { benchSheet(s, me.i % 9, '대타'); }, 'btn gold').disabled = !me.bench.length; btn(r2, '대주자', 'pr', function () { runSheet(s); }, 'btn gray').disabled = !m.bases.some(Boolean) || !me.bench.length; btn(r2, '번트', 'bunt', function () { stepOne('bunt'); }, 'btn gray').disabled = m.outs > 1 || !m.bases.some(Boolean); if(m.bases[0]&&!m.bases[1]&&m.bases[2])btn(r2,'1·3루 동시 도루','doubleSteal13',function(){stepOne('doubleSteal13');},'btn gray'); }
     viewPick(card(R, '보기 방식')); var g = card(R, '중계'); m.log.slice(-14).reverse().forEach(function (e) { para(g, e.i + '회' + (e.h ? '말' : '초') + ' · ' + evText(e), 'mg-line' + (e.runs ? ' warn' : '')); }); if (!m.log.length) para(g, '첫 타석을 기다리고 있어요.');
-    var h = card(R, '우리 타순'); table(h, ['', '선수', '자리', '타수', '안타', '타점', '피로'], me.line.map(function (x, i) { var b = m.b[x.id] || {}; return [i + 1, name(x.id), POSK[x.pos], b.ab || 0, b.h || 0, b.rbi || 0, Math.round(w.players[x.id].fat)]; }), function (i) { return off === s && i === me.i % 9; });
+    var h = card(R, '우리 타순'); table(h, ['', '선수', '자리', '타수', '안타', '타점', '피로'], me.line.map(function (x, i) { var b = m.b[x.id] || {}; return [i + 1, name(x.id), POSK[x.pos] + (x.offField ? ' (수비 전)' : ''), b.ab || 0, b.h || 0, b.rbi || 0, Math.round(w.players[x.id].fat)]; }), function (i) { return off === s && i === me.i % 9; });
   }
   function sub(fn) { fn(); V.stop = ''; saveLive(); render(); }
   function penSheet(s) { tacticsSheet(s, 'P'); }
-  function benchSheet(s, slot, what) { var t = m.t[s], x = t.line[slot], hint = what === '대타' ? MX.pinch(m, s) : null, l = t.bench.map(function (id) { return w.players[id]; }).sort(function (a, b) { return (b.id === hint) - (a.id === hint) || (what === '대주자' ? b.speed - a.speed : A.S.slotScore(T, b,x.pos,true) - A.S.slotScore(T, a,x.pos,true)); }); pickSheet(what + ': ' + name(x.id) + ' 자리', l, function (id) { sub(function () { MX.swapBat(m, s, slot, id); }); }, function (p) { var f = A.P.misfit(T, p, x.pos); return (p.id === hint ? '코치 추천 · ' : '') + '주력 ' + p.speed + ' · 이후 ' + POSK[x.pos] + (f > 2.5 ? '(낯선 자리)' : f > 1 ? '(서툰 자리)' : ''); }); }
+  function benchSheet(s, slot, what) { var t = m.t[s], x = t.line[slot], hint = what === '대타' ? MX.pinch(m, s) : null, l = t.bench.map(function (id) { return w.players[id]; }).sort(function (a, b) { return (b.id === hint) - (a.id === hint) || (what === '대주자' ? b.speed - a.speed : A.S.slotScore(T,b,'DH',true) - A.S.slotScore(T,a,'DH',true)); }); pickSheet(what + ': ' + name(x.id) + ' 자리', l, function (id) { sub(function () { MX.swapBat(m, s, slot, id); }); }, function (p) { var f = A.P.misfit(T, p, x.pos); return (p.id === hint ? '코치 추천 · ' : '') + '주력 ' + p.speed + ' / 다음 수비 ' + POSK[x.pos] + (f > 2.5 ? '(낯선 자리)' : f > 1 ? '(서툰 자리)' : ''); }); }
   function defSheet(s) { tacticsSheet(s, 'C'); }
   function tacticsSheet(s, first) {
     if (!m || m.done || m.half === s || locked || V.scene) return;
