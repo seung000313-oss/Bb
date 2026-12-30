@@ -6,7 +6,7 @@ import {BallCamera,sidelineInput,EndlineCamera,endlineInput,weightForCamera} fro
 import {SceneDissolve,isCourtReset} from '../r41/screen-motion.mjs';
 import {MatchPresentation,NORMAL,layout,nextPace,paceText} from './presentation.mjs';
 import {CareerMoments,settleMoments} from './moments.mjs';
-import {Five,ShotLab,DRILLS,dist,clamp,ARC,CORNER,RIM_X,STRIPE} from './engine.mjs';
+import {Five,ShotLab,DRILLS,dist,clamp,ARC,CORNER,RIM_X,STRIPE} from './engine.mjs?v=defender-1';
 import {Arena,kits,portrait as drawPortrait} from './arena.mjs';
 import {lineup,neutral,roles,specialty,lastName,label} from '../r41/selection.mjs';
 const $=id=>document.getElementById(id);
@@ -480,7 +480,7 @@ function launch(){
  globalThis.scrollTo?.(0,0);stored=false;pause=false;active=true;last=0;lastUi=0;pace=NORMAL;
  stage.reset(game);shownResult=0;previousPose=null;syncLayout();renderPace();$('pause').textContent='정지';$('pause').disabled=false;
  $('hint').textContent=game.autoplay?'CPU끼리 경기를 진행합니다. 기록에서 선수별 성적과 슛 지도를 확인하세요.':
-   '초록 링은 내 선수 · 동료를 눌러 직접 패스·수비 전환 · Shift로 번호 확인 · 초록 구간에서 슛 떼기';
+   '초록 링은 내 선수 · 수비수 목록 또는 1~5로 변경 · 동료를 눌러 직접 패스 · 초록 구간에서 슛 떼기';
  if(game.lab)$('hint').textContent='D 또는 슛을 누르고 초록 구간에 놓으세요. 레이업은 빠르게, 장거리는 조금 늦게 놓습니다. 기록에서 위치별로 비교하세요.';
  $('again').textContent=game.lab?'다시 훈련':game.profile?'다음 일정':'다시 경기';hud();audio.reset();
 }
@@ -565,7 +565,7 @@ function input(){
 function act(a){
  if(!canInput()||(game.lab&&a!=='shoot'))return;
  const {x,y}=input();
- if(a==='pass')game.commandPass(x,y);
+ if(a==='pass'&&game.commandPass(x,y))hud();
  if(a==='shoot')game.pressShot();
  if(a==='drive')game.drive();
  if(a==='steal')game.attemptReach();
@@ -919,6 +919,40 @@ function showMoment(g,notice){
    ' · '+g.score.join(' : '):'시작 '+g.score.join(' : ')+' · 이전 구간은 점수만 반영합니다.';
  $('momentGo').textContent=i?'다음 장면':'장면 1 시작';
 }
+// Select only currently eligible on-court defenders, without modifying the lineup.
+const defenderSwitch=$('defenderSwitch'),defenderSlots=$('defenderSlots');
+let defenderLineup='';
+function defenseSwitchAllowed(){
+ return manualAllowed()&&game.ready&&game.t===1&&game.career===null;
+}
+defenderSlots.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-slot]');
+ if(!b||!defenseSwitchAllowed())return;
+ if(game.direct(Number(b.dataset.slot)))hud();
+});
+function paintDefenderSwitch(g){
+ const show=defenseSwitchAllowed();
+ defenderSwitch.hidden=!show;
+ if(!show)return;
+ const players=g.teams[0];
+ const signature=JSON.stringify(players.map(p=>[p.id,p.name,p.i,p.number]));
+ if(signature!==defenderLineup){
+   defenderLineup=signature;
+   defenderSlots.replaceChildren(...players.map(p=>{
+     const b=create('button','defenderSlot');
+     b.type='button';b.dataset.slot=String(p.i);
+     b.setAttribute('aria-label',(p.i+1)+'번 슬롯 · '+p.name+' 수비수 선택');
+     b.title=p.name+' · 키 '+(p.i+1);
+     b.append(create('span','defenderNumber',String(p.number??p.i+1)),
+              create('span','defenderPosition',roles(g.rules.street?'street':'nba')[p.i]));
+     return b;
+   }));
+ }
+ for(const b of defenderSlots.children){
+   const on=Number(b.dataset.slot)===g.sel().i;
+   if(b.getAttribute('aria-pressed')!==String(on))b.setAttribute('aria-pressed',String(on));
+ }
+}
 function hud(){
  if(!game)return;
  const g=game,s=g.score,board=g.flight?.kind==='rebound',notice=stage.notice;
@@ -947,7 +981,10 @@ function hud(){
  $('flow').textContent=g.ft?'자유투 '+g.ft.left+'/'+g.ft.total:'연결 '+g.flow[0]+'/2';
  $('live').textContent=g.over?(g.autoplay?'경기 종료':s[0]===s[1]?'무승부':s[0]>s[1]?'승리':'경기 종료'):
    (rotateBlocked?'회전 대기':pause?'일시정지':notice?(notice.title+' · '+notice.after):g.moments?'장면 '+(g.index+1)+'/'+g.scenes.length+' · '+g.msg:(($('court').dataset.fallback==='slow-3d'&&!portrait?'중계 화면 전환 ｜ ':'')+g.msg));
- $('pass').textContent=g.inbound?(g.t?'전환':'인바운드'):g.t?'전환':g.career!==null&&g.sel()!==g.own()?'콜 패스':'패스';
+ $('pass').textContent=g.t?(g.career!==null?'고정':'변경'):g.inbound?'인바운드':g.career!==null&&g.sel()!==g.own()?'콜 패스':'패스';
+ $('pass').setAttribute('aria-label',g.t?(g.career!==null?'커리어 선수 고정':'가까운 수비수로 변경'):g.inbound?'인바운드 패스':'패스');
+ $('pass').disabled=!!game.lab||!!g.ft||!!(g.t&&g.career!==null);
+ paintDefenderSwitch(g);
  $('shoot').textContent=g.ft?'자유투':g.t?'견제':'슛';
  $('reach').textContent=g.t?'스틸':'보호';$('reach').dataset.act=g.t?'steal':'protect';
  $('drive').textContent=g.t?'가속':'돌파';$('call').disabled=!!g.inbound;$('call').textContent=g.t?'밀착':'컷';

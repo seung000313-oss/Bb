@@ -264,9 +264,10 @@ export class Five {
    if(this.t){
      if(this.career===null){
        const target=this.flight?.kind==='pass'?this.flight.b:this.own();
-       const q=this.nearest(this.teams[0].filter(p=>p!==this.sel()),target);this.selected=q.i;
+       const q=this.nearest(this.teams[0].filter(p=>p!==this.sel()),target);
+       if(q)return this.direct(q.i);
      }
-     return;
+     return false;
    }
    if(this.flight){if(!this.inbound&&this.flight.kind==='pass')this.pending=this.tx+.16;return;}
    const p=this.own();
