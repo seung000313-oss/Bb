@@ -26,7 +26,10 @@ var Watch = (function () {
   function enter(m, ctx) {
     X = ctx; hooks(); if (on && seed === m.seed) return;
     if (!on) keep = { mode: MODE, cycle: n9KeepCycleResume, park: PARK && PARK.id, theme: 0 };
-    on = true; seed = m.seed; ids = {}; S = null; MODE = 'cpu'; N9_PAUSE = null;
+    on = true; seed = m.seed; ids = {}; S = null; MODE = 'cpu'; N9_PAUSE = null; N9_TAC = false; last = 0;
+    // The manager's text screen can cover a leftover main-game dialog.
+    // Close it before exposing the replay, as synchronized start closes the overlay.
+    if(document.querySelector('#modal')?.classList.contains('on'))closeModal();
     var side = function (t) { return { lineup: t.line.map(function (x) { return Object.assign(row(X.get(x.id)), { pos: x.pos }); }), bench: [], pitchers: [row(X.get(t.p))] }; };
     // careerCycle은 본게임 이어하기 저장을 지우지 않게 하는 값이다. 만든 뒤에는 끄고, 보는 동안에는
     // n9KeepCycleResume으로 저장을 막는다(pagehide는 바꿔 끼운 saveLive가 아니라 원래 함수를 부른다)
@@ -36,7 +39,7 @@ var Watch = (function () {
     dress(true); put(m, { inn: m.inn, half: m.half, outs: m.outs, bases: m.bases });
   }
   function leave() {
-    if (!on) return; stop(); on = false; seed = ''; ids = {}; N9_PAUSE = null; dress(false);
+    if (!on) return; stop(); on = false; seed = ''; ids = {}; N9_PAUSE = null; last = 0; dress(false);
     st.tA = st.tA2 = st.cut = st.cutNext = st.wpRun = st.hit = st.pitch = null; st.buntNext = false; st.hudHold = 0; st.mode = 'idle'; G = null;
     n9KeepCycleResume = keep.cycle; if (keep.park) setPark(keep.park); MODE = keep.mode; showStart();
   }
@@ -64,9 +67,10 @@ var Watch = (function () {
 
   // ---- 한 타석 재생 ----
   // o: { pre 타석 전 상태, post 타석 뒤 상태, out 재생 자료, last 보여 줄 마지막 공 수(0이면 전부), title, text:{t,sub} }
-  function play(o, done) {
+  function play(o, done, failed) {
+    last = 0; // never reuse a timestamp from an earlier scene or text-only match
     var ev = o.out.ev, was = o.out.was; put(o.pre, was); G.halt = false; G.over = false; G.paP = []; G.balls = G.strikes = 0; var who = curBatter(), s = who.st; if (!s.lp) s.lp = Object.assign({}, s, { log: 0, lp: 0 });
-    S = { out: o.out, pre: o.pre, post: o.post, text: o.text, list: pitches(o), i: 0, at: NOW + 0.6, done: done, over: false, stole: !ev.steal, call: null, g: G };
+    S = { out: o.out, pre: o.pre, post: o.post, text: o.text, list: pitches(o), i: 0, at: NOW + 0.6, done: done, failed: failed, over: false, stole: !ev.steal, call: null, g: G };
     if (o.last && !ev.steal) while (S.i < S.list.length - o.last) count(S.list[S.i++]);
     st.tA = st.tA2 = st.cut = st.cutNext = st.wpRun = st.hit = st.pitch = null; st.wpNote = ''; st.hudHold = 0; st.buntNext = false; st.swung = st.whiff = false; st.mode = 'ready'; st.camMode = 'pitch'; st.ballAnim = null;
     renderPList(); updateHUD(); if (o.title) { showBanner(o.title.t, 'ball', o.title.sub); S.at = NOW + 1.5; }
@@ -91,10 +95,31 @@ var Watch = (function () {
     Object.assign(p, { tx: z.x, ty: z.y, velo: c.v, D: 17.2 / (c.v / 3.6) * SLOW, zone: /[SX]/.test(c.k), calledZone: c.k === 'S', hbp: c.k === 'H', wp: false, steal: 0 }); if (st.buntNext) st.buntAt = NOW;
     S.cur = c; S.d = c.k === 'X' ? clamp(c.dt || 0, -0.04, 0.04) : clamp(c.dt || 0, -0.12, 0.09);
   }
+  // Use bounded active frame time, not time spent in text mode or a hidden tab.
+  // A slow visible renderer must still advance the game; 0.05s for every
+  // >0.5s frame could stretch the title/first pitch to tens of seconds.
+  function clockStep(r, prev, rate) {
+    if (!prev) return 0;
+    var d=Math.max(0,r-prev), advance=Math.min(d,0.5)*rate;
+    return d-advance;
+  }
   function tick() {
-    var r = performance.now() / 1000, d = last ? r - last : 0; last = r; if (d > 0.5) { N9_POFF += d - 0.05; NOW -= d - 0.05; } else if (d > 0) N9_POFF -= d * (speed - 1);   // 화면을 떠났다 오면 멈춘 자리에서 잇는다
-    if (st.tA2 && NOW >= st.tA2.t0) { st.tA = st.tA2; st.tA2 = null; }
-    if (!S || S.g !== G || anyOpen()) return;
+    if (!S || S.g !== G) { last=0; return; }
+    var r=performance.now()/1000, correction=clockStep(r,last,speed); last=r;
+    N9_POFF+=correction; NOW-=correction;
+    if (document.hidden || anyOpen()) return;
+    try {
+      if (!Number.isFinite(NOW)||st.mode==='ready'&&!Number.isFinite(S.at)||st.mode!=='ready'&&!Number.isFinite(st.until)||st.mode==='flight'&&(!st.pitch||!Number.isFinite(st.pitch.D)||st.pitch.D<=0))throw Error('관전 시간 정보 오류');
+      stepFrame();
+    } catch(err) {
+      // The authoritative PA was committed before replay. Do not simulate it twice.
+      var old=S; S=null; last=0; console.warn('감독모드 장면 재생 오류',err);
+      if(old&&typeof old.failed==='function')old.failed(err);
+      else if(old&&typeof old.done==='function')old.done();
+    }
+  }
+  function stepFrame() {
+    if (st.tA2 && NOW >= st.tA2.t0) { st.tA=st.tA2; st.tA2=null; }
     if (S.call && NOW >= S.call.at) { var f = S.call.fn; S.call = null; f(); }
     var c = S.cur, arr = st.mode === 'flight' ? st.fs + st.pitch.D : 0;
     if (st.mode === 'ready') { if (NOW >= S.at) next(); }
@@ -182,6 +207,6 @@ var Watch = (function () {
   }
 
   return { ready: ready, enter: enter, leave: leave, play: play, skip: skip, put: put, bar: function () { return bar; },
-    pause: function (v) { if (!on) return; if (v) { if (N9_PAUSE == null) N9_PAUSE = NOW; } else if (N9_PAUSE != null) { N9_PAUSE = null; last = 0; } }, speed: function (v) { speed = v; }, on: function () { return on; }, busy: function () { return !!S; },
+    pause: function (v) { if (!on) return; if (v) { if (N9_PAUSE == null) N9_PAUSE = NOW; last=0; } else { N9_PAUSE = null; last=0; } }, speed: function (v) { speed = v; }, on: function () { return on; }, busy: function () { return !!S; },
     hud: function () { updateHUD(); }, banner: function (t, s) { showBanner(t, 'strike', s || ''); } };
 })();

@@ -117,7 +117,11 @@
     var full = VW.mode === 'full', was = out.was, B = was.bases.map(function (b, i) { return b ? i + 1 : 0; }).filter(Boolean);
     try {
       Watch.enter(pre, { get: function (id) { return w.players[id]; }, club: function (id) { return club[id]; } }); V.sceneWas = was; V.scene = true; Watch.speed(VW.speed); Watch.pause(false); over(false); hud();
-      Watch.play({ pre: pre, post: JSON.parse(JSON.stringify(m)), out: out, last: full ? 0 : T.watch.last[e.hl], text: { t: word(e) + (e.walk ? ', 끝내기!' : ''), sub: (e.great ? '호수비 ' : '') + (e.runs ? '+' + e.runs + '점' : '') }, title: full ? null : { t: was.inn + '회' + (was.half ? '말' : '초') + ' ' + was.outs + '사', sub: (B.length ? B.join(', ') + '루' : '주자 없음') + ' · ' + name(e.id) } }, function () { shown(e); });
+      Watch.play({ pre: pre, post: JSON.parse(JSON.stringify(m)), out: out, last: full ? 0 : T.watch.last[e.hl], text: { t: word(e) + (e.walk ? ', 끝내기!' : ''), sub: (e.great ? '호수비 ' : '') + (e.runs ? '+' + e.runs + '점' : '') }, title: full ? null : { t: was.inn + '회' + (was.half ? '말' : '초') + ' ' + was.outs + '사', sub: (B.length ? B.join(', ') + '루' : '주자 없음') + ' · ' + name(e.id) } }, function () { shown(e); }, function () {
+        // The text result and match save already exist; a visual failure cannot
+        // trap the manager on a frozen stadium or advance the same PA twice.
+        V.scene=false; V.sceneWas=null; V.auto=false; held=false; want=order=''; VW.mode='text'; vsave(); Watch.leave(); over(false); V.stop='경기 화면 재생에 실패해 문자중계로 이어갑니다'; after(e,true);
+      });
     } catch (err) { console.error(err); V.scene = false; V.sceneWas = null; Watch.leave(); VW.mode = 'text'; V.auto = false; over(false); V.stop = '경기 화면을 열 수 없어 문자중계로 보여 줘요'; return false; }
     return true;
   }
