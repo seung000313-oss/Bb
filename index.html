@@ -1458,8 +1458,8 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
 <datalist id="clubs"></datalist>
 <style>.lsub .lhand{color:#ffd23f;font-weight:700}.trait-rules{margin-block:14px}.trait-rule{display:flex;gap:8px;align-items:center;margin-block:5px}.trait-rule button{flex:0 0 44px;min-height:44px;background:transparent;border:0;border-radius:6px;cursor:pointer}.trait-rule button:focus-visible{outline:2px solid currentColor}.trait-holders{margin:0 0 10px 52px;color:var(--muted,#8fc3c9);font-size:12px}</style>
 <script src="assets/inapp.js?v=10.3"></script><script src="assets/share.js?v=10.3"></script>
-<script src="assets/stat-profile.js?v=1"></script>
-<script src="assets/stat-profile-registry.js?v=1"></script>
+<script src="assets/stat-profile.js?v=2"></script>
+<script src="assets/stat-profile-registry.js?v=2"></script>
 <script src="assets/player-db-runtime.js?v=14.2-stat-r1"></script>
 <script src="assets/allstar-pitch-v2.js?v=1"></script>
 <script src="assets/motion.js?v=10.3"></script>
@@ -4365,7 +4365,7 @@ function iffOK(h){const B=G.bases;return !!(h.res==='OUT'&&h.how==='IF'&&h.type=
 const n9GearEffect=(o,key)=>o?.careerLock&&G&&!NET.on&&MODE!=='pvp'?(o.careerGear?.[key]||0):0;
 function n9GearCatchChance(base,p){const f=p&&p===n9Fielder('P')?1:NineGround.catchFactor(n9Stat(p,'catching'));return clamp(base*f*(1-n9GearEffect(p,'catchError')),0,.85)}
 function n9GearThrowChance(base,p){return base*(1-n9GearEffect(p,'throwError'))}
-function n9StealAdjustment(p){return clamp((n9Stat(p,'acceleration')-70)*.0012-(n9Arm('C')-70)*.0014,-.075,.075)}
+function n9StealAdjustment(p){const pit=G?fieldTeam().pitcher:null,r=n9Running(p);return clamp((n9Stat(p,'acceleration')-70)*.0016-(n9Arm('C')-70)*.0014-(n9Stat(pit,'pickoff')-70)*.0012+(r?.bonus||0),-.10,.10)}
 function n9GearStealChance(base,p){const boost=n9GearEffect(p,'steal')+n9StealAdjustment(p);return boost?clamp(base+boost,0,.98):base}
 function n9RegularPlay(){
   return n9Active()&&!curBatter()?.special&&!fieldTeam()?.pitcher?.special?n9LeagueContext():null;
@@ -7307,14 +7307,14 @@ const isPObj=d=>!!d&&(d.isP||d.type==='P'||(d.contact==null&&d.velo!=null));
 function maxVelo(d){const sp=spOf(d,'P'),a=(sp&&sp.ars)||d.arsenal||d.ars||[];const v=a.map(x=>+x.v||0).filter(Boolean);return v.length?Math.max(...v):(+(sp||d).velo||0)}
 // 주요 선수 원점수 → 리그 전체 주요 선수 분포로 맞춤(타자·투수 같은 눈금: 평균 72, 표준편차 7)
 function ovrRaw(d,P,s){if(P){const st=+s.stuff||65,ct=+s.control||65,v=veloR(s.velo),sta=+s.stamina||60;return 0.42*st+0.33*ct+0.15*v+0.10*((s.role||d.role)==='SP'?sta:70)}
-  const c=+s.contact||55,p=+s.power||50,pos=(d.nat&&d.nat[0])||posCode(d.pos)||'DH';return 0.55*c+0.45*p+(spdRaw(d)-55)*0.12+(POS_DEF[pos]||0)}
+  const c=+s.contact||55,p=+s.power||50,pos=(d.nat&&d.nat[0])||posCode(d.pos)||'DH';return 0.55*c+0.45*p+(spdLegacy(d)-55)*0.12+(POS_DEF[pos]||0)}
 let OVR_CAL=null;
 function ovrCal(){if(OVR_CAL)return OVR_CAL;const A={H:[],P:[]};
   for(const [club,rows] of CLUB_ROWS){const ks=keySet(club);if(!ks)continue;rows.forEach(r=>{if(!ks.has(r.name))return;const P=!!r.isP,d=P?r:Object.assign({},r,{nat:r.nat&&r.nat.length?r.nat:natOf(r.name,r.pos,r.regPos)});A[P?'P':'H'].push(ovrRaw(d,P,r))})}
   const ms=a=>{const m=a.reduce((x,y)=>x+y,0)/(a.length||1),sd=Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(a.length||1))||1;return{m,sd}};
   return OVR_CAL={H:ms(A.H),P:ms(A.P)}}
 function ovrOf(d,club){if(!d)return 0;const P=isPObj(d),sp=spOf(d,P?'P':'H');if(sp&&sp.ovr)return +sp.ovr;const s=sp||d,ks=keySet(club),key=!!sp||!!(ks&&ks.has(d.name));
-  const S=P?((+s.control||65)+(+s.stuff||65))/2:((sp?+s.contact||55:BBST(+s.contact||55))+(sp?+s.power||50:BBST(+s.power||50))+0.4*(sp&&sp.speed!=null&&sp.speed!==''?+sp.speed:spdRaw(d)))/2;
+  const S=P?((+s.control||65)+(+s.stuff||65))/2:((sp?+s.contact||55:BBST(+s.contact||55))+(sp?+s.power||50:BBST(+s.power||50))+0.4*(sp&&sp.speed!=null&&sp.speed!==''?+sp.speed:spdLegacy(d)))/2;
   let tot=0;if(key){const c=ovrCal()[P?'P':'H'];tot=clamp(72+(ovrRaw(d,P,s)-c.m)/c.sd*7,40,99)}
   return Math.min(99,Math.round(Math.max(tot,S)))}
 function posAbbr(d){if(isPObj(d))return d.cl?'CP':(d.role==='SP'?'SP':'RP');const n=(d.nat&&d.nat[0])||posCode(d.pos)||'DH';return n}
@@ -8607,7 +8607,10 @@ const SPD_POS={CF:68,SS:64,'2B':61,LF:57,RF:55,'3B':50,'1B':40,C:34,DH:42};
 function spdBase(b){if(!b)return 50;let h=7;for(const ch of String(b.name))h=(h*31+ch.charCodeAt(0))>>>0;
   const p0=(b.nat&&b.nat[0])||(typeof posCode==='function'&&posCode(b.pos))||b.pos;let v=(SPD_POS[p0]??50)-((b.power||52)-52)*0.35+((b.contact||58)-58)*0.15+((h%13)-6);
   if(hasTrait(b,'바람의아들'))v+=15;return Math.round(clamp(v,20,99))}
-function spdRaw(b){if(!b)return 50;if(b.careerLock&&Number.isFinite(b.careerSpeed))return b.careerSpeed+(hasTrait(b,'바람의아들')?15:0);let o=PlayerDB.matches(b)?b.speed:spLockD(b)?null:SPD_OVR[b.name];if((o==null||o==='')&&b.speed0!=null)o=b.speed0;const v=(o!=null&&o!==''?+o:spdBase(b))+(b.careerLock&&G&&!NET.on&&MODE!=='pvp'?(b.careerGearSpeed||0):0);return b.special?v:b.ratingCurve==='soft-log-v1'?v+10:v>=99?v:Math.min(99,v+10)}   // v9.0 일반 선수 주력 +10(상한 99)   // 경기 중 보너스 없는 기본 주력(오버롤 계산용)
+function spdLegacy(b){if(!b)return 50;if(b.special){const card=b.cardDef||spOf(b,'H'),v=card?.speed??b.speed0??b.speed;if(v!=null&&v!==''&&Number.isFinite(+v))return +v}if(b.careerLock&&Number.isFinite(b.careerSpeed))return b.careerSpeed+(hasTrait(b,'바람의아들')?15:0);let o=PlayerDB.matches(b)?b.speed:spLockD(b)?null:SPD_OVR[b.name];if((o==null||o==='')&&b.speed0!=null)o=b.speed0;const v=(o!=null&&o!==''?+o:spdBase(b))+(b.careerLock&&G&&!NET.on&&MODE!=='pvp'?(b.careerGearSpeed||0):0);return b.special?v:b.ratingCurve==='soft-log-v1'?v+10:v>=99?v:Math.min(99,v+10)}   // v9.0 일반 선수 주력 +10(상한 99)   // 경기 중 보너스 없는 기본 주력(오버롤 계산용)
+function n9Running(b){return window.SignatureStatProfile?.runningOf(b)||null}
+function spdRaw(b){const legacy=spdLegacy(b);if(!b||b.special||b.careerLock||(!PlayerDB.matches(b)&&SPD_OVR[b.name]!=null))return legacy;const r=n9Running(b);return r?Math.max(legacy,r.floor):legacy}
+
 function spd(b){if(!b)return 50;const v=spdRaw(b)+(hasTrait(b,'청라의 맛')&&cheongnaLate()?10:0);return n9RatingInt((typeof nexT==='function'&&G)?((n9Active()||b.careerLock||b.ratingCurve==='soft-log-v1')&&!b.special?Math.max(20,n9Finite(v,50)*n9Boost(b)+NEX_S[nexT(b)]+SBJ_S[sbjN(b)]+n9SynBonus(b).spd+uqSpd(b)):Math.min(115,clamp(v+NEX_S[nexT(b)]+SBJ_S[sbjN(b)]+n9SynBonus(b).spd,20,99)+uqSpd(b))):v)}
 const NEX_S=[0,0,5,2,2];
 const spK=b=>((n9Active()?Math.min(145,spd(b)):spd(b))-55)/45;   // 55=보통, 100이면 +1
@@ -8616,7 +8619,7 @@ const csD=()=>(fieldTeam().lineup.some(x=>x&&x.pos==='C'&&hasTrait(x,'철통 보
 function n9CpuStealWeight(ctx,r,third){
   const b=r.b,p=spK(b),cs=csD(),raw=third ? .78+.12*p+sonicSB(r) : clamp(.60+.2*p,.30,.90)+(hasTrait(b,'바람의아들')?.10:0)+(prOK(b)?.2:0)+sonicSB(r);
   const safe=Math.min(.97,raw)-cs+n9StealAdjustment(b);
-  return ctx.steals*clamp(1+ctx.select*(safe-.70),.13,2.5)*(third?ctx.stealThird:1);
+  return ctx.steals*clamp(1+ctx.select*(safe-.70),.13,2.5)*(n9Running(r.b)?.attempt||1)*(third?ctx.stealThird:1);
 }
 function stealFrom(){const B=G.bases,ctx=(B[0]||B[1])&&!B.some(r=>r?.b.special)?n9RegularPlay():null;
   if(ctx&&ctx.steals!=null){
@@ -10045,8 +10048,8 @@ setTimeout(()=>{const b=$('#boot');if(b&&b.dataset.ready!=='1'&&!sessionStorage.
 <script src="assets/nine-career-widget.js?v=2"></script>
 <link rel="stylesheet" href="assets/stat-profile.css?v=1">
 <script src="assets/stat-profile-ui.js?v=1"></script>
-<script src="assets/career.js?v=14.2-stat-r2"></script>
-<script src="assets/manager.js?v=14.2-stat-r2"></script>
+<script src="assets/career.js?v=14.2-stat-r4"></script>
+<script src="assets/manager.js?v=14.2-stat-r4"></script>
 <script>window.NINE_PROGRESS_ENABLED=true;</script>
 <script src="assets/progress-sync.js?v=14.2-progress-r2"></script>
 </body>

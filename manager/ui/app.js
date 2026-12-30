@@ -5,7 +5,7 @@
   var C = globalThis.ManagerCore, SAVE = 'dny-manager:save', LIVE = 'dny-manager:live', TAB = 'dny-manager:tab', VIEWKEY = 'dny-manager:view', doc = document;
   var real = (0, eval)(ENGINE_REAL), create = globalThis.CareerCore.rng.createRng, parks = {}, club = {};
   DATA.league.clubs.forEach(function (c) { parks[c.id] = c.park; club[c.id] = c; });
-  if(typeof window!=='undefined'&&window.SignatureStatProfile?.lookup)DATA.league.players.forEach(function(p){var c=club[p.club],team=c&&c.short;if(!team)return;var matched=window.SignatureStatProfile.lookup(p,{year:2026,team:team,role:p.isP?'P':'B'});if(matched)p.statProfile=matched;});
+  if(typeof window!=='undefined'&&window.SignatureStatProfile?.lookup)DATA.league.players.forEach(function(p){var c=club[p.club],team=c&&c.short;if(!team)return;var matched=window.SignatureStatProfile.lookup(p,{year:2026,team:team,role:p.isP?'P':'B'});p.statProfile=matched||window.SignatureStatProfile.initial(p,{year:2026,team:team,role:p.isP?'P':'B'});});
   var engine = globalThis.CareerEngine.create({ real: real, tuning: DATA.engine, league: DATA.league });
   var A = C.world.make({ tuning: DATA.tuning, league: globalThis.CareerCore.league, rng: create, engine: engine, data: DATA.league, park: function (id) { return real.enginePark(parks[id]); } });
   var T = A.T, MX = A.match, STAGE = A.STAGE;

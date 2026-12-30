@@ -6,6 +6,7 @@ Does not reassign skills, ratings or traits. If import/edit changed a profile, r
 the registry before publishing. Existing player saves keep their own trained ratings.
 """
 import argparse, collections, json, pathlib, re, sys
+from build_running_profiles import build_running
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 CODES=['neutral','position-prior','existing-rating','kbo-season-proxy','manual','generated','trained']
 KEYS={'B':['acceleration','fieldReaction','catching','throwPower','fieldRange'],'P':['fieldReaction','tempo','pickoff','mental']}
@@ -26,7 +27,7 @@ def build(db):
         elif row['team'] in ('삼성','LG','두산','KT','SSG','NC','한화','롯데','KIA','키움') and row['name'].startswith("'26 "):
             candidates[(2026,row['team'],role,row['name'][4:].strip())].append(row['dbId'])
     by_identity={compact(k):v[0] for k,v in candidates.items() if len(v)==1}
-    return '/* Generated from approved additive stat profiles; do not edit. */\nSignatureStatProfile.register('+compact(by_db)+','+compact(by_identity)+');\n'
+    return '/* Generated from approved additive stat profiles; do not edit. */\nSignatureStatProfile.register('+compact(by_db)+','+compact(by_identity)+','+compact(build_running(db))+');\n'
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--check',action='store_true');args=ap.parse_args()
     db=json.loads((ROOT/'data/player-db.json').read_text())

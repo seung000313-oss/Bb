@@ -1,0 +1,4539 @@
+{
+  "sources": {
+    "MLB_Henderson": "https://www.mlb.com/player/rickey-henderson-115749",
+    "MLB_Acuna": "https://www.mlb.com/player/ronald-acuna-jr-660670",
+    "MLB_Elly": "https://www.mlb.com/player/elly-de-la-cruz-682829",
+    "Statcast_Acuna": "https://baseballsavant.mlb.com/savant-player/ronald-acuna-jr-660670",
+    "Statcast_Elly": "https://baseballsavant.mlb.com/savant-player/elly-de-la-cruz-682829",
+    "MLB_2026": "https://statsapi.mlb.com/api/v1/stats?stats=season&group=hitting&season=2026&sportIds=1&limit=1000&playerPool=ALL"
+  },
+  "byCard": {
+    "[\"MLB All Star\",\"엘리 데라크루즈\",\"B\"]": {
+      "season": 2026,
+      "sb": 30,
+      "cs": 8,
+      "g": 143,
+      "pa": 636,
+      "floor": 98,
+      "sprint": 28.4,
+      "source": "MLB_Elly"
+    },
+    "[\"애틀랜타 브레이브스\", \"'26 로날드 아쿠냐 주니어\", \"B\"]": {
+      "season": 2026,
+      "sb": 21,
+      "cs": 8,
+      "g": 107,
+      "floor": 90,
+      "sprint": 27.2,
+      "source": "MLB_Acuna"
+    },
+    "[\"신시내티 레즈\", \"'26 엘리 데 라 크루즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 30,
+      "cs": 8,
+      "g": 143,
+      "pa": 636,
+      "floor": 98,
+      "sprint": 28.4,
+      "source": "MLB_Elly"
+    },
+    "mlb-era:1980-1989:henderi01": {
+      "season": 1985,
+      "sb": 80,
+      "cs": 10,
+      "g": 143,
+      "floor": 99,
+      "source": "MLB_Henderson"
+    },
+    "mlb-era:2020-2026:acunaro01": {
+      "season": 2023,
+      "sb": 73,
+      "cs": 14,
+      "g": 159,
+      "pa": 735,
+      "floor": 97,
+      "sprint": 28.0,
+      "source": "MLB_Acuna"
+    },
+    "[\"볼티모어 오리올스\", \"'26 피트 알론소\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 1,
+      "g": 161,
+      "pa": 700,
+      "mlbId": 624413,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"볼티모어 오리올스\", \"'26 잭슨 홀리데이\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 3,
+      "g": 98,
+      "pa": 354,
+      "mlbId": 702616,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"볼티모어 오리올스\", \"'26 제러마이아 잭슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 2,
+      "g": 102,
+      "pa": 293,
+      "mlbId": 669236,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"볼티모어 오리올스\", \"'26 크리스티안 엔카나시온-스트랜드\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 58,
+      "pa": 213,
+      "mlbId": 687952,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"볼티모어 오리올스\", \"'26 블레이즈 알렉산더\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 3,
+      "g": 93,
+      "pa": 289,
+      "mlbId": 677942,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"볼티모어 오리올스\", \"'26 거너 헨더슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 5,
+      "g": 158,
+      "pa": 702,
+      "mlbId": 683002,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"볼티모어 오리올스\", \"'26 딜런 비버스\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 5,
+      "g": 104,
+      "pa": 363,
+      "mlbId": 687637,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"볼티모어 오리올스\", \"'26 콜튼 카우저\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 4,
+      "g": 142,
+      "pa": 392,
+      "mlbId": 681297,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"볼티모어 오리올스\", \"'26 크리스티안 프랭클린\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 0,
+      "g": 21,
+      "pa": 59,
+      "mlbId": 681047,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"볼티모어 오리올스\", \"'26 타일러 오닐\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 85,
+      "pa": 260,
+      "mlbId": 641933,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"볼티모어 오리올스\", \"'26 레오디 타베라스\", \"B\"]": {
+      "season": 2026,
+      "sb": 11,
+      "cs": 4,
+      "g": 139,
+      "pa": 482,
+      "mlbId": 665750,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"볼티모어 오리올스\", \"'26 코비 마요\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 0,
+      "g": 132,
+      "pa": 454,
+      "mlbId": 691723,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"볼티모어 오리올스\", \"'26 사무엘 바사요\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 112,
+      "pa": 399,
+      "mlbId": 694212,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 코너 웡\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 77,
+      "pa": 238,
+      "mlbId": 657136,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 닉 소가드\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 66,
+      "pa": 277,
+      "mlbId": 686765,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 윌슨 콘트레라스\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 3,
+      "g": 130,
+      "pa": 535,
+      "mlbId": 575929,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 앤서니 시글러\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 49,
+      "pa": 173,
+      "mlbId": 678011,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 아이재아 카이너-팔레파\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 2,
+      "g": 66,
+      "pa": 183,
+      "mlbId": 643396,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 케일럽 더빈\", \"B\"]": {
+      "season": 2026,
+      "sb": 20,
+      "cs": 6,
+      "g": 153,
+      "pa": 586,
+      "mlbId": 702332,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 트레버 스토리\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 0,
+      "g": 64,
+      "pa": 266,
+      "mlbId": 596115,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 안드루 모나스테리오\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 4,
+      "g": 107,
+      "pa": 347,
+      "mlbId": 655316,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 요시다 마사타카\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 87,
+      "pa": 297,
+      "mlbId": 807799,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 재런 듀란\", \"B\"]": {
+      "season": 2026,
+      "sb": 21,
+      "cs": 4,
+      "g": 151,
+      "pa": 608,
+      "mlbId": 680776,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 세단 라파엘라\", \"B\"]": {
+      "season": 2026,
+      "sb": 17,
+      "cs": 9,
+      "g": 138,
+      "pa": 576,
+      "mlbId": 678882,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 네이트 이튼\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 24,
+      "pa": 60,
+      "mlbId": 681987,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 윌리어 아브레우\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 4,
+      "g": 157,
+      "pa": 681,
+      "mlbId": 677800,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 로만 앤서니\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 55,
+      "pa": 242,
+      "mlbId": 701350,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"보스턴 레드삭스\", \"'26 미키 개스퍼\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 67,
+      "pa": 225,
+      "mlbId": 681508,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 오스틴 웰스\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 0,
+      "g": 122,
+      "pa": 388,
+      "mlbId": 669224,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 알리 산체스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 51,
+      "pa": 92,
+      "mlbId": 645305,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 J. C. 에스카라\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 32,
+      "pa": 92,
+      "mlbId": 641555,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 폴 골드슈미트\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 105,
+      "pa": 380,
+      "mlbId": 502671,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 호세 카바예로\", \"B\"]": {
+      "season": 2026,
+      "sb": 34,
+      "cs": 11,
+      "g": 136,
+      "pa": 456,
+      "mlbId": 676609,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 재즈 치좀 주니어\", \"B\"]": {
+      "season": 2026,
+      "sb": 41,
+      "cs": 9,
+      "g": 137,
+      "pa": 532,
+      "mlbId": 665862,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 라이언 맥마혼\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 2,
+      "g": 124,
+      "pa": 360,
+      "mlbId": 641857,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 아메드 로사리오\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 87,
+      "pa": 244,
+      "mlbId": 642708,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 앤서니 볼피\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 4,
+      "g": 70,
+      "pa": 246,
+      "mlbId": 683011,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 조지 롬바드 주니어\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 1,
+      "g": 42,
+      "pa": 166,
+      "mlbId": 806146,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 코디 벨린저\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 6,
+      "g": 132,
+      "pa": 562,
+      "mlbId": 641355,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 맥스 슈먼\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 2,
+      "g": 43,
+      "pa": 87,
+      "mlbId": 680474,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 트렌트 그리샴\", \"B\"]": {
+      "season": 2026,
+      "sb": 9,
+      "cs": 3,
+      "g": 121,
+      "pa": 484,
+      "mlbId": 663757,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 스펜서 존스\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 3,
+      "g": 86,
+      "pa": 289,
+      "mlbId": 682987,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 제이슨 도밍게스\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 1,
+      "g": 57,
+      "pa": 222,
+      "mlbId": 691176,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 애런 저지\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 3,
+      "g": 66,
+      "pa": 285,
+      "mlbId": 592450,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 벤 라이스\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 154,
+      "pa": 667,
+      "mlbId": 700250,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 양키스\", \"'26 지안카를로 스탠튼\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 24,
+      "pa": 96,
+      "mlbId": 519317,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"탬파베이 레이스\", \"'26 조너선 아란다\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 155,
+      "pa": 668,
+      "mlbId": 666018,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"탬파베이 레이스\", \"'26 라이언 빌레이드\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 96,
+      "pa": 278,
+      "mlbId": 668723,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"탬파베이 레이스\", \"'26 벤 윌리엄슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 1,
+      "g": 89,
+      "pa": 286,
+      "mlbId": 810938,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"탬파베이 레이스\", \"'26 리치 팔라시오스\", \"B\"]": {
+      "season": 2026,
+      "sb": 17,
+      "cs": 7,
+      "g": 124,
+      "pa": 399,
+      "mlbId": 680700,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"탬파베이 레이스\", \"'26 주니오르 카미네로\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 3,
+      "g": 162,
+      "pa": 702,
+      "mlbId": 691406,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"탬파베이 레이스\", \"'26 테일러 월스\", \"B\"]": {
+      "season": 2026,
+      "sb": 21,
+      "cs": 3,
+      "g": 124,
+      "pa": 433,
+      "mlbId": 670764,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"탬파베이 레이스\", \"'26 챈들러 심슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 46,
+      "cs": 14,
+      "g": 151,
+      "pa": 612,
+      "mlbId": 802415,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"탬파베이 레이스\", \"'26 자니 델루카\", \"B\"]": {
+      "season": 2026,
+      "sb": 17,
+      "cs": 6,
+      "g": 112,
+      "pa": 370,
+      "mlbId": 676356,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"탬파베이 레이스\", \"'26 세드릭 멀린스\", \"B\"]": {
+      "season": 2026,
+      "sb": 21,
+      "cs": 10,
+      "g": 137,
+      "pa": 502,
+      "mlbId": 656775,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"탬파베이 레이스\", \"'26 빅터 메사 주니어\", \"B\"]": {
+      "season": 2026,
+      "sb": 9,
+      "cs": 4,
+      "g": 79,
+      "pa": 262,
+      "mlbId": 683748,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"탬파베이 레이스\", \"'26 제이크 프랠리\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 0,
+      "g": 31,
+      "pa": 97,
+      "mlbId": 641584,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"탬파베이 레이스\", \"'26 얀디 디아스\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 154,
+      "pa": 686,
+      "mlbId": 650490,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"탬파베이 레이스\", \"'26 닉 포테즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 109,
+      "pa": 323,
+      "mlbId": 663743,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 알레한드로 커크\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 79,
+      "pa": 313,
+      "mlbId": 672386,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 브랜든 발렌수엘라\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 91,
+      "pa": 271,
+      "mlbId": 678218,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 블라디미르 게레로 주니어\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 4,
+      "g": 144,
+      "pa": 609,
+      "mlbId": 665489,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 숀 키스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 25,
+      "pa": 67,
+      "mlbId": 815873,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 루이스 우리아스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 26,
+      "pa": 59,
+      "mlbId": 649966,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 찰스 맥아두\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 36,
+      "pa": 106,
+      "mlbId": 807727,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 오카모토 카즈마\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 156,
+      "pa": 636,
+      "mlbId": 672960,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 안드레스 히메네스\", \"B\"]": {
+      "season": 2026,
+      "sb": 20,
+      "cs": 4,
+      "g": 148,
+      "pa": 508,
+      "mlbId": 665926,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 어니 클레멘트\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 1,
+      "g": 158,
+      "pa": 621,
+      "mlbId": 676391,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 데이비스 슈나이더\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 69,
+      "pa": 156,
+      "mlbId": 676914,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 마일스 스트로\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 2,
+      "g": 147,
+      "pa": 330,
+      "mlbId": 664702,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 브렛 베이트먼\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 0,
+      "g": 41,
+      "pa": 181,
+      "mlbId": 703520,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 네이선 루케스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 125,
+      "pa": 450,
+      "mlbId": 664770,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 조지 스프링어\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 2,
+      "g": 126,
+      "pa": 517,
+      "mlbId": 543807,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"토론토 블루제이스\", \"'26 요헨드릭 피냔고\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 58,
+      "pa": 180,
+      "mlbId": 682818,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 화이트삭스\", \"'26 카일 틸\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 39,
+      "pa": 144,
+      "mlbId": 691019,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 화이트삭스\", \"'26 에드가 케로\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 69,
+      "pa": 217,
+      "mlbId": 700337,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 화이트삭스\", \"'26 드루 로모\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 61,
+      "pa": 206,
+      "mlbId": 691011,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 화이트삭스\", \"'26 무라카미 무네타카\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 3,
+      "g": 127,
+      "pa": 553,
+      "mlbId": 808959,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 화이트삭스\", \"'26 체이스 메이드로스\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 2,
+      "g": 154,
+      "pa": 643,
+      "mlbId": 805367,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 화이트삭스\", \"'26 미겔 바르가스\", \"B\"]": {
+      "season": 2026,
+      "sb": 22,
+      "cs": 2,
+      "g": 159,
+      "pa": 704,
+      "mlbId": 678246,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 화이트삭스\", \"'26 루이스앙헬 아쿠냐\", \"B\"]": {
+      "season": 2026,
+      "sb": 18,
+      "cs": 6,
+      "g": 104,
+      "pa": 224,
+      "mlbId": 682668,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 화이트삭스\", \"'26 콜슨 몽고메리\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 153,
+      "pa": 638,
+      "mlbId": 695657,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 화이트삭스\", \"'26 샘 안토나치\", \"B\"]": {
+      "season": 2026,
+      "sb": 20,
+      "cs": 8,
+      "g": 140,
+      "pa": 557,
+      "mlbId": 803011,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 화이트삭스\", \"'26 주니어 페레스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 22,
+      "pa": 36,
+      "mlbId": 678577,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 화이트삭스\", \"'26 트리스턴 피터스\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 2,
+      "g": 156,
+      "pa": 491,
+      "mlbId": 671976,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 화이트삭스\", \"'26 브레이든 몽고메리\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 3,
+      "g": 93,
+      "pa": 365,
+      "mlbId": 695731,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 화이트삭스\", \"'26 앤드루 베닌텐디\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 141,
+      "pa": 468,
+      "mlbId": 643217,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 오스틴 헤지스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 82,
+      "pa": 247,
+      "mlbId": 595978,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 리스 호스킨스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 95,
+      "pa": 317,
+      "mlbId": 656555,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 카일 만자르도\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 102,
+      "pa": 356,
+      "mlbId": 700932,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 트래비스 바자나\", \"B\"]": {
+      "season": 2026,
+      "sb": 19,
+      "cs": 6,
+      "g": 124,
+      "pa": 517,
+      "mlbId": 683953,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 앙헬 헤나오\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 43,
+      "pa": 139,
+      "mlbId": 694197,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 호세 라미레즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 37,
+      "cs": 4,
+      "g": 125,
+      "pa": 544,
+      "mlbId": 608070,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 대니얼 슈니먼\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 2,
+      "g": 91,
+      "pa": 286,
+      "mlbId": 682177,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 브라얀 로키오\", \"B\"]": {
+      "season": 2026,
+      "sb": 20,
+      "cs": 7,
+      "g": 153,
+      "pa": 592,
+      "mlbId": 677587,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 데이비드 프라이\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 91,
+      "pa": 214,
+      "mlbId": 681807,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 스티븐 콴\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 3,
+      "g": 151,
+      "pa": 637,
+      "mlbId": 680757,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 피티 핼핀\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 2,
+      "g": 83,
+      "pa": 195,
+      "mlbId": 690984,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 앙헬 마르티네스\", \"B\"]": {
+      "season": 2026,
+      "sb": 11,
+      "cs": 3,
+      "g": 114,
+      "pa": 416,
+      "mlbId": 682657,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 칼릴 왓슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 9,
+      "cs": 1,
+      "g": 27,
+      "pa": 91,
+      "mlbId": 696135,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"클리블랜드 가디언스\", \"'26 체이스 델로터\", \"B\"]": {
+      "season": 2026,
+      "sb": 11,
+      "cs": 2,
+      "g": 133,
+      "pa": 559,
+      "mlbId": 800050,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 딜런 딩글러\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 145,
+      "pa": 607,
+      "mlbId": 693307,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 스펜서 토켈슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 159,
+      "pa": 612,
+      "mlbId": 679529,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 에두아르도 발렌시아\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 42,
+      "pa": 138,
+      "mlbId": 680664,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 잭 맥킨스트리\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 5,
+      "g": 129,
+      "pa": 423,
+      "mlbId": 656716,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 글레이버 토레스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 96,
+      "pa": 420,
+      "mlbId": 650402,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 콜트 키스\", \"B\"]": {
+      "season": 2026,
+      "sb": 6,
+      "cs": 0,
+      "g": 140,
+      "pa": 423,
+      "mlbId": 690993,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 리하오위\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 2,
+      "g": 114,
+      "pa": 364,
+      "mlbId": 701678,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 하비에르 바에즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 2,
+      "g": 58,
+      "pa": 196,
+      "mlbId": 595879,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 케빈 맥고니글\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 4,
+      "g": 156,
+      "pa": 707,
+      "mlbId": 805808,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 라일리 그린\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 140,
+      "pa": 592,
+      "mlbId": 682985,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 브렛 캘러핸\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 33,
+      "pa": 80,
+      "mlbId": 814430,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 맷 비얼링\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 2,
+      "g": 92,
+      "pa": 291,
+      "mlbId": 663837,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 맥스 클라크\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 1,
+      "g": 51,
+      "pa": 206,
+      "mlbId": 703601,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 웬실 페레즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 53,
+      "pa": 175,
+      "mlbId": 672761,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 벤 말게리\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 0,
+      "g": 60,
+      "pa": 140,
+      "mlbId": 701162,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"디트로이트 타이거스\", \"'26 케리 카펜터\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 81,
+      "pa": 259,
+      "mlbId": 681481,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 카터 젠슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 1,
+      "g": 149,
+      "pa": 603,
+      "mlbId": 695600,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 잭 캐글리아논\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 2,
+      "g": 143,
+      "pa": 553,
+      "mlbId": 695506,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 비니 파스콴티노\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 0,
+      "g": 114,
+      "pa": 481,
+      "mlbId": 686469,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 마이클 매시\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 0,
+      "g": 131,
+      "pa": 452,
+      "mlbId": 686681,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 마이켈 가르시아\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 4,
+      "g": 82,
+      "pa": 344,
+      "mlbId": 672580,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 닉 로프틴\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 1,
+      "g": 118,
+      "pa": 426,
+      "mlbId": 679845,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 바비 위트 주니어\", \"B\"]": {
+      "season": 2026,
+      "sb": 45,
+      "cs": 8,
+      "g": 143,
+      "pa": 632,
+      "mlbId": 677951,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 타일러 톨버트\", \"B\"]": {
+      "season": 2026,
+      "sb": 22,
+      "cs": 4,
+      "g": 80,
+      "pa": 148,
+      "mlbId": 686475,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 아이작 콜린스\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 5,
+      "g": 145,
+      "pa": 519,
+      "mlbId": 686555,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 카일 이즈벨\", \"B\"]": {
+      "season": 2026,
+      "sb": 6,
+      "cs": 0,
+      "g": 100,
+      "pa": 323,
+      "mlbId": 664728,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 존 레이브\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 1,
+      "g": 52,
+      "pa": 161,
+      "mlbId": 670231,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 스탈링 마르테\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 2,
+      "g": 59,
+      "pa": 168,
+      "mlbId": 516782,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 조시 로하스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 44,
+      "pa": 115,
+      "mlbId": 668942,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"캔자스시티 로열스\", \"'26 살바도르 페레즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 152,
+      "pa": 627,
+      "mlbId": 521692,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 빅터 카라티니\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 106,
+      "pa": 382,
+      "mlbId": 605170,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 라이언 제퍼스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 92,
+      "pa": 369,
+      "mlbId": 680777,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 코디 클레멘스\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 2,
+      "g": 145,
+      "pa": 583,
+      "mlbId": 665019,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 로이스 루이스\", \"B\"]": {
+      "season": 2026,
+      "sb": 16,
+      "cs": 1,
+      "g": 125,
+      "pa": 509,
+      "mlbId": 668904,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 루크 키셜\", \"B\"]": {
+      "season": 2026,
+      "sb": 20,
+      "cs": 7,
+      "g": 152,
+      "pa": 620,
+      "mlbId": 807712,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 트리스턴 그레이\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 66,
+      "pa": 188,
+      "mlbId": 656484,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 브룩스 리\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 5,
+      "g": 156,
+      "pa": 631,
+      "mlbId": 686797,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 라이언 크라이들러\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 4,
+      "g": 105,
+      "pa": 267,
+      "mlbId": 668952,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 케일런 컬페퍼\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 33,
+      "pa": 128,
+      "mlbId": 701785,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 트레버 라낙\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 2,
+      "g": 122,
+      "pa": 433,
+      "mlbId": 663616,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 오스틴 마틴\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 8,
+      "g": 118,
+      "pa": 358,
+      "mlbId": 668885,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 워커 젠킨스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 26,
+      "pa": 93,
+      "mlbId": 805805,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 바이런 벅스턴\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 1,
+      "g": 93,
+      "pa": 408,
+      "mlbId": 621439,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 맷 월너\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 34,
+      "pa": 135,
+      "mlbId": 670242,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 앨런 로든\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 32,
+      "pa": 94,
+      "mlbId": 702176,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 조시 벨\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 154,
+      "pa": 631,
+      "mlbId": 605137,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"미네소타 트윈스\", \"'26 알렉스 잭슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 33,
+      "pa": 73,
+      "mlbId": 656577,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 야이너 디아스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 2,
+      "g": 98,
+      "pa": 361,
+      "mlbId": 673237,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 크리스티안 바스케스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 86,
+      "pa": 266,
+      "mlbId": 543877,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 크리스천 워커\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 156,
+      "pa": 635,
+      "mlbId": 572233,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 라몬테 웨이드\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 56,
+      "pa": 146,
+      "mlbId": 664774,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 호세 알투베\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 4,
+      "g": 135,
+      "pa": 573,
+      "mlbId": 514888,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 닉 앨런\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 94,
+      "pa": 162,
+      "mlbId": 669397,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 이삭 파레데스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 155,
+      "pa": 659,
+      "mlbId": 670623,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 제레미 페냐\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 2,
+      "g": 112,
+      "pa": 483,
+      "mlbId": 665161,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 카를로스 코레아\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 32,
+      "pa": 141,
+      "mlbId": 621043,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 테일러 트래멀\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 3,
+      "g": 99,
+      "pa": 289,
+      "mlbId": 666211,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 조이 로퍼피도\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 40,
+      "pa": 121,
+      "mlbId": 694388,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 브라이스 매튜스\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 4,
+      "g": 84,
+      "pa": 233,
+      "mlbId": 694728,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 제이크 마이어스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 2,
+      "g": 57,
+      "pa": 153,
+      "mlbId": 676694,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 캠 스미스\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 2,
+      "g": 157,
+      "pa": 568,
+      "mlbId": 701358,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 잭 데젠조\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 35,
+      "pa": 82,
+      "mlbId": 701305,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"휴스턴 애스트로스\", \"'26 요르단 알바레즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 158,
+      "pa": 692,
+      "mlbId": 670541,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 본 그리섬\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 119,
+      "pa": 474,
+      "mlbId": 687093,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 놀란 섀뉴얼\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 107,
+      "pa": 446,
+      "mlbId": 694384,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 크리스천 무어\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 3,
+      "g": 38,
+      "pa": 147,
+      "mlbId": 695681,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 애덤 프레이저\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 2,
+      "g": 67,
+      "pa": 147,
+      "mlbId": 624428,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 덴서 구스만\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 1,
+      "g": 87,
+      "pa": 304,
+      "mlbId": 694203,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 요안 몬카다\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 41,
+      "pa": 130,
+      "mlbId": 660162,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 오스왈드 페라자\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 2,
+      "g": 123,
+      "pa": 370,
+      "mlbId": 672724,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 잭 네토\", \"B\"]": {
+      "season": 2026,
+      "sb": 24,
+      "cs": 12,
+      "g": 157,
+      "pa": 704,
+      "mlbId": 687263,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 웨이드 메클러\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 0,
+      "g": 98,
+      "pa": 337,
+      "mlbId": 685133,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 호세 시리\", \"B\"]": {
+      "season": 2026,
+      "sb": 9,
+      "cs": 1,
+      "g": 108,
+      "pa": 251,
+      "mlbId": 642350,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 브라이스 테오도시오\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 1,
+      "g": 43,
+      "pa": 76,
+      "mlbId": 669326,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 마이크 트라웃\", \"B\"]": {
+      "season": 2026,
+      "sb": 11,
+      "cs": 1,
+      "g": 142,
+      "pa": 634,
+      "mlbId": 545361,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 조시 로우\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 1,
+      "g": 114,
+      "pa": 343,
+      "mlbId": 666139,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 에인절스\", \"'26 호르헤 솔레어\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 86,
+      "pa": 361,
+      "mlbId": 624585,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 브라이언 서븐\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 29,
+      "pa": 85,
+      "mlbId": 661531,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 닉 커츠\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 1,
+      "g": 99,
+      "pa": 434,
+      "mlbId": 701762,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 토미 화이트\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 56,
+      "pa": 195,
+      "mlbId": 695720,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 제프 맥닐\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 2,
+      "g": 144,
+      "pa": 520,
+      "mlbId": 643446,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 잭 겔로프\", \"B\"]": {
+      "season": 2026,
+      "sb": 16,
+      "cs": 3,
+      "g": 111,
+      "pa": 435,
+      "mlbId": 680869,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 맥스 먼시\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 2,
+      "g": 82,
+      "pa": 284,
+      "mlbId": 691777,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 알리카 윌리엄스\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 1,
+      "g": 88,
+      "pa": 231,
+      "mlbId": 675961,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 제이콥 윌슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 0,
+      "g": 80,
+      "pa": 337,
+      "mlbId": 805779,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 타일러 소더스트롬\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 1,
+      "g": 109,
+      "pa": 453,
+      "mlbId": 691016,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 카를로스 코르테스\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 1,
+      "g": 124,
+      "pa": 381,
+      "mlbId": 666126,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 덴젤 클라크\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 0,
+      "g": 40,
+      "pa": 87,
+      "mlbId": 672016,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 헨리 볼트\", \"B\"]": {
+      "season": 2026,
+      "sb": 21,
+      "cs": 8,
+      "g": 119,
+      "pa": 473,
+      "mlbId": 703607,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 로런스 버틀러\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 7,
+      "g": 154,
+      "pa": 539,
+      "mlbId": 671732,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 콜비 토머스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 55,
+      "pa": 121,
+      "mlbId": 687515,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 브렌트 루커\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 48,
+      "pa": 203,
+      "mlbId": 667670,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애슬레틱스\", \"'26 셰이 랭겔리어스\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 106,
+      "pa": 467,
+      "mlbId": 669127,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 칼 랄리\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 1,
+      "g": 126,
+      "pa": 530,
+      "mlbId": 663728,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 미치 가버\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 50,
+      "pa": 149,
+      "mlbId": 641598,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 조시 네일러\", \"B\"]": {
+      "season": 2026,
+      "sb": 30,
+      "cs": 9,
+      "g": 152,
+      "pa": 650,
+      "mlbId": 647304,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 콜 영\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 5,
+      "g": 160,
+      "pa": 638,
+      "mlbId": 702284,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 브렌던 도노반\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 39,
+      "pa": 159,
+      "mlbId": 680977,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 콜트 에머슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 69,
+      "pa": 241,
+      "mlbId": 806068,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 J.P. 크로포드\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 3,
+      "g": 116,
+      "pa": 489,
+      "mlbId": 641487,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 랜디 아로자레나\", \"B\"]": {
+      "season": 2026,
+      "sb": 26,
+      "cs": 8,
+      "g": 154,
+      "pa": 670,
+      "mlbId": 668227,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 라자로 몬테스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 21,
+      "pa": 59,
+      "mlbId": 703155,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 빅터 로블레스\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 2,
+      "g": 66,
+      "pa": 149,
+      "mlbId": 645302,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 훌리오 로드리게스\", \"B\"]": {
+      "season": 2026,
+      "sb": 22,
+      "cs": 3,
+      "g": 150,
+      "pa": 654,
+      "mlbId": 677594,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 코너 조\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 21,
+      "pa": 45,
+      "mlbId": 656582,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 루크 레일리\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 2,
+      "g": 95,
+      "pa": 287,
+      "mlbId": 670042,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 롭 레프스나이더\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 53,
+      "pa": 129,
+      "mlbId": 608701,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시애틀 매리너스\", \"'26 도미닉 캔존\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 1,
+      "g": 146,
+      "pa": 533,
+      "mlbId": 686527,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 카일 히가시오카\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 58,
+      "pa": 186,
+      "mlbId": 543309,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 대니 잰슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 67,
+      "pa": 227,
+      "mlbId": 643376,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 제이크 버거\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 2,
+      "g": 155,
+      "pa": 620,
+      "mlbId": 669394,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 저스틴 포스큐\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 100,
+      "pa": 247,
+      "mlbId": 679822,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 코디 프리먼\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 36,
+      "pa": 97,
+      "mlbId": 683227,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 조시 영\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 104,
+      "pa": 444,
+      "mlbId": 673962,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 코리 시거\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 102,
+      "pa": 436,
+      "mlbId": 608369,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 에제키엘 듀란\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 4,
+      "g": 153,
+      "pa": 597,
+      "mlbId": 677649,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 와이엇 랭포드\", \"B\"]": {
+      "season": 2026,
+      "sb": 15,
+      "cs": 4,
+      "g": 110,
+      "pa": 471,
+      "mlbId": 694671,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 알레한드로 오수나\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 2,
+      "g": 84,
+      "pa": 233,
+      "mlbId": 696030,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 캠 콜리\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 34,
+      "pa": 65,
+      "mlbId": 695508,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 에반 카터\", \"B\"]": {
+      "season": 2026,
+      "sb": 17,
+      "cs": 3,
+      "g": 141,
+      "pa": 455,
+      "mlbId": 694497,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 브랜든 니모\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 1,
+      "g": 155,
+      "pa": 655,
+      "mlbId": 607043,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 앤드류 맥커친\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 37,
+      "pa": 83,
+      "mlbId": 457705,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"텍사스 레인저스\", \"'26 작 피더슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 136,
+      "pa": 432,
+      "mlbId": 592626,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애틀랜타 브레이브스\", \"'26 샌디 레온\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 21,
+      "pa": 44,
+      "mlbId": 506702,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애틀랜타 브레이브스\", \"'26 션 머피\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 33,
+      "pa": 121,
+      "mlbId": 669221,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애틀랜타 브레이브스\", \"'26 맷 올슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 0,
+      "g": 162,
+      "pa": 698,
+      "mlbId": 621566,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애틀랜타 브레이브스\", \"'26 아지 알비스\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 4,
+      "g": 162,
+      "pa": 683,
+      "mlbId": 645277,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애틀랜타 브레이브스\", \"'26 오스틴 라일리\", \"B\"]": {
+      "season": 2026,
+      "sb": 9,
+      "cs": 2,
+      "g": 159,
+      "pa": 630,
+      "mlbId": 663586,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애틀랜타 브레이브스\", \"'26 김하성\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 51,
+      "pa": 147,
+      "mlbId": 673490,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애틀랜타 브레이브스\", \"'26 마우리시오 듀본\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 3,
+      "g": 153,
+      "pa": 619,
+      "mlbId": 643289,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애틀랜타 브레이브스\", \"'26 마이크 야스트렘스키\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 139,
+      "pa": 408,
+      "mlbId": 573262,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애틀랜타 브레이브스\", \"'26 마이클 해리스 2세\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 3,
+      "g": 155,
+      "pa": 621,
+      "mlbId": 671739,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애틀랜타 브레이브스\", \"'26 브루어 히클런\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 20,
+      "pa": 47,
+      "mlbId": 676551,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애틀랜타 브레이브스\", \"'26 도미닉 스미스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 108,
+      "pa": 300,
+      "mlbId": 642086,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애틀랜타 브레이브스\", \"'26 드레이크 볼드윈\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 138,
+      "pa": 615,
+      "mlbId": 686948,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 조 맥\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 105,
+      "pa": 330,
+      "mlbId": 691788,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 브라이언 나바레토\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 32,
+      "pa": 61,
+      "mlbId": 640459,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 재비어 에드워즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 21,
+      "cs": 5,
+      "g": 142,
+      "pa": 595,
+      "mlbId": 669364,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 레오 히메네즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 66,
+      "pa": 194,
+      "mlbId": 677870,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 그레이엄 폴리\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 62,
+      "pa": 154,
+      "mlbId": 688363,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 하비에르 사노하\", \"B\"]": {
+      "season": 2026,
+      "sb": 11,
+      "cs": 5,
+      "g": 144,
+      "pa": 490,
+      "mlbId": 691594,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 오토 로페즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 34,
+      "cs": 5,
+      "g": 157,
+      "pa": 687,
+      "mlbId": 672640,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 에리베르토 에르난데스\", \"B\"]": {
+      "season": 2026,
+      "sb": 13,
+      "cs": 5,
+      "g": 130,
+      "pa": 505,
+      "mlbId": 681715,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 카일 스타워스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 121,
+      "pa": 512,
+      "mlbId": 669065,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 제이콥 마시\", \"B\"]": {
+      "season": 2026,
+      "sb": 23,
+      "cs": 12,
+      "g": 155,
+      "pa": 616,
+      "mlbId": 805300,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 에스테우리 루이즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 34,
+      "cs": 8,
+      "g": 109,
+      "pa": 255,
+      "mlbId": 665923,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 그리핀 코나인\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 0,
+      "g": 94,
+      "pa": 323,
+      "mlbId": 665052,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 오웬 케이시\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 1,
+      "g": 108,
+      "pa": 330,
+      "mlbId": 683357,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"마이애미 말린스\", \"'26 아구스틴 라미레스\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 1,
+      "g": 72,
+      "pa": 255,
+      "mlbId": 682663,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 프란시스코 알바레스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 113,
+      "pa": 420,
+      "mlbId": 682626,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 루이스 토렌스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 93,
+      "pa": 281,
+      "mlbId": 620443,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 마크 비엔토스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 87,
+      "pa": 295,
+      "mlbId": 668901,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 제러드 영\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 103,
+      "pa": 342,
+      "mlbId": 676724,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 마커스 시미언\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 3,
+      "g": 139,
+      "pa": 547,
+      "mlbId": 543760,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 로니 마우리시오\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 20,
+      "pa": 62,
+      "mlbId": 677595,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 에릭 와가먼\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 26,
+      "pa": 52,
+      "mlbId": 676572,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 브렛 베이티\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 1,
+      "g": 143,
+      "pa": 473,
+      "mlbId": 683146,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 프란시스코 린도어\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 2,
+      "g": 105,
+      "pa": 469,
+      "mlbId": 596019,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 보 비솃\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 2,
+      "g": 160,
+      "pa": 696,
+      "mlbId": 666182,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 후안 소토\", \"B\"]": {
+      "season": 2026,
+      "sb": 9,
+      "cs": 3,
+      "g": 111,
+      "pa": 482,
+      "mlbId": 665742,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 A.J. 유잉\", \"B\"]": {
+      "season": 2026,
+      "sb": 25,
+      "cs": 8,
+      "g": 120,
+      "pa": 492,
+      "mlbId": 805999,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 카슨 벤지\", \"B\"]": {
+      "season": 2026,
+      "sb": 22,
+      "cs": 5,
+      "g": 156,
+      "pa": 654,
+      "mlbId": 701807,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 MJ 멜렌데즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 56,
+      "pa": 144,
+      "mlbId": 669004,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"뉴욕 메츠\", \"'26 호르헤 폴랑코\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 37,
+      "pa": 145,
+      "mlbId": 593871,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 라파엘 마찬\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 34,
+      "pa": 95,
+      "mlbId": 665561,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 J.T. 리얼무토\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 0,
+      "g": 123,
+      "pa": 467,
+      "mlbId": 592663,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 브라이스 하퍼\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 6,
+      "g": 162,
+      "pa": 693,
+      "mlbId": 547180,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 브라이슨 스탓\", \"B\"]": {
+      "season": 2026,
+      "sb": 27,
+      "cs": 0,
+      "g": 155,
+      "pa": 608,
+      "mlbId": 681082,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 알렉 봄\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 155,
+      "pa": 629,
+      "mlbId": 664761,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 개럿 스텁스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 37,
+      "pa": 65,
+      "mlbId": 596117,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 에드문도 소사\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 0,
+      "g": 84,
+      "pa": 250,
+      "mlbId": 624641,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 트레이 터너\", \"B\"]": {
+      "season": 2026,
+      "sb": 21,
+      "cs": 4,
+      "g": 157,
+      "pa": 700,
+      "mlbId": 607208,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 브랜든 마쉬\", \"B\"]": {
+      "season": 2026,
+      "sb": 11,
+      "cs": 3,
+      "g": 155,
+      "pa": 568,
+      "mlbId": 669016,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 브라이언 데 라 크루즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 34,
+      "pa": 86,
+      "mlbId": 650559,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 저스틴 크로포드\", \"B\"]": {
+      "season": 2026,
+      "sb": 17,
+      "cs": 4,
+      "g": 149,
+      "pa": 465,
+      "mlbId": 702222,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 가브리엘 린코네스 주니어\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 29,
+      "pa": 89,
+      "mlbId": 687282,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 아돌리스 가르시아\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 0,
+      "g": 67,
+      "pa": 259,
+      "mlbId": 666969,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"필라델피아 필리스\", \"'26 카일 슈와버\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 156,
+      "pa": 701,
+      "mlbId": 656941,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 드류 밀라스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 50,
+      "pa": 152,
+      "mlbId": 686452,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 케이버트 루이즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 1,
+      "g": 105,
+      "pa": 354,
+      "mlbId": 660688,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 안드레스 차파로\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 83,
+      "pa": 228,
+      "mlbId": 665953,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 호세 테나\", \"B\"]": {
+      "season": 2026,
+      "sb": 6,
+      "cs": 2,
+      "g": 115,
+      "pa": 288,
+      "mlbId": 677588,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 호르빗 비바스\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 1,
+      "g": 123,
+      "pa": 364,
+      "mlbId": 678391,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 브래디 하우스\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 0,
+      "g": 95,
+      "pa": 355,
+      "mlbId": 691781,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 C.J. 에이브럼스\", \"B\"]": {
+      "season": 2026,
+      "sb": 34,
+      "cs": 6,
+      "g": 152,
+      "pa": 654,
+      "mlbId": 682928,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 나심 누녜스\", \"B\"]": {
+      "season": 2026,
+      "sb": 49,
+      "cs": 10,
+      "g": 147,
+      "pa": 493,
+      "mlbId": 683083,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 데일런 라일\", \"B\"]": {
+      "season": 2026,
+      "sb": 15,
+      "cs": 7,
+      "g": 160,
+      "pa": 655,
+      "mlbId": 695734,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 제이콥 영\", \"B\"]": {
+      "season": 2026,
+      "sb": 18,
+      "cs": 4,
+      "g": 140,
+      "pa": 471,
+      "mlbId": 696285,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 조이 위머\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 32,
+      "pa": 83,
+      "mlbId": 686894,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 제임스 우드\", \"B\"]": {
+      "season": 2026,
+      "sb": 21,
+      "cs": 4,
+      "g": 135,
+      "pa": 623,
+      "mlbId": 695578,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 딜런 크루스\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 0,
+      "g": 109,
+      "pa": 443,
+      "mlbId": 686611,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 아비멜렉 오티스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 44,
+      "pa": 136,
+      "mlbId": 694673,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"워싱턴 내셔널스\", \"'26 해리 포드\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 0,
+      "g": 38,
+      "pa": 118,
+      "mlbId": 695670,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 컵스\", \"'26 카슨 켈리\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 121,
+      "pa": 425,
+      "mlbId": 608348,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 컵스\", \"'26 미겔 아마야\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 83,
+      "pa": 254,
+      "mlbId": 665804,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 컵스\", \"'26 마이클 부시\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 2,
+      "g": 160,
+      "pa": 710,
+      "mlbId": 683737,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 컵스\", \"'26 페드로 라미레스\", \"B\"]": {
+      "season": 2026,
+      "sb": 9,
+      "cs": 1,
+      "g": 80,
+      "pa": 266,
+      "mlbId": 699393,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 컵스\", \"'26 알렉스 브레그먼\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 155,
+      "pa": 702,
+      "mlbId": 608324,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 컵스\", \"'26 댄스비 스완슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 17,
+      "cs": 1,
+      "g": 126,
+      "pa": 486,
+      "mlbId": 621020,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 컵스\", \"'26 니코 호너\", \"B\"]": {
+      "season": 2026,
+      "sb": 23,
+      "cs": 5,
+      "g": 159,
+      "pa": 689,
+      "mlbId": 663538,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 컵스\", \"'26 케빈 알칸타라\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 24,
+      "pa": 28,
+      "mlbId": 682634,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 컵스\", \"'26 이안 햅\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 1,
+      "g": 156,
+      "pa": 636,
+      "mlbId": 664023,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 컵스\", \"'26 피트 크로우암스트롱\", \"B\"]": {
+      "season": 2026,
+      "sb": 41,
+      "cs": 7,
+      "g": 162,
+      "pa": 726,
+      "mlbId": 691718,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 컵스\", \"'26 스즈키 세이야\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 0,
+      "g": 143,
+      "pa": 634,
+      "mlbId": 673548,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 컵스\", \"'26 맷 쇼\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 2,
+      "g": 77,
+      "pa": 202,
+      "mlbId": 807713,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"시카고 컵스\", \"'26 마이클 콘포토\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 113,
+      "pa": 314,
+      "mlbId": 624424,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 타일러 스티븐슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 130,
+      "pa": 468,
+      "mlbId": 663886,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 호세 트레비노\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 52,
+      "pa": 156,
+      "mlbId": 624431,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 살 스튜어트\", \"B\"]": {
+      "season": 2026,
+      "sb": 15,
+      "cs": 8,
+      "g": 162,
+      "pa": 700,
+      "mlbId": 701398,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 스펜서 스티어\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 0,
+      "g": 98,
+      "pa": 384,
+      "mlbId": 668715,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 맷 매클레인\", \"B\"]": {
+      "season": 2026,
+      "sb": 20,
+      "cs": 4,
+      "g": 134,
+      "pa": 496,
+      "mlbId": 680574,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 에드윈 아로요\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 50,
+      "pa": 160,
+      "mlbId": 695490,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 에우헤니오 수아레스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 125,
+      "pa": 498,
+      "mlbId": 553993,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 키브라이언 헤이스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 94,
+      "pa": 242,
+      "mlbId": 663647,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 TJ 프리들\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 1,
+      "g": 91,
+      "pa": 272,
+      "mlbId": 670770,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 JJ 블러데이\", \"B\"]": {
+      "season": 2026,
+      "sb": 6,
+      "cs": 5,
+      "g": 133,
+      "pa": 545,
+      "mlbId": 668709,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 데인 마이어스\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 0,
+      "g": 117,
+      "pa": 334,
+      "mlbId": 667472,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 블레이크 던\", \"B\"]": {
+      "season": 2026,
+      "sb": 6,
+      "cs": 3,
+      "g": 38,
+      "pa": 155,
+      "mlbId": 694362,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 노엘비 마르테\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 2,
+      "g": 63,
+      "pa": 201,
+      "mlbId": 682622,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 헥터 로드리게스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 2,
+      "g": 41,
+      "pa": 152,
+      "mlbId": 699302,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"신시내티 레즈\", \"'26 윌 벤슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 51,
+      "pa": 114,
+      "mlbId": 666181,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 윌리엄 콘트레라스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 2,
+      "g": 147,
+      "pa": 640,
+      "mlbId": 661388,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 게리 산체스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 87,
+      "pa": 275,
+      "mlbId": 596142,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 제이크 바우어스\", \"B\"]": {
+      "season": 2026,
+      "sb": 11,
+      "cs": 6,
+      "g": 144,
+      "pa": 578,
+      "mlbId": 641343,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 앤드류 본\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 104,
+      "pa": 331,
+      "mlbId": 683734,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 브라이스 투랑\", \"B\"]": {
+      "season": 2026,
+      "sb": 19,
+      "cs": 5,
+      "g": 151,
+      "pa": 680,
+      "mlbId": 668930,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 데이비드 해밀턴\", \"B\"]": {
+      "season": 2026,
+      "sb": 30,
+      "cs": 7,
+      "g": 121,
+      "pa": 387,
+      "mlbId": 666152,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 쿠퍼 프랫\", \"B\"]": {
+      "season": 2026,
+      "sb": 19,
+      "cs": 3,
+      "g": 74,
+      "pa": 266,
+      "mlbId": 806198,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 조이 오티즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 9,
+      "cs": 5,
+      "g": 134,
+      "pa": 415,
+      "mlbId": 687401,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 브랜든 로크리지\", \"B\"]": {
+      "season": 2026,
+      "sb": 6,
+      "cs": 1,
+      "g": 39,
+      "pa": 113,
+      "mlbId": 663604,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 잭슨 추리오\", \"B\"]": {
+      "season": 2026,
+      "sb": 23,
+      "cs": 5,
+      "g": 127,
+      "pa": 573,
+      "mlbId": 694192,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 개럿 미첼\", \"B\"]": {
+      "season": 2026,
+      "sb": 14,
+      "cs": 10,
+      "g": 145,
+      "pa": 531,
+      "mlbId": 669003,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 블레이크 퍼킨스\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 55,
+      "pa": 101,
+      "mlbId": 663368,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 살 프렐릭\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 3,
+      "g": 111,
+      "pa": 384,
+      "mlbId": 686217,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 루이스 라라\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 2,
+      "g": 61,
+      "pa": 212,
+      "mlbId": 800325,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"밀워키 브루어스\", \"'26 크리스티안 옐리치\", \"B\"]": {
+      "season": 2026,
+      "sb": 11,
+      "cs": 1,
+      "g": 118,
+      "pa": 500,
+      "mlbId": 592885,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 라파엘 플로레스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 47,
+      "pa": 163,
+      "mlbId": 804668,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 헨리 데이비스\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 97,
+      "pa": 298,
+      "mlbId": 680779,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 라이언 오헌\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 110,
+      "pa": 451,
+      "mlbId": 656811,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 스펜서 호위츠\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 114,
+      "pa": 451,
+      "mlbId": 687462,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 브랜든 라우\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 150,
+      "pa": 656,
+      "mlbId": 664040,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 닉 곤잘레스\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 3,
+      "g": 148,
+      "pa": 608,
+      "mlbId": 693304,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 제러드 트리올로\", \"B\"]": {
+      "season": 2026,
+      "sb": 13,
+      "cs": 1,
+      "g": 125,
+      "pa": 362,
+      "mlbId": 669707,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 닉 요크\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 40,
+      "pa": 117,
+      "mlbId": 694377,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 코너 그리핀\", \"B\"]": {
+      "season": 2026,
+      "sb": 23,
+      "cs": 4,
+      "g": 80,
+      "pa": 339,
+      "mlbId": 804606,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 브라이언 레이놀즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 9,
+      "cs": 0,
+      "g": 162,
+      "pa": 699,
+      "mlbId": 668804,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 제이크 맹검\", \"B\"]": {
+      "season": 2026,
+      "sb": 23,
+      "cs": 9,
+      "g": 133,
+      "pa": 479,
+      "mlbId": 663968,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 오닐 크루즈\", \"B\"]": {
+      "season": 2026,
+      "sb": 30,
+      "cs": 7,
+      "g": 97,
+      "pa": 419,
+      "mlbId": 665833,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 빌리 쿡\", \"B\"]": {
+      "season": 2026,
+      "sb": 6,
+      "cs": 1,
+      "g": 87,
+      "pa": 58,
+      "mlbId": 695257,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 에스멀린 발데스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 72,
+      "pa": 287,
+      "mlbId": 699013,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 타일러 캘리한\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 40,
+      "pa": 107,
+      "mlbId": 682997,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 마르셀 오즈나\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 70,
+      "pa": 280,
+      "mlbId": 542303,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"피츠버그 파이리츠\", \"'26 엔디 로드리게스\", \"B\"]": {
+      "season": 2026,
+      "sb": 6,
+      "cs": 1,
+      "g": 45,
+      "pa": 159,
+      "mlbId": 682848,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 지미 크룩스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 52,
+      "pa": 149,
+      "mlbId": 699625,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 페드로 파헤스\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 84,
+      "pa": 211,
+      "mlbId": 686780,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 알렉 벌레슨\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 0,
+      "g": 160,
+      "pa": 670,
+      "mlbId": 676475,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 레오 버날\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 24,
+      "pa": 102,
+      "mlbId": 699024,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 JJ 웨더홀트\", \"B\"]": {
+      "season": 2026,
+      "sb": 14,
+      "cs": 1,
+      "g": 139,
+      "pa": 619,
+      "mlbId": 802139,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 호세 페르민\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 0,
+      "g": 118,
+      "pa": 370,
+      "mlbId": 665877,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 놀란 고먼\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 1,
+      "g": 85,
+      "pa": 302,
+      "mlbId": 669357,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 블레이즈 조던\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 58,
+      "pa": 199,
+      "mlbId": 691458,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 메이신 윈\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 3,
+      "g": 136,
+      "pa": 532,
+      "mlbId": 691026,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 토마스 수제이시\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 2,
+      "g": 57,
+      "pa": 180,
+      "mlbId": 695336,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 브라이언 토레스\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 74,
+      "pa": 189,
+      "mlbId": 663494,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 빅터 스캇 2세\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 5,
+      "g": 80,
+      "pa": 195,
+      "mlbId": 687363,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 네이선 처치\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 5,
+      "g": 142,
+      "pa": 470,
+      "mlbId": 701675,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 조던 워커\", \"B\"]": {
+      "season": 2026,
+      "sb": 22,
+      "cs": 5,
+      "g": 158,
+      "pa": 667,
+      "mlbId": 691023,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 조슈아 바에스\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 1,
+      "g": 29,
+      "pa": 108,
+      "mlbId": 695491,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"세인트루이스 카디널스\", \"'26 이반 에레라\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 0,
+      "g": 161,
+      "pa": 717,
+      "mlbId": 671056,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 가브리엘 모레노\", \"B\"]": {
+      "season": 2026,
+      "sb": 6,
+      "cs": 4,
+      "g": 130,
+      "pa": 549,
+      "mlbId": 672515,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 제임스 맥캔\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 52,
+      "pa": 166,
+      "mlbId": 543510,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 페이빈 스미스\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 40,
+      "pa": 122,
+      "mlbId": 656976,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 팀 타와\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 4,
+      "g": 104,
+      "pa": 351,
+      "mlbId": 694374,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 일데마로 바르가스\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 1,
+      "g": 142,
+      "pa": 486,
+      "mlbId": 545121,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 케텔 마르테\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 0,
+      "g": 141,
+      "pa": 624,
+      "mlbId": 606466,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 놀란 아레나도\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 0,
+      "g": 152,
+      "pa": 599,
+      "mlbId": 571448,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 호세 페르난데스\", \"B\"]": {
+      "season": 2026,
+      "sb": 9,
+      "cs": 2,
+      "g": 73,
+      "pa": 222,
+      "mlbId": 699912,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 헤랄도 페르도모\", \"B\"]": {
+      "season": 2026,
+      "sb": 21,
+      "cs": 10,
+      "g": 157,
+      "pa": 680,
+      "mlbId": 672695,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 맥스 케플러\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 41,
+      "pa": 145,
+      "mlbId": 596146,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 토미 트로이\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 45,
+      "pa": 143,
+      "mlbId": 694371,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 라이언 월드슈미트\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 2,
+      "g": 82,
+      "pa": 284,
+      "mlbId": 814439,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 조던 롤러\", \"B\"]": {
+      "season": 2026,
+      "sb": 6,
+      "cs": 1,
+      "g": 44,
+      "pa": 136,
+      "mlbId": 691783,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 코빈 캐롤\", \"B\"]": {
+      "season": 2026,
+      "sb": 21,
+      "cs": 3,
+      "g": 156,
+      "pa": 671,
+      "mlbId": 682998,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 루르데스 구리엘 주니어\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 51,
+      "pa": 201,
+      "mlbId": 666971,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"애리조나 다이아몬드백스\", \"'26 아드리안 델 카스티요\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 64,
+      "pa": 197,
+      "mlbId": 680728,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 헌터 굿맨\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 5,
+      "g": 138,
+      "pa": 574,
+      "mlbId": 696100,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 브렛 설리반\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 2,
+      "g": 84,
+      "pa": 237,
+      "mlbId": 664954,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 TJ 럼필드\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 155,
+      "pa": 631,
+      "mlbId": 681198,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 트로이 존스턴\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 5,
+      "g": 129,
+      "pa": 449,
+      "mlbId": 687859,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 에두아르 줄리앙\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 3,
+      "g": 88,
+      "pa": 276,
+      "mlbId": 666397,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 아다엘 아마도르\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 27,
+      "pa": 95,
+      "mlbId": 691182,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 카일 캐로스\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 0,
+      "g": 131,
+      "pa": 475,
+      "mlbId": 691720,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 윌리 카스트로\", \"B\"]": {
+      "season": 2026,
+      "sb": 10,
+      "cs": 6,
+      "g": 120,
+      "pa": 477,
+      "mlbId": 650489,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 에제키엘 토바\", \"B\"]": {
+      "season": 2026,
+      "sb": 8,
+      "cs": 1,
+      "g": 146,
+      "pa": 506,
+      "mlbId": 678662,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 잭 빈\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 36,
+      "pa": 79,
+      "mlbId": 691728,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 제이크 맥카시\", \"B\"]": {
+      "season": 2026,
+      "sb": 32,
+      "cs": 6,
+      "g": 147,
+      "pa": 596,
+      "mlbId": 664983,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 콜 캐리그\", \"B\"]": {
+      "season": 2026,
+      "sb": 11,
+      "cs": 5,
+      "g": 93,
+      "pa": 372,
+      "mlbId": 694249,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 타일러 프리먼\", \"B\"]": {
+      "season": 2026,
+      "sb": 6,
+      "cs": 4,
+      "g": 79,
+      "pa": 288,
+      "mlbId": 671289,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 조던 벡\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 1,
+      "g": 63,
+      "pa": 180,
+      "mlbId": 687597,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 미키 모니악\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 117,
+      "pa": 436,
+      "mlbId": 666160,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"콜로라도 로키스\", \"'26 브랙스턴 풀포드\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 0,
+      "g": 47,
+      "pa": 85,
+      "mlbId": 690924,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 윌 스미스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 73,
+      "pa": 276,
+      "mlbId": 669257,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 달튼 러싱\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 80,
+      "pa": 253,
+      "mlbId": 687221,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 프레디 프리먼\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 0,
+      "g": 153,
+      "pa": 657,
+      "mlbId": 518692,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 키케 에르난데스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 41,
+      "pa": 96,
+      "mlbId": 571771,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 미겔 로하스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 107,
+      "pa": 252,
+      "mlbId": 500743,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 알렉스 프릴랜드\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 0,
+      "g": 89,
+      "pa": 269,
+      "mlbId": 690976,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 맥스 먼시\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 0,
+      "g": 149,
+      "pa": 561,
+      "mlbId": 571970,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 산티아고 에스피날\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 36,
+      "pa": 60,
+      "mlbId": 669289,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 무키 베츠\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 3,
+      "g": 123,
+      "pa": 528,
+      "mlbId": 605141,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 김혜성\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 1,
+      "g": 43,
+      "pa": 131,
+      "mlbId": 808975,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 테오스카 에르난데스\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 1,
+      "g": 125,
+      "pa": 491,
+      "mlbId": 606192,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 라이언 워드\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 20,
+      "pa": 60,
+      "mlbId": 669899,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 앤디 파헤스\", \"B\"]": {
+      "season": 2026,
+      "sb": 13,
+      "cs": 7,
+      "g": 134,
+      "pa": 574,
+      "mlbId": 681624,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 토미 에드먼\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 3,
+      "g": 84,
+      "pa": 331,
+      "mlbId": 669242,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 카일 터커\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 0,
+      "g": 154,
+      "pa": 627,
+      "mlbId": 663656,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 알렉스 콜\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 88,
+      "pa": 195,
+      "mlbId": 669743,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"로스앤젤레스 다저스\", \"'26 오타니 쇼헤이\", \"B\"]": {
+      "season": 2026,
+      "sb": 11,
+      "cs": 3,
+      "g": 139,
+      "pa": 618,
+      "mlbId": 660271,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 루이스 캄푸사노\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 71,
+      "pa": 248,
+      "mlbId": 669134,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 프레디 퍼민\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 96,
+      "pa": 265,
+      "mlbId": 666023,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 개빈 시츠\", \"B\"]": {
+      "season": 2026,
+      "sb": 4,
+      "cs": 0,
+      "g": 125,
+      "pa": 419,
+      "mlbId": 657757,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 타이 프랜스\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 133,
+      "pa": 500,
+      "mlbId": 664034,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 페르난도 타티스 주니어\", \"B\"]": {
+      "season": 2026,
+      "sb": 38,
+      "cs": 13,
+      "g": 159,
+      "pa": 704,
+      "mlbId": 665487,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 제이크 크로넨워스\", \"B\"]": {
+      "season": 2026,
+      "sb": 9,
+      "cs": 2,
+      "g": 109,
+      "pa": 425,
+      "mlbId": 630105,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 매니 마차도\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 4,
+      "g": 158,
+      "pa": 677,
+      "mlbId": 592518,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 송성문\", \"B\"]": {
+      "season": 2026,
+      "sb": 13,
+      "cs": 4,
+      "g": 78,
+      "pa": 154,
+      "mlbId": 823550,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 잰더 보가츠\", \"B\"]": {
+      "season": 2026,
+      "sb": 22,
+      "cs": 1,
+      "g": 153,
+      "pa": 606,
+      "mlbId": 593428,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 사마드 테일러\", \"B\"]": {
+      "season": 2026,
+      "sb": 13,
+      "cs": 3,
+      "g": 47,
+      "pa": 175,
+      "mlbId": 669392,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 라몬 라우레아노\", \"B\"]": {
+      "season": 2026,
+      "sb": 7,
+      "cs": 2,
+      "g": 53,
+      "pa": 206,
+      "mlbId": 657656,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 잭슨 메릴\", \"B\"]": {
+      "season": 2026,
+      "sb": 27,
+      "cs": 4,
+      "g": 158,
+      "pa": 664,
+      "mlbId": 701538,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 닉 카스테야노스\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 0,
+      "g": 39,
+      "pa": 122,
+      "mlbId": 592206,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 제이스 보웬\", \"B\"]": {
+      "season": 2026,
+      "sb": 6,
+      "cs": 1,
+      "g": 83,
+      "pa": 103,
+      "mlbId": 687749,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌디에이고 파드리스\", \"'26 미겔 안두하\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 2,
+      "g": 74,
+      "pa": 254,
+      "mlbId": 609280,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 드류 캐버너\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 0,
+      "g": 59,
+      "pa": 166,
+      "mlbId": 701852,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 다니엘 수색\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 2,
+      "g": 53,
+      "pa": 161,
+      "mlbId": 691740,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 라파엘 데버스\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 0,
+      "g": 148,
+      "pa": 633,
+      "mlbId": 646240,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 오슬레이비스 바사베\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 2,
+      "g": 46,
+      "pa": 143,
+      "mlbId": 678545,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 맷 채프먼\", \"B\"]": {
+      "season": 2026,
+      "sb": 0,
+      "cs": 2,
+      "g": 84,
+      "pa": 352,
+      "mlbId": 656305,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 윌리 아다메스\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 2,
+      "g": 121,
+      "pa": 505,
+      "mlbId": 642715,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 크리스티안 코스\", \"B\"]": {
+      "season": 2026,
+      "sb": 5,
+      "cs": 0,
+      "g": 71,
+      "pa": 221,
+      "mlbId": 683766,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 터너 힐\", \"B\"]": {
+      "season": 2026,
+      "sb": 2,
+      "cs": 1,
+      "g": 34,
+      "pa": 124,
+      "mlbId": 806367,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 드류 길버트\", \"B\"]": {
+      "season": 2026,
+      "sb": 3,
+      "cs": 4,
+      "g": 134,
+      "pa": 393,
+      "mlbId": 687551,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 조나 콕스\", \"B\"]": {
+      "season": 2026,
+      "sb": 16,
+      "cs": 4,
+      "g": 62,
+      "pa": 169,
+      "mlbId": 813841,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 이정후\", \"B\"]": {
+      "season": 2026,
+      "sb": 12,
+      "cs": 1,
+      "g": 143,
+      "pa": 579,
+      "mlbId": 808982,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 빅터 베리코토\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 2,
+      "g": 41,
+      "pa": 116,
+      "mlbId": 682674,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 브라이스 엘드리지\", \"B\"]": {
+      "season": 2026,
+      "sb": 1,
+      "cs": 1,
+      "g": 107,
+      "pa": 448,
+      "mlbId": 805811,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    },
+    "[\"샌프란시스코 자이언츠\", \"'26 케이시 슈미트\", \"B\"]": {
+      "season": 2026,
+      "sb": 9,
+      "cs": 1,
+      "g": 98,
+      "pa": 409,
+      "mlbId": 669477,
+      "source": "MLB_2026",
+      "match": "team+G+AVG+HR+SB unique"
+    }
+  }
+}

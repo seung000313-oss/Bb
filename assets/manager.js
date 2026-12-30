@@ -1251,9 +1251,9 @@ globalThis.SignatureStatProfile = window.SignatureStatProfile;
     // Career-generated players have no historic scouting measurements: initialize from
     // their actual current legacy ratings rather than giving a high school player veteran stats.
     if(p.stats&&!p.dbId&&!p.statProfile&&['P','B','TW'].includes(p.role)){
-      function blend(k,w){return cap(70*(1-w)+(finite(q[k])?q[k]:70)*w);}
-      if(p.role!=='P'){o.acceleration=blend('speed',.7);o.fieldReaction=blend('contact',.55);o.catching=blend('contact',.6);o.throwPower=blend('power',.6);o.fieldRange=blend('speed',.6);}
-      if(p.role!=='B'){if(p.role==='P')o.fieldReaction=blend('control',.55);o.tempo=blend('control',.55);o.pickoff=blend('control',.55);o.mental=blend('stuff',.55);}
+      function blend(k,legacy,w){return cap(o[k]*(1-w)+(finite(q[legacy])?q[legacy]:70)*w);}
+      if(p.role!=='P'){o.acceleration=blend('acceleration','speed',.75);o.fieldReaction=blend('fieldReaction','contact',.6);o.catching=blend('catching','contact',.6);o.throwPower=blend('throwPower','power',.6);o.fieldRange=blend('fieldRange','speed',.65);}
+      if(p.role!=='B'){if(p.role==='P')o.fieldReaction=blend('fieldReaction','control',.6);o.tempo=blend('tempo','control',.6);o.pickoff=blend('pickoff','control',.6);o.mental=blend('mental','stuff',.6);}
     }
     return o;
   }
@@ -1912,9 +1912,9 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
         });
         if(st.bases.indexOf(b)>=0) { if(!st.onCharge)st.onCharge=Object.create(null); st.onCharge[b.id]=p.id; }
         if(!a.outs && st.bases[0] && !st.bases[1] && st.outs<2 &&
-           rng.chance(Math.min(.8,stealRate(st.bases[0].speed)*off.env.steal))) {
+           rng.chance(Math.min(.8,stealRateFor(st.bases[0])*off.env.steal))) {
           var r0=st.bases[0], line=g.lines[r0.id];
-          if(rng.chance(stealSafe(r0.speed))) {
+          if(rng.chance(stealSafeFor(r0,p,def))) {
             line.sb++; st.bases[1]=r0;st.bases[0]=null;
           } else if(st.outs<2) {
             line.cs++;st.bases[0]=null;st.outs++;pl.outs++;def.nOuts++;
@@ -2204,13 +2204,15 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
     // 도루 시도와 성공: 주력에 따라 완만하게 늘고 아주 빠른 선수는 상한(maxTry·maxSafe) 부근에 머문다.
     function stealRate(v) { var S = E.steal; return clamp(S.floor + Math.pow(Math.max(0, v - S.from) / 50, S.curve) * S.tryPer, 0, S.maxTry); }
     function stealSafe(v) { var S = E.steal; return clamp(S.base + (v - S.from) * S.per, 0.5, S.maxSafe); }
+    function stealRateFor(r){var a=globalThis.N9CareerStat.value(r,'acceleration');return clamp(stealRate(r.speed)*(1+((Number.isFinite(a)?a:70)-70)*.008),0,E.steal.maxTry);}
+    function stealSafeFor(r,p,def){var ns=globalThis.N9CareerStat,catcher=(def&&def.lineup||[]).find(function(x){return x.pos==='C'}),a=num(ns.value(r,'acceleration'),70),pick=num(ns.value(p,'pickoff'),70),arm=num(ns.value(catcher,'throwPower'),70);return clamp(stealSafe(r.speed)+(r.gearSteal||0)+(a-70)*.0016-(pick-70)*.0012-(arm-70)*.0014,.3,r.gearSteal?.98:.95);}
     function stealTry(rng, st, def, g) {
       var B = st.bases, r = B[0];
-      if (!r || B[1] || st.outs >= 2 || !rng.chance(stealRate(r.speed))) return;
+      if (!r || B[1] || st.outs >= 2 || !rng.chance(stealRateFor(r))) return;
       var rl = g.lines[r.id] || (g.lines[r.id] = emptyBat());
       var catcher = ownField(g, def, 'C');
       if (catcher) catcher.n++;
-      if (rng.chance(clamp(stealSafe(r.speed) + (r.gearSteal || 0)+(globalThis.N9CareerStat.value(r,'acceleration')-70)*.001-(globalThis.N9CareerStat.value(def.pitcher,'pickoff')-70)*.0008, 0.3, r.gearSteal ? .98 : .95))) { rl.sb++; B[1] = r; B[0] = null; }
+      if (rng.chance(stealSafeFor(r,def.pitcher,def))) { rl.sb++; B[1] = r; B[0] = null; }
       else {
         if (catcher) catcher.out++;
         rl.cs++; B[0] = null; st.outs++; def.pitcher.outs++;
@@ -3026,12 +3028,13 @@ var ManagerStat = (function(){
   function raw(p,k){return p&&p.statProfile&&p.statProfile.v===1&&Number.isFinite(p.statProfile.stats?.[k])?clamp(p.statProfile.stats[k]):null;}
   function value(p,k){const v=raw(p,k);return v!==null?v:shared()?.value(p,k)??70;}
   function ensure(p,original){if(!p)return;const current=p.statProfile, src=original&&original.statProfile;
-    if(keys(p).every(k=>raw(p,k)!==null))return;
+    const rebase=!!src&&src.v===1&&current?.modelRevision!==2;
+    if(keys(p).every(k=>raw(p,k)!==null)&&!rebase)return;
     const stats={}, source={}, init=shared()?.initial(p)||{stats:{},source:{}};
-    keys(p).forEach(k=>{const own=raw(p,k), old=own===null&&src&&src.v===1&&Number.isFinite(src.stats?.[k])?clamp(src.stats[k]):null;let estimate=init.stats[k]??value(p,k);const generated=!original&&(/^(n|draft|foreign|gen|f_)/i.test(p.id||'')||p.foreignGenerated||p.generatedReserve);if(generated && own===null && old===null){let h=2166136261;for(const ch of (p.id||p.name||'')+'|'+k){h=Math.imul(h^ch.charCodeAt(0),16777619)}estimate+=((h>>>0)%13)-6;}stats[k]=own??old??clamp(estimate);source[k]=own!==null?String(current.source?.[k]||'saved').slice(0,40):old!==null?String(src.source?.[k]||'catalog').slice(0,40):generated?'generated':(init.source[k]||'neutral');});
-    p.statProfile={v:1,stats,source};if(src?.seasonRef)p.statProfile.seasonRef=src.seasonRef.slice(0,3);
+    keys(p).forEach(k=>{const keep=raw(p,k), initialSources=['neutral','position-prior','existing-rating','kbo-season-proxy','catalog'],refresh=rebase&&initialSources.includes(current?.source?.[k])&&Number.isFinite(src.stats?.[k]),own=refresh?null:keep, old=own===null&&src&&src.v===1&&Number.isFinite(src.stats?.[k])?clamp(src.stats[k]):null;let estimate=init.stats[k]??value(p,k);const generated=!original&&(/^(n|draft|foreign|gen|f_)/i.test(p.id||'')||p.foreignGenerated||p.generatedReserve);if(generated && own===null && old===null&&!shared()){let h=2166136261;for(const ch of (p.id||p.name||'')+'|'+k){h=Math.imul(h^ch.charCodeAt(0),16777619)}estimate+=((h>>>0)%13)-6;}stats[k]=own??old??clamp(estimate);source[k]=own!==null?String(current.source?.[k]||'saved').slice(0,40):old!==null?String(src.source?.[k]||'catalog').slice(0,40):generated?'generated':(init.source[k]||'neutral');});
+    p.statProfile={v:1,stats,source,modelRevision:2};if(src?.seasonRef)p.statProfile.seasonRef=src.seasonRef.slice(0,3);
   }
-  function save(x,p){if(!x||x.v!==1||!x.stats||typeof x.stats!=='object')return;const stats={},source={};keys(p).forEach(k=>{if(Number.isFinite(x.stats[k])){stats[k]=clamp(x.stats[k]);source[k]=String(x.source?.[k]||'saved').slice(0,40);}});p.statProfile={v:1,stats,source};if(Array.isArray(x.seasonRef)&&x.seasonRef.length===3&&typeof x.seasonRef[0]==='string'&&Number.isInteger(x.seasonRef[1])&&typeof x.seasonRef[2]==='string')p.statProfile.seasonRef=x.seasonRef.slice(0,3);}
+  function save(x,p){if(!x||x.v!==1||!x.stats||typeof x.stats!=='object')return;const stats={},source={};keys(p).forEach(k=>{if(Number.isFinite(x.stats[k])){stats[k]=clamp(x.stats[k]);source[k]=String(x.source?.[k]||'saved').slice(0,40);}});p.statProfile={v:1,stats,source};if(x.modelRevision===2)p.statProfile.modelRevision=2;if(Array.isArray(x.seasonRef)&&x.seasonRef.length===3&&typeof x.seasonRef[0]==='string'&&Number.isInteger(x.seasonRef[1])&&typeof x.seasonRef[2]==='string')p.statProfile.seasonRef=x.seasonRef.slice(0,3);}
   function set(p,k,v){ensure(p);p.statProfile.stats[k]=clamp(v);p.statProfile.source[k]='trained';}
   function grow(p,d){ensure(p);keys(p).forEach(k=>{const physical=['acceleration','fieldRange','throwPower'].includes(k), adjustment=d<0&&physical?1.0:d<0?0.45:0.55;if(Math.abs(d*adjustment)>=.5)set(p,k,value(p,k)+d*adjustment);});}
   return {keys,legal,value,ensure,set,save,grow};
@@ -3519,9 +3522,9 @@ var ManagerStat = (function(){
           inc(box(m.b,r3.id),'cs',1);m.outs++;inc(box(m.q,def.p),'outs',1);
           if(m.outs>=3){def.pc[def.p]=(def.pc[def.p]||0)+1;ev.res='CS';ev.by=[];if(out)out.bases=m.bases.slice();return close(m,ev,was);}
         }
-      } else if (!order && r1 && !m.bases[1] && m.outs < 2 && rng.chance(clamp(St.floor + Math.pow(Math.max(0, r1.speed - St.from) / 50, St.curve) * St.tryPer, 0, St.maxTry))) {
+      } else if (!order && r1 && !m.bases[1] && m.outs < 2 && rng.chance(clamp((St.floor + Math.pow(Math.max(0, r1.speed - St.from) / 50, St.curve) * St.tryPer)*(1+(P.statProfile.value(get(r1.id),'acceleration')-70)*.008), 0, St.maxTry))) {
         const catcher=def.line.find(v=>v.pos==='C'), arm=catcher?P.statProfile.value(get(catcher.id),'throwPower'):70;
-        const good = rng.chance(clamp(St.base + (r1.speed - St.from) * St.per + (P.statProfile.value(get(r1.id),'acceleration')-70)*.001-(P.statProfile.value(pp,'pickoff')-70)*.001-(arm-70)*.001, 0.5, St.maxSafe));
+        const good = rng.chance(clamp(St.base + (r1.speed - St.from) * St.per + (P.statProfile.value(get(r1.id),'acceleration')-70)*.0016-(P.statProfile.value(pp,'pickoff')-70)*.0012-(arm-70)*.0014, 0.5, St.maxSafe));
         inc(box(m.b, r1.id), good ? 'sb' : 'cs', 1); ev.steal = { id: r1.id, ok: good };
         if (good) { m.bases[1] = r1; m.bases[0] = null; }
         else { m.bases[0] = null; m.outs++; inc(box(m.q, def.p), 'outs', 1); if (m.outs >= 3) { ev.res = 'CS'; if (out) out.bases = m.bases.slice(); return close(m, ev, was); } }
@@ -5187,7 +5190,7 @@ var Watch = (function () {
   var C = globalThis.ManagerCore, SAVE = 'dny-manager:save', LIVE = 'dny-manager:live', TAB = 'dny-manager:tab', VIEWKEY = 'dny-manager:view', doc = document;
   var real = (0, eval)(ENGINE_REAL), create = globalThis.CareerCore.rng.createRng, parks = {}, club = {};
   DATA.league.clubs.forEach(function (c) { parks[c.id] = c.park; club[c.id] = c; });
-  if(typeof window!=='undefined'&&window.SignatureStatProfile?.lookup)DATA.league.players.forEach(function(p){var c=club[p.club],team=c&&c.short;if(!team)return;var matched=window.SignatureStatProfile.lookup(p,{year:2026,team:team,role:p.isP?'P':'B'});if(matched)p.statProfile=matched;});
+  if(typeof window!=='undefined'&&window.SignatureStatProfile?.lookup)DATA.league.players.forEach(function(p){var c=club[p.club],team=c&&c.short;if(!team)return;var matched=window.SignatureStatProfile.lookup(p,{year:2026,team:team,role:p.isP?'P':'B'});p.statProfile=matched||window.SignatureStatProfile.initial(p,{year:2026,team:team,role:p.isP?'P':'B'});});
   var engine = globalThis.CareerEngine.create({ real: real, tuning: DATA.engine, league: DATA.league });
   var A = C.world.make({ tuning: DATA.tuning, league: globalThis.CareerCore.league, rng: create, engine: engine, data: DATA.league, park: function (id) { return real.enginePark(parks[id]); } });
   var T = A.T, MX = A.match, STAGE = A.STAGE;

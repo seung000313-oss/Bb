@@ -15,9 +15,9 @@
     // Career-generated players have no historic scouting measurements: initialize from
     // their actual current legacy ratings rather than giving a high school player veteran stats.
     if(p.stats&&!p.dbId&&!p.statProfile&&['P','B','TW'].includes(p.role)){
-      function blend(k,w){return cap(70*(1-w)+(finite(q[k])?q[k]:70)*w);}
-      if(p.role!=='P'){o.acceleration=blend('speed',.7);o.fieldReaction=blend('contact',.55);o.catching=blend('contact',.6);o.throwPower=blend('power',.6);o.fieldRange=blend('speed',.6);}
-      if(p.role!=='B'){if(p.role==='P')o.fieldReaction=blend('control',.55);o.tempo=blend('control',.55);o.pickoff=blend('control',.55);o.mental=blend('stuff',.55);}
+      function blend(k,legacy,w){return cap(o[k]*(1-w)+(finite(q[legacy])?q[legacy]:70)*w);}
+      if(p.role!=='P'){o.acceleration=blend('acceleration','speed',.75);o.fieldReaction=blend('fieldReaction','contact',.6);o.catching=blend('catching','contact',.6);o.throwPower=blend('throwPower','power',.6);o.fieldRange=blend('fieldRange','speed',.65);}
+      if(p.role!=='B'){if(p.role==='P')o.fieldReaction=blend('fieldReaction','control',.6);o.tempo=blend('tempo','control',.6);o.pickoff=blend('pickoff','control',.6);o.mental=blend('mental','stuff',.6);}
     }
     return o;
   }

@@ -18,9 +18,9 @@ if (window.CareerReal) return;
     // Career-generated players have no historic scouting measurements: initialize from
     // their actual current legacy ratings rather than giving a high school player veteran stats.
     if(p.stats&&!p.dbId&&!p.statProfile&&['P','B','TW'].includes(p.role)){
-      function blend(k,w){return cap(70*(1-w)+(finite(q[k])?q[k]:70)*w);}
-      if(p.role!=='P'){o.acceleration=blend('speed',.7);o.fieldReaction=blend('contact',.55);o.catching=blend('contact',.6);o.throwPower=blend('power',.6);o.fieldRange=blend('speed',.6);}
-      if(p.role!=='B'){if(p.role==='P')o.fieldReaction=blend('control',.55);o.tempo=blend('control',.55);o.pickoff=blend('control',.55);o.mental=blend('stuff',.55);}
+      function blend(k,legacy,w){return cap(o[k]*(1-w)+(finite(q[legacy])?q[legacy]:70)*w);}
+      if(p.role!=='P'){o.acceleration=blend('acceleration','speed',.75);o.fieldReaction=blend('fieldReaction','contact',.6);o.catching=blend('catching','contact',.6);o.throwPower=blend('throwPower','power',.6);o.fieldRange=blend('fieldRange','speed',.65);}
+      if(p.role!=='B'){if(p.role==='P')o.fieldReaction=blend('fieldReaction','control',.6);o.tempo=blend('tempo','control',.6);o.pickoff=blend('pickoff','control',.6);o.mental=blend('mental','stuff',.6);}
     }
     return o;
   }
@@ -8949,9 +8949,9 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
         });
         if(st.bases.indexOf(b)>=0) { if(!st.onCharge)st.onCharge=Object.create(null); st.onCharge[b.id]=p.id; }
         if(!a.outs && st.bases[0] && !st.bases[1] && st.outs<2 &&
-           rng.chance(Math.min(.8,stealRate(st.bases[0].speed)*off.env.steal))) {
+           rng.chance(Math.min(.8,stealRateFor(st.bases[0])*off.env.steal))) {
           var r0=st.bases[0], line=g.lines[r0.id];
-          if(rng.chance(stealSafe(r0.speed))) {
+          if(rng.chance(stealSafeFor(r0,p,def))) {
             line.sb++; st.bases[1]=r0;st.bases[0]=null;
           } else if(st.outs<2) {
             line.cs++;st.bases[0]=null;st.outs++;pl.outs++;def.nOuts++;
@@ -9241,13 +9241,15 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
     // 도루 시도와 성공: 주력에 따라 완만하게 늘고 아주 빠른 선수는 상한(maxTry·maxSafe) 부근에 머문다.
     function stealRate(v) { var S = E.steal; return clamp(S.floor + Math.pow(Math.max(0, v - S.from) / 50, S.curve) * S.tryPer, 0, S.maxTry); }
     function stealSafe(v) { var S = E.steal; return clamp(S.base + (v - S.from) * S.per, 0.5, S.maxSafe); }
+    function stealRateFor(r){var a=globalThis.N9CareerStat.value(r,'acceleration');return clamp(stealRate(r.speed)*(1+((Number.isFinite(a)?a:70)-70)*.008),0,E.steal.maxTry);}
+    function stealSafeFor(r,p,def){var ns=globalThis.N9CareerStat,catcher=(def&&def.lineup||[]).find(function(x){return x.pos==='C'}),a=num(ns.value(r,'acceleration'),70),pick=num(ns.value(p,'pickoff'),70),arm=num(ns.value(catcher,'throwPower'),70);return clamp(stealSafe(r.speed)+(r.gearSteal||0)+(a-70)*.0016-(pick-70)*.0012-(arm-70)*.0014,.3,r.gearSteal?.98:.95);}
     function stealTry(rng, st, def, g) {
       var B = st.bases, r = B[0];
-      if (!r || B[1] || st.outs >= 2 || !rng.chance(stealRate(r.speed))) return;
+      if (!r || B[1] || st.outs >= 2 || !rng.chance(stealRateFor(r))) return;
       var rl = g.lines[r.id] || (g.lines[r.id] = emptyBat());
       var catcher = ownField(g, def, 'C');
       if (catcher) catcher.n++;
-      if (rng.chance(clamp(stealSafe(r.speed) + (r.gearSteal || 0)+(globalThis.N9CareerStat.value(r,'acceleration')-70)*.001-(globalThis.N9CareerStat.value(def.pitcher,'pickoff')-70)*.0008, 0.3, r.gearSteal ? .98 : .95))) { rl.sb++; B[1] = r; B[0] = null; }
+      if (rng.chance(stealSafeFor(r,def.pitcher,def))) { rl.sb++; B[1] = r; B[0] = null; }
       else {
         if (catcher) catcher.out++;
         rl.cs++; B[0] = null; st.outs++; def.pitcher.outs++;
