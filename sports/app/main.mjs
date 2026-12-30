@@ -20,6 +20,7 @@ import { KEY, load, store } from './store.mjs';
 import { button, h, hideScreen, mount, shown, toast } from './ui.mjs';
 import { WORDS } from './words.mjs';
 import { applyShellTheme } from './shell-theme.mjs';
+import { attachAccount } from './screens/account.mjs';
 import { STANDALONE_KEYS } from './sport-status.mjs';
 
 const json = (p) => fetch(new URL('../'+p,import.meta.url)).then((r) => { if (!r.ok) throw Error(`${p} ${r.status}`); return r.json(); });
@@ -36,7 +37,7 @@ const app = {
   packs, sport: 'five', save: loaded.save, say: toast, early, hide: hideScreen, get pack() { return packs[this.sport]; }, get matchPack() { return this.pack.exhibition ?? this.pack; }, get w() { return WORDS[this.sport]; }, money: (v) => app.w.money(v),
   get c() { return this.save.careers[this.sport]; }, set c(v) { this.save = { ...this.save, careers: { ...this.save.careers, [this.sport]: v } }; },
   teach() { if (!app.save.taught[app.sport]) app.save = { ...app.save, taught: { ...app.save.taught, [app.sport]: true } }; },
-  persist() { if (stale) return; if (!store(app.save, packs)) toast('이 기기에 저장할 수 없습니다. 창을 닫으면 기록이 사라집니다.', 5000); },
+  persist() { if (stale) return; if (!(app.account?.active?app.account.persist(app.save):store(app.save, packs))) toast('이 기기에 저장할 수 없습니다. 창을 닫으면 기록이 사라집니다.', 5000); },
   hub: () => hub(app), manager(id) { app.sport = id; openManager(app, randomSeed); }, settings: (back) => settings(app, back),
   start(form) { app.c = newCareer(randomSeed(), form, app.pack); resetChoice(); app.persist(); app.career(); },
   career() {
@@ -69,10 +70,12 @@ const stage = createStage(pace,settings=>{app.save={...app.save,settings};app.pe
 app.replay = stage.replay;
 addGames(app, { seed: randomSeed, courts });
 let stale = false;
+app.account=document.documentElement.dataset.accountSync==='on'?attachAccount(app,{freeze:()=>{stale=true;toast('계정이 변경되어 안전을 위해 기록 저장을 중지했습니다. 새로고침해 주세요.',60000);}}):null;
 document.body.dataset.theme = app.save.settings.theme ?? 'classic';
 setSound(app.save.settings.sound);
 // 같은 저장을 두 창에서 쓰면 서로 덮어쓴다. 다른 창이 저장하면 이 창은 쓰기를 멈춘다.
-addEventListener('storage', (e) => { if (!document.documentElement.dataset.sport && document.body.dataset.phase==='hub' && (e.key===KEY || STANDALONE_KEYS.includes(e.key))) { app.save=load(packs).save; hub(app); return; } if (e.key === KEY && !stale) { stale = true; toast('다른 창에서 이어서 하고 있습니다. 이 창은 새로고침해야 저장됩니다.', 60000); } });
+addEventListener('storage', (e) => { if (!app.account?.active && !document.documentElement.dataset.sport && document.body.dataset.phase==='hub' && (e.key===KEY || STANDALONE_KEYS.includes(e.key))) { app.save=load(packs).save; hub(app); return; } if (((e.key === KEY && !app.account?.active)||(app.account?.active&&e.key===app.account.storageKey)) && !stale) { stale = true; toast('다른 창에서 이어서 하고 있습니다. 이 창은 새로고침해야 저장됩니다.', 60000); } });
+await app.account?.restore();
 await document.fonts.load('20px BHS').catch(() => {});
 const dedicated = document.documentElement.dataset.sport;
 if (['five','eleven'].includes(dedicated)) {
@@ -83,7 +86,7 @@ if (['five','eleven'].includes(dedicated)) {
   else if(mode==='play') app.openSport(dedicated);
   else if(mode==='quick') app.quick();
   else hub(app);
-} else { hub(app); addEventListener('pageshow',e=>{if(e.persisted&&document.body.dataset.phase==='hub'){app.save=load(packs).save;hub(app);}}); }
+} else { hub(app); addEventListener('pageshow',e=>{if(e.persisted&&document.body.dataset.phase==='hub'){if(!app.account?.active)app.save=load(packs).save;hub(app);}}); }
 if (loaded.broken) toast('저장된 기록을 읽지 못했습니다. 원본은 이 기기에 따로 남겨 두었습니다.', 6000);
 if (query.has('debug')) window.__game = { app, stage, courts };
 

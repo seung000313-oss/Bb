@@ -38,7 +38,7 @@ export function hub(app) {
     const state=sportStatus(app.save,app.pack), suffix=id==='five'?'FIVE':'ELEVEN', korean=id==='five'?'파이브':'일레븐';
     const tile=(mode,label,run,note='')=>button(mode+'-'+id,h('strong',null,label),run,{note,class:'canonical-mode'});
     return mount('hub',
-      h('header',{class:'canonical-top'},h('a',{href:LINKS.portal,class:'btn text'},'‹ 스포츠 메인'),h('nav',null,button('refresh','새로고침',()=>location.reload(),{class:'text'}),button('settings','설정',()=>app.settings(hubBack(app)),{class:'text'}))),
+      h('header',{class:'canonical-top'},h('a',{href:LINKS.portal,class:'btn text'},'‹ 스포츠 메인'),h('nav',null,app.account&&button('account',app.account.label,()=>app.account.open(()=>hub(app)),{class:'text'}),button('refresh','새로고침',()=>location.reload(),{class:'text'}),button('settings','설정',()=>app.settings(hubBack(app)),{class:'text'}))),
       h('div',{class:'canonical-main'},
         h('div',{class:'canonical-mast'},h('h1',null,'시그니처 ',h('em',null,korean)),h('p',null,'SIGNATURE '+suffix)),
         h('nav',{class:'canonical-modes','aria-label':w.game+' 메뉴'},
@@ -51,7 +51,7 @@ export function hub(app) {
 
   }
   const { save } = app, tag = (id, label, aria, run) => button(`go-${id}`, h('span', null, label), run, { class: 'tag', aria });
-  mount('hub', h('header', { class: 'title' }, h('h1', null, '시그니처 스포츠'), h('nav', null, button('hall', '명예의 전당', () => hall(app), { class: 'text', note: save.hall.length ? String(save.hall.length) : null }), button('refresh', '새로고침', () => location.reload(), { class: 'text' }))),
+  mount('hub', h('header', { class: 'title' }, h('h1', null, '시그니처 스포츠'), h('nav', null, button('hall', '명예의 전당', () => hall(app), { class: 'text', note: save.hall.length ? String(save.hall.length) : null }), app.account&&button('account',app.account.label,()=>app.account.open(()=>hub(app)),{class:'text'}),button('refresh', '새로고침', () => location.reload(), { class: 'text' }))),
     villageMap({ nine: nine({ class: 'btn tag', 'data-act': 'go-nine', 'aria-label': '야구장, 나인 들어가기' }, h('span', null, '야구장')), eleven: h('a',{href:LINKS.eleven,class:'btn tag','data-act':'go-eleven','aria-label':'축구장, 일레븐 최신 본판 들어가기'},h('span',null,'축구장')), five: h('a',{href:LINKS.five,class:'btn tag','data-act':'go-five','aria-label':'농구장, 파이브 최신 본판 들어가기'},h('span',null,'농구장')), hall: tag('hall', '전당', '명예의 전당 보기', () => hall(app)) }),
     h('div', { class: 'sports' },  h('section',{class:'sport nine'},h('div',{class:'nine-main-head'},h('div',null,h('h2',null,'나인'),h('p',null,'야구. 3D 경기')),nine({class:'enter','data-act':'nine'},'들어가기')),nineStatusPanel()), sport(app, 'eleven'), sport(app, 'five')));
 }

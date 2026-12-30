@@ -5578,6 +5578,7 @@ function showStartSettings(){
       <section class="st-group st-data" aria-labelledby="settingsDataTitle"><h4 id="settingsDataTitle"><small>03</small> 계정·기록</h4>
         <button type="button" class="btn st-item" id="settingsAcc"><span>계정</span><small>${typeof ACC!=='undefined'&&ACC.uid?esc(ACC.name.slice(0,10)):'게스트'}</small></button>
         <button type="button" class="btn st-item" id="settingsCareer">누적 기록실</button>
+        ${window.NINE_PROGRESS_ENABLED===true?'<button type="button" class="btn st-item" id="settingsProgress">진행 기록 동기화</button>':''}
         <button type="button" class="btn st-item" id="bPlayerDB">선수 DB 편집</button>
       </section>
     </div>
@@ -5599,6 +5600,7 @@ function showStartSettings(){
     el.querySelector('#settingsLU').onclick=e=>{LS.set('dny_luview',LU_VIEW()==='card'?'list':'card');e.currentTarget.querySelector('small').textContent=LU_VIEW()==='card'?'카드형':'목록형'};
     el.querySelector('#settingsAcc').onclick=()=>typeof accModal==='function'&&accModal();
     el.querySelector('#settingsCareer').onclick=()=>careerModal('bat');
+    {const sync=el.querySelector('#settingsProgress');if(sync)sync.onclick=()=>window.nineProgressModal();}
     el.querySelector('#bPlayerDB').onclick=PlayerDB.open;
     el.querySelector('#settingsBack').onclick=back;
   });
@@ -9971,6 +9973,8 @@ setTimeout(()=>{const b=$('#boot');if(b&&b.dataset.ready!=='1'&&!sessionStorage.
 <script src="assets/gacha.js?v=12.1"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>
 <script src="assets/career.js?v=14.2-first-theme-r4"></script>
-<script src="assets/manager.js?v=14.2-manager-pinch-r1"></script>
+<script src="assets/manager.js?v=14.2-manager-pinch-sync-r1"></script>
+<script>window.NINE_PROGRESS_ENABLED=true;</script>
+<script src="assets/progress-sync.js?v=14.2-progress-r1"></script>
 </body>
 </html>

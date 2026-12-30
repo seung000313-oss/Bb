@@ -48,7 +48,9 @@
         "versions/v13.9.html",
         "versions/v14.0.html",
         "versions/v14.1.html",
-        "versions/v14.2.html"
+        "versions/v14.2.html",
+        "signature-sports/app/account-auth.mjs",
+        "sports/app/account-auth.mjs"
       ]
     }
   ]

@@ -5987,5 +5987,6 @@ var Watch = (function () {
   function open() { if (!host) build(); else if (host.style.display !== 'none') return host; host.style.display = 'block'; claim(); V = fresh(); read(); render(true); main.setAttribute('data-ready', '1'); return host; }
   function close() { if (!host) return; if (V.busy) halt(); closeSheet(); quiet(); host.style.display = 'none'; }
   window.ManagerMode = { open: open, close: close };
+  window.ManagerMode.validateProgress = function(values){var r=C.save.load(values[0],A);if(!r.ok)return false;if(values[1]===null)return true;var g=A.mine(r.value),live=g?C.save.loadMatch(values[1],r.value,A):{ok:false};return live.ok&&live.value.seed===A.matchSeed(r.value,g.h,r.value.phase==='post');};
 })();;
 })(window);
