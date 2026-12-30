@@ -34,7 +34,16 @@ const SPY = () => {   // 타석이 끝날 때마다 화면 상태와 저장된 �
 async function watch(browser, base, mode, seed) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }); await ctx.route((u) => u.hostname !== '127.0.0.1', (r) => r.abort());
   const page = await ctx.newPage(), errors = []; page.on('pageerror', (e) => errors.push(String(e.stack || e))); page.on('console', (x) => { if (x.type() === 'error' && !/ERR_FAILED|404/.test(x.text())) errors.push(x.text()); }); await page.addInitScript(CLOCK);
-  const boot = async () => { await page.goto(base + '/index.html?engine=2d', { waitUntil: 'load' }); await page.evaluate((s) => { RUN(1000); const r = Math.random, d = Date.now; Math.random = () => 0.5; Date.now = () => s; try { document.querySelector('#stMg').click(); } finally { Math.random = r; Date.now = d; } }, seed); await page.evaluate(SPY); };
+  // The real player database and registry load asynchronously; a synthetic second
+  // is not a guarantee that the first menu is mounted on a cold browser/cache.
+  async function readyFor(selector, shadow=false) {
+    for (let i=0;i<120;i++) {
+      if (await page.evaluate(({selector,shadow}) => { RUN(100); const root=shadow?document.querySelector('#managerHost')?.shadowRoot:document; return !!root?.querySelector(selector); }, {selector,shadow})) return;
+      await page.waitForTimeout(100);
+    }
+    assert.fail('화면 준비 시간 초과: '+selector);
+  }
+  const boot = async () => { await page.goto(base + '/index.html?engine=2d', { waitUntil: 'load' }); await readyFor('#stMg'); await page.evaluate((s) => { RUN(1000); const r = Math.random, d = Date.now; Math.random = () => 0.5; Date.now = () => s; try { document.querySelector('#stMg').click(); } finally { Math.random = r; Date.now = d; } }, seed); await readyFor('[data-act^="pick:"]',true); await page.evaluate(SPY); };
   await boot(); await page.evaluate((k) => {
     localStorage.setItem('dny_live_v1', '{"keep":1}'); document.querySelector('#managerHost').shadowRoot.querySelector('[data-act^="pick:"]').click(); while (q('cday')) q('cday').click(); q('fill').click(); q('open').click(); q('view:' + k).click(); q('play').click();
   }, mode);
