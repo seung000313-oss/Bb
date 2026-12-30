@@ -194,6 +194,7 @@
     var pl=s.player, g=activeGear(s);
     if(!g||!pl.stats)return pl;
     var stats=Object.assign({},pl.stats);
+    if(pl.role!=='B'&&!Number.isFinite(stats.stamina))stats.stamina=Number.isFinite(pl.stamina)?pl.stamina:70;
     Object.keys(g.stats).forEach(function(k){
       if(Number.isFinite(stats[k]))stats[k]=Math.max(k==='velo'?100:1,stats[k]+g.stats[k]);
     });

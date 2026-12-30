@@ -921,6 +921,23 @@ function reset(next=mode,variant=S.variant||0,pos=defPos){
 }
 function phase(p){S.phase=p;S.pt=0;paintHud()}
 let careerLink=null,careerResult=null,careerResultTimer=null,careerLook={},careerField=null,fieldTries=0,fieldFaults=0,fieldShown=false;
+const careerDefenseKeys=['acceleration','fieldReaction','catching','throwPower','fieldRange'];
+let careerDefenseProfile=null;
+function cleanCareerDefenseProfile(raw){
+ if(!raw||raw.v!==1||!raw.stats||typeof raw.stats!=='object')return null;
+ const out={};for(const k of careerDefenseKeys){const n=raw.stats[k];if(typeof n==='number'&&Number.isFinite(n))out[k]=clamp(n,20,99);}
+ return Object.keys(out).length?out:null;
+}
+const careerDefStat=k=>careerLink&&careerDefenseProfile&&Number.isFinite(careerDefenseProfile[k])?careerDefenseProfile[k]:70;
+const careerDefHas=k=>!!(careerLink&&careerDefenseProfile&&Number.isFinite(careerDefenseProfile[k]));
+// Reaction is the delay before a fielder begins moving; acceleration is the rise to the
+// existing maximum running speed. Coverage changes the route, never the catch window.
+const defenseReaction=()=>careerDefHas('fieldReaction')?clamp(.10+(70-careerDefStat('fieldReaction'))*.002,.035,.20):0;
+const defenseAccelTime=()=>careerDefHas('acceleration')?clamp(.22+(70-careerDefStat('acceleration'))*.004,.10,.42):0;
+const defenseCatchAllowance=()=>careerDefHas('catching')?clamp((careerDefStat('catching')-70)*.007,-.35,.21):0;
+const defenseThrowFactor=()=>careerDefHas('throwPower')?clamp(1+(careerDefStat('throwPower')-70)*.002,.90,1.058):1;
+function ownThrowSpeed(v,own){return v*(own?defenseThrowFactor():1);}
+
 // v10.5: keep the live match stadium on phones. A single failed frame (or a
 // late parent hook) used to drop the drill to the plain training field for good.
 function n9MatchField(){
@@ -989,6 +1006,7 @@ window.addEventListener('message',e=>{
   if(!/^[a-f0-9]{32}$/.test(e.data.run)||!['of','if','c'].includes(e.data.mode))return;
   careerLink={run:e.data.run,mode:e.data.mode,pos:POSITIONS.includes(e.data.pos)?e.data.pos:'',origin:e.origin,scenario:e.data.mode==='if'&&e.data.scenario==='liner_dp'?'liner_dp':null};
   careerLook=e.data.look||{};
+  careerDefenseProfile=cleanCareerDefenseProfile(careerLook.statProfile);
   n9UseGameUi();
   n9SetDefenseMedia();
   n9MatchField();
@@ -1043,9 +1061,9 @@ function deadline(id){
 }
 function legThrow(leg,first){
  if(leg.carry)return{speed:7.4,exchange:S.clean?.05:.2,arc:0};
- if(!first)return{speed:mode==='of'?26:24,exchange:S.holder==='own'?.2:.18,arc:.58};
- if(mode==='of')return leg.cut?{speed:26,exchange:.23,arc:1.05}:{speed:27,exchange:(S.clean?.19:.40)+S.pt*.08,arc:1.05};
- const near=leg.to===TWO;return{speed:near?23:24,exchange:S.clean?(near?.18:.21):(near?.42:.47),arc:.58};
+ if(!first)return{speed:ownThrowSpeed(mode==='of'?26:24,S.holder==='own'),exchange:S.holder==='own'?.2:.18,arc:.58};
+  if(mode==='of')return leg.cut?{speed:ownThrowSpeed(26,true),exchange:.23,arc:1.05}:{speed:ownThrowSpeed(27,true),exchange:(S.clean?.19:.40)+S.pt*.08,arc:1.05};
+ const near=leg.to===TWO;return{speed:ownThrowSpeed(near?23:24,true),exchange:S.clean?(near?.18:.21):(near?.42:.47),arc:.58};
 }
 function legReady(o){
  const leg=PL.opts[o].legs[0],tp=legThrow(leg,true);
@@ -1083,15 +1101,15 @@ function action(){
 // Career-only gear improves the existing skill window, not the timing of runner movement.
 const gearCatch=()=>careerLink?clamp(Number(careerLook.gear?.catchError)||0,0,.45):0;
 const gearThrow=()=>careerLink?clamp(Number(careerLook.gear?.throwError)||0,0,.45):0;
-const cleanCatchWindow=()=>gearCatch()*.15;
-const ringRadius=()=>(mode==='of'?2.70:2.85)+gearCatch()*.55;
+const cleanCatchWindow=()=>gearCatch()*.15+defenseCatchAllowance()*.12;
+const ringRadius=()=>(mode==='of'?2.70:2.85)+gearCatch()*.55+defenseCatchAllowance();
 function intercept(){if(mode==='of'||PL?.kind==='liner')return S.drop;if(!S.length){const v=1-(1-.90)**1.22;return P(mix(-.78,S.drop.x,v),mix(.18,S.drop.z,v))}const b=incoming(S.length*.90);return P(b.x,b.z)}
 function autoCatch(){
  if(S.phase!=='ball'||mode==='c')return false;
  const ring=intercept(),error=D(S.h,ring), delta=S.length-S.t;
  if(error>ringRadius()+1e-8)return false;
  if(PL?.kind==='liner'?delta>.04:mode==='of'?!(S.ball.y<3.75&&delta<.28):!(D(S.ball,ring)<=1.05&&S.ball.z>12))return false;
- S.clean=mode==='of'?error<1.60+gearCatch()*.55&&S.ball.y<2.30:error<1.65+gearCatch()*.55;S.caughtAt=S.t; S.ball=P(S.h.x,S.h.z,1.3);
+ S.clean=mode==='of'?error<1.60+gearCatch()*.55+defenseCatchAllowance()&&S.ball.y<2.30:error<1.65+gearCatch()*.55+defenseCatchAllowance();S.caughtAt=S.t; S.ball=P(S.h.x,S.h.z,1.3);
  if(mode==='of'||PL?.kind==='liner'){S.batterRetired=true;S.outs=1;}
  S.metric=PL?.kind==='liner'?'직선타 포구 · 1루로 송구':mode==='of'?'자동 포구 · 태그업 시작':S.clean?'자동 포구 · 송구 준비':'자동 포구 · 자세 불안';
  phase('decision');return true
@@ -1113,7 +1131,7 @@ function send(which){
  }
  const from=P(S.h.x,S.h.z,1.65);
  let to, speed, exchange, leg;
- if(mode==='c'){to=P(TWO.x,TWO.z,.92);speed=26;exchange=(S.clean?.21:.58)+(S.zone>=6?.09:0)+(S.zone%3!==1?.045:0);leg='steal'}
+ if(mode==='c'){to=P(TWO.x,TWO.z,.92);speed=ownThrowSpeed(26,true);exchange=(S.clean?.21:.58)+(S.zone>=6?.09:0)+(S.zone%3!==1?.045:0);leg='steal'}
  exchange=Math.max(0,exchange-gearThrow()*(S.clean?.12:.24));
  S.from=from;S.to=to;S.leg=leg;S.air=pass(from,to,speed,exchange,mode==='of'?1.05:.58);S.depart=S.t;phase('throw')
 }
@@ -1155,12 +1173,24 @@ function step(dt){
  if(canMoveFielder()){
    const joy=drag.id===null&&kick.to>elapsed?kick:drag;
    let xx=(+keys.has('right')-+keys.has('left'))+joy.x,zz=(+keys.has('up')-+keys.has('down'))-joy.y,m=Math.max(1,Math.hypot(xx,zz));
-   const sp=mode==='of'?10:9;S.h.x=clamp(S.h.x-xx/m*sp*dt,-36,36);S.h.z=clamp(S.h.z-zz/m*sp*dt,mode==='of'?47:19,mode==='of'?88:40);
+   let dx=-xx/m,dz=-zz/m;
+   const reaction=defenseReaction(),moveDt=S.phase==='ball'?clamp(S.t-reaction,0,dt):dt;
+   const mag=Math.hypot(dx,dz);
+   if(mag>.001&&moveDt>0){
+    // Steering assists an already chosen route only; no movement from idle input,
+    // no pre-positioning during ready and no automatic approach from the wrong direction.
+    const t=intercept(),rx=t.x-S.h.x,rz=t.z-S.h.z,rd=Math.hypot(rx,rz),blend=careerDefHas('fieldRange')?clamp((careerDefStat('fieldRange')-70)*.003,0,.087):0;
+    if(rd>.3&&blend&&((dx*rx+dz*rz)/(mag*rd))>.65){const bx=dx+blend*(mag*rx/rd-dx),bz=dz+blend*(mag*rz/rd-dz),bm=Math.hypot(bx,bz);dx=bx*mag/bm;dz=bz*mag/bm;}
+    const ramp=defenseAccelTime();S.moveAge=(S.moveAge||0)+moveDt;
+    const rampFactor=ramp?(.62+.38*clamp((S.moveAge-moveDt*.5)/ramp,0,1)):1;
+    const sp=(mode==='of'?10:9)*rampFactor;
+    S.h.x=clamp(S.h.x+dx*sp*moveDt,-36,36);S.h.z=clamp(S.h.z+dz*sp*moveDt,mode==='of'?47:19,mode==='of'?88:40);
+   }else S.moveAge=0;
  }
  if(S.phase==='ball'){
    S.ball=incoming(S.t);
    if(autoCatch())return;
-   if(mode==='c'&&S.t>=S.length){S.clean=true;S.caughtAt=S.t;S.metric='자동 포구 · 도루 저지 가능';phase('decision');return}
+   if(mode==='c'&&S.t>=S.length){S.clean=!(careerDefHas('catching')&&careerDefStat('catching')<45&&S.zone>=6&&S.zone%3!==1);S.caughtAt=S.t;S.metric=S.clean?'자동 포구 · 도루 저지 가능':'자동 포구 · 교환 지연';phase('decision');return}
    if(S.t>S.length+(mode==='of'?.045:mode==='if'?.52:.29)){
      if(mode==='of'){finish('낙구 · 포구 실패','낙구 순간에 원 안에 들어가야 합니다')}
      if(PL?.kind==='liner'){finish('직선타 통과','공이 닿기 전에 포구 원으로 이동하세요.','defense_fail');return}
@@ -1778,7 +1808,7 @@ n9BindPress($('#btnPitch'),'start',()=>{
  else if(S.phase==='ready')action();
 });
 $('#reset').onclick=()=>{if(!careerLink)reset()};
-if(new URLSearchParams(location.search).has('qa'))window.labQA={reset,step,resize,render,action,send,plannedThrow,incoming,setShakeRandom(fn){shakeRandom=fn},intercept,ringRadius,autoCatch,camera,project,home:HOME,plateCatcher:P(0,-.82),get state(){return S},visualQA(){n9DefenseCallSample();return {prefs:{...visualPrefs},officials:n9DefenseOfficials().map(o=>({p:o.p,slot:o.slot,faceTo:o.faceTo,official:o.official})),calls:[...visualCalls.entries()],renderer:'canvas'}},cameraQA(x,y){W=x;H=y;camera();return {zone:mode==='c'?catcherZoneBox():null,eye:{x:cam.x,y:cam.y,z:cam.z},pitcher:project(MOUND),one:project(ONE),two:project(TWO),target:S.to?project(S.to):null,ball:S.ball?project(S.ball):null,visibleBall:S.ball?project(presentationBall()):null}},setActiveDir(d){keys.clear();if(d)keys.add(d)}};
+if(new URLSearchParams(location.search).has('qa'))window.labQA={reset,step,resize,render,action,send,plannedThrow,incoming,setShakeRandom(fn){shakeRandom=fn},intercept,ringRadius,autoCatch,camera,project,careerStatQA(){return {profile:careerDefenseProfile?{...careerDefenseProfile}:null,reaction:defenseReaction(),acceleration:defenseAccelTime(),catchWindow:cleanCatchWindow(),throwFactor:defenseThrowFactor(),ownThrow:ownThrowSpeed(26,true),relayThrow:ownThrowSpeed(26,false)}},home:HOME,plateCatcher:P(0,-.82),get state(){return S},visualQA(){n9DefenseCallSample();return {prefs:{...visualPrefs},officials:n9DefenseOfficials().map(o=>({p:o.p,slot:o.slot,faceTo:o.faceTo,official:o.official})),calls:[...visualCalls.entries()],renderer:'canvas'}},cameraQA(x,y){W=x;H=y;camera();return {zone:mode==='c'?catcherZoneBox():null,eye:{x:cam.x,y:cam.y,z:cam.z},pitcher:project(MOUND),one:project(ONE),two:project(TWO),target:S.to?project(S.to):null,ball:S.ball?project(S.ball):null,visibleBall:S.ball?project(presentationBall()):null}},setActiveDir(d){keys.clear();if(d)keys.add(d)}};
 reset();requestAnimationFrame(frame);
 
 </script></html>

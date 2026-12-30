@@ -35,6 +35,12 @@ test('both types render accessible SVG cards, numeric ratings and labels without
 });
 test('real career, alias, and manager build paths include profile module, own and rank profile hooks',()=>{
  const root=path.resolve(__dirname,'..'),str=x=>fs.readFileSync(path.join(root,x),'utf8');
- for(const file of ['tools/build_manager.py','tools/build_career_real.py','tools/build_alias_release.py'])assert.match(str(file),/manager\/ui\/profile\.js/);
+ assert.match(str('tools/build_manager.py'),/manager\/ui\/profile\.js/);
+ for(const file of ['tools/build_career_real.py','tools/build_alias_release.py'])assert.match(str(file),/career\/ui\/profile\.js/);
  const s=str('career/ui/app.js');assert.match(s,/scoutCard\(page,d\)/);assert.match(s,/'my-player-profile'/);assert.match(s,/F\.myTeam\(st\)/);assert.match(str('career/ui/flow.js'),/profileRoster:/);
+});
+
+test('career and manager both provide role-specific eight stats and preserve recorded hot/cold data',()=>{
+ const C=require('../career/ui/profile.js');
+ for(const Q of [P,C])for(const player of [bat('b',70,85),({...pitcher('p',80,['ff','sl']),stamina:70})]){const a=Q.analyze({player,team:[player],ovr});assert.equal(a.stats.length,8);assert.equal(a.current,player.current);assert.deepEqual(a.stats.map(x=>x.id),player.isP?['control','stuff','velo','stamina','fieldReaction','tempo','pickoff','mental']:['contact','power','speed','acceleration','fieldReaction','catching','throwPower','fieldRange']);}
 });

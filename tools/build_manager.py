@@ -125,8 +125,9 @@ def bundle(data):
     engine = {k: tuning[k] for k in ('engine', 'adapter', 'pitches')}
     parts = ['/* 시그니처 나인 감독모드 묶음 — 자동 생성(tools/build_manager.py). 직접 고치지 말고 manager/ 를 고친 뒤 다시 빌드한다. */',
              '(function (window) {', 'if (window.ManagerMode) return;',
-             'var page = window, globalThis = {};   // 선수키우기 묶음의 전역 이름과 겹치지 않게 이 안에서만 쓴다']
-    for rel in ('career/core/rng.js', 'career/core/league.js', 'career/core/save.js', 'career/core/news.js', 'career/engine/sim.js',
+             'var page = window, globalThis = {};   // 선수키우기 묶음의 전역 이름과 겹치지 않게 이 안에서만 쓴다',
+             'globalThis.SignatureStatProfile = window.SignatureStatProfile;']
+    for rel in ('career/core/rng.js', 'career/core/league.js', 'career/core/save.js', 'career/core/news.js', 'career/core/stat-profile.js', 'career/engine/sim.js',
                 'manager/core/players.js', 'manager/core/squad.js', 'manager/core/match.js', 'manager/core/world.js',
                 'manager/core/save.js'):
         parts.append(js(rel))

@@ -3,7 +3,7 @@
   'use strict';
   var api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
-  else root.SignaturePlayerProfile=api;
+  else root.ManagerPlayerProfile=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   var NS='http://www.w3.org/2000/svg';
@@ -12,7 +12,16 @@
   var COLORS=['#d3a351','#6ac6bd','#95aef4','#ed8d88','#ac92e4','#d2ca79','#729cce','#b4c68f','#efb06f'];
   var num=function(v){return typeof v==='number'&&Number.isFinite(v);}, clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
   function round(v){return num(v)?Math.round(v*10)/10:null;}
-  function value(p,k){return p&&p.stats&&num(p.stats[k])?p.stats[k]:p&&num(p[k])?p[k]:null;}
+  function value(p,k){
+    if(!p)return null;
+    if(p.stats&&num(p.stats[k]))return p.stats[k];
+    if(num(p[k]))return p[k];
+    if(!['acceleration','fieldReaction','catching','throwPower','fieldRange','tempo','pickoff','mental'].includes(k))return null;
+    if(num(p.statProfile?.stats?.[k]))return p.statProfile.stats[k];
+    return typeof window!=='undefined'&&window.SignatureStatProfile?window.SignatureStatProfile.value(p,k):70;
+  }
+  function statGrade(v){return v>=90?'#76e4c9':v>=80?'#80d27b':v>=70?'#f0d26a':v>=60?'#f3a064':'#ff7777';}
+  function scoreFor(k,v){return k==='velo'?Math.max(20,Math.min(99,Math.round(20+(Math.round(v)-130)*79/30))):v;}
   function side(p){return p&&p.role==='TW'?'TW':p&&(p.isP||p.role==='P'||p.role==='SP'||p.role==='RP')?'P':'B';}
   function nameOf(k){return PITCH[k]||k;}
   // Midrank (tie-neutral): 100*(count strictly greater + half count tied including self)/N.
@@ -52,7 +61,7 @@
     if(config.teamComparable!==false&&p.id&&!list.some(function(x){return x===p||x.id===p.id;}))list.push(p);
     var curValues=[],potValues=[],estimates=0;
     list.forEach(function(q){var same=q===p||p.id&&q.id===p.id,v=same?current:ovr(q),u=same?pa:potential(q,config,v);if(num(v))curValues.push(v);if(num(u.value)){potValues.push(u.value);if(u.kind!=='stored')estimates++;}});
-    var stats=(group==='P'?['control','stuff','velo','stamina']:group==='TW'?['contact','power','speed','control','stuff','velo','stamina']:['contact','power','speed']).map(function(k){var v=value(p,k);return {id:k,value:v,rank:config.teamComparable!==false?rank(v,list.map(function(q){return value(q,k);})):null};}).filter(function(r){return num(r.value);});
+    var stats=(group==='P'?['control','stuff','velo','stamina','fieldReaction','tempo','pickoff','mental']:group==='TW'?['contact','power','speed','acceleration','fieldReaction','catching','throwPower','fieldRange','control','stuff','velo','stamina','tempo','pickoff','mental']:['contact','power','speed','acceleration','fieldReaction','catching','throwPower','fieldRange']).map(function(k){var v=value(p,k);return {id:k,value:v,rank:config.teamComparable!==false?rank(v,list.map(function(q){return value(q,k);})):null};}).filter(function(r){return num(r.value);});
     return {group:group,current:round(current),potential:pa,rank:config.teamComparable!==false?rank(current,curValues):null,potentialRank:config.teamComparable!==false?rank(pa.value,potValues):null,potentialEstimated:estimates,stats:stats,population:list.length};
   }
   // Without tracked zone outcomes, this is an ability-based *index*, not batting average.
@@ -83,15 +92,15 @@
     function svgEl(q,tag,props){var x=doc.createElementNS(NS,tag);Object.keys(props||{}).forEach(function(k){x.setAttribute(k,String(props[k]));});q.appendChild(x);return x;}
     function textSvg(q,x,y,t,props){var a=svgEl(q,'text',Object.assign({x:x,y:y,'font-size':10,'text-anchor':'middle'},props));a.textContent=String(t);return a;}
     var card=node(parent,'section',null,'sig-profile');card.setAttribute('data-act','player-profile-card');card.setAttribute('aria-label',(p.name||'선수')+' 스카우팅 프로필');
-    node(card,'style',CSS);var head=node(card,'header',null,'sp-head'),l=node(head,'div');node(l,'div','선수 분석','sp-kicker');node(l,'h2',p.name||'선수');
+    node(card,'style',CSS+' .sp-stat{position:relative;min-width:0}.sp-track{height:5px;border-radius:2px;background:#ffffff24;overflow:hidden;width:100%;grid-column:1/-1}.sp-track i{height:100%;display:block}.sp-stat b{font-variant-numeric:tabular-nums}');var head=node(card,'header',null,'sp-head'),l=node(head,'div');node(l,'div','선수 분석','sp-kicker');node(l,'h2',p.name||'선수');
     node(l,'p',(config.teamName||'소속 없음')+(num(p.age)?'  '+p.age+'세':'')+(p.fullName&&p.fullName!==p.name?'  '+p.fullName:''),'sp-team');
     node(head,'div',POS[a.group==='TW'?'TW':a.group==='P'?(p.prole||p.role||'P'):(p.position||p.pos)]||(a.group==='P'?'투수':'야수'),'sp-team');
     var ratings=node(card,'div',null,'sp-ratings');
-    function showRating(label,v,r,kind,desc){var q=node(ratings,'div',null,'sp-rating '+kind);node(q,'span',label,'sp-label');node(q,'strong',num(v)?v.toFixed(v%1?1:0):'–','sp-score').setAttribute('data-value',num(v)?v:'');if(r){var stars=node(q,'span','★★★★★','sp-stars');stars.setAttribute('role','img');stars.setAttribute('aria-label',r.stars+' / 5별');var fill=node(stars,'i','★★★★★');fill.style.width=(r.stars*20)+'%';fill.setAttribute('aria-hidden','true');node(q,'div','팀 내 상위 '+r.top+'% ('+r.rank+'/'+r.n+'명'+(r.ties>1?', 공동':'')+')','sp-note');}else node(q,'div','팀 내 비교자료 없음','sp-note');if(desc)node(q,'div',desc,'sp-note');}
+    function showRating(label,v,r,kind,desc){var q=node(ratings,'div',null,'sp-rating '+kind);node(q,'span',label,'sp-label');var score=node(q,'strong',num(v)?v.toFixed(v%1?1:0):'–','sp-score');score.setAttribute('data-value',num(v)?v:'');if(num(v))score.style.color=statGrade(v);if(r){var stars=node(q,'span','★★★★★','sp-stars');stars.setAttribute('role','img');stars.setAttribute('aria-label',r.stars+' / 5별');var fill=node(stars,'i','★★★★★');fill.style.width=(r.stars*20)+'%';fill.setAttribute('aria-hidden','true');node(q,'div','팀 내 상위 '+r.top+'% ('+r.rank+'/'+r.n+'명'+(r.ties>1?', 공동':'')+')','sp-note');}else node(q,'div','팀 내 비교자료 없음','sp-note');if(desc)node(q,'div',desc,'sp-note');}
     showRating('현재 능력',a.current,a.rank,'current','게임 종합 능력치');showRating('잠재 능력',a.potential.value,a.potentialRank,'potential',a.potential.label);
-    var stats=node(card,'div',null,'sp-stats'),labels={contact:'컨택',power:'파워',speed:'주력',control:'제구',stuff:'구위',velo:'구속',stamina:'체력'};
-    a.stats.forEach(function(x){var q=node(stats,'div',null,'sp-stat');node(q,'span',labels[x.id]);node(q,'b',Math.round(x.value)+(x.id==='velo'?' km/h':''));if(x.rank)node(q,'small','상위 '+x.rank.top+'%  '+('★'.repeat(Math.floor(x.rank.stars)))+(x.rank.stars%1?'½':''));});
-    var methods=node(card,'details');node(methods,'summary','등급 산정 기준');node(methods,'p','동일 구단의 '+(a.group==='P'?'투수':a.group==='TW'?'투타 겸업 선수':'야수')+' 비교. 동점은 중간 석차(상위 비율 = [상위 인원 + 동점 인원/2] ÷ 유효 인원 × 100). 상위 10% 이하는 5별, 10%마다 0.5별씩 하락.');if(a.potentialEstimated)node(methods,'p','잠재 비교 대상 중 '+a.potentialEstimated+'명은 성장 곡선 기반 추정치. 원래 수치가 있는 선수는 저장된 잠재력을 그대로 사용.');if(config.potentialNote)node(methods,'p',config.potentialNote);
+    var stats=node(card,'div',null,'sp-stats'),labels={contact:'컨택',power:'파워',speed:'주력',control:'제구',stuff:'구위',velo:'구속',stamina:'체력',acceleration:'순발력',fieldReaction:'수비 반응',catching:'포구력',throwPower:'송구력',fieldRange:'수비 범위',tempo:'완급조절',pickoff:'견제',mental:'멘탈'};
+    a.stats.forEach(function(x){var q=node(stats,'div',null,'sp-stat');node(q,'span',labels[x.id]);q.setAttribute('data-stat',x.id);var val=node(q,'b',Math.round(x.value)+(x.id==='velo'?' km/h':'')),grade=scoreFor(x.id,x.value);val.style.color=statGrade(grade);var track=node(q,'div',null,'sp-track'),fill=node(track,'i');fill.style.width=Math.max(0,Math.min(100,grade))+'%';fill.style.backgroundColor=statGrade(grade);if(x.rank)node(q,'small','상위 '+x.rank.top+'%  '+('★'.repeat(Math.floor(x.rank.stars)))+(x.rank.stars%1?'½':''));});
+    var methods=node(card,'details');node(methods,'summary','등급 산정 기준');node(methods,'p','신규 세부 능력치는 기존 능력치와 포지션별 기초값 또는 게임 훈련에 따른 추정치이며 실제 측정 수치가 아닙니다.');node(methods,'p','동일 구단의 '+(a.group==='P'?'투수':a.group==='TW'?'투타 겸업 선수':'야수')+' 비교. 동점은 중간 석차(상위 비율 = [상위 인원 + 동점 인원/2] ÷ 유효 인원 × 100). 상위 10% 이하는 5별, 10%마다 0.5별씩 하락.');if(a.potentialEstimated)node(methods,'p','잠재 비교 대상 중 '+a.potentialEstimated+'명은 성장 곡선 기반 추정치. 원래 수치가 있는 선수는 저장된 잠재력을 그대로 사용.');if(config.potentialNote)node(methods,'p',config.potentialNote);
     function legend(viz,items){var lg=node(viz,'div',null,'sp-legend');items.forEach(function(x){var a=node(lg,'span',null,'sp-key'),dot=node(a,'i',null,'sp-dot');dot.style.backgroundColor=x[1];node(a,'span',x[0]);});}
     if(a.group!=='P'){
       var z=node(card,'div',null,'sp-viz');node(z,'h3','핫 / 콜드 존');var zs=zoneData(p);

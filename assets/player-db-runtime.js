@@ -1,8 +1,51 @@
 /* Persistent catalog adapter. Legacy CSV loaders remain available for migration. */
+/* Supplemental ratings are a versioned independent profile. Never alter legacy
+   OVR inputs, real record fields, or special traits while reading this profile. */
+const PlayerDBStatEditor=(()=>{
+  const labels=Object.freeze({acceleration:'순발력',fieldReaction:'수비 반응',catching:'포구력',throwPower:'송구력',fieldRange:'수비 범위',tempo:'완급조절',pickoff:'견제',mental:'멘탈'});
+  const hitter=Object.freeze(['acceleration','fieldReaction','catching','throwPower','fieldRange']);
+  const pitcher=Object.freeze(['fieldReaction','tempo','pickoff','mental']);
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const isPitcher=r=>typeof r?.isP==='boolean'?r.isP:r?.type==='P'||(r?.stuff!=null&&r?.contact==null);
+  const keys=r=>isPitcher(r)?pitcher:hitter;
+  const good=v=>typeof v==='number'&&Number.isFinite(v)&&Number.isInteger(v)&&v>=20&&v<=99;
+  const neutral=70;
+  function envelope(row){
+    const p=row?.statProfile;
+    const old=p?.v===1&&p.stats&&typeof p.stats==='object'&&!Array.isArray(p.stats)?p:null;
+    const stats={},source={};
+    for(const k of keys(row)){
+      const supplied=good(old?.stats[k]);
+      stats[k]=supplied?old.stats[k]:neutral;
+      source[k]=supplied?(typeof old.source==='object'&&old.source!==null?old.source[k]??'estimated':old.source??'estimated'):'neutral';
+    }
+    return {...(old?clone(old):{}),v:1,stats,source};
+  }
+  function profile(row){return envelope(row).stats}
+  function value(row,key){
+    if(window.SignatureStatProfile?.value)return window.SignatureStatProfile.value(row,key);
+    const p=row?.statProfile;
+    // Simulation may query a role-neutral number (e.g. pitchers’ running); no extra
+    // pitcher ratings are published in the role profile itself.
+    return Object.hasOwn(labels,key)&&p?.v===1&&good(p.stats?.[key])?p.stats[key]:neutral;
+  }
+  function merge(row,incoming){
+    if(!incoming||incoming.v!==1||!incoming.stats||Array.isArray(incoming.stats)||typeof incoming.stats!=='object')throw Error('능력치 프로필 형식이 올바르지 않습니다.');
+    const next=envelope(row);
+    for(const [k,v] of Object.entries(incoming.stats)){
+      if(!keys(row).includes(k)||!good(v))throw Error('능력치 항목 또는 범위가 올바르지 않습니다: '+k);
+      next.stats[k]=v;
+      // Imported edits are manual ratings, not newly verified observations.
+      if(v!==value(row,k))next.source[k]='manual';
+    }
+    return clone(next);
+  }
+  return Object.freeze({profile,value,merge,keys,labels,envelope});
+})();
 window.PlayerDB=(()=>{
   let catalog=null,schema=null,version=null,api=false,csrf=null,error='',byId=new Map();
   const clone=x=>JSON.parse(JSON.stringify(x));
-  const keys=['hand','pos','nat','role','cl','arm','velo','veloAvg','veloModel','arsenal','contact','power','control','stuff','stamina','games','avg','hr','era','speed','dbTraits','dbTraitsExact'];
+  const keys=['hand','pos','nat','role','cl','arm','velo','veloAvg','veloModel','arsenal','contact','power','control','stuff','stamina','games','avg','hr','era','speed','dbTraits','dbTraitsExact','statProfile'];
   const extended=['heightCm','weightKg','heightBand','buildBand','cardSeason','leagueTier'];
   function leagueTierOf(data,p){
     if([1,2,3].includes(p.leagueTier))return p.leagueTier;
@@ -79,11 +122,23 @@ window.PlayerDB=(()=>{
     if(!tierCache.has(p))tierCache.set(p,leagueTierOf(catalog,p)||0);
     return tierCache.get(p);
   }
-  function identity(d){return d?.dbId?{dbId:d.dbId,playerId:d.playerId,dbTeam:d.dbTeam||d.team,dbTraits:clone(d.dbTraits||[]),dbTraitsExact:!!d.dbTraitsExact}:{}}
+  function identity(d){return d?.dbId?{dbId:d.dbId,playerId:d.playerId,dbTeam:d.dbTeam||d.team,dbTraits:clone(d.dbTraits||[]),dbTraitsExact:!!d.dbTraitsExact,...(d.statProfile?{statProfile:clone(d.statProfile)}:{})}:d?.statProfile?{statProfile:clone(d.statProfile)}:{}}
   function resolve(d){if(d?.dbId){const p=byId.get(d.dbId);return p?.name===d.name?p:null;}const s=d&&matchSpecial(d.name,d.isP||d.stuff!=null?'P':'H');return s?.dbId?byId.get(s.dbId):null}
   function decorate(d,o){
-    const p=resolve(d);if(!p)return o;
+    const p=resolve(d);
+    // Career/generated and legacy CSV rows may have no catalog identity. Transfer
+    // the saved profile directly rather than inventing replacement attributes.
+    if(!p){if(d?.statProfile)o.statProfile=clone(d.statProfile);return o}
+    const saveProfile=d?.careerLock&&d.statProfile?clone(d.statProfile):null;
+    const role=typeof d?.isP==='boolean'?d.isP:d?.type==='P'?true:d?.type==='H'?false:d?.stuff!=null&&d?.contact==null?true:d?.contact!=null&&d?.stuff==null?false:null;
+    const profileSeason=p.cardSeason??p.statProfile?.seasonRef?.[1]??catalog?.teams?.[p.team]?.season;
+    const sameProfileCard=(role==null||role===p.isP)&&(d?.playerId==null||p.playerId==null||d.playerId===p.playerId)
+      &&(d?.cardSeason==null||profileSeason==null||d.cardSeason===profileSeason)
+      &&(!d?.dbTeam||d.dbTeam===p.team);
     Object.assign(o,identity(p));
+    if(saveProfile)o.statProfile=saveProfile;
+    else if(sameProfileCard&&p.statProfile)o.statProfile=clone(p.statProfile);
+    else if(!sameProfileCard)delete o.statProfile;
     const fields=p.isP?['hand','arm','velo','veloAvg','veloModel','control','stuff','stamina','arsenal','era','role','cl','games']:['hand','contact','power','nat','avg','hr','games','speed'];
     for(const k of fields.concat(extended))if(k in p)o[k]=p[k]===undefined?undefined:clone(p[k]);
     if(p.ratingCurve==='soft-log-v1')o.ratingCurve=p.ratingCurve;else delete o.ratingCurve;
@@ -150,16 +205,17 @@ window.PlayerDB=(()=>{
     const selectField=(key,label,options)=>`<label>${label}<select data-field="${key}">${options.map(([v,n])=>`<option value="${E(v)}" ${draft[key]===v?'selected':''}>${E(n)}</option>`).join('')}</select></label>`;
     function select(id){selected=id;draft=clone(byId.get(id));original=clone(draft);draw();list(false);mark()}
     function draw(){if(!draft)return;
-      const d=draft;
+      const d=draft,profile=PlayerDBStatEditor.envelope(d);
+      const supplemental=PlayerDBStatEditor.keys(d).map(k=>`<label>${E(PlayerDBStatEditor.labels[k])}<input data-stat="${k}" type="number" min="20" max="99" step="1" required value="${E(profile.stats[k])}"><small>${profile.source[k]==='manual'?'직접 편집':profile.source[k]==='neutral'?'기초값':'추정값'}</small></label>`).join('');
       q('#pdb-detail').innerHTML=`<h3>${E(display(d))} <small>${E(d.team)}</small></h3><details class="pdb-id"><summary>선수 ID / 데이터 정보</summary><code>${E(d.dbId)}</code><p>원본 선수 ID: ${E(d.playerId||'원본에 없음')} · ${d.sourceKind==='special'?'기본 와일드카드':'팀 선수 카드'}</p></details>
       <form id="pdb-form"><h4>스탯 / 포지션</h4><div class="pdb-fields">${selectField('hand',d.isP?'투구 방향':'타격 방향',(d.isP?[['R','우투'],['L','좌투']]:[['','기본 / 무작위'],['R','우타'],['L','좌타'],['S','양타']]))}
-      ${d.isP?selectField('role','보직',[['','미지정'],['SP','선발'],['RP','구원']])+selectField('arm','투구폼',[['over','오버핸드'],['three','스리쿼터'],['side','사이드암'],['under','언더핸드']])+number('velo','기준 구속 (km/h)')+number('control','제구')+number('stuff','구위')+number('stamina','체력')+number('era','평균자책점',true):selectField('pos','주 포지션',[['','미지정'],...[...new Set([d.pos,...schema.positions,'IF','OF','PH','PR','UT'])].filter(Boolean).map(p=>[p,posK(p)])])+number('contact','컨택')+number('power','파워')+number('speed','주력 (빈칸: 자동 계산)',true)+number('avg','타율',true)+number('hr','홈런',true)}${number('games','시즌 경기 수',true)}</div>
+      ${d.isP?selectField('role','보직',[['','미지정'],['SP','선발'],['RP','구원']])+selectField('arm','투구폼',[['over','오버핸드'],['three','스리쿼터'],['side','사이드암'],['under','언더핸드']])+number('velo','기준 구속 (km/h)')+number('control','제구')+number('stuff','구위')+number('stamina','체력')+number('era','평균자책점',true):selectField('pos','주 포지션',[['','미지정'],...[...new Set([d.pos,...schema.positions,'IF','OF','PH','PR','UT'])].filter(Boolean).map(p=>[p,posK(p)])])+number('contact','컨택')+number('power','파워')+number('speed','주력 (빈칸: 자동 계산)',true)+number('avg','타율',true)+number('hr','홈런',true)}${number('games','시즌 경기 수',true)}</div><h4>세부 능력치</h4><div class="pdb-fields">${supplemental}</div>
       ${!d.isP?`<fieldset><legend>본 포지션</legend>${schema.positions.map(p=>`<label class="pdb-check"><input type="checkbox" data-nat="${p}" ${d.nat?.includes(p)?'checked':''}>${E(posK(p))}</label>`).join('')}</fieldset>`:`<label class="pdb-check"><input type="checkbox" data-field="cl" ${d.cl?'checked':''}>마무리투수</label><h4>구종별 구속</h4><p class="pdb-help">구속은 km/h, 60~175 정수 · 최대 5구종. 구사율을 모두 비우면 동일 비율, 합계가 100이 아니면 입력 비율대로 사용합니다.</p><div id="pdb-pitches"></div><button type="button" id="pdb-add-pitch">＋ 구종 추가</button><label class="pdb-check"><input type="checkbox" data-field="veloAvg" ${d.veloAvg?'checked':''}>입력 구속을 평균 구속으로 사용</label><label class="pdb-check"><input type="checkbox" data-field="veloModel" ${d.veloModel?'checked':''}>추정 구속 표시</label>`}
       <h4>특성</h4><p class="pdb-help">선수당 일반 특성은 KBO 3개 · NPB 4개 · MLB 5개, 고유 1개. 같은 팀의 동일 투수 특성은 KBO 7명 · NPB 9명 · MLB 12명까지. 시너지 소속(2개까지)은 칸을 쓰지 않고 라인업에서 표시됩니다. 특성을 직접 바꾸면 아래 목록이 정확히 적용됩니다.</p><label class="pdb-check"><input type="checkbox" data-field="dbTraitsExact" ${d.dbTraitsExact?'checked':''}>선택 특성만 적용 (빈 슬롯 자동 배정 끄기)</label><div id="pdb-traits"></div><button id="pdb-clear-player" type="button">이 선수 특성 일괄 해제</button>
       <div class="pdb-inline"><select id="pdb-trait-select" aria-label="추가할 특성"><option value="">특성 선택</option>${schema.traits.filter(t=>(t.role==='both'||t.role===(d.isP?'P':'B'))&&(!t.restriction?.owner||d.name.replace(/^'\d{2}\s+/,'')===t.restriction.owner)&&!d.dbTraits.includes(t.name)).map(t=>`<option value="${E(t.name)}">${E(t.name)} (${t.category==='unique'?'고유':t.category==='synergy'?'시너지':'일반'})</option>`).join('')}</select><button id="pdb-add-trait" type="button">특성 추가</button></div><p id="pdb-trait-desc" class="pdb-help"></p></form>
       <details><summary>JSON 내보내기 / 불러오기</summary><p class="pdb-help">선수 한 명의 JSON을 왕복 편집할 수 있습니다. ID와 미지원 필드는 유지되며, 저장 버튼을 눌러야 적용됩니다.</p><button id="pdb-export" type="button">선수 JSON 내보내기</button><label>선수 JSON 불러오기<input id="pdb-import" type="file" accept="application/json,.json"></label></details>`;
       const form=q('#pdb-form');form.onsubmit=e=>e.preventDefault();
-      form.addEventListener('input',e=>{const el=e.target,k=el.dataset.field;if(!k)return;draft[k]=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;mark()});
+      form.addEventListener('input',e=>{const el=e.target,k=el.dataset.field;if(el.dataset.stat){const v=Number(el.value);if(el.value!==''&&Number.isInteger(v)&&v>=20&&v<=99&&v!==PlayerDBStatEditor.value(draft,el.dataset.stat)){draft.statProfile=PlayerDBStatEditor.merge(draft,{v:1,stats:{[el.dataset.stat]:v}});mark()}return}if(!k)return;draft[k]=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;mark()});
       form.addEventListener('change',e=>{if(e.target.dataset.nat){draft.nat=[...form.querySelectorAll('[data-nat]:checked')].map(e=>e.dataset.nat);mark()}});
       function pitches(){if(!d.isP)return;
         q('#pdb-pitches').innerHTML=(draft.arsenal||[]).map((a,i)=>`<div class="pdb-pitch"><label>구종<select data-pitch="${i}" data-key="n">${schema.pitches.map(n=>`<option ${a.n===n?'selected':''}>${E(n)}</option>`).join('')}</select></label><label>구속 km/h<input required type="number" min="60" max="175" step="1" data-pitch="${i}" data-key="v" value="${E(a.v)}"></label><label>구사율 %<input type="number" min="0" max="100" step="any" data-pitch="${i}" data-key="u" value="${E(a.u??'')}"></label><button type="button" data-remove-pitch="${i}" aria-label="${E(a.n)} 삭제" ${(draft.arsenal||[]).length<2?'disabled':''}>삭제</button></div>`).join('');
@@ -172,7 +228,7 @@ window.PlayerDB=(()=>{
       q('#pdb-trait-select').onchange=e=>{q('#pdb-trait-desc').textContent=schema.traits.find(t=>t.name===e.target.value)?.desc||''};
       q('#pdb-add-trait').onclick=()=>{const t=q('#pdb-trait-select').value;if(!t)return;draft.dbTraits.push(t);draft.dbTraitsExact=true;draw();mark()};
       q('#pdb-export').onclick=()=>download('player.json',draft);
-      q('#pdb-import').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(!/\.json$/i.test(f.name)||(f.type&&f.type!=='application/json'))throw Error('.json 파일만 불러올 수 있습니다.');if(f.size>65536)throw Error('파일이 너무 큽니다 (최대 64KB).');const p=JSON.parse(await f.text());if(p.dbId!==draft.dbId)throw Error('현재 선택한 선수와 JSON의 ID가 다릅니다.');for(const k of keys)if(k in p)draft[k]=clone(p[k]);draw();mark();notice('JSON을 불러왔습니다. 확인 후 저장하세요.')}catch(e){notice(e.message,true)}};
+      q('#pdb-import').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(!/\.json$/i.test(f.name)||(f.type&&f.type!=='application/json'))throw Error('.json 파일만 불러올 수 있습니다.');if(f.size>65536)throw Error('파일이 너무 큽니다 (최대 64KB).');const p=JSON.parse(await f.text());if(p.dbId!==draft.dbId)throw Error('현재 선택한 선수와 JSON의 ID가 다릅니다.');const imported=clone(draft);for(const k of keys)if(k in p&&k!=='statProfile')imported[k]=clone(p[k]);if('statProfile' in p)imported.statProfile=PlayerDBStatEditor.merge(draft,p.statProfile);draft=imported;draw();mark();notice('JSON을 불러왔습니다. 확인 후 저장하세요.')}catch(e){notice(e.message,true)}};
     }
     q('#pdb-cancel').onclick=()=>{if(canLeave())select(selected)};
     q('#pdb-save').onclick=async()=>{

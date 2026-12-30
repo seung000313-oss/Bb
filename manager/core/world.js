@@ -144,6 +144,7 @@
       W = w;
       for (const p of Object.values(w.players)) {
         const d = originals.get(p.id);
+        P.statProfile.ensure(p,d && d.name===p.name ? d:null);
         if(d && d.foreignCategory && !p.foreignCategory) { p.foreignCategory=d.foreignCategory;p.foreignStatus=d.foreignStatus;p.foreignStartYear=d.foreignStartYear;p.foreignYears=Math.max(1,w.year-d.foreignStartYear);p.foreignUSD=Math.round(clamp(ovr(T,p)*14000-300000,100000,d.foreignCategory==='asia'?200000:1500000)/10000)*10000;delete p.fa; }
         if(!p.foreignCategory&&!Number.isFinite(p.service))p.service=Math.max(0,p.age-21);
         if (!enriched.has(p) && !p.isP) {
@@ -295,9 +296,10 @@
     function openMatch(w) { const g = mine(w); return g ? startMatch(w, g.h, g.a, w.phase === 'post') : null; }
 
     // ---- 시즌 중 개별 훈련 ----
-    const TRAIN_STATS = { contact: ['컨택', 99, 1], power: ['파워', 99, 1], speed: ['주력', 99, 1], control: ['제구', 99, 1], stuff: ['구위', 99, 1], velo: ['구속', 163, 0.5], stamina: ['체력', 100, 1] };
+    const TRAIN_STATS = { contact: ['컨택', 99, 1], power: ['파워', 99, 1], speed: ['주력', 99, 1], control: ['제구', 99, 1], stuff: ['구위', 99, 1], velo: ['구속', 163, 0.5], stamina: ['체력', 100, 1], acceleration:['순발력',99,1], fieldReaction:['수비 반응',99,1], catching:['포구력',99,1], throwPower:['송구력',99,1], fieldRange:['수비 범위',99,1], tempo:['완급조절',99,1],pickoff:['견제',99,1],mental:['멘탈',99,1] };
     const TRAIN_POS = { C: '포수', '1B': '1루수', '2B': '2루수', '3B': '3루수', SS: '유격수', LF: '좌익수', CF: '중견수', RF: '우익수' };
-    const statKeys = (p) => p.isP ? ['control', 'stuff', 'velo', 'stamina'] : ['contact', 'power', 'speed'];
+    const statKeys = (p) => (p.isP ? ['control', 'stuff', 'velo', 'stamina'] : ['contact', 'power', 'speed']).concat(P.statProfile.keys(p));
+    const statValue=(p,k)=>P.statProfile.legal(p,k)?P.statProfile.value(p,k):p[k];
     const devNow = (w,p) => p.dev && p.dev.y === w.year ? p.dev : { y: w.year, gain: 0, passive: 0, xp: 0, last: '' };
     const devFor = (w,p) => p.dev = devNow(w,p);
     const currentPlans = (w,p) => p && p.club===w.me ? [p.train,p.positionTrain].filter((t)=> t && t.club===w.me) : [];
@@ -305,8 +307,9 @@
     const paused = (p) => !!(p.inj || p.pain || p.soft || p.fat >= (p.isP ? T.training.fat.pit : T.training.fat.bat));
     function targetValue(p, key) { // 단일 능력치 증가도 현재 잠재력을 뚫지 못한다.
       if (!statKeys(p).includes(key)) return null;
-      const spec = TRAIN_STATS[key], n = Math.round(Math.min(spec[1], p[key] + spec[2]) * 10) / 10;
-      if (n <= p[key]) return null;
+      const spec = TRAIN_STATS[key], v=statValue(p,key), n = Math.round(Math.min(spec[1], v + spec[2]) * 10) / 10;
+      if (n <= v) return null;
+      if (P.statProfile.legal(p,key)) return n;
       const cur = ovr(T, p), next = ovr(T, Object.assign({}, p, { [key]: n }));
       if (key !== 'stamina' && (cur + 1e-6 >= p.pot || next > p.pot + 1e-6)) return null;
       return n;
@@ -364,9 +367,9 @@
       return '';
     }
     function trainGain(w,p,key,passive) {
-      const d = devFor(w,p), n = targetValue(p,key), before = p[key];
+      const d = devFor(w,p), n = targetValue(p,key), before = statValue(p,key);
       if (d.gain >= T.training.maxGain || passive && d.passive >= T.training.maxPassive || n === null) return false;
-      p[key] = n; d.gain++; if (passive) d.passive++;
+      if(P.statProfile.legal(p,key))P.statProfile.set(p,key,n);else p[key] = n; d.gain++; if (passive) d.passive++;
       d.last = (passive ? '실전 성장: ' : '개별 훈련 성공: ') + TRAIN_STATS[key][0] + ' +' + Math.round((n-before)*10)/10;
       if (p.club === w.me) note(w,'train',p.name + ' ' + (passive?'실전 성장':'개별 훈련 결과'),d.last,{p:p.id});
       return true;
@@ -385,7 +388,7 @@
       d.xp = Math.max(0,Math.round((d.xp-D.passiveXP)*100)/100);
       const rng = mk(w.seed+'|growth|'+w.year+'|'+w.day+'|'+p.id), chance = clamp((0.34+Math.min(20,p.pot-ovr(T,p))*0.012)*interp(D.age,p.age)+quality*0.15,0.12,0.78);
       if (rng.chance(chance)) {
-        const pool = (p.isP ? ['control','stuff','velo'] : statKeys(p)).filter((key) => targetValue(p,key) !== null);
+        const pool = (p.isP ? ['control','stuff','velo'].concat(P.statProfile.keys(p)) : statKeys(p)).filter((key) => targetValue(p,key) !== null);
         if (pool.length) trainGain(w,p,rng.pick(pool),true);
       }
     }

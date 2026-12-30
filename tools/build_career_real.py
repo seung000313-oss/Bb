@@ -885,6 +885,7 @@ def build_bundle():
     parts = ['/* 시그니처 나인 선수키우기 모드 묶음 — 자동 생성(tools/build_career_real.py). 직접 고치지 말고 career/ 를 고친 뒤 다시 빌드한다. */',
              '(function () {',
              'if (window.CareerReal) return;']
+    parts.append(read('career/core/stat-profile.js').rstrip())
     for name in (*CORE, 'perks', 'stocks', 'timeline', 'news', 'player-history'):
         parts.append(BA.js_for_script(patched('career/core/%s.js' % name), name).rstrip() + ';')
     # Vendored fflate (MIT): bounded history-packet compression, isolated from game globals.
@@ -895,7 +896,7 @@ def build_bundle():
     parts.append('var ENGINE_REAL = ' + BA.js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
     parts.append(BA.js_for_script(read('signature-sports/app/reaction-stickers.js'), 'reaction-stickers').rstrip() + ';')
     for rel in ('career/engine/sim.js', 'career/adapters/alias.js', 'career/adapters/real.js', 'career/ui/flow.js',
-                'career/ui/art.js', 'career/ui/play.js', 'career/ui/real-art.js', 'career/ui/hall-relief.js', 'career/ui/real-play.js', 'manager/ui/profile.js', 'career/ui/app.js'):
+                'career/ui/art.js', 'career/ui/play.js', 'career/ui/real-art.js', 'career/ui/hall-relief.js', 'career/ui/real-play.js', 'career/ui/profile.js', 'career/ui/app.js'):
         parts.append(BA.js_for_script(patched(rel), rel).rstrip() + ';')
     ab, ab_parks, us_pool = abroad()
     park_ids = {'c%02d' % (i + 1): CLUBS[t][3] for i, t in enumerate(CLUBS)}

@@ -11,6 +11,7 @@ alias/ 아래에 GitHub Pages /Bb/alias/ 로 열리는 독립 배포판을 만�
 --check: 파일을 쓰지 않고 다시 만든 결과가 저장된 alias/ 와 같은지만 확인한다.
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -21,7 +22,7 @@ import alias_engine  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'alias'
 VERSION = '2.3'
-CACHE = 'sig-alias-v' + VERSION + '-market-community-r3'
+CACHE = 'sig-alias-v' + VERSION + '-stat-r1'
 CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy', 'salary', 'perks']
 TITLE = '시그니처 나인 배포판'
 
@@ -380,7 +381,7 @@ def read_alias(rel):
 
 
 def build_files():
-    scripts = []
+    scripts = [js_for_script(read('career/core/stat-profile.js'), 'stat-profile')]
     for name in CORE:
         scripts.append(js_for_script(read_alias('career/core/%s.js' % name), name))
     scripts.append('window.CareerEngineReal = ' + js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
@@ -391,7 +392,7 @@ def build_files():
     scripts.append(js_for_script(read('career/ui/art.js'), 'art'))
     scripts.append(js_for_script(read('career/ui/play.js'), 'play'))
     scripts.append(js_for_script(read('signature-sports/app/reaction-stickers.js'), 'reaction-stickers'))
-    scripts.append(js_for_script(read('manager/ui/profile.js'), 'profile'))
+    scripts.append(js_for_script(read('career/ui/profile.js'), 'profile'))
     scripts.append(js_for_script(read_alias('career/ui/app.js'), 'app'))
     blobs = {
         'career-tuning': json.loads(read('career/data/tuning.json')),
@@ -423,6 +424,8 @@ def build_files():
     for bid, obj in blobs.items():
         parts.append('<script type="application/json" id="%s">%s</script>' % (bid, json_for_script(obj)))
     for src in scripts:
+        # The helper is already embedded; omit Node-only source import guards in the standalone alias.
+        src=re.sub(r"(?m)^if \(typeof module === 'object' && module\.exports && !globalThis\.N9CareerStat\) require\([^\n]+\);\n?", '', src)
         parts.append('<script>\n%s\n</script>' % src.rstrip())
     parts.append('<script>%s</script>' % BOOT.replace('__VERSION__', VERSION).replace('__TITLE__', TITLE).strip())
     parts += ['</body>', '</html>', '']

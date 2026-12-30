@@ -1691,11 +1691,12 @@ test('선수키우기 홈: 기존 선수 이미지를 종합 점수 바로 옆�
   assert.match(profile.textContent,/김지우 긴 이름 확인 #30/);
   assert.match(profile.textContent,/고교 1학년/);
   const row=profile.children.find(n=>n.className==='profile-rating');
-  assert.equal(row.children.length,2);
+  assert.equal(row.children.length,3);
   assert.equal(row.children[0].attrs['data-art'],'portrait');
   assert.equal(row.children[0].attrs.width,'96');
   assert.equal(row.children[0].attrs.height,'96');
   assert.equal(row.children[1].textContent,'종합 '+F.ovr(st));
+  assert.match(row.children[2].textContent,/예상 정점 OVR [0-9]+/);
   const css=dom.find(initial.shadowRoot,n=>n.tag==='style').textContent;
   assert.match(css,/\.profile-rating>\.portrait\{[^}]*width:clamp\(72px,23vw,96px\);height:clamp\(72px,23vw,96px\);flex:none/);
 });

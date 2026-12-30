@@ -23,7 +23,7 @@
   function slotScore(T, p, pos, rest = true) {
     const B = T.fatigue.bat, weight = T.defense.weight[pos], unknown = pos !== 'DH' && !P.familiar(p, pos);
     const fatigue = rest ? Math.max(0, p.fat - B.tired) * (B.coachRest ?? 1.4) + Math.max(0, p.fat - (B.coachSevereFrom ?? 72)) * (B.coachSevere ?? 3.5) + (p.pain ? (B.coachPain ?? 22) : 0) : 0;
-    return batScore(T, p) - misfit(T, p, pos) * weight * T.defense.ovr
+    return batScore(T, p) - misfit(T, p, pos) * weight * T.defense.ovr + (pos==='DH'?0:((P.statProfile.value(p,'fieldRange')-70)*.035+(P.statProfile.value(p,'fieldReaction')-70)*.025)*weight)
       - (unknown ? T.defense.coachUnfamiliar ?? 70 : 0) - fatigue * (pos === 'DH' ? 0.5 : 1);
   }
   // 모든 배치 합을 최대화한다. 직사각형 Hungarian 배정, 입력 순서로 동률 해소.

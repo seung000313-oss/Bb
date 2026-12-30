@@ -16,6 +16,7 @@
      enterPro(state, number?)                드래프트 팀에 입단(영구 결번과 겹치면 새 번호 필요)
      finishSeason(state) → { row, prev, applied, granted, rank, champ }
      save(state) / load(str) */
+if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) require('../core/stat-profile.js');
 (function (root, factory) {
   'use strict';
   var api = factory();
@@ -1036,6 +1037,11 @@
     function eventOf(state, id) {
       var ev = eventById(id), v = ev && ev.starterView;
       var box = pendingBox(state), pending = box && box.pending;
+      if(ev&&['train_hard','hs_coach'].includes(id)&&pending&&pending.id===id&&!pending.practice&&state.player){
+        var skill=globalThis.N9CareerStat,p=state.player,keys=(p.role==='P'?skill.list(p,'P'):p.role==='TW'?[...new Set(skill.list(p,'B').concat(skill.list(p,'P')))]:skill.list(p,'B')).filter(function(k){return skill.keys.includes(k)&&skill.value(p,k)<99;});
+        var choices=keys.map(function(k){return {id:'n9stat_'+k,label:skill.labels[k]+' 집중 훈련',results:[{w:6,text:skill.labels[k]+' 기본기 훈련에 성과가 있었다.',effects:{managerTrust:1,n9statTrain:k}},{w:4,text:'새 동작은 익혔지만 아직 실력으로 이어지지 않았다.',effects:{managerTrust:1}}]};});
+        if(choices.length)ev=Object.assign({},ev,{choices:ev.choices.concat(choices)});
+      }
       if(has(stoveCards,id)&&(!stoveDue(state)||state.offer||state.stove.id!==id||!pending||pending.id!==id))return null;
       if(ev&&id==='role_change'&&pending&&pending.id===id){
         var target=roleTarget(state,pending);if(!target)return null;
@@ -1151,6 +1157,14 @@
           }
         }
         Object.keys(pr.log).forEach(function (k) { r.log[k] = pr.log[k]; });
+        // Only the existing coaching event's explicit successful targeted choice can award this.
+        var supp=r.effects&&r.effects.n9statTrain, n9=globalThis.N9CareerStat;
+        if(!p.practice&&['train_hard','hs_coach'].includes(ev.id)&&r.choice&&r.choice.id==='n9stat_'+supp&&n9.keys.includes(supp)){
+          var own=state.player, oldProfile=own.statProfile;
+          n9.ensure(own,oldProfile);
+          var oldValue=own.statProfile.stats[supp],nextValue=Math.min(99,Math.round((oldValue+1)*10)/10);
+          if(nextValue>oldValue){own.statProfile.stats[supp]=nextValue;own.statProfile.source[supp]='trained';r.log.supplemental={stat:supp,gain:Math.round((nextValue-oldValue)*10)/10};}
+        }
         if(positionEvent(ev.id))state.player.lastPositionAge=state.player.age;
         if(exitEvent(ev.id))state.player.outboundDecision=given==='no'?'stay':ev.id==='abroad_us'?'us':'jp';
         if (ev.id === 'nonfa_ext' && r.choice && r.choice.id === 'yes' && state.stage === 'pro') { var et = extTerms(state); state.player.ext = { years: et.years, perYear: et.perYear, sign: et.sign || 0, inc: et.inc || 0, season: state.seasonNo }; C.salary.signBonus(state,et,state.seasonNo+1); }
@@ -1756,7 +1770,8 @@
           return { team: h.team, season: int(h.season, 1, 999, 1), how: ['draft', 'fa', 'trade', 'return'].indexOf(h.how) >= 0 ? h.how : 'draft' };
         });
       }
-      return player;
+      if(Number.isFinite(p.stamina))player.stamina=p.stamina;
+      return globalThis.N9CareerStat.ensure(player,p.statProfile);
     }
 
     function cleanTeamLabel(v) {
@@ -1801,7 +1816,8 @@
         if (row.titles.length) row.titlesEst = true;
       }
       if (Array.isArray(r.honors)) row.honors = C.records.cleanHonors(r.honors, row.league, row.year || C.records.awardYear(row.season));
-      return row;
+      if(Number.isFinite(r.stamina))row.stamina=r.stamina;
+      return globalThis.N9CareerStat.ensure(row,r.statProfile);
     }
 
     function restoreHs(h, stage) {

@@ -9,6 +9,7 @@
    홈구장: parkIds[구단 id](국내 구단, 구장이 있는 해외 구단, 일본 구단별 구장)가 있으면 그것,
    없는 미국 구단은 homePool(게임 속 미국 구장 id 목록) 중 하나를 입단 시즌·이름으로 정해 그 구단에 있는 동안 유지한다(homePark).
    host: 본게임과 잇는 함수 묶음(assets/career.js 묶음이 만든다). 본게임이 없으면 base(가명판 직접 플레이 화면)로 대신한다. */
+if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) require('../core/stat-profile.js');
 (function (root, factory) {
   'use strict';
   var api = factory(root);
@@ -104,7 +105,9 @@
     var sk = !state.nativeUnique && typeof x.skill === 'function' ? x.skill(p) : null;
     var cr=root.CareerCore&&root.CareerCore.create;
     var ratings=cr&&cr.matchRatings?cr.matchRatings(p.stats||{},s,tuning):s;
+    if(side==='P'&&Number.isFinite(p.stamina)&&!Number.isFinite(ratings.stamina))ratings=Object.assign({},ratings,{stamina:p.stamina});
     var row = side === 'B' ? batRow(p, ratings) : pitRow(p, ratings, tuning);
+    row.statProfile={v:1,stats:{}};globalThis.N9CareerStat.keys.forEach(function(k){row.statProfile.stats[k]=globalThis.N9CareerStat.value(p,k);});row.statProfile.source=Object.assign({},p.statProfile&&p.statProfile.source||{});
     if(side==='B'&&Number.isFinite(ratings.speed))row.careerSpeed=Math.round(ratings.speed);
     row.careerLock = true;
     if(native)row.careerUnique=native;

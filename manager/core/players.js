@@ -1,3 +1,22 @@
+/* Manager detailed ratings: legacy OVR and potential remain unchanged. */
+var ManagerStat = (function(){
+  const B=['acceleration','fieldReaction','catching','throwPower','fieldRange'], P=['fieldReaction','tempo','pickoff','mental'];
+  const keys=p=>p.isP?P:B, legal=(p,k)=>keys(p).includes(k);
+  const clamp=n=>Math.max(20,Math.min(99,Math.round(n)));
+  const shared=()=>typeof window!=='undefined'?window.SignatureStatProfile:null;
+  function raw(p,k){return p&&p.statProfile&&p.statProfile.v===1&&Number.isFinite(p.statProfile.stats?.[k])?clamp(p.statProfile.stats[k]):null;}
+  function value(p,k){const v=raw(p,k);return v!==null?v:shared()?.value(p,k)??70;}
+  function ensure(p,original){if(!p)return;const current=p.statProfile, src=original&&original.statProfile;
+    if(keys(p).every(k=>raw(p,k)!==null))return;
+    const stats={}, source={}, init=shared()?.initial(p)||{stats:{},source:{}};
+    keys(p).forEach(k=>{const own=raw(p,k), old=own===null&&src&&src.v===1&&Number.isFinite(src.stats?.[k])?clamp(src.stats[k]):null;let estimate=init.stats[k]??value(p,k);const generated=!original&&(/^(n|draft|foreign|gen|f_)/i.test(p.id||'')||p.foreignGenerated||p.generatedReserve);if(generated && own===null && old===null){let h=2166136261;for(const ch of (p.id||p.name||'')+'|'+k){h=Math.imul(h^ch.charCodeAt(0),16777619)}estimate+=((h>>>0)%13)-6;}stats[k]=own??old??clamp(estimate);source[k]=own!==null?String(current.source?.[k]||'saved').slice(0,40):old!==null?String(src.source?.[k]||'catalog').slice(0,40):generated?'generated':(init.source[k]||'neutral');});
+    p.statProfile={v:1,stats,source};if(src?.seasonRef)p.statProfile.seasonRef=src.seasonRef.slice(0,3);
+  }
+  function save(x,p){if(!x||x.v!==1||!x.stats||typeof x.stats!=='object')return;const stats={},source={};keys(p).forEach(k=>{if(Number.isFinite(x.stats[k])){stats[k]=clamp(x.stats[k]);source[k]=String(x.source?.[k]||'saved').slice(0,40);}});p.statProfile={v:1,stats,source};if(Array.isArray(x.seasonRef)&&x.seasonRef.length===3&&typeof x.seasonRef[0]==='string'&&Number.isInteger(x.seasonRef[1])&&typeof x.seasonRef[2]==='string')p.statProfile.seasonRef=x.seasonRef.slice(0,3);}
+  function set(p,k,v){ensure(p);p.statProfile.stats[k]=clamp(v);p.statProfile.source[k]='trained';}
+  function grow(p,d){ensure(p);keys(p).forEach(k=>{const physical=['acceleration','fieldRange','throwPower'].includes(k), adjustment=d<0&&physical?1.0:d<0?0.45:0.55;if(Math.abs(d*adjustment)>=.5)set(p,k,value(p,k)+d*adjustment);});}
+  return {keys,legal,value,ensure,set,save,grow};
+})();
 /* 감독모드 core — 선수 능력·가치·연봉·성장·신인 생성. DOM·실명 참조 없음, 숫자는 모두 tuning에서 읽는다. */
 (function (root, factory) {
   'use strict';
@@ -79,7 +98,7 @@
   function grow(T, rng, p, played) {
     const G = T.growth, o = ovr(T, p), gap = Math.max(0, p.pot - o);
     const up = gap * interp(G.rate, p.age) * (1 - G.play + 2 * G.play * played), d = up - interp(G.drop, p.age) + rng.normal(0, G.sd);
-    shift(T, p, d); p.age++;
+    shift(T, p, d); ManagerStat.grow(p,d); p.age++;
     if (p.age >= 27) p.pot = Math.max(Math.round(ovr(T, p)), Math.round(p.pot - 1.5));
     return ovr(T, p) - o;
   }
@@ -106,7 +125,7 @@
     }
     for (let i = 0; i < 4; i++) shift(T, p, target - ovr(T, p));
     p.pot = Math.round(clamp(rng.normal(D.pot[0], D.pot[1]), ovr(T, p) + 2, D.potMax));
-    return p;
+    ManagerStat.ensure(p);return p;
   }
   // Official 2027 picks: factual identity, club, school and pick; all unobserved game ratings are modeled.
   function officialRookie(T,rng,row) {
@@ -121,7 +140,7 @@
     if(isVet){p.yr=1;if(isP){p.control=Math.max(62,p.control+12);p.stuff=Math.max(62,p.stuff+12);}else{p.contact=Math.max(63,p.contact+12);p.power=Math.max(67,p.power+15);}}
     for(const [k,v] of Object.entries(star.ratings||row.ratings||{}))if(Object.hasOwn(p,k)&&Number.isFinite(v)&&['contact','power','speed','control','stuff','stamina','velo'].includes(k))p[k]=clamp(Math.round(v),20,k==='velo'?160:99);
     p.pot=isVet?Math.round(ovr(T,p)):Math.max(Math.ceil(ovr(T,p)),star.potential||clamp(base+rng.int(11,27)+(bias>4?rng.int(0,6):0),55,96));
-    return p;
+    ManagerStat.ensure(p);return p;
   }
   // Fictional overseas candidates: choose the registered surname explicitly, never infer it by whitespace.
   // Japanese surnames precede the given name; Western names follow it. IDs identify players independently.
@@ -148,7 +167,7 @@
     if(category==='asia')p.asiaLeague=nation==='AU'?'ABL':nation==='TW'?'CPBL':'NPB';
     p.foreignUSD=Math.round(clamp((ovr(T,p)-(category==='asia'?45:50))* (category==='asia'?8500:28500),category==='asia'?80000:350000,category==='asia'?200000:1000000)/10000)*10000;
     p.sal=Math.round(p.foreignUSD*.14/100)*100; // game fixed conversion: KRW 1,400/USD; no live FX claim.
-    return p;
+    delete p.statProfile;ManagerStat.ensure(p);return p;
   }
-  return { POS, FIELD, clamp, interp, hash, ovr, misfit, familiar, isStar, market, yearly, freeAgent, service, maxYears, value, bundle, round, grow, retires, rookie, officialRookie, foreignCandidate, shift };
+  return { POS, FIELD, clamp, interp, hash, ovr, misfit, familiar, isStar, market, yearly, freeAgent, service, maxYears, value, bundle, round, grow, retires, rookie, officialRookie, foreignCandidate, shift, statProfile:ManagerStat };
 });

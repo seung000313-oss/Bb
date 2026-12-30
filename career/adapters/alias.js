@@ -113,6 +113,7 @@
     // 키우기 선수 능력치 + 고른 기술·특성의 평균 환산 보정
     function effectiveStats(player, post) {
       var s = Object.assign(Object.create(null), player && player.stats);
+      if(player&&player.role!=='B'&&!Number.isFinite(s.stamina))s.stamina=Number.isFinite(player.stamina)?player.stamina:70;
       ((player && player.skills) || []).forEach(function (id) {
         var sk = skillById[id], mods = sk && sk.effect && sk.effect.mods;
         var P=core.perks;

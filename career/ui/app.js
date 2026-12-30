@@ -4,6 +4,7 @@
    - 화면 글자는 모두 textContent로 넣는다(innerHTML 쓰지 않음).
    - 저장: localStorage(어댑터 storageKey). 읽을 때 flow.load가 모양·범위를 확인한다.
    CareerUI.app.mount(root, { core, adapter, tuning, events, flow, art?, play?, now?, raf?, storage?, defer?, version?, seed? }) */
+if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) require('../core/stat-profile.js');
 (function (root, factory) {
   'use strict';
   var api = factory(root);
@@ -679,12 +680,7 @@
 
     // ---- 성장 방향 고르기 ----
     function statList(parent, p) {
-      var ul = add(parent, el('ul', null, 'stats'));
-      Object.keys(p.stats).forEach(function (k) {
-        var li = add(ul, el('li'));
-        add(li, el('span', STAT[k] || k));
-        add(li, el('b', k === 'velo' ? p.stats[k] + 'km/h' : C.create.ratingStat(k,p.stats[k],T)));
-      });
+      globalThis.N9CareerStat.bars(parent,p,function(k){var v=globalThis.N9CareerStat.value(p,k);return Number.isFinite(v)?C.create.ratingStat(k,v,T):null;});
     }
     function pitchList(parent, p) {
       if (!p.pitches || !p.pitches.length) return;
@@ -2206,7 +2202,7 @@
       var current=true,source=null,themeObserver=null;
       var uniforms=o.defenseUniforms?o.defenseUniforms(state):null;
       function close(){if(!current)return;current=false;if(themeObserver)themeObserver.disconnect();win.removeEventListener('message',receive);}
-      function sendTheme(type){if(!current||live!==lv||!source){close();return;}var origin=win.location.origin,park=o.defenseVenue?o.defenseVenue(state):null;source.postMessage({type:type,run:run,mode:lv.defenseMode,scenario:lv.defenseScenario,pos:lv.defensePosition,theme:doc.documentElement.dataset.theme,look:{park:win.n9DefensePark&&win.n9DefensePark(park),backdrop:C.perks?.backdrop?.(state,park,o.perkHomePark?o.perkHomePark(state):park),player:state.player.name,home:uniforms?.home||teamName(curTeam())||'소속팀',away:uniforms?.away||'상대팀',fieldKit:teamColor(),uniforms:uniforms,models:uniforms?.models,gear:C.perks?C.perks.gearJudgment(state,'B'):null}},frame.hasAttribute('srcdoc')||origin==='null'?'*':origin);}
+      function sendTheme(type){if(!current||live!==lv||!source){close();return;}var origin=win.location.origin,park=o.defenseVenue?o.defenseVenue(state):null;source.postMessage({type:type,run:run,mode:lv.defenseMode,scenario:lv.defenseScenario,pos:lv.defensePosition,theme:doc.documentElement.dataset.theme,look:{park:win.n9DefensePark&&win.n9DefensePark(park),backdrop:C.perks?.backdrop?.(state,park,o.perkHomePark?o.perkHomePark(state):park),player:state.player.name,home:uniforms?.home||teamName(curTeam())||'소속팀',away:uniforms?.away||'상대팀',fieldKit:teamColor(),uniforms:uniforms,models:uniforms?.models,gear:C.perks?C.perks.gearJudgment(state,'B'):null,statProfile:state.player.statProfile,stats:state.player.stats}},frame.hasAttribute('srcdoc')||origin==='null'?'*':origin);}
       function receive(e){
         if(!current||live!==lv||e.source!==source||!e.data||e.data.run!==run||!['n9-defense-result','n9-defense-close'].includes(e.data.type))return;
         var origin=win.location.origin;
@@ -2241,6 +2237,7 @@
       if (log && log.breakout && STAT[log.breakout.stat] && Number.isFinite(log.breakout.gain))
         out.push(STAT[log.breakout.stat] + ' +' + log.breakout.gain + (log.breakout.stat === 'velo' ? 'km/h' : ''));
       if (log && typeof log.grow === 'number' && log.grow) out.push('종합 ' + (log.grow > 0 ? '+' : '') + log.grow);
+      if(log&&log.supplemental&&globalThis.N9CareerStat.labels[log.supplemental.stat])out.push(globalThis.N9CareerStat.labels[log.supplemental.stat]+' +'+log.supplemental.gain);
       if (log && log.life === 'marry') out.push('결혼');
       if (log && log.life === 'child') out.push('자녀 탄생');
       if (log && log.posAdd) out.push('가능 포지션 추가: ' + posLabel(log.posAdd));
