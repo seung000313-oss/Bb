@@ -7,7 +7,7 @@ function node(tag, text, cls) {
   return {tag,textContent:text||'',className:cls||'',children:[],style:{},attrs:{},appendChild(c){this.children.push(c);return c;},setAttribute(k,v){this.attrs[k]=v;}};
 }
 const A={P,S,ovr:p=>P.ovr(T,p),list:()=>[],payroll:()=>0}, POSK={P:'투수',C:'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수',DH:'지명타자'}, ctx={T,A,POSK,VIEW:{},el:node,add:(p,c)=>p.appendChild(c),box:(p,tag,cls)=>p.appendChild(node(tag,'',cls)),btn:(p,text,action,fn,cls)=>p.appendChild(Object.assign(node('button',text,cls),{action,fn})),para:(p,text,cls)=>p.appendChild(node('p',text,cls)),svg:(p,tag,attrs)=>p.appendChild(Object.assign(node(tag),{attrs})),status:p=>p.inj?[p.inj.n+' '+p.inj.d+'일','bad']:p.pain?['통증','bad']:['등판 가능','ok'],playerSheet:id=>{ctx.clicked=id;}};
-vm.createContext(ctx); vm.runInContext(block+'\nglobalThis.depthBats=depthBats;globalThis.depthStaff=depthStaff;globalThis.depthField=depthField;',ctx);
+vm.createContext(ctx); vm.runInContext(block+'\nglobalThis.depthBats=depthBats;globalThis.depthStaff=depthStaff;globalThis.depthField=depthField;globalThis.pitcherDepth=pitcherDepth;globalThis.pitchRole=pitchRole;',ctx);
 const plain=v=>JSON.parse(JSON.stringify(v)), depth=all=>plain(ctx.depthBats(all)), staff=(all,k)=>plain(ctx.depthStaff(all,k));
 const bat=(id,pos,score,extra={})=>Object.assign({id,name:id,isP:false,pos,positions:[pos],lv:1,fat:0,contact:score,power:score,speed:score},extra);
 const pit=(id,role,lv=1)=>({id,name:id,isP:true,role,pos:'P',lv,control:75,stuff:75,velo:145,stamina:75,fat:0});
@@ -45,4 +45,19 @@ test('actual depth field renderer yields nine click-targets (vacancies disabled)
   const backups=nodes.filter(n=>/^depth-back:C:/.test(n.action||''));
   assert.ok(everyNode(backups[0]).some(n=>n.textContent==='2군'));assert.ok(everyNode(backups[1]).some(n=>String(n.textContent).includes('부상')));
   assert.ok(cards.every(c=>Number.isFinite(parseFloat(c.style.left))&&Number.isFinite(parseFloat(c.style.top))));
+});
+
+test('five ordered rotation slots, role depth all pitchers exactly once, real profile actions',()=>{
+ const all=[pit('starterB','SP'),pit('starterA','RP'),pit('closer','RP'),pit('setupB','SP'),pit('setupA','RP'),pit('mid','SP'),pit('farmSP','SP',2),pit('farmRP','RP',2),bat('notPit','C',60)];
+ const club={rot:['starterA','starterB','missing','mid'],cl:'closer',su:['setupA','setupB']};
+ const prior=JSON.stringify([all,club]),root=node('section');ctx.pitcherDepth(root,all,club,'starterB');
+ const nodes=everyNode(root),cards=nodes.filter(n=>/^pit-rot:/.test(n.action||''));
+ assert.equal(cards.length,5);assert.equal(cards.filter(c=>c.disabled).length,2);
+ assert.equal(cards[1].className.includes('next'),true);assert.ok(cards[1].attrs['aria-label'].includes('다음 선발'));
+ cards[0].fn();assert.equal(ctx.clicked,'starterA');
+ const depth=nodes.filter(n=>/^pit-depth:/.test(n.action||''));
+ assert.equal(depth.length,8);assert.equal(new Set(depth.map(r=>{r.fn();return ctx.clicked;})).size,8);
+ assert.deepEqual(JSON.stringify([all,club]),prior);
+ assert.equal(ctx.pitchRole(all[6],club),'2군 선발 후보');
+ assert.equal(ctx.pitchRole(all[7],club),'2군 구원 후보');
 });

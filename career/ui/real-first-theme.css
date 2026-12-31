@@ -240,3 +240,142 @@
  :host(:not([data-theme=excel])) .career-app[data-view=perks] .asset-categories{margin-bottom:6px!important}
  :host(:not([data-theme=excel])) .career-app[data-view=perks] .listing-title{margin-top:6px}
 }
+
+/* Career event windows: the same editorial first-theme shell, without changing
+   any decision, event art, direct-play renderer or original / Excel theme. */
+:host(:not([data-theme=excel])) .career-app:is([data-view=event],[data-view=eventResult]){
+  color:#fff5d7;background:#081719;min-height:calc(100dvh - 62px);
+  padding-top:clamp(16px,4vw,28px);
+}
+:host(:not([data-theme=excel])) .career-app:is([data-view=event],[data-view=eventResult])>.card{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:0;
+  background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  margin:0!important;padding:0!important;min-width:0;
+  animation:n9-career-event-reveal .23s ease-out both;
+}
+@keyframes n9-career-event-reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+:host(:not([data-theme=excel])) .n9-event-context{
+  grid-row:1;color:#f6cf68!important;font:700 12px/1.5 system-ui,"Noto Sans KR",sans-serif!important;
+  margin:0 0 12px!important;text-align:left;overflow-wrap:anywhere;
+}
+:host(:not([data-theme=excel])) .n9-event-story{min-width:0}
+:host(:not([data-theme=excel])) .n9-event-title{
+  color:#fff5d7!important;font:800 clamp(27px,5.4vw,38px)/1.2 system-ui,"Noto Sans KR",sans-serif!important;
+  letter-spacing:-.045em;text-align:left;margin:0 0 14px!important;
+  text-shadow:none!important;-webkit-text-stroke:0!important;overflow-wrap:anywhere;word-break:keep-all;
+}
+:host(:not([data-theme=excel])) .n9-event-copy{
+  color:#dde8da!important;font:500 clamp(16px,3.6vw,18px)/1.72 system-ui,"Noto Sans KR",sans-serif!important;
+  text-align:left;margin:0!important;word-break:keep-all;overflow-wrap:anywhere;
+}
+:host(:not([data-theme=excel])) .n9-event-choice{
+  color:#b7c9c0!important;font:500 13px/1.55 system-ui,"Noto Sans KR",sans-serif!important;
+  margin:0 0 8px!important;
+}
+:host(:not([data-theme=excel])) .n9-event-art{
+  width:100%;min-width:0;align-self:start;overflow:hidden;background:#152b27;margin:16px 0!important;
+}
+:host(:not([data-theme=excel])) .n9-event-art .scene{
+  display:block;width:100%;height:auto;max-height:none;aspect-ratio:2/1;
+  margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;filter:none!important;
+}
+:host(:not([data-theme=excel])) .n9-event-actions{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:0!important;min-width:0;margin:18px 0 0!important;padding:0!important;
+}
+:host(:not([data-theme=excel])) .n9-event-actions>p{
+  font:500 13px/1.5 system-ui,"Noto Sans KR",sans-serif!important;color:#b7c9c0!important;
+  margin:0 0 6px!important;text-align:left;
+}
+:host(:not([data-theme=excel])) .n9-event-actions>.btn{
+  display:flex!important;align-items:center;justify-content:space-between;gap:14px;
+  width:100%;min-height:52px!important;box-sizing:border-box;flex:0 0 auto!important;
+  text-align:left!important;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;
+  position:relative;margin:0!important;padding:9px 7px 9px 0!important;
+  background:none!important;color:#fff5d7!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;text-shadow:none!important;-webkit-text-stroke:0!important;
+  font:700 18px/1.45 system-ui,"Noto Sans KR",sans-serif!important;
+  transition:color .15s,transform .15s,background-color .15s;
+}
+:host(:not([data-theme=excel])) .n9-event-actions>.btn:is(.primary,.gold){font-size:20px!important;color:#f6cf68!important}
+:host(:not([data-theme=excel])) .n9-event-actions>.btn.ghost{font-size:16px!important;color:#b7c9c0!important}
+:host(:not([data-theme=excel])) .n9-event-actions>.btn::after{
+  content:"→";flex:none;font:500 19px/1 system-ui,sans-serif;opacity:.85;color:#f6cf68;
+  margin:0!important;border:0!important;border-radius:0!important;padding:0!important;
+}
+@media(hover:hover) and (pointer:fine){
+  :host(:not([data-theme=excel])) .n9-event-actions>.btn[data-kbd]::after{
+    content:attr(data-kbd) "  →";white-space:pre;font-size:13px;
+  }
+  :host(:not([data-theme=excel])) .n9-event-actions>.btn:hover{color:#f6cf68!important;background:#16322c!important;transform:translateX(3px)}
+}
+:host(:not([data-theme=excel])) .n9-event-actions>.btn:active{transform:translateX(3px);background:#16322c!important}
+:host(:not([data-theme=excel])) .n9-event-actions>.btn:focus-visible{outline:2px solid #f6cf68!important;outline-offset:2px}
+:host(:not([data-theme=excel])) .n9-event-actions>.btn:disabled{opacity:.5;cursor:default}
+:host(:not([data-theme=excel])) .n9-event-result-detail{min-width:0;width:100%;margin:12px 0 0}
+:host(:not([data-theme=excel])) .n9-event-result-detail>.log{margin:0!important;padding:0!important;border-top:1px solid #29413d}
+:host(:not([data-theme=excel])) .n9-event-result-detail>.log>li{
+  color:#fff5d7;font:600 15px/1.5 system-ui,"Noto Sans KR",sans-serif;padding:10px 2px;
+  margin:0;border-bottom:1px solid #29413d;word-break:keep-all;overflow-wrap:anywhere
+}
+:host(:not([data-theme=excel])) .n9-event-result-detail>.log>li[data-direction=up]{color:#8ce2b6}
+:host(:not([data-theme=excel])) .n9-event-result-detail>.log>li[data-direction=down]{color:#ffad9b}
+:host(:not([data-theme=excel])) .n9-event-result-detail :is(.card,.quick-recap){border-radius:0!important;box-shadow:none!important}
+@media(max-width:640px){
+  :host(:not([data-theme=excel])) .career-app:is([data-view=event],[data-view=eventResult])>.card{display:flex;flex-direction:column!important}
+  :host(:not([data-theme=excel])) .n9-event-story{display:contents}
+  :host(:not([data-theme=excel])) .n9-event-context{order:0}
+  :host(:not([data-theme=excel])) .n9-event-title{order:1;margin-bottom:0!important}
+  :host(:not([data-theme=excel])) .n9-event-art{order:2;margin:12px 0 14px!important}
+  :host(:not([data-theme=excel])) .n9-event-choice{order:3}
+  :host(:not([data-theme=excel])) .n9-event-copy{order:4}
+  :host(:not([data-theme=excel])) .n9-event-result-detail{order:5}
+  :host(:not([data-theme=excel])) .n9-event-actions{order:6}
+}
+@media(min-width:641px){
+  :host(:not([data-theme=excel])) .career-app:is([data-view=event],[data-view=eventResult]){max-width:900px!important}
+  :host(:not([data-theme=excel])) .career-shell:has(.career-app:is([data-view=event],[data-view=eventResult])) .career-bar{max-width:900px}
+  :host(:not([data-theme=excel])) .career-app:is([data-view=event],[data-view=eventResult])>.card{
+    grid-template-columns:minmax(0,1fr) minmax(0,.96fr);column-gap:30px;align-items:start;
+  }
+  :host(:not([data-theme=excel])) .n9-event-context{grid-column:1 / -1}
+  :host(:not([data-theme=excel])) .n9-event-story{grid-column:1;grid-row:2;align-self:center}
+  :host(:not([data-theme=excel])) .n9-event-art{grid-column:2;grid-row:2;margin:0!important}
+  :host(:not([data-theme=excel])) .n9-event-result-detail{grid-column:1 / -1;grid-row:3;margin-top:28px}
+  :host(:not([data-theme=excel])) .n9-event-actions{grid-column:1 / -1;grid-row:4;margin-top:26px!important}
+  :host(:not([data-theme=excel])) .n9-event-actions>.btn{max-width:560px}
+}
+/* Salary/FA/foreign/return/trade cards share the same typography and choices,
+   even when inserted into the Home or Season End route. Keep the offering data. */
+:host(:not([data-theme=excel])) .career-app :is([data-act=deal-card],[data-act=deal-done],[data-act=move-row]){
+  color:#fff5d7!important;background:none!important;border:0!important;border-top:1px solid #29413d!important;
+  border-radius:0!important;box-shadow:none!important;padding:16px 0!important;
+}
+:host(:not([data-theme=excel])) .career-app [data-act=deal-card]{display:flex;flex-direction:column;gap:8px}
+:host(:not([data-theme=excel])) .career-app [data-act=deal-card]>.scene{
+  width:100%;max-width:520px;height:auto;border:0!important;border-radius:0!important;margin:0 0 5px!important;
+}
+:host(:not([data-theme=excel])) .career-app [data-act=deal-card]>h3{
+  color:#fff5d7!important;font:800 clamp(21px,4vw,27px)/1.35 system-ui,"Noto Sans KR",sans-serif!important;text-shadow:none!important;-webkit-text-stroke:0!important;margin:0;
+}
+:host(:not([data-theme=excel])) .career-app [data-act=deal-card]>p{color:#dde8da!important;font:500 15px/1.65 system-ui,"Noto Sans KR",sans-serif!important;margin:0;word-break:keep-all}
+:host(:not([data-theme=excel])) .career-app [data-act=deal-card]>p.muted{color:#b7c9c0!important;font-size:13px!important}
+:host(:not([data-theme=excel])) .career-app [data-act=deal-card]>.row{order:2;display:flex!important;flex-direction:column;align-items:stretch;gap:0}
+:host(:not([data-theme=excel])) .career-app [data-act=deal-card]>.row:empty{display:none!important}
+:host(:not([data-theme=excel])) .career-app [data-act=deal-card] .fa-offer{
+  border:0!important;border-top:1px solid #29413d!important;border-radius:0!important;box-shadow:none!important;
+  background:none!important;gap:7px 12px;padding:9px 0!important;align-items:center;
+}
+:host(:not([data-theme=excel])) .career-app [data-act=deal-card] .fa-offer p{font:600 14px/1.55 system-ui,"Noto Sans KR",sans-serif!important;min-width:0;text-align:left;overflow-wrap:anywhere}
+:host(:not([data-theme=excel])) .career-app :is([data-act=deal-card],[data-act=move-row]) button.btn{
+  border:0!important;background:none!important;color:#f6cf68!important;text-shadow:none!important;
+  box-shadow:none!important;border-radius:0!important;-webkit-text-stroke:0!important;min-height:44px!important;
+  padding:6px 9px!important;font:700 16px/1.4 system-ui,"Noto Sans KR",sans-serif!important;text-align:left!important;
+}
+:host(:not([data-theme=excel])) .career-app :is([data-act=deal-card],[data-act=move-row]) button.btn.ghost{color:#b7c9c0!important}
+:host(:not([data-theme=excel])) .career-app :is([data-act=deal-card],[data-act=move-row]) button.btn:focus-visible{outline:2px solid #f6cf68!important;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){
+  :host(:not([data-theme=excel])) .career-app:is([data-view=event],[data-view=eventResult])>.card{animation:none!important}
+  :host(:not([data-theme=excel])) .n9-event-actions>.btn{transition:none!important;transform:none!important}
+}

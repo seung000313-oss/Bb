@@ -24,8 +24,17 @@
     const lead = (m, s) => m.score[s] - m.score[1 - s];
     function arsenal(p) { const l = (p.ars || []).filter((x) => PN[x] || !cx.pitches); return (l.length ? l : ['ff', 'sl']).map((id) => ({ id, lv: p.stuff })); }
     // 리그 주전 평균에서 떨어진 정도를 넓혀, 선수 능력 차이가 한 시즌 승수에 드러나게 한다
-    const wide = (k, v) => clamp(T.gap[k] + (v - T.gap[k]) * T.gap.k + (k === 'contact' || k === 'power' ? T.gap.bat : 0), 12, 112);
-    function batter(id) { const p = get(id), e = S.eff(T, p); return { id, contact: wide('contact', e.contact), power: wide('power', e.power), speed: e.speed,statProfile:p.statProfile }; }
+    const wide = (k, v) => clamp(T.gap[k] + (v - T.gap[k]) * ((k==='control'||k==='stuff')&&v<T.gap[k]?(T.gap.pitchBelow??T.gap.k):T.gap.k) + (k === 'contact' || k === 'power' ? T.gap.bat : 0), 12, 112);
+    // The DB evidence floor is supplemental movement, not legacy OVR.
+    // Retain speed gains/aging relative to the stock value and apply the
+    // same fatigue/early-return deduction as ordinary movement.
+    function runnerSpeed(p,e=S.eff(T,p)){
+      const r=p.runningModel;
+      if(!r||!Number.isFinite(r.floor)||r.floor<=0||!Number.isFinite(r.baseSpeed))return e.speed;
+      const stockDelta=p.speed-r.baseSpeed,loss=Math.max(0,p.speed-e.speed);
+      return clamp(Math.max(e.speed,r.floor+stockDelta-loss),20,99);
+    }
+    function batter(id) { const p = get(id), e = S.eff(T, p); return { id, contact: wide('contact', e.contact), power: wide('power', e.power), speed: runnerSpeed(p,e),statProfile:p.statProfile }; }
     function pitcher(m, t) {
       const p = get(t.p), e = S.eff(T, p), sp = t.p === t.sp, pc = t.pc[t.p] || 0, over = Math.max(0, pc - S.pitchLimit(T, p, sp)), k = over * T.limit.tired * (1-(P.statProfile.value(p,'tempo')-70)*.003), pressure=m.inn>=7&&Math.abs(m.score[0]-m.score[1])<=2&&m.bases.some(Boolean)?(P.statProfile.value(p,'mental')-70)*.04:0;
       return { id: t.p, control: Math.max(12, wide('control', e.control) - k + pressure), stuff: Math.max(12, wide('stuff', e.stuff) - k), velo: clamp(e.velo - over * 0.04, 110, 170), pc: 40 + over, outs: 0, pitches: arsenal(p),stamina:p.stamina,statProfile:p.statProfile };
@@ -45,7 +54,7 @@
       if (m.done || i < 0 || !x) return false;
       const run = m.half === s ? m.bases.findIndex((b) => b && b.id === x.id) : -1, up = m.half === s && t.i % 9 === slot;
       t.bench.splice(i, 1); t.out.push([x.id, x.pos]); m.log.push({ i: m.inn, h: m.half, k: 'sub', s, x: run >= 0 ? 'R' : up ? 'H' : 'F', id, o: x.id }); if(m.log.length>60)m.log.splice(0,m.log.length-60);
-      if (run >= 0) m.bases[run] = Object.assign({}, m.bases[run], { id, speed: S.eff(T, get(id)).speed });
+      if (run >= 0) m.bases[run] = Object.assign({}, m.bases[run], { id, speed: runnerSpeed(get(id)) });
       t.line[slot] = { id, pos: x.pos };
       // 공격 중 교체된 선수는 다음 수비 이닝 전까지 수비 미출장 상태다.
       if (m.half === s) t.line[slot].offField = true;
@@ -266,7 +275,7 @@
       return '';
     }
     function auto(m, side) { let g = 0; while (!m.done && g++ < 2000) { coach(m, 0); coach(m, 1); step(m); } return m; }
-    return { step, coach, auto, swapPitcher, swapBat, movePos, previewPlan, applyPlan, relief, hookReason, pinch, plat, defense, moment, over, freshPen };
+    return { step, coach, auto, runnerSpeed, swapPitcher, swapBat, movePos, previewPlan, applyPlan, relief, hookReason, pinch, plat, defense, moment, over, freshPen };
   }
   return { create, make, isHit };
 });

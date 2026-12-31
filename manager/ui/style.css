@@ -199,3 +199,36 @@
 
 /* Five equal destinations on touch layouts; tactics remains in the home panel. */
 @media(max-width:719px),(max-height:480px){.mg-shell .mg-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.mg-shell .mg-nav .career-bottom-tab{min-width:0;white-space:nowrap;font-size:clamp(11px,3.5vw,15px);padding-inline:0}}
+
+/* 투수 뎁스: 야수 화면과 같은 왼쪽 전력도 / 오른쪽 전체 선수단 구조. */
+.mg-pitch-board{display:flex;flex-direction:column;gap:5px;min-height:360px;padding:10px;margin:10px 0 18px;background:radial-gradient(ellipse at 50% 30%,#326b55,#183c34 78%);border:1px solid #569780;border-radius:10px;}
+.mg-pitch-rotation{display:flex;align-items:center;gap:10px;flex:1;min-height:64px;width:100%;padding:7px 10px;text-align:left;background:#102e29;border:1px solid #7da58f;border-radius:6px;color:#f3faf1;font:inherit;cursor:pointer;}
+.mg-pitch-rotation.next{border-color:#f4ce83;box-shadow:inset 3px 0 #f4ce83;}
+.mg-pitch-rotation.caution{border-color:#edbd66;}
+.mg-pitch-rotation.vacant{border-style:dashed;background:#25433b;opacity:.7;cursor:default;}
+.mg-pitch-num{align-items:center;display:flex;flex-direction:column;flex:none;min-width:34px;color:#bfe2ca;line-height:1.05;}
+.mg-pitch-num strong{font-size:27px;font-weight:700;color:#e9dcb9;}
+.mg-pitch-num small{font-size:10px;}
+.mg-pitch-ident{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px;}
+.mg-pitch-ident b{font-size:17px;overflow-wrap:anywhere;line-height:1.15;}
+.mg-pitch-ident small{color:#d7ecdb;font-size:10px;line-height:1.2;}
+.mg-pitch-meta{display:flex;flex-direction:column;align-items:flex-end;max-width:35%;text-align:right;gap:1px;}
+.mg-pitch-meta b{font-size:21px;font-variant-numeric:tabular-nums;line-height:1.15;}
+.mg-pitch-meta small{font-size:10px;overflow-wrap:anywhere;}
+.mg-pitch-meta .mg-pitch-next{color:#f7d28b;font-weight:700;}
+.mg-pitch-fat{display:flex;align-items:center;gap:5px;}
+.mg-pitch-fat-bar{height:4px;background:#76968855;flex:1;max-width:100px;border-radius:3px;overflow:hidden;}
+.mg-pitch-fat-bar i{display:block;height:100%;background:#e5be77;}
+.mg-pitch-depth-grid .mg-pitch-group{margin:0;padding:7px;border:1px solid var(--k-line);}
+.mg-pitch-depth-grid .mg-pitch-group .mg-depth-player{padding:3px 2px;}
+@media(min-width:1024px) and (min-height:481px){.mg-pitch-board{min-height:400px;}}
+@media(max-width:360px){.mg-pitch-board{padding:7px;gap:4px;}.mg-pitch-rotation{gap:6px;padding:5px 7px;}.mg-pitch-ident b{font-size:15px;}.mg-pitch-num strong{font-size:23px;}}
+@media(min-width:720px) and (orientation:landscape) and (max-height:480px){
+ .mg-shell .career-app:has(.mg-pitch-workspace){width:100%;max-width:none;}
+ .mg-shell .mg-pitch-workspace{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:10px;align-items:start;}
+ .mg-shell .mg-pitch-workspace .mg-roster-list{border-left:1px solid var(--k-line);padding-left:8px;}
+ .mg-pitch-rotation{min-height:55px;padding:5px 8px;}
+ .mg-pitch-board{min-height:316px;}
+}
+.mg-pitch-search{width:100%;margin:0 0 6px;}
+.mg-pitch-workspace .mg-roster-players [hidden],.mg-pitch-workspace .mg-roster-list p[hidden]{display:none!important;}

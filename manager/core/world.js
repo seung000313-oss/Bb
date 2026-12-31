@@ -143,8 +143,15 @@
     const use = (w) => {
       W = w;
       for (const p of Object.values(w.players)) {
-        const d = originals.get(p.id);
-        P.statProfile.ensure(p,d && d.name===p.name ? d:null);
+        const d0 = originals.get(p.id);
+        // Stable original manager ID + card identity. A trade changes club,
+        // not its source. An old save without rankCardKey can be matched only
+        // against the exact same ID/name/role, never a player-name lookup.
+        const d = d0&&d0.name===p.name&&d0.isP===p.isP&&(!p.rankCardKey||p.rankCardKey===d0.rankCardKey)&&!p.foreignGenerated&&!p.generatedReserve?d0:null;
+        if(d?.rankCardKey)p.rankCardKey=d.rankCardKey;
+        P.statProfile.ensure(p,d);
+        if(d?.runningModel&&!p.isP)p.runningModel={...d.runningModel};
+        else if(p.runningModel)delete p.runningModel;
         if(d && d.foreignCategory && !p.foreignCategory) { p.foreignCategory=d.foreignCategory;p.foreignStatus=d.foreignStatus;p.foreignStartYear=d.foreignStartYear;p.foreignYears=Math.max(1,w.year-d.foreignStartYear);p.foreignUSD=Math.round(clamp(ovr(T,p)*14000-300000,100000,d.foreignCategory==='asia'?200000:1500000)/10000)*10000;delete p.fa; }
         if(!p.foreignCategory&&!Number.isFinite(p.service))p.service=Math.max(0,p.age-21);
         if (!enriched.has(p) && !p.isP) {
@@ -200,6 +207,7 @@
       o.data.players.forEach((d) => {
         if(d.scenarioOnly&&w.year<d.scenarioOnly)return;
         const p = JSON.parse(JSON.stringify(d)), h = P.hash(d.id + ':' + seed), cur = ovr(T, p);
+        P.statProfile.ensure(p,d);
         p.pot = Math.round(clamp(cur + (p.age <= 28 ? Math.max(1, (29 - p.age) * (0.7 + h * 1.5)) : 0), cur, 95));
         p.lv = 1; p.fat = 0; p.yr = 1 + Math.floor(P.hash('yr' + d.id + seed) * 3.2);
         p.sal = P.round(T, P.yearly(T, p) * (0.8 + P.hash('sal' + d.id) * 0.35));
@@ -549,8 +557,10 @@
       const rng=mk(w.seed+'|foreign-market|'+w.year+'|'+c+'|'+(w.clubs[c].foreignSerial||0)), rows=[];
       for(const category of ['ordinary','asia'])for(let i=0;i<(category==='ordinary'?12:8);i++){
         const id='f'+w.year+'_'+c+'_'+(w.clubs[c].foreignSerial||0)+'_'+category[0]+i;
-        if(w.players[id])continue;
-        rows.push(P.foreignCandidate(T,rng,id,category,i%3!==2,w.year));
+        // Consume every slot's draws even when signed. Other IDs must retain
+        // their name, age and ratings after any signing, independent of order.
+        const candidate=P.foreignCandidate(T,rng,id,category,i%3!==2,w.year);
+        if(!w.players[id])rows.push(candidate);
       }
       return rows;
     }

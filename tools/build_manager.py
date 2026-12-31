@@ -14,6 +14,7 @@ import alias_engine
 import build_alias_release as BA
 import build_career_real as BC
 from build_career_kbo import FOREIGN_BY_CARD, FIXED
+from build_running_profiles import build_running
 
 ROOT = BC.ROOT
 LEAGUE = ROOT / 'manager/data/league.json'
@@ -29,8 +30,10 @@ def spread(text, n):
 def league():
     base = BC.league()
     births = json.loads(BC.read('career/data/kbo-birthyears-2026.json'))['byCard']
-    raw_players = json.loads(BC.read('data/player-db.json'))['players']
+    raw_db = json.loads(BC.read('data/player-db.json'))
+    raw_players = raw_db['players']
     db = {p.get('dbId'): p for p in raw_players}
+    running = build_running(raw_db)
     fielding = json.loads(BC.read('manager/data/fielding-2026.json'))['byPlayerId']
     overrides = json.loads(BC.read('data/kbo-field-positions.json'))
     # Candidate history must match the official KBO player ID; never guess by a name.
@@ -49,6 +52,21 @@ def league():
             for field in positions:
                 if field in SPEED and field != 'DH':
                     history.setdefault(pid, {}).setdefault(field, []).append(int(year))
+    def attach_profile(q, raw, key):
+        # Source identity is the actual BC rankCardKey, never display-name
+        # guessing or the player's current (possibly traded) club.
+        if not key or raw.get('dbId') != key or bool(raw.get('isP')) != q['isP']:
+            raise ValueError('manager source identity mismatch: ' + q['id'])
+        q['rankCardKey'] = key
+        if raw.get('statProfile'):
+            q['statProfile'] = raw['statProfile']
+        model = running.get(key)
+        if model and not q['isP']:
+            # Retain the legacy speed/OVR; supplement movement only. The raw
+            # speed may be absent in the card and estimated in BC, so record
+            # the manager's exact initial value for training/aging deltas.
+            q['runningModel'] = dict(floor=model[0] or 0, bonus=model[1] or 0,
+                                     attempt=model[2] or 1, baseSpeed=q['speed'])
     players, no_age = [], 0
     for p in base['players']:
         raw = db.get(p['rankCardKey'], {})
@@ -79,6 +97,7 @@ def league():
                      fieldGames=known, positionSources=source)
             q.update(pos=pos, contact=p['contact'], power=p['power'],
                      speed=p.get('speed') or max(25, min(90, SPEED[pos] + spread('spd' + p['name'], 19) - 9)))
+        attach_profile(q, raw, p['rankCardKey'])
         players.append(q)
     shorts = {c['short']: c['id'] for c in base['clubs']}
     for name, src, dst, is_p in FIXED:
@@ -102,6 +121,7 @@ def league():
         else:
             pos=x.get('pos') if x.get('pos') in SPEED else 'LF'
             q.update(pos=pos,positions=[pos],contact=x['contact'],power=x['power'],speed=x.get('speed') or SPEED[pos])
+        attach_profile(q, raw, raw.get('dbId'))
         players.append(q)
     if no_age > 20:
         sys.exit('나이를 모르는 선수가 너무 많습니다: %d' % no_age)

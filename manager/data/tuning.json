@@ -30,7 +30,7 @@
     "DH": { "DH": 0, "1B": 1.4, "LF": 2, "RF": 2.4 },
     "other": 4, "otherC": 12
   },
-  "gap": { "_note": "능력 차이를 넓히는 배율과 기준(리그 주전 평균). bat은 피로로 깎인 타격을 리그 기록에 맞추는 보정", "k": 1.4, "bat": 2.5, "contact": 61, "power": 55, "control": 74, "stuff": 76 },
+  "gap": { "_note": "능력 차이를 넓히는 배율과 기준(리그 주전 평균). bat은 피로로 깎인 타격을 리그 기록에 맞추는 보정", "k": 1.15, "pitchBelow": 0.8, "bat": 9, "contact": 61, "power": 55, "control": 74, "stuff": 76 },
   "homeEdge": 1.2,
   "clutch": 1.0,
   "steal": { "from": 45, "curve": 1.35, "tryPer": 0.52, "floor": 0.05, "maxTry": 0.4, "base": 0.62, "per": 0.0048, "maxSafe": 0.88 },

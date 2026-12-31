@@ -28,6 +28,12 @@
     if (isP) Object.assign(p, { pos: 'P', role: x.role === 'SP' ? 'SP' : 'RP', control: num(x.control, 1, 99), stuff: num(x.stuff, 1, 99), velo: num(x.velo, 110, 170), stamina: num(x.stamina, 1, 100), ars: arr(x.ars, 8).filter((a) => /^[a-z]{2}$/.test(a)) });
     else Object.assign(p, { pos: P.FIELD.includes(x.pos) ? x.pos : fail('pos'), contact: num(x.contact, 1, 99), power: num(x.power, 1, 99), speed: num(x.speed, 1, 99) });
     if (!isP) { const a = [...new Set(arr(x.trainedPositions, 8).filter((pos) => P.FIELD.includes(pos) && pos !== p.pos))]; if (a.length) { p.trainedPositions = a; p.positions = [p.pos].concat(a); } }
+    // The source-card link is optional for legacy saves; it is validated
+    // again against the stable source map by world.use. Never trust a
+    // serialized runningModel supplied by local/imported save data.
+    if(typeof x.rankCardKey==='string'&&x.rankCardKey.length<=200){
+      try{const key=JSON.parse(x.rankCardKey);if(Array.isArray(key)&&key.length===3&&key.every(v=>typeof v==='string')&&key[2]===(isP?'P':'B'))p.rankCardKey=x.rankCardKey;}catch{}
+    }
     P.statProfile.save(x.statProfile,p);
     const validStats=(isP?['control','stuff','velo','stamina']:['contact','power','speed']).concat(P.statProfile.keys(p));
     function readPlan(tr){

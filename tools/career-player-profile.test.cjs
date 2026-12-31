@@ -44,3 +44,19 @@ test('career and manager both provide role-specific eight stats and preserve rec
  const C=require('../career/ui/profile.js');
  for(const Q of [P,C])for(const player of [bat('b',70,85),({...pitcher('p',80,['ff','sl']),stamina:70})]){const a=Q.analyze({player,team:[player],ovr});assert.equal(a.stats.length,8);assert.equal(a.current,player.current);assert.deepEqual(a.stats.map(x=>x.id),player.isP?['control','stuff','velo','stamina','fieldReaction','tempo','pickoff','mental']:['contact','power','speed','acceleration','fieldReaction','catching','throwPower','fieldRange']);}
 });
+
+test('manager display scale affects only shown current/potential, not rank, stats, save, or career',()=>{
+ const doc=mockDoc(),parent=doc.createElement('root'),p=bat('a',75.01,85),q=bat('b',75.02,85.1),team=[p,q],cfg={doc,player:p,team,ovr},before=JSON.stringify(team),displayRating=v=>Number.isFinite(v)?Math.round(Math.min(99,30+.7*v)):null;
+ const baseline=P.render(parent,cfg),candidate=P.render(parent,{...cfg,displayRating});
+ function scores(card){return flatten(card).filter(n=>n.className==='sp-score').map(n=>[n.textContent,n.style.color]);}
+ assert.deepEqual(scores(baseline),[['75','#f0d26a'],['85','#80d27b']]);
+ assert.deepEqual(scores(candidate),[['83','#80d27b'],['90','#76e4c9']]);
+ function statValues(card){return flatten(card).filter(n=>n.attrs['data-stat']).map(n=>[n.attrs['data-stat'],n.childNodes[1].textContent,n.childNodes[1].style.color]);}
+ assert.deepEqual(statValues(candidate),statValues(baseline));
+ assert.deepEqual(P.analyze({...cfg,displayRating}),P.analyze(cfg));assert.equal(JSON.stringify(team),before);
+ const career=require('../career/ui/profile.js');assert.equal(career.analyze(cfg).current,75);assert.equal(career.analyze(cfg).potential.value,85);
+ const src=fs.readFileSync(path.join(__dirname,'../manager/ui/app.js'),'utf8');
+ assert.match(src,/function displayRating\(raw\).*Math.round\(Math.min\(99,30\+0.7\*raw\)\)/);
+ assert.match(src,/function byOvr\(a, b\) \{ return A.ovr\(b\) - A.ovr\(a\); \}/);
+ assert.match(src,/x.p.pot-A.ovr\(x.p\)/);assert.match(src,/gap = p.pot - A.ovr\(p\)/);
+});

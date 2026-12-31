@@ -3,17 +3,21 @@ var ManagerStat = (function(){
   const B=['acceleration','fieldReaction','catching','throwPower','fieldRange'], P=['fieldReaction','tempo','pickoff','mental'];
   const keys=p=>p.isP?P:B, legal=(p,k)=>keys(p).includes(k);
   const clamp=n=>Math.max(20,Math.min(99,Math.round(n)));
-  const shared=()=>typeof window!=='undefined'?window.SignatureStatProfile:null;
+  if(typeof module==='object'&&module.exports&&!(typeof window!=='undefined'?window:globalThis).SignatureStatProfile){
+    require('../../assets/stat-profile.js');require('../../assets/stat-profile-registry.js');
+  }
+  const shared=()=>typeof window!=='undefined'?window.SignatureStatProfile:globalThis.SignatureStatProfile;
   function raw(p,k){return p&&p.statProfile&&p.statProfile.v===1&&Number.isFinite(p.statProfile.stats?.[k])?clamp(p.statProfile.stats[k]):null;}
   function value(p,k){const v=raw(p,k);return v!==null?v:shared()?.value(p,k)??70;}
   function ensure(p,original){if(!p)return;const current=p.statProfile, src=original&&original.statProfile;
-    const rebase=!!src&&src.v===1&&current?.modelRevision!==2;
+    const revision=original?.rankCardKey?3:2;
+    const rebase=!!src&&src.v===1&&current?.modelRevision!==revision;
     if(keys(p).every(k=>raw(p,k)!==null)&&!rebase)return;
     const stats={}, source={}, init=shared()?.initial(p)||{stats:{},source:{}};
     keys(p).forEach(k=>{const keep=raw(p,k), initialSources=['neutral','position-prior','existing-rating','kbo-season-proxy','catalog'],refresh=rebase&&initialSources.includes(current?.source?.[k])&&Number.isFinite(src.stats?.[k]),own=refresh?null:keep, old=own===null&&src&&src.v===1&&Number.isFinite(src.stats?.[k])?clamp(src.stats[k]):null;let estimate=init.stats[k]??value(p,k);const generated=!original&&(/^(n|draft|foreign|gen|f_)/i.test(p.id||'')||p.foreignGenerated||p.generatedReserve);if(generated && own===null && old===null&&!shared()){let h=2166136261;for(const ch of (p.id||p.name||'')+'|'+k){h=Math.imul(h^ch.charCodeAt(0),16777619)}estimate+=((h>>>0)%13)-6;}stats[k]=own??old??clamp(estimate);source[k]=own!==null?String(current.source?.[k]||'saved').slice(0,40):old!==null?String(src.source?.[k]||'catalog').slice(0,40):generated?'generated':(init.source[k]||'neutral');});
-    p.statProfile={v:1,stats,source,modelRevision:2};if(src?.seasonRef)p.statProfile.seasonRef=src.seasonRef.slice(0,3);
+    p.statProfile={v:1,stats,source,modelRevision:src?revision:(current?.modelRevision===3?3:2)};if(src?.seasonRef)p.statProfile.seasonRef=src.seasonRef.slice(0,3);
   }
-  function save(x,p){if(!x||x.v!==1||!x.stats||typeof x.stats!=='object')return;const stats={},source={};keys(p).forEach(k=>{if(Number.isFinite(x.stats[k])){stats[k]=clamp(x.stats[k]);source[k]=String(x.source?.[k]||'saved').slice(0,40);}});p.statProfile={v:1,stats,source};if(x.modelRevision===2)p.statProfile.modelRevision=2;if(Array.isArray(x.seasonRef)&&x.seasonRef.length===3&&typeof x.seasonRef[0]==='string'&&Number.isInteger(x.seasonRef[1])&&typeof x.seasonRef[2]==='string')p.statProfile.seasonRef=x.seasonRef.slice(0,3);}
+  function save(x,p){if(!x||x.v!==1||!x.stats||typeof x.stats!=='object')return;const stats={},source={};keys(p).forEach(k=>{if(Number.isFinite(x.stats[k])){stats[k]=clamp(x.stats[k]);source[k]=String(x.source?.[k]||'saved').slice(0,40);}});p.statProfile={v:1,stats,source};if(x.modelRevision===2||x.modelRevision===3)p.statProfile.modelRevision=x.modelRevision;if(Array.isArray(x.seasonRef)&&x.seasonRef.length===3&&typeof x.seasonRef[0]==='string'&&Number.isInteger(x.seasonRef[1])&&typeof x.seasonRef[2]==='string')p.statProfile.seasonRef=x.seasonRef.slice(0,3);}
   function set(p,k,v){ensure(p);p.statProfile.stats[k]=clamp(v);p.statProfile.source[k]='trained';}
   function grow(p,d){ensure(p);keys(p).forEach(k=>{const physical=['acceleration','fieldRange','throwPower'].includes(k), adjustment=d<0&&physical?1.0:d<0?0.45:0.55;if(Math.abs(d*adjustment)>=.5)set(p,k,value(p,k)+d*adjustment);});}
   return {keys,legal,value,ensure,set,save,grow};
