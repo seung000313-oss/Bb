@@ -72,7 +72,8 @@ test('offline list uses the same asset tags as the page, so an old file is never
 });
 
 test('hotfix pre-caches the exact PC renderer and uses a distinct cache revision',async()=>{const x=load();await x.trigger('install');assert(x.manifest().includes('engine/pc-three.js?v=14.2'));assert.match(source,/dny-v14\.2-stat-r4/);});
-test('first theme stadium stills and mode scripts are available offline',async()=>{const x=load();await x.trigger('install');for(const path of ['stadium.webp','stadium-portrait.webp','assets/career.js?v=14.2-stat-r4-manager-event-r1','assets/manager.js?v=14.2-stat-r4-manager-event-r1','assets/stat-profile.js?v=2','assets/stat-profile-registry.js?v=2','assets/stat-profile-ui.js?v=1','assets/stat-profile.css?v=1','assets/player-db-runtime.js?v=14.2-stat-r1','assets/ground-physics.js?v=14.2-stat-r1','assets/postseason.js?v=14.2-first-theme-r1'])assert(x.manifest().includes(path),path);});
+const modeTags=()=>['career','manager'].map(n=>{const page=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');const m=page.match(new RegExp('assets/'+n+'\\.js\\?v=[^\\"\\s]+'));assert.ok(m,n+' bundle tag');return m[0];});
+test('first theme stadium stills and mode scripts are available offline',async()=>{const x=load();await x.trigger('install');for(const path of ['stadium.webp','stadium-portrait.webp',...modeTags(),'assets/stat-profile.js?v=2','assets/stat-profile-registry.js?v=2','assets/stat-profile-ui.js?v=1','assets/stat-profile.css?v=1','assets/player-db-runtime.js?v=14.2-stat-r1','assets/ground-physics.js?v=14.2-stat-r1','assets/postseason.js?v=14.2-first-theme-r1'])assert(x.manifest().includes(path),path);});
 
 test('Nine never intercepts sibling sports pages or assets',async()=>{const x=load();await x.trigger('install');for(const path of ['sports/','sports/five/index.html','sports/eleven/r17/view.js','sports/shared/broadcast-desk.js','/unrelated-site/index.html'])assert.equal(await x.trigger('fetch',x.req(path)),undefined,path);assert.equal(x.writes.length,0);});
 test('cleaning time never navigates, truncates records or replaces the game, including manager compatibility hook',()=>{
@@ -94,7 +95,7 @@ test('cleaning time never navigates, truncates records or replaces the game, inc
 });
 test('career and manager upgrades use current successful network bundles and preserve offline fallback',async()=>{
   const x=load();await x.trigger('install');
-  for(const f of ['assets/career.js?v=14.2-stat-r4-manager-event-r1','assets/manager.js?v=14.2-stat-r4-manager-event-r1']){
+  for(const f of modeTags()){
     x.network(async r=>new Response('latest:'+r.url));
     const req=x.req(f,{mode:'cors'});
     assert.equal(await (await x.trigger('fetch',req)).text(),'latest:'+base+f);
