@@ -602,6 +602,15 @@ function oneVariant(fact,kind,seed,i){
    body=topic==='result'?`남은 경기는 좀 바꿔봤으면. ${fact.value} 이게 계속될까봐 걱정임`:'딱 한명 있는 자리인데 시즌 내내 어떻게 버틸건지 모르겠다';
   }
 
+  if(kind==='community'&&topic==='result'&&(m.w||m.l||m.d)){
+    const whoTeam=fact.team||who,loss=(m.l||0)>(m.w||0),win=(m.w||0)>(m.l||0),score=fact.value;
+    if(win){stance='supportive';title=pick([whoTeam+' 요즘 성적 괜찮네',whoTeam+' 승수 보니까 기분 좋다',whoTeam+' 지금 페이스 좋음 ('+score+')'],n);body=score+'\n이 흐름만 잘 이어갔으면';}
+    else if(loss){stance='critical';title=pick([whoTeam+' 요즘 성적 아쉽다',whoTeam+' 승패 보고 한숨 나옴',whoTeam+' 지금 성적 좀 답답함 ('+score+')'],n);body=score+'\n다음 경기부터 좀 달라졌으면';}
+    else{stance='question';title=whoTeam+' 지금 성적 어떻게 봄? ('+score+')';body=score+'\n앞으로 승수 좀 더 쌓을수 있을까';}
+    // Preserve distinct fact identities in the headline, even if cumulative and block results match.
+    if(!title.includes(score))title+=' ('+score+')';
+  }
+
   // A title naming a teammate is a constrained conversation: keep the same other player
   // throughout the body and every generated comment, rather than independently drawing a
   // second teammate from the roster as a new discussion subject.

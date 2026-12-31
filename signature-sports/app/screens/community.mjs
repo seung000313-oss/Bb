@@ -4,7 +4,11 @@ import { h,button,mount } from '../ui.mjs';
 const PAGE=20;
 const stateByCareer=new WeakMap();
 const boardsMap=a=>Object.fromEntries(a);
-function stateOf(c,p){if(!stateByCareer.has(c))stateByCareer.set(c,{posts:buildCareerFeed(c,p),view:'news',query:'',category:'all',board:'all',type:'all',team:'all',sort:'new',layout:'feed',page:0,scroll:0});return stateByCareer.get(c);}
+function stateOf(c,p){
+ const stamp=JSON.stringify([c.stage,c.team,c.season,c.phase,c.last,c.card?.res,c.hist,c.p.age,c.p.pos]);
+ if(!stateByCareer.has(c))stateByCareer.set(c,{stamp,posts:buildCareerFeed(c,p),view:'news',query:'',category:'all',board:'all',type:'all',team:'all',sort:'new',layout:'feed',page:0,scroll:0});
+ const st=stateByCareer.get(c);if(st.stamp!==stamp){st.stamp=stamp;st.posts=buildCareerFeed(c,p);st.page=0;}return st;
+}
 const date=p=>`${p.season}시즌${p.gp?`  ${p.gp}경기`:'  개막'}`;
 const count=p=>p.comments.reduce((n,x)=>n+1+(x.replies||[]).length,0);
 const short=(s='',n=110)=>s.replace(/\n+/g,' ').length>n?s.replace(/\n+/g,' ').slice(0,n)+'…':s.replace(/\n+/g,' ');

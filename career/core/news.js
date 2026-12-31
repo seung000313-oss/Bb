@@ -1,10 +1,10 @@
 /* Read-only career news derived from this save's roster snapshots and career records. */
 (function (root, factory) {
   'use strict';
-  var api=factory();
+  var api=factory(typeof module==='object'&&module.exports?require('./match-news.js'):root.SignatureMatchNews);
   if(typeof module==='object'&&module.exports)module.exports=api;
   else {root.CareerCore=root.CareerCore||{};root.CareerCore.news=api;}
-})(typeof globalThis!=='undefined'?globalThis:this,function(){
+})(typeof globalThis!=='undefined'?globalThis:this,function(matchNews){
   'use strict';
   function name(p){return p && typeof p.name==='string'?p.name.replace(/^'?\d{2,4}\s+/,'').trim():'';}
   function rows(snapshot){return snapshot?(snapshot.players||[]).concat(snapshot.prospects||[]):[];}
@@ -764,8 +764,16 @@
       var kept=new Set(x.comments.map(function(c){return c.id;}));x.comments.forEach(function(c){if(c.replyTo&&aliases.has(c.replyTo))c.replyTo=aliases.get(c.replyTo);if(!c.replyTo||c.replyTo===c.id||!kept.has(c.replyTo)){c.replyTo=null;c.reply=false;}});
     }x.searchText=searchable(x);return x;
   }
-  function articles(o){var list=newArticles(o,baseArticles(o),factCatalog(o));return list.map(function(x){return metadata(o,x);});}
-  function community(o){var list=newThreads(o,baseCommunity(o),factCatalog(o));return list.map(function(x){return metadata(o,x);});}
+  function matchStories(o,talk){
+    if(!matchNews)return [];
+    return matchNews.build(o.matchResults,'nine',o.cid,o.matchTeam,24).map(function(r,i){
+      var x={id:'match-'+r.id,title:talk?r.talkTitle:r.headline,subject:r.home,teamIds:[r.homeId,r.awayId],teamNames:[r.home,r.away],date:r.date||o.year+'시즌',source:'게임 경기 기록',evidence:r.score,virtual:true,templateType:'recentResult',section:'경기 결과',priority:290,order:-10-i};
+      if(talk){x.type='result';x.threadType='watch';x.board=r.verdict==='loss'?'gall':'fan';x.boardName=BOARDS[x.board];x.author='ㅇㅇ';x.body=r.body;x.views=r.views;x.up=r.likes;x.comments=r.comments.flatMap(function(c){return [Object.assign({},c,{replies:undefined})].concat((c.replies||[]).map(function(q){return Object.assign({},q,{replyTo:c.id});}));});}else{x.paras=[r.lead,r.detail];}
+      return metadata(o,x);
+    });
+  }
+  function articles(o){var list=newArticles(o,baseArticles(o),factCatalog(o));return matchStories(o,false).concat(list.map(function(x){return metadata(o,x);}));}
+  function community(o){var list=newThreads(o,baseCommunity(o),factCatalog(o));return matchStories(o,true).concat(list.map(function(x){return metadata(o,x);}));}
   function search(items,query){var tokens=normalized(safe(query,150)).split(' ').filter(Boolean);if(!tokens.length)return (items||[]).slice();return (items||[]).filter(function(x){var a=x.searchText||searchable(x),compact=a.replace(/\s/g,'');return tokens.every(function(t){return a.includes(t)||compact.includes(t);});});}
   // Manager mode reuses the exact board register, per-topic comments and image-only stickers.
   // Its facts come from its own save, not an invented career player.
@@ -775,5 +783,5 @@
   }
   function diversity(){return {topics:Object.keys(TALK).length,boards:Object.keys(BOARDS).length,threadForms:3,articleForms:2,topicUtterances:Object.values(TALK).reduce(function(n,x){return n+x.length;},0),stickers:STICKERS.length,replyTemplates:Object.values(REPLIES).reduce(function(n,x){return n+x.length;},0)};}
 
-  return {managerFeed:managerFeed,search:search,diversity:diversity,articles:articles,community:community,season:season,josa:josa,BOARDS:BOARDS,build:build,clean:clean,interest:interest,readKey:readKey,select:select,choices:choices};
+  return {matchStories:matchStories,managerFeed:managerFeed,search:search,diversity:diversity,articles:articles,community:community,season:season,josa:josa,BOARDS:BOARDS,build:build,clean:clean,interest:interest,readKey:readKey,select:select,choices:choices};
 });

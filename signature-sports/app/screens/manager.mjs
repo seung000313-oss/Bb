@@ -1,5 +1,8 @@
 // Offline manager view: each button delegates to the immutable season engine. No external services.
 import { newManager, managerAct, managerSquad, managerTable, managerMarket, managerFixture, managerLeaders, managerYouth, managerCareerTotals, managerLeagueCareer, managerWorldMoves, managerCompetitions, managerSchedule, bestLine } from '../../core/manager/season.mjs';
+import '../../core/manager/match-news.js';
+import { variantsForFact } from '../../core/career/community.mjs';
+import '../reaction-stickers.js';
 import { officialCalendar } from '../../core/manager/schedule.mjs';
 import { button, h, mount } from '../ui.mjs';
 import { fiveSchemeFields, schemeDefault } from './match.mjs';
@@ -11,7 +14,7 @@ const pos = (sport) => sport === 'five' ? ['PG','SG','SF','PF','C'] : ['GK','FB'
 const coords = (sport) => sport === 'five' ? [[50,74],[19,52],[81,52],[30,28],[70,28]] : [[50,87],[15,65],[37,65],[63,65],[85,65],[24,43],[50,43],[76,43],[16,20],[50,14],[84,20]];
 const storeManager = (app, m) => { app.save = { ...app.save, managers: { ...app.save.managers, [app.sport]: m } }; app.persist(); };
 const selected = new Map();
-const makeState = () => ({tab:'overview',picked:null,filter:'',rankKey:null,draft:null,detail:null,marketLimit:24});
+const makeState = () => ({tab:'overview',picked:null,filter:'',rankKey:null,draft:null,detail:null,marketLimit:24,newsView:'news',newsQuery:'',newsOpen:null});
 const fitText=(p,slot)=>p.pos===slot?'주포지션':Math.abs(pos('five').indexOf(p.pos)-pos('five').indexOf(slot))===1?'인접 포지션':'포지션 불일치';
 const perGame=(p,k)=>p.gp?((p.stats?.[k]??0)/p.gp).toFixed(1):'—';
 const flag = (p) => p.injury ? `부상 ${p.injury}경기` : p.energy<50?'피로':'건강';
@@ -186,7 +189,29 @@ export function openManager(app, seed) {
       h('input',{type:'search',class:'manager-search',value:state.filter,placeholder:'선수 이름 검색','aria-label':'통산 선수 이름 검색',on:{change:e=>{state.filter=e.target.value;draw();}}}),
       totals.length?tableWrap(['선수',...(league?['구단']:[]),'시즌','경기','출전(분)',...pack.lineLabels.map(([,l])=>l)],totals.slice(0,100).map(p=>h('tr',null,h('td',null,p.name),league&&h('td',null,pack.teams[p.team]?.name??'—'),h('td',null,p.seasons),h('td',null,p.gp),h('td',null,num(p.minutes)),pack.lineLabels.map(([k])=>h('td',null,num(p.stats[k])))))):h('p',{class:'say'},'누적 기록 없음'));
   }
-  function news(){const moves=managerWorldMoves(m,pack);return h('section',null,h('h2',null,'구단 뉴스'),moves.length>0&&h('div',{class:'manager-player'},h('h3',null,'리그 이적'),tableWrap(['선수','이전 구단','새 구단'],moves.map(x=>h('tr',null,h('td',null,x.name),h('td',null,pack.teams[x.from]?.name),h('td',null,pack.teams[x.to]?.name))))),h('ul',{class:'manager-log'},m.news.map(n=>h('li',null,h('small',null,`시즌 ${n.year+1} · ${n.round}라운드`),h('p',null,n.text)))));}
+  function news(){
+    const moves=managerWorldMoves(m,pack), query=String(state.newsQuery||'').normalize('NFKC').toLowerCase().trim(),talk=state.newsView==='talk',names=i=>pack.teams[i]?.name;
+    const records=(m.results||[]).map((r,i)=>({id:[m.year,r.round,r.competition||'regular',r.game||0,r.home,r.away,i].join('-'),home:names(r.home),away:names(r.away),homeId:r.home,awayId:r.away,hs:r.score?.[0],as:r.score?.[1],winner:r.winner,date:r.date||('시즌 '+(m.year+1)+' / '+r.round+'라운드'),label:r.label}));
+    const posts=globalThis.SignatureMatchNews.build(records,pack.id,m.seed,team.name,60);
+    const fact=(topic,id,subject,club,detail,value,meta)=>({topic,sport:pack.id,id,detail,value,season:m.year+1,gp:m.round,sort:m.round,team:club,player:subject,tags:[subject,club].filter(Boolean),meta,verified:true});
+    const marketFacts=moves.slice(0,24).filter(x=>names(x.from)&&names(x.to)).map(x=>fact('transfer','manager-transfer-'+x.id,x.name,names(x.to),x.name+' '+names(x.from)+'에서 '+names(x.to)+'로 이적',names(x.from)+' → '+names(x.to),{from:names(x.from),to:names(x.to)}));
+    const standingsFacts=managerTable(m,pack).slice(0,12).filter(x=>x.w+x.l+x.d>0).map((x,i)=>fact('ranking','manager-rank-'+x.i,names(x.i),names(x.i),names(x.i)+' 현재 '+(i+1)+'위, '+x.w+'승 '+x.d+'무 '+x.l+'패',(i+1)+'위 '+x.w+'승 '+x.d+'무 '+x.l+'패',{rank:i+1,w:x.w,l:x.l,d:x.d}));
+    for(const f of [...marketFacts,...standingsFacts]){
+      const ks=['news','community'].map(k=>variantsForFact(f,k,m.seed));if(!ks[0].length||!ks[1].length)continue;
+      const ix=(m.seed+f.id.length)%Math.min(ks[0].length,ks[1].length),a=ks[0][ix],t=ks[1][ix];
+      posts.push({id:f.id,home:f.team,away:f.player,headline:a.title,lead:f.detail,detail:a.body,talkTitle:t.title,body:t.body,comments:t.comments,date:'시즌 '+(m.year+1),label:f.topic==='transfer'?'이적 소식':'순위표'});
+    }
+    const searchable=r=>[r.home,r.away,r.headline,r.talkTitle,r.body,r.lead,r.detail,...r.comments.flatMap(c=>[c.author,c.text,...(c.replies||[]).map(q=>q.text)])].join(' ').normalize('NFKC').toLowerCase();
+    const shown=posts.filter(r=>!query||query.split(/\s+/).every(q=>searchable(r).includes(q)));
+    const stickers=globalThis.SignatureReactionStickers;
+    const comment=c=>h('div',{class:'manager-log-item comm-comment'},h('div',{class:'comm-comment-top'},h('strong',null,c.author),h('small',null,'추천 '+(c.likes||0))),c.sticker&&stickers?.has(c.sticker)?h('img',{src:stickers.src(c.sticker),alt:stickers.describe(c.sticker),width:70,height:70,loading:'lazy'}):h('p',null,c.text),(c.replies||[]).map(q=>h('div',{class:'comm-comment reply',style:{'padding-left':'16px'}},h('strong',null,q.author),h('p',null,q.text))));
+    const search=h('input',{type:'search',class:'manager-search',placeholder:'구단, 선수, 기사 또는 댓글 검색','aria-label':'뉴스 검색',value:state.newsQuery||'',on:{change:e=>{state.newsQuery=e.target.value;state.newsOpen=null;draw();}}});
+    return h('section',null,h('h2',null,talk?'커뮤니티':'구단 뉴스'),h('div',{class:'seg settingseg'},[['news','기사'],['talk','커뮤니티']].map(([id,l])=>button('manager-feed-'+id,l,()=>{state.newsView=id;state.newsOpen=null;draw();},{on:(state.newsView||'news')===id}))),search,
+      ...shown.map(r=>h('article',{class:'manager-player manager-feed-story'},button('manager-story-'+r.id,talk?r.talkTitle:r.headline,()=>{state.newsOpen=state.newsOpen===r.id?null:r.id;draw();},{class:'text manager-feed-title'}),h('small',null,[r.date,r.label,talk?'댓글 '+r.comments.length:'게임 내 경기 기록'].filter(Boolean).join(' / ')),state.newsOpen===r.id&&h('div',null,...(talk?r.body.split('\n'):[r.lead,r.detail]).map(t=>h('p',null,t)),talk&&h('div',{class:'comm-thread manager-feed-thread'},r.comments.map(comment))))),
+      !shown.length&&h('p',{class:'say'},query?'검색 결과 없음':'완료된 경기부터 기사와 커뮤니티 글이 자동 생성됩니다.'),
+      !talk&&moves.filter(x=>!query||[x.name,names(x.from),names(x.to)].join(' ').toLowerCase().includes(query)).length>0&&h('div',{class:'manager-player'},h('h3',null,'리그 이적'),tableWrap(['선수','이전 구단','새 구단'],moves.filter(x=>!query||[x.name,names(x.from),names(x.to)].join(' ').toLowerCase().includes(query)).map(x=>h('tr',null,h('td',null,x.name),h('td',null,names(x.from)),h('td',null,names(x.to)))))),
+      !talk&&h('ul',{class:'manager-log'},m.news.filter(n=>!query||n.text.toLowerCase().includes(query)).map(n=>h('li',null,h('small',null,'시즌 '+(n.year+1)+' / '+n.round+'라운드'),h('p',null,n.text)))));
+  }
   const pages={overview,squad,tactics,table:standings,leaders,market,history,news};
   function draw() {
     m=getM();

@@ -147,7 +147,7 @@ def bundle(data):
              '(function (window) {', 'if (window.ManagerMode) return;',
              'var page = window, globalThis = {};   // 선수키우기 묶음의 전역 이름과 겹치지 않게 이 안에서만 쓴다',
              'globalThis.SignatureStatProfile = window.SignatureStatProfile;']
-    for rel in ('career/core/rng.js', 'career/core/league.js', 'career/core/save.js', 'career/core/news.js', 'career/core/stat-profile.js', 'career/engine/sim.js',
+    for rel in ('career/core/rng.js', 'career/core/league.js', 'career/core/save.js', 'career/core/match-news.js', 'career/core/news.js', 'career/core/stat-profile.js', 'career/engine/sim.js',
                 'manager/core/players.js', 'manager/core/squad.js', 'manager/core/match.js', 'manager/core/world.js',
                 'manager/core/save.js'):
         parts.append(js(rel))

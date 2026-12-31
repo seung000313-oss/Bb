@@ -26,3 +26,8 @@
 
 /* Preserve natural paragraph breaks within longer fan replies. */
 .comm-comment p{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Manager uses the same community discussion treatments, within its existing layout. */
+.manager-feed-story .manager-feed-title{text-align:left!important;justify-content:flex-start!important;font-size:clamp(15px,2vw,18px);padding-inline:0!important;white-space:normal}
+.manager-feed-story>small{display:block;opacity:.8;margin:3px 0 10px}
+.manager-feed-thread{margin-top:12px;padding:0!important}.manager-feed-thread .comm-comment{padding:9px 0;border-top:1px solid var(--rule);list-style:none}.manager-feed-thread .comm-comment.reply{margin-left:12px;padding-left:12px;border-left:1px solid var(--rule)}

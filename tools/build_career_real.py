@@ -886,6 +886,7 @@ def build_bundle():
              '(function () {',
              'if (window.CareerReal) return;']
     parts.append(read('career/core/stat-profile.js').rstrip())
+    parts.append(read('career/core/match-news.js').rstrip())
     for name in (*CORE, 'perks', 'stocks', 'timeline', 'news', 'player-history'):
         parts.append(BA.js_for_script(patched('career/core/%s.js' % name), name).rstrip() + ';')
     # Vendored fflate (MIT): bounded history-packet compression, isolated from game globals.

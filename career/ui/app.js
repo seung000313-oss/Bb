@@ -3012,6 +3012,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
       }
       var lead=newsLeaders(done?newsSelect:latest?newsSelect-1:newsSelect,prefs),leaguePlayers=done||!latest?(lead&&lead.leaguePlayers||[]):(newsCache.liveLeaguePlayers||[]);
       return {seasonNo:newsSelect,year:year,latest:latest,cid:state.cid,state:state,notices:got.notices,records:C.records,money:function(m){return won(m).replace(/억$/,'억원');},live:live,leaders:lead,watch:lead?lead.watch:[],
+        matchTeam:latest&&F.myTeam?names[F.myTeam(state)]:null,matchResults:latest&&F.recentPublicResults?F.recentPublicResults(state).map(function(r){return Object.assign(r,{home:names[r.homeId],away:names[r.awayId],date:year+'시즌'});}):[],
         snapshot:got.snap.current||null,leaguePlayers:leaguePlayers,liveTeamRows:liveTeamRows.map(function(t,i){return Object.assign({rank:i+1},t);}),clubs:got.snap.current?got.snap.current.clubs||[]:A.teams(),teamName:function(id){return id&&names[id]||'';},
         rng:C.rng.createRng,follow:function(id){return !!id&&prefs.players.some(function(p){return p[0]===id;});}};
     }

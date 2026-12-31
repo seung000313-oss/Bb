@@ -79,6 +79,56 @@ if (window.CareerReal) return;
   }
   root.N9CareerStat={derive:derive,keys:keys,labels:labels,list:list,flat:flat,value:value,ensure:ensure,advance:advance,score:score,color:color,bars:bars,role:role};
 })(globalThis);
+/* Independent, offline sports newsroom. Only typed completed results enter this engine. */
+(function(root,factory){
+  var api=factory();
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.SignatureMatchNews=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  'use strict';
+  function hash(s){var h=2166136261;for(var c of String(s)){h^=c.codePointAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+  function pick(a,k){return a[hash(k)%a.length];}
+  function str(s){return typeof s==='string'?s.replace(/[\x00-\x1f\x7f<>·｜]/g,' ').trim().slice(0,100):'';}
+  function integer(n){return Number.isInteger(n)&&n>=0&&n<=250;}
+  function story(r,sport,seed,team){
+    if(!r||!r.id||!integer(r.hs)||!integer(r.as)||!str(r.home)||!str(r.away)||r.home===r.away)return null;
+    var h=str(r.home),a=str(r.away),hs=r.hs,as=r.as,score=h+' '+hs+'-'+as+' '+a,
+      winner=hs===as?(r.winner!=null&&r.winner===r.homeId?h:r.winner!=null&&r.winner===r.awayId?a:null):hs>as?h:a,
+      loser=winner===h?a:h,margin=Math.abs(hs-as),close=margin<=(sport==='five'?4:1),large=margin>=(sport==='five'?15:sport==='eleven'?3:5),
+      shut=sport!=='five'&&Math.min(hs,as)===0&&margin>0,own=str(team),key=[seed,r.id,sport].join('|'),date=str(r.date),label=str(r.label),
+      verdict=!winner?'draw':own===loser?'loss':'win',term=sport==='five'?'점':sport==='eleven'?'골':'점',
+      tail=!winner?'무승부':hs===as?'승부 결정':close?margin+term+' 차 승리':large?'큰 점수 차 승리':margin+term+' 차 승리';
+    var headline=winner?pick([winner+', '+loser+'전 '+tail,winner+' '+tail+' ('+Math.max(hs,as)+'-'+Math.min(hs,as)+')',h+'와 '+a+'의 맞대결, '+winner+' 승리'],key+'headline'):pick([h+'와 '+a+', '+hs+'-'+as+' 무승부',h+'와 '+a+' 승부 못 가렸다'],key+'headline');
+    var lead=score+'. '+(winner?winner+'의 승리로 기록됐다.':'양 팀은 승패를 가리지 못했다.');
+    var detail=hs===as&&winner?'동점 스코어 이후 승자가 결정된 경기다.':!winner?'최종 점수는 동점이다.':shut?(sport==='eleven'?loser+'는 득점 없이 경기를 마쳤다.':loser+'는 무득점에 그쳤다.'):'최종 점수 차는 '+margin+term+'이다.';
+    var pool=verdict==='draw'?['비겼네','둘 다 다음 경기에서 이겨야지','승부 못 가린건 아쉽다','결과 보니 아깝네','그래도 진 건 아니네','다음 경기 보자']:verdict==='loss'?['하 이건 아쉽네','다음엔 좀 이기자','점수 보니까 답답하다','오늘은 그냥 기록만 보고 자야겠다','다음 경기 준비 잘했으면','상대팀이 이긴 건 인정해야지']:['와 이겼네','이런 날은 기분 좋다','다음 경기에서도 이겨보자','오늘 결과는 만족함','수고했다 다들','이 맛에 경기 챙겨보지'];
+    if(close&&margin>0)pool=pool.concat([margin+term+' 차면 끝까지 긴장됐겠다','점수 차 진짜 적네']);
+    else if(large)pool=pool.concat(verdict==='loss'?['이 정도 차이는 좀 아프다','점수 차가 너무 크네']:['점수 차 ㄷㄷ','이 정도 차이로 이기네']);
+    if(shut)pool=pool.concat(verdict==='loss'?['득점 하나도 못한 건 아쉽네']:['상대 무득점으로 끝났네']);
+    var resultLabel=winner?winner+' '+(hs===as?hs+'-'+as+' 승자 결정':Math.max(hs,as)+'-'+Math.min(hs,as)+' 승리'):h+' '+hs+'-'+as+' '+a+' 무승부';
+    var talkTitle=verdict==='draw'?pick([resultLabel+' 아쉽네',resultLabel+' 다음 경기 보자',score+' 비겼구나',resultLabel+' 결과 봄?'],key+'t'):verdict==='loss'?pick([resultLabel+' 하...',resultLabel+' 너무 아쉽다',resultLabel+' 다음 경기 잡자',resultLabel+' 점수 차 뭐냐',resultLabel+' 오늘은 여기까지',resultLabel+' 이걸 지네'],key+'t'):pick([resultLabel+' ㅋㅋ',resultLabel+' 잘했다',resultLabel+' 좋다',resultLabel+' 결과 봤냐',resultLabel+' 다음도 가보자',resultLabel+' 오늘은 기분 좋다'],key+'t');
+    var body=score+'\n'+(verdict==='draw'?'다음 경기에서는 승부 났으면 좋겠다':verdict==='loss'?(large?'점수 차가 너무 큰데 다음 경기엔 달라졌으면':'아쉽다 다음 경기는 잡자'):(close?'점수 차 보고 놀랐네':'오늘 결과는 좋네'));
+    var used=new Set(),comments=[],n=4+hash(key+'count')%5;
+    var replies=verdict==='loss'?['ㅇㅇ 다음 경기 봐야지','결과는 아쉽지','그건 인정']:verdict==='draw'?['그러게 아쉽다','ㅇㅇ 다음 경기 보자','진 건 아니니까']:['ㄹㅇ','다음에도 이겼으면','ㅇㅈ'];
+    for(var i=0;i<n;i++){
+      var id=r.id+'-c'+i;
+      if(i>1&&hash(key+'sticker'+i)%7===0){comments.push({id:id,author:'ㅇㅇ',text:'',sticker:pick(['frog','duck','potato','snail','think'],key+i),virtual:true});continue;}
+      var available=pool.filter(function(x){return !used.has(x)&&!body.includes(x)&&!talkTitle.includes(x);});
+      if(!available.length)break;
+      var t=pick(available,key+i);used.add(t);
+      comments.push({id:id,author:pick(['ㅇㅇ','오늘도직관','원정팬','경기다봄','무명'],key+'a'+i),text:t,virtual:true,stance:verdict,likes:hash(key+'l'+i)%19,replies:i===1?[{id:id+'-r',author:'ㅇㅇ',text:pick(replies,key+'r'),virtual:true,replies:[]}]:[]});
+    }
+    return {id:str(r.id),home:h,away:a,homeId:r.homeId,awayId:r.awayId,score:score,date:date,label:label,verdict:verdict,headline:headline,lead:lead,detail:detail,talkTitle:talkTitle,body:body,comments:comments,views:40+hash(key+'views')%1800,likes:hash(key+'likes')%95};
+  }
+  function build(rows,sport,seed,team,limit){
+    var out=[],seen=new Set();
+    for(var r of (Array.isArray(rows)?rows:[]).slice(-250).reverse()){
+      var x=story(r,sport,seed,team);if(!x||seen.has(x.id))continue;seen.add(x.id);out.push(x);if(out.length>=Math.min(60,limit||30))break;
+    }
+    return out;
+  }
+  return {build:build,story:story};
+});
 /* 선수 키우기 core — 시드 고정 난수 (DOM·실명 참조 없음)
    같은 시드면 같은 결과. state()/fromState()로 저장·복원한다. */
 (function (root, factory) {
@@ -4353,10 +4403,10 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
 /* Read-only career news derived from this save's roster snapshots and career records. */
 (function (root, factory) {
   'use strict';
-  var api=factory();
+  var api=factory(typeof module==='object'&&module.exports?require('./match-news.js'):root.SignatureMatchNews);
   if(typeof module==='object'&&module.exports)module.exports=api;
   else {root.CareerCore=root.CareerCore||{};root.CareerCore.news=api;}
-})(typeof globalThis!=='undefined'?globalThis:this,function(){
+})(typeof globalThis!=='undefined'?globalThis:this,function(matchNews){
   'use strict';
   function name(p){return p && typeof p.name==='string'?p.name.replace(/^'?\d{2,4}\s+/,'').trim():'';}
   function rows(snapshot){return snapshot?(snapshot.players||[]).concat(snapshot.prospects||[]):[];}
@@ -5116,8 +5166,16 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
       var kept=new Set(x.comments.map(function(c){return c.id;}));x.comments.forEach(function(c){if(c.replyTo&&aliases.has(c.replyTo))c.replyTo=aliases.get(c.replyTo);if(!c.replyTo||c.replyTo===c.id||!kept.has(c.replyTo)){c.replyTo=null;c.reply=false;}});
     }x.searchText=searchable(x);return x;
   }
-  function articles(o){var list=newArticles(o,baseArticles(o),factCatalog(o));return list.map(function(x){return metadata(o,x);});}
-  function community(o){var list=newThreads(o,baseCommunity(o),factCatalog(o));return list.map(function(x){return metadata(o,x);});}
+  function matchStories(o,talk){
+    if(!matchNews)return [];
+    return matchNews.build(o.matchResults,'nine',o.cid,o.matchTeam,24).map(function(r,i){
+      var x={id:'match-'+r.id,title:talk?r.talkTitle:r.headline,subject:r.home,teamIds:[r.homeId,r.awayId],teamNames:[r.home,r.away],date:r.date||o.year+'시즌',source:'게임 경기 기록',evidence:r.score,virtual:true,templateType:'recentResult',section:'경기 결과',priority:290,order:-10-i};
+      if(talk){x.type='result';x.threadType='watch';x.board=r.verdict==='loss'?'gall':'fan';x.boardName=BOARDS[x.board];x.author='ㅇㅇ';x.body=r.body;x.views=r.views;x.up=r.likes;x.comments=r.comments.flatMap(function(c){return [Object.assign({},c,{replies:undefined})].concat((c.replies||[]).map(function(q){return Object.assign({},q,{replyTo:c.id});}));});}else{x.paras=[r.lead,r.detail];}
+      return metadata(o,x);
+    });
+  }
+  function articles(o){var list=newArticles(o,baseArticles(o),factCatalog(o));return matchStories(o,false).concat(list.map(function(x){return metadata(o,x);}));}
+  function community(o){var list=newThreads(o,baseCommunity(o),factCatalog(o));return matchStories(o,true).concat(list.map(function(x){return metadata(o,x);}));}
   function search(items,query){var tokens=normalized(safe(query,150)).split(' ').filter(Boolean);if(!tokens.length)return (items||[]).slice();return (items||[]).filter(function(x){var a=x.searchText||searchable(x),compact=a.replace(/\s/g,'');return tokens.every(function(t){return a.includes(t)||compact.includes(t);});});}
   // Manager mode reuses the exact board register, per-topic comments and image-only stickers.
   // Its facts come from its own save, not an invented career player.
@@ -5127,7 +5185,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
   }
   function diversity(){return {topics:Object.keys(TALK).length,boards:Object.keys(BOARDS).length,threadForms:3,articleForms:2,topicUtterances:Object.values(TALK).reduce(function(n,x){return n+x.length;},0),stickers:STICKERS.length,replyTemplates:Object.values(REPLIES).reduce(function(n,x){return n+x.length;},0)};}
 
-  return {managerFeed:managerFeed,search:search,diversity:diversity,articles:articles,community:community,season:season,josa:josa,BOARDS:BOARDS,build:build,clean:clean,interest:interest,readKey:readKey,select:select,choices:choices};
+  return {matchStories:matchStories,managerFeed:managerFeed,search:search,diversity:diversity,articles:articles,community:community,season:season,josa:josa,BOARDS:BOARDS,build:build,clean:clean,interest:interest,readKey:readKey,select:select,choices:choices};
 });;
 /* Player career records: actual public season counts + completed virtual boards.
    Archive packets are bounded and versioned. No user-provided object keys are used. */
@@ -12451,6 +12509,11 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
       returnPreview: W(returnPreview), returnHome: W(returnHome), tradePreview: W(tradePreview), tradeRequest: W(tradeRequest),
       abroadStartOk: abroadStartOk, startAbroad: W(startAbroad),
       seasonRanks: W(rankBoard),
+      recentPublicResults: W(function(state){
+        var s=state.season;
+        if(state.stage!=='pro'||!s||s.abroad&&!s.full)return [];
+        return (s.results||[]).slice(-60).map(function(r,i,a){return {id:state.seasonNo+'-'+(s.results.length-a.length+i),homeId:teamIds[r[0]],awayId:teamIds[r[1]],hs:r[2],as:r[3]};});
+      }),
       profileRoster: function(state,id){try{var adapter=adapterOf(id,state);return adapter&&typeof adapter.roster==='function'?adapter.roster(id):[];}catch(e){return [];}},
       gamesIn: function (lg, year) { var g = lg === 'kbo' && year != null && TL && typeof TL.gamesFor === 'function' ? TL.gamesFor(year) : null; return g || (LGS[lg] || LGS.kbo).games; },
       widgetLine: W(function (state) {
@@ -17108,6 +17171,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
       }
       var lead=newsLeaders(done?newsSelect:latest?newsSelect-1:newsSelect,prefs),leaguePlayers=done||!latest?(lead&&lead.leaguePlayers||[]):(newsCache.liveLeaguePlayers||[]);
       return {seasonNo:newsSelect,year:year,latest:latest,cid:state.cid,state:state,notices:got.notices,records:C.records,money:function(m){return won(m).replace(/억$/,'억원');},live:live,leaders:lead,watch:lead?lead.watch:[],
+        matchTeam:latest&&F.myTeam?names[F.myTeam(state)]:null,matchResults:latest&&F.recentPublicResults?F.recentPublicResults(state).map(function(r){return Object.assign(r,{home:names[r.homeId],away:names[r.awayId],date:year+'시즌'});}):[],
         snapshot:got.snap.current||null,leaguePlayers:leaguePlayers,liveTeamRows:liveTeamRows.map(function(t,i){return Object.assign({rank:i+1},t);}),clubs:got.snap.current?got.snap.current.clubs||[]:A.teams(),teamName:function(id){return id&&names[id]||'';},
         rng:C.rng.createRng,follow:function(id){return !!id&&prefs.players.some(function(p){return p[0]===id;});}};
     }

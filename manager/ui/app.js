@@ -247,7 +247,7 @@
       } else para(c, w.phase === 'post' ? '우리 경기는 끝났어요. 남은 가을야구 결과를 확인하세요.' : '오늘은 경기가 없어요.');
       var r = box(c, 'div', 'mg-row'); if (w.phase === 'season') { btn(r, '1경기 맡기기', 'd1', function () { days(1, '1경기'); }, 'btn gray'); btn(r, '일주일', 'd6', function () { days(6, '일주일'); }, 'btn gray'); btn(r, '일이 생길 때까지', 'dn', function () { days(999, '일이 생길 때까지'); }, 'btn gray'); btn(r, '시즌 끝까지', 'dall', function () { if (V.confirm !== 'all') { V.confirm = 'all'; V.msg = '정규시즌 남은 경기를 모두 코치에게 맡겨요. 한 번 더 누르면 진행해요.'; render(); return; } V.confirm = ''; days(200, '시즌 끝까지'); }, 'btn gray'); }
       else { btn(r, g ? '1경기 맡기기' : '다음 경기 보기', 'd1', function () { days(1, '1경기'); }, 'btn gray'); btn(r, '가을야구 끝까지', 'dall', function () { days(99, '가을야구'); }, 'btn gray'); }
-      if (w.offers.length) btn(c, '트레이드 제안 ' + w.offers.length + '건 보기', 'offers', function () { V.sub.market = 'offer'; go('market'); }, 'btn gold mg-wide');
+      if (w.offers.length) btn(c, '트레이드 제안 ' + w.offers.length + '건 보기', 'offers', function () { V.sub.market = 'offer'; go('market'); }, 'btn gray mg-wide mg-offers-link');
     }
     var hurt = A.list(w, w.me).filter(function (p) { return p.inj || p.pain; }); if (hurt.length && w.phase !== 'draft') btn(c, '부상·통증 선수 ' + hurt.length + '명 관리', 'hurt', function () { V.sub.roster = 'hurt'; go('roster'); }, 'btn gray mg-wide');
     if (w.phase === 'post') postCard(R);
@@ -543,14 +543,9 @@
     return x;
   }
   function managerRecentStories(ctx,talk) {
-    return ctx.results.filter(function(g){return club[g.a]&&club[g.h]&&Number.isFinite(g.as)&&Number.isFinite(g.hs);}).map(function(g,i){
-      var a=club[g.a],h=club[g.h],win=g.hs>g.as?h:g.hs<g.as?a:null,lose=win===h?a:h,score=a.name+' '+g.as+' : '+g.hs+' '+h.name,desc=win?win.name+' 승리':score+' 무승부',id='manager-result-'+ctx.year+'-'+ctx.managerDay+'-'+ctx.postRound+'-'+g.a+'-'+g.h,board=['gall','fan','forum','fm','sns'][i%5],title=win?win.name+', '+lose.name+'에 '+Math.max(g.hs,g.as)+'-'+Math.min(g.hs,g.as)+' 승리':a.name+'와 '+h.name+', '+g.as+'-'+g.hs+' 무승부',
-        x={id:id,title:title,subject:win?win.name:h.name,teamIds:[g.a,g.h],teamNames:[a.name,h.name],date:ctx.managerStage,source:'감독모드 직전 경기 결과',evidence:score,virtual:true,templateType:'recentResult',section:'경기 결과',priority:240+(g.h===w.me||g.a===w.me?50:0),order:-10-i};
-      if(!talk){ x.paras=[score+'. '+(win?win.name+'이 승리했다.':'무승부로 끝났다.'),(communityNum(g.inn)>9?g.inn+'회 연장까지 진행된 경기였다.':'정규 이닝 내 경기 결과다.')];return x; }
-      x.board=board;x.boardName=managerNews.BOARDS[board];x.author=board==='fan'?'무명':board==='gall'?'ㅇㅇ':'직관기록';x.body=score+'\n'+(win?desc:'무승부네')+(board==='forum'?' 경기 기록을 더 살펴봐야겠네요.':' 경기 기록 한번 봐야겠다');
-      x.views=0;x.up=0;x.comments=[{id:id+'-1',author:board==='forum'?'야구한팬':'ㅇㅇ',text:win?Math.abs(g.hs-g.as)===1?'한 점 차 승부였네요':'스코어 차이가 꽤 나네요':'승패 없이 끝났네요',virtual:true},{id:id+'-2',author:board==='fan'?'1. 무명':'외야석',text:'다음 경기 결과도 봐야지',virtual:true}];return x;
-    }).sort(function(a,b){return b.priority-a.priority;});
+    return managerNews.matchStories(Object.assign({},ctx,{matchTeam:club[w.me].name,matchResults:ctx.results.map(function(g,i){return {id:ctx.year+'-'+ctx.managerDay+'-'+ctx.postRound+'-'+g.a+'-'+g.h+'-'+i,homeId:g.h,awayId:g.a,home:club[g.h]&&club[g.h].name,away:club[g.a]&&club[g.a].name,hs:g.hs,as:g.as,date:ctx.managerStage};})}),talk);
   }
+
   function managerCleanStory(x) {
     ['title','body','sub','evidence','source','author','subject','date'].forEach(function(k){if(typeof x[k]==='string')x[k]=communityText(x[k]);});
     if(x.paras)x.paras=x.paras.map(communityText);

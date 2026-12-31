@@ -2119,6 +2119,11 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
       returnPreview: W(returnPreview), returnHome: W(returnHome), tradePreview: W(tradePreview), tradeRequest: W(tradeRequest),
       abroadStartOk: abroadStartOk, startAbroad: W(startAbroad),
       seasonRanks: W(rankBoard),
+      recentPublicResults: W(function(state){
+        var s=state.season;
+        if(state.stage!=='pro'||!s||s.abroad&&!s.full)return [];
+        return (s.results||[]).slice(-60).map(function(r,i,a){return {id:state.seasonNo+'-'+(s.results.length-a.length+i),homeId:teamIds[r[0]],awayId:teamIds[r[1]],hs:r[2],as:r[3]};});
+      }),
       profileRoster: function(state,id){try{var adapter=adapterOf(id,state);return adapter&&typeof adapter.roster==='function'?adapter.roster(id):[];}catch(e){return [];}},
       gamesIn: function (lg, year) { var g = lg === 'kbo' && year != null && TL && typeof TL.gamesFor === 'function' ? TL.gamesFor(year) : null; return g || (LGS[lg] || LGS.kbo).games; },
       widgetLine: W(function (state) {

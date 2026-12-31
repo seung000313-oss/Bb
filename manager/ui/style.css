@@ -232,3 +232,6 @@
 }
 .mg-pitch-search{width:100%;margin:0 0 6px;}
 .mg-pitch-workspace .mg-roster-players [hidden],.mg-pitch-workspace .mg-roster-list p[hidden]{display:none!important;}
+
+/* Offers link: flat, legible, same affordance as other home management links. */
+.mg-offers-link{white-space:normal;overflow-wrap:anywhere;text-align:left!important}
