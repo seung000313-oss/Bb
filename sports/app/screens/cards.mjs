@@ -1,13 +1,13 @@
 import { community } from './community.mjs';
 import { button, h, homeKit, mount, signed } from '../ui.mjs';
-import { band, chip, deltas, foot, lastLine, posOf, statBar, teamOf, topBand, typeName, myOvr, GK_LABELS } from './common.mjs';
+import { band, chip, deltas, foot, lastLine, posOf, statBar, teamOf, topBand, typeName, myOvr, GK_LABELS, ratingNumber, ratingProps } from './common.mjs';
 import { finalRound, oddsOf } from './rules.mjs';
 import { assets, historyTable } from './home.mjs';
 import { face } from '../face.mjs';
 
 const burstLabel=(pack,a)=>a?((pack.sport.stats.find(s=>s.id===a.stat)?.label??GK_LABELS[a.stat])+' +'+a.gain):'';
 const go = (app, label = '계속') => foot(button('next', label, () => app.act({ type: 'next' }), { main: true }));
-const small = (app) => { const { pack, c } = app, t = teamOf(pack, c); return h('header', { class: 'stage', style: band(t.kit) }, h('span', { class: 'bigno', 'aria-hidden': 'true' }, c.p.no), h('p', null, `${c.p.name} · 종합 ${Math.round(myOvr(c, pack))}`), face(c.p.look,homeKit(t.kit),c.p.no,{sport:pack.id,pos:c.p.pos,height:c.p.h})); };
+const small = (app) => { const { pack, c } = app, t = teamOf(pack, c); return h('header', { class: 'stage', style: band(t.kit) }, h('span', { class: 'bigno', 'aria-hidden': 'true' }, c.p.no), h('p', null, pack.id==='five'?[c.p.name+' / 종합 ',ratingNumber(pack,myOvr(c,pack))]:`${c.p.name} · 종합 ${Math.round(myOvr(c, pack))}`), face(c.p.look,homeKit(t.kit),c.p.no,{sport:pack.id,pos:c.p.pos,height:c.p.h})); };
 
 function event(app) {
   const { c, pack } = app, e = pack.events.find((x) => x.id === c.card.id), done = c.card.pick != null;
@@ -39,11 +39,11 @@ function playoff(app) {
 }
 function summary(app) {
   const { c, pack, w } = app, { row, delta, from, to, board, sup,breakout } = c.card, S = pack.sport.stats, post = row.post < 0 ? (row.pro ? w.noPost : null) : row.post > finalRound(pack) ? `${pack.id === 'eleven' ? '챔피언스컵을 들어 올렸다' : w.champion}` : `${pack.id === 'eleven' ? '챔피언스컵 ' : ''}${w.round(pack, row.post)}에서 멈췄다`;
-  mount('summary', topBand(pack, c, h('div', { class: 'ovr' }, h('b', null, Math.round(to)), h('span', null, Math.abs(to - from) >= 0.05 ? signed(Math.round((to - from) * 10) / 10) : '종합'))),
+  mount('summary', topBand(pack, c, h('div', { class: 'ovr' }, h('b', ratingProps(pack,to), Math.round(to)), h('span', null, Math.abs(to - from) >= 0.05 ? signed(Math.round((to - from) * 10) / 10) : '종합'))),
     h('section', null, h('h2', null, `${row.age}세 시즌 결산`), h('p', { class: 'say' }, `${w.record(row)}${row.pro ? `, ${w.rank(pack, c, row.rank)}` : ''}. ${post ? post + '.' : ''} 승부처 ${row.cw}승 ${row.cl}패.`)),
     row.aw.length > 0 && h('ul', { class: 'awards' }, row.aw.map((a) => h('li', { class: ['ring', 'mvp', 'fmvp'].includes(a.id) ? 'big' : '' }, a.label))),
     h('dl', { class: 'line' }, pack.lineLabels.map(([k, l]) => h('div', null, h('dt', null, l), h('dd', null, w.stat(k, row.avg, row.gp))))),
-    h('section', null, h('h2', null, '성장'), sup && h('p', { class: 'say' }, '슈퍼 유망주'),breakout&&h('p',{class:'say'},'급성장: '+burstLabel(pack,breakout)), S.map((s) => statBar(s.label, c.p.st[s.id], Math.abs(delta[s.id]) < 0.05 ? c.p.st[s.id] : c.p.st[s.id] - delta[s.id]))),
+    h('section', null, h('h2', null, '성장'), sup && h('p', { class: 'say' }, '슈퍼 유망주'),breakout&&h('p',{class:'say'},'급성장: '+burstLabel(pack,breakout)), S.map((s) => statBar(s.label, c.p.st[s.id], Math.abs(delta[s.id]) < 0.05 ? c.p.st[s.id] : c.p.st[s.id] - delta[s.id],pack))),
     board && h('section',null,h('h2',null,'시즌 기록 상위 5명'),pack.lineLabels.filter(([k])=>board[k]?.length).map(([k,l])=>h('div',null,h('h3',null,l),h('table',{class:'rank'},h('tbody',null,board[k].map((r,i)=>h('tr',{class:r[3]?'me':''},h('td',null,i+1),h('td',null,r[0]),h('td',null,w.stat(k,{[k]:r[2]},pack.id==='eleven'?pack.sport.season.games:1))))))))),
     h('section',null,h('div',{class:'rows'},button('summary-community','뉴스 · 커뮤니티',()=>community(app,{back:app.career})),c.stage==='pro'&&button('summary-assets','자산 관리',()=>assets(app,true)))),
     go(app, c.queue.length ? '계속' : '다음 시즌'));

@@ -5,7 +5,7 @@ import { nineStatusPanel, NINE_KEYS } from '../nine-status.mjs';
 import { LINKS, clubLink } from '../config.mjs';
 import { button, h, mount } from '../ui.mjs';
 import { WORDS } from '../words.mjs';
-import { foot, myOvr, posOf, stageName, teamOf, typeName } from './common.mjs';
+import { foot, myOvr, posOf, stageName, teamOf, typeName, ratingNumber } from './common.mjs';
 import { villageMap } from './village.mjs';
 
 /** Existing mode handlers are preserved; the same compact save cards as Nine replace duplicate buttons. */
@@ -67,7 +67,7 @@ export function hall(app) {
   const { save, packs } = app;
   const id=document.documentElement.dataset.sport, records=id?save.hall.filter(e=>e.sport===id):save.hall;
   mount('hall', h('header', { class: 'plain' }, h('h1', null, '명예의 전당'), h('p', null, records.length ? '은퇴한 선수가 평가 점수 순서로 남습니다.' : '아직 은퇴한 선수가 없습니다. 첫 커리어를 끝까지 가 보세요.')),
-    h('ol', { class: 'halllist' }, records.map((e) => { const p = packs[e.sport], t = p.teams[e.team]; return h('li', null, face(e.look,t?.kit,e.no,{sport:e.sport,pos:e.pos}), h('div', null, h('b', null, e.name), h('span', null, `${WORDS[e.sport].game} ${posOf(p, e.pos).label} · ${typeName(p, e.type)}`), h('span', null, `${e.seasons}시즌 · 최고 ${Math.round(e.peak)} · 우승 ${e.rings} · MVP ${e.mvp}`)), h('div', { class: 'grade' }, h('b', null, e.score), h('span', null, e.grade))); })),
+    h('ol', { class: 'halllist' }, records.map((e) => { const p = packs[e.sport], t = p.teams[e.team]; return h('li', null, face(e.look,t?.kit,e.no,{sport:e.sport,pos:e.pos}), h('div', null, h('b', null, e.name), h('span', null, `${WORDS[e.sport].game} ${posOf(p, e.pos).label} · ${typeName(p, e.type)}`), h('span', null, e.sport==='five'?[`${e.seasons}시즌 / 최고 `,ratingNumber(p,e.peak),` / 우승 ${e.rings} / MVP ${e.mvp}`]:`${e.seasons}시즌 · 최고 ${Math.round(e.peak)} · 우승 ${e.rings} · MVP ${e.mvp}`)), h('div', { class: 'grade' }, h('b', null, e.score), h('span', null, e.grade))); })),
     foot(button('back', '돌아가기', hubBack(app), { main: true })));
 }
 

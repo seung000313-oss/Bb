@@ -19,7 +19,7 @@ export function createStage(pace, saveSettings=()=>{}) {
       $('call').hidden = true; $('banner').hidden = true; st.hint(''); size(); input.clear(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); ambience(0.05);
     },
     close() { cancelAnimationFrame(raf); raf = 0; run = null; input.live = false; $('court').hidden = true; $('pause').hidden = true; delete document.body.dataset.play; ambience(0); },
-    pads(a, b, c, d) { for (const [k, t] of [['a', a], ['b', b], ['c', c], ['d', d]]) { const e = pad.querySelector(`[data-pad=${k}]`); if (!e) continue; if (e.textContent !== (t || '')) { e.textContent = t || ''; e.setAttribute('aria-label', t || k); } e.hidden = !t; } },
+    pads(a, b, c, d, e, f) { for (const [k, t] of [['a', a], ['b', b], ['c', c], ['d', d], ['e', e], ['f', f]]) { const e = pad.querySelector(`[data-pad=${k}]`); if (!e) continue; if (e.textContent !== (t || '')) { e.textContent = t || ''; e.setAttribute('aria-label', t || k); } e.hidden = !t; } },
     // Retained for legacy callers; in-match coaching and chance overlays are retired.
     hint() { const el=$('hint');el.textContent='';el.hidden=true; },
     call(t, kind = 'small', sec = 0.8) { const e = $('call'); e.hidden = true; void e.offsetWidth; e.className = kind; e.textContent = t; e.hidden = !t; flash = sec; if (t && /골|득점|실점|점!|점 실점|덩크|블록|선방|3점|승부차기/.test(t)) replay.mark(t); },

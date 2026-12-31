@@ -2,22 +2,25 @@
 import { alive, champion, powerOf, rivalOf, rowOvr, ROUNDS } from '../../core/play/cup.mjs';
 import { button, h, mount } from '../ui.mjs';
 import { openRosterArchive } from './archive.mjs';
-import { band, chip, foot, keeperOfRow, keeperBars, GK_LABELS, keeperScoreOfRow } from './common.mjs';
+import { band, chip, foot, keeperOfRow, keeperBars, GK_LABELS, keeperScoreOfRow, ratingNumber, ratingProps } from './common.mjs';
 
 const LEVELS = ['easy', 'normal', 'hard'];
+export const fiveSchemeFields={offense:['공격 배치',[['adaptive','유동적'],['five-out','5아웃'],['four-out','4아웃 1인사이드']]],defense:['수비 배치',[['man','대인방어'],['zone-23','2-3 지역방어'],['zone-32','3-2 지역방어']]]};
+export const schemeDefault=k=>k==='offense'?'adaptive':'man';
 const seg = (id, list, now, set) => h('div', { class: 'seg' }, list.map(([v, label]) => button(`${id}-${v}`, label, () => set(v), { on: v === now })));
 export const ovrOf = (pack, row) => Math.round(rowOvr(row, pack));
-const strong = (pack, row) => { const w = pack.sport.positions[row[1]].w; return pack.sport.stats.map((s, i) => [s, w[s.id], row[4 + i]]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s, , v]) => `${s.label} ${v}`).join(' · '); };
+const strong = (pack, row) => { const w = pack.sport.positions[row[1]].w; const q=pack.sport.stats.map((s, i) => [s, w[s.id], row[4 + i]]).sort((a, b) => b[1] - a[1]).slice(0, 3);return pack.id==='five'?q.flatMap(([s,,v],i)=>[i?' / ':'',s.label+' ',ratingNumber(pack,v)]):q.map(([s,,v])=>`${s.label} ${v}`).join(' · '); };
 const power = (pack, i) => Math.round(powerOf(pack.teams[i], pack));
 /** 진행 중인 경기 한 줄 */
 export function liveText(app, m) { const { matchPack: pack, G } = app, [a, b] = G.scoreOf(m); return `${pack.teams[m.us].name} ${a} : ${b} ${pack.teams[m.them].name}, ${G.partText(m)}`; }
 
 export function setup(app, f) {
-  const { matchPack: pack, w, play } = app, S = pack.sport, set = (o) => setup(app, Object.assign(f, o)), live = play.live, side = (key, label) => { const t = pack.teams[f[key]]; return h('div', { class: 'pick', style: band(t.kit) }, h('p', null, label), button(`team-${key}`, h('span', null, h('b', null, t.name), h('small', null, `전력 ${power(pack, f[key])}`)), () => teams(app, f, key), { class: 'bare', note: '바꾸기' })); };
+  const { matchPack: pack, w, play } = app, S = pack.sport, set = (o) => setup(app, Object.assign(f, o)), live = play.live, side = (key, label) => { const t = pack.teams[f[key]]; return h('div', { class: 'pick', style: band(t.kit) }, h('p', null, label), button(`team-${key}`, h('span', null, h('b', null, t.name), h('small', null, '전력 ',ratingNumber(pack,power(pack,f[key])))), () => teams(app, f, key), { class: 'bare', note: '바꾸기' })); };
   mount('setup', h('header', { class: 'plain' }, h('h1', null, `${w.game} 경기`), h('p', null, play.w + play.d + play.l ? `지금까지 ${play.w}승 ${play.d ? `${play.d}무 ` : ''}${play.l}패${play.cups ? `, 토너먼트 우승 ${play.cups}번` : ''}` : '일반 경기')),
     live && h('section', { class: 'livebox' }, h('h2', null, '하던 경기'), h('p', null, liveText(app, live)), button('continue', '이어서 하기', () => app.resumeGame(live), { main: true })),
     h('div', { class: 'picks2' }, side('us', '우리 팀'), side('them', '상대 팀')),
     h('div',{class:'rows'},button('historical-rosters',app.sport==='eleven'?'역대 PL 등록명단':'역대 NBA 선수 기록',()=>openRosterArchive(()=>setup(app,f),app.sport),{note:'2016/17~2025/26 · 10시즌'})),
+    pack.id==='five'&&h('section',null,Object.entries(fiveSchemeFields).map(([k,[title,opts]])=>h('div',{class:'settingrow'},h('h2',null,title),seg(k,opts,f[k]??schemeDefault(k),v=>set({[k]:v}))))),
     h('section', null, h('h2', null, '난이도'), seg('level', LEVELS.map((k) => [k, S.levels[k].label || { easy: '쉬움', normal: '보통', hard: '어려움' }[k]]), f.level, (v) => set({ level: v }))),
     h('section', null, h('h2', null, `${w.parts} 시간`), seg('len', S.match.lengths.map((n) => [n, `${n}분`]), f.len, (v) => set({ len: Number(v) })), h('p', { class: 'say' }, `한 판에 약 ${Math.round(f.len * w.partCount * 1.25)}분`)),
     h('section', null, h('div', { class: 'rows' }, button('cup', h('span', null, h('b', null, '16팀 토너먼트'), h('small', null, play.cup && rivalOf(play.cup) >= 0 ? `${ROUNDS[play.cup.rounds.length]}에 올라 있다` : '4연승 우승')), () => app.openCup(f)))),
@@ -32,7 +35,7 @@ function teams(app, f, key, filter = 'modern', search = '', year = '2025-26') {
   const sel = h('input',{type:'search',class:'manager-search',value:search,placeholder:'팀·시대 검색','aria-label':'팀 검색',on:{change:e=>teams(app,f,key,filter,e.target.value,year)}});
   mount('teams', h('header', { class: 'plain' }, h('h1', null, key === 'us' ? '우리 팀' : '상대 팀'), h('p', null, `선발 전력`)),
     h('section',null,pack.teams.some(t=>t.legend) && h('div',{class:'exhibition-filter'},[['modern','현역'],...(pack.teams.some(t=>t.kind==='worldcup')?[['worldcup','월드컵']]:[]),['league','시대별 리그'],...(pack.teams.some(t=>t.kind==='season')?[['season','연도별 NBA']]:[]),['all','전체']].map(([id,label])=>button(`filter-${id}`,label,()=>teams(app,f,key,id,search,year),{on:filter===id}))),filter==='season'&&h('select',{class:'manager-select','aria-label':'스쿼드 시즌',on:{change:e=>teams(app,f,key,filter,search,e.target.value)}},Array.from(new Set(pack.teams.filter(t=>t.kind==='season').map(t=>t.era))).reverse().map(n=>h('option',{value:n,selected:n===year},n))),sel),
-    groups.filter(([,list])=>list.length).map(([name,list])=>h('section',null,name&&h('h2',null,name),h('div',{class:'teamgrid'},[...list].sort((a,b)=>powerOf(pack.teams[b],pack)-powerOf(pack.teams[a],pack)).map(i=>button(`pick-${pack.teams[i].id}`,chip(pack.teams[i].kit,pack.teams[i].name),take(i),{on:i===f[key],note:String(power(pack,i))}))))),
+    groups.filter(([,list])=>list.length).map(([name,list])=>h('section',null,name&&h('h2',null,name),h('div',{class:'teamgrid'},[...list].sort((a,b)=>powerOf(pack.teams[b],pack)-powerOf(pack.teams[a],pack)).map(i=>button(`pick-${pack.teams[i].id}`,chip(pack.teams[i].kit,pack.teams[i].name),take(i),{on:i===f[key],note:ratingNumber(pack,power(pack,i))}))))),
     visible.length===0&&h('p',{class:'say pad'},'해당하는 팀이 없습니다.'), foot(button('back','돌아가기',()=>setup(app,f),{main:true})));
 }
 /** 선발 고르기. 두 사람을 차례로 누르면 자리를 바꾼다. */
@@ -45,9 +48,13 @@ function squadBox(app, m, change, picked, pick) {
     }
     if (a >= 0) next = G.sub(line, a, i, team); else if (b >= 0) next = G.sub(line, b, picked, team); else return pick(i); if (next === line) app.say('골키퍼 자리에는 골키퍼만 설 수 있습니다.'); change(next); };
   const fuel = (i) => tired && h('i', { class: `fuel ${tired[i] < 0.5 ? 'low' : ''}`, 'aria-label': `기운 ${Math.round(tired[i] * 100)}%` }, h('i', { style: { width: `${tired[i] * 100}%` } }));
-  const row = (i, tag) => { const p = team.players[i], total=keeperScoreOfRow(pack,team,i)??ovrOf(pack,p); return button(`man-${i}`, h('span', null, h('b', null, `${tag} ${p[0]}`), h('small', null, keeperOfRow(pack,team,i)?Object.entries(GK_LABELS).map(([k,l])=>`${l} ${keeperOfRow(pack,team,i)[k]}`).join(' · '):strong(pack,p)), fuel(i)), hit(i), { on: picked === i, note: blocked.has(i)?'교체 제한':String(total),off:blocked.has(i) }); };
+  const row = (i, tag) => { const p = team.players[i], total=keeperScoreOfRow(pack,team,i)??ovrOf(pack,p); return button(`man-${i}`, h('span', null, h('b', null, `${tag} ${p[0]}`), h('small', null, keeperOfRow(pack,team,i)?Object.entries(GK_LABELS).map(([k,l])=>`${l} ${keeperOfRow(pack,team,i)[k]}`).join(' · '):strong(pack,p)), fuel(i)), hit(i), { on: picked === i, note: blocked.has(i)?'교체 제한':ratingNumber(pack,total),off:blocked.has(i) }); };
   const field = pack.id === 'eleven' && h('div', { class: 'formation' }, h('svg', { viewBox: '0 0 280 300', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, ['M4 4h272v292H4z', 'M4 40h272', 'M100 296v-44h80v44', 'M108 40a34 34 0 0 0 64 0'].map((d) => h('path', { d }))), G.SHAPE.map(([x, y], s) => { const i = line[s], p = team.players[i],total=keeperScoreOfRow(pack,team,i)??ovrOf(pack,p); return h('div', { class: 'spot', style: { left: `${50 + x * 1.62}%`, top: `${s ? 72 - y * 58 : 90}%` } }, button(`man-${i}`, h('span', null, h('i', { style: { '--team': s ? team.kit[0] : '#3a3f46', '--on': '#fff' } }, total), h('b', null, p[0])), hit(i), { on: picked === i, off:blocked.has(i), class: 'man', aria: `${P[p[1]].label} ${p[0]} 종합 ${total}` })); }));
-  return [h('section', null, h('h2', null, app.w.lineTitle), h('p', { class: 'say' }, picked == null ? '교체할 두 선수를 선택' : `${team.players[picked][0]} 교체 대상 선택`), field || h('div', { class: 'rows live-five-line' }, line.map((i, s) => row(i, P[s].id))),pack.id==='eleven'&&keeperOfRow(pack,team,line[0])&&h('div',{class:'keeper-inline'},h('h3',null,`GK · ${team.players[line[0]][0]} · 종합 ${keeperScoreOfRow(pack,team,line[0])}`),keeperBars(keeperOfRow(pack,team,line[0])))), h('section', null, h('h2', null, '벤치'), h('div', { class: 'rows' }, rest.map((i) => row(i, P[team.players[i][1]].id))))];
+  const fiveField=pack.id==='five'&&app.draftOnly&&h('div',{class:'formation five-live-court'},h('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'},['M2 2H98V98H2Z','M33 2V32H67V2','M33 32A17 12 0 0 0 67 32','M12 2V14A38 52 0 0 0 88 14V2','M44 7H56','M45 2A5 5 0 0 0 55 2'].map(d=>h('path',{d}))),
+    (m.tactic?.offense==='five-out'?[[50,79],[16,27],[84,27],[18,65],[82,65]]:[[50,78],[17,31],[83,31],[22,67],[55,27]]).map(([x,y],slot)=>{
+      const i=line[slot],p=team.players[i],fit=p[1]===slot?'주포지션':Math.abs(p[1]-slot)===1?'인접':'불일치';return h('div',{class:'spot',style:{left:x+'%',top:y+'%'}},button(`man-${i}`,h('span',null,h('i',ratingProps(pack,ovrOf(pack,p),{'--team':team.kit[0]}),ovrOf(pack,p)),h('b',null,P[slot].id+' '+p[0]),h('small',{class:'five-court-condition'},fit+' / '+Math.round((tired?.[i]??1)*100)+'%')),hit(i),{class:'man',on:picked===i,off:blocked.has(i),aria:`${P[slot].id} ${p[0]} 종합 ${ovrOf(pack,p)}`}));
+    }));
+  return [h('section', null, h('h2', null, app.w.lineTitle), h('p', { class: 'say' }, picked == null ? '교체할 두 선수를 선택' : `${team.players[picked][0]} 교체 대상 선택`), field || fiveField || h('div', { class: 'rows live-five-line' }, line.map((i, s) => row(i, P[s].id))),pack.id==='eleven'&&keeperOfRow(pack,team,line[0])&&h('div',{class:'keeper-inline'},h('h3',null,`GK · ${team.players[line[0]][0]} · 종합 ${keeperScoreOfRow(pack,team,line[0])}`),keeperBars(keeperOfRow(pack,team,line[0])))), h('section', null, h('h2', null, '벤치'), h('div', { class: 'rows' }, rest.map((i) => row(i, P[team.players[i][1]].id))))];
 }
 const head = (app, m, top, mid) => { const { matchPack: pack } = app, us = pack.teams[m.us], them = pack.teams[m.them]; return h('div', { class: 'scorehead' }, h('div', { style: band(us.kit) }, h('b', null, us.name)), h('div', null, h('span', null, top), h('strong', null, mid)), h('div', { style: band(them.kit) }, h('b', null, them.name))); };
 export function lineup(app, m, picked = null) {
@@ -83,10 +90,10 @@ export function managerTactics(app,m,dynamicPack,initial,handlers,picked=null,dr
   const managerApp={matchPack:dynamicPack,G:app.G,w:app.w,say:app.say,draftOnly:true,blockedRows:handlers.subs?.out??[]},G=managerApp.G,[a,b]=G.scoreOf(m);
   draft??={line:[...m.line[0]],tactic:{...initial}};
   const render=(nextPicked=picked)=>managerTactics(app,m,dynamicPack,initial,handlers,nextPicked,draft);
-  const d={...m,line:[draft.line,m.line[1]]},fields={style:['전술',[['balanced','균형'],['attack','공격'],['defense','수비']]],tempo:['템포',[['slow','느림'],['normal','기본'],['fast','빠름']]],rotation:['로테이션',[['short','주전'],['normal','균형'],['deep','벤치']]]};
+  const d={...m,line:[draft.line,m.line[1]],tactic:{...draft.tactic}},fields={style:['전술',[['balanced','균형'],['attack','공격'],['defense','수비']]],tempo:['템포',[['slow','느림'],['normal','기본'],['fast','빠름']]],rotation:['로테이션',[['short','주전'],['normal','균형'],['deep','벤치']]],...(dynamicPack.id==='five'?fiveSchemeFields:{})};
   const edits=draft.line.reduce((n,id,i)=>n+(id!==m.line[0][i]?1:0),0);
   const tacticEdits=Object.keys(fields).reduce((n,k)=>n+(draft.tactic[k]!==initial[k]?1:0),0);
-  const renderField=(key,[name,opts])=>h('div',{class:'settingrow'},h('h3',null,name),h('div',{class:'seg settingseg'},opts.map(([v,t])=>button(`match-tactic-${key}-${v}`,t,()=>{draft.tactic[key]=v;render(null);},{on:draft.tactic[key]===v}))));
+  const renderField=(key,[name,opts])=>h('div',{class:'settingrow'},h('h3',null,name),h('div',{class:'seg settingseg'},opts.map(([v,t])=>button(`match-tactic-${key}-${v}`,t,()=>{draft.tactic[key]=v;render(null);},{on:(draft.tactic[key]??schemeDefault(key))===v}))));
   const benchTop=document.querySelector('.match-tactic-columns>section+section')?.scrollTop??0;
   mount('manager-match-tactics',head(managerApp,m,m.phase==='break'?G.breakText(m):'일시정지',`${a} : ${b}`),
     h('header',{class:'plain manager-tactic-header'},h('h1',null,'전술 · 교체'),h('p',{class:'say'},`선발 ${edits}자리 · 전술 ${tacticEdits}개 변경 예정`),handlers.subs&&dynamicPack.id==='eleven'&&h('p',{class:'say'},`교체 ${handlers.subs.used}/5 · 교체 기회 ${handlers.subs.windows}/3`)),

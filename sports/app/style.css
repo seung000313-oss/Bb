@@ -270,3 +270,43 @@ h3{font-size:16px;margin:12px 0 2px}.sr{position:absolute;width:1px;height:1px;o
 
 /* Breakout feedback stays readable on both the original and cream-on-black shell. */
 #toast[data-toast-tone=prospect]{background:#122827;color:#f8edce;border:1px solid #c49f54;}
+
+/* Signature Five live tactical observer — one real court, low GPU demand. */
+.s-manager-observer{max-width:1100px;margin-inline:auto;}
+.observer-header{text-align:center;padding:12px 12px 8px;background:#281e17;color:#fff6df;}
+.observer-header h1{font-size:18px;margin:0 0 6px;}
+.observer-score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;}
+.observer-score strong{font-variant-numeric:tabular-nums;font-size:clamp(22px,5vw,38px)}
+.observer-header>span{font-variant-numeric:tabular-nums;color:#e4d0b1;font-size:13px;}
+.observer-court{display:flex;flex-direction:column;align-items:center;padding:8px 8px 4px;background:#eee3ce;}
+.observer-court svg{width:100%;max-height:65vh;display:block;}
+.observer-names{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;font-size:11px;margin-top:6px;}
+.observer-names>div{display:flex;flex-wrap:wrap;gap:5px 9px;align-items:center;}
+.observer-names>div>b{width:100%;font-size:12px}
+.observer-names span{white-space:nowrap;}
+.observer-names i{display:inline-grid;place-items:center;border-radius:50%;color:white;font-style:normal;font-size:10px;min-width:17px;height:17px;margin-right:3px;}
+.observer-action{margin:4px 0;font-weight:700;font-size:16px;}
+.observer-queue{min-height:15px;font-size:12px;}
+.observer-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;padding:8px 8px calc(8px + var(--safeb));}
+.observer-controls .btn{padding:7px 10px;min-height:40px;}
+@media (orientation:landscape) and (max-height:600px){.s-manager-observer .observer-court svg{max-height:46vh;}.observer-header{padding:4px;}.observer-header h1{display:none;}.observer-score strong{font-size:22px;}.observer-names{gap:2px;font-size:9px;}.observer-names>div>b{display:none;}.observer-action{margin:0;font-size:12px;}.observer-controls{padding:3px;}.observer-controls .btn{min-height:34px;padding:4px 8px;}}
+@media (orientation:landscape) and (max-height:450px) and (min-width:640px){.s-manager-match-tactics .manager-tactic-panel .settingseg:has([data-act="match-tactic-defense-zone-23"]),.s-manager-match-tactics .manager-tactic-panel .settingseg:has([data-act="match-tactic-offense-five-out"]){grid-template-columns:1fr;}.s-manager-match-tactics .manager-tactic-panel .settingseg:has([data-act="match-tactic-defense-zone-23"]) .btn,.s-manager-match-tactics .manager-tactic-panel .settingseg:has([data-act="match-tactic-offense-five-out"]) .btn{min-height:30px;white-space:normal;}}
+@media (orientation:landscape) and (max-height:600px){.s-manager-observer .observer-court{display:grid;grid-template-columns:minmax(0,1fr) 152px;gap:2px 6px;align-items:center;padding:5px 8px;}.s-manager-observer .observer-court svg{max-height:61vh;}.observer-names{display:flex;flex-direction:column;gap:6px;align-self:center;margin:0;font-size:10px;}.observer-names>div{flex-direction:column;align-items:flex-start;gap:1px;}.observer-names>div>b{display:block;font-size:11px;}.observer-action,.observer-queue{margin:0;min-height:0;text-align:center;}.observer-controls{gap:3px;}.observer-controls .btn{min-height:36px;}}
+
+/* Five live substitutions share the club's interactive half-court, not a list painted over a court. */
+.formation.five-live-court{background:#a77c50;outline:1px solid #775737;border:2px solid #f9e6bf;max-height:360px}
+.five-live-court path{stroke:#fff0c9;opacity:.86}
+.five-live-court .spot{width:28%}
+.five-live-court .btn.man{padding:3px;min-height:60px}
+.five-live-court .man b{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit}
+.five-live-court .five-court-condition{color:#fff4d7;font-size:10px;text-shadow:0 1px 2px #523719;white-space:nowrap}
+.five-live-court [aria-pressed=true] .five-court-condition{color:#504021;text-shadow:none}
+@media(orientation:landscape) and (max-height:520px){.s-manager-match-tactics .five-live-court .man{min-height:44px}.s-manager-match-tactics .five-live-court .spot{width:30%}.s-manager-match-tactics .five-live-court .five-court-condition{font-size:9px}}
+
+/* Signature Nine's ability colors apply to Five ratings only, not fatigue,
+   match totals, team kits, settings or Eleven. Keep the numeric value visible. */
+.rating-number{color:var(--rating-color)!important;background:#102522;border-radius:2px;padding:0 3px;font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap;display:inline-block}
+html [data-rating-tier].stat .bar i{background:var(--rating-color)!important}
+html [data-rating-tier].stat>b{color:var(--rating-color)!important;background:#102522;border-radius:2px;padding-inline:2px;font-variant-numeric:tabular-nums}
+html .ovr b[data-rating-tier]{color:var(--rating-color)!important;text-shadow:0 1px 4px #102522,0 0 3px #102522}
+html .man i[data-rating-tier]{color:var(--rating-color)!important;background:#102522!important;border-color:var(--team)!important;text-shadow:none!important}

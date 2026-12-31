@@ -3,6 +3,7 @@
 import { makeRng } from '../rng.mjs';
 import { rosterAt, seedOf } from '../career/league.mjs';
 import { participants } from './schedule.mjs';
+import { legacyFiveStockPack } from '../five/star-ratings-migration.mjs';
 const depthCache=new WeakMap(),worldCache=new WeakMap();
 export function depthPack(pack){
   if(depthCache.has(pack))return depthCache.get(pack);let out=null;
@@ -12,12 +13,15 @@ export function depthPack(pack){
 export const rosterPack=(m,pack)=>m.depth?depthPack(pack)||pack:pack;
 /** Returns source slots as a permutation, so no AI athlete occurs for two clubs after trading. */
 export function worldAt(m,pack){
-  const base=rosterPack(m,pack),cache=worldCache.get(pack)||new Map();worldCache.set(pack,cache);
+  // Earlier transfers are a pure seeded function of the original stock OVR. Keep
+  // that eligibility seed unchanged for Five so old saves do not silently
+  // retroactively move known players. Apply corrected ability to allocated slots.
+  const base=rosterPack(m,pack),tradeBase=rosterPack(m,legacyFiveStockPack(pack)),cache=worldCache.get(pack)||new Map();worldCache.set(pack,cache);
   const key=[m.seed,m.team,m.calendar||'virtual',m.depth?1:0,m.worldStart??999,m.year].join(':');if(cache.has(key))return cache.get(key);
   const active=participants(pack,m.calendar),teams=active.filter(t=>t!==m.team),map=base.teams.map((t,i)=>t.players.map((_,j)=>[i,j])),moves=[];
   const start=m.worldStart??m.year+1;
   for(let year=start;year<=m.year;year++){
-    const rng=makeRng(seedOf(m.seed,year,m.team,993)),raw=base.teams.map((_,i)=>rosterAt(i,year,m.seed,base)),used=new Set(),tries=teams.length*6,target=pack.id==='five'?12:18;
+    const rng=makeRng(seedOf(m.seed,year,m.team,993)),raw=tradeBase.teams.map((_,i)=>rosterAt(i,year,m.seed,tradeBase)),used=new Set(),tries=teams.length*6,target=pack.id==='five'?12:18;
     let trades=0;
     for(let k=0;k<tries&&trades<target;k++){
       const a=teams[Math.floor(rng.next()*teams.length)],b=teams[Math.floor(rng.next()*teams.length)];if(a===b)continue;

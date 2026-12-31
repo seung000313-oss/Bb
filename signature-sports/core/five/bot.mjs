@@ -1,8 +1,8 @@
 // 사람 대신 뛰는 봇. '맡기기'와 밸런스 측정이 같이 쓴다. 실력은 타이밍·판단·반응의 오차로만 나눈다(추정값).
 
 import { hoopDist, hyp, isThree, makeChance } from './shot.mjs';
-import { passOutlook, shotOutlook } from './play.mjs';
-import { tacticalRoute, tacticalState, tacticalScreen } from './tactics.mjs';
+import { passOutlook, shotOutlook, me } from './play.mjs';
+import { tacticalRoute, tacticalState, tacticalScreen, tacticalDefense, defenseScheme } from './tactics.mjs';
 
 export const BOTS = {
   novice: { timing: 0.095, react: 0.36, think: 0.42, trust: 0.8, judge: 0.16, bite: 0.6, want: 0.36 },
@@ -64,14 +64,17 @@ export function botInput(s, bot, rng, m, dt, only = null) {
     return inp;
   }
   // 수비: 늦게 본 위치로 앞을 막고, 올라가면 뛴다
-  const a = s.off[0], d = s.def[0], C = T.court;
-  (m.trail ??= []).push(a.x, a.y); if (m.trail.length > 90) m.trail.splice(0, 2);
-  const i = Math.max(0, m.trail.length - 2 - Math.round(bot.react * 60) * 2), x = m.trail[i], y = m.trail[i + 1];
-  const l = Math.max(0.3, hyp(x, y - C.hoopY)), g = Math.min(1.05, l * 0.6), dx = x - (x * g) / l - d.x, dy = y - ((y - C.hoopY) * g) / l - d.y, q = Math.max(0.3, hyp(dx, dy));
-  const screened=tacticalScreen(s,d); inp.mx = dx / q*screened; inp.my = dy / q*screened;
+  const a=s.off[0],d=me(s),C=T.court,mark=s.off[d.id]||a;
+  if(m.defKey!==d.key||m.markKey!==mark.key){m.trail=[];m.defKey=d.key;m.markKey=mark.key;}
+  (m.trail??=[]).push(mark.x,mark.y);if(m.trail.length>90)m.trail.splice(0,2);
+  const i=Math.max(0,m.trail.length-2-Math.round(bot.react*60)*2),x=m.trail[i],y=m.trail[i+1];
+  const l=Math.max(.3,hyp(x,y-C.hoopY)),g=Math.min(1.05,l*.6);
+  const pos=tacticalDefense(s,d.id,{x:x-x*g/l,y:y-(y-C.hoopY)*g/l});
+  const dx=pos.x-d.x,dy=pos.y-d.y,q=Math.max(.6,hyp(dx,dy));
+  const screened=tacticalScreen(s,d);inp.mx=dx/q*screened;inp.my=dy/q*screened;
   if (s.ai?.fakeT > 0 && !m.fakeSeen) { m.fakeSeen = true; if (rng.chance(bot.bite)) m.jumpIn = bot.react; }
   if (s.ai?.fakeT <= 0) m.fakeSeen = false;
-  if (s.phase === 'gather' && !m.jumped) { m.jumped = true; m.jumpIn ??= bot.react * rng.range(0.8, 1.25); }
+  if (s.phase === 'gather' && !m.jumped && (!s.team||hyp(a.x-d.x,a.y-d.y)<2.3)) { m.jumped = true; m.jumpIn ??= bot.react * rng.range(0.8, 1.25); }
   if (m.jumpIn != null && (m.jumpIn -= dt) <= 0) { inp.jump = true; m.jumpIn = null; }
   if (a.burst > 0 && !m.reached && hyp(a.x - d.x, a.y - d.y) < 1.2) { m.reached = true; inp.steal = rng.chance(s.regulation ? .20 : .3); }
   if (a.burst <= 0) m.reached = false;

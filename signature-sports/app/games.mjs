@@ -7,6 +7,7 @@ import { SHAPE } from '../core/eleven/pitch.mjs';
 import { newCup, rivalOf } from '../core/play/cup.mjs';
 import { record } from '../core/play/record.mjs';
 import { emptyPlay } from '../core/save.mjs';
+import { openSpectator } from './court/spectator.mjs';
 import { clockText } from './court/game.mjs';
 import { cup, lineup, pause, result, setup, managerTactics } from './screens/match.mjs';
 
@@ -34,10 +35,11 @@ export function addGames(app, { seed, courts }) {
   }
   const show = (m) => (m.phase === 'over' ? result(app, m) : m.phase === 'break' ? pause(app, m) : run(m));
   function run(m) { let now = m; app.hide(); const T = app.matchPack.teams, know = app.save.taught[app.sport]; courts[app.sport].open({ mode: 'match', game: m, pack: app.matchPack, us: T[m.us], them: T[m.them], taught: know, settings: app.save.settings, exit: m.cup ? () => cup(app) : app.hub, commit(...a) { if (!know) app.teach(); now = app.sport === 'five' ? five.commit(now, a[0], a[1], app.matchPack) : a[0]; return commit(now); }, done: show }); }
-  function playManagerMatch() {
+  function playManagerMatch(view='direct') {
     const sport=app.sport, original=app.pack,G=KIT[sport];
     let current=app.save.managers?.[sport];
     if(!current||app.early())return;
+    let watch=sport==='five'&&view==='spectator';
     function saveState(action){
       const prev=app.save.managers?.[sport],next=managerAct(prev,action,original);
       if(!next||next===prev)return false;
@@ -81,7 +83,9 @@ export function addGames(app, { seed, courts }) {
         }});
     }
     function runManager(m){
-      now=m;app.hide();courts[sport].open({mode:'match',game:m,pack,us:pack.teams[m.us],them:pack.teams[m.them],taught:app.save.taught[sport],settings:app.save.settings,keepReplay:opened,
+      now=m;
+      if(watch){openSpectator({game:m,pack,commit:(out,used)=>checkpoint(five.commit(now,out,used,pack)),done:finish,onTactics:showEditor,onDirect:next=>{watch=false;if(next.phase==='break')showEditor(next);else runManager(next);},exit:leave});return;}
+      app.hide();courts[sport].open({mode:'match',game:m,pack,us:pack.teams[m.us],them:pack.teams[m.them],taught:app.save.taught[sport],settings:app.save.settings,keepReplay:opened,
         note:sport==='five'?'자동 저장 · 중단한 공격권은 안전 지점부터 재개합니다.':'자동 저장 · 중단한 장면은 안전 지점부터 재개합니다.',
         onTactics:showEditor,exit:leave,commit(...a){return checkpoint(sport==='five'?five.commit(now,a[0],a[1],pack):a[0]);},done:finish});
       opened=true;
@@ -91,11 +95,11 @@ export function addGames(app, { seed, courts }) {
   Object.assign(app, {
     playManagerMatch,
     setup: () => setup(app, form()), openSport(id) { app.sport = id; app.setup(); },
-    prepare(f) { const p = app.play, m = app.G.newGame({ ...f, seed: seed() }, app.matchPack); put({ ...p, last: { us: f.us, them: f.them, level: f.level, len: f.len } }); lineup(app, m); },
+    prepare(f) { const p = app.play, scheme=app.sport==='five'?{offense:f.offense??'adaptive',defense:f.defense??'man'}:{}, m = app.G.newGame({ ...f, ...(app.sport==='five'?{tactic:scheme}:{}), seed: seed() }, app.matchPack); put({ ...p, last: { us: f.us, them: f.them, level: f.level, len: f.len,...scheme } }); lineup(app, m); },
     startGame(m) { if (app.early()) return; commit(m); run(m); }, keepGame: commit,
     resumeGame(m, now = false) { if (app.early()) return; if (m.phase === 'break' && !now) return pause(app, m); const n = app.G.resume(m); if (n !== m) commit(n); run(n); },
-    openCup(f) { const p = app.play; if (!p.cup || rivalOf(p.cup) < 0) put({ ...p, last: { us: f.us, them: f.them, level: f.level, len: f.len }, cup: newCup({ us: f.us, level: f.level, len: f.len, seed: seed() }, app.matchPack), cupLive: null }); cup(app); },
-    prepareCup() { const c = app.play.cup; lineup(app, app.G.newGame({ us: c.us, them: rivalOf(c), level: c.level, len: c.len, seed: seed(), cup: true }, app.matchPack)); },
+    openCup(f) { const p = app.play; if (!p.cup || rivalOf(p.cup) < 0) put({ ...p, last: { us: f.us, them: f.them, level: f.level, len: f.len,...(app.sport==='five'?{offense:f.offense??'adaptive',defense:f.defense??'man'}:{}) }, cup: newCup({ us: f.us, level: f.level, len: f.len, seed: seed() }, app.matchPack), cupLive: null }); cup(app); },
+    prepareCup() { const c = app.play.cup; lineup(app, app.G.newGame({ us: c.us, them: rivalOf(c), level: c.level, len: c.len, seed: seed(), cup: true,...(app.sport==='five'?{tactic:{offense:app.play.last?.offense??'adaptive',defense:app.play.last?.defense??'man'}}:{}) }, app.matchPack)); },
     dropCup() { put({ ...app.play, cup: null, cupLive: null }); },
   });
 }

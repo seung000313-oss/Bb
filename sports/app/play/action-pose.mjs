@@ -1,8 +1,15 @@
 import { slideAmount } from '../../core/eleven/slide.mjs';
+import { specialtyShotPose } from '../../core/five/shot.mjs';
 // Read-only translation from action state into rig targets. Progress is phase-normalized;
 // movement/ball contact decisions remain exclusively in the playing core.
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const ease=x=>x*x*(3-2*x);
+export function fiveScreenPose(phase){
+  if(phase!=='set')return null;
+  // Broad, grounded base. Hands are tucked at the abdomen and elbows inside
+  // the body cylinder (a stationary legal screen, not an arms-out block).
+  return {low:.90,spread:.86,screenBrace:1,armTuck:.94,armWide:0,lean:.02,anticipation:.15,fast:false};
+}
 export function actionPose(a,sport,w,baseAngle=w.ang){
  const A=a.action;
  if(!A||!Number.isFinite(A.t)||!(A.duration>0))return w;
@@ -17,11 +24,17 @@ export function actionPose(a,sport,w,baseAngle=w.ang){
    case 'ftAim':w.low=.20+.6*pulse;w.up=.30*pulse;w.spread=.16;w.armSide=0;break;
    case 'charge':w.low=.8*pulse;w.lean=.5*pulse;w.spread=.5;break;
    case 'chargeFall':w.slip=.93*pulse;w.low=.7*pulse;w.spread=.70*pulse;break;
-   case 'cross':support();windThrough();w.low=Math.max(w.low,.4+.6*pulse);w.cross=side*Math.sin(t*Math.PI);w.twist=side*.38*pulse;w.spread=.6*pulse;break;
+   case 'cross':support();windThrough();w.low=Math.max(w.low,.4+.78*pulse);
+    // Load the outside foot and transfer toward the new dribble hand as the
+    // ball crosses in its low phase. Support is released before the exit stride.
+    w.plantSide=t<.57?-side:0;w.weightShift=side*(ease(t)*2-1)*pulse*.9;
+    w.cross=side*pulse;w.twist=side*.28*pulse;w.spread=.58*pulse;w.lean=.25*pulse;break;
    case 'spin':w.anticipation=wind*.5;w.followThrough=follow*.7;w.ang=baseAngle+side*ease(t)*Math.PI*2;w.low=.65;w.cross=side*.4*pulse;w.fast=true;break;
-   case 'stepback':support();windThrough();w.low=.6+.5*pulse;w.lean=-.8*pulse;w.spread=.8*pulse;break;
+   case 'stepback':support();windThrough();w.low=.55+.78*pulse;w.lean=-.92*pulse;w.spread=.70*pulse;
+    w.plantSide=t<.40?-side:0;w.weightShift=-side*.48*Math.sin(Math.PI*clamp(t/.64,0,1));w.followThrough=follow;break;
    case 'layup':w.followThrough=w.phase==='flight'?1-t:follow;w.up=Math.max(w.up||0,pulse);w.lift=Math.max(w.lift||0,.42*pulse);w.kick=.4*pulse;w.armSide=1;w.low=.2*(1-pulse);break;
    case 'dunk':w.followThrough=w.phase==='flight'?1-t:follow;w.up=Math.max(w.up||0,pulse);w.lift=Math.max(w.lift||0,.65*pulse);w.low=.25*(1-pulse);w.kick=-.35*pulse;break;
+   case 'pullup':case 'fadeaway':Object.assign(w,specialtyShotPose(A.kind,w.phase,t));break;
    case 'jumper':case 'freeThrow':
     if(w.phase==='flight'||w.phase==='freeThrow'){w.up=Math.max(w.up||0,Math.max(0,1-t*.92));w.followThrough=1-t;w.low=Math.max(w.low||0,t>.66?.5*Math.sin(Math.PI*(t-.66)/.34):0);}
     else {windThrough();w.up=Math.max(w.up||0,t>.35?Math.sin(Math.PI*(t-.35)/.65):0);w.low=Math.max(w.low||0,t<.35?.8*Math.sin(Math.PI*t/.35):0);}

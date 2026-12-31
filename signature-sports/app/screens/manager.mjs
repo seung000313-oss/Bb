@@ -2,7 +2,8 @@
 import { newManager, managerAct, managerSquad, managerTable, managerMarket, managerFixture, managerLeaders, managerYouth, managerCareerTotals, managerLeagueCareer, managerWorldMoves, managerCompetitions, managerSchedule, bestLine } from '../../core/manager/season.mjs';
 import { officialCalendar } from '../../core/manager/schedule.mjs';
 import { button, h, mount } from '../ui.mjs';
-import { band, chip, foot, statBar, keeperOfPlayer, keeperBars, GK_LABELS } from './common.mjs';
+import { fiveSchemeFields, schemeDefault } from './match.mjs';
+import { band, chip, foot, statBar, keeperOfPlayer, keeperBars, GK_LABELS, ratingNumber, ratingProps } from './common.mjs';
 
 const labels = { overview:'시즌', squad:'선수단', tactics:'전술', table:'순위표', leaders:'개인 기록', market:'이적시장', news:'뉴스', history:'통산' };
 const num = (n) => Math.round(n ?? 0).toLocaleString('ko-KR');
@@ -11,6 +12,8 @@ const coords = (sport) => sport === 'five' ? [[50,74],[19,52],[81,52],[30,28],[7
 const storeManager = (app, m) => { app.save = { ...app.save, managers: { ...app.save.managers, [app.sport]: m } }; app.persist(); };
 const selected = new Map();
 const makeState = () => ({tab:'overview',picked:null,filter:'',rankKey:null,draft:null,detail:null,marketLimit:24});
+const fitText=(p,slot)=>p.pos===slot?'주포지션':Math.abs(pos('five').indexOf(p.pos)-pos('five').indexOf(slot))===1?'인접 포지션':'포지션 불일치';
+const perGame=(p,k)=>p.gp?((p.stats?.[k]??0)/p.gp).toFixed(1):'—';
 const flag = (p) => p.injury ? `부상 ${p.injury}경기` : p.energy<50?'피로':'건강';
 const tableHead = cols => h('thead',null,h('tr',null,cols.map(c=>h('th',{scope:'col'},c))));
 const tableWrap = (cols,rows) => h('div',{class:'scroll'},h('table',{class:'manager-table'},tableHead(cols),h('tbody',null,rows)));
@@ -46,7 +49,7 @@ export function openManager(app, seed) {
   }
   function tab(key) { state.tab=key;state.picked=null;state.detail=null;state.filter='';state.marketLimit=24;if(key==='tactics')state.draft={...m.tactic};draw();document.getElementById('screen').scrollTop=0; }
   const rowFor = p => h('tr',{class:p.starter?'me':''},
-    h('td',null,p.pos),h('td',null,p.name),h('td',null,p.age),h('td',null,Math.round(p.ovr)),
+    h('td',null,p.pos),h('td',null,p.name),h('td',null,p.age),h('td',null,ratingNumber(pack,p.ovr)),
     h('td',null,Math.round(p.energy)),h('td',null,p.gp),h('td',null,button(`detail-${p.id}`,'관리',()=>{state.detail=p.id;state.tab='squad';draw();document.getElementById('screen').scrollTop=0;})));
   const competitions=()=>managerCompetitions(m,pack);
   const competitionBy=id=>competitions().find(c=>c.id===id);
@@ -62,21 +65,21 @@ export function openManager(app, seed) {
     const live=m.live, g=live?.game, score=g&&app.G.scoreOf(g);
     return [
       live&&h('section',{class:'manager-live'},h('h2',null,'진행 중 경기'),h('p',{class:'scoreline'},`${pack.teams[g.us].name} ${score.join(' : ')} ${pack.teams[g.them].name}`),h('p',{class:'say'},g.phase==='over'?'종료된 경기 기록 반영 대기':app.G.partText(g)),
-          h('p',{class:'say'},'안전 저장 지점에서 이어집니다.'),h('div',{class:'manager-controls'},button('manager-play',g.phase==='over'?'결과 확인':'경기 이어하기',()=>app.playManagerMatch(),{main:true}),button('manager-discard','경기 폐기',()=>{state.discardPending=true;draw();})),
+          h('p',{class:'say'},'안전 저장 지점에서 이어집니다.'),h('div',{class:'manager-controls'},button('manager-play',g.phase==='over'?'결과 확인':'3D 경기 이어하기',()=>app.playManagerMatch(),{main:true}),sport==='five'&&g.phase!=='over'&&button('manager-watch','2D 전술 관전',()=>app.playManagerMatch('spectator')),button('manager-discard','경기 폐기',()=>{state.discardPending=true;draw();})),
           state.discardPending&&h('div',{class:'ask'},h('p',null,'진행 중 경기만 폐기합니다. 시즌 기록은 바뀌지 않습니다.'),h('div',{class:'pair'},button('manager-discard-cancel','취소',()=>{state.discardPending=false;draw();}),button('manager-discard-confirm','폐기',()=>{state.discardPending=false;act({type:'discardMatch',expected:live.expected},'진행 중 경기를 폐기했습니다.');},{class:'danger'})))),
       h('section',null,h('div',{class:'manager-stats'},[['리그 순위',rank+'위'],['경기',r.w+r.d+r.l],['전적',`${r.w}승 ${sport==='five'?'':r.d+'무 '}${r.l}패`]].map(([l,v])=>h('div',null,h('span',null,l),h('b',null,v))))),
       !live&&h('section',null,h('h2',null,m.phase==='summary'?'시즌 결산':fixture?.label??(m.phase==='post'?'포스트시즌':'다음 경기')),
         m.phase==='summary'?h('div',null,h('p',null,`최종 ${rank}위 · ${pack.teams[m.champion]?.name??'미정'} 우승`),
             h('div',{class:'rows'},button('manager-next','다음 시즌 시작',()=>act({type:'nextSeason'},'다음 시즌이 시작됐습니다.'),{main:true})))
         :[fixture?h('div',{class:'manager-fixture'},h('div',{class:'club'},chip(pack.teams[fixture.home].kit,pack.teams[fixture.home].name)),h('span',null,'VS'),h('div',{class:'club'},chip(pack.teams[fixture.away].kit,pack.teams[fixture.away].name))):h('p',{class:'say'},'다음 대진 확정 대기'),
-          fixture&&m.phase!=='summary'&&h('div',{class:'rows'},button('manager-play','직접 경기하기',()=>app.playManagerMatch(),{note:sport==='five'?'48분(12분×4) · 빠른 진행 별도':'전후반 3분씩 · 종료 시 시즌 반영',main:true})),
+          fixture&&m.phase!=='summary'&&h('div',{class:'rows'},button('manager-play','직접 경기하기',()=>app.playManagerMatch(),{note:sport==='five'?'48분(12분×4) · 빠른 진행 별도':'전후반 3분씩 · 종료 시 시즌 반영',main:true}),sport==='five'&&button('manager-watch','2D 전술 관전',()=>app.playManagerMatch('spectator'),{note:'실제 경기 엔진으로 자동 진행'})),
           fixture&&h('p',{class:'say manager-fixture-date'},`${fixture.date??fixture.round+'라운드'} · ${fixtureSource(fixture,m)}${fixture.neutral?' · 중립 경기장':''}`),
           h('p',{class:'say'},m.calendar==='official'?(m.year===0?(sport==='five'?'2026/27 NBA 공식 배정 80경기 + 가상 컵 배정 2경기':'2026/27 프리미어리그 공식 38경기'):(sport==='five'?'미래 시즌 가상 82경기':'미래 시즌 프리미어리그 가상 38경기')):(sport==='five'?'NBA 형식 가상 82경기':'24개 클럽 홈/원정 46경기 · 통합 가상 리그')),
           h('div',{class:'manager-controls',style:{'margin-top':'12px'}},[[1,'한 라운드'],[5,'5라운드'],[10,'10라운드'],[99,'시즌 마무리']].map(([v,l])=>button(`advance-${v}`,l,()=>act({type:'advance',rounds:v}),{main:v===1})))],
         last&&h('p',{class:'say',style:{'margin-top':'8px'}},`직전 결과: ${pack.teams[last.home].name} ${last.score[0]} : ${last.score[1]} ${pack.teams[last.away].name}`)),
       competitionSummary(),
       m.results.length>0&&h('section',null,h('h2',null,'최근 경기'),resultRows(m.results.slice(-8))),
-      m.phase==='summary'&&h('section',null,h('h2',null,sport==='five'?'드래프트 후보':'유소년 승격 후보'),h('p',{class:'say'},'새 시즌 선수 선택'),tableWrap(['포지션','선수','나이','종합','비용','선택'],managerYouth(m,pack).map(p=>h('tr',null,h('td',null,p.pos),h('td',null,p.name),h('td',null,p.age),h('td',null,Math.round(p.ovr)),h('td',null,money(p.fee)),h('td',null,button(`draft-${p.id}`,'선택',()=>act({type:'draft',id:p.id},'선택했습니다.'),{off:m.budget<p.fee})))))),
+      m.phase==='summary'&&h('section',null,h('h2',null,sport==='five'?'드래프트 후보':'유소년 승격 후보'),h('p',{class:'say'},'새 시즌 선수 선택'),tableWrap(['포지션','선수','나이','종합','비용','선택'],managerYouth(m,pack).map(p=>h('tr',null,h('td',null,p.pos),h('td',null,p.name),h('td',null,p.age),h('td',null,ratingNumber(pack,p.ovr)),h('td',null,money(p.fee)),h('td',null,button(`draft-${p.id}`,'선택',()=>act({type:'draft',id:p.id},'선택했습니다.'),{off:m.budget<p.fee})))))),
       m.phase==='summary'&&h('section',null,h('h2',null,'시즌 시상'),tableWrap(['시상','선수','구단'],m.awards.map(a=>h('tr',null,h('td',null,a.label),h('td',null,a.name),h('td',null,pack.teams[a.team]?.name??'—')))))];
   }
   function lineupBoard(squad) {
@@ -92,16 +95,16 @@ export function openManager(app, seed) {
     }
     const marks=sport==='five'?['M1 1h98v98H1z','M25 2v30a25 25 0 0 0 50 0V2','M10 2a40 45 0 0 0 80 0','M36 4h28','M0 78h100']:['M1 1h98v98H1z','M1 50h98','M50 37a13 13 0 1 0 .1 0','M26 1v15h48V1','M26 99V84h48v15'];
     return [h('div',{class:`manager-board ${sport}`},h('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'},marks.map(d=>h('path',{d}))),
-      coords(sport).map(([x,y],i)=>{const p=by.get(line[i]);return p&&h('div',{class:'spot',style:{left:x+'%',top:y+'%'}},button(`line-${i}`,h('span',null,h('i',{style:{'--team':team.kit[0]}},Math.round(p.ovr)),h('b',null,sport==='five'?`${pos(sport)[i]} · ${p.name}`:p.name)),()=>swap(p.id),{class:'man',on:state.picked===p.id,aria:`${pos(sport)[i]} ${p.name} 종합 ${Math.round(p.ovr)}`}))})),
+      coords(sport).map(([x,y],i)=>{const p=by.get(line[i]);return p&&h('div',{class:'spot',style:{left:x+'%',top:y+'%'}},button(`line-${i}`,h('span',null,h('i',ratingProps(pack,p.ovr,{'--team':team.kit[0]}),Math.round(p.ovr)),h('b',null,sport==='five'?`${pos(sport)[i]} · ${p.name}`:p.name),sport==='five'&&h('small',{class:'mg-line-cond'},`${fitText(p,pos(sport)[i])} / 체력 ${Math.round(p.energy)}`)),()=>swap(p.id),{class:'man',on:state.picked===p.id,aria:`${pos(sport)[i]} ${p.name} 종합 ${Math.round(p.ovr)}`}))})),
       h('p',{class:'say'},state.picked?`선택: ${by.get(state.picked)?.name??''} · 교체할 선수를 고르세요`:'교체할 두 선수를 선택'),
       h('div',{class:'rows'},button('best-line','최적 선발 자동 선택',()=>act({type:'lineup',ids:bestLine(m.roster,pack)},'최적 선발을 구성했습니다.'),{off:!!m.live})),
-      h('h3',null,'벤치'),h('div',{class:'rows'},squad.filter(p=>!line.includes(p.id)).map(p=>button(`bench-${p.id}`,`${p.pos} · ${p.name}`,()=>swap(p.id),{on:state.picked===p.id,note:`${Math.round(p.ovr)} · ${flag(p)}`})))];
+      h('h3',null,sport==='five'?'벤치 / 포지션별 뎁스':'벤치'),sport==='five'&&h('div',{class:'mg-depth-five'},pos('five').map(k=>h('span',null,h('b',null,k),h('small',null,String(squad.filter(p=>p.pos===k&&!p.injury).length)+'명 출전 가능')))),h('div',{class:'rows'},(sport==='five'?[...squad.filter(p=>!line.includes(p.id))].sort((a,b)=>pos('five').indexOf(a.pos)-pos('five').indexOf(b.pos)||b.ovr-a.ovr):squad.filter(p=>!line.includes(p.id))).map(p=>button(`bench-${p.id}`,sport==='five'?h('span',null,h('b',null,p.pos+' '+p.name),h('small',null,`체력 ${Math.round(p.energy)}% / ${perGame(p,'pts')} PPG`)):`${p.pos} · ${p.name}`,()=>swap(p.id),{on:state.picked===p.id,note:pack.id==='five'?[ratingNumber(pack,p.ovr),' / '+flag(p)]:`${Math.round(p.ovr)} · ${flag(p)}`})))];
   }
   function detail(p) {
     if(!p)return null;
-    return h('section',{class:'manager-player'},h('div',{class:'manager-player-head'},h('div',null,h('h2',null,p.name),h('p',null,`${p.pos} · ${p.age}세 · ${p.years}년 계약 · ${flag(p)}`)),h('strong',null,keeperOfPlayer(pack,p)?`GK 종합 ${Math.round(p.ovr)}`:Math.round(p.ovr))),
-      h('p',{class:'note'},`연봉 ${money(p.pay)} · 잠재력 ${Math.round(p.pot)} · ${p.minutes}분 출전`),
-      pack.sport.stats.map(s=>statBar(s.label,p.st[s.id])),keeperBars(keeperOfPlayer(pack,p)),
+    return h('section',{class:'manager-player'},h('div',{class:'manager-player-head'},h('div',null,h('h2',null,p.name),h('p',null,`${p.pos} · ${p.age}세 · ${p.years}년 계약 · ${flag(p)}`)),h('strong',null,keeperOfPlayer(pack,p)?`GK 종합 ${Math.round(p.ovr)}`:ratingNumber(pack,p.ovr))),
+      h('p',{class:'note'},pack.id==='five'?[`연봉 ${money(p.pay)} / 잠재력 `,ratingNumber(pack,p.pot),` / ${p.minutes}분 출전`]:`연봉 ${money(p.pay)} · 잠재력 ${Math.round(p.pot)} · ${p.minutes}분 출전`),
+      pack.sport.stats.map(s=>statBar(s.label,p.st[s.id],p.st[s.id],pack)),keeperBars(keeperOfPlayer(pack,p)),
       h('label',null,'개별 훈련',h('select',{class:'manager-select','aria-label':'훈련 방식',disabled:!!m.live,on:{change:e=>act({type:'train',id:p.id,group:e.target.value||null},'훈련 계획을 저장했습니다.')}},[h('option',{value:'',selected:!p.training},'없음'),...pack.sport.groups.map(g=>h('option',{value:g.id,selected:p.training===g.id},g.label)), ...(keeperOfPlayer(pack,p)?[h('option',{value:'gk',selected:p.training==='gk'},'GK 종합 훈련'),...Object.entries(GK_LABELS).map(([k,label])=>h('option',{value:`gk-${k}`,selected:p.training===`gk-${k}`},label))]:[])])),
       h('div',{class:'pair'},button('manager-renew','재계약',()=>act({type:'renew',id:p.id},'재계약했습니다.'),{note:money(p.pay*.3),off:!!m.live||p.years>=5||m.budget<p.pay*.3}),
         button('manager-release','방출 검토',()=>{state.release=p.id;draw();},{off:!!m.live})),
@@ -114,9 +117,12 @@ export function openManager(app, seed) {
   }
   function tactics() {
     state.draft??={...m.tactic};
-    const fields={style:['운영 방향',[['balanced','균형'],['attack','공격'],['defense','수비']]],tempo:['경기 템포',[['slow','천천히'],['normal','일반'],['fast','빠르게']]],rotation:['선수 기용',[['short','주전 중심'],['normal','일반'],['deep','넓은 로테이션']]]};
-    return [h('section',null,h('h2',null,'경기 플랜'),m.live&&h('p',{class:'say'},'경기 일시정지 → 전술 변경'),
-      Object.entries(fields).map(([key,[l,opts]])=>h('div',{class:'settingrow'},h('h3',null,l),h('div',{class:'seg settingseg'},opts.map(([v,t])=>button(`tactic-${key}-${v}`,t,()=>{state.draft[key]=v;draw();},{on:state.draft[key]===v}))))),
+    const fields={style:['운영 방향',[['balanced','균형'],['attack','공격'],['defense','수비']]],tempo:['경기 템포',[['slow','천천히'],['normal','일반'],['fast','빠르게']]],rotation:['선수 기용',[['short','주전 중심'],['normal','일반'],['deep','넓은 로테이션']]],...(sport==='five'?fiveSchemeFields:{})};
+    const planBoard=(kind,shape,label)=>h('div',{class:'mg-plan-court'},h('b',null,label),h('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'},['M1 1h98v98H1z','M25 2v30a25 25 0 0 0 50 0V2','M10 2a40 45 0 0 0 80 0','M36 4h28','M0 78h100'].map(d=>h('path',{d}))),shape.map(([x,y],i)=>h('div',{class:'mg-plan-dot '+kind,style:{left:x+'%',top:y+'%'}},h('i',null,pos('five')[i]),h('small',null,m.roster.find(p=>p.id===m.lineup[i])?.name??''))));
+    const off=state.draft.offense??'adaptive',def=state.draft.defense??'man';
+    const preview=sport==='five'&&h('div',{class:'mg-plan-preview'},planBoard('off',off==='five-out'?[[50,78],[13,25],[87,25],[20,65],[80,65]]:[[50,78],[13,25],[87,25],[21,65],[55,23]],off==='five-out'?'5아웃 공격':off==='four-out'?'4아웃 1인사이드':'유동적 공격'),planBoard('def',def==='zone-23'?[[34,55],[66,55],[20,29],[50,22],[80,29]]:def==='zone-32'?[[20,55],[50,62],[80,55],[32,23],[68,23]]:[[50,69],[24,50],[76,50],[30,24],[70,24]],def==='zone-23'?'2-3 지역방어':def==='zone-32'?'3-2 지역방어':'대인방어'));
+    return [h('section',null,h('h2',null,'경기 플랜'),m.live&&h('p',{class:'say'},'경기 일시정지 → 전술 변경'),sport==='five'&&h('p',{class:'say'},'기본 배치 예시 / 경기 중 공 위치에 따라 자동 조정'),preview,
+      Object.entries(fields).map(([key,[l,opts]])=>h('div',{class:'settingrow'},h('h3',null,l),h('div',{class:'seg settingseg'},opts.map(([v,t])=>button(`tactic-${key}-${v}`,t,()=>{state.draft[key]=v;draw();},{on:(state.draft[key]??schemeDefault(key))===v}))))),
       h('div',{class:'pair'},button('tactic-cancel','변경 취소',()=>{state.draft={...m.tactic};draw();}),button('tactic-apply','전술 적용',()=>act({type:'tactic',...state.draft},'전술을 적용했습니다.'),{main:true,off:!!m.live})))];
   }
   function standings() {
@@ -159,7 +165,7 @@ export function openManager(app, seed) {
     const rows=managerMarket(m,pack).filter(p=>[p.name,p.pos,pack.teams[p.team]?.name].some(s=>String(s).toLowerCase().includes(state.filter.toLowerCase())));
     return h('section',null,h('h2',null,'영입 후보'),h('input',{type:'search',class:'manager-search',placeholder:'선수·팀·포지션 검색','aria-label':'영입 후보 검색',value:state.filter,on:{change:e=>{state.filter=e.target.value;state.marketLimit=24;draw();}}}),
       h('p',{class:'say'},`${rows.length}명 검색 결과 · 예산 ${money(m.budget)}`),tableWrap(['포지션','선수 / 구단','나이','종합','이적료','영입'],
-        rows.slice(0,state.marketLimit).map(p=>h('tr',null,h('td',null,p.pos),h('td',null,p.name,h('br'),h('small',null,pack.teams[p.team]?.name??'')),h('td',null,p.age),h('td',null,Math.round(p.ovr)),h('td',null,money(p.fee)),
+        rows.slice(0,state.marketLimit).map(p=>h('tr',null,h('td',null,p.pos),h('td',null,p.name,h('br'),h('small',null,pack.teams[p.team]?.name??'')),h('td',null,p.age),h('td',null,ratingNumber(pack,p.ovr)),h('td',null,money(p.fee)),
           h('td',null,button(`sign-${p.id}`,'영입',()=>act({type:'transfer',id:p.id},`${p.name} 영입 완료`),{off:!!m.live||m.budget<p.fee}))))),
       rows.length>state.marketLimit&&button('market-more','후보 더 보기',()=>{state.marketLimit+=24;draw();},{class:'text'}));
   }

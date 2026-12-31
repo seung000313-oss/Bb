@@ -6,6 +6,7 @@ import { rosterAt, seedOf } from '../career/league.mjs';
 import { payFor } from '../career/deals.mjs';
 import { fixturesOf, calendarEligible, participants } from './schedule.mjs';
 import { depthPack,rosterPack,worldAt,managerWorldMoves } from './world.mjs';
+import { hasCalibratedFiveRatings,legacyFiveStockPack } from '../five/star-ratings-migration.mjs';
 export { managerWorldMoves } from './world.mjs';
 import {footballCupStart,footballCupNext,footballCupFixture,footballCupLabel,footballRows,logFootballCup} from './football-cups.mjs';
 import {newNbaCup,cupCalendar,cupStandings,logCup} from './nba-cup.mjs';
@@ -15,6 +16,8 @@ import * as ElevenGame from '../eleven/game.mjs';
 export const MANAGER_VERSION=1;
 const R=n=>Math.round(n*100)/100;
 const policy={style:['balanced','attack','defense'],tempo:['normal','fast','slow'],rotation:['normal','deep','short']};
+const fivePolicy={offense:['adaptive','five-out','four-out'],defense:['man','zone-23','zone-32']};
+const policyFor=pack=>pack.id==='five'?{...policy,...fivePolicy}:policy;
 const baseTactic=()=>({style:'balanced',tempo:'normal',rotation:'normal'});
 const positions=pack=>pack.id==='five'?['PG','SG','SF','PF','C']:['GK','FB','CB','CB','FB','CM','CM','CM','WG','ST','WG'];
 const minRoster=pack=>positions(pack).length;
@@ -32,10 +35,11 @@ function youth(m,pack,rng,slot,pos) {
   const names=pack.names, name=`${names.first[Math.floor(rng.next()*names.first.length)]} ${names.last[Math.floor(rng.next()*names.last.length)]}`;
   return player({id:`y-${m.team}-${m.year}-${slot}`,name,pos:cfg.id,age:19,h:Math.round(cfg.height+rng.normal(0,3)),st,ovr:overall(st,cfg.id,pack),rookie:true,no:slot+1},pack,m.year,m.seed);
 }
-const AI_CACHE=new Map();
+const AI_CACHE=new WeakMap();
 function aiRoster(m,team,pack){
+  let cache=AI_CACHE.get(pack);if(!cache){cache=new Map();AI_CACHE.set(pack,cache);}
   const key=`${pack.id}:${m.seed}:${m.year}:${m.team}:${m.calendar||'virtual'}:${m.depth?1:0}:${m.worldStart??999}:${team}`;
-  let list=AI_CACHE.get(key); if(!list){list=worldAt(m,pack).rosters[team]; if(AI_CACHE.size>1000)AI_CACHE.clear();AI_CACHE.set(key,list);}
+  let list=cache.get(key); if(!list){list=worldAt(m,pack).rosters[team]; if(cache.size>1000)cache.clear();cache.set(key,list);}
   const removed=new Set(m.departed); for(const p of m.roster)removed.add(p.id);
   const free=list.filter(p=>!removed.has(p.id)), missing=list.filter(p=>removed.has(p.id));
   // Recruit a generated youth at EACH transferred player's position; never recreate the sold identity.
@@ -46,7 +50,32 @@ function aiRoster(m,team,pack){
   return free;
 }
 function news(m,text){m.news.unshift({year:m.year,round:m.round,text:String(text).slice(0,160)});m.news=m.news.slice(0,40);}
+/** Global five-player assignment, rather than selecting the most famous
+ * player for the first slot. Keep the old greedy resolver solely for earlier
+ * live fixture reconstruction, so stored row indices remain stable. */
+function balancedFiveLine(roster,pack){
+ const roles=positions(pack),n=roles.length,players=[...roster].sort((a,b)=>a.id.localeCompare(b.id));
+ if(players.length<n)throw Error('부족한 선발');
+ const dp=new Array(1<<n).fill(null);dp[0]={score:0,line:Array(n).fill(null)};
+ for(const p of players){
+  const fit=roles.map((role,i)=>{
+   const distance=Math.abs(roles.indexOf(p.pos)-i),roleOvr=p.st?overall(p.st,role,pack):p.ovr;
+   const score=roleOvr*(.8+.002*(p.energy??100))-(p.injury>0?70:0);
+   return score-(distance===0?0:14+distance*8);
+  });
+  // Descending masks: one player may fill exactly one of the unfilled slots.
+  for(let mask=(1<<n)-2;mask>=0;mask--){
+   const from=dp[mask];if(!from)continue;
+   for(let i=0;i<n;i++)if(!(mask&(1<<i))){
+    const to=mask|(1<<i),score=from.score+fit[i];
+    if(!dp[to]||score>dp[to].score+1e-8){const line=[...from.line];line[i]=p.id;dp[to]={score,line};}
+   }
+  }
+ }
+ return dp[(1<<n)-1].line;
+}
 export function bestLine(roster,pack){
+  if(pack.id==='five'&&hasCalibratedFiveRatings(pack))return balancedFiveLine(roster,pack);
   const used=new Set(), out=[];
   for(const pos of positions(pack)){
     const candidates=roster.filter(p=>!used.has(p.id)&&(pack.id!=='eleven'||(p.pos==='GK')===(pos==='GK'))).sort((a,b)=>effective(b,pos)-effective(a,pos));
@@ -71,7 +100,8 @@ const fixtureMeta=(f)=>({date:f[2],source:f[3]||'generated',neutral:f[4],cupStag
 export function managerFixture(m,pack){ const rounds=managerSchedule(m,pack); if(m.phase==='post'&&m.post?.pairs?.length){const need=pack.id==='five'?seriesTarget(m.post):1,p=m.post.pairs.find(p=>(p[0]===m.team||p[1]===m.team)&&p[2]<need&&p[3]<need); return p?{round:m.round,...(pack.id==='five'?seriesFixture(m.post,p):m.post.format==='football-cups'?footballCupFixture(m.post,p):{home:p[0],away:p[1],post:true,competition:'league-cup',label:'컵 대회'})}:null;} for(let i=m.round;i<rounds.length;i++){if(!rounds[i])return null;const f=rounds[i].find(([a,b])=>a===m.team||b===m.team);if(f){const meta=fixtureMeta(f);return{round:i+1,home:f[0],away:f[1],...(f[2]?{date:f[2]}:{}),source:meta.source,competition:meta.competition,label:meta.label,...(f[4]?{neutral:true}:{}),...(f[5]?{cupStage:f[5]}:{}),...(f[5]==='final'?{post:true}:{})};}} return null; }
 // An actual playable fixture is detached from the ordinary match save. The token guards against stale or duplicate completion.
 function stateToken(m,fixture){const str=JSON.stringify([m.seed,m.rng,m.year,m.round,m.phase,m.post?.format?[m.post.format,m.post.kind??null,m.post.stage,m.post.pairs,m.post.seeds,m.post.qualified,m.post.archive?.map(a=>[a.stage,a.pairs,a.label??null])]:m.post,m.serial,m.attempt||0,m.tactic,m.lineup,m.roster.map(p=>[p.id,p.st,p.injury,p.energy]),fixture]);let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return (h>>>0).toString(16);}
-function baseMatchContext(m,pack){
+function baseMatchContext(m,pack,live=m.live){
+  if(live&&pack.id==='five'&&live.ratingSet!==1)pack=legacyFiveStockPack(pack);
   const fixture=managerFixture(m,pack);if(!fixture||m.phase==='summary')return null;
   const opponent=fixture.home===m.team?fixture.away:fixture.home,sport=pack.id,G=sport==='five'?FiveGame:ElevenGame;
   function lineupRoster(roster,selected){const health=roster.filter(p=>!p.injury);if(health.length<minRoster(pack)||(sport==='eleven'&&!health.some(p=>p.pos==='GK')))return null;const line=selected.every(id=>health.some(p=>p.id===id))?selected:bestLine(health,pack);return [...line.map(id=>health.find(p=>p.id===id)),...health.filter(p=>!line.includes(p.id))];}
@@ -85,7 +115,7 @@ function baseMatchContext(m,pack){
   return {pack:dynamic,game,initialGame:game,expected:{year:m.year,round:fixture.round,opponent,token:stateToken(m,fixture)},fixture,rosters};
 }
 function expectedMatches(expected,want){return expected&&want&&Object.keys(want).every(k=>expected[k]===want[k]);}
-const tacticOf=v=>v&&Object.keys(policy).every(k=>policy[k].includes(v[k]))?Object.fromEntries(Object.keys(policy).map(k=>[k,v[k]])):null;
+const tacticOf=(v,pack)=>v&&Object.keys(policy).every(k=>policy[k].includes(v[k]))&&Object.keys(policyFor(pack)).every(k=>v[k]===undefined||policyFor(pack)[k].includes(v[k]))?Object.fromEntries(Object.keys(policyFor(pack)).filter(k=>v[k]!==undefined).map(k=>[k,v[k]])):null;
 function validMatchGame(raw,ctx,pack){const G=pack.id==='five'?FiveGame:ElevenGame;let g;try{g=G.cleanGame(raw,ctx.pack);}catch{return null;}if(g.us!==ctx.initialGame.us||g.them!==ctx.initialGame.them||g.seed!==ctx.initialGame.seed||g.len!==ctx.initialGame.len||g.cup!==ctx.initialGame.cup||g.level!==ctx.initialGame.level)return null;
   const score=G.scoreOf(g),total=[0,0];if(!score.every(v=>Number.isInteger(v)&&v>=0&&v<=999))return null;for(const [id,v] of Object.entries(g.pl))total[Number(id[0])]+=v[0];if(total.some((v,i)=>v!==score[i]))return null;
   return g;}
@@ -100,9 +130,10 @@ const defaultSubs=()=>({used:0,windows:0,out:[],lastTurn:-1});
 function cleanSubs(raw,ctx,pack){const s=raw??defaultSubs(),max=ctx.rosters[0].length;if(!s||!Number.isInteger(s.used)||s.used<0||s.used>5||!Number.isInteger(s.windows)||s.windows<0||s.windows>3||!Array.isArray(s.out)||s.out.length!==s.used||new Set(s.out).size!==s.out.length||s.out.some(i=>!Number.isInteger(i)||i<0||i>=max)||!Number.isInteger(s.lastTurn)||s.lastTurn<-1||s.lastTurn>5000)return null;if(pack.id==='five'&&(s.used||s.windows||s.out.length))return null;return {used:s.used,windows:s.windows,out:[...s.out],lastTurn:s.lastTurn};}
 /** Validate persisted manager match against reconstructable fixture and roster snapshot. */
 export function cleanManagerLive(m,raw,pack){
-  const ctx=baseMatchContext(m,pack);if(!raw||!ctx||!expectedMatches(raw.expected,ctx.expected))return null;const game=validMatchGame(raw.game,ctx,pack),tactic=tacticOf(raw.tactic),subs=cleanSubs(raw.subs,ctx,pack);if(!game||!tactic||!subs||!canAdvance(ctx.initialGame,game,pack))return null;
+  if(!raw||(raw.ratingSet!==undefined&&(pack.id!=='five'||raw.ratingSet!==1)))return null;
+  const ctx=baseMatchContext(m,pack,raw);if(!ctx||!expectedMatches(raw.expected,ctx.expected))return null;const game=validMatchGame(raw.game,ctx,pack),tactic=tacticOf(raw.tactic,pack),subs=cleanSubs(raw.subs,ctx,pack);if(!game||!tactic||!subs||!canAdvance(ctx.initialGame,game,pack))return null;
   if(pack.id==='eleven'&&(subs.out.some(i=>game.line[0].includes(i))||(game.subs?.[0]||[]).length!==subs.used||JSON.stringify((game.subs?.[0]||[]).map(s=>s.out))!==JSON.stringify(subs.out)||(game.subWindows?.[0]||0)!==subs.windows||(game.lastSubTurn?.[0]??-1)!==subs.lastTurn))return null;
-  return {expected:ctx.expected,game,tactic,subs};
+  return {expected:ctx.expected,game,tactic,subs,...(raw.ratingSet===1?{ratingSet:1}:{})};
 }
 export function managerMatchContext(m,pack){
   const ctx=baseMatchContext(m,pack);if(!ctx||!m.live)return ctx;
@@ -257,19 +288,19 @@ function nextSeason(m,pack,rng){m.year++;if(m.worldStart===undefined)m.worldStar
 export function managerAct(m0,a,pack){if(!m0||m0.sport!==pack.id||!a||typeof a.type!=='string')return m0;const m=structuredClone(m0),rng=makeRng(m.rng),done=()=>{m.rng=rng.state;m.departed=[...new Set(m.departed)].slice(-600);return m;};
   if(m.live&&!['saveMatch','matchTactics','discardMatch','played'].includes(a.type))return m0;
   switch(a.type){
-    case 'startMatch':{m.attempt=(m.attempt||0)+1;const ctx=baseMatchContext(m,pack);if(!ctx)return m0;const g=validMatchGame(ctx.game,ctx,pack);if(!g)return m0;m.live={expected:ctx.expected,game:g,tactic:{...m.tactic},subs:defaultSubs()};return done();}
+    case 'startMatch':{m.attempt=(m.attempt||0)+1;const ctx=baseMatchContext(m,pack);if(!ctx)return m0;const g=validMatchGame(ctx.game,ctx,pack);if(!g)return m0;m.live={expected:ctx.expected,game:g,tactic:{...m.tactic},subs:defaultSubs(),...(hasCalibratedFiveRatings(pack)?{ratingSet:1}:{})};return done();}
     case 'saveMatch':{if(!m.live||!expectedMatches(a.expected,m.live.expected))return m0;const ctx=managerMatchContext(m0,pack),g=ctx&&validMatchGame(a.game,ctx,pack);if(!g||!canAdvance(ctx.game,g,pack))return m0;if(pack.id==='eleven'&&(m.live.subs.out.some(i=>g.line[0].includes(i))||JSON.stringify(g.line[0])!==JSON.stringify(ctx.game.line[0])))return m0;m.live.game=g;return done();}
-    case 'matchTactics':{if(!m.live||!expectedMatches(a.expected,m.live.expected)||m.live.game.phase==='over'||m.live.game.phase==='pens')return m0;const ctx=managerMatchContext(m0,pack);if(!ctx)return m0;let g=structuredClone(ctx.game);const tactic=a.tactic===undefined?ctx.tactic:tacticOf(a.tactic);if(!tactic)return m0;const line=a.line===undefined?g.line[0]:a.line;if(!Array.isArray(line)||line.length!==minRoster(pack)||new Set(line).size!==line.length||line.some(i=>!Number.isInteger(i)||!ctx.rosters[0][i]))return m0;const removed=g.line[0].filter(i=>!line.includes(i)),added=line.filter(i=>!g.line[0].includes(i));let subs={...m.live.subs,out:[...m.live.subs.out]};
+    case 'matchTactics':{if(!m.live||!expectedMatches(a.expected,m.live.expected)||m.live.game.phase==='over'||m.live.game.phase==='pens')return m0;const ctx=managerMatchContext(m0,pack);if(!ctx)return m0;let g=structuredClone(ctx.game);const tactic=a.tactic===undefined?ctx.tactic:tacticOf(a.tactic,pack);if(!tactic)return m0;const line=a.line===undefined?g.line[0]:a.line;if(!Array.isArray(line)||line.length!==minRoster(pack)||new Set(line).size!==line.length||line.some(i=>!Number.isInteger(i)||!ctx.rosters[0][i]))return m0;const removed=g.line[0].filter(i=>!line.includes(i)),added=line.filter(i=>!g.line[0].includes(i));let subs={...m.live.subs,out:[...m.live.subs.out]};
       if(pack.id==='eleven'){
         const beforeKickoff=g.turn===0&&g.part===0&&g.left===g.len*60;
         if(!beforeKickoff){const remaining=[...added];for(const out of removed){const slot=g.line[0].indexOf(out),index=remaining.findIndex(i=>(ctx.rosters[0][i].pos==='GK')===(slot===0));if(index<0)return m0;const [row]=remaining.splice(index,1),next=ElevenGame.substitute(g,0,slot,row,ctx.pack);if(next===g)return m0;g=next;}}
         subs={used:g.subs?.[0]?.length||0,windows:g.subWindows?.[0]||0,out:(g.subs?.[0]||[]).map(s=>s.out),lastTurn:g.lastSubTurn?.[0]??-1};
       }else if(line.some(i=>(g.pl[`0-${i}`]?.[11]||0)>=6))return m0;
-      g.line[0]=[...line];const clean=validMatchGame(g,ctx,pack);if(!clean)return m0;m.live={expected:ctx.expected,game:clean,tactic,subs};return done();}
+      g.line[0]=[...line];const clean=validMatchGame(g,ctx,pack);if(!clean)return m0;m.live={expected:ctx.expected,game:clean,tactic,subs,...(m.live.ratingSet===1?{ratingSet:1}:{})};return done();}
     case 'discardMatch':{if(!m.live||!expectedMatches(a.expected,m.live.expected))return m0;delete m.live;m.attempt=(m.attempt||0)+1;return done();}
     case 'train':{const p=byId(m,a.id);if(!p||m.phase==='summary'||(!pack.sport.groups.some(g=>g.id===a.group)&&!(p.pos==='GK'&&GK_TRAINING.includes(a.group))&&a.group!==null))return m0;p.training=a.group;return done();}
     case 'lineup':{const ids=a.ids,pos=positions(pack);if(!Array.isArray(ids)||ids.length!==pos.length||new Set(ids).size!==ids.length||!ids.every((id,i)=>{const p=byId(m,id);return p&&(pack.id!=='eleven'||(p.pos==='GK')===(i===0));}))return m0;m.lineup=[...ids];return done();}
-    case 'tactic':{for(const k of Object.keys(policy))if(a[k]!==undefined&&!policy[k].includes(a[k]))return m0;for(const k of Object.keys(policy))if(a[k]!==undefined)m.tactic[k]=a[k];return done();}
+    case 'tactic':{for(const k of Object.keys(policyFor(pack)))if(a[k]!==undefined&&!policyFor(pack)[k].includes(a[k]))return m0;for(const k of Object.keys(policyFor(pack)))if(a[k]!==undefined)m.tactic[k]=a[k];return done();}
     case 'played':{const manual=completedGame(m0,a,pack);if(!manual)return m0;delete m.live;if(m.phase==='season'){const until=manual.ctx.fixture.round-1;while(m.round<until)regularRound(m,pack,rng);regularRound(m,pack,rng,manual);}else if(m.phase==='post')postRound(m,pack,rng,manual);else return m0;return done();}
     case 'advance':if(m.phase==='summary'||![1,5,10,99].includes(a.rounds))return m0;advance(m,a.rounds===99?500:a.rounds,pack,rng);return done();
     case 'transfer':{if(m.roster.length>=rosterCap(pack))return m0;const offer=managerMarket(m,pack).find(p=>p.id===a.id);if(!offer||offer.fee>m.budget)return m0;const p=aiRoster(m,offer.team,pack).find(p=>p.id===a.id);if(!p)return m0;m.budget=R(m.budget-offer.fee);const signed=player(p,pack,m.year,m.seed);m.roster.push(signed);news(m,`${p.name} 영입 · 이적료 ${offer.fee}`);return done();}

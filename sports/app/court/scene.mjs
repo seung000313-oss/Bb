@@ -1,8 +1,10 @@
 // 한 장면을 그린다. 위치는 모두 판정 상태(core/five/play.mjs)에서 읽는다.
 import { ballPos, jumpHeight, me, passOutlook } from '../../core/five/play.mjs';
+import { specialtyShotPose, specialtyShotProfile,dribbleFacing } from '../../core/five/shot.mjs';
 import { drawBall, createArena } from './arena.mjs';
 import { motionDebug } from '../play/locomotion.mjs';
-import { actionPose } from '../play/action-pose.mjs';
+import { actionPose,fiveScreenPose } from '../play/action-pose.mjs';
+import { peekTacticalState } from '../../core/five/tactics.mjs';
 import { createGpuWorld } from '../play/gpu-world.mjs';
 import { approach,cameraDebug,onScreen } from '../play/camera-motion.mjs';
 import { drawMark, drawMeter } from '../play/stage.mjs';
@@ -22,7 +24,15 @@ function handBall(s,size){
 }
 export function fiveWorld(s,p){const flip=!!s.fullCourt&&s.attackTeam===1;return flip?{...p,y:(s.T.court.length||28)-p.y,vy:Number.isFinite(p.vy)?-p.vy:p.vy,dir:p.dir?{x:p.dir.x,y:-p.dir.y}:undefined}:p;}
 function poseKey(s,a){return s.fullCourt?`${a.team?1-s.attackTeam:s.attackTeam}:${a.key??a.id}`:a;}
-function worldWant(s,w){if(!s.fullCourt||s.attackTeam!==1)return w;return {...w,ang:-w.ang,twist:-(w.twist||0),roll:-(w.roll||0),cross:-(w.cross||0)};}
+function worldWant(s,w){if(!s.fullCourt||s.attackTeam!==1)return w;return {...w,ang:-w.ang,twist:-(w.twist||0),roll:-(w.roll||0),cross:-(w.cross||0),kickSide:-(w.kickSide||0),plantSide:-(w.plantSide||0),weightShift:-(w.weightShift||0)};}
+// Ground-level tracking is authoritative for a held/dribbled ball; the
+// hand-to-hand oscillation belongs to rendering alone. In flight the real ball
+// trajectory remains the camera target, including the basket and rebound.
+export function fiveTrackingPoint(s,b){
+  const live=['live','caught','gather','ftAim','inbound'].includes(s.phase),slot=s.phase==='inbound'?s.restart?.by:s.holder;
+  const h=live&&slot>=0?s.off[slot]:null;
+  return h?fiveWorld(s,{x:h.x,y:h.y,z:0,vx:h.vx||0,vy:h.vy||0}):fiveWorld(s,b);
+}
 export function createScene(cam, court, ourColor) {
   const arena=createArena(cam,court,ourColor);let gpu=null;
   let poses = new Map(), spin = 0, swish = 0, hype = 0, time = 0, pops = [], ready = null, last = null, recoil=0,wasFull=false,swishEnd=0;
@@ -33,7 +43,7 @@ export function createScene(cam, court, ourColor) {
     if(s.fullCourt){cam.full(true,s.T.court.length);if(!keep){const f=focusCourt(s,world,0,0,false);cam.follow(f.x,f.y,0,{...f,instant:true});}}
     else cam.full(false);
     for(const a of [...s.off,...s.def]){const k=poseKey(s,a),w=fiveWorld(s,a),o=keep&&previous.get(k)||newPose(w,'five');if(!keep||!previous.has(k))movePose(o,w,worldWant(s,pose(s,a,b)),.2);next.set(k,o);}
-    poses=next;last=kits;last.ball=world;wasFull=!!s.fullCourt;if(!gpu)gpu=createGpuWorld('five',court,kits.kits.colors??[ourColor,'#dce4e9']);
+    poses=next;last=kits;last.ball=world;last.track=fiveTrackingPoint(s,b);wasFull=!!s.fullCourt;if(!gpu)gpu=createGpuWorld('five',court,kits.kits.colors??[ourColor,'#dce4e9']);
   };
   const getPose=(s,a)=>poses.get(poseKey(s,a));
   const holderOf=s=>s.phase==='inbound'&&['ready','walk'].includes(s.restart?.phase)?s.off[s.restart.by]:s.holder>=0?s.off[s.holder]:s.shot&&s.phase!=='live'?s.off[s.shot.by]:null;
@@ -42,10 +52,16 @@ export function createScene(cam, court, ourColor) {
     const T = s.T, h = holderOf(s), offence = a.team === 0, gather = s.phase === 'gather' && s.shot?.by === a.id && offence, shooter = s.phase === 'flight' && s.shot?.by === a.id && offence;
     const face = (x, y) => Math.atan2(y - a.y, x - a.x), w = { ang: 0, lift: 0, up: 0, low: 0, lean: 0, joy: 0, fast:false,phase:s.phase},v = Math.hypot(a.vx, a.vy), over = s.phase === 'dead' ? s.out : null;
     if (offence) {
-      w.ang = a === h && s.phase === 'live' && v > 1.2 ? Math.atan2(a.vy, a.vx) : a === h || shooter ? face(0, T.court.hoopY) : v > 1 ? Math.atan2(a.vy, a.vx) : face(ball.x, ball.y);
+      w.ang = a === h && s.phase === 'live' ? dribbleFacing(a,T.court) : a === h || shooter ? face(0, T.court.hoopY) : v > 1 ? Math.atan2(a.vy, a.vx) : face(ball.x, ball.y);
       if (gather) { const k = clamp(s.shot.t / s.shot.ideal, 0, 1.6); w.anticipation=k<.35?1-k/.35:0;w.low=k<.35?.9:0; w.lift = k < 0.35 ? 0 : 0.34 * Math.sin(Math.min(1, (k - 0.35) / 0.65) * Math.PI * 0.5); w.fast = true; }
       if(shooter){w.followThrough=clamp(1-s.shot.t/.48,0,1);w.lift = Math.max(0, 0.34 - s.shot.t * 1.1); w.up = s.shot.t < 0.45 ? 1 : 0; w.fast = true; }
-      if (a === h && s.phase === 'live') w.low = a.burst > 0 ? 1 : 0.45;
+      if (a === h && s.phase === 'live') {w.low=a.burst>0?1:.45;w.lean=Math.min(.85,v*.13);w.armWide=v>3?.17:.07;}
+      // The screener's body braces only if the core actually reached its
+      // stationary screen phase. No motion-only collision or fake pick.
+      const q=peekTacticalState(s);
+      if(q?.kind==='pick'&&q.screen===a.key&&q.phase==='set'&&v<1.05&&s.phase==='live'){
+        Object.assign(w,fiveScreenPose('set'),{ang:face(s.def[0].x,s.def[0].y)});
+      }
     } else {
       const man = a.id === 0 || s.helper === a.id ? s.off[0] : s.off[a.id];
       w.ang = v > 3.2 && s.phase !== 'gather' ? Math.atan2(a.vy, a.vx) : man === h ? face(man.x, man.y) : face((man.x + ball.x) / 2, (man.y + ball.y) / 2);
@@ -54,7 +70,9 @@ export function createScene(cam, court, ourColor) {
     }
     if (over && s.deadT > 0.12) { const won = over.pts > 0 === offence; w.joy = won && (over.by === a.id || a.id % 2 === 0 || !offence) ? 1 : 0; if (!won) w.low = 0.3; }
     if(s.phase==='tip'){const jump=a.action?.kind==='tipJump'||a.action?.kind==='tipTap';w.ang=face(ball.x,ball.y);w.low=jump?.55:.2;if(jump&&a.jump>=0){w.lift=jumpHeight(a,T);w.up=1;w.fast=true;}}
-    return actionPose(a,'five',w);
+    const visual=actionPose(a,'five',w);
+    if((gather||shooter)&&s.shot){const special=specialtyShotPose(s.shot.motion,s.phase,gather?s.shot.t/s.shot.ideal:s.shot.t/.65,s.shot.releaseK??1);if(special)Object.assign(visual,special);}
+    return visual;
   }
 
   function focusCourt(s,b,vx,vy,calm){
@@ -84,12 +102,13 @@ export function createScene(cam, court, ourColor) {
     return{x,y,view,angle,calm,interactive};
   }
   function update(s,dt,calm){
-    time+=dt;const b=ballPos(s),world=fiveWorld(s,b),prev=last?.ball||world,v=Math.hypot(world.x-prev.x,world.y-prev.y),vx=dt?clamp((world.x-prev.x)/dt,-26,26):0,vy=dt?clamp((world.y-prev.y)/dt,-32,32):0;last={...last,ball:world};
+    time+=dt;const b=ballPos(s),world=fiveWorld(s,b),prev=last?.ball||world,v=Math.hypot(world.x-prev.x,world.y-prev.y),track=fiveTrackingPoint(s,b),priorTrack=last?.track||track;
+    const trackedRoot=track.z===0&&Number.isFinite(track.vx),vx=trackedRoot?track.vx:dt?clamp((track.x-priorTrack.x)/dt,-26,26):0,vy=trackedRoot?track.vy:dt?clamp((track.y-priorTrack.y)/dt,-32,32):0;last={...last,ball:world,track};
     spin+=s.phase==='flight'?dt*-9:v*2.2;
     for(const a of [...s.off,...s.def])movePose(getPose(s,a),fiveWorld(s,a),worldWant(s,pose(s,a,b)),dt);
     swish=Math.max(0,swish-dt*2.6);hype+=((s.phase==='dead'&&s.out.pts>0===(s.side==='off')?1:s.phase==='flight'?.25:0)-hype)*(1-Math.exp(-dt*5));pops=pops.filter(p=>(p.t+=dt)<p.life);
     const C=cam.c,close=['gather','flight','rebound'].includes(s.phase),who=holderOf(s)||me(s);
-    if(s.fullCourt){const f=focusCourt(s,world,vx,vy,calm);cam.follow(f.x,f.y,dt,f);}
+    if(s.fullCourt){const f=focusCourt(s,track,vx,vy,calm);cam.follow(f.x,f.y,dt,f);}
     else{
       // Cached half-court background is transformed with the same zoom pivot as all players.
       // Do not change its world projection, preserving Canvas and touch hit alignment.
@@ -132,7 +151,10 @@ export function createScene(cam, court, ourColor) {
     const b=fiveWorld(s,handBall(s,cam.c.size)),mineA=s.phase==='tip'&&s.tip?(s.tip.userSide?s.def:s.off)[s.tip.jumpers[s.tip.userSide]]:s.phase==='ftAim'?s.off[s.shot.by]:me(s),mine=fiveWorld(s,mineA),h=holderOf(s),T=s.T,clock=s.clock,end=s.fullCourt?s.attackTeam:0;
     const allPlayers=[...s.off,...s.def].map(a=>{const has=a===h&&['live','gather','caught','inbound','ftAim'].includes(s.phase),fake=has&&s.ai?.fakeT>0,w=fiveWorld(s,a),catching=s.phase==='pass'&&a.team===0&&s.pass?.to===a.id&&Math.hypot(w.x-b.x,w.y-b.y)<.5&&b.z>.65*cam.c.size;
       const tapping=s.phase==='tip'&&a.action?.kind==='tipTap'&&Math.hypot(w.x-b.x,w.y-b.y)<.85&&b.z>2.0;
-      return{a:w,o:getPose(s,a),kit:last.kits(a),opts:{hold:(has||catching||tapping)?[b.x,b.y,b.z]:null,both:catching||has&&(s.phase!=='live'||fake),dribble:has&&s.phase==='live'&&!fake,guard:a.team===1,sport:'five'}};});
+      const releasing=s.phase==='flight'&&!s.shot?.blocked&&a.team===0&&s.shot?.by===a.id&&specialtyShotProfile(s.shot.motion)&&s.shot.t<.08?Math.max(0,1-s.shot.t/.08):0;
+      let hold=(has||catching||tapping)?[b.x,b.y,b.z]:null;
+      if(releasing){const q=fiveWorld(s,s.shot.flight.from);hold=[q.x,q.y,.13+Math.max(0,q.z-.13)*cam.c.size];}
+      return{a:w,o:getPose(s,a),kit:last.kits(a),opts:{shotRelease:releasing,hold,both:catching||has&&(s.phase!=='live'||fake),dribble:has&&s.phase==='live'&&!fake,guard:a.team===1,sport:'five'}};});
     const players=s.fullCourt?allPlayers.filter(({a,o})=>onScreen(cam.c,cam.at(a.x,a.y,0),100)||onScreen(cam.c,cam.at(a.x,a.y,a.h/100*cam.c.size+o.lift),100)):allPlayers;
     cameraDebug(g,cam.c,cam.at(b.x,b.y,b.z),allPlayers.filter(({a})=>onScreen(cam.c,cam.at(a.x,a.y,a.h/100*cam.c.size*.5),0)).length);
     const gpuOn=gpu.render(g,cam,players,b,spin,clock,end);

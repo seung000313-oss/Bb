@@ -7,7 +7,7 @@ import { ellipse, cylinder, tube, loft, shade } from '../play/mesh.mjs';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k, TAU = Math.PI * 2;
 export const newPose=(a,sport=a.slot!=null?'eleven':'five')=>{
  const loc=newLocomotion(a,sport);loc.phase=(a.id||0)*1.7;
- return {ang:Math.atan2(a.dir?.y??0,a.dir?.x??1),step:loc.phase,run:0,lift:0,up:0,low:0,lean:0,joy:0,kick:0,roll:0,slip:0,twist:0,cross:0,armSide:0,spread:0,armSpread:0,armTuck:0,armWide:0,weightShift:0,supportSide:0,supportBlend:0,plant:[{},{}],lastX:a.x,lastY:a.y,lastV:0,accel:0,kickSide:1,loc};
+ return {ang:Math.atan2(a.dir?.y??0,a.dir?.x??1),step:loc.phase,run:0,lift:0,up:0,low:0,lean:0,joy:0,kick:0,roll:0,slip:0,twist:0,cross:0,armSide:0,spread:0,armSpread:0,armTuck:0,armWide:0,screenBrace:0,weightShift:0,supportSide:0,supportBlend:0,plant:[{},{}],lastX:a.x,lastY:a.y,lastV:0,accel:0,kickSide:1,loc};
 };
 /** Rendering-only state. Repeated zero-dt draw cannot advance gait or plant anchors. */
 export function movePose(o,a,want,dt){
@@ -29,7 +29,7 @@ export function movePose(o,a,want,dt){
  if(want.slideBlend!=null)o.slideLead=want.slideLead<0?-1:1;
  if(want.slideBlend||o.slideBlend)o.slideBlend=(o.slideBlend||0)+((want.slideBlend||0)-(o.slideBlend||0))*k(29);
  if(o.slideBlend>.08)for(const anchor of o.plant)anchor.on=false;
- for(const n of ['lift','up','low','lean','joy','kick','roll','slip','twist','cross','armSide','spread','armSpread','armTuck','armWide','weightShift'])
+ for(const n of ['lift','up','low','lean','joy','kick','roll','slip','twist','cross','armSide','spread','armSpread','armTuck','armWide','screenBrace','weightShift'])
   o[n]+=((want[n]||0)-o[n])*k(n==='lift'||n==='kick'||n==='twist'||n==='cross'?26:n==='joy'?7:14);
 }
 
@@ -43,7 +43,7 @@ export function bend(a, b, len, pole) { // solve equal limb lengths with perpend
 const reach = (a, b, max) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); if (d <= max) return b; const k = max / d; return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; };
 
 /** hold: 손이 닿을 공 위치 [x,y,z] 또는 null, both: 두 손으로 잡는지 */
-export function buildRig(a,o,size,{hold=null,both=false,guard=false,sport='five',dribble=false,contactFoot=null,keeper=false,width=null}={}) {
+export function buildRig(a,o,size,{hold=null,both=false,guard=false,sport='five',dribble=false,contactFoot=null,keeper=false,width=null,shotRelease=0}={}) {
   const H=(a.h/100)*size,L=o.loc||newLocomotion(a,sport),F=[Math.cos(o.ang+o.twist),Math.sin(o.ang+o.twist)],R=[-F[1],F[0]],low=(o.low*.09+L.crouch*.43+L.anticipation*.025)*H,z0=o.lift;
   // roll은 옆으로 쓰러지는 각, slip은 뒤로 누우며 미끄러지는 각
   const cr = Math.cos(o.roll), sr = Math.sin(o.roll), cs = Math.cos(o.slip), ss = Math.sin(o.slip), flat = o.roll || o.slip;
@@ -100,6 +100,7 @@ export function buildRig(a,o,size,{hold=null,both=false,guard=false,sport='five'
     if (o.cross) {t=t.map((v,i)=>lerp(v,at(s*.12*H-o.cross*.17*H,lean+.22*H,.53*H)[i],Math.min(1,Math.abs(o.cross))));}
     if(o.armWide||o.armSpread&&s===Math.sign(o.armSpread)){const u=at(s*.43*H,lean+.015*H,.72*H-low);t=t.map((v,i)=>lerp(v,u[i],Math.max(Math.abs(o.armSpread),o.armWide||0)));}
     if(o.armTuck){const u=at(s*.055*H,lean+.13*H,.49*H-low);t=t.map((v,i)=>lerp(v,u[i],o.armTuck));}
+    if(sport==='five'&&o.screenBrace){const u=at(s*.037*H,lean+.045*H,.56*H-low);t=t.map((v,i)=>lerp(v,u[i],o.screenBrace));}
     // Football wall/extension hand target uses the core's actual collision capsule pose.
     // The live drawing is stylized at camera.size, so scale relative points about root;
     // reach remains constrained for the visual two-bone skeleton.
@@ -111,7 +112,10 @@ export function buildRig(a,o,size,{hold=null,both=false,guard=false,sport='five'
     if (o.joy > 0.02) { const u = at(s * 0.17 * H, 0.02 * H, 1.12 * H); t = t.map((v, i) => lerp(v, u[i], o.joy)); }
     if(hold){
       const radius=(sport==='five'?.13:.11)*size,side=R[0]*(hold[0]-a.x)+R[1]*(hold[1]-a.y)>=0?1:-1;
-      if(both){
+      if(shotRelease>0){
+        const q=[hold[0]+R[0]*.014*H,hold[1]+R[1]*.014*H,hold[2]-radius*.72-.022*H];
+        if(s===1)t=t.map((v,i)=>lerp(v,q[i],shotRelease));
+      }else if(both){
         const q=[hold[0]+R[0]*s*(radius*.82+.024*H),hold[1]+R[1]*s*(radius*.82+.024*H),hold[2]-.02*H];t=q;
       }else if(s===side||keeper){
         const q=[hold[0],hold[1],hold[2]+radius+.017*H];

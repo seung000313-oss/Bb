@@ -22,7 +22,13 @@ export function topBand(pack, c, right) {
 export const chip = (kit, label) => h('span', { class: 'teamchip', style: { '--team': kit[0], '--trim': kit[1] } }, label);
 export const deltas = (pack, list) => (list?.length ? h('ul', { class: 'deltas' }, list.map(([k, v]) => h('li', { class: (k === 'out' ? -Math.abs(v) : v) > 0 ? 'up' : 'down' }, `${statName(pack, k)} ${k === 'out' ? Math.abs(v) : signed(v)}`))) : null);
 export const lastLine = (c) => (c.last && c.last.games ? h('p', { class: 'lastline' }, `지난 구간 ${c.last.w}승 ${c.last.d ? `${c.last.d}무 ` : ''}${c.last.l}패`, c.last.hurt ? `, 부상으로 ${c.last.miss}경기 결장` : '') : null);
-export const statBar = (label, v, from = v) => h('div', { class: 'stat' }, h('span', null, label), h('i', { class: 'bar' }, h('i', { style: { width: `${Math.max(2, ((v - 20) / 79) * 100)}%` } })), h('b', null, Math.round(v)), from !== v && h('em', { class: v > from ? 'up' : 'down' }, signed(Math.round((v - from) * 10) / 10)));
+// Exact Signature Nine stat-profile.js palette. Use the displayed rounded integer
+// so a displayed 90 never receives the 80–89 color. Only Five opts in.
+export function ratingTier(v){const n=Math.round(v);return n>=90?90:n>=80?80:n>=70?70:n>=60?60:0;}
+export const ratingColor=v=>({90:'#76e4c9',80:'#80d27b',70:'#f0d26a',60:'#f3a064',0:'#ff7777'})[ratingTier(v)];
+export function ratingProps(pack,v,style={}){return pack?.id==='five'?{'data-rating-tier':ratingTier(v),style:{...style,'--rating-color':ratingColor(v)}}:{style};}
+export function ratingNumber(pack,v){return pack?.id==='five'?h('span',{class:'rating-number',...ratingProps(pack,v)},Math.round(v)):Math.round(v);}
+export const statBar = (label, v, from = v, pack=null) => h('div', { class: 'stat',...ratingProps(pack,v) }, h('span', null, label), h('i', { class: 'bar' }, h('i', { style: { width: `${Math.max(2, ((v - 20) / 79) * 100)}%` } })), h('b', null, Math.round(v)), from !== v && h('em', { class: v > from ? 'up' : 'down' }, signed(Math.round((v - from) * 10) / 10)));
 export const foot = (...b) => h('footer', { class: 'foot' }, b);
 export { button };
 

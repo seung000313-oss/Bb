@@ -13,8 +13,9 @@ export function bestFive(team, pack, energy = () => 1) {
   const pick = (pos, sum) => { if (pos === 5) { if (sum > top) { top = sum; best = [...out]; } return; } for (const i of order) if (!out.includes(i)) { const v = val[i] - 4 * Math.abs(team.players[i][1] - pos); out.push(i); pick(pos + 1, sum + v); out.pop(); } };
   pick(0, 0); return best;
 }
-export function newGame({ us, them, level = 'normal', len = 2, seed, cup = false, line = null }, pack) {
-  const T = pack.teams; return { sport: 'five', us, them, level, len, seed: seed >>> 0, cup, phase: 'play', part: 0, left: len * 60, turn: 0, poss: makeRng(seed).chance(0.5) ? 0 : 1, first: makeRng(seed).chance(0.5) ? 0 : 1, again: 0, score: [0, 0], quarters: [[0, 0]], line: [line || bestFive(T[us], pack), bestFive(T[them], pack)], energy: [T[us].players.map(() => 1), T[them].players.map(() => 1)], pl:{},last:null,court:null,tipPending:true,teamFouls:[0,0],lateFouls:[0,0],minutes:{} };
+const cleanTactic=(t)=>t&&typeof t==='object'?{offense:['adaptive','five-out','four-out'].includes(t.offense)?t.offense:'adaptive',defense:['man','zone-23','zone-32'].includes(t.defense)?t.defense:'man'}:null;
+export function newGame({ tactic=null, us, them, level = 'normal', len = 2, seed, cup = false, line = null }, pack) {
+  const T = pack.teams; return { sport: 'five',...(tactic?{tactic:cleanTactic(tactic)}:{}), us, them, level, len, seed: seed >>> 0, cup, phase: 'play', part: 0, left: len * 60, turn: 0, poss: makeRng(seed).chance(0.5) ? 0 : 1, first: makeRng(seed).chance(0.5) ? 0 : 1, again: 0, score: [0, 0], quarters: [[0, 0]], line: [line || bestFive(T[us], pack), bestFive(T[them], pack)], energy: [T[us].players.map(() => 1), T[them].players.map(() => 1)], pl:{},last:null,court:null,tipPending:true,teamFouls:[0,0],lateFouls:[0,0],minutes:{} };
 }
 export const scoreOf = (m) => m.score;
 function seats(m, pack, t) {
@@ -37,7 +38,7 @@ export function open(m, pack, options={}) {
   else if(c.restart==='inbound')scene={...scene,label:'인바운드',text:'코트 안 동료에게 패스',moves:[]};
   else if(m.again)scene={...scene,label:'공격 리바운드',text:'14초',moves:[]};
   else scene={...scene,transition:true,label:'공수 전환',text:'공을 전진',moves:[]};
-  const tactic=pack.managerTactic||null;
+  const tactic=pack.managerTactic||m.tactic||null;
   return createPlay({side,scene:{...scene,clock:Math.max(.01,Math.min(clock,m.left))},off:order.map(i=>off[i]),def:order.map(i=>def[i]),eff:{},seed:r.next()*2**32,team:true,foeTiming:T.levels[m.level].timing,
     full:{manualFreeThrows:!!options.manualFreeThrows,tipPending:!c&&m.tipPending===true,regulation:m.len===12,attackTeam:m.poss,gameLeft:m.left,court:c,foulContext:{part:m.part,teamFouls:m.teamFouls||[0,0],lateFouls:m.lateFouls||[0,0],lateWindow:lateWindow(m),gameLeft:m.left},tactic:m.poss===0?tactic:null,defTactic:m.poss===1?tactic:null}},T);
 }
@@ -108,5 +109,5 @@ export function cleanGame(v, pack) {
     last={t:q.t,kind:q.kind,pts:q.pts,key:q.key};
   }
   const tipPending=v.tipPending??false;need(typeof tipPending==='boolean'&&(!tipPending||!court));
-  return { sport:'five',court,tipPending,teamFouls:[...teamFouls],lateFouls:[...lateFouls],minutes,us:v.us, them: v.them, level: v.level, len: v.len, seed: v.seed, cup: v.cup, phase: v.phase, part: v.part, left: v.left, turn: v.turn, poss: v.poss, first: v.first, again: v.again, score: [...v.score], quarters: v.quarters.map((q) => [...q]), line: v.line.map((l) => [...l]), energy: v.energy.map((l) => [...l]), pl, last };
+  return { sport:'five',...(v.tactic?{tactic:cleanTactic(v.tactic)}:{}),court,tipPending,teamFouls:[...teamFouls],lateFouls:[...lateFouls],minutes,us:v.us, them: v.them, level: v.level, len: v.len, seed: v.seed, cup: v.cup, phase: v.phase, part: v.part, left: v.left, turn: v.turn, poss: v.poss, first: v.first, again: v.again, score: [...v.score], quarters: v.quarters.map((q) => [...q]), line: v.line.map((l) => [...l]), energy: v.energy.map((l) => [...l]), pl, last };
 }

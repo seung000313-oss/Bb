@@ -4,8 +4,8 @@ import { integrateMotion } from '../locomotion.mjs';
 import { stepTip } from './tip.mjs';
 import { makeRng } from '../rng.mjs';
 import { advanceTime, bonusAt, buildSnapshot, fullcourtInit, FULL_LENGTH } from './fullcourt.mjs';
-import { tacticalOffense, tacticalDefense, tacticalScreen, tacticalFoeRoute } from './tactics.mjs';
-import { contestOf, hyp, flightAt, gradeOf, hoopDist, isThree, makeChance, makeFlight, meter, passAt, passTime, SKILL, zoneOf } from './shot.mjs';
+import { tacticalOffense, tacticalDefense, tacticalScreen, tacticalFoeRoute, tacticalHelp, tacticalCommand, tacticalDrive, defenseScheme } from './tactics.mjs';
+import { contestOf, hyp, flightAt, gradeOf, hoopDist, isThree, makeChance, makeFlight, meter, passAt, passTime, SKILL, zoneOf, selectMidShotMotion, specialtyShotProfile, specialtyShotRelease, dribbleBallPosition } from './shot.mjs';
 
 export const DT = 1 / 60;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -48,7 +48,20 @@ export function createPlay({ side, scene, off, def, eff, clutch, seed, team = fa
   if(full)fullcourtInit(s,full);
   return s;
 }
-export const me = (s) => (s.side === 'off' ? s.off[0] : s.def[0]);
+export const me = (s) => s.side==='off'?s.off[0]:(s.team&&s.def.find(a=>a.key===s.userDefKey))||s.def[0];
+export function switchDefense(s,input={}){
+  if(!s.team||s.side!=='def'||!['live','pass','gather'].includes(s.phase))return false;
+  const current=me(s), index=Number.isInteger(input.switchTo)?input.switchTo:-1;
+  let next=s.def[index];
+  if(!next&&input.switch&&!s.switchHeld){
+    const target=s.phase==='pass'?s.off[s.pass?.i]||s.off[0]:s.off[0];
+    const order=[...s.def].sort((a,b)=>near(a,target)-near(b,target)||a.id-b.id);
+    next=order[0]===current?(order[1]||current):order[0];
+  }
+  s.switchHeld=!!input.switch;
+  if(!next||next===current)return false;
+  s.userDefKey=next.key;current.bodyUp=false;say(s,'switch',{key:next.key,by:next.id});return true;
+}
 const isMe = (s, a) => a === me(s);
 const E = (s, a, k) => (isMe(s, a) ? s.eff[k] || 0 : 0);
 const say = (s, type, extra) => s.events.push({ type, t: s.t, ...extra });
@@ -58,7 +71,7 @@ export function dribbleKind(mx, my, moveType) {
   return Math.abs(my) > Math.abs(mx) * 1.25 && Math.abs(my) > 0.3 ? my > 0 ? 'stepback' : 'spin' : 'cross';
 }
 export function shotMotion(a, o, requested) {
-  if (o.zone !== 'rim') return 'jumper';
+  if (o.zone !== 'rim') return selectMidShotMotion(requested,o.zone);
   const dunk = a.h >= 190 && a.r.finish >= 75 && o.dist <= 2.3 && (hyp(a.vx, a.vy) > 1.4 || o.dist < 1.15);
   return (requested === 'dunk' && dunk) || (requested !== 'layup' && dunk && o.contest < 0.55) ? 'dunk' : 'layup';
 }
@@ -92,17 +105,35 @@ function separateAll(s) {
     if(d>=r)continue;
     if(d<1e-6){const k=(i*7+j)*2.399;dx=Math.cos(k);dy=Math.sin(k);d=1; }
     const penetration=Math.max(0,r-hyp(a.x-b.x,a.y-b.y)),nx=dx/d,ny=dy/d,push=Math.min(0.24,penetration/2);
-    a.x+=nx*push;a.y+=ny*push;b.x-=nx*push;b.y-=ny*push;
+    // During a dead-ball retrieval the stopped players make room for the inbounder.
+    // Move the blocker, never shove the retrieving player away from the ball.
+    const aInbound=s.phase==='inbound'&&a===s.off[s.restart?.by],bInbound=s.phase==='inbound'&&b===s.off[s.restart?.by];
+    if(aInbound){b.x-=nx*push*2;b.y-=ny*push*2;}
+    else if(bInbound){a.x+=nx*push*2;a.y+=ny*push*2;}
+    else {a.x+=nx*push;a.y+=ny*push;b.x-=nx*push;b.y-=ny*push;}
     const close=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
-    if(close<0){a.vx-=nx*close*0.35;a.vy-=ny*close*0.35;b.vx+=nx*close*0.35;b.vy+=ny*close*0.35;}
+    if(close<0){if(!aInbound){a.vx-=nx*close*0.35;a.vy-=ny*close*0.35;}if(!bInbound){b.vx+=nx*close*0.35;b.vy+=ny*close*0.35;}}
   }
   for(const p of players){const edge=p.inbound?-.48:.3;p.x=clamp(p.x,-s.T.court.halfWidth+edge,s.T.court.halfWidth-edge);p.y=clamp(p.y,p.inbound?-.48:.4,s.fullCourt?(p.inbound?s.T.court.length+.48:s.T.court.length-.4):s.T.court.length-2);if(p.inbound&&!s.restart&&p.x>=-s.T.court.halfWidth+.35&&p.x<=s.T.court.halfWidth-.35&&p.y>=.45&&p.y<s.T.court.length-.45)p.inbound=false;}
 }
 function reboundSeek(s,R,dt){
   const winner=(R.team?s.def:s.off)[R.i],target=R.target;
-  for(const p of [...s.off,...s.def]){
-    const angle=(p.id+p.team*5)*Math.PI*0.2,spread=p===winner?0:(1.0+(p.id%2)*0.38);
-    seek(p,target.x+Math.cos(angle)*spread,target.y+Math.sin(angle)*spread,p===winner?5.7:3.2,s.T,dt);
+  if(!R.jobs){
+    const jobs=new Map(), nearBall=p=>near(p,target)-.025*p.r.rebound;
+    for(const group of [s.off,s.def]){
+      const order=group.filter(p=>p!==winner).sort((a,b)=>nearBall(a)-nearBall(b));
+      const contender=order.shift(),boxer=order.shift();
+      if(contender)jobs.set(contender,{role:'contest',side:contender.x<target.x?-1:1});
+      if(boxer)jobs.set(boxer,{role:'box',x:boxer.x,y:boxer.y,side:boxer.x<target.x?-1:1});
+      order.forEach((p,i)=>jobs.set(p,{role:'outlet',x:(p.x<0?-1:1)*(3.6+(i%2)*1.25),y:Math.max(7.5,p.y)}));
+    }
+    jobs.set(winner,{role:'winner'});R.jobs=jobs;
+  }
+  for(const [p,job] of R.jobs){
+    if(job.role==='winner')seek(p,target.x,target.y,5.7,s.T,dt);
+    else if(job.role==='contest')seek(p,target.x+job.side*1.2,target.y+1.15,3.55,s.T,dt);
+    else if(job.role==='box')seek(p,clamp(job.x*.65+target.x*.35,-5,5),clamp(Math.max(target.y+2.7,job.y),2.0,s.T.court.length-2),2.25,s.T,dt);
+    else seek(p,job.x,job.y,2.75,s.T,dt);
   }
   separateAll(s);
 }
@@ -149,17 +180,18 @@ const effFor = (s, a, zone) => {
 };
 
 function startGather(s, a, requested) {
-  const o = outlook(s, a), m = meter(o.zone, o.skill, o.contest, effFor(s, a, o.zone), s.T), motion = shotMotion(a, o, requested);
+  const o = outlook(s, a), motion = shotMotion(a, o, requested), m = meter(o.zone, o.skill, o.contest, effFor(s, a, o.zone), s.T,motion);
   if (motion === 'dunk') m.ideal = s.T.shot.idealRim + 0.08;
   if (a.id && s.side === 'off') m.ideal = s.T.shot.idealCatch;
   s.phase = 'gather';
   s.shot = { by: a.id, t: 0, zone: o.zone, motion, ...m, three: o.zone === 'three', speed: hyp(a.vx, a.vy), pump: false };
+  if(specialtyShotProfile(motion)){const dist=Math.max(.1,hoopDist(a,s.T.court));s.shot.driftDir={x:-a.x/dist,y:(s.T.court.hoopY-a.y)/dist};s.shot.driftApplied=0;a.burst=0;}
   act(a, motion, m.ideal + 0.3); say(s, 'gather', { zone: o.zone, motion });
 }
 function release(s, err) {
   const T = s.T, a = s.off[s.shot.by], o = outlook(s, a), zone = s.shot.zone, eff = effFor(s, a, zone);
   const grade = gradeOf(err, s.shot.half, T), moving = clamp(s.shot.speed / 5, 0, 1) * (zone === 'rim' ? 0 : 1 - (eff.pullup ? 0.5 : 0));
-  let p = makeChance({ zone, dist: o.dist, skill: a.r[SKILL[zone]], contest: o.contest, grade, moving, eff }, T);
+  let p = makeChance({ zone, dist: o.dist, skill: a.r[SKILL[zone]], contest: o.contest, grade, moving, eff, motion:s.shot.motion }, T);
   if(s.fullCourt&&o.dist>11)p*=Math.exp(-(o.dist-11)*.32);
   if (s.shot.motion === 'dunk') p = clamp(p + 0.06 * (1 - o.contest), T.shot.min, T.shot.max);
   const S = T.shot, b = o.by;
@@ -172,15 +204,18 @@ function release(s, err) {
   const ft = Array.from({ length: awarded }, () => s.rng.chance(ftProb));
   if (foul) { say(s, 'foul', { by: b.id }); b.action = null; }
   Object.assign(s.shot, { grade, err, p, contest: o.contest, gap: o.gap, dist: o.dist, made, blocked, blocker: blocked ? b.id : -1, ft: 0 });
-  const h0 = s.shot.motion === 'dunk' ? T.court.rimH+0.13 : zone === 'rim' ? 2.5 : 2.35;
+  const releaseK=clamp(s.shot.t/s.shot.ideal,0,1);
+  s.shot.releaseK=releaseK;
+  const specialFrom=specialtyShotRelease(a,s.shot.motion,T.court,releaseK);
+  const from=specialFrom||a, h0=specialFrom?.z??(s.shot.motion === 'dunk' ? T.court.rimH+0.13 : zone === 'rim' ? 2.5 : 2.35);
   s.shot.flight = blocked
-    ? { from: { x: a.x, y: a.y, z: h0 }, to: { x: a.x, y: a.y, z: h0 }, T: 0.01, vz: 0, made: false, out: { x: s.rng.range(-3, 3), y: 4, z: 2 } }
-    : makeFlight(a, h0, made, s.rng, T.court);
+    ? { from: { x: from.x, y: from.y, z: h0 }, to: { x: from.x, y: from.y, z: h0 }, T: 0.01, vz: 0, made: false, out: { x: s.rng.range(-3, 3), y: 4, z: 2 } }
+    : makeFlight(from, h0, made, s.rng, T.court);
   if(s.shot.motion==='dunk'&&made&&!blocked){const f=s.shot.flight;f.T=0.2;f.vz=(f.to.z-f.from.z)/f.T+9.8*f.T/2;}
   s.shot.t = 0; s.phase = 'flight'; s.holder = -1; a.jump = Math.max(a.jump, 0);
   act(a, s.shot.motion, 0.65); if (blocked && b) act(b, 'block', 0.6);
   say(s, 'release', { grade }); if (blocked) say(s, 'block');
-  s.result = { pts: (made ? pts : 0) + ft.filter(Boolean).length, kind: foul ? 'foul' : blocked ? 'block' : made ? 'make' : 'miss', fgm: made ? 1 : 0, fga: foul && !made ? 0 : 1, ftm: ft.filter(Boolean).length, fta:awarded,lastFtMade:ft.at(-1)??null,foulBy:foul?b.key:-1,foulType:foul?'shooting':null, by: a.id, zone, three: s.shot.three, p, grade, contest: o.contest, gap: o.gap, assist: made && a.id !== 0 && s.side === 'off', early: err < 0, key: a.key, help: made && s.feed && s.feed.key !== a.key && s.t - s.feed.t < 4.5 ? s.feed.key : -1, stop: !foul && blocked ? b.key : -1 };
+  s.result = { pts: (made ? pts : 0) + ft.filter(Boolean).length, kind: foul ? 'foul' : blocked ? 'block' : made ? 'make' : 'miss', fgm: made ? 1 : 0, fga: foul && !made ? 0 : 1, ftm: ft.filter(Boolean).length, fta:awarded,lastFtMade:ft.at(-1)??null,foulBy:foul?b.key:-1,foulType:foul?'shooting':null, by: a.id, zone, motion:s.shot.motion, three: s.shot.three, p, grade, contest: o.contest, gap: o.gap, assist: made && a.id !== 0 && s.side === 'off', early: err < 0, key: a.key, help: made && s.feed && s.feed.key !== a.key && s.t - s.feed.t < 4.5 ? s.feed.key : -1, stop: !foul && blocked ? b.key : -1 };
   if(s.objective){s.result.objective=s.objective;s.result.objectiveSuccess=s.objective==='shot'?made&&a.id===0:s.objective==='pass'?s.passCaught===s.goalMate:!made;}
   s.ft = ft; s.ftAt = 0;
   s.ftFlights=ft.map(m=>makeFlight({x:0,y:T.court.hoopY+4.23},2.22,m,s.rng,T.court));
@@ -254,8 +289,8 @@ function finish(s,result,ball=ballPos(s)){
   }
   s.out=result;s.phase='dead';s.deadT=0;s.frozenBall=s.fullCourt?ball:null;say(s,'end',{kind:result.kind});
 }
-const lost=(s,kind)=>{
-  const ball=ballPos(s),steal=['strip','intercept','steal'].includes(kind),stop=steal?s.def[kind==='intercept'?s.pass.thief:0].key:-1;
+const lost=(s,kind,defender=null)=>{
+  const ball=ballPos(s),steal=['strip','intercept','steal'].includes(kind),stop=steal?(defender??s.def[kind==='intercept'?s.pass.thief:0]).key:-1;
   s.holder=-1;finish(s,{pts:0,kind,by:0,key:s.off[0].key,help:-1,stop},ball);
 };
 // Narrow team-control charge: a driving ballhandler enters an established, grounded
@@ -296,14 +331,16 @@ export function stealChanceFor(s,d,a){
 function stealAttempt(s,d,a){
   const D=s.T.defend;d.stealCool=D.stealCool*(s.side==='def'?.8:1.15);act(d,'steal',.35);d.reachIntent=.35;say(s,'reach');
   const gap=near(a,d),p=stealChanceFor(s,d,a);
-  if(p>0&&s.rng.chance(p)){lost(s,'steal');return true;}
+  if(p>0&&s.rng.chance(p)){lost(s,'steal',d);return true;}
   if(s.fullCourt&&s.holder===0&&gap<1.08&&s.phase==='live'&&s.rng.chance(clamp((.14+(80-d.r.defense)*.004)*(s.regulation ? .75 : 1),s.regulation ? .03 : .04,.24)))return nonShootingFoul(s,d,a);
   d.stun=D.stealStun*(s.side==='def'?.76:1);return false;
 }
 function inboundStep(s,inp,dt){
   const R=s.restart,T=s.T,a=s.off[R.by];R.t+=dt;
-  for(let i=1;i<5;i++){const p=s.off[i],d=s.def[i],side=i%2?1:-1,ty=R.at.y>14?clamp(R.at.y-3-(i%3)*2.2,7,25):clamp(R.at.y+2+(i%2)*2.5,2,13);seek(p,side*(3.8+(i%2)*.5),ty,3.5,T,dt);seek(d,p.x*.9,p.y-(R.spaced?2.8:1.2),R.spaced?4.6:3.5,T,dt);}
-  seek(s.def[0],clamp(a.x*.9,-6.9,6.9),clamp(a.y-(R.spaced?3.6:2),.8,T.court.length-.8),R.spaced?4.6:3.5,T,dt);
+  const collect={x:clamp(R.ball.x,-7.2,7.2),y:clamp(R.ball.y,.4,T.court.length-.4)};
+  const reserve=(x,y,p)=>{const point=R.phase==='retrieve'?collect:R.at,dx=x-point.x,dy=y-point.y,d=hyp(dx,dy);if(d>=1.7)return{x,y};const vx=d>.05?dx/d:(p.id%2?1:-1)*.7,vy=d>.05?dy/d:(point.y>14?-1:1)*.7;return{x:point.x+vx*1.8,y:point.y+vy*1.8};};
+  for(let i=1;i<5;i++){const p=s.off[i],d=s.def[i],side=i%2?1:-1,ty=R.at.y>14?clamp(R.at.y-3-(i%3)*2.2,7,25):clamp(R.at.y+2+(i%2)*2.5,2,13);const pt=reserve(side*(3.8+(i%2)*.5),ty,p),dtg=reserve(p.x*.9,p.y-(R.spaced?2.8:1.2),d);seek(p,pt.x,pt.y,3.5,T,dt);seek(d,dtg.x,dtg.y,R.spaced?4.6:3.5,T,dt);}
+  const d0=reserve(clamp(a.x*.9,-6.9,6.9),clamp(a.y-(R.spaced?3.6:2),.8,T.court.length-.8),s.def[0]);seek(s.def[0],d0.x,d0.y,R.spaced?4.6:3.5,T,dt);
   if(R.phase==='retrieve'){
     const q={x:clamp(R.ball.x,-7.2,7.2),y:clamp(R.ball.y,.4,T.court.length-.4)};
     seek(a,q.x,q.y,4.8,T,dt);R.vz=(R.vz||0)-9.8*dt;R.ball.z=Math.max(.13,R.ball.z+R.vz*dt);if(R.ball.z<=.13)R.vz=0;
@@ -328,8 +365,10 @@ function inboundStep(s,inp,dt){
 function crossover(s, a, mx, my, moveType) {
   const D = s.T.dribble, d = s.def[a.id], side = Math.abs(mx) > 0.25 ? Math.sign(mx) : d.x >= a.x ? -1 : 1;
   const kind = dribbleKind(mx, my, moveType), cfg = kind === 'spin' ? [D.time*1.35, side*0.7, -0.95, 1.15] : kind === 'stepback' ? [D.time*1.15, side*0.35, 0.95, 1.08] : [D.time, side, -0.35, 1.2];
+  const prevHand=a.dribbleHand??Math.sign(a.bx||1);
+  a.dribbleHand=kind==='cross'?side:prevHand;
   a.burst = cfg[0]; a.bx = cfg[1]; a.by = cfg[2]; a.burstScale=cfg[3]; a.cool = D.cool * (1 - E(s, a, 'quick')) * (kind === 'spin' ? 1.25 : 1);
-  act(a, kind, cfg[0]+0.15, side);
+  act(a, kind, cfg[0]+0.15, side);if(kind==='cross')a.action.fromHand=prevHand;
   say(s, 'cross', { by: a.id, motion: kind });
   if (near(a, d) < D.stripRange && s.rng.chance(clamp((D.stripBase + (d.r.defense - a.r.handle) * D.stripPer - E(s, a, 'secure'))*(s.side==='off'?.55:1), 0.005, 0.16))) return lost(s, 'strip');
   if (near(a, d) < 2.4) {
@@ -424,17 +463,20 @@ function onBall(s, dt) { // 컴퓨터 수비수가 내 앞을 막는다. 반응 
   if (d.stun > 0) max *= 0.12;
   max *= tacticalScreen(s,d);
   if (s.phase === 'gather' && d.jump < 0 && d.stun <= 0 && s.shot.t > T.defend.react * (1.6 - d.r.defense / 100) && near(a, d) < 2.2) { d.jump = 0; say(s, 'jump', { by: 'foe' }); }
-  seek(d, px - (px * gap) / dh, py - ((py - C.hoopY) * gap) / dh, max, T, dt);
+  const pos=tacticalDefense(s,0,{x:px-(px*gap)/dh,y:py-((py-C.hoopY)*gap)/dh});seek(d,pos.x,pos.y,max,T,dt);
 }
 function offBall(s, dt) {
   const T = s.T, C = T.court, h = s.off[0], H = T.help;
   const beaten = s.holder === 0 && hoopDist(h, C) < H.from && (hoopDist(h, C) < hoopDist(s.def[0], C) + H.beat || s.def[0].stun > 0.1);
-  if (!beaten) { s.helpT = 0; if (s.holder === 0 && hoopDist(h, C) > H.from + 0.6) s.helper = -1; }
-  else if ((s.helpT += dt) > (s.side === 'def' ? H.mateDelay : H.delay) && s.helper < 0) {
-    let best = 99; for (const d of s.def.slice(1)) { const v = near(d, { x: h.x * 0.4, y: C.hoopY + 0.6 }); if (v < best) { best = v; s.helper = d.id; } }
-    say(s, 'help', { id: s.helper });
+  if(defenseScheme(s)!=='man'){s.helper=-1;s.helpT=0;}else if (!beaten) {
+    s.helpT=0;
+    if(s.helper>=0){s.recoverHelp=(s.recoverHelp||0)+dt;if(s.recoverHelp>.32||s.holder===0&&hoopDist(h,C)>H.from+.6)s.helper=-1;}
   }
-  for (let i = 1; i < 5; i++) {
+  else if ((s.helpT += dt) > (s.side === 'def' ? H.mateDelay : H.delay) && s.helper < 0) {
+    s.helper=tacticalHelp(s);s.recoverHelp=0;
+    if(s.helper>=0)say(s, 'help', { id: s.helper });
+  }
+  for (let i = 1; i < s.off.length; i++) {
     const a = s.off[i], d = s.def[i], max = T.move.defBase + d.r.defense * T.move.defPer + d.r.speed * T.move.defPerSpeed;
     const go = s.scene.moves?.filter((m) => m.i === i && s.t >= m.t).at(-1);
     let off=tacticalOffense(s,i,go ? {x:go.x,y:go.y} : {x:s.scene.off[i][0],y:s.scene.off[i][1]});
@@ -446,6 +488,7 @@ function offBall(s, dt) {
     if (target) { const l = Math.max(0.3, hoopDist(a, C)); tx = a.x - (a.x * 0.75) / l; ty = a.y - ((a.y - C.hoopY) * 0.75) / l; if (s.phase === 'gather' && d.jump < 0 && near(a, d) < 1.6 && s.shot.t > 0.3) d.jump = 0; }
     else if (s.helper === i) { tx = h.x * 0.55; ty = C.hoopY + Math.max(0.5, (h.y - C.hoopY) * 0.55); if (s.phase === 'gather' && s.shot.by === 0 && s.shot.t > 0.2 && d.jump < 0 && near(h, d) < 1.7) d.jump = 0; }
     else { const l = Math.max(0.5, hoopDist(a, C)), k = Math.min(0.45, H.sag / l); tx = a.x * (1 - k) + (h.x - a.x) * 0.06; ty = a.y + (C.hoopY - a.y) * k; }
+    if(s.side==='def'&&d===me(s))continue;
     const rot=tacticalDefense(s,i,{x:tx,y:ty});tx=rot.x;ty=rot.y;if(s.defTactic?.style==='defense'){tx*=.91;ty=Math.max(.6,ty-.35);}
     seek(d, tx, ty, d.jump >= 0 ? 0.6 : d.stun>0 ? max*.14 : target ? max * 1.05 : max * 0.9, T, dt);
   }
@@ -455,6 +498,7 @@ function offBall(s, dt) {
 export function step(s, inp, dt = DT) {
   const T = s.T, M = T.move, a = s.off[0], d = s.def[0];
   s.t += dt; s.events.length = 0;
+  switchDefense(s,inp);const userDef=me(s);
   for (const p of [...s.off, ...s.def]) { p.plantedFor=p.jump<0&&hyp(p.vx,p.vy)<.65?(p.plantedFor||0)+dt:0;if(p.action && (p.action.t += dt) > p.action.duration) p.action = null; p.dribbleT += dt; p.stun = Math.max(0, p.stun - dt); p.cool = Math.max(0, p.cool - dt); p.stealCool = Math.max(0, p.stealCool - dt); p.reachIntent=Math.max(0,(p.reachIntent||0)-dt); if (p.jump >= 0 && (p.jump += dt) > T.defend.jump) p.jump = -1; }
   if(s.phase==='dead'){s.deadT+=dt;return s;}
   if(s.receive){s.receive.t+=dt;if(s.receive.t>=s.receive.duration)s.receive=null;}
@@ -469,7 +513,7 @@ export function step(s, inp, dt = DT) {
     if(!s.ft?.length)advanceTime(s,dt);
     s.shot.t += dt;
     if (s.rebound&&!s.rebound.afterFree) reboundSeek(s,s.rebound,dt);
-    else {for (const p of s.def) seek(p, p.x * 0.8, p.y * 0.9 + 0.2, 1.4, T, dt);separateAll(s);}
+    else {for (const p of [...s.off,...s.def]){if(p===s.off[s.shot.by])continue;const retreat=p.team===0&&s.fullCourt?Math.max(p.y,6.8):p.y;seek(p,p.x,retreat,1.35,T,dt);}separateAll(s);}
     if (s.shot.t >= s.shot.flight.T) {
       say(s, s.shot.made ? 'make' : 'miss');
       if (s.ft?.length) nextFreeThrow(s);
@@ -494,40 +538,51 @@ export function step(s, inp, dt = DT) {
   }
   if(!s.inboundPass){advanceTime(s,dt);s.clock=Math.max(0,s.clock-dt);}
   const ball = s.side === 'off' ? inp : foeInput(s, dt), guard = s.side === 'def' ? inp : null;
+  tacticalCommand(s,{screen:!!ball.screen,drive:!!ball.drive});
+  const driveRoute=tacticalDrive(s), aim=driveRoute&&hyp(ball.mx||0,ball.my||0)<.20?driveRoute:ball;
   if (guard) { // 내 수비: 가로채기를 슛보다 먼저 판정한다
     const D = T.defend;
-    if (guard.jump && d.jump < 0 && d.stun <= 0) { d.jump = 0; act(d,'block',T.defend.jump); say(s, 'jump', { by: 'me' }); }
-    if (guard.steal && d.stealCool <= 0 && d.jump < 0 && d.stun <= 0) {
-      if(stealAttempt(s,d,a))return s;
+    const g=userDef;
+    if (guard.jump && g.jump < 0 && g.stun <= 0) { g.jump = 0; act(g,'block',T.defend.jump); say(s, 'jump', { by: 'me' }); }
+    if (guard.steal && g.stealCool <= 0 && g.jump < 0 && g.stun <= 0) {
+      if(stealAttempt(s,g,a))return s;
     }
   }
   if (s.holder === 0) {
-    const max = (M.base + a.r.speed * M.perSpeed) * (1 + E(s, a, 'burst'));
+    const max = (M.base + a.r.speed * M.perSpeed) * (1 + E(s, a, 'burst'))*(driveRoute?1.10:1);
     if (s.phase === 'gather') {
-      if (s.shot.zone === 'rim') { const l = Math.max(0.2, hoopDist(a, T.court)); if (l > 0.75) seek(a, (a.x / l) * 0.6, T.court.hoopY + ((a.y - T.court.hoopY) / l) * 0.6, 2.6, T, dt); } else drive(a, 0, 0, 0, T, dt);
-    } else if (a.burst > 0) { a.burst -= dt; drive(a, a.bx * T.dribble.burst, a.by * T.dribble.burst + (ball.my||0) * 0.4, max * T.dribble.burst * (a.burstScale||1), T, dt); } else drive(a, ball.mx || 0, ball.my || 0, max, T, dt);
+      if (s.shot.zone === 'rim') { const l = Math.max(0.2, hoopDist(a, T.court)); if (l > 0.75) seek(a, (a.x / l) * 0.6, T.court.hoopY + ((a.y - T.court.hoopY) / l) * 0.6, 2.6, T, dt); } else {
+        const pr=specialtyShotProfile(s.shot.motion);
+        if(pr&&s.shot.driftDir){
+          const k=clamp((s.shot.t+dt)/pr.driftTime,0,1),smooth=k*k*(3-2*k),target=pr.drift*smooth,ds=target-s.shot.driftApplied;
+          const dir=s.shot.driftDir;s.shot.driftApplied=target;
+          drive(a,0,0,0,T,dt);a.x+=dir.x*ds;a.y+=dir.y*ds;
+        }else drive(a,0,0,0,T,dt);
+      }
+    } else if (a.burst > 0) { a.burst -= dt; drive(a, a.bx * T.dribble.burst, a.by * T.dribble.burst + (ball.my||0) * 0.4, max * T.dribble.burst * (a.burstScale||1), T, dt); } else drive(a, aim.mx || 0, aim.my || 0, max, T, dt);
     if (s.phase === 'live') {
-      if (ball.move && a.cool <= 0) { crossover(s, a, ball.mx || 0, ball.my || 0, ball.moveType); if (s.phase === 'dead') return s; }
+      if (ball.move && !ball.shoot && a.cool <= 0) { crossover(s, a, ball.mx || 0, ball.my || 0, ball.moveType); if (s.phase === 'dead') return s; }
       if (ball.pass >= 1 && ball.pass <= 4) throwPass(s, ball.pass,ball.passStyle); else if (ball.shoot) startGather(s, a, ball.shootType);
     }
   }
   if (guard) {
-    const l = Math.max(0.3, hoopDist(a, T.court)), g = Math.min(M.gap, l * 0.6), tx = a.x - (a.x * g) / l, ty = a.y - ((a.y - T.court.hoopY) * g) / l;
-    const max = (M.defBase + d.r.defense * M.defPer + d.r.speed * M.defPerSpeed) * (d.jump >= 0 ? 0.12 : d.stun > 0 ? 0.15 : 1) * (1 + (s.eff.lateral || 0));
-    const dx = tx - d.x, dy = ty - d.y, q = Math.max(1, hyp(dx, dy) / .85);
-    // Holding body-up helps to approach the ballhandler's basket-side shoulder.
-    // Manual directional input remains authoritative; no teleport or automatic steal.
-    const k=guard.guard?.95:T.defend.assist;
-    d.bodyUp=!!guard.guard;
-    drive(d, (inp.mx || 0)*(guard.guard?.68:1) + dx/q*k, (inp.my || 0)*(guard.guard?.68:1) + dy/q*k, max, T, dt);
+    const g=userDef, mark=s.off[g.id]||a, l=Math.max(.3,hoopDist(mark,T.court)),gap=Math.min(M.gap,l*.6);
+    const base={x:mark.x-mark.x*gap/l,y:mark.y-(mark.y-T.court.hoopY)*gap/l};
+    const target=tacticalDefense(s,g.id,base),max=(M.defBase+g.r.defense*M.defPer+g.r.speed*M.defPerSpeed)*(g.jump>=0?.12:g.stun>0?.15:1)*(1+(s.eff.lateral||0));
+    const dx=target.x-g.x,dy=target.y-g.y,q=Math.max(1,hyp(dx,dy)/.85),k=guard.guard?.95:T.defend.assist;
+    g.bodyUp=!!guard.guard;
+    drive(g,(inp.mx||0)*(guard.guard?.68:1)+dx/q*k,(inp.my||0)*(guard.guard?.68:1)+dy/q*k,max,T,dt);
+    // The primary matchup continues its normal AI when the user selects a
+    // different defender; no array reorder occurs and assignments are preserved.
+    if(g!==d)onBall(s,dt);
   } else {
     onBall(s,dt);
-    if(s.fullCourt&&s.phase==='live'&&s.holder===0&&d.stealCool<=0&&d.stun<=0&&d.jump<0&&near(a,d)<.93&&s.rng.chance(dt*(s.regulation ? .13 : .28))){if(stealAttempt(s,d,a))return s;}
+    if(s.fullCourt&&s.phase==='live'&&s.holder===0&&d.stealCool<=0&&d.stun<=0&&d.jump<0&&near(a,d)<.93&&s.rng.chance(dt*(s.regulation?.13:.28))){if(stealAttempt(s,d,a))return s;}
   }
-  if(s.team&&(!s.fullCourt||a.y<12.5))cuts(s,dt);
+  // Coordinated tacticalOffense owns off-ball cuts in full matches.
   offBall(s, dt);
   if (s.phase !== 'gather' || s.shot.zone === 'rim') { for (const p of s.def) {if(chargeContact(s,a,p)){charge(s,a,p);return s;}bump(a,p,M.body);} }
-  for (let i = 1; i < 5; i++) bump(d, s.off[i], 0.6); separateAll(s);
+  for (let i = 1; i < s.off.length; i++) bump(d, s.off[i], 0.6); separateAll(s);
   if (s.phase === 'pass') {
     s.pass.t += dt; const T1 = passTime(s.pass);
     if (s.pass.cut >= 0 && s.pass.t >= T1 * s.pass.cut) { lost(s, 'intercept'); return s; }
@@ -567,10 +622,10 @@ export function ballPos(s) {
   if (s.phase === 'pass') return passAt(s.pass, s.pass.t);
   if (s.out && s.pass?.cut >= 0) { const q = s.def[s.pass.thief]; return { x: q.x, y: q.y, z: 1.2 }; }
   if (s.out && s.holder < 0) { const q = s.out.kind === 'clock' ? s.off[0] : s.def[0]; return { x: q.x + 0.3, y: q.y, z: 1 }; }
-  const a = s.off[Math.max(0, s.holder)], side = a.action?.kind === 'spin' ? Math.sin(a.action.t/a.action.duration*Math.PI*2) : a.action?.kind === 'cross' ? a.action.side * (2*Math.min(1,a.action.t/0.22)-1) : Math.sign(a.bx || 1);
-  if (s.phase === 'gather') { const k = clamp(s.shot.t / s.shot.ideal, 0, 1); return { x: a.x + 0.16 * (1 - k), y: a.y - 0.2, z: 1.1 + k * 1.3 }; }
+  const a = s.off[Math.max(0, s.holder)];
+  if (s.phase === 'gather') { const k = clamp(s.shot.t / s.shot.ideal, 0, 1); const special=specialtyShotRelease(a,s.shot.motion,s.T.court,k);if(special)return special;return { x: a.x + 0.16 * (1 - k), y: a.y - 0.2, z: 1.1 + k * 1.3 }; }
   if (s.ai?.fakeT > 0) { const k = Math.sin((Math.PI * s.ai.fakeT) / s.T.foe.fake); return { x: a.x + 0.1, y: a.y - 0.2, z: 1.1 + k * 0.55 }; }
   if (s.phase === 'caught') return { x: a.x, y: a.y - 0.2, z: 1.2 };
-  const b={x:a.x+side*.42,y:a.y-.18,z:.14+Math.abs(Math.cos(a.dribbleT*(7+hyp(a.vx,a.vy)*.4)))*.85};
+  const b=dribbleBallPosition(a,s.T.court);
   if(s.receive){const R=s.receive,k=clamp(R.t/R.duration,0,1);return{x:R.from.x+(b.x-R.from.x)*k,y:R.from.y+(b.y-R.from.y)*k,z:R.from.z+(b.z-R.from.z)*k};}return b;
 }

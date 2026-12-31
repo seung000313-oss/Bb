@@ -28,7 +28,7 @@ test('85 optional historical squads with 1487 source-linked players append after
   const s=data.seasons.find(s=>s.season===t.era), club=s.teams.find(x=>x.id===t.id.split('-').at(-1));assert(club);
   const names=new Set(club.rows.filter(r=>r[6]).map(r=>r[1]));
   assert.equal(new Set(t.players.map(r=>r[0])).size,t.players.length);
-  for(const r of t.players){assert(names.has(r[0]));assert.equal(r.length,13);assert(r.slice(4,12).every(n=>n>=35&&n<=97));}
+  for(const r of t.players){assert(names.has(r[0]));assert.equal(r.length,13);assert(r.slice(4,12).every(n=>n>=35&&n<=99));}
   const us=i+prior.exhibition.teams.length,opp=next.exhibition.teams.findIndex(x=>x.id!==t.id&&x.era===t.era&&x.kind==='season'),m=newGame({us,them:opp,seed:i+12},next.exhibition);
   const s0=openGame(m,next.exhibition);assert.equal(s0.off.length,5);assert.equal(s0.def.length,5);assert.equal(cleanGame(m,next.exhibition).us,us);
   const c=newCup({us,level:'normal',len:3,seed:i+23},next.exhibition);assert(c.teams.every(j=>next.exhibition.teams[j].era===t.era));
