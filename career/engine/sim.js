@@ -21,6 +21,7 @@
    ctx: { rng, player?, playerStats?, playerTeam?, playing?, gameNo?, post?, rest?, hs?, event? }
    내 선수 보직(player.prole)은 tuning.engine.roles의 등판 조건을 따른다(선발 순번, 불펜 이닝·점수 차). */
 if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) require('../core/stat-profile.js');
+if (typeof module === 'object' && module.exports && !globalThis.SignatureStatProfile) { require('../../assets/stat-profile.js'); require('../../assets/stat-profile-registry.js'); }
 (function (root, factory) {
   'use strict';
   var api = factory();
@@ -183,7 +184,11 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
     }
 
     function batterOf(p, me) {
-      return { id: p.id, pos:p.pos||p.position||'DH', me: !!me, contact: num(p.contact, 40), power: num(p.power, 40), speed: num(p.speed, defSpeed), statProfile:p.statProfile||{v:1,stats:globalThis.N9CareerStat.derive(p)} };
+      var shared=globalThis.SignatureStatProfile, model=!me&&shared?.careerRunningOf(p), legacy=num(p.speed,defSpeed);
+      var exact=model?Object.assign({},p,{dbId:p.rankCardKey||p.dbId}):p;
+      var out={ id: p.id, pos:p.pos||p.position||'DH', me: !!me, contact: num(p.contact, 40), power: num(p.power, 40), speed:model?shared.movementSpeed(p,legacy,model):legacy, statProfile:p.statProfile||{v:1,stats:globalThis.N9CareerStat.derive(exact)} };
+      if(model)out.runningModel=model;
+      return out;
     }
     function pitcherOf(p, me, pitches) {
       var list = (pitches || leaguePitches(p)).filter(function (x) { return x && !x.off && PINFO[x.id]; });
@@ -890,8 +895,8 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
     // 도루 시도와 성공: 주력에 따라 완만하게 늘고 아주 빠른 선수는 상한(maxTry·maxSafe) 부근에 머문다.
     function stealRate(v) { var S = E.steal; return clamp(S.floor + Math.pow(Math.max(0, v - S.from) / 50, S.curve) * S.tryPer, 0, S.maxTry); }
     function stealSafe(v) { var S = E.steal; return clamp(S.base + (v - S.from) * S.per, 0.5, S.maxSafe); }
-    function stealRateFor(r){var a=globalThis.N9CareerStat.value(r,'acceleration');return clamp(stealRate(r.speed)*(1+((Number.isFinite(a)?a:70)-70)*.008),0,E.steal.maxTry);}
-    function stealSafeFor(r,p,def){var ns=globalThis.N9CareerStat,catcher=(def&&def.lineup||[]).find(function(x){return x.pos==='C'}),a=num(ns.value(r,'acceleration'),70),pick=num(ns.value(p,'pickoff'),70),arm=num(ns.value(catcher,'throwPower'),70);return clamp(stealSafe(r.speed)+(r.gearSteal||0)+(a-70)*.0016-(pick-70)*.0012-(arm-70)*.0014,.3,r.gearSteal?.98:.95);}
+    function stealRateFor(r){var a=globalThis.N9CareerStat.value(r,'acceleration');return clamp(stealRate(r.speed)*(1+((Number.isFinite(a)?a:70)-70)*.008)*(r.runningModel?.attempt||1),0,E.steal.maxTry);}
+    function stealSafeFor(r,p,def){var ns=globalThis.N9CareerStat,catcher=(def&&def.lineup||[]).find(function(x){return x.pos==='C'}),a=num(ns.value(r,'acceleration'),70),pick=num(ns.value(p,'pickoff'),70),arm=num(ns.value(catcher,'throwPower'),70);return clamp(stealSafe(r.speed)+(r.gearSteal||0)+(a-70)*.0016-(pick-70)*.0012-(arm-70)*.0014+(r.runningModel?.bonus||0),.3,r.gearSteal?.98:.95);}
     function stealTry(rng, st, def, g) {
       var B = st.bases, r = B[0];
       if (!r || B[1] || st.outs >= 2 || !rng.chance(stealRateFor(r))) return;
@@ -1057,7 +1062,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
           if (!arms.length) return null;
           // Use bullpen arms before another rotation starter.
           var pen = arms.slice(1).sort(function (a, b) { return (a.role === 'SP') - (b.role === 'SP'); });
-          return { lineup: t.lineup.map(function (b) { return batterOf(Object.assign({}, b, { speed: num(b.careerSpeed, num(b.speed0, 50)) })); }),
+          return { lineup: t.lineup.map(function (b) { return batterOf(Object.assign({}, b, { speed: num(b.careerSpeed, num(b.speed, num(b.speed0, 50))) })); }),
             starter: arms[0], pitcher: arms[0], pen: pen, used: [arms[0]], idx: 0, ls: [], hits: 0, starterRuns: 0 };
         });
         if (teams.some(function (t) { return !t; })) return null;

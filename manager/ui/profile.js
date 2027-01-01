@@ -14,6 +14,7 @@
   function round(v){return num(v)?Math.round(v*10)/10:null;}
   function value(p,k){
     if(!p)return null;
+    if(k==='speed'&&num(p.speed)&&p.runningModel&&globalThis.SignatureStatProfile?.movementSpeed)return globalThis.SignatureStatProfile.movementSpeed(p,p.speed);
     if(p.stats&&num(p.stats[k]))return p.stats[k];
     if(num(p[k]))return p[k];
     if(!['acceleration','fieldReaction','catching','throwPower','fieldRange','tempo','pickoff','mental'].includes(k))return null;
@@ -103,7 +104,7 @@
     showRating('현재 능력',show(rawCurrent),a.rank,'current','게임 종합 능력치');showRating('잠재 능력',show(rawPotential),a.potentialRank,'potential',a.potential.label);
     var stats=node(card,'div',null,'sp-stats'),labels={contact:'컨택',power:'파워',speed:'주력',control:'제구',stuff:'구위',velo:'구속',stamina:'체력',acceleration:'순발력',fieldReaction:'수비 반응',catching:'포구력',throwPower:'송구력',fieldRange:'수비 범위',tempo:'완급조절',pickoff:'견제',mental:'멘탈'};
     a.stats.forEach(function(x){var q=node(stats,'div',null,'sp-stat');node(q,'span',labels[x.id]);q.setAttribute('data-stat',x.id);var val=node(q,'b',Math.round(x.value)+(x.id==='velo'?' km/h':'')),grade=scoreFor(x.id,x.value);val.style.color=statGrade(grade);var track=node(q,'div',null,'sp-track'),fill=node(track,'i');fill.style.width=Math.max(0,Math.min(100,grade))+'%';fill.style.backgroundColor=statGrade(grade);if(x.rank)node(q,'small','상위 '+x.rank.top+'%  '+('★'.repeat(Math.floor(x.rank.stars)))+(x.rank.stars%1?'½':''));});
-    var methods=node(card,'details');node(methods,'summary','등급 산정 기준');if(config.displayRating)node(methods,'p','현재와 잠재 종합 수치는 감독모드 표시 척도입니다. 훈련, 계약, 경기 계산과 팀 내 순위는 원래 능력치를 기준으로 합니다. 세부 능력치에는 적용하지 않습니다.');node(methods,'p','신규 세부 능력치는 기존 능력치와 포지션별 기초값 또는 게임 훈련에 따른 추정치이며 실제 측정 수치가 아닙니다.');node(methods,'p','동일 구단의 '+(a.group==='P'?'투수':a.group==='TW'?'투타 겸업 선수':'야수')+' 비교. 동점은 중간 석차(상위 비율 = [상위 인원 + 동점 인원/2] ÷ 유효 인원 × 100). 상위 10% 이하는 5별, 10%마다 0.5별씩 하락.');if(a.potentialEstimated)node(methods,'p','잠재 비교 대상 중 '+a.potentialEstimated+'명은 성장 곡선 기반 추정치. 원래 수치가 있는 선수는 저장된 잠재력을 그대로 사용.');if(config.potentialNote)node(methods,'p',config.potentialNote);
+    var methods=node(card,'details');node(methods,'summary','등급 산정 기준');if(config.displayRating)node(methods,'p','현재와 잠재 종합 수치는 감독모드 표시 척도입니다. 훈련, 계약, 경기 계산과 팀 내 순위는 원래 능력치를 기준으로 합니다. 세부 능력치에는 적용하지 않습니다.');if(p.runningModel&&num(p.speed))node(methods,'p','주력은 실제 시즌 도루 기록을 반영한 경기 능력 추정치입니다. 종합 능력과 훈련은 기존 기본값 '+p.speed+'를 유지하며 경기에서는 피로도와 훈련 변화도 반영합니다.');node(methods,'p','신규 세부 능력치는 기존 능력치와 포지션별 기초값 또는 게임 훈련에 따른 추정치이며 실제 측정 수치가 아닙니다.');node(methods,'p','동일 구단의 '+(a.group==='P'?'투수':a.group==='TW'?'투타 겸업 선수':'야수')+' 비교. 동점은 중간 석차(상위 비율 = [상위 인원 + 동점 인원/2] ÷ 유효 인원 × 100). 상위 10% 이하는 5별, 10%마다 0.5별씩 하락.');if(a.potentialEstimated)node(methods,'p','잠재 비교 대상 중 '+a.potentialEstimated+'명은 성장 곡선 기반 추정치. 원래 수치가 있는 선수는 저장된 잠재력을 그대로 사용.');if(config.potentialNote)node(methods,'p',config.potentialNote);
     function legend(viz,items){var lg=node(viz,'div',null,'sp-legend');items.forEach(function(x){var a=node(lg,'span',null,'sp-key'),dot=node(a,'i',null,'sp-dot');dot.style.backgroundColor=x[1];node(a,'span',x[0]);});}
     if(a.group!=='P'){
       var z=node(card,'div',null,'sp-viz');node(z,'h3','핫 / 콜드 존');var zs=zoneData(p);

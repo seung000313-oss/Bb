@@ -29,10 +29,7 @@
     // Retain speed gains/aging relative to the stock value and apply the
     // same fatigue/early-return deduction as ordinary movement.
     function runnerSpeed(p,e=S.eff(T,p)){
-      const r=p.runningModel;
-      if(!r||!Number.isFinite(r.floor)||r.floor<=0||!Number.isFinite(r.baseSpeed))return e.speed;
-      const stockDelta=p.speed-r.baseSpeed,loss=Math.max(0,p.speed-e.speed);
-      return clamp(Math.max(e.speed,r.floor+stockDelta-loss),20,99);
+      return globalThis.SignatureStatProfile?.movementSpeed(p,e.speed)||e.speed;
     }
     function batter(id) { const p = get(id), e = S.eff(T, p); return { id, contact: wide('contact', e.contact), power: wide('power', e.power), speed: runnerSpeed(p,e),statProfile:p.statProfile }; }
     function pitcher(m, t) {
@@ -189,9 +186,9 @@
           inc(box(m.b,r3.id),'cs',1);m.outs++;inc(box(m.q,def.p),'outs',1);
           if(m.outs>=3){def.pc[def.p]=(def.pc[def.p]||0)+1;ev.res='CS';ev.by=[];if(out)out.bases=m.bases.slice();return close(m,ev,was);}
         }
-      } else if (!order && r1 && !m.bases[1] && m.outs < 2 && rng.chance(clamp((St.floor + Math.pow(Math.max(0, r1.speed - St.from) / 50, St.curve) * St.tryPer)*(1+(P.statProfile.value(get(r1.id),'acceleration')-70)*.008), 0, St.maxTry))) {
+      } else if (!order && r1 && !m.bases[1] && m.outs < 2 && rng.chance(clamp((St.floor + Math.pow(Math.max(0, r1.speed - St.from) / 50, St.curve) * St.tryPer)*(1+(P.statProfile.value(get(r1.id),'acceleration')-70)*.008)*(get(r1.id).runningModel?.attempt||1), 0, St.maxTry))) {
         const catcher=def.line.find(v=>v.pos==='C'), arm=catcher?P.statProfile.value(get(catcher.id),'throwPower'):70;
-        const good = rng.chance(clamp(St.base + (r1.speed - St.from) * St.per + (P.statProfile.value(get(r1.id),'acceleration')-70)*.0016-(P.statProfile.value(pp,'pickoff')-70)*.0012-(arm-70)*.0014, 0.5, St.maxSafe));
+        const good = rng.chance(clamp(St.base + (r1.speed - St.from) * St.per + (P.statProfile.value(get(r1.id),'acceleration')-70)*.0016-(P.statProfile.value(pp,'pickoff')-70)*.0012-(arm-70)*.0014+(get(r1.id).runningModel?.bonus||0), 0.5, St.maxSafe));
         inc(box(m.b, r1.id), good ? 'sb' : 'cs', 1); ev.steal = { id: r1.id, ok: good };
         if (good) { m.bases[1] = r1; m.bases[0] = null; }
         else { m.bases[0] = null; m.outs++; inc(box(m.q, def.p), 'outs', 1); if (m.outs >= 3) { ev.res = 'CS'; if (out) out.bases = m.bases.slice(); return close(m, ev, was); } }

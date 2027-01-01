@@ -8,7 +8,7 @@ const open=w=>{while(w.fa.d<T.fa.days)A.coachMarket(w);A.coachMarket(w);assert.e
 test('all manager rows have exact stable BC card identity, additive DB profile and movement evidence',()=>{
  assert.equal(data.players.length,411);
  assert.equal(new Set(data.players.map(p=>p.rankCardKey)).size,411);
- assert.equal(data.players.filter(p=>p.runningModel).length,203);
+ assert.equal(data.players.filter(p=>p.runningModel).length,205);
  assert.equal(data.players.filter(p=>!p.isP&&p.runningModel?.floor>p.speed).length,26);
  const w=A.create('c02','source-check');
  for(const d of data.players){

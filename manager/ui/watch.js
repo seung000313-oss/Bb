@@ -23,7 +23,7 @@ var Watch = (function () {
   // ---- 들어가고 나오기 ----
   function natural(p) { return [...new Set([p.pos].concat(p.positions || [], p.trainedPositions || [], p.nat || []))]; }
   function row(p) { globalThis.ManagerCore.players.statProfile.ensure(p);return p.isP ? { statProfile:p.statProfile,isP:true,name: p.name, hand: p.hand === 'L' ? 'L' : 'R', arm: 'over', velo: p.velo, control: p.control, stuff: p.stuff, stamina: p.stamina, role: p.role === 'SP' ? 'SP' : 'RP', traitSlots: [], arsenal: (p.ars || ['ff']).map(function (k) { return { n: NAMES[k] || '포심', v: p.velo, u: 50 }; }) } : { statProfile:p.statProfile,isP:false,name: p.name, pos: p.pos, hand: p.hand, contact: p.contact, power: p.power, speed:p.speed,nat: natural(p), traitSlots: [] }; }
-  function obj(id, club) { var p = X.get(id), o = ids[id]; if (!o) { o = ids[id] = p.isP ? mkP(row(p)) : mkH(row(p)); o.team = club; if (!p.isP) o.speed0 = p.speed; } o.statProfile=p.statProfile;return o; }
+  function obj(id, club) { var p = X.get(id), o = ids[id]; if (!o) { o = ids[id] = p.isP ? mkP(row(p)) : mkH(row(p)); o.team = club; if (!p.isP) o.speed0 = p.speed; } o.statProfile=p.statProfile;if(!p.isP&&X.runnerSpeed)o.managerGameSpeed=X.runnerSpeed(p);return o; }
   function enter(m, ctx) {
     X = ctx; hooks(); if (on && seed === m.seed) return;
     if (!on) keep = { mode: MODE, cycle: n9KeepCycleResume, park: PARK && PARK.id, theme: 0 };
@@ -36,7 +36,7 @@ var Watch = (function () {
     // n9KeepCycleResume으로 저장을 막는다(pagehide는 바꿔 끼운 saveLive가 아니라 원래 함수를 부른다)
     startGame({ names: m.t.map(function (t) { return X.club(t.club).short; }), rosters: m.t.map(side), game: { first: 0, innings: 9, park: X.club(m.t[1].club).pid }, synchronized: true }, { careerCycle: true });
     n9KeepCycleResume = true; G.careerCycle = false; G.manager = true; st.mode = 'ready';
-    [0, 1].forEach(function (s) { var g = s ? G.home : G.away, t = m.t[s], c = X.club(t.club).short; t.line.forEach(function (x, i) { var o = g.lineup[i]; o.team = c; o.speed0 = X.get(x.id).speed; o.statProfile=X.get(x.id).statProfile;ids[x.id] = o; }); g.pitcher.team = c;g.pitcher.statProfile=X.get(t.p).statProfile; ids[t.p] = g.pitcher; g._m = s; });
+    [0, 1].forEach(function (s) { var g = s ? G.home : G.away, t = m.t[s], c = X.club(t.club).short; t.line.forEach(function (x, i) { var o = g.lineup[i]; o.team = c; o.speed0 = X.get(x.id).speed; if(X.runnerSpeed)o.managerGameSpeed=X.runnerSpeed(X.get(x.id));o.statProfile=X.get(x.id).statProfile;ids[x.id] = o; }); g.pitcher.team = c;g.pitcher.statProfile=X.get(t.p).statProfile; ids[t.p] = g.pitcher; g._m = s; });
     dress(true); put(m, { inn: m.inn, half: m.half, outs: m.outs, bases: m.bases });
   }
   function leave() {

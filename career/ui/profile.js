@@ -13,7 +13,14 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
   var COLORS=['#d3a351','#6ac6bd','#95aef4','#ed8d88','#ac92e4','#d2ca79','#729cce','#b4c68f','#efb06f'];
   var num=function(v){return typeof v==='number'&&Number.isFinite(v);}, clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
   function round(v){return num(v)?Math.round(v*10)/10:null;}
-  function value(p,k){return globalThis.N9CareerStat.value(p,k);}
+  function value(p,k){
+    var raw=globalThis.N9CareerStat.value(p,k),shared=globalThis.SignatureStatProfile,model=shared?.careerRunningOf(p);
+    if(model&&k==='speed'&&num(raw))return shared.movementSpeed(p,raw,model);
+    if(model&&k==='acceleration'&&!num(p.statProfile?.stats?.acceleration)){
+      var q=shared.lookup(Object.assign({},p,{dbId:p.rankCardKey||p.dbId}));if(q&&num(q.stats.acceleration))return q.stats.acceleration;
+    }
+    return raw;
+  }
   function side(p){return p&&p.role==='TW'?'TW':p&&(p.isP||p.role==='P'||p.role==='SP'||p.role==='RP')?'P':'B';}
   function nameOf(k){return PITCH[k]||k;}
   // Midrank (tie-neutral): 100*(count strictly greater + half count tied including self)/N.

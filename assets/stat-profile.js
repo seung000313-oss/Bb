@@ -52,11 +52,37 @@ function runningOfUncached(p,ctx={}){
  if(!item)return null;
  // An explicit editor change to legacy speed overrides this supplemental model.
  if(id&&valid(p.speed)&&p.speed!==item[3])return null;
- return {floor:item[0]||0,bonus:item[1]||0,attempt:item[2]||1};
+ return {floor:item[0]||0,bonus:item[1]||0,attempt:item[2]||1,baseSpeed:valid(item[3])?item[3]:null};
 }
 
 function runningOf(p,ctx={}){if(!p||typeof p!=='object')return null;if(Object.keys(ctx).length)return runningOfUncached(p,ctx);const cached=runningCache.get(p);if(cached&&cached.speed===p.speed&&cached.id===p.dbId&&cached.name===p.name&&cached.special===p.special)return cached.value;const value=runningOfUncached(p,ctx);runningCache.set(p,{speed:p.speed,id:p.dbId,name:p.name,special:p.special,value});return value;}
 
+// Career NPCs carry an exact source-card key. Their simulation speed may be aged
+// or trained, unlike a Major-mode editor override, so don't discard that delta.
+function careerRunningOf(p){
+ if(!p||p.careerLock||p.me||p.id==='me'||p.special||specialDef(p)||p.foreignGenerated||p.generatedReserve||roleOf(p)==='P')return null;
+ const id=p.rankCardKey||p.dbId;if(!id||!Object.hasOwn(running,id))return null;
+ let card;try{card=JSON.parse(id.replace(/#\d+$/,''))}catch(_){}
+ if(Array.isArray(card)){
+  if(card[2]!=='B'||trimName(card[1])!==trimName(p.displayName||p.name))return null;
+ }else{
+  // Non-JSON historic card IDs encode an immutable source player identifier.
+  // These aren't normally in career league rosters, but exact source-ID rows
+  // can still use the approved model without a homonym/name guess.
+  const m=id.match(/^mlb-era:[^:]+:([^:]+)$/),n=id.match(/^npb-legends-[^:]+:([^:]+)$/);
+  if(!(m&&m[1]===p.playerId||n&&'npb-legend:'+n[1]===p.playerId))return null;
+ }
+ const item=running[id];return {floor:item[0]||0,bonus:item[1]||0,attempt:item[2]||1,baseSpeed:valid(item[3])?item[3]:null};
+}
+// The evidence floor is a game-movement estimate, not measured sprint speed;
+// retain the existing OVR/legacy value, positive training and aging deltas.
+function movementSpeed(p,fallback,model=p?.runningModel){
+ const speed=valid(p?.speed)?p.speed:fallback;
+ if(!valid(speed)||!model||!valid(model.floor)||model.floor<=0)return fallback;
+ const delta=valid(model.baseSpeed)?speed-model.baseSpeed:0;
+ const loss=Math.max(0,speed-fallback);
+ return Math.max(fallback,Math.max(20,Math.min(99,model.floor+delta-loss)));
+}
 const codes=['neutral','position-prior','existing-rating','kbo-season-proxy','manual','generated','trained'];
 function expand(item,role){
  if(!item)return null;
@@ -102,5 +128,5 @@ function ensure(p,ctx={}){if(p&&typeof p==='object')p.statProfile=normalize(p,ct
 function set(p,key,n,ctx={}){if(!p||!keys.includes(key)||!valid(n))return false;const v=ensure(p,ctx);v.stats[key]=clamp(n);v.source[key]='trained';return v.stats[key]}
 function tier(value){return value>=90?'mint':value>=80?'green':value>=70?'yellow':value>=60?'orange':'red'}
 function color(value){return {mint:'#76e4c9',green:'#80d27b',yellow:'#f0d26a',orange:'#f3a064',red:'#ff7777'}[tier(value)]}
-root.SignatureStatProfile={keysB,keysP,keys,labels,lookup,initial,normalize,ensure,set,profile,value,tier,color,register,roleOf,copy,runningOf};
+root.SignatureStatProfile={keysB,keysP,keys,labels,lookup,initial,normalize,ensure,set,profile,value,tier,color,register,roleOf,copy,runningOf,careerRunningOf,movementSpeed};
 })(typeof window!=='undefined'?window:globalThis);

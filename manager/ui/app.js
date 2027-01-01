@@ -118,7 +118,7 @@
     if (!Watch.ready()) { V.stop = '경기 화면을 열 수 없어 문자중계로 보여 줘요'; VW.mode = 'text'; V.auto = false; over(false); return false; }
     var full = VW.mode === 'full', was = out.was, B = was.bases.map(function (b, i) { return b ? i + 1 : 0; }).filter(Boolean);
     try {
-      Watch.enter(pre, { get: function (id) { return w.players[id]; }, club: function (id) { return club[id]; } }); V.sceneWas = was; V.scene = true; Watch.speed(VW.speed); Watch.pause(false); over(false); hud();
+      Watch.enter(pre, { get: function (id) { return w.players[id]; }, club: function (id) { return club[id]; }, runnerSpeed: function(p){return MX.runnerSpeed(p);} }); V.sceneWas = was; V.scene = true; Watch.speed(VW.speed); Watch.pause(false); over(false); hud();
       Watch.play({ pre: pre, post: JSON.parse(JSON.stringify(m)), out: out, last: full ? 0 : T.watch.last[e.hl], text: { t: word(e), sub: (e.res==='K' ? (e.so || 1)+'K' : '') + (e.runs ? (e.res==='K'?' ':'')+'+'+e.runs+'점' : '') }, title: null }, function () { shown(e); }, function () {
         // The text result and match save already exist; a visual failure cannot
         // trap the manager on a frozen stadium or advance the same PA twice.
@@ -158,7 +158,7 @@
   }
   function runSheet(s) {
     var t = m.t[s], l = m.bases.map(function (b) { return b && t.line.findIndex(function (x) { return x.id === b.id; }); }).filter(function (v) { return v != null && v >= 0; }); if (!l.length) return;
-    if (l.length === 1) benchSheet(s, l[0], '대주자'); else pickSheet('바꿀 주자 고르기', l.map(function (v) { return w.players[t.line[v].id]; }), function (id) { benchSheet(s, t.line.findIndex(function (x) { return x.id === id; }), '대주자'); }, function (p) { return '주력 ' + p.speed; });
+    if (l.length === 1) benchSheet(s, l[0], '대주자'); else pickSheet('바꿀 주자 고르기', l.map(function (v) { return w.players[t.line[v].id]; }), function (id) { benchSheet(s, t.line.findIndex(function (x) { return x.id === id; }), '대주자'); }, function (p) { return '주력 ' + Math.round(MX.runnerSpeed(p)); });
   }
   function viewSheet() { openSheet('보기 방식', function (b) { viewPick(b); var r = box(b, 'div', 'mg-row'); btn(r, '끝까지 맡기기', 'vend', function () { closeSheet(); toEnd(); }, 'btn gray'); btn(r, '시작 화면으로', 'vexit', close, 'btn gray'); para(b, '나가도 지금 타석까지 저장돼요. 감독모드를 다시 열면 이어서 할 수 있어요.', 'muted small'); }); }
   function viewPick(p) {   // 관전 방식 고르기(홈·경기·관전 창에서 함께 쓴다)
@@ -912,7 +912,7 @@
   }
   function sub(fn) { fn(); V.stop = ''; saveLive(); render(); }
   function penSheet(s) { tacticsSheet(s, 'P'); }
-  function benchSheet(s, slot, what) { var t = m.t[s], x = t.line[slot], hint = what === '대타' ? MX.pinch(m, s) : null, l = t.bench.map(function (id) { return w.players[id]; }).sort(function (a, b) { return (b.id === hint) - (a.id === hint) || (what === '대주자' ? b.speed - a.speed : A.S.slotScore(T,b,'DH',true) - A.S.slotScore(T,a,'DH',true)); }); pickSheet(what + ': ' + name(x.id) + ' 자리', l, function (id) { sub(function () { MX.swapBat(m, s, slot, id); }); }, function (p) { var f = A.P.misfit(T, p, x.pos); return (p.id === hint ? '코치 추천 · ' : '') + '주력 ' + p.speed + ' / 다음 수비 ' + POSK[x.pos] + (f > 2.5 ? '(낯선 자리)' : f > 1 ? '(서툰 자리)' : ''); }); }
+  function benchSheet(s, slot, what) { var t = m.t[s], x = t.line[slot], hint = what === '대타' ? MX.pinch(m, s) : null, l = t.bench.map(function (id) { return w.players[id]; }).sort(function (a, b) { return (b.id === hint) - (a.id === hint) || (what === '대주자' ? MX.runnerSpeed(b) - MX.runnerSpeed(a) : A.S.slotScore(T,b,'DH',true) - A.S.slotScore(T,a,'DH',true)); }); pickSheet(what + ': ' + name(x.id) + ' 자리', l, function (id) { sub(function () { MX.swapBat(m, s, slot, id); }); }, function (p) { var f = A.P.misfit(T, p, x.pos); return (p.id === hint ? '코치 추천 · ' : '') + '주력 ' + Math.round(MX.runnerSpeed(p)) + ' / 다음 수비 ' + POSK[x.pos] + (f > 2.5 ? '(낯선 자리)' : f > 1 ? '(서툰 자리)' : ''); }); }
   function defSheet(s) { tacticsSheet(s, 'C'); }
   function tacticsSheet(s, first) {
     if (!m || m.done || m.half === s || locked || V.scene) return;

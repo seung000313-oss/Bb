@@ -1458,8 +1458,8 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
 <datalist id="clubs"></datalist>
 <style>.lsub .lhand{color:#ffd23f;font-weight:700}.trait-rules{margin-block:14px}.trait-rule{display:flex;gap:8px;align-items:center;margin-block:5px}.trait-rule button{flex:0 0 44px;min-height:44px;background:transparent;border:0;border-radius:6px;cursor:pointer}.trait-rule button:focus-visible{outline:2px solid currentColor}.trait-holders{margin:0 0 10px 52px;color:var(--muted,#8fc3c9);font-size:12px}</style>
 <script src="assets/inapp.js?v=10.3"></script><script src="assets/share.js?v=10.3"></script>
-<script src="assets/stat-profile.js?v=2"></script>
-<script src="assets/stat-profile-registry.js?v=2"></script>
+<script src="assets/stat-profile.js?v=3"></script>
+<script src="assets/stat-profile-registry.js?v=3"></script>
 <script src="assets/player-db-runtime.js?v=14.2-stat-r1"></script>
 <script src="assets/allstar-pitch-v2.js?v=1"></script>
 <script src="assets/motion.js?v=10.3"></script>
@@ -8609,9 +8609,15 @@ function spdBase(b){if(!b)return 50;let h=7;for(const ch of String(b.name))h=(h*
   if(hasTrait(b,'바람의아들'))v+=15;return Math.round(clamp(v,20,99))}
 function spdLegacy(b){if(!b)return 50;if(b.special){const card=b.cardDef||spOf(b,'H'),v=card?.speed??b.speed0??b.speed;if(v!=null&&v!==''&&Number.isFinite(+v))return +v}if(b.careerLock&&Number.isFinite(b.careerSpeed))return b.careerSpeed+(hasTrait(b,'바람의아들')?15:0);let o=PlayerDB.matches(b)?b.speed:spLockD(b)?null:SPD_OVR[b.name];if((o==null||o==='')&&b.speed0!=null)o=b.speed0;const v=(o!=null&&o!==''?+o:spdBase(b))+(b.careerLock&&G&&!NET.on&&MODE!=='pvp'?(b.careerGearSpeed||0):0);return b.special?v:b.ratingCurve==='soft-log-v1'?v+10:v>=99?v:Math.min(99,v+10)}   // v9.0 일반 선수 주력 +10(상한 99)   // 경기 중 보너스 없는 기본 주력(오버롤 계산용)
 function n9Running(b){return window.SignatureStatProfile?.runningOf(b)||null}
-function spdRaw(b){const legacy=spdLegacy(b);if(!b||b.special||b.careerLock||(!PlayerDB.matches(b)&&SPD_OVR[b.name]!=null))return legacy;const r=n9Running(b);return r?Math.max(legacy,r.floor):legacy}
+function spdRaw(b){if(b&&typeof G!=='undefined'&&G?.manager&&Number.isFinite(b.managerGameSpeed))return b.managerGameSpeed;
+ const legacy=spdLegacy(b);if(!b||b.special||b.careerLock||(!PlayerDB.matches(b)&&SPD_OVR[b.name]!=null))return legacy;
+ const r=n9Running(b);if(!r)return legacy;
+ // Compact lineup rows omit speed; recover the exact catalog value for display
+ // without changing the original OVR path (spdLegacy) or editor values.
+ const source=Number.isFinite(r.baseSpeed)&&!Number.isFinite(b.speed)&&b.speed0==null?(b.ratingCurve==='soft-log-v1'?r.baseSpeed+10:r.baseSpeed>=99?r.baseSpeed:Math.min(99,r.baseSpeed+10)):legacy;
+ return Math.max(legacy,source,r.floor)}
 
-function spd(b){if(!b)return 50;const v=spdRaw(b)+(hasTrait(b,'청라의 맛')&&cheongnaLate()?10:0);return n9RatingInt((typeof nexT==='function'&&G)?((n9Active()||b.careerLock||b.ratingCurve==='soft-log-v1')&&!b.special?Math.max(20,n9Finite(v,50)*n9Boost(b)+NEX_S[nexT(b)]+SBJ_S[sbjN(b)]+n9SynBonus(b).spd+uqSpd(b)):Math.min(115,clamp(v+NEX_S[nexT(b)]+SBJ_S[sbjN(b)]+n9SynBonus(b).spd,20,99)+uqSpd(b))):v)}
+function spd(b){if(!b)return 50;if(typeof G!=='undefined'&&G?.manager&&Number.isFinite(b.managerGameSpeed))return n9RatingInt(b.managerGameSpeed);const v=spdRaw(b)+(hasTrait(b,'청라의 맛')&&cheongnaLate()?10:0);return n9RatingInt((typeof nexT==='function'&&G)?((n9Active()||b.careerLock||b.ratingCurve==='soft-log-v1')&&!b.special?Math.max(20,n9Finite(v,50)*n9Boost(b)+NEX_S[nexT(b)]+SBJ_S[sbjN(b)]+n9SynBonus(b).spd+uqSpd(b)):Math.min(115,clamp(v+NEX_S[nexT(b)]+SBJ_S[sbjN(b)]+n9SynBonus(b).spd,20,99)+uqSpd(b))):v)}
 const NEX_S=[0,0,5,2,2];
 const spK=b=>((n9Active()?Math.min(145,spd(b)):spd(b))-55)/45;   // 55=보통, 100이면 +1
 const csD=()=>(fieldTeam().lineup.some(x=>x&&x.pos==='C'&&hasTrait(x,'철통 보안'))?0.1:0);   // 철통 보안 포수
@@ -10048,8 +10054,8 @@ setTimeout(()=>{const b=$('#boot');if(b&&b.dataset.ready!=='1'&&!sessionStorage.
 <script src="assets/nine-career-widget.js?v=2"></script>
 <link rel="stylesheet" href="assets/stat-profile.css?v=1">
 <script src="assets/stat-profile-ui.js?v=1"></script>
-<script src="assets/career.js?v=14.2-stat-r4-news-r1"></script>
-<script src="assets/manager.js?v=14.2-stat-r4-news-r1"></script>
+<script src="assets/career.js?v=14.2-stat-r4-news-r1-run-r1"></script>
+<script src="assets/manager.js?v=14.2-stat-r4-news-r1-run-r1"></script>
 <script>window.NINE_PROGRESS_ENABLED=true;</script>
 <script src="assets/progress-sync.js?v=14.2-progress-r2"></script>
 </body>
