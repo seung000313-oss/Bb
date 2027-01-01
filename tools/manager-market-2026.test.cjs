@@ -18,3 +18,69 @@ test('old market save drops only legacy foreign FA bids, preserves domestic prop
 test('새 테마의 금색 버튼은 글자색과 바탕색이 겹치지 않는다(스토브리그 첫 화면)', () => {
   assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '../manager/ui/app.js'), 'utf8'), /\.mg-first-menu \.career-app \.btn\.gold\{background:none!important;color:#f6cf68!important\}/);
 });
+
+
+// Candidate-list refresh limits are independent of KBO contract limits.
+const mk=require('../career/core/rng.js').createRng;
+const rows=(w,kind)=>A.foreignCandidates(w,w.me).filter(p=>p.foreignCategory===kind);
+const info=(w,kind)=>A.foreignRefreshInfo(w,w.me,kind);
+function legacyRows(w){const serial=w.clubs[w.me].foreignSerial||0,rng=mk(w.seed+'|foreign-market|'+w.year+'|'+w.me+'|'+serial),out=[];for(const kind of ['ordinary','asia'])for(let i=0;i<(kind==='ordinary'?12:8);i++){const id='f'+w.year+'_'+w.me+'_'+serial+'_'+kind[0]+i;const p=A.P.foreignCandidate(T,rng,id,kind,i%3!==2,w.year);if(!w.players[id])out.push(p);}return out;}
+test('off default permits unlimited refresh; only the selected category changes and initial list is free',()=>{
+  const w=A.create('c03','off-refresh'),me=w.me,initial=rows(w,'ordinary'),asia=rows(w,'asia');
+  assert.equal(w.foreignRefreshLimit,false);assert.equal(info(w,'ordinary').used,0);assert.equal(info(w,'ordinary').remaining,null);assert.deepEqual(A.foreignCandidates(w,me),legacyRows(w));
+  for(let i=0;i<8;i++)assert.equal(A.foreignRefresh(w,me,'ordinary'),'');
+  assert.equal(info(w,'ordinary').used,8);assert.deepEqual(rows(w,'asia'),asia);assert.notDeepEqual(rows(w,'ordinary'),initial);
+  const ordinary=rows(w,'ordinary');assert.equal(A.foreignRefresh(w,me,'asia'),'');assert.deepEqual(rows(w,'ordinary'),ordinary);assert.equal(info(w,'asia').used,1);
+});
+test('5 per category on; denied refresh never changes selector, candidates, funds or RNG',()=>{
+  const w=A.create('c03','limited-refresh');assert.equal(A.setForeignRefreshLimit(w,true),true);
+  for(const kind of ['ordinary','asia']){
+    for(let i=0;i<5;i++){assert.equal(info(w,kind).remaining,5-i);assert.equal(info(w,kind).allowed,true);assert.equal(A.foreignRefresh(w,w.me,kind),'');}
+    assert.equal(info(w,kind).used,5);assert.equal(info(w,kind).remaining,0);assert.equal(info(w,kind).allowed,false);
+    const before=clone(w),pool=rows(w,kind);assert.ok(A.foreignRefresh(w,w.me,kind));assert.deepEqual(w,before);assert.deepEqual(rows(w,kind),pool);
+  }
+  assert.ok(A.foreignRefresh(w,w.me));assert.ok(A.foreignRefresh(w,w.me,'bad'));assert.ok(A.foreignRefresh(w,'c01','ordinary'));
+  assert.equal(A.setForeignRefreshLimit(w,'false'),false);assert.equal(w.foreignRefreshLimit,true);
+  assert.equal(A.setForeignRefreshLimit(w,false),true);assert.equal(A.foreignRefresh(w,w.me,'ordinary'),'');assert.equal(A.setForeignRefreshLimit(w,true),true);
+  assert.equal(info(w,'ordinary').used,6);assert.equal(info(w,'ordinary').remaining,0);assert.ok(A.foreignRefresh(w,w.me,'ordinary'));
+});
+test('legacy shared serial is migrated to each category without changing names or candidate ratings',()=>{
+  const w=A.create('c03','legacy-refresh'),k=w.clubs[w.me];delete k.foreignOrdinarySerial;delete k.foreignAsiaSerial;k.foreignSerial=3;delete w.foreignRefreshLimit;
+  const before=legacyRows(w);assert.deepEqual(A.foreignCandidates(w,w.me),before);
+  const loaded=save.load(JSON.stringify(w),A);assert.ok(loaded.ok,loaded.error);const v=A.use(loaded.value);
+  assert.equal(v.foreignRefreshLimit,false);assert.equal(info(v,'ordinary').used,3);assert.equal(info(v,'asia').used,3);assert.deepEqual(A.foreignCandidates(v,v.me),before);
+  assert.equal(A.setForeignRefreshLimit(v,true),true);assert.equal(A.foreignRefresh(v,v.me,'asia'),'');assert.equal(info(v,'ordinary').used,3);assert.equal(info(v,'asia').used,4);assert.deepEqual(rows(v,'ordinary'),before.filter(p=>p.foreignCategory==='ordinary'));
+  const checkLegacy=clone(v);checkLegacy.clubs[v.me].foreignSerial=4;assert.deepEqual(rows(v,'asia'),legacyRows(checkLegacy).filter(p=>p.foreignCategory==='asia'));
+  const after=save.load(JSON.stringify(v),A);assert.ok(after.ok,after.error);assert.equal(after.value.foreignRefreshLimit,true);assert.equal(info(after.value,'ordinary').used,3);assert.equal(info(after.value,'asia').used,4);assert.deepEqual(A.foreignCandidates(after.value,v.me),A.foreignCandidates(v,v.me));
+});
+test('contract renew/sign after last refresh are independent from refresh count',()=>{
+  const w=A.create('c03','contract-refresh'),c=w.me;A.setForeignRefreshLimit(w,true);
+  for(const kind of ['ordinary','asia'])for(let i=0;i<5;i++)assert.equal(A.foreignRefresh(w,c,kind),'');
+  const asia=A.list(w,c).find(p=>p.foreignCategory==='asia');assert.ok(asia);assert.equal(A.foreignRenew(w,c,asia.id,100000),'');
+  const old=A.list(w,c).find(p=>p.foreignCategory==='ordinary'&&p.isP);assert.ok(old);const candidate=rows(w,'ordinary').find(p=>p.isP);assert.equal(A.foreignSign(w,c,candidate.id,100000,old.id),'');
+  assert.equal(info(w,'ordinary').used,5);assert.equal(info(w,'asia').used,5);
+});
+test('same season carries refresh count from stove through season and resets at next stove, retains setting',()=>{
+  let w=A.create('c03','next-year-refresh');A.setForeignRefreshLimit(w,true);for(let i=0;i<5;i++)A.foreignRefresh(w,w.me,'ordinary');A.foreignRefresh(w,w.me,'asia');
+  open(w);assert.equal(info(w,'ordinary').remaining,0);assert.equal(info(w,'asia').remaining,4);assert.ok(A.foreignRefresh(w,w.me,'ordinary'));assert.equal(A.foreignRefresh(w,w.me,'asia'),'');
+  let r=save.load(JSON.stringify(w),A);assert.ok(r.ok,r.error);w=A.use(r.value);assert.equal(info(w,'ordinary').used,5);assert.equal(info(w,'asia').used,2);
+  w.phase='review';w.final=A.ids.slice();w.trust=100;A.closeYear(w);assert.ok(A.foreignRefresh(w,w.me,'asia'));A.draftAuto(w);
+  assert.equal(w.phase,'market');assert.equal(w.foreignRefreshLimit,true);assert.equal(info(w,'ordinary').used,0);assert.equal(info(w,'asia').used,0);assert.equal(info(w,'ordinary').remaining,5);assert.equal(info(w,'asia').remaining,5);
+});
+
+test('candidate refresh UI disables exhausted category, retains independent tab and settings toggles',()=>{
+  const fs=require('node:fs'),vm=require('node:vm'),src=fs.readFileSync(require('node:path').join(__dirname,'../manager/ui/app.js'),'utf8');
+  const w=A.create('c03','ui-refresh'),V={sub:{foreignKind:'ordinary'}}, buttons=new Map(),paras=[],toggles=new Map(), messages=[];
+  A.setForeignRefreshLimit(w,true);
+  const ctx=vm.createContext({A,T,w,V,locked:false,owner:()=>true,lock:()=>{},
+    add:(p,e)=>e,el:()=>({}),box:()=>({}),para:(p,text)=>{const e={textContent:text};paras.push(e);return e;},meter:()=>({lastChild:{}}),usd:v=>String(v),brief:()=>'',byOvr:()=>0,prow:()=>{},chips:()=>{},
+    toggle:(p,k,label,on,fn)=>{toggles.set(k,{label,on,fn});return {};},
+    btn:(p,label,k,fn)=>{const b={label,disabled:false,fn,click(){if(!this.disabled)this.fn(this);}};buttons.set(k,b);return b;},
+    act:fn=>messages.push(fn())});
+  vm.runInContext(src.slice(src.indexOf('  function marketRefreshSetting(c)'),src.indexOf('  function foreignContractSheet(p,renew)'))+';globalThis.paint=foreignView;globalThis.settings=marketRefreshSetting;',ctx);
+  ctx.settings({});const toggle=toggles.get('foreign-refresh-limit');assert.equal(toggle.on,true);assert.match(paras.at(-1).textContent,/일반 0회 사용.*남은 5회.*아시아 0회 사용/);
+  for(let i=0;i<5;i++){ctx.paint({});const b=buttons.get('foreign-refresh');assert.equal(b.disabled,false);assert.match(b.label,new RegExp('\\('+String(5-i)+'/5\\)'));b.click();}
+  ctx.paint({});let b=buttons.get('foreign-refresh');assert.equal(b.disabled,true);assert.match(b.label,/\(0\/5\)/);b.click();assert.equal(info(w,'ordinary').used,5);b.fn();assert.match(messages.at(-1),/5회를 모두 사용/);assert.equal(info(w,'ordinary').used,5);
+  V.sub.foreignKind='asia';ctx.paint({});b=buttons.get('foreign-refresh');assert.equal(b.disabled,false);assert.match(b.label,/\(5\/5\)/);b.click();assert.equal(info(w,'asia').used,1);
+  toggle.fn(false);assert.equal(w.foreignRefreshLimit,false);V.sub.foreignKind='ordinary';ctx.paint({});b=buttons.get('foreign-refresh');assert.equal(b.disabled,false);b.click();assert.equal(info(w,'ordinary').used,6);toggle.fn(true);ctx.paint({});assert.equal(buttons.get('foreign-refresh').disabled,true);
+});

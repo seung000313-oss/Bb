@@ -15,7 +15,23 @@ var Watch = (function () {
     hook('errRoll', function () { return S && S.out.ev.res === 'E'; }); hook('iffOK', function () { return false; }); hook('n9PlanRetouch', function () { return null; }); hook('bobble', function () { return false; });
     // 감독모드는 2027년부터라 이름 앞의 카드 연도를 떼고 보여 준다
     ['n9LineupName', 'n9HudName'].forEach(function (n) { hook(n, function (o, a) { return typeof a[0] === 'string' ? a[0] : a[0] ? a[0].name : ''; }); }); hook('n9TeamName', function (o, a) { return String(a[0] == null ? '' : a[0]); });
+    // The base-game HUD is reused here, but opponent scouting must not reveal values
+    // via its inline card, hover titles, or More Details dialog. Engine objects stay intact.
+    hook('n9CardItems', function(o,a){var items=scoutItems(a[0]);return items===null?o.apply(this,a):items;});
+    hook('n9CardInline', function(o,a){var items=scoutItems(a[0]);if(items===null)return o.apply(this,a);return '<div class="n9-card-fields">'+items.join('')+'</div>';});
+    hook('n9PitchChips',function(o,a){return scoutItems(a[0])===null?o.apply(this,a):'<p>구종 정보 비공개</p>';});
     hook('traitsOf', function () { return []; }); ['saveLive', 'tacticModal', 'n9TacKey', 'cleaningReload'].forEach(function (n) { hook(n, function () { }); });
+  }
+
+  function scoutItems(obj){
+    if(!X||!X.scouting)return null;
+    var id=Object.keys(ids).find(function(k){return ids[k]===obj;});
+    // During the initial legacy startGame HUD render, IDs are not linked yet.
+    // Do not expose transient raw stats until the actual manager player is resolved.
+    if(!id)return ['<span>선수 정보 확인 중</span>'];
+    var view=X.scouting(X.get(id));if(!view)return null;
+    var labels={contact:'컨택',power:'파워',speed:'주력',control:'제구',stuff:'구위',velo:'구속',stamina:'체력',acceleration:'순발력',fieldReaction:'수비 반응',catching:'포구력',throwPower:'송구력',fieldRange:'수비 범위',tempo:'완급조절',pickoff:'견제',mental:'멘탈',potential:'잠재 능력'};
+    return ['<span>종합 <b>'+String(view.current??'–')+'</b></span>'].concat(view.rows.map(function(x){return '<span>'+labels[x.id]+' <b'+(x.color?' style="color:'+x.color+'"':'')+'>'+x.text+'</b></span>';}));
   }
 
   // 관전 중에는 본게임 단축키(타격·투구·작전 창)를 막는다. 하단 바 버튼은 그대로 쓴다
@@ -41,6 +57,7 @@ var Watch = (function () {
   function obj(id, club) { var p=X.get(id),o=ids[id];if(!o){o=ids[id]=p.isP?mkP(row(p)):mkH(row(p));o.team=club;if(!p.isP)o.speed0=p.speed;}o.statProfile=p.statProfile;if(p.isP)syncPitch(p,o);else if(X.runnerSpeed)o.managerGameSpeed=X.runnerSpeed(p);return o; }
   function renderWatchMix(pit,current) {
     if(!mix || !pit)return;
+    if(scoutItems(pit)!==null){if(mixKey!=='masked'){mixKey='masked';mix.replaceChildren();var masked=document.createElement('span');masked.textContent='구종 정보 비공개';mix.appendChild(masked);}return;}
     var rows=pit.pitchRepertoire||pit.arsenal||[],key=JSON.stringify([pit.name,rows,current||'']);
     if(key===mixKey)return;mixKey=key;mix.replaceChildren();
     var title=document.createElement('b');title.textContent='구종 구성';mix.appendChild(title);

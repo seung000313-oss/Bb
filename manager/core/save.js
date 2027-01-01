@@ -80,6 +80,7 @@
     const T = api.T, clubs = new Set(api.ids), idOk = (s) => typeof s === 'string' && /^[a-z0-9_]{1,24}$/i.test(s);
     if (x.v !== 1 || !clubs.has(x.me) || !PHASES.includes(x.phase)) fail('shape');
     const w = { v: 1, seed: text(x.seed, 40), n: int(x.n, 0, 1e9), year: int(x.year, 2000, 2300), phase: x.phase, day: int(x.day, 0, 200), me: x.me, clubs: {}, players: {}, trust: int(x.trust, 0, 100), nid: int(x.nid, 1, 1e9), pn: int(x.pn, 0, 99, 0), warned: x.warned ? 1 : 0, goal: int(x.goal, 1, 10, 5), auto: { line: !x.auto || x.auto.line !== false, roster: !x.auto || x.auto.roster !== false } };
+    w.scoutLevel=['full','partial','mostly','hidden'].includes(x.scoutLevel)?x.scoutLevel:'full';w.foreignRefreshLimit=x.foreignRefreshLimit===true;
     if(x.seriesSchedule===1)w.seriesSchedule=1; // absent means the original in-progress schedule
     if (!x.players || typeof x.players !== 'object') fail('players');
     Object.keys(x.players).forEach((id) => { if (!idOk(id)) fail('id'); w.players[id] = player(x.players[id], id, clubs, T); });
@@ -92,6 +93,8 @@
       w.clubs[c] = { id: c, w: int(k.w, 0, 200), l: int(k.l, 0, 200), d: int(k.d, 0, 200), rs: int(k.rs, 0, 9999), ra: int(k.ra, 0, 9999), ri: int(k.ri, 0, 9, 0), rot: uniq(arr(k.rot, 6).filter(arm)), cl: arm(k.cl) ? k.cl : null, su: uniq(arr(k.su, 2).filter(arm)), line, form: arr(k.form, 10).filter((f) => ['W', 'L', 'D'].includes(f)), dead: int(k.dead, 0, 1e7, 0), budget: int(k.budget, 0, 1e8) };
       if (arm(k.next)) w.clubs[c].next = k.next;
       ['foreignOrdinary','foreignAsia','foreignSerial','foreignSpent','foreignBonus','faExternal','faLimit','marketPaid','marketReceived'].forEach(v=>{if(Number.isFinite(k[v]))w.clubs[c][v]=int(k[v],0,v==='foreignOrdinary'?2:v==='foreignAsia'?1:['faExternal','faLimit'].includes(v)?4:1e8);});
+      // Save each list's actual refresh ordinal. Legacy saves shared one ordinal.
+      ['foreignOrdinarySerial','foreignAsiaSerial'].forEach(v=>{w.clubs[c][v]=int(k[v],0,1e8,w.clubs[c].foreignSerial||0);});
       const n = Object.values(w.players).filter((p) => p.club === c).length; if (n < 15 || n > T.roster.max) fail('roster');
     });
     if(x.foreignRules)w.foreignRules=1;if(x.reserveSeeded)w.reserveSeeded=1;if(Number.isFinite(x.aiTradeCount))w.aiTradeCount=int(x.aiTradeCount,0,3);if(x.secondDraftYear)w.secondDraftYear=int(x.secondDraftYear,2000,2300);
