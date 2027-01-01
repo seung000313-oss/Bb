@@ -9,12 +9,12 @@ export function isHologramContext(url,referrer,parentOrigin,framed){
 export function localHologramContext(){
   try{return isHologramContext(location.href,document.referrer,window.parent.location.origin,window.parent!==window)}catch{return false}
 }
-// Mesh topology can contain tens of thousands of tiny triangles. Rendering every
-// edge makes a distant character look filled. Use a sparse projected lattice on
-// the actual animated mesh, with transparent gaps and a narrow silhouette.
+// Keep the actual animated silhouette opaque in the exact background color.
+// Only cyan contour and surface lattice are visible; no scenery leaks through.
 function playerNet(){
-  const m=new THREE.MeshBasicMaterial({color:0x91eaff,transparent:true,opacity:.9,depthWrite:true,toneMapped:false,fog:false});
+  const m=new THREE.MeshBasicMaterial({color:0x91eaff,transparent:false,opacity:1,depthWrite:true,toneMapped:false,fog:false});
   m.onBeforeCompile=s=>{
+    s.uniforms.holoFill={value:holoBackground};
     s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
 varying vec3 vHoloWorld;`)
       .replace('#include <project_vertex>',`
@@ -26,6 +26,7 @@ vHoloWorld=(modelMatrix*holoPosition).xyz;
 #include <project_vertex>`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vHoloWorld;
+uniform vec3 holoFill;
 float holoNetPlane(vec2 p){
   vec2 q=p/0.095;
   vec2 w=max(fwidth(q),vec2(0.0001));
@@ -40,12 +41,12 @@ float grid;
 if(ha.x>=ha.y&&ha.x>=ha.z) grid=holoNetPlane(vHoloWorld.yz);
 else if(ha.y>=ha.z) grid=holoNetPlane(vHoloWorld.xz);
 else grid=holoNetPlane(vHoloWorld.xy);
-float rim=pow(clamp(1.0-abs(dot(hn,normalize(cameraPosition-vHoloWorld))),0.0,1.0),3.5)*0.9;
-diffuseColor.a*=max(grid,rim);
-if(diffuseColor.a<0.05) discard;
+float rim=1.0-smoothstep(0.10,0.32,abs(dot(hn,normalize(cameraPosition-vHoloWorld))));
+diffuseColor.rgb=mix(holoFill,diffuseColor.rgb,max(grid,rim));
+diffuseColor.a=1.0;
 `);
   };
-  m.customProgramCacheKey=()=> 'nine-hologram-player-lattice-v1';
+  m.customProgramCacheKey=()=> 'nine-hologram-player-opaque-lattice-v2';
   return m;
 }
 let mats;const holoBackground=new THREE.Color(0x030c16);
