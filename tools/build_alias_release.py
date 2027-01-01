@@ -385,7 +385,9 @@ def build_files():
     for name in CORE:
         scripts.append(js_for_script(read_alias('career/core/%s.js' % name), name))
     scripts.append('window.CareerEngineReal = ' + js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
-    scripts.append(js_for_script(read('career/engine/sim.js'), 'engine'))
+    # Standalone alias never imports the real-name database from its parent.
+    sim = read('career/engine/sim.js').replace("if (typeof module === 'object' && module.exports && !globalThis.SignatureStatProfile) { require('../../assets/stat-profile.js'); require('../../assets/stat-profile-registry.js'); }\n", "")
+    scripts.append(js_for_script(sim, 'engine'))
     scripts.append(js_for_script(read('career/adapters/alias.js'), 'alias'))
     flow = read_alias('career/ui/flow.js').replace(" || (typeof module === 'object' && module.exports ? require('../core/perks.js') : null)", "")
     scripts.append(js_for_script(flow, 'flow'))
