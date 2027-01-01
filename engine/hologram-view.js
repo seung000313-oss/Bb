@@ -13,16 +13,22 @@ let mats;const holoBackground=new THREE.Color(0x030c16);
 function materials(){
   return mats??={
     park:new THREE.MeshBasicMaterial({color:0x348bb1,wireframe:true,transparent:true,opacity:.35,depthWrite:true,toneMapped:false,fog:false}),
-    field:new THREE.MeshBasicMaterial({color:0x246179,wireframe:true,transparent:true,opacity:.58,depthWrite:true,toneMapped:false,fog:false}),
     player:new THREE.MeshBasicMaterial({color:0x91eaff,wireframe:true,transparent:true,opacity:.76,depthWrite:true,toneMapped:false,fog:false}),
-    ground:new THREE.MeshBasicMaterial({color:0x061724,toneMapped:false,fog:false,side:THREE.DoubleSide}),
-    chalk:new THREE.MeshBasicMaterial({color:0x7dd9ff,toneMapped:false,fog:false,side:THREE.DoubleSide}),
+    boundary:new THREE.LineBasicMaterial({color:0x348bb1,transparent:true,opacity:.65,depthWrite:false,toneMapped:false,fog:false}),
+    chalk:new THREE.LineBasicMaterial({color:0x7dd9ff,transparent:true,opacity:.95,depthWrite:false,toneMapped:false,fog:false}),
     crowd:new THREE.MeshBasicMaterial({color:0x174359,toneMapped:false,fog:false})
   };
 }
+const edges=new WeakMap(),lines=new WeakMap();
+function outline(o,material){
+  let l=edges.get(o.geometry);
+  if(!l){l=new THREE.EdgesGeometry(o.geometry,1);edges.set(o.geometry,l);o.geometry.addEventListener('dispose',()=>{l.dispose();edges.delete(o.geometry)})}
+  let line=lines.get(o);if(!line||line.geometry!==l){line=new THREE.LineSegments(l,material);line.matrixAutoUpdate=false;lines.set(o,line)}
+  if(o.matrixAutoUpdate)o.updateMatrix();line.matrix.copy(o.matrix);line.matrixWorldNeedsUpdate=true;line.renderOrder=o.renderOrder;line.material=material;return line;
+}
 const within=(o,root)=>{if(!root)return false;for(let p=o;p;p=p.parent)if(p===root)return true;return false;};
 export function renderHologram(renderer,scene,camera,{sky,stadium,field,balls=[],trail}={}){
-  const m=materials(),restore=[],bg=scene.background,skyVisible=sky?.visible,shadow=renderer.shadowMap.enabled;
+  const m=materials(),restore=[],outlines=[],hidden=[],bg=scene.background,skyVisible=sky?.visible,shadow=renderer.shadowMap.enabled;
   const ballSet=new Set(balls);
   try{
     scene.background=holoBackground;
@@ -31,15 +37,22 @@ export function renderHologram(renderer,scene,camera,{sky,stadium,field,balls=[]
     scene.traverseVisible(o=>{
       if(!o.isMesh||o===trail||ballSet.has(o)||ballSet.has(o.parent))return;
       if(o===sky||within(o,sky))return;
-      const park=within(o,stadium),ground=within(o,field)&&o.renderOrder<=-8.1,count=o.geometry?.attributes?.position?.count||0;
+      const park=within(o,stadium),ground=within(o,field)&&o.renderOrder<=-7;
+      if(ground){
+        // Suppress all flat paint, including the broad white-textured infield.
+        // Keep only the actual perimeter edges; no triangle diagonals or filled faces.
+        hidden.push(o);o.visible=false;
+        if(o.renderOrder> -9.5&&o.geometry){const c=o.material?.color,mark=!o.material?.map&&c&&c.r>.7&&c.g>.7&&c.b>.7;outlines.push([o.parent,outline(o,mark?m.chalk:m.boundary)])}
+        return;
+      }
       restore.push([o,o.material]);
-      // Large fields stay dark rather than producing a single obtrusive diagonal.
-      if(ground&&count<=6){const c=o.material?.color;o.material=c&&c.r>.7&&c.g>.7&&c.b>.7?m.chalk:m.ground;}
-      else if(park&&o.isInstancedMesh&&o.count>1000)o.material=m.crowd;
-      else o.material=ground?m.field:park?m.park:m.player;
+      if(park&&o.isInstancedMesh&&o.count>1000)o.material=m.crowd;
+      else o.material=park?m.park:m.player;
     });
+    for(const [p,l] of outlines)p.add(l);
     renderer.render(scene,camera);
   }finally{
+    for(const [p,l] of outlines)p.remove(l);for(const o of hidden)o.visible=true;
     for(let i=restore.length-1;i>=0;i--){const [o,mat]=restore[i];o.material=mat}
     scene.background=bg;if(sky)sky.visible=skyVisible;renderer.shadowMap.enabled=shadow;
   }
