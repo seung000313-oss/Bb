@@ -21,7 +21,7 @@ if (/\bAndroid\b/i.test(navigator.userAgent) || navigator.userAgentData?.platfor
 }
 </style>
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v14.3</title>
+<title>시그니처 나인 v14.2</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -1223,14 +1223,6 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
  #overlay:has(.mh),#overlay:has(.mt),#overlay:has(.n9-first-ready),#overlay:has(.n9-first-post){background:linear-gradient(180deg,#071221 0,#071221 45px,#07122116 135px,#0817191a 28%,#081719 52%),linear-gradient(0deg,#081719cc,#0817196e),var(--n9-first-portrait) center 65px/100% auto no-repeat #071221;background-position:center,center,center 65px!important;background-size:cover,cover,100% auto!important}
 }
 
-/* 메뉴 배경화면(설정에서 고름): 어두운 막으로 글자를 읽기 쉽게 유지한다. */
-#n9Bg{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#0a0603 center/cover no-repeat;pointer-events:none}
-#n9Bg[hidden]{display:none}
-#n9Bg video{display:block;width:100%;height:100%;object-fit:cover}
-#n9Bg:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0a0603d9,#0a060399 45%,#0a060359)}
-#n9Bg[data-shade=start]:after{background:linear-gradient(90deg,#0a0603e6,#0a060380 42%,#0a060314 80%)}
-#n9Bg[data-shade=dense]:after{background:#0a0603c4}
-@media(max-width:720px){#n9Bg:after{background:#0a0603b3}#n9Bg[data-shade=start]:after{background:linear-gradient(0deg,#0a0603e6 12%,#0a0603b3 52%,#0a060326 78%,#0a060380)}}
 </style>
 
 
@@ -1399,7 +1391,7 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
 </div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v14.3</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v14.2</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -1460,7 +1452,7 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
 </div>
 <div id="xlTabs" aria-hidden="true"><span>요약</span><span class="on">실적_2026</span><span>부서별</span><span>+</span><em>준비 · 평균: 3,412 · 개수: 18 · 합계: 61,420</em></div>
 <div id="ttip"></div>
-<div class="ov" id="overlay"><div id="n9Bg" aria-hidden="true" hidden></div><div class="panel" id="ovp"></div></div>
+<div class="ov" id="overlay"><div class="panel" id="ovp"></div></div>
 <div class="ov" id="modal"><div class="panel" id="mdp" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
 <datalist id="clubs"></datalist>
@@ -5389,7 +5381,7 @@ function viewSave(){const o={};for(const k of Object.keys(VIEW_DEF))o[k]=VIEW[k]
 function viewApply(){document.body.classList.toggle('vNoPlog',!VIEW.plog);document.body.classList.toggle('vNoPinfo',!VIEW.pinfo);
   try{renderToday()}catch(e){}try{if(G)drawZoom(moundCam())}catch(e){}}
 function viewModal(){VIEW.traj=TRAJ?1:0;const row=(k,l)=>`<div class="row"><span class="lbl" style="width:auto;flex:1">${l}</span><button class="btn sm ${VIEW[k]?'gold':'gray'}" data-k="${k}">${VIEW[k]?'켜짐':'꺼짐'}</button></div>`;
-  modal(`<h3>화면 설정</h3><div class="row"><span class="lbl" style="width:auto">테마</span><div class="seg" id="vTh" style="flex:1">${[['classic','4.0 이전'],['v4','현재'],['mc','마크'],['night','야간 네온'],['excel','엑셀'],['broadcast','중계석']].map(([k,n])=>`<button data-th="${k}" class="${THEME===k?'on':''}">${n}</button>`).join('')}</div></div><div class="row">${n9BgItem('viewBg','btn gray')}</div>${row('traj','투구 궤적')}${row('marks','이전 투구 기록 (스트라이크 존)')}${row('plog','투구 로그 (왼쪽 위)')}${row('pinfo','구종·구속 (오른쪽 위)')}
+  modal(`<h3>화면 설정</h3><div class="row"><span class="lbl" style="width:auto">테마</span><div class="seg" id="vTh" style="flex:1">${[['classic','4.0 이전'],['v4','현재'],['mc','마크'],['night','야간 네온'],['excel','엑셀'],['broadcast','중계석']].map(([k,n])=>`<button data-th="${k}" class="${THEME===k?'on':''}">${n}</button>`).join('')}</div></div>${row('traj','투구 궤적')}${row('marks','이전 투구 기록 (스트라이크 존)')}${row('plog','투구 로그 (왼쪽 위)')}${row('pinfo','구종·구속 (오른쪽 위)')}
    <div class="row"><span class="lbl" style="width:auto;flex:1;color:var(--gold)">오늘 경기 기록</span></div>
    ${row('tpA','투수 기록 · 공격 시')}${row('tpD','투수 기록 · 수비 시')}${row('tbA','타자 기록 · 공격 시')}${row('tbD','타자 기록 · 수비 시')}
    <div class="row">${n9LandscapeToggle('viewLandscape','btn gray')}</div>
@@ -5398,12 +5390,11 @@ function viewModal(){VIEW.traj=TRAJ?1:0;const row=(k,l)=>`<div class="row"><span
    <div class="row">${n9HitSpeedItem('viewHitSpeed','btn gray')}</div>
    <div class="row"><button class="btn sm" id="vR">기본값</button><button class="btn sm gold" id="cl">닫기</button></div>
    <p class="note">공격 시는 내가 칠 때, 수비 시는 내가 던질 때예요. 투구 궤적은 투구 버튼 위 '궤적' 버튼과 같은 설정이에요.</p>`,el=>{
-   n9BindBg(el.querySelector('#viewBg'));
    n9BindLandscapeToggle(el.querySelector('#viewLandscape'));
    n9BindRenderToggle(el.querySelector('#viewRender3D'));
    n9BindGraphics(el.querySelector('#viewGraphics'));
    n9BindHitSpeed(el.querySelector('#viewHitSpeed'));
-   el.querySelector('#vTh').onclick=e=>{const b=e.target.closest('button');if(!b)return;setTheme(b.dataset.th);n9BgRefresh();el.querySelectorAll('#vTh button').forEach(x=>x.classList.toggle('on',x.dataset.th===THEME))};
+   el.querySelector('#vTh').onclick=e=>{const b=e.target.closest('button');if(!b)return;setTheme(b.dataset.th);el.querySelectorAll('#vTh button').forEach(x=>x.classList.toggle('on',x.dataset.th===THEME))};
    el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;VIEW[k]=VIEW[k]?0:1;if(k==='traj'){TRAJ=!!VIEW.traj;LS.set('dny_traj',TRAJ);syncTrajBtn()}viewSave();viewApply();viewModal()});
    el.querySelector('#vR').onclick=()=>{Object.assign(VIEW,VIEW_DEF);n9SetGraphics({quality:"normal",fps:60});n9SetHitSpeed(false);TRAJ=true;LS.set('dny_traj',TRAJ);syncTrajBtn();viewSave();viewApply();viewModal()};
    el.querySelector('#cl').onclick=()=>{closeModal();if(!G&&!$('#startSettings')&&$('#overlay').classList.contains('on'))showSetup()}})}
@@ -5553,7 +5544,7 @@ function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_
     const top=el.querySelector('.sn-top'),secondary=el.querySelector('.startm-sub'),install=el.querySelector('.sn-install'),settings=el.querySelector('#stSettings');
     top.appendChild(settings);
     const other=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('div'),version=document.createElement('span');
-    other.className='n9-other';summary.textContent='기타 메뉴';list.className='n9-other-list';version.className='n9-version';version.textContent=document.querySelector('.ver')?.textContent||'v14.3';
+    other.className='n9-other';summary.textContent='기타 메뉴';list.className='n9-other-list';version.className='n9-version';version.textContent=document.querySelector('.ver')?.textContent||'v14.2';
     other.append(summary,list);list.append(install,el.querySelector('#stInv'),el.querySelector('#stEx'));secondary.append(version,other);
     el.querySelector('#stMi').onclick=()=>askTut(()=>{setMinor(true);showMinorSetup()});
     el.querySelector('#stMa').onclick=()=>askTut(()=>{setMinor(false);showMajorSetup()});
@@ -5622,7 +5613,6 @@ function showStartSettings(){
     <div class="st-grid">
       <section class="st-group st-screen" aria-labelledby="settingsScreenTitle"><h4 id="settingsScreenTitle"><small>01</small> 화면·음향</h4>
         <button type="button" class="btn st-item" id="settingsTheme">테마 설정</button>
-        ${n9BgItem('settingsBg','btn st-item')}
         <button type="button" class="btn st-item" id="settingsSound">음향 설정</button>
         ${n9LandscapeToggle('settingsLandscape','btn st-item')}
         ${n9RenderToggle('settingsRender3D','btn st-item')}
@@ -5648,7 +5638,6 @@ function showStartSettings(){
     el.querySelector('#settingsTitle').focus({preventScroll:true});
     el.querySelector('#startSettings').addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.repeat&&!$('#modal').classList.contains('on')){e.preventDefault();back()}});
     el.querySelector('#settingsTheme').onclick=themeModal;
-    n9BindBg(el.querySelector('#settingsBg'));
     el.querySelector('#settingsVersion').textContent=document.querySelector('.logo .ver').textContent;
     el.querySelector('#settingsRefresh').onclick=e=>freshReload(e.currentTarget);
     el.querySelector('#settingsSound').onclick=sndModal;
@@ -6838,35 +6827,8 @@ function n9MenuText(root){
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement?.closest('script,style,textarea,[contenteditable],.cgrid,.nm2,.pt td,.pdb-player')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   while(walker.nextNode()){const n=walker.currentNode;if(n.nodeValue.includes('·'))n.nodeValue=n.nodeValue.replace(/ *·+ */g,' ').replace(/ {2,}/g,' ')}
 }
-/* 메뉴 배경화면: 기본은 고른 구장 사진, '무한성 낙하'는 미리 만들어 둔 짧은 영상. 화면이 가려지면 영상을 내려 배터리를 아낀다. */
-const N9_BG={castle:{name:'무한성 낙하',file:'infinity-castle'}};
-const n9BgId=()=>{const v=LS.get('dny_menu_bg','');return typeof v==='string'&&Object.prototype.hasOwnProperty.call(N9_BG,v)?v:''};
-const n9BgName=()=>n9BgId()?N9_BG[n9BgId()].name:'기본(구장)';
-const n9BgStill=matchMedia('(prefers-reduced-motion:reduce)');
-function n9BgRefresh(){
-  const box=$('#n9Bg'),o=$('#overlay');if(!box||!o)return;
-  const id=n9BgId(),covered=['careerHost','managerHost'].some(k=>{const h=document.getElementById(k);return h&&h.style.display!=='none'});
-  const view=o.querySelector('.sn-start,.mh,.mt,.n9-first-ready,.n9-first-post,#startSettings,.n9-card-settings');
-  if(!id||!view||covered||THEME==='excel'||document.hidden||!o.classList.contains('on')){
-    const v=box.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();v.remove()}
-    box.hidden=true;delete box.dataset.key;return;
-  }
-  box.dataset.shade=view.matches('.sn-start')?'start':view.matches('.mt,#startSettings,.n9-card-settings')?'dense':'';
-  const still=n9BgStill.matches||navigator.connection?.saveData===true,key=[id,n9LobbyPortrait.matches?'tall':'wide',still?'still':'move'].join(':');
-  box.hidden=false;if(box.dataset.key===key)return;
-  const src=(/\/versions\//.test(location.pathname)?'../':'')+`assets/bg/${N9_BG[id].file}-${n9LobbyPortrait.matches?'tall':'wide'}`;
-  box.dataset.key=key;box.replaceChildren();box.style.backgroundImage=`url("${src}.webp")`;
-  if(still)return;
-  const v=document.createElement('video');v.muted=v.loop=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.disablePictureInPicture=true;v.tabIndex=-1;
-  v.onerror=()=>v.remove();v.style.opacity=0;v.onplaying=()=>{v.style.opacity=1};v.src=src+'.mp4';box.append(v);v.play().catch(()=>{});   // 재생이 막히면(저전력 모드 등) 정지 화면이 남는다
-}
-function n9BgNext(){const ids=['',...Object.keys(N9_BG)];LS.set('dny_menu_bg',ids[(ids.indexOf(n9BgId())+1)%ids.length]);n9BgRefresh();return n9BgName()}
-const n9BgItem=(id,cls)=>`<button type="button" class="${cls}" id="${id}"><span>배경화면</span><small aria-live="polite">${n9BgName()}</small></button>`;
-const n9BindBg=b=>{b.onclick=()=>{b.querySelector('small').textContent=n9BgNext()}};
-document.addEventListener('visibilitychange',n9BgRefresh);n9BgStill.addEventListener('change',n9BgRefresh);n9LobbyPortrait.addEventListener('change',n9BgRefresh);
-{const seen=new WeakSet(),mo=new MutationObserver(()=>{for(const k of ['careerHost','managerHost']){const h=document.getElementById(k);if(h&&!seen.has(h)){seen.add(h);mo.observe(h,{attributes:true,attributeFilter:['style']})}}n9BgRefresh()});mo.observe(document.body,{childList:true})}
-function overlay(html,bind){$('#ovp').innerHTML=html;$('#overlay').classList.add('on');bind&&bind($('#ovp'));if($('#ovp').querySelector('.sn-start,.mh,.mt,.draft-ui,.draft-intro,#startSettings'))n9MenuText($('#ovp'));n9LobbyParkRefresh();n9BgRefresh()}
-function closeOverlay(){$('#overlay').classList.remove('on');n9LobbyParkClear();n9BgRefresh()}
+function overlay(html,bind){$('#ovp').innerHTML=html;$('#overlay').classList.add('on');bind&&bind($('#ovp'));if($('#ovp').querySelector('.sn-start,.mh,.mt,.draft-ui,.draft-intro,#startSettings'))n9MenuText($('#ovp'));n9LobbyParkRefresh()}
+function closeOverlay(){$('#overlay').classList.remove('on');n9LobbyParkClear()}
 let n9DialogTrigger=null;
 function n9Focusable(el){return [...el.querySelectorAll('button:not(:disabled), input:not(:disabled):not([type=hidden]), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex="0"]')].filter(x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden'&&x.getAttribute('aria-disabled')!=='true')}
 function n9TacticRows(el){el.querySelectorAll('.it.click').forEach(row=>{row.tabIndex=0;row.setAttribute('role','button');row.addEventListener('keydown',e=>{if(e.target===row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();row.click()}})})}
@@ -9276,7 +9238,7 @@ function traitsModal(){modal(`<h3>특성 일람</h3><p class="note">육각형 �
  <div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>el.querySelector('#cl').onclick=closeModal)}
 
 /* ================= 이벤트 ================= */
-function themeModal(){modal(`<h3>화면 테마</h3><p class="note">언제든 바꿀 수 있고 이 기기에 저장돼요.</p><div class="list">${[['classic','4.0 이전 (청록·금색)'],['v4','현재 (스코어북 톤)'],['mc','마인크래프트'],['night','야간 네온'],['excel','엑셀 (업무 화면처럼)'],['broadcast','중계석 (그래파이트·라임)']].map(([k,n])=>`<button type="button" class="it click n9-theme-option" data-th="${k}" aria-pressed="${THEME===k}"><span>${n}</span><small>${THEME===k?'선택됨':''}</small></button>`).join('')}</div><p class="note"><a href="${location.pathname.includes('/versions/')?'../':''}excel/signature-nine.xlsx" download="2026_분기실적_집계.xlsx">엑셀 파일판 받기</a> · 매크로 없이 Excel에서 열리는 간이판(한 경기·선수키우기)이에요.</p><div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>{el.querySelectorAll('[data-th]').forEach(x=>x.onclick=()=>{setTheme(x.dataset.th);n9BgRefresh();closeModal()});el.querySelector('#cl').onclick=closeModal})}
+function themeModal(){modal(`<h3>화면 테마</h3><p class="note">언제든 바꿀 수 있고 이 기기에 저장돼요.</p><div class="list">${[['classic','4.0 이전 (청록·금색)'],['v4','현재 (스코어북 톤)'],['mc','마인크래프트'],['night','야간 네온'],['excel','엑셀 (업무 화면처럼)'],['broadcast','중계석 (그래파이트·라임)']].map(([k,n])=>`<button type="button" class="it click n9-theme-option" data-th="${k}" aria-pressed="${THEME===k}"><span>${n}</span><small>${THEME===k?'선택됨':''}</small></button>`).join('')}</div><p class="note"><a href="${location.pathname.includes('/versions/')?'../':''}excel/signature-nine.xlsx" download="2026_분기실적_집계.xlsx">엑셀 파일판 받기</a> · 매크로 없이 Excel에서 열리는 간이판(한 경기·선수키우기)이에요.</p><div class="row"><button class="btn sm" id="cl">닫기</button></div>`,el=>{el.querySelectorAll('[data-th]').forEach(x=>x.onclick=()=>{setTheme(x.dataset.th);closeModal()});el.querySelector('#cl').onclick=closeModal})}
 const navAct=e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;const mm=$('#moreMenu');
   if(m==='more'){const lb=mm.querySelector('[data-m="lobby"]');if(lb)lb.hidden=!pvLost();mm.classList.toggle('on');return}mm.classList.remove('on');
   if(m==='lobby'){NET.rejoin=0;NET.wait=0;NET.fin=null;netClose();G=null;showSetup();return}
