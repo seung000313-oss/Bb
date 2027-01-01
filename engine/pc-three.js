@@ -13,8 +13,11 @@ import { Pass, FullScreenQuad } from './vendor/addons/postprocessing/Pass.js';
 import { ShaderPass } from './vendor/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
 import * as Players from './pc-players.js?v=14.2';
+import {localHologramContext,renderHologram} from './hologram-view.js';
 
 const KEY = 'n9_render_3d';
+const HOLOGRAM=typeof localHologramContext==='function'&&localHologramContext();
+const hologramActive=()=>HOLOGRAM&&window.N9Hologram?.active()===true;
 const supportMedia = window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
 const LITE = !supportMedia.matches;
 const S = 1.85;                       // 2D 포즈 단위 1.0 = 선수 키 1.85m (drawRig와 같은 기준)
@@ -76,6 +79,7 @@ function configureRefresh(on,fps=targetFps){
 
 const PC_EDITION = (() => { try { return new URLSearchParams(location.search).get('pc') === '1' } catch (e) { return false } })();
 function wanted() {
+  if(HOLOGRAM)return true;
   try {
     const saved = localStorage.getItem(KEY);
     if (saved === '1' || saved === '0') return saved === '1';
@@ -115,7 +119,7 @@ const E = {
     this.on = !!v;
     if (v) ensureReady(); else hide();
     if (v && !this.enabled()) this.on = false;
-    try { localStorage.setItem(KEY, this.on ? '1' : '0') } catch (e) {}
+    try { if(!HOLOGRAM)localStorage.setItem(KEY, this.on ? '1' : '0') } catch (e) {}
     announce();
     return this.enabled();
   },
@@ -1892,7 +1896,7 @@ function begin(s) {
   if(q!==quality){for(const v of keptSets.values())for(const t of new Set([v.map,v.normalMap,v.roughnessMap])){if(t){t.kept=false;t.dispose()}}keptSets.clear();quality=q;resetRefresh();stadiumKey='';step=0;paceN=0;paceT=0;paceSum=0;lastD=0}
   configureRefresh(!LITE&&(q==='high'||(window.N9Graphics?.().fps||60)===120),(window.N9Graphics?.().fps||60));fieldMotion=!!s.fieldCamera;hrFlight=!!s.hrFlight;
   const { W, H, cam } = s, DPR = renderDpr(s);
-  const shadowOn=!LITE&&quality!=='low';
+  const shadowOn=!hologramActive()&&!LITE&&quality!=='low';
   renderer.shadowMap.enabled=shadowOn;sunLight.castShadow=shadowOn;
   if (W !== lastW || H !== lastH || DPR !== lastD) { renderer.setPixelRatio(DPR); renderer.setSize(W, H, false); if (composer) { composer.setPixelRatio(DPR); composer.setSize(W, H) } lastW = W; lastH = H; lastD = DPR }
   clock = Number.isFinite(s.now) ? s.now : performance.now() / 1000; Players.setClock(clock);
@@ -1930,9 +1934,10 @@ function end() {
   Players.endFrame();
   if (LITE) { liteFlush(); if(quality==='normal'&&(window.N9Graphics?.().fps||60)>30)pace() } else pcFlush();
   if (composer) { const f = finishPass.uniforms; f.px.value.set(1 / (lastW * lastD || 1), 1 / (lastH * lastD || 1)); f.frame.value = calmMotion ? 0 : Math.floor(performance.now() / 1000 * 24) % 997; f.look.value = flatLook ? 0.5 : 1; beamPass.enabled = quality!=='low' && beamU.count.value > 0; bloomPass.enabled=quality!=='low' }
-  try { const started=performance.now(),q=perfBegin();renderer.info.reset();try{if (composer) composer.render(); else renderer.render(scene, camera)}finally{lastSceneMs=performance.now()-started;perfEnd(q,performance.now()-frameStartMs)}return true } catch (e) { console.error('[3D] 렌더 실패, 2D로 돌아갑니다', e); E.failed = true; hide(); announce(); return false }
+  try { const started=performance.now(),q=perfBegin();renderer.info.reset();try{if(hologramActive())renderHologram(renderer,scene,camera,{sky:skyMesh,stadium,field:fieldGroup,balls:ballPool,trail:trailMesh});else if (composer) composer.render(); else renderer.render(scene, camera)}finally{lastSceneMs=performance.now()-started;perfEnd(q,performance.now()-frameStartMs)}return true } catch (e) { console.error('[3D] 렌더 실패, 2D로 돌아갑니다', e); E.failed = true; hide(); announce(); return false }
 }
 function hide() { frameOpen = false; rigQueue = []; if (glCanvas) glCanvas.style.display = 'none' }
 
 E.on = wanted();
 ensureReady();
+if(HOLOGRAM){const bridge=document.createElement('script');bridge.src=new URL('/Bb/assets/hologram-bridge.js',location.origin).href;document.head.append(bridge);}
