@@ -51,6 +51,7 @@ test('Visible feed has mixed reading lengths, complete opinions and non-repetiti
    s=s.replace(/^[^)]{1,12}\)\s*/,'').replace(/[\d.]+/g,'#');
    shapes.set(s,(shapes.get(s)||0)+1);
  }
+ const firstBodies=new Map();for(const x of p.slice(0,20)){if(x.body)firstBodies.set(x.body,(firstBodies.get(x.body)||0)+1);}assert(Math.max(...firstBodies.values())<3,'first20 repeated body');
  const titleOnly=p.filter(x=>!x.body),long=texts.filter(x=>x.length>40),max=Math.max(...shapes.values());
  assert(max<=4,'first 50 masked title max '+max);assert(titleOnly.length>=5);assert(long.length>=100);
  assert(p.every(x=>!/\b(\d+)\s+\1인데/.test(x.title)), 'duplicated stat label');

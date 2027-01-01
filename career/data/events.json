@@ -1580,8 +1580,8 @@
           "results": [
             {
               "w": 5,
-              "text": "지금 구종을 다듬기로 했다.",
-              "effects": {}
+              "text": "지금 구종을 집중적으로 다듬었다.",
+              "effects": { "pitchImprove": [4, 9] }
             }
           ]
         }

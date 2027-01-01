@@ -1,5 +1,5 @@
 /* 감독모드 관전: 본게임 화면 위에 덧씌우는 규칙(본문에 넣는다). 관전하는 동안만 body.mgw가 붙는다. */
-.mgw #app>.top nav,.mgw #moreMenu,.mgw #sn-records,.mgw #modeTag,.mgw #dsB,.mgw #pad,.mgw #spd2,.mgw #n9RunnerActions,.mgw #zoomZ,.mgw #app>.ctrl>*:not(#mgWatch){display:none!important}
+.mgw #app>.top nav,.mgw #moreMenu,.mgw #sn-records,.mgw #modeTag,.mgw #dsB,.mgw #pad,.mgw #spd2,.mgw #n9RunnerActions,.mgw #zoomZ,.mgw #app>.ctrl>*:not(#mgWatch):not(#mgWatchPitch){display:none!important}
 .mgw #app>.ctrl{display:block;padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px))}
 #mgWatch{font:600 13px/1.3 system-ui,sans-serif;display:flex;flex-direction:column;gap:6px;min-width:0;grid-column:1/-1}
 #mgWatch .w-row{display:flex;gap:6px}
@@ -14,3 +14,10 @@
 }
 @media (max-height:480px) and (orientation:landscape) and (pointer:fine){.mgw #app>.matchup{display:none}}
 @media (max-height:480px) and (orientation:landscape){[data-theme=excel] .mgw #app>.matchup{display:none}}
+
+#mgWatchPitch{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;padding:2px 0 6px;min-width:0;font:600 12px/1.25 system-ui,sans-serif;color:#d2dce8}
+#mgWatchPitch>b{font-size:11px;color:#c1cad8;white-space:nowrap;margin-right:2px}
+.mgw-pitch-chip{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:#e8edf6}
+.mgw-pitch-chip strong{display:grid;place-items:center;border-radius:50%;background:var(--pitch-ink);color:#171923;width:12px;height:12px;flex:0 0 12px}
+.mgw-pitch-chip[aria-current=true]{text-decoration:underline;text-decoration-color:var(--pitch-ink);text-underline-offset:3px}
+@media(max-height:480px) and (orientation:landscape){#mgWatchPitch{font-size:10px;gap:3px 6px;padding:0 0 3px}#mgWatchPitch>b{font-size:10px}.mgw-pitch-chip strong{width:10px;height:10px;flex-basis:10px}}

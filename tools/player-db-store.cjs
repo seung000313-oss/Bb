@@ -51,7 +51,11 @@ function validatePatch(old,patch,schema,group=''){
       for(const a of v){
         if(!a||!schema.pitches.includes(a.n)||names.has(a.n))fail('알 수 없거나 중복된 구종입니다.');names.add(a.n);
         const [min,max]=schema.ranges.pitchVelocity;
-        if(!Number.isInteger(a.v)||a.v<min||a.v>max)fail(`구속은 ${min}~${max} km/h 정수입니다.`);
+        // Keep an unchanged historical measured decimal or unknown velocity. Only
+        // freshly-entered values require integer km/h; this permits editing another
+        // pitch without rounding or fabricating an original historical value.
+        const previous=old.arsenal?.find(x=>x.n===a.n),original=old.pitchRepertoireOriginal?.find(x=>x.n===a.n);
+        if(a.v!==previous?.v&&a.v!==original?.v&&(!Number.isInteger(a.v)||a.v<min||a.v>max)||(a.v===previous?.v||a.v===original?.v)&&(!previous&&!original||(a.v!=null&&(!Number.isFinite(a.v)||a.v<min||a.v>max))))fail(`구속은 ${min}~${max} km/h 정수입니다.`);
         if(a.u!=null&&(typeof a.u!=='number'||!Number.isFinite(a.u)||a.u<0||a.u>100))fail('구사율은 0~100% 또는 빈칸입니다.');
       }
     }
@@ -74,7 +78,18 @@ function validatePatch(old,patch,schema,group=''){
     if('dbTraits' in patch&&!equal(p.dbTraits,old.dbTraits)&&!('dbTraitsExact' in patch))p.dbTraitsExact=true;
   }
   // Preserve unknown pitch attributes as well as unknown player attributes.
-  if(patch.arsenal)p.arsenal=patch.arsenal.map(a=>({...old.arsenal?.find(x=>x.n===a.n),...a}));
+  if(patch.arsenal){
+    const edited=!equal(patch.arsenal,old.arsenal);
+    // Clients may edit only the documented raw inputs. Preserve existing
+    // attributes without accepting client-supplied grades or evidence.
+    p.arsenal=patch.arsenal.map(a=>({...old.arsenal?.find(x=>x.n===a.n),n:a.n,v:a.v,u:a.u??null}));
+    if(edited){
+      const ref=Array.isArray(old.pitchRepertoireOriginal)?old.pitchRepertoireOriginal:old.arsenal||[];
+      const comparable=rows=>rows.map(x=>({n:x.n,v:x.v??null,u:x.u??null}));
+      if(equal(comparable(ref),comparable(p.arsenal))){delete p.pitchRepertoireEdited;delete p.pitchRepertoireOriginal;}
+      else {p.pitchRepertoireEdited=true;p.pitchRepertoireOriginal=comparable(ref);} // only server may set override marker
+    }
+  }
   if(old.sourceKind==='special'&&patch.arsenal)p.ars=p.arsenal;
   return p;
 }

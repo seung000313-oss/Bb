@@ -859,6 +859,125 @@
         "dv": -38,
         "brk": true,
         "w": 0.3
+      },
+      {
+        "id": "sw",
+        "label": "스위퍼",
+        "dv": -13,
+        "brk": true,
+        "w": 2
+      },
+      {
+        "id": "kc",
+        "label": "너클커브",
+        "dv": -24,
+        "brk": true,
+        "w": 1
+      },
+      {
+        "id": "cc",
+        "label": "서클체인지",
+        "dv": -15,
+        "brk": true,
+        "w": 2
+      },
+      {
+        "id": "sv",
+        "label": "슬러브",
+        "dv": -16,
+        "brk": true,
+        "w": 1
+      },
+      {
+        "id": "pa",
+        "label": "팜볼",
+        "dv": -20,
+        "brk": true,
+        "w": 0.4
+      },
+      {
+        "id": "sc",
+        "label": "스크루볼",
+        "dv": -17,
+        "brk": true,
+        "w": 0.2
+      },
+      {
+        "id": "sh",
+        "label": "슈트",
+        "dv": -3,
+        "brk": false,
+        "w": 0.4
+      },
+      {
+        "id": "gy",
+        "label": "자이로볼",
+        "dv": -15,
+        "brk": true,
+        "w": 0
+      },
+      {
+        "id": "vs",
+        "label": "종슬라이더",
+        "dv": -14,
+        "brk": true,
+        "w": 0.5
+      },
+      {
+        "id": "ki",
+        "label": "킥체인지업",
+        "dv": -12,
+        "brk": true,
+        "w": 0.2
+      },
+      {
+        "id": "fz",
+        "label": "프리즈비 슬라이더",
+        "dv": -12,
+        "brk": true,
+        "w": 0
+      },
+      {
+        "id": "up",
+        "label": "업슛",
+        "dv": -4,
+        "brk": false,
+        "w": 0
+      },
+      {
+        "id": "cs",
+        "label": "CS싱커",
+        "dv": -4,
+        "brk": false,
+        "w": 0
+      },
+      {
+        "id": "cl",
+        "label": "CS슬라이더",
+        "dv": -12,
+        "brk": true,
+        "w": 0
+      },
+      {
+        "id": "yp",
+        "label": "YP체인지업",
+        "dv": -14,
+        "brk": true,
+        "w": 0
+      },
+      {
+        "id": "mt",
+        "label": "MS투심",
+        "dv": -3,
+        "brk": false,
+        "w": 0
+      },
+      {
+        "id": "ms",
+        "label": "MS스위퍼",
+        "dv": -13,
+        "brk": true,
+        "w": 0
       }
     ],
     "countWeights": [
@@ -873,7 +992,16 @@
     "lvMax": 65,
     "lvCap": 99,
     "stuffPerLv": 0.3,
-    "firstShare": 2.6
+    "firstShare": 2.6,
+    "seasonProgress": {
+      "chance": 0.55,
+      "maxAge": 32,
+      "minGain": 3,
+      "maxGain": 7,
+      "addPotential": 1.0,
+      "addYear": 2,
+      "addChance": 0.18
+    }
   },
   "look": {
     "_note": "도트 프로필 선택지(색은 화면 그림에만 쓴다)",

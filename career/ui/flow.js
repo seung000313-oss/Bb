@@ -263,7 +263,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
       var stats=C.create.matchRatings(state.player.stats,pl.stats,T);
       var m=name&&typeof TR.uniqueMods==='function'?TR.uniqueMods(name)||{}:{};
       Object.keys(m).forEach(function(k){if(Number.isFinite(stats[k])&&Number.isFinite(m[k]))stats[k]+=m[k];});
-      return Object.assign({},pl,{stats:stats});
+      return Object.assign({},pl,{stats:stats,careerUnique:name||null});
     }
     function myTeam(state) { var pl = state.player; return fullAbroad(pl) ? pl.abroad.team : pl.teamId; }
     function homeTeam(pl) { return pl.abroad && domIds.indexOf(pl.abroad.from) >= 0 ? pl.abroad.from : pl.teamId; }
@@ -749,6 +749,12 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
       }
       if (pl.role !== 'B') {
         var PT = AB.pit, op = C.create.sideOverall('P', pl.stats, T, true, true) - L.diff, sp = isSpRole(pl), scale = G / 144;
+        var plan=C.create.pitchRows(pl.pitches,T).filter(function(q){return !q.off;});
+        var pg=globalThis.N9PitchGrade, pgDelta=pg&&pg.delta||{S:{control:7,stuff:9},A:{control:3,stuff:4},B:{control:0,stuff:0},C:{control:-2,stuff:-3}};
+        op += plan.reduce(function(total,q){
+          var d=pg?pg.effective(pl,q.id,{rows:pg.repertoire(pl,{list:plan,custom:true})}):pgDelta[q.g];
+          return total+q.u/100*(d.control*(T.overall.P.control||0)+d.stuff*(T.overall.P.stuff||0));
+        },0);
         var gs = sp ? Math.round(PT.spStarts * share * scale) : 0, g = sp ? gs : Math.round(PT.rpGames * share * scale);
         var outs = sp ? Math.round(gs * clamp(PT.spIp + PT.spIpPerOvr * (op - 60), 3.5, 7.5) * 3) : Math.round(g * (pl.prole === 'LONG' ? 1.6 : 1) * 3);
         var ip = outs / 3, era = clamp(PT.eraBase + PT.eraPerOvr * (op - 60) + rng.normal(0, 0.45), 0.8, 9);
@@ -766,7 +772,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
         pit.fip = ip ? Math.round(((13 * pit.hr + 3 * (pit.bb + pit.hbp) - 2 * pit.so) / ip + AB.lg.fipC) * 100) / 100 : null;
         pit.war = Math.round(((AB.lg.era * 1.2 - era) / 9 * ip / 10) * 100) / 100;
         line.pit = pit;
-        var mix = {}, list = C.events.activePitches(pl), w = list.map(function (x, i) { return (i === 0 ? T.pitches.firstShare : 1) * (x.lv || 50); }), tw = w.reduce(function (a, b) { return a + b; }, 0) || 1;
+        var mix = {}, list = plan, w = list.map(function(x){return x.u;}), tw = w.reduce(function (a, b) { return a + b; }, 0) || 1;
         list.forEach(function (x, i) {
           var info = C.create.pitchInfo(x.id, T) || { dv: 0 }, n = Math.round(pit.pc * w[i] / tw);
           if (n > 0) mix[x.id] = { n: n, v: Math.round(n * ((pl.stats.velo || 140) + info.dv + rng.normal(0, 0.6))) };
@@ -1040,6 +1046,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
       if(ev&&['train_hard','hs_coach'].includes(id)&&pending&&pending.id===id&&!pending.practice&&state.player){
         var skill=globalThis.N9CareerStat,p=state.player,keys=(p.role==='P'?skill.list(p,'P'):p.role==='TW'?[...new Set(skill.list(p,'B').concat(skill.list(p,'P')))]:skill.list(p,'B')).filter(function(k){return skill.keys.includes(k)&&skill.value(p,k)<99;});
         var choices=keys.map(function(k){return {id:'n9stat_'+k,label:skill.labels[k]+' 집중 훈련',results:[{w:6,text:skill.labels[k]+' 기본기 훈련에 성과가 있었다.',effects:{managerTrust:1,n9statTrain:k}},{w:4,text:'새 동작은 익혔지만 아직 실력으로 이어지지 않았다.',effects:{managerTrust:1}}]};});
+        if(p.role!=='B')choices=choices.concat((p.pitches||[]).filter(function(q){return !q.off&&q.lv<T.pitches.lvCap;}).map(function(q){var info=T.pitches.list.find(function(x){return x.id===q.id;});var name=info?info.label:q.id;return {id:'n9pitch_'+q.id,label:name+' 강화 ('+C.create.pitchGrade(q.lv)+')',results:[{w:7,text:name+' 강화 훈련에 성과가 있었다.',effects:{managerTrust:1,pitchImprove:{id:q.id,range:[4,9]}}},{w:3,text:'훈련 성과가 아직 나타나지 않았다.',effects:{managerTrust:1}}]};}));
         if(choices.length)ev=Object.assign({},ev,{choices:ev.choices.concat(choices)});
       }
       if(has(stoveCards,id)&&(!stoveDue(state)||state.offer||state.stove.id!==id||!pending||pending.id!==id))return null;
@@ -1313,7 +1320,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
         prepareStove(state);
       }
       keep(state, rng);
-      return { row: row, rankSummary:rankSummary, rent:rent, incentivePaid:incentivePaid, prev: prev, titles: row.titles.slice(), applied: grown.applied, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, drop: drop, moved: moved, retire: canRetire(state), offer: state.offer };
+      return { row: row, rankSummary:rankSummary, rent:rent, incentivePaid:incentivePaid, prev: prev, titles: row.titles.slice(), applied: grown.applied, pitchTraining:grown.pitchTraining||null,pitchAdd:grown.pitchAdd||null, granted: g.granted, rank: rank, champ: champ, ovrAfter: C.create.overall(state.player, T), abroad: abroad, drop: drop, moved: moved, retire: canRetire(state), offer: state.offer };
     }
 
     // ---- 연봉·계약: 시즌이 끝나면 다음 시즌 연봉을 정한다 ----
@@ -1713,6 +1720,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
           seen[x.id] = true; return true;
         }).slice(0, T.pitches.max).map(function (x) { return { id: x.id, lv: int(x.lv, 1, T.pitches.lvCap, T.pitches.lvMin), off: x.off === true }; });
         if (!player.pitches.length) return null;
+        player.pitches = C.create.pitchRows(player.pitches, T);
       }
       C.create.applyBody(player, p);
       C.create.applyStyle(player, p);   // 투타 방향·투구 폼·고유 폼(예전 저장은 우투우타·오버핸드)

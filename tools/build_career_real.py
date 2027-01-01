@@ -15,6 +15,7 @@ assets/career.js 하나를 만든다. 본게임 index.html이 <script src="asset
 --check: 파일을 쓰지 않고 다시 만든 결과가 저장된 assets/career.js 와 같은지만 확인한다.
 """
 import json
+from functools import lru_cache
 import re
 import sys
 from pathlib import Path
@@ -116,6 +117,19 @@ def num(v, d):
     return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else d
 
 
+@lru_cache(maxsize=1)
+def pitch_registry():
+    path = ROOT / 'data/pitch-grade-profiles.json'
+    return json.loads(path.read_text(encoding='utf-8'))['players'] if path.exists() else {}
+
+
+def pitcher_rows(p):
+    known = pitch_registry().get(p.get('dbId'))
+    if known:
+        return [{k: a[k] for k in ('n','v','u','g','source') if k in a} for a in known]
+    return [dict(n=a['n'], v=a.get('v'), u=a.get('u'), g='B', source='game-card') for a in (p.get('arsenal') or []) if isinstance(a, dict) and isinstance(a.get('n'), str)][:6]
+
+
 def player_row(p, pid, cid):
     q = {'id': pid, 'name': strip_name(str(p['name']))[:20], 'club': cid, 'isP': bool(p.get('isP')),
          'hand': p.get('hand') if p.get('hand') in ('L', 'R', 'S') else 'R', 'order': num(p.get('order'), 0)}
@@ -128,8 +142,8 @@ def player_row(p, pid, cid):
             'stuff': clamp(num(p.get('stuff'), 50), 20, 99),
             'control': clamp(num(p.get('control'), 50), 20, 99),
             'stamina': clamp(num(p.get('stamina'), 50), 10, 100),
-            'arsenal': [{'n': a['n'], 'v': clamp(num(a.get('v'), 140), 60, 165), 'u': round(float(a.get('u') or 0), 1)}
-                        for a in (p.get('arsenal') or []) if isinstance(a, dict) and isinstance(a.get('n'), str)],
+            'arsenal': pitcher_rows(p),
+            'pitchOwnedTraits': p.get('dbTraits') or [],
         })
     else:
         q.update({
@@ -921,7 +935,7 @@ def build_bundle():
     property_css = '.listing-heading{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}.listing-thumb{height:85px;position:relative;overflow:hidden;border-radius:8px;background:linear-gradient(#8fa8aa 0 66%,#748177 66% 100%)}.listing-thumb:before{content:"";position:absolute;width:52px;height:35px;left:23px;bottom:13px;background:#b7a693;border:1px solid #716a61;box-shadow:10px 5px 0 -3px #6e7770}.listing-thumb:after{content:"";position:absolute;width:62px;height:26px;left:18px;bottom:45px;clip-path:polygon(50% 0,100% 100%,0 100%);background:#5f5955}.listing-tower:before{width:37px;height:58px;left:30px;background:repeating-linear-gradient(90deg,#718389 0 6px,#b2bdb9 7px 11px);box-shadow:none}.listing-tower:after{display:none}.listing-info h3,.listing-info p{margin:0 0 3px}.listing-tag{color:#a3bec6;font-size:11px}.listing-price{font-family:system-ui,sans-serif;color:#ffe39a;font-size:17px}.listing-title{margin-top:14px}.listing-details{margin:8px 0 2px}.listing-toggle{font-size:13px}.listing-card select{color:var(--k-fg);background:var(--k-input);min-height:37px;padding:5px 7px;border:1px solid var(--k-line);border-radius:6px}.listing-card select option{color:#f8fafc;background:#192632}'
     stock_css = '.stk-tabs,.stk-seg,.stk-quick{display:flex;gap:6px;margin:6px 0}.stk-tabs .btn,.stk-seg .btn,.stk-quick .btn{flex:1;min-width:0;padding:6px 4px;font-size:13px}.stk-top .stk-big,.stk-head .stk-big{display:block;font-family:system-ui,sans-serif;font-size:26px;font-weight:700;margin:2px 0}.stk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:8px}.stk-grid div{display:flex;flex-direction:column;gap:1px}.stk-grid b{font-family:system-ui,sans-serif;font-size:14px}.stk-up,.stk-chg.stk-up{color:#ff5a5f}.stk-down,.stk-chg.stk-down{color:#4d8dff}.stk-list{padding:4px 8px}.stk-row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px;background:none;border:0;border-bottom:1px solid var(--k-line);color:inherit;text-align:left;font:inherit}.stk-row:last-child{border-bottom:0}.stk-name,.stk-px{display:flex;flex-direction:column;min-width:0}.stk-name small,.stk-px small{font-size:11px;opacity:.85}.stk-px{text-align:right;font-family:system-ui,sans-serif}.stk-name strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stk-chart{width:100%;height:auto;display:block;margin-top:8px}.stk-axis{display:flex;justify-content:space-between;font-size:11px;opacity:.8}.stk-step{display:flex;align-items:center;gap:6px;margin:6px 0}.stk-step input{width:110px;text-align:center;color:var(--k-fg);background:var(--k-input);border:1px solid var(--k-line);border-radius:6px;padding:6px}.btn.stk-buy{background:#e0464b;color:#fff;border-color:#8c1d21}.btn.stk-sell{background:#2f6fe0;color:#fff;border-color:#163d86}.stk-order .btn.stk-buy,.stk-order .btn.stk-sell{width:100%}'
     hall_css = ".legacy-menu .btn{flex:1 1 40%}.asset-back{margin:0 0 6px}" + read('career/ui/hall.css') + ".legend-stocks{margin:6px 0 0}.legend-stocks summary{cursor:pointer;padding:4px 0}.legend-stocks summary b{font-weight:700}.legend-stock-table td:first-child{text-align:left;white-space:nowrap}"
-    parts.append('var CSS = ' + json_js(shadow_css()+property_css+stock_css+hall_css) + ';')
+    parts.append('var CSS = ' + json_js(shadow_css()+property_css+stock_css+hall_css+read('assets/pitch-grade-chips.css')) + ';')
     first_theme = json.dumps(read('career/ui/real-first-theme.css'), ensure_ascii=False)
     parts.append(OPEN.strip('\n').replace('style.textContent = CSS;', 'style.textContent = CSS + ' + first_theme + ';'))
     parts.append('})();')

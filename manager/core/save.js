@@ -27,6 +27,18 @@
     if(x.secondDuty&&typeof x.secondDuty==='object'&&[30,50].includes(x.secondDuty.days))p.secondDuty={year:int(x.secondDuty.year,2000,2300),days:x.secondDuty.days,registered:int(x.secondDuty.registered,0,50,0)};
     if (isP) Object.assign(p, { pos: 'P', role: x.role === 'SP' ? 'SP' : 'RP', control: num(x.control, 1, 99), stuff: num(x.stuff, 1, 99), velo: num(x.velo, 110, 170), stamina: num(x.stamina, 1, 100), ars: arr(x.ars, 8).filter((a) => /^[a-z]{2}$/.test(a)) });
     else Object.assign(p, { pos: P.FIELD.includes(x.pos) ? x.pos : fail('pos'), contact: num(x.contact, 1, 99), power: num(x.power, 1, 99), speed: num(x.speed, 1, 99) });
+    if(isP&&Number.isFinite(x.pitchBaseVelo))p.pitchBaseVelo=num(x.pitchBaseVelo,110,170);
+    if(isP&&Array.isArray(x.pitchRepertoire)){
+      const rows=P.safePitchRows(x.pitchRepertoire);
+      if(rows.length){
+        p.pitchRepertoire=rows;
+        const j=x.pitchInjury;
+        if(j&&typeof j==='object'&&typeof j.n==='string'&&rows.length>1&&rows.some(r=>r.n===j.n)&&Number.isFinite(j.d)&&j.d>0&&Number.isFinite(j.m)&&j.m>=j.d){
+          p.pitchInjury={n:j.n,d:int(j.d,1,400),m:int(j.m,1,400)};
+        }
+        P.syncPitch(p);
+      }
+    }
     if (!isP) { const a = [...new Set(arr(x.trainedPositions, 8).filter((pos) => P.FIELD.includes(pos) && pos !== p.pos))]; if (a.length) { p.trainedPositions = a; p.positions = [p.pos].concat(a); } }
     // The source-card link is optional for legacy saves; it is validated
     // again against the stable source map by world.use. Never trust a
@@ -45,6 +57,17 @@
     const tr=readPlan(x.train),pt=readPlan(x.positionTrain);
     if(tr)p.train=tr;
     if(pt&&pt.kind==='position'&&(!tr||tr.kind!=='position'))p.positionTrain=pt;
+    if(isP&&x.pitchTrain&&typeof x.pitchTrain==='object'){
+      const t=x.pitchTrain,G=P.pitchGrade(),kind=t.kind,target=G.id(t.target),D=T.pitchDevelopment;
+      if(t.club===p.club&&clubs.has(t.club)&&['pitch-add','pitch-up'].includes(kind)&&target&&target===t.target&&D&&!(kind==='pitch-add'&&!P.learnPitches.includes(target))){
+        const row=(p.pitchRepertoire||[]).find(r=>G.id(r.n)===target),valid=kind==='pitch-add'?!row||t.done===1:!!row;
+        if(valid){
+          const goal=kind==='pitch-add'?D.addDays:int(t.goal,Math.min(...Object.values(D.upgradeDays)),Math.max(...Object.values(D.upgradeDays)),D.upgradeDays[row?.g]||D.upgradeDays.C),done=t.done===1&&!!row;
+          p.pitchTrain={club:t.club,kind,target,goal,days:done?goal:int(t.days,0,goal-1,0),sessions:int(t.sessions,0,100000,0),cycles:int(t.cycles,0,100000,0)};
+          if(done)p.pitchTrain.done=1;if(t.leader===true)p.pitchTrain.leader=true;
+        }
+      }
+    }
     if (x.dev && typeof x.dev === 'object') { const d=x.dev, gain=int(d.gain,0,T.training.maxGain,0); p.dev = { y:int(d.y,2000,2300,2000), gain, passive:int(d.passive,0,Math.min(gain,T.training.maxPassive),0), xp:num(d.xp,0,T.training.passiveXP,0), last:text(d.last,100) }; }
     if (x.inj && typeof x.inj === 'object') p.inj = { n: text(x.inj.n, 30), d: int(x.inj.d, 1, 400), m: int(x.inj.m, 1, 400) };
     ['pain', 'soft', 'lock', 'out', 'fa'].forEach((k) => { if (typeof x[k] === 'number' && x[k] > 0) p[k] = int(x[k], 0, 60); });
@@ -61,7 +84,7 @@
     if (!x.players || typeof x.players !== 'object') fail('players');
     Object.keys(x.players).forEach((id) => { if (!idOk(id)) fail('id'); w.players[id] = player(x.players[id], id, clubs, T); });
     const leaders=new Set();
-    Object.values(w.players).forEach(p=>{const t=p.train;if(t?.leader){const key=p.club+'|'+t.target;if(t.kind!=='stat'||p.club!==w.me||leaders.has(key))delete t.leader;else leaders.add(key);}});
+    Object.values(w.players).forEach(p=>{for(const t of [p.train,p.pitchTrain])if(t?.leader){const key=p.club+'|'+t.kind+'|'+t.target;if(!['stat','pitch-add','pitch-up'].includes(t.kind)||p.club!==w.me||leaders.has(key))delete t.leader;else leaders.add(key);}});
     const has = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(w.players, id), of = (c, isP) => (id) => has(id) && w.players[id].club === c && w.players[id].isP === isP, uniq = (l) => l.filter((v, i) => l.indexOf(v) === i);
     api.ids.forEach((c) => {
       const k = x.clubs && x.clubs[c] || fail('club'), arm = of(c, true), bat = of(c, false), pos = new Set(), seen = new Set();

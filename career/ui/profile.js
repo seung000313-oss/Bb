@@ -22,7 +22,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
     return raw;
   }
   function side(p){return p&&p.role==='TW'?'TW':p&&(p.isP||p.role==='P'||p.role==='SP'||p.role==='RP')?'P':'B';}
-  function nameOf(k){return PITCH[k]||k;}
+  function nameOf(k){return globalThis.N9PitchGrade?.label(k)||PITCH[k]||k;}
   // Midrank (tie-neutral): 100*(count strictly greater + half count tied including self)/N.
   // Stars use fixed 10-percentile bands; rank stays comparable across different roster sizes.
   function rank(v,peers){
@@ -69,7 +69,37 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
     var c=value(p,'contact'),pow=value(p,'power');if(!num(c)||!num(pow))return null;
     return [[-14,-7,-14],[-7,8,-7],[-14,-7,-14]].map(function(row){return row.map(function(d){return Math.round(clamp(c*.78+pow*.22+d,0,100));});});
   }
+  // Grading and usage are shared with the match engine. Historical measured
+  // mix is kept distinguishable from estimated, trained and season-recorded mix.
+  function sourceText(src){
+    if(/^(?:(?:db-|verified-|sportsnavi-)?measured(?:-normalized)?)$/.test(src||''))return '실측 기반';
+    if(/historical-proxy|other-season|cross-season/.test(src||''))return '타시즌 추정';
+    if(/train|learn|develop/i.test(src||''))return '게임 육성값';
+    if(/recorded-season/.test(src||''))return '시즌 게임 기록';
+    if(/game-estimate|model|simulation|game-card/.test(src||''))return '게임 추정';
+    if(/db-|existing-db/.test(src||''))return '기존 DB / 미검증';
+    return '게임 추정';
+  }
+  function pitchPlanState(p){
+    var plans=[p?.pitchTrain,p?.pitchTraining,p?.train,p?.positionTrain];
+    if(Array.isArray(p?.pitchPlans))plans=plans.concat(p.pitchPlans);
+    return plans.filter(function(x){return x&&typeof x==='object'&&/pitch|arsenal/i.test(String(x.kind||x.type||''))&&!x.done;});
+  }
   function pitchData(p,observed,firstShare){
+    var PG=globalThis.N9PitchGrade;
+    if(PG){
+      var all=PG.chips(p), legacy=Array.isArray(p.pitches)?p.pitches:[], known=Array.isArray(p.pitchRepertoire)?p.pitchRepertoire:[];
+      var inactive=new Set(legacy.concat(known).filter(function(x){return x&&x.off;}).map(function(x){return PG.id(x.n||x.id);}));if(p.pitchInjury&&p.pitchInjury.n&&p.pitchInjury.d>0)inactive.add(PG.id(p.pitchInjury.n));
+      var marked=all.map(function(q){return Object.assign({},q,{off:q.off||inactive.has(q.id)});}),active=PG.normalize(marked.filter(function(x){return !x.off;}));
+      var mix=Array.isArray(observed)?observed.filter(function(x){return x&&num(x.n)&&x.n>0&&PG.id(x.id);}):[],recorded=mix.length>0,total=mix.reduce(function(a,b){return a+b.n;},0);
+      // Include an injured/retired pitch in recorded-season totals even if its current repertoire changed.
+      if(recorded)mix.forEach(function(q){if(!marked.some(function(x){return x.id===PG.id(q.id);}))marked.push({id:PG.id(q.id),n:PG.label(q.id),v:q.velo,g:null,grade:null,source:'recorded-season',off:true});});
+      if(marked.length){
+        var result=marked.map(function(x){var obs=mix.find(function(q){return PG.id(q.id)===x.id;}),a=active.find(function(q){return q.id===x.id;}),plan=pitchPlanState(p).find(function(t){return PG.id(t.target||t.pitch||t.id)===x.id;});
+          return {id:x.id,name:PG.label(x.n||x.id),share:recorded?(obs?round(obs.n/total*100):0):a?round(a.u):null,plannedShare:round(x.u),velo:obs&&num(obs.velo)?round(obs.velo):round(x.v),level:round(x.lv),grade:x.grade||null,base:x.base||x.g||null,color:x.color||null,locked:!!x.locked,boosted:!!x.boosted,off:!!x.off,source:x.source,training:plan?String(plan.kind||plan.type):null};});
+        return {kind:recorded?'recorded':active.length&&active.every(function(q){return sourceText(q.source)==='실측 기반';})?'card':'planned',rows:result.sort(function(a,b){return Number(a.off)-Number(b.off)||(b.share||0)-(a.share||0);})};
+      }
+    }
     if(Array.isArray(observed)&&observed.some(function(x){return x&&num(x.n)&&x.n>0;})){
       var total=observed.reduce(function(s,x){return s+(num(x.n)&&x.n>0?x.n:0);},0);
       return {kind:'recorded',rows:observed.filter(function(x){return num(x.n)&&x.n>0;}).map(function(x){return {name:nameOf(x.id),n:x.n,share:round(x.n/total*100),velo:num(x.velo)?round(x.velo):null};}).sort(function(a,b){return b.share-a.share;})};
@@ -82,7 +112,8 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
     if(list.length&&num(firstShare)&&firstShare>0&&list.every(function(x){return num(x.level);})){var weights=list.map(function(x){return (x.id==='ff'?firstShare:1)*Math.pow(Math.max(20,x.level)/60,2);}),sum=weights.reduce(function(a,b){return a+b;},0);list=list.map(function(x,i){return Object.assign({},x,{share:round(weights[i]/sum*100)});}).sort(function(a,b){return b.share-a.share;});return {kind:'planned',rows:list};}
     return {kind:'known',rows:list};
   }
-  var CSS='.sig-profile{--sp-bg:#172436;--sp-line:#405066;--sp-ink:#f2f5f8;--sp-muted:#c1ccdb;--sp-gold:#e6b85f;color:var(--sp-ink);background:var(--sp-bg);border:1px solid var(--sp-line);border-radius:11px;padding:13px;margin:12px 0;min-width:0;overflow:hidden;font-family:system-ui,sans-serif}.sig-profile *{box-sizing:border-box}.sig-profile h2,.sig-profile h3{color:var(--sp-ink);margin:0 0 8px;line-height:1.35;font-size:17px;font-weight:750}.sig-profile p{margin:5px 0;line-height:1.45}.sig-profile .sp-kicker{font-weight:800;letter-spacing:.12em;font-size:10px;color:#92c9bd;margin-bottom:6px}.sig-profile .sp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:12px}.sig-profile .sp-team{color:var(--sp-muted);font-size:12px}.sig-profile .sp-ratings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sig-profile .sp-rating{background:#21334a;border-top:2px solid #e6b85f;border-radius:6px;padding:9px;min-width:0}.sig-profile .sp-rating.potential{border-top-color:#72cdbc}.sig-profile .sp-label{color:var(--sp-muted);font-size:12px;font-weight:700;display:block}.sig-profile .sp-score{font:800 32px/1.16 system-ui,sans-serif;color:#fff;display:block;font-variant-numeric:tabular-nums}.sig-profile .sp-note{color:var(--sp-muted);font-size:11px;line-height:1.45}.sig-profile .sp-stars{display:inline-block;white-space:nowrap;letter-spacing:2px;position:relative;font-size:17px;line-height:1.3;color:#586d86;margin-top:3px}.sig-profile .sp-stars i{position:absolute;left:0;top:0;white-space:nowrap;overflow:hidden;color:var(--sp-gold);font-style:normal}.sig-profile .sp-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin:12px 0}.sig-profile .sp-stat{border-bottom:1px solid var(--sp-line);min-width:0;padding:4px 0;font-size:12px;color:var(--sp-muted)}.sig-profile .sp-stat b{float:right;color:var(--sp-ink);font-variant-numeric:tabular-nums}.sig-profile .sp-stat small{display:block;font-size:10px;clear:both}.sig-profile details{margin:8px 0;font-size:11px;color:var(--sp-muted)}.sig-profile summary{cursor:pointer;min-height:25px}.sig-profile .sp-viz{margin:15px 0 0;border-top:1px solid var(--sp-line);padding-top:12px}.sig-profile svg{display:block;width:100%;max-width:380px;height:auto;margin:0 auto;overflow:visible}.sig-profile svg text{font-family:system-ui,sans-serif;fill:#e8eef6;text-shadow:none}.sig-profile .sp-legend{display:flex;flex-wrap:wrap;gap:7px 12px;color:var(--sp-muted);font-size:11px;justify-content:center}.sig-profile .sp-key{display:inline-flex;align-items:center;gap:5px}.sig-profile .sp-dot{width:9px;height:9px;border-radius:2px;display:inline-block}.sig-profile .sp-pitchrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:5px 1px;border-bottom:1px solid var(--sp-line);font-size:12px;color:#e8eef6}.sig-profile .sp-pitchrow span:nth-child(2),.sig-profile .sp-pitchrow span:last-child{text-align:right}.sig-profile .sp-pitchrow.head{font-size:11px;color:var(--sp-muted)}@media(max-width:360px){.sig-profile{padding:10px}.sig-profile .sp-score{font-size:27px}.sig-profile .sp-head{align-items:flex-start;flex-direction:column}.sig-profile .sp-stats{gap:4px 8px}}';
+  var CSS='.sig-profile{--sp-bg:#172436;--sp-line:#405066;--sp-ink:#f2f5f8;--sp-muted:#c1ccdb;--sp-gold:#e6b85f;color:var(--sp-ink);background:var(--sp-bg);border:1px solid var(--sp-line);border-radius:11px;padding:13px;margin:12px 0;min-width:0;overflow:hidden;font-family:system-ui,sans-serif}.sig-profile *{box-sizing:border-box}.sig-profile h2,.sig-profile h3{color:var(--sp-ink);margin:0 0 8px;line-height:1.35;font-size:17px;font-weight:750}.sig-profile p{margin:5px 0;line-height:1.45}.sig-profile .sp-kicker{font-weight:800;letter-spacing:.12em;font-size:10px;color:#92c9bd;margin-bottom:6px}.sig-profile .sp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:12px}.sig-profile .sp-team{color:var(--sp-muted);font-size:12px}.sig-profile .sp-ratings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sig-profile .sp-rating{background:#21334a;border-top:2px solid #e6b85f;border-radius:6px;padding:9px;min-width:0}.sig-profile .sp-rating.potential{border-top-color:#72cdbc}.sig-profile .sp-label{color:var(--sp-muted);font-size:12px;font-weight:700;display:block}.sig-profile .sp-score{font:800 32px/1.16 system-ui,sans-serif;color:#fff;display:block;font-variant-numeric:tabular-nums}.sig-profile .sp-note{color:var(--sp-muted);font-size:11px;line-height:1.45}.sig-profile .sp-stars{display:inline-block;white-space:nowrap;letter-spacing:2px;position:relative;font-size:17px;line-height:1.3;color:#586d86;margin-top:3px}.sig-profile .sp-stars i{position:absolute;left:0;top:0;white-space:nowrap;overflow:hidden;color:var(--sp-gold);font-style:normal}.sig-profile .sp-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin:12px 0}.sig-profile .sp-stat{border-bottom:1px solid var(--sp-line);min-width:0;padding:4px 0;font-size:12px;color:var(--sp-muted)}.sig-profile .sp-stat b{float:right;color:var(--sp-ink);font-variant-numeric:tabular-nums}.sig-profile .sp-stat small{display:block;font-size:10px;clear:both}.sig-profile details{margin:8px 0;font-size:11px;color:var(--sp-muted)}.sig-profile summary{cursor:pointer;min-height:25px}.sig-profile .sp-viz{margin:15px 0 0;border-top:1px solid var(--sp-line);padding-top:12px}.sig-profile svg{display:block;width:100%;max-width:380px;height:auto;margin:0 auto;overflow:visible}.sig-profile svg text{font-family:system-ui,sans-serif;fill:#e8eef6;text-shadow:none}.sig-profile .sp-legend{display:flex;flex-wrap:wrap;gap:7px 12px;color:var(--sp-muted);font-size:11px;justify-content:center}.sig-profile .sp-key{display:inline-flex;align-items:center;gap:5px}.sig-profile .sp-dot{width:9px;height:9px;border-radius:2px;display:inline-block}.sig-profile .sp-pitchrow{display:grid;grid-template-columns:minmax(70px,1.3fr) minmax(35px,.55fr) minmax(49px,.75fr) minmax(58px,.85fr);gap:5px;align-items:center;padding:8px 1px;border-bottom:1px solid var(--sp-line);font-size:12px;color:#e8eef6;min-width:0}.sig-profile .sp-pitchrow>span:nth-child(2){text-align:center}.sig-profile .sp-pitchrow>span:nth-child(3),.sig-profile .sp-pitchrow>span:last-child{text-align:right;font-variant-numeric:tabular-nums}.sig-profile .sp-pitchrow.head{font-size:10px;color:var(--sp-muted);padding-top:7px}.sig-profile .sp-pitch-name{min-width:0;overflow-wrap:anywhere}.sig-profile .sp-pitch-name b{display:block;font-weight:650}.sig-profile .sp-pitch-name small,.sig-profile .sp-pitch-gradecell small{display:block;font-size:10px;line-height:1.3;color:var(--sp-muted);margin-top:2px}.sig-profile .sp-pitch-grade{display:inline-flex;width:27px;height:27px;justify-content:center;align-items:center;border:1px solid var(--sp-line);background:#08171955;font-size:15px;font-weight:850;border-radius:2px}.sig-profile .sp-pitch-off{background:#9ca5ae0a}.sig-profile .sp-pitch-name .sp-pitch-offtext{color:#f1aaaa}.sig-profile .sp-pitch-name .sp-pitch-trainee{color:#9de7c8}@media(max-width:480px){.sig-profile .sp-pitchrow{grid-template-columns:minmax(58px,1.15fr) 34px minmax(40px,.75fr) minmax(53px,.8fr);font-size:11px;gap:3px}.sig-profile .sp-pitchrow.head{font-size:9px}.sig-profile .sp-pitch-grade{width:24px;height:24px;font-size:14px}}@media(max-width:360px){.sig-profile{padding:10px}.sig-profile .sp-score{font-size:27px}.sig-profile .sp-head{align-items:flex-start;flex-direction:column}.sig-profile .sp-stats{gap:4px 8px}}';
+  CSS+=':host(:not([data-theme=excel])) .sig-profile{--sp-bg:#102824;--sp-line:#29423c;--sp-ink:#fff5d7;--sp-muted:#bacbc3;--sp-gold:#f6cf68;--sp-chart-track:#29423c} :host(:not([data-theme=excel])) .sig-profile .sp-rating{background:#18352d;border-top-color:#f6cf68} :host(:not([data-theme=excel])) .sig-profile .sp-rating.potential{border-top-color:#72cdbc} :host(:not([data-theme=excel])) .sig-profile .sp-score,:host(:not([data-theme=excel])) .sig-profile .sp-pitchrow{color:var(--sp-ink)} :host(:not([data-theme=excel])) .sig-profile .sp-pitchrow.head{color:var(--sp-muted)} :host(:not([data-theme=excel])) .sig-profile svg text{fill:var(--sp-ink)} :host(:not([data-theme=excel])) .sig-profile .sp-stars{color:#45645a} :host(:not([data-theme=excel])) .sig-profile .sp-track{background:#29423c!important}';
   function render(parent,config){
     config=config||{};var doc=config.doc||parent.ownerDocument,p=config.player||{},a=analyze(config);
     function e(tag,text,cls){var x=doc.createElement(tag);if(text!=null)x.textContent=String(text);if(cls)x.className=cls;return x;}
@@ -123,14 +154,22 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
       }
     }
     if(a.group!=='B'){
-      var v=node(card,'div',null,'sp-viz'),pd=pitchData(p,config.pitchObserved,config.firstShare);node(v,'h3','구종 분포');
-      node(v,'p',pd.kind==='recorded'?'현재 시즌 게임 투구 기록':pd.kind==='card'?'선수 카드에 등록된 구사율 (현재 시즌 실측 아님)':pd.kind==='planned'?'AI 선택 확률 (0스트라이크 기준 게임 모델, 실제 구사율 아님)':'보유 구종. 구종별 투구 기록이 없어 구사율 미산정.','sp-note');
+      var v=node(card,'div',null,'sp-viz');node(v,'h3','구종 분포 / 등급');
+      // The calling scouting view may redact pitch details independently of OVR.
+      // Do not compute or render hidden rows, legends, raw values, or title attributes.
+      var hidden=config.pitchVisibility===false||config.pitchVisibility==='hidden'||config.showPitchDetails===false||config.hidePitchDetails===true;
+      if(hidden){node(v,'p','스카우팅 정보 공개 설정에 따라 구종 정보가 숨겨져 있습니다.','sp-note');return card;}
+      var pd=pitchData(p,config.pitchObserved,config.firstShare),gradeColors=globalThis.N9PitchGrade?.colors||{S:'#b884fa',A:'#ff6269',B:'#f7cd57',C:'#9ca5ae'};
+      node(v,'p',pd.kind==='recorded'?'현재 시즌 게임 투구 기록 (등급은 현재 값)':pd.kind==='card'?'선수 카드에 등록된 실측 기반 구사율 (현재 시즌 실측 아님)':pd.kind==='planned'?'예상 구사율 / 선택 확률 (게임 모델, 실제 구사율 아님)':'보유 구종. 구종별 투구 기록이 없어 구사율 미산정.','sp-note');
+      if(pd.rows.some(function(x){return x.grade;}))legend(v,['S','A','B','C'].map(function(g){return [g+'등급',gradeColors[g]];}));
+      pitchPlanState(p).forEach(function(t){var n=nameOf(t.target||t.pitch||t.id);if(!n)return;var days=num(t.days)&&num(t.goal)&&t.goal>0?' ('+Math.min(t.goal,t.days)+' / '+t.goal+'일)':'';node(v,'p',(t.kind==='pitch-add'?'구종 추가 훈련: ':'구종 강화 훈련: ')+n+days,'sp-note sp-pitch-training');});
+      if(p.pitchInjury&&p.pitchInjury.n&&num(p.pitchInjury.d)&&p.pitchInjury.d>0)node(v,'p',nameOf(p.pitchInjury.n)+' 부상 / '+p.pitchInjury.d+'일 사용 불가','sp-note sp-pitch-offtext');
       if(pd.rows.length&&typeof doc.createElementNS==='function'){
-        var chartH=Math.min(380,75+pd.rows.length*31),svg=svgEl(v,'svg',{viewBox:'0 0 320 '+chartH,role:'img','aria-label':pd.rows.map(function(r){return r.name+(num(r.share)?' '+r.share+'%':' 구사율 미기록');}).join(', ')});
-        var barX=89,maxBar=190;
-        pd.rows.forEach(function(r,i){var y=28+i*31,c=COLORS[i%COLORS.length],w=num(r.share)?Math.max(3,maxBar*r.share/100):21;
-          var yy=y+13;textSvg(svg,8,yy,r.name,{'text-anchor':'start','font-size':11});
-          if(num(r.share))svgEl(svg,'rect',{x:barX,y:y,width:maxBar,height:12,fill:'#293e54',rx:1});
+        var chartH=Math.min(380,75+pd.rows.length*31),svg=svgEl(v,'svg',{viewBox:'0 0 320 '+chartH,role:'img','aria-label':pd.rows.map(function(r){return r.name+(r.grade?' '+r.grade+'등급':'')+(num(r.share)?' '+r.share+'%':' 구사율 미기록')+(r.off?' 사용 불가':'');}).join(', ')});
+        var barX=120,maxBar=158;
+        pd.rows.forEach(function(r,i){var y=28+i*31,c=r.off?'#77838a':gradeColors[r.grade]||COLORS[i%COLORS.length],w=num(r.share)?Math.max(0,maxBar*r.share/100):0;
+          var yy=y+13;textSvg(svg,8,yy,r.name,{'text-anchor':'start','font-size':10});if(r.grade)textSvg(svg,105,yy,r.grade,{'font-size':12,'font-weight':850,style:'fill:'+c});
+          if(num(r.share))svgEl(svg,'rect',{x:barX,y:y,width:maxBar,height:12,fill:'var(--sp-chart-track,#293e54)',rx:1});
           svgEl(svg,'path',{d:'M'+barX+' '+y+' h'+w+' l7 -5 h-'+w+' Z',fill:c,opacity:'.62'});
           svgEl(svg,'path',{d:'M'+(barX+w)+' '+y+' l7 -5 v12 l-7 5 Z',fill:c,opacity:'.44'});
           svgEl(svg,'rect',{x:barX,y:y,width:w,height:12,fill:c,rx:1});
@@ -139,8 +178,13 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
         if(pd.kind!=='known'){[0,50,100].forEach(function(x){textSvg(svg,barX+maxBar*x/100,chartH-8,x+'%',{'font-size':9});});}
       }
       if(!pd.rows.length)node(v,'p','등록된 구종 데이터 없음','sp-note');else{
-        var h=node(v,'div',null,'sp-pitchrow head');['구종',pd.kind==='planned'?'예상 선택률':'구사율','구속 / 숙련'].forEach(function(t){node(h,'span',t);});
-        pd.rows.forEach(function(x){var r=node(v,'div',null,'sp-pitchrow');node(r,'span',x.name);node(r,'span',num(x.share)?x.share+'%':'–');node(r,'span',num(x.velo)?x.velo+' km/h':num(x.level)?'Lv '+x.level:'–');});
+        var h=node(v,'div',null,'sp-pitchrow head');['구종','등급',pd.kind==='planned'?'예상 구사율':'구사율','구속 / 숙련'].forEach(function(t){node(h,'span',t);});
+        pd.rows.forEach(function(x){var r=node(v,'div',null,'sp-pitchrow'+(x.off?' sp-pitch-off':''));
+          var n=node(r,'span',null,'sp-pitch-name');node(n,'b',x.name);if(x.off)node(n,'small','부상 / 사용 불가','sp-pitch-offtext');else if(x.training)node(n,'small','구종 훈련 중','sp-pitch-trainee');if(x.source)node(n,'small',x.source==='recorded-season'?'시즌 게임 기록':sourceText(x.source),'sp-pitch-source');
+          var cell=node(r,'span',null,'sp-pitch-gradecell'), badge=node(cell,'b',x.grade||'–','sp-pitch-grade');if(x.grade){badge.setAttribute('data-pitch-grade',x.grade);badge.setAttribute('aria-label',x.grade+'등급'+(x.locked?', 특성 고정':x.boosted?', 선택 특성 강화':''));badge.style.color=gradeColors[x.grade];badge.style.borderColor=gradeColors[x.grade];}
+          if(x.locked)node(cell,'small','고정');else if(x.boosted)node(cell,'small','특성 +1');
+          node(r,'span',num(x.share)?x.share+'%':x.off?'사용 불가':'–','sp-pitch-share');node(r,'span',num(x.velo)?x.velo+' km/h':num(x.level)?'Lv '+x.level:'–','sp-pitch-velocity');});
+        if(pd.rows.some(function(x){return x.grade;}))node(v,'p','등급은 구종별 게임 평가입니다. S / A 구위·제구 강화, B 기본, C 소폭 약화. 보유 특성·고유 구종은 S 고정, 선택 특성은 한 단계 강화됩니다.','sp-note');
       }
     }
     return card;

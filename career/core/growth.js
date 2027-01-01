@@ -226,6 +226,33 @@
     var beforeBreakout=Object.assign({},res.player,{stats:Object.assign({},res.player.stats)});
     applyBreakout(rng, player, res, tuning, opt);
     globalThis.N9CareerStat.advance(beforeBreakout,res.player);
+    // Level progress is separate from OVR and uses a fork, so legacy growth RNG stays stable.
+    if (player.role!=='B' && Array.isArray(player.pitches) && Number.isInteger(opt&&opt.proSeason) && opt.proSeason>=1) {
+      var curve=tuning.pitches.seasonProgress||{}, rr=rng.fork('pitch-season-progress:'+opt.proSeason);
+      var list=player.pitches.map(function(q){return Object.assign({},q);}), potential=Number.isFinite(player.potential)?player.potential:.8;
+      var probability=clamp((curve.chance||.55)*potential*(.7+clamp(Number.isFinite(perf)?perf:.5,0,1)*.6),0,.9);
+      if(player.age <= (curve.maxAge||32) && rr.chance(probability)) {
+        var work=list.filter(function(q){return !q.off&&q.lv<tuning.pitches.lvCap;});
+        if(work.length){
+          var who=work[rr.int(0,work.length-1)], from=CR().pitchGrade(who.lv), before=who.lv;
+          who.lv=Math.min(tuning.pitches.lvCap,who.lv+rr.int(curve.minGain||3,curve.maxGain||7));
+          res.pitchTraining={id:who.id,from:from,to:CR().pitchGrade(who.lv),gain:who.lv-before};
+        }
+      }
+      // High-potential starters can organically learn an extra pitch after completing seasons.
+      var active=list.filter(function(q){return !q.off;}).length;
+      if(player.prole==='SP' && potential >= (curve.addPotential||1.0) && opt.proSeason >= (curve.addYear||2) &&
+          player.age <= (curve.maxAge||32) && active<tuning.pitches.max && rr.chance(curve.addChance||.18)) {
+        var pool=tuning.pitches.list.filter(function(q){return q.w>0&&!list.some(function(p){return p.id===q.id&&!p.off;})&&(list.length<tuning.pitches.max||list.some(function(p){return p.id===q.id&&p.off;}));});
+        if(pool.length){
+          var pick=pool[rr.weighted(pool.map(function(q){return q.w;}))], old=list.find(function(q){return q.id===pick.id;});
+          var lv=rr.int(tuning.pitches.lvMin,tuning.pitches.lvMax-10);
+          if(old){old.off=false;old.lv=Math.max(old.lv,lv);}else list.push({id:pick.id,lv:lv,off:false});
+          res.pitchAdd=pick.id;
+        }
+      }
+      res.player.pitches=CR().pitchRows(list,tuning);
+    }
     return res;
   }
 

@@ -3,9 +3,10 @@
    본게임 함수는 재생하는 동안(on)만 바꿔 끼우고, 끝나면 모드와 이어하기 저장을 그대로 돌려놓는다. */
 var Watch = (function () {
   'use strict';
-  var NAMES = { ff: '포심', ft: '투심', si: '싱커', fc: '커터', sl: '슬라이더', cu: '커브', ch: '체인지업', fs: '스플리터', fk: '포크', kn: '너클볼' };
+  function pg() { return globalThis.N9PitchGrade; }
+  function pitchName(c) { return pg().label(c.id || c.label || 'ff'); }
   var COVER = { 1: ['1B', 'P', '2B'], 2: ['2B', 'SS'], 3: ['3B', 'SS'], 4: ['C', 'P'] };
-  var on = false, hooked = false, keep = null, seed = '', S = null, ids = {}, speed = 1, last = 0, X = null, bar = null, style = null;
+  var on = false, hooked = false, keep = null, seed = '', S = null, ids = {}, speed = 1, last = 0, X = null, bar = null, style = null, mix = null, mixKey = '';
   function ready() { try { return typeof startGame === 'function' && typeof startPitch === 'function' && typeof startHit === 'function' && typeof PITCHES !== 'undefined' && !NET.on; } catch (e) { return false; } }
   function hook(n, f) { var old = page[n]; if (typeof old !== 'function') throw Error('본게임 함수 없음: ' + n); page[n] = function () { return on ? f.call(this, old, arguments) : old.apply(this, arguments); }; }
   function hooks() {
@@ -22,8 +23,29 @@ var Watch = (function () {
 
   // ---- 들어가고 나오기 ----
   function natural(p) { return [...new Set([p.pos].concat(p.positions || [], p.trainedPositions || [], p.nat || []))]; }
-  function row(p) { globalThis.ManagerCore.players.statProfile.ensure(p);return p.isP ? { statProfile:p.statProfile,isP:true,name: p.name, hand: p.hand === 'L' ? 'L' : 'R', arm: 'over', velo: p.velo, control: p.control, stuff: p.stuff, stamina: p.stamina, role: p.role === 'SP' ? 'SP' : 'RP', traitSlots: [], arsenal: (p.ars || ['ff']).map(function (k) { return { n: NAMES[k] || '포심', v: p.velo, u: 50 }; }) } : { statProfile:p.statProfile,isP:false,name: p.name, pos: p.pos, hand: p.hand, contact: p.contact, power: p.power, speed:p.speed,nat: natural(p), traitSlots: [] }; }
-  function obj(id, club) { var p = X.get(id), o = ids[id]; if (!o) { o = ids[id] = p.isP ? mkP(row(p)) : mkH(row(p)); o.team = club; if (!p.isP) o.speed0 = p.speed; } o.statProfile=p.statProfile;if(!p.isP&&X.runnerSpeed)o.managerGameSpeed=X.runnerSpeed(p);return o; }
+  // The manager simulation owns pitch usage/quality. Watch objects receive a
+  // copy of its active repertoire, not a fresh name-based native DB lookup.
+  function activeMix(p) {
+    var rows=globalThis.ManagerCore.players.activePitches(p);
+    return rows.map(function(q){var e=pg().effective(p,q.n,{rows:rows});return {n:q.n,v:q.v,u:q.u,g:e.grade,grade:e.grade,source:q.source};});
+  }
+  function syncPitch(p,o) {
+    var rows=activeMix(p);
+    o.arsenal=rows.map(function(q){return Object.assign({},q);});
+    o.pitchRepertoire=rows.map(function(q){return Object.assign({},q);});
+    // Existing unique and chosen traits were already applied by the sim.
+    o.pitchOwnedTraits=[];o.dbTraits=[];o.cardTraits=[];o.traitSlots=[];o.traits=[];
+    delete o.careerUnique;
+  }
+  function row(p) { globalThis.ManagerCore.players.statProfile.ensure(p);var r=p.isP ? { statProfile:p.statProfile,isP:true,name:p.name,hand:p.hand==='L'?'L':'R',arm:['over','three','side','under'].includes(p.arm)?p.arm:'over',velo:p.velo,control:p.control,stuff:p.stuff,stamina:p.stamina,role:p.role==='SP'?'SP':'RP',traitSlots:[],dbId:'manager-watch:'+String(p.id||p.name),sourceKind:'manager-watch' } : { statProfile:p.statProfile,isP:false,name:p.name,pos:p.pos,hand:p.hand,contact:p.contact,power:p.power,speed:p.speed,nat:natural(p),traitSlots:[] };if(p.isP)syncPitch(p,r);return r; }
+  function obj(id, club) { var p=X.get(id),o=ids[id];if(!o){o=ids[id]=p.isP?mkP(row(p)):mkH(row(p));o.team=club;if(!p.isP)o.speed0=p.speed;}o.statProfile=p.statProfile;if(p.isP)syncPitch(p,o);else if(X.runnerSpeed)o.managerGameSpeed=X.runnerSpeed(p);return o; }
+  function renderWatchMix(pit,current) {
+    if(!mix || !pit)return;
+    var rows=pit.pitchRepertoire||pit.arsenal||[],key=JSON.stringify([pit.name,rows,current||'']);
+    if(key===mixKey)return;mixKey=key;mix.replaceChildren();
+    var title=document.createElement('b');title.textContent='구종 구성';mix.appendChild(title);
+    rows.forEach(function(q){var chip=document.createElement('span'),gr=pg().grade(q.g||q.grade);chip.className='mgw-pitch-chip';chip.dataset.grade=gr;chip.style.setProperty('--pitch-ink',pg().colors[gr]);chip.setAttribute('aria-label',q.n+' '+gr+'등급 '+q.u+'%');chip.title=q.n+' '+gr+'등급 / '+q.u+'%';if(q.n===current)chip.setAttribute('aria-current','true');var badge=document.createElement('strong');badge.setAttribute('aria-hidden','true');chip.appendChild(badge);var label=document.createElement('span');label.textContent=q.n+' '+q.u+'%';chip.appendChild(label);mix.appendChild(chip);});
+  }
   function enter(m, ctx) {
     X = ctx; hooks(); if (on && seed === m.seed) return;
     if (!on) keep = { mode: MODE, cycle: n9KeepCycleResume, park: PARK && PARK.id, theme: 0 };
@@ -49,7 +71,8 @@ var Watch = (function () {
     document.body.classList.toggle('mgw', v); if (v) document.documentElement.setAttribute('data-n9-landscape', ''); else n9ApplyLandscape();   // 누운 휴대폰에서는 가로 배치로 본다
     if (!style) { style = document.createElement('style'); style.textContent = WATCH_CSS; document.head.appendChild(style); }
     if (v && !bar) { bar = document.createElement('div'); bar.id = 'mgWatch'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '감독모드 관전'); }
-    if (v) document.querySelector('#app > .ctrl').appendChild(bar); else if (bar) bar.remove();
+    if(v){if(!mix){mix=document.createElement('div');mix.id='mgWatchPitch';mix.setAttribute('role','group');mix.setAttribute('aria-label','투수 구종 등급과 구사율');}var ctrl=document.querySelector('#app > .ctrl');ctrl.appendChild(mix);ctrl.appendChild(bar);}
+    else {if(bar)bar.remove();if(mix)mix.remove();mixKey='';}
   }
   // 본게임의 점수판·선수·주자를 감독모드 상태에 맞춘다
   function put(m, at) {
@@ -62,7 +85,7 @@ var Watch = (function () {
     });
     var c = X.club(m.t[at.half].club).short, d = X.club(m.t[1 - at.half].club).short;
     G.bases = [0, 1, 2].map(function (i) { var b = at.bases[i]; return b ? { b: obj(b.id, c), p: obj(b.pid || m.t[1 - at.half].p, d) } : null; });
-    var now = curBatter(); if (now) now.curHand = decideHand(now);
+    var now = curBatter(); if (now) now.curHand = decideHand(now);renderWatchMix(fieldTeam().pitcher);
   }
   function bat(o, l) { l = l || {}; Object.assign(o.st, { pa: l.pa || 0, ab: l.ab || 0, h: l.h || 0, hr: l.hr || 0, rbi: l.rbi || 0, bb: l.bb || 0, hbp: l.hbp || 0, k: l.so || 0, d2: l.d2 || 0, d3: l.d3 || 0, sf: l.sf || 0, sh: l.sh || 0, sb: l.sb || 0, cs: l.cs || 0, r: l.r || 0 }); }
 
@@ -77,7 +100,7 @@ var Watch = (function () {
   }
   // 엔진이 공을 남기지 않는 경우(번트·몸에 맞는 공·도루 실패로 끝난 이닝)는 결과에 맞는 공 하나를 만든다
   function pitches(o) {
-    var ev = o.out.ev, l = o.out.trace.slice(), p = X.get(ev.p), v = p.velo, side = curH(curBatter()) === 'R' ? -1 : 1, one = function (k, x, y, h) { return { id: 'ff', x: x, y: y, v: v, k: k, dt: 0, h: h || null }; };
+    var ev=o.out.ev,l=o.out.trace.slice(),p=X.get(ev.p),mix=activeMix(p),q=mix.slice().sort(function(a,b){return b.u-a.u;})[0]||{n:'포심',g:'B',u:100,v:null},v=q.v||Math.round((p.velo||140)*(PITCHES.find(function(a){return a.n===q.n;})?.s||1)),side=curH(curBatter())==='R'?-1:1,one=function(k,x,y,h){return {id:pg().id(q.n),label:q.n,grade:q.g,u:q.u,x:x,y:y,v:v,k:k,dt:0,h:h||null};};
     if (ev.ibb) return []; if (ev.res === 'CS' || ev.res === 'DS') return [one('Q', 0.42, 1.1)]; if (ev.res === 'HBP') return l.concat(one('H', side * 0.55, 0.95));
     if (/^BUNT/.test(ev.how)) { var f = ev.how === 'BUNTX' ? 'C' : ev.f || 'P', th = f === 'C' ? 6 : f === '3B' ? -24 : 5, dist = f === 'C' ? 4 : 10; return [one('X', 0.02, 0.7, { type: 'gb', th: th, dist: dist, res: ev.res === '1B' ? '1B' : 'OUT', how: ev.res === '1B' ? 'IFH' : 'GO', fielder: f, h: 0.25, ev: 45, la: -20, bunt: true })]; }
     var z = l[l.length - 1]; if (!/^(K|BB)$/.test(ev.res) && !(z && z.k === 'X')) l.push(one('X', 0.05, 0.7, { type: 'gb', th: -14, dist: 34, res: 'OUT', how: 'GO', fielder: 'SS', T: 1.5, h: 0.8, ev: 110, la: 2 }));
@@ -86,13 +109,14 @@ var Watch = (function () {
   function count(c) {   // 볼카운트와 투구 기록에 한 공을 더한다
     var foul = c.k === 'F', k = c.k === 'B' || c.k === 'H' ? 'B' : c.k === 'X' ? 'X' : 'S', L = { B: '볼', H: '몸에 맞는 공', S: '스트라이크', W: '헛스윙', F: '파울', X: '타격' };
     if (k === 'B' && c.k === 'B') G.balls++; else if (k === 'S' && !(foul && G.strikes >= 2)) G.strikes++;
-    var at = spot(c, n9CurrentZone()); G.paP.push({ x: at.x, y: at.y, k: k, lbl: L[c.k], v: c.v, n: NAMES[c.id] || '포심', cnt: G.balls + '-' + G.strikes }); renderPList();
+    var at = spot(c, n9CurrentZone()); G.paP.push({ x: at.x, y: at.y, k: k, lbl: L[c.k], v: c.v, n: pitchName(c), grade: pg().grade(c.grade||c.g), g: pg().grade(c.grade||c.g), u: c.u, cnt: G.balls + '-' + G.strikes }); renderPList();
   }
   // 엔진 존과 화면 존(타자 키에 따라 다름)의 경계를 맞춘다
   function spot(c, z) { var E = DATA.engine.engine, r = 0.037; return { x: c.x / E.zoneX * (z.w + r), y: Math.max(0.05, z.lo - r + (c.y - E.zoneLow) / (E.zoneHigh - E.zoneLow) * (z.hi - z.lo + 2 * r)) }; }
   function pitch(c) {
-    st.buntNext = !!(c.h && c.h.bunt); startPitch({ name: NAMES[c.id] || '포심', aim: { x: c.x, y: c.y } }); var p = st.pitch, z = spot(c, p.sz || n9CurrentZone());
-    Object.assign(p, { tx: z.x, ty: z.y, velo: c.v, D: 17.2 / (c.v / 3.6) * SLOW, zone: /[SX]/.test(c.k), calledZone: c.k === 'S', hbp: c.k === 'H', wp: false, steal: 0 }); if (st.buntNext) st.buntAt = NOW;
+    st.buntNext = !!(c.h && c.h.bunt); startPitch({ name: pitchName(c), aim: { x: c.x, y: c.y } }); var p = st.pitch, z = spot(c, p.sz || n9CurrentZone());
+    Object.assign(p, { grade: pg().grade(c.grade||c.g), g: pg().grade(c.grade||c.g), u:c.u, tx: z.x, ty: z.y, velo: c.v, D: 17.2 / (c.v / 3.6) * SLOW, zone: /[SX]/.test(c.k), calledZone: c.k === 'S', hbp: c.k === 'H', wp: false, steal: 0 }); if (st.buntNext) st.buntAt = NOW;
+    renderWatchMix(fieldTeam().pitcher,pitchName(c));
     S.cur = c; S.d = c.k === 'X' ? clamp(c.dt || 0, -0.04, 0.04) : clamp(c.dt || 0, -0.12, 0.09);
   }
   // Use bounded active frame time, not time spent in text mode or a hidden tab.

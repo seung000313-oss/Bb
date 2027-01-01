@@ -66,6 +66,7 @@
   function copy(p) {
     var n = Object.assign({}, p);
     if (Array.isArray(p.arsenal)) n.arsenal = p.arsenal.map(function (a) { return Object.assign({}, a); });
+    if(Array.isArray(p.pitchRepertoire))n.pitchRepertoire=p.pitchRepertoire.map(function(a){return Object.assign({},a);});
     return n;
   }
   function laterAge(p, y) { return y - p.birthYear; }
@@ -106,6 +107,28 @@
     if (DEPTH.includes(p) || p === 'DH') return p;
     throw new TypeError('career timeline: invalid rookie position ' + p);
   }
+  var PITCH_POOL=[['슬라이더',-11],['커브',-20],['체인지업',-14],['투심',-4],['싱커',-5],['커터',-7],['스플리터',-12],['포크',-15],['서클체인지',-14],['스위퍼',-13],['너클커브',-18],['슬러브',-16]];
+  function normalizeArsenal(rows) {
+    var sum=rows.reduce(function(a,q){return a+q.u;},0)||1;
+    var remain=1000, raw=rows.map(function(q){return q.u*1000/sum;});
+    rows.forEach(function(q,i){q.u=Math.floor(raw[i]);remain-=q.u;});
+    var order=rows.map(function(q,i){return i;}).sort(function(a,b){return (raw[b]%1)-(raw[a]%1)||a-b;});
+    for(var j=0;j<remain;j++)rows[order[j%rows.length]].u++;
+    rows.forEach(function(q){q.u/=10;});return rows;
+  }
+  function gradeModel(q,usage) {
+    var value=.6*q.stuff+.4*q.control+(usage>=35?8:usage>=20?4:usage>=10?0:-7);
+    return value>=96?'S':value>=85?'A':value>=69?'B':'C';
+  }
+  function modelArsenal(q) {
+    // A separate per-identity stream prevents changed repertoire from changing
+    // transfer/draft/season RNG. All fictional profiles are labeled estimates.
+    var r=rng('pitch-profile|'+q.id), strong=q.role==='SP'&&quality(q)>=78;
+    var count=strong?r.int(4,6):q.role==='SP'?r.int(3,4):r.int(2,4);
+    var pool=PITCH_POOL.slice(), rows=[{n:'포심',v:q.velo,u:r.int(32,48),source:'game-estimate'}];
+    while(rows.length<count){var def=pool.splice(r.int(0,pool.length-1),1)[0];rows.push({n:def[0],v:q.velo+def[1]+r.int(-2,2),u:r.int(6,22),source:'game-estimate'});}
+    normalizeArsenal(rows);rows.forEach(function(a){a.g=gradeModel(q,a.u);});return rows;
+  }
   function modelPlayer(data, y, r) {
     var p = normalizedPos(data.position, r), rnd = r.int(0,100);
     var rookie = data.source === 'draft2027' || data.source === 'fictionalDraft';
@@ -119,7 +142,7 @@
     if (q.isP) {
       q.role=p; q.cl=false; q.arm=rnd < 16 ? 'side' : 'over'; q.velo=r.int(136,151)+(bias > 4 ? 1 : 0);
       q.stuff=clamp(base+r.int(-5,6),34,80); q.control=clamp(base+r.int(-5,6),34,80); q.stamina=p === 'SP' ? r.int(66,82) : r.int(42,60);
-      q.arsenal=[{n:'포심',v:q.velo,u:53},{n:'슬라이더',v:q.velo-11,u:27},{n:'체인지업',v:q.velo-13,u:20}];
+      q.arsenal=modelArsenal(q);q.pitchRepertoire=q.arsenal;
     } else {
       q.pos=p; q.contact=clamp(base+r.int(-5,6),34,80); q.power=clamp(base+r.int(-8,9),31,82);
       q.speed=clamp(54 + (['SS','CF','2B'].includes(p) ? 9 : 0) + r.int(-12,15),32,90);
@@ -159,6 +182,7 @@
       if (knownIds.has(p.id) || people.has(person)) return null;
       knownIds.add(p.id); people.add(person); knownNames.add(p.fullName||p.name);
       p.personId = person;
+      if(p.isP&&Array.isArray(p.arsenal)&&p.arsenal.length)p.pitchRepertoire=p.arsenal;
       var guessed = BASE - (22 + hash(String(person)) % 14);
       p.birthYear = Number.isInteger(p.birthYear) && p.birthYear <= BASE - 16 && p.birthYear >= BASE - 50 ? p.birthYear :
         (Number.isInteger(p.age) && p.age >= 16 && p.age <= 50 ? BASE - p.age : guessed);
@@ -274,7 +298,7 @@
         p.control=clamp(q+r.int(-6,5),45,96);p.stuff=clamp(q+r.int(-4,8),45,97);
         p.velo=category==='ordinary'?r.int(145,157):r.int(139,152);
         p.stamina=p.role==='SP'?r.int(75,92):r.int(45,65);
-        p.arsenal=[{n:'포심',v:p.velo,u:50},{n:'슬라이더',v:p.velo-10,u:28},{n:'체인지업',v:p.velo-13,u:22}];
+        p.arsenal=modelArsenal(p);p.pitchRepertoire=p.arsenal;
       }else{
         p.contact=clamp(q+r.int(-7,5),45,96);p.power=clamp(q+r.int(-2,10),45,98);
       }
@@ -392,6 +416,15 @@
         if (typeof p[k]==='number') p[k]=clamp(p[k]+d-(k==='speed'&&a>=31?1:0),20,99);
       });
       // Arm speed and endurance decline gradually with age, not by rewriting historical cards.
+      if(p.isP&&Array.isArray(p.arsenal)&&p.arsenal.length){
+        var pr=rng(stream+'|pitch-growth|'+p.id+'|'+y);
+        if(a<29&&p.role==='SP'&&limit>=85&&p.arsenal.length<6&&pr.next()<.12){
+          var extra=PITCH_POOL.filter(function(x){return !p.arsenal.some(function(q){return q.n===x[0];});});
+          if(extra.length){var def=extra[pr.int(0,extra.length-1)];p.arsenal.push({n:def[0],v:p.velo+def[1],u:7,g:'C',source:'game-estimate'});normalizeArsenal(p.arsenal);}
+        }
+        if(d>0&&pr.next()<.15){var upgrade=p.arsenal[pr.int(0,p.arsenal.length-1)],g=gradeModel(p,upgrade.u);if('CBAS'.indexOf(g)>'CBAS'.indexOf(upgrade.g||'B'))upgrade.g=g;}
+        p.pitchRepertoire=p.arsenal;
+      }
       if(p.isP&&a>=34){
         var loss=Math.max(0,Math.round(-d*.4+(a>=39?.5:0)));
         if(typeof p.velo==='number')p.velo=clamp(p.velo-loss,110,170);

@@ -124,6 +124,7 @@
     const d = rng.int(x.d[0], x.d[1]);
     p.inj = { n: x.n, d, m: d }; p.pain = 0; p.soft = 0; p.lv = 2; p.lock = 0;
     if (d >= I.scar) P.shift(T, p, -rng.int(1, 3));
+    P.pitchRestriction(T,p,p.inj);
     return p.inj;
   }
   function tire(T, p, pos, pc, sp) {
@@ -138,6 +139,7 @@
     if (p.pain) p.pain = Math.max(0, p.pain - n);
     if (p.lock) p.lock = Math.max(0, p.lock - n);
     if (p.soft) p.soft = Math.max(0, p.soft - n);
+    P.recoverPitch(p,n);
     if (p.inj) { p.inj.d -= n; if (p.inj.d <= 0) { delete p.inj; p.fat = 0; return true; } }
     return false;
   }

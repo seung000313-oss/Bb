@@ -50,3 +50,8 @@ test('same-day changes and new matches invalidate cache without mutating the sav
  s.w.day++;s.w.clubs.a.w++;s.w.res=[{h:'a',a:'b',hs:2,as:5,inn:9}];
  const c=s.getManagerFeed(true);assert.match(c[0].title,/삼성.*5-2 승리/);assert.match(c[0].date,/6경기 종료/);assert.match(news.search(c,'5-2').map(visible).join('\n'),/삼성/);
 });
+test('first feed page does not repeat the same body more than twice',()=>{
+ const s=setup(),counts=new Map();
+ for(const x of s.getManagerFeed(true).slice(0,20))if(x.body)counts.set(x.body,(counts.get(x.body)||0)+1);
+ assert(Math.max(...counts.values())<3,JSON.stringify([...counts]));
+});

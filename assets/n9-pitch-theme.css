@@ -1,0 +1,237 @@
+/* Signature Nine: first (v4) theme finish, 2027-01-01.
+   Keep the current renderer, layout, button visibility, hit labels/timing and
+   the separately selectable Classic/Minecraft/Night/Excel/Broadcast themes.
+   The shared pitch chip is intentionally available in every game mode. */
+
+/* Pitch palette is applied only to marked pitch buttons, never count/runner
+   dots or the historical pitch result circle colours. */
+html:not([data-theme="excel"]) :is(#pbtns,.pbtns) button[data-pitch-grade]{
+  color:var(--pitch-ink,#f7cd57)!important;
+  background:color-mix(in srgb,#071719 80%,var(--pitch-ink,#f7cd57))!important;
+  border:2px solid var(--pitch-ink,#f7cd57)!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+}
+html:not([data-theme="excel"]) :is(#pbtns,.pbtns) button[data-pitch-grade].on,
+html:not([data-theme="excel"]) :is(#pbtns,.pbtns) button[data-pitch-grade][aria-pressed="true"]{
+  background:var(--pitch-ink,#f7cd57)!important;color:#10141c!important;
+  border-color:#fff5d7!important;box-shadow:0 0 8px color-mix(in srgb,transparent 45%,var(--pitch-ink,#f7cd57))!important
+}
+:is(#pbtns,.pbtns) button[data-pitch-grade]:focus-visible{outline:2px solid #fff;outline-offset:2px}
+:is(#pbtns,.pbtns) button[data-pitch-grade]:disabled{opacity:.35}
+:is(#pbtns,.pbtns) button[data-pitch-grade] small{color:inherit;opacity:1;font-size:9px}
+
+/* Base theme: deliberately leave every other theme to its own existing CSS. */
+:is(html[data-theme="v4"],html:not([data-theme])) {
+  --n9-match-bg:#081719;
+  --n9-match-panel:#0c2020;
+  --n9-match-rule:#839c8b42;
+  --n9-match-paper:#fff5d7;
+  --n9-match-gold:#f6cf68;
+  --n9-match-muted:#b6c8be;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]{
+  background:linear-gradient(180deg,#112b2b 0,#081719 100%);
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]>:is(.top,.board,.matchup,.ctrl){
+  color:var(--n9-match-paper);
+  background:linear-gradient(100deg,#0e2525,#081719);
+  border-color:var(--n9-match-rule);box-shadow:none;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]>.stage{
+  border-color:#38544f; /* Preserve existing canvas geometry. */
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live] .logo{
+  color:var(--n9-match-paper);text-shadow:0 2px 4px #0007;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live] .top nav button{
+  color:var(--n9-match-muted);background:transparent;border:0;box-shadow:none;border-radius:2px;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live] .top nav button:hover{
+  color:var(--n9-match-paper);background:#fff5d70d
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live] .ls{
+  background:#0b2020;color:var(--n9-match-paper);border-color:var(--n9-match-rule)
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live] .ls :is(td,th){
+  border-color:var(--n9-match-rule);text-shadow:none;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live] .ls th{
+  color:var(--n9-match-muted)
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live] .ls .R{
+  background:#f6cf6817;color:var(--n9-match-gold)
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]>.matchup .card{
+  background:linear-gradient(130deg,#162e2b,#0b2020);border:0;box-shadow:inset 0 -1px 0 #839c8b60;
+  border-radius:3px; /* Existing handedness/name/trait font sizes stay intact. */
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]>.matchup .card .lb{
+  color:var(--n9-match-muted)
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]>.matchup .card .bar{
+  background:#081719;border-color:#839c8b30
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]>.matchup .vs{
+  color:var(--n9-match-gold)
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live] :is(.camlabel,#inn,#modeTag,.today,#plist,#swb,#eventReadout,#spd2,#dsB){
+  background:#081719e3;border-color:#839c8b55;border-radius:3px;
+  box-shadow:none
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live] :is(.today b,#inn){
+  color:var(--n9-match-gold)
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live] #spd2.on{
+  color:#081719;background:var(--n9-match-gold);border-color:var(--n9-match-gold)
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live] #dsB[data-v="-1"]{
+  background:#7b3931;color:#fff5d7
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live] #dsB[data-v="1"]{
+  background:#214e6b;color:#fff
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]>.ctrl>.btn{
+  border:0;border-radius:3px;box-shadow:inset 0 -2px 0 var(--n9-match-rule);
+  background:#16322e;color:var(--n9-match-paper);
+  text-shadow:none;-webkit-text-stroke:0;
+  transition:background .15s,color .15s,transform .1s
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]>.ctrl>#btnPitch{
+  background:#1c444b;box-shadow:inset 0 -3px 0 #87b8cf
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]>.ctrl>#btnSwing{
+  background:#3a4b28;box-shadow:inset 0 -3px 0 #f6cf68
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]>.ctrl>#btnBunt.on{
+  background:#f6cf68;color:#081719
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]>.ctrl>.btn:hover:not(:disabled){filter:brightness(1.18)}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]>.ctrl>.btn:active:not(:disabled){transform:scale(.98)}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live]>.ctrl>.btn:disabled{opacity:.5}
+:is(html[data-theme="v4"],html:not([data-theme])) #app[data-n9-live] :is(nav,.ctrl,#moreMenu) button:focus-visible{
+  outline:2px solid var(--n9-match-gold);outline-offset:2px
+}
+
+/* Broadcast event captions: compact letterpress plate immediately behind the
+   text, not a screen-wide scrim. Existing showBanner() event logic unchanged. */
+:is(html[data-theme="v4"],html:not([data-theme])) #banner{
+  display:flex;flex-direction:column;align-items:center;
+  --n9-event-ink:#fff5d7;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #banner.hit{--n9-event-ink:#a7d9f2}
+:is(html[data-theme="v4"],html:not([data-theme])) #banner.hr{--n9-event-ink:#f6cf68}
+:is(html[data-theme="v4"],html:not([data-theme])) #banner.out{--n9-event-ink:#f0a17d}
+:is(html[data-theme="v4"],html:not([data-theme])) #banner.k{--n9-event-ink:#ff8c8c}
+:is(html[data-theme="v4"],html:not([data-theme])) #banner.strike{--n9-event-ink:#f6cf68}
+:is(html[data-theme="v4"],html:not([data-theme])) #banner.ball{--n9-event-ink:#a4e6ae}
+:is(html[data-theme="v4"],html:not([data-theme])) #banner.foul{--n9-event-ink:#fff5d7}
+:is(html[data-theme="v4"],html:not([data-theme])) #app #banner .t{
+  width:max-content;max-width:min(90%,720px);padding:5px 16px 7px;
+  background:linear-gradient(90deg,transparent,#081719e8 16%,#081719e8 84%,transparent);
+  color:var(--n9-event-ink);border-bottom:2px solid color-mix(in srgb,var(--n9-event-ink),transparent 32%);
+  font-size:clamp(26px,6.1vmin,46px);font-weight:400;line-height:1.08;letter-spacing:-.025em;
+  word-break:keep-all;overflow-wrap:anywhere;
+  text-shadow:0 2px 4px #000,0 5px 14px #0008;-webkit-text-stroke:0!important
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app #banner.hr .t{font-size:clamp(34px,7.7vmin,60px)}
+:is(html[data-theme="v4"],html:not([data-theme])) #app #banner:is(.strike,.ball,.foul) .t{font-size:clamp(23px,5vmin,36px)}
+:is(html[data-theme="v4"],html:not([data-theme])) #app #banner .s{
+  width:max-content;max-width:90%;margin-top:3px;padding:2px 9px 4px;
+  background:#081719d9;border-radius:2px;color:#fff5d7;
+  font-size:clamp(13px,3.2vmin,20px);word-break:keep-all;
+  text-shadow:0 2px 3px #000;-webkit-text-stroke:0!important
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #banner :is(.t,.s):empty{display:none}
+
+/* Match-ending overlay is individually scoped using its actual action IDs.
+   No .big selectors outside this overlay; draft, opening, settings unchanged. */
+:is(html[data-theme="v4"],html:not([data-theme])) #overlay:has(#ovp>#toStart,#ovp #toStart):has(#bxB):has(#bxP){
+  background:linear-gradient(120deg,#081719f0,#10231fe8 62%,#081719d9);
+  padding:max(12px,env(safe-area-inset-top)) clamp(14px,4vw,44px) max(12px,env(safe-area-inset-bottom))
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#toStart):has(#bxB):has(#bxP){
+  max-width:660px;width:100%;max-height:100%;border:0;border-radius:0;
+  background:transparent;box-shadow:none;color:var(--n9-match-paper);
+  padding:clamp(14px,3vw,34px);font-variant-numeric:tabular-nums;
+  animation:n9FirstIn .25s ease-out both
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#toStart):has(#bxB):has(#bxP)>.big{
+  color:var(--n9-match-gold)!important;font-size:clamp(34px,6.5vw,64px);
+  letter-spacing:-.035em;-webkit-text-stroke:0;text-shadow:none;
+  border-bottom:1px solid var(--n9-match-rule);padding-bottom:14px;margin:0 0 14px
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#toStart):has(#bxB):has(#bxP)>p.center{
+  color:var(--n9-match-paper)!important;-webkit-text-stroke:0;text-shadow:none;
+  font-size:clamp(19px,4vw,30px)!important;font-weight:400;word-break:keep-all
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#toStart):has(#bxB):has(#bxP)>p.center:first-of-type{
+  color:var(--n9-match-gold)!important
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#toStart):has(#bxB):has(#bxP)>.jrow{
+  background:#fff5d709;border:0;border-bottom:1px solid var(--n9-match-rule);border-radius:0;
+  margin:14px 0;padding:12px 8px;flex-wrap:wrap;color:var(--n9-match-paper);
+  font-family:var(--n9-korean-font)
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#toStart):has(#bxB):has(#bxP)>.row{
+  gap:8px;margin:6px 0;align-items:stretch;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#toStart):has(#bxB):has(#bxP)>.row .btn{
+  border:0;border-radius:0;box-shadow:none;background:#fff5d70b;color:var(--n9-match-paper);
+  min-height:44px;text-shadow:none;-webkit-text-stroke:0;font-family:var(--n9-korean-font);
+  font-size:clamp(12px,2.8vw,15px);font-weight:750;transition:background .15s,transform .12s;color:var(--n9-match-paper)
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#toStart):has(#bxB):has(#bxP)>.row :is(#again,#psGo2,#sv){
+  color:var(--n9-match-gold);background:#f6cf6815
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#toStart):has(#bxB):has(#bxP)>.row .btn:disabled{
+  opacity:.48;cursor:default
+}
+
+/* Previously unthemed compact dialogs/menus (game help, box score, tactics).
+   Player editor, line-up, draft and settings have their own approved rules. */
+:is(html[data-theme="v4"],html:not([data-theme])) #app #moreMenu{
+  background:#0b2020;border:1px solid var(--n9-match-rule);border-radius:3px;
+  box-shadow:0 10px 32px #0008;gap:2px;padding:6px
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #app #moreMenu button{
+  background:transparent;color:var(--n9-match-paper);border:0;border-radius:2px;box-shadow:none
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #modal:not(:has(.n9-lu-shell,.draft-pool,#pvN,.n9-player-edit,.n9-settings-dialog)) #mdp{
+  background:linear-gradient(130deg,#112825,#081719);border:1px solid var(--n9-match-rule);
+  border-radius:3px;color:var(--n9-match-paper);box-shadow:0 14px 44px #0008;
+  font-family:var(--n9-korean-font);font-variant-numeric:tabular-nums
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #modal:not(:has(.n9-lu-shell,.draft-pool,#pvN,.n9-player-edit,.n9-settings-dialog)) #mdp :is(h3,h4){
+  color:var(--n9-match-gold);text-shadow:none;-webkit-text-stroke:0
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #modal:not(:has(.n9-lu-shell,.draft-pool,#pvN,.n9-player-edit,.n9-settings-dialog)) #mdp .pt{
+  background:#0b2020;border-color:var(--n9-match-rule);color:var(--n9-match-paper)
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #modal:not(:has(.n9-lu-shell,.draft-pool,#pvN,.n9-player-edit,.n9-settings-dialog)) #mdp :is(.pt td,.pt th){
+  border-color:var(--n9-match-rule)
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #modal:not(:has(.n9-lu-shell,.draft-pool,#pvN,.n9-player-edit,.n9-settings-dialog)) #mdp .row>.btn{
+  border:0;border-radius:2px;background:#fff5d70b;color:var(--n9-match-paper);box-shadow:none;
+  text-shadow:none;-webkit-text-stroke:0;transition:background .15s,transform .12s
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #modal:not(:has(.n9-lu-shell,.draft-pool,#pvN,.n9-player-edit,.n9-settings-dialog)) #mdp .row>.btn.gold{
+  background:#f6cf6817;color:var(--n9-match-gold)
+}
+:is(html[data-theme="v4"],html:not([data-theme])) :is(#ovp:has(#bxB):has(#bxP):has(#toStart),#mdp,#moreMenu) .btn:not(:disabled):hover{
+  background-color:#fff5d718
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#bxB):has(#bxP):has(#toStart) .btn:not(:disabled):active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){
+  :is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#bxB):has(#bxP):has(#toStart){animation:none!important}
+  :is(html[data-theme="v4"],html:not([data-theme])) :is(#app[data-n9-live]>.ctrl>.btn,#ovp:has(#bxB):has(#bxP):has(#toStart) .btn){transition:none;transform:none}
+  /* Retain the existing 1.3s caption presence when removing scale motion. */
+  :is(html[data-theme="v4"],html:not([data-theme])) #banner.show{animation:n9PitchCaptionReduced 1.3s linear forwards}
+  @keyframes n9PitchCaptionReduced{0%,90%{opacity:1}100%{opacity:0}}
+}
+
+/* Spreadsheet theme retains its layout and paper surface; only the annotated
+   pitch buttons receive their grade boundary and an accessible letter. */
+html[data-theme="excel"] :is(#pbtns,.pbtns) button[data-pitch-grade]{border-color:var(--pitch-ink,#9ca5ae)!important;box-shadow:inset 0 -3px 0 var(--pitch-ink,#9ca5ae)!important}
+html[data-theme="excel"] :is(#pbtns,.pbtns) button[data-pitch-grade] b{background:var(--pitch-ink,#9ca5ae);color:#11151c;padding:0 3px;border-radius:2px}
+html[data-theme="excel"] :is(#pbtns,.pbtns) button[data-pitch-grade].on{outline:2px solid #334155;outline-offset:1px}

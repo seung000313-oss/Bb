@@ -40,6 +40,109 @@ var ManagerStat = (function(){
   }
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h ^ h >>> 15) >>> 0) / 4294967296; };
 
+  // Repertoire progression is independent of legacy OVR and overall stat growth.
+  // A saved custom repertoire is authoritative; only an exact original-card link
+  // enables a catalog lookup. Pitch identity and source are preserved on transfer.
+  if(typeof module==='object'&&module.exports&&!globalThis.N9PitchGrade){
+    require('../../assets/pitch-grade.js');
+    try{require('../../assets/pitch-grade-registry.js');}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e;}
+  }
+  const PG=()=>globalThis.N9PitchGrade||(typeof window!=='undefined'?window.N9PitchGrade:null);
+  const pitchYears=p=>p.foreignCategory?Math.max(service(p),Math.max(0,p.age-22),p.foreignYears||0):service(p);
+  const LEARN=['ff','ft','si','fc','sl','sw','cu','kc','ch','fs','fk','cc','sv','kn'];
+  const VDELTA={ff:0,ft:-3,si:-4,fc:-6,sl:-12,sw:-18,cu:-22,kc:-20,ch:-14,fs:-10,fk:-12,cc:-15,sv:-17,kn:-35};
+  const SIGNATURE_BASE={mt:'ft',ms:'sw',yp:'ch',cs:'si',cl:'sl',fz:'sl',up:'ff'};
+  const gradeName=(x)=>PG().label(x);
+  function safePitchRows(list){
+    const G=PG();
+    if(!G||!Array.isArray(list))return [];
+    const own=G.safeSaved(list.slice(0,12)).map(x=>({n:x.n,v:Number.isFinite(x.v)&&x.v>=60&&x.v<=180?Math.round(x.v*100)/100:null,u:Number.isFinite(x.u)?clamp(x.u,0,100):0,g:G.grade(x.g),source:String(x.source||'game-estimate').replace(/[<>\u0000-\u001f]/g,'').slice(0,50)||'game-estimate',...(x.off===true?{off:true}:{})}));
+    return G.normalize(own);
+  }
+  function syncPitch(p){
+    if(!p.isP||!Array.isArray(p.pitchRepertoire))return;
+    const G=PG(),a=p.pitchRepertoire;
+    // Only injury-designated pitch can be unavailable, and never the last one.
+    const off=a.length>1&&p.pitchInjury?.d>0&&a.some(x=>x.n===p.pitchInjury.n)?p.pitchInjury.n:null;
+    if(!off)delete p.pitchInjury;
+    for(const x of a){if(x.n===off)x.off=true;else delete x.off;}
+    // Legacy adapters still see usable IDs, but pitchRepertoire retains injury row.
+    p.ars=a.filter(x=>!x.off).map(x=>G.id(x.n)).filter(Boolean);
+  }
+  function ensurePitch(p,original){
+    if(!p||!p.isP)return [];
+    const G=PG();
+    if(!G)throw Error('pitch grade module unavailable');
+    if(!Number.isFinite(p.pitchBaseVelo))p.pitchBaseVelo=Number.isFinite(original?.velo)?original.velo:p.velo;
+    if(Array.isArray(p.pitchRepertoire)&&p.pitchRepertoire.length)return p.pitchRepertoire;
+    // Original card must be matched by world.use. Local/generated players have
+    // no historical pitch source and use estimated game-only shares.
+    const old=(p.ars||[]).map(G.id).filter(Boolean), catalogAllowed=!!original;
+    let list=G.repertoire(catalogAllowed?p:{...p,rankCardKey:null,dbId:null},{list:old,custom:!catalogAllowed,fallback:['ff','sl']});
+    // Preserve a special historical ID when the registry lists its base pitch.
+    for(const id of old.filter(x=>SIGNATURE_BASE[x])){
+      if(list.some(x=>x.id===id))continue;
+      const at=list.findIndex(x=>x.id===SIGNATURE_BASE[id]),n=G.label(id);
+      if(at>=0)list[at]={...list[at],id,n,g:'S'};
+      else if(list.length<6)list.push({id,n,v:null,u:5,g:'S',source:'game-card'});
+    }
+    p.pitchRepertoire=safePitchRows(list);
+    if(!p.pitchRepertoire.length)p.pitchRepertoire=safePitchRows(G.repertoire(p,{custom:true,fallback:['ff','sl']}));
+    syncPitch(p);return p.pitchRepertoire;
+  }
+  const pitchRows=p=>Array.isArray(p?.pitchRepertoire)&&p.pitchRepertoire.length?p.pitchRepertoire:ensurePitch(p);
+  function activePitches(p){
+    const G=PG(),a=pitchRows(p).filter(x=>!x.off);
+    return G.normalize(a.length?a:pitchRows(p).slice(0,1)).map(x=>({...x,v:Number.isFinite(x.v)?clamp(Math.round((x.v+p.velo-(p.pitchBaseVelo??p.velo))*100)/100,60,180):null}));
+  }
+  // Good young starters may eventually reach a six-pitch repertoire. Existing
+  // documented six-pitch veterans never lose their original arsenal from age.
+  function pitchCapacity(T,p){
+    const C=T.pitchDevelopment,years=pitchYears(p),existing=pitchRows(p).length;
+    const n=p.role==='SP'?(p.pot>=C.potential6&&years>=C.years6?6:p.pot>=C.potential5&&years>=C.years5?5:p.pot>=C.potential4?4:3):p.pot>=C.relief4&&years>=C.reliefYears?4:3;
+    return Math.min(6,Math.max(existing,n));
+  }
+  function pitchCandidates(T,p){
+    if(!p?.isP||pitchRows(p).length>=pitchCapacity(T,p)||p.age>T.pitchDevelopment.maxLearnAge)return [];
+    const G=PG(),existing=new Set(pitchRows(p).map(x=>G.id(x.n)));
+    return LEARN.filter(id=>!existing.has(id)&&(!['kn'].includes(id)||p.pot>=85));
+  }
+  function pitchCanUpgrade(T,p,id){
+    if(!p?.isP)return false;const G=PG(),r=pitchRows(p).find(x=>G.id(x.n)===id);
+    if(!r||r.off||r.g==='S'||G.effective(p,r.n,{rows:pitchRows(p)}).locked)return false;
+    return r.g==='C'||r.g==='B'&&p.pot>=T.pitchDevelopment.potentialA||r.g==='A'&&p.pot>=T.pitchDevelopment.potentialS;
+  }
+  function addPitch(T,p,id){
+    if(!pitchCandidates(T,p).includes(id))return false;
+    const G=PG(),rows=pitchRows(p),u=clamp(5+Math.round(hash(p.id+'|learn|'+id)*5),5,10);
+    p.pitchRepertoire=safePitchRows([...rows.map(x=>({...x,u:x.u*(100-u)/100})),{n:G.label(id),v:clamp(Math.round((p.pitchBaseVelo??p.velo)+(VDELTA[id]||0)),65,170),g:'C',u,source:'game-trained'}]);
+    syncPitch(p);return true;
+  }
+  function upgradePitch(T,p,id){
+    if(!pitchCanUpgrade(T,p,id))return false;
+    const G=PG(),row=pitchRows(p).find(x=>G.id(x.n)===id);
+    row.g=G.up(row.g);row.source='game-trained';return true;
+  }
+  function yearlyPitch(T,p,played,tag){
+    const C=T.pitchDevelopment;if(!p?.isP||!p.club||p.age>C.maxLearnAge||p.pot<C.potential5||played<C.minPlayed||p.inj||p.pitchInjury)return null;
+    const names=pitchCandidates(T,p);if(!names.length||pitchYears(p)<C.years4||hash(tag+'|'+p.id+'|pitch-grow')>=clamp(C.yearChance+(p.pot-C.potential5)*C.yearPerPot+played*C.yearPlay,0,C.yearMax))return null;
+    const id=names[Math.floor(hash(tag+'|'+p.id+'|pitch-type')*names.length)];
+    return addPitch(T,p,id)?gradeName(id):null;
+  }
+  function pitchRestriction(T,p,inj){
+    const C=T.pitchDevelopment;if(!p?.isP||p.pitchInjury||!inj||inj.d<C.injMin||!/(어깨|팔꿈치|전완근|손가락)/.test(inj.n)||hash(p.id+'|'+p.age+'|'+inj.n+'|'+inj.d+'|'+p.fat)>=C.injChance)return null;
+    const a=pitchRows(p);if(a.length<2)return null;
+    const candidates=a.filter(x=>!x.off&&x.n!=='포심');if(!candidates.length)return null;
+    const x=candidates[Math.floor(hash(p.id+'|'+p.age+'|'+inj.d+'|pitch-injury')*candidates.length)];
+    const days=clamp(inj.d+C.injExtra+Math.floor(hash(p.id+'|inj-extra|'+inj.d)*C.injSpread),inj.d+1,C.injMax);
+    p.pitchInjury={n:x.n,d:days,m:days};syncPitch(p);return p.pitchInjury;
+  }
+  function recoverPitch(p,n){
+    if(!p.isP||!p.pitchInjury)return null;
+    p.pitchInjury.d-=n;if(p.pitchInjury.d>0)return null;
+    const name=p.pitchInjury.n;delete p.pitchInjury;syncPitch(p);return name;
+  }
+
   function ovr(T, p) {
     const O = T.ovr;
     if (!p.isP) return O.B[0] * p.contact + O.B[1] * p.power + O.B[2] * p.speed;
@@ -174,5 +277,5 @@ var ManagerStat = (function(){
     p.sal=Math.round(p.foreignUSD*.14/100)*100; // game fixed conversion: KRW 1,400/USD; no live FX claim.
     delete p.statProfile;ManagerStat.ensure(p);return p;
   }
-  return { POS, FIELD, clamp, interp, hash, ovr, misfit, familiar, isStar, market, yearly, freeAgent, service, maxYears, value, bundle, round, grow, retires, rookie, officialRookie, foreignCandidate, shift, statProfile:ManagerStat };
+  return { POS, FIELD, clamp, interp, hash, ovr, misfit, familiar, isStar, market, yearly, freeAgent, service, maxYears, value, bundle, round, grow, retires, rookie, officialRookie, foreignCandidate, shift, statProfile:ManagerStat, pitchGrade:PG, pitchRows, activePitches, ensurePitch, safePitchRows, syncPitch, pitchCapacity, pitchCandidates, pitchCanUpgrade, addPitch, upgradePitch, yearlyPitch, pitchRestriction, recoverPitch, learnPitches:LEARN };
 });

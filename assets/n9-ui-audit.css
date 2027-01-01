@@ -1,0 +1,101 @@
+/* Approved first-theme completion: secondary screens only.
+   This sheet does not change gameplay, layout geometry, existing grade colors,
+   trait colors, the custom themes or the established in-game fonts. */
+:is(html[data-theme="v4"],html:not([data-theme])) {
+ --n9-secondary-bg:#0d2421;
+ --n9-secondary-card:#18352d;
+ --n9-secondary-rule:#839c8b44;
+ --n9-secondary-paper:#fff5d7;
+ --n9-secondary-muted:#bacbc3;
+ --n9-secondary-accent:#f6cf68;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #overlay:has(#mgA,#mB):not(:has(.mh,.mt,.sn-start)) {
+ background:linear-gradient(105deg,#081719f2,#0e2923df),var(--n9-first-bg,none) center/cover no-repeat #081719;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#mgA,#mB):not(:has(.mh,.mt,.sn-start)) {
+ background:#0d2421e8;border:0;border-radius:0;box-shadow:none;color:var(--n9-secondary-paper);
+ padding:clamp(16px,3vw,30px);
+ animation:n9FirstIn .21s ease-out both;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#mgA,#mB):not(:has(.mh,.mt,.sn-start)) .title {
+ color:var(--n9-secondary-paper);text-shadow:none;-webkit-text-stroke:0;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#mgA,#mB) .title small {
+ color:var(--n9-secondary-muted);text-shadow:none;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(>.big):not(:has(#bxB,#bxP,.n9-first-post,.draft-ui,.draft-intro)) {
+ background:#0d2421f5;border:0;border-radius:0;box-shadow:0 16px 44px #0008;
+ color:var(--n9-secondary-paper);animation:n9FirstIn .21s ease-out both;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(>.big):not(:has(#bxB,#bxP,.n9-first-post,.draft-ui,.draft-intro)) >.big {
+ color:var(--n9-secondary-accent);text-shadow:none;-webkit-text-stroke:0;
+ border-bottom:1px solid var(--n9-secondary-rule);padding-bottom:10px;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) :is(#ovp:has(#mgA,#mB),#ovp:has(>.big):not(:has(#bxB,#bxP,.n9-first-post,.draft-ui,.draft-intro)),#mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN))) :is(.note,.lbl) {
+ color:var(--n9-secondary-muted);text-shadow:none;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) :is(#ovp:has(#mgA,#mB),#mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN))) :is(select,input:not([type=checkbox]):not([type=radio]),textarea) {
+ color:var(--n9-secondary-paper);background:#18352d;border:0;border-bottom:1px solid var(--n9-secondary-rule);border-radius:0;box-shadow:none;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) :is(#ovp:has(#mgA,#mB),#mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN))) option {
+ background:#18352d;color:var(--n9-secondary-paper);
+}
+:is(html[data-theme="v4"],html:not([data-theme])) :is(#ovp:has(#mgA,#mB),#mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN))) .seg {
+ border:0;background:transparent;box-shadow:none;border-radius:0;gap:4px;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) :is(#ovp:has(#mgA,#mB),#mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN))) .seg button {
+ color:var(--n9-secondary-muted);background:#fff5d708;border:0;box-shadow:none;border-radius:0;
+ text-shadow:none;-webkit-text-stroke:0;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) :is(#ovp:has(#mgA,#mB),#mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN))) .seg button.on {
+ color:var(--n9-secondary-accent);background:#f6cf6814;box-shadow:inset 0 -2px var(--n9-secondary-accent);
+}
+:is(html[data-theme="v4"],html:not([data-theme])) :is(#ovp:has(#mgA,#mB),#ovp:has(>.big):not(:has(#bxB,#bxP,.n9-first-post,.draft-ui,.draft-intro)),#mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN))) .btn:not(.red,.danger) {
+ color:var(--n9-secondary-paper);background:#fff5d708;border:0;border-radius:0;box-shadow:none;text-shadow:none;
+ transition:background .15s,color .15s,transform .12s;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) :is(#ovp:has(#mgA,#mB),#ovp:has(>.big):not(:has(#bxB,#bxP,.n9-first-post,.draft-ui,.draft-intro)),#mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN))) .btn.gold {
+ color:var(--n9-secondary-accent);background:#f6cf6814;box-shadow:inset 0 -2px var(--n9-secondary-accent);
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN)) :is(.list .it,.jrow,.reg,.pgrid label,.tcell) {
+ background:#fff5d708;color:var(--n9-secondary-paper);border:0;border-bottom:1px solid var(--n9-secondary-rule);border-radius:0;box-shadow:none;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN)) .list .it.rec {
+ box-shadow:inset 3px 0 var(--n9-secondary-accent);background:#f6cf6810;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN)) :is(.list .it.click,.seg button,.btn):not(:disabled):hover {
+ background:#f6cf6812;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN)) :is(.list .it .r,.status:not(#pvS)) {
+ border-color:var(--n9-secondary-rule);
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN)) :is(.logl div,.pt td,.pt th){
+ border-color:var(--n9-secondary-rule);
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #mdp:has(#ctab) :is(.pt th,.pt td){
+ background:transparent;color:var(--n9-secondary-paper);
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #mdp:has(#ctab) .pt th {color:var(--n9-secondary-accent)}
+:is(html[data-theme="v4"],html:not([data-theme])) #coachT {
+ background:#102824;color:var(--n9-secondary-paper);border:1px solid #839c8b66;border-radius:3px;box-shadow:0 8px 24px #0009;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #coachT :is(.h,.tap){color:var(--n9-secondary-accent)}
+:is(html[data-theme="v4"],html:not([data-theme])) #coachT .pg{color:var(--n9-secondary-muted)}
+:is(html[data-theme="v4"],html:not([data-theme])) #coachT button{background:var(--n9-secondary-accent);color:#081719;border-radius:2px}
+:is(html[data-theme="v4"],html:not([data-theme])) #coachT button.sk{background:#18352d;color:var(--n9-secondary-paper)}
+@media (prefers-reduced-motion:reduce){
+ :is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(#mgA,#mB),
+ :is(html[data-theme="v4"],html:not([data-theme])) #ovp:has(>.big):not(:has(#bxB,#bxP,.n9-first-post,.draft-ui,.draft-intro)),
+ :is(html[data-theme="v4"],html:not([data-theme])) #mdp .btn{animation:none!important;transition:none!important}
+}
+/* Generic dialogs formerly retained the old red circular close icon. Closing
+   is neutral navigation, not a destructive action; actual red actions stay red. */
+:is(html[data-theme="v4"],html:not([data-theme])) #mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN)) .xbtn {
+ background:transparent;color:var(--n9-secondary-muted);border:0;border-radius:0;box-shadow:none;text-shadow:none;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN)) .xbtn:hover {
+ color:var(--n9-secondary-accent);background:#f6cf6812;
+}
+:is(html[data-theme="v4"],html:not([data-theme])) #mdp:not(.n9-player-edit,.n9-settings-dialog):not(:has(.n9-lu-shell,.draft-pool,#pvN)) .xbtn:focus-visible {
+ outline:2px solid var(--n9-secondary-accent);outline-offset:2px;
+}

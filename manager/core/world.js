@@ -149,6 +149,7 @@
         // against the exact same ID/name/role, never a player-name lookup.
         const d = d0&&d0.name===p.name&&d0.isP===p.isP&&(!p.rankCardKey||p.rankCardKey===d0.rankCardKey)&&!p.foreignGenerated&&!p.generatedReserve?d0:null;
         if(d?.rankCardKey)p.rankCardKey=d.rankCardKey;
+        if(p.isP){if(Array.isArray(d?.pitchOwnedTraits))p.pitchOwnedTraits=d.pitchOwnedTraits.slice();else delete p.pitchOwnedTraits;P.ensurePitch(p,d);}
         P.statProfile.ensure(p,d);
         if(d?.runningModel&&!p.isP)p.runningModel={...d.runningModel};
         else if(p.runningModel)delete p.runningModel;
@@ -208,6 +209,7 @@
         if(d.scenarioOnly&&w.year<d.scenarioOnly)return;
         const p = JSON.parse(JSON.stringify(d)), h = P.hash(d.id + ':' + seed), cur = ovr(T, p);
         P.statProfile.ensure(p,d);
+        if(p.isP)P.ensurePitch(p,d);
         p.pot = Math.round(clamp(cur + (p.age <= 28 ? Math.max(1, (29 - p.age) * (0.7 + h * 1.5)) : 0), cur, 95));
         p.lv = 1; p.fat = 0; p.yr = 1 + Math.floor(P.hash('yr' + d.id + seed) * 3.2);
         p.sal = P.round(T, P.yearly(T, p) * (0.8 + P.hash('sal' + d.id) * 0.35));
@@ -310,7 +312,7 @@
     const statValue=(p,k)=>P.statProfile.legal(p,k)?P.statProfile.value(p,k):p[k];
     const devNow = (w,p) => p.dev && p.dev.y === w.year ? p.dev : { y: w.year, gain: 0, passive: 0, xp: 0, last: '' };
     const devFor = (w,p) => p.dev = devNow(w,p);
-    const currentPlans = (w,p) => p && p.club===w.me ? [p.train,p.positionTrain].filter((t)=> t && t.club===w.me) : [];
+    const currentPlans = (w,p) => p && p.club===w.me ? [p.train,p.positionTrain,p.pitchTrain].filter((t)=> t && t.club===w.me) : [];
     const currentPlan = (w,p,kind) => currentPlans(w,p).find(t=>!kind||t.kind===kind)||null;
     const paused = (p) => !!(p.inj || p.pain || p.soft || p.fat >= (p.isP ? T.training.fat.pit : T.training.fat.bat));
     function targetValue(p, key) { // 단일 능력치 증가도 현재 잠재력을 뚫지 못한다.
@@ -329,49 +331,63 @@
     function trainingOptions(w,id) {
       use(w); const p = w.players[id], owned = p && p.club === w.me, allowed = !!owned && w.phase === 'season';
       const reason = !owned ? '우리 팀 선수만 훈련시킬 수 있어요' : w.phase !== 'season' ? '정규시즌에 개별 훈련을 진행할 수 있어요' : '';
-      if (!owned) return { stats: [], positions: [], allowed, reason };
+      if (!owned) return { stats: [], positions: [], pitchAdd:[], pitchUpgrade:[], allowed, reason };
       const d = devNow(w,p);
-      return { allowed, reason, stats: statKeys(p).map((k) => ({ id: k, label: TRAIN_STATS[k][0], available: d.gain < T.training.maxGain && targetValue(p,k) !== null })), positions: p.isP ? [] : P.FIELD.filter((k) => !P.familiar(p,k)).map((k) => ({ id: k, label: TRAIN_POS[k], days: positionDays(p,k) })) };
+      const G=P.pitchGrade(), pitchAdd=p.isP?P.pitchCandidates(T,p).map(id=>({id,label:G.label(id),days:T.pitchDevelopment.addDays})):[],pitchUpgrade=p.isP?P.pitchRows(p).map(x=>({id:G.id(x.n),label:x.n+' '+x.g+' → '+G.up(x.g),days:T.pitchDevelopment.upgradeDays[x.g],available:P.pitchCanUpgrade(T,p,G.id(x.n))})).filter(x=>x.available):[];
+      return { allowed, reason, stats: statKeys(p).map((k) => ({ id: k, label: TRAIN_STATS[k][0], available: d.gain < T.training.maxGain && targetValue(p,k) !== null })), positions: p.isP ? [] : P.FIELD.filter((k) => !P.familiar(p,k)).map((k) => ({ id: k, label: TRAIN_POS[k], days: positionDays(p,k) })),pitchAdd,pitchUpgrade,capacity:p.isP?P.pitchCapacity(T,p):0 };
     }
+    const pitchPlan=t=>t&&['pitch-add','pitch-up'].includes(t.kind);
+    function trainingComplete(p,t,d){
+      if(t.done)return true;
+      if(t.kind==='position')return P.familiar(p,t.target);
+      if(t.kind==='pitch-add')return P.pitchRows(p).some(x=>P.pitchGrade().id(x.n)===t.target);
+      if(t.kind==='pitch-up')return P.pitchRows(p).some(x=>P.pitchGrade().id(x.n)===t.target&&x.g==='S');
+      return d.gain>=T.training.maxGain||targetValue(p,t.target)===null;
+    }
+    function pitchPlanPaused(p,t){return t.kind==='pitch-add'?!P.pitchCandidates(T,p).includes(t.target):t.kind==='pitch-up'&&!P.pitchCanUpgrade(T,p,t.target);}
+    const planLabel=t=>t.kind==='stat'?TRAIN_STATS[t.target][0]+' 훈련':t.kind==='position'?TRAIN_POS[t.target]+' 포지션 훈련':P.pitchGrade().label(t.target)+(t.kind==='pitch-add'?' 구종 추가':' 구종 강화');
     function trainingInfo(w,id) {
       const p=w.players[id],d=p?devNow(w,p):{gain:0,last:''},learned=p?(p.trainedPositions||[]).slice():[];
       function info(t) {
         if(!t)return null;
-        const goal=t.goal||1, complete=!!t.done || (t.kind==='position'?P.familiar(p,t.target):d.gain>=T.training.maxGain || targetValue(p,t.target)===null);
-        const status=complete?'complete':paused(p)||w.phase!=='season'?'paused':'active';
-        const label=t.kind==='stat'?TRAIN_STATS[t.target][0]+' 훈련':TRAIN_POS[t.target]+' 포지션 훈련';
-        const reason=status==='paused'?(p.inj?'부상':p.pain?'통증':p.soft?'조기 복귀 회복':w.phase!=='season'?'시즌 외':'피로'):'';
-        return {kind:t.kind,target:t.target,progress:complete?100:clamp(Math.floor(t.days/goal*100),0,100),due:complete?0:Math.max(0,goal-t.days),status,label,reason,sessions:Math.max(t.days||0,t.sessions||0),cycles:t.cycles||0,leader:t.kind==='stat'&&t.leader===true};
+        const goal=t.goal||1, complete=trainingComplete(p,t,d), restricted=pitchPlanPaused(p,t);
+        const status=complete?'complete':paused(p)||restricted||w.phase!=='season'?'paused':'active';
+        const label=planLabel(t);
+        const reason=status==='paused'?(restricted?(p.pitchInjury&&P.pitchGrade().id(p.pitchInjury.n)===t.target?'해당 구종 재활':'성장 조건 미충족'):p.inj?'부상':p.pain?'통증':p.soft?'조기 복귀 회복':w.phase!=='season'?'시즌 외':'피로'):'';
+        return {kind:t.kind,target:t.target,progress:complete?100:clamp(Math.floor(t.days/goal*100),0,100),due:complete?0:Math.max(0,goal-t.days),status,label,reason,sessions:Math.max(t.days||0,t.sessions||0),cycles:t.cycles||0,leader:t.leader===true};
       }
-      const stat=info(currentPlan(w,p,'stat')),position=info(currentPlan(w,p,'position'));
-      return Object.assign({},stat||position||{kind:'none',target:null,progress:0,due:0,status:'idle',label:'개별 훈련 미설정'}, {stat,position,seasonGain:d.gain,learned,last:d.last||null});
+      const stat=info(currentPlan(w,p,'stat')),position=info(currentPlan(w,p,'position')),pitch=info(currentPlans(w,p).find(pitchPlan));
+      return Object.assign({},stat||position||pitch||{kind:'none',target:null,progress:0,due:0,status:'idle',label:'개별 훈련 미설정'}, {stat,position,pitch,seasonGain:d.gain,learned,last:d.last||null,pitchInjury:p?.pitchInjury||null});
     }
     function setTraining(w,id,kind,target) {
       const opts=trainingOptions(w,id),p=w.players[id];
       if(!opts.allowed)return opts.reason;
-      if(kind==='none'){delete p.train;delete p.positionTrain;return '';}
-      if(!['stat','position'].includes(kind))return '훈련 종류를 확인해 주세요';
+      if(kind==='none'){delete p.train;delete p.positionTrain;delete p.pitchTrain;return '';}
+      if(!['stat','position','pitch-add','pitch-up'].includes(kind))return '훈련 종류를 확인해 주세요';
       const old=currentPlan(w,p,kind);
-      if(target===null){if(p.train&&p.train.kind===kind)delete p.train;if(p.positionTrain&&p.positionTrain.kind===kind)delete p.positionTrain;return '';}
-      if(old&&old.target===target)return '';
-      const row=(kind==='stat'?opts.stats:opts.positions).find(x=>x.id===target);
-      if(!row||row.available===false)return kind==='stat'?'이 능력은 더 올릴 수 없어요(잠재력·시즌 훈련 한도)':'훈련할 수 있는 수비 포지션을 선택해 주세요';
+      if(target===null){if(p.train&&p.train.kind===kind)delete p.train;if(p.positionTrain&&p.positionTrain.kind===kind)delete p.positionTrain;if(p.pitchTrain?.kind===kind)delete p.pitchTrain;return '';}
+      if(old&&old.target===target&&!old.done)return '';
+      const row=(kind==='stat'?opts.stats:kind==='position'?opts.positions:kind==='pitch-add'?opts.pitchAdd:opts.pitchUpgrade).find(x=>x.id===target);
+      if(!row||row.available===false)return kind==='stat'?'이 능력은 더 올릴 수 없어요(잠재력 / 시즌 훈련 한도)':kind==='position'?'훈련할 수 있는 수비 포지션을 선택해 주세요':'습득 여유와 잠재력 또는 구종의 현재 등급을 확인해 주세요';
       if(p.train&&p.train.kind==='position'){p.positionTrain=p.train;delete p.train;}
-      p[kind==='stat'?'train':'positionTrain']={club:w.me,kind,target,days:0,sessions:0,cycles:0,goal:kind==='stat'?T.training.statDays:row.days};
+      p[kind==='stat'?'train':kind==='position'?'positionTrain':'pitchTrain']={club:w.me,kind,target,days:0,sessions:0,cycles:0,goal:kind==='stat'?T.training.statDays:row.days};
       return '';
     }
     function trainingGroups(w) {
-      return Object.keys(TRAIN_STATS).map(key=>{
-        const members=list(w,w.me).filter(p=>currentPlan(w,p,'stat')?.target===key);
-        return {id:key,label:TRAIN_STATS[key][0],members:members.map(p=>p.id),leader:members.find(p=>currentPlan(w,p,'stat').leader)?.id||null};
-      });
+      const group=(key,kind,target,label)=>{
+        const members=list(w,w.me).filter(p=>currentPlan(w,p,kind)?.target===target);
+        return {id:key,kind,target,label,members:members.map(p=>p.id),leader:members.find(p=>currentPlan(w,p,kind).leader)?.id||null};
+      };
+      return Object.keys(TRAIN_STATS).map(k=>group(k,'stat',k,TRAIN_STATS[k][0])).concat(['pitch-add','pitch-up'].flatMap(kind=>(kind==='pitch-add'?P.learnPitches:Object.keys(P.pitchGrade().names).filter(k=>!P.pitchGrade().signature.test(P.pitchGrade().label(k)))).map(k=>group(kind+':'+k,kind,k,P.pitchGrade().label(k)+(kind==='pitch-add'?' 추가':' 강화')))));
     }
     function setTrainingGroup(w,key,ids,leader) {
       if(w.phase!=='season')return '정규시즌에 훈련반을 편성할 수 있어요';
-      if(!Object.hasOwn(TRAIN_STATS,key)||!Array.isArray(ids)||new Set(ids).size!==ids.length||leader&&!ids.includes(leader))return '훈련반 대상과 반장을 확인해 주세요';
-      for(const id of ids){const p=w.players[id],old=currentPlan(w,p,'stat');if(!p||p.club!==w.me||!statKeys(p).includes(key)||old?.target!==key&&!trainingOptions(w,id).stats.some(x=>x.id===key&&x.available))return '훈련 가능한 우리 팀 선수만 선택해 주세요';}
-      for(const p of list(w,w.me)){const t=currentPlan(w,p,'stat');if(t?.target===key&&!ids.includes(p.id))setTraining(w,p.id,'stat',null);}
-      for(const id of ids){setTraining(w,id,'stat',key);const t=currentPlan(w,w.players[id],'stat');if(id===leader)t.leader=true;else delete t.leader;}
+      const g=trainingGroups(w).find(x=>x.id===key);
+      if(!g||!Array.isArray(ids)||new Set(ids).size!==ids.length||leader&&!ids.includes(leader))return '훈련반 대상과 반장을 확인해 주세요';
+      const {kind,target}=g, optsKey=kind==='stat'?'stats':kind==='pitch-add'?'pitchAdd':'pitchUpgrade';
+      for(const id of ids){const p=w.players[id],old=currentPlan(w,p,kind);if(!p||p.club!==w.me||old?.target!==target&&!trainingOptions(w,id)[optsKey].some(x=>x.id===target&&x.available!==false))return '훈련 가능한 우리 팀 선수만 선택해 주세요';}
+      for(const p of list(w,w.me)){const t=currentPlan(w,p,kind);if(t?.target===target&&!ids.includes(p.id))setTraining(w,p.id,kind,null);}
+      for(const id of ids){setTraining(w,id,kind,target);const t=currentPlan(w,w.players[id],kind);if(t){if(id===leader)t.leader=true;else delete t.leader;}}
       return '';
     }
     function trainGain(w,p,key,passive) {
@@ -404,10 +420,11 @@
       const D=T.training;let sessions=0,cycles=0,gains=0,blocked=0;
       list(w,w.me).forEach(p=>{
         if(!currentPlans(w,p).length)return;
-        const d=devFor(w,p),plans=currentPlans(w,p).filter(t=>!t.done&&!(t.kind==='position'?P.familiar(p,t.target):d.gain>=D.maxGain||targetValue(p,t.target)===null));
-        if(paused(p)){blocked+=plans.length;return;}
-        // 두 과정은 같은 경기일에 각각 진척되며 피로 부담은 합산한다.
-        p.fat=clamp(Math.round((p.fat+plans.reduce((n,t)=>n+D.fat[t.kind],0))*10)/10,0,100);
+        const d=devFor(w,p),eligible=currentPlans(w,p).filter(t=>!trainingComplete(p,t,d));
+        if(paused(p)){blocked+=eligible.length;return;}
+        const plans=eligible.filter(t=>!pitchPlanPaused(p,t));blocked+=eligible.length-plans.length;
+        // 일반 능력치/포지션과 구종 훈련은 각각 진행하며 피로만 합산한다.
+        p.fat=clamp(Math.round((p.fat+plans.reduce((n,t)=>n+(pitchPlan(t)?T.pitchDevelopment.fat:D.fat[t.kind]),0))*10)/10,0,100);
         for(const t of plans){
           t.sessions=Math.max(t.days||0,t.sessions||0)+1;sessions++;
           if(++t.days<t.goal)continue;
@@ -416,6 +433,15 @@
             p.positions=[...new Set((p.positions||[p.pos]).concat(t.target))];
             p.positionSources=Object.assign({},p.positionSources,{[t.target]:'감독모드 포지션 훈련'});t.done=1;
             d.last=TRAIN_POS[t.target]+' 수비 가능 포지션 추가';note(w,'train',p.name+' 포지션 훈련 완료',d.last,{p:p.id});
+          }else if(pitchPlan(t)){
+            const rng=mk(w.seed+'|pitch-training|'+w.year+'|'+w.day+'|'+p.id+'|'+t.target),gap=Math.max(0,p.pot-ovr(T,p)), chance=clamp((.50+gap*.012)*interp(D.age,p.age)+(t.leader?.05:0),.14,.88);
+            t.cycles=(t.cycles||0)+1;cycles++;
+            const success=rng.chance(chance)||(t.cycles>=3); // long study guarantees completion
+            if(success&&(t.kind==='pitch-add'?P.addPitch(T,p,t.target):P.upgradePitch(T,p,t.target))){
+              t.done=1;t.days=t.goal;gains++;d.last=planLabel(t)+' 완료 (가상 성장)';note(w,'train',p.name+' '+planLabel(t),d.last,{p:p.id});
+            }else{
+              t.days=0;d.last=planLabel(t)+' 재도전';
+            }
           }else{
             t.days=0;t.cycles=(t.cycles||0)+1;cycles++;
             const rng=mk(w.seed+'|training|'+w.year+'|'+w.day+'|'+p.id),chance=clamp((0.30+Math.min(24,Math.max(0,p.pot-ovr(T,p)))*0.011)*interp(D.age,p.age)*(p.lv===2?1.1:1),0.08,0.75),boost=t.leader===true?0.05:0;
@@ -437,12 +463,12 @@
       });
       function roll(p, sp, club) {
         const h = S.hazard(T, p, sp);
-        if (rng.chance(h)) { const j = S.hurt(T, rng, p); hurt.push(p.id); if (club === w.me) note(w, 'hurt', p.name + ' 부상', j.n + ', 복귀까지 약 ' + j.d + '일. 선수단 화면의 부상 탭에서 관리하세요.', { p: p.id }); }
+        if (rng.chance(h)) { const j = S.hurt(T, rng, p); hurt.push(p.id); if (club === w.me) {note(w, 'hurt', p.name + ' 부상', j.n + ', 복귀까지 약 ' + j.d + '일. 선수단 화면의 부상 탭에서 관리하세요.', { p: p.id });if(p.pitchInjury)note(w,'hurt',p.name+' 구종 제한',p.pitchInjury.n+' 사용 불가 약 '+p.pitchInjury.d+'일 (가상 재활 이벤트)',{p:p.id});} }
         else if (!p.pain && rng.chance(h * T.injury.pain)) { p.pain = T.injury.painDays; if (club === w.me) note(w, 'pain', p.name + ' 통증 호소', '무리하면 크게 다칠 수 있어요. ' + T.injury.painDays + '일 정도 쉬게 하면 가라앉아요.', { p: p.id }); }
       }
       return hurt;
     }
-    function rest(w, n, off) { Object.values(w.players).forEach((p) => { if (S.recover(T, p, off, n) && p.club === w.me) note(w, 'back', p.name + ' 복귀 가능', '부상에서 나았어요. 1군으로 올릴 수 있어요.', { p: p.id }); }); }
+    function rest(w, n, off) { Object.values(w.players).forEach((p) => { const pitch=p.pitchInjury?.n;if (S.recover(T, p, off, n) && p.club === w.me) note(w, 'back', p.name + ' 복귀 가능', '부상에서 나았어요. 1군으로 올릴 수 있어요.', { p: p.id });if(pitch&&!p.pitchInjury&&p.club===w.me)note(w,'back',p.name+' 구종 재활 완료',pitch+' 사용 가능',{p:p.id}); }); }
     function recall(w) {   // 나은 선수와 2군 유망주를 반영한 1군 정리(컴퓨터 구단은 매주, 내 구단은 자동일 때)
       ids.forEach((c) => { if (c === w.me && !w.auto.roster) return; const before = c === w.me ? new Set(list(w, c).filter((p) => p.lv === 1).map((p) => p.id)) : null; arrange(w, c); if (c !== w.me) staff(w, c); else { const up = list(w, c).filter((p) => p.lv === 1 && !before.has(p.id)); if (up.length) note(w, 'up', '코치가 1군을 바꿨어요', up.map((p) => p.name).join(', ') + ' 등록'); fixStaff(w, c); } });
     }
@@ -509,7 +535,9 @@
         if(!isForeign(p)&&p.club&&line&&((p.isP?(line.outs||0)>=150:(line.pa||0)>=150)||p.lv===1))p.service=P.service(p)+1;
         const played = p.isP ? clamp(((p.q || {}).outs || 0) / (p.role === 'SP' ? 360 : 150), 0, 1) : clamp(((p.b || {}).pa || 0) / 420, 0, 1), d = P.grow(T, rng, p, played);
         if (p.club === w.me && Math.abs(d) >= 3) up.push([p.name, d]);
-        p.salaryHistory=(p.salaryHistory||[]).concat(p.sal).slice(-3);delete p.openingFixed;delete p.faSignedYear; delete p.b; delete p.q; delete p.dev; if (p.train && p.train.done) delete p.train; if(p.positionTrain&&p.positionTrain.done)delete p.positionTrain; delete p.soft; delete p.pain; p.fat = 0; p.lock = 0; if (p.inj) { p.inj.d -= 140; if (p.inj.d <= 0) delete p.inj; }
+        const learned=P.yearlyPitch(T,p,played,w.seed+'|'+w.year);if(learned&&p.club===w.me)note(w,'grow',p.name+' 새 구종 습득',learned+'를 배웠어요 (비시즌 가상 성장)',{p:p.id});
+        const recovered=P.recoverPitch(p,140);if(recovered&&p.club===w.me)note(w,'back',p.name+' 구종 재활 완료',recovered+' 사용 가능',{p:p.id});
+        p.salaryHistory=(p.salaryHistory||[]).concat(p.sal).slice(-3);delete p.openingFixed;delete p.faSignedYear; delete p.b; delete p.q; delete p.dev; if (p.train && p.train.done) delete p.train; if(p.positionTrain&&p.positionTrain.done)delete p.positionTrain;if(p.pitchTrain&&p.pitchTrain.done)delete p.pitchTrain; delete p.soft; delete p.pain; p.fat = 0; p.lock = 0; if (p.inj) { p.inj.d -= 140; if (p.inj.d <= 0) delete p.inj; }
         if (P.retires(T, rng, p) || !p.club && (p.out = (p.out || 0) + 1) >= 2) { if (p.club === w.me || ovr(T, p) >= 68) gone.push(p.name); delete w.players[p.id]; }
       });
       const lastRank = {}; w.final.forEach((c, i) => { lastRank[c] = i; });
@@ -525,7 +553,7 @@
     }
     function slim(p, l) { return p.isP ? { g: l.g || 0, outs: l.outs || 0, w: l.w || 0, l: l.l || 0, sv: l.sv || 0, hld: l.hld || 0, so: l.so || 0, er: l.er || 0 } : { g: l.g || 0, avg: +AVG(l).toFixed(3), ops: +OPS(l).toFixed(3), hr: l.hr || 0, rbi: l.rbi || 0, sb: l.sb || 0 }; }
     function jobs(w) { return (w.prev || w.final || ids).slice().reverse().filter((c) => c !== w.me).slice(0, 3); }
-    function takeJob(w, c) { if (w.phase !== 'fired' || !jobs(w).includes(c)) return false; Object.values(w.players).forEach((p) => { delete p.train;delete p.positionTrain; }); w.me = c; w.trust = T.board.start; w.auto = { line: true, roster: true }; w.offers = []; w.talks = {}; startDraft(w); note(w, 'goal', '새 구단 부임', '신인 지명부터 팀을 다시 만들어 보세요.'); return true; }
+    function takeJob(w, c) { if (w.phase !== 'fired' || !jobs(w).includes(c)) return false; Object.values(w.players).forEach((p) => { delete p.train;delete p.positionTrain;delete p.pitchTrain; }); w.me = c; w.trust = T.board.start; w.auto = { line: true, roster: true }; w.offers = []; w.talks = {}; startDraft(w); note(w, 'goal', '새 구단 부임', '신인 지명부터 팀을 다시 만들어 보세요.'); return true; }
 
     // ---- 신인 지명 ----
     function startDraft(w) {
@@ -572,7 +600,7 @@
     function retireForeign(w,p,reason) {
       const from=p.club;
       if(from)drop(w,from,p.id);
-      delete p.train;delete p.positionTrain; p.club='';p.lv=2;p.yr=0;p.foreignStatus=reason||'released';delete p.fa;delete p.from;delete p.foreignTempFor;delete p.foreignReturnDay;
+      delete p.train;delete p.positionTrain;delete p.pitchTrain; p.club='';p.lv=2;p.yr=0;p.foreignStatus=reason||'released';delete p.fa;delete p.from;delete p.foreignTempFor;delete p.foreignReturnDay;
     }
     function foreignRenew(w,c,id,usd) {
       const p=w.players[id],k=w.clubs[c];
@@ -683,7 +711,7 @@
         const fee=round===1?40000:round===2?30000:round===3?20000:10000;if(marketFunds(w,c)<fee)continue;
         const opts=ids.filter(k=>k!==c).flatMap(k=>exposed.get(k).filter(p=>p.club===k&&p.lastDomesticMove!==w.year&&list(w,k).length>T.roster.min&&!S.shortage(T,list(w,k).filter(q=>q!==p))&&reserveBenefit(w,c,p)>.5&&fits(w,c,p,p.sal,true))).sort((a,b)=>reserveBenefit(w,c,b)-reserveBenefit(w,c,a));
         if(!opts.length)continue;
-        const p=opts[0],from=p.club;drop(w,from,p.id);delete p.train;delete p.positionTrain;p.club=c;p.lv=2;p.lastDomesticMove=w.year;
+        const p=opts[0],from=p.club;drop(w,from,p.id);delete p.train;delete p.positionTrain;delete p.pitchTrain;p.club=c;p.lv=2;p.lastDomesticMove=w.year;
         p.secondDraftSignedYear=w.year;
         if(round<=2)p.secondDuty={year:w.year,days:round===1?50:30,registered:0};
         w.clubs[c].marketPaid=(w.clubs[c].marketPaid||0)+fee;w.clubs[from].marketReceived=(w.clubs[from].marketReceived||0)+fee;
@@ -712,7 +740,7 @@
       return out;
     }
     const faGrade=(w,p)=>faGrades(w).get(p.id)||'C';
-    function leave(w,p,grade) { delete p.train;delete p.positionTrain; p.faGrade=grade||faGrade(w,p);p.faOldSalary=p.sal;p.from=p.club; p.club='';p.fa=1;p.lv=2;p.yr=0;delete p.out; }
+    function leave(w,p,grade) { delete p.train;delete p.positionTrain;delete p.pitchTrain; p.faGrade=grade||faGrade(w,p);p.faOldSalary=p.sal;p.from=p.club; p.club='';p.fa=1;p.lv=2;p.yr=0;delete p.out; }
     const marketFunds=(w,c)=>Math.max(0,Math.round(w.clubs[c].budget*.8)+(w.clubs[c].marketReceived||0)-(w.clubs[c].marketPaid||0));
     function faTerms(w,p,c) {
       if(!p?.fa||!p.from)return null;
@@ -744,7 +772,7 @@
       const cand=count&&ranked.filter(q=>!protectedIds.has(q.id)&&!q.inj&&!S.shortage(T,list(w,c).filter(x=>x!==q))&&list(w,from).length<T.roster.max&&projected(w,from,[q],[],null,false)<=limit(w,from)).sort((a,b)=>(value(T,b)*needMul(w,from,b,[]))-(value(T,a)*needMul(w,from,a,[])))[0];
       const cash=cand?f.withPlayer:f.cash;
       kin.marketPaid=(kin.marketPaid||0)+cash;kin0.marketReceived=(kin0.marketReceived||0)+cash;kin.faExternal=(kin.faExternal||0)+1;
-      if(cand){drop(w,c,cand.id);delete cand.train;delete cand.positionTrain;cand.club=from;cand.lv=2;cand.lock=0;cand.lastDomesticMove=w.year;cand.faCompYear=w.year;push(w,'FA 보상선수: '+cand.name+' '+c+' → '+from+' / '+grade+'등급 / '+cash+'만원');}
+      if(cand){drop(w,c,cand.id);delete cand.train;delete cand.positionTrain;delete cand.pitchTrain;cand.club=from;cand.lv=2;cand.lock=0;cand.lastDomesticMove=w.year;cand.faCompYear=w.year;push(w,'FA 보상선수: '+cand.name+' '+c+' → '+from+' / '+grade+'등급 / '+cash+'만원');}
       else push(w,'FA 보상금: '+p.name+' '+grade+'등급 / '+cash+'만원');
       note(w,'faComp','FA '+grade+'등급 보상',p.name+' 영입: '+(cand?cand.name+' 및 ':'')+cash.toLocaleString('ko-KR')+'만원');
       return {cash,player:cand?.id||null};
@@ -785,7 +813,7 @@
     const unbid = (w, id) => { if (w.fa) delete w.fa.mine[id]; };
     // 수락 가능성(0~1): 경쟁 제안과 오늘의 기준으로 어림한 값. 화면에는 말로 보여 준다
     function chance(w, id, y, s) { const p = w.players[id], u = appeal(w, p, w.me, { y, s }), need = T.fa.accept[Math.min(w.fa.d, T.fa.days - 1)], pr = powerRank(w), best = Math.max(0, ...((w.fa.bids[id] || []).map((b) => appeal(w, p, b.c, b, (4.5 - pr.indexOf(b.c)) / 9)))); return clamp(0.5 + (u - Math.max(need, best + 0.03)) * 5, 0, 1); }
-    function join(w, p, c, y, s) { delete p.train;delete p.positionTrain; p.club = c; p.yr = y; p.sal = s; p.lv = 2; p.lock = 0; delete p.fa; delete p.from; delete p.out; }
+    function join(w, p, c, y, s) { delete p.train;delete p.positionTrain;delete p.pitchTrain; p.club = c; p.yr = y; p.sal = s; p.lv = 2; p.lock = 0; delete p.fa; delete p.from; delete p.out; }
     function marketDay(w) {
       if (w.phase !== 'market') return []; use(w); const rng = rngOf(w, 'fa'), F = T.fa, need = F.accept[Math.min(w.fa.d, F.days - 1)], pr = powerRank(w), pw = (c) => (4.5 - pr.indexOf(c)) / 9, out = [];
       Object.keys(w.fa.bids).forEach((id) => w.fa.bids[id].forEach((b) => { if (rng.chance(0.35)) { const s = P.round(T, b.s * (1.03 + rng.next() * 0.09)); if (fits(w,b.c,w.players[id],s)) b.s = s; } }));
@@ -854,7 +882,7 @@
     const signCost = (w,p) => P.round(T,P.market(T,p)*(p.fa?1:T.fa.waiverMul));
     function release(w, id) {
       const p = w.players[id]; if (!p || p.club !== w.me || !['season', 'market'].includes(w.phase)) return '지금은 방출할 수 없어요'; if(isForeign(p))return foreignCut(w,w.me,id); const why = S.shortage(T, list(w, w.me).filter((x) => x !== p)); if (why) return why;
-      w.clubs[w.me].dead += p.sal; delete p.train;delete p.positionTrain; p.from=p.club; p.club = ''; p.lv = 2; p.yr = 0; delete p.fa; drop(w, w.me, id); push(w, p.name + ' 방출'); return '';
+      w.clubs[w.me].dead += p.sal; delete p.train;delete p.positionTrain;delete p.pitchTrain; p.from=p.club; p.club = ''; p.lv = 2; p.yr = 0; delete p.fa; drop(w, w.me, id); push(w, p.name + ' 방출'); return '';
     }
     function drop(w, c, id) { const k = w.clubs[c]; k.rot = k.rot.filter((x) => x !== id); k.su = k.su.filter((x) => x !== id); if (k.cl === id) k.cl = null; if (k.next === id) delete k.next; k.line = k.line.filter((x) => x.id !== id); }
     function level(w, id, lv) {   // 1·2군 이동
@@ -884,7 +912,7 @@
       return { ok: false, r, msg: r >= 0.85 ? '조금 모자란다는 답이 왔어요' : r >= 0.5 ? '우리가 내준 선수로는 부족하대요' : '협상할 생각이 없다고 해요', stop: t.until > w.day ? 1 : 0 };
     }
     function swap(w, c, give, get0) {
-      const A = give.map((id) => w.players[id]), B = get0.map((id) => w.players[id]); A.forEach((p) => { p.lastDomesticMove=w.year;delete p.train;delete p.positionTrain; drop(w, w.me, p.id); p.club = c; p.lv = p.inj ? 2 : 1; p.lock = 0; }); B.forEach((p) => { p.lastDomesticMove=w.year;delete p.train;delete p.positionTrain; drop(w, c, p.id); p.club = w.me; p.lv = 2; p.lock = 0; });
+      const A = give.map((id) => w.players[id]), B = get0.map((id) => w.players[id]); A.forEach((p) => { p.lastDomesticMove=w.year;delete p.train;delete p.positionTrain;delete p.pitchTrain; drop(w, w.me, p.id); p.club = c; p.lv = p.inj ? 2 : 1; p.lock = 0; }); B.forEach((p) => { p.lastDomesticMove=w.year;delete p.train;delete p.positionTrain;delete p.pitchTrain; drop(w, c, p.id); p.club = w.me; p.lv = 2; p.lock = 0; });
       arrange(w, c); staff(w, c); if (w.auto.roster) arrange(w, w.me); else B.forEach((p) => { if (!p.inj && list(w, w.me).filter((x) => x.lv === 1).length < T.roster.active) p.lv = 1; }); fill(w, w.me); fixStaff(w, w.me); if (w.auto.line) w.clubs[w.me].line = autoLine(w, w.me);
       w.offers = w.offers.filter((x) => !x.get.concat(x.give).some((id) => give.includes(id) || get0.includes(id))); if (w.fa) Object.keys(w.fa.mine).forEach((id) => { if (w.players[id].club) delete w.fa.mine[id]; });
       push(w, '트레이드: ' + A.map((p) => p.name).join(', ') + ' ↔ ' + B.map((p) => p.name).join(', ')); note(w, 'trade', '트레이드 성사', B.map((p) => p.name).join(', ') + ' 합류, ' + A.map((p) => p.name).join(', ') + ' 이적');
@@ -897,7 +925,7 @@
     function answer(w, id, yes) { const i = w.offers.findIndex((x) => x.id === id); if (i < 0) return '이미 끝난 제안이에요'; const x = w.offers[i]; if (yes) { const why = tradeCheck(w, x.c, x.get, x.give); if (why) return why; swap(w, x.c, x.get, x.give); } w.offers = w.offers.filter((y) => y.id !== id); return ''; }
     function rivalTrades(w, rng) {   // 다른 구단끼리의 트레이드
       if((w.aiTradeCount||0)>=3||!rng.chance(T.trade.aiPerSeason/100/4))return; const [a, b] = rng.shuffle(ids.filter((c) => c !== w.me)), A = list(w, a).filter((p) => !isForeign(p) && !p.inj && ovr(T, p) > 50 && needMul(w, b, p, []) >= 1.1), B = list(w, b).filter((p) => !isForeign(p) && !p.inj && ovr(T, p) > 50 && needMul(w, a, p, []) >= 1.1);
-      for (const p of rng.shuffle(A)) { const q = B.find((x) => Math.abs(value(T, x) / value(T, p) - 1) < 0.12 && groupOf(x) !== groupOf(p)); if (!q) continue; const la = list(w, a).filter((x) => x !== p).concat(q), lb = list(w, b).filter((x) => x !== q).concat(p); if (S.shortage(T, la) || S.shortage(T, lb)||capSum(w,la)>Math.max(limit(w,a),payroll(w,a))||capSum(w,lb)>Math.max(limit(w,b),payroll(w,b))) return; delete p.train;delete p.positionTrain; delete q.train;delete q.positionTrain; drop(w, a, p.id); drop(w, b, q.id); p.club = b; q.club = a; [p, q].forEach((x) => { x.lv = 1; }); [a, b].forEach((c) => { arrange(w, c); staff(w, c); }); w.aiTradeCount=(w.aiTradeCount||0)+1;p.lastDomesticMove=w.year;q.lastDomesticMove=w.year;push(w,'트레이드: '+p.name+' ↔ '+q.name);note(w, 'rival', '타 구단 트레이드', p.name + ' ↔ ' + q.name, { a, b2: b }); return; }
+      for (const p of rng.shuffle(A)) { const q = B.find((x) => Math.abs(value(T, x) / value(T, p) - 1) < 0.12 && groupOf(x) !== groupOf(p)); if (!q) continue; const la = list(w, a).filter((x) => x !== p).concat(q), lb = list(w, b).filter((x) => x !== q).concat(p); if (S.shortage(T, la) || S.shortage(T, lb)||capSum(w,la)>Math.max(limit(w,a),payroll(w,a))||capSum(w,lb)>Math.max(limit(w,b),payroll(w,b))) return; delete p.train;delete p.positionTrain;delete p.pitchTrain; delete q.train;delete q.positionTrain;delete q.pitchTrain; drop(w, a, p.id); drop(w, b, q.id); p.club = b; q.club = a; [p, q].forEach((x) => { x.lv = 1; }); [a, b].forEach((c) => { arrange(w, c); staff(w, c); }); w.aiTradeCount=(w.aiTradeCount||0)+1;p.lastDomesticMove=w.year;q.lastDomesticMove=w.year;push(w,'트레이드: '+p.name+' ↔ '+q.name);note(w, 'rival', '타 구단 트레이드', p.name + ' ↔ ' + q.name, { a, b2: b }); return; }
     }
 
     return { T, ids, STAGE, use, create, list, payroll, room, reserved, cap, power, powerRank, value: (p) => value(T, p), ovr: (p) => ovr(T, p), market: (p) => P.market(T, p), maxYears: (p) => P.maxYears(T, p), dateText, dateAt, seasonDateAt, seriesInfo, canTrade, games, mine, sched, bats, arms, autoLine, arrange, staff, fixStaff, fill, starter, lineFor, team, startMatch, openMatch, matchSeed, playDay, table, leaders, closeYear, jobs, takeJob, board, draftPick, draftAuto, pool, rivals, bid, unbid, chance, marketDay, openSeason, sign, signCost, canSign, emergency, coachMarket, release, level, early, tradeCheck, tradeValue, propose, answer, offer, groupOf, trainingInfo, trainingOptions, setTraining, trainingGroups, setTrainingGroup, match: mx, OPS, ERA, AVG, S, P, isGone, isForeign, foreignQuota, foreignCandidates, foreignRenew, foreignCut, foreignSign, foreignRefresh, foreignCoach, secondDraft, faGrade, faTerms, faExternalReason, faProtection, setFaProtection, capInfo, bidFits, bidDelta, marketFunds };

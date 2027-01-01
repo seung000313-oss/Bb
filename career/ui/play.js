@@ -133,7 +133,11 @@
         var pb = add(ctrl, el('div', null, 'pbtns'));
         L.pitches.forEach(function (p) {
           var b = button(pb, p.label.slice(0, 2), 'pt-' + p.id, function () { if (!busy()) { sel = p.id; draw(); } }, p.id === sel ? 'on' : '');
-          add(b, el('small', p.label));
+          var grade=/^[SABC]$/.test(p.grade)?p.grade:'B', ink={S:'#b884fa',A:'#ff6269',B:'#f7cd57',C:'#9ca5ae'}[grade];
+          b.setAttribute('data-pitch-grade',grade);
+          b.setAttribute('aria-label',p.label+' '+grade+'등급'+(Number.isFinite(p.u)?' 구사율 '+p.u+'%':''));
+          b.setAttribute('style','border-color:'+ink+';box-shadow:'+(p.id===sel?'0 0 0 2px '+ink:'none')+';background:'+(p.id===sel?ink:'rgba(10,20,30,.7)')+';color:'+(p.id===sel?'#111':ink));
+          b.title=p.label+' '+grade+'등급';add(b, el('small',p.label));
         });
         var tb = button(ctrl, '투구', 'throw', throwIt, 'btn');
         tb.setAttribute('id', 'btnPitch');

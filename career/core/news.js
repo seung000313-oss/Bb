@@ -435,7 +435,7 @@
     if(o.leaders)(o.leaders.items||[]).forEach(function(x){put('leader-'+x.key,'leader',x.name,x.team+' · '+x.label+' '+x.text+' · 1위',x.me?['me']:x.ids,[(clubs.find(function(c){return c.name===x.team;})||{}).id],{teamNames:[x.team],own:!!x.me,priority:160,leader:x});});
     if(snap){
       var ps=(snap.players||[]),pros=(snap.prospects||[]),seenRoster=new Set(),posLabels={C:'포수', '1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수',DH:'지명타자'};
-      ps.concat(pros).forEach(function(q){if(!q||!validId(q.id)||seenRoster.has(q.id)||!name(q))return;seenRoster.add(q.id);var development=pros.indexOf(q)>=0&&ps.indexOf(q)<0,role=q.isP?(q.role==='SP'?'선발투수':q.role==='RP'?'구원투수':'투수'):(posLabels[q.pos]||'야수'),team=o.teamName(q.club)||q.club||'',e=[team,development?'육성 명단':'시즌 선수단 명단',role];if(Number.isFinite(q.age))e.push(q.age+'세');var stats=q.isP?[[q.control,'제구'],[q.stuff,'구위']]:[[q.contact,'컨택'],[q.power,'파워']];stats.forEach(function(s){if(Number.isFinite(s[0]))e.push('게임 능력치 '+s[1]+' '+Math.round(s[0]));});put('roster-'+q.id,development?'prospect':q.isP?'pitcher':'hitter',name(q),e.filter(Boolean).join(' · '),[q.id],[q.club],{source:'선택 시즌 게임 명단 · 능력치는 게임 설정',priority:q.club===f.teamId?85:30,roster:{team:team,role:role,age:q.age,stats:stats}});});
+      ps.concat(pros).forEach(function(q){if(!q||!validId(q.id)||seenRoster.has(q.id)||!name(q))return;seenRoster.add(q.id);var development=pros.indexOf(q)>=0&&ps.indexOf(q)<0,role=q.isP?(q.role==='SP'?'선발투수':q.role==='RP'?'구원투수':'투수'):(posLabels[q.pos]||'야수'),team=o.teamName(q.club)||q.club||'',e=[team,development?'육성 명단':'시즌 선수단 명단',role];if(Number.isFinite(q.age))e.push(q.age+'세');var stats=[]; /* public fan knowledge excludes internal ratings */stats.forEach(function(s){if(Number.isFinite(s[0]))e.push('게임 능력치 '+s[1]+' '+Math.round(s[0]));});put('roster-'+q.id,development?'prospect':q.isP?'pitcher':'hitter',name(q),e.filter(Boolean).join(' · '),[q.id],[q.club],{source:'선택 시즌 게임 명단 · 능력치는 게임 설정',priority:q.club===f.teamId?85:30,roster:{team:team,role:role,age:q.age,stats:stats}});});
       clubs.forEach(function(c){var mine=ps.filter(function(q){return q.club===c.id;}),young=pros.filter(function(q){return q.club===c.id;});if(!mine.length&&!young.length)return;var pitching=mine.filter(function(q){return q.isP;}).length;put('depth-'+c.id,'depth',c.name,'등록 명단 '+mine.length+'명 · 투수 '+pitching+'명 · 야수 '+(mine.length-pitching)+'명 · 육성 '+young.length+'명',[],[c.id],{source:'게임 선수단 명단',priority:c.id===f.teamId?180:65,depth:{players:mine.length,pitchers:pitching,prospects:young.length}});});
     }
     (o.liveTeamRows||[]).forEach(function(t,i){var id=t.teamId||t.team||t.id,label=o.teamName(id)||t.name;if(!label||!Number.isFinite(t.w)||!Number.isFinite(t.l)||t.w+t.l<=0)return;put('standings-'+id,'standings',label,(Number.isInteger(t.rank)&&t.rank>0?t.rank+'위 · ':'')+t.w+'승 '+(n0(t.d)?t.d+'무 ':'')+t.l+'패',[],[id],{priority:id===f.teamId?200:90,source:'세이브 리그 순위표',standings:t});});
@@ -716,6 +716,120 @@
       }
     });return list.sort(function(a,b){return b.priority-a.priority||a.id.localeCompare(b.id);});
   }
+  // Fictional fan opinions are derived from public baseball facts, not ratings.
+  function fanVoice(o,f,post,r){
+    var n=f.subject, team=f.teamNames[0]||'', role=f.roster&&f.roster.role, data=f.recordLine||f.evidence||'',
+      fact=o.playerFacts&&o.playerFacts[f.ids[0]], raw=(o.leaguePlayers||[]).find(function(x){return (x.id&&f.ids.includes(x.id))||x.name===n&&x.team===team;}),
+      isP=f.topic==='statPitch'||role==='선발투수'||role==='구원투수'||fact&&fact.side==='P'||f.topic==='ownLive'&&/평균자책점/.test(data),
+      age=fact&&fact.age||f.roster&&f.roster.age,
+      roster=(o.snapshot&&o.snapshot.players)||[], q=roster.find(function(p){return f.ids.includes(p.id);})||roster.find(function(p){return name(p)===n&&f.teamIds.includes(p.club);}),
+      N=function(re){var m=String(data).match(re);return m?Number(m[1]):null;},
+      avg=N(/타율\s*(\.?\d+(?:\.\d+)?)/),ops=N(/OPS\s*(\.?\d+(?:\.\d+)?)/i),
+      era=N(/평균자책점\s*(\d+(?:\.\d+)?)/),win=N(/(\d+)승/),hr=N(/(\d+)홈런/),
+      games=fact&&fact.games||raw&&raw.games||f.games||0,
+      sample=fact?fact.sample:games>=15||!!(raw&&raw.table&&raw.table.some(function(x){return /^(경기|출장)$/.test(x[0])&&Number(x[1])>=15;})),
+      positive=isP?era!==null&&era<=3.4:ops!==null&&ops>=.83,negative=isP?era!==null&&era>=5:ops!==null&&ops<.66,
+      table=o.liveTeamRows||[], day=Math.max(o.managerDay||0,...table.map(function(t){return (+t.w||0)+(+t.l||0)+(+t.d||0);}),0),
+      late=day>=110&&table.length===10, topic=f.topic, angle='', picks, replies, dissent, body;
+    var pair=function(a,b,c){picks=a;replies=b;dissent=c||[];};
+    if(['statBat','statPitch','ownLive','ownSeason'].includes(topic)){
+      if(sample&&positive){
+        angle='support';
+        if(!isP&&avg!==null&&avg<.265&&ops>=.83&&r.chance(.6)){
+          pair([n+' 타율만 보고 빼라는건 뭐냐',n+' 출루장타 다 되는 애한테 왜 그럼?',n+' 저 타율에 저 OPS면 오히려 귀한 거 아님?'],['볼넷 장타가 있는데 단타 하나 더 친다고 그게 더 좋은건 아님','타율만 보는 사람들 많네','타선에 저런 유형 필요함'],['그래도 득점권에서 어떤지는 봐야지','타율이 아쉬운 건 맞는데']);
+          body='안타 몇 개 못 쳐도 출루하고 장타 치는 게 더 무섭지 않냐';
+          if(raw&&Number.isFinite(raw.wrcPlus)&&raw.wrcPlus>=120&&r.chance(.20))body='wRC+ '+Math.round(raw.wrcPlus)+'인데 타율만 가지고 평가하는 건 좀 그렇지 않냐';
+        }else{
+          pair(isP?[n+' 없었으면 마운드 진짜 어쩔뻔',n+' 이게 선발이지',n+' 이 선수 없으면 큰일나는 거 아니냐']:[n+'한테 절하고 야구 봐라',n+' 그냥 타선에서 빼면 안되는 선수임',n+' 진짜 잘한다 다음에도 믿고 간다',n+' 얘는 꾸준히 써야 함',n+' 좀 더 주목 받았으면',n+' 요즘 잘한다는 말이 부족함'],isP?['이런 투수 하나가 팀을 살리지','요즘 믿고 볼 수 있는 몇 안되는 선수','저 정도면 밥값 제대로 하는중']:['이 선수한테는 뭐라 못하겠더라','저런 타자가 타선에 더 있어야지','그냥 믿고 쓰자'],['너무 의존하는 것도 문제임','시즌 끝까지 컨디션 관리했으면']);
+          body=r.pick(['ㅇㅅㅇㅌㅅ','요즘 야구 보면서 이 선수 때문에 그나마 웃는다','일단 라인업에 이 선수 있는 것부터 마음 편함','내일도 잘 부탁합니다']);
+        }
+      }else if(sample&&negative){
+        angle='concern';
+        pair(isP?[n+' 계속 저러면 마운드 답 없는데',n+' 때문에 투수 운영 꼬이는 거 아닌가',n+' 보직 좀 바꾸면 안되냐']:[n+' 타선에서 흐름 끊기는거 너무 답답함',n+' 이정도면 자리 경쟁 붙여야지',n+' 계속 기회 주는게 맞냐',n+' 다른 조합 좀 써보면 안되냐',n+' 타순은 한번 내려보자',n+' 올 시즌 반등 가능한 거냐'],isP?['불펜만 갈아넣는 야구는 이제 그만 보고싶다','투수 운영 좀 과감하게 바꿔봤으면','다른 투수 기회도 줘야지']:['한 선수 자리 때문에 다른 애들 기회도 막히는 느낌','타순 조정이라도 해봐라','대체 자원 누군지부터 봐야 됨'],['선수 하나한테 모든 책임을 돌리는건 아니지',age&&age<=23?'아직 어린 선수인데 경험 더 주자':age&&age>=35?'베테랑도 쉬어야지. 휴식부터 주자':'반등할 수도 있으니 역할 바꿔보는 게 낫겠음']);
+        body=r.pick(['이 선수 한명 탓으로 끝낼 문제가 아니긴 한데 답답하다','계속 같은 조합 돌리면 뭐가 달라지냐','일단 다른 선택지도 보여줬으면']);
+      }else{
+        angle='question';
+        pair([n+' 좀 더 볼 생각 있는 사람?',n+' 기용 어떻게 해야 된다고 봄',n+' 지금 판단하기는 애매하지 않나',n+' 얘기만 나오면 의견 갈리네',n+' 아직은 기다리는 쪽임',n+' 다음 시리즈까지 보고 말하자',n+'한테 기회를 얼마나 줄 것 같냐',n+' 지금 벌써 빼라는 사람 있음?',n+' 올 시즌 역할이 궁금함',n+' 요즘 야구 보면서 생각났는데'],['한 경기 보고 내려치지는 말자','대체 누구 쓸 건데','자리 경쟁은 시켜야지'],['그렇다고 계속 기다리는 것도 답은 아니지','감독 선택이 궁금함']);
+        body=!sample?'표본 얼마 안되는데 벌써 결론 내는 거 너무 빠름':age&&age>=35?'체력 안배부터 했으면 좋겠다':age&&age<=23?'어린 선수 기회 좀 제대로 줘보자':'한쪽 말만 맞다고 하기는 어려운듯';
+      }
+      // Compare foreign players only when both roster identities and season results exist.
+      var foreign=fact&&fact.foreign||q&&q.foreignCategory;
+      if(foreign&&sample&&r.chance(.25)){
+        var comparables=(o.leaguePlayers||[]).filter(function(x){var rp=roster.find(function(p){return p.id===x.id||name(p)===x.name&&o.teamName(p.club)===x.team;});return x.id!==f.ids[0]&&x.team!==team&&x.side===(isP?'P':'B')&&(x.foreign||rp&&rp.foreignCategory)&&(x.sample||x.games>=15);});
+        if(comparables.length){var other=r.pick(comparables),field=isP?/평균자책점\s*(\d+(?:\.\d+)?)/:/OPS\s*(\.?\d+(?:\.\d+)?)/i, mm=String(other.line).match(field), ownValue=isP?era:ops, otherValue=mm?Number(mm[1]):null;
+          if(ownValue!==null&&otherValue!==null&&Math.abs(ownValue-otherValue)>(isP?.65:.08)){
+            var better=isP?ownValue<otherValue:ownValue>otherValue;
+            angle=better?'support':'concern';
+            pair(better?[team+' 외인 '+n+' 잘 데려온 거 맞네',n+' 요즘 '+other.team+' '+other.name+'보다 더 괜찮지 않냐']:['다른 팀 외인 '+other.name+' 보니까 부럽네',n+'이랑 '+other.name+' 비교하면 좀 아쉽다'],better?['성적으로 보여주는 중이긴 함','외인 자리는 이 정도 해줘야지','이 페이스 오래 갔으면']:['외인 한 자리 차이가 크긴 하지','그 자리에서 더 해줘야 팀도 편한데','계약 끝나기 전에 성적 더 봐야됨'],['다른 구장과 상대도 달라서 단순 비교는 조심해야지']);
+            body=better?'지금 시즌 기록만 놓고 보면 우리 쪽이 앞서는 듯':'적어도 올해 지금까지 기록 기준으로는 아쉽긴 하다';
+            post.ids=uniq(post.ids.concat(other.id));post.teamIds=uniq(post.teamIds.concat(other.teamId));post.teamNames=uniq(post.teamNames.concat(other.team));
+          }
+        }
+      }
+      // Numeric records are discussion prompts only when notable, never projections.
+      if(sample&&r.chance(.14)&&((isP&&win>=10)||(isP&&era>=2&&era<3)||(!isP&&hr>=30))){
+        angle='support';pair([n+(isP&&win>=10?' 두자릿수 승수 채웠네':isP?' 2점대 ERA 실화냐':' 30홈런 넘겼다')],['꾸준하게 해주는 게 진짜 대단','이 기록은 인정해야지','시즌 끝까지 부상 없이 가자'],['개인 기록도 좋지만 팀도 같이 잘했으면']);
+        body=isP&&win>=10?win+'승은 진짜 쉽지 않은데':isP?'평균자책점 '+era.toFixed(2):hr+'홈런. 이정도면 박수 쳐야지';
+      }
+    }else if(f.roster&&['hitter','pitcher','prospect'].includes(topic)){
+      var peers=q?roster.filter(function(p){return p.id!==q.id&&p.club===q.club&&p.isP===q.isP&&(q.isP?p.role===q.role:p.pos===q.pos);}).map(name).filter(Boolean):[];
+      angle='question';
+      pair(role==='선발투수'?[n+' 선발 한 자리 줘보면 어떨까',n+' 로테 들어가면 어떻게 될까',n+'은 몇 선발로 나올 거 같음',n+' 선발 경쟁 붙여볼 만하지 않냐',n+' 롱릴리프로 먼저 써보는건 어떰']:role==='구원투수'?[n+' 불펜에서 어느 역할이 맞냐',n+' 필승조로 한번 써보면 어떰',n+' 구원투수 기회 좀 더 줬으면',n+' 불펜 승부처에 나오는거 기대중']:[n+' 주전 경쟁 한번 보고싶다',n+' 자리 경쟁 좀 붙였으면 좋겠음',n+'은 백업으로 계속 둘건가',n+' 보고 싶다는 팬들 꽤 있네',n+' 수비 자리 어디로 가려나',n+' 라인업 후보에 넣어봤으면'],['기존 선수랑 경쟁시켜보자','한 시즌 낼 수 있는 역할이 궁금함','명단만 보고 판단은 못하지'],['기회 줘야 확인할 수 있는거 아님?','섣불리 주전 확정은 하지말자']);
+      body=peers.length?r.pick([peers[0]+'랑 같은 자리인데 둘 중 누구 먼저 쓸 거 같음?',peers[0]+'도 있고 경쟁 시켜봤으면']):age&&age>=35?'무리시키지 말고 경험 활용할 수 있는 역할이 좋지 않을까':age&&age<=23?'올해 좀 경험 쌓게 해줬으면':'경기 들어가면 어떤 모습일지 궁금하네';
+    }else if(topic==='depth'){
+      var mine=roster.filter(function(p){return f.teamIds.includes(p.club);}), sp=mine.filter(function(p){return p.isP&&p.role==='SP';}),rp=mine.filter(function(p){return p.isP&&p.role==='RP';}), positions=['C','1B','2B','3B','SS','LF','CF','RF'],thin=positions.find(function(pos){return mine.filter(function(p){return !p.isP&&p.pos===pos;}).length<2;});
+      angle='question';
+      if(sp.length<5&&mine.length){pair([n+' 선발 뎁스 이대로 괜찮냐',n+' 로테 한두 자리 더 필요하지 않나'],['불펜으로 메꾸면 시즌 길어서 힘들지','선발 후보 좀 더 만들어야지','부상 변수도 있는데'],['아직 시즌 중에 어떻게 굴릴지 모르잖아']);body=r.pick([n+' 선발진 보면 대체 선발 누가 들어올지 걱정됨',n+' 로테에서 한 자리 비면 누가 메꾸냐',sp.length?name(sp[0])+' 다음 로테 대안도 생각해야 하는데':'일단 선발 후보부터 찾았으면']);}
+      else if(rp.length<7&&mine.length){pair([n+' 불펜 뎁스 좀 채워라',n+' 이 멤버로 불펜 운영 어케함'],['예비 자원이 있어야 쉬게 하지','필승조만 계속 쓰면 곤란함','선발만 가지고 야구하는거 아니잖아'],['명단보다 실제 보직도 봐야지']);body=r.pick([n+' 필승조 쉬게 해줄 투수가 필요해 보임',n+' 불펜 운영할 때 대체 자원 누구 있지?',rp.length?name(rp[0])+' 말고도 불펜 자원 꾸준히 발굴했으면':'불펜 후보 먼저 확보하자']);}
+      else if(thin&&mine.length){var label={C:'포수','1B':'1루','2B':'2루','3B':'3루',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수'}[thin];pair([n+' '+label+' 백업 누가 있음?',n+' '+label+' 뎁스 좀 불안하지 않냐'],['주전 빠지면 누가 나오냐는 거지','그 자리는 백업 꼭 있어야 됨','이래서 멀티포지션이 중요한듯'],['훈련으로 다른 선수도 기용할 수 있지']);var at=mine.find(function(p){return !p.isP&&p.pos===thin;});body=r.pick([n+' '+label+'은 주전 빠지면 누가 들어갈거임',at?name(at)+' 쉬는 날 '+label+' 대체로 누가 나옴?':n+' '+label+' 누굴 주로 쓸지 궁금한데',n+' '+label+' 쪽은 등록 명단만 보면 백업이 더 필요해 보임']);}
+      else{pair([n+' 올해 뎁스 좀 괜찮아 보임?',n+' 대체 자원까지 보니까 궁금한데'],['주전이랑 백업 격차가 문제지','실제로 기용을 해야 알겠지','체력 관리 좀 해줬으면'],['일단 명단은 나쁘지 않아보임']);body=r.pick([n+' 주전만 계속 쓰지 말고 백업도 봤으면',n+' 긴 시즌 생각해서 골고루 기용해봤으면',n+'은 선수층을 실제 경기에서 어떻게 활용하나 궁금함']);}
+    }else if(f.standings){
+      var s=f.standings,d=s.w-s.l,rank=s.rank;
+      angle=d>0?'support':d<0?'concern':'question';
+      pair(d>0?[n+' 이대로만 가자 제발',n+' 요즘 순위표 볼 맛 나네',n+' 이 맛에 야구 본다',n+' 지금 너무 행복한데',n+' 올해 느낌 좀 다르다',n+' 이 기세 안 꺾였으면',n+' 팬들 요즘 웃는날 많네',n+' 순위 볼때마다 기분 좋아짐',n+' 아직 설레발은 금지다']:d<0?[n+' 야구 보는게 왜 이렇게 힘드냐',n+' 이러다 시즌 말에 후회한다',n+' 반등할 타이밍 놓치지 말자',n+' 경기 좀 편하게 보고 싶다',n+' 다음 시리즈가 진짜 중요함',n+' 뭔가 바꿔야 하지 않냐']:[n+' 제발 연패만 하지말자',n+' 이 팀 반등 가능하냐',n+' 제자리에서 계속 맴도네',n+' 이제 치고 올라갈때 됐는데',n+' 순위표 볼때마다 복잡함'],d>0?['이 분위기 쭉 가보자','좋다 좋다','지금부터가 더 중요함']:d<0?['하 답답하다','타선이든 마운드든 뭔가 바꿔야됨','다음 시리즈는 꼭 잡자']:['시리즈 하나만 잡아도 달라질 수 있음','일단 더 지켜보자'],['순위는 시즌 끝까지 봐야지']);
+      var near=table.filter(function(t){return t!==s&&Number.isInteger(t.rank)&&Number.isInteger(rank)&&Math.abs(t.rank-rank)===1;}), rival=near.length?o.teamName(near[0].teamId||near[0].team||near[0].id)||'':'', early=day<35;
+      if(d>0) body=r.pick([
+        n+' 승패 마진 플러스인 거 보기 좋네 이대로만 가자',
+        rival?n+' 요즘 순위표 보면서 '+rival+' 결과까지 챙겨보게 되네':n+' 이 흐름 오래 가면 좋겠다',
+        early?n+' 초반에 점수 벌어두면 시즌 중에 좀 편하지 않을까':n+' 지금 순위에서 더 내려가지만 않았으면 좋겠다',
+        rank===1?n+' 선두 지키는 게 진짜 중요하다':n+' 더 올라갈 여지 있을 때 잡아야지',
+        '설레발은 금지인데 '+n+' 야구 보는 맛은 확실히 살아남'
+      ]);
+      else if(d<0)body=r.pick([
+        n+' 지금 승패 마진부터 줄여야 함',
+        rival?n+' '+rival+'이랑 경쟁하려면 다음 시리즈 잡아야지':n+' 다음 시리즈에서 분위기 좀 바꿔라',
+        early?n+' 초반이라고 안심하다 계속 밀릴까봐 걱정임':n+' 남은 경기라도 좀 살아나자',
+        n+' 결과 볼 때마다 마음이 복잡하다 그래도 다음 경기 봐야지',
+        '제발 '+n+' 이번에는 반등하는 거 보고싶다'
+      ]);
+      else body=r.pick([n+' 이제부터 어디까지 올라갈지 궁금함',rival?n+' '+rival+'이랑 엎치락뒤치락하는 구간인가':n+' 승패 균형 깨고 올라가보자',n+' 가끔 이기는 걸로는 부족해 꾸준히 가야지']);
+      if(day>=20&&Number.isFinite(s.rs)&&Number.isFinite(s.ra)&&r.chance(.36)){
+        var rate=function(t,k){return (+t[k]||0)/Math.max(1,t.w+t.l+(t.d||0));}, valid=table.filter(function(t){return Number.isFinite(t.rs)&&Number.isFinite(t.ra)&&t.w+t.l>=20;}), low=valid.length>=4&&valid.filter(function(t){return rate(t,'rs')>rate(s,'rs');}).length>=valid.length-2, high=valid.length>=4&&valid.filter(function(t){return rate(t,'ra')<rate(s,'ra');}).length>=valid.length-2;
+        if(low||high){angle='concern';pair(low?[n+' 타선 좀 살아나야 하는거 아니냐',n+' 점수내는 게 너무 힘들다',n+' 타선 약점 어떻게 메꾸냐']:[n+' 마운드부터 정리해야 할 듯',n+' 실점 좀 줄여보자 진짜',n+' 투수진 안정이 먼저 아닌가'],low?['타선 살아야 투수들도 숨통 트이지','출루라도 좀 늘렸으면','장타 있는 타자 더 필요한가']:['선발 불펜 같이 봐야지','투수 한두명으로 해결 안됨','기용도 같이 바꿔야지'],['한쪽만 탓할 문제는 아니고 팀 전체 문제임']);body=low?r.pick([n+' 리그 다른 팀이랑 경기당 득점 비교하면 타선 쪽이 아쉬움',n+' 한 경기당 내는 점수가 리그에서 적은 편이면 타순부터 봐야지']):r.pick([n+' 경기당 실점이 리그에서 많은 편인데 마운드부터 보자',n+' 다른 팀보다 실점이 많으니까 투수진 정비가 우선 아닌가']);}
+      }
+      if(late&&rank>=4&&rank<=7&&r.chance(.7)){
+        var fifth=table.find(function(t){return t.rank===5;}),remaining=Math.max(0,144-s.w-s.l-(s.d||0));
+        if(fifth&&rank!==5){var gap=((fifth.w-s.w)+(s.l-fifth.l))/2;angle='question';pair([n+' 가을야구 경우의 수 슬슬 보냐',n+' 5위 경쟁 이제 한 경기 한 경기 중요하네'],['직접 맞대결 잡는게 중요하지','다른 팀 결과도 이제 신경 쓰임','연패만은 진짜 막아야 함'],['잔여 일정 변수 많아서 확정 얘기는 아직']);body='남은 '+remaining+'경기, 5위와 '+(gap===0?'동률':Math.abs(gap)+'경기 '+(gap>0?'차이':'앞서 있음'))+'. 이제부터 결과에 따라 달라질듯';}
+      }
+    }else return false;
+    if(['statBat','statPitch','ownLive','ownSeason'].includes(topic)&&body&&!body.includes(n)&&!/\d|ㅇㅅㅇㅌㅅ/.test(body)){body=r.pick([n+' '+body,team&&(body+' '+team+'에서 어떤 식으로 써야할지 고민됨')||n+' '+body,body+' '+n+'은 어떻게 봄?']);}
+    post.title=r.pick(picks);post.body=body;post.stance=angle;post.fanVoice=true;
+    if(post.board==='sns'&&angle==='support'&&r.chance(.35))post.title=n+' 오늘도 응원합니다';
+    if(post.board==='sns'&&r.chance(.16))post.body='';
+    if(post.board==='forum'&&r.chance(.45))post.title=post.title.replace(/냐$/,'나요?').replace(/어떰$/,'어떨까요?').replace(/임$/,'입니다').replace(/없는데$/,'없어 보이네요');
+    // Preserve factual source and search details; never display hidden player scores.
+    if(f.roster)post.evidence=[team,role].filter(Boolean).join(' / ');
+    var comments=[], pool=replies.concat(dissent), remaining=pool.slice(), count=r.int(4,7);
+    for(var i=0;i<count;i++){
+      var icon=i>1&&r.chance(.16)?sticker(r):null, txt='', disagree=false;
+      if(!icon){var opts=remaining.length?remaining:['ㄹㅇ','ㅇㅈ','ㅋㅋ','그러게'];txt=r.pick(opts);remaining=remaining.filter(function(v){return v!==txt;});disagree=dissent.includes(txt);if(comments.some(function(c){return c.text===txt;}))continue;}
+      comments.push({id:post.id+'-fan'+i,author:virtualNick(post.board,r,i),text:txt,sticker:icon,up:r.int(0,50),reaction:icon?'sticker':'topic',stance:icon?'sticker':disagree?'analysis':angle,virtual:true,reply:false,replyTo:null});
+    }
+    if(comments.length>2&&r.chance(.5)&&!comments[1].sticker){comments[2].reply=true;comments[2].replyTo=comments[1].id;}
+    post.comments=comments;
+    return true;
+  }
+
   function newThreads(o,list,catalog){
     var seen=new Set(list.map(titleKey)),ids=new Set(list.map(function(x){return x.id;}));
     catalog.forEach(function(f){
@@ -724,7 +838,7 @@
         var r=o.rng([o.cid,o.seasonNo,'new-thread',f.key,i].join('|')),fi=r.pick(forms),board=r.pick(Object.keys(BOARDS)),key='talk-'+f.key+'-'+i;forms=forms.filter(function(x){return x!==fi;});
         var title=boardTitle(f,board,fi,r),body=bodyStyle(f,board,r,fi),angle=r.int(0,3);
         var type=f.key.indexOf('notice-')===0?'official':'review',post={id:key,category:type,type:type,board:board,boardName:BOARDS[board],author:virtualNick(board,r,0),title:title,body:body,comments:[],own:!!f.own,ids:f.ids,teamIds:f.teamIds,teamNames:f.teamNames,subject:f.subject,source:f.source,evidence:f.evidence,templateType:f.topic,factKey:f.key,threadType:'topic-'+fi,angle:angle+1,voice:-1,virtual:true,views:r.int(28,f.priority>140?22000:6200),up:0};
-        post.comments=generatedComments(o,f,post,r);post.up=board==='fan'?0:r.int(0,Math.max(1,Math.round(post.views/25)));post.star=!!(o.follow&&f.ids.some(o.follow));post.order=r.next()+(post.own||post.star?0:major?.65:1.7);
+        post.comments=generatedComments(o,f,post,r);if(r.chance(.82))fanVoice(o,f,post,r);post.up=board==='fan'?0:r.int(0,Math.max(1,Math.round(post.views/25)));post.star=!!(o.follow&&f.ids.some(o.follow));post.order=r.next()+(post.own||post.star?0:major?.65:1.7)-(post.fanVoice?1.2:0);
         var signature=titleKey(post);if(!ids.has(key)&&!seen.has(signature)){ids.add(key);seen.add(signature);list.push(post);}
       }
     });return variedFeed(list);
@@ -733,18 +847,18 @@
     function shape(x){var s=x.title||'';if(x.subject&&x.subject!==x.title)s=s.split(x.subject).join('{선수}');return s.replace(/^[^)]{1,12}\)\s*/,'').replace(/[\d.]+/g,'#').replace(/\s+/g,' ').trim();}
     var pending=list.slice().sort(function(a,b){return a.order-b.order||a.id.localeCompare(b.id);}).map(function(x){
       var topic=x.feedTopic||x.templateType||x.type,subject=x.own?'me':x.subject||x.feedSubject||(x.ids||[]).join('|')||x.title;
-      return {item:x,shape:shape(x),topic:topic,fact:subject+'|'+topic,exact:x.factKey||null};
-    }),out=[],recent=[],shapes=new Map(),topics=new Map(),facts=new Map();
+      return {item:x,shape:shape(x),body:String(x.body||'').trim(),topic:topic,fact:subject+'|'+topic,exact:x.factKey||null};
+    }),out=[],recent=[],shapes=new Map(),topics=new Map(),facts=new Map(),bodies=new Map();
     function incr(map,k,n){var v=(map.get(k)||0)+n;if(v)map.set(k,v);else map.delete(k);}
     while(pending.length){
       var pick=0,score=-Infinity,first=pending[0].item,window=Math.min(pending.length,40),maxOrder=first.order+.8,last=recent[recent.length-1];
       for(var i=0;i<window;i++){var x=pending[i];if(x.item.order>maxOrder)break;
         // Same fact (even another title/board) is more distracting than a similar title.
-        var sameFact=last&&(x.fact===last.fact||(x.exact&&x.exact===last.exact)),v=(sameFact?-100:0)+(facts.has(x.fact)?-8:0)+(last&&x.topic===last.topic?-5:0)+(shapes.has(x.shape)?-3:0)+((topics.get(x.topic)||0)>=3?-1:0);
+        var sameFact=last&&(x.fact===last.fact||(x.exact&&x.exact===last.exact)),v=(sameFact?-100:0)+(facts.has(x.fact)?-8:0)+(last&&x.topic===last.topic?-5:0)+(shapes.has(x.shape)?-9:0)+(x.body&&bodies.has(x.body)?-15:0)+((topics.get(x.topic)||0)>=3?-1:0);
         if(v>score){pick=i;score=v;}if(v===0)break;
       }
-      var chosen=pending.splice(pick,1)[0];out.push(chosen.item);recent.push(chosen);incr(shapes,chosen.shape,1);incr(topics,chosen.topic,1);incr(facts,chosen.fact,1);
-      if(recent.length>12){var old=recent.shift();incr(shapes,old.shape,-1);incr(topics,old.topic,-1);incr(facts,old.fact,-1);}
+      var chosen=pending.splice(pick,1)[0];out.push(chosen.item);recent.push(chosen);incr(shapes,chosen.shape,1);if(chosen.body)incr(bodies,chosen.body,1);incr(topics,chosen.topic,1);incr(facts,chosen.fact,1);
+      if(recent.length>20){var old=recent.shift();incr(shapes,old.shape,-1);if(old.body)incr(bodies,old.body,-1);incr(topics,old.topic,-1);incr(facts,old.fact,-1);}
     }return out;
   }
   function normalized(s){return String(s==null?'':s).normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g,' ').trim();}
@@ -773,7 +887,7 @@
     });
   }
   function articles(o){var list=newArticles(o,baseArticles(o),factCatalog(o));return matchStories(o,false).concat(list.map(function(x){return metadata(o,x);}));}
-  function community(o){var list=newThreads(o,baseCommunity(o),factCatalog(o));return matchStories(o,true).concat(list.map(function(x){return metadata(o,x);}));}
+  function community(o){var list=newThreads(o,baseCommunity(o),factCatalog(o)).map(function(x){return metadata(o,x);}),recent=matchStories(o,true),out=[];while(recent.length||list.length){if(recent.length)out.push(recent.shift());out.push.apply(out,list.splice(0,5));}return out;}
   function search(items,query){var tokens=normalized(safe(query,150)).split(' ').filter(Boolean);if(!tokens.length)return (items||[]).slice();return (items||[]).filter(function(x){var a=x.searchText||searchable(x),compact=a.replace(/\s/g,'');return tokens.every(function(t){return a.includes(t)||compact.includes(t);});});}
   // Manager mode reuses the exact board register, per-topic comments and image-only stickers.
   // Its facts come from its own save, not an invented career player.

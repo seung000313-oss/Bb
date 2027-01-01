@@ -19,7 +19,7 @@ from build_running_profiles import build_running
 ROOT = BC.ROOT
 LEAGUE = ROOT / 'manager/data/league.json'
 OUT = ROOT / 'assets/manager.js'
-PITCH = {'포심': 'ff', '투심': 'ft', '싱커': 'si', '커터': 'fc', '슬라이더': 'sl', '스위퍼': 'sl', '커브': 'cu', '체인지업': 'ch', '스플리터': 'fs', '포크': 'fk', '너클볼': 'kn'}
+PITCH = {'포심':'ff','투심':'ft','싱커':'si','커터':'fc','슬라이더':'sl','스위퍼':'sw','커브':'cu','너클커브':'kc','체인지업':'ch','스플리터':'fs','포크':'fk','서클체인지':'cc','슬러브':'sv','너클볼':'kn','팜볼':'pa','스크루볼':'sc','슈트':'sh','자이로볼':'gy','종슬라이더':'vs','킥체인지업':'ki','프리즈비 슬라이더':'fz','업슛':'up','CS싱커':'cs','CS슬라이더':'cl','YP체인지업':'yp','MS투심':'mt','MS스위퍼':'ms'}
 SPEED = {'C': 38, '1B': 40, 'DH': 38, '3B': 48, '2B': 58, 'SS': 62, 'LF': 54, 'RF': 54, 'CF': 68}
 
 
@@ -34,6 +34,7 @@ def league():
     raw_players = raw_db['players']
     db = {p.get('dbId'): p for p in raw_players}
     running = build_running(raw_db)
+    profiles = json.loads(BC.read('data/pitch-grade-profiles.json'))['players']
     fielding = json.loads(BC.read('manager/data/fielding-2026.json'))['byPlayerId']
     overrides = json.loads(BC.read('data/kbo-field-positions.json'))
     # Candidate history must match the official KBO player ID; never guess by a name.
@@ -60,6 +61,13 @@ def league():
         q['rankCardKey'] = key
         if raw.get('statProfile'):
             q['statProfile'] = raw['statProfile']
+        if q['isP']:
+            profile=profiles.get(key, [])
+            if profile:
+                q['ars']=[PITCH[a['n']] for a in profile if a['n'] in PITCH] or q['ars']
+                q['pitchRepertoire']=[{k:a[k] for k in ('n','v','u','g','source') if k in a} for a in profile if a['n'] in PITCH]
+            q['pitchOwnedTraits']=list(raw.get('dbTraits') or [])
+
         model = running.get(key)
         if model and not q['isP']:
             # Retain the legacy speed/OVR; supplement movement only. The raw
@@ -78,7 +86,7 @@ def league():
         if f:
             q.update(foreignCategory=f[0], foreignStatus=f[1], foreignStartYear=f[2])
         if p['isP']:
-            ars = list(dict.fromkeys(PITCH.get(a['n'].replace('YP', '').replace('MS', '')) for a in p['arsenal']))
+            ars = list(dict.fromkeys(PITCH.get(a['n']) for a in p['arsenal']))
             q.update(pos='P', role=p['role'], control=p['control'], stuff=p['stuff'], velo=p['velo'], stamina=p['stamina'],
                      ars=[a for a in ars if a] or ['ff', 'sl'])
         else:
@@ -117,7 +125,7 @@ def league():
         q = {k:x[k] for k in ('id','name','club','isP','hand')}
         q.update(age=min(43,28+base['season']-y),openingClub=shorts[dst],scenarioOnly=2027)
         if is_p:
-            q.update(pos='P',role=x['role'],control=x['control'],stuff=x['stuff'],velo=x['velo'],stamina=x['stamina'],ars=list(dict.fromkeys(PITCH.get(a['n'].replace('YP','').replace('MS','')) for a in x['arsenal'] if PITCH.get(a['n'].replace('YP','').replace('MS','')))) or ['ff','sl'])
+            q.update(pos='P',role=x['role'],control=x['control'],stuff=x['stuff'],velo=x['velo'],stamina=x['stamina'],ars=list(dict.fromkeys(PITCH.get(a['n']) for a in x['arsenal'] if PITCH.get(a['n']))) or ['ff','sl'])
         else:
             pos=x.get('pos') if x.get('pos') in SPEED else 'LF'
             q.update(pos=pos,positions=[pos],contact=x['contact'],power=x['power'],speed=x.get('speed') or SPEED[pos])
@@ -146,14 +154,15 @@ def bundle(data):
     parts = ['/* 시그니처 나인 감독모드 묶음 — 자동 생성(tools/build_manager.py). 직접 고치지 말고 manager/ 를 고친 뒤 다시 빌드한다. */',
              '(function (window) {', 'if (window.ManagerMode) return;',
              'var page = window, globalThis = {};   // 선수키우기 묶음의 전역 이름과 겹치지 않게 이 안에서만 쓴다',
-             'globalThis.SignatureStatProfile = window.SignatureStatProfile;']
+             'globalThis.SignatureStatProfile = window.SignatureStatProfile;',
+             'globalThis.N9PitchGrade = window.N9PitchGrade;']
     for rel in ('career/core/rng.js', 'career/core/league.js', 'career/core/save.js', 'career/core/match-news.js', 'career/core/news.js', 'career/core/stat-profile.js', 'career/engine/sim.js',
                 'manager/core/players.js', 'manager/core/squad.js', 'manager/core/match.js', 'manager/core/world.js',
                 'manager/core/save.js'):
         parts.append(js(rel))
     parts.append('var ENGINE_REAL = ' + BA.js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
     parts.append('var DATA = ' + BC.json_js({'tuning': json.loads(BC.read('manager/data/tuning.json')), 'engine': engine, 'league': data}) + ';')
-    parts.append('var CSS = ' + BC.json_js(BC.shadow_css() + BC.read('manager/ui/style.css')) + ';')
+    parts.append('var CSS = ' + BC.json_js(BC.shadow_css() + BC.read('manager/ui/style.css') + BC.read('assets/pitch-grade-chips.css')) + ';')
     parts.append('var WATCH_CSS = ' + BC.json_js(BC.read('manager/ui/watch.css')) + ';')
     parts.append(js('manager/ui/watch.js'))
     parts.append(js('manager/ui/profile.js'))

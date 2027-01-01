@@ -1,0 +1,30 @@
+/* Common pitch grades. The label always carries a letter as well as colour. */
+[data-pitch-grade="S"]{--pitch-ink:#b884fa}
+[data-pitch-grade="A"]{--pitch-ink:#ff6269}
+[data-pitch-grade="B"]{--pitch-ink:#f7cd57}
+[data-pitch-grade="C"]{--pitch-ink:#9ca5ae}
+.n9-pitch-chip{
+  display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;
+  vertical-align:middle;white-space:nowrap;line-height:1.22;
+  margin:1px 3px 2px 0;padding:2px 5px 2px 2px;
+  border:0;border-radius:3px;background:#a6c1aa0c;
+  color:inherit;font-family:var(--n9-korean-font,inherit);font-size:.88em;
+}
+.n9-pitch-chip>b{
+  display:inline-grid;place-items:center;flex:none;min-width:1.3em;height:1.3em;
+  color:#11151c;background:var(--pitch-ink,#9ca5ae);border-radius:3px;
+  padding:0 2px;font:800 .94em/1 system-ui,sans-serif;
+}
+.n9-pitch-chip>span{font-weight:700;color:inherit;min-width:0}
+.n9-pitch-chip>small{
+  color:var(--pitch-ink,#9ca5ae);font:700 .8em/1.2 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;flex:none
+}
+.n9-pitch-chip[aria-disabled="true"],.n9-pitch-chip.is-disabled{opacity:.55;text-decoration:line-through}
+[data-theme="excel"] .n9-pitch-chip{background:#00000007;color:#222}
+[data-theme="excel"] .n9-pitch-chip>small{color:#333}
+
+
+@media (max-width:500px){
+  .n9-pitch-chip{gap:3px;padding-inline:2px 4px;margin-inline-end:2px;font-size:.85em}
+}

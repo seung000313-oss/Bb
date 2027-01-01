@@ -686,7 +686,8 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
     }
     function pitchList(parent, p) {
       if (!p.pitches || !p.pitches.length) return;
-      add(parent, el('p', '구종: ' + p.pitches.map(function (x) { return pitchLabel(x.id) + ' ' + x.lv + (x.off ? '(안 씀)' : ''); }).join(' · '), 'muted small'));
+      var line=add(parent,el('div',null,'row small'));
+      C.create.pitchRows(p.pitches,T).forEach(function(x){var grade=x.g||C.create.pitchGrade(x.lv), badge=add(line,el('span',pitchLabel(x.id)+' '+grade+' '+x.u+'%'+(x.off?' (안 씀)':''),'n9-pitch-chip'));badge.style.color=({S:'#b884fa',A:'#ff6269',B:'#f7cd57',C:'#9ca5ae'})[grade];badge.style.fontWeight='700';});
     }
     function typeButtons(parent, side, rec, prefix, onPick, cur) {
       var row = add(parent, el('div', null, 'row col'));
@@ -2124,7 +2125,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
       var side = ev.moment && ev.moment.side || (state.player.role === 'P' ? 'P' : 'B');
       return side === 'P' ? '마운드에 오른다' : '타석에 들어선다';
     }
-    var trainingChoicePending = null;
+    var trainingChoicePending = null, pitchChoicePending = null;
     function viewEvent() {
       var pend = pendingOf(), ev = pend && (F.eventOf ? F.eventOf(state, pend.id) : F.eventById(pend.id));
       if (!ev) { go('home'); return; }
@@ -2153,12 +2154,18 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
         // Keep the two original choices prominent; expose the optional detailed
         // attribute drills in their own menu rather than overwhelming the event.
         var targeted=ev.choices.filter(function(c){return /^n9stat_/.test(c.id);});
-        if(targeted.length&&trainingChoicePending===pend){
+        var pitchTargets=ev.choices.filter(function(c){return /^n9pitch_/.test(c.id);});
+        if(pitchTargets.length&&pitchChoicePending===pend){
+          add(cr,el('p','강화할 구종을 선택하세요.','muted small'));
+          pitchTargets.forEach(function(c){button(cr,c.label,'choice-'+c.id,function(){pitchChoicePending=null;resolve(c.id);},'btn gray');});
+          button(cr,'돌아가기','pitch-menu-back',function(){pitchChoicePending=null;render();},'btn ghost');
+        }else if(targeted.length&&trainingChoicePending===pend){
           add(cr,el('p','집중 훈련할 능력치를 선택하세요.','muted small'));
           targeted.forEach(function(c){button(cr,c.label,'choice-'+c.id,function(){trainingChoicePending=null;resolve(c.id);},'btn gray');});
           button(cr,'돌아가기','training-menu-back',function(){trainingChoicePending=null;render();},'btn ghost');
         }else {
-          ev.choices.filter(function(c){return !/^n9stat_/.test(c.id);}).forEach(function(c,i){button(cr,c.label,'choice-'+c.id,function(){trainingChoicePending=null;resolve(c.id);},i===0?'btn primary':'btn gray');});
+          ev.choices.filter(function(c){return !/^n9(?:stat|pitch)_/.test(c.id);}).forEach(function(c,i){button(cr,c.label,'choice-'+c.id,function(){trainingChoicePending=null;resolve(c.id);},i===0?'btn primary':'btn gray');});
+          if(pitchTargets.length)button(cr,'구종 강화반','choice-n9-pitch-menu',function(){pitchChoicePending=pend;render();},'btn gray');
           if(targeted.length)button(cr,'세부 능력치 집중 훈련','choice-n9-training-menu',function(){trainingChoicePending=pend;render();},'btn gray');
         }
         return;
@@ -2256,6 +2263,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
       if (log && log.posAdd) out.push('가능 포지션 추가: ' + posLabel(log.posAdd));
       if (log && log.posChange) out.push('포지션 변경: ' + posLabel(log.posChange));
       if (log && log.proleChange) out.push('보직 변경: ' + roleLabel(log.proleChange));
+      if(log&&log.pitchImprove)out.push(pitchLabel(log.pitchImprove.id)+' '+log.pitchImprove.from+' → '+log.pitchImprove.to+' (+'+log.pitchImprove.gain+')');
       if (log && log.pitchAdd) out.push('새 구종: ' + pitchLabel(log.pitchAdd));
       if (log && log.pitchHurt) out.push(pitchLabel(log.pitchHurt.id) + ' 능력 −' + log.pitchHurt.drop + ', 앞으로 안 던짐');
       if (log && log.abroad) out.push('시즌이 끝나면 ' + leagueLabel(log.abroad) + ' 진출');
@@ -2416,6 +2424,8 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
       if (!prev) add(rootEl, el('p', '첫 시즌이라 비교할 전년 기록이 없어요.', 'muted small'));
       add(rootEl, el('h3', '능력치 성장'));
       growthCompare(rootEl, r.applied, last.before, p);
+      if(r.pitchAdd)add(rootEl,el('p','새 구종: '+pitchLabel(r.pitchAdd),'notice'));
+      if(r.pitchTraining)add(rootEl,el('p','구종 성장: '+pitchLabel(r.pitchTraining.id)+' '+r.pitchTraining.from+' → '+r.pitchTraining.to,'muted small'));
       if (last.quick) {
         var q = last.quick;
         add(rootEl, el('p', '누적 자산 ' + C.salary.wonText(q.balance) + ' · 결산 시 변화 ' + (q.assetGain>=0?'+':'−') + C.salary.wonText(Math.abs(q.assetGain)), 'muted'));
@@ -2977,7 +2987,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
           if(r.id==='me'||!r.name||!r.stats)return;
           var line=C.news.season(side,side==='B'?{bat:r.stats}:{pit:r.stats},C.records);
           if(line.games>=10){
-            var x={id:r.historyId||r.id,ids:followIds(r.historyId||r.id),name:r.name,team:rankLabelOf(sum,r.team),side:side,line:line.line,short:line.short,plus:line.plus,year:sum.year,table:line.table};
+            var x={id:r.historyId||r.id,ids:followIds(r.historyId||r.id),name:r.name,team:rankLabelOf(sum,r.team),side:side,games:line.games,wrcPlus:r.stats.wrcPlus,line:line.line,short:line.short,plus:line.plus,year:sum.year,table:line.table};
             leaguePlayers.push(x);if(followed(x.ids,prefs))watch.push(x);
           }
         });});
@@ -3002,7 +3012,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
               var ln=C.news.season(side,side==='B'?{bat:r.stats}:{pit:r.stats},C.records);
               if(ln.games<10)return;
               var id=r.historyId||r.id;if(typeof o.playerHistoryIdentity==='function')try{id=o.playerHistoryIdentity(state,r.id,side)||id;}catch(e){}
-              newsCache.liveLeaguePlayers.push({id:id,ids:followIds(id),name:r.name,team:names[r.team]||r.team,teamId:r.team,side:side,line:ln.line,short:ln.short,plus:ln.plus,year:year,table:ln.table});
+              newsCache.liveLeaguePlayers.push({id:id,ids:followIds(id),name:r.name,team:names[r.team]||r.team,teamId:r.team,side:side,games:ln.games,wrcPlus:r.stats.wrcPlus,line:ln.line,short:ln.short,plus:ln.plus,year:year,table:ln.table});
             });
           });
           if(board)[['bat','wrcPlus'],['pit','eraPlus']].forEach(function(k){var me=(board[k[0]]||[]).filter(function(r){return r.id==='me';})[0];if(me&&Number.isFinite(me.stats[k[1]]))newsCache.plus[k[0]]=[k[1],me.stats[k[1]]];});

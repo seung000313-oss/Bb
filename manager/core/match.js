@@ -22,7 +22,7 @@
     const { T, get, engine } = cx, PN = cx.pitches || {};
     const box = (o, id) => o[id] || (o[id] = {});
     const lead = (m, s) => m.score[s] - m.score[1 - s];
-    function arsenal(p) { const l = (p.ars || []).filter((x) => PN[x] || !cx.pitches); return (l.length ? l : ['ff', 'sl']).map((id) => ({ id, lv: p.stuff })); }
+    function arsenal(p) { const G=P.pitchGrade(), rows=P.activePitches(p);return rows.map(x=>({id:G.id(x.n),lv:p.stuff,grade:G.effective(p,x.n,{rows}).grade,u:x.u,v:x.v})).filter(x=>x.id); }
     // 리그 주전 평균에서 떨어진 정도를 넓혀, 선수 능력 차이가 한 시즌 승수에 드러나게 한다
     const wide = (k, v) => clamp(T.gap[k] + (v - T.gap[k]) * ((k==='control'||k==='stuff')&&v<T.gap[k]?(T.gap.pitchBelow??T.gap.k):T.gap.k) + (k === 'contact' || k === 'power' ? T.gap.bat : 0), 12, 112);
     // The DB evidence floor is supplemental movement, not legacy OVR.
@@ -34,7 +34,7 @@
     function batter(id) { const p = get(id), e = S.eff(T, p); return { id, contact: wide('contact', e.contact), power: wide('power', e.power), speed: runnerSpeed(p,e),statProfile:p.statProfile }; }
     function pitcher(m, t) {
       const p = get(t.p), e = S.eff(T, p), sp = t.p === t.sp, pc = t.pc[t.p] || 0, over = Math.max(0, pc - S.pitchLimit(T, p, sp)), k = over * T.limit.tired * (1-(P.statProfile.value(p,'tempo')-70)*.003), pressure=m.inn>=7&&Math.abs(m.score[0]-m.score[1])<=2&&m.bases.some(Boolean)?(P.statProfile.value(p,'mental')-70)*.04:0;
-      return { id: t.p, control: Math.max(12, wide('control', e.control) - k + pressure), stuff: Math.max(12, wide('stuff', e.stuff) - k), velo: clamp(e.velo - over * 0.04, 110, 170), pc: 40 + over, outs: 0, pitches: arsenal(p),stamina:p.stamina,statProfile:p.statProfile };
+      return { id: t.p, control: Math.max(12, wide('control', e.control) - k + pressure), stuff: Math.max(12, wide('stuff', e.stuff) - k), velo: clamp(e.velo - over * 0.04, 110, 170), pc: 40 + over, outs: 0, pitches: arsenal(p).map(q=>({...q,v:Number.isFinite(q.v)?Math.max(60,q.v-over*.04):q.v})),stamina:p.stamina,statProfile:p.statProfile };
     }
     const over = (m, s) => { const t = m.t[s], p = get(t.p); return (t.pc[t.p] || 0) - S.pitchLimit(T, p, t.p === t.sp); };
     const freshPen = (t) => t.pen.filter((id) => get(id).fat < T.fatigue.pit.rpReady && !get(id).pain);

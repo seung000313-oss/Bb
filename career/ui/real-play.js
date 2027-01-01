@@ -10,6 +10,8 @@
    없는 미국 구단은 homePool(게임 속 미국 구장 id 목록) 중 하나를 입단 시즌·이름으로 정해 그 구단에 있는 동안 유지한다(homePark).
    host: 본게임과 잇는 함수 묶음(assets/career.js 묶음이 만든다). 본게임이 없으면 base(가명판 직접 플레이 화면)로 대신한다. */
 if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) require('../core/stat-profile.js');
+if (typeof module === 'object' && module.exports && !globalThis.N9PitchGrade) require('../../assets/pitch-grade.js');
+var __N9CareerCreate = typeof module === 'object' && module.exports ? require('../core/create.js') : null;
 (function (root, factory) {
   'use strict';
   var api = factory(root);
@@ -103,7 +105,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
     var s = (typeof x.stats === 'function' ? x.stats(effective) : null) || effective.stats || {};
     var native = typeof x.native === 'function' ? x.native(state,side) : null;
     var sk = !state.nativeUnique && typeof x.skill === 'function' ? x.skill(p) : null;
-    var cr=root.CareerCore&&root.CareerCore.create;
+    var cr=__N9CareerCreate||root.CareerCore&&root.CareerCore.create;
     var ratings=cr&&cr.matchRatings?cr.matchRatings(p.stats||{},s,tuning):s;
     if(side==='P'&&Number.isFinite(p.stamina)&&!Number.isFinite(ratings.stamina))ratings=Object.assign({},ratings,{stamina:p.stamina});
     var row = side === 'B' ? batRow(p, ratings) : pitRow(p, ratings, tuning);
@@ -129,14 +131,16 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
   }
   function pitRow(p, s, tuning) {
     var list = (tuning.pitches && tuning.pitches.list) || [], velo = Math.round(s.velo || 140);
-    var ars = (p.pitches || []).filter(function (x) { return x && !x.off; }).map(function (x) {
+    var cr=__N9CareerCreate||root.CareerCore&&root.CareerCore.create;
+    var selected = cr&&cr.pitchRows?cr.pitchRows(p.pitches,tuning):(p.pitches||[]);
+    var ars = selected.filter(function (x) { return x && !x.off; }).map(function (x) {
       var info = list.filter(function (q) { return q.id === x.id; })[0];
       if (!info) return null;
-      return { n: PITCH_NAME[info.label] || info.label, v: Math.max(80, velo + (info.dv || 0)), u: Math.max(1, Math.round(x.lv || 50)) };
+      return { n: PITCH_NAME[info.label] || info.label, v: Math.max(80, velo + (info.dv || 0)), u: Number.isFinite(x.u)?x.u:Math.max(1,Math.round(x.lv||50)), g:x.g||'B',source:'game-trained' };
     }).filter(Boolean);
-    if (!ars.length) ars = [{ n: '포심', v: velo, u: 60 }];
+    if (!ars.length) ars = [{ n: '포심', v: velo, u: 100,g:'B',source:'game-trained' }];
     var hand = p.throws === 'L' ? 'L' : 'R', arm = ['over', 'three', 'side', 'under'].indexOf(p.arm) >= 0 ? p.arm : 'over';
-    return { name: p.name, hand: hand, traitSlots: (p.traits || []).slice(), arm: arm, velo: velo, control: Math.round(s.control || 50), stuff: Math.round(s.stuff || 50), stamina: Math.round(s.stamina || 70), role: p.prole === 'SP' ? 'SP' : 'RP', arsenal: ars };
+    return { name: p.name, hand: hand, traitSlots: (p.traits || []).slice(), arm: arm, velo: velo, control: Math.round(s.control || 50), stuff: Math.round(s.stuff || 50), stamina: Math.round(s.stamina || 70), role: p.prole === 'SP' ? 'SP' : 'RP', arsenal: ars, pitchRepertoire:ars.map(function(q){return Object.assign({},q);}) };
   }
   // ---- 그 상황 기록(선수키우기 시즌 기록에 더할 한 줄) ----
   function n0(v) { return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0; }

@@ -1,16 +1,17 @@
 'use strict';
 const {test}=require('node:test'), assert=require('node:assert/strict'), vm=require('node:vm'), fs=require('node:fs'), path=require('node:path');
+const G=require('../assets/pitch-grade.js');
 const T=require('../manager/data/tuning.json'), P=require('../manager/core/players.js'), S=require('../manager/core/squad.js'), data=require('../manager/data/league.json');
 const source=fs.readFileSync(path.join(__dirname,'../manager/ui/app.js'),'utf8');
 const block=source.slice(source.indexOf('  function byOvr(a, b)'),source.indexOf('  // ---- 전술 ----'));
 function node(tag, text, cls) {
-  return {tag,textContent:text||'',className:cls||'',children:[],style:{},attrs:{},appendChild(c){this.children.push(c);return c;},setAttribute(k,v){this.attrs[k]=v;}};
+  return {tag,textContent:text||'',className:cls||'',children:[],style:{setProperty(k,v){this[k]=v;}},attrs:{},appendChild(c){this.children.push(c);return c;},setAttribute(k,v){this.attrs[k]=v;}};
 }
-const A={P,S,ovr:p=>P.ovr(T,p),list:()=>[],payroll:()=>0}, POSK={P:'투수',C:'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수',DH:'지명타자'}, ctx={T,A,POSK,VIEW:{},el:node,add:(p,c)=>p.appendChild(c),box:(p,tag,cls)=>p.appendChild(node(tag,'',cls)),btn:(p,text,action,fn,cls)=>p.appendChild(Object.assign(node('button',text,cls),{action,fn})),para:(p,text,cls)=>p.appendChild(node('p',text,cls)),svg:(p,tag,attrs)=>p.appendChild(Object.assign(node(tag),{attrs})),status:p=>p.inj?[p.inj.n+' '+p.inj.d+'일','bad']:p.pain?['통증','bad']:['등판 가능','ok'],playerSheet:id=>{ctx.clicked=id;}};
+const A={P,S,ovr:p=>P.ovr(T,p),list:()=>[],payroll:()=>0}, POSK={P:'투수',C:'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수',DH:'지명타자'}, ctx={T,A,C:{players:P},POSK,VIEW:{},el:node,add:(p,c)=>p.appendChild(c),box:(p,tag,cls)=>p.appendChild(node(tag,'',cls)),btn:(p,text,action,fn,cls)=>p.appendChild(Object.assign(node('button',text,cls),{action,fn})),para:(p,text,cls)=>p.appendChild(node('p',text,cls)),svg:(p,tag,attrs)=>p.appendChild(Object.assign(node(tag),{attrs})),status:p=>p.inj?[p.inj.n+' '+p.inj.d+'일','bad']:p.pain?['통증','bad']:['등판 가능','ok'],playerSheet:id=>{ctx.clicked=id;}};
 vm.createContext(ctx); vm.runInContext(block+'\nglobalThis.depthBats=depthBats;globalThis.depthStaff=depthStaff;globalThis.depthField=depthField;globalThis.pitcherDepth=pitcherDepth;globalThis.pitchRole=pitchRole;',ctx);
 const plain=v=>JSON.parse(JSON.stringify(v)), depth=all=>plain(ctx.depthBats(all)), staff=(all,k)=>plain(ctx.depthStaff(all,k));
 const bat=(id,pos,score,extra={})=>Object.assign({id,name:id,isP:false,pos,positions:[pos],lv:1,fat:0,contact:score,power:score,speed:score},extra);
-const pit=(id,role,lv=1)=>({id,name:id,isP:true,role,pos:'P',lv,control:75,stuff:75,velo:145,stamina:75,fat:0});
+const pit=(id,role,lv=1)=>({id,name:id,isP:true,role,pos:'P',lv,control:75,stuff:75,velo:145,stamina:75,fat:0,pitchRepertoire:[{n:'포심',v:145,u:62,g:'B',source:'game-estimate'},{n:'슬라이더',v:126,u:38,g:'C',source:'game-estimate'}]});
 const everyNode=(n)=>[n,...n.children.flatMap(everyNode)];
 
 test('all 10 real team rosters: unique best nine, familiar position, 2 backups maximum, no roster mutation',()=>{
@@ -54,7 +55,7 @@ test('five ordered rotation slots, role depth all pitchers exactly once, real pr
  const nodes=everyNode(root),cards=nodes.filter(n=>/^pit-rot:/.test(n.action||''));
  assert.equal(cards.length,5);assert.equal(cards.filter(c=>c.disabled).length,2);
  assert.equal(cards[1].className.includes('next'),true);assert.ok(cards[1].attrs['aria-label'].includes('다음 선발'));
- cards[0].fn();assert.equal(ctx.clicked,'starterA');
+ cards[0].fn();assert.equal(ctx.clicked,'starterA');assert.equal(everyNode(cards[0]).filter(x=>x.className.includes('n9-pitch-chip')).length,2);assert.ok(everyNode(cards[0]).some(x=>x.attrs['data-pitch-grade']==='B'));
  const depth=nodes.filter(n=>/^pit-depth:/.test(n.action||''));
  assert.equal(depth.length,8);assert.equal(new Set(depth.map(r=>{r.fn();return ctx.clicked;})).size,8);
  assert.deepEqual(JSON.stringify([all,club]),prior);

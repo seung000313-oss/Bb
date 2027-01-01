@@ -20,7 +20,7 @@
 
   var STATUS_KEYS = ['fame', 'clubTrust', 'managerTrust', 'opinion'];
   var PHASES = ['hs', 'regular', 'WC', 'SPO', 'PO', 'KS', 'abroad'];
-  var PLAYER_KEYS = ['grow', 'life', 'posAdd', 'posChange', 'proleChange', 'pitchAdd', 'pitchHurt', 'abroad', 'returnHome', 'trade', 'fa', 'faMark'];
+  var PLAYER_KEYS = ['grow', 'life', 'posAdd', 'posChange', 'proleChange', 'pitchAdd', 'pitchImprove', 'pitchHurt', 'abroad', 'returnHome', 'trade', 'fa', 'faMark'];
   var EFFECT_KEYS = STATUS_KEYS.concat(['chance', 'injury', 'suspend'], PLAYER_KEYS);
   var LEAGUES = ['us', 'jp'];
   var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
@@ -250,13 +250,24 @@
     if (effects.pitchAdd && p.role !== 'B') {
       var P = tuning.pitches, list = (p.pitches || []).map(function (x) { return Object.assign({}, x); });
       if (activePitches({ pitches: list }).length < P.max) {
-        var pool = P.list.filter(function (x) { return x.w > 0 && !list.some(function (y) { return y.id === x.id && !y.off; }); });
+        var pool = P.list.filter(function (x) { return x.w > 0 && !list.some(function (y) { return y.id === x.id && !y.off; }) && (list.length < P.max || list.some(function (y) { return y.id === x.id && y.off; })); });
         if (pool.length) {
           var pick = pool[rng.weighted(pool.map(function (x) { return x.w; }))];
           var lv = rng.int(P.lvMin, P.lvMax - 10), old = list.filter(function (y) { return y.id === pick.id; })[0];
           if (old) { old.off = false; old.lv = Math.max(old.lv, lv); } else list.push({ id: pick.id, lv: lv, off: false });
-          p.pitches = list; log.pitchAdd = pick.id;
+          p.pitches = C.pitchRows(list, tuning); log.pitchAdd = pick.id;
         }
+      }
+    }
+    if (effects.pitchImprove && p.role !== 'B') {
+      var imp=(p.pitches||[]).map(function(x){return Object.assign({},x);});
+      var spec=effects.pitchImprove, candidates=imp.filter(function(x){return !x.off&&x.lv<tuning.pitches.lvCap&&(!spec.id||x.id===spec.id);});
+      if(candidates.length){
+        var target=candidates[rng.int(0,candidates.length-1)], beforeGrade=C.pitchGrade(target.lv);
+        var gain=rangeValue(rng,spec===true?[4,9]:spec.range||spec);
+        target.lv=Math.min(tuning.pitches.lvCap,target.lv+Math.max(0,gain));
+        p.pitches=C.pitchRows(imp,tuning);
+        log.pitchImprove={id:target.id,from:beforeGrade,to:C.pitchGrade(target.lv),gain:gain};
       }
     }
     if (effects.pitchHurt && p.role !== 'B') {
@@ -266,7 +277,7 @@
         var hurt = cands[rng.int(0, cands.length - 1)];
         var drop = rangeValue(rng, effects.pitchHurt.drop || [8, 15]);
         hurt.lv = Math.max(1, hurt.lv - drop); hurt.off = true;
-        p.pitches = lst; log.pitchHurt = { id: hurt.id, drop: drop };
+        p.pitches = C.pitchRows(lst,tuning); log.pitchHurt = { id: hurt.id, drop: drop };
       }
     }
     if (effects.abroad && LEAGUES.indexOf(effects.abroad) >= 0 && !p.abroad) { p.moving = { to: effects.abroad, season: (ctx && ctx.seasonNo) || 0 }; log.abroad = effects.abroad; }

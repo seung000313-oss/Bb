@@ -51,14 +51,32 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
   // 시작 구종: 포심 + 2~4개 중 나머지는 가중치로 뽑는다(중복 없음)
   function rollPitches(rng, tuning) {
     var P = tuning.pitches, n = rng.weighted(P.countWeights);
-    var pool = P.list.filter(function (x) { return x.id !== 'ff'; });
+    var pool = P.list.filter(function (x) { return x.id !== 'ff' && x.w > 0; });
     var out = [{ id: 'ff', lv: rng.int(P.lvMin, P.lvMax), off: false }];
     while (out.length < n && pool.length) {
       var i = rng.weighted(pool.map(function (x) { return x.w; }));
       out.push({ id: pool[i].id, lv: rng.int(P.lvMin, P.lvMax), off: false });
       pool.splice(i, 1);
     }
-    return out;
+    return pitchRows(out,tuning);
+  }
+  // 저장 레벨은 그대로 유지한다. 등급은 그 레벨의 표시/실전 보정이며 OVR에 더하지 않는다.
+  function pitchGrade(lv) {
+    if (!Number.isFinite(lv)) return 'B';
+    return lv >= 90 ? 'S' : lv >= 75 ? 'A' : lv >= 45 ? 'B' : 'C';
+  }
+  // Active usage totals exactly 100%; disabled pitches are visible but never selected.
+  // Existing level-weighted usage and firstShare preference keep career play intact.
+  function pitchRows(list, tuning) {
+    var src = (Array.isArray(list) ? list : []).filter(function(x,i,a) {
+      return x && pitchInfo(x.id,tuning) && a.findIndex(function(q){return q && q.id===x.id;})===i;
+    }).slice(0,tuning.pitches.max);
+    var usable=src.filter(function(x){return !x.off;});
+    var weights=usable.map(function(x,i){return (i===0&&x.id==='ff' ? tuning.pitches.firstShare||1 : 1)*Math.pow(Math.max(20,Number.isFinite(x.lv)?x.lv:60)/60,2);});
+    var sum=weights.reduce(function(a,b){return a+b;},0), scaled=weights.map(function(v){return v*1000/sum;}), units=scaled.map(Math.floor);
+    var left=1000-units.reduce(function(a,b){return a+b;},0), order=scaled.map(function(v,i){return [v-units[i],i];}).sort(function(a,b){return b[0]-a[0]||a[1]-b[1];});
+    if(order.length)for(var i=0;i<left;i++)units[order[i%order.length][1]]++;
+    return src.map(function(x){return Object.assign({},x,{g:pitchGrade(x.lv),u:x.off?0:units[usable.indexOf(x)]/10,source:'game-trained',off:!!x.off});});
   }
   function pitchInfo(id, tuning) {
     var L = tuning.pitches.list;
@@ -289,7 +307,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
     rollPitcherStats: rollPitcherStats, rollBatterStats: rollBatterStats,
     recommendType: recommendType, rerollStats: rerollStats, typeIds: typeIds, overall: overall, sideOverall: sideOverall, ratingStat: ratingStat, matchRatings: matchRatings, veloScore: veloScore,
     createPlayer: createPlayer, chooseType: chooseType, typeOf: typeOf, sides: sides,
-    rollPitches: rollPitches, pitchInfo: pitchInfo, positionIds: positionIds, roleIds: roleIds, rollPitchRole: rollPitchRole, positionGroups: positionGroups,
+    rollPitches: rollPitches, pitchGrade: pitchGrade, pitchRows: pitchRows, pitchInfo: pitchInfo, positionIds: positionIds, roleIds: roleIds, rollPitchRole: rollPitchRole, positionGroups: positionGroups,
     cleanLook: cleanLook, cleanNumber: cleanNumber, applyBody: applyBody,
     THROWS: THROWS.slice(), BATS: BATS.slice(), ARMS: ARMS.slice(), cleanFormRef: cleanFormRef, applyStyle: applyStyle
   };
