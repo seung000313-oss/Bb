@@ -1639,14 +1639,16 @@ function drawPlayer(cur, J, u, o) {
   if (runner && mv && !mv.on && !cur.motion && !lying && J.haT && cur.pose !== 'stand') J = { ...J, elT: [-0.15, 0.6], haT: [-0.16, 0.44], elG: [0.15, 0.6], haG: [0.16, 0.44] };   // 멈춘 주자는 팔을 내린다
   const pose = 'J' + f + (mv ? '#' + poseCut(mv, J) : '');
   let pm = null;   // 투수·타자: 게임의 3차원 관절(신장 1.85m 기준)을 선수 키에 맞춰 넘긴다
-  if (cur.pm) { const Q = {}; for (const [k, p] of Object.entries(cur.pm.J)) { const g = cur.pm.map(p); Q[k] = G(g[0], g[1], g[2]).sub(base).multiplyScalar(bh).add(base) }
-    pm = { J: Q, hand: cur.pm.hand, batter: !!cur.pm.batter, t: cur.pm.t, look: new THREE.Vector3(0, 0, cur.pm.face) } }
+  if (cur.pm) { const Q = {};
+    const tracked=hologramActive()&&cur.who?window.N9Hologram?.livePose?.(cur.pose,cur.who,cur.pm.J,cur.pm.hand):null;
+    for (const [k, p] of Object.entries(tracked||cur.pm.J)) { const g = cur.pm.map(p); Q[k] = G(g[0], g[1], g[2]).sub(base).multiplyScalar(bh).add(base) }
+    pm = { J: Q, hand: cur.pm.hand, batter: !!cur.pm.batter, t: cur.pm.t, live:!!tracked, look: new THREE.Vector3(0, 0, cur.pm.face) } }
   { const L = pm && pm.J.anL, Rr = pm && pm.J.anR; blobShadow(L && Rr ? vB.set((L.x + Rr.x) / 2, base.y, (L.z + Rr.z) / 2) : base, 0.42 * bw) }   // 두 발 가운데
   const feet = mv && fwd ? { L: new THREE.Vector3(), R: new THREE.Vector3() } : null, lean = mv && !lying && !(cur.motion && /^(slide|dive)$/.test(cur.motion.name)) ? mv.lean : null;
   if (Players.status() === 'ready' && Players.tryRig({ feet, lean, jkey: pose, pm, J, u, o, P, camR, camD, base, fwd, dist: camera.position.distanceTo(base), scale: S * bh, who: cur.who, pose: cur.pose, key: cur.sid || cur.pose || (cur.mask || o.mask ? 'C' : ''), runner: !!rAx, runSid: runner, plate: plateTex, motion: cur.motion, hold })) { if (feet) keepFeet(mv, feet.L, feet.R, base, fwd, S * bh); return }
-  drawShape(cur, J, u, o, { mv, lean, pose, P, base, fwd, f, bw, bh, plateTex, hold });
+  drawShape(cur, J, u, o, { mv, lean, pose, P, base, fwd, f, bw, bh, plateTex, hold, pm });
 }
-function drawShape(cur, J, u, o, { mv, lean, pose, P, base, fwd, f, bw, bh, plateTex, hold }) {
+function drawShape(cur, J, u, o, { mv, lean, pose, P, base, fwd, f, bw, bh, plateTex, hold, pm }) {
   let R = rigPool[rigUsed]; if (!R) R = rigPool[rigUsed] = makeRig();
   rigUsed++;
   R.grp.visible = true; R.ci = 0; R.si = 0;
@@ -1661,7 +1663,10 @@ function drawShape(cur, J, u, o, { mv, lean, pose, P, base, fwd, f, bw, bh, plat
   // 관절 점: 동작 자료가 있으면 자료의 3차원 관절, 없으면 게임의 2D 관절
   const M3 = cur.motion && fwd ? Players.jointsAt(cur.motion) : null, solid = fwd && cur.pose !== 'bat', K = {};
   const front = solid ? fwd.clone() : camR.clone().multiplyScalar(f), side = solid ? new THREE.Vector3(fwd.z, 0, -fwd.x) : camR.clone();
-  if (M3) {
+  if (pm?.live) {
+    const q=pm.J,g=pm.hand==='L'?'R':'L',t=g==='L'?'R':'L';
+    for(const [k,n] of [['hip','pel'],['neck','neck'],['head','head'],['hT','hip'+t],['hG','hip'+g],['knT','kn'+t],['knG','kn'+g],['ftT','an'+t],['ftG','an'+g],['shT','sh'+t],['shG','sh'+g],['elT','el'+t],['elG','el'+g],['haT','ha'+t],['haG','ha'+g]])K[k]=q[n]?.clone();
+  } else if (M3) {
     const g = cur.motion.mirror ? 'R' : 'L', t = g === 'L' ? 'R' : 'L', at = q => base.clone().addScaledVector(side, q[0] * S * bw).addScaledVector(front, q[2] * S * bw).setY(base.y + q[1] * S * bh);
     for (const [k, n] of [['hip', 'hip'], ['neck', 'neck'], ['head', 'head'], ['shT', 'sh' + t], ['elT', 'el' + t], ['haT', 'ha' + t], ['shG', 'sh' + g], ['elG', 'el' + g], ['haG', 'ha' + g], ['knT', 'kn' + t], ['ftT', 'ft' + t], ['knG', 'kn' + g], ['ftG', 'ft' + g]]) if (M3[n]) K[k] = at(M3[n]);
     K.head.y += 0.03 * S;   // 자료의 머리 점은 목 끝이라 머리 가운데로 올린다
@@ -1747,9 +1752,11 @@ function drawShape(cur, J, u, o, { mv, lean, pose, P, base, fwd, f, bw, bh, plat
     };
     if (K.shB) arm(K.shB, K.elB, K.ha, false);
     if (K.shF) arm(K.shF, K.elF, K.ha, false);
-    else { arm(K.shG, K.elG, K.haG, !o.umpire && !/^(R|HR)/.test(cur.sid || '')); arm(K.shT, K.elT, K.haT, false) }   // 주자는 글러브를 끼지 않는다
+    else { arm(K.shG, K.elG, K.haG, !(pm?.live&&pm.batter) && !o.umpire && !/^(R|HR)/.test(cur.sid || '')); arm(K.shT, K.elT, K.haT, false) }   // 주자는 글러브를 끼지 않는다
     // 배트
-    if (J.bat != null && o.bat && J.ha) {
+    if(pm?.live&&pm.batter&&pm.J.batK&&pm.J.batT){
+      const a=pm.J.batK,b=pm.J.batT,mid=a.clone().lerp(b,.40);seg(a,mid,.022,batM);seg(mid,b,.036,batM);
+    } else if (J.bat != null && o.bat && J.ha) {
       const H = P(J.ha, -0.04), dir = new THREE.Vector3().addScaledVector(camR, Math.cos(J.bat) * f); dir.y = Math.sin(J.bat); dir.normalize();
       const knob = H.clone().addScaledVector(dir, -0.05 * S), mid = H.clone().addScaledVector(dir, 0.18 * S), tip = H.clone().addScaledVector(dir, 0.5 * S);
       seg(knob, mid, 0.022, batM); seg(mid, tip, 0.036, batM);
