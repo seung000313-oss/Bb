@@ -9,11 +9,50 @@ export function isHologramContext(url,referrer,parentOrigin,framed){
 export function localHologramContext(){
   try{return isHologramContext(location.href,document.referrer,window.parent.location.origin,window.parent!==window)}catch{return false}
 }
+// Mesh topology can contain tens of thousands of tiny triangles. Rendering every
+// edge makes a distant character look filled. Use a sparse projected lattice on
+// the actual animated mesh, with transparent gaps and a narrow silhouette.
+function playerNet(){
+  const m=new THREE.MeshBasicMaterial({color:0x91eaff,transparent:true,opacity:.9,depthWrite:true,toneMapped:false,fog:false});
+  m.onBeforeCompile=s=>{
+    s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
+varying vec3 vHoloWorld;`)
+      .replace('#include <project_vertex>',`
+vec4 holoPosition=vec4(transformed,1.0);
+#ifdef USE_INSTANCING
+  holoPosition=instanceMatrix*holoPosition;
+#endif
+vHoloWorld=(modelMatrix*holoPosition).xyz;
+#include <project_vertex>`);
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vHoloWorld;
+float holoNetPlane(vec2 p){
+  vec2 q=p/0.095;
+  vec2 w=max(fwidth(q),vec2(0.0001));
+  vec2 d=abs(fract(q-0.5)-0.5);
+  vec2 e=1.0-smoothstep(vec2(0.012),vec2(0.012)+min(w*0.62,vec2(0.20)),d);
+  return max(e.x,e.y)*(1.0-smoothstep(0.55,1.5,max(w.x,w.y)));
+}
+`).replace('#include <color_fragment>',`#include <color_fragment>
+vec3 hn=normalize(cross(dFdx(vHoloWorld),dFdy(vHoloWorld)));
+vec3 ha=abs(hn);
+float grid;
+if(ha.x>=ha.y&&ha.x>=ha.z) grid=holoNetPlane(vHoloWorld.yz);
+else if(ha.y>=ha.z) grid=holoNetPlane(vHoloWorld.xz);
+else grid=holoNetPlane(vHoloWorld.xy);
+float rim=pow(clamp(1.0-abs(dot(hn,normalize(cameraPosition-vHoloWorld))),0.0,1.0),3.5)*0.9;
+diffuseColor.a*=max(grid,rim);
+if(diffuseColor.a<0.05) discard;
+`);
+  };
+  m.customProgramCacheKey=()=> 'nine-hologram-player-lattice-v1';
+  return m;
+}
 let mats;const holoBackground=new THREE.Color(0x030c16);
 function materials(){
   return mats??={
     park:new THREE.MeshBasicMaterial({color:0x348bb1,wireframe:true,transparent:true,opacity:.35,depthWrite:true,toneMapped:false,fog:false}),
-    player:new THREE.MeshBasicMaterial({color:0x91eaff,wireframe:true,transparent:true,opacity:.76,depthWrite:true,toneMapped:false,fog:false}),
+    player:playerNet(),
     boundary:new THREE.LineBasicMaterial({color:0x348bb1,transparent:true,opacity:.65,depthWrite:false,toneMapped:false,fog:false}),
     chalk:new THREE.LineBasicMaterial({color:0x7dd9ff,transparent:true,opacity:.95,depthWrite:false,toneMapped:false,fog:false}),
     crowd:new THREE.MeshBasicMaterial({color:0x174359,toneMapped:false,fog:false})
