@@ -3,7 +3,10 @@
    본게임 함수는 재생하는 동안(on)만 바꿔 끼우고, 끝나면 모드와 이어하기 저장을 그대로 돌려놓는다. */
 var Watch = (function () {
   'use strict';
-  var NAMES = { ff: '포심', ft: '투심', si: '싱커', fc: '커터', sl: '슬라이더', cu: '커브', ch: '체인지업', fs: '스플리터', fk: '포크', kn: '너클볼' };
+  var CATALOG = Object.fromEntries(DATA.engine.pitches.list.map(function(p){return [p.id,p];}));
+  var NAMES = Object.fromEntries(DATA.engine.pitches.list.map(function(p){return [p.id,p.label];}));
+  function repertoire(p){var list=(p.ars||[]).filter(function(k){return Object.hasOwn(CATALOG,k);});return list.length?list:['ff','sl'];}
+  function pitchVelo(p,k){return Math.max(60,Math.min(170,Math.round(p.velo+(CATALOG[k]?.dv||0))));}
   var COVER = { 1: ['1B', 'P', '2B'], 2: ['2B', 'SS'], 3: ['3B', 'SS'], 4: ['C', 'P'] };
   var on = false, hooked = false, keep = null, seed = '', S = null, ids = {}, speed = 1, last = 0, X = null, bar = null, style = null;
   function ready() { try { return typeof startGame === 'function' && typeof startPitch === 'function' && typeof startHit === 'function' && typeof PITCHES !== 'undefined' && !NET.on; } catch (e) { return false; } }
@@ -14,7 +17,22 @@ var Watch = (function () {
     hook('errRoll', function () { return S && S.out.ev.res === 'E'; }); hook('iffOK', function () { return false; }); hook('n9PlanRetouch', function () { return null; }); hook('bobble', function () { return false; });
     // 감독모드는 2027년부터라 이름 앞의 카드 연도를 떼고 보여 준다
     ['n9LineupName', 'n9HudName'].forEach(function (n) { hook(n, function (o, a) { return typeof a[0] === 'string' ? a[0] : a[0] ? a[0].name : ''; }); }); hook('n9TeamName', function (o, a) { return String(a[0] == null ? '' : a[0]); });
+    // The base-game HUD is reused here, but opponent scouting must not reveal values
+    // via its inline card, hover titles, or More Details dialog. Engine objects stay intact.
+    hook('n9CardItems', function(o,a){var items=scoutItems(a[0]);return items===null?o.apply(this,a):items;});
+    hook('n9CardInline', function(o,a){var items=scoutItems(a[0]);if(items===null)return o.apply(this,a);return '<div class="n9-card-fields">'+items.join('')+'</div>';});
     hook('traitsOf', function () { return []; }); ['saveLive', 'tacticModal', 'n9TacKey', 'cleaningReload'].forEach(function (n) { hook(n, function () { }); });
+  }
+
+  function scoutItems(obj){
+    if(!X||!X.scouting)return null;
+    var id=Object.keys(ids).find(function(k){return ids[k]===obj;});
+    // During the initial legacy startGame HUD render, IDs are not linked yet.
+    // Do not expose transient raw stats until the actual manager player is resolved.
+    if(!id)return ['<span>선수 정보 확인 중</span>'];
+    var view=X.scouting(X.get(id));if(!view)return null;
+    var labels={contact:'컨택',power:'파워',speed:'주력',control:'제구',stuff:'구위',velo:'구속',stamina:'체력',acceleration:'순발력',fieldReaction:'수비 반응',catching:'포구력',throwPower:'송구력',fieldRange:'수비 범위',tempo:'완급조절',pickoff:'견제',mental:'멘탈',potential:'잠재 능력'};
+    return ['<span>종합 <b>'+String(view.current??'–')+'</b></span>'].concat(view.rows.map(function(x){return '<span>'+labels[x.id]+' <b'+(x.color?' style="color:'+x.color+'"':'')+'>'+x.text+'</b></span>';}));
   }
 
   // 관전 중에는 본게임 단축키(타격·투구·작전 창)를 막는다. 하단 바 버튼은 그대로 쓴다
@@ -22,7 +40,7 @@ var Watch = (function () {
 
   // ---- 들어가고 나오기 ----
   function natural(p) { return [...new Set([p.pos].concat(p.positions || [], p.trainedPositions || [], p.nat || []))]; }
-  function row(p) { globalThis.ManagerCore.players.statProfile.ensure(p);return p.isP ? { statProfile:p.statProfile,isP:true,name: p.name, hand: p.hand === 'L' ? 'L' : 'R', arm: 'over', velo: p.velo, control: p.control, stuff: p.stuff, stamina: p.stamina, role: p.role === 'SP' ? 'SP' : 'RP', traitSlots: [], arsenal: (p.ars || ['ff']).map(function (k) { return { n: NAMES[k] || '포심', v: p.velo, u: 50 }; }) } : { statProfile:p.statProfile,isP:false,name: p.name, pos: p.pos, hand: p.hand, contact: p.contact, power: p.power, speed:p.speed,nat: natural(p), traitSlots: [] }; }
+  function row(p) { globalThis.ManagerCore.players.statProfile.ensure(p);return p.isP ? { statProfile:p.statProfile,isP:true,name: p.name, hand: p.hand === 'L' ? 'L' : 'R', arm: 'over', velo: p.velo, control: p.control, stuff: p.stuff, stamina: p.stamina, role: p.role === 'SP' ? 'SP' : 'RP', traitSlots: [], arsenal: repertoire(p).map(function (k) { return { n: NAMES[k], v: pitchVelo(p,k), u: 50 }; }) } : { statProfile:p.statProfile,isP:false,name: p.name, pos: p.pos, hand: p.hand, contact: p.contact, power: p.power, speed:p.speed,nat: natural(p), traitSlots: [] }; }
   function obj(id, club) { var p = X.get(id), o = ids[id]; if (!o) { o = ids[id] = p.isP ? mkP(row(p)) : mkH(row(p)); o.team = club; if (!p.isP) o.speed0 = p.speed; } o.statProfile=p.statProfile;if(!p.isP&&X.runnerSpeed)o.managerGameSpeed=X.runnerSpeed(p);return o; }
   function enter(m, ctx) {
     X = ctx; hooks(); if (on && seed === m.seed) return;
@@ -77,7 +95,7 @@ var Watch = (function () {
   }
   // 엔진이 공을 남기지 않는 경우(번트·몸에 맞는 공·도루 실패로 끝난 이닝)는 결과에 맞는 공 하나를 만든다
   function pitches(o) {
-    var ev = o.out.ev, l = o.out.trace.slice(), p = X.get(ev.p), v = p.velo, side = curH(curBatter()) === 'R' ? -1 : 1, one = function (k, x, y, h) { return { id: 'ff', x: x, y: y, v: v, k: k, dt: 0, h: h || null }; };
+    var ev = o.out.ev, l = o.out.trace.slice(), p = X.get(ev.p), id = repertoire(p)[0], v = pitchVelo(p,id), side = curH(curBatter()) === 'R' ? -1 : 1, one = function (k, x, y, h) { return { id: id, x: x, y: y, v: v, k: k, dt: 0, h: h || null }; };
     if (ev.ibb) return []; if (ev.res === 'CS' || ev.res === 'DS') return [one('Q', 0.42, 1.1)]; if (ev.res === 'HBP') return l.concat(one('H', side * 0.55, 0.95));
     if (/^BUNT/.test(ev.how)) { var f = ev.how === 'BUNTX' ? 'C' : ev.f || 'P', th = f === 'C' ? 6 : f === '3B' ? -24 : 5, dist = f === 'C' ? 4 : 10; return [one('X', 0.02, 0.7, { type: 'gb', th: th, dist: dist, res: ev.res === '1B' ? '1B' : 'OUT', how: ev.res === '1B' ? 'IFH' : 'GO', fielder: f, h: 0.25, ev: 45, la: -20, bunt: true })]; }
     var z = l[l.length - 1]; if (!/^(K|BB)$/.test(ev.res) && !(z && z.k === 'X')) l.push(one('X', 0.05, 0.7, { type: 'gb', th: -14, dist: 34, res: 'OUT', how: 'GO', fielder: 'SS', T: 1.5, h: 0.8, ev: 110, la: 2 }));

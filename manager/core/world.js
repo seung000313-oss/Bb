@@ -139,7 +139,7 @@
     const get = (id) => W.players[id];
     const engine = { plateAppearance: o.engine.plateAppearance, advance: o.engine.advance, park: o.park || (() => {}) };
     const mx = M.make({ T, get, engine, rng: mk, pitches: o.pitches });
-    const enriched = new WeakSet(), originals = new Map(o.data.players.map((p) => [p.id, p]));
+    const enriched = new WeakSet(), pitchEnriched = new WeakSet(), originals = new Map(o.data.players.map((p) => [p.id, p]));
     const use = (w) => {
       W = w;
       for (const p of Object.values(w.players)) {
@@ -149,6 +149,8 @@
         // against the exact same ID/name/role, never a player-name lookup.
         const d = d0&&d0.name===p.name&&d0.isP===p.isP&&(!p.rankCardKey||p.rankCardKey===d0.rankCardKey)&&!p.foreignGenerated&&!p.generatedReserve?d0:null;
         if(d?.rankCardKey)p.rankCardKey=d.rankCardKey;
+        // Restore stock repertoire by the stable source identity, including traded and legacy-save pitchers.
+        if(d?.isP&&!pitchEnriched.has(p)){p.ars=d.ars.slice();pitchEnriched.add(p);}
         P.statProfile.ensure(p,d);
         if(d?.runningModel&&!p.isP)p.runningModel={...d.runningModel};
         else if(p.runningModel)delete p.runningModel;
@@ -203,6 +205,8 @@
     // ---- 새 게임 ----
     function create(me, seed) {
       const w = { v: 1, seed: String(seed), n: 0, year: T.startYear, phase: 'market', day: 0, seriesSchedule: SERIES_FORMAT, me, clubs: {}, players: {}, mail: [], trust: T.board.start, hist: [], champs: [], nid: 1, offers: [], talks: {}, auto: { line: true, roster: true }, moves: [] };
+      w.foreignRefreshLimit=false; // existing unrestricted market remains the default
+      w.scoutLevel='full';
       use(w); const rng = rngOf(w, 'new');
       o.data.players.forEach((d) => {
         if(d.scenarioOnly&&w.year<d.scenarioOnly)return;
@@ -545,6 +549,20 @@
     const isForeign = (p) => !!(p && ['ordinary','asia'].includes(p.foreignCategory));
     const foreignList = (w,c) => list(w,c).filter(isForeign);
     const FOREIGN_LIMIT = {ordinary:3, asia:1}, FOREIGN_REPLACE = {ordinary:2, asia:1};
+    // Candidate-list scouting attempts are distinct from contractual replacement limits.
+    const FOREIGN_REFRESH_MAX = 5, FOREIGN_SERIAL_MAX = 1e8;
+    const refreshKey=category=>category==='ordinary'?'foreignOrdinarySerial':'foreignAsiaSerial';
+    function refreshCount(k,category){
+      const n=k?.[refreshKey(category)]??k?.foreignSerial??0; // legacy shared refresh counter
+      return Number.isFinite(n)?Math.min(FOREIGN_SERIAL_MAX,Math.max(0,Math.floor(n))):0;
+    }
+    function foreignRefreshInfo(w,c,category){
+      const valid=!!w?.clubs?.[c]&&c===w.me&&['ordinary','asia'].includes(category);
+      const used=valid?refreshCount(w.clubs[c],category):0, limited=w?.foreignRefreshLimit===true;
+      return {used,limited,max:FOREIGN_REFRESH_MAX,remaining:limited?Math.max(0,FOREIGN_REFRESH_MAX-used):null,
+        allowed:valid&&['market','season'].includes(w.phase)&&used<FOREIGN_SERIAL_MAX&&(!limited||used<FOREIGN_REFRESH_MAX)};
+    }
+    function setForeignRefreshLimit(w,value){if(typeof value!=='boolean')return false;w.foreignRefreshLimit=value;return true;}
     function foreignQuota(w,c) {
       const rows=foreignList(w,c), regular=rows.filter(p=>!p.foreignTempFor), O=regular.filter(p=>p.foreignCategory==='ordinary'), A=regular.filter(p=>p.foreignCategory==='asia');
       const used=O.reduce((n,p)=>n+(p.foreignUSD||0),0), bonus=O.reduce((n,p)=>n+100000*Math.max(0,(p.foreignYears||1)-1),0);
@@ -554,13 +572,22 @@
         ordinaryChanges:k.foreignOrdinary||0,asiaChanges:k.foreignAsia||0,temporary:rows.filter(p=>p.foreignTempFor).length};
     }
     function foreignCandidates(w,c) {
-      const rng=mk(w.seed+'|foreign-market|'+w.year+'|'+c+'|'+(w.clubs[c].foreignSerial||0)), rows=[];
-      for(const category of ['ordinary','asia'])for(let i=0;i<(category==='ordinary'?12:8);i++){
-        const id='f'+w.year+'_'+c+'_'+(w.clubs[c].foreignSerial||0)+'_'+category[0]+i;
-        // Consume every slot's draws even when signed. Other IDs must retain
-        // their name, age and ratings after any signing, independent of order.
-        const candidate=P.foreignCandidate(T,rng,id,category,i%3!==2,w.year);
-        if(!w.players[id])rows.push(candidate);
+      const k=w.clubs[c], rows=[], ordinarySerial=refreshCount(k,'ordinary');
+      let rng=mk(w.seed+'|foreign-market|'+w.year+'|'+c+'|'+ordinarySerial);
+      for(const category of ['ordinary','asia']){
+        const serial=refreshCount(k,category), base='f'+w.year+'_'+c+'_'+serial+'_';
+        if(category==='asia'&&serial!==ordinarySerial){
+          rng=mk(w.seed+'|foreign-market|'+w.year+'|'+c+'|'+serial);
+          // Legacy RNG sequence placed Asia after 12 ordinary slots. Replay those
+          // draws so old candidate identities stay identical on migration.
+          for(let i=0;i<12;i++)P.foreignCandidate(T,rng,base+'o'+i,'ordinary',i%3!==2,w.year);
+        }
+        for(let i=0;i<(category==='ordinary'?12:8);i++){
+          const id=base+category[0]+i;
+          // Consume each slot even when signed so remaining IDs stay stable.
+          const candidate=P.foreignCandidate(T,rng,id,category,i%3!==2,w.year);
+          if(!w.players[id])rows.push(candidate);
+        }
       }
       return rows;
     }
@@ -616,8 +643,10 @@
       if(w.phase==='season'){if(c!==w.me||w.auto.roster)arrange(w,c);fill(w,c);fixStaff(w,c);}
       push(w,(temp?'부상 대체 외국인':'외국인 계약')+': '+p.name+' ('+p.fullName+', '+c+', $'+usd.toLocaleString('en-US')+')');return '';
     }
-    function foreignRefresh(w,c) {
-      const k=w.clubs[c];k.foreignSerial=(k.foreignSerial||0)+1;
+    function foreignRefresh(w,c,category) {
+      const counter=foreignRefreshInfo(w,c,category);
+      if(!counter.allowed)return counter.limited&&counter.remaining===0?'이번 시즌 후보군 새로고침 5회를 모두 사용했어요':'지금은 후보군을 새로고침할 수 없어요';
+      const k=w.clubs[c];k[refreshKey(category)]=counter.used+1;return '';
     }
     function foreignCoach(w,c,rng) {
       if(w.phase!=='market')return [];
@@ -644,7 +673,7 @@
       // put previous releases and temporary contracts into the overseas inactive pool.
       const rng=mk(w.seed+'|foreign-ai|'+w.year);w.foreignRules=1;
       ids.forEach(c=>{
-        const k=w.clubs[c];k.foreignOrdinary=0;k.foreignAsia=0;k.foreignSpent=0;k.foreignBonus=0;k.foreignSerial=0;
+        const k=w.clubs[c];k.foreignOrdinary=0;k.foreignAsia=0;k.foreignSpent=0;k.foreignBonus=0;k.foreignSerial=0;k.foreignOrdinarySerial=0;k.foreignAsiaSerial=0;
         const rows=foreignList(w,c).sort((a,b)=>(b.foreignStatus==='active')-(a.foreignStatus==='active')||ovr(T,b)-ovr(T,a)), kept=[];
         for(const p of rows){
           if(p.foreignTempFor||['priorRelease','temporaryExpired','released'].includes(p.foreignStatus)||kept.filter(x=>x.foreignCategory===p.foreignCategory).length>=FOREIGN_LIMIT[p.foreignCategory]||p.foreignCategory==='ordinary'&&kept.filter(x=>x.foreignCategory==='ordinary'&&x.isP===p.isP).length>=2)retireForeign(w,p,p.foreignStatus==='priorRelease'?'priorRelease':'released');
@@ -900,7 +929,7 @@
       for (const p of rng.shuffle(A)) { const q = B.find((x) => Math.abs(value(T, x) / value(T, p) - 1) < 0.12 && groupOf(x) !== groupOf(p)); if (!q) continue; const la = list(w, a).filter((x) => x !== p).concat(q), lb = list(w, b).filter((x) => x !== q).concat(p); if (S.shortage(T, la) || S.shortage(T, lb)||capSum(w,la)>Math.max(limit(w,a),payroll(w,a))||capSum(w,lb)>Math.max(limit(w,b),payroll(w,b))) return; delete p.train;delete p.positionTrain; delete q.train;delete q.positionTrain; drop(w, a, p.id); drop(w, b, q.id); p.club = b; q.club = a; [p, q].forEach((x) => { x.lv = 1; }); [a, b].forEach((c) => { arrange(w, c); staff(w, c); }); w.aiTradeCount=(w.aiTradeCount||0)+1;p.lastDomesticMove=w.year;q.lastDomesticMove=w.year;push(w,'트레이드: '+p.name+' ↔ '+q.name);note(w, 'rival', '타 구단 트레이드', p.name + ' ↔ ' + q.name, { a, b2: b }); return; }
     }
 
-    return { T, ids, STAGE, use, create, list, payroll, room, reserved, cap, power, powerRank, value: (p) => value(T, p), ovr: (p) => ovr(T, p), market: (p) => P.market(T, p), maxYears: (p) => P.maxYears(T, p), dateText, dateAt, seasonDateAt, seriesInfo, canTrade, games, mine, sched, bats, arms, autoLine, arrange, staff, fixStaff, fill, starter, lineFor, team, startMatch, openMatch, matchSeed, playDay, table, leaders, closeYear, jobs, takeJob, board, draftPick, draftAuto, pool, rivals, bid, unbid, chance, marketDay, openSeason, sign, signCost, canSign, emergency, coachMarket, release, level, early, tradeCheck, tradeValue, propose, answer, offer, groupOf, trainingInfo, trainingOptions, setTraining, trainingGroups, setTrainingGroup, match: mx, OPS, ERA, AVG, S, P, isGone, isForeign, foreignQuota, foreignCandidates, foreignRenew, foreignCut, foreignSign, foreignRefresh, foreignCoach, secondDraft, faGrade, faTerms, faExternalReason, faProtection, setFaProtection, capInfo, bidFits, bidDelta, marketFunds };
+    return { T, ids, STAGE, use, create, list, payroll, room, reserved, cap, power, powerRank, value: (p) => value(T, p), ovr: (p) => ovr(T, p), market: (p) => P.market(T, p), maxYears: (p) => P.maxYears(T, p), dateText, dateAt, seasonDateAt, seriesInfo, canTrade, games, mine, sched, bats, arms, autoLine, arrange, staff, fixStaff, fill, starter, lineFor, team, startMatch, openMatch, matchSeed, playDay, table, leaders, closeYear, jobs, takeJob, board, draftPick, draftAuto, pool, rivals, bid, unbid, chance, marketDay, openSeason, sign, signCost, canSign, emergency, coachMarket, release, level, early, tradeCheck, tradeValue, propose, answer, offer, groupOf, trainingInfo, trainingOptions, setTraining, trainingGroups, setTrainingGroup, match: mx, OPS, ERA, AVG, S, P, isGone, isForeign, foreignQuota, foreignCandidates, foreignRenew, foreignCut, foreignSign, foreignRefresh, foreignRefreshInfo, setForeignRefreshLimit, foreignCoach, secondDraft, faGrade, faTerms, faExternalReason, faProtection, setFaProtection, capInfo, bidFits, bidDelta, marketFunds };
   }
   return { make, STAGE, makeSeriesSchedule, seriesCalendar };
 });
