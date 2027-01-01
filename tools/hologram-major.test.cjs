@@ -29,3 +29,12 @@ test('render adapter only swaps scene materials during the hologram render, rest
   assert.equal(p.material,material);assert.equal(park.material,material);assert.equal(ball.material,material);assert.equal(scene.background,bg);assert.equal(sky.visible,true);assert.equal(renderer.shadowMap.enabled,true);
   assert.equal(isHologramContext('https://x/Bb/?hologram=1','https://x/portfolio/hologram/','https://x',true),true);assert.equal(isHologramContext('https://x/Bb/?hologram=1','https://x/portfolio/hologram/','https://x',false),false)
 });
+
+test('hologram field removes broad white textured fills and triangulation while restoring ordinary render',async()=>{
+  const THREE=await import('../engine/vendor/three.module.js'),{renderHologram}=await import('../engine/hologram-view.js');
+  const scene=new THREE.Scene(),field=new THREE.Group(),stadium=new THREE.Group(),camera=new THREE.PerspectiveCamera();scene.add(field);field.add(stadium);
+  const turf=new THREE.MeshBasicMaterial({color:0xffffff,map:new THREE.Texture()}),chalk=new THREE.MeshBasicMaterial({color:0xffffff}),square=new THREE.PlaneGeometry(38,38),quad=new THREE.Mesh(square,turf),line=new THREE.Mesh(new THREE.PlaneGeometry(.08,40),chalk),outer=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),turf);
+  quad.renderOrder=-8.5;line.renderOrder=-7.5;outer.renderOrder=-9.5;stadium.add(quad,line,outer);
+  const renderer={shadowMap:{enabled:true},render(){assert.equal(quad.visible,false);assert.equal(line.visible,false);assert.equal(outer.visible,false);const ls=stadium.children.filter(x=>x.isLineSegments);assert.equal(ls.length,2);assert.equal(ls[0].geometry.attributes.position.count,8);assert.equal(ls[1].geometry.attributes.position.count,8);assert.notEqual(ls[0].material.color.getHex(),ls[1].material.color.getHex());}}
+  renderHologram(renderer,scene,camera,{field,stadium});assert.equal(quad.visible,true);assert.equal(line.visible,true);assert.equal(outer.visible,true);assert.equal(quad.material,turf);assert.equal(line.material,chalk);assert.equal(stadium.children.length,3);
+});
