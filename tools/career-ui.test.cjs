@@ -1276,3 +1276,12 @@ test('보직 변경 제안은 화면에 표시한 대상 보직과 실제 변경
   st.season.eventSeen=[];st.season.pending={id:'role_change',phase:'regular'};
   const no=await flow.resolvePending(st,'no');assert.ok(!no.log.proleChange);assert.equal(st.player.prole,original);
 });
+
+test('시즌 관리의 장비·광고 버튼은 보던 위치를 유지하고, 이벤트 결과 글자는 검은 외곽선 없이 노란색 계열이다', () => {
+  const fs = require('node:fs'), src = fs.readFileSync(C('ui/app.js'), 'utf8'), css = fs.readFileSync(C('ui/real-first-theme.css'), 'utf8');
+  const from = src.indexOf('function seasonExtras('), body = src.slice(from, src.indexOf('\n    function ', from + 10));
+  assert.ok((body.match(/renderInPlace\(\)/g) || []).length >= 7);
+  assert.ok(!/[^.\w]render\(\)/.test(body), '위치를 잃는 render() 호출이 없어야 한다');
+  assert.match(src, /function renderInPlace\(\)\{[^}]*scrollTop[^}]*render\(\);[^}]*scrollTop=top/);
+  assert.match(css, /p\.big:not\(\.profile-rating>\*\)\{-webkit-text-stroke:0!important;[^}]*color:#f6cf68/);
+});

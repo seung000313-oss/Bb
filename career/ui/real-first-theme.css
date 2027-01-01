@@ -321,6 +321,14 @@
 }
 :host(:not([data-theme=excel])) .n9-event-result-detail>.log>li[data-direction=up]{color:#8ce2b6}
 :host(:not([data-theme=excel])) .n9-event-result-detail>.log>li[data-direction=down]{color:#ffad9b}
+:host([data-theme=excel]) .career-app[data-view=eventResult] p.big{-webkit-text-stroke:0!important;text-shadow:none!important;color:#8a5a00!important}
+/* 이벤트 결과: .big의 검은 외곽선이 작은 글자를 덮지 않게 하고 결과 글자는 노란색 계열로 통일 */
+:host(:not([data-theme=excel])) .career-app p.big:not(.profile-rating>*){-webkit-text-stroke:0!important;text-shadow:none!important;color:#f6cf68!important}
+:host(:not([data-theme=excel])) .career-app[data-view=eventResult] :is(.n9-event-title,.n9-event-copy){color:#f6cf68!important}
+:host(:not([data-theme=excel])) .career-app[data-view=eventResult] .n9-event-choice{color:#e3cf94!important}
+:host(:not([data-theme=excel])) .career-app[data-view=eventResult] .n9-event-result-detail :is(.log>li,.card,.card *){color:#f6cf68!important}
+:host(:not([data-theme=excel])) .career-app[data-view=eventResult] .n9-event-result-detail>.log>li[data-direction=up]{color:#ffe88f!important}
+:host(:not([data-theme=excel])) .career-app[data-view=eventResult] .n9-event-result-detail>.log>li[data-direction=down]{color:#f2ab5c!important}
 :host(:not([data-theme=excel])) .n9-event-result-detail :is(.card,.quick-recap){border-radius:0!important;box-shadow:none!important}
 @media(max-width:640px){
   :host(:not([data-theme=excel])) .career-app:is([data-view=event],[data-view=eventResult])>.card{display:flex;flex-direction:column!important}

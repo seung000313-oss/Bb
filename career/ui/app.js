@@ -70,6 +70,8 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
       b.addEventListener('click', function () { if (!busy) fn(); });
       return b;
     }
+    // 같은 화면을 다시 그릴 때 보고 있던 위치를 유지한다.
+    function renderInPlace(){var host=newsScroller(),top=host?host.scrollTop:0;render();if(host&&top)host.scrollTop=top;}
     function clear() { while (rootEl.firstChild) rootEl.removeChild(rootEl.firstChild); }
     function fmt(v, d) { return typeof v === 'number' && Number.isFinite(v) ? (d != null ? v.toFixed(d) : String(v)) : '-'; }
     function cell(k, v) { return C.records.format(k, v); }
@@ -1356,7 +1358,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
         var b=button(actions,label,'season-extra-'+id,function(){
           if(!isCurrent())return;
           seasonExtraTab=seasonExtraTab===id?null:id;
-          seasonExtraAsk=null;perkMessage='';render();
+          seasonExtraAsk=null;perkMessage='';renderInPlace();
           var next=rootEl.querySelector('[data-act="season-extra-'+id+'"]');
           if(next&&typeof next.focus==='function')next.focus({preventScroll:true});
         },compact?'btn ghost career-season-toggle':'btn ghost');
@@ -1389,7 +1391,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
           var key='gear-'+g.id;
           if(w.gearNow){if(w.gearNow===g.id)add(card,el('p','이번 시즌 적용 중','chip'));return;}
           if(seasonExtraAsk!==key){
-            var chooseGear=button(card,w.balance<g.cost?'게임 머니 부족':'구매 확인','gear-buy-'+g.id,function(){seasonExtraAsk=key;perkMessage='';render();});
+            var chooseGear=button(card,w.balance<g.cost?'게임 머니 부족':'구매 확인','gear-buy-'+g.id,function(){seasonExtraAsk=key;perkMessage='';renderInPlace();});
             chooseGear.disabled=!store||w.balance<g.cost;
             return;
           }
@@ -1399,9 +1401,9 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
             seasonExtraAsk=null;perkMessage='';
             if(ok&&savePerkUpdate(before))perkMessage=g.label+' 구매 완료 · '+P.gearLabel(g);
             else if(!perkMessage)perkMessage='구매할 수 없어요. 이번 시즌 구매 내역과 잔액을 확인해 주세요.';
-            seasonExtraState=state;render();
+            seasonExtraState=state;renderInPlace();
           },'btn primary');
-          button(card,'취소','gear-cancel',function(){seasonExtraAsk=null;render();},'btn ghost');
+          button(card,'취소','gear-cancel',function(){seasonExtraAsk=null;renderInPlace();},'btn ghost');
         });
       }else{
         var adBox=panel;
@@ -1419,7 +1421,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
           add(card,el('p',ad.sponsor+' · '+ad.size+' · '+ad.market,'small'));
           add(card,el('p','이번 시즌 1회 '+won(ad.pay)+' (게임 머니)','muted small'));
           var ask='sponsor:'+ad.id;
-          if(seasonExtraAsk!==ask)button(card,ad.renew?'재계약 검토':'제안 확인','sponsor-open-'+ad.id,function(){seasonExtraAsk=ask;render();});
+          if(seasonExtraAsk!==ask)button(card,ad.renew?'재계약 검토':'제안 확인','sponsor-open-'+ad.id,function(){seasonExtraAsk=ask;renderInPlace();});
           else{
             add(card,el('p','확정하면 이번 시즌 다른 광고는 계약할 수 없어요.','muted small'));
             button(card,'계약 확정','sponsor-confirm-'+ad.id,function(){
@@ -1428,9 +1430,9 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
               seasonExtraAsk=null;perkMessage='';
               if(ok&&savePerkUpdate(before))perkMessage=ad.label+' 계약 완료 · '+won(ad.pay)+' 지급';
               else if(!perkMessage)perkMessage='광고 계약을 갱신할 수 없어요.';
-              seasonExtraState=state;render();
+              seasonExtraState=state;renderInPlace();
             },'btn primary').disabled=!store;
-            button(card,'취소','sponsor-cancel-'+ad.id,function(){seasonExtraAsk=null;render();},'btn ghost');
+            button(card,'취소','sponsor-cancel-'+ad.id,function(){seasonExtraAsk=null;renderInPlace();},'btn ghost');
           }
         });
       }

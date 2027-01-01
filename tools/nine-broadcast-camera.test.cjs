@@ -79,3 +79,14 @@ test('3D engine does not append a trial badge',()=>{
 test('inverted screen-space 2D billboard near a moving camera cannot draw negative-radius ellipses',()=>{
  assert.match(source,/if\(!N9E3\.fig&&\(!Number\.isFinite\(h\)\|\|h<=0\)\)return;/);
 });
+test('home-plate contest uses a low camera behind home that faces the incoming throw',()=>{
+ for(const [w,h] of [[390,700],[1280,720]]){run(`W=${w};H=${h};parkRadius=110;WALLX=null`);
+  for(const from of [[-26,1.5,40],[0,1.5,70],[30,1.5,45]])for(const r of [[0,0,0],[-4,0,4],[-9,0,9]]){
+   const v=run(`n9HomeDuelCamera(${JSON.stringify(r)},${JSON.stringify(from)})`);
+   assert.ok(v.camera[1]<2.2&&v.camera[1]>1,'낮은 시점');assert.ok(Math.hypot(v.camera[0],v.camera[2])<10,'백스톱 안쪽');
+   const f=[v.target[0]-v.camera[0],v.target[2]-v.camera[2]],t=[from[0]-v.camera[0],from[2]-v.camera[2]];
+   assert.ok((f[0]*t[0]+f[1]*t[1])/(Math.hypot(...f)*Math.hypot(...t))>.8,'송구가 날아오는 쪽을 본다');
+  }}
+ const h={res:'1B',type:'ld',T:1,land:[0,0,60],fielder:'CF',force:{reach:[9,9,9,3.2],move:{},legs:[{by:'CF',cov:'C',base:3,from:[0,1.5,60],to:[0,1,0],t0:1.5,t1:3}]}};
+ assert.equal(shot(h,2.9).key,'home-duel');assert.notEqual(shot(h,1.55).key,'home-duel');
+});

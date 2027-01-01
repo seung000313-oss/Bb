@@ -21,7 +21,7 @@ if (/\bAndroid\b/i.test(navigator.userAgent) || navigator.userAgentData?.platfor
 }
 </style>
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v14.3</title>
+<title>시그니처 나인 v14.4</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -1391,7 +1391,7 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
 </div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v14.3</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v14.4</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -4729,7 +4729,7 @@ function buildPlay(h,pl){if(!pl||!G)return null;const B=G.bases,b=curBatter(),T=
     const {tgt,cover,cut,cov,cp,relay}=pick,lastT=p.legs[p.legs.length-1].t1;
     p.mv[cover]={to:cov,start:0.3,v:cover==='C'?5.5:6.8,catchAt:held===cover?lastT:null,tag:true};
     if(!foThr||relay||held===cut)p.mv[cut]={to:cp,start:0.3,v:6.8,catchAt:relay||held===cut?p.legs[0].t1:null,throwAt:relay&&p.legs[1]?p.legs[1].t0:null};   // 뜬공 태그업은 중계할 때만 컷오프맨이 나감
-    if(tgt>=2&&!foThr&&cover!=='P'&&cut!=='P'&&h.pick?.k!=='P')p.mv.P={to:tgt===3?[0,0,-7]:[-27,0,13],start:0.5,v:6};                       // 투수: 홈·3루 뒤 백업
+    if(tgt>=2&&!foThr&&cover!=='P'&&cut!=='P'&&h.pick?.k!=='P')p.mv.P={to:tgt===3?[4.6,0,-6.4]:[-27,0,13],start:0.5,v:6};                       // 투수: 홈·3루 뒤 백업
     if(!foThr&&tgt!==1&&arr.some(a=>a.d>=1)){const mi=['SS','2B'].find(k=>k!==cut&&k!==cover&&k!==h.pick?.k);if(mi&&!p.mv[mi])p.mv[mi]={to:[BASES[1][0]+(h.th<0?0.6:-0.6),0,BASES[1][2]-0.6],start:0.3,v:6.8}}   // 남은 키스톤 콤비가 2루 커버
     if(h.type==='gb'||h.type==='ld'){const tp=h.pick?h.pick.t:T,dd=h.dist||60;   // v9.0 땅볼·직선타 안타: 타구 길목의 내야수는 먼저 포구를 시도하고, 공이 지나간 뒤에 중계·커버로 이동
       for(const k of ['1B','2B','SS','3B']){const m=p.mv[k];if(!m)continue;const f=FP[k],r=Math.hypot(f[0],f[2]),tPass=clamp(tp*r/Math.max(dd,r+1),0.3,1.3),fth=Math.atan2(f[0],f[2])*180/Math.PI;
@@ -5003,7 +5003,7 @@ function playInit(o){if(!G)return;if(R()<0.07)bobble(o);
 /* ===== 컷신: 홈인 클로즈업·홈런 베이스 트롯 ===== */
 function cutHome(h,sc){const p=h&&h.play,n=sc.length;if(!n)return;const runs=sc.map((r,j)=>({j,v:runV(r.b),slide:j===n-1&&p&&p.close}));
   const t=runs.map((r,j)=>j*0.9),dur=t[n-1]+13/runs[n-1].v+1.1;
-  st.cut={k:'home',t0:NOW,dur,runs:runs.map((r,j)=>({t:t[j],v:r.v,slide:r.slide,sty:r.slide?n9SlideSty(sc[j].b,'home',st.hitT0):null,n:sc[j].b.name,tm:sc[j].b.team||'',appearance:n9CutLookIdentity(sc[j].b)})),thr:!!(p&&p.close)};st.hit=null;st.camMode='field'}
+  st.cut={k:'home',t0:NOW,dur,runs:runs.map((r,j)=>({t:t[j],v:r.v,slide:r.slide,sty:r.slide?n9SlideSty(sc[j].b,'home',st.hitT0):null,n:sc[j].b.name,tm:sc[j].b.team||'',appearance:n9CutLookIdentity(sc[j].b)})),thr:!!(p&&p.close),from:p?.legs?.at(-1)?.a||null};st.hit=null;st.camMode='field'}
 function cutHR(h,b,bases){const p=h&&h.play,gB=p&&p.bat?kfAt(p.bat.K,999):0,rg=p?p.R.filter(Boolean).map(r=>kfAt(r.K,999)):[],v=9.5;   // 예전 12.5m/s(시속 45km)는 어떤 달리기 동작으로도 어색했다
   st.cut={k:'hr',t0:NOW,dur:(4*BL-gB)/v+0.9,gB,rg,v,
     batterLook:n9CutLookIdentity(b),runnerLooks:p?p.R.flatMap((r,i)=>r?[n9CutLookIdentity(bases?.[i]?.b)]:[]):[]};st.hit=null;st.camMode='field'}
@@ -5108,8 +5108,8 @@ function cutHomeObjs(objs,uni,fuNi){const c=st.cut,tc=NOW-c.t0,D0=c.d0||13;
     objs.push({z:toC(q)[2],d:()=>fig(q,fuNi,{sid:'FPc',J:JP,facing:fP,look:pl})});
     const JC=tc<w.thr-0.3?MO.REACHLOW:tc<w.thr+0.35?MO.THROW:MO.READY,rc=[rs[0],0,rs[2]];objs.push({z:toC(rc)[2],d:()=>fig(rc,fuNi,{sid:'FC',J:JC,facing:rs[0]>0?-1:1,mask:true,look:n9CutLookIdentity(n9Fielder('C'))?lookOf(n9Fielder('C')):null})})}   // 공을 주운 포수가 백스톱 앞에서 홈으로 송구
   else objs.push({z:toC(cp)[2],d:()=>fig(cp,fuNi,{sid:'FC',J:catchJ,facing:1,mask:true,look:n9CutLookIdentity(n9Fielder('C'))?lookOf(n9Fielder('C')):null})});
-  if(c.thr&&!c.hs&&!c.wp){const a=[-1.6,0,6.5],b=[1.2,0,-2.4],D=Math.hypot(b[0]-a[0],b[2]-a[2]),u=clamp(tc*6.5/D,0,1),q=[lerp(a[0],b[0],u),0,lerp(a[2],b[2],u)],sa=toC(a),sb=toC(b),fP=sa&&sb&&sb[0]<sa[0]?-1:1,JP=u<1?runJ(u*D/0.9):MO.READY;objs.push({z:toC(q)[2],d:()=>fig(q,fuNi,{sid:'FPb',J:JP,facing:fP,look:pl})})}   // v9.4 외야 홈 송구: 투수가 포수 뒤로 백업
-  if(c.thr&&tc>ta-fl&&tc<ta+0.95){const u=clamp((tc-(ta-fl))/fl,0,1),f=c.wp?[c.wp.rest[0],1.3,c.wp.rest[2]]:c.hs?[0.15,1.9,17.4]:[-14,1.6,24],bp=[lerp(f[0],cp[0],u),lerp(f[1],c.hs?0.55:1.0,u)+(c.hs?0.25:1.2)*u*(1-u),lerp(f[2],cp[2]+0.3,u)];objs.push({z:toC(bp)[2]-0.01,d:()=>ball(bp,3.2)})}}
+  if(c.thr&&!c.hs&&!c.wp){const a=[3,0,7],b=[4.8,0,-4.2],D=Math.hypot(b[0]-a[0],b[2]-a[2]),u=clamp(tc*6.5/D,0,1),q=[lerp(a[0],b[0],u),0,lerp(a[2],b[2],u)],sa=toC(a),sb=toC(b),fP=sa&&sb&&sb[0]<sa[0]?-1:1,JP=u<1?runJ(u*D/0.9):MO.READY;objs.push({z:toC(q)[2],d:()=>fig(q,fuNi,{sid:'FPb',J:JP,facing:fP,look:pl})})}   // v9.4 외야 홈 송구: 투수가 포수 뒤로 백업
+  if(c.thr&&tc>ta-fl&&tc<ta+0.95){const f=n9CutThrowFrom(c),at=t=>{const u=clamp((t-(ta-fl))/fl,0,1);return [lerp(f[0],cp[0],u),lerp(f[1],c.hs?0.55:1.0,u)+(c.hs?0.25:1.2)*u*(1-u),lerp(f[2],cp[2]+0.3,u)]},bp=at(tc);objs.push({z:toC(bp)[2]-0.01,d:()=>{ball(bp,3.2);if(tc<ta)n9ThrowStreak(b=>at(tc-b),tc-(ta-fl))}})}}
 // 홈런 트롯: 타자는 멈춘 곳에서 이어서, 앞선 주자들은 각자 베이스에서 홈까지
 function cutHRPos(){const c=st.cut,tc=NOW-c.t0;return pathAt(c.gB+c.v*tc)}
 function cutHRObjs(objs,uni){const c=st.cut,tc=NOW-c.t0,gb=c.gB+c.v*tc;
@@ -5544,7 +5544,7 @@ function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_
     const top=el.querySelector('.sn-top'),secondary=el.querySelector('.startm-sub'),install=el.querySelector('.sn-install'),settings=el.querySelector('#stSettings');
     top.appendChild(settings);
     const other=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('div'),version=document.createElement('span');
-    other.className='n9-other';summary.textContent='기타 메뉴';list.className='n9-other-list';version.className='n9-version';version.textContent=document.querySelector('.ver')?.textContent||'v14.3';
+    other.className='n9-other';summary.textContent='기타 메뉴';list.className='n9-other-list';version.className='n9-version';version.textContent=document.querySelector('.ver')?.textContent||'v14.4';
     other.append(summary,list);list.append(install,el.querySelector('#stInv'),el.querySelector('#stEx'));secondary.append(version,other);
     el.querySelector('#stMi').onclick=()=>askTut(()=>{setMinor(true);showMinorSetup()});
     el.querySelector('#stMa').onclick=()=>askTut(()=>{setMinor(false);showMajorSetup()});
@@ -6123,6 +6123,35 @@ function n9HomerBroadcast(h,b,age){
  }
  return {...v,hr:true,fielder};
 }
+// 홈 승부: 홈 뒤 낮은 자리에서 송구가 날아오는 쪽을 바라본다. 포수, 주자, 들어오는 공이 한 화면에 들어온다.
+// 주자가 멀면 물러나 넓게, 다가올수록 홈으로 붙는다. 포수 뒤에서 오는 송구(폭투)는 1루 쪽에서 본다.
+function n9HomeDuelCamera(run,from){
+ const q=run&&run.every(Number.isFinite)?run:[0,0,0],f=from&&from.every(Number.isFinite)?from:[0,1.5,24];
+ const w=ease(clamp((Math.hypot(q[0],q[2])-1.5)/10,0,1)),back=(W<H?1.12:1)*(1+.2*w),lens=lerp(1.35,1,w);
+ if(f[2]<0)return {target:[lerp(-.3,q[0]*.3,w),.85,lerp(.2,q[2]*.3,w)],camera:[6.6*back,1.5+.2*w,2.2*back],lens,key:'home-duel'};
+ const az=Math.atan2(f[0],Math.max(1,f[2])),va=clamp(lerp(.24,az,.5),.14,.45),D=6.6*back;
+ return {target:[lerp(-.25,q[0]*.33,w),.95+.25*w,lerp(.3,q[2]*.33,w)],camera:[-Math.sin(va)*D,1.8+.2*w,-Math.cos(va)*D],lens,key:'home-duel'};
+}
+// 컷신 송구의 출발점: 실제로 던진 방향을 따르되 1초 안에 날아올 거리로 줄인다.
+function n9CutThrowFrom(c){
+ if(c.wp)return [c.wp.rest[0],1.3,c.wp.rest[2]];
+ if(c.hs)return [.15,1.9,17.4];
+ const a=c.from,d=a?Math.hypot(a[0],a[2]):0;
+ return d>4&&a[2]>0?[a[0]*Math.min(1,28/d),1.6,a[2]*Math.min(1,28/d)]:[-14,1.6,24];
+}
+// 홈 승부의 송구는 멀리서도 눈에 띄게 흰 공과 노란 궤적으로 그린다(2D와 3D 공통). at(b)는 b초 전 공의 위치, age는 던진 뒤 지난 시간.
+function n9ThrowStreak(at,age){
+ const q=pt(at(0));if(!q)return;
+ const n=9,len=Math.min(.24,Math.max(0,age)),r=clamp(W*.0055,2.4,4.2);
+ ctx.save();ctx.lineCap='round';ctx.strokeStyle='#ffe27a';let a=q;
+ for(let i=1;i<=n&&len>.02;i++){const b=pt(at(len*i/n));if(!b)break;ctx.globalAlpha=.75*(1-i/(n+1));ctx.lineWidth=Math.max(.8,r*1.7*(1-i/(n+2)));ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();a=b}
+ ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.strokeStyle='rgba(20,24,28,.55)';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(q.x,q.y,Math.min(W*.012,Math.max(r,n9BallVisualRadius(q.k,0))),0,7);ctx.fill();ctx.stroke();ctx.restore();
+}
+// 컷신에서 지금 홈에 가장 가까이 다가오는 주자의 위치(없으면 홈)
+function n9CutRunnerPos(c,tc){
+ const D=c.d0||13,left=c.runs.map(r=>D-(tc-r.t)*r.v).filter(d=>d>0).sort((a,b)=>a-b)[0];
+ return pathAt(4*BL-Math.min(D,left||0));
+}
 function n9BattedBallCamera(h,b,age){
  if(h.force?.chase){const p=n9ChasePoint(BL/2);return {target:[p[0],.8,p[2]],camera:[p[0]-18.5,11,p[2]-18.5],key:'rundown'}}
  // After the brief batting-angle shot, track the ball as an extra-base hit.
@@ -6150,6 +6179,7 @@ function n9BattedBallCamera(h,b,age){
      if(Number.isFinite(t)&&start){const u=clamp((age-.15)/Math.max(.1,t-.15),0,1);runner=[lerp(start[0],bag[0],u),0,lerp(start[2],bag[2],u)]}
    }
  }
+ if(l.base===3&&runner)return n9HomeDuelCamera(runner,l.from);
  return n9BroadcastCompose(at,b[1]>=0?b:l.to,runner||l.to,'receive:'+active+':'+(k||'cutoff'),l.base!=null);
 }
 // Career steal: follow the same runner in a behind-the-shoulder camera.
@@ -6405,9 +6435,9 @@ function render(){if(!ctx)return;n9CatchScreen=null;const E3=n9E3Frame();{const 
   else if(st.camMode==='pitch'){if(MC)setMoundCam();else setPitchCam();const key=W+'x'+H+(MC?'M':'')+parkBoardTitle()+'|'+parkBoardScore()+'|'+(G&&Array.isArray(G.careerBackdrop)?G.careerBackdrop.join(','):'');   // 구장명이나 점수가 바뀌면 배경을 다시 그림
     if(E3)n9E3Begin();else{if(bgKey!==key){bgKey=key;const o=ctx;ctx=bgctx;ctx.setTransform(DPR,0,0,DPR,0,0);drawScene();if(MC)backstop();ctx=o}
     ctx.drawImage(bg,0,0,W,H)}}
-  else{let tl=[0,0,52],tp=[0,32,-34],broadcast=null;
-    if(cutOn()){if(st.cut.k==='hr'){const q=cutHRPos();tl=[q[0],0.8,q[2]];tp=[q[0]*0.6,12,q[2]-17]}else{tl=[-3.2,0.7,3.4];tp=[-11.5,3.4,-5.2]}}   // 홈인: 3루선과 수직인 파울 쪽 카메라   // 컷신 카메라
-    else if(st.hit){const v=n9BattedBallCamera(st.hit,hitBall(),NOW-st.hitT0);tl=v.target;tp=v.camera;broadcast=v}   // 파울 플라이도 일반 플라이와 같은 카메라(포수 뒤편 그래픽 포함)
+  else{let tl=[0,0,52],tp=[0,32,-34],broadcast=null,lens=1;
+    if(cutOn()){if(st.cut.k==='hr'){const q=cutHRPos();tl=[q[0],0.8,q[2]];tp=[q[0]*0.6,12,q[2]-17]}else if(st.cut.thr){const v=n9HomeDuelCamera(n9CutRunnerPos(st.cut,NOW-st.cut.t0),n9CutThrowFrom(st.cut));tl=v.target;tp=v.camera;lens=v.lens}else{tl=[-3.2,0.7,3.4];tp=[-11.5,3.4,-5.2]}}   // 홈인: 3루선과 수직인 파울 쪽 카메라   // 컷신 카메라
+    else if(st.hit){const v=n9BattedBallCamera(st.hit,hitBall(),NOW-st.hitT0);tl=v.target;tp=v.camera;broadcast=v;lens=v.lens||1}   // 파울 플라이도 일반 플라이와 같은 카메라(포수 뒤편 그래픽 포함)
     else if(st.tA&&st.tA.wpCam&&NOW-st.tA.t0<Math.max(st.tA.dur+0.7,st.tA.hold||0)){const sd=st.tA.wpCam;tl=[sd*1.5,0,16];tp=[sd*3,20,-32]}   // v9.4 폭투: 홈 뒤에서 내야 전체(빠진 공·포수·주자)
     else if(st.tA&&NOW-st.tA.t0<st.tA.dur+0.7){const c=st.tA.covTo;tl=[c[0],0.4,c[2]];tp=[c[0]*0.45,9,c[2]-16]}   // 견제·도루 장면: 공을 던진 베이스를 중심으로
     const dt=clamp(NOW-(st._camT??NOW-1/60),0,.1),k=1-Math.exp(-dt*(broadcast?.wide?5:8));st._camT=NOW;
@@ -6415,7 +6445,7 @@ function render(){if(!ctx)return;n9CatchScreen=null;const E3=n9E3Frame();{const 
     const sc=cutOn()?st.cut:st.hit||st.tA||0,shot=broadcast?.key||'',newPlay=st._camWorld!==sc,changed=newPlay||st._camShot!==shot;
     const cutTo=(broadcast?.hr&&newPlay)||(broadcast?.wide?newPlay:changed)&&Math.hypot(...tp.map((v,i)=>v-st.cp[i]))>9;
     st._camWorld=sc;if(newPlay||changed&&!broadcast?.wide)st._camS={scene:sc,shot:broadcast?.wide?'tracking':shot};st._camShot=shot;
-    const desiredFl=broadcast?.fl||Math.min(W*.95,H*.8);
+    const desiredFl=broadcast?.fl||Math.min(W*.95,H*.8)*lens;
     // Only the first pitch→field transition can cut; receiver changes are
     // continuous pan/dolly in the same shot. Preserve other existing cutscenes.
     if(cutTo){st.cl=tl.slice();st.cp=tp.slice();st._camFl=desiredFl}
@@ -6570,7 +6600,7 @@ function render(){if(!ctx)return;n9CatchScreen=null;const E3=n9E3Frame();{const 
     if(station)NineNeonHangar.homer(st.hit,NOW-st.hitT0,{P,fence,wallH,line:polyS,poly,pt,ctx,w:W,variant:PARK.variant});
     const bp=hitBall(),tail=[];if(!station||N9E3.fig)for(let i=1,a=bp;i<=6&&tt>i*.0072;i++){const b=hitBallAt(i*.0072);if(b[1]<-50||bagDistance(a,b)+Math.abs(a[1]-b[1])>1.2)break;tail.push(b);a=b}   // 꼬리는 처음 닿은 뒤에도 공이 움직이는 동안 이어진다
     if(!N9E3.fig)for(let i=tail.length;i>=1;i--){const q=pt(tail[i-1]);if(q){ctx.fillStyle=`rgba(255,255,255,${0.32*(1-i/7)})`;ctx.beginPath();ctx.arc(q.x,q.y,Math.max(.5,.0366*q.k*(1-i/9)),0,7);ctx.fill()}}
-    {if(bp[1]>-50)ball(bp,1,u<1?NOW*22:0,tail,contact);}
+    {if(bp[1]>-50)ball(bp,1,u<1?NOW*22:0,tail,contact);const l=st._camShot==='home-duel'&&n9BroadcastLegs(st.hit).find(l=>l.base===3&&tt>=l.t0&&tt<l.t1);if(l)n9ThrowStreak(hitBallAt,tt-l.t0)}
     if(st.hit.splash&&u>=1){const d=(NOW-st.hitT0)-st.hit.T,L=st.hit.land;if(d<2.2)for(let k=0;k<3;k++){const rr=0.6+(d-k*0.35)*4;if(rr<=0)continue;ctx.strokeStyle=`rgba(255,255,255,${Math.max(0,0.8-(d-k*0.35)*0.45)})`;ctx.lineWidth=1.5;ctx.beginPath();for(let a=0;a<=24;a++){const q=pt([L[0]+rr*Math.cos(a/24*6.283),0.05,L[2]+rr*Math.sin(a/24*6.283)]);if(q){a?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}}ctx.stroke()}   // 물보라·파문
       if(d<0.9)for(let k=0;k<10;k++){const a=k/10*6.283,r=d*5,q=pt([L[0]+Math.cos(a)*r*0.5,Math.max(0,d*7-d*d*9)*(0.6+0.4*Math.sin(k*1.7)),L[2]+Math.sin(a)*r*0.5]);if(q){ctx.fillStyle='rgba(220,240,255,.85)';ctx.fillRect(q.x-1,q.y-1,2.5,2.5)}}}}
   if(tA&&!(cutOn()&&st.cut.wp)){const u=clamp(ta/tA.dur,0,1),f=tA.from,t2=tA.to;if(ta<Math.max(tA.dur+0.5,tA.hold||0))ball([lerp(f[0],t2[0],u),lerp(f[1],t2[1],u)+Math.min(2.5,tA.dur*1.6)*u*(1-u),lerp(f[2],t2[2],u)],isField?3.2:2.0)}
@@ -10063,8 +10093,8 @@ setTimeout(()=>{const b=$('#boot');if(b&&b.dataset.ready!=='1'&&!sessionStorage.
 <script src="assets/nine-career-widget.js?v=2"></script>
 <link rel="stylesheet" href="assets/stat-profile.css?v=1">
 <script src="assets/stat-profile-ui.js?v=1"></script>
-<script src="assets/career.js?v=14.2-stat-r4-news-r1-run-r1"></script>
-<script src="assets/manager.js?v=14.2-stat-r4-news-r1-run-r1"></script>
+<script src="assets/career.js?v=14.4-stat-r4-news-r1-run-r1"></script>
+<script src="assets/manager.js?v=14.4-stat-r4-news-r1-run-r1"></script>
 <script>window.NINE_PROGRESS_ENABLED=true;</script>
 <script src="assets/progress-sync.js?v=14.2-progress-r2"></script>
 </body>
