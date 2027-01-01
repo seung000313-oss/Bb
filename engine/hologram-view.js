@@ -11,24 +11,28 @@ export function localHologramContext(){
 }
 // Keep the actual animated silhouette opaque in the exact background color.
 // Only cyan contour and surface lattice are visible; no scenery leaks through.
-function playerNet(){
+function playerNet(cells){
   const m=new THREE.MeshBasicMaterial({color:0x91eaff,transparent:false,opacity:1,depthWrite:true,toneMapped:false,fog:false});
   m.onBeforeCompile=s=>{
-    s.uniforms.holoFill={value:holoBackground};
+    s.uniforms.holoFill={value:holoBackground};s.uniforms.holoCells={value:cells};
     s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
-varying vec3 vHoloWorld;`)
+varying vec3 vHoloWorld;
+varying vec2 vHoloSurface;`)
       .replace('#include <project_vertex>',`
 vec4 holoPosition=vec4(transformed,1.0);
 #ifdef USE_INSTANCING
   holoPosition=instanceMatrix*holoPosition;
 #endif
 vHoloWorld=(modelMatrix*holoPosition).xyz;
+// Original surface coordinates remain attached as the rig bends and moves.
+vHoloSurface=uv;
 #include <project_vertex>`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vHoloWorld;
+varying vec2 vHoloSurface;
 uniform vec3 holoFill;
-float holoNetPlane(vec2 p){
-  vec2 q=p/0.095;
+uniform float holoCells;
+float holoNetPlane(vec2 q){
   vec2 w=max(fwidth(q),vec2(0.0001));
   vec2 d=abs(fract(q-0.5)-0.5);
   vec2 e=1.0-smoothstep(vec2(0.012),vec2(0.012)+min(w*0.62,vec2(0.20)),d);
@@ -38,22 +42,27 @@ float holoNetPlane(vec2 p){
 vec3 hn=normalize(cross(dFdx(vHoloWorld),dFdy(vHoloWorld)));
 vec3 ha=abs(hn);
 float grid;
-if(ha.x>=ha.y&&ha.x>=ha.z) grid=holoNetPlane(vHoloWorld.yz);
-else if(ha.y>=ha.z) grid=holoNetPlane(vHoloWorld.xz);
-else grid=holoNetPlane(vHoloWorld.xy);
+vec2 du=dFdx(vHoloSurface),dv=dFdy(vHoloSurface);
+float uvArea=abs(du.x*dv.y-du.y*dv.x);
+if(uvArea>1e-10&&holoCells>0.0) grid=holoNetPlane(vHoloSurface*holoCells);
+else if(ha.x>=ha.y&&ha.x>=ha.z) grid=holoNetPlane(vHoloWorld.yz/0.095);
+else if(ha.y>=ha.z) grid=holoNetPlane(vHoloWorld.xz/0.095);
+else grid=holoNetPlane(vHoloWorld.xy/0.095);
 float rim=1.0-smoothstep(0.10,0.32,abs(dot(hn,normalize(cameraPosition-vHoloWorld))));
 diffuseColor.rgb=mix(holoFill,diffuseColor.rgb,max(grid,rim));
 diffuseColor.a=1.0;
 `);
   };
-  m.customProgramCacheKey=()=> 'nine-hologram-player-opaque-lattice-v2';
+  m.customProgramCacheKey=()=> 'nine-hologram-player-surface-lattice-v3';
   return m;
 }
 let mats;const holoBackground=new THREE.Color(0x030c16);
 function materials(){
   return mats??={
     park:new THREE.MeshBasicMaterial({color:0x348bb1,wireframe:true,transparent:true,opacity:.35,depthWrite:true,toneMapped:false,fog:false}),
-    player:playerNet(),
+    player:playerNet(12),
+    playerSkin:playerNet(38),
+    playerNoUV:playerNet(0),
     boundary:new THREE.LineBasicMaterial({color:0x348bb1,transparent:true,opacity:.65,depthWrite:false,toneMapped:false,fog:false}),
     chalk:new THREE.LineBasicMaterial({color:0x7dd9ff,transparent:true,opacity:.95,depthWrite:false,toneMapped:false,fog:false}),
     crowd:new THREE.MeshBasicMaterial({color:0x174359,toneMapped:false,fog:false})
@@ -87,7 +96,7 @@ export function renderHologram(renderer,scene,camera,{sky,stadium,field,balls=[]
       }
       restore.push([o,o.material]);
       if(park&&o.isInstancedMesh&&o.count>1000)o.material=m.crowd;
-      else o.material=park?m.park:m.player;
+      else o.material=park?m.park:!o.geometry?.attributes?.uv?m.playerNoUV:o.isSkinnedMesh||o.geometry.attributes.position.count>3000?m.playerSkin:m.player;
     });
     for(const [p,l] of outlines)p.add(l);
     renderer.render(scene,camera);
