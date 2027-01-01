@@ -92,17 +92,17 @@ test('infinity castle room: requested distances, stepped walls, valid drawing an
  for(const f of ['roof','back','ground','wall'])c.draw(f,g);assert.ok(n>5000);assert.equal(bad,0);assert.ok(ink>200);
  assert.match(html,/groups\.push\(\['스페셜 구장',ids\]\)/);assert.ok(read('sw.js').includes(html.match(/assets\/stadium-concept-infinity-castle\.js\?v=[^"]+/)[0]));assert.match(src,/forceSinglePass: key === 'floor'/);
 });
-test('special parks: eight themed fields with valid fences, drawing and offline cache',()=>{
+test('special parks: eleven themed fields with valid fences, drawing and offline cache',()=>{
  const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);
  for(const f of ['assets/stadium-architecture.js','assets/stadium-concept-infinity-castle.js','assets/stadium-concept-specials.js'])vm.runInContext(read(f),box);
- const L=box.NineSpecialParks;assert.equal(L.map(s=>s.stadium.id).join(),'sea-temple,sky-island,moon-base,giant-desk,christmas-village,lava-crater,pyramid-desert,dino-jungle');
+ const L=box.NineSpecialParks;assert.equal(L.map(s=>s.stadium.id).join(),'sea-temple,sky-island,moon-base,giant-desk,christmas-village,lava-crater,pyramid-desert,dino-jungle,cyber-grid,block-park,frozen-river');
  for(const s of L){const p=s.stadium,k=p.knots;assert.ok(s.has(p.id)&&!s.has('jamsil'));assert.equal(k[0][0],-45);assert.equal(k.at(-1)[0],45);
   assert.ok(k.every((v,i)=>v.every(Number.isFinite)&&v[1]>=94&&v[1]<=150&&v[2]>=1&&v[2]<=12&&(!i||v[0]>k[i-1][0])),p.id);assert.ok(!p.carry||(p.carry>=.9&&p.carry<=1.3));
   for(const c of [p.th.turf.grass,p.th.turf.dirt,p.th.turf.mound,p.th.turf.rubber])assert.match(c,/^#[0-9a-f]{6}$/);
   let n=0,bad=0,marks=0;const see=(q,col)=>{n++;if(q.length<2||!q.every(v=>v.length>=3&&v.every(Number.isFinite))||!/^#[0-9a-f]{6}$/.test(col))bad++};
   for(const hideHome of [false,true])for(const f of ['roof','back','ground','wall'])s.draw(f,{poly:see,line:see,pt:()=>null,ctx:{},w:1000,all:true,hideHome,mark(m){if(m==='fieldMarks')marks++},outline:[[-90,0,5],[0,0,-24],[90,0,5],[5,0,135]]});
   assert.ok(n>800,p.id+n);assert.equal(bad,0,p.id);assert.equal(marks,2)}
- assert.match(read('sw.js'),/stadium-concept-specials\.js\?v=13\.7/);
+ assert.match(read('sw.js'),/stadium-concept-specials\.js\?v=14\.3/);
 });
 test('new special parks: no even-sided concave shapes for the 3D strip path, and fumbles stay inside the wall',()=>{
  const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);
@@ -121,13 +121,22 @@ test('special parks: 3D uses its own solid models, and candy canes and obelisks 
  const L=box.NineSpecialParks,models=src.slice(src.indexOf('const PARK_MODELS'),src.indexOf('function buildForms('));
  for(const s of L)assert.ok(models.includes(`'${s.stadium.id}'(B) {`),s.stadium.id);
  assert.match(src,/if \(drawn\(it\)\) return;/);assert.match(src,/if \(!th\.ownPole\)/);assert.match(html,/if\(!th\.ownPole\)/);
- assert.equal(L.filter(s=>s.stadium.th.ownPole).map(s=>s.stadium.id).join(),'christmas-village,pyramid-desert');
+ assert.equal(L.filter(s=>s.stadium.th.ownPole).map(s=>s.stadium.id).join(),'christmas-village,pyramid-desert,cyber-grid,block-park,frozen-river');
  // 폴대 대신 선 모형은 파울 라인 위, 높이 26m 이상
  for(const s of L.filter(s=>s.stadium.th.ownPole))for(const side of [-1,1]){let top=0;const see=q=>{for(const v of q)if(Math.abs(Math.atan2(v[0],v[2])*180/Math.PI-side*45)<1.2&&Math.hypot(v[0],v[2])<98)top=Math.max(top,v[1])};
   for(const f of ['back','ground','wall'])s.draw(f,{poly:see,line:see,mark(){},outline:[[-90,0,5],[0,0,-24],[90,0,5],[5,0,135]]});assert.ok(top>=26,s.stadium.id+side+' '+top)}
  // 선물 상자: 이웃한 색이 겹치지 않고 놓인 방향이 제각각
  const g=L.find(s=>s.stadium.id==='christmas-village').stadium.gifts;assert.equal(g.length,12);assert.ok(new Set(g.map(v=>v[5])).size>=6);g.forEach((v,i)=>i&&assert.notEqual(v[5],g[i-1][5]));
  const turn=g.map(([a,r,b,q])=>{const p=(t,d)=>[Math.sin(t*Math.PI/180)*d,Math.cos(t*Math.PI/180)*d],[x,z]=p(a,r),[u,w]=p(b,q);return Math.round((Math.atan2(w-z,u-x)*180/Math.PI+(a+b)/2)*10)/10});assert.ok(Math.max(...turn)-Math.min(...turn)>12,turn.join());
+});
+test('cyber grid: bases light up with a runner, the fence flashes where the ball hit and 2D and 3D share the live layer',()=>{
+ const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);
+ for(const f of ['assets/stadium-architecture.js','assets/stadium-concept-infinity-castle.js','assets/stadium-concept-specials.js'])vm.runInContext(read(f),box);
+ const s=box.NineSpecialParks.find(s=>s.stadium.id==='cyber-grid'),run=fx=>{const o=[];s.live({poly(p,c,a=1){assert.ok(p.length>=3&&p.every(v=>v.length===3&&v.every(Number.isFinite)));assert.match(c,/^#[0-9a-f]{6}$/);assert.ok(a>=0&&a<=1);o.push([p,c])}},{now:5,calm:false,bases:[false,false,false],hits:[],...fx});return o};
+ const near=(p,x,z)=>Math.hypot(p[0]-x,p[2]-z)<3,lit=(o,x,z)=>o.some(([p,c])=>near(p[0],x,z)&&parseInt(c.slice(1,3),16)>200&&parseInt(c.slice(5,7),16)<160);
+ for(const calm of [false,true]){const o=run({calm,bases:[true,false,true]});assert.ok(lit(o,19.4,19.4));assert.ok(!lit(o,0,38.8));assert.ok(lit(o,-19.4,19.4));assert.ok(o.length<2500)}
+ const quiet=run({}).length,hit=e=>run({hits:[{p:[28,2,112],t:5-e}]}).length;assert.ok(hit(.3)>quiet+10);assert.equal(hit(1.75),quiet);
+ assert.match(html,/if\(!E3&&!HR_SIDE\)n9ParkLive\(\)/);assert.match(html,/fx:n9ParkFx\(\)/);assert.match(src,/drawLive\(s\.fx\)/);
 });
 test('infinity castle: homers bounce off every wall and never pass through the jutting rooms',()=>{
  const box={Math,Object,Map,Set,Array,Error,String,parseInt};box.globalThis=box;vm.createContext(box);

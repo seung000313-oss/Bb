@@ -21,7 +21,7 @@ if (/\bAndroid\b/i.test(navigator.userAgent) || navigator.userAgentData?.platfor
 }
 </style>
 <meta name="theme-color" content="#103e43">
-<title>시그니처 나인 v14.2</title>
+<title>시그니처 나인 v14.3</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="설치 없이 바로 하는 KBO 감성 3D 야구. 마이너·메이저 모드, 와일드카드, 친구와 PvP까지.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="시그니처 나인"><meta property="og:locale" content="ko_KR">
@@ -1391,7 +1391,7 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
 </div>
 <div id="app">
   <header class="top">
-    <div class="logo">시그니처<span>나인</span><small class="ver">v14.2</small></div>
+    <div class="logo">시그니처<span>나인</span><small class="ver">v14.3</small></div>
     <nav>
       <button data-m="ars">편집</button>
       <button data-m="line0" id="navA">A팀</button>
@@ -1465,7 +1465,7 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
 <script src="assets/motion.js?v=10.3"></script>
 <script src="assets/stadium-2026.js?v=10.3"></script>
 <script src="assets/stadium-detail.js?v=10.3"></script>
-<script src="assets/stadium-architecture.js?v=13.1"></script>
+<script src="assets/stadium-architecture.js?v=14.3"></script>
 <script src="assets/stadium-pilot-parks.js?v=10.4"></script>
 <script src="assets/stadium-full-mlb.js?v=10.3"></script>
 <script src="assets/stadium-architecture-jp.js?v=10.3"></script>
@@ -1477,7 +1477,7 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
 <script src="assets/stadium-concept-cheongna.js?v=10.3"></script>
 <script src="assets/stadium-concept-neon-hangar.js?v=10.3"></script>
 <script src="assets/stadium-concept-infinity-castle.js?v=14.0"></script>
-<script src="assets/stadium-concept-specials.js?v=13.7"></script>
+<script src="assets/stadium-concept-specials.js?v=14.3"></script>
 <script src="assets/ground-physics.js?v=14.2-stat-r1"></script>
 <script src="assets/defense-pose.js?v=14.0"></script>
 <script src="assets/close-mesh.js?v=13.5"></script>
@@ -5544,7 +5544,7 @@ function showStart(){closeModal();resetStage();setMinor(false);MODE=LS.get('dny_
     const top=el.querySelector('.sn-top'),secondary=el.querySelector('.startm-sub'),install=el.querySelector('.sn-install'),settings=el.querySelector('#stSettings');
     top.appendChild(settings);
     const other=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('div'),version=document.createElement('span');
-    other.className='n9-other';summary.textContent='기타 메뉴';list.className='n9-other-list';version.className='n9-version';version.textContent=document.querySelector('.ver')?.textContent||'v14.2';
+    other.className='n9-other';summary.textContent='기타 메뉴';list.className='n9-other-list';version.className='n9-version';version.textContent=document.querySelector('.ver')?.textContent||'v14.3';
     other.append(summary,list);list.append(install,el.querySelector('#stInv'),el.querySelector('#stEx'));secondary.append(version,other);
     el.querySelector('#stMi').onclick=()=>askTut(()=>{setMinor(true);showMinorSetup()});
     el.querySelector('#stMa').onclick=()=>askTut(()=>{setMinor(false);showMajorSetup()});
@@ -6291,7 +6291,15 @@ function n9E3Capture(){
   return items}
 function n9BuildEnginePark(own){const th=PARK?PARK.th:{};return {key:(PARK&&PARK.id||'none')+':'+PK_R.length+':'+(PK_R[90]||0).toFixed(2)+':'+own,th,items:n9E3Capture(),station:!!(globalThis.NineNeonHangar?.has(PARK?.id)||specialParks.some(s=>s.has(PARK?.id))),sky:n9ParkSky(th),dirt:PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.dirt||null,far:(PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.horizon||[])[1]||th.far||'#123623',wall:Array.from({length:181},(_,i)=>{const a=45+i*1.5,b=a>180?a-360:a,r=Math.abs(b)<84?bnd(b):globalThis.NineParkArchitecture?.rearRoute?.(bnd)?.(a)??19;return[a,r]}),r:PK_R.length?PK_R.slice():Array.from({length:181},(_,i)=>fence(-45+i*0.5)),h:PK_H.slice()}}
 function n9E3Park(){const own=(G?.careerBackdrop||[]).join(',');if(N9E3.pkRef!==PARK||N9E3.pkOwn!==own||!N9E3.pk){N9E3.pkRef=PARK;N9E3.pkOwn=own;N9E3.pk=n9BuildEnginePark(own)}return N9E3.pk}
-function n9E3Begin(runnerView=false){window.N9Engine3D.begin({W,H,DPR,now:NOW,cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()},cine:n9E3Cine(),hrFlight:st._camShot==='hr-flight'&&st.hit?.res==='HR'&&!st.hit.ipr&&!cutOn(),fieldCamera:runnerView||st.camMode==='field',day:G?((G.inning||1)-1+(G.half?.5:0)+Math.min(2,G.outs||0)/6)/9:0})}
+// 구장이 매 프레임 바꾸는 그림(베이스 점등·흐르는 숫자·펜스 번쩍임)의 상태. 경기 결과에는 쓰지 않는다
+const N9_CALM=matchMedia('(prefers-reduced-motion: reduce)'),n9Live={hit:null,hits:[]};
+function n9ParkFx(){const room=specialParks.find(s=>s.live&&s.has(PARK?.id));if(!room)return null;
+  const h=st.hit;if(h&&st.ballAnim==='hit'&&n9Live.hit!==h&&h.res!=='OUT'){const p=hitBall(),r=p?Math.hypot(p[0],p[2]):0,a=p?Math.atan2(p[0],p[2])/D2R:0;
+    if(r>20&&Math.abs(a)<=45&&p[1]<wallH(a)+.3&&Math.abs(r-fence(a))<1.3){n9Live.hit=h;n9Live.hits.push({p:P(fence(a)-.15,a,Math.max(.3,p[1])),t:NOW})}}
+  n9Live.hits=n9Live.hits.filter(v=>NOW>=v.t&&NOW-v.t<1.8);
+  return{now:NOW,calm:N9_CALM.matches,bases:[0,1,2].map(i=>!!(G&&G.bases[i])),hits:n9Live.hits,room}}
+function n9ParkLive(){const fx=n9ParkFx();if(!fx)return;const a=ctx.globalAlpha;fx.room.live({poly:(p,c,o=1)=>{ctx.globalAlpha=o;poly(p,c)}},fx);ctx.globalAlpha=a}
+function n9E3Begin(runnerView=false){window.N9Engine3D.begin({W,H,DPR,now:NOW,fx:n9ParkFx(),cam:{p:cam.p.slice(),f:cam.f.slice(),u:cam.u.slice(),r:cam.r.slice(),fl:cam.fl,cy:cam.cy},park:n9E3Park(),board:{t:parkBoardTitle(),s:parkBoardScore()},cine:n9E3Cine(),hrFlight:st._camShot==='hr-flight'&&st.hit?.res==='HR'&&!st.hit.ipr&&!cutOn(),fieldCamera:runnerView||st.camMode==='field',day:G?((G.inning||1)-1+(G.half?.5:0)+Math.min(2,G.outs||0)/6)/9:0})}
 // Officials remain outside the running lanes. Calls are sampled from authoritative game events.
 const N9_UMP_UNI={jersey:'#17191e',pants:'#24272e',sleeve:'#17191e',sock:'#151619',cap:'#111318',trim:'#545962'};
 const N9_UMP_BASE=[[22.9,0,22.4],[2.6,0,43.3],[-22.9,0,22.4]];
@@ -6426,6 +6434,7 @@ function render(){if(!ctx)return;n9CatchScreen=null;const E3=n9E3Frame();{const 
       st._camFl=n9BroadcastFit(eye,st.cl,st._camFl,broadcast.points.slice(0,1),broadcast.hr?.33:.43);
     }
     lookAt(eye,st.cl.slice(),st._camFl,0.5);if(E3)n9E3Begin();else drawScene()}   // 파울 플라이: v10.6부터 홈 뒤 관중석·백네트가 구장 그림에 들어 있음
+  if(!E3&&!HR_SIDE)n9ParkLive();
   const objs=[];const isField=!!POV||st.camMode==='field';const hu=st.hit?clamp((NOW-st.hitT0)/st.hit.T,0,1):0;
   const crouchTo=st.mode==='flight'?1:st.mode==='windup'?ease(clamp(1-(st.until-NOW)/(st.pitch?.wind||WIND),0,1)):0,crouchDt=NOW-(st._crT??-9);st._cr=crouchDt>=0&&crouchDt<.3?lerp(st._cr||0,crouchTo,1-Math.exp(-crouchDt*16)):crouchTo;st._crT=NOW;const crouch=st._cr;
   const tt=st.hit?NOW-st.hitT0:0,thr=st.hit&&st.hit.thr,tA=st.tA&&NOW-st.tA.t0+(st.tA.pre||0)>=0&&NOW-st.tA.t0<Math.max(st.tA.dur+0.7,st.tA.hold||0)?st.tA:null,ta=tA?NOW-tA.t0:0;
@@ -10048,7 +10057,7 @@ requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&b.dataset.ready!=='1'&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
 <script src="assets/pixface.js?v=10.3&amp;career-kit=1&amp;widget=1"></script>
-<script type="module" src="engine/pc-three.js?v=14.2"></script>
+<script type="module" src="engine/pc-three.js?v=14.3"></script>
 <script src="assets/card-looks.js?v=10.5"></script>
 <script src="assets/gacha.js?v=12.1-sync-commit"></script>
 <script src="assets/nine-career-widget.js?v=2"></script>

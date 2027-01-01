@@ -71,7 +71,7 @@ test('offline list uses the same asset tags as the page, so an old file is never
   assert.ok(n>20);
 });
 
-test('hotfix pre-caches the exact PC renderer and uses a distinct cache revision',async()=>{const x=load();await x.trigger('install');assert(x.manifest().includes('engine/pc-three.js?v=14.2'));assert.match(source,/dny-v14\.2-stat-r4/);});
+test('hotfix pre-caches the exact PC renderer and uses a distinct cache revision',async()=>{const x=load();await x.trigger('install');assert(x.manifest().includes('engine/pc-three.js?v=14.3'));assert.match(source,/dny-v14\.3-stat-r4/);});
 const modeTags=()=>['career','manager'].map(n=>{const page=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');const m=page.match(new RegExp('assets/'+n+'\\.js\\?v=[^\\"\\s]+'));assert.ok(m,n+' bundle tag');return m[0];});
 test('first theme stadium stills and mode scripts are available offline',async()=>{const x=load();await x.trigger('install');for(const path of ['stadium.webp','stadium-portrait.webp',...modeTags(),'assets/stat-profile.js?v=3','assets/stat-profile-registry.js?v=3','assets/stat-profile-ui.js?v=1','assets/stat-profile.css?v=1','assets/player-db-runtime.js?v=14.2-stat-r1','assets/ground-physics.js?v=14.2-stat-r1','assets/postseason.js?v=14.2-first-theme-r1'])assert(x.manifest().includes(path),path);});
 

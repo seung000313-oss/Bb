@@ -19,6 +19,7 @@ const PALETTES={
  earth:['#3a3432','#5f5344','#887364','#d2b891','#527581'],
  zinc:['#303b45','#45515d','#71828a','#c9ced1','#536e79'],
  timber:['#2c1a11','#4a2c1b','#6d452a','#e6bf82','#7a4a26'],
+ cyber:['#04121f','#0a2c3c','#1f8f9b','#c9ffff','#0d4a58'],
  red:['#493738','#6f4447','#98595c','#edd5c4','#6b8190']
 };
 const packs=new Map(),cache=new Map();
