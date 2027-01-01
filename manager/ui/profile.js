@@ -8,7 +8,7 @@
   'use strict';
   var NS='http://www.w3.org/2000/svg';
   var POS={P:'투수',SP:'선발투수',RP:'구원투수',C:'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수',DH:'지명타자',TW:'투타 겸업'};
-  var PITCH={ff:'포심',ft:'투심',si:'싱커',fc:'커터',sl:'슬라이더',cu:'커브',ch:'체인지업',fs:'스플리터',fk:'포크',kn:'너클볼',sw:'스위퍼',sc:'스크루볼'};
+  var PITCH={ff:'포심',ft:'투심',si:'싱커',fc:'커터',sl:'슬라이더',cu:'커브',ch:'체인지업',fs:'스플리터',fk:'포크',kn:'너클볼',sw:'스위퍼',sc:'스크루볼',kc:'너클커브',cc:'서클체인지',sv:'슬러브',pm:'팜볼',sh:'슈트',gy:'자이로볼',vs:'종슬라이더',ki:'킥체인지업',fr:'프리즈비 슬라이더',up:'업슛',cs:'CS싱커',ct:'CS슬라이더',yp:'YP체인지업',mt:'MS투심',mw:'MS스위퍼'};
   var COLORS=['#d3a351','#6ac6bd','#95aef4','#ed8d88','#ac92e4','#d2ca79','#729cce','#b4c68f','#efb06f'];
   var num=function(v){return typeof v==='number'&&Number.isFinite(v);}, clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
   function round(v){return num(v)?Math.round(v*10)/10:null;}
@@ -84,6 +84,25 @@
     if(list.length&&num(firstShare)&&firstShare>0&&list.every(function(x){return num(x.level);})){var weights=list.map(function(x){return (x.id==='ff'?firstShare:1)*Math.pow(Math.max(20,x.level)/60,2);}),sum=weights.reduce(function(a,b){return a+b;},0);list=list.map(function(x,i){return Object.assign({},x,{share:round(weights[i]/sum*100)});}).sort(function(a,b){return b.share-a.share;});return {kind:'planned',rows:list};}
     return {kind:'known',rows:list};
   }
+  function disclosureLevel(level){return ['partial','mostly','hidden'].indexOf(level)>=0?level:'full';}
+  function stableHash(key){var h=2166136261;for(var i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);return h>>>0;}
+  // Bands have a fixed width and are anchored to the ability scale. No noise reveals a
+  // different interval by repeatedly opening the same profile. Preserve exceptional ratings.
+  function scoutRange(k,v,width){if(!num(v))return null;var cap=k==='velo'?Math.max(170,Math.ceil(v)):k==='potential'?99:Math.max(99,Math.ceil(v)),x=clamp(v,0,cap),lo=Math.floor(x/width)*width,hi=Math.min(cap,lo+width);return {low:lo,high:hi,text:lo+'~'+hi+(k==='velo'?' km/h':'')};}
+  function scoutView(config,a){
+    a=a||analyze(config);var level=disclosureLevel(config.scoutLevel),show=config.displayRating||function(v){return v;},p=config.player||{},cur=show(num(config.current)?config.current:a.current),pa=show(num(config.potential)?config.potential:a.potential.value);
+    var exactKeys=a.group==='P'?['control','stuff']:a.group==='TW'?['contact','control']:['contact','power'];
+    var rows=a.stats.map(function(x){return {id:x.id,value:x.value};});
+    if(num(pa))rows.push({id:'potential',value:pa});
+    if(level==='mostly')rows=rows.filter(function(x){return x.id!=='potential';});
+    if(level==='hidden'){var key=String(p.id||p.name||'player');rows.sort(function(x,y){return stableHash(key+':'+x.id)-stableHash(key+':'+y.id)||x.id.localeCompare(y.id);});rows=rows.slice(0,1+stableHash('count:'+key)%3);}
+    var width=level==='partial'?5:10;
+    return {level:level,current:cur,rows:rows.map(function(x){
+      var exact=level==='full'||level==='partial'&&exactKeys.indexOf(x.id)>=0;
+      var range=exact?null:scoutRange(x.id,x.value,width);
+      return {id:x.id,text:exact?Math.round(x.value)+(x.id==='velo'?' km/h':''):range.text,color:level==='hidden'?null:statGrade(scoreFor(x.id,x.value)),exact:exact};
+    })};
+  }
   var CSS='.sig-profile{--sp-bg:#172436;--sp-line:#405066;--sp-ink:#f2f5f8;--sp-muted:#c1ccdb;--sp-gold:#e6b85f;color:var(--sp-ink);background:var(--sp-bg);border:1px solid var(--sp-line);border-radius:11px;padding:13px;margin:12px 0;min-width:0;overflow:hidden;font-family:system-ui,sans-serif}.sig-profile *{box-sizing:border-box}.sig-profile h2,.sig-profile h3{color:var(--sp-ink);margin:0 0 8px;line-height:1.35;font-size:17px;font-weight:750}.sig-profile p{margin:5px 0;line-height:1.45}.sig-profile .sp-kicker{font-weight:800;letter-spacing:.12em;font-size:10px;color:#92c9bd;margin-bottom:6px}.sig-profile .sp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:12px}.sig-profile .sp-team{color:var(--sp-muted);font-size:12px}.sig-profile .sp-ratings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sig-profile .sp-rating{background:#21334a;border-top:2px solid #e6b85f;border-radius:6px;padding:9px;min-width:0}.sig-profile .sp-rating.potential{border-top-color:#72cdbc}.sig-profile .sp-label{color:var(--sp-muted);font-size:12px;font-weight:700;display:block}.sig-profile .sp-score{font:800 32px/1.16 system-ui,sans-serif;color:#fff;display:block;font-variant-numeric:tabular-nums}.sig-profile .sp-note{color:var(--sp-muted);font-size:11px;line-height:1.45}.sig-profile .sp-stars{display:inline-block;white-space:nowrap;letter-spacing:2px;position:relative;font-size:17px;line-height:1.3;color:#586d86;margin-top:3px}.sig-profile .sp-stars i{position:absolute;left:0;top:0;white-space:nowrap;overflow:hidden;color:var(--sp-gold);font-style:normal}.sig-profile .sp-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin:12px 0}.sig-profile .sp-stat{border-bottom:1px solid var(--sp-line);min-width:0;padding:4px 0;font-size:12px;color:var(--sp-muted)}.sig-profile .sp-stat b{float:right;color:var(--sp-ink);font-variant-numeric:tabular-nums}.sig-profile .sp-stat small{display:block;font-size:10px;clear:both}.sig-profile details{margin:8px 0;font-size:11px;color:var(--sp-muted)}.sig-profile summary{cursor:pointer;min-height:25px}.sig-profile .sp-viz{margin:15px 0 0;border-top:1px solid var(--sp-line);padding-top:12px}.sig-profile svg{display:block;width:100%;max-width:380px;height:auto;margin:0 auto;overflow:visible}.sig-profile svg text{font-family:system-ui,sans-serif;fill:#e8eef6;text-shadow:none}.sig-profile .sp-legend{display:flex;flex-wrap:wrap;gap:7px 12px;color:var(--sp-muted);font-size:11px;justify-content:center}.sig-profile .sp-key{display:inline-flex;align-items:center;gap:5px}.sig-profile .sp-dot{width:9px;height:9px;border-radius:2px;display:inline-block}.sig-profile .sp-pitchrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:5px 1px;border-bottom:1px solid var(--sp-line);font-size:12px;color:#e8eef6}.sig-profile .sp-pitchrow span:nth-child(2),.sig-profile .sp-pitchrow span:last-child{text-align:right}.sig-profile .sp-pitchrow.head{font-size:11px;color:var(--sp-muted)}@media(max-width:360px){.sig-profile{padding:10px}.sig-profile .sp-score{font-size:27px}.sig-profile .sp-head{align-items:flex-start;flex-direction:column}.sig-profile .sp-stats{gap:4px 8px}}';
   function render(parent,config){
     config=config||{};var doc=config.doc||parent.ownerDocument,p=config.player||{},a=analyze(config);
@@ -101,6 +120,18 @@
     var show=config.displayRating||function(v){return v;};
     var rawCurrent=config.displayRating?(num(config.current)?config.current:(config.ovr||function(x){return x.ovr;})(p)):a.current;
     var rawPotential=config.displayRating&&num(config.potential)?config.potential:a.potential.value;
+    var labels={contact:'컨택',power:'파워',speed:'주력',control:'제구',stuff:'구위',velo:'구속',stamina:'체력',acceleration:'순발력',fieldReaction:'수비 반응',catching:'포구력',throwPower:'송구력',fieldRange:'수비 범위',tempo:'완급조절',pickoff:'견제',mental:'멘탈',potential:'잠재 능력'};
+    if(disclosureLevel(config.scoutLevel)!=='full'){
+      var view=scoutView(config,a);card.setAttribute('data-scout-level',view.level);
+      showRating('현재 능력',view.current,null,'current','게임 종합 능력치');
+      var potRow=view.rows.find(function(x){return x.id==='potential';});
+      var masked=node(ratings,'div',null,'sp-rating potential');node(masked,'span','잠재 능력','sp-label');
+      var pv=node(masked,'strong',potRow?potRow.text:'–','sp-score');if(potRow&&potRow.color)pv.style.color=potRow.color;
+      var maskedStats=node(card,'div',null,'sp-stats');
+      view.rows.filter(function(x){return x.id!=='potential';}).forEach(function(x){var q=node(maskedStats,'div',null,'sp-stat');q.setAttribute('data-stat',x.id);node(q,'span',labels[x.id]);var val=node(q,'b',x.text);if(x.color)val.style.color=x.color;});
+      node(card,'p',view.level==='partial'?'일부 공개: 주요 능력치 2개와 추정 범위':view.level==='mostly'?'대부분 비공개: 세부 능력치는 추정 범위':'전면 비공개: 제한된 추정 범위만 공개','sp-note');
+      return card;
+    }
     showRating('현재 능력',show(rawCurrent),a.rank,'current','게임 종합 능력치');showRating('잠재 능력',show(rawPotential),a.potentialRank,'potential',a.potential.label);
     var stats=node(card,'div',null,'sp-stats'),labels={contact:'컨택',power:'파워',speed:'주력',control:'제구',stuff:'구위',velo:'구속',stamina:'체력',acceleration:'순발력',fieldReaction:'수비 반응',catching:'포구력',throwPower:'송구력',fieldRange:'수비 범위',tempo:'완급조절',pickoff:'견제',mental:'멘탈'};
     a.stats.forEach(function(x){var q=node(stats,'div',null,'sp-stat');node(q,'span',labels[x.id]);q.setAttribute('data-stat',x.id);var val=node(q,'b',Math.round(x.value)+(x.id==='velo'?' km/h':'')),grade=scoreFor(x.id,x.value);val.style.color=statGrade(grade);var track=node(q,'div',null,'sp-track'),fill=node(track,'i');fill.style.width=Math.max(0,Math.min(100,grade))+'%';fill.style.backgroundColor=statGrade(grade);if(x.rank)node(q,'small','상위 '+x.rank.top+'%  '+('★'.repeat(Math.floor(x.rank.stars)))+(x.rank.stars%1?'½':''));});
@@ -150,5 +181,5 @@
     }
     return card;
   }
-  return {render:render,rank:rank,analyze:analyze,projectedPeak:projectedPeak,zoneData:zoneData,pitchData:pitchData,side:side};
+  return {render:render,rank:rank,analyze:analyze,projectedPeak:projectedPeak,zoneData:zoneData,pitchData:pitchData,side:side,disclosureLevel:disclosureLevel,scoutRange:scoutRange,scoutView:scoutView};
 });

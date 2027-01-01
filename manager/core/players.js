@@ -33,6 +33,8 @@ var ManagerStat = (function(){
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const POS = ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH'];
   const FIELD = POS.slice(0, 8);
+  const PITCH_NAMES = Object.freeze({"ff":"포심","ft":"투심","si":"싱커","fc":"커터","sl":"슬라이더","cu":"커브","ch":"체인지업","fs":"스플리터","fk":"포크","kn":"너클볼","sw":"스위퍼","kc":"너클커브","cc":"서클체인지","sv":"슬러브","pm":"팜볼","sc":"스크루볼","sh":"슈트","gy":"자이로볼","vs":"종슬라이더","ki":"킥체인지업","fr":"프리즈비 슬라이더","up":"업슛","cs":"CS싱커","ct":"CS슬라이더","yp":"YP체인지업","mt":"MS투심","mw":"MS스위퍼"});
+  const pitchName = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(PITCH_NAMES,id) ? PITCH_NAMES[id] : '';
   function interp(pts, x) {
     if (x <= pts[0][0]) return pts[0][1];
     for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, b] = pts[i - 1], [c, d] = pts[i]; return b + (d - b) * (x - a) / (c - a); }
@@ -174,5 +176,5 @@ var ManagerStat = (function(){
     p.sal=Math.round(p.foreignUSD*.14/100)*100; // game fixed conversion: KRW 1,400/USD; no live FX claim.
     delete p.statProfile;ManagerStat.ensure(p);return p;
   }
-  return { POS, FIELD, clamp, interp, hash, ovr, misfit, familiar, isStar, market, yearly, freeAgent, service, maxYears, value, bundle, round, grow, retires, rookie, officialRookie, foreignCandidate, shift, statProfile:ManagerStat };
+  return { POS, FIELD, pitchName, clamp, interp, hash, ovr, misfit, familiar, isStar, market, yearly, freeAgent, service, maxYears, value, bundle, round, grow, retires, rookie, officialRookie, foreignCandidate, shift, statProfile:ManagerStat };
 });

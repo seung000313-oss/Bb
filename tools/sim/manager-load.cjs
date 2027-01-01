@@ -5,6 +5,7 @@ const ROOT = path.resolve(__dirname, '..', '..'), J = (p) => JSON.parse(fs.readF
 let real = null;
 module.exports = function load(patch) {
   const tuning = J('manager/data/tuning.json'), data = J('manager/data/league.json'), career = J('career/data/tuning.json');
+  career.pitches.list = J('manager/data/pitches.json').list;
   if (patch) patch(tuning, career);
   real = real || (0, eval)(execFileSync('python3', [path.join(ROOT, 'tools/alias_engine.py')], { encoding: 'utf8', maxBuffer: 1 << 24 }));
   const engine = R('career/engine/sim.js').create({ real, tuning: career, league: data }), parks = Object.fromEntries(data.clubs.map((c) => [c.id, c.park]));

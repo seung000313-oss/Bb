@@ -1,0 +1,194 @@
+{
+  "_note": "감독모드 전용 구종 카탈로그. 기존 10구종은 선수키우기 값을 유지. 추가 구종 dv는 본판 속도비 기반 게임 추정치이며 현재 DB의 MS/YP 구속차를 반영. 생성 선수의 특수구종 가중치는 0.",
+  "list": [
+    {
+      "id": "ff",
+      "label": "포심",
+      "dv": 0,
+      "brk": false,
+      "w": 0
+    },
+    {
+      "id": "ft",
+      "label": "투심",
+      "dv": -3,
+      "brk": false,
+      "w": 3
+    },
+    {
+      "id": "si",
+      "label": "싱커",
+      "dv": -4,
+      "brk": false,
+      "w": 2
+    },
+    {
+      "id": "fc",
+      "label": "커터",
+      "dv": -6,
+      "brk": true,
+      "w": 3
+    },
+    {
+      "id": "sl",
+      "label": "슬라이더",
+      "dv": -12,
+      "brk": true,
+      "w": 6
+    },
+    {
+      "id": "cu",
+      "label": "커브",
+      "dv": -22,
+      "brk": true,
+      "w": 5
+    },
+    {
+      "id": "ch",
+      "label": "체인지업",
+      "dv": -14,
+      "brk": true,
+      "w": 5
+    },
+    {
+      "id": "fs",
+      "label": "스플리터",
+      "dv": -10,
+      "brk": true,
+      "w": 3
+    },
+    {
+      "id": "fk",
+      "label": "포크",
+      "dv": -12,
+      "brk": true,
+      "w": 3
+    },
+    {
+      "id": "kn",
+      "label": "너클볼",
+      "dv": -38,
+      "brk": true,
+      "w": 0.3
+    },
+    {
+      "id": "sw",
+      "label": "스위퍼",
+      "dv": -20,
+      "brk": true,
+      "w": 0
+    },
+    {
+      "id": "kc",
+      "label": "너클커브",
+      "dv": -28,
+      "brk": true,
+      "w": 0
+    },
+    {
+      "id": "cc",
+      "label": "서클체인지",
+      "dv": -22,
+      "brk": true,
+      "w": 0
+    },
+    {
+      "id": "sv",
+      "label": "슬러브",
+      "dv": -23,
+      "brk": true,
+      "w": 0
+    },
+    {
+      "id": "pm",
+      "label": "팜볼",
+      "dv": -36,
+      "brk": true,
+      "w": 0
+    },
+    {
+      "id": "sc",
+      "label": "스크루볼",
+      "dv": -26,
+      "brk": true,
+      "w": 0
+    },
+    {
+      "id": "sh",
+      "label": "슈트",
+      "dv": -7,
+      "brk": false,
+      "w": 0
+    },
+    {
+      "id": "gy",
+      "label": "자이로볼",
+      "dv": -15,
+      "brk": true,
+      "w": 0
+    },
+    {
+      "id": "vs",
+      "label": "종슬라이더",
+      "dv": -16,
+      "brk": true,
+      "w": 0
+    },
+    {
+      "id": "ki",
+      "label": "킥체인지업",
+      "dv": -22,
+      "brk": true,
+      "w": 0
+    },
+    {
+      "id": "fr",
+      "label": "프리즈비 슬라이더",
+      "dv": -7,
+      "brk": true,
+      "w": 0
+    },
+    {
+      "id": "up",
+      "label": "업슛",
+      "dv": -4,
+      "brk": false,
+      "w": 0
+    },
+    {
+      "id": "cs",
+      "label": "CS싱커",
+      "dv": -3,
+      "brk": false,
+      "w": 0
+    },
+    {
+      "id": "ct",
+      "label": "CS슬라이더",
+      "dv": -16,
+      "brk": true,
+      "w": 0
+    },
+    {
+      "id": "yp",
+      "label": "YP체인지업",
+      "dv": -15,
+      "brk": true,
+      "w": 0
+    },
+    {
+      "id": "mt",
+      "label": "MS투심",
+      "dv": 0,
+      "brk": false,
+      "w": 0
+    },
+    {
+      "id": "mw",
+      "label": "MS스위퍼",
+      "dv": -16,
+      "brk": true,
+      "w": 0
+    }
+  ]
+}

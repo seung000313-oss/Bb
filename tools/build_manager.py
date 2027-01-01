@@ -19,7 +19,8 @@ from build_running_profiles import build_running
 ROOT = BC.ROOT
 LEAGUE = ROOT / 'manager/data/league.json'
 OUT = ROOT / 'assets/manager.js'
-PITCH = {'포심': 'ff', '투심': 'ft', '싱커': 'si', '커터': 'fc', '슬라이더': 'sl', '스위퍼': 'sl', '커브': 'cu', '체인지업': 'ch', '스플리터': 'fs', '포크': 'fk', '너클볼': 'kn'}
+MANAGER_PITCHES = json.loads(BC.read('manager/data/pitches.json'))['list']
+PITCH = {p['label']:p['id'] for p in MANAGER_PITCHES}
 SPEED = {'C': 38, '1B': 40, 'DH': 38, '3B': 48, '2B': 58, 'SS': 62, 'LF': 54, 'RF': 54, 'CF': 68}
 
 
@@ -78,7 +79,7 @@ def league():
         if f:
             q.update(foreignCategory=f[0], foreignStatus=f[1], foreignStartYear=f[2])
         if p['isP']:
-            ars = list(dict.fromkeys(PITCH.get(a['n'].replace('YP', '').replace('MS', '')) for a in p['arsenal']))
+            ars = list(dict.fromkeys(PITCH.get(a['n']) for a in p['arsenal']))
             q.update(pos='P', role=p['role'], control=p['control'], stuff=p['stuff'], velo=p['velo'], stamina=p['stamina'],
                      ars=[a for a in ars if a] or ['ff', 'sl'])
         else:
@@ -117,7 +118,7 @@ def league():
         q = {k:x[k] for k in ('id','name','club','isP','hand')}
         q.update(age=min(43,28+base['season']-y),openingClub=shorts[dst],scenarioOnly=2027)
         if is_p:
-            q.update(pos='P',role=x['role'],control=x['control'],stuff=x['stuff'],velo=x['velo'],stamina=x['stamina'],ars=list(dict.fromkeys(PITCH.get(a['n'].replace('YP','').replace('MS','')) for a in x['arsenal'] if PITCH.get(a['n'].replace('YP','').replace('MS','')))) or ['ff','sl'])
+            q.update(pos='P',role=x['role'],control=x['control'],stuff=x['stuff'],velo=x['velo'],stamina=x['stamina'],ars=list(dict.fromkeys(PITCH.get(a['n']) for a in x['arsenal'] if PITCH.get(a['n']))) or ['ff','sl'])
         else:
             pos=x.get('pos') if x.get('pos') in SPEED else 'LF'
             q.update(pos=pos,positions=[pos],contact=x['contact'],power=x['power'],speed=x.get('speed') or SPEED[pos])
@@ -143,6 +144,7 @@ def bundle(data):
     js = lambda rel: BA.js_for_script(BC.read(rel), rel).rstrip() + ';'
     tuning = json.loads(BC.read('career/data/tuning.json'))
     engine = {k: tuning[k] for k in ('engine', 'adapter', 'pitches')}
+    engine['pitches'] = dict(engine['pitches'], list=MANAGER_PITCHES)
     parts = ['/* 시그니처 나인 감독모드 묶음 — 자동 생성(tools/build_manager.py). 직접 고치지 말고 manager/ 를 고친 뒤 다시 빌드한다. */',
              '(function (window) {', 'if (window.ManagerMode) return;',
              'var page = window, globalThis = {};   // 선수키우기 묶음의 전역 이름과 겹치지 않게 이 안에서만 쓴다',

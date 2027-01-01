@@ -22,7 +22,7 @@
     const { T, get, engine } = cx, PN = cx.pitches || {};
     const box = (o, id) => o[id] || (o[id] = {});
     const lead = (m, s) => m.score[s] - m.score[1 - s];
-    function arsenal(p) { const l = (p.ars || []).filter((x) => PN[x] || !cx.pitches); return (l.length ? l : ['ff', 'sl']).map((id) => ({ id, lv: p.stuff })); }
+    function arsenal(p) { const l = (p.ars || []).filter((x) => P.pitchName(x) && (PN[x] || !cx.pitches)); return (l.length ? l : ['ff', 'sl']).map((id) => ({ id, lv: p.stuff })); }
     // 리그 주전 평균에서 떨어진 정도를 넓혀, 선수 능력 차이가 한 시즌 승수에 드러나게 한다
     const wide = (k, v) => clamp(T.gap[k] + (v - T.gap[k]) * ((k==='control'||k==='stuff')&&v<T.gap[k]?(T.gap.pitchBelow??T.gap.k):T.gap.k) + (k === 'contact' || k === 'power' ? T.gap.bat : 0), 12, 112);
     // The DB evidence floor is supplemental movement, not legacy OVR.
@@ -223,6 +223,7 @@
       adv.runs.forEach((x,i) => { inc(box(m.b, x.id), 'r', 1); const o = x.pid || def.p; if (!x.ue && !lost && r.res !== 'E') inc(box(m.q, o), 'er', 1); if (o === def.sp) def.spR++; charge = o; if(leadBeforeRuns<=0&&leadBeforeRuns+i+1===1)goAheadCharge=o; });
       m.outs += adv.outs; m.score[s] += runs; m.runs[s][m.inn - 1] = (m.runs[s][m.inn - 1] || 0) + runs;
       m.last = { charge:goAheadCharge||charge }; checkLead(m, ev.steal?.double && ev.steal.homeOk ? Math.sign(m.score[s] - runs - m.score[d]) : before, s);
+      if(trace.length){const last=trace.at(-1);if(P.pitchName(last.id)){ev.pitch=last.id;ev.pitchVelo=last.v;}}
       Object.assign(ev, { looking: r.res === 'K' && (r.looking===true || trace.at(-1)?.k === 'S'), so: Q.so || 0, res: r.res, how: r.how || '', f: r.fielder || '', dist: Math.round(r.dist || 0), type: r.type || '', runs, dp: !!adv.dp, tp: !!adv.tp, sf: !!adv.sf, ibb: !!r.ibb, by: adv.runs.map((x) => x.id), sc: m.score.slice(), great: !!r.great }); if (out) out.bases = m.bases.slice();
       return close(m, ev, was);
     }
