@@ -434,7 +434,7 @@ export function tryRig(ctx) {
   if (fwd.dot(want) < 0) { side.negate(); fwd.negate() }
   const upO = new THREE.Vector3().crossVectors(fwd, side);
   const qBody = new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(side, upO, fwd));
-  if (ctx.pm) { I.planted=null; blendPM(I, ctx); poseJoints(I, ctx, sc); return finish(I, ctx) }
+  if (ctx.pm) { I.planted=null; if(ctx.pm.live)I.pmS=null;else blendPM(I, ctx); poseJoints(I, ctx, sc); return finish(I, ctx) }
   const clip = ctx.motion && clipFor(I, ctx.motion.name, !!ctx.motion.mirror);
   if (clip) {   // 동작 자료: 발 위치에 세우고 보는 방향만 맞춘 뒤 게임이 정한 시점의 자세를 쓴다
     I.root.position.copy(ctx.base); const yaw = Math.atan2(want.x, want.z); I.root.quaternion.setFromAxisAngle(v1.set(0, 1, 0), yaw);
