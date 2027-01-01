@@ -10,7 +10,7 @@ export function powerOf(team, pack) {
 }
 export function rowOvr(row, pack, ids = pack.sport.stats.map((s) => s.id), pivot = pack.sport.overall.pivot, stretch = pack.sport.overall.stretch) { const w = pack.sport.positions[row[1]].w; let v = 0; ids.forEach((k, i) => { v += w[k] * row[4 + i]; }); return Math.min(99, pivot + (v - pivot) * stretch); }
 export function newCup({ us, level, len, seed }, pack) {
-  const r = makeRng(seed), rest = pack.teams.map((_, i) => i).filter((i) => i !== us); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(r.next() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  const r = makeRng(seed), chosen = pack.teams[us], compatible = pack.teams.map((_, i) => i).filter((i) => i !== us && (chosen?.legend ? pack.teams[i].legend && pack.teams[i].kind === chosen.kind && (chosen.kind !== 'season' || pack.teams[i].era === chosen.era) : !pack.teams[i].legend)), rest = compatible.length >= 15 ? compatible : pack.teams.map((_, i) => i).filter((i) => i !== us); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(r.next() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
   const t = rest.slice(0, 15); t.splice(Math.floor(r.next() * 16), 0, us); return { us, level, len, seed: seed >>> 0, teams: t, rounds: [], out: false };
 }
 /** 이번 라운드에 남은 팀. 앞에서부터 둘씩 붙는다. */

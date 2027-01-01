@@ -1,6 +1,7 @@
 // 리그: 해마다 바뀌는 명단, 팀 전력, 순위. 시드와 연도로 다시 계산할 수 있어 저장하지 않는다.
 import { makeRng } from '../rng.mjs';
 import { clamp, overall } from './player.mjs';
+import { keeperRatings } from '../eleven/keeper.mjs';
 
 const mix = (...n) => n.reduce((h, v) => Math.imul(h ^ (v + 0x9e3779b9), 0x85ebca6b) >>> 0, 0x1234567);
 export const seedOf = mix;
@@ -23,8 +24,9 @@ export function rosterAt(team, year, seed, pack) {
         const d = drift(age); for (const k of ids) who.st[k] = clamp(who.st[k] + d, 30, 99);
       }
     }
-    const pid = S.positions[pos].id;
-    return { id: `${team}-${slot}-${gen}`, name: who.name, pos: pid, age, h: who.h, st: who.st, ovr: overall(who.st, pid, pack), rookie: gen > 0 && age === 20, no: gen || v[ids.length] == null ? mix(team, slot, gen) % 56 : v[ids.length] };
+    const pid = S.positions[pos].id;let gk;
+    if(pack.id==='eleven'&&pid==='GK'){const identity=gen===0?pack.teams[team].identities?.[slot]?.gk:null;if(identity){const before=Object.fromEntries(ids.map((k,i)=>[k,v[i]])),old=keeperRatings(before),now=keeperRatings(who.st),base=keeperRatings(before,identity);gk=keeperRatings(who.st,Object.fromEntries(Object.keys(base).map(k=>[k,base[k]+now[k]-old[k]])));}else gk=keeperRatings(who.st);}
+    return { id: `${team}-${slot}-${gen}`, name: who.name, pos: pid, age, h: who.h, st: who.st,...(gk?{gk}:{}), ovr: overall(who.st, pid, pack,gk), rookie: gen > 0 && age === 20, no: gen || v[ids.length] == null ? mix(team, slot, gen) % 56 : v[ids.length] };
   });
 }
 /** 출전 시간 비중으로 구한 팀 전력. me가 있으면 순위에 맞는 자리에 끼운다. */

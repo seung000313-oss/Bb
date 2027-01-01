@@ -495,7 +495,8 @@ function figure(ctx,J0,pr,opt){
    chain(pants,1,3);
    joint(mix(h,k,.45),k,mix(k,a,.52),out,.056,.043,.036);
    if(U.sideStripe){const lat=unit(sub(J.hipL,J.hipR)),d=s==='L'?1:-1;if(dot(lat,eye)*d>-.25)stroke(PF.slice(1).map(([t,q,o])=>add(add(bend(h,k,a,t),mul(out,o)),mul(lat,d*q*.93))),U.sideStripe,.0085)}
-   if(gear&&!opt.back){const n=unit(sub(mean(h,a),k));chain([{p:add(k,mul(eye,.022)),r:.047,c:'#3a5063'},{p:add(mix(k,a,.35),mul(eye,.016)),r:.037,c:'#304558'},{p:add(mix(k,a,.88),mul(eye,.012)),r:.028,c:'#304558'}])}
+   if(gear&&!opt.back&&!opt.plateUmp){const guard=[{p:add(k,mul(eye,.028)),r:.051,c:'#3a5063'},{p:add(mix(k,a,.22),mul(eye,.023)),r:.043,c:'#304558'},{p:add(mix(k,a,.60),mul(eye,.015)),r:.036,c:'#304558'},{p:add(mix(k,a,.88),mul(eye,.012)),r:.028,c:'#304558'}];chain(guard);for(const q of [guard[1],guard[2]])stroke([add(q.p,mul(right,-q.r*.92)),add(q.p,mul(right,q.r*.92))],'#668095',.006);}
+
   });
  }
 
@@ -528,8 +529,11 @@ function figure(ctx,J0,pr,opt){
   if(gear){   // 포수 보호대
    const mid=opt.frontAngle??Math.PI/2;
    if(!opt.back){const rows=[4,5,6,7,8,9,10],W=[.8,.95,1.05,1.1,1.05,.95,.7],P=[...rows.map((i,k)=>ring[i].pt(mid-W[k],1.12)),...rows.map((i,k)=>ring[i].pt(mid+W[k],1.12)).reverse()].map(p=>pr(p));
-    ctx.beginPath();P.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();const a=pr(ring[7].pt(mid-1.1,1.1)),b=pr(ring[7].pt(mid+1.1,1.1)),g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,tone('#3d566b',.86));g.addColorStop(.45,'#456078');g.addColorStop(1,tone('#3d566b',.8));ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#22303c';ctx.lineWidth=Math.max(.6,H*.006);ctx.stroke();
+    ctx.beginPath();P.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();const a=pr(ring[7].pt(mid-1.1,1.1)),b=pr(ring[7].pt(mid+1.1,1.1)),g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);const pad=opt.plateUmp?'#33373d':'#456078';g.addColorStop(0,tone(pad,.76));g.addColorStop(.45,pad);g.addColorStop(1,tone(pad,.72));ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#22303c';ctx.lineWidth=Math.max(.6,H*.006);ctx.stroke();
     for(const d of [-.6,-.2,.2,.6])seam(mid+d,4,9,'#2a3b49',.0055,1.13);
+    for(const i of [5,6,7,8,9]){const r=ring[i],a=W[i-4]*.9;stroke(seqN(11,j=>r.pt(mid-a+2*a*j/10,1.14)),opt.plateUmp?'#53555b':'#8297a8',.005);}
+    for(const d of [-1,1]){const r=ring[9],q=r.pt(mid+d*.88,1.16),v=at(q,.028);if(v){ctx.fillStyle=opt.plateUmp?'#282b31':'#344c62';ctx.beginPath();ctx.ellipse(v.x,v.y,v.r,v.r*1.36,d*.22,0,TAU);ctx.fill();}}
+
    }else{const A=[ring[9].pt(mid+Math.PI-.9,1.03),ring[6].pt(mid+Math.PI+.75,1.03)],B=[ring[9].pt(mid+Math.PI+.9,1.03),ring[6].pt(mid+Math.PI-.75,1.03)];stroke(A,'#2a3b49',.016);stroke(B,'#2a3b49',.016)}
   }
  });
@@ -555,7 +559,7 @@ function figure(ctx,J0,pr,opt){
   });
   if(gear&&s===gear){job(depth(ha)+(opt.back?.1:-.16)*unitZ,()=>{   // 포수 미트: 공이 들어오는 자리는 손 관절과 같은 화면 위치다
     const c=add(ha,mul(eye,opt.back?0:.05));chain([{p:add(c,add(mul(right,-.012),mul(top,-.018))),r:.062,c:'#845631'},{p:add(c,mul(top,.012)),r:.066,c:'#845631'}]);
-    if(!opt.back){const m=at(c,.047);if(m){const g=ctx.createRadialGradient(m.x,m.y,m.r*.1,m.x,m.y,m.r);g.addColorStop(0,'#3c2616');g.addColorStop(1,'#6a4627');ctx.fillStyle=g;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,TAU);ctx.fill();ctx.strokeStyle='#bc8c57';ctx.lineWidth=Math.max(.7,H*.007);ctx.stroke()}}});continue}
+    if(!opt.back){const m=at(c,.047);if(m){const g=ctx.createRadialGradient(m.x,m.y,m.r*.1,m.x,m.y,m.r);g.addColorStop(0,'#3c2616');g.addColorStop(1,'#6a4627');ctx.fillStyle=g;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,TAU);ctx.fill();ctx.strokeStyle='#bc8c57';ctx.lineWidth=Math.max(.7,H*.007);ctx.stroke();if(near){for(let i=0;i<12;i++){const a=i*TAU/12;ribbon(m,a)}function ribbon(m,a){ctx.beginPath();ctx.moveTo(m.x+Math.cos(a)*m.r*.91,m.y+Math.sin(a)*m.r*.91);ctx.lineTo(m.x+Math.cos(a+.08)*m.r*1.10,m.y+Math.sin(a+.08)*m.r*1.10);ctx.stroke()}}}}});continue}
   if(mitt)job(depth(ha)-.03*unitZ,()=>{
    // 글러브: 손가락 넷·엄지·포켓·그물을 손목 방향 기준의 3차원 좌표로 놓는다(d 손끝, w 엄지, n 손바닥)
    const c=U.glove,f=ring[8].f,ref=add(UP,mul(f,.45)),w=unit(sub(ref,mul(d,dot(ref,d)))),chi=dot(cross(f,UP),sub(J.shR,J.shL))<0?-1:1,n=mul(cross(d,w),(s==='L'?1:-1)*chi);
@@ -742,7 +746,8 @@ const fmFrame=(()=>{
   ortho=(a,n)=>unit(plane(a,n),unit(plane(Math.abs(n[1])<.85?up:[1,0,0],n))),
   rot=(a,n,t)=>add(add(mul(a,Math.cos(t)),mul(cross(n,a),Math.sin(t))),mul(n,dot(n,a)*(1-Math.cos(t)))),
   soft=(x,b)=>b*Math.tanh(x/b), ramp=(t,a,b)=>fmSm((t-a)/(b-a)),
-  pulse=(t,p)=>p[0]*fmG(t,p[1],p[2]);
+  pulse=(t,p)=>p[0]*fmG(t,p[1],p[2]),
+  transfer=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d));
  // 단조 3차 보간. 정점에서 과도하게 꺾이거나 키 사이로 튀어나오지 않는다.
  function curve(t,keys){
    let i=0;while(i<keys.length-2&&keys[i+1][0]<t)i++;
@@ -860,6 +865,11 @@ const fmFrame=(()=>{
      lift=ramp(t,-.8,-.64)*(1-ramp(t,-.31,-.15)),
      kick=pulse(t,p.kick)*lift, width=soft(p.width,.105), turn=ramp(t,-.145,.065)*active,
      j={pel:[r.pel[0],r.pel[1]-.036-soft(p.crouch,.062)*(1-.38*turn),r.pel[2]-width*.38]};
+   // Load into trail hip, then brace the front leg after contact. The exact impact
+   // pose, hand grip and foot targets at t=0 remain the original engine pose.
+   const trailLoad=transfer(t,-.75,-.49,-.25,-.07),frontBrace=transfer(t,.035,.13,.28,.53);
+   j.pel[2]+=-.033*trailLoad+.024*frontBrace;
+   j.pel[1]-=.012*trailLoad+.008*frontBrace;
    // 배트를 몸 앞으로 내밀고 있다가 활을 당기듯 뒤로 뺀다 / 활짝 연 앞발을 반쯤 끌어와 멈췄다가 투수 쪽으로 딛는다(음수면 두 발 자리를 바꿔 뒷발을 바깥에 둔다)
    const show=(p.front||0)*(1-ramp(t,-.60,-.36)+ret),wide=(p.step||0)*(1-.55*ramp(t,-.78,-.52)-.45*ramp(t,-.40,-.20)+ret),
      hop=Math.abs(p.step||0)*(.19*fmG(t,-.65,.05)+.13*fmG(t,-.30,.05));
@@ -894,6 +904,7 @@ const fmFrame=(()=>{
    [-.355,-.17,-.78,-.65,-.46,-.87,-.28],[-.265,.36,-.27,-.96,-.54,-.25,-.86],
    [-.195,.53,.04,-.89,-.64,.54,-.56]];
  function pitch(t,p,kind){
+   const defaultDrive=p===FM_DEF.p;
    const ret=ramp(t,.65,1.2),active=1-ret,start=ramp(t,-.9,-.65)*active,
      r=lerpPJ(motJ(kind,Math.min(.65,t),'R'),motJ(kind,-.9,'R'),ret),
      low=kind==='under',push=ramp(t,-.56,-.095)*active,plant=ramp(t,-.54,-.153)*active,
@@ -901,22 +912,41 @@ const fmFrame=(()=>{
      kick=pulse(t,p.kick)*ramp(t,-.9,-.745)*(1-ramp(t,-.43,-.23)),
      j={pel:[r.pel[0],r.pel[1]-.014+.033*fmG(t,.006,.062)+.05*(low?1:0)*fmG(t,.18,.31)-.066*fmG(t,-.156,.089)-soft(p.drop,.07)*push,
        r.pel[2]+push*(.38*shift+.62*step)]};
-   hips(j,sub(r.hipL,r.hipR));
+   // Pelvis leads on stride, the lead knee absorbs landing, then the trunk
+   // continues forward into the braced front leg while the back foot recovers.
+   // Compact envelopes are zero at release; the computed ball release is unchanged.
+   const drive=transfer(t,-.63,-.36,-.19,-.015),brace=transfer(t,.035,.14,.31,.59);
+   // v14.1 default delivery: drive toward the plate, absorb stride contact,
+   // then rotate over a firm lead leg. Compact C1 envelopes keep the exact
+   // release joint coordinates and all saved/custom deliveries unchanged.
+   const stepDrive=defaultDrive?transfer(t,-.44,-.26,-.16,-.015):0,
+     landing=defaultDrive?transfer(t,-.205,-.15,-.105,-.015):0,
+     firm=defaultDrive?transfer(t,.012,.105,.24,.47):0,
+     rearTurn=defaultDrive?transfer(t,.012,.12,.30,.65):0;
+   j.pel[2]+=.040*stepDrive+.016*landing+.034*firm;
+   j.pel[1]+=-.006*stepDrive-.020*landing+.030*firm;
+   j.pel[2]+=.032*drive+.026*brace;
+   j.pel[1]-=.015*drive+.009*brace;
+   hips(j,rot(sub(r.hipL,r.hipR),up,.075*drive+.080*stepDrive-.105*rearTurn));
    const [lx,ly,lz,kx,kz]=curve(t,[
      [-.9,.016,.057,.192,-1,.25],[-.73,.023,.281,.092,-1,.22],
      [-.625,.046,.335,.094,-1,.33],[-.49,.05,.233,.274,-.94,.61],
      [-.35,.008,.168,.52,-.55,1],[-.24,-.012,.112,.733,-.13,1],
      [-.15,-.018,.057,.829,-.03,1],[.37,-.018,.057,.829,-.02,1],
      [.65,.082,.057,.86,.35,1],[.94,.084,.057,.56,-.4 ,.89],[1.2,.016,.057,.192,-1,.25]]);
-   const [rx,ry,rz]=curve(t,[[-.9,-.016,.057,-.043],[-.45,-.016,.057,-.043],[-.26,-.016,.057,-.043],
+   // Reparameterize the release-to-recovery arc instead of teleporting
+   // the trailing foot. Peak advance ~70 ms, tapering out before replant.
+   const rearT=t+(defaultDrive?.075*transfer(t,0,.15,.32,.65):0);
+   const [rx,ry,rz]=curve(rearT,[[ -.9,-.016,.057,-.043],[-.45,-.016,.057,-.043],[-.26,-.016,.057,-.043],
      [-.15,-.023,.085,.068],[-.08,-.04,.1,.177],[0,-.057,.156,.298],[.15,-.11,.321,.374],
      [.27,-.167,.344,.435],[.44,-.27,.235,.644],[.65,-.224,.057,.826],[.76,-.221,.057,.81],
      [.97,-.121,.157,.263],[1.2,-.016,.057,-.043]]);
-   const L=[lx,Math.max(.057,ly+soft(kick,.131)),lz+step*plant],
+   const contactPull=defaultDrive?.016*transfer(t,-.28,-.20,-.174,-.15):0;
+   const L=[lx,Math.max(.057,ly+soft(kick,.131)-contactPull),lz+step*plant],
      R=[rx,ry,rz+(.38*shift+.62*step)*ramp(t,-.43,-.1)*active ],
-     pivot=ramp(t,-.26,.06)*active,back=ramp(t, .22,.63)*active,
+     pivot=ramp(rearT,-.26,.06)*active,back=ramp(rearT, .22,.63)*active,
      lift=ramp(t,-.9,-.73)*(1-ramp(t,-.365,-.152));
-   legs(j,L,R,[kx,0,kz],[-1+.95*back,0,.26+1.48*pivot],
+   legs(j,L,R,[kx,0,kz],[-1+.95*back,0,.26+1.48*pivot+.20*rearTurn],
      [kx+.31*plant,-.36-.9*lift,kz],[-1+.89*pivot,-.34-1.38*(pivot-back),.15+.84*pivot]);
    const x=soft(pulse(t,p.back)+pulse(t,p.fwd),low?.17:.29)*start,
      z=-soft(pulse(t,p.lat),.235)*start,tilt=v=>rot(rot(v,[1,0,0],x),[0,0,1],z);
@@ -926,7 +956,7 @@ const fmFrame=(()=>{
      const q=ramp(t,-.22,-.1)*(1-ramp(t,.145,.33));
      spine=mix(spine,curve(t,[[-.22,-.02,.3,-.042],[-.1,-.106,.27,.03],[-.052,-.134,.223,.146],[0,-.053,.178,.246],[.09,.109,.164,.245],[.27,.19,.144,.2]]),q)
    }
-   let u=unit(tilt(spine));
+   let u=unit(tilt(add(spine,[0,0,.018*brace-.012*drive+.026*firm])));
    if(u[1]<.56)u=add(mul(unit([u[0],0,u[2]]),Math.sqrt(1-.56*.56)),[0,.56,0]);
    torso(j,u,tilt(axis));
    const side=unit(sub(j.shL,j.shR)),front=cross(side,u);
@@ -1053,7 +1083,7 @@ const hand=()=>type==='p'?(card&&card.hand==='L'?'L':'R'):(card&&card.hand==='S'
 const kind=()=>card?card.arm:'over';
 const RANGE={p:[-0.9,1.2],b:[-0.8,0.9]};
 function base(T){return fmFrame(type==='p'?kind():'bat',T,hand(),baseForm)}
-function studioForm(Q){return fmClean(Q,type)||(type==='b'?n9DefaultBatForm(card):Q)}
+function studioForm(Q){return fmClean(Q,type)||(type==='b'?n9DefaultBatForm(card):FM_DEF.p)}
 function adj(T,Q){return fmFrame(type==='p'?kind():'bat',T,hand(),Q||drawForm||P)}
 const pose=(T,k)=>k==='a'?adj(T):base(T);
 const B=()=>hand()==='L'?'L':'R',F=()=>hand()==='L'?'R':'L';

@@ -24,7 +24,7 @@ export function slotAt(team, i, ball, have) {
 /** 오프사이드 줄: 상대의 뒤에서 두 번째 선수(또는 공)의 깊이 */
 export function offsideLine(s, team) {
   let a = 999, b = 999; // 가장 뒤, 그다음
-  for (const p of s.p) if (p.team !== team) { const d = ahead(team, p.y); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+  for (const p of s.p) if (!p.dismissed&&p.team !== team) { const d = ahead(team, p.y); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
   return Math.min(b, ahead(team, s.ball.y), LEN / 2);
 }
 /** 점 p에서 선분 a→b까지의 거리와, 선분 위의 비율 */

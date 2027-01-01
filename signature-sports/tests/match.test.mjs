@@ -11,17 +11,17 @@ import { makeRng } from '../core/rng.mjs';
 import { elevenPackLite } from './helpers.mjs';
 
 const P5 = loadPack(), P11 = elevenPackLite(), twin = (v) => JSON.parse(JSON.stringify(v));
-function play5(m) { const r = makeRng(3); let n = 0; while (m.phase !== 'over') { m = G5.resume(m); const s = G5.open(m, P5), mind = mind5(); while (!s.out) step5(s, bot5(s, B5.normal, r, mind, DT)); m = G5.commit(m, s.out, s.t, P5); assert.deepEqual(G5.cleanGame(twin(m), P5), { ...m, last: null }); assert(++n < 900); } return m; }
+function play5(m) { const r = makeRng(3); let n = 0; while (m.phase !== 'over') { m = G5.resume(m); const s = G5.open(m, P5), mind = mind5(); while (!s.out) step5(s, bot5(s, B5.normal, r, mind, DT)); m = G5.commit(m, s.out, s.t, P5); assert.deepEqual(G5.cleanGame(twin(m), P5), m); assert(++n < 900); } return m; }
 
 test('농구 경기: 끝까지 뛰고, 점수와 선수 기록의 합이 맞는다', () => {
   for (const seed of [1, 2, 3, 4]) {
     const m = play5(G5.newGame({ us: seed, them: 20, len: 1, seed }, P5)); assert(G5.winnerOf(m) >= 0); assert(m.part >= 3 && m.quarters.length === m.part + 1);
-    for (const t of [0, 1]) { const mine = Object.entries(m.pl).filter(([k]) => k[0] === String(t)).map(([, v]) => v); assert.equal(mine.reduce((a, v) => a + v[0], 0), m.score[t]); for (const v of mine) { assert.equal(v[0], v[5] * 2 + v[7]); assert(v[5] <= v[6] && v[7] <= v[8] && v[8] <= v[6]); } }
+    for (const t of [0, 1]) { const mine = Object.entries(m.pl).filter(([k]) => k[0] === String(t)).map(([, v]) => v); assert.equal(mine.reduce((a, v) => a + v[0], 0), m.score[t]); for (const v of mine) { assert.equal(v[0], v[5] * 2 + v[7] + (v[9] || 0)); assert(v[5] <= v[6] && v[7] <= v[8] && v[8] <= v[6]); } }
     assert(G5.bestOf(m).rate > 0);
   }
 });
 test('농구 경기: 패스를 받은 선수를 이어서 조작하고, 상대도 패스한다', () => {
-  let m = { ...G5.newGame({ us: 0, them: 1, seed: 8 }, P5), poss: 0 }, got = 0;
+  let m = { ...G5.newGame({ us: 0, them: 1, seed: 8 }, P5), poss: 0,tipPending:false }, got = 0;
   for (let i = 0; i < 30; i++) { const s = G5.open({ ...m, turn: i }, P5), key = s.off[1].key; step5(s, { mx: 0, my: 0, pass: 1 }); for (let k = 0; k < 90 && s.phase === 'pass'; k++) step5(s, { mx: 0, my: 0 }); if (s.phase === 'live') { got++; assert.equal(s.off[0].key, key); assert.equal(s.off[0].id, 0); assert.equal(s.holder, 0); assert.equal(new Set(s.off.map((p) => p.key)).size, 5); } }
   assert(got > 15); let passes = 0; m = { ...m, poss: 1 };
   for (let i = 0; i < 30; i++) { const s = G5.open({ ...m, turn: i }, P5); while (!s.out) { step5(s, { mx: 0, my: 0 }); passes += s.events.some((e) => e.type === 'pass'); } } assert(passes > 4, `상대 패스 ${passes}`);

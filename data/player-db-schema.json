@@ -752,5 +752,34 @@
       99
     ]
   },
-  "maxPitches": 5
+  "maxPitches": 5,
+  "statProfile": {
+    "version": 1,
+    "range": [
+      20,
+      99
+    ],
+    "hitter": [
+      "acceleration",
+      "fieldReaction",
+      "catching",
+      "throwPower",
+      "fieldRange"
+    ],
+    "pitcher": [
+      "fieldReaction",
+      "tempo",
+      "pickoff",
+      "mental"
+    ],
+    "sources": [
+      "neutral",
+      "position-prior",
+      "existing-rating",
+      "kbo-season-proxy",
+      "manual",
+      "generated",
+      "trained"
+    ]
+  }
 }

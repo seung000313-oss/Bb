@@ -49,8 +49,8 @@ test('FA: 예산·인원·기간을 지키고 답은 하루 뒤에 온다', () =
 });
 
 test('트레이드: 불공정한 제안과 규칙 위반을 막고, 성사되면 양쪽이 바뀐다', () => {
-  const w = season(), by = (c) => A.list(w, c).filter((p) => !p.inj).sort((a, b) => A.value(b) - A.value(a)), mine = by('c03'), their = by('c01'); assert.ok(!A.propose(w, 'c01', [mine.at(-1).id], [their[0].id]).ok); assert.ok(A.tradeCheck(w, 'c03', [mine[0].id], [mine[1].id])); assert.ok(A.tradeCheck(w, 'c01', [mine[0].id, mine[0].id], [their[0].id])); assert.ok(A.tradeCheck(w, 'c01', mine.slice(0, 4).map((p) => p.id), [their[0].id]));
-  const give = mine[0].id, get = their.find((p) => A.tradeCheck(w, 'c01', [give], [p.id]) === '' && ((v) => v.in >= v.out)(A.tradeValue(w, 'c01', [give], [p.id]))); assert.ok(get); assert.ok(A.propose(w, 'c01', [give], [get.id]).ok); assert.equal(w.players[give].club, 'c01'); assert.equal(get.club, 'c03'); sane(w); reload(w);
+  const w = season(), by = (c) => A.list(w, c).filter((p) => !p.inj&&!A.isForeign(p)).sort((a, b) => A.value(b) - A.value(a)), mine = by('c03'), their = by('c01'); assert.ok(!A.propose(w, 'c01', [mine.at(-1).id], [their[0].id]).ok); assert.ok(A.tradeCheck(w, 'c03', [mine[0].id], [mine[1].id])); assert.ok(A.tradeCheck(w, 'c01', [mine[0].id, mine[0].id], [their[0].id])); assert.ok(A.tradeCheck(w, 'c01', mine.slice(0, 4).map((p) => p.id), [their[0].id]));
+  const pair = mine.flatMap(g=>their.map(p=>[g,p])).find(([g,p])=>A.tradeCheck(w,'c01',[g.id],[p.id])===''&&((v)=>v.in>=v.out)(A.tradeValue(w,'c01',[g.id],[p.id]))); assert.ok(pair); const give=pair[0].id,get=pair[1]; assert.ok(A.propose(w, 'c01', [give], [get.id]).ok); assert.equal(w.players[give].club, 'c01'); assert.equal(get.club, 'c03'); sane(w); reload(w);
   w.day = 125; assert.ok(!A.canTrade(w)); assert.ok(A.propose(w, 'c01', [get.id], [give]).rule);
 });
 
@@ -71,7 +71,7 @@ test('시작할 때 모든 구단에 쓸 돈이 있다', () => { for (const s of
 test('세 시즌 동안 규칙이 깨지지 않고, 단계마다 저장이 이어진다', () => {
   let w = A.create('c10', 'long');
   for (let y = 0; y < 3; y++) {
-    w = reload(w); open(w); w = reload(w); while (w.phase === 'season') { A.playDay(w); if (w.day % 24 === 0) { sane(w); w = reload(w); } }
+    w = reload(w); open(w); w = reload(w); assert.equal(w.seriesSchedule,1); while (w.phase === 'season') { A.playDay(w); if (w.day % 24 === 0) { sane(w); w = reload(w); } }
     const g = Object.values(w.clubs); assert.ok(g.every((c) => c.w + c.l + c.d === 144)); assert.equal(g.reduce((s, c) => s + c.w - c.l, 0), 0); while (w.phase === 'post') { A.playDay(w); w = reload(w); } assert.equal(w.phase, 'review'); assert.ok(w.review.titles.length >= 7);
     A.closeYear(w); w = reload(w); if (w.phase === 'fired') { assert.ok(!A.takeJob(w, w.me)); assert.ok(A.takeJob(w, A.jobs(w)[0])); w = reload(w); } assert.equal(w.phase, 'draft'); while (w.phase === 'draft') { assert.ok(A.draftPick(w, A.board(w)[0].p.id)); w = reload(w); } assert.equal(w.year, T.startYear + y + 1);
   }
@@ -104,4 +104,62 @@ test('실책·호수비·장면 등급: 양이 맞고, 재생 자료가 결과�
   }
   const per = n.err / N / 2 * 144; assert.ok(per >= 80 && per <= 130, '팀 실책 ' + per); assert.ok((n.key + n.crit) / N >= 8 && (n.key + n.crit) / N <= 16, '주요 장면 ' + (n.key + n.crit) / N); assert.ok(n.crit / N >= 1 && n.crit / N <= 4, '핵심 장면 ' + n.crit / N);
   if (process.env.SHOW) console.log(per, (n.key + n.crit) / N, n.crit / N, n.great / N);
+});
+
+test('KBO 일정: 개막 2연전, 3연전 43회, 후반기 4연전, 잔여 9경기', () => {
+  const {makeSeriesSchedule,seriesCalendar}=require('../manager/core/world.js'),{createRng}=require('../career/core/rng.js');
+  const HOME27=new Set(['c02','c06','c07','c08','c10']), day=86400000;
+  assert.equal(new Date(seriesCalendar(2027).dates[0]).toISOString().slice(0,10),'2027-03-20');
+  assert.equal(new Date(seriesCalendar(2027).dates[134]).toISOString().slice(0,10),'2027-08-29');
+  for(let i=0;i<16;i++){
+    const y=2027+i, rng=createRng('series-'+i),f=makeSeriesSchedule(rng,A.ids,y),totals={},home={};
+    assert.equal(f.days.length,144);assert.equal(f.dates.length,144);assert.equal(f.meta.length,144);
+    assert.deepEqual(f.meta.filter(m=>!m.makeup&&m.game===1).map(m=>m.length).sort(),[2,...Array(43).fill(3),4]);
+    assert.equal(f.meta.filter(m=>m.makeup).length,9);
+    const breakAt=f.meta.findIndex(m=>m.length===4&&m.game===1);assert.equal(f.dates[breakAt]-f.dates[breakAt-1],7*day);
+    for(let d=0;d<144;d++){
+      const slate=f.days[d];assert.equal(slate.length,5);assert.equal(new Set(slate.flat()).size,10);
+      assert.equal(new Date(f.dates[d]).getUTCDay()===1,false,'Monday rest');
+      assert.equal(slate.filter(([h])=>h==='c01'||h==='c02').length,1,'잠실 중복 없음');
+      if(f.meta[d].game>1){assert.deepEqual(slate,f.days[d-1]);assert.equal(f.dates[d]-f.dates[d-1],day);}
+      for(const [h,a] of slate){const k=[h,a].sort().join(':');totals[k]=(totals[k]||0)+1;home[h]=(home[h]||0)+1;}
+    }
+    assert.equal(Object.keys(totals).length,45);assert.ok(Object.values(totals).every(n=>n===16));
+    for(const id of A.ids)assert.equal(home[id],HOME27.has(id)===(y%2===1)?73:71);
+    assert.deepEqual(f,makeSeriesSchedule(createRng('series-'+i),A.ids,y));
+  }
+});
+test('기존 시즌 일정과 저장된 경기 유지, 새 시즌부터 3연전 도입',()=>{
+  const L=require('../career/core/league.js'),{createRng}=require('../career/core/rng.js');
+  const legacy=season();delete legacy.seriesSchedule;legacy.day=37;
+  const expected=L.makeSchedule(createRng('sched'+legacy.seed+':'+legacy.year),A.ids,T.season.games).map(d=>d.map(g=>[g.home,g.away]));
+  assert.deepEqual(A.sched(legacy),expected);
+  const oldDate=A.dateAt(legacy.year,legacy.day),before=A.mine(legacy),m=A.openMatch(legacy);
+  MX.step(m);const saved=reload(legacy),match=save.loadMatch(JSON.stringify(m),saved,A);
+  assert.ok(match.ok,match.error);assert.deepEqual(A.sched(saved),expected);assert.deepEqual(A.mine(saved),before);assert.equal(A.seasonDateAt(saved,saved.day),oldDate);assert.equal(saved.seriesSchedule,undefined);
+  // Even a day-0 live match must preserve its old opponent and park.
+  legacy.day=0;const openingMatch=A.openMatch(legacy),loaded=reload(legacy);assert.ok(save.loadMatch(JSON.stringify(openingMatch),loaded,A).ok);assert.deepEqual(A.mine(loaded),A.mine(legacy));assert.equal(loaded.seriesSchedule,undefined);
+  const next=reload(A.create('c03','series-new'));open(next);assert.equal(next.seriesSchedule,1);assert.equal(A.mine(next).seriesLength,2);assert.equal(A.mine(next).seriesGame,1);
+  next.day=1;const round=reload(next);assert.deepEqual(A.mine(round),A.mine(next));assert.equal(round.seriesSchedule,1);assert.equal(A.mine(round).seriesGame,2);
+  // Old market can be resumed safely because openSeason has not yet fixed any game.
+  const older=A.create('c03','series-upgrade');delete older.seriesSchedule;const updated=open(reload(older));assert.equal(updated.seriesSchedule,1);assert.equal(A.mine(updated).seriesLength,2);
+});
+
+test('대타·대주자의 수비 대기는 저장 후 유지되고 다음 수비 이닝 시작에만 해제된다', () => {
+  const w = season(), m = A.openMatch(w), s = m.half, t = m.t[s];
+  const slot = t.line.findIndex(x => x.pos !== 'DH' && t.bench.some(id=>!A.P.familiar(w.players[id],x.pos)));
+  assert.ok(slot >= 0);
+  t.i=slot;const p=t.bench.find(id=>!A.P.familiar(w.players[id],t.line[slot].pos));
+  assert.ok(MX.swapBat(m,s,slot,p)); assert.equal(t.line[slot].offField,true);
+  assert.equal(m.log.at(-1).x,'H');
+  const loaded=save.loadMatch(JSON.stringify(m),w,A); assert.ok(loaded.ok,loaded.error);assert.equal(loaded.value.t[s].line[slot].offField,true);
+  const legacy=clone(m);delete legacy.t[s].line[slot].offField;
+  const migrated=save.loadMatch(JSON.stringify(legacy),w,A);assert.ok(migrated.ok);assert.equal(migrated.value.t[s].line[slot].offField,true);
+  MX.step(m,'walk');assert.equal(m.half,s);assert.equal(t.line[slot].offField,true);
+  const b=m.bases[0],runner=t.bench[0];assert.equal(b.id,p);
+  assert.ok(MX.swapBat(m,s,slot,runner));assert.equal(t.line[slot].offField,true);assert.equal(m.log.at(-1).x,'R');
+  for(let n=0;m.half===s&&n<70;n++)MX.step(m);assert.notEqual(m.half,s);assert.equal(t.line[slot].offField,undefined);
+  const use=save.loadMatch(JSON.stringify(m),w,A);assert.ok(use.ok);assert.equal(use.value.t[s].line[slot].offField,undefined);
+  const def=MX.defense(m,s);const player=w.players[runner],pos=t.line[slot].pos;
+  if(A.P.misfit(T,player,pos)>0){player.trainedPositions=[...(player.trainedPositions||[]),pos];assert.ok(MX.defense(m,s)<def);}
 });

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { act, newCareer } from '../core/career/flow.mjs';
 import { autoAction } from '../core/career/auto.mjs';
+import { CAREER_EVENT_REPEAT_LIMIT, pickEvent } from '../core/career/events.mjs';
 import { makeRng } from '../core/rng.mjs';
 import { FORM, FORM11, loadEleven, loadPack } from './helpers.mjs';
 
@@ -26,9 +27,21 @@ test(`${pack.id}: 시드 24개의 커리어가 서로 다르고, 모든 이벤�
     years += c.hist.length; max = Math.max(max, ...Object.values(c.seen)); stories.add(log.slice(0, 12).join());
   }
   assert.deepEqual(pack.events.filter((e) => !ev.has(e.id)).map((e) => e.id), [], '한 번도 안 나온 이벤트');
-  assert.deepEqual(pack.data.moments.scenes.filter((s) => !sc.has(s.id)).map((s) => s.id), [], '한 번도 안 나온 상황');
+  assert.deepEqual(pack.data.moments.scenes.filter((s) => (pack.id!=='eleven'||!s.id.startsWith('keeper-')||open.some(p=>p.id==='GK'))&&!sc.has(s.id)).map((s) => s.id), [], '한 번도 안 나온 상황');
   assert.deepEqual(pack.traits.filter((t) => !tr.has(t.id)).map((t) => t.id), [], '한 번도 안 나온 특성');
   assert.equal(stories.size, 24, '처음 이벤트 12개가 똑같은 커리어가 있다'); assert(max <= 5, `한 커리어에서 같은 이벤트 ${max}번`);
   if (process.env.SHOW) console.log({ years: years / 24, met: met / 24, max, counts: [...ev.values()].sort((a, b) => a - b).join(' ') });
 });
 }
+
+// Historical saves may retain counts above the cap; new picks must respect it.
+test('narrative lifetime cap excludes exhausted events without altering season uniqueness or legacy counts', () => {
+  const pack = loadPack(), c = newCareer(1, FORM, pack), rng = makeRng(7);
+  const events = [{id:'fresh',weight:1},{id:'near',weight:20},{id:'capped',weight:999},{id:'legacy',weight:999}];
+  const testPack = {...pack, events};
+  c.seen = {near:CAREER_EVENT_REPEAT_LIMIT-1,capped:CAREER_EVENT_REPEAT_LIMIT,legacy:CAREER_EVENT_REPEAT_LIMIT+1};
+  c.season.used = ['fresh'];
+  assert.equal(pickEvent(c,testPack,rng),'near');
+  c.seen.near++;const before=structuredClone(c);
+  assert.equal(pickEvent(c,testPack,rng),null);assert.deepEqual(c,before);
+});

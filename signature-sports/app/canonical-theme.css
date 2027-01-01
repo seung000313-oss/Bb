@@ -1,0 +1,46 @@
+/* First theme mirrored from the approved Five/Eleven visual reference, applied to the current shared engine only. */
+html[data-sport][data-shell-theme] { --shell-paper:#fff5d7; --shell-gold:#f6cf68; --shell-ink:#081719; --shell-muted:#b5c2b7; --shell-panel:#102525; --shell-rule:#b8d3c033; --shell-bg:#0b1b1d; color-scheme:dark; }
+html[data-sport=five]{--shell-stadium:url("../five/r42/theme/court-side.webp");--shell-wide:url("../five/r42/theme/court-wide.webp")}
+html[data-sport=eleven]{--shell-stadium:url("../eleven/stadium.webp");--shell-wide:url("../eleven/stadium.webp")}
+html[data-sport][data-shell-theme=first] body{--bg:var(--shell-bg);--sheet:var(--shell-panel);--ink:var(--shell-paper);--sub:var(--shell-muted);--rule:var(--shell-rule);--ball:var(--shell-gold);--ballink:var(--shell-ink);--up:#8ce5ac;--down:#ffaaa1;--deep:#081719;background:var(--shell-bg);color:var(--ink)}
+html[data-sport][data-shell-theme=first] body:not([data-phase=court]){background:linear-gradient(90deg,#081719e9,#0817199c),var(--shell-wide) center/cover fixed}
+html[data-sport][data-shell-theme=first] #screen:not(.s-hub){background:#102525f5;border:0}
+html[data-sport][data-shell-theme=first] :is(h1,h2,h3,h4,.btn.main){font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-weight:780;letter-spacing:-.035em}
+html[data-sport][data-shell-theme=first] :is(.plain,.title){background:#102525;border-bottom:1px solid var(--rule)}
+html[data-sport][data-shell-theme=first] .btn:not(.main):not(.danger):not(.text):not(.man):not(.bare):not(.canonical-mode){border-color:var(--rule);background:#142b2b}
+html[data-sport][data-shell-theme=first] .btn[aria-pressed=true]:not(.man){background:#343d24;color:var(--shell-gold);border-color:var(--shell-gold)}
+html[data-sport][data-shell-theme=first] .rows .btn{border-left:0;border-bottom:1px solid var(--rule);border-radius:0}
+html[data-sport][data-shell-theme=first] .rows .btn[aria-pressed=true],html[data-sport][data-shell-theme=first] .rank .me,html[data-sport][data-shell-theme=first] .livebox{background:#2b392b;color:var(--shell-paper)}
+html[data-sport][data-shell-theme=first] .stat .bar i,html[data-sport][data-shell-theme=first] .meter>i i{background:var(--shell-gold)}
+html[data-sport][data-shell-theme=first] :is(input,select,textarea){color:var(--ink);background:var(--sheet);border-color:var(--rule)}
+html[data-sport][data-shell-theme=first] .foot{background:#0c2122f5}
+html[data-sport][data-shell-theme=first] .tabs{background:#081719;color:var(--shell-paper)}
+html[data-sport][data-shell-theme=first] .grade span,html[data-sport][data-shell-theme=first] .aw td,html[data-sport][data-shell-theme=first] .traits .sig b{color:var(--shell-gold)}
+html[data-sport][data-shell-theme=first] .scorehead>div:nth-child(2){background:#081719;color:var(--shell-paper)}
+html[data-sport][data-shell-theme] #screen.s-hub{display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;grid-template:none;min-width:0;}
+html[data-sport][data-shell-theme=first] #screen.s-hub{color:var(--shell-paper);--text:var(--shell-paper);width:100%;max-width:none;min-height:100dvh;padding:env(safe-area-inset-top) clamp(22px,5.6vw,100px) env(safe-area-inset-bottom);background:linear-gradient(0deg,#081719b0,transparent 45%,#0817196e),linear-gradient(90deg,#081719fa 0%,#081719ed 29%,#08171988 62%,#08171928 100%),var(--shell-stadium) center/cover no-repeat}
+.canonical-top{display:flex;justify-content:space-between;align-items:center;min-height:60px;flex:none}.canonical-top nav{display:flex;gap:2px}
+.canonical-main{width:min(100%,600px);margin:auto 0}
+.canonical-mast h1{font:850 clamp(36px,5.35vw,78px)/1.12 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;letter-spacing:-.055em;margin:0;text-wrap:unset}
+.canonical-mast h1 em{color:var(--shell-gold);font-style:normal}.canonical-mast p{font:800 12px/1.7 Arial,sans-serif;color:var(--shell-gold);letter-spacing:.28em;margin:9px 0 18px}
+.canonical-modes{display:grid;width:min(100%,490px);gap:1px}
+html[data-sport][data-shell-theme=first] .canonical-modes .canonical-mode{border:0;border-radius:0;min-height:clamp(51px,8.5vh,69px);padding:7px 20px;position:relative;box-shadow:none;background:radial-gradient(ellipse at 35% 100%,#f6cf6810,transparent 67%),linear-gradient(90deg,#f6cf6838,transparent 80%) bottom/100% 1px no-repeat;transition:transform .16s cubic-bezier(.2,.77,.3,1),background-size .16s,text-shadow .16s}
+.canonical-mode strong{font:780 clamp(23px,3vw,37px)/1.16 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;letter-spacing:-.035em}.canonical-mode small{font-size:clamp(11px,1.3vw,14px);max-width:38%;text-align:right;overflow-wrap:anywhere}
+html[data-sport][data-shell-theme=first] .canonical-mode::before{content:"/";position:absolute;left:0;color:var(--shell-gold);opacity:0;transition:opacity .16s}
+html[data-sport][data-shell-theme=first] .canonical-mode:first-child strong{color:var(--shell-gold)}
+html[data-sport][data-shell-theme=first] .canonical-mode:first-child::before,html[data-sport][data-shell-theme=first] .canonical-mode:focus-visible::before{opacity:1}
+@media(hover:hover){html[data-sport][data-shell-theme=first] .canonical-modes .canonical-mode:hover{transform:translateX(4px);background:radial-gradient(ellipse at 35% 100%,#f6cf6840,transparent 67%),linear-gradient(90deg,#f6cf68a8,transparent 80%) bottom/100% 2px no-repeat;text-shadow:0 0 14px #f6cf682f}.canonical-mode:hover::before{opacity:1!important}}
+html[data-sport][data-shell-theme=first] .canonical-mode:active{transform:translateX(7px) scale(.985)}
+.canonical-secondary{display:flex;gap:12px;margin-top:4px;align-items:center}.canonical-secondary .btn{font-size:14px}
+.canonical-footer{display:flex;justify-content:space-between;gap:15px;flex:none;font:700 10px/1.7 Arial,sans-serif;letter-spacing:.13em;color:var(--shell-muted);padding:14px 0}
+html[data-shell-theme=classic]{color-scheme:light}html[data-shell-theme=classic] .canonical-top,html[data-shell-theme=classic] .canonical-main,html[data-shell-theme=classic] .canonical-footer{padding-inline:var(--pad)}
+html[data-shell-theme=classic] .canonical-mast h1 em,html[data-shell-theme=classic] .canonical-mast p{color:#984500}html[data-shell-theme=classic] .canonical-footer{color:var(--sub)}
+html[data-shell-theme=desk] body{--bg:#101319;--sheet:#1a2029;--ink:#f4f0e6;--sub:#b3bbca;--rule:#505866;--ball:#dcef73;--ballink:#101319;--up:#dcef73;--down:#ff9f9f}
+html[data-shell-theme=desk] .canonical-top,html[data-shell-theme=desk] .canonical-main,html[data-shell-theme=desk] .canonical-footer{padding-inline:var(--pad)}
+html[data-shell-theme=desk] .canonical-mast h1 em,html[data-shell-theme=desk] .canonical-mast p{color:#dcef73}
+@media(max-width:540px){html[data-sport][data-shell-theme=first] #screen.s-hub{background:linear-gradient(0deg,#081719f0 15%,#081719aa 64%,#081719ad),var(--shell-stadium) 58% center/cover no-repeat}.canonical-top{min-height:50px}.canonical-mast h1{font-size:clamp(36px,10vw,54px)}.canonical-mode strong{font-size:26px}.canonical-modes{width:100%}.canonical-main{margin: auto 0}.canonical-footer{padding:10px 0}.canonical-secondary .btn{font-size:12px}}
+@media(orientation:landscape) and (max-height:500px){html[data-sport][data-shell-theme=first] #screen.s-hub{padding-inline:5vw}.canonical-main{width:100%;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:16px;margin:auto 0}.canonical-mast h1{font-size:clamp(29px,4.7vw,52px)}.canonical-mode strong{font-size:21px}.canonical-modes .canonical-mode{min-height:44px!important}.canonical-top{min-height:44px}.canonical-footer{padding:4px 0}.canonical-secondary .btn{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.canonical-mode{transition:none!important;transform:none!important}}
+
+html[data-sport][data-shell-theme=desk] #screen.s-hub{background:#101319;color:#f4f0e6}
+html[data-sport][data-shell-theme=first] .canonical-top .btn,html[data-sport][data-shell-theme=first] .canonical-secondary .btn{color:var(--shell-paper)}

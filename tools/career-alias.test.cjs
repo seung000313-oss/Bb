@@ -181,7 +181,7 @@ test('배포판 빌드: 결과 동일, 실명 라벨 키 없음, 캐시·저장�
   const sw = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8');
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.webmanifest'), 'utf8'));
   assert.ok(!html.includes('"real":'));
-  assert.match(sw, /const CACHE='sig-alias-v2\.3'/);
+  assert.match(sw, /const CACHE='sig-alias-v2\.3-stat-r4-run-r1'/);
   assert.ok(!/dny-/.test(sw) && !/dny-/.test(html), '실명판 캐시 이름 없음');
   assert.match(sw, /k\.startsWith\(PREFIX\)/, '배포판 캐시만 지운다');
   assert.equal(manifest.scope, './');
@@ -215,5 +215,5 @@ test('가을사나이: 자동 경기·이벤트·직접 플레이용 추정치�
   assert.equal(a.effectiveStats(player, false).contact, 63, '정규 시즌의 기존 평균 보정 유지');
   assert.equal(a.effectiveStats({ ...player, traits: [] }, true).contact, 61);
   const p = { role: 'P', traits: [autumn, autumn], stats: { control: 58, stuff: 90, contact: 60, velo: 145 } };
-  assert.deepEqual({ ...a.effectiveStats(p, true) }, { control: 75, stuff: 94, contact: 60, velo: 145 });
+  assert.deepEqual({ ...a.effectiveStats(p, true) }, { control: 75, stuff: 94, contact: 60, velo: 145, stamina: 70 });
 });

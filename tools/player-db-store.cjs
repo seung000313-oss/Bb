@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const EDITABLE = ['hand','pos','nat','role','cl','arm','velo','veloAvg','veloModel','arsenal','contact','power','control','stuff','stamina','games','avg','hr','era','speed','dbTraits','dbTraitsExact'];
+const EDITABLE = ['hand','pos','nat','role','cl','arm','velo','veloAvg','veloModel','arsenal','contact','power','control','stuff','stamina','games','avg','hr','era','speed','dbTraits','dbTraitsExact','statProfile'];
 class StoreError extends Error { constructor(status,message){super(message);this.status=status} }
 const fail = message => {throw new StoreError(422,message)};
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -26,7 +26,18 @@ function validatePatch(old,patch,schema,group=''){
       const uncapped=old.ratingCurve==='soft-log-v1'&&['power','speed','stuff','stamina'].includes(k);
       if(typeof v!=='number'||!Number.isFinite(v)||v<min||(!uncapped&&v>max)||(!['avg','era'].includes(k)&&!Number.isSafeInteger(v)))fail(`${k}: ${uncapped?min+' 이상':min+'~'+max}${['avg','era'].includes(k)?'':' 정수'} 범위로 입력하세요.`);
     }
-    if(k==='hand'&&!(old.isP?['L','R']:['','L','R','S']).includes(v))fail('투타 방향이 올바르지 않습니다.');
+    if(k==='statProfile'){
+      const allowed=old.isP?['fieldReaction','tempo','pickoff','mental']:['acceleration','fieldReaction','catching','throwPower','fieldRange'];
+      if(!v||v.v!==1||typeof v.stats!=='object'||v.stats===null||Array.isArray(v.stats)||Object.keys(v.stats).some(key=>!allowed.includes(key))||Object.keys(v).some(key=>!['v','stats','source','seasonRef'].includes(key)))fail('세부 능력치 형식이 올바르지 않습니다.');
+      const prev=old.statProfile?.v===1?old.statProfile:null,stats={},source={};
+      for(const key of allowed){const before=prev?.stats?.[key]??70;const value=Object.hasOwn(v.stats,key)?v.stats[key]:before;
+        if(!Number.isInteger(value)||value<20||value>99)fail(key+': 20~99 정수 범위로 입력하세요.');
+        stats[key]=value;source[key]=value===before?(prev?.source?.[key]||'neutral'):'manual';
+      }
+      // Clients can change game ratings but cannot invent new historical provenance.
+      p.statProfile={v:1,stats,source,...(prev?.seasonRef?{seasonRef:prev.seasonRef}: {})};
+    }
+    if(k==='hand' &&!(old.isP?['L','R']:['','L','R','S']).includes(v))fail('투타 방향이 올바르지 않습니다.');
     if(k==='pos'&&!['',...schema.positions,'IF','OF','PH','PR','UT'].includes(v))fail('포지션이 올바르지 않습니다.');
     if(k==='nat'&&(!Array.isArray(v)||v.some(n=>!schema.positions.includes(n))||new Set(v).size!==v.length))fail('본 포지션 목록이 올바르지 않습니다.');
     if(k==='role'&&!['','SP','RP'].includes(v))fail('보직은 SP 또는 RP입니다.');

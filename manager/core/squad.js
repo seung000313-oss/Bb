@@ -8,7 +8,7 @@
   'use strict';
   const { clamp, interp, ovr, misfit, FIELD } = P;
   const fit = (p) => !p.inj && !(p.role === undefined && p.isP);
-  const ready = (p) => !p.inj && p.lv === 1;
+  const ready = (p) => !p.inj && !p.foreignReturnDay && p.lv === 1;
 
   // 오늘 실제로 낼 수 있는 능력: 피로와 조기 복귀를 뺀 값
   function eff(T, p) {
@@ -19,33 +19,57 @@
   }
   const batScore = (T, p) => { const e = eff(T, p); return 0.46 * e.contact + 0.44 * e.power + 0.1 * e.speed; };
   const armScore = (T, p) => { const e = eff(T, p); return 0.5 * e.control + 0.5 * e.stuff; };
-  const slotScore = (T, p, pos) => batScore(T, p) - misfit(T, p, pos) * T.defense.weight[pos] * T.defense.ovr;
-
-  // bats에서 9명을 골라 수비 자리와 타순을 정한다. rest=true면 지친 선수와 통증이 있는 선수를 쉬게 한다.
-  function autoLine(T, bats, rest) {
-    const score = new Map();
-    const base = (p) => (rest ? Math.max(0, p.fat - T.fatigue.bat.tired) * 0.45 + (p.pain ? 14 : 0) : 0);
-    bats.forEach((p) => { const t = base(p); score.set(p.id, Object.fromEntries(P.POS.map((q) => [q, slotScore(T, p, q) - t * (q === 'DH' ? 0.5 : 1)]))); });
-    const order = ['C', 'SS', 'CF', '2B', '3B', 'RF', 'LF', '1B', 'DH'], left = bats.slice(), at = {};
-    order.forEach((q) => {
-      let bi = -1; left.forEach((p, i) => { if (bi < 0 || score.get(p.id)[q] > score.get(left[bi].id)[q]) bi = i; });
-      if (bi >= 0) at[q] = left.splice(bi, 1)[0];
-    });
-    for (let go = true, n = 0; go && n < 12; n++) {   // 자리 바꾸기와 벤치 교체로 합이 늘지 않을 때까지
-      go = false;
-      for (const a of order) {
-        if (!at[a]) continue;
-        for (const b of order) { if (a === b || !at[b]) continue; const x = score.get(at[a].id), y = score.get(at[b].id); if (x[b] + y[a] > x[a] + y[b] + 1e-6) { [at[a], at[b]] = [at[b], at[a]]; go = true; } }
-        for (let i = 0; i < left.length; i++) if (score.get(left[i].id)[a] > score.get(at[a].id)[a] + 1e-6) { [at[a], left[i]] = [left[i], at[a]]; go = true; }
-      }
+  // 추천 시 등록/훈련 포지션과 피로를 함께 평가한다. 낯선 포지션은 주전 공백·피로 시만 허용한다.
+  function slotScore(T, p, pos, rest = true) {
+    const B = T.fatigue.bat, weight = T.defense.weight[pos], unknown = pos !== 'DH' && !P.familiar(p, pos);
+    const fatigue = rest ? Math.max(0, p.fat - B.tired) * (B.coachRest ?? 1.4) + Math.max(0, p.fat - (B.coachSevereFrom ?? 72)) * (B.coachSevere ?? 3.5) + (p.pain ? (B.coachPain ?? 22) : 0) : 0;
+    return batScore(T, p) - misfit(T, p, pos) * weight * T.defense.ovr + (pos==='DH'?0:((P.statProfile.value(p,'fieldRange')-70)*.035+(P.statProfile.value(p,'fieldReaction')-70)*.025)*weight)
+      - (unknown ? T.defense.coachUnfamiliar ?? 70 : 0) - fatigue * (pos === 'DH' ? 0.5 : 1);
+  }
+  // 모든 배치 합을 최대화한다. 직사각형 Hungarian 배정, 입력 순서로 동률 해소.
+  function assignField(T, bats, slots, rest) {
+    const n = slots.length;
+    if (!n || !bats.length) return {};
+    const cols = bats.slice();
+    while (cols.length < n) cols.push(null);
+    const m = cols.length, cost = slots.map(q => cols.map(player => player ? -slotScore(T, player, q, rest) : 10000));
+    const u = new Float64Array(n + 1), v = new Float64Array(m + 1), owner = new Int32Array(m + 1), way = new Int32Array(m + 1);
+    for (let i = 1; i <= n; i++) {
+      owner[0] = i;
+      let j0 = 0;
+      const min = new Float64Array(m + 1).fill(Infinity), used = new Uint8Array(m + 1);
+      do {
+        used[j0] = 1;
+        const row = owner[j0];
+        let delta = Infinity, j1 = 0;
+        for (let j = 1; j <= m; j++) if (!used[j]) {
+          const cur = cost[row - 1][j - 1] - u[row] - v[j];
+          if (cur < min[j]) { min[j] = cur; way[j] = j0; }
+          if (min[j] < delta) { delta = min[j]; j1 = j; }
+        }
+        for (let j = 0; j <= m; j++) {
+          if (used[j]) { u[owner[j]] += delta; v[j] -= delta; }
+          else min[j] -= delta;
+        }
+        j0 = j1;
+      } while (owner[j0]);
+      do { const j1 = way[j0]; owner[j0] = owner[j1]; j0 = j1; } while (j0);
     }
-    return batOrder(T, order.filter((q) => at[q]).map((q) => ({ id: at[q].id, pos: q })), (id) => bats.find((p) => p.id === id));
+    const at = {};
+    for (let j = 1; j <= m; j++) if (owner[j] && cols[j - 1]) at[slots[owner[j] - 1]] = cols[j - 1];
+    return at;
+  }
+  function autoLine(T, bats, rest) {
+    const order = ['C', 'SS', 'CF', '2B', '3B', 'RF', 'LF', '1B', 'DH'];
+    const at = assignField(T, bats, order, rest);
+    const byId = new Map(bats.map(p => [p.id, p]));
+    return batOrder(T, order.filter(q => at[q]).map(q => ({ id: at[q].id, pos: q })), id => byId.get(id));
   }
   function batOrder(T, line, get) {
-    const rows = line.map((x) => ({ x, p: get(x.id), s: batScore(T, get(x.id)) })).sort((a, b) => b.s - a.s);
+    const rows = line.map((x) => ({ x, e: eff(T, get(x.id)), s: batScore(T, get(x.id)) })).sort((a, b) => b.s - a.s);
     if (rows.length < 5) return rows.map((r) => r.x);
-    const top = rows.slice(0, 6), lead = top.slice(1).sort((a, b) => b.p.contact * 0.6 + b.p.speed * 0.4 - a.p.contact * 0.6 - a.p.speed * 0.4)[0];
-    const rest = rows.filter((r) => r !== lead), four = rest.slice(0, 3).sort((a, b) => b.p.power - a.p.power)[0], r2 = rest.filter((r) => r !== four);
+    const top = rows.slice(0, 6), lead = top.slice(1).sort((a, b) => b.e.contact * 0.6 + b.e.speed * 0.4 - a.e.contact * 0.6 - a.e.speed * 0.4)[0];
+    const rest = rows.filter((r) => r !== lead), four = rest.slice(0, 3).sort((a, b) => b.e.power - a.e.power)[0], r2 = rest.filter((r) => r !== four);
     return [lead, r2[1], r2[0], four].concat(r2.slice(2)).map((r) => r.x);
   }
   // 사용자가 짠 타순에서 못 뛰는 자리만 채운다
@@ -54,14 +78,14 @@
     const keep = (line || []).slice(0, 9).map((x) => { const good = x && ok.has(x.id) && !used.has(x.id) && P.POS.includes(x.pos) && !pos.has(x.pos); if (good) { used.add(x.id); pos.add(x.pos); } return good ? { id: x.id, pos: x.pos } : null; });
     while (keep.length < 9) keep.push(null);
     if (keep.every((x) => !x)) return autoLine(T, bats, rest);
-    const free = P.POS.filter((q) => !pos.has(q));
+    const free = P.POS.filter((q) => !pos.has(q)), gaps = [];
     keep.forEach((x, i) => {
-      if (x) return;
-      const want = line && line[i] && free.includes(line[i].pos) ? line[i].pos : free[0], pool = bats.filter((p) => !used.has(p.id));
-      if (!pool.length) return;
-      const p = pool.sort((a, b) => slotScore(T, b, want) - slotScore(T, a, want))[0];
-      keep[i] = { id: p.id, pos: want }; used.add(p.id); free.splice(free.indexOf(want), 1);
+      if (x || !free.length) return;
+      const want = line && line[i] && free.includes(line[i].pos) ? line[i].pos : free[0];
+      gaps.push({ i, pos: want }); free.splice(free.indexOf(want), 1);
     });
+    const at = assignField(T, bats.filter(p => !used.has(p.id)), gaps.map(g => g.pos), rest);
+    gaps.forEach(g => { if (at[g.pos]) keep[g.i] = { id: at[g.pos].id, pos: g.pos }; });
     return keep.filter(Boolean);
   }
   function autoStaff(T, arms) {
@@ -72,11 +96,11 @@
   }
   // 1군 30명 고르기: 선발 6, 불펜 7, 야수 17(포수 2명 이상)
   function pickActive(T, all) {
-    const ok = all.filter((p) => !p.inj && !(p.lock > 0 && p.lv === 2)), by = (a, b) => ovr(T, b) - ovr(T, a), out = new Set(), add = (l, n) => l.slice().sort(by).filter((p) => !out.has(p)).slice(0, n).forEach((p) => out.add(p));
+    const ok = all.filter((p) => !p.inj && !p.foreignReturnDay && !(p.lock > 0 && p.lv === 2)), by = (a, b) => ovr(T, b) - ovr(T, a), out = new Set(), add = (l, n) => l.slice().sort(by).filter((p) => !out.has(p)).slice(0, n).forEach((p) => out.add(p));
     const R = T.roster, arms = ok.filter((p) => p.isP), bats = ok.filter((p) => !p.isP);
     add(arms.filter((p) => p.role === 'SP'), 6); add(arms.filter((p) => p.role !== 'SP'), R.arms - 6); add(arms, Math.max(0, R.arms - out.size));
     const n = R.active - out.size;
-    add(bats.filter((p) => p.pos === 'C'), 2); add(bats.filter((p) => ['SS', '2B', '3B'].includes(p.pos)), 5); add(bats.filter((p) => ['CF', 'LF', 'RF'].includes(p.pos)), 4);
+    add(bats.filter((p) => P.familiar(p, 'C')), 2); add(bats.filter((p) => ['SS', '2B', '3B'].some((pos) => P.familiar(p, pos))), 5); add(bats.filter((p) => ['CF', 'LF', 'RF'].some((pos) => P.familiar(p, pos))), 4);
     add(bats, Math.max(0, R.active - R.arms - (out.size - (R.active - n))));
     return out;
   }
@@ -86,7 +110,7 @@
     if (all.length < R.min) return '보유 선수가 ' + R.min + '명보다 적어져요';
     if (ok.filter((p) => p.isP).length < R.minArms) return '던질 수 있는 투수가 ' + R.minArms + '명보다 적어져요';
     if (ok.filter((p) => !p.isP).length < R.minBats) return '뛸 수 있는 야수가 ' + R.minBats + '명보다 적어져요';
-    if (!ok.some((p) => p.pos === 'C')) return '뛸 수 있는 포수가 없어져요';
+    if (!ok.some((p) => P.familiar(p, 'C'))) return '뛸 수 있는 포수가 없어져요';
     return '';
   }
 

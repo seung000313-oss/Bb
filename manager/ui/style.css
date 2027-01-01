@@ -60,3 +60,178 @@
 @media (prefers-reduced-motion:reduce){.mg-field .ball,.mg-field .dot{animation:none}}
 :host([data-over]){overflow:hidden!important;background:none!important}:host([data-over]) .mg-back{background:rgba(0,0,0,.35)}:host([data-over]) .mg-shell{background:none!important;min-height:0}:host([data-over]) .mg-shell>:not(.mg-back){visibility:hidden}
 :host([data-theme=excel]) .mg-nav .career-bottom-tab{color:#fff!important}:host([data-theme=excel]) .mg-nav .career-bottom-tab.on{box-shadow:inset 0 3px 0 #fff}
+
+/* FM에서 착안한 일괄 전술판: 야구 다이아몬드, 위치별 카드, 예약/적용. */
+.mg-tactics{max-width:980px!important}
+.mg-tac-status{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;padding:10px;border:1px solid #6faa91;background:#173f38;color:#e1ffed;border-radius:8px;font-size:13px}
+.mg-tac-grid{display:grid;grid-template-columns:1fr minmax(175px,.75fr);gap:12px;align-items:start}
+.mg-tac-field{position:relative;aspect-ratio:360/350;background:linear-gradient(140deg,#14372e,#225144);overflow:hidden;border-radius:10px;min-width:0}
+.mg-tac-diamond{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mg-tac-pos{position:absolute;transform:translate(-50%,-50%);width:26%;max-width:128px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #7ba996;background:#102d29;color:#e9fff1;border-radius:5px;padding:3px;cursor:pointer;box-shadow:0 3px 6px #0005}
+.mg-tac-pos span{color:#8cc8af;font-size:10px}.mg-tac-pos b{font-size:13px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mg-tac-pos small{font-size:10px;color:#b9d8ce}
+.mg-tac-pos.pending{border-color:#e9ac55}.mg-tac-pos.selected{border:2px solid #ffda77;box-shadow:0 0 0 2px #ffe4a244}
+.mg-tac-choices{min-width:0;max-height:430px;overflow:auto;overscroll-behavior:contain}.mg-tac-choices h3{margin-top:0}.mg-tac-choice{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:4px;width:100%;min-height:50px;padding:7px;border:0;border-bottom:1px solid var(--k-line);background:transparent;color:inherit;font:inherit;cursor:pointer;overflow-wrap:anywhere}.mg-tac-choice b{font-size:15px}.mg-tac-choice span{font-size:12px;color:var(--k-muted)}.mg-tac-choice.selected{background:var(--k-pick);box-shadow:inset 3px 0 var(--k-hi)}
+.mg-tac-review{border-top:1px solid var(--k-line);margin-top:10px}.mg-tac-review p{font-size:13px}.mg-tac-actions{position:sticky;bottom:-8px;background:var(--k-card,var(--k-input));padding:6px 0;z-index:2}.mg-tac-actions .btn.primary{flex:2 1 40%}
+@media(max-width:680px){.mg-tac-grid{grid-template-columns:1fr}.mg-tac-field{width:100%;max-width:460px;margin:auto}.mg-tac-choices{max-height:210px;min-height:0;overflow:auto}.mg-tac-choices h3{position:sticky;top:0;background:var(--k-card,var(--k-input));z-index:1}}
+
+/* 선수단 뎁스: 실제 수비 포지션 위의 추천 라인업과 클릭 가능한 후보 카드. */
+.mg-depth-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:14px}.mg-depth-head h3{margin:0 0 6px}
+.mg-depth-field{position:relative;width:100%;max-width:670px;height:clamp(360px,56vw,430px);margin:10px auto 18px;background:radial-gradient(ellipse at 50% 30%,#326b55,#183c34 73%);overflow:hidden;border-radius:10px;border:1px solid #569780;box-sizing:border-box}
+.mg-depth-diamond{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;opacity:.9}
+.mg-depth-slot{position:absolute;transform:translate(-50%,-50%);width:30%;max-width:156px;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 3px;color:#f3faf1;background:#102e29;border:1px solid #7da58f;border-radius:5px;font:inherit;cursor:pointer;box-shadow:0 3px 6px #0005;text-align:center}
+.mg-depth-slot span{font-size:10px;line-height:1.15;color:#bfe2ca;max-width:100%;white-space:nowrap}.mg-depth-slot b{font-size:15px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mg-depth-slot small{font-size:10px;line-height:1.2;color:#d7ecdb;max-width:100%}
+.mg-depth-slot.farm{border:1px dashed #ded9ad;background:#48533b}.mg-depth-slot.caution{border-color:#edbd66}.mg-depth-slot.vacant{background:#25433bd0;border-style:dashed;opacity:.8;cursor:default}.mg-depth-slot.vacant b{color:#e9d9b8}
+.mg-depth-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;margin:12px 0 18px}.mg-depth-group{min-width:0;border:1px solid var(--k-line);border-radius:8px;padding:7px;background:var(--k-input)}
+.mg-depth-group-title{display:flex;align-items:center;justify-content:space-between;gap:4px;border-bottom:1px solid var(--k-line);padding:3px 3px 6px;color:var(--k-title)}.mg-depth-group-title small{font-size:12px;color:var(--k-muted)}
+.mg-depth-first,.mg-depth-bench{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:start;gap:0 5px}.mg-depth-first+.mg-depth-bench{border-top:1px solid var(--k-line);margin-top:3px}.mg-depth-bench>.mg-depth-player:not(:first-of-type){grid-column:2}.mg-depth-kind{font-size:11px;color:var(--k-muted);line-height:1.3;align-self:start;padding-top:13px}
+.mg-depth-player{min-width:0;width:100%;min-height:44px;padding:4px 2px;background:none;border:0;color:inherit;display:flex;align-items:center;text-align:left;gap:4px;font:inherit;cursor:pointer}.mg-depth-player+.mg-depth-player{border-top:1px solid var(--k-line)}
+.mg-depth-ident{display:flex;flex-direction:column;min-width:0;gap:2px;flex:1}.mg-depth-name{display:flex;align-items:center;gap:4px;min-width:0}.mg-depth-name b{font-weight:normal;font-size:14px;overflow-wrap:anywhere}.mg-depth-ident small{font-size:11px;color:var(--k-muted);overflow-wrap:anywhere}
+.mg-depth-stat{flex:none;text-align:right;display:flex;flex-direction:column;max-width:36%}.mg-depth-stat b{font-size:16px;font-weight:normal}.mg-depth-stat small{font-size:10px;overflow-wrap:anywhere}
+.mg-depth-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0 12px}.mg-depth-summary>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:61px;gap:3px;border:1px solid var(--k-line);border-radius:6px;background:var(--k-input);text-align:center}.mg-depth-summary b{font-size:20px;font-weight:normal;color:var(--k-title)}.mg-depth-summary span{font-size:11px;color:var(--k-muted)}
+.mg-pitch-group{border-top:1px solid var(--k-line);margin-top:14px;padding-top:2px}.mg-pitch-group:first-of-type{margin-top:0}.mg-pitch-group .mg-depth-head{margin-top:10px}.mg-pitch-group .mg-prow:first-child{border-top:0}.mg-pitch-group .mg-name{flex-wrap:wrap}
+@media(max-width:360px){.mg-depth-field{height:360px}.mg-depth-slot{padding:4px 1px;gap:1px;min-height:57px}.mg-depth-slot b{font-size:13px}.mg-depth-slot span,.mg-depth-slot small{font-size:9px}.mg-depth-summary span{font-size:10px}}
+
+/* 개별 훈련 · 기존 테마 토큰과 터치 타깃 유지 */
+.mg-training-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.mg-training-overview>div{display:flex;flex-direction:column;gap:4px;border:1px solid var(--k-line);border-radius:7px;padding:8px 6px;min-width:0}
+.mg-training-overview span{color:var(--k-muted);font-size:12px;overflow-wrap:anywhere}.mg-training-overview b{color:var(--k-title);font-size:18px;font-weight:normal}
+.mg-training-panel{margin:14px 0;padding:10px 0;border-top:1px solid var(--k-line);border-bottom:1px solid var(--k-line)}
+.mg-training-summary{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--k-pick);border-radius:6px;padding:8px;margin-bottom:6px}
+.mg-training-summary b{font-weight:normal}.mg-training-group{padding:10px 0;border-top:1px solid var(--k-line)}
+.mg-training-group h4{font-weight:normal;color:var(--k-title);margin:0;font-size:15px}
+.mg-training-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(68px,auto);gap:8px}
+.mg-training-controls .mg-select{min-width:0;width:100%}.mg-training-controls .btn{padding:6px 12px}
+@media(max-width:420px){.mg-training-overview span{font-size:11px}.mg-training-overview b{font-size:16px}.mg-training-controls .mg-select{font-size:14px}}
+
+/* 감독모드 커뮤니티 */
+.mg-community-filter .mg-select,.mg-community-search{flex:1;min-width:0;max-width:100%;font-size:14px}
+.mg-community-post{width:100%;text-align:left;background:none;color:inherit;display:flex;flex-direction:column;gap:6px;padding:13px 2px;border:0;border-bottom:1px solid #ffffff1a;border-radius:0;overflow-wrap:anywhere;white-space:normal;cursor:pointer}
+.mg-community-post strong{font-size:16px;line-height:1.45}
+.mg-post-preview{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;font-size:14px;line-height:1.5;opacity:.82}
+.mg-community-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.mg-comment{padding:12px 0;border-top:1px solid #ffffff1a}
+.mg-comment.reply{margin-left:18px;padding-left:10px;border-left:2px solid #ffffff24}
+.mg-comment-sticker{display:block;object-fit:contain;margin-top:8px}
+
+.mg-training-members{max-height:min(320px,42vh);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}.mg-training-members label{cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px}.mg-training-members input[type=checkbox]{flex:0 0 22px;width:22px;height:22px;accent-color:var(--mg-accent,#a8e9ef)}
+
+.mg-training-members label>div{flex:1;text-align:left}.mg-training-members label>div p{text-align:left}
+.mg-cap-summary{padding:10px;border:1px solid #788793;border-radius:6px;margin:8px 0 12px;display:grid;gap:5px}.mg-cap-summary>b{font-size:17px}.mg-cap-summary .mg-row{margin:0}
+.mg-fa-quota{padding:8px;border-radius:4px;background:#243648;color:#f1f5fa;font-size:13px;font-weight:700}
+.mg-fa-rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}.mg-fa-rules>div{border:1px solid #798896;border-radius:4px;padding:8px 5px;display:grid;gap:3px;font-size:11px;text-align:center}.mg-fa-grade{display:inline-flex;align-items:center;justify-content:center;border:1px solid currentColor;border-radius:4px;padding:1px 5px;font:800 12px/1.4 system-ui,sans-serif;white-space:nowrap}.mg-fa-grade.grade-A{background:#f4c966;color:#3b2500}.mg-fa-grade.grade-B{background:#a6d2e5;color:#173241}.mg-fa-grade.grade-C{background:#c7d3c4;color:#2f4931}.mg-fa-cost{font-size:11px;white-space:normal;line-height:1.4}.mg-fa-protect{display:flex;align-items:center;gap:10px;padding:10px 8px;min-height:44px;border-bottom:1px solid #71818d;font-size:13px}.mg-fa-protect input{width:18px;height:18px;flex:none}
+
+/* v14.1: 같은 감독모드 기능을 두 화면 구조로 배치한다.
+   세로 스마트폰은 하단 메뉴, 태블릿/PC는 왼쪽 관리 메뉴와 넓은 작업 공간.
+   좁은 가로폰은 하단 메뉴를 유지하여 세로 공간이 줄지 않게 한다. */
+.mg-shell{--mg-header-h:64px;min-height:100%;overflow-x:clip}
+.mg-shell .career-bar{max-width:100%;width:100%;padding:8px max(12px,env(safe-area-inset-left));min-height:60px;border-bottom:1px solid var(--k-line)}
+.mg-shell .career-bar b{flex:0 1 auto;white-space:nowrap}
+.mg-bar-context{margin-left:auto;font-size:12px;color:var(--k-muted);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.mg-shell .career-app{max-width:100%;min-width:0;margin:0 auto;min-height:calc(100dvh - 60px);padding:8px 12px calc(76px + env(safe-area-inset-bottom,0px))}
+.mg-shell main[data-view=stage]{padding-bottom:24px}
+.mg-shell .career-app .card{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.mg-shell .mg-nav{width:100%;max-width:100%;grid-auto-columns:minmax(0,1fr)}
+.mg-shell .mg-nav .career-bottom-tab{font-size:clamp(11px,3.3vw,15px);padding:4px 1px;white-space:normal;overflow-wrap:normal;line-height:1.15}
+.mg-shell .mg-nav .career-bottom-tab.on{background:var(--k-pick)}
+.mg-shell .scroll{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+.mg-shell .scroll table{width:100%;font-variant-numeric:tabular-nums}
+.mg-shell .scroll th,.mg-shell .scroll td{white-space:nowrap}
+.mg-shell .mg-list,.mg-shell .mg-cols,.mg-shell .mg-cols>div,.mg-roster-workspace>div,.mg-training-workspace>div{min-width:0}
+.mg-shell .mg-chips .btn{white-space:normal;overflow-wrap:normal;min-height:44px}
+.mg-shell .mg-name{flex-wrap:wrap}
+.mg-shell .mg-card{min-width:0}
+.mg-shell .mg-stat{font-variant-numeric:tabular-nums}
+.mg-shell .mg-sheet{max-width:720px;scrollbar-gutter:stable}
+.mg-shell .mg-sheet .mg-profile-grid{min-width:0}
+.mg-shell .mg-roster-list>h3{margin:12px 0 4px}
+.mg-shell .mg-training-workspace>div>.card{margin:8px 0}
+.mg-shell .mg-training-members{scrollbar-gutter:stable}
+@media(max-width:719px),(max-height:480px) and (max-width:959px){
+  .mg-shell .career-app{width:min(100%,640px)}
+  .mg-shell .career-bar{padding:8px 12px}
+  .mg-shell .mg-cols{display:block}
+  .mg-shell .mg-list{display:block}
+  .mg-shell .mg-roster-depth>.mg-depth-field{margin-inline:auto}
+  .mg-shell .mg-roster-workspace{display:block}
+  .mg-shell .mg-training-workspace{display:block}
+  .mg-shell .mg-live .mg-pad{position:sticky;top:auto;bottom:0}
+  .mg-shell .mg-live .mg-cols,.mg-shell .mg-live .mg-cols>div{display:contents}
+}
+@media(min-width:720px) and (min-height:481px){
+  .mg-shell{display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;align-items:start;min-height:100dvh}
+  .mg-shell.mg-with-nav{grid-template-columns:clamp(132px,17vw,184px) minmax(0,1fr)}
+  .mg-shell .career-bar{grid-column:1/-1;grid-row:1;position:sticky;top:0;z-index:7;padding-inline:20px;width:100%;max-width:none}
+  .mg-shell .career-app{grid-row:2;grid-column:1/-1;width:100%;max-width:1500px;padding:12px 16px 24px}
+  .mg-shell.mg-with-nav .career-app{grid-column:2}
+  .mg-shell .mg-nav{grid-row:2;grid-column:1;position:sticky;top:60px;bottom:auto;left:auto;transform:none;display:grid;grid-auto-flow:row;grid-auto-rows:minmax(48px,auto);grid-auto-columns:minmax(0,1fr);gap:4px;padding:12px 8px;width:100%;max-width:none;height:calc(100dvh - 60px - var(--sn-android-nav-bottom,0px));align-content:start;overflow-y:auto;background:var(--k-bar);border-top:0;border-right:1px solid var(--k-line)}
+  .mg-shell .mg-nav .career-bottom-tab{font-size:16px;min-height:48px;text-align:left;padding:8px 12px;border-radius:4px;white-space:nowrap}
+  .mg-shell .mg-nav .career-bottom-tab.on{box-shadow:inset 3px 0 0 var(--k-title);background:var(--k-pick)}
+  .mg-shell .mg-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .mg-shell main[data-view=stage]{max-width:1260px}
+  .mg-shell .mg-sheet{width:min(100% - 32px,720px);max-height:88dvh}
+  .mg-shell .mg-tactics{width:min(100% - 32px,980px)}
+  .mg-shell .mg-card,.mg-shell .card{border-radius:8px}
+  .mg-shell .mg-depth-field{height:400px}
+  .mg-shell .mg-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 12px}
+  .mg-shell .mg-roster-players{display:block}
+  .mg-shell .mg-leads{grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
+  .mg-shell .mg-live .mg-pad{top:72px}
+  .mg-shell .mg-grid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+}
+@media(min-width:720px) and (max-width:1023px) and (min-height:481px){
+  .mg-shell.mg-with-nav main .mg-cols{display:block}
+  .mg-shell .mg-depth-field{height:390px}
+  .mg-shell.mg-with-nav .mg-roster-workspace{display:block}
+}
+@media(min-width:1024px) and (min-height:481px){
+  .mg-shell .career-app{padding-inline:24px}
+  .mg-shell .mg-roster-workspace{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:20px;align-items:start}
+  .mg-shell .mg-roster-list{border-left:1px solid var(--k-line);padding-left:16px}
+  .mg-shell .mg-training-workspace{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px;align-items:start}
+  .mg-shell .mg-depth-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+  .mg-shell main[data-view=tactic]>section{max-width:850px}
+  .mg-shell main[data-view=community]>section{max-width:960px}
+  .mg-shell .mg-live .mg-cols{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}
+}
+@media(max-width:360px){.mg-shell .career-bar{gap:6px;padding-inline:8px}.mg-shell .career-bar .btn{padding-inline:8px;font-size:12px}.mg-shell .career-bar b{font-size:16px}.mg-bar-context{font-size:11px}.mg-shell .career-app{padding-inline:8px}}
+:host([data-theme=excel]) .mg-shell .mg-nav .career-bottom-tab.on{box-shadow:inset 0 3px 0 #fff}
+@media(min-width:720px) and (min-height:481px){:host([data-theme=excel]) .mg-shell .mg-nav .career-bottom-tab.on{box-shadow:inset 3px 0 0 #fff}}
+
+/* Five equal destinations on touch layouts; tactics remains in the home panel. */
+@media(max-width:719px),(max-height:480px){.mg-shell .mg-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.mg-shell .mg-nav .career-bottom-tab{min-width:0;white-space:nowrap;font-size:clamp(11px,3.5vw,15px);padding-inline:0}}
+
+/* 투수 뎁스: 야수 화면과 같은 왼쪽 전력도 / 오른쪽 전체 선수단 구조. */
+.mg-pitch-board{display:flex;flex-direction:column;gap:5px;min-height:360px;padding:10px;margin:10px 0 18px;background:radial-gradient(ellipse at 50% 30%,#326b55,#183c34 78%);border:1px solid #569780;border-radius:10px;}
+.mg-pitch-rotation{display:flex;align-items:center;gap:10px;flex:1;min-height:64px;width:100%;padding:7px 10px;text-align:left;background:#102e29;border:1px solid #7da58f;border-radius:6px;color:#f3faf1;font:inherit;cursor:pointer;}
+.mg-pitch-rotation.next{border-color:#f4ce83;box-shadow:inset 3px 0 #f4ce83;}
+.mg-pitch-rotation.caution{border-color:#edbd66;}
+.mg-pitch-rotation.vacant{border-style:dashed;background:#25433b;opacity:.7;cursor:default;}
+.mg-pitch-num{align-items:center;display:flex;flex-direction:column;flex:none;min-width:34px;color:#bfe2ca;line-height:1.05;}
+.mg-pitch-num strong{font-size:27px;font-weight:700;color:#e9dcb9;}
+.mg-pitch-num small{font-size:10px;}
+.mg-pitch-ident{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px;}
+.mg-pitch-ident b{font-size:17px;overflow-wrap:anywhere;line-height:1.15;}
+.mg-pitch-ident small{color:#d7ecdb;font-size:10px;line-height:1.2;}
+.mg-pitch-meta{display:flex;flex-direction:column;align-items:flex-end;max-width:35%;text-align:right;gap:1px;}
+.mg-pitch-meta b{font-size:21px;font-variant-numeric:tabular-nums;line-height:1.15;}
+.mg-pitch-meta small{font-size:10px;overflow-wrap:anywhere;}
+.mg-pitch-meta .mg-pitch-next{color:#f7d28b;font-weight:700;}
+.mg-pitch-fat{display:flex;align-items:center;gap:5px;}
+.mg-pitch-fat-bar{height:4px;background:#76968855;flex:1;max-width:100px;border-radius:3px;overflow:hidden;}
+.mg-pitch-fat-bar i{display:block;height:100%;background:#e5be77;}
+.mg-pitch-depth-grid .mg-pitch-group{margin:0;padding:7px;border:1px solid var(--k-line);}
+.mg-pitch-depth-grid .mg-pitch-group .mg-depth-player{padding:3px 2px;}
+@media(min-width:1024px) and (min-height:481px){.mg-pitch-board{min-height:400px;}}
+@media(max-width:360px){.mg-pitch-board{padding:7px;gap:4px;}.mg-pitch-rotation{gap:6px;padding:5px 7px;}.mg-pitch-ident b{font-size:15px;}.mg-pitch-num strong{font-size:23px;}}
+@media(min-width:720px) and (orientation:landscape) and (max-height:480px){
+ .mg-shell .career-app:has(.mg-pitch-workspace){width:100%;max-width:none;}
+ .mg-shell .mg-pitch-workspace{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:10px;align-items:start;}
+ .mg-shell .mg-pitch-workspace .mg-roster-list{border-left:1px solid var(--k-line);padding-left:8px;}
+ .mg-pitch-rotation{min-height:55px;padding:5px 8px;}
+ .mg-pitch-board{min-height:316px;}
+}
+.mg-pitch-search{width:100%;margin:0 0 6px;}
+.mg-pitch-workspace .mg-roster-players [hidden],.mg-pitch-workspace .mg-roster-list p[hidden]{display:none!important;}
+
+/* Offers link: flat, legible, same affordance as other home management links. */
+.mg-offers-link{white-space:normal;overflow-wrap:anywhere;text-align:left!important}

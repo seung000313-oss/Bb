@@ -1,0 +1,149 @@
+/* Shared read-only, original baseball scouting profile. No network, no save mutation. */
+if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) require('../core/stat-profile.js');
+(function(root,factory){
+  'use strict';
+  var api=factory();
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.SignaturePlayerProfile=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  'use strict';
+  var NS='http://www.w3.org/2000/svg';
+  var POS={P:'투수',SP:'선발투수',RP:'구원투수',C:'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수',DH:'지명타자',TW:'투타 겸업'};
+  var PITCH={ff:'포심',ft:'투심',si:'싱커',fc:'커터',sl:'슬라이더',cu:'커브',ch:'체인지업',fs:'스플리터',fk:'포크',kn:'너클볼',sw:'스위퍼',sc:'스크루볼'};
+  var COLORS=['#d3a351','#6ac6bd','#95aef4','#ed8d88','#ac92e4','#d2ca79','#729cce','#b4c68f','#efb06f'];
+  var num=function(v){return typeof v==='number'&&Number.isFinite(v);}, clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
+  function round(v){return num(v)?Math.round(v*10)/10:null;}
+  function value(p,k){
+    var raw=globalThis.N9CareerStat.value(p,k),shared=globalThis.SignatureStatProfile,model=shared?.careerRunningOf(p);
+    if(model&&k==='speed'&&num(raw))return shared.movementSpeed(p,raw,model);
+    if(model&&k==='acceleration'&&!num(p.statProfile?.stats?.acceleration)){
+      var q=shared.lookup(Object.assign({},p,{dbId:p.rankCardKey||p.dbId}));if(q&&num(q.stats.acceleration))return q.stats.acceleration;
+    }
+    return raw;
+  }
+  function side(p){return p&&p.role==='TW'?'TW':p&&(p.isP||p.role==='P'||p.role==='SP'||p.role==='RP')?'P':'B';}
+  function nameOf(k){return PITCH[k]||k;}
+  // Midrank (tie-neutral): 100*(count strictly greater + half count tied including self)/N.
+  // Stars use fixed 10-percentile bands; rank stays comparable across different roster sizes.
+  function rank(v,peers){
+    if(!num(v)||!Array.isArray(peers))return null;
+    var arr=peers.filter(num), n=arr.length;
+    var greater=arr.filter(function(x){return x>v+1e-7;}).length;
+    var tied=arr.filter(function(x){return Math.abs(x-v)<=1e-7;}).length;
+    if(!tied){arr.push(v);n++;tied=1;}
+    if(n<2)return null;
+    var top=100*(greater+tied/2)/n;
+    return {rank:greater+1,n:n,top:round(top),stars:clamp(Math.ceil((100-top)/10)/2,.5,5),ties:tied};
+  }
+  // Career own PA uses a stored growth multiplier, not an OVR cap. Existing growth curve
+  // and upper-rating damping give a deterministic neutral-performance peak estimate.
+  function projectedPeak(current,age,coef,tuning,ageBase,p){
+    if(!num(current)||!num(age)||age<14||age>60||!num(coef)||!tuning||typeof ageBase!=='function')return null;
+    var v=current,peak=current,d=tuning.growth&&tuning.growth.topDamp,limit=tuning.overall&&tuning.overall.max;
+    for(var a=age;a<=44;a++){
+      var base=ageBase(a,tuning,p);if(!num(base)||base<=0)break;
+      var points=base*coef;if(d&&v>=d.from)points*=Math.max(d.min,1-(v-d.from)*d.perPoint);
+      v+=points;if(num(limit)&&limit>0)v=Math.min(limit,v);peak=Math.max(peak,v);
+    }
+    return round(peak);
+  }
+  function potential(p,config,current){
+    if(num(p.pot))return {value:round(p.pot),kind:'stored',label:'저장 잠재 능력'};
+    if(num(p.potential)&&p.potential>2)return {value:round(p.potential),kind:'stored',label:'저장 잠재 능력'};
+    if(config.project){var q=config.project(p,current);if(q&&num(q.value))return q;}
+    return {value:null,kind:'unknown',label:'잠재 데이터 없음'};
+  }
+  function analyze(config){
+    var p=config.player||{}, group=side(p), team=Array.isArray(config.team)?config.team:[], ovr=config.ovr||function(x){return x.ovr;}, current=num(config.current)?config.current:ovr(p), pa=num(config.potential)?{value:round(config.potential),kind:'stored',label:'저장 잠재 능력'}:potential(p,config,current);
+    var list=team.filter(function(x){return x&&side(x)===group;});
+    // Compare only the same club and same baseball type (P, B or TW), include the target once.
+    if(config.teamComparable!==false&&p.id&&!list.some(function(x){return x===p||x.id===p.id;}))list.push(p);
+    var curValues=[],potValues=[],estimates=0;
+    list.forEach(function(q){var same=q===p||p.id&&q.id===p.id,v=same?current:ovr(q),u=same?pa:potential(q,config,v);if(num(v))curValues.push(v);if(num(u.value)){potValues.push(u.value);if(u.kind!=='stored')estimates++;}});
+    var stats=(group==='TW'?[...new Set(globalThis.N9CareerStat.list(p,'B').concat(globalThis.N9CareerStat.list(p,'P')))]:globalThis.N9CareerStat.list(p,group)).map(function(k){var v=value(p,k);return {id:k,value:v,rank:config.teamComparable!==false?rank(v,list.map(function(q){return value(q,k);})):null};}).filter(function(r){return num(r.value);});
+    return {group:group,current:round(current),potential:pa,rank:config.teamComparable!==false?rank(current,curValues):null,potentialRank:config.teamComparable!==false?rank(pa.value,potValues):null,potentialEstimated:estimates,stats:stats,population:list.length};
+  }
+  // Without tracked zone outcomes, this is an ability-based *index*, not batting average.
+  // Central zones have lower reach penalties, no handedness preference is fabricated.
+  function zoneData(p){
+    var c=value(p,'contact'),pow=value(p,'power');if(!num(c)||!num(pow))return null;
+    return [[-14,-7,-14],[-7,8,-7],[-14,-7,-14]].map(function(row){return row.map(function(d){return Math.round(clamp(c*.78+pow*.22+d,0,100));});});
+  }
+  function pitchData(p,observed,firstShare){
+    if(Array.isArray(observed)&&observed.some(function(x){return x&&num(x.n)&&x.n>0;})){
+      var total=observed.reduce(function(s,x){return s+(num(x.n)&&x.n>0?x.n:0);},0);
+      return {kind:'recorded',rows:observed.filter(function(x){return num(x.n)&&x.n>0;}).map(function(x){return {name:nameOf(x.id),n:x.n,share:round(x.n/total*100),velo:num(x.velo)?round(x.velo):null};}).sort(function(a,b){return b.share-a.share;})};
+    }
+    var ars=Array.isArray(p.arsenal)?p.arsenal:[], typed=ars.filter(function(x){return x&&typeof x.n==='string';});
+    if(typed.length){var has=typed.every(function(x){return num(x.u)&&x.u>=0;}),total2=typed.reduce(function(s,x){return s+(num(x.u)?x.u:0);},0);return {kind:has&&total2>0?'card':'known',rows:typed.map(function(x){return{name:x.n,share:has&&total2>0?round(x.u/total2*100):null,velo:round(x.v)};}).sort(function(a,b){return (b.share||0)-(a.share||0);})};}
+    var list=Array.isArray(p.pitches)?p.pitches.filter(function(x){return x&&typeof x.id==='string'&&!x.off;}).map(function(x){return {id:x.id,name:nameOf(x.id),share:null,level:round(x.lv)};}):Array.isArray(p.ars)?p.ars.filter(function(x){return typeof x==='string';}).map(function(x){return {id:x,name:nameOf(x),share:null,level:round(value(p,'stuff'))};}):[];
+    // career/engine/sim.js selectPitch, at zero strikes. This is a planned AI selection
+    // probability, NOT historical or measured usage. Manager uses identical stuff for all pitch levels.
+    if(list.length&&num(firstShare)&&firstShare>0&&list.every(function(x){return num(x.level);})){var weights=list.map(function(x){return (x.id==='ff'?firstShare:1)*Math.pow(Math.max(20,x.level)/60,2);}),sum=weights.reduce(function(a,b){return a+b;},0);list=list.map(function(x,i){return Object.assign({},x,{share:round(weights[i]/sum*100)});}).sort(function(a,b){return b.share-a.share;});return {kind:'planned',rows:list};}
+    return {kind:'known',rows:list};
+  }
+  var CSS='.sig-profile{--sp-bg:#172436;--sp-line:#405066;--sp-ink:#f2f5f8;--sp-muted:#c1ccdb;--sp-gold:#e6b85f;color:var(--sp-ink);background:var(--sp-bg);border:1px solid var(--sp-line);border-radius:11px;padding:13px;margin:12px 0;min-width:0;overflow:hidden;font-family:system-ui,sans-serif}.sig-profile *{box-sizing:border-box}.sig-profile h2,.sig-profile h3{color:var(--sp-ink);margin:0 0 8px;line-height:1.35;font-size:17px;font-weight:750}.sig-profile p{margin:5px 0;line-height:1.45}.sig-profile .sp-kicker{font-weight:800;letter-spacing:.12em;font-size:10px;color:#92c9bd;margin-bottom:6px}.sig-profile .sp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:12px}.sig-profile .sp-team{color:var(--sp-muted);font-size:12px}.sig-profile .sp-ratings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sig-profile .sp-rating{background:#21334a;border-top:2px solid #e6b85f;border-radius:6px;padding:9px;min-width:0}.sig-profile .sp-rating.potential{border-top-color:#72cdbc}.sig-profile .sp-label{color:var(--sp-muted);font-size:12px;font-weight:700;display:block}.sig-profile .sp-score{font:800 32px/1.16 system-ui,sans-serif;color:#fff;display:block;font-variant-numeric:tabular-nums}.sig-profile .sp-note{color:var(--sp-muted);font-size:11px;line-height:1.45}.sig-profile .sp-stars{display:inline-block;white-space:nowrap;letter-spacing:2px;position:relative;font-size:17px;line-height:1.3;color:#586d86;margin-top:3px}.sig-profile .sp-stars i{position:absolute;left:0;top:0;white-space:nowrap;overflow:hidden;color:var(--sp-gold);font-style:normal}.sig-profile .sp-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin:12px 0}.sig-profile .sp-stat{border-bottom:1px solid var(--sp-line);min-width:0;padding:4px 0;font-size:12px;color:var(--sp-muted)}.sig-profile .sp-stat b{float:right;color:var(--sp-ink);font-variant-numeric:tabular-nums}.sig-profile .sp-stat small{display:block;font-size:10px;clear:both}.sig-profile details{margin:8px 0;font-size:11px;color:var(--sp-muted)}.sig-profile summary{cursor:pointer;min-height:25px}.sig-profile .sp-viz{margin:15px 0 0;border-top:1px solid var(--sp-line);padding-top:12px}.sig-profile svg{display:block;width:100%;max-width:380px;height:auto;margin:0 auto;overflow:visible}.sig-profile svg text{font-family:system-ui,sans-serif;fill:#e8eef6;text-shadow:none}.sig-profile .sp-legend{display:flex;flex-wrap:wrap;gap:7px 12px;color:var(--sp-muted);font-size:11px;justify-content:center}.sig-profile .sp-key{display:inline-flex;align-items:center;gap:5px}.sig-profile .sp-dot{width:9px;height:9px;border-radius:2px;display:inline-block}.sig-profile .sp-pitchrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:5px 1px;border-bottom:1px solid var(--sp-line);font-size:12px;color:#e8eef6}.sig-profile .sp-pitchrow span:nth-child(2),.sig-profile .sp-pitchrow span:last-child{text-align:right}.sig-profile .sp-pitchrow.head{font-size:11px;color:var(--sp-muted)}@media(max-width:360px){.sig-profile{padding:10px}.sig-profile .sp-score{font-size:27px}.sig-profile .sp-head{align-items:flex-start;flex-direction:column}.sig-profile .sp-stats{gap:4px 8px}}';
+  function render(parent,config){
+    config=config||{};var doc=config.doc||parent.ownerDocument,p=config.player||{},a=analyze(config);
+    function e(tag,text,cls){var x=doc.createElement(tag);if(text!=null)x.textContent=String(text);if(cls)x.className=cls;return x;}
+    function add(q,x){q.appendChild(x);return x;}
+    function node(q,tag,text,cls){return add(q,e(tag,text,cls));}
+    function svgEl(q,tag,props){var x=doc.createElementNS(NS,tag);Object.keys(props||{}).forEach(function(k){x.setAttribute(k,String(props[k]));});q.appendChild(x);return x;}
+    function textSvg(q,x,y,t,props){var a=svgEl(q,'text',Object.assign({x:x,y:y,'font-size':10,'text-anchor':'middle'},props));a.textContent=String(t);return a;}
+    var card=node(parent,'section',null,'sig-profile');card.setAttribute('data-act','player-profile-card');card.setAttribute('aria-label',(p.name||'선수')+' 스카우팅 프로필');
+    node(card,'style',CSS);var head=node(card,'header',null,'sp-head'),l=node(head,'div');node(l,'div','선수 분석','sp-kicker');node(l,'h2',p.name||'선수');
+    node(l,'p',(config.teamName||'소속 없음')+(num(p.age)?'  '+p.age+'세':'')+(p.fullName&&p.fullName!==p.name?'  '+p.fullName:''),'sp-team');
+    node(head,'div',POS[a.group==='TW'?'TW':a.group==='P'?(p.prole||p.role||'P'):(p.position||p.pos)]||(a.group==='P'?'투수':'야수'),'sp-team');
+    var ratings=node(card,'div',null,'sp-ratings');
+    function showRating(label,v,r,kind,desc){var q=node(ratings,'div',null,'sp-rating '+kind);node(q,'span',label,'sp-label');var scoreNode=node(q,'strong',num(v)?v.toFixed(v%1?1:0):'–','sp-score');scoreNode.setAttribute('data-value',num(v)?v:'');if(num(v))scoreNode.style.color=globalThis.N9CareerStat.color(v);if(r){var stars=node(q,'span','★★★★★','sp-stars');stars.setAttribute('role','img');stars.setAttribute('aria-label',r.stars+' / 5별');var fill=node(stars,'i','★★★★★');fill.style.width=(r.stars*20)+'%';fill.setAttribute('aria-hidden','true');node(q,'div','팀 내 상위 '+r.top+'% ('+r.rank+'/'+r.n+'명'+(r.ties>1?', 공동':'')+')','sp-note');}else node(q,'div','팀 내 비교자료 없음','sp-note');if(desc)node(q,'div',desc,'sp-note');}
+    showRating('현재 OVR',a.current,a.rank,'current','게임 종합 능력치');showRating(a.potential.kind==='estimated'?'예상 정점 OVR':'잠재 OVR',a.potential.value,a.potentialRank,'potential',a.potential.label);
+    globalThis.N9CareerStat.bars(card,p,function(k){var r=a.stats.find(function(x){return x.id===k;});return r?r.value:null;});
+    var ranking=node(card,'details');node(ranking,'summary','팀 내 세부 능력 순위');a.stats.forEach(function(x){if(x.rank)node(ranking,'p',globalThis.N9CareerStat.labels[x.id]+' 상위 '+x.rank.top+'% '+('★'.repeat(Math.floor(x.rank.stars)))+(x.rank.stars%1?'½':''),'sp-note');});
+    var methods=node(card,'details');node(methods,'summary','등급 산정 기준');node(methods,'p','동일 구단의 '+(a.group==='P'?'투수':a.group==='TW'?'투타 겸업 선수':'야수')+' 비교. 동점은 중간 석차(상위 비율 = [상위 인원 + 동점 인원/2] ÷ 유효 인원 × 100). 상위 10% 이하는 5별, 10%마다 0.5별씩 하락.');if(a.potentialEstimated)node(methods,'p','잠재 비교 대상 중 '+a.potentialEstimated+'명은 성장 곡선 기반 추정치. 원래 수치가 있는 선수는 저장된 잠재력을 그대로 사용.');if(config.potentialNote)node(methods,'p',config.potentialNote);
+    function legend(viz,items){var lg=node(viz,'div',null,'sp-legend');items.forEach(function(x){var a=node(lg,'span',null,'sp-key'),dot=node(a,'i',null,'sp-dot');dot.style.backgroundColor=x[1];node(a,'span',x[0]);});}
+    if(a.group!=='P'){
+      var z=node(card,'div',null,'sp-viz');node(z,'h3','핫 / 콜드 존');var zs=zoneData(p);
+      if(!zs)node(z,'p','타격 구역 데이터를 표시할 수 없어요.','sp-note');else{
+        node(z,'p','능력 기반 예상 지수 (실측 코스별 타율 아님)','sp-note');
+        if(typeof doc.createElementNS==='function'){
+          var sv=svgEl(z,'svg',{viewBox:'0 0 320 226',role:'img','aria-label':'타격 존 9개 예상 컨택 지수 '+zs.map(function(r){return r.join(', ');}).join('; ')});
+          svgEl(sv,'path',{d:'M35 175 L160 110 L285 175 L160 219 Z',fill:'#243f4f',stroke:'#557887','stroke-width':1});
+          for(var j=0;j<3;j++)for(var i=0;i<3;i++){
+            var qv=zs[j][i],cx=79+i*53+(2-j)*12,cy=48+j*46,dy=9,h=43,w=47,col=qv>=72?'#d96b55':qv>=55?'#d3ac59':'#4a8cc7';
+            svgEl(sv,'path',{d:'M'+cx+' '+(cy+h)+' l'+w+' -1 10 '+dy+' -'+w+' 1 Z',fill:col,opacity:'.54'});
+            svgEl(sv,'path',{d:'M'+(cx+w)+' '+cy+' l10 '+dy+' 0 '+h+' -10 -'+dy+' Z',fill:col,opacity:'.38'});
+            var q=svgEl(sv,'rect',{x:cx,y:cy,width:w,height:h,rx:2,fill:col,stroke:'#172436','stroke-width':1.3});
+            var title=svgEl(q,'title',{});title.textContent=['상','중','하'][j]+['왼쪽','가운데','오른쪽'][i]+' 예상 지수 '+qv;
+            textSvg(sv,cx+w/2,cy+25,qv,{'font-size':16,'font-weight':700,fill:'#fff'});
+          }
+          textSvg(sv,18,71,'높음',{'text-anchor':'start'});textSvg(sv,18,118,'중앙',{'text-anchor':'start'});textSvg(sv,18,164,'낮음',{'text-anchor':'start'});
+          svgEl(sv,'path',{d:'M145 200 h30 l9 7 -24 13 -24 -13 Z',fill:'#e6e2d6',stroke:'#8fa0b0','stroke-width':1});
+        }
+        legend(z,[['높음 72+', '#d96b55'],['보통 55–71','#d3ac59'],['낮음 0–54','#4a8cc7']]);node(z,'p','컨택 78% + 파워 22%에 중심·가장자리 난도를 적용한 지수. 위치별 타석 추적값이 없으므로 실제 핫존은 확정할 수 없습니다.','sp-note');
+      }
+    }
+    if(a.group!=='B'){
+      var v=node(card,'div',null,'sp-viz'),pd=pitchData(p,config.pitchObserved,config.firstShare);node(v,'h3','구종 분포');
+      node(v,'p',pd.kind==='recorded'?'현재 시즌 게임 투구 기록':pd.kind==='card'?'선수 카드에 등록된 구사율 (현재 시즌 실측 아님)':pd.kind==='planned'?'AI 선택 확률 (0스트라이크 기준 게임 모델, 실제 구사율 아님)':'보유 구종. 구종별 투구 기록이 없어 구사율 미산정.','sp-note');
+      if(pd.rows.length&&typeof doc.createElementNS==='function'){
+        var chartH=Math.min(380,75+pd.rows.length*31),svg=svgEl(v,'svg',{viewBox:'0 0 320 '+chartH,role:'img','aria-label':pd.rows.map(function(r){return r.name+(num(r.share)?' '+r.share+'%':' 구사율 미기록');}).join(', ')});
+        var barX=89,maxBar=190;
+        pd.rows.forEach(function(r,i){var y=28+i*31,c=COLORS[i%COLORS.length],w=num(r.share)?Math.max(3,maxBar*r.share/100):21;
+          var yy=y+13;textSvg(svg,8,yy,r.name,{'text-anchor':'start','font-size':11});
+          if(num(r.share))svgEl(svg,'rect',{x:barX,y:y,width:maxBar,height:12,fill:'#293e54',rx:1});
+          svgEl(svg,'path',{d:'M'+barX+' '+y+' h'+w+' l7 -5 h-'+w+' Z',fill:c,opacity:'.62'});
+          svgEl(svg,'path',{d:'M'+(barX+w)+' '+y+' l7 -5 v12 l-7 5 Z',fill:c,opacity:'.44'});
+          svgEl(svg,'rect',{x:barX,y:y,width:w,height:12,fill:c,rx:1});
+          textSvg(svg,310,yy,num(r.share)?r.share+'%':'–',{'text-anchor':'end','font-size':11});
+        });
+        if(pd.kind!=='known'){[0,50,100].forEach(function(x){textSvg(svg,barX+maxBar*x/100,chartH-8,x+'%',{'font-size':9});});}
+      }
+      if(!pd.rows.length)node(v,'p','등록된 구종 데이터 없음','sp-note');else{
+        var h=node(v,'div',null,'sp-pitchrow head');['구종',pd.kind==='planned'?'예상 선택률':'구사율','구속 / 숙련'].forEach(function(t){node(h,'span',t);});
+        pd.rows.forEach(function(x){var r=node(v,'div',null,'sp-pitchrow');node(r,'span',x.name);node(r,'span',num(x.share)?x.share+'%':'–');node(r,'span',num(x.velo)?x.velo+' km/h':num(x.level)?'Lv '+x.level:'–');});
+      }
+    }
+    return card;
+  }
+  return {render:render,rank:rank,analyze:analyze,projectedPeak:projectedPeak,zoneData:zoneData,pitchData:pitchData,side:side};
+});

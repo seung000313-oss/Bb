@@ -13,5 +13,9 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || u.origin !== scope.origin || !u.pathname.startsWith(scope.pathname)) return;
   const path = u.pathname.slice(scope.pathname.length) || 'index.html';
   if (!FILES.includes(path)) return; // 목록에 없는 요청(로그인 응답 등)은 저장하지 않는다
+  if (e.request.mode === 'navigate') {
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).catch(() => caches.open(CACHE).then(c => c.match(path))));
+    return;
+  }
   e.respondWith(caches.open(CACHE).then((c) => c.match(path)).then((r) => r || fetch(e.request)));
 });

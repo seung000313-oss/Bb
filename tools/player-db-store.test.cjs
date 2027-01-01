@@ -42,3 +42,23 @@ test('trait limits follow the league and synergy tags use no slot',()=>{
   if(tags.length>1)assert.equal(validatePatch(p,{dbTraits:[...names.slice(0,limit),...tags.slice(0,2)]},schema,group).dbTraits.length,limit+2);
  }
 });
+test('additive profile edits keep OVR inputs and unrelated traits, ignore spoofed provenance',t=>{
+ const {store,p}=fixture(t),before=store.read();
+ const result=store.patch(p.dbId,{statProfile:{v:1,stats:{mental:90},source:{mental:'measured'},seasonRef:['fake',2026,'fake']}},before.version);
+ const updated=result.catalog.players[0];
+ assert.deepEqual(updated.statProfile,{v:1,stats:{fieldReaction:70,tempo:70,pickoff:70,mental:90},source:{fieldReaction:'neutral',tempo:'neutral',pickoff:'neutral',mental:'manual'}});
+ for(const k of Object.keys(p))assert.deepEqual(updated[k],p[k],k);
+ assert.throws(()=>store.patch(p.dbId,{statProfile:{v:1,stats:{throwPower:85}}},result.version));
+ assert.throws(()=>store.patch(p.dbId,{statProfile:{v:1,stats:{tempo:100}}},result.version));
+ assert.throws(()=>store.patch(p.dbId,{statProfile:{v:1,stats:{tempo:19}}},result.version));
+ assert.throws(()=>store.patch(p.dbId,{statProfile:{v:2,stats:{tempo:85}}},result.version));
+ assert.equal(store.read().version,result.version);
+ const restored=store.restore(result.backup,result.version);assert.deepEqual(restored.catalog.players[0],p);
+});
+test('partial profile edit preserves verified card reference and other model sources',()=>{
+ const old={isP:false,dbTraits:['대도'],contact:81,power:63,statProfile:{v:1,stats:{acceleration:83,fieldReaction:71,catching:70,throwPower:74,fieldRange:78},source:{acceleration:'kbo-season-proxy',fieldReaction:'position-prior',catching:'neutral',throwPower:'position-prior',fieldRange:'position-prior'},seasonRef:['k123-b',2025,'LG']}};
+ const q=validatePatch(old,{statProfile:{v:1,stats:{fieldRange:91},seasonRef:['spoof',2026,'KT']}},schema);
+ assert.deepEqual(q.statProfile.seasonRef,old.statProfile.seasonRef);
+ assert.equal(q.statProfile.stats.acceleration,83);assert.equal(q.statProfile.source.acceleration,'kbo-season-proxy');assert.equal(q.statProfile.source.fieldRange,'manual');
+ assert.deepEqual(q.dbTraits,old.dbTraits);assert.equal(q.contact,81);
+});

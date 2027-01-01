@@ -228,7 +228,7 @@ const hand=()=>type==='p'?(card&&card.hand==='L'?'L':'R'):(card&&card.hand==='S'
 const kind=()=>card?card.arm:'over';
 const RANGE={p:[-0.9,1.2],b:[-0.8,0.9]};
 function base(T){return fmFrame(type==='p'?kind():'bat',T,hand(),baseForm)}
-function studioForm(Q){return fmClean(Q,type)||(type==='b'?n9DefaultBatForm(card):Q)}
+function studioForm(Q){return fmClean(Q,type)||(type==='b'?n9DefaultBatForm(card):FM_DEF.p)}
 function adj(T,Q){return fmFrame(type==='p'?kind():'bat',T,hand(),Q||drawForm||P)}
 const pose=(T,k)=>k==='a'?adj(T):base(T);
 const B=()=>hand()==='L'?'L':'R',F=()=>hand()==='L'?'R':'L';

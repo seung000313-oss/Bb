@@ -427,7 +427,7 @@ test('묶음 패치: 얼굴 부위 목록과 직접 플레이 옵션이 본게�
   assert.ok(!read('career/ui/app.js').includes('realArt'), '공용 원본은 그대로');
 });
 
-test('클리닝 타임: 선수키우기 직접 플레이 중에는 새로고침하지 않고 메모리만 정리한다', () => {
+test('클리닝 타임: 선수키우기와 일반 경기 모두 새로고침 없이 메모리만 정리한다', () => {
   const html = read('index.html');
   const src = (name) => { const i = html.indexOf('function ' + name + '('); assert.ok(i >= 0, name); return html.slice(i, html.indexOf('\nfunction ', i + 1)); };
   const calls = [];
@@ -438,13 +438,15 @@ test('클리닝 타임: 선수키우기 직접 플레이 중에는 새로고침�
   };
   ctx.CareerReal = ctx.window.CareerReal;
   vm.createContext(ctx);
-  vm.runInContext(src('careerPlayOn') + src('cleaningCheck'), ctx);
+  vm.runInContext([src('careerPlayOn'), src('cleaningCheck'), src('cleaningReload')].join('\n'), ctx);
   ctx.cleaningCheck();
   assert.deepEqual(calls.filter((c) => c === 'reload' || c === 'clean'), ['clean']);
   calls.length = 0; ctx.window.CareerReal.play.active = () => false; ctx.st._clnI = 9; ctx.G.inning = 10;
   ctx.cleaningCheck();
-  assert.ok(calls.includes('reload'));
-  assert.ok(src('cleaningReload').includes('careerPlayOn()'));
+  assert.deepEqual(calls.filter((c) => c === 'reload' || c === 'clean'), ['clean']);
+  calls.length = 0; ctx.cleaningReload();
+  assert.deepEqual(calls, ['clean']);
+  assert.ok(!src('cleaningReload').includes('location.reload'));
 });
 
 test('직접 플레이 점수판: 접전 안에서 이닝·점수가 매번 달라지고, 정해진 점수 차는 지킨다', () => {
@@ -1689,11 +1691,12 @@ test('선수키우기 홈: 기존 선수 이미지를 종합 점수 바로 옆�
   assert.match(profile.textContent,/김지우 긴 이름 확인 #30/);
   assert.match(profile.textContent,/고교 1학년/);
   const row=profile.children.find(n=>n.className==='profile-rating');
-  assert.equal(row.children.length,2);
+  assert.equal(row.children.length,3);
   assert.equal(row.children[0].attrs['data-art'],'portrait');
   assert.equal(row.children[0].attrs.width,'96');
   assert.equal(row.children[0].attrs.height,'96');
   assert.equal(row.children[1].textContent,'종합 '+F.ovr(st));
+  assert.match(row.children[2].textContent,/예상 정점 OVR [0-9]+/);
   const css=dom.find(initial.shadowRoot,n=>n.tag==='style').textContent;
   assert.match(css,/\.profile-rating>\.portrait\{[^}]*width:clamp\(72px,23vw,96px\);height:clamp\(72px,23vw,96px\);flex:none/);
 });

@@ -184,7 +184,8 @@ function figure(ctx,J0,pr,opt){
    chain(pants,1,3);
    joint(mix(h,k,.45),k,mix(k,a,.52),out,.056,.043,.036);
    if(U.sideStripe){const lat=unit(sub(J.hipL,J.hipR)),d=s==='L'?1:-1;if(dot(lat,eye)*d>-.25)stroke(PF.slice(1).map(([t,q,o])=>add(add(bend(h,k,a,t),mul(out,o)),mul(lat,d*q*.93))),U.sideStripe,.0085)}
-   if(gear&&!opt.back){const n=unit(sub(mean(h,a),k));chain([{p:add(k,mul(eye,.022)),r:.047,c:'#3a5063'},{p:add(mix(k,a,.35),mul(eye,.016)),r:.037,c:'#304558'},{p:add(mix(k,a,.88),mul(eye,.012)),r:.028,c:'#304558'}])}
+   if(gear&&!opt.back&&!opt.plateUmp){const guard=[{p:add(k,mul(eye,.028)),r:.051,c:'#3a5063'},{p:add(mix(k,a,.22),mul(eye,.023)),r:.043,c:'#304558'},{p:add(mix(k,a,.60),mul(eye,.015)),r:.036,c:'#304558'},{p:add(mix(k,a,.88),mul(eye,.012)),r:.028,c:'#304558'}];chain(guard);for(const q of [guard[1],guard[2]])stroke([add(q.p,mul(right,-q.r*.92)),add(q.p,mul(right,q.r*.92))],'#668095',.006);}
+
   });
  }
 
@@ -217,8 +218,11 @@ function figure(ctx,J0,pr,opt){
   if(gear){   // 포수 보호대
    const mid=opt.frontAngle??Math.PI/2;
    if(!opt.back){const rows=[4,5,6,7,8,9,10],W=[.8,.95,1.05,1.1,1.05,.95,.7],P=[...rows.map((i,k)=>ring[i].pt(mid-W[k],1.12)),...rows.map((i,k)=>ring[i].pt(mid+W[k],1.12)).reverse()].map(p=>pr(p));
-    ctx.beginPath();P.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();const a=pr(ring[7].pt(mid-1.1,1.1)),b=pr(ring[7].pt(mid+1.1,1.1)),g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,tone('#3d566b',.86));g.addColorStop(.45,'#456078');g.addColorStop(1,tone('#3d566b',.8));ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#22303c';ctx.lineWidth=Math.max(.6,H*.006);ctx.stroke();
+    ctx.beginPath();P.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();const a=pr(ring[7].pt(mid-1.1,1.1)),b=pr(ring[7].pt(mid+1.1,1.1)),g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);const pad=opt.plateUmp?'#33373d':'#456078';g.addColorStop(0,tone(pad,.76));g.addColorStop(.45,pad);g.addColorStop(1,tone(pad,.72));ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#22303c';ctx.lineWidth=Math.max(.6,H*.006);ctx.stroke();
     for(const d of [-.6,-.2,.2,.6])seam(mid+d,4,9,'#2a3b49',.0055,1.13);
+    for(const i of [5,6,7,8,9]){const r=ring[i],a=W[i-4]*.9;stroke(seqN(11,j=>r.pt(mid-a+2*a*j/10,1.14)),opt.plateUmp?'#53555b':'#8297a8',.005);}
+    for(const d of [-1,1]){const r=ring[9],q=r.pt(mid+d*.88,1.16),v=at(q,.028);if(v){ctx.fillStyle=opt.plateUmp?'#282b31':'#344c62';ctx.beginPath();ctx.ellipse(v.x,v.y,v.r,v.r*1.36,d*.22,0,TAU);ctx.fill();}}
+
    }else{const A=[ring[9].pt(mid+Math.PI-.9,1.03),ring[6].pt(mid+Math.PI+.75,1.03)],B=[ring[9].pt(mid+Math.PI+.9,1.03),ring[6].pt(mid+Math.PI-.75,1.03)];stroke(A,'#2a3b49',.016);stroke(B,'#2a3b49',.016)}
   }
  });
@@ -244,7 +248,7 @@ function figure(ctx,J0,pr,opt){
   });
   if(gear&&s===gear){job(depth(ha)+(opt.back?.1:-.16)*unitZ,()=>{   // 포수 미트: 공이 들어오는 자리는 손 관절과 같은 화면 위치다
     const c=add(ha,mul(eye,opt.back?0:.05));chain([{p:add(c,add(mul(right,-.012),mul(top,-.018))),r:.062,c:'#845631'},{p:add(c,mul(top,.012)),r:.066,c:'#845631'}]);
-    if(!opt.back){const m=at(c,.047);if(m){const g=ctx.createRadialGradient(m.x,m.y,m.r*.1,m.x,m.y,m.r);g.addColorStop(0,'#3c2616');g.addColorStop(1,'#6a4627');ctx.fillStyle=g;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,TAU);ctx.fill();ctx.strokeStyle='#bc8c57';ctx.lineWidth=Math.max(.7,H*.007);ctx.stroke()}}});continue}
+    if(!opt.back){const m=at(c,.047);if(m){const g=ctx.createRadialGradient(m.x,m.y,m.r*.1,m.x,m.y,m.r);g.addColorStop(0,'#3c2616');g.addColorStop(1,'#6a4627');ctx.fillStyle=g;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,TAU);ctx.fill();ctx.strokeStyle='#bc8c57';ctx.lineWidth=Math.max(.7,H*.007);ctx.stroke();if(near){for(let i=0;i<12;i++){const a=i*TAU/12;ribbon(m,a)}function ribbon(m,a){ctx.beginPath();ctx.moveTo(m.x+Math.cos(a)*m.r*.91,m.y+Math.sin(a)*m.r*.91);ctx.lineTo(m.x+Math.cos(a+.08)*m.r*1.10,m.y+Math.sin(a+.08)*m.r*1.10);ctx.stroke()}}}}});continue}
   if(mitt)job(depth(ha)-.03*unitZ,()=>{
    // 글러브: 손가락 넷·엄지·포켓·그물을 손목 방향 기준의 3차원 좌표로 놓는다(d 손끝, w 엄지, n 손바닥)
    const c=U.glove,f=ring[8].f,ref=add(UP,mul(f,.45)),w=unit(sub(ref,mul(d,dot(ref,d)))),chi=dot(cross(f,UP),sub(J.shR,J.shL))<0?-1:1,n=mul(cross(d,w),(s==='L'?1:-1)*chi);

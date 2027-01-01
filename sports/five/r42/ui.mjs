@@ -6,7 +6,7 @@ import {BallCamera,sidelineInput,EndlineCamera,endlineInput,weightForCamera} fro
 import {SceneDissolve,isCourtReset} from '../r41/screen-motion.mjs';
 import {MatchPresentation,NORMAL,layout,nextPace,paceText} from './presentation.mjs';
 import {CareerMoments,settleMoments} from './moments.mjs';
-import {Five,ShotLab,DRILLS,dist,clamp,ARC,CORNER,RIM_X,STRIPE} from './engine.mjs';
+import {Five,ShotLab,DRILLS,dist,clamp,ARC,CORNER,RIM_X,STRIPE} from './engine.mjs?v=defender-1';
 import {Arena,kits,portrait as drawPortrait} from './arena.mjs';
 import {lineup,neutral,roles,specialty,lastName,label} from '../r41/selection.mjs';
 const $=id=>document.getElementById(id);
@@ -57,7 +57,7 @@ function loadCareerPlayers(){
  const t=club($('origin').value),r=db(),select=$('careerPlayer');
  const all=t.players.slice().sort((a,b)=>Number(!!r[b.id])-Number(!!r[a.id])||b.rating.ovr-a.rating.ovr);
  select.replaceChildren();
- for(const p of all)select.append(new Option((r[p.id]?'★ ':'')+p.name+' · '+p.position,String(p.id)));
+ for(const p of all)select.append(new Option((r[p.id]?'★ ':'')+p.name+' / '+p.position,String(p.id)));
  select.value=String(lineup(t)[+$('mode').value].id);
 }
 function fillCareers(){
@@ -66,9 +66,9 @@ function fillCareers(){
  const options=[];
  for(const player of people){
    const id=String(player.id),data=current[id]||prior[player.name];
-   if(data)options.push([id,player.name+' · '+player.abbr+' · '+(data.games||0)+'경기']);
+   if(data)options.push([id,player.name+' / '+player.abbr+' / '+(data.games||0)+'경기']);
  }
- for(const [id,v] of Object.entries(current))if(id.startsWith('mypath:'))options.push([id,(v.bio?.name||id.slice(7))+' · 생성 선수 · '+(v.games||0)+'경기']);
+ for(const [id,v] of Object.entries(current))if(id.startsWith('mypath:'))options.push([id,(v.bio?.name||id.slice(7))+' / 생성 선수 / '+(v.games||0)+'경기']);
  sel.replaceChildren(new Option('불러올 선수 선택',''),...options.map(([id,label])=>new Option(label,id)));
  if(options.some(o=>o[0]===value))sel.value=value;
  $('legacyChooser').hidden=!options.length;
@@ -84,23 +84,23 @@ function careerPanel(){
    const m=mission(record),season=proposal(record,p),fixture=currentFixture(season),locked=!!(record.season?.scheduleVersion||record.season?.games);
    $('home').disabled=locked;$('away').disabled=locked;$('awayLabel').hidden=false;
    if(locked){$('home').value=season.club;if(fixture)$('away').value=fixture.opponent;}
-   $('nextFixture').textContent=saveWarning||(fixture?fixture.label+' · 상대 '+fixture.opponent+(locked?' · 확정':' · 첫 경기 시작 시 확정'):'예정 경기 없음');
-   $('fixtureList').textContent=(season.fixtures||[]).map((t,i)=>(i+1)+' '+(t||'기록 없음')+(i<season.games?' ✓':'')).join(' · ');
-   $('seasonPanel').textContent='시즌 '+season.number+' · '+season.w+'승 '+season.l+'패 '+season.d+'무 · '+(season.phase==='playoffs'?'PO '+season.round+'R '+season.seriesW+':'+season.seriesL:season.phase==='complete'?season.outcome:season.games+'/8경기')+' · 우승 '+(record.archive||[]).filter(r=>r.outcome==='우승').length+'회';
-   $('careerResults').replaceChildren(...(season.record||[]).slice(-4).reverse().map(x=>create('li','',(x.phase==='playoffs'?'PO ':'')+x.opponent+' · '+(x.margin>0?'승 (+':x.margin<0?'패 (':'무 (')+x.margin+')')));
+   $('nextFixture').textContent=saveWarning||(fixture?fixture.label+' / 상대 '+fixture.opponent+(locked?' / 확정':' / 첫 경기 시작 시 확정'):'예정 경기 없음');
+   $('fixtureList').textContent=(season.fixtures||[]).map((t,i)=>(i+1)+' '+(t||'기록 없음')+(i<season.games?' ✓':'')).join(' / ');
+   $('seasonPanel').textContent='시즌 '+season.number+' / '+season.w+'승 '+season.l+'패 '+season.d+'무 / '+(season.phase==='playoffs'?'PO '+season.round+'R '+season.seriesW+':'+season.seriesL:season.phase==='complete'?season.outcome:season.games+'/8경기')+' / 우승 '+(record.archive||[]).filter(r=>r.outcome==='우승').length+'회';
+   $('careerResults').replaceChildren(...(season.record||[]).slice(-4).reverse().map(x=>create('li','',(x.phase==='playoffs'?'PO ':'')+x.opponent+' / '+(x.margin>0?'승 (+':x.margin<0?'패 (':'무 (')+x.margin+')')));
    $('offers').replaceChildren();$('negotiations').hidden=$('renew').hidden=season.phase!=='complete';
-   for(const tag of season.offers||[])$('offers').append(new Option(club(tag).ko+(tag===season.club?' · 잔류':''),tag));
+   for(const tag of season.offers||[])$('offers').append(new Option(club(tag).ko+(tag===season.club?' / 잔류':''),tag));
    $('careerTitle').textContent=p.name;
-   $('careerClub').textContent=club(season.club).ko+' · '+roles('nba')[+$('mode').value];
+   $('careerClub').textContent=club(season.club).ko+' / '+roles('nba')[+$('mode').value];
    const level=1+Math.floor(record.xp/100),tier=Math.min(7,Math.floor(record.xp/120));
-   $('careerBrief').textContent='미션 '+m.label+' · 레벨 '+level+' · 획득 '+earned(record).length+'/'+Object.keys(TRAITS).length+' 특성';
-   $('careerRank').textContent=record.xp+' XP · 능력 성장 +'+tier+'/7';
+   $('careerBrief').textContent='미션 '+m.label+' / 레벨 '+level+' / 획득 '+earned(record).length+'/'+Object.keys(TRAITS).length+' 특성';
+   $('careerRank').textContent=record.xp+' XP / 능력 성장 +'+tier+'/7';
    $('careerXP').value=tier===7?120:record.xp%120;
    $('growthLine').textContent=tier===7?'기본 능력 성장 상한에 도달했습니다.':'다음 성장까지 '+(120-record.xp%120)+' XP';
    $('start').disabled=season.phase==='complete';
    $('careerGame').hidden=$('careerMoments').hidden=$('careerMomentsNote').hidden=season.phase==='complete';
    $('careerGame').disabled=$('careerMoments').disabled=!fixture;
-   $('traitsStatus').textContent=Object.entries(TRAITS).map(([k,t])=>t.label+' '+(earned(record).includes(k)?'획득':Math.min(record[t.goal]||0,t.need)+'/'+t.need+' · '+t.xp+' XP')+' : '+t.desc).join(' ｜ ');
+   $('traitsStatus').textContent=Object.entries(TRAITS).map(([k,t])=>t.label+' '+(earned(record).includes(k)?'획득':Math.min(record[t.goal]||0,t.need)+'/'+t.need+' / '+t.xp+' XP')+' : '+t.desc).join(' ｜ ');
  }else{
    $('start').disabled=false;$('home').disabled=false;$('away').disabled=false;$('awayLabel').hidden=false;
  }
@@ -152,17 +152,17 @@ $('trait').addEventListener('change',()=>{
  if(p&&careerView==='hub'&&!storeCareer(p.id,{...record,trait:$('trait').value}))$('nextFixture').textContent=saveWarning;
 });
 for(const t of [...teams].sort((a,b)=>a.name.localeCompare(b.name)))for(const id of ['home','away','origin','trainTeam']){
- const o=create('option','',t.abbr+' · '+t.name);o.value=t.abbr;$(id).append(o);
+ const o=create('option','',t.abbr+' / '+t.name);o.value=t.abbr;$(id).append(o);
 }
 $('home').value='GSW';$('away').value='BOS';$('origin').value='GSW';$('trainTeam').value='GSW';
 function trainRoster(){
  const t=club($('trainTeam').value),players=t.players.slice().sort((a,b)=>b.rating.ovr-a.rating.ovr);
- $('trainPlayer').replaceChildren(...players.map(p=>new Option(p.name+' · '+p.position,String(p.id))));
+ $('trainPlayer').replaceChildren(...players.map(p=>new Option(p.name+' / '+p.position,String(p.id))));
  trainSummary();
 }
 function trainSummary(){
  const t=club($('trainTeam').value),p=t.players.find(v=>String(v.id)===$('trainPlayer').value);
- $('trainSummary').textContent=p?p.name+' · OVR '+p.rating.ovr+' · 3점 '+p.rating.three+' · 골밑 '+p.rating.finish+' · 15개 시도':'';
+ $('trainSummary').textContent=p?p.name+' / OVR '+p.rating.ovr+' / 3점 '+p.rating.three+' / 골밑 '+p.rating.finish+' / 15개 시도':'';
 }
 $('trainTeam').onchange=trainRoster;$('trainPlayer').onchange=trainSummary;
 $('trainStart').onclick=()=>{const t=club($('trainTeam').value),p=t.players.find(v=>String(v.id)===$('trainPlayer').value);if(p)startLab(t,p);};
@@ -173,8 +173,8 @@ function openMode(mode){
  if(screen==='practice'){trainRoster();}
  else if(screen!=='menu'){
    $('matchType').value=mode;
-   $('modeStamp').textContent=mode==='career'?'선수 키우기':mode==='street'?'스트리트':'빠른 경기';
-   $('setupTitle').textContent=mode==='career'?'선수 키우기':'오늘의 매치업';
+   $('modeStamp').textContent=mode==='career'?'선수키우기':mode==='street'?'스트리트':'빠른 경기';
+   $('setupTitle').textContent=mode==='career'?'선수키우기':'경기 설정';
    if(screen==='career'){setCareerView('choose');}
    careerPanel();
  }
@@ -226,30 +226,30 @@ function showLobby(){
  for(const [side,t] of match.entries()){
    const wrap=$('team'+side),list=$('line'+side),players=starters(t,side,mode,choice);
    wrap.style.setProperty?.('--club',t.kit[0]);wrap.style.setProperty?.('--trim',t.kit[1]);
-   $('badge'+side).textContent=t.abbr;$('club'+side).textContent=t.ko+' · OVR '+Math.round(players.reduce((a,p)=>a+p.rating.ovr,0)/players.length);
+   $('badge'+side).textContent=t.abbr;$('club'+side).textContent=t.ko+' / OVR '+Math.round(players.reduce((a,p)=>a+p.rating.ovr,0)/players.length);
    jersey(side,t,[...players].sort((a,b)=>b.rating.ovr-a.rating.ovr)[0]);
    list.replaceChildren();
    for(const [i,p] of players.entries()){
      const row=create('button','pRow'),r=p.rating,rec=p.record;
      const role=create('span','pRole',positions[i]);role.append(create('i','',p.number!=null?'#'+p.number:''));
      const label=create('span','pName',p.name);
-     label.append(create('small','',rec?seasonCode(rec)+' · '+avg(rec,'pts')+' PTS / '+avg(rec,'reb')+' REB / '+avg(rec,'ast')+' AST':'커리어'));
-     for(const el of [role,label,create('span','badge',(!side&&i===choice.career?'나 · ':'')+specialty(r)),ratingBadge(r),create('span','caret','›')])row.append(el);
+     label.append(create('small','',rec?seasonCode(rec)+' / '+avg(rec,'pts')+' PTS / '+avg(rec,'reb')+' REB / '+avg(rec,'ast')+' AST':'커리어'));
+     for(const el of [role,label,create('span','badge',(!side&&i===choice.career?'나 / ':'')+specialty(r)),ratingBadge(r),create('span','caret','›')])row.append(el);
      row.onclick=()=>openSwap(t,side,i,players,choice.career!==null);
      list.append(row);
    }
  }
  $('reset').hidden=choice.career!==null;
- $('lineHint').textContent=choice.career!==null?'실제 선수는 아래에서 변경할 수 있습니다. 120 XP마다 기본 능력치 +1 (최대 +7).':'선수를 누르면 시즌 기록 · 슛 훈련 · 선발 교체';
- $('format').textContent=mode==='street'?'120초 · 21점 선취':'4 × 45초';
- $('lengthNote').textContent=mode==='street'?'공격 12초 · 안쪽 1점 / 바깥 2점':'공격 24초 · 공격 리바운드 14초';
+ $('lineHint').textContent=choice.career!==null?'실제 선수는 아래에서 변경할 수 있습니다. 120 XP마다 기본 능력치 +1 (최대 +7).':'선수를 누르면 시즌 기록 / 슛 훈련 / 선발 교체';
+ $('format').textContent=mode==='street'?'120초 / 21점 선취':'4 × 45초';
+ $('lengthNote').textContent=mode==='street'?'공격 12초 / 안쪽 1점 / 바깥 2점':'공격 24초 / 공격 리바운드 14초';
 }
 $('reset').onclick=()=>{for(const t of gameTeams())manual.delete(rosterKey(t));showLobby();};
 function showFacts(p){
  const panel=$('factCard'),r=p.rating,rec=p.record;
  panel.replaceChildren();const h=create('h3','',p.name);h.append(create('strong','','OVR '+r.ovr));panel.append(h);
  const app=look(p);
- const info=[label(rec),p.position,app.inches?Math.round(app.inches*2.54)+' cm':'',app.listed?Math.round(app.listed*.453592)+' kg':'',specialty(r)].filter(Boolean).join('  ·  ');
+ const info=[label(rec),p.position,app.inches?Math.round(app.inches*2.54)+' cm':'',app.listed?Math.round(app.listed*.453592)+' kg':'',specialty(r)].filter(Boolean).join('  /  ');
  panel.append(create('p','',info));
  if(p.id&&typeof p.id==='number'){
    const sample=create('div','appearanceSample'),c=create('canvas'),details=create('div');
@@ -258,14 +258,14 @@ function showFacts(p){
      app.kind?hairNames[app.kind]:'헤어 미확인',
      app.beard?beardNames[app.beard]:'수염 미확인',
      app.skinCode?'사진 색조를 단순화':'색조 미확인'
-   ].join(' · ')));
+   ].join(' / ')));
    const a=create('a','','NBA 공식 프로필');a.href='https://www.nba.com/player/'+p.id;a.target='_blank';a.rel='noopener noreferrer';details.append(a);
    panel.append(sample);
  }
  if(rec){
    const f=a=>a.toFixed(1)+'%',three=rec.fg3a?f(100*rec.fg3m/rec.fg3a):'시도 없음';
-   panel.append(create('p','',rec.gp+'경기   /   경기당 '+avg(rec,'pts')+'득점 · '+avg(rec,'reb')+'리바운드 · '+avg(rec,'ast')+'도움 · 3점 '+three+' ('+rec.fg3m+'/'+rec.fg3a+')'));
-   if(r.priorYear||rec.league!=='NBA'||rec.min<190)panel.append(create('p','',r.priorYear?'적은 출전 시간 보완 · '+String(r.priorYear-1)+'–'+String(r.priorYear).slice(-2)+' 일부 반영':rec.league!=='NBA'?'NBA 출전 기록 없음 · 이전 리그 기록을 낮은 가중치로 반영':'출전 시간이 짧아 포지션 기준치로 보완'));
+   panel.append(create('p','',rec.gp+'경기   /   경기당 '+avg(rec,'pts')+'득점 / '+avg(rec,'reb')+'리바운드 / '+avg(rec,'ast')+'도움 / 3점 '+three+' ('+rec.fg3m+'/'+rec.fg3a+')'));
+   if(r.priorYear||rec.league!=='NBA'||rec.min<190)panel.append(create('p','',r.priorYear?'적은 출전 시간 보완 / '+String(r.priorYear-1)+'–'+String(r.priorYear).slice(-2)+' 일부 반영':rec.league!=='NBA'?'NBA 출전 기록 없음 / 이전 리그 기록을 낮은 가중치로 반영':'출전 시간이 짧아 포지션 기준치로 보완'));
  }
  const statGrid=create('div','statGrid');
  for(const [k,n] of Object.entries({three:'3점',mid:'중거리',finish:'골밑',ft:'자유투',speed:'속도',handle:'드리블',pass:'패스',strength:'몸싸움',steal:'스틸',block:'블록',defense:'수비',rebound:'리바운드'})){
@@ -275,7 +275,7 @@ function showFacts(p){
  panel.append(statGrid);
 }
 function openSwap(t,side,i,players,locked){
- const pool=$('pool');pool.replaceChildren();$('swapTitle').textContent=t.ko+' · '+roles(gameMode())[i];
+ const pool=$('pool');pool.replaceChildren();$('swapTitle').textContent=t.ko+' / '+roles(gameMode())[i];
  const buttons=[];
  const select=p=>{
    chooser={t,side,i,p,players,locked};showFacts(p);
@@ -394,9 +394,9 @@ $('coach').onclick=()=>{
  if(!g.rules.street){
    const now=$('benchOut'),next=$('benchIn');
    now.replaceChildren();next.replaceChildren();
-   for(const p of g.team(0))if(p.i!==g.career)now.append(new Option(roles('nba')[p.i]+' · '+p.name+' · '+Math.round(p.stamina*100)+'%',p.i));
+   for(const p of g.team(0))if(p.i!==g.career)now.append(new Option(roles('nba')[p.i]+' / '+p.name+' / '+Math.round(p.stamina*100)+'%',p.i));
    for(const p of g.reserve[0].slice().sort((a,b)=>b.rating.ovr-a.rating.ovr))
-     next.append(new Option(p.position+' · '+p.name+' · '+p.rating.ovr,p.id));
+     next.append(new Option(p.position+' / '+p.name+' / '+p.rating.ovr,p.id));
    showQueue();
  }
  diagram();openDialog($('coachDialog'),$('coach'));$('coachDialog').scrollTop=0;
@@ -405,7 +405,7 @@ $('acceptCoach').onclick=()=>{
  const offense=$('playSelection').value,coverage=$('coverSelection').value;
  game.setPlaybook(offense,coverage);
  $('prePlay').value=offense;$('preCover').value=coverage;
- $('coachDialog').close();$('live').textContent='작전 적용 · '+$('playSelection').selectedOptions[0].text;
+ $('coachDialog').close();$('live').textContent='작전 적용 / '+$('playSelection').selectedOptions[0].text;
 };
 function playback(recent){
  if(!game||replay||(!pause&&!game.over))return;
@@ -435,7 +435,7 @@ function showTape(t){
  const c=portrait?reviewVertical.update(v,e.own(),e.hoop(e.t),dt,framing):
    reviewCamera.update(v,e.own(),e.hoop(e.t),dt,hasTouch(),framing.lead,framing);
  arena.draw(e,c,false,hasTouch(),{replay:true,portrait,reduced:reducedMotion()});
- $('clock').textContent='다시보기';$('live').textContent=video.label+'   ·   '+e.msg;
+ $('clock').textContent='다시보기';$('live').textContent=video.label+'   /   '+e.msg;
  $('shot').textContent='영상';
  $('careerOut').textContent='득점과 기록에는 반영되지 않습니다.';
  const pc=video.index/(a.length-1);
@@ -480,7 +480,7 @@ function launch(){
  globalThis.scrollTo?.(0,0);stored=false;pause=false;active=true;last=0;lastUi=0;pace=NORMAL;
  stage.reset(game);shownResult=0;previousPose=null;syncLayout();renderPace();$('pause').textContent='정지';$('pause').disabled=false;
  $('hint').textContent=game.autoplay?'CPU끼리 경기를 진행합니다. 기록에서 선수별 성적과 슛 지도를 확인하세요.':
-   '초록 링은 내 선수 · 동료를 눌러 직접 패스·수비 전환 · Shift로 번호 확인 · 초록 구간에서 슛 떼기';
+   '초록 링은 내 선수 / 수비수 목록 또는 1~5로 변경 / 동료를 눌러 직접 패스 / 초록 구간에서 슛 떼기';
  if(game.lab)$('hint').textContent='D 또는 슛을 누르고 초록 구간에 놓으세요. 레이업은 빠르게, 장거리는 조금 늦게 놓습니다. 기록에서 위치별로 비교하세요.';
  $('again').textContent=game.lab?'다시 훈련':game.profile?'다음 일정':'다시 경기';hud();audio.reset();
 }
@@ -565,7 +565,7 @@ function input(){
 function act(a){
  if(!canInput()||(game.lab&&a!=='shoot'))return;
  const {x,y}=input();
- if(a==='pass')game.commandPass(x,y);
+ if(a==='pass'&&game.commandPass(x,y))hud();
  if(a==='shoot')game.pressShot();
  if(a==='drive')game.drive();
  if(a==='steal')game.attemptReach();
@@ -781,10 +781,10 @@ $('stats').onclick=e=>{
      row(stats,[spot,goals+'/'+n,green+'/'+n,delta]);
    }
    const a=$('playerStats');a.replaceChildren();
-   const p=create('p','',lastName(g.sel())+' · 그린 '+g.greens+'/'+g.shotLog.length+' · 최고 '+g.best+'/15');
+   const p=create('p','',lastName(g.sel())+' / 그린 '+g.greens+'/'+g.shotLog.length+' / 최고 '+g.best+'/15');
    a.append(p);
    const early=g.shotLog.filter(a=>a.grade==='빠름').length,late=g.shotLog.filter(a=>a.grade==='늦음').length;
-   a.append(create('p','', '빠름 '+early+'회 · 늦음 '+late+'회. '+(early>late?'슛을 조금 더 길게 눌러보세요.':late>early?'슛을 조금 일찍 놓아보세요.':'초록 구간의 중앙을 노리세요.')));
+   a.append(create('p','', '빠름 '+early+'회 / 늦음 '+late+'회. '+(early>late?'슛을 조금 더 길게 눌러보세요.':late>early?'슛을 조금 일찍 놓아보세요.':'초록 구간의 중앙을 노리세요.')));
    openDialog($('statsDialog'),opener);return;
  }
  row($('statsHead'),['항목',...g.tags],true);
@@ -863,7 +863,7 @@ function draw(now){
          if(spot&&(spot.x<20||spot.x>940||spot.y<18||spot.y>348)){
            const x=spot.x>480?864+bleed:96-bleed;
            const y=spot.y>280?374:94;
-           const label='패스 · '+lastName(target);
+           const label='패스 / '+lastName(target);
            caption(x,y,142,label,'#f5df9a');
            if(!target.t)hitAreas[target.i]={i:target.i,x:(x+bleed)*ratio,y:y*ratio,rx:67*ratio,ry:21*ratio};
          }
@@ -911,13 +911,47 @@ function showMoment(g,notice){
  $('again').hidden=!!(g.moments&&g.completed&&!stored);
  if(!waiting)return;
  const i=g.report.length,next=g.scenes[i],previous=g.report.at(-1);
- $('momentStep').textContent='4쿼터 · 승부 장면 '+(i+1)+'/'+g.scenes.length;
+ $('momentStep').textContent='4쿼터 / 승부 장면 '+(i+1)+'/'+g.scenes.length;
  $('momentTitle').textContent=next.label;
  $('momentIdea').textContent=next.idea;
  $('momentStory').textContent=previous?
    (previous.side===0?'직전 공격 '+previous.points[0]+'득점':previous.won?'직전 수비 성공':'직전 수비 '+previous.points[1]+'실점')+
-   ' · '+g.score.join(' : '):'시작 '+g.score.join(' : ')+' · 이전 구간은 점수만 반영합니다.';
+   ' / '+g.score.join(' : '):'시작 '+g.score.join(' : ')+' / 이전 구간은 점수만 반영합니다.';
  $('momentGo').textContent=i?'다음 장면':'장면 1 시작';
+}
+// Select only currently eligible on-court defenders, without modifying the lineup.
+const defenderSwitch=$('defenderSwitch'),defenderSlots=$('defenderSlots');
+let defenderLineup='';
+function defenseSwitchAllowed(){
+ return manualAllowed()&&game.ready&&game.t===1&&game.career===null;
+}
+defenderSlots.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-slot]');
+ if(!b||!defenseSwitchAllowed())return;
+ if(game.direct(Number(b.dataset.slot)))hud();
+});
+function paintDefenderSwitch(g){
+ const show=defenseSwitchAllowed();
+ defenderSwitch.hidden=!show;
+ if(!show)return;
+ const players=g.teams[0];
+ const signature=JSON.stringify(players.map(p=>[p.id,p.name,p.i,p.number]));
+ if(signature!==defenderLineup){
+   defenderLineup=signature;
+   defenderSlots.replaceChildren(...players.map(p=>{
+     const b=create('button','defenderSlot');
+     b.type='button';b.dataset.slot=String(p.i);
+     b.setAttribute('aria-label',(p.i+1)+'번 슬롯 / '+p.name+' 수비수 선택');
+     b.title=p.name+' / 키 '+(p.i+1);
+     b.append(create('span','defenderNumber',String(p.number??p.i+1)),
+              create('span','defenderPosition',roles(g.rules.street?'street':'nba')[p.i]));
+     return b;
+   }));
+ }
+ for(const b of defenderSlots.children){
+   const on=Number(b.dataset.slot)===g.sel().i;
+   if(b.getAttribute('aria-pressed')!==String(on))b.setAttribute('aria-pressed',String(on));
+ }
 }
 function hud(){
  if(!game)return;
@@ -932,22 +966,25 @@ function hud(){
  if(notice&&shownResult!==notice.id){
    shownResult=notice.id;
    $('scoreResult').dataset.side=String(notice.side);$('scoreResult').dataset.made=notice.made?'1':'0';
-   $('resultTeam').textContent=[g.tags[notice.side],notice.name].filter(Boolean).join(' · ');
+   $('resultTeam').textContent=[g.tags[notice.side],notice.name].filter(Boolean).join(' / ');
    $('resultTitle').textContent=notice.title;
-   $('resultScore').textContent=g.tags[0]+' '+s[0]+' : '+s[1]+' '+g.tags[1]+' · '+notice.after;
+   $('resultScore').textContent=g.tags[0]+' '+s[0]+' : '+s[1]+' '+g.tags[1]+' / '+notice.after;
  }
  showMoment(g,notice);
  document.body.dataset.block=blocked?'1':'0';
  $('score').textContent=g.tags[0]+' '+s[0]+' : '+s[1]+' '+g.tags[1];
  $('broadcastScore').dataset.pos=String(g.t);
  $('hudHome').textContent=g.tags[0];$('hudAway').textContent=g.tags[1];$('hudPointsH').textContent=s[0];$('hudPointsA').textContent=s[1];
- $('clock').textContent=(g.overtime?'OT'+g.otCount:g.rules.street?'3×3':'Q'+g.period)+' · '+g.time.toFixed(1);
+ $('clock').textContent=(g.overtime?'OT'+g.otCount:g.rules.street?'3×3':'Q'+g.period)+' / '+g.time.toFixed(1);
  $('shot').textContent=g.ft?'FT':g.inbound?'재개':Math.ceil(g.timer)+'초';$('shot').dataset.urgent=g.timer<5?'1':'0';
  $('fouls').textContent='파울 '+g.periodFouls[0]+':'+g.periodFouls[1];
  $('flow').textContent=g.ft?'자유투 '+g.ft.left+'/'+g.ft.total:'연결 '+g.flow[0]+'/2';
  $('live').textContent=g.over?(g.autoplay?'경기 종료':s[0]===s[1]?'무승부':s[0]>s[1]?'승리':'경기 종료'):
-   (rotateBlocked?'회전 대기':pause?'일시정지':notice?(notice.title+' · '+notice.after):g.moments?'장면 '+(g.index+1)+'/'+g.scenes.length+' · '+g.msg:(($('court').dataset.fallback==='slow-3d'&&!portrait?'중계 화면 전환 ｜ ':'')+g.msg));
- $('pass').textContent=g.inbound?(g.t?'전환':'인바운드'):g.t?'전환':g.career!==null&&g.sel()!==g.own()?'콜 패스':'패스';
+   (rotateBlocked?'회전 대기':pause?'일시정지':notice?(notice.title+' / '+notice.after):g.moments?'장면 '+(g.index+1)+'/'+g.scenes.length+' / '+g.msg:(($('court').dataset.fallback==='slow-3d'&&!portrait?'중계 화면 전환 ｜ ':'')+g.msg));
+ $('pass').textContent=g.t?(g.career!==null?'고정':'변경'):g.inbound?'인바운드':g.career!==null&&g.sel()!==g.own()?'콜 패스':'패스';
+ $('pass').setAttribute('aria-label',g.t?(g.career!==null?'커리어 선수 고정':'가까운 수비수로 변경'):g.inbound?'인바운드 패스':'패스');
+ $('pass').disabled=!!game.lab||!!g.ft||!!(g.t&&g.career!==null);
+ paintDefenderSwitch(g);
  $('shoot').textContent=g.ft?'자유투':g.t?'견제':'슛';
  $('reach').textContent=g.t?'스틸':'보호';$('reach').dataset.act=g.t?'steal':'protect';
  $('drive').textContent=g.t?'가속':'돌파';$('call').disabled=!!g.inbound;$('call').textContent=g.t?'밀착':'컷';
@@ -978,15 +1015,15 @@ function hud(){
    $('fouls').textContent='성공 '+g.box[0].fg;
    $('live').textContent=pause?'훈련 정지':g.msg;
    const a=g.shotWindow();
-   $('careerOut').textContent=lastName(g.sel())+' · '+(g.over?'최고 '+g.best+'/15':'목표 '+Math.round(a.target*1000)+' ms');
+   $('careerOut').textContent=lastName(g.sel())+' / '+(g.over?'최고 '+g.best+'/15':'목표 '+Math.round(a.target*1000)+' ms');
    return;
  }
  const v=input();screenTarget=!g.flight&&!g.t&&!g.ft&&!g.autoplay?(g.career!==null&&g.sel()!==g.own()?g.sel():g.receiver(g.own(),v.x,v.y)):null;
  if(g.profile){
    const p=g.profile,a=g.careerStats,m=mission(p.record);
    if(g.over&&!stored&&!g.moments)saveCareerResult(g);
-   $('careerOut').textContent=saveWarning||(g.moments&&g.over&&!stored?'결과 저장 시 커리어에 반영':p.name+' · '+(g.trait?TRAITS[g.trait].label+' · ':'')+a.pts+'득점 '+a.ast+'도움 '+a.stl+'스틸 '+a.blk+'블록 · 미션 '+m.label+' '+a[m.key]+'/'+m.n);
- }else $('careerOut').textContent=g.autoplay?'CPU 관전':(g.t?'수비 · ':'공격 · ')+lastName(g.sel())+' #'+(g.sel().number??'–');
+   $('careerOut').textContent=saveWarning||(g.moments&&g.over&&!stored?'결과 저장 시 커리어에 반영':p.name+' / '+(g.trait?TRAITS[g.trait].label+' / ':'')+a.pts+'득점 '+a.ast+'도움 '+a.stl+'스틸 '+a.blk+'블록 / 미션 '+m.label+' '+a[m.key]+'/'+m.n);
+ }else $('careerOut').textContent=g.autoplay?'CPU 관전':(g.t?'수비 / ':'공격 / ')+lastName(g.sel())+' #'+(g.sel().number??'–');
 }
 function frame(t){
  const dt=last?Math.max(0,(t-last)/1000):0;last=t;

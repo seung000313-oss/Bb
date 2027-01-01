@@ -58,7 +58,7 @@ async function fsTok(uid){const u=ACC.auth&&ACC.auth.currentUser,epoch=ACC.epoch
 // Bind the token, document path and asynchronous response to the same login generation.
 async function fsRequest(uid,suffix='',options={}){const epoch=ACC.epoch,token=await fsTok(uid);if(!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'account-changed'});
   const controller=new AbortController();ACC.requests.add(controller);
-  try{const response=await fetch(fsUrl(uid)+suffix,{...options,cache:'no-store',signal:controller.signal,headers:{...options.headers,Authorization:'Bearer '+token}});
+  try{const response=await fetch(suffix===':commit'?fsUrl(uid).replace(/\/users\/[^/]+$/, '')+':commit':fsUrl(uid)+suffix,{...options,cache:'no-store',signal:controller.signal,headers:{...options.headers,Authorization:'Bearer '+token}});
     if(!accActive(uid,epoch))throw Object.assign(new Error('로그인 계정이 변경되었습니다.'),{code:'account-changed'});return response}
   finally{ACC.requests.delete(controller)}}
 async function fsErr(r){let j={};try{j=await r.json()}catch(e){}const m=(j.error&&j.error.message)||('HTTP '+r.status),st=(j.error&&j.error.status)||'';

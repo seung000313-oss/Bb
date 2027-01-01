@@ -80,7 +80,7 @@ async def pair(browser,url):
             else:await r.abort()
         await c.route('**/*',route)
         await c.add_init_script("""(()=>{
-          localStorage.setItem('dny_tut_done','1');localStorage.setItem('dny_snd','{"all":0}');
+          localStorage.setItem('dny_opening_entry',JSON.stringify('auto'));localStorage.setItem('dny_tut_done','1');localStorage.setItem('dny_snd','{"all":0}');
           if(!location.host)return;
           const base='ws://'+location.host;
           window.NET_BROKERS=[base+'/a',base+'/b'];

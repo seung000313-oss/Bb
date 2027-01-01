@@ -11,6 +11,7 @@ alias/ 아래에 GitHub Pages /Bb/alias/ 로 열리는 독립 배포판을 만�
 --check: 파일을 쓰지 않고 다시 만든 결과가 저장된 alias/ 와 같은지만 확인한다.
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -21,7 +22,7 @@ import alias_engine  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'alias'
 VERSION = '2.3'
-CACHE = 'sig-alias-v' + VERSION
+CACHE = 'sig-alias-v' + VERSION + '-stat-r4-run-r1'
 CORE = ['rng', 'create', 'growth', 'league', 'events', 'records', 'skills', 'save', 'legacy', 'salary', 'perks']
 TITLE = '시그니처 나인 배포판'
 
@@ -212,6 +213,54 @@ h2{font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:20px;mar
 .career-comments li{padding:10px 2px;border-bottom:1px solid var(--k-line)}
 .career-comments li.reply{padding-left:22px}
 .career-comments li>p:last-child{margin:4px 0 0;font-size:15px;line-height:1.55}
+
+/* News and community use a compact editorial/board treatment within each existing theme. */
+.career-feed-panel{min-width:0;font-family:system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+.career-feed-mast{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-block:1px solid var(--k-line);margin:12px 0 8px}
+.career-feed-mast h2{font:750 18px/1.2 system-ui,sans-serif;margin:0;color:var(--k-fg);-webkit-text-stroke:0;text-shadow:none}
+.career-fiction-tag{display:inline-block;flex:none;align-self:center;padding:3px 6px;background:var(--k-panel);color:var(--k-muted);border:1px solid var(--k-line);font:600 10px/1.2 system-ui,sans-serif;white-space:nowrap}
+.career-feed-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.career-feed-search-row .career-news-search{margin:0;border-radius:4px;background:var(--k-input);font-size:16px;min-height:44px}
+.career-feed-search-row .btn{min-height:44px;margin:0;padding:3px 12px;font-size:13px}
+.career-feed-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));align-items:end;gap:6px;margin:8px 0 4px}
+.career-feed-select{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 96px;font-size:11px;color:var(--k-muted)}
+.career-feed-select select{box-sizing:border-box;width:100%;min-height:44px;background:var(--k-input);color:var(--k-fg);border:1px solid var(--k-line);border-radius:4px;padding:4px 6px;font:600 13px/1.25 system-ui,sans-serif}
+.career-feed-layout{display:flex;gap:2px;align-items:center;flex:none}
+.career-feed-layout .btn{min-height:44px;padding:5px 8px;margin:0;font:650 13px system-ui,sans-serif;white-space:nowrap}
+.career-feed-layout .btn[aria-pressed=true]{border-color:var(--k-hi);color:var(--k-hi);background:var(--k-pick)}
+.career-feed-count-row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:4px 0 6px}.career-feed-count{margin:0;color:var(--k-muted);font:600 12px/1.3 system-ui,sans-serif}
+.career-feed-empty{padding:26px 8px;text-align:center;color:var(--k-muted);font-size:14px}
+.career-feed-panel .career-story{box-sizing:border-box;padding:11px 4px;min-height:66px;line-height:1.45;font-family:inherit;box-shadow:none;border-radius:0}
+.career-feed-panel .career-story strong{font:700 15px/1.45 system-ui,sans-serif;letter-spacing:-.015em;margin:4px 0 3px}
+.career-feed-panel .career-story.lead{padding:15px 8px;background:var(--k-panel);border-left:3px solid var(--k-hi)}
+.career-feed-panel .career-story.lead strong{font-size:19px;line-height:1.35}
+.career-feed-panel .career-story .career-story-meta{font:500 11px/1.3 system-ui,sans-serif;gap:4px 8px}
+.career-feed-panel .career-story .career-news-tag{font-size:11px}
+.career-story-deck-short,.career-post-preview{display:block;line-height:1.5;color:var(--k-fg);font-size:13px;opacity:.92;white-space:pre-line}
+.career-story-deck-short{font-weight:600;margin-bottom:2px}
+.career-feed-panel .career-story-sub{font-size:12px;line-height:1.55}
+.career-community-list{border-top:1px solid var(--k-line)}
+.career-feed-panel .career-post-feed{background:var(--k-panel);padding:12px 10px;border-bottom:4px solid var(--k-bg)}
+.career-feed-panel .career-post-row{padding:9px 4px;min-height:62px}
+.career-post-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.55;overflow-wrap:anywhere}
+.career-post-author{margin-left:auto;white-space:nowrap;max-width:34%;overflow:hidden;text-overflow:ellipsis}
+.career-post-foot{display:flex;justify-content:space-between;gap:6px;align-items:center;color:var(--k-muted);font-size:11px;margin-top:6px;font-variant-numeric:tabular-nums}
+.career-post-foot>span:last-child{margin-left:auto}
+.career-post-comment-preview{display:flex;gap:6px;border-left:2px solid var(--k-line);padding-left:7px;color:var(--k-muted);font-size:12px;margin:7px 0 2px;align-items:baseline}
+.career-post-comment-preview b{font-size:11px;flex:none;max-width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.career-post-comment-preview span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.career-feed-pages{display:flex;gap:6px;margin:10px 0 14px}
+.career-feed-pages .btn{flex:1 1 auto;min-height:44px;margin:0;font-size:14px}
+.career-story-page{font-family:system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+.career-story-page h2{font:750 23px/1.35 system-ui,sans-serif;color:var(--k-fg);-webkit-text-stroke:0;text-shadow:none;letter-spacing:-.02em;margin:10px 0}
+.career-story-page h3{font-size:15px}
+.career-story-back{min-height:44px}
+.career-comments li.reply{margin-left:8px;padding-left:14px;border-left:2px solid var(--k-line)}
+.career-reply-label{font-size:11px;color:var(--k-muted)}
+.career-comment-sticker{display:block;width:96px;height:96px;object-fit:contain;margin:4px 0;background:transparent;flex:none}.career-comment-sticker.preview{width:48px;height:48px;margin:0}.career-post-comment-preview:has(img){align-items:center}.career-story-by{display:flex;gap:8px;flex-wrap:wrap;white-space:pre-wrap}.career-post-foot{white-space:pre-wrap}
+.career-story-page .career-comments li>p{overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:360px){.career-feed-layout{flex:1 1 100%;justify-content:stretch}.career-feed-layout .btn{flex:1}.career-post-foot{flex-wrap:wrap}}
+@media(min-width:900px){#app[data-view=news],.career-app[data-view=news],.career-shell:has(>.career-app[data-view=news])>.career-bar{max-width:740px}#app[data-view=news]>.career-bottom-nav,.career-app[data-view=news]>.career-bottom-nav{width:min(100%,740px)}.career-feed-panel .career-story strong{font-size:17px}.career-feed-panel .career-post-row{padding:10px 8px}.career-feed-panel .career-post-feed{padding:13px 14px}.career-feed-panel .career-post-preview{font-size:14px}}
 .career-news-year{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;align-items:center;text-align:center;margin:9px 0}
 .career-news-year .btn{margin:0;min-height:44px;padding:4px;font-size:14px}
 .career-news-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -332,16 +381,20 @@ def read_alias(rel):
 
 
 def build_files():
-    scripts = []
+    scripts = [js_for_script(read('career/core/stat-profile.js'), 'stat-profile')]
     for name in CORE:
         scripts.append(js_for_script(read_alias('career/core/%s.js' % name), name))
     scripts.append('window.CareerEngineReal = ' + js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
-    scripts.append(js_for_script(read('career/engine/sim.js'), 'engine'))
+    # Standalone alias never imports the real-name database from its parent.
+    sim = read('career/engine/sim.js').replace("if (typeof module === 'object' && module.exports && !globalThis.SignatureStatProfile) { require('../../assets/stat-profile.js'); require('../../assets/stat-profile-registry.js'); }\n", "")
+    scripts.append(js_for_script(sim, 'engine'))
     scripts.append(js_for_script(read('career/adapters/alias.js'), 'alias'))
     flow = read_alias('career/ui/flow.js').replace(" || (typeof module === 'object' && module.exports ? require('../core/perks.js') : null)", "")
     scripts.append(js_for_script(flow, 'flow'))
     scripts.append(js_for_script(read('career/ui/art.js'), 'art'))
     scripts.append(js_for_script(read('career/ui/play.js'), 'play'))
+    scripts.append(js_for_script(read('signature-sports/app/reaction-stickers.js'), 'reaction-stickers'))
+    scripts.append(js_for_script(read('career/ui/profile.js'), 'profile'))
     scripts.append(js_for_script(read_alias('career/ui/app.js'), 'app'))
     blobs = {
         'career-tuning': json.loads(read('career/data/tuning.json')),
@@ -373,6 +426,8 @@ def build_files():
     for bid, obj in blobs.items():
         parts.append('<script type="application/json" id="%s">%s</script>' % (bid, json_for_script(obj)))
     for src in scripts:
+        # The helper is already embedded; omit Node-only source import guards in the standalone alias.
+        src=re.sub(r"(?m)^if \(typeof module === 'object' && module\.exports && !globalThis\.N9CareerStat\) require\([^\n]+\);\n?", '', src)
         parts.append('<script>\n%s\n</script>' % src.rstrip())
     parts.append('<script>%s</script>' % BOOT.replace('__VERSION__', VERSION).replace('__TITLE__', TITLE).strip())
     parts += ['</body>', '</html>', '']

@@ -1,0 +1,30 @@
+/* Defensive control selection: live slots only. Keeps the existing control surface intact. */
+#defenderSwitch{
+ position:absolute;z-index:3;left:50%;bottom:8px;transform:translateX(-50%);
+ display:flex;align-items:center;gap:6px;padding:4px;
+ color:#edf3f6;background:#0c1629e8;border:1px solid #75869980;border-radius:12px;
+ box-shadow:0 2px 8px #040b1740;touch-action:none;pointer-events:auto
+}
+#defenderSwitch[hidden]{display:none!important}
+#defenderLabel{font-size:10px;font-weight:800;line-height:1.15;color:#c6d5e2;padding-inline:5px;white-space:nowrap}
+#defenderSlots{display:flex;align-items:center;gap:3px}
+#defenderSlots .defenderSlot{
+ min-width:44px;min-height:44px;padding:4px 6px;display:grid;place-content:center;
+ gap:1px;border-radius:8px;border:1px solid #9aa9b650;background:#26384bea;
+ color:#f8f9fa;touch-action:none;line-height:1.02;cursor:pointer
+}
+#defenderSlots .defenderSlot[aria-pressed="true"]{background:#5df4cb;color:#0c221f;border-color:#bffff3;box-shadow:inset 0 0 0 1px #0c221f66}
+#defenderSlots .defenderSlot:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.defenderNumber{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
+.defenderPosition{font-size:9px;letter-spacing:.03em}
+@media(max-height:630px) and (orientation:landscape), (pointer:coarse) and (orientation:landscape){
+ #defenderSwitch{bottom:6px;gap:3px;padding:3px;left:47%}
+ #defenderLabel{display:none}
+}
+@media(max-width:650px) and (orientation:landscape){
+ #defenderSwitch{bottom:5px;left:46%;gap:2px;padding:2px}
+ #defenderSlots{gap:2px}
+ #defenderSlots .defenderSlot{min-width:44px;padding-inline:2px}
+}
+body[data-vertical="1"] #defenderSwitch{bottom:calc(var(--controls) + 10px);left:50%;gap:3px;padding:3px}
+@media(max-width:380px) and (orientation:portrait){#defenderLabel{display:none}}

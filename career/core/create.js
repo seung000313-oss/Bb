@@ -1,5 +1,6 @@
 /* 선수 키우기 core — 선수 생성 (DOM·실명 참조 없음)
    모든 숫자는 tuning(career/data/tuning.json)에서 받는다. rng는 rng.js의 객체. */
+if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) require('./stat-profile.js');
 (function (root, factory) {
   'use strict';
   var api = factory();
@@ -243,7 +244,7 @@
     applyBody(p, opts);
     p.typeFixed = false;
     if (opts.type !== undefined) chooseType(p, opts.type, tuning);
-    return p;
+    return globalThis.N9CareerStat.ensure(p);
   }
 
   // 시작 능력치 다시 굴리기(성장 방향을 고르기 전만). 역할·이름·외모·잠재력·구종은 그대로, 능력치와 추천 방향만 새로 정한다.
@@ -256,6 +257,7 @@
     else throw new TypeError('role must be P, B or TW');
     if (stats.velo != null && player.age < tuning.start.proAge) stats.velo -= (tuning.start.proAge - player.age) * (tuning.velo.ageOffset || 0);
     player.stats = stats;
+    delete player.statProfile;globalThis.N9CareerStat.ensure(player);
     if (role !== 'P') { player.recommendedType = recommendType('B', stats, tuning); player.type = player.recommendedType; }
     if (role !== 'B') {
       var rec = recommendType('P', stats, tuning);

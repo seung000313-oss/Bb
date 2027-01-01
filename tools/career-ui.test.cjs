@@ -464,7 +464,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   assert.equal(app.attrs['data-ready'], 'ok', app.textContent);
   assert.equal(ctx.SigAlias.version, '2.3');
   const btn = (act) => find(app, (n) => n.tag === 'button' && n.attrs['data-act'] === act);
-  let choiceSeen = 0;
+  let choiceSeen = 0, trainingMenuSeen = 0;
   // 이벤트 넘기기: 선택 이벤트면 첫 선택지(예), 아니면 결과만 보기. 선택 이벤트는 그림과 선택지 2~3개가 있다.
   const passEv = async () => {
     if (btn('event-go')) return press('event-go');
@@ -472,6 +472,21 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
     (function walk(n) { if (n.tag === 'button' && /^choice-/.test(n.attrs['data-act'] || '')) cs.push(n); (n.children || []).forEach(walk); })(app);
     assert.ok(cs.length >= 2 && cs.length <= 3, '선택지 ' + cs.length);
     assert.ok(find(app, (n) => /^scene-/.test(n.attrs['data-art'] || '')), '이벤트 그림');
+    if (btn('choice-n9-training-menu')) {
+      const original = cs.map(n => n.attrs['data-act']);
+      assert.equal(original.length, 3, '기존 두 선택지 + 집중훈련 메뉴');
+      const st = ctx.SigAlias.app.state(), pending = (st.stage === 'hs' ? st.hs : st.season).pending;
+      const rng = JSON.stringify(st.rng);
+      await press('choice-n9-training-menu');
+      assert.equal(app.attrs['data-view'], 'event', '집중훈련 메뉴만 열고 이벤트 미확정');
+      assert.ok(btn('choice-n9stat_acceleration') && btn('choice-n9stat_catching') && btn('choice-n9stat_throwPower'), '야수 집중훈련 항목');
+      assert.ok(!btn('choice-n9stat_pickoff'), '투수 전용 항목 제외');
+      await press('training-menu-back');
+      assert.ok(original.every(act => btn(act)), '기존 선택지 복원');
+      assert.equal((st.stage === 'hs' ? st.hs : st.season).pending, pending, '뒤로가기는 이벤트 미소비');
+      assert.equal(JSON.stringify(st.rng), rng, '메뉴 선택은 난수 미소비');
+      trainingMenuSeen++;
+    }
     choiceSeen++;
     await press(cs[0].attrs['data-act']);
     assert.ok(/선택: /.test(app.textContent), '고른 선택지 표시');
@@ -614,6 +629,7 @@ test('배포판: 빌드 결과에서 선수 만들기부터 기록실 한 줄까
   for (const code of codes) vm.runInContext(code, ctx2);
   assert.equal(again.app.attrs['data-view'], 'home');
   assert.equal(ctx2.SigAlias.app.state().records.length, 2);
+  assert.ok(trainingMenuSeen >= 1, '집중훈련 메뉴 열기/뒤로가기 검증');
   assert.deepEqual(errors, []);
 });
 

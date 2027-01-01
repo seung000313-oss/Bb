@@ -2,6 +2,7 @@
    한 시즌 = 한 줄. 줄 안에 나이·종합·능력치, 정규시즌(bat·pit), 가을야구(post), 팀별 기록(parts), 구종(pitches)을 둔다.
    wRC+·WAR·ERA+·FIP처럼 리그 환경이 필요한 값은 엔진(기존 기록실 계산 함수)이 넘긴다.
    기록 칸은 리그 기록실 양식(타자: 경기·타석·타수·득점·안타…, 투수: 경기·승·패·세이브·홀드·이닝…)을 따른다. */
+if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) require('./stat-profile.js');
 (function (root, factory) {
   'use strict';
   var api = factory();
@@ -106,6 +107,7 @@
     var role = player.role, s = player.stats || {};
     var row = { season: season, age: player.age, ovr: ovr, role: role, team: extra.team || player.teamId || null, stats: {} };
     sides(role).forEach(function (side) { STAT_KEYS[side].forEach(function (k) { row.stats[k] = num(s[k]); }); });
+    if(player.statProfile){row.statProfile=JSON.parse(JSON.stringify(player.statProfile));if(Number.isFinite(player.stamina))row.stamina=player.stamina;}
     if (player.prole) row.prole = player.prole;
     if (player.position) row.position = player.position;
     row.bat = batBlock(line.bat);

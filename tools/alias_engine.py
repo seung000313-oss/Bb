@@ -134,6 +134,41 @@ def find_definition(code, name):
     return text
 
 
+def quick_profile_compat(name, text):
+    """Keep the existing statistical simulation calibration independent from live state.
+    The live game uses positional ball/runner choreography; quick modes use optional K
+    callbacks, without borrowing browser globals or changing legacy OVR formulas."""
+    def replace(pattern, value, label):
+        nonlocal text
+        text, n = re.subn(pattern, lambda m: value, text, flags=re.M)
+        if n != 1:
+            raise ValueError(f"quick engine compatibility: {label} expected once, got {n}")
+    if name == 'BAL':
+        # Live fielders now use an acceleration-limited burst. The quick statistical
+        # engine does not simulate that ramp, so retain its established effective speed.
+        replace(r'\bifV:[\d.]+', 'ifV:3.7425', 'quick infield pace')
+        replace(r'\bofV:[\d.]+', 'ofV:7.6', 'quick outfield pace')
+    elif name == 'ofGround':
+        # Retain the already calibrated season aggregate; live visual rolling uses
+        # a continuous surface blend in the main engine. Both retain separate ground modes.
+        replace(r'else\{const mix=clamp\(\(r-27\)/15,0,1\).*?vh=a>0\?Math.sign\(vh\)\*a:0\}', 'else{const a=Math.abs(vh)-K.gRoll*g*dt;vh=a>0?Math.sign(vh)*a:0}', 'rolling approximation')
+    elif name == 'ofPick':
+        replace(r'const sp=n9FieldSpeed\(k,.*?let c=null;', "const sp=(isOF?K.ofV*(k==='CF'?1.06:(K.cornerR||1))*K.rangeOF*(K.pickV||1):K.ifV*K.rangeIF*(k==='C'?.9:1))*(K.fRate?K.fRate(k):1),re=(K.reactionAt?K.reactionAt(k,isOF?K.ofReact:K.ifReact):(isOF?K.ofReact:K.ifReact))+(S[0][1]>Math.hypot(f[0],f[2])-3?(K.turnT||0):0);let c=null;",'pickup pace')
+        replace(r'NineGround\.travel\(t-re,sp,ramp\)\+reach>=d\*n9FieldPath\(k\)', 'sp*Math.max(0,t-re)>=d','pickup reach')
+        replace(r're\+NineGround\.travelTime\(Math.max\(0,d\*n9FieldPath\(k\)-reach\),sp,ramp\)', 're+d/sp','pickup timing')
+    elif name == 'bipJudge':
+        replace(r'const thr=\(from,b,k\)=>\{[^\n]+\};', "const thr=(from,b,k)=>{const d=Math.hypot(from[0]-BASE[b][0],from[2]-BASE[b][2]),arm=K.armAt?K.armAt(k,K.thrV):K.thrV,dir=d/arm*(d>K.relayD?1+(d-K.relayD)/150:1);return Math.min(dir,d>K.relayD?d/(arm*K.relayV)+K.relayT:dir)+0.35};",'throw travel')
+        # The explicitly unreachable live ground path remains guarded.
+        replace(r'const rate=K\.fRate\?K\.fRate\(k\):1,can=rate\*K\.ifV\*Math.max\(0,tReach-K\.ifReact\)', 'const rate=K.fRate?K.fRate(k):1,react=K.reactionAt?K.reactionAt(k,K.ifReact):K.ifReact,can=rate*K.ifV*Math.max(0,tReach-react)','ground reaction')
+        replace(r'tReach,K\.ifReact\+lat/', 'tReach,react+lat/','ground movement')
+        replace(r'const sp=n9FieldSpeed\(k,.*?react=n9FieldReaction\(k,isOF\?K.ofReact:K.ifReact\);', "const sp=(isOF?K.ofV*(k==='CF'?1.06:(K.cornerR||1)):K.ifV*(type==='fb'?1.15:1))*(isOF?K.rangeOF:K.rangeIF)*(K.fRate?K.fRate(k):1),baseReact=isOF?K.ofReact:K.ifReact,react=K.reactionAt?K.reactionAt(k,baseReact):baseReact;",'fly rating')
+        replace(r'const margin=NineGround\.travel\(hang-react,sp,n9FieldRamp\(k\)\)\+\.45\*\(n9FieldReach\(k\)-1\)-d\*n9FieldPath\(k\)', 'const margin=sp*Math.max(0,hang-react)-d','fly reach')
+        replace(r'const pc=1/\(1\+Math.exp\(-bestF\.m/K\.catchS\)\);', 'const pc=1/(1+Math.exp(-(K.catchAt?K.catchAt(bestF.k,bestF.m):bestF.m)/K.catchS));','catch skill')
+    if re.search(r'\bn9(?:Field|Throw|Arm)|NineGround\.[A-Za-z]',text):
+        raise ValueError("unresolved live-only helper in "+name)
+    return text
+
+
 def engine_source(src_text=None):
     if src_text is None:
         src_text = SRC.read_text(encoding="utf-8")
@@ -150,7 +185,7 @@ def engine_source(src_text=None):
                 raise ValueError("엔진 문장 없음: " + name[1:])
             parts.append(m.group(1).strip())
             continue
-        parts.append(find_definition(code, name))
+        parts.append(quick_profile_compat(name, find_definition(code, name)))
     body = "\n".join(line.rstrip() for line in "\n".join(parts).splitlines())
     # 리그 환경 변수 이름(두 글자 영문)이 실명 금칙어와 겹쳐 가명판에서는 이름만 바꾼다
     body = re.sub(r"(?<![A-Za-z0-9_$])LG(?![A-Za-z0-9_$])", "LGE", body)

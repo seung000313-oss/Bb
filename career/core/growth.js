@@ -133,7 +133,7 @@
     var share = player.role === 'TW' ? tuning.twoWay.growthShare : 1;
     C.sides(player.role).forEach(function (side) { growSide(exact, player, side, points * share, tuning); });
     var r = roundStats(rng, player.stats, exact, tuning);
-    return { player: Object.assign({}, player, { stats: r.stats }), applied: r.applied };
+    return { player: globalThis.N9CareerStat.advance(player,Object.assign({}, player, { stats: r.stats })), applied: r.applied };
   }
 
   // 예전 방식 호환: 점수를 유형 가중치로 나눈 정수 변화량(검사·이벤트용)
@@ -152,7 +152,7 @@
       stats[k]=capStat(k,rng?intPart+(rng.next()<target-intPart?1:0):target,tuning);
       applied[k] = stats[k] - before;
     }
-    return { player: Object.assign({}, player, { stats: stats }), applied: applied };
+    return { player: globalThis.N9CareerStat.advance(player,Object.assign({}, player, { stats: stats })), applied: applied };
   }
 
   // 시즌 끝에 받을 오버롤 점수. 상승분은 잠재력을 곱하고, 하락분은 잠재력이 높을수록 덜 떨어진다.
@@ -211,7 +211,7 @@
     var gain = Math.min(ceiling - player.stats[key], roll.int(b.minGain, b.maxGain));
     var next = Object.assign({}, player, { stats: Object.assign({}, player.stats) });
     next.stats[key] += gain;
-    return { player: next, stat: key, gain: gain };
+    return { player: globalThis.N9CareerStat.advance(player,next), stat: key, gain: gain };
   }
 
   // 시즌 끝 결산 성장. perf: 0~1 (시즌 성적 평가, 없으면 0.5). 나이는 1 증가.
@@ -223,7 +223,9 @@
     var res = applyPoints(rng, player, points, tuning);
     res.player.age = player.age + 1;
     res.points = points;
+    var beforeBreakout=Object.assign({},res.player,{stats:Object.assign({},res.player.stats)});
     applyBreakout(rng, player, res, tuning, opt);
+    globalThis.N9CareerStat.advance(beforeBreakout,res.player);
     return res;
   }
 

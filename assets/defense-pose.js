@@ -95,5 +95,15 @@ function outfield(initial,ready,reach,now,eventAt,releaseAt,fly){
  // Do not synthesize a throw when the engine has none.
  return J;
 }
-root.DefensePose=Object.freeze({catcher,shortstop,first,outfield});
+// Timed relay: gather over the planted cleats, separate the hands and rotate,
+ // then decelerate after release. The ball and runner rules remain unchanged.
+function relay(initial,t){
+ if(!Number.isFinite(t)||t<-.34||t>.5)return null;
+ let J=blend(initial,SET,rise(t,-.34,-.145));
+ J=blend(J,THROW,rise(t,-.145,0));
+ J=blend(J,FOLLOW,rise(t,0,.17));
+ J=blend(J,initial,rise(t,.19,.5));
+ return J;
+}
+root.DefensePose=Object.freeze({catcher,shortstop,first,outfield,relay});
 })(globalThis);

@@ -1,0 +1,58 @@
+/* Signature Nine shared stat profile. Scope to the new stat elements; leave game HUD and existing portraits alone. */
+.n9-stat-grid,.n9-rating-pair,.n9-stat-group,.n9-stat-row,.n9-stat-rating,.n9-stat-number{box-sizing:border-box;min-width:0;font-variant-numeric:tabular-nums}
+.n9-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px 20px;margin:8px 0 12px;align-items:start}
+.n9-stat-group{padding:0;min-width:0;margin:0}
+.n9-stat-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:3px 0 6px;border-bottom:1px solid rgba(169,196,174,.24)}
+.n9-stat-group-title{margin:0!important;color:#e7cf87;font-size:13px;font-weight:800;line-height:1.4}
+.n9-stat-group-hint{color:inherit;opacity:.72;font-size:10px;text-align:right}
+.n9-stat-row{display:grid;grid-template-columns:minmax(66px,auto) minmax(28px,1fr) minmax(37px,auto);column-gap:9px;align-items:center;min-height:30px;padding:5px 0;border-bottom:1px solid rgba(169,196,174,.13);line-height:1.25}
+.n9-stat-row[data-extra="true"]{grid-template-columns:minmax(66px,auto) minmax(28px,1fr) minmax(37px,auto) minmax(31px,auto)}
+.n9-stat-row:last-child{border-bottom:0}
+.n9-stat-name{white-space:nowrap;color:inherit;font-size:12px;line-height:1.3;font-weight:600}
+.n9-stat-track{position:relative;display:block;overflow:hidden;width:100%;height:6px;background:rgba(122,151,137,.29);border-radius:1px;align-self:center}
+.n9-stat-fill{height:100%;display:block;width:var(--n9-stat-width,0%);background:var(--n9-stat-color,#a6b1a9);border-radius:1px}
+.n9-stat-value{font-size:15px;line-height:1.2;font-weight:800;text-align:right;color:var(--n9-stat-color,#a6b1a9)!important;white-space:nowrap;letter-spacing:-.25px}
+.n9-stat-unit{font-weight:500;font-size:.69em;margin-inline-start:2px;color:inherit;opacity:.85}
+.n9-stat-extra{font-size:10px;color:inherit;opacity:.82;white-space:nowrap;text-align:right;font-weight:500}
+.n9-stat-extra[data-delta="up"]{color:#a1d2a6;opacity:1}
+.n9-stat-extra[data-delta="down"]{color:#f3a064;opacity:1}
+.n9-rating-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 9px;align-items:stretch;width:100%}
+.n9-stat-rating{padding:7px 9px 6px;border-top:1px solid rgba(184,190,166,.5);background:rgba(11,29,25,.46);min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+.n9-stat-rating-label{font-size:10px;color:inherit;opacity:.82;line-height:1.4;overflow-wrap:anywhere}
+.n9-stat-rating-value{display:block;font-size:28px;line-height:1.15;letter-spacing:-.7px;margin:2px 0 3px;font-weight:850;color:var(--n9-stat-color,#a6b1a9)!important}
+.n9-stat-rating-note{font-size:10px;line-height:1.35;color:inherit;opacity:.82;white-space:normal;overflow-wrap:anywhere}
+.n9-stat-number,.n9-rating-number[data-tier]{color:var(--n9-stat-color,#a6b1a9)!important;font-variant-numeric:tabular-nums}
+[data-tier="mint"].n9-stat-row,[data-tier="mint"].n9-stat-number,[data-tier="mint"].n9-stat-rating,[data-tier="mint"].n9-rating-number{--n9-stat-color:#76e4c9}
+[data-tier="green"].n9-stat-row,[data-tier="green"].n9-stat-number,[data-tier="green"].n9-stat-rating,[data-tier="green"].n9-rating-number{--n9-stat-color:#80d27b}
+[data-tier="yellow"].n9-stat-row,[data-tier="yellow"].n9-stat-number,[data-tier="yellow"].n9-stat-rating,[data-tier="yellow"].n9-rating-number{--n9-stat-color:#f0d26a}
+[data-tier="orange"].n9-stat-row,[data-tier="orange"].n9-stat-number,[data-tier="orange"].n9-stat-rating,[data-tier="orange"].n9-rating-number{--n9-stat-color:#f3a064}
+[data-tier="red"].n9-stat-row,[data-tier="red"].n9-stat-number,[data-tier="red"].n9-stat-rating,[data-tier="red"].n9-rating-number{--n9-stat-color:#ff7777}
+[data-tier="unknown"].n9-stat-row,[data-tier="unknown"].n9-stat-number,[data-tier="unknown"].n9-stat-rating{--n9-stat-color:#a6b1a9}
+@media (min-width:900px){
+ .n9-stat-grid{gap:16px 23px}
+ .n9-stat-row{min-height:36px;padding:7px 0;column-gap:10px}
+ .n9-stat-name{font-size:13px}
+ .n9-stat-value{font-size:16px}
+ .n9-stat-track{height:7px}
+ .n9-stat-rating-value{font-size:34px}
+ .n9-stat-rating{padding:9px 12px}
+}
+@media (max-width:600px){
+ .n9-stat-grid{grid-template-columns:minmax(0,1fr)!important;gap:7px}
+ .n9-stat-row{min-height:28px;padding:4px 0;column-gap:6px}
+ .n9-stat-group-head{padding:2px 0 4px}
+ .n9-stat-track{height:5px}
+ .n9-stat-name{font-size:12px}
+ .n9-stat-value{font-size:14px}
+ .n9-stat-extra{font-size:9px}
+ .n9-stat-rating{padding:6px 8px 5px}
+ .n9-stat-rating-value{font-size:26px}
+}
+@media (max-width:335px){.n9-stat-row[data-extra="true"]{column-gap:4px;grid-template-columns:minmax(57px,auto) minmax(15px,1fr) minmax(28px,auto) minmax(25px,auto)}.n9-stat-name{font-size:11px}.n9-stat-extra{font-size:8px}}
+/* Existing career header: reserve a stable portrait area and keep both OVR values
+   readable even when the original PC profile uses a narrow flex column. */
+.profile-rating:has(>.big):has(>p.muted.small),.profile-rating:has(>.n9-rating-pair){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center!important;justify-items:center;gap:6px 8px!important;width:100%;min-width:0}
+.profile-rating:has(>.big):has(>p.muted.small)>.portrait,.profile-rating:has(>.n9-rating-pair)>.portrait{grid-column:1/-1;justify-self:center}
+.profile-rating:has(>.big):has(>p.muted.small)>.big,.profile-rating:has(>.big):has(>p.muted.small)>p.muted.small{margin:0!important;text-align:center;font-size:11px!important;line-height:1.2;min-width:0;white-space:normal;overflow-wrap:normal;display:flex!important;flex-direction:column;align-items:center;gap:3px}
+.profile-rating:has(>.big):has(>p.muted.small)>.big .n9-rating-number,.profile-rating:has(>.big):has(>p.muted.small)>p.muted.small>b{display:block;font-size:30px!important;font-weight:850;letter-spacing:-.7px;line-height:1.1}
+.profile-rating:has(>.n9-rating-pair)>.n9-rating-pair{grid-column:1/-1;margin:0;width:100%}

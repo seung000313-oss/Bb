@@ -350,7 +350,10 @@ PATCHES = {
 
 def patched(rel):
     text = read(rel)
-    for old, new in PATCHES.get(rel, []):
+    patches = list(PATCHES.get(rel, []))
+    if rel == 'career/ui/app.js':
+        patches.extend(json.loads(read('career/ui/real-first-theme-patches.json')))
+    for old, new in patches:
         if text.count(old) != 1:
             sys.exit('실명판 고침 위치를 찾지 못했습니다: ' + rel)
         text = text.replace(old, new)
@@ -882,6 +885,8 @@ def build_bundle():
     parts = ['/* 시그니처 나인 선수키우기 모드 묶음 — 자동 생성(tools/build_career_real.py). 직접 고치지 말고 career/ 를 고친 뒤 다시 빌드한다. */',
              '(function () {',
              'if (window.CareerReal) return;']
+    parts.append(read('career/core/stat-profile.js').rstrip())
+    parts.append(read('career/core/match-news.js').rstrip())
     for name in (*CORE, 'perks', 'stocks', 'timeline', 'news', 'player-history'):
         parts.append(BA.js_for_script(patched('career/core/%s.js' % name), name).rstrip() + ';')
     # Vendored fflate (MIT): bounded history-packet compression, isolated from game globals.
@@ -890,8 +895,9 @@ def build_bundle():
     ff = re.sub(r"^export\s+", "", ff, flags=re.M)
     parts.append('(function(){\n'+ff+'\nwindow.CareerCore.playerHistory.configure({encode:strToU8,decode:strFromU8,deflate:deflateSync,inflate:function(data,limit){return inflateSync(data,{out:new Uint8Array(limit)});}});})();')
     parts.append('var ENGINE_REAL = ' + BA.js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
+    parts.append(BA.js_for_script(read('signature-sports/app/reaction-stickers.js'), 'reaction-stickers').rstrip() + ';')
     for rel in ('career/engine/sim.js', 'career/adapters/alias.js', 'career/adapters/real.js', 'career/ui/flow.js',
-                'career/ui/art.js', 'career/ui/play.js', 'career/ui/real-art.js', 'career/ui/hall-relief.js', 'career/ui/real-play.js', 'career/ui/app.js'):
+                'career/ui/art.js', 'career/ui/play.js', 'career/ui/real-art.js', 'career/ui/hall-relief.js', 'career/ui/real-play.js', 'career/ui/profile.js', 'career/ui/app.js'):
         parts.append(BA.js_for_script(patched(rel), rel).rstrip() + ';')
     ab, ab_parks, us_pool = abroad()
     park_ids = {'c%02d' % (i + 1): CLUBS[t][3] for i, t in enumerate(CLUBS)}
@@ -916,7 +922,8 @@ def build_bundle():
     stock_css = '.stk-tabs,.stk-seg,.stk-quick{display:flex;gap:6px;margin:6px 0}.stk-tabs .btn,.stk-seg .btn,.stk-quick .btn{flex:1;min-width:0;padding:6px 4px;font-size:13px}.stk-top .stk-big,.stk-head .stk-big{display:block;font-family:system-ui,sans-serif;font-size:26px;font-weight:700;margin:2px 0}.stk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:8px}.stk-grid div{display:flex;flex-direction:column;gap:1px}.stk-grid b{font-family:system-ui,sans-serif;font-size:14px}.stk-up,.stk-chg.stk-up{color:#ff5a5f}.stk-down,.stk-chg.stk-down{color:#4d8dff}.stk-list{padding:4px 8px}.stk-row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px;background:none;border:0;border-bottom:1px solid var(--k-line);color:inherit;text-align:left;font:inherit}.stk-row:last-child{border-bottom:0}.stk-name,.stk-px{display:flex;flex-direction:column;min-width:0}.stk-name small,.stk-px small{font-size:11px;opacity:.85}.stk-px{text-align:right;font-family:system-ui,sans-serif}.stk-name strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stk-chart{width:100%;height:auto;display:block;margin-top:8px}.stk-axis{display:flex;justify-content:space-between;font-size:11px;opacity:.8}.stk-step{display:flex;align-items:center;gap:6px;margin:6px 0}.stk-step input{width:110px;text-align:center;color:var(--k-fg);background:var(--k-input);border:1px solid var(--k-line);border-radius:6px;padding:6px}.btn.stk-buy{background:#e0464b;color:#fff;border-color:#8c1d21}.btn.stk-sell{background:#2f6fe0;color:#fff;border-color:#163d86}.stk-order .btn.stk-buy,.stk-order .btn.stk-sell{width:100%}'
     hall_css = ".legacy-menu .btn{flex:1 1 40%}.asset-back{margin:0 0 6px}" + read('career/ui/hall.css') + ".legend-stocks{margin:6px 0 0}.legend-stocks summary{cursor:pointer;padding:4px 0}.legend-stocks summary b{font-weight:700}.legend-stock-table td:first-child{text-align:left;white-space:nowrap}"
     parts.append('var CSS = ' + json_js(shadow_css()+property_css+stock_css+hall_css) + ';')
-    parts.append(OPEN.strip('\n'))
+    first_theme = json.dumps(read('career/ui/real-first-theme.css'), ensure_ascii=False)
+    parts.append(OPEN.strip('\n').replace('style.textContent = CSS;', 'style.textContent = CSS + ' + first_theme + ';'))
     parts.append('})();')
     return '\n'.join(parts) + '\n'
 
