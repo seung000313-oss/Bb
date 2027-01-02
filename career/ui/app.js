@@ -276,9 +276,10 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
     function roleLabel(id) { return labelOf(T.pitchRoles, id); }
     function pitchLabel(id) { return labelOf(T.pitches.list, id); }
 
+    const nineHonors = globalThis.NineHonors?.session();
     function persist() {
       if (!store || !state) return;
-      try { store.setItem(key, F.save(state)); } catch (e) { /* 저장 실패해도 진행은 계속 */ }
+      try { store.setItem(key, F.save(state)); nineHonors?.career(state); } catch (e) { /* 저장 실패해도 진행은 계속 */ }
     }
     function loadSaved() {
       if (!store) return null;
@@ -2247,6 +2248,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
     function resolve(given, line) {
       busy = true;
       F.resolvePending(state, given, line).then(function (r) {
+        nineHonors?.career(state, r?.outcome);
         if (state.quickMode === true && r && r.event.quickTitle) { doneQuick(F.quickSeason(state), r.game); return; }
         busy = false; last = r; persist(); go('eventResult');
       }).catch(fail);
@@ -3414,6 +3416,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
     if (doc && typeof doc.addEventListener === 'function' && o.keys !== false) doc.addEventListener('keydown', onKey);
 
     state = loadSaved();
+    if (state) nineHonors?.career(state);
     if (state) view = state.stage === 'retired' ? 'career' : state.player.typeFixed ? 'home' : 'type';
     render();
     return { render: render, state: function () { return state; }, view: function () { return view; }, key: onKey };

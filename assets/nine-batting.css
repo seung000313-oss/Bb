@@ -1,0 +1,55 @@
+#stage:has(#eventReadout:not([hidden])) #modeTag{visibility:hidden}
+#stage #pinfo:not(:empty){top:39px;background:#081a20eb;border-radius:5px;padding:4px 8px;-webkit-text-stroke:0;text-shadow:none;font-weight:700}
+#stage #pinfo b{font:700 18px/1.15 system-ui,sans-serif}
+#stage #eventReadout{top:6px}
+@media(max-width:550px){#stage #eventReadout{top:4px;max-width:calc(100% - 184px);padding:3px 5px;font-size:11px;line-height:1.3}#stage #pinfo:not(:empty){top:31px;font-size:12px;padding:4px}#stage #pinfo b{font-size:15px}}
+.opening-brand::before,.title:has(>small)::before,.top .logo::before{content:"";display:inline-block;box-sizing:border-box;width:.74em;height:.74em;margin:0 .4em .01em .12em;background:linear-gradient(135deg,#ffe4a5,#e9ad42);clip-path:polygon(0 0,100% 0,100% 64%,50% 100%,0 64%,0 0,17% 16%,17% 56%,50% 80%,83% 56%,83% 16%,17% 16%);vertical-align:baseline}
+/* Keep strategy in the control area, outside the canvas and strike zone. */
+#app>.ctrl:has(>#n9Approach:not([hidden])){flex-wrap:wrap}
+#n9Approach:not([hidden]){
+  display:grid;grid-template-columns:repeat(3,1fr) 1.75fr 1.35fr;gap:4px;
+  flex:0 0 100%;min-width:0;grid-column:1/-1;order:-1;
+}
+#app[data-n9-live] #n9Approach:not([hidden]) + .sn-guide{grid-row:auto}
+#n9Approach :is(button,label){
+  display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;
+  margin:0;padding:0 2px;border-radius:7px;border:1px solid #537074;
+  background:#143035;color:#e3eff0;font:700 13px/1.15 system-ui,sans-serif;
+  word-break:keep-all;touch-action:manipulation;cursor:pointer;
+}
+#n9Approach label{position:relative;flex-direction:column;gap:1px;padding-right:12px}
+#n9Approach label:after{content:"";position:absolute;right:7px;width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+#n9Approach label span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#n9Approach small{font-size:10px;font-weight:600;opacity:.83}
+#n9Approach select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:inherit}
+#n9Approach option{background:#143035;color:white}
+#n9Approach :is([aria-pressed=true],.chosen){background:var(--gold,#ffd23f);color:#172326;border-color:transparent}
+#n9Approach :is(button:disabled,label:has(:disabled)){opacity:.72;cursor:default}
+#n9Approach :is(button,label):focus-within{outline:2px solid white;outline-offset:1px}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:559px){
+  html[data-n9-landscape] #n9Approach{grid-template-columns:repeat(6,minmax(0,1fr))}
+  html[data-n9-landscape] #n9Approach button{grid-column:span 2}
+  html[data-n9-landscape] #n9Approach :is(label,#n9Check){grid-column:span 3}
+}
+#app .ctrl button,#pbtns button,#n9RunnerActions button{touch-action:manipulation}
+#app .ctrl .btn:active:not(:disabled),#pbtns button:active{filter:brightness(1.16);transform:translateY(1px)}
+@media(pointer:coarse),(max-width:640px){
+ #app .ctrl>#btnSwing:not(:disabled){border-bottom:3px solid #ffc04b}
+ #pbtns button{min-width:44px;min-height:44px}
+}
+#banner[data-finish]:not([data-finish=""]) .t{--ink:#ffd671;padding:.18em .46em .22em;border-block:2px solid var(--ink);background:linear-gradient(100deg,transparent,#081b22ef 18% 82%,transparent);color:var(--ink);font-weight:900;letter-spacing:.025em;text-shadow:0 2px 2px #06151c}
+#banner[data-finish=k] .t{--ink:#ff9880}
+#banner[data-finish=walk] .t{--ink:#80ffdc}
+#banner[data-finish]:not([data-finish=""]) .t::before{content:"";display:inline-block;width:.48em;height:.48em;border:2px solid currentColor;box-shadow:inset 0 0 0 .08em #082125;background:currentColor;transform:rotate(45deg);margin:0 .42em .12em 0}
+.pcard.sp,.pcard[data-foil]{--foil:#ffd068;position:relative;isolation:isolate;outline:2px solid var(--foil);outline-offset:-2px}
+.pcard[data-foil=pink]{--foil:#ff93cf}
+.pcard[data-foil=black]{--foil:#b8defc}
+.pcard.sp::after,.pcard[data-foil]::after{content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit;z-index:2;box-shadow:inset 0 0 0 2px var(--foil),inset 0 0 16px #0004;background:linear-gradient(116deg,transparent 32%,#7ffffa35 41%,#ffe3ee82 47%,#dfb6ff4d 51%,transparent 59%) 100% 0/300% 100%;mix-blend-mode:screen}
+.gx .gxcards .pcard[data-foil],.gxrun .pcard[data-foil]{box-shadow:0 0 18px color-mix(in srgb,var(--foil) 24%,transparent)}
+.gbanner{border-radius:9px;border-width:1px;background:linear-gradient(115deg,#071d23 30%,#174048 70%,#11242e);box-shadow:inset 0 -2px #dba650}
+#gacha .gxc,#gacha .gxb{border-radius:8px}
+@keyframes n9Foil{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:no-preference){
+ .gxcardw .pcard[data-foil]::after,.flip.spc .pcard::after,.pcard[data-foil]:hover::after{animation:n9Foil 2.1s ease-in-out 1 both}
+ .gxcardw .pcard[data-foil]::after{animation-iteration-count:2}
+}

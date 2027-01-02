@@ -251,10 +251,11 @@ function cardMeta(c){if(c.ovr!=null&&c.ovr!=='')return{ovr:c.ovr,pos:c.posc||''}
   return{ovr:'',pos:''}}
 function cardHtml(c,opt){opt=opt||{};const img=c.img||(c.special?cardImg(c.name):'');   // 노멀 카드는 이름·연도가 같은 스페셜 이미지와 분리.
   const label=String(typeof n9LineupName==='function'?(c.displayName||n9LineupName(c,c.team)):c.name||'');
-  if(img)return`<div class="pcard sp ${opt.cls||''}"><img src="${esc(gUrl(img))}" alt="${esc(label)}" loading="lazy"></div>`;
+  const foil=['black','pink','gold'].includes(opt.foil)?opt.foil:'gold';
+  if(img)return`<div class="pcard sp ${opt.cls||''}" data-foil="${foil}"><img src="${esc(gUrl(img))}" alt="${esc(label)}" loading="lazy"></div>`;
   const m=cardMeta(c);
   // 이미지가 없는 스페셜도 종전의 대체 틀을 유지한다.
-  if(c.special)return`<div class="pcard nm ${opt.cls||''}"><div class="pcph">${cardPhoto(c)}</div><div class="pco">${esc(m.ovr)}</div><div class="pcp">${esc(m.pos)}</div><div class="pcn">${esc(label)}</div></div>`;
+  if(c.special)return`<div class="pcard nm ${opt.cls||''}" data-foil="${foil}"><div class="pcph">${cardPhoto(c)}</div><div class="pco">${esc(m.ovr)}</div><div class="pcp">${esc(m.pos)}</div><div class="pcn">${esc(label)}</div></div>`;
   const seasonLabel=/^(['’]\d{2}|\d{4})\s+(.+)$/.exec(label);
   const name=seasonLabel?seasonLabel[2]:label;
   const year=seasonLabel?seasonLabel[1]:(Number.isInteger(c.cardSeason)?String(c.cardSeason):'');
@@ -313,8 +314,8 @@ function gachaDraw(id){const b=bannerById(id),g=document.getElementById('gacha')
      <div class="gxbtns">
        <button class="gxb main" id="gx1" ${can1?'':'disabled'}><span>1회 뽑기</span><b>⚾ 1</b></button>
        <button class="gxb" id="gx10" ${can10?'':'disabled'}><span>10회 뽑기</span><b>⚾ 10</b></button>
-       <button class="gxb sub" id="gxA">See All</button>
-       <button class="gxb sub" id="gxD">Details</button>
+       <button class="gxb sub" id="gxA">전체 카드</button>
+       <button class="gxb sub" id="gxD">구성 및 확률</button>
      </div>
      <div class="gxfeat">${(()=>{const fs=featOf(b,f),per=fs.map(c=>cardLbl(b,c)),used=new Set(per.flat()),rest=per.some(a=>a.length)?(b.labels||[]).filter(t=>!used.has(t)):(b.labels||[]);
        return `${rest.length?`<div class="gxtags">${rest.map((t,i)=>`<span class="${lblUq(b,t,i)?'uq':''}">${esc(t)}</span>`).join('')}</div>`:''}
@@ -346,7 +347,7 @@ function gDetails(b){const ns=b.cards.filter(c=>!c.special).length,ss=b.cards.fi
 function gachaRun(b,n){const r=gDraw(b,n);if(r.err)return showBanner(r.err,'k','');const g=document.getElementById('gacha');if(!g)return;
   const out=r.out,sp=out.some(o=>o.c.special),k=out.filter(o=>o.c.special).length,calm=k>0&&rnd()<0.1,tier=!k||calm?'':k===1?'gold':k===2?'pink':'black';   // 스페셜 연출: 1명 황금·2명 핑크·3명 이상 검정, 10%는 연출 없이 깜짝 등장
   const ov=document.createElement('div');ov.className='gxrun'+(n>1?' multi':'')+(tier?' t-'+tier:'');
-  ov.innerHTML=`<div class="gxstage ${n>1?'grid':''}">${out.map((o,i)=>`<div class="flip ${o.c.special&&tier?'spc':''}" data-i="${i}"><div class="fi"><div class="ff back"><span>⚾</span></div><div class="ff front">${cardHtml(o.c)}
+  ov.innerHTML=`<div class="gxstage ${n>1?'grid':''}">${out.map((o,i)=>`<div class="flip ${o.c.special&&tier?'spc':''}" data-i="${i}"><div class="fi"><div class="ff back"><span>⚾</span></div><div class="ff front">${cardHtml(o.c,{foil:tier})}
      <div class="fcap">${o.c.special?(o.isNew?'NEW! 와일드카드 추가':'중복 — 💳 +10'):`💳 +${o.cr}`}</div></div></div></div>`).join('')}</div>
    <div class="gxrb"><button class="gxb sub" id="gxSk">건너뛰기 ▶▶</button></div>`;
   g.appendChild(ov);const fl=[...ov.querySelectorAll('.flip')];let i=0,done=false;

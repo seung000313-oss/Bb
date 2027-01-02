@@ -310,3 +310,6 @@ html [data-rating-tier].stat .bar i{background:var(--rating-color)!important}
 html [data-rating-tier].stat>b{color:var(--rating-color)!important;background:#102522;border-radius:2px;padding-inline:2px;font-variant-numeric:tabular-nums}
 html .ovr b[data-rating-tier]{color:var(--rating-color)!important;text-shadow:0 1px 4px #102522,0 0 3px #102522}
 html .man i[data-rating-tier]{color:var(--rating-color)!important;background:#102522!important;border-color:var(--team)!important;text-shadow:none!important}
+
+/* Nine crest */
+.title h1::before,.canonical-mast h1::before{content:"";display:inline-block;box-sizing:border-box;width:.74em;height:.74em;margin:0 .4em .01em .12em;background:linear-gradient(135deg,#ffe4a5,#e9ad42);clip-path:polygon(0 0,100% 0,100% 64%,50% 100%,0 64%,0 0,17% 16%,17% 56%,50% 80%,83% 56%,83% 16%,17% 16%);vertical-align:baseline}

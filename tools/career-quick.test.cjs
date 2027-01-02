@@ -11,7 +11,7 @@ const events = require('../career/data/events.json');
 const F = require('../career/ui/flow');
 const clubs = require('../career/data/alias-league.json').clubs;
 
-async function career({ league, player, outcomes = [], qualify = true, quickMode = true, stayHS = false } = {}) {
+async function career({ seed = 101, league, player, outcomes = [], qualify = true, quickMode = true, stayHS = false } = {}) {
   let n = 0, my = '', plays = 0, regularGames = 0, mineAfter = [];
   const adapter = (lg) => ({
     teams: () => lg ? Array.from({ length: lg === 'us' ? 30 : 12 }, (_, i) => ({
@@ -39,7 +39,7 @@ async function career({ league, player, outcomes = [], qualify = true, quickMode
     addMoment() { n++; return true; }
   });
   const f = F.create({ core: C, tuning, events, adapter: adapter(), abroad: league && { [league]: adapter(league) } });
-  let s = f.newCareer({ name: '하늘', number: 88, seed: 101, quickMode, ...(player || { role: 'B', position: 'CF' }) });
+  let s = f.newCareer({ name: '하늘', number: 88, seed, quickMode, ...(player || { role: 'B', position: 'CF' }) });
   f.chooseType(s, s.player.recommendedType);
   if (stayHS) return { f, s };
   if (quickMode) {
@@ -145,9 +145,17 @@ for(const [league,key,pre] of [['us','WS','LCS'],['jp','JS','CS2']]){
   });
 }
 
+// The original seed now receives injury_major and is still unavailable in the final series.
+test('퀵: 부상 중인 선발은 우승 결정전에 강제 등판하지 않는다',async()=>{
+  const {f,s}=await career({seed:101,player:{role:'P',prole:'SP'}});
+  const r=f.quickSeason(s);
+  assert.equal(r.kind,'settled');
+  assert.equal(r.pending,undefined);
+  assert.ok(r.row.champ);
+});
 for(const role of ['SP','CL']){
   test('퀵: '+role+' 옵션은 우승 결정전 9회 투구',async()=>{
-    let {f,s}=await career({player:{role:'P',prole:role}});
+    let {f,s}=await career({seed:role==='SP'?102:101,player:{role:'P',prole:role}});
     const r=f.quickSeason(s);
     const ev=f.eventOf(s,r.pending.id);
     assert.equal(ev.id,s.player.prole==='SP'?'quick_title_sp':'quick_title_rp');

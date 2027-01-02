@@ -562,7 +562,11 @@ function finish(I, ctx) {   // 글러브 낀 손의 손가락은 숨기고(글�
         I.root.updateMatrixWorld(true);
       }
       ctx.hold.glove.copy(grip());
-      ctx.hold.hand.copy(at((sn==='left'?'right':'left')+'Hand'));
+      const throwing=sn==='left'?'right':'left',wrist=at(throwing+'Hand');
+      // Aim at the inside of the curled hand, not the forearm/wrist joint.
+      const finger=nb(throwing+'MiddleProximal');
+      ctx.hold.hand.copy(wrist);
+      if(finger)ctx.hold.hand.addScaledVector(finger.getWorldPosition(new THREE.Vector3()).sub(wrist).clampLength(0,.094*ctx.scale/1.85),.88);
     }
   }
   if (ctx.feet) for (const [k, s] of [['L', 'left'], ['R', 'right']]) { const f = I.vrm.humanoid.getNormalizedBoneNode(s + 'Foot'); if (f) f.getWorldPosition(ctx.feet[k]) }   // 다음 동작을 고를 때 견줄 발 자리
@@ -613,7 +617,8 @@ function poseJoints(I, ctx, sc) {
   } else {
     // 글러브: 두 손을 모은 동안은 손가락을 세우고 안쪽이 공 쥔 손을 보게, 벌린 뒤에는 앞(홈)을 보게 한다
     const L = ctx.pm.hand === 'L', gl = L ? 'right' : 'left', th = L ? 'left' : 'right', set0 = 1 - ramp(J.haL.distanceTo(J.haR) / unit, 0.06, 0.36), sdt = nowS() - (I.setAt ?? -9);
-    const set = I.set = sdt >= 0 && sdt < 0.3 ? I.set + (set0 - I.set) * (1 - Math.exp(-sdt * 14)) : set0; I.setAt = nowS();   // 공을 글러브에서 꺼내는 손이 튀지 않게
+    I.set=sdt>=0&&sdt<.3?I.set+(set0-I.set)*(1-Math.exp(-sdt*14)):set0;
+    const set=I.set*(1-ramp(ctx.pm.t??-.9,-.22,-.09)); I.setAt=nowS();
     const Fa = at(gl + 'Hand').sub(at(gl + 'LowerArm')).normalize(), side = at(th + 'UpperArm').sub(at(gl + 'UpperArm')).normalize();
     const Q1 = handQ(gl, Fa.clone().multiplyScalar(0.45).addScaledVector(Y, 0.75).normalize(), side.clone().multiplyScalar(0.75).addScaledVector(chestF, -0.65)), Q2 = handQ(gl, Fa, ctx.pm.look.clone().addScaledVector(chestF, 0.6).addScaledVector(side, 0.35));
     put(gl + 'Hand', Q2.slerp(Q1, set)); curl(I, gl, 0.15, false); curl(I, th, 0.55 - 0.3 * ramp(ctx.pm.t || 0, 0, 0.12), false);
@@ -650,10 +655,11 @@ function crossfade(I, m) {
   const h = I.vrm.humanoid, now = nowS(), N = bonesOf(I), hips = h.getNormalizedBoneNode('hips');
   const jump = m.seg === 'rel' && I.lastM && I.lastM.seg === 'rel' && (m.t < I.lastM.t - 0.2 || m.t > I.lastM.t + 0.6), cut = I.prev && I.lastM && (I.lastM.name !== m.name || jump);
   I.lastM = { name: m.name, seg: m.seg, t: m.t };
-  if (cut) I.fade = { at: now, q: N.map((b, i) => I.prev.q[i].clone().multiply(q1.copy(b.quaternion).invert())), p: I.prev.p.clone().sub(hips.position) };
+  // Finish the blend by the actual release even on a quick double play.
+  if (cut) I.fade = { at: now, duration:m.name==='throw'&&m.seg==='rel'?Math.max(0,-m.t):Infinity, q: N.map((b, i) => I.prev.q[i].clone().multiply(q1.copy(b.quaternion).invert())), p: I.prev.p.clone().sub(hips.position) };
   if (I.fade) {
-    const t = now - I.fade.at; if (t < 0 || t >= FADE[2]) I.fade = null;
-    else { const w = FADE.map(d => 1 - soft(t / d)); N.forEach((b, i) => { b.quaternion.premultiply(q1.identity().slerp(I.fade.q[i], w[b.userData.lag])) }); hips.position.addScaledVector(I.fade.p, w[0]); I.root.updateMatrixWorld(true) }
+    const t = now - I.fade.at; if (t < 0 || t >= Math.min(FADE[2],I.fade.duration)) I.fade = null;
+    else { const w = FADE.map(d => 1 - soft(t / Math.min(d,I.fade.duration))); N.forEach((b, i) => { b.quaternion.premultiply(q1.identity().slerp(I.fade.q[i], w[b.userData.lag])) }); hips.position.addScaledVector(I.fade.p, w[0]); I.root.updateMatrixWorld(true) }
   }
   const P = I.prev || { q: N.map(() => new THREE.Quaternion()), p: new THREE.Vector3() };
   N.forEach((b, i) => P.q[i].copy(b.quaternion)); P.p.copy(hips.position); I.prev = P;

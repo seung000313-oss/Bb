@@ -387,3 +387,6 @@
   :host(:not([data-theme=excel])) .career-app:is([data-view=event],[data-view=eventResult])>.card{animation:none!important}
   :host(:not([data-theme=excel])) .n9-event-actions>.btn{transition:none!important;transform:none!important}
 }
+
+/* Nine crest */
+.career-app[data-view="start"] h1::before{content:"";display:inline-block;box-sizing:border-box;width:.74em;height:.74em;margin:0 .4em .01em .12em;background:linear-gradient(135deg,#ffe4a5,#e9ad42);clip-path:polygon(0 0,100% 0,100% 64%,50% 100%,0 64%,0 0,17% 16%,17% 56%,50% 80%,83% 56%,83% 16%,17% 16%);vertical-align:baseline}

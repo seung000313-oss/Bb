@@ -68,6 +68,7 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
   // Active usage totals exactly 100%; disabled pitches are visible but never selected.
   // Existing level-weighted usage and firstShare preference keep career play intact.
   function pitchRows(list, tuning) {
+    if (!Array.isArray(tuning?.pitches?.list)) return [];
     var src = (Array.isArray(list) ? list : []).filter(function(x,i,a) {
       return x && pitchInfo(x.id,tuning) && a.findIndex(function(q){return q && q.id===x.id;})===i;
     }).slice(0,tuning.pitches.max);
@@ -107,14 +108,14 @@ if (typeof module === 'object' && module.exports && !globalThis.N9CareerStat) re
   }
   // Main-game legend curve: 99 + scale*log1p((raw-99)/scale); career stores the raw integer only.
   function ratingStat(key, raw, tuning, exact) {
-    var soft=tuning.statCap.soft, scale=soft&&soft[key];
+    var soft=tuning.statCap?.soft, scale=soft&&soft[key];
     if(!scale||raw<=99||!Number.isFinite(raw))return raw;
     var value=99+scale*Math.log1p((raw-99)/scale);
     return exact?value:Math.round(value+Math.abs(value)*Number.EPSILON);
   }
   function matchRatings(base, adjusted, tuning) {
     var out=Object.assign({},adjusted);
-    Object.keys(tuning.statCap.soft||{}).forEach(function(k){
+    Object.keys(tuning.statCap?.soft||{}).forEach(function(k){
       if(Number.isFinite(base[k])&&Number.isFinite(out[k]))
         out[k]=ratingStat(k,base[k],tuning)+(out[k]-base[k]);
     });

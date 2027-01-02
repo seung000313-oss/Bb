@@ -12,7 +12,7 @@ const coverage=stat=>clamp(1+statDelta(stat)*.0035,.77,1.119);
 const catchFactor=stat=>clamp(1-statDelta(stat)*.012,.59,1.78);
 const armVelocity=(base,stat)=>clamp(base*(1+statDelta(stat)*.006),Math.max(10,base*.70),Math.max(10,base*1.204));
 // Horizontal range-dependent travel: increasing flight time with distance; direct and relay are timed identically by adjudication and animation.
-function throwFlight(d,base=30,stat=70){d=Math.max(0,d);const v=armVelocity(base,stat);return d/v*(1+Math.max(0,d-25)*.0045)}
+function throwFlight(d,base=30,stat=70){d=Math.max(0,d);const v=armVelocity(base,stat);return d/v*(1+Math.max(0,d-25)*.0045)+Math.min(d,1)*.064*Math.max(0,1-d/6)**2}
 const directRange=stat=>clamp(55+statDelta(stat)*.40,32,69);
 const tempoFatigue=stat=>clamp(1-statDelta(stat)*.0035,.88,1.23);
 const mentalFactor=(stat,pressure)=>pressure?clamp(1-statDelta(stat)*.004,.86,1.26):1;
@@ -29,7 +29,9 @@ function track({angle=0,speed=22,vertical=-1,height=.82,mode='normal',fenceAt,wa
   if(!grounded){
    vx*=Math.exp(-(.09+Math.abs(vx)*.007)*dt);side*=Math.exp(-.50*dt);
    y+=vy*dt-.5*g*dt*dt;vy-=g*dt;
-   if(y<=0){y=0;vy=-vy*p.e*(mode==='bad'?(hops%2?.76:1.08):1);vx*=p.u;
+   if(y<=0){y=0;vy=-vy*p.e*(mode==='bad'?(hops%2?.76:1.08):1);// Ease the last shallow skip into rolling friction instead of another full impact.
+    const grazing=clamp((.86-vy)/.86,0,1);
+    vx*=p.u+(1-p.u)*grazing*.65;
     side+=sign*p.spin*(hops%2?-.48:1)*Math.pow(.53,hops++);if(vy<.63){vy=0;grounded=true;}}
   }else{
    const sign=Math.sign(vx),mix=clamp((d-27)/15,0,1),surface=mode==='normal'?1+.10*mix*mix*(3-2*mix):1,

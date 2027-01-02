@@ -387,6 +387,10 @@ def build_files():
     scripts.append('window.CareerEngineReal = ' + js_for_script(alias_engine.engine_source(), 'engine-real') + ';')
     # Standalone alias never imports the real-name database from its parent.
     sim = read('career/engine/sim.js').replace("if (typeof module === 'object' && module.exports && !globalThis.SignatureStatProfile) { require('../../assets/stat-profile.js'); require('../../assets/stat-profile-registry.js'); }\n", "")
+    # The browser bundle already includes the alias stat profile and uses the local grade table.
+    sim = '\n'.join(line for line in sim.split('\n') if not (
+        line.startswith("if (typeof module === 'object' && module.exports && !globalThis.")
+        and "require('../" in line))
     scripts.append(js_for_script(sim, 'engine'))
     scripts.append(js_for_script(read('career/adapters/alias.js'), 'alias'))
     flow = read_alias('career/ui/flow.js').replace(" || (typeof module === 'object' && module.exports ? require('../core/perks.js') : null)", "")

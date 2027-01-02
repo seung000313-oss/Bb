@@ -74,23 +74,24 @@
   function ls() { try { return window.localStorage; } catch (e) { return null; } }
   function owner() { var s = ls(); try { return !s || !s.getItem(TAB) || s.getItem(TAB) === tabId; } catch (e) { return true; } }
   function write(k, v) { var s = ls(); if (!owner()) { lock(); return false; } try { if (v == null) s.removeItem(k); else s.setItem(k, JSON.stringify(v)); V.bad = ''; return true; } catch (e) { V.bad = '저장하지 못했어요. 기기의 저장 공간을 확인해 주세요. 지금 창을 닫으면 마지막 저장 뒤의 진행이 사라져요.'; return false; } }
-  function save() { return write(SAVE, w); }
+  var nineHonors;
+  function save() { var ok = write(SAVE, w); if (ok) nineHonors?.manager(w); return ok; }
   function saveLive() { return write(LIVE, m); }
   function read() {
     var s = ls(), t = null, r; w = null; m = null; try { t = s && s.getItem(SAVE); } catch (e) { } if (!t) return;
     r = C.save.load(t, A); if (!r.ok) { V.broken = true; return; }
-    w = A.use(r.value); var l = null; try { l = s.getItem(LIVE); } catch (e) { }
+    w = A.use(r.value); nineHonors?.manager(w); var l = null; try { l = s.getItem(LIVE); } catch (e) { }
     if (!l) return; var g = A.mine(w); r = g ? C.save.loadMatch(l, w, A) : { ok: false };
     if (r.ok && r.value.seed === A.matchSeed(w, g.h, w.phase === 'post')) { m = r.value; if (m.done) finish(); } else write(LIVE, null);
   }
-  function claim() { var s = ls(); tabId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); locked = false; try { s.setItem(TAB, tabId); } catch (e) { } }
+  function claim() { nineHonors = globalThis.NineHonors?.session(); var s = ls(); tabId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); locked = false; try { s.setItem(TAB, tabId); } catch (e) { } }
   function lock() { if (locked) return; locked = true; run++; quiet(); V.busy = ''; closeSheet(); render(); }
 
   // ---- 진행 ----
   function act(fn) { var r = fn(); if (typeof r === 'string') V.msg = r; save(); render(); return r; }
   function startGame() { if (m || !A.mine(w)) return; m = A.openMatch(w); V.ev = null; V.seen = ''; V.tool = ''; V.stop = ''; V.auto = VW.mode !== 'text'; save(); saveLive(); render(true); loop(900); }
   function mySide() { return m.t[0].club === w.me ? 0 : 1; }
-  function finish() { quiet(); var res = m, out = A.playDay(w, m); m = null; V.result = { m: res, hurt: out.hurt || [], day: A.dateText(w), post: res.post }; V.tool = ''; V.stop = ''; if (save()) write(LIVE, null); sound('sfxJingle', res.score[1] !== res.score[0] && res.t[res.score[1] > res.score[0] ? 1 : 0].club === w.me ? 'end' : 'organ'); }
+  function finish() { quiet(); var res = m, out = A.playDay(w, m); nineHonors?.match(w, out.mine); m = null; V.result = { m: res, hurt: out.hurt || [], day: A.dateText(w), post: res.post }; V.tool = ''; V.stop = ''; if (save()) write(LIVE, null); sound('sfxJingle', res.score[1] !== res.score[0] && res.t[res.score[1] > res.score[0] ? 1 : 0].club === w.me ? 'end' : 'organ'); }
   function pa(order, both) { var s = mySide(); MX.coach(m, 1 - s); if (both) MX.coach(m, s); return MX.step(m, order || null); }
   function after(e, quiet) { V.ev = e; V.tool = ''; if (e && !quiet) { if (e.res === 'K' || e.res === 'BB') sound('sfxMitt', 146); else sound('sfxBat', e.res); if (e.res === 'HR') sound('sfxFanfare'); } if (m.done) finish(); else saveLive(); render(); loop(); }
   function stepOne(o) { if (!m || m.done || V.scene) return; V.stop = ''; if (VW.mode === 'text') return after(pa(o)); order = o || ''; turn(true); }
@@ -170,7 +171,7 @@
   function days(n, label) {
     var id = ++run, top = w.mail.length ? w.mail[0].id : 0, phase = w.phase, left = n, training={sessions:0,cycles:0,gains:0,blocked:0}; V.busy = label; V.msg = ''; V.result = null; closeSheet(); render();
     (function next() {
-      if (id !== run || locked) return; var result=A.playDay(w);if(result.training)Object.keys(training).forEach(function(k){training[k]+=result.training[k]||0;});left--;
+      if (id !== run || locked) return; var result=A.playDay(w);nineHonors?.match(w,result.mine);if(result.training)Object.keys(training).forEach(function(k){training[k]+=result.training[k]||0;});left--;
       var news = w.mail.filter(function (x) { return x.id > top; }), stop = w.phase !== phase || n === 999 && news.some(function (x) { return ['hurt', 'pain', 'offer', 'dead', 'back'].indexOf(x.k) >= 0; });
       if (left > 0 && !stop && (w.phase === 'season' || w.phase === 'post')) { if (w.day % 6 === 0) save(); progress(); setTimeout(next, 0); return; }
       V.busy = ''; save(); V.msg = label + ' 진행했어요' + (news.length ? '. 새 소식 ' + news.length + '건' : '')+(training.sessions?' · 훈련 '+training.sessions+'회'+(training.cycles?' / 능력치 판정 '+training.cycles+'회 (성장 '+training.gains+'회)':''):'')+(!training.sessions&&training.blocked?' · 훈련 일시 중지(부상·피로)':''); render(true);
