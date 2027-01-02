@@ -2362,6 +2362,38 @@ function setPark(id){configureParkGeometry(id);ofDepth();buildStands();bgKey=''}
 let WALLX=null;   // 직각으로 꺾인 벽이 있는 구장: 0.5도 표본을 잇지 않고 정확한 벽을 쓴다(모서리 관통 방지)
 const fence=th=>{if(!PK_R.length)return fenceOld(th);if(WALLX)return WALLX.wallAt(clamp(th,-45,45))[0];const f=clamp((th+45)*2,0,180),i=Math.min(179,Math.floor(f)),t=f-i;return PK_R[i]+(PK_R[i+1]-PK_R[i])*t};
 const wallH=th=>{if(!PK_H.length)return 3.4;if(WALLX)return WALLX.wallAt(clamp(th,-45,45))[1];return PK_H[clamp(Math.round((th+45)*2),0,180)]};
+// One visible fair-wall profile. The wall face and top edging share
+// the sampled physical heights, including tall/stepped park-specific walls.
+const n9FenceProfiles=new WeakMap();
+function n9FenceProfile(){
+  if(!PARK)return [];
+  let cached=n9FenceProfiles.get(PARK);if(cached&&cached.r===PK_R&&cached.h===PK_H)return cached.parts;
+  const parts=[],step=FOOT?.5:1.5;
+  const chordError=(a,b,t)=>{
+    const x=fence(a)*Math.sin((a-t)*D2R),z=fence(a)*Math.cos((a-t)*D2R),
+      X=fence(b)*Math.sin((b-t)*D2R),Z=fence(b)*Math.cos((b-t)*D2R);
+    return Math.abs(fence(t)-(x*Z-X*z)/(x-X||1e-9));
+  };
+  for(let i=0;i<=180;i++){
+    const t=-45+i*.5,a=Math.max(-45,t-.25),b=Math.min(45,t+.25),h=wallH(t),last=parts.at(-1);
+    const same=last&&last.h===h&&b-last.a<=step+1e-7&&![-28,-17,15,20,26].some(v=>last.a<v&&b>v);
+    // Small chord deviation preserves the 0.35m existing collision margin.
+    if(same&&[last.b,(last.a+b)/2,a].every(x=>chordError(last.a,b,x)<.055))last.b=b;
+    else parts.push({a,b,h});
+  }
+  // At sharp radius corners a half-degree physical sample may itself
+  // contain a kink. Subdivide only those spans until the drawn chord is
+  // within the collision margin; normal curved parks keep their budget.
+  const precise=[];
+  function split(a,b,h,depth=0){
+    const d=b-a,checks=[a+d*.25,a+d*.5,a+d*.75];
+    for(let i=Math.ceil((a+45)*2);i<=(b+45)*2;i++){const x=-45+i*.5;if(x>a&&x<b)checks.push(x)}
+    if(!WALLX&&depth<7&&checks.some(t=>chordError(a,b,t)>.045)){const m=(a+b)*.5;split(a,m,h,depth+1);split(m,b,h,depth+1)}
+    else precise.push({a,b,h});
+  }
+  for(const {a,b,h} of parts)split(a,b,h);
+  n9FenceProfiles.set(PARK,{r:PK_R,h:PK_H,parts:precise});return precise;
+}
 const realD=th=>planWall(th)?fence(th)*refReal(th)/fenceOld(th):parkRealAt(PARK,th).d;
 const bnd=th=>{const a=Math.abs(th);if(FOOT&&a>45)return rayF(th,0);return a<=45?fence(th):fence(45*Math.sign(th))-(a-45)*1.2};
 const sR=(th,d)=>FOOT?rayF(th,d+1):bnd(th)+1+d;   // 관중석 깊이 d 지점까지의 거리(평면 구장은 평행 오프셋)
@@ -2909,7 +2941,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   for(const s of [-1,1])for(let a=45;a<84;a+=3){const t1=a*s,t2=(a+3)*s,tin=sp.includes('tinwall')&&s>0&&a<56,hh=tin?wallH(44.9):2.4;poly([P(bnd(t1),t1,0),P(bnd(t2),t2,0),P(bnd(t2),t2,hh),P(bnd(t1),t1,hh)],tin?'#8d9599':th.fence)}   // 베이커 볼: 양철 담장이 파울 지역까지 이어져 1루 관중석과 만남
   // 펜스: 구간마다 높이가 다름(그린 몬스터·몬스터월)
   n9E3Mark('fence');
-  const fst=FOOT?0.5:1.5;if(!room)for(let a=-45;a<45-0.01;a+=fst){const t2=Math.min(45,a+fst),h=wallH(a+fst/2);
+  const wallProfile=n9FenceProfile();if(!room)for(const {a,b:t2,h} of wallProfile){
     const hs=(sp.includes('screen')&&h>5)?3:h,col=(sp.includes('monster')&&a<-17)?'#2e6b3f':(sp.includes('owall')&&a>=26)?'#1a1a1a':(sp.includes('tinwall')&&a>=15)?'#8d9599':(sp.includes('brickrf')&&a>=20)?'#8a3b24':(sp.includes('crawford')&&a<-28)?'#2b3a4a':th.fence;
     poly([P(fence(a),a,0),P(fence(t2),t2,0),P(fence(t2),t2,hs),P(fence(a),a,hs)],col)}
   n9E3Mark('wall');
@@ -2941,7 +2973,7 @@ function drawScene(){const th=PARK?PARK.th:{sky:'night',seats:['#3e4d70','#34425
   if(sp.includes('tinwall')){const p=pt(P(fence(30)-0.2,30,10));if(p&&p.k>0.5){ctx.fillStyle='#fff';ctx.font=`${Math.max(6,p.k*1.1)}px "Black Han Sans"`;ctx.textAlign='center';ctx.fillText('18.5M TIN WALL',p.x,p.y)}}
   if(sp.includes('owall')){const p=pt(P(fence(36)-0.2,36,6.5));if(p&&p.k>0.5){ctx.fillStyle='#ff8a1f';ctx.font=`${Math.max(6,p.k*1.1)}px "Black Han Sans"`;ctx.textAlign='center';ctx.fillText('MONSTER WALL',p.x,p.y)}}
   n9GrandTourerDraw();
-  const top=[];for(let a=-45;a<=45;a+=FOOT?0.5:1.5)top.push(P(fence(a),a,wallH(Math.min(44.9,a+0.01))));if(!room)polyS(top,th.pad,2);
+  const top=[];for(const {a,b,h} of wallProfile){top.push(P(fence(a),a,h),P(fence(b),b,h))}if(!room){n9E3Mark('fence-edge');polyS(top,th.pad||'#e5d6a2',2);n9E3Mark('wall')}
   for(const c of (PARK?PARK.labels:[-45,-22.5,0,22.5,45])){const h=wallH(c),p=pt(P(fence(c)-0.3,c,Math.min(h*0.5,1.7)+(h>5?2:0)));if(!p)continue;const fs=p.k*1.25;if(fs<6&&!N9E3.cap)continue;
     ctx.font=`${fs}px "Black Han Sans"`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(1.5,fs/6);ctx.strokeStyle='rgba(0,0,0,.6)';
     const tx=parkMeters(PARK?realD(c):fence(c));ctx.strokeText(tx,p.x,p.y);ctx.fillStyle='#fff';ctx.fillText(tx,p.x,p.y)}   // 거리 표기는 모두 m(ft 구장은 m = ft × 0.3048, 0.5m 단위)
@@ -4163,7 +4195,13 @@ function ofPick(K,S,th,keys){let best=null;
     if(!best||c.t<best.t)best=c}
   return best}
 // 애니메이션용 경로(0.1초 간격으로 줄임)
-function postPath(S){const o=[];let last=-1;for(const x of S)if(x[0]-last>=0.1){o.push([+x[0].toFixed(2),+x[1].toFixed(2),+x[2].toFixed(2)]);last=x[0]}if(S.length)o.push(S[S.length-1].map(v=>+v.toFixed(2)));return o}
+function postPath(S){const o=[];let last=-Infinity;
+  // Always retain the original join and extrema (wall reflection, ground
+  // bounce), even between the ordinary 0.1s display samples. No new physics.
+  for(let i=0;i<S.length;i++){const x=S[i],a=S[i-1],b=S[i+1],turn=a&&b&&[1,2].some(k=>(x[k]-a[k])*(b[k]-x[k])<=0&&(x[k]!==a[k]||x[k]!==b[k]));
+    if(!i||i===S.length-1||turn||x[0]-last>=.1){o.push(x.slice());last=x[0]}}
+  return o}
+
 // 구장별 외야 수비 깊이: 펜스가 멀면 깊게, 가까우면 얕게 (기준 구장 대비)
 const OF0={LF:[78,-29],CF:[90,0],RF:[78,29]};
 function ofDepth(){try{for(const k in OF0){const [r,a]=OF0[k],q=fence(a)/fenceOld(a);FPB[k]=P(r*(1+BAL.ofDepth*(q-1)),a);FP[k]=FPB[k].slice()}}catch(e){}try{dsApply(true)}catch(e){}}
@@ -4350,7 +4388,11 @@ function hitOutcome(q,bat,pit,opt){
   if(h.res==='HR'&&!h.outPark&&!h.pole&&hasTrait(bat,'거포')&&R()<(hasTrait(bat,'국민거포')?0.49:0.35)&&!PARK.walled){   // 사방이 벽인 구장은 장외가 없다
     const rim=rimAt(h.th);h.outPark=true;h.rim=rim;h.h=Math.max(h.h,rim.h*1.5);h.dist=Math.max(h.dist,rim.r+12);if(bayRF(h.th)){h.splash=true;h.dist=Math.max(h.dist,bnd(h.th)+22)}h.trait='거포'}
   if(h.res==='HR'&&h.routineDrop){delete h.err;delete h.routineDrop}if(h.type!=='gb'){delete h.groundPath;delete h.groundAt;delete h.routineMiss}if(!h.groundPath)h.land=P(h.dist,h.th);h.great=!!h.great;return h}
-function hitPos(h,u){const L=h.land;u=clamp(u,0,1);
+function n9FlightRaw(h,u){
+  // The initial sample of the already-computed rebound/rolling path is
+  // the authoritative end of flight, including its precise contact height.
+  const first=h.post?.[0],join=h.type!=='gb'&&h.res!=='OUT'&&h.res!=='HR'&&first&&first.every(Number.isFinite)?first:null;
+  const L=join?P(join[1],h.th):h.land;u=clamp(u,0,1);
   if(h.type==='gb'&&h.groundPath)return NineGround.at(h.groundPath,u*h.T);
   if(h.type==='gb'){// 바운드: 높이 45%·간격 70%씩 감소, 잔디 마찰로 감속
     const sx=1-Math.pow(1-u,1.7);let y=0.12,t0=0,hh=(h.how==='BUNT'||h.drag)?0.18:clamp(0.35+(h.la||0)*0.05,0.25,1.1),Lg=(h.how==='BUNT'||h.drag)?0.3:0.22;
@@ -4358,12 +4400,40 @@ function hitPos(h,u){const L=h.land;u=clamp(u,0,1);
     return[L[0]*sx,y,L[2]*sx]}
   // 공중: 공기저항으로 수평 감속(꼭짓점이 뒤로), 낙하가 더 가파름
   if(h.ev&&h.la!=null){const sh=phyBat(h.ev/3.6,Math.min(h.la,83)).shape,[fx,fy]=phyShapeAt(sh,u);   // v6.3 RK4 궤적 모양(항력으로 꼭짓점이 뒤로)
-    const ye=h.pole?h.pole:h.splash?0:h.outPark?Math.max(9,(h.rim?h.rim.h:20)*0.7):h.how==='HR'?h.over||9:h.how==='FENCE'&&!h.hop?(h.mw?Math.max(1.8,wallH(h.th)*0.6):1.8):h.res==='OUT'?1.6:0.3;
-    return[L[0]*fx,Math.max(0.05,(fy-0.9*(1-u))*(h.h/Math.max(0.5,sh.apex))+lerp(1,ye,u)),L[2]*fx]}
+    const ye=join?join[2]+.04:h.pole?h.pole:h.splash?0:h.outPark?Math.max(9,(h.rim?h.rim.h:20)*0.7):h.how==='HR'?h.over||9:h.how==='FENCE'&&!h.hop?(h.mw?Math.max(1.8,wallH(h.th)*0.6):1.8):h.res==='OUT'?1.6:0.3;
+    return[L[0]*fx,Math.max(join ? .04 : .05,(fy-0.9*(1-u))*(h.h/Math.max(0.5,sh.apex))+lerp(1,ye,u)),L[2]*fx]}
   const k=h.type==='ld'?1.6:h.how==='HR'?1.0:1.25,sx=(1-Math.exp(-k*u))/(1-Math.exp(-k));
-  const ye=h.how==='HR'?h.over||9:h.how==='FENCE'&&!h.hop?(h.mw?Math.max(1.8,wallH(h.th)*0.6):1.8):h.res==='OUT'?1.6:0.3,a=1,b=0.72,mx=Math.pow(a/(a+b),a)*Math.pow(b/(a+b),b);
+  const ye=join?join[2]+.04:h.how==='HR'?h.over||9:h.how==='FENCE'&&!h.hop?(h.mw?Math.max(1.8,wallH(h.th)*0.6):1.8):h.res==='OUT'?1.6:0.3,a=1,b=0.72,mx=Math.pow(a/(a+b),a)*Math.pow(b/(a+b),b);
   const y=lerp(1,ye,u)+h.h*Math.pow(u,a)*Math.pow(1-u,b)/mx;
   return[L[0]*sx,y,L[2]*sx]}
+// Ordinary HR geometry follows the same fence height profile as the
+// rendered wall. Only correct a visual under-clearance of an already
+// adjudicated HR; never turn a hit into a HR or collide with a clear HR.
+// The special-room solver below is still responsible for those solids.
+const N9_HR_CLEAR=new WeakMap();
+function hitPos(h,u){
+  const q=n9FlightRaw(h,u);
+  if(h.res!=='HR'||h.ipr||h.pole||WALLX||!h.land||!Number.isFinite(h.th))return q;
+  let c=N9_HR_CLEAR.get(h);const key=PARK?.id+'|'+h.land.join()+'|'+h.h+'|'+h.over;
+  if(!c||c.key!==key){
+    const r=Math.hypot(h.land[0],h.land[2]),boundaries=[[fence(h.th),wallH(h.th)]];
+    if(h.outPark&&h.rim&&Number.isFinite(h.rim.r)&&Number.isFinite(h.rim.h))boundaries.push([h.rim.r,h.rim.h]);
+    const corrections=[];
+    for(const [fr,hw] of boundaries){
+      if(r<=fr)continue;
+      const width=Math.min(14,Math.max(5,(r-fr)*.85));let lo=0,hi=1;
+      for(let i=0;i<19;i++){const m=(lo+hi)*.5,p=n9FlightRaw(h,m);if(Math.hypot(p[0],p[2])<fr)lo=m;else hi=m}
+      const p=n9FlightRaw(h,(lo+hi)*.5),delta=Math.max(0,hw+.16-p[1]);
+      if(delta>0)corrections.push({fr,width,delta});
+    }
+    c={key,corrections};N9_HR_CLEAR.set(h,c);
+  }
+  for(const {fr,width,delta} of c.corrections){
+    const r=Math.hypot(q[0],q[2]),w=clamp(1-Math.abs(r-fr)/width,0,1);
+    q[1]+=delta*w*w*(3-2*w);
+  }
+  return q;
+}
 // 땅볼 아웃: 야수 포구 → 1루 송구(1루수 타구는 직접 베이스 터치). 판정은 기존과 같고 연출만 추가
 const INFIELDERS=['P','C','1B','2B','3B','SS'];
 const OUTFIELDERS=['LF','CF','RF'];
@@ -4385,10 +4455,75 @@ function tracksHit(h,pos){
   return h.res==='OUT'&&h.how==='LO'&&!!h.land;   // v8.1: 멀리 떨어진 직선타·다이빙 캐치도 야수가 달려가 잡음
 }
 // 폴대나 벽(무한성)에 맞은 홈런: 부딪힌 뒤의 공. 같은 타구는 어느 화면에서나 똑같이 튄다
+// Ordinary stadiums are not sealed rooms: only a real, authored upright
+// facade can reflect a HR after it has cleared the fair fence. Open seats,
+// scenery and out-of-park flight are not fabricated into collision walls.
+const n9OuterFaceCache=new WeakMap();
+function n9OuterFaces(){
+ let c=n9OuterFaceCache.get(PARK);
+ if(c&&c.r===PK_R)return c.faces;
+ // Use existing geometry when already captured by the 3D renderer; otherwise
+ // this one lazy capture is done only for an unusually long non-outPark HR.
+ const src=N9E3.pkRef===PARK&&N9E3.pk?.items?N9E3.pk.items:n9E3Capture(),faces=[];
+ const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((r,v,i)=>r+v*b[i],0);
+ for(const it of src){
+   if(it.t!=='f'||!['rear','rearwall','front','wall','solid'].includes(it.m)||it.a<.98||typeof it.c!=='string'||/^rgba/i.test(it.c)||!Array.isArray(it.p)||it.p.length<3||it.p.length>4)continue;
+   const p=it.p;if(!p.every(v=>v.length===3&&v.every(Number.isFinite)))continue;
+   const dy=Math.max(...p.map(v=>v[1]))-Math.min(...p.map(v=>v[1]));
+   if(dy<.55||Math.max(...p.map(v=>Math.hypot(v[0],v[2])))<35)continue;
+   const n=cross(sub(p[1],p[0]),sub(p[2],p[0])),len=Math.hypot(...n);
+   if(len<.7||Math.abs(n[1]/len)>.28)continue; // only an upright wall
+   const N=n.map(v=>v/len);
+   if(p.length===4){
+     // Ignore nonplanar or concave decorative polygons instead of filling openings.
+     if(Math.abs(dot(sub(p[3],p[0]),N))>.10)continue;
+     if(p.some((v,i)=>dot(cross(sub(p[(i+1)%4],v),sub(p[(i+2)%4],p[(i+1)%4])),N)<-1e-6))continue;
+   }
+   faces.push({p,n:N});
+ }
+ n9OuterFaceCache.set(PARK,{r:PK_R,faces});return faces;
+}
+function n9OuterWallImpact(h){
+ const rMax=Math.hypot(h.land[0],h.land[2]),fr=fence(h.th);
+ // A short HR landing in seats is not a collision with an imaginary wall.
+ if(rMax<fr+3||h.outPark||h.splash||bayRF(h.th))return null;
+ const ang=h.th*D2R,s=Math.sin(ang),c=Math.cos(ang),dot=(a,b)=>a.reduce((r,v,i)=>r+v*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]);
+ const faces=n9OuterFaces().filter(f=>{
+   const l=f.p.map(p=>p[0]*c-p[2]*s),r=f.p.map(p=>p[0]*s+p[2]*c);
+   return Math.min(...l)<=.04&&Math.max(...l)>=-.04&&Math.max(...r)>fr+.5&&Math.min(...r)<rMax+.05;
+ });
+ if(!faces.length)return null;
+ function inside(f,q){
+   for(let i=0;i<f.p.length;i++){const a=f.p[i],b=f.p[(i+1)%f.p.length],x=sub(b,a),y=sub(q,a),n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
+     if(dot(n,f.n)<-1e-6)return false}
+   return true;
+ }
+ const N=100,start=0;let a=hitPos(h,start);
+ for(let i=1;i<=N;i++){
+   const u0=start+(1-start)*(i-1)/N,u1=start+(1-start)*i/N,b=hitPos(h,u1);let best=null;
+   for(const f of faces){
+     const da=dot(sub(a,f.p[0]),f.n),db=dot(sub(b,f.p[0]),f.n);
+     if(da*db>0||Math.abs(da-db)<1e-8)continue;
+     const x=da/(da-db),q=a.map((v,j)=>lerp(v,b[j],x)),r=Math.hypot(q[0],q[2]);
+     if(x<0||x>1||r<fr+.5||!inside(f,q))continue;
+     if(!best||x<best.x)best={x,f,sign:da>0?1:-1};
+   }
+   if(best){
+     let lo=u0,hi=u1;for(let j=0;j<15;j++){const m=(lo+hi)/2,q=hitPos(h,m);if(dot(sub(q,best.f.p[0]),best.f.n)*best.sign>0)lo=m;else hi=m}
+     const u=(lo+hi)/2,p=hitPos(h,u);
+     const n=best.f.n.map(v=>v*best.sign),f=best.f;
+     return {u,p,n,solid:(x,y,z)=>{const q=[x,y,z],d=dot(sub(q,p),n);return d<-.003&&d>-.6&&inside(f,q.map((v,i)=>v-d*n[i]))}};
+   }
+   a=b;
+ }
+ return null;
+}
 const N9_REB=new WeakMap();
 function n9Rebound(h){
-  if(!h||h.res!=='HR'||!h.land||h.ipr||!h.pole&&!WALLX)return null;
-  const key=PARK.id+'|'+h.T+'|'+h.pole+'|'+h.h+'|'+h.land.join(),c=N9_REB.get(h);if(c&&c.key===key)return c;
+  if(!h||h.res!=='HR'||!h.land||h.ipr)return null;
+  const key=PARK.id+'|'+h.T+'|'+h.pole+'|'+h.h+'|'+h.land.join(),c=N9_REB.get(h);if(c&&c.key===key)return c.none?null:c;
+  const outer=!WALLX&&!h.pole?n9OuterWallImpact(h):null;
+  if(!WALLX&&!h.pole&&!outer){N9_REB.set(h,{key,none:true});return null}
   const q=u=>hitPos(h,u),out={key:'',t0:h.T,S:null,show:0};let u=1,p;
   if(WALLX&&!h.pole){
     // 담장 앞에서 막히지 않게 궤적이 담장보다 높이 지나가도록 맞춘 뒤, 처음 벽·지붕에 닿는 순간을 찾는다
@@ -4397,13 +4532,15 @@ function n9Rebound(h){
     for(u=.4;u<1&&!WALLX.solid(...q(u));)u+=.002;
     u=Math.max(.02,Math.min(1,u)-.002);
   }
-  p=q(u);const o=q(u-.01),d=.01*h.T;let v=p.map((x,i)=>(x-o[i])/d);
+  if(outer)u=outer.u;
+  p=outer?outer.p:q(u);const o=q(u-.01),d=.01*h.T;let v=p.map((x,i)=>(x-o[i])/d);
+  if(outer){const dn=v.reduce((sum,x,i)=>sum+x*outer.n[i],0);v=v.map((x,i)=>(x-dn*1.42*outer.n[i])*.92);out.outer=true}
   if(h.pole){   // 폴대는 둥글어 맞은 자리에 따라 안쪽으로 다르게 튄다
     const k=Math.abs(Math.sin((h.ev||150)*12.9898+(h.la||30)*78.233+h.T*37.719)*43758.5453)%1,a=(h.th+180+Math.sign(h.th)*(10+30*k))*D2R,s=clamp(Math.hypot(v[0],v[2])*(.36+.14*k),7,14);
     p=[h.land[0],h.pole,h.land[2]];u=1;v=[Math.sin(a)*s,clamp(v[1]*.3,-4,2.5),Math.cos(a)*s];
   }
-  const r=NineGround.rebound({p,v,solid:WALLX?WALLX.solid:undefined,skew:!!WALLX,wallE:.42});
-  out.key=PARK.id+'|'+h.T+'|'+h.pole+'|'+h.h+'|'+h.land.join();out.t0=u*h.T;out.S=r.S;out.show=clamp((r.land??3)+.9,1.4,3.6);out.contact=out.t0+(r.contact??0);
+  const r=NineGround.rebound({p,v,solid:WALLX?WALLX.solid:outer?((x,y,z)=>{const a=Math.atan2(x,z)/D2R,r=Math.hypot(x,z);return outer.solid(x,y,z)||Math.abs(a)<=45&&Math.abs(r-fence(a))<.09&&y<wallH(a)}):undefined,skew:!!WALLX,wallE:.42});
+  out.key=PARK.id+'|'+h.T+'|'+h.pole+'|'+h.h+'|'+h.land.join();out.t0=u*h.T;out.S=r.S;out.show=outer?clamp((r.land??4.2)+.65,1.4,5.2):clamp((r.land??3)+.9,1.4,3.6);out.land=r.land;out.contact=out.outer?out.t0:out.t0+(r.contact??0);
   N9_REB.set(h,out);return out}
 // Render-only field possession. The play engine owns every catch/release time.
 function n9FieldContactCue(h,tt){
@@ -4446,7 +4583,7 @@ function n9GloveBall(h,tt){let L=h.land;if(WALLX?.keepOut){const w=WALLX.keepOut
 function postPos(h,tt){if(h.play&&h.pick&&tt>h.pick.t&&h.how!=='GRD')return playBall(h.play,h,tt);   // 중계 송구
   const S=h.post,Lt=S[S.length-1][0];
   if(h.how==='GRD'&&tt>Lt)return[0,-99,0];   // 인정 2루타: 펜스 밖으로 사라짐
-  if(S.length<2&&(!h.pick||tt<=h.pick.t))return P(S[0][1],h.th,0.04);
+  if(S.length<2&&(!h.pick||tt<=h.pick.t))return P(S[0][1],h.th,S[0][2]+.04);
   if(!h.pick||tt<=h.pick.t){let i=1;while(i<S.length-1&&S[i][0]<tt)i++;const a=S[i-1],b=S[i],w=clamp((tt-a[0])/((b[0]-a[0])||1e-6),0,1);return P(lerp(a[1],b[1],w),h.th,lerp(a[2],b[2],w)+0.04)}
   const from=P(h.pick.r,h.th),bi=h.res==='3B'?3:h.res==='2B'?2:1,to=bi===3?[0,0,0]:BASES[bi],t0=h.pick.t+0.3,dur=Math.max(0.4,Math.hypot(to[0]-from[0],to[2]-from[2])/BAL.thrV);   // 잡은 뒤 다음 베이스로 송구
   if(tt<t0)return[from[0],1.0,from[2]];const v=clamp((tt-t0)/dur,0,1);return[lerp(from[0],to[0],v),1.3+Math.min(2.5,dur*1.6)*v*(1-v),lerp(from[2],to[2],v)]}
@@ -6656,7 +6793,7 @@ function n9E3Capture(){
   }catch(e){console.error('[3D] 구장 구조물을 옮기지 못했습니다',e);items.length=0}
   finally{N9E3.cap=null;[poly,polyS,pt,ctx,W,H]=old}
   return items}
-function n9BuildEnginePark(own){const th=PARK?PARK.th:{};return {key:(PARK&&PARK.id||'none')+':'+PK_R.length+':'+(PK_R[90]||0).toFixed(2)+':'+own,th,eye:n9BatterEye(),items:n9E3Capture(),station:!!(globalThis.NineNeonHangar?.has(PARK?.id)||specialParks.some(s=>s.has(PARK?.id))),sky:n9ParkSky(th),dirt:PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.dirt||null,far:(PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.horizon||[])[1]||th.far||'#123623',wall:Array.from({length:181},(_,i)=>{const a=45+i*1.5,b=a>180?a-360:a,r=Math.abs(b)<84?bnd(b):globalThis.NineParkArchitecture?.rearRoute?.(bnd)?.(a)??19;return[a,r]}),r:PK_R.length?PK_R.slice():Array.from({length:181},(_,i)=>fence(-45+i*0.5)),h:PK_H.slice()}}
+function n9BuildEnginePark(own){const th=PARK?PARK.th:{};return {key:(PARK&&PARK.id||'none')+':'+PK_R.length+':'+(PK_R[90]||0).toFixed(2)+':'+own,th,eye:n9BatterEye(),items:n9E3Capture(),station:!!(globalThis.NineNeonHangar?.has(PARK?.id)||specialParks.some(s=>s.has(PARK?.id))),sky:n9ParkSky(th),dirt:PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.dirt||null,far:(PARK&&globalThis.NineParkArchitecture?.forPark(PARK.id,bnd,wallH)?.horizon||[])[1]||th.far||'#123623',wall:Array.from({length:181},(_,i)=>{const a=45+i*1.5,b=a>180?a-360:a,r=Math.abs(b)<84?bnd(b):globalThis.NineParkArchitecture?.rearRoute?.(bnd)?.(a)??19;return[a,r]}),r:PK_R.length?PK_R.slice():Array.from({length:181},(_,i)=>fence(-45+i*0.5)),h:PK_H.slice(),fenceProfile:n9FenceProfile().map(({a,b,h})=>({a,b,h,ra:fence(a),rb:fence(b)}))}}
 function n9E3Park(){const own=(G?.careerBackdrop||[]).join(',');if(N9E3.pkRef!==PARK||N9E3.pkOwn!==own||!N9E3.pk){N9E3.pkRef=PARK;N9E3.pkOwn=own;N9E3.pk=n9BuildEnginePark(own)}return N9E3.pk}
 // 구장이 매 프레임 바꾸는 그림(베이스 점등·흐르는 숫자·펜스 번쩍임)의 상태. 경기 결과에는 쓰지 않는다
 const N9_CALM=matchMedia('(prefers-reduced-motion: reduce)'),n9Live={hit:null,hits:[]};
@@ -10495,7 +10632,7 @@ requestAnimationFrame(frame);
 setTimeout(()=>{const b=$('#boot');if(b&&b.dataset.ready!=='1'&&!sessionStorage.getItem('dny_reload'))b.classList.add('off')},12000);   // 선수 DB 응답이 없을 때도 로딩 화면에 갇히지 않게
 </script>
 <script src="../assets/pixface.js?v=10.3&amp;career-kit=1&amp;widget=1"></script>
-<script type="module" src="../engine/pc-three.js?v=14.5"></script>
+<script type="module" src="../engine/pc-three.js?v=14.5-wall-r1"></script>
 <script src="../assets/card-looks.js?v=10.5"></script>
 <script src="../assets/gacha.js?v=14.5"></script>
 <script src="../assets/nine-career-widget.js?v=2"></script>

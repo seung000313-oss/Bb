@@ -686,14 +686,40 @@ function buildStadium(park) {
   }
   // 펜스
   const fence = new THREE.BufferGeometry(), fp = [], fi = [];
-  const fuv = []; let flen = 0, prevF = null;
-  let n = 0; for (let a = -45; a <= 45; a += quality==="high"?.25:.5) { const [x, z] = polar(R(a), a), h = (th.special || []).includes('screen') && Hh(a) > 5 ? 3 : Hh(a); if (prevF) flen += Math.hypot(x - prevF[0], z - prevF[1]); prevF = [x, z]; fp.push(-x, 0, z, -x, h, z); fuv.push(flen / 40, 0, flen / 40, 1); if (n) fi.push(2 * n - 2, 2 * n - 1, 2 * n, 2 * n - 1, 2 * n + 1, 2 * n); n++ }
+  const fuv = []; let flen = 0;
+  // The playable fence is built from the exact same height steps and
+  // radial endpoints that the 2D director/physical boundary use. No sloped
+  // triangles across a tall-wall transition; preserve material/UV continuity.
+  const profile=park.fenceProfile?.length?park.fenceProfile:Array.from({length:180},(_,i)=>{
+    const a=-45+i*.5,b=a+.5;return {a,b,h:Hh((a+b)/2),ra:R(a),rb:R(b)};
+  });
+  for(const seg of profile){
+    const {a,b,h,ra,rb}=seg,[x,z]=polar(ra,a),[X,Z]=polar(rb,b),k=fp.length/3;
+    const hf=(th.special||[]).includes('screen')&&h>5?3:h;
+    const len=Math.hypot(X-x,Z-z);
+    fp.push(-x,0,z,-x,hf,z,-X,0,Z,-X,hf,Z);
+    fuv.push(flen/40,0,flen/40,1,(flen+len)/40,0,(flen+len)/40,1);
+    fi.push(k,k+1,k+2,k+1,k+3,k+2);flen+=len;
+  }
   fence.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fence.setAttribute('uv', new THREE.Float32BufferAttribute(fuv, 2)); fence.setIndex(fi); fence.computeVertexNormals();
   const fSet = fenceTex(th.fence || '#1f5f43'), fenceMap = fSet.map; if (mono) fadeTex(fenceMap, mono);
   // 금속이 비칠 주변(하늘)을 한 번 구워 쓴다. 그늘에서도 광고판 색이 읽히게 제 색을 조금 스스로 낸다
   const fm = new THREE.Mesh(fence, parkTextureMaterial(fenceMap, { ...fSet, side: THREE.DoubleSide, normalScale: new THREE.Vector2(0.9, 0.9), envMap: station ? null : skyLight(park, exposure), envMapIntensity: night ? 0.5 : 0.8, emissive: new THREE.Color(1, 1, 1), emissiveMap: fenceMap, emissiveIntensity: 0.3 })); fm.castShadow = true; fm.receiveShadow = true; if (!station) stadium.add(fm);
-  const padPts = []; for (let a = -45; a <= 45; a += quality==="high"?.25:.5) { const [x, z] = polar(R(a), a); padPts.push(new THREE.Vector3(-x, Hh(a) + 0.06, z)) }
-  if (!turf) stadium.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(padPts), quality === 'high' ? 360 : quality === 'normal' ? 180 : 90, 0.08, quality === 'high' ? 8 : 5, false), mat(th.pad || '#ffe066', { emissive: new THREE.Color(th.pad || '#ffe066'), emissiveIntensity: 0.25 })));
+  // Subtle top cap follows the true stepped top rather than smoothing
+  // over the corners. A single mesh, no per-segment draw calls.
+  const capP=[],capI=[],capR=.075;
+  const capLine=(a,b)=>{
+    const d=new THREE.Vector3().subVectors(b,a),n=d.length();if(n<1e-7)return;
+    d.multiplyScalar(1/n);const ref=Math.abs(d.y)>.95?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0),
+      u=new THREE.Vector3().crossVectors(d,ref).normalize(),v=new THREE.Vector3().crossVectors(d,u),base=capP.length/3,N=6;
+    for(const p of [a,b])for(let i=0;i<N;i++){const t=i/N*Math.PI*2,q=p.clone().addScaledVector(u,capR*Math.cos(t)).addScaledVector(v,capR*Math.sin(t));capP.push(q.x,q.y,q.z)}
+    for(let i=0;i<N;i++){const j=(i+1)%N;capI.push(base+i,base+j,base+N+i,base+j,base+N+j,base+N+i)}
+  };
+  let prevPad=null;for(const {a,b,h,ra,rb} of profile){
+    const [x,z]=polar(ra,a),[X,Z]=polar(rb,b),A=new THREE.Vector3(-x,h+.045,z),B=new THREE.Vector3(-X,h+.045,Z);
+    if(prevPad)capLine(prevPad,A);capLine(A,B);prevPad=B;
+  }
+  if(!turf&&!station&&capP.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(capP,3));g.setIndex(capI);g.computeVertexNormals();stadium.add(new THREE.Mesh(g,mat(th.pad||'#ffe066',{emissive:new THREE.Color(th.pad||'#ffe066'),emissiveIntensity:.25})))}
   // 폴
   if (!th.ownPole) [-45, 45].forEach(a => { const [x, z] = polar(R(a), a), p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 22, 8), mat(th.pole || '#ffe066', { emissive: new THREE.Color(th.pole || '#ffe066'), emissiveIntensity: 0.3 })); G(x, 11, z, p.position); stadium.add(p) });
 
@@ -1378,6 +1404,7 @@ function buildStructures(park, exposure) {
     if (it.t === 's') { if (it.m !== 'ground') texts.push(it); return }
     if (ground && !park.station) return;                                        // 일반 구장의 잔디·흙은 3D 것을 쓴다
     if (it.m === 'rearwall' && !park.station && /^rgba/.test(it.c)) return;     // 백네트는 3D에 있다
+    if (it.m === 'fence-edge' && !park.station) return; // native shared-profile cap
     if (it.m === 'fence' && !park.station && it.c === fenceColor) return;       // 담장 본체도 3D 것(광고판)을 쓰고, 색이 다른 구간만 덧붙인다
     if (it.p.length === 4 && Math.abs(it.p[0][0]) === 600 && flat) return;      // 2D의 먼 바닥
     const [c, a0] = cssColor(it.c, exposure, mono), a1 = a0 * (it.a ?? 1), a = park.station ? Math.pow(a1, 2.2) : a1; if (a1 < 0.02) return;   // 검은 바닥 위 반투명 빛: 2D의 밝기에 맞춘다
