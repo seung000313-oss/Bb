@@ -165,29 +165,45 @@ const NineBat = (() =>{
     ctx.closePath();ctx.fillStyle='rgba(91,218,240,.12)';ctx.fill();ctx.strokeStyle='rgba(173,247,255,.96)';ctx.lineWidth=2;ctx.stroke();
     ctx.beginPath();ctx.arc(m.x,m.y,3,0,Math.PI*2);ctx.fillStyle='#d4fcff';ctx.fill();ctx.restore();
   }
+  const doubleWindow=220;
+  function checkSwingProbability(interval,plateTime){
+    return nclamp(.12+.56*nclamp(interval/doubleWindow,0,1)+.24*nclamp((plateTime+.10)/.25,0,1),.08,.92);
+  }
   function resetPress(){pending=null;st.checkLoad=null}
+  function validPending(v){return v.p===st.pitch&&game===G&&st.mode==='flight'&&ready()&&!anyOpen()&&!st.swung&&!st.checkSwing}
+  function finishSwing(v){resetPress();doSwing(false,v.dt);st.swingAt=NOW-.0336;}
   function down(id,at,inputType){
     if(!checkActive()||!ready()||cutOn()||st.buntNext||st.mode!=='flight'||anyOpen())return n9SwingAction();
-    if(pending||st.swung||st.checkSwing)return;
-    const entered=performance.now(),stamp=Number.isFinite(at)&&Math.abs(at-entered)<2000?at:entered;
+    if(st.swung||st.checkSwing)return;
+    const entered=performance.now(),stamp=Number.isFinite(at)&&Math.abs(at-entered)<3000?at:entered;
     const gameStamp=typeof N9_POFF==='number'?stamp/1000-N9_POFF:NOW,timing=Math.abs(gameStamp-NOW)<.5?gameStamp:NOW;
-    pending={id,at:stamp,entered,p:st.pitch,dt:timing-st.fs-st.pitch.D,threshold:inputType==='touch'?150:105,grace:inputType==='touch'?45:24};
+    if(pending){
+      const v=pending;if(!validPending(v)){resetPress();return;}
+      const elapsed=stamp-v.at;
+      // A second separately released tap/Space key, not a long hold, is check swing.
+      if(v.released&&elapsed>=0&&elapsed<=doubleWindow){
+        const pCall=checkSwingProbability(elapsed,timing-st.fs-st.pitch.D);
+        const swing=R()<pCall;
+        resetPress();st.swingAt=-9;st.checkSwing={t0:NOW,dur:.22,progress:.48,calledSwing:swing};
+        if(swing){st.swung=true;st.whiff=true;}
+        const el=$('#swb');el.textContent=swing?'스윙':'노스윙';el.className='on '+(swing?'l':'g');
+        clearTimeout(swingBadge.t);swingBadge.t=setTimeout(()=>el.className='',850);
+      }else if(elapsed>doubleWindow)finishSwing(v);
+      return;
+    }
+    pending={id,at:stamp,entered,p:st.pitch,dt:timing-st.fs-st.pitch.D,released:false};
     st.swingAt=NOW;st.checkLoad=0;
   }
-  function cancel(id){if(pending&&id===pending.id){resetPress();st.swingAt=-9;}}
+  function cancel(id){if(pending&&id===pending.id&&!pending.released){resetPress();st.swingAt=-9;}}
   function advance(at,id){
-    if(!pending||id!=null&&id!==pending.id)return;
-    const v=pending;
-    if(v.p!==st.pitch||game!==G||st.mode!=='flight'||!ready()||anyOpen()){resetPress();return}
-    const held=at-v.at,threshold=v.threshold||105,progress=Math.max(0,held/threshold)*.48;
-    if(id==null&&(held<threshold+(v.grace||24)||at-v.entered<threshold+(v.grace||24))){st.checkLoad=Math.min(.479,progress);return}
-    if(progress>=.48){
-      resetPress();doSwing(false,v.dt);st.swingAt=NOW-.0336;
-    }else if(id!=null){
-      resetPress();st.swingAt=-9;st.checkSwing={t0:NOW,dur:.22,progress};
-      const el=$('#swb');el.textContent='체크';el.className='on b';
-      clearTimeout(swingBadge.t);swingBadge.t=setTimeout(()=>el.className='',650);
-    }else st.checkLoad=progress;
+    if(!pending)return;
+    const v=pending;if(!validPending(v)){resetPress();return}
+    if(id!=null){if(id===v.id)v.released=true;return;}
+    const held=Math.max(0,at-v.at);
+    // Render stalls must not convert a single tap into a check swing; after
+    // the double-tap window, adjudicate the original press as a regular swing.
+    if(held<doubleWindow+40||at-v.entered<doubleWindow+40){st.checkLoad=Math.min(.479,held/doubleWindow*.48);return;}
+    finishSwing(v);
   }
   function impact(kind){
     if(kind==='solid'||kind==='weak')haptic(kind);
@@ -215,5 +231,5 @@ const NineBat = (() =>{
     impact(o.res==='HR'?'hr':o.solid?'solid':'weak');
   }
   function summary(){return game===G?feedback:''}
-  return {haptic,hapticSupported,plan,adjust,neutral,radius,aimPoint,fromScreen,lock,sync,bind,fieldDown,fieldMove,fieldEnd,drawCue,down,advance,cancel,impact,renderAt,contact,summary};
+  return {haptic,hapticSupported,checkSwingProbability,plan,adjust,neutral,radius,aimPoint,fromScreen,lock,sync,bind,fieldDown,fieldMove,fieldEnd,drawCue,down,advance,cancel,impact,renderAt,contact,summary};
 })();

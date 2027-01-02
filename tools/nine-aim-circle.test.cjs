@@ -36,3 +36,9 @@ test('effective contact 100 in contact mode matches previous review maximum refe
  assert(B.radius(0,87)<expected);
  assert.equal(B.radius(0,125),B.radius(0,100));
 });
+
+test('check swing umpire chance increases with later second tap and later plate timing',()=>{
+ const early=B.checkSwingProbability(45,-.2),late=B.checkSwingProbability(200,.12);
+ assert(early>0&&late<1&&late>early);
+ assert(B.checkSwingProbability(100,.1)>B.checkSwingProbability(100,-.3));
+});

@@ -90,3 +90,28 @@ test('home-plate contest uses a low camera behind home that faces the incoming t
  const h={res:'1B',type:'ld',T:1,land:[0,0,60],fielder:'CF',force:{reach:[9,9,9,3.2],move:{},legs:[{by:'CF',cov:'C',base:3,from:[0,1.5,60],to:[0,1,0],t0:1.5,t1:3}]}};
  assert.equal(shot(h,2.9).key,'home-duel');assert.notEqual(shot(h,1.55).key,'home-duel');
 });
+test('high catchable fly centers actual fielder instead of tracking sky; no forced zoom-out to airborne ball',()=>{
+ run('W=390;H=700;parkRadius=110;WALLX=null');
+ const h={res:'OUT',type:'fb',how:'FO',T:5,h:31,land:[0,0,92],fielder:'CF'};
+ const b=[0,31,65],v=shot(h,2.5,b),at=run('n9BroadcastFielder('+JSON.stringify(h)+',"CF",2.5,[0,0,92])');
+ assert.equal(v.key,'pickup:CF');assert.equal(v.wide,true);assert.ok(v.target[1]<2);
+ assert.ok(v.camera[1]<15);assert.ok(Math.abs(v.target[2]-at[2])<.01);
+ assert(Math.hypot(...v.points[0].map((n,i)=>n-[at[0],1.35,at[2]][i]))<1e-9);
+ assert.ok(v.points.every(p=>p[1]<2));assert.ok(run('n9BroadcastEyeClear('+JSON.stringify(v.camera)+','+JSON.stringify(v.target)+')'));
+});
+test('ordinary fly, line drive, extra-base and home run keep original actual-ball framing',()=>{
+ run('W=390;H=700;parkRadius=110;WALLX=null');
+ const base={res:'OUT',type:'fb',how:'FO',T:5,h:30,land:[0,0,92],fielder:'CF'};
+ for(const [h,b] of [[base,[0,10,70]],[{...base,type:'ld',how:'LO'},[0,30,70]],[{...base,res:'2B'},[0,30,70]],[{...base,res:'3B'},[0,30,70]],[{...base,res:'HR'},[0,30,70]]]){
+  const v=shot(h,2.5,b);assert.deepEqual(Array.from(v.points[0]),b);
+  if(h.res==='HR')assert.equal(v.key,'hr-flight');else assert.equal(v.key,'pickup:CF');
+ }
+});
+test('same shot continuously blends into and out of high fly target at both thresholds',()=>{
+ run('W=960;H=540;parkRadius=110;WALLX=null');const h={res:'OUT',type:'fb',how:'FO',T:5,h:30,land:[0,0,92],fielder:'CF'};
+ let last;for(let y=11;y<=21;y+=.01){const v=shot(h,2.5,[0,y,70]);assert.equal(v.key,'pickup:CF');
+  assert(v.target.every(Number.isFinite));if(last)assert(Math.hypot(...v.target.map((n,i)=>n-last.target[i]))<.08);
+  last=v;
+ }
+ assert.deepEqual(Array.from(shot(h,4.95,[0,2,92]).points[0]),[0,2,92]);
+});

@@ -25,10 +25,17 @@ async function start(p){await p.click('#mdS [data-m="game"]');await p.click('#bR
  await p.eval("st.mode='ready';st.cut=null;st.cutNext=null;st.hit=null;st.ballAnim=null;st.camMode='pitch';st.swung=false;st.checkSwing=null;st.checkLoad=null;G.halt=false;updateHUD()");
  await touch(p,'nav [data-m="more"]');await touch(p,'#moreMenu [data-m="swing"]');assert(!await p.eval("$('#n9CheckSwingSetting').checked"));await touch(p,'#n9CheckSwingSetting');assert(await p.eval("LS.get('dny_check_swing',false)"));await snap(p,'check-swing-setting');await touch(p,'#cl');
  const setFlight=`(()=>{st.mode='flight';st.pitch=Object.assign(st.pitch||{},{D:3,zone:true,tx:0,ty:.75});st.fs=NOW;st.swung=false;st.checkSwing=null;st.checkLoad=null;st.swingAt=-9;G.halt=false;syncButtons()})()`;
- await p.eval(setFlight);await touchFast(p,'#btnSwing');assert(await p.eval('!!st.checkSwing&&!st.swung'),'native short touch checks');await snap(p,'native-check-swing');
- await p.eval(setFlight);await touch(p,'#btnSwing',180);assert(await p.eval('st.swung'),'native long touch completes swing');
+ await p.eval(setFlight);await touchFast(p,'#btnSwing');await p.wait('st.swung&&!st.checkSwing','native single tap swings');await snap(p,'native-full-swing');
+ await p.eval(setFlight);let [dx,dy]=await p.eval("(()=>{let r=$('#btnSwing').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]})()");let t0=Date.now()/1000;await Promise.all([
+ p.send('Input.dispatchTouchEvent',{type:'touchStart',timestamp:t0,touchPoints:[{x:dx,y:dy}]}),
+ p.send('Input.dispatchTouchEvent',{type:'touchEnd',timestamp:t0+.025,touchPoints:[]}),
+ p.send('Input.dispatchTouchEvent',{type:'touchStart',timestamp:t0+.13,touchPoints:[{x:dx,y:dy}]}),
+ p.send('Input.dispatchTouchEvent',{type:'touchEnd',timestamp:t0+.155,touchPoints:[]})]);
+ await p.wait('!!st.checkSwing&&typeof st.checkSwing.calledSwing==="boolean"','native double tap checks');assert.equal(await p.eval('st.swung'),await p.eval('st.checkSwing.calledSwing'));await snap(p,'native-check-swing');
+ await p.eval(setFlight);await p.eval("$('#btnSwing').focus()");let t1=Date.now()/1000;await Promise.all([['keyDown',0],['keyUp',.025],['keyDown',.13],['keyUp',.155]].map(([type,delta])=>p.send('Input.dispatchKeyEvent',{type,timestamp:t1+delta,key:' ',code:'Space',windowsVirtualKeyCode:32,nativeVirtualKeyCode:32})));
+ await p.wait('!!st.checkSwing&&typeof st.checkSwing.calledSwing==="boolean"','Space double checks');
  await p.eval("st.mode='ready';st.cut=null;st.hit=null;st.ballAnim=null;st.camMode='pitch';st.swung=false;st.checkSwing=null;st.checkLoad=null;G.halt=false;updateHUD();LS.set(N9_LANDSCAPE_KEY,true);n9ApplyLandscape()");
  await p.send('Emulation.setDeviceMetricsOverride',{width:844,height:390,deviceScaleFactor:1,mobile:true});await p.wait("$('#n9Approach').getBoundingClientRect().height>0",'landscape swing controls');
  await snap(p,'landscape');const geo=await p.eval("(()=>{let s=$('#n9Approach').getBoundingClientRect(),b=$('#btnSwing').getBoundingClientRect(),v=$('#stage').getBoundingClientRect();return {s:s.bottom,b:b.bottom,v:v.height,H:innerHeight}})()");console.log('landscape',geo);assert(geo.s<=geo.H+1&&geo.b<=geo.H+1);
- assert.deepEqual(p.errors,[]);console.log('PASS: mobile real touch target, three modes, opponent pitch cycling, immutable lock, matched pitch resonance, setting persisted, native short/long press, landscape');
+ assert.deepEqual(p.errors,[]);console.log('PASS: mobile real touch target, three modes, opponent pitch cycling, immutable lock, matched pitch resonance, setting persisted, native single/double tap and Space double, landscape');
 }catch(e){console.error(e);process.exitCode=1}finally{if(c)c.close();setTimeout(()=>process.exit(process.exitCode||0),150)}})();
