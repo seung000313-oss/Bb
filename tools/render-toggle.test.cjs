@@ -53,8 +53,8 @@ test('3D player drawing is only taken while the 3D engine is actually on',()=>{
  assert.match(src,/figures: true,/);
 });
 test('3D pitcher and batter follow the same joints as the 2D drawing, including saved forms',()=>{
- assert.match(html,/N9E3\.cur\.pm=\{\.\.\.pitcherPose\(o\.pit\)/);assert.match(html,/const q=batterPose\(b,bun\);N9E3\.cur\.pm=/);
- assert.match(html,/function pitcherPM\([^\n]*pitcherPose\(pit\)/);assert.match(html,/function batterPM\([^\n]*batterPose\(b,bun\)/);
+ assert.match(html,/N9E3\.cur\.pm=\{\.\.\.pitcherPose\(o\.pit\)/);assert.match(html,/const pose=batterPose\(b,bun\),body=n9Body\(b\)/);assert.match(html,/batterVisual\(b,u,wp,bun,pose\)/);assert.match(html,/N9E3\.cur\.pm=\{\.\.\.pose,batter:true,map:batterMap\(pose.hand,wp\[2\]\)/);
+ assert.match(html,/function pitcherPM\([^\n]*pitcherPose\(pit\)/);assert.match(html,/function batterPM\(b,u,pose,height,z\)/);assert.match(html,/batterPM\(b,u,pose,h,wp\[2\]\)/);
  const m=JSON.parse(read('engine/models/players.json')).motions;assert.ok(m.run_sprint&&m.bat_idle);for(const v of Object.values(m))assert.ok(fs.existsSync(path.join(__dirname,'..','engine/models',v.file)));
 });
 test('the bat keeps moving from contact back to the stance, for the default and every saved form',()=>{

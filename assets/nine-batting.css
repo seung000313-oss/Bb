@@ -1,36 +1,26 @@
 #stage:has(#eventReadout:not([hidden])) #modeTag{visibility:hidden}
-#stage #pinfo:not(:empty){top:39px;background:#081a20eb;border-radius:5px;padding:4px 8px;-webkit-text-stroke:0;text-shadow:none;font-weight:700}
+
 #stage #pinfo b{font:700 18px/1.15 system-ui,sans-serif}
 #stage #eventReadout{top:6px}
-@media(max-width:550px){#stage #eventReadout{top:4px;max-width:calc(100% - 184px);padding:3px 5px;font-size:11px;line-height:1.3}#stage #pinfo:not(:empty){top:31px;font-size:12px;padding:4px}#stage #pinfo b{font-size:15px}}
+@media(max-width:550px){#stage #eventReadout{top:4px;max-width:calc(100% - 184px);padding:3px 5px;font-size:11px;line-height:1.3}#stage #pinfo b{font-size:15px}}
 .opening-brand::before,.title:has(>small)::before,.top .logo::before{content:"";display:inline-block;box-sizing:border-box;width:.74em;height:.74em;margin:0 .4em .01em .12em;background:linear-gradient(135deg,#ffe4a5,#e9ad42);clip-path:polygon(0 0,100% 0,100% 64%,50% 100%,0 64%,0 0,17% 16%,17% 56%,50% 80%,83% 56%,83% 16%,17% 16%);vertical-align:baseline}
-/* Keep strategy in the control area, outside the canvas and strike zone. */
+/* Three mutually exclusive swing choices share one compact segmented control. */
 #app>.ctrl:has(>#n9Approach:not([hidden])){flex-wrap:wrap}
-#n9Approach:not([hidden]){
-  display:grid;grid-template-columns:repeat(3,1fr) 1.75fr 1.35fr;gap:4px;
-  flex:0 0 100%;min-width:0;grid-column:1/-1;order:-1;
-}
+#n9Approach:not([hidden]){display:flex;gap:0;flex:0 0 100%;min-width:0;grid-column:1/-1;order:-1;border:1px solid #52747a;border-radius:9px;overflow:hidden;padding:2px;background:#0f232b;box-sizing:border-box}
 #app[data-n9-live] #n9Approach:not([hidden]) + .sn-guide{grid-row:auto}
-#n9Approach :is(button,label){
-  display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;
-  margin:0;padding:0 2px;border-radius:7px;border:1px solid #537074;
-  background:#143035;color:#e3eff0;font:700 13px/1.15 system-ui,sans-serif;
-  word-break:keep-all;touch-action:manipulation;cursor:pointer;
-}
-#n9Approach label{position:relative;flex-direction:column;gap:1px;padding-right:12px}
-#n9Approach label:after{content:"";position:absolute;right:7px;width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
-#n9Approach label span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#n9Approach small{font-size:10px;font-weight:600;opacity:.83}
-#n9Approach select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:inherit}
-#n9Approach option{background:#143035;color:white}
-#n9Approach :is([aria-pressed=true],.chosen){background:var(--gold,#ffd23f);color:#172326;border-color:transparent}
-#n9Approach :is(button:disabled,label:has(:disabled)){opacity:.72;cursor:default}
-#n9Approach :is(button,label):focus-within{outline:2px solid white;outline-offset:1px}
-@media (orientation:landscape) and (pointer:coarse) and (max-height:559px){
-  html[data-n9-landscape] #n9Approach{grid-template-columns:repeat(6,minmax(0,1fr))}
-  html[data-n9-landscape] #n9Approach button{grid-column:span 2}
-  html[data-n9-landscape] #n9Approach :is(label,#n9Check){grid-column:span 3}
-}
+#n9Approach button{flex:1;min-width:0;min-height:38px;margin:0;padding:4px 8px;border-radius:6px;border:0;box-shadow:none;background:transparent;color:#c0d6db;font:700 14px/1.15 system-ui,sans-serif;word-break:keep-all;touch-action:manipulation;cursor:pointer}
+#n9Approach button[aria-checked=true]{color:#11262d;background:var(--gold,#ffd23f);box-shadow:0 1px 3px #0005}
+#n9Approach button:disabled{opacity:.8;cursor:default}
+#n9Approach button:focus-visible{outline:2px solid white;outline-offset:-2px}
+#n9PitchGuess:not([hidden]){position:absolute;right:8px;top:85px;z-index:6;display:grid;place-items:center;min-width:66px;min-height:38px;max-width:36%;padding:4px 8px;border:1px solid #73a9b7;border-radius:7px;background:#0a2634df;color:#d2eef4;font:700 13px/1.1 system-ui,sans-serif;text-align:center;touch-action:manipulation;white-space:normal;overflow-wrap:anywhere}
+#n9PitchGuess:not([hidden])::before{content:"노림수";font-size:10px;font-weight:600;color:#acc4cc;line-height:1}
+#n9PitchGuess.chosen:not([hidden]){border-color:#f9d46b;color:#ffe095;background:#243443f0}
+#n9PitchGuess:disabled{cursor:default}
+#n9PitchGuess.n9GuessResonate,#pinfo.n9GuessResonate{animation:n9PitchResonance .7s ease-out 1;color:#fff4c4;box-shadow:0 0 0 2px #f4d66e}
+@keyframes n9PitchResonance{0%{box-shadow:0 0 0 0 #ffe49c;filter:brightness(1.5)}45%{box-shadow:0 0 0 5px #ffd97570;filter:brightness(1.3)}100%{box-shadow:0 0 0 2px #f4d66e;filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){#n9PitchGuess.n9GuessResonate,#pinfo.n9GuessResonate{animation:none}}
+@media(max-width:550px){#n9PitchGuess:not([hidden]){right:6px;min-height:38px;min-width:67px;font-size:12px}#n9Approach button{font-size:13px;min-height:38px}}
+@media(orientation:landscape) and (pointer:coarse) and (max-height:559px){#n9Approach:not([hidden]){flex-basis:100%;max-width:360px}#n9Approach button{min-height:34px}#n9PitchGuess:not([hidden]){min-height:34px}}
 #app .ctrl button,#pbtns button,#n9RunnerActions button{touch-action:manipulation}
 #app .ctrl .btn:active:not(:disabled),#pbtns button:active{filter:brightness(1.16);transform:translateY(1px)}
 @media(pointer:coarse),(max-width:640px){
@@ -53,3 +43,65 @@
  .gxcardw .pcard[data-foil]::after,.flip.spc .pcard::after,.pcard[data-foil]:hover::after{animation:n9Foil 2.1s ease-in-out 1 both}
  .gxcardw .pcard[data-foil]::after{animation-iteration-count:2}
 }
+/* The batting/defense row never collapses on pitch, contact, or half-inning change. */
+#n9Approach:not([hidden]){height:44px;min-height:44px;max-height:44px;align-self:center}
+#n9Approach button{height:38px;min-height:38px;max-height:38px}
+
+#app[data-n9-live]>.ctrl>#btnBunt.show:disabled{visibility:visible}
+@media(max-width:699px) and (orientation:portrait){
+ #app[data-n9-live]>.ctrl:has(>#n9Approach:not([hidden])){display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.75fr) minmax(0,.75fr) minmax(0,1.5fr);grid-template-rows:44px 48px;column-gap:5px;row-gap:6px;flex:none;align-items:stretch}
+ #app[data-n9-live]>.ctrl>#n9Approach{grid-column:1/-1;grid-row:1;width:100%}
+ #app[data-n9-live]>.ctrl>#btnTactic{grid-column:1;grid-row:2}
+ #app[data-n9-live]>.ctrl>#btnPitch{grid-column:2;grid-row:2}
+ #app[data-n9-live]>.ctrl>#btnBunt{grid-column:3;grid-row:2}
+ #app[data-n9-live]>.ctrl>#btnSwing{grid-column:4;grid-row:2}
+ #app[data-n9-live]>.ctrl>.btn{height:48px;min-height:48px;min-width:0!important;padding:3px 2px!important;margin:0!important;line-height:1.12;overflow:hidden}
+ #app[data-n9-live]>.ctrl>#careerPlayBar{grid-row:3;grid-column:1/-1}
+ body.minor #app[data-n9-live]>.ctrl>#btnPitch{grid-column:1/3}
+ body.minor #app[data-n9-live]>.ctrl>#btnSwing{grid-column:3/5}
+}
+@media(orientation:landscape) and (pointer:coarse) and (max-height:559px){
+ html[data-n9-landscape] #app[data-n9-live]>.ctrl>#n9Approach{grid-row:3;grid-column:1/-1;width:100%;max-width:none;min-height:38px;height:38px;max-height:38px}
+ html[data-n9-landscape] #app[data-n9-live]>.ctrl>#n9Approach button{height:32px;min-height:32px;max-height:32px}
+ html[data-n9-landscape] #app[data-n9-live]>.ctrl>#careerPlayBar{grid-row:4}
+}
+@media (min-width:900px) and (min-height:600px) and (orientation:landscape), (min-width:900px) and (min-height:600px) and (pointer:fine){
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#n9Approach{grid-row:3;grid-column:1/-1;width:100%}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>.sn-guide{grid-row:4}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#careerPlayBar{grid-row:5}
+}
+@media (min-width:700px) and (max-width:899px) and (min-height:600px), (min-width:900px) and (min-height:600px) and (orientation:portrait) and (pointer:coarse){
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#n9Approach{grid-row:1;grid-column:1/-1;width:100%}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnPitch,html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnSwing,html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnTactic,html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#btnBunt{grid-row:2}
+ html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live]>.ctrl>#careerPlayBar{grid-row:3}
+}
+
+/* Fixed-size three-color slider. The circular selector moves, not the layout. */
+#n9Approach:not([hidden]){position:relative;isolation:isolate;--n9-selection:50%;--n9-selected:#ffd65b;--n9-green:#64dd95;--n9-yellow:#ffd65b;--n9-red:#ff7676;padding-inline:0}
+#n9Approach[data-selected="0"]{--n9-selection:16.6667%;--n9-selected:var(--n9-green)}
+#n9Approach[data-selected="2"]{--n9-selection:83.3333%;--n9-selected:var(--n9-red)}
+#n9Approach::before{content:"";position:absolute;left:16.6667%;right:16.6667%;bottom:8px;height:3px;border-radius:99px;background:linear-gradient(90deg,var(--n9-green),var(--n9-yellow) 50%,var(--n9-red));opacity:.75;pointer-events:none}
+#n9Approach::after{content:"";position:absolute;left:var(--n9-selection);bottom:0;width:19px;height:19px;box-sizing:border-box;border:2px solid #f3fffc;border-radius:50%;background:var(--n9-selected);box-shadow:0 0 5px #000c,0 0 7px var(--n9-selected);transform:translateX(-50%);transition:left .2s cubic-bezier(.2,.8,.2,1),background-color .2s,box-shadow .2s;pointer-events:none}
+#n9Approach button{position:relative;background:transparent!important;box-shadow:none!important;padding:1px 5px 18px;font-size:13px;line-height:1.05;color:#c0d6db;display:flex;align-items:center;justify-content:center}
+#n9Approach button[data-swing="0"]{color:var(--n9-green)}
+#n9Approach button[data-swing="1"]{color:var(--n9-yellow)}
+#n9Approach button[data-swing="2"]{color:var(--n9-red)}
+#n9Approach button[aria-checked=true]{color:var(--n9-selected);text-shadow:0 0 8px color-mix(in srgb,var(--n9-selected) 35%,transparent)}
+#n9Approach button:disabled{opacity:.82}
+@media(prefers-reduced-motion:reduce){#n9Approach::after{transition:none}}
+@media(orientation:landscape) and (pointer:coarse) and (max-height:559px){#n9Approach::before{bottom:8px}#n9Approach::after{bottom:0}#n9Approach button{padding-bottom:17px;font-size:12px}}
+
+/* Align the actual pitch and the selected read on the same right-hand axis. */
+#stage{--n9-pitch-box-width:112px;--n9-pitch-box-height:49px;--n9-pitch-box-right:8px}
+#stage #pinfo,#stage #n9PitchGuess:not([hidden]){
+ position:absolute;right:var(--n9-pitch-box-right);width:var(--n9-pitch-box-width);min-width:var(--n9-pitch-box-width);max-width:var(--n9-pitch-box-width);
+ height:var(--n9-pitch-box-height);min-height:var(--n9-pitch-box-height);max-height:var(--n9-pitch-box-height);box-sizing:border-box;
+ margin:0;padding:4px 5px;border:1px solid #73a9b7;border-radius:7px;background:#0a2634df;font:700 13px/1.1 system-ui,sans-serif;text-align:center;
+ overflow:hidden;overflow-wrap:anywhere;word-break:keep-all;-webkit-text-stroke:0;text-shadow:none
+}
+#stage #pinfo{top:39px;align-content:center;pointer-events:none}
+#stage #pinfo b{font-size:17px}
+#stage #n9PitchGuess:not([hidden]){align-content:center;gap:3px;color:#d2eef4}
+#stage #n9PitchGuess.chosen:not([hidden]){border-color:#f9d46b;color:#ffe095;background:#243443f0}
+@media(max-width:550px){#stage{--n9-pitch-box-width:91px;--n9-pitch-box-height:44px;--n9-pitch-box-right:6px}#stage #pinfo,#stage #n9PitchGuess:not([hidden]){font-size:12px}#stage #pinfo:not(:empty),#stage #pinfo{top:31px}#stage #pinfo b{font-size:15px}}
+@media(orientation:landscape) and (pointer:coarse) and (max-height:559px){#stage{--n9-pitch-box-width:99px;--n9-pitch-box-height:40px}#stage #pinfo,#stage #n9PitchGuess:not([hidden]){font-size:11px}#stage #pinfo b{font-size:14px}}

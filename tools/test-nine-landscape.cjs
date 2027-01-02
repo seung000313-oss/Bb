@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('fs'),assert=require('node:assert/strict'),{browser,site}=require('./browser-harness.cjs');
 const shapes=[[844,390],[667,375],[568,320],[932,430],[390,844]];
-const tags=['#app','.top','.board','#lsw','.count','.bases','#stage','.matchup','.ctrl','#n9RunnerActions','#btnPitch','#btnSwing','#btnTactic','#btnBunt','#dsB','#zoomZ','#joy','#trajB','#pbtns button'];
+const tags=['#app','.top','.board','#lsw','.count','.bases','#stage','.matchup','.ctrl','#n9RunnerActions','#btnPitch','#btnSwing','#btnTactic','#btnBunt','#n9Approach','#zoomZ','#joy','#trajB','#pbtns button'];
 const measure=`(()=>{const o={};for(const s of ${JSON.stringify(tags)}){const e=document.querySelector(s);if(e&&e.getClientRects().length){const r=e.getBoundingClientRect();o[s]=[r.x,r.y,r.width,r.height].map(v=>Math.round(v*10)/10)}};return {o,display:getComputedStyle($('#app')).display,coarse:matchMedia('(pointer:coarse)').matches,width:innerWidth,height:innerHeight,ready:st.mode,count:fieldTeam().pitcher.pc}})()`;
 async function metrics(p){return p.eval(measure)}
 async function touch(p,sel){const [x,y]=await p.eval(`(()=>{const r=$('${sel}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);await p.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await p.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
@@ -17,7 +17,7 @@ async function shot(p,name){if(!process.env.SNAP)return;const s=await p.send('Pa
  await p.send('Emulation.setDeviceMetricsOverride',{width:844,height:390,deviceScaleFactor:1,mobile:true});
  await p.eval("setMode('pitch');st.mode='ready';G.bases[0]={b:batTeam().lineup[1]};updateHUD();");
  await p.wait("$('#pad').classList.contains('on')&&!$('#btnPitch').disabled",'pitch controls');const pit=await metrics(p);console.log('pitch',JSON.stringify(pit));await shot(p,'after-pitch-landscape');
- {const d=pit.o;assert(d['#dsB'][3]>=44);assert(d['#trajB'][3]>=44);assert(d['#zoomZ'][0]+d['#zoomZ'][2]<=d['#joy'][0]);assert(d['#joy'][1]+d['#joy'][3]<=390);const old=pit.count;
+ {const d=pit.o;assert(d['#n9Approach'][3]>=38);assert.equal(await p.eval("$('#n9Approach').dataset.side"),'defense');assert.equal(await p.eval("!!$('#dsB')"),false);assert(d['#trajB'][3]>=44);assert(d['#zoomZ'][0]+d['#zoomZ'][2]<=d['#joy'][0]);assert(d['#joy'][1]+d['#joy'][3]<=390);const old=pit.count;
  await p.eval("G.bases=batTeam().lineup.slice(0,3).map(b=>({b}));updateHUD()");
  const runners=await p.eval("[...document.querySelectorAll('#n9RunnerActions button:not([hidden])')].map(b=>[b.offsetWidth,b.offsetHeight])");
  assert.equal(runners.length,3);assert(runners.every(([w,h])=>w>=44&&h>=44));

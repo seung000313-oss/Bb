@@ -57,15 +57,17 @@ def compile_traits():
     payload = json.dumps(compiled, ensure_ascii=False, separators=(",", ":"))
     write("assets/traits.js", pattern.sub(lambda _: payload, existing))
 
-def compact_career_script(data, getter):
-    """Keep the expanded historical roster offline without bloating standalone pages."""
+def compact_release_script(data, getter, snapshot_id=None):
+    """Losslessly embed large scripts and JSON snapshots in offline pages."""
     module = getter("engine/vendor/addons/libs/fflate.module.js")
     decoder = re.sub(r"^export \{[^\n]+\n", "", module, flags=re.M)
     decoder = re.sub(r"^export\s+", "", decoder, flags=re.M)
     decoder = re.sub(r"</script", r"<\\/script", decoder, flags=re.I)
     payload = base64.b64encode(gzip.compress(data.encode("utf-8"), compresslevel=9, mtime=0)).decode("ascii")
-    return ("<script>\n(()=>{\n" + decoder + "\n"
-            "const el=document.createElement('script');"
+    setup = "const el=document.createElement('script');"
+    if snapshot_id is not None:
+        setup += "el.type='application/json';el.id=" + json.dumps(snapshot_id) + ";"
+    return ("<script>\n(()=>{\n" + decoder + "\n" + setup +
             "el.textContent=strFromU8(gunzipSync(Uint8Array.from(atob(" + json.dumps(payload) +
             "),ch=>ch.charCodeAt(0))));document.currentScript.after(el);"
             "\n})();\n</script>")
@@ -75,8 +77,8 @@ def standalone(html, getter):
     def inline_asset(match):
         path = match.group(1)
         data = getter(path)
-        if path == "assets/career.js" and len(data.encode("utf-8")) > 3*1024*1024:
-            return compact_career_script(data, getter)
+        if len(data.encode("utf-8")) > 750*1024:
+            return compact_release_script(data, getter)
         return "<script>\n" + re.sub(r"</script", r"<\\/script", data, flags=re.I) + "\n</script>"
     html = re.sub(r'<link rel="stylesheet" href="(assets/[^"?]+\.css)\?v=[^"]+">',
                   lambda m: "<style>\n" + getter(m.group(1)) + "\n</style>", html)
@@ -85,7 +87,10 @@ def standalone(html, getter):
     blocks = []
     for name in ("player-db", "player-db-schema"):
         payload = getter("data/" + name + ".json").replace("<", r"\u003c")
-        blocks.append(f'<script type="application/json" id="{name}-snapshot">{payload}</script>')
+        if len(payload.encode("utf-8")) > 750*1024:
+            blocks.append(compact_release_script(payload, getter, name + "-snapshot"))
+        else:
+            blocks.append(f'<script type="application/json" id="{name}-snapshot">{payload}</script>')
     html = html.replace('<datalist id="clubs">', "\n".join(blocks) + '<datalist id="clubs">', 1)
     html = html.replace('src="engine/', 'src="../engine/')
     return re.sub(r'(href=")(?=manifest\.json|icons/)', r"\1../", html)

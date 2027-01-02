@@ -149,7 +149,6 @@ canvas{display:block;width:100%;height:100%}
 .joy{width:116px;height:116px;border-radius:50%;background:radial-gradient(rgba(255,255,255,.16),rgba(0,0,0,.5));border:2px solid rgba(255,255,255,.55);position:relative;touch-action:none;cursor:grab}
 .joy:before,.joy:after{content:'';position:absolute;background:rgba(255,255,255,.25)}.joy:before{left:50%;top:8px;bottom:8px;width:1px}.joy:after{top:50%;left:8px;right:8px;height:1px}
 .joy .knob{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#9aa);box-shadow:0 2px 6px rgba(0,0,0,.6);left:50%;top:50%;pointer-events:none}
-#dsB{position:absolute;right:6px;top:80px;width:128px;height:28px;display:none;z-index:5;border-radius:8px;border:1px solid rgba(255,255,255,.4);background:rgba(8,16,24,.7);color:#fff;font:14px 'Black Han Sans','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',sans-serif;letter-spacing:.5px}#dsB.on{display:block}#dsB[data-v='-1']{background:rgba(190,60,40,.8)}#dsB[data-v='1']{background:rgba(40,90,170,.8)}#dsB:disabled{opacity:.6}
 .spr{align-items:flex-start}.spchips{flex:1;display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:0}.spchip{font:13px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',sans-serif;padding:5px 9px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#dfe6ee;cursor:pointer}.spchip.on{background:#ffd23f;color:#1b1b1b;border-color:#ffd23f;font-weight:700}.spchip:disabled{opacity:.35}
 :root[data-theme=mc] .spchip{background:#e9e9e9;color:#1f1f1f;border:2px solid #555;border-radius:0;font-family:inherit}:root[data-theme=mc] .spchip.on{background:#3c8527;color:#fff;border-color:#1d4a12}:root[data-theme=mc] .spcnt{color:#1f1f1f}:root[data-theme=mc] .spnote{color:#1f1f1f;opacity:1}   /* 마인크래프트 테마: 밝은 판 위 칩 가독성 */.spcnt{font:12px 'Black Han Sans','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',sans-serif;color:#ffd23f;margin-right:2px}.spnote{font-size:12px;opacity:.8}
 .cgi.dex{position:relative}.cgi.dex.miss{filter:grayscale(1);opacity:.42}.dexown{position:absolute;right:3px;top:3px;background:rgba(0,0,0,.75);color:#ffe066;font-size:10px;padding:1px 6px;border-radius:6px;white-space:nowrap}
@@ -895,7 +894,6 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #trajB{min-width:44px;min-height:44px;font-size:12px}
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #spd2{top:30px;bottom:auto;min-height:44px}
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #zoomZ{top:80px;width:76px;height:clamp(70px,25dvh,104px)}
- html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #dsB{top:30px;width:88px;min-height:44px}
  html[data-n9-landscape]:not([data-theme="excel"]) #app[data-n9-live] #pad.on~#zoomZ{top:auto;bottom:6px;right:calc(clamp(78px,25dvh,100px) + 13px)}
 }
 </style>
@@ -942,7 +940,6 @@ html[data-theme="broadcast"]{background:#101319;color-scheme:dark}
  html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #plist .pk{width:20px;height:20px;font-size:13px;line-height:18px}
  html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pinfo{top:40px;font-size:16px}
  html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pinfo b{font-size:23px}
- html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #dsB{min-height:44px;width:128px;top:90px;font-size:15px}
  html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #zoomZ{width:128px;height:160px;top:142px;bottom:auto;right:10px}
  html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #spd2{min-height:44px;font-size:15px;bottom:12px;top:auto;left:12px}
  html:not([data-theme="excel"]):is(:root,[data-n9-landscape]) #app[data-n9-live] #pad{inset:auto 12px 12px;gap:8px}
@@ -1442,13 +1439,13 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
     <button id="spd2" hidden>▶▶ 2배속</button>
     <div id="inn"></div>
     <div id="pinfo"></div>
+    <button type="button" id="n9PitchGuess" aria-label="구종 노림수: 없음" hidden>없음</button>
     <div id="plist"></div><div id="swb"></div>
     <div id="banner"><div class="t"></div><div class="s"></div></div>
     <div id="spTag">★ 스페셜</div>
     <div id="pad"><div class="pcol"><button class="btn sm" id="trajB">궤적 ON</button><div class="pbtns" id="pbtns"></div></div><div class="joy" id="joy"><div class="knob" id="knob"></div></div></div>
     <div class="today" id="todayP"></div><div class="today" id="todayB"></div>
     <div id="modeTag"></div>
-    <button id="dsB" type="button">수비 보통</button>
     <canvas id="zoomZ" width="128" height="160"></canvas>
   </div>
   <section class="matchup">
@@ -1457,12 +1454,10 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
     <div class="card" id="cardB"></div>
   </section>
   <footer class="ctrl">
-    <div id="n9Approach" role="group" aria-label="타격 전략" hidden>
-      <button type="button" data-swing="0" aria-pressed="false">컨택</button>
-      <button type="button" data-swing="1" aria-pressed="true">노말</button>
-      <button type="button" data-swing="2" aria-pressed="false">파워</button>
-      <label><small>노림수</small><span aria-hidden="true">없음</span><select id="n9Guess" aria-label="다음 한 구 노림수"></select></label>
-      <button type="button" id="n9Check" aria-pressed="false" title="스윙 버튼이나 Space를 일찍 떼면 멈춰요">체크 스윙</button>
+    <div id="n9Approach" data-selected="1" role="radiogroup" aria-label="스윙 유형" hidden>
+      <button type="button" data-swing="0" role="radio" aria-checked="false">컨택</button>
+      <button type="button" data-swing="1" role="radio" aria-checked="true">노말</button>
+      <button type="button" data-swing="2" role="radio" aria-checked="false">파워</button>
     </div>
     <div class="sn-guide"><kbd>Enter</kbd> 투구 · 준비 <kbd>Space</kbd> 스윙 · <kbd>1</kbd>~<kbd>9</kbd> 구종 <kbd>←↑↓→</kbd> 코스 · <kbd>D</kbd><kbd>W</kbd><kbd>A</kbd> 1·2·3루 도루/견제 · <kbd>S</kbd> 번트 · <kbd>Esc</kbd> 작전</div>
     <button class="btn gray" id="btnTactic">작전</button>
@@ -1508,8 +1503,8 @@ html[data-theme="excel"] #boot .opening-brand,html[data-theme="excel"] #boot .op
 <script src="../assets/stadium-concept-neon-hangar.js?v=10.3"></script>
 <script src="../assets/stadium-concept-infinity-castle.js?v=14.0"></script>
 <script src="../assets/stadium-concept-specials.js?v=14.3"></script>
-<link rel="stylesheet" href="../assets/nine-batting.css?v=2">
-<script src="../assets/nine-batting.js?v=2"></script>
+<link rel="stylesheet" href="../assets/nine-batting.css?v=6">
+<script src="../assets/nine-batting.js?v=6"></script>
 <script src="../assets/ground-physics.js?v=14.5"></script>
 <script src="../assets/defense-pose.js?v=14.0"></script>
 <script src="../assets/close-mesh.js?v=13.5"></script>
@@ -3763,16 +3758,54 @@ function catcherJ(f,h,back){
 }
 
 
+// One static catcherward anchor for the entire authored motion. Measure
+// both shoes' swept geometry, not only the idle toes: a long stride used
+// to carry the lead shoe over the front chalk line even without a root snap.
+let n9BatAnchorKey='',n9BatAnchorZ=.75;
+const n9BatShapeBounds=new Map();
+function n9BatShoeBounds(J){
+  let front=-Infinity,rear=Infinity;
+  for(const k of ['L','R']){
+    const a=J['an'+k],t=J['toe'+k],d=(t[2]-a[2])/(Math.hypot(t[0]-a[0],t[1]-a[1],t[2]-a[2])||1);
+    const heel=a[2]-.035*d;
+    front=Math.max(front,a[2]+.032,heel+.032,t[2]+.026);
+    rear=Math.min(rear,a[2]-.032,heel-.032,t[2]-.026);
+  }
+  return {front,rear};
+}
+function n9BatterZ(b,body=n9Body(b),hand=curH(b),form=fmPick(b,'b')||n9DefaultBatForm(b)){
+  const height=body?.h||1,shapeKey=hand+'|'+JSON.stringify(form),key=shapeKey+'|'+height;
+  if(key!==n9BatAnchorKey){
+    let r=n9BatShapeBounds.get(shapeKey);
+    if(!r){
+      const J=fmFrame('bat',-.8,hand,form);
+      let front=-Infinity,rear=Infinity;
+      // Covers load, stride, contact and recovery, including interrupted swings.
+      for(let i=0;i<=204;i++){
+        const s=n9BatShoeBounds(fmFrame('bat',-.8+i/120,hand,form));
+        front=Math.max(front,s.front);rear=Math.min(rear,s.rear);
+      }
+      r={front,rear,ready:Math.max(J.anL[2],J.anR[2],J.toeL[2],J.toeR[2])};
+      if(n9BatShapeBounds.size>=32)n9BatShapeBounds.delete(n9BatShapeBounds.keys().next().value);
+      n9BatShapeBounds.set(shapeKey,r);
+    }
+    const scale=PM_S*height;
+    const originalReady=.75-Math.max(0,.75+r.ready*scale-(.90-.035-.09));
+    // Actual box limits are -0.9 to +1.0 m; reserve chalk and sample margin.
+    const upper=Math.min(originalReady,1-.035-.015-r.front*scale);
+    const lower=-.90+.035+.015-r.rear*scale;
+    // Preserve authored foot motion if an extreme custom form cannot fit.
+    n9BatAnchorZ=lower<=upper?Math.max(lower,upper):upper;
+    n9BatAnchorKey=key;
+  }
+  return n9BatAnchorZ;
+}
 function batter(b,u){
   const side=curH(b)==='R'?-1:1;
   const bnS=st.buntNext&&!(NET.on&&!humanBat()&&st.mode!=='flight');
   const bun=!!(bnS||(st.buntAt&&NOW-st.buntAt<1.2));
-  const pose=batterPose(b,bun),{J,t}=pose,body=n9Body(b);
-  // 준비 자세에서 앞발의 신발 끝만큼 포수 쪽으로 물린다. 로드가 끝나면 기존 타격 좌표를 쓴다.
-  const front=Math.max(J.anL[2],J.anR[2],J.toeL[2],J.toeR[2])*PM_S*(body?.h||1);
-  const limit=.90-.035-.09; // 박스 앞선 안쪽과 신발 여유
-  const z=.75-Math.max(0,.75+front-limit)*fmSm(clamp((-.3-t)/.5,0,1));
-  const wp=[side*.95,0,z];
+  const pose=batterPose(b,bun),body=n9Body(b);
+  const wp=[side*.95,0,n9BatterZ(b,body,pose.hand)];
   if(N9E3.fig){
     N9E3.cur={wp,body,who:b,pose:'bat'};
     try{return batterVisual(b,u,wp,bun,pose)}finally{N9E3.cur=null}
@@ -4142,8 +4175,9 @@ function dsApply(force){const v=dsVal();if(v===dsCur&&!force)return;dsCur=v;
   for(const k in FPB){const b=FPB[k],IF=['1B','2B','SS','3B'].includes(k),OF=k in OF0;let d=0;if(v&&IF)d=DS_IF[v];else if(v&&OF)d=DS_OF[v];
     if(!d){FP[k]=b.slice();continue}const r=Math.hypot(b[0],b[2]),a=Math.atan2(b[0],b[2])*180/Math.PI;let r2=r+d;if(OF)try{r2=Math.min(r2,fence(clamp(a,-45,45))-4)}catch(e){}FP[k]=[b[0]*r2/r,b[1],b[2]*r2/r]}}
 function dsSet(v){if(!G)return;G.dShift={k:dsKey(),v};dsApply()}
-function dsTap(){if(!G||G.halt||st.mode!=='ready'||!humanPitch())return;const nx={'0':1,'1':-1,'-1':0}[dsVal()];   // 보통 → 후진 → 전진 → 보통 (전진·보통·후진 순서로 돌아감)
-  if(NET.on&&!NET.host)return netSend({t:'dshift',v:nx});dsSet(nx);showBanner(DS_N[nx+1]+' 수비','ball',nx?(nx<0?'내·외야가 조금 앞으로':'내·외야가 조금 뒤로'):'기본 위치')}
+function dsTap(v){if(!G||G.halt||st.mode!=='ready'||!humanPitch()||anyOpen()||cutOn())return;const nx=[-1,0,1].includes(v)?v:{'0':1,'1':-1,'-1':0}[dsVal()];   // 보통 → 후진 → 전진 → 보통 (전진·보통·후진 순서로 돌아감)
+  if(nx!==dsVal()&&typeof NineBat!=='undefined')NineBat.haptic('defense');
+  if(NET.on&&!NET.host)return netSend({t:'dshift',v:nx});dsSet(nx);showBanner((nx===0?'정상':DS_N[nx+1])+' 수비','ball',nx?(nx<0?'내·외야가 조금 앞으로':'내·외야가 조금 뒤로'):'기본 위치')}
 // Ground pickup, throw and runner verdict share the actual displayed path.
 function physicalGround(th,ev,la,K,mode='normal',includeOF=true){
   const radius=Math.hypot,lr=clamp(la*D2R,-.58,.16),raw=ev/3.6;
@@ -5501,7 +5535,7 @@ function applyHit(){const h=st.hit;if(h.how==='BUNT')return applyBunt(h);
     const pl=h.plan&&(h.plan.kind==='hit'||h.plan.kind==='hr')&&planOK(h.plan)?h.plan:null;
     if(pl){n=pl.n;sc=pl.sc.map(i=>i===-1?me:B[i]);G.bases=pl.nb.map(i=>i==null?null:i===-1?me:B[i]);if(pl.out){const r=pl.out.i===-1?me:B[pl.out.i];G.outs++;pit.st.outs++;log(`${n9LineupName(r.b)}: ${pl.out.d===3?'홈':(pl.out.d+1)+'루'}에서 송구에 잡힘(주루사)`);h.runOut=pl.out}}   // 타구가 시작될 때 정한 주루 결과(화면과 같은 결과)
     else{if(h.ipr)n=4;sc=n===1&&h.how==='IFH'?ifhAdv(me,run):n===1&&run.length&&R()<0.97?hrSingle(me,run):advanceHit(n,me,h.how==='GRD');({n,sc}=walkCut(h,n,sc,me,B))}   // v6.8 끝내기 규칙은 walkCut
-    b.st.ab++;b.st.h++;bt.hits++;pit.st.h++;if(n===4){b.st.hr++;pit.st.hr++;
+    b.st.ab++;b.st.h++;bt.hits++;pit.st.h++;if(n===4){b.st.hr++;pit.st.hr++;if(typeof NineBat!=='undefined')NineBat.haptic('hr');
       if(!NET.on&&MODE!=='pvp'&&n9CarHit(h)){
         const award=N9_CAR_REWARD.get(G),got=award&&award(b,PARK.id);
         if(got){const car=got==='gt'?'그랜드투어러':'스포츠카';h.n9PrizeCar=car;st.n9CarPrizeUntil=NOW+4.3;log(`${PARK.id==='gwangju'?'챔필':PARK.name} 홈런존 직격 · ${car} 증정!`)}
@@ -5551,7 +5585,7 @@ function walkProtect(p){if(!p||!p.steal||p.stealDone)return;const B=G.bases,f=[!
 // v6.8: 포구한 제3스트라이크는 삼진이 먼저 — 2사면 이닝 종료(도루 판정 없음), 0·1사면 삼진 아웃 뒤 송구로 주자 판정
 function kFirst(look){const p=st.pitch;if(!p||!p.steal||p.stealDone||p.hbp||G.strikes<2)return false;
   if(G.outs>=2){p.stealDone=true;return false}
-  markPitch('S',look?'스트라이크':'헛스윙');G.strikes++;const b=curBatter(),pt=fieldTeam().pitcher;b.st.pa++;b.st.ab++;b.st.k++;pt.st.k++;G.outs++;pt.st.outs++;log(`${n9LineupName(b)}: ${look?'루킹 ':''}삼진`);
+  markPitch('S',look?'스트라이크':'헛스윙');G.strikes++;const b=curBatter(),pt=fieldTeam().pitcher;b.st.pa++;b.st.ab++;b.st.k++;pt.st.k++;if(typeof NineBat!=='undefined')NineBat.haptic('k');G.outs++;pt.st.outs++;log(`${n9LineupName(b)}: ${look?'루킹 ':''}삼진`);
   p._kFirst=true;if(stealRes())return true;finishPitch(look?'루킹 삼진!':'삼진!','k',true,'');return true}
 // 포구하지 못한 제3스트라이크. 타자가 뛸 수 있는지는 투구 당시의 점유 상태로 결정한다.
 function looseThird(look){
@@ -5562,7 +5596,7 @@ function looseThird(look){
   wpAdv();markPitch('S',look?'스트라이크':'헛스윙');G.strikes++;
   if(!eligible){strikeout(look);return true}
   const b=curBatter(),pit=fieldTeam().pitcher;
-  b.st.pa++;b.st.ab++;b.st.k++;pit.st.k++;G.bases[0]={b,p:pit};
+  b.st.pa++;b.st.ab++;b.st.k++;pit.st.k++;if(typeof NineBat!=='undefined')NineBat.haptic('k');G.bases[0]={b,p:pit};
   log(`${n9LineupName(b)}: 삼진 · 낫아웃 출루`);
   finishPitch('낫아웃 출루','k',true,'삼진 · 1루 진루');return true
 }
@@ -5577,7 +5611,7 @@ function judgeTake(){const p=st.pitch,called=p.calledZone??p.zone;if(p.hbp)sfxTh
   else if(p.hbp){markPitch('B','몸에 맞는 공');return walk(true)}
   else{markPitch('B','볼');G.balls++;if(G.balls>=4)return walk();finishPitch('BALL','ball',false,'')}}
 function whiffStrike(){sfxMitt(st.pitch&&st.pitch.velo);if(looseThird(false)||kFirst(false))return;if(stealRes())return;wpAdv();markPitch('S','헛스윙');G.strikes++;if(G.strikes>=3)return strikeout(false);finishPitch('헛스윙!','strike',false,'')}
-function strikeout(look,txt){if(typeof NineBat!=='undefined')NineBat.impact('k');const b=curBatter(),p=fieldTeam().pitcher;b.st.pa++;b.st.ab++;b.st.k++;p.st.k++;G.outs++;p.st.outs++;
+function strikeout(look,txt){if(typeof NineBat!=='undefined'){NineBat.haptic('k');NineBat.impact('k')}const b=curBatter(),p=fieldTeam().pitcher;b.st.pa++;b.st.ab++;b.st.k++;p.st.k++;G.outs++;p.st.outs++;
   log(`${n9LineupName(b)}: ${look?'루킹 ':''}삼진`);finishPitch(txt||(look?'루킹 삼진!':'삼진!'),'k',true,'')}
 function walk(hbp,ibb){const b=curBatter(),p=fieldTeam().pitcher,B=G.bases,sc=[];b.st.pa++;if(hbp){b.st.hbp++;if(hasTrait(b,'악바리'))b.hbpB=(b.hbpB||0)+10}else b.st.bb++;p.st.bb++;
   if(B[0]){if(B[1]){if(B[2])sc.push(B[2]);B[2]=B[1]}B[1]=B[0]}B[0]={b,p};
@@ -5908,6 +5942,7 @@ function showStartSettings(){
         <button type="button" class="btn st-item" id="settingsLU"><span>라인업 표시</span><small aria-live="polite">${LU_VIEW()==='card'?'카드형':'목록형'}</small></button>
         <button type="button" class="btn st-item" id="settingsStat"><span>인게임 능력치 표시</span><small>라인업 오버롤 / 상세 능력치</small></button>
         <button type="button" class="btn st-item" id="settingsMatchCard">경기 선수 카드 항목 설정</button>
+        <button type="button" class="btn st-item" id="settingsSwing">타격 조작</button>
         ${n9HitSpeedItem('settingsHitSpeed','btn st-item')}
         <a class="btn st-item" id="settingsFormStudio" href="${/\/versions\//.test(location.pathname)?'../':'./'}studio/forms/">고유 폼 스튜디오</a>
       </section>
@@ -5930,6 +5965,7 @@ function showStartSettings(){
     el.querySelector('#settingsOpening').onclick=e=>{LS.set('dny_opening_entry',n9OpeningManual()?'auto':'click');e.currentTarget.querySelector('small').textContent=n9OpeningManual()?'클릭하여 시작':'자동으로 시작'};
     el.querySelector('#settingsStat').onclick=()=>{statViewModal();const mo=new MutationObserver(()=>{if(!$('#modal').classList.contains('on')){mo.disconnect();showStartSettings();$('#settingsStat')?.focus({preventScroll:true})}});mo.observe($('#modal'),{attributes:true})};
     el.querySelector('#settingsMatchCard').onclick=n9MatchCardSettings;
+    el.querySelector('#settingsSwing').onclick=n9BatControlModal;
     n9BindLandscapeToggle(el.querySelector('#settingsLandscape'));
     n9BindRenderToggle(el.querySelector('#settingsRender3D'));
     n9BindGraphics(el.querySelector('#settingsGraphics'));
@@ -6857,7 +6893,7 @@ function render(){if(!ctx)return;n9CatchScreen=null;const E3=n9E3Frame();{const 
     objs.push({z:toC(p)[2],d:()=>fig(p,batT.uni,{sid:'RB',pose:'run',facing:fc,ph:d,look:lookOf(b)})})}
   if(isField&&!HR_SIDE&&!POV&&!cutOn()&&G&&st.hit?.n9RetireRoute)n9DrawRetiredRunner(objs,st.hit,tt,batT);
   if(isField&&cutOn()){if(st.cut.k==='home')cutHomeObjs(objs,batT.uni,fieldT.uni);else cutHRObjs(objs,batT.uni)}
-  if((HR_SIDE||POV||MC&&!isField)&&G){const bb=curBatter(),side=curH(bb)==='R'?-1:1;objs.push({z:toC(HR_SIDE?[side*.95,0,.75]:[0,1,0])[2],d:()=>batter(bb,batT.uni)})}
+  if((HR_SIDE||POV||MC&&!isField)&&G){const bb=curBatter(),side=curH(bb)==='R'?-1:1;objs.push({z:toC(HR_SIDE?[side*.95,0,n9BatterZ(bb)]:[0,1,0])[2],d:()=>batter(bb,batT.uni)})}
   n9UmpireActors(objs,HR_SIDE,isField,tA);
   objs.sort((a,b)=>b.z-a.z).forEach(o=>o.d());
   if(isField&&cutOn()&&st.cut.hs)hsCall();
@@ -6867,6 +6903,7 @@ function render(){if(!ctx)return;n9CatchScreen=null;const E3=n9E3Frame();{const 
     poly(c,'rgba(255,214,0,.07)');polyS(c,'#ffd400',2,true);
     for(let i=1;i<3;i++){const gx=-w+2*w*i/3,gy=lo+(hi-lo)*i/3;polyS([[gx,lo,0],[gx,hi,0]],'rgba(255,214,0,.35)',1);polyS([[-w,gy,0],[w,gy,0]],'rgba(255,214,0,.35)',1)}
     drawTraj();
+    NineBat.drawCue({w,lo,hi});
     if(PAD_ON&&G){const m=pt([st.aim.x,st.aim.y,0]),pit=fieldTeam().pitcher;if(m){const sd=aimSD(pit,currentPitchRatings(pit).control,currentPitchRatings(pit).dk?0:fatigue(pit)),r=Math.max(6,sd*m.k);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.beginPath();ctx.arc(m.x,m.y,r,0,7);ctx.stroke();ctx.setLineDash([]);
 }}
     const pA=(st.mode==='windup'||(st.mode==='flight'&&!st.swung))?0.3:1;ctx.globalAlpha=pA;   // 투구 중엔 이전 공 위치도 반투명(타격 시야 확보)
@@ -9610,10 +9647,7 @@ const navAct=e=>{const b=e.target.closest('button');if(!b)return;const m=b.datas
   if(["ff","rules","traits","tut","snd","view","swing"].includes(m))document.querySelector("nav [data-m=more]").focus({preventScroll:true});
   if(m==='snd')return sndModal();
   if(m==='view')return viewModal();
-  if(m==='swing')return modal(`<h3>타격 조작</h3><div class="row"><label class="btn sm gray" style="display:flex;align-items:center;min-height:44px;gap:8px"><input type="checkbox" id="n9FieldTap" ${n9FieldTapSwing?'checked':''}> 경기장 터치로도 스윙</label></div><div class="row"><button class="btn sm" id="cl">완료</button></div>`,el=>{
-    el.querySelector('#n9FieldTap').onchange=e=>{n9FieldTapSwing=e.target.checked;LS.set('dny_field_tap_swing',n9FieldTapSwing)};
-    el.querySelector('#cl').onclick=closeModal
-  });
+  if(m==='swing')return n9BatControlModal();
   if(m==='tut'){if(G&&!G.over)return modal(`<h3>튜토리얼</h3><p class="note">진행 중인 경기를 끝내고 연습 경기로 튜토리얼을 시작할까요?</p><div class="row"><button class="btn gold" id="tY">시작</button><button class="btn gray" id="tN">취소</button></div>`,el=>{el.querySelector('#tY').onclick=startTutorial;el.querySelector('#tN').onclick=closeModal});return startTutorial()}
   if(m==='theme')return themeModal();
   if(m==='ff')return ffModal();
@@ -10186,8 +10220,8 @@ function buntTap(){if(MINOR)return;if(!G||!buntOK())return;const sit=buntSit(),c
   const v=sit==='sac'?true:sit==='sq'?'squeeze':'drag';st.buntNext=v;st.buntAt=NOW;if(cl)return netSend({t:'bunt',v:1,k:v});
   if(!NET.on)log(`${n9LineupName(curBatter())}: ${v==='squeeze'?'스퀴즈 번트':v==='drag'?'기습번트':'희생번트'}`)}   // PvP: 작전은 상대에게 알리지 않음
 $('#btnBunt').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();buntTap()});
-function syncBunt(){const b=$('#btnBunt');if(!b)return;const show=!!G&&(MODE==='pvp'||MODE==='game'||MODE==='bat')&&humanBat();if(b.classList.contains('show')!==show)b.classList.toggle('show',show);
-  const on=!!(G&&st.buntNext);if(b.classList.contains('on')!==on)b.classList.toggle('on',on);const dis=!(on||buntOK());if(b.disabled!==dis)b.disabled=dis}
+function syncBunt(){const b=$('#btnBunt');if(!b)return;const show=!!G&&!G.over;if(b.classList.contains('show')!==show)b.classList.toggle('show',show);
+  const on=!!(G&&st.buntNext);if(b.classList.contains('on')!==on)b.classList.toggle('on',on);const dis=!humanBat()||!(on||buntOK());if(b.disabled!==dis)b.disabled=dis}
 /* 교체 추천: 상황 점수 최고 1명(+근접 1명). 12/11: 추천에는 스페셜 카드를 넣지 않음(사용자·COM 공통, noSp 인자는 호환용) */
 function topIdx(sc,keep){const a=sc.map((v,j)=>[v,j]).filter(x=>x[0]>-1e8).sort((x,y)=>y[0]-x[0]);if(!a.length)return[];const o=[a[0][1]];if(keep&&a[1]&&a[1][0]>=a[0][0]-keep)o.push(a[1][1]);return o}
 // v6.8: 추천 점수의 항목(parts)을 따로 계산해 순위와 '이유 한 줄'이 같은 근거를 쓰게 함(합계·순위는 기존과 동일)
@@ -10230,7 +10264,7 @@ function whyPit(t,q){const o=pitParts(t,q),L=[];if(o.cl)L.push([o.cl,`${o.lead}�
 const ZX=[-0.5,0.5],ZY=[0.2,1.32];
 function zMap(x,y){const c=$('#zoomZ'),w=128,h=160,mir=zMir();return[(mir?(ZX[1]-x):(x-ZX[0]))/(ZX[1]-ZX[0])*w,(ZY[1]-y)/(ZY[1]-ZY[0])*h]}
 function zMir(){const a=pt([0.3,0.75,0]),b=pt([-0.3,0.75,0]);return !!(a&&b&&a.x<b.x)}
-function drawZoom(on){const c=$('#zoomZ');if(!c)return;{const b=$('#dsB'),v=on&&humanPitch();if(b){if(b.classList.contains('on')!==v)b.classList.toggle('on',v);const t='수비 '+DS_N[dsVal()+1];if(v&&b.textContent!==t){b.textContent=t;b.dataset.v=dsVal()}b.disabled=st.mode!=='ready'}}if(c.classList.contains('on')!==on)c.classList.toggle('on',on);if(!on)return;
+function drawZoom(on){const c=$('#zoomZ');if(!c)return;if(c.classList.contains('on')!==on)c.classList.toggle('on',on);if(!on)return;
   const d=Math.min(2,window.devicePixelRatio||1);if(c.width!==128*d){c.width=128*d;c.height=160*d}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,128,160);
   const {w,lo,hi}=st.pitch?.sz&&['windup','flight'].includes(st.mode)?st.pitch.sz:n9CurrentZone();
   const [x0,y0]=zMap(-w,hi),[x1,y1]=zMap(w,lo),L=Math.min(x0,x1),T=y0,Wd=Math.abs(x1-x0),Hd=y1-y0;
@@ -10245,7 +10279,6 @@ function drawZoom(on){const c=$('#zoomZ');if(!c)return;{const b=$('#dsB'),v=on&&
 function zoomAim(e){if(!PAD_ON)return;const c=$('#zoomZ'),r=c.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height,mir=zMir();
   const wx=mir?ZX[1]-fx*(ZX[1]-ZX[0]):ZX[0]+fx*(ZX[1]-ZX[0]),wy=ZY[1]-fy*(ZY[1]-ZY[0]);st.aim={x:clamp(wx,-0.46,0.46),y:clamp(wy,0.23,1.27)};
   {const nx=st.aim.x/(0.46*SX),ny=(0.75-st.aim.y)/0.52,j=$('#joy'),R0=j.getBoundingClientRect().width/2-14,W0=j.getBoundingClientRect().width||116;$('#knob').style.left=(50+nx*(R0/W0)*100)+'%';$('#knob').style.top=(50+ny*(R0/W0)*100)+'%'}}
-$('#dsB').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();dsTap()});
 {const c=$('#zoomZ');let dn=false;c.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();dn=true;try{c.setPointerCapture(e.pointerId)}catch(_){}zoomAim(e)});
   c.addEventListener('pointermove',e=>{if(dn)zoomAim(e)});['pointerup','pointercancel'].forEach(t=>c.addEventListener(t,()=>dn=false))}
 /* ===== v5.5: PC 우측 패널 · 특성 설명 팝업 · 팝업 닫기(X) · 예상 궤적 · 빠른 진행 ===== */
@@ -10325,16 +10358,27 @@ function installModal(){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||
    <p class="note">한 번 열어 두면 인터넷 없이도 혼자·경기 모드를 할 수 있어요(PvP는 인터넷 필요). 새 버전은 인터넷이 될 때 자동으로 반영돼요.</p>
    <div class="row"><button class="btn sm gray" id="cl">닫기</button></div>`,el=>{el.querySelector('#cl').onclick=closeModal;const b=el.querySelector('#inB');if(b)b.onclick=async()=>{DEFER_INSTALL.prompt();try{await DEFER_INSTALL.userChoice}catch(e){}DEFER_INSTALL=null;closeModal()}})}
 let n9FieldTapSwing=LS.get('dny_field_tap_swing',true)===true;
+let n9CheckSwingEnabled=LS.get('dny_check_swing',false)===true;
+let n9HapticEnabled=LS.get('dny_haptic',true)===true;
+function n9BatControlModal(){return modal(`<h3>타격 조작</h3><div class="row"><label class="btn sm gray" style="display:flex;align-items:center;min-height:44px;gap:8px"><input type="checkbox" id="n9FieldTap" ${n9FieldTapSwing?'checked':''}> 경기장 터치로도 스윙</label></div><div class="row"><label class="btn sm gray" style="display:flex;align-items:center;min-height:44px;gap:8px"><input type="checkbox" id="n9CheckSwingSetting" ${n9CheckSwingEnabled?'checked':''}> 체크 스윙 사용</label></div><div class="row"><label class="btn sm gray" style="display:flex;align-items:center;min-height:44px;gap:8px"><input type="checkbox" id="n9HapticSetting" ${n9HapticEnabled?'checked':''}> 진동 피드백</label></div>${NineBat.hapticSupported()?'':'<p class="note">현재 브라우저에서는 진동을 지원하지 않습니다.</p>'}<p class="note">체크 스윙 사용 시 스윙 버튼을 짧게 터치(약 0.15초 미만)하거나 Space를 짧게 눌렀다 떼면 멈추고, 길게 누르면 정상 스윙합니다. 경기장 터치 스윙도 동일합니다. 스트라이크 존을 터치하거나 움직여 코스를 지정하세요.</p><div class="row"><button class="btn sm" id="cl">완료</button></div>`,el=>{
+  el.querySelector('#n9FieldTap').onchange=e=>{n9FieldTapSwing=e.target.checked;LS.set('dny_field_tap_swing',n9FieldTapSwing)};
+  el.querySelector('#n9CheckSwingSetting').onchange=e=>{n9CheckSwingEnabled=e.target.checked;LS.set('dny_check_swing',n9CheckSwingEnabled)};
+  el.querySelector('#n9HapticSetting').onchange=e=>{n9HapticEnabled=e.target.checked;LS.set('dny_haptic',n9HapticEnabled)};
+  el.querySelector('#cl').onclick=closeModal
+})}
+
 function n9SwingAction(){if(anyOpen())return;if(G&&cutOn()){cutSkip();return}doSwing()}
 NineBat.bind();
 $('#btnSwing').addEventListener('pointerdown',e=>{
   e.preventDefault();if(e.button!==0)return;
   if(e.currentTarget.hasPointerCapture?.(e.pointerId)===false&&e.isTrusted)e.currentTarget.setPointerCapture(e.pointerId);
-  NineBat.down(e.pointerId,e.timeStamp);
+  NineBat.down(e.pointerId,e.timeStamp,e.pointerType);
 });
-for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>NineBat.advance(e.timeStamp,e.pointerId));
+window.addEventListener('pointerup',e=>{NineBat.fieldEnd(e);NineBat.advance(e.timeStamp,e.pointerId)});
+window.addEventListener('pointercancel',e=>{NineBat.fieldEnd(e);NineBat.cancel(e.pointerId)});
 window.addEventListener('keyup',e=>{if(e.code==='Space')NineBat.advance(e.timeStamp,'space')});
-$('#stage').addEventListener('pointerdown',e=>{if(e.button!==0||!n9FieldTapSwing||!e.target.closest('#cv')||cutOn())return;e.preventDefault();doSwing()});
+$('#stage').addEventListener('pointerdown',e=>{if(e.button!==0||!e.target.closest('#cv')||cutOn()||anyOpen())return;if(NineBat.fieldDown(e)){e.preventDefault();return}if(!n9FieldTapSwing)return;e.preventDefault();try{if(e.isTrusted)cv.setPointerCapture(e.pointerId)}catch(_){}NineBat.down(e.pointerId,e.timeStamp,e.pointerType)});
+$('#stage').addEventListener('pointermove',e=>{if(NineBat.fieldMove(e))e.preventDefault()});
 $('#spd2').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();n9SetHitSpeed(!SPD2)});
 $('#btnTactic').onclick=()=>{$('#btnTactic').focus({preventScroll:true});tacticModal()};
 $('#btnPitch').addEventListener('pointerdown',e=>{e.preventDefault();doPitch()});

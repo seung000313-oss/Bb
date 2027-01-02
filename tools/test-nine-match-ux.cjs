@@ -38,7 +38,7 @@ async function touch(p,sel){const [x,y]=await p.eval(`(()=>{const r=$('${sel}').
  await touch(p,'[data-run="0"]');assert.equal(await p.eval('st.mode'),'pick');
  const d=await c.newPage();await d.open(url,1440,900);await d.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
  // 앞 화면에서 하던 경기가 저장돼 있어 이어하기 창이 먼저 뜬다. 새 경기를 고르고 시작한다.
- await d.click('#lv0');await d.click('#mdS [data-m="game"]');await d.click('#bReady');await d.click('#bPlay');await d.click('#ovp #go');
+ if(await d.eval("!!$('#lv0')"))await d.click('#lv0');await d.click('#mdS [data-m="game"]');await d.click('#bReady');await d.click('#bPlay');await d.click('#ovp #go');
  await d.wait("$('#btnTactic').getClientRects().length>0&&st.mode==='ready'",'tactic button on screen');
  await d.click('#btnTactic');assert.equal(await d.eval("document.activeElement.className"),'xbtn');
  await key(d,'Tab',true);assert.equal(await d.eval('document.activeElement.id'),'cl');await key(d,'Tab');assert.equal(await d.eval('document.activeElement.className'),'xbtn');
